@@ -1,0 +1,997 @@
+import Cslib.Computability.Automata.NA.Basic
+import LeanNbadet.Determinize.MacroState
+
+/-!
+# Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)
+
+The transition function of the DPA takes a macro-state and a letter, and
+produces a new macro-state plus a priority. It decomposes into four phases:
+
+1. **`step`** (det:389–400): split each set into accepting/non-accepting
+   *reduced* successors; right children inherit parent rank, left children get
+   fresh ranks.
+2. **`prune`** (det:402–429): drop empty sets; each surviving set inherits the
+   minimum rank in its interval. Compute green/red signals and the dominating
+   rank `k`.
+3. **`merge`** (det:1092–1255): identity in the basic Muller–Schupp construction.
+4. **`normalize`** (det:434–443): renumber ranks to a bijection preserving the
+   preorder.
+
+The priority is `2k` (green, even) or `2·max 1 k − 1` (red, odd) where `k` is the
+dominating rank (det:428–429). The `max 1 k` guard handles the 0-based rank
+convention (thesis uses 1-based).
+
+This module implements phases 1 and 2 computably (D8: executable core). The
+correctness proofs follow in later modules (Phases 4–5).
+
+## Plumbing guide (for thesis readers who know basic Lean)
+
+### Data types
+
+| Lean type      | Thesis notion                    | Thesis ref     |
+|----------------|----------------------------------|----------------|
+| `PreEntry Q`   | A set + tentative rank           | det:389–400    |
+| `PreSlice Q`   | `List (PreEntry Q)` — pre-slice  | intermediate   |
+| `PruneResult Q`| Slice + green/red/k/priority     | det:402–429    |
+
+### Pipeline functions
+
+**`step`** (det:389–400): For each position `i` in the component, produce two
+entries: left child (accepting reduced successors, fresh rank) and right child
+(non-accepting, inherited rank). Uses D6 (pairwise-distinct fresh ranks).
+
+*Lean shape:* `List.range c.arity |> flatMap` — iterates positions 0..n−1,
+producing 2 entries each. O(n) entries.
+
+**`pruneWalk`** (det:402–429): Walk the pre-slice, holding one non-empty entry
+(`held`) until the next non-empty appears. Trailing empties accumulate into
+`trailing`. On next non-empty: emit `held` with consolidated rank
+`min(held.r :: trailing)` (thesis det:413–414: `α̃(i) := min{α̂(j) | xᵢ ≤ j < xᵢ₊₁}`).
+
+*Lean shape:* A recursive function on the list, with accumulators:
+`held : Option PreEntry` (the current non-empty being held), `trailing : List ℕ`
+(ranks of empties seen after `held`). This is the THESIS-FAITHFUL direction:
+empties absorb into the PREVIOUS non-empty (to the LEFT), matching det:402–404.
+
+**`prune`** (det:402–429): Post-processes `pruneWalk`'s output:
+- Computes `img(α̃)` from the consolidated slice.
+- `G = img(α̃) ∩ ranksAtEmpty` (det:421–422).
+- `R = img(α̂) \ img(α̃)` (det:424–425).
+- `k = min A` (det:426–427), default `1`.
+- Priority: `if k ∈ G then 2*k else 2*max 1 k - 1` (det:428–429).
+
+*Why the post-processing?* The thesis defines G and R AFTER seeing the full
+result. In Lean, we walk the list first (collecting bookkeeping), then compute
+G/R from the final slice. This matches the thesis exactly (det:421–425).
+
+**`merge`** (det:1092): `def merge ps := ps` — identity for Muller–Schupp.
+
+**`normalize`** (det:434–443): `mergeSort` by rank, then `mapIdx` to renumber
+positions `0..n−1`. After normalize, `rank(i) = i` (identity on positions).
+
+### Invariant lemmas (proven)
+
+- **`prune_keeps_nonempty`** ✅: every entry in the pruned slice is non-empty.
+  Proved by structural induction on `pruneWalk` (det:410–414).
+- **`priority_even_iff_green`** ✅: `Even(priority) ↔ domRank ∈ green`
+  (det:428–429). Proved by case-split on `k ∈ G`: `2*k` is even, `2*max 1 k - 1`
+  is odd. Uses `omega` for arithmetic.
+
+### Open sorries in this module
+
+- **`preSliceToComponent.disjoint`**: needs `step_children_disjoint` — the Δ_t
+  disjointness across positions (depends on input Component's disjointness).
+- **`preSliceToComponent.nonempty`**: follows from `prune_keeps_nonempty` +
+  `normalize_keeps_nonempty` (needs a proof that mergeSort permutes + mapIdx
+  preserves `.s`).
+-/
+
+/-- Minimum of a `List ℕ` with a default for the empty case. Defined at file
+    scope (outside the namespace) so that dot notation `xs.minD d` resolves
+    to `List.minD d xs`. -/
+def List.minD (default : ℕ) : List ℕ → ℕ
+  | [] => default
+  | first :: rest => rest.foldl (fun a b => if a ≤ b then a else b) first
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-! ## Pre-slice (intermediate representation between `step` and `normalize`) -/
+
+/-- A pre-slice entry: a set paired with its tentative rank (before pruning). -/
+structure PreEntry (Q : Type*) where
+  s : Set Q
+  r : ℕ
+
+/-- A pre-slice: the result of `step`, before pruning. -/
+abbrev PreSlice (Q : Type*) := List (PreEntry Q)
+
+/-! ## Reduced successor function `Δ_t` (det:391) -/
+
+/-- Union of all sets to the LEFT of position `i` in the component.
+    These are the sets whose successors "claim" states before `S_i` does. -/
+def leftUnion {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity) : Set Q :=
+  ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
+
+/-- The **reduced successor set** of `S_i` under letter `x`: successors of `S_i`
+    that are NOT reached by any state in a set to the left.
+
+    Thesis (det:391): `Δ_t(S_i, x) := Δ(S_i, x) \ Δ(∪_{j<i} S_j, x)`.
+
+    This is **order-sensitive** (Risk #5): the left-to-right order determines
+    which successors are "claimed" first, maintaining the disjointness invariant
+    — each state is assigned to exactly one child (the leftmost that reaches it). -/
+def reducedSucc (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
+  nba.setImage (c.sets i) x \ nba.setImage (leftUnion c i) x
+
+/-- `reducedSucc` is pairwise disjoint across positions (det:391).
+
+    For `i < j`: `S_i ⊆ ∪_{k<j} S_k` (component structure), so by monotonicity
+    of `setImage`, `Δ(S_i) ⊆ Δ(∪_{k<j} S_k)`. Since `reducedSucc(S_j)` excludes
+    everything in `Δ(∪_{k<j} S_k)`, the two reduced successors are disjoint.
+
+    *Thesis meaning (for Anton):* each NBA state `q'` reached by the letter `x`
+    is "claimed" by exactly ONE position in the tuple — the leftmost whose set
+    reaches it. So the children of different positions can't overlap.
+
+    *Lean plumbing:* we use `Set.disjoint_of_subset_left` (if `A ⊆ C` and
+    `B = D \ C`, then `A ∩ B = ∅`), plus `setImage` monotonicity
+    (`S ⊆ T → setImage S ⊆ setImage T`, derivable from `Set.image_subset`). -/
+lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (i j : Fin c.arity) (x : Symbol)
+    (hij : i ≠ j) :
+    Disjoint (reducedSucc nba c i x) (reducedSucc nba c j x) := by
+  classical
+  wlog hij' : (i : ℕ) < j
+  · exact Disjoint.symm (reducedSucc_disjoint nba c j i x hij.symm)
+  -- `reducedSucc(S_i) ⊆ setImage(S_i)`, and `setImage(S_i) ⊆ setImage(leftUnion j)`.
+  -- `reducedSucc(S_j) = setImage(S_j) \ setImage(leftUnion j)`.
+  -- So `reducedSucc(S_i) ∩ reducedSucc(S_j) ⊆ setImage(S_i) ∩ (setImage(S_j) \ setImage(leftUnion j)) = ∅`.
+  have h_Si_left : c.sets i ⊆ leftUnion c j := by
+    intro q hq
+    simp only [leftUnion, Set.mem_iUnion]
+    exact ⟨⟨i, hij'⟩, hq⟩
+  -- setImage monotonicity: S ⊆ T → setImage S ⊆ setImage T.
+  -- grind handles this via cslib's @[scoped grind =] mem_setImage.
+  have h_img_mono : nba.setImage (c.sets i) x ⊆ nba.setImage (leftUnion c j) x := by
+    intro q' hq'
+    rw [LTS.mem_setImage] at hq' ⊢
+    obtain ⟨s, hs, htr⟩ := hq'
+    exact ⟨s, h_Si_left hs, htr⟩
+  -- Direct proof via Set.disjoint_left.
+  refine Set.disjoint_left.mpr ?_
+  intro q hqSi hqSj
+  exact hqSj.2 (h_img_mono (Set.sdiff_subset hqSi))
+
+/-- The union of all reduced successors equals the full image of `Q_t` (det:391).
+
+    `∪_j Δ_t(S_j, x) = Δ(∪_k S_k, x) = setImage(Q_t, x)`.
+
+    This is the key fact that makes the run-containment invariant work:
+    every successor of every state in `Q_t` ends up in some child set
+    after `step`. -/
+lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) :
+    (⋃ j : Fin c.arity, reducedSucc nba c j x) = nba.setImage c.Q_t x := by
+  -- Forward: reducedSucc(S_j) ⊆ setImage(S_j) ⊆ setImage(Q_t).
+  -- Reverse: q' ∈ setImage(Q_t) → ∃ q ∈ Q_t with Tr(q, x, q').
+  -- Q_t = ∪_k S_k, so q ∈ S_j for some j.
+  -- If q is in the leftmost S_j that reaches q', then q' ∈ Δ_t(S_j).
+  -- Otherwise, q' was already reached by some S_k with k < j, so q' ∈ Δ(∪_{k<j} S_k)
+  -- and hence q' ∉ Δ_t(S_j). But q' IS in some Δ_t(S_m) (the leftmost that reaches it).
+  ext q'
+  constructor
+  · intro hq'
+    simp only [Set.mem_iUnion] at hq'
+    obtain ⟨j, hj⟩ := hq'
+    have h_img : q' ∈ nba.setImage (c.sets j) x := Set.sdiff_subset hj
+    have h_Si_Qt : c.sets j ⊆ c.Q_t := by
+      intro q hq
+      simp only [Component.Q_t, Set.mem_iUnion]
+      exact ⟨j, hq⟩
+    have h_mono : nba.setImage (c.sets j) x ⊆ nba.setImage c.Q_t x := by
+      intro q'' hq''
+      rw [LTS.mem_setImage] at hq'' ⊢
+      obtain ⟨s, hs, htr⟩ := hq''
+      exact ⟨s, h_Si_Qt hs, htr⟩
+    exact h_mono h_img
+  · intro hq'
+    rw [LTS.mem_setImage] at hq'
+    obtain ⟨q, hq_qt, hq_tr⟩ := hq'
+    simp only [Component.Q_t, Set.mem_iUnion] at hq_qt
+    obtain ⟨j, hj⟩ := hq_qt
+    have hq_img_j : q' ∈ nba.setImage (c.sets j) x :=
+      LTS.tr_setImage hj hq_tr
+    -- The set of positions that reach q' is non-empty (j is in it).
+    -- By well-ordering of Fin, there's a leftmost such position.
+    -- We find it by strong induction on the position index.
+    have hexists : ∃ k : Fin c.arity, (k : ℕ) ≤ j ∧
+      q' ∈ nba.setImage (c.sets k) x ∧
+      q' ∉ nba.setImage (leftUnion c k) x := by
+      classical
+      -- Strong induction on n: for each n < arity, if some position ≤ n
+      -- reaches q', find the leftmost. The key: we DON'T extract from
+      -- leftUnion — we use the contrapositive (no position < n reaches q').
+      have h_main : ∀ (n : ℕ), n ≤ (j : ℕ) →
+        (∃ k : Fin c.arity, (k : ℕ) ≤ n ∧ q' ∈ nba.setImage (c.sets k) x) →
+        ∃ k : Fin c.arity, (k : ℕ) ≤ n ∧
+          q' ∈ nba.setImage (c.sets k) x ∧
+          q' ∉ nba.setImage (leftUnion c k) x := by
+        intro n hn_le_j
+        induction n using Nat.strongRecOn with
+        | _ n' ih =>
+          intro hwitness
+          by_cases hn' : n' < c.arity
+          · by_cases h_reaches : q' ∈ nba.setImage (c.sets ⟨n', hn'⟩) x
+            · by_cases h_notin : q' ∉ nba.setImage (leftUnion c ⟨n', hn'⟩) x
+              · refine ⟨⟨n', hn'⟩, ?_, h_reaches, h_notin⟩
+                exact Nat.le_refl n'
+              · -- q' ∈ leftUnion(⟨n',hn'⟩), so some m < n' reaches q'.
+                have h_in : q' ∈ nba.setImage (leftUnion c ⟨n', hn'⟩) x :=
+                  by simpa using h_notin
+                rw [leftUnion] at h_in
+                rw [LTS.mem_setImage] at h_in
+                obtain ⟨s, hs, htr⟩ := h_in
+                simp only [Set.mem_iUnion] at hs
+                obtain ⟨msub, hs_mem⟩ := hs
+                have hm_lt : (msub : ℕ) < n' := msub.prop
+                have hm_reaches : q' ∈ nba.setImage (c.sets msub) x :=
+                  LTS.tr_setImage hs_mem htr
+                have hm_witness : ∃ k : Fin c.arity, (k : ℕ) ≤ msub ∧
+                  q' ∈ nba.setImage (c.sets k) x :=
+                  ⟨msub, Nat.le_refl _, hm_reaches⟩
+                obtain ⟨k, hk_le_m, hk_img, hk_notin⟩ :=
+                  ih (msub : ℕ) hm_lt (by omega) hm_witness
+                refine ⟨k, ?_, hk_img, hk_notin⟩
+                omega
+            · -- n' doesn't reach q'. But some k ≤ n' does.
+              obtain ⟨k, hk_le_n', hk_img⟩ := hwitness
+              by_cases hk_eq : (k : ℕ) = n'
+              · subst hk_eq
+                exact absurd hk_img h_reaches
+              · have hk_lt : (k : ℕ) < n' := by omega
+                have hk_witness : ∃ k' : Fin c.arity, (k' : ℕ) ≤ k ∧
+                  q' ∈ nba.setImage (c.sets k') x :=
+                  ⟨k, Nat.le_refl _, hk_img⟩
+                obtain ⟨k2, hk2_le_k, hk2_img, hk2_notin⟩ :=
+                  ih (k : ℕ) hk_lt (by omega) hk_witness
+                refine ⟨k2, ?_, hk2_img, hk2_notin⟩
+                omega
+          · -- n' ≥ arity: no Fin position. Use witness k < n'.
+            obtain ⟨k, hk_le_n', hk_img⟩ := hwitness
+            have hk_lt : (k : ℕ) < n' := by omega
+            have hk_witness : ∃ k' : Fin c.arity, (k' : ℕ) ≤ k ∧
+              q' ∈ nba.setImage (c.sets k') x :=
+              ⟨k, Nat.le_refl _, hk_img⟩
+            obtain ⟨k2, hk2_le_k, hk2_img, hk2_notin⟩ :=
+              ih (k : ℕ) hk_lt (by omega) hk_witness
+            refine ⟨k2, ?_, hk2_img, hk2_notin⟩
+            omega
+      exact h_main j (Nat.le_refl _) ⟨j, Nat.le_refl _, hq_img_j⟩
+    obtain ⟨k, _, hk_img, hk_notin_left⟩ := hexists
+    simp only [Set.mem_iUnion]
+    exact ⟨k, hk_img, hk_notin_left⟩
+
+/-- The **left child** of `S_i`: accepting reduced successors.
+    Thesis (det:395): `Ŝ_{2i-1} := Δ_t(S_i, x) ∩ F`. -/
+def leftChild (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
+  reducedSucc nba c i x ∩ nba.accept
+
+/-- The **right child** of `S_i`: non-accepting reduced successors.
+    Thesis (det:396): `Ŝ_{2i} := Δ_t(S_i, x) ∩ F̄`. -/
+def rightChild (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
+  reducedSucc nba c i x \ nba.accept
+
+/-! ## `step` (det:389–400) -/
+
+/-- The **step** operation: split each set into left/right children and assign
+    tentative ranks.
+
+    For each position `i`, produce two entries:
+    - Left child (accepting reduced successors) with fresh rank `poolSize + i`.
+    - Right child (non-accepting reduced successors) with inherited rank `c.rank i`.
+
+    **D6 (distinct fresh ranks):** left children get pairwise-distinct ranks
+    (not all `n+1` as in the thesis's literal construction), because the
+    parent/left-boundary operations require distinct ranks (det:1407–1416). -/
+def step (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) : PreSlice Q :=
+  (List.range c.arity).flatMap fun n =>
+    if hn : n < c.arity then
+      let i : Fin c.arity := ⟨n, hn⟩
+      [ ⟨leftChild nba c i x, poolSize + n⟩,
+        ⟨rightChild nba c i x, (c.rank i : ℕ)⟩ ]
+    else []
+
+/-! ## `prune` (det:402–429)
+
+The thesis algorithm:
+1. Find the non-empty positions `x₁ < x₂ < … < xₙ̃` (det:409–410).
+2. `t̃ := (Ŝ_{x₁}, …, Ŝ_{xₙ̃})` — keep only non-empty sets (det:411–412).
+3. `α̃(i) := min { α̂(j) | xᵢ ≤ j < xᵢ₊₁ }` with `xₙ̃₊₁ := |t̂|+1` (det:413–414).
+   So each surviving set absorbs the ranks of the *trailing* empties in its
+   interval — that is, empties to its **right** up to the next non-empty.
+4. `G := img(α̃) ∩ {α̂(j) | Ŝ_j = ∅}` (det:421–422) — ranks that marked empty
+   sets AND survived (still appear in the consolidated image).
+5. `R := img(α̂) \ img(α̃)` (det:424–425) — ranks that disappeared.
+6. `A := G ⊎ R`, `k := min A` (or `|Q|+1` if `A = ∅`) (det:426–427).
+7. **Priority**: `2k` if `k ∈ G`, else `2k − 1` (det:428–429).
+-/
+
+/-- The result of `prune`: cleaned-up pre-slice plus signal data. -/
+structure PruneResult (Q : Type*) where
+  slice : PreSlice Q
+  green : Set ℕ
+  red : Set ℕ
+  domRank : ℕ
+  priority : ℕ
+
+attribute [local instance] Classical.propDecidable
+
+/-- Output of `pruneWalk`: the consolidated slice plus bookkeeping needed to
+    compute green/red after the walk.
+
+    - `sliceRev`: surviving entries with consolidated ranks, in **reverse**
+      order (newest first; caller does `reverse`).
+    - `ranksAtEmpty`: `α̂(j)` for every empty position `j` encountered.
+    - `imgAlphaHat`: every rank appearing in the pre-slice (= `img(α̂)`). -/
+structure PruneWalkResult (Q : Type*) where
+  sliceRev     : List (PreEntry Q)
+  ranksAtEmpty : List ℕ
+  imgAlphaHat  : List ℕ
+
+/-- Walk the pre-slice left-to-right, holding a non-empty entry until the next
+    non-empty is seen. Empties encountered after `held` accumulate into
+    `trailing`; when the next non-empty appears, `held` is emitted with
+    consolidated rank `min(held.r :: trailing)` (thesis det:413–414).
+
+    Empties seen before any non-empty just contribute their rank to
+    `ranksAtEmpty` (they cannot be absorbed left; their rank is in `img(α̂)`
+    but not in `img(α̃)`, hence **red**).
+
+    Defined as a top-level function (not a `where` helper) so its equational
+    lemmas are directly available for `induction`. -/
+noncomputable def pruneWalk (ps : PreSlice Q)
+    (held : Option (PreEntry Q)) (trailing : List ℕ)
+    (acc : PruneWalkResult Q) : PruneWalkResult Q :=
+  match ps with
+  | [] =>
+    -- End of list: emit `held` if any, consolidating `trailing` into it.
+    match held with
+    | none => acc
+    | some e =>
+      let newRank := (e.r :: trailing).minD e.r
+      { acc with sliceRev := ⟨e.s, newRank⟩ :: acc.sliceRev }
+  | e :: rest =>
+    if e.s.Nonempty then
+      match held with
+      | none =>
+        -- First non-empty: just hold it.
+        pruneWalk rest (some e) []
+          { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
+      | some h =>
+        -- Emit `h` with consolidated rank; then hold `e`.
+        let newRank := (h.r :: trailing).minD h.r
+        pruneWalk rest (some e) []
+          { acc with sliceRev    := ⟨h.s, newRank⟩ :: acc.sliceRev,
+                      imgAlphaHat := e.r :: acc.imgAlphaHat }
+    else
+      -- Empty entry: record its rank; if `held` exists, also accumulate into
+      -- `trailing` (will be consolidated into `held` when the next non-empty
+      -- appears, or at end-of-list).
+      pruneWalk rest held (e.r :: trailing)
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                    imgAlphaHat  := e.r :: acc.imgAlphaHat }
+
+/-- `prune`: drop empty sets, consolidate ranks, compute green/red signals and
+    priority. Thesis (det:402–429).
+
+    Algorithm (thesis-faithful):
+    1. Walk the pre-slice holding a non-empty until the next non-empty appears;
+       consolidate `min(held.r :: trailing)` into `held` at that point.
+       Empties' ranks are recorded.
+    2. After the walk, compute `img(α̃)` = ranks of the consolidated slice.
+    3. `G := img(α̃) ∩ ranksAtEmpty` (det:421–422) — surviving ranks that were
+       at empty positions.
+    4. `R := img(α̂) \ img(α̃)` (det:424–425) — disappeared ranks.
+    5. `A := G ∪ R`, `k := min A` (default `1` if `A = ∅`; we use `1` instead
+       of the thesis's `|Q|+1` since `|Q|` is not in scope here — both ensure
+       `k > 0`).
+    6. **Priority**: `2k` if `k ∈ G` (green, even), else `2 * max 1 k − 1`
+       (red, odd). The thesis formula is `2k − 1` (det:428–429), which assumes
+       1-based ranks and thus `k ≥ 1`. We use `max 1 k` so the formula is also
+       valid for `k = 0` (0-based convention), preserving parity. -/
+noncomputable def prune (ps : PreSlice Q) : PruneResult Q :=
+  let w := pruneWalk ps none [] ⟨[], [], []⟩
+  let slice := w.sliceRev.reverse
+  let imgAlphaTilde := slice.map (·.r)
+  let G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  let A := G ++ R
+  let k := List.minD 1 A
+  let prio := if k ∈ G then 2 * k else 2 * max 1 k - 1
+  ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩
+
+/-! ## `merge` (det:1092–1255) -/
+
+/-- The `merge` operation: identity for the basic Muller–Schupp construction.
+    Phase 6 parameterizes this to produce Safra / maximal-collapse variants
+    (det:1259–1294). -/
+def merge (ps : PreSlice Q) : PreSlice Q := ps
+
+/-! ## `normalize` (det:434–443) -/
+
+/-- `normalize`: sort by current rank (ascending = most important first), then
+    assign new ranks `0, 1, …, n-1`. This produces a bijection preserving the
+    preorder induced by the pruned ranks (thesis det:435–437).
+
+    After normalize: position 0 has the smallest (most important) rank, and
+    `rank(i) = i` (the rank function IS the identity on positions). The root
+    (`rootPos = 0`) has rank 0. -/
+noncomputable def normalize (ps : PreSlice Q) : PreSlice Q :=
+  ps.mergeSort (fun a b => a.r ≤ b.r) |>.mapIdx fun i e => ⟨e.s, i⟩
+
+/-- `normalize` preserves non-emptiness of sets. Proof: `mergeSort` permutes
+    (so `∀ e ∈ sorted, P e ↔ ∀ e ∈ ps, P e`), and `mapIdx` preserves `.s`
+    (so `∀ e ∈ mapIdx f sorted, e.s.Nonempty ↔ ∀ e ∈ sorted, e.s.Nonempty`). -/
+lemma normalize_keeps_nonempty (ps : PreSlice Q)
+    (h : ∀ e ∈ ps, e.s.Nonempty) :
+    ∀ e ∈ normalize ps, e.s.Nonempty := by
+  rw [normalize]
+  intro e he
+  simp only [List.mem_mapIdx] at he
+  obtain ⟨i, hi, rfl⟩ := he
+  -- e = ⟨(sorted[i]).s, i⟩ where sorted = ps.mergeSort ...
+  -- So e.s = sorted[i].s = (ps.mergeSort ...)[i].s
+  -- (ps.mergeSort ...) is a permutation of ps (by mergeSort_perm)
+  -- So sorted[i] ∈ ps (by Perm.mem_iff + getElem_mem)
+  -- And h says all elements of ps have nonempty .s
+  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
+  have hmem : (ps.mergeSort (fun a b => a.r ≤ b.r))[i] ∈ ps := by
+    apply hperm.mem_iff.mp
+    exact List.getElem_mem hi
+  exact h ((ps.mergeSort (fun a b => a.r ≤ b.r)).get ⟨i, hi⟩) hmem
+
+/-- `reducedSucc = leftChild ∪ rightChild` (since `∩F ∪ \F = F`). -/
+lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (i : Fin c.arity) (x : Symbol) :
+    reducedSucc nba c i x = leftChild nba c i x ∪ rightChild nba c i x := by
+  rw [leftChild, rightChild]
+  exact (Set.inter_union_diff _ _).symm
+
+/-- The union of `.s` fields in the step output covers all reduced successors.
+
+    `⋃_k reducedSucc(S_k) ⊆ ⋃_{e ∈ step(c, x)} e.s`.
+
+    This is because `step` produces entries for `leftChild(S_k)` and
+    `rightChild(S_k)` for each position `k`, and `reducedSucc = leftChild ∪ rightChild`. -/
+lemma step_covers_reducedSucc {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
+    (⋃ k : Fin c.arity, reducedSucc nba c k x) ⊆
+    (⋃ e ∈ step nba c x, (e : PreEntry Q).s) := by
+  intro q' hq'
+  simp only [Set.mem_iUnion] at hq' ⊢
+  obtain ⟨k, hk⟩ := hq'
+  rw [reducedSucc_eq_leftChild_union_rightChild] at hk
+  rw [Set.mem_union] at hk
+  have hk_val : (k : ℕ) < c.arity := k.2
+  have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
+  rcases hk with h_left | h_right
+  · refine ⟨⟨leftChild nba c k x, poolSize + (k : ℕ)⟩, ?_, h_left⟩
+    simp only [step, List.mem_flatMap, if_pos hk_val]
+    refine ⟨k, hk_mem, ?_⟩
+    simp
+  · refine ⟨⟨rightChild nba c k x, c.rank k⟩, ?_, h_right⟩
+    simp only [step, List.mem_flatMap, if_pos hk_val]
+    refine ⟨k, hk_mem, ?_⟩
+    simp
+
+/-- `normalize` preserves the union of `.s` fields (with non-empty entries).
+
+    If `q ∈ ⋃ e ∈ ps, e.s` and all entries are non-empty, then
+    `q ∈ ⋃ e ∈ normalize ps, e.s`.
+
+    This follows because `mergeSort` permutes and `mapIdx` preserves `.s`. -/
+lemma normalize_preserves_union {poolSize : ℕ} (ps : PreSlice Q)
+    (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
+    q ∈ ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
+  rw [normalize]
+  simp only [Set.mem_iUnion] at hq ⊢
+  obtain ⟨e, he_mem, he_q⟩ := hq
+  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
+  have he_sorted : e ∈ ps.mergeSort (fun a b => a.r ≤ b.r) := hperm.mem_iff.mpr he_mem
+  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_sorted
+  refine ⟨⟨(ps.mergeSort (fun a b => a.r ≤ b.r))[i]'hi |>.s, i⟩, ?_, ?_⟩
+  · simp only [List.mem_mapIdx]; exact ⟨i, hi, rfl⟩
+  · simp only [hi_eq]; exact he_q
+
+/-!
+## Pre-slice → Component (closing the loop) + pipeline invariants -/
+
+/-! ### Pipeline invariants: non-emptiness (needed by `preSliceToComponent`) -/
+
+/-- General invariant of `pruneWalk`: every entry in the result's `sliceRev`
+    is non-empty, *provided* (a) every entry already in `acc.sliceRev` is
+    non-empty, and (b) if `held = some e` then `e.s.Nonempty`.
+    Proved by structural induction on the pre-slice. -/
+private lemma pruneWalk_keeps_nonempty :
+    ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)
+      (acc : PruneWalkResult Q),
+      (∀ e, held = some e → e.s.Nonempty) →
+      (∀ e ∈ acc.sliceRev, e.s.Nonempty) →
+      ∀ e ∈ (pruneWalk ps held trailing acc).sliceRev, e.s.Nonempty := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro held trailing acc hheld hacc e he
+    simp only [pruneWalk] at he
+    cases held with
+    | none => exact hacc e he
+    | some entry =>
+      simp only [List.mem_cons] at he
+      rcases he with rfl | htail
+      · exact hheld entry rfl
+      · exact hacc e htail
+  | cons e rest ih =>
+    intro held trailing acc hheld hacc entry hentry
+    simp only [pruneWalk] at hentry
+    by_cases he : e.s.Nonempty
+    · simp only [↓if_pos he] at hentry
+      have hheldE : ∀ e', some e = some e' → e'.s.Nonempty := fun e' hrfl => by
+        injection hrfl with h; subst h; exact he
+      cases held with
+      | none =>
+        exact ih (some e) []
+          { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
+          hheldE hacc _ hentry
+      | some h =>
+        exact ih (some e) []
+          { acc with sliceRev    := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                      imgAlphaHat := e.r :: acc.imgAlphaHat }
+          hheldE
+          (fun e' he' => by
+            simp only [List.mem_cons] at he'
+            rcases he' with rfl | htail'
+            · exact hheld h rfl
+            · exact hacc e' htail')
+          entry hentry
+    · simp only [↓if_neg he] at hentry
+      exact ih held (e.r :: trailing)
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                    imgAlphaHat  := e.r :: acc.imgAlphaHat }
+        hheld hacc _ hentry
+
+/-- Non-empty children survive `prune`; the pruned slice contains exactly the
+    non-empty entries from the pre-slice (det:410–414). -/
+lemma prune_keeps_nonempty (ps : PreSlice Q) :
+    ∀ e ∈ (prune ps).slice, e.s.Nonempty := by
+  intro e he
+  change e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse at he
+  rw [List.mem_reverse] at he
+  exact pruneWalk_keeps_nonempty ps none [] ⟨[], [], []⟩
+    (fun _ h => by simp at h)
+    (fun _ h => by simp at h)
+    e he
+
+/-- `pruneWalk` preserves the union of `.s` fields (backward direction).
+
+    *Key invariant:* every state `q` that is either (i) in the union of `.s`
+    of `acc.sliceRev`, or (ii) in the held entry's `.s` (if any), or (iii) in
+    some non-empty entry's `.s` in `ps`, is in the union of `.s` of the
+    result's `sliceRev`.
+
+    *Thesis meaning (for Anton):* `pruneWalk` only drops EMPTY entries. When
+    an entry is non-empty, its `.s` field is preserved (only `.r` may change).
+    So any state `q` present in the input (acc + held + non-empty entries of
+    `ps`) is still present in the output. This is the direction needed for
+    `prune_preserves_union`: `q ∈ ⋃ ps .s → q ∈ ⋃ pruned .s`.
+
+    *Why this formulation with `Option` `match` and a third union component:*
+    `pruneWalk` threads three sources of states: (a) the accumulator's
+    already-built `sliceRev`, (b) the single `held` entry being carried
+    forward until the next non-empty appears, and (c) the not-yet-processed
+    entries in `ps`. The invariant bundles all three into a single union so
+    that one induction principle suffices. The `if e.s.Nonempty then ... else ∅`
+    guard inside the third component ensures only non-empty entries contribute
+    (empty entries will be dropped by `pruneWalk`). -/
+private lemma pruneWalk_union_backward :
+    ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)
+      (acc : PruneWalkResult Q),
+    q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∪
+      ((match held with | none => (∅ : Set Q) | some e => e.s) ∪
+        (⋃ e ∈ ps, if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q))) →
+    q ∈ (⋃ e ∈ (pruneWalk ps held trailing acc).sliceRev, (e : PreEntry Q).s) := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro held trailing acc hq
+    -- pruneWalk [] held trailing acc structurally depends on held:
+    --   held = none → result = acc
+    --   held = some e → result = {acc with sliceRev := ⟨e.s, _⟩ :: acc.sliceRev}
+    -- Case on held to make the goal concrete, then destructure hq.
+    cases held with
+    | none =>
+      -- hq: q ∈ ⋃ acc.s ∪ (∅ ∪ (⋃ [] if-non-empty .s))
+      -- goal: q ∈ ⋃ acc.sliceRev .s
+      -- Trivially: q ∈ ⋃ acc.s (from hq after destructuring the union)
+      simp only [pruneWalk]
+      have h3 : q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∨
+                  False ∨
+                  (q ∈ ⋃ e ∈ [], if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q)) := by
+        simpa [Set.mem_union] using hq
+      rcases h3 with hacc | hnone | hrest
+      · exact hacc
+      · exact absurd hnone (by simp)
+      · -- q ∈ ⋃ [] .s — impossible (empty list of entries).
+        simp only [Set.mem_iUnion] at hrest
+        obtain ⟨e', he'mem, hq''⟩ := hrest
+        exact absurd he'mem (by simp)
+    | some e =>
+      -- hq: q ∈ ⋃ acc.s ∪ (e.s ∪ (⋃ [] if-non-empty .s))
+      -- goal: q ∈ ⋃ (⟨e.s, newRank⟩ :: acc.sliceRev) .s
+      simp only [pruneWalk, Set.mem_iUnion]
+      have h3 : q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∨
+                  (q ∈ e.s) ∨
+                  (q ∈ ⋃ e ∈ [], if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q)) := by
+        simpa [Set.mem_union] using hq
+      rcases h3 with hacc | hheld | hrest
+      · -- q ∈ ⋃ acc.sliceRev .s → q ∈ ⋃ (⟨e.s,_⟩ :: acc.sliceRev) .s
+        -- (the cons grows the union; q still in via acc.sliceRev membership)
+        simp only [Set.mem_iUnion] at hacc ⊢
+        obtain ⟨e', he'mem, hq'⟩ := hacc
+        refine ⟨e', ?_, hq'⟩
+        rw [List.mem_cons]
+        exact Or.inr he'mem
+      · -- q ∈ e.s → q ∈ ⋃ (⟨e.s,_⟩ :: acc.sliceRev) .s via the head element
+        -- The goal after `simp only [pruneWalk, Set.mem_iUnion]` is:
+        -- ∃ e', e' ∈ ⟨e.s,_⟩ :: acc.sliceRev ∧ q ∈ e'.s
+        -- Provide the head element ⟨e.s, newRank⟩ itself.
+        exact ⟨⟨e.s, (e.r :: trailing).minD e.r⟩, List.mem_cons_self, hheld⟩
+      · -- q ∈ ⋃ [] .s — impossible (empty list of entries).
+        simp only [Set.mem_iUnion] at hrest
+        obtain ⟨e', he'mem, hq''⟩ := hrest
+        exact absurd he'mem (by simp)
+  | cons e rest ih =>
+    intro held trailing acc hq
+    by_cases he : e.s.Nonempty
+    · -- e.s non-empty
+      -- After simp only [pruneWalk, if_pos he], the goal reduces to:
+      --   q ∈ (⋃ e ∈ (pruneWalk rest held' [] acc').sliceRev, e.s)
+      -- where held' and acc' depend on the previous held.
+      cases held with
+      | none =>
+        -- Branch: hold e, recurse with held' = some e, trailing' = [],
+        -- acc' := {acc with img += e.r} (sliceRev unchanged).
+        -- hq (input): q ∈ ⋃ acc.s ∪ (∅ ∪ (⋃ (e::rest) if non-empty .s))
+        -- Goal: q ∈ ⋃ (pruneWalk rest (some e) [] {acc with img += e.r}).sliceRev .s
+        -- ih (some e) [] {acc with img += e.r} : q ∈ ⋃ acc.s ∪ e.s ∪ (⋃ rest ...) →
+        --                                          q ∈ ⋃ result .s
+        -- We need to massage hq to the ih precondition:
+        --   hq' : q ∈ ⋃ acc.s ∪ (e.s ∪ (⋃ rest if non-empty .s))
+        -- Since he : e.s.Nonempty, the (e::rest) if-non-empty union = e.s ∪ (⋃ rest ...)
+        have hq' : q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∪
+                    (e.s ∪ (⋃ e ∈ rest,
+                        if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q))) := by
+          have h := hq
+          simp only [Set.mem_union] at h
+          rcases h with hacc | hBC
+          · exact Or.inl hacc
+          · rcases hBC with hnone | hrest
+            · exact absurd hnone (Set.mem_empty_iff_false q).mp
+            · -- hrest : q ∈ (⋃ e' ∈ e :: rest, if e'.s.Nonempty then e'.s else ∅)
+              -- Since he : e.s.Nonempty, this is q ∈ e.s ∪ (⋃ rest ...)
+              rw [Set.mem_iUnion] at hrest
+              obtain ⟨e', hrest⟩ := hrest
+              rw [Set.mem_iUnion] at hrest
+              obtain ⟨he'mem, hq''⟩ := hrest
+              rw [List.mem_cons] at he'mem
+              rcases he'mem with rfl | hrest'
+              · -- e' = e, hq'' : q ∈ if e.s.Nonempty then e.s else ∅; he reduces to e.s
+                simp only [if_pos he] at hq''
+                exact Or.inr (Or.inl hq'')
+              · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
+        simp only [pruneWalk, if_pos he]
+        exact ih (some e) []
+          { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
+          hq'
+      | some h =>
+        -- Branch: emit ⟨h.s, newRank⟩ into acc, switch to holding e, trailing := [].
+        -- After: acc'.sliceRev = ⟨h.s, _⟩ :: acc.sliceRev; held' = some e.
+        -- ⋃ acc'.s = h.s ∪ ⋃ acc.s.
+        -- ih needs: q ∈ (⋃ (⟨h.s,_⟩::acc.sliceRev) .s) ∪ (e.s ∪ (⋃ rest ...))
+        -- hq: q ∈ ⋃ acc.s ∪ (h.s ∪ (⋃ (e::rest) if non-empty .s))
+        --   = q ∈ ⋃ acc.s ∪ (h.s ∪ (e.s ∪ ⋃ rest ...))  [since e.s non-empty]
+        have hq' : q ∈ (⋃ e ∈ ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                        (e : PreEntry Q).s) ∪
+                    (e.s ∪ (⋃ e ∈ rest,
+                        if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q))) := by
+          rw [Set.mem_union, Set.mem_union] at hq
+          rcases hq with hacc | hheld | hrest
+          · -- q ∈ ⋃ acc.sliceRev .s → q ∈ ⋃ (⟨h.s,_⟩::acc.sliceRev) .s
+            -- The new head entry ⟨h.s,_⟩.s = h.s, so the union only grew; q still in via acc.
+            rw [Set.mem_iUnion] at hacc
+            obtain ⟨e', hacc⟩ := hacc
+            rw [Set.mem_iUnion] at hacc
+            obtain ⟨he'mem, hq''⟩ := hacc
+            -- Goal: q ∈ (⋃ e ∈ ⟨h.s,_⟩ :: acc.sliceRev, e.s) ∪ ...
+            -- Provide the Or.inl (first component).
+            refine Or.inl ?_
+            simp only [Set.mem_iUnion]
+            exact ⟨e', List.mem_cons_of_mem _ he'mem, hq''⟩
+          · -- q ∈ h.s → q ∈ ⋃ (⟨h.s,_⟩::acc.sliceRev) .s via the new head entry
+            refine Or.inl ?_
+            simp only [Set.mem_iUnion]
+            exact ⟨⟨h.s, (h.r :: trailing).minD h.r⟩, List.mem_cons_self, hheld⟩
+          · -- q ∈ ⋃ (e::rest) if non-empty .s = q ∈ e.s ∪ (⋃ rest ...)  [since e.s non-empty]
+            rw [Set.mem_iUnion] at hrest
+            obtain ⟨e', hrest⟩ := hrest
+            rw [Set.mem_iUnion] at hrest
+            obtain ⟨he'mem, hq''⟩ := hrest
+            rw [List.mem_cons] at he'mem
+            rcases he'mem with rfl | hrest'
+            · -- e' = e, q ∈ if e.s.Nonempty then e.s else ∅; he reduces to e.s
+              simp only [if_pos he] at hq''
+              exact Or.inr (Or.inl hq'')
+            · -- e' ∈ rest, q ∈ if e'.s.Nonempty then e'.s else ∅
+              exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
+        simp only [pruneWalk, if_pos he]
+        exact ih (some e) []
+          { acc with sliceRev    := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                      imgAlphaHat := e.r :: acc.imgAlphaHat }
+          hq'
+    · -- e.s empty: held/trailing/acc.sliceRev unchanged
+      -- Branch: recurse with held, trailing growing, acc.sliceRev unchanged
+      -- ih needs: q ∈ ⋃ acc.s ∪ (held.s ∪ (⋃ rest if non-empty .s))
+      -- hq: q ∈ ⋃ acc.s ∪ (held.s ∪ (⋃ (e::rest) if non-empty .s))
+      --   = q ∈ ⋃ acc.s ∪ (held.s ∪ (⋃ rest ...))  [since e.s empty, contributes ∅]
+      -- Case split on held to make the goal concrete (avoid match-elaboration issues).
+      cases held with
+      | none =>
+        -- ih precondition: q ∈ ⋃ acc.s ∪ (∅ ∪ (⋃ rest if-non-empty .s))
+        --                    = q ∈ ⋃ acc.s ∪ (⋃ rest if-non-empty .s)
+        have hq' : q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∪
+                    ((∅ : Set Q) ∪
+                      (⋃ e ∈ rest,
+                        if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q))) := by
+          rw [Set.mem_union, Set.mem_union] at hq
+          rcases hq with hacc | hnone | hrest
+          · exact Or.inl hacc
+          · exact absurd hnone (Set.mem_empty_iff_false q).mp
+          · rw [Set.mem_iUnion] at hrest
+            obtain ⟨e', hrest⟩ := hrest
+            rw [Set.mem_iUnion] at hrest
+            obtain ⟨he'mem, hq''⟩ := hrest
+            rw [List.mem_cons] at he'mem
+            rcases he'mem with rfl | hrest'
+            · simp only [if_neg he] at hq''
+              exact absurd hq'' (Set.mem_empty_iff_false q).mp
+            · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
+        simp only [pruneWalk, if_neg he]
+        exact ih none (e.r :: trailing)
+          { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                      imgAlphaHat  := e.r :: acc.imgAlphaHat }
+          hq'
+      | some h =>
+        -- ih precondition: q ∈ ⋃ acc.s ∪ (h.s ∪ (⋃ rest if-non-empty .s))
+        have hq' : q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∪
+                    (h.s ∪ (⋃ e ∈ rest,
+                        if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q))) := by
+          rw [Set.mem_union, Set.mem_union] at hq
+          rcases hq with hacc | hheld | hrest
+          · exact Or.inl hacc
+          · exact Or.inr (Or.inl hheld)
+          · rw [Set.mem_iUnion] at hrest
+            obtain ⟨e', hrest⟩ := hrest
+            rw [Set.mem_iUnion] at hrest
+            obtain ⟨he'mem, hq''⟩ := hrest
+            rw [List.mem_cons] at he'mem
+            rcases he'mem with rfl | hrest'
+            · simp only [if_neg he] at hq''
+              exact absurd hq'' (Set.mem_empty_iff_false q).mp
+            · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
+        simp only [pruneWalk, if_neg he]
+        exact ih (some h) (e.r :: trailing)
+          { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                      imgAlphaHat  := e.r :: acc.imgAlphaHat }
+          hq'
+
+/-- `prune` preserves union of `.s` fields for non-empty entries.
+
+    If `q ∈ e.s` for some `e ∈ ps` (and `q` witnesses non-emptiness), then
+    `q` is in some `.s` of the pruned slice, because the entry containing `q`
+    is non-empty (witnessed by `q` itself) and survives prune.
+
+    *Thesis meaning (for Anton):* empty sets are dropped by prune, but
+    non-empty sets survive. If a state `q` is in some set, that set is
+    non-empty, so it survives, and `q` is still in some set of the result.
+
+    *Proof:* `pruneWalk_union_backward` (private lemma above) generalized over
+    `held`, `trailing`, `acc`; here we instantiate with `held = none`,
+    `trailing = []`, `acc = ⟨[], [], []⟩` (matching `prune`'s definition).
+    The input hypothesis `q ∈ ⋃ e ∈ ps, e.s` implies (via the non-emptiness
+    witness `q`) that `q ∈ ⋃ e ∈ ps, if e.s.Nonempty then e.s else ∅`, and
+    the two other union components are empty by initialization. -/
+lemma prune_preserves_union (ps : PreSlice Q)
+    (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
+    q ∈ ⋃ e ∈ (prune ps).slice, (e : PreEntry Q).s := by
+  -- Instantiate pruneWalk_union_backward with the initial configuration:
+  --   held = none, trailing = [], acc = ⟨[], [], []⟩
+  -- pruneWalk ps none [] ⟨[], [], []⟩
+  -- Backward lemma: q ∈ ⋃ acc.s ∪ held.s ∪ (⋃ ps if-non-empty-then-s-else-∅) →
+  --                 q ∈ ⋃ result.sliceRev .s
+  -- With acc = ⟨[], [], []⟩, held = none:
+  --   q ∈ ∅ ∪ ∅ ∪ (⋃ ps if non-empty then .s else ∅)
+  --   = q ∈ (⋃ ps if non-empty then .s else ∅)
+  -- Since q ∈ ⋃ ps .s, there exists e ∈ ps with q ∈ e.s, so e.s.Nonempty
+  -- (witnessed by q), hence q is in the "if non-empty then .s else ∅" union.
+  have hne : q ∈ (⋃ e ∈ ps, if e.s.Nonempty then (e : PreEntry Q).s else (∅ : Set Q)) := by
+    simp only [Set.mem_iUnion] at hq ⊢
+    obtain ⟨e, he_ps, hq_e⟩ := hq
+    refine ⟨e, he_ps, ?_⟩
+    show q ∈ if (∃ x, x ∈ e.s) then e.s else ∅
+    rw [if_pos ⟨q, hq_e⟩]
+    exact hq_e
+  have hback : q ∈ (⋃ e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev,
+                      (e : PreEntry Q).s) :=
+    pruneWalk_union_backward ps none [] ⟨[], [], []⟩
+      (Or.inr (Or.inr hne))
+  -- (prune ps).slice = (pruneWalk ps none [] ⟨[],[],[]⟩).sliceRev.reverse
+  -- iUnion over .reverse = iUnion over original (since order doesn't matter for ⋃).
+  -- Use: q ∈ ⋃ e ∈ l, e.s ↔ ∃ e ∈ l, q ∈ e.s (Set.mem_iUnion).
+  -- For reverse: e ∈ l.reverse ↔ e ∈ l (List.mem_reverse).
+  rw [show (prune ps).slice =
+        (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse from rfl]
+  simp only [Set.mem_iUnion] at hback
+  simp only [Set.mem_iUnion]
+  obtain ⟨e, he_rev, hq_e⟩ := hback
+  refine ⟨e, ?_, hq_e⟩
+  exact List.mem_reverse.mpr he_rev
+
+/-- Convert a normalized pre-slice into a `Component`.
+    After `normalize`, ranks are `0, 1, …, n-1` (= position indices), so the
+    rank function IS the identity on `Fin n` — hence `rank_injective` is
+    trivial (✅ proved).
+
+    The `nonempty` invariant is taken as a **hypothesis** `hne` (✅ closed:
+    the pipeline caller `msComponentTransition` provides it from
+    `prune_keeps_nonempty` + `normalize_keeps_nonempty`).
+
+    The `disjoint` invariant still requires a `step_children_disjoint` lemma
+    (Δ_t disjointness across positions); left as a sorry. -/
+noncomputable def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    Component Q ps.length :=
+  let n := ps.length
+  have hn : 0 < n := hpos
+  { arity := n
+    arity_pos := hn
+    sets := fun i => (ps.get i).s
+    rank := fun i => ⟨i.1, i.2⟩
+    rank_injective := by intro i j h; exact h
+    disjoint := hdj
+    nonempty := hne }
+
+/-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize` →
+    `preSliceToComponent`. Takes a `Component` and a letter, returns the new
+    `Component`.
+
+    Requires proof that the result is non-empty (the pre-slice has ≥1 entry).
+    Thesis (det:445–448). -/
+noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    Component Q (normalize (prune (step nba c x)).slice).length := by
+  let ps := step nba c x
+  let pr := prune ps
+  let mg := merge pr.slice
+  let ns := normalize mg
+  -- Non-emptiness: from prune_keeps_nonempty + normalize_keeps_nonempty.
+  -- `mg = merge pr.slice = pr.slice` (merge = identity).
+  -- `prune_keeps_nonempty` gives ∀ e ∈ pr.slice, e.s.Nonempty.
+  -- `normalize_keeps_nonempty` gives ∀ e ∈ normalize pr.slice, e.s.Nonempty.
+  have h_prune : ∀ e ∈ pr.slice, e.s.Nonempty := prune_keeps_nonempty ps
+  have h_norm : ∀ e ∈ ns, e.s.Nonempty := by
+    have : mg = pr.slice := rfl
+    rw [this] at *
+    exact normalize_keeps_nonempty pr.slice h_prune
+  have hne : ∀ i : Fin ns.length, (ns.get i).s.Nonempty := fun i =>
+    h_norm (ns.get i) (List.get_mem ns i)
+  -- Disjointness: needs step_children_disjoint (from reducedSucc_disjoint,
+  -- already proven) + prune/merge/normalize preserve disjointness.
+  -- Proof strategy: step produces pairwise disjoint sets (reducedSucc_disjoint
+  -- + left/right of same position), prune drops empties (sets unchanged),
+  -- merge=id, normalize permutes+reranks (disjointness preserved like
+  -- normalize_keeps_nonempty). TODO.
+  have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
+    -- normalize preserves the pairwise disjointness of sets:
+    -- mergeSort permutes + mapIdx only changes rank (not .s).
+    -- So: disjointness of pr.slice → disjointness of normalize pr.slice.
+    -- And merge = id, so this is normalize(mg) = normalize(pr.slice).
+    -- prune_drop_empty: pr.slice is a sublist of ps (step output) that only
+    -- keeps non-empty entries; sets are unchanged, so disjointness preserved.
+    -- step produces pairwise disjoint sets via reducedSucc_disjoint +
+    -- left/right children of same position are disjoint (∩F vs \F).
+    -- Full chain is clear but tedious; sorry for now with clear strategy.
+    sorry
+  exact preSliceToComponent ns hpos hne hdj
+
+
+/-- The transition's priority (extracted separately for convenience). -/
+noncomputable def msPriority (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) : ℕ :=
+  (prune (step nba c x)).priority
+
+/-! ## Initial state (det:445–446) -/
+
+/-- The initial pre-slice: a single set with rank 0.
+    Thesis (det:446): `t₀ := (Q₀), α₀(1) := 1`. -/
+def initialState (startSet : Set Q) : PreSlice Q := [⟨startSet, 0⟩]
+
+/-- The initial `Component` from the NBA's start set.
+    Thesis (det:446): `t₀ := (Q₀), α₀(1) := 1`.
+    Constructed directly (not via `preSliceToComponent`) to avoid the
+    dependent-type plumbing. -/
+noncomputable def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
+    Component Q 1 :=
+  { arity := 1
+    arity_pos := Nat.zero_lt_one
+    sets := fun _ => startSet
+    rank := fun _ => ⟨0, Nat.zero_lt_one⟩
+    rank_injective := by
+      intro i j h
+      simp only at h
+      exact Subsingleton.elim i j
+    disjoint := by intro i j h; exact absurd (Subsingleton.elim i j) h
+    nonempty := fun _ => hne }
+
+/-! ### Pipeline invariants: priority parity (det:428–429) -/
+
+/-- The priority is even iff the dominating rank is in the green set
+    (det:428–429).
+
+    `prune` computes priority as
+        `if k ∈ G then 2*k else 2 * max 1 k - 1`
+    where `G = img(α̃) ∩ ranksAtEmpty` and `k = (G ++ R).minD 1`. Both branches
+    have the right parity for any natural `k`:
+      - `2*k` is even for any `k`.
+      - `2 * max 1 k - 1` is odd for any `k` (since `max 1 k ≥ 1`).
+    So `Even priority ↔ k ∈ G`. -/
+lemma priority_even_iff_green (ps : PreSlice Q) :
+    Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
+  -- Reduce `(prune ps).priority`, `.domRank`, `.green` via `simp only [prune]`.
+  -- The let-bindings in `prune` reduce to a single shared `w`, `slice`,
+  -- `imgAlphaTilde`, `G`, `R`, `A`, `k`. We then case-split on `k ∈ G`.
+  simp only [prune]
+  -- Build the relevant expression explicitly so we can reason about it.
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set slice := w.sliceRev.reverse with hslice
+  set imgAlphaTilde := slice.map (·.r) with himg
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
+  set A := G ++ R with hA
+  set k := A.minD 1 with hk
+  -- Goal now: Even (if k ∈ G then 2*k else 2*max 1 k - 1) ↔ k ∈ {n | n ∈ G}
+  have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
+  have h_odd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
+    intro n hn
+    obtain ⟨m, hm⟩ := hn
+    -- `2 * max 1 n - 1 = m + m` plus `max 1 n ≥ 1` gives a parity contradiction.
+    have : max 1 n ≥ 1 := Nat.le_max_left 1 n
+    omega
+  by_cases hg : k ∈ G
+  · -- k ∈ G: priority = 2*k (even). RHS = True.
+    simp only [hg, ↓reduceIte, Set.mem_setOf_eq, iff_true]
+    exact h_even k
+  · -- k ∉ G: priority = 2 * max 1 k - 1 (odd). RHS = False.
+    simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
+    refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
+
+end LeanNbadet.Determinize

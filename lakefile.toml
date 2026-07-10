@@ -1,0 +1,15 @@
+name = "LeanNbadet"
+version = "0.1.0"
+defaultTargets = ["LeanNbadet"]
+
+[[lean_lib]]
+name = "LeanNbadet"
+
+# Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,
+# ωSequence — the foundation we build the NBA→DPA construction on.
+# Pinned to a commit that targets leanprover/lean4:v4.31.0-rc2 (our toolchain).
+# Fetched into .lake/packages/cslib (persists; re-fetchable from this rev).
+[[require]]
+name = "cslib"
+scope = "leanprover"
+rev = "87c249dac6d87c09469e9655be6cb737d58ca1d0"
