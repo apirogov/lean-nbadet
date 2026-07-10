@@ -1,0 +1,32 @@
+# Lean NBA→DPA Determinization — Agent Rules
+
+## MANDATORY: Build after EVERY .lean edit
+
+After EVERY edit to a `.lean` file, you MUST run a build BEFORE doing anything else:
+
+```bash
+lake build LeanNbadet.Determinize.Correctness.Soundness 2>&1 | tee /tmp/build_check.log
+```
+
+Then check:
+```bash
+grep -c "^error:" /tmp/build_check.log
+grep -c "declaration uses.*sorry" /tmp/build_check.log
+```
+
+If there are errors, FIX THEM before writing any new code. Do NOT write new
+lemmas on top of broken foundations.
+
+If you write a context note ("✅ PROVED", "DONE", etc.), you MUST have a
+successful build (0 errors) in the most recent tool output. Marking something
+as proven without a build is LYING.
+
+## MANDATORY: One lemma at a time
+
+Write ONE lemma → build → fix errors → build clean → THEN move to the next
+lemma. Never write multiple lemmas without building.
+
+## MANDATORY: Pipe build output to temp file
+
+NEVER re-run `lake build` repeatedly to inspect errors. Builds take 2+ minutes.
+Always pipe to `/tmp/build_check.log` and use `grep`/`read` to inspect.
