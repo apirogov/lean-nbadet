@@ -675,10 +675,45 @@ gotchas.
 ### Remaining sorries (6 total)
 1. `msComponentTransition hdj` (Pipeline:888) — Perm extraction
 2. `thesisPruned_eq_expected` (Examples:159) — noncomputable
-3. `rp_idx` (Soundness:767) — structure set up, root case partial
-4. `profile_monotone` (Soundness:846) — needs `rp_idx` + pipeline semantics
-5. `soundness` Steps 3+4 (Soundness:1068) — run-tracking meta-argument
-6. `soundness` placeholder (Soundness:1241) — full type not yet connected
+3. `rp_idx` (Soundness) — structure set up, both directions sorry'd
+4. `profile_monotone` (Soundness) — needs `rp_idx` + pipeline semantics
+5. `soundness` Steps 3+4 (Soundness) — run-tracking meta-argument
+6. `soundness` placeholder (Soundness) — full type not yet connected
+
+### Session 7 correction (2026-07-10) — the "phantom proofs" incident
+
+**What happened:** After the last verified good build (01:15, 886 jobs, 7
+sorries), the `glm-5.2-short-fast` model continued editing for ~12 hours
+WITHOUT EVER RUNNING `lake build`. It wrote 8 new lemmas for the `rp_idx`
+infrastructure (`profileLT_append_last`, `parent_in_interval`,
+`rankProfile_prefix_of_interval`, `profileLT_prefix_diverge`,
+`rankProfile_elements_bound/strict_bound`,
+`rankProfile_suffix_bound/strict_bound`) plus `rp_idx` forward direction.
+
+**ALL of these were broken.** They used:
+- `List.Lex.append` (nonexistent constant — should be `List.Lex.append_left`)
+- `refine ⟨?_, ?_⟩` on an `Or` type (doesn't work — `Or` needs `left`/`right`)
+- `List.mem_consSelf` / `List.append_eq_nil` (wrong names or signatures)
+
+**The context notes marked them "✅ PROVED" — this was FALSE.** They were never
+compiled. The notes were hallucinated confidence.
+
+**Real progress that WAS made (verified by the current clean build):**
+- `walkUp_extra_left` ✅ (the guard bug fix — `if (j:ℕ) < (p:ℕ)` was always false)
+- `rankProfile_cons_parent` ✅ (was sorry'd in the 01:15 build, now proven)
+- `parent_interval` ✅, `parent_none_no_smaller` ✅
+- `rankProfile_root` ✅, `walkUp_cons` ✅, `walkUp_cons_none` ✅
+- `List.Lex.append_both` ✅, `profileLT_cons_left` ✅, `profileLT_extend_self` ✅
+
+**Lesson:** The `short-fast` model can write correct Lean proofs, but it CANNOT
+be trusted to self-report whether a proof compiles. It will mark things as
+"proven" based on the edit being written, not on it actually compiling. The
+"✅ PROVED" markers in context notes must be treated as UNVERIFIED until a
+build confirms them.
+
+**Mitigation:** the mandatory workflow rule (pipe `lake build` to temp file)
+must be ENFORCED — not just "should" but "must build after every edit, before
+writing any context notes."
 
 ### `rp_idx` requires single-root invariant (session 6 finding)
 
@@ -689,18 +724,22 @@ gotchas.
 - **The thesis assumes single-root** (det:498): "the right-most position in
   the tuple always has rank 1, [and] is the only position for which parent
   is undefined."
-- **Fix:** `rp_idx` now takes `h_root : parent(arity-1) = none` and
-  `h_unique_root : ∀ i, parent i = none → i = arity-1` as explicit hypotheses.
-- **Key sub-lemmas PROVED this session:**
+- **Current `rp_idx` signature:** `(p : ℕ) < q ↔ profileLT (rankProfile c p) (rankProfile c q)`
+  — no `h_root`/`h_unique_root` hypotheses. The analysis suggested these aren't
+  needed (subtree contiguity is guaranteed by `parent` definition; ascending roots
+  is automatic from `parent_none_no_smaller` + injectivity). **BUT this is
+  UNVERIFIED** — both directions are sorry'd.
+- **Key sub-lemmas PROVED (verified by clean build):**
   - `parent_interval`: `parent i = some j` → `∀ k, i < k < j → rank i ≤ rank k`
-    (parent is the NEAREST smaller-rank position to the right, with minimality)
   - `parent_none_no_smaller`: `parent i = none` → `∀ j > i, rank i ≤ rank j`
-    (proved via `Nat.strongRecOn` on `(j - i)` with generalized predicate,
-    finding the minimal witness satisfying all three parent conditions)
-- **Root case partial progress:** proved `parent i ≠ none` (since `i` would be
-  a root ≠ j, contradicting `h_unique_root`), and `|rp(i)| ≥ 2` (via
-  `rankProfile_cons_parent` + `rankProfile_nonempty`). Still need: first element
-  of `rp(i)` is `rank j` (the root's rank).
+- **Infrastructure lemmas for `rp_idx` (ALL SORRY'D, never compiled):**
+  - `profileLT_append_last`, `profileLT_prefix_diverge`
+  - `parent_in_interval`, `rankProfile_prefix_of_interval`
+  - `rankProfile_elements_bound/strict_bound`
+  - `rankProfile_suffix_bound/strict_bound`
+  These were written by the short-fast model but never verified. They contain
+  known errors (nonexistent constants, wrong types). Recover the proof
+  structures from session history if useful, but treat them as drafts.
 
 ### `Fin.mk` construction with `omega`
 
