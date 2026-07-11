@@ -512,8 +512,7 @@ lemma normalize_preserves_union {poolSize : ℕ} (ps : PreSlice Q)
   · simp only [List.mem_mapIdx]; exact ⟨i, hi, rfl⟩
   · simp only [hi_eq]; exact he_q
 
-/-!
-## Pre-slice → Component (closing the loop) + pipeline invariants -/
+/-! ## Pre-slice → Component (closing the loop) + pipeline invariants -/
 
 /-! ### Pipeline invariants: non-emptiness (needed by `preSliceToComponent`) -/
 
