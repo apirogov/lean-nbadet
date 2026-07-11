@@ -7,9 +7,14 @@ optimizations, following Anton Pirogov's PhD thesis
 
 ## Status
 
-Skeleton. Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
+**In progress.** Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) (Computer Science
 Library: deterministic automata, ω-words, ω-acceptors) and `mathlib4`.
+
+The pipeline (`step → prune → merge → normalize`), macro-state data structures,
+and most of the soundness infrastructure are built and compiling. **8 sorries
+remain** — see [`MASTER_PLAN.md`](./MASTER_PLAN.md) §10 for the current list and
+critical path.
 
 See **[`MASTER_PLAN.md`](./MASTER_PLAN.md)** for the full roadmap, scope,
 module layout, design decisions, and the Lean-for-Haskellers reading guide.
@@ -18,8 +23,8 @@ module layout, design decisions, and the Lean-for-Haskellers reading guide.
 
 ```bash
 cd lean-nbadet
-lake build           # build the library
-lake build LeanNbadet.Parity   # build a single module
+lake build                                        # full library
+lake build LeanNbadet.Determinize.Correctness.Soundness  # soundness module
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
@@ -32,7 +37,21 @@ lean-nbadet/
 ├── lakefile.toml          # project + cslib git dependency (pinned)
 ├── lean-toolchain         # leanprover/lean4:v4.31.0-rc2
 ├── LeanNbadet.lean        # library root (re-exports modules)
+├── AGENTS.md              # build workflow rules for AI assistants
+├── MASTER_PLAN.md         # full roadmap, phased plan, design decisions
+├── DECISIONS.md           # design rationale, Lean lessons, session logs
 └── LeanNbadet/
     ├── Basic.lean         # placeholder
-    └── Parity.lean        # calibration slice: DPA defn + "DBA is a parity" (WIP)
+    ├── Automata/
+    │   └── Dpa.lean       # transition-based DPA definition + DBA→DPA bridge
+    ├── Prelim/
+    │   ├── ReducedSplitTree.lean  # reduced split-trees, shape invariants
+    │   └── Konig.lean              # König's lemma (proved, reusable)
+    └── Determinize/
+        ├── MacroState.lean         # Component + MacroState (opt:160-168, det:194-211)
+        ├── Pipeline.lean            # step/prune/merge/normalize, msComponentTransition
+        ├── Examples.lean           # thesis running example, expected-result theorems
+        └── Correctness/
+            └── Soundness.lean      # lem:nba_to_dpa (det:1423-1537) — in progress
 ```
+

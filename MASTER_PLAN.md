@@ -304,9 +304,10 @@ at the bottom of `Determinize/Examples.lean`.
   - `msComponentTransition` `hdj` (1): disjointness preservation (Perm). Causes
     a transitive warning on `run_containment` (which uses msComponentTransition
     via `macroTransition`).
-  - **Soundness proof (4 declarations):** `rp_idx`, `rankProfile_cons_parent`
-    (NEW fuel-monotonicity sub-lemma), `profile_monotone`,
-    `soundness` (Steps 3+4 in body).
+  - **Soundness proof (5 declarations):** `profileLT_append_left` (helper),
+    `rp_idx` (forward s<r sub-case only), `profile_monotone`,
+    `soundness` Steps 3+4, plus 2 more helper sorries
+    (`profileLT_append_right`, `profileLT_prefix_ext_decompose`).
   - **Example bridge (1):** `thesisPruned_eq_expected` (noncomputable).
 - [x] **`reducedSucc_union_eq_image` ✅ FULLY PROVED** (det:391): the KEY
       run-containment lemma. Forward: `Δ_t ⊆ setImage` (monotonicity).
@@ -318,19 +319,18 @@ at the bottom of `Determinize/Examples.lean`.
   `Pipeline.lean` — map every Lean def/lemma to its thesis counterpart,
   explain the proof techniques in thesis-reader-friendly terms.
 - *Next priorities:*
-  (1) **`rp_idx`** — structural induction on rank tree using `parent_right_of`
-  and `parent_rank_lt` (proven). Needs: strictly-ascending profiles, common
-  ancestor lemma, lex-order = position order.
-  (2) **`profile_monotone`** — pipeline semantics comparison; needs `rp_idx`.
-  (3) **`soundness` Steps 3+4** — run-tracking meta-argument; needs
-  `run_containment` ✅ + `profile_monotone` ⏳.
-  (4) **`MacroStateAt → profile sequence` bridge def** ✅ DONE — `profileAt`
-  defined: `rankProfileOf (macroStateSeq ... n).comp (ρ n) (run_containment ...)`.
-  PoolSize-varying across transitions handled by projecting to `List ℕ`.
-  Note: `walkUp` guard fixed in session 5 — was `p < j` (always false since
-  `parent_right_of` proves `j < p`); corrected to `j < p` so `rankProfile`
-  now actually walks to root.
-  (5) Perm extraction → `hdj` (low priority, construction invariant only).
+  (1) **`profileLT_append_left`** — `profileLT a b → profileLT (a ++ suffix) b`.
+      Blocked by `let m :=` binding in `profileLT` def preventing `rw`. Need to
+      either restructure the proof to avoid `unfold profileLT` or use `change`/`show`.
+  (2) **`rp_idx` s<r sub-case** — when `parent a = some r`, `parent b = some s`,
+      `s < r`. Need lemma: `s` is a descendant of `r` in the parent tree, so
+      `rp s = rp r ++ middle` (prefix extension). Then `profileLT_prefix_diverge`
+      with common prefix `rp r` and `rank a < rank c1` (first element of middle).
+  (3) **`profile_monotone`** — pipeline semantics comparison; needs `rp_idx`.
+  (4) **`soundness` Steps 3+4** — run-tracking meta-argument; needs
+      `run_containment` ✅ + `profile_monotone` ⏳.
+  (5) **`profileAt`** ✅ DONE — bridge def: `rankProfileOf (macroStateSeq ... n).comp`.
+  (6) Perm extraction → `hdj` (low priority, construction invariant only).
 
 ### Phase 5 — Completeness  `L(DPA) ⊆ L(NBA)`  *(heaviest)*
 - `RunDag.lean`: run-DAG, marked/unmarked edges, bad paths, `l_i`, `good(i)`
@@ -488,78 +488,81 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 
 ---
 
-## 10. Handover quick-reference (end of session 5)
+## 10. Handover quick-reference (end of session 9)
 
-**Build:** `lake build` — green (894 jobs, 0 errors, 6 root-cause sorries +
-1 transitive warning = 7 declaration-level sorry warnings).
+**Build:** `lake build` — green (886 jobs, 0 errors, 8 sorry warnings).
 
 **Reading order for a fresh session:**
 1. This file (§4 Phase status).
 2. `DECISIONS.md` — design rationale, Lean lessons, sorry strategies.
 3. The plumbing guides in `Soundness.lean` and `Pipeline.lean`.
-4. The 5 sorries (categorized below).
+4. The sorries (categorized below).
 
-**5 remaining root-cause sorries + 1 transitive warning (7 warnings total), by module:**
+**8 remaining sorries, by module:**
 
 | Module | Sorries | What they are |
 |---|---|---|
 | `Pipeline.lean` | 1 | `msComponentTransition hdj` (Perm + step disjointness chain) |
-| `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable) |
-| `Soundness.lean` | 4 | `rp_idx` + `rankProfile_cons_parent` (NEW fuel-monotonicity sub-lemma, sorry'd); `profile_monotone` (Step 1); `soundness` Steps 3+4 |
+| `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable `prune`) |
+| `Soundness.lean` | 6 | `profileLT_append_left` (helper: `let m :=` blocks `rw`); `profileLT_append_right` (helper); `profileLT_prefix_ext_decompose` (helper); `rp_idx` forward s<r sub-case; `profile_monotone` (Step 1); `soundness` Steps 3+4 |
 
-(Plus 1 transitive warning on `run_containment` from `msComponentTransition`'s `hdj` sorry.)
+**Critical path now:** `profileLT_append_left` (min-change through `let` binding)
+→ `rp_idx` s<r sub-case (needs parent-tree prefix lemma) → `profile_monotone`
+→ `soundness` Steps 3+4.
 
-**Critical path now:** `rankProfile_cons_parent` (fuel-monotonicity) →
-`rp_idx` (uses rank-tree geometry + `rankProfile_cons_parent`) →
-`profile_monotone` → `soundness` Steps 3+4.
-(`prune_preserves_union` ✅, `run_containment` ✅, `profileAt` bridge ✅ CLOSED this session.)
+**What was proven in sessions 6–9 (since the session-5 handover):**
 
-**Newly proven this session (session 5, 2026-07-10):**
-- **`prune_preserves_union`** ✅ — full structural induction on `pruneWalk`
-  (3-component union invariant over acc.sliceRev ∪ held.s ∪ non-empty ps entries).
-  Backward lemma `pruneWalk_union_backward` + final bridge via
-  `List.mem_reverse` + `simp only [Set.mem_iUnion]`.
-- **`preSliceToComponent_Q_t_eq`** ✅ — bridge lemma:
-  `(preSliceToComponent ps _ _ _).Q_t = ⋃ e ∈ ps, (e : PreEntry Q).s`.
-- **`run_containment`** ✅ — full inductive step, end-to-end chain:
-  `himg (∈ setImage(Q_t))` → `reducedSucc_union_eq_image` →
-  `step_covers_reducedSucc` → `prune_preserves_union` → `normalize_preserves_union` →
-  `preSliceToComponent_Q_t_eq`.
-- **`profileAt`** ✅ DEFINED (NEW) — bridge: `rankProfileOf (macroStateSeq ... n).comp
-  (ρ n) (run_containment ...)`. Projects varying-poolSize components to `List ℕ`.
-- **`rankProfile_nonempty`** ✅ + **`rankProfile_last`** ✅ — NEW helpers for `rp_idx`:
-  profile is nonempty; last element = leaf's rank.
-- **Bug fix:** `walkUp` guard in `rankProfile` was REVERSED (`if p < j` always
-  false since `parent_right_of` gives `j < p`); fixed to `if j < p` so
-  `rankProfile` actually walks up to root. Pre-fix, `rankProfile c i = [c.rank i]`
-  for all `i` (silently wrong); post-fix, correctly collects ranks leaf→root.
-- **Bug fix context:** `walkUp` was nested in `where` clause of `rankProfile`;
-  extracted to top-level `noncomputable def walkUp` so lemmas can reference it.
+*Session 6 (rank-tree geometry):*
+- `rankProfile_root` ✅, `rankProfile_nonempty` ✅, `rankProfile_cons_parent` ✅
+- `parent_interval` ✅, `parent_none_no_smaller` ✅
+- `parent_in_interval` ✅, `parent_interval_strict` ✅, `parent_strict_rank` ✅
+- `profileLT_append_last` ✅, `profileLT_prefix_diverge` ✅
+- `rankProfile_elements_bound` ✅, `rankProfile_elements_strict_bound` ✅
+- `rankProfile_prefix_of_interval` ✅
+- `rankProfile_suffix_bound` ✅, `rankProfile_suffix_strict_bound` ✅
+- Committed as `b98d0dd` — sorries reduced 13 → 7
+
+*Session 7 (phantom proofs incident):*
+- Discovered that 8 "proven" lemmas from the short-fast model were NEVER compiled
+- All had hallucinated "✅ PROVED" markers
+- Real progress confirmed by clean build: `walkUp_extra_left` ✅, `rankProfile_cons_parent` ✅
+- Mitigation: mandatory build-after-every-edit rule (see `AGENTS.md`)
+
+*Sessions 8–9 (`rp_idx` + profileLT infrastructure):*
+- `rp_idx` forward direction: root case + parent=q + parent<q + parent(q)=parent(p) ✅
+- `rp_idx` backward direction ✅ (contrapositive + forward + asymmetry)
+- `profileLT_irrefl` ✅ (uses `Std.Asymm` for `List Nat` lex order)
+- `profileLT_asymm` ✅ (case analysis: lex-less + prefix-extension)
+- Remaining: `rp_idx` forward s<r sub-case (needs parent-tree reachability lemma)
+- Helper lemmas sorried: `profileLT_append_left` (blocked by `let m :=` in `profileLT` def),
+  `profileLT_append_right`, `profileLT_prefix_ext_decompose`
+- Commits: `9bf16c6`, `b98d0dd`, `77b38b6`, `d5439f9`
 
 **Key facts for the next session:**
-- `pruneGo` was replaced by `pruneWalk` (carries `held + trailing`).
-- `konig_finite` is proved and reusable for Phase 5.
-- `Component` has `rank : Fin arity → Fin poolSize` (injective, not bijective) — D4/D5.
-- `step` uses D6 (pairwise-distinct fresh ranks for left children).
-- `grind` works well for set-theory facts; `omega` for arithmetic.
-- `Component.parent` is `Classical.choose` based; use `parent_right_of` and
-  `parent_rank_lt` (proven) to reason about it.
-- `profile_monotone` takes `c'` as a parameter (not computed inline).
+- `Std.Asymm (fun (x y : List ℕ) => x < y)` is available via `inferInstance` —
+  use `inst.asymm b a h2 h1` (note: explicit args `b a`, then proofs)
+- `List.take_eq_self_iff` replaces the non-existent `List.take_of_length_le`
+- `unfold profileLT` creates `let m := ...` bindings that BLOCK subsequent `rw` —
+  work around via `right` + `show` or by avoiding `unfold` entirely
+- `profileLT_prefix_diverge` takes implicit `{a : List ℕ}` — use `@... [] _ _ ...` to provide empty common prefix
+- `Option.ne_none_iff_exists.mp hpar` gives `∃ r, some r = c.parent a` (backwards!) — use `.symm`
+- `List.mem_cons_self` does not exist in Lean 4 / mathlib — use `by simp [List.mem_cons]` instead
+- `push_neg` is deprecated; use `push Not` (but `push_neg` still works)
+- `Nat.strongRecOn` creates a goal `(n : ℕ) → ((m : ℕ) → m < n → motive m) → motive n` —
+  `intro d' hd' a b hab hdeq` after `refine`
+- `Component.parent` is `Classical.choose` based; `parent_right_of` / `parent_rank_lt` to reason
+- `profile_monotone` takes `c'` as a parameter (not computed inline)
 - The soundness theorem's type is still `True` (placeholder); the full type
-  connects to the DPA acceptance condition.
+  connects to the DPA acceptance condition
 - `List.mergeSort_perm` + `List.mem_mapIdx` are the key lemmas for
-  normalize-preservation proofs.
-- `LTS.mem_setImage` is the key cslib lemma for setImage membership.
-- `Classical.choose_spec` extracts witnesses from existentials.
+  normalize-preservation proofs
+- `LTS.mem_setImage` is the key cslib lemma for setImage membership
+- `Classical.choose_spec` extracts witnesses from existentials
 - **`Set.Subset` is a `Prop` (not `∀ x, ...` functionally):** use
-  `have h_in_A : q ∈ A := ...; exact h_subset h_in_A` pattern; avoid
-  `h_subset x hx` direct application (universe inference may pick `Set α`
-  for `x`'s type wrong — see DECISIONS.md "Session 5 Lean lessons").
-- **`simp only [Set.mem_iUnion]` rewrites ALL nested `iUnion`s at once** (not
-  just outermost). Use to convert `(⋃ e ∈ l, P e)` membership to
-  `∃ e, ∃ (_ : e ∈ l), P e` directly, then `obtain ⟨e, hemem, hq⟩`.
-- **Implicit `{poolSize : ℕ}` may not infer from `PreSlice Q`** — supply
-  `@normalize_preserves_union _ _ 0 _ h_prune` explicitly.
+  `have h_in_A : q ∈ A := ...; exact h_subset h_in_A` pattern
+- **`simp only [Set.mem_iUnion]` rewrites ALL nested `iUnion`s at once**
+- **Implicit `{poolSize : ℕ}` may not infer from `PreSlice Q`** — supply explicitly
+- **`omega` is linear-only** (no products of variables); use `Fin.eq_of_val_eq` for Fin equality then `subst`
 
 ---
 

@@ -1232,7 +1232,64 @@ lemma rankProfile_suffix_strict_bound {poolSize : ℕ} (c : Component Q poolSize
     Appending to the smaller (better) profile preserves profileLT. -/
 lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
     profileLT (a ++ suffix) b := by
-  sorry
+  rcases Nat.le_total a.length b.length with hle | hle
+  · -- a.length ≤ b.length: profileLT a b must be lex-less (right disjunct impossible)
+    unfold profileLT at h
+    rw [min_eq_left hle] at h
+    rcases h with hlex | ⟨heq, hgtr⟩
+    · -- hlex: a.take a.length < b.take a.length
+      have hlex_lex : List.Lex (fun x y => x < y) (a.take a.length) (b.take a.length) :=
+        (List.lt_iff_lex_lt _ _).mp hlex
+      have hlen : (a.take a.length).length = (b.take a.length).length := by
+        simp [List.length_take, min_eq_left hle]
+      have ha_take : a.take a.length = a := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+      have hm_new_le : a.length ≤ min (a ++ suffix).length b.length := by
+        rw [List.length_append]
+        exact Nat.le_min.mpr ⟨Nat.le_add_right _ _, hle⟩
+      unfold profileLT
+      have htake_as :
+          (a ++ suffix).take (min (a ++ suffix).length b.length) =
+          a.take a.length ++ suffix.take (min (a ++ suffix).length b.length - a.length) := by
+        rw [List.take_append]
+        have h1 : a.take (min (a ++ suffix).length b.length) = a.take a.length := by
+          have := (List.take_eq_self_iff _).mpr hm_new_le
+          rw [this]; exact ha_take.symm
+        rw [h1]
+      have htake_b :
+          b.take (min (a ++ suffix).length b.length) =
+          b.take a.length ++ (b.drop a.length).take (min (a ++ suffix).length b.length - a.length) := by
+        have h1 : (b.take a.length).length = a.length := by
+          simp [List.length_take, min_eq_left hle]
+        have h2 : (b.take a.length).take (min (a ++ suffix).length b.length) = b.take a.length :=
+          (List.take_eq_self_iff _).mpr (by rw [h1]; exact hm_new_le)
+        have step1 :
+            b.take (min (a ++ suffix).length b.length) =
+            (b.take a.length ++ b.drop a.length).take (min (a ++ suffix).length b.length) :=
+          congrArg (fun x => x.take (min (a ++ suffix).length b.length))
+            (List.take_append_drop a.length b).symm
+        rw [step1, List.take_append, h1, h2]
+      -- Use change to expand profileLT's let-binding
+      change (a ++ suffix).take (min (a ++ suffix).length b.length) <
+        b.take (min (a ++ suffix).length b.length) ∨ _
+      rw [htake_as, htake_b]
+      left
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen _ _)
+    · exfalso; omega
+  · -- a.length > b.length: m_new = m_old = b.length, comparison exactly preserved
+    have hm_old : min a.length b.length = b.length := min_eq_right hle
+    have hm_new : min (a ++ suffix).length b.length = b.length :=
+      min_eq_right (by simp only [List.length_append]; omega)
+    have htake : (a ++ suffix).take b.length = a.take b.length := by
+      rw [List.take_append_of_le_length hle]
+    unfold profileLT at h
+    rw [hm_old] at h
+    unfold profileLT
+    rw [hm_new]
+    show (a ++ suffix).take b.length < b.take b.length ∨ _
+    rw [htake]
+    rcases h with hlex | ⟨heq, hgtr⟩
+    · exact Or.inl hlex
+    · exact Or.inr ⟨heq, by simp only [List.length_append]; omega⟩
 
 /-- Helper: if `profileLT a b`, then `profileLT a (b ++ suffix)`.
     Extending the worse profile preserves profileLT when a.length > b.length
