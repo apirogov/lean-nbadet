@@ -1291,21 +1291,6 @@ lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
     · exact Or.inl hlex
     · exact Or.inr ⟨heq, by simp only [List.length_append]; omega⟩
 
-/-- Helper: if `profileLT a b`, then `profileLT a (b ++ suffix)`.
-    Extending the worse profile preserves profileLT when a.length > b.length
-    (the min doesn't change). -/
-lemma profileLT_append_right {a b suffix : List ℕ} (h : profileLT a b) :
-    profileLT a (b ++ suffix) := by
-  sorry
-
-/-- Helper: if `profileLT a b` via prefix extension (a is longer, b is prefix),
-    then `a = b ++ middle` for some middle. -/
-lemma profileLT_prefix_ext_decompose {a b : List ℕ} (h : profileLT a b) :
-    (∃ middle : List ℕ, a = b ++ middle) ∨
-    (∃ (k : ℕ) (x y : ℕ) (ys : List ℕ),
-      a = a.take k ++ [x] ∧ b = a.take k ++ (y :: ys) ∧ b.length > k ∧ x < y) := by
-  sorry
-
 /-- profileLT is irreflexive. -/
 lemma profileLT_irrefl (a : List ℕ) : ¬profileLT a a := by
   intro h
