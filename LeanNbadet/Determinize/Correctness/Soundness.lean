@@ -622,6 +622,20 @@ lemma parent_strict_rank {poolSize : ℕ} (c : Component Q poolSize)
 
 /-! ## Key properties (det:1367–1372, 1454–1532) -/
 
+/-- If `parent i = some p` and `i < k < p`, then `rank i < rank k` (strict).
+    Follows from `parent_interval` (≤) + `rank_injective`. -/
+lemma parent_interval_strict {poolSize : ℕ} (c : Component Q poolSize)
+    {i p k : Fin c.arity} (hpar : c.parent i = some p)
+    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
+    (c.rank i : ℕ) < c.rank k := by
+  have hle : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
+  by_contra hcontr
+  push_neg at hcontr
+  have heq : (c.rank i : ℕ) = (c.rank k : ℕ) := Nat.le_antisymm hle hcontr
+  have hfin_eq : c.rank i = c.rank k := Fin.eq_of_val_eq heq
+  have : i = k := c.rank_injective hfin_eq
+  omega
+
 /-- Helper: `rankProfile c i` is non-empty (the walk always yields at least
     `[c.rank i]` since `c.arity ≥ 1`). -/
 lemma rankProfile_nonempty {poolSize : ℕ} (c : Component Q poolSize)
@@ -1214,41 +1228,117 @@ lemma rankProfile_suffix_strict_bound {poolSize : ℕ} (c : Component Q poolSize
         omega
   exact aux ((p : ℕ) - k - 1) k hik hkp (by rfl) x hx
 
-/-- lem:rp_idx (det:1367–1372): the "better-than" ordering on rank-profiles
-    corresponds to the left-to-right position order in the tuple.
+/-- Helper: if `profileLT a b`, then `profileLT (a ++ suffix) b` for any suffix.
+    Appending to the smaller (better) profile preserves profileLT. -/
+lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
+    profileLT (a ++ suffix) b := by
+  sorry
 
-    *Thesis proof (det:1373–1388):*
-    If `idx(p) < idx(q)`, then by definition of the rank tree, either:
-    (a) p is in the subtree of q's node (descendant) → rp(p) agrees with rp(q)
-        on the whole length of rp(q) and then extends further (longer → better).
-    (b) p is in the subtree of some left sibling of q or an ancestor → rp(p)
-        and rp(q) agree on a common prefix (up to their latest common ancestor),
-        then rp(p) continues with a smaller rank → lex-smaller → better.
-    Reversing the case analysis gives the other direction.
-
-    *Current status:* sorry'd. The proof requires understanding the rank-tree
-    structure encoded by `Component.parent`:
-    - `parent(i)` = nearest position `j > i` with `rank j < rank i` (det:496).
-    - The rank tree is a well-formed tree because `parent` always points right
-      and the rightmost position (rank = root) has `parent = none`.
-    - `rankProfile` walks from position `i` up to root via `parent`, collecting
-      ranks. The profile is strictly ascending (children have larger ranks).
-
-    The proof is a structural induction on the rank tree (or equivalently, on
-    the positions in the tuple). It needs the following lemmas about parent:
-    1. `parent j = some p` implies `p > j` (parent is to the right).
-    2. `parent j = some p` implies `rank p < rank j` (parent has smaller rank).
-    3. The "leftmost ancestor with smaller rank" property: if `p < q` and
-       `rank p < rank q`, then `rankProfile(p)` is lex-smaller or a prefix
-       extension of `rankProfile(q)`.
-
-    These lemmas are about the `Component.parent` function (det:496) and
-    require careful case analysis on the parent definition. -/
+/-- lem:rp_idx: the "better-than" ordering on rank-profiles corresponds to the
+    left-to-right position order in the tuple. -/
 lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
     {p q : Fin c.arity} :
     (p : ℕ) < q ↔ profileLT (rankProfile c p) (rankProfile c q) := by
   constructor
-  · sorry
+  · -- Forward: p < q → profileLT (rp p) (rp q)
+    intro hpq
+    have aux : ∀ (d : ℕ) (a b : Fin c.arity),
+        (a : ℕ) < (b : ℕ) → (b : ℕ) - (a : ℕ) - 1 = d →
+        profileLT (rankProfile c a) (rankProfile c b) := by
+      intro d
+      refine Nat.strongRecOn d ?_
+      intro d' hd' a b hab hdeq
+      by_cases hpar : c.parent a = none
+      · -- Case 1: a is root. rp a = [rank a].
+        have hrp_a : rankProfile c a = [(c.rank a : ℕ)] := rankProfile_root c hpar
+        -- All elements of rp b are > rank a
+        have hbound : ∀ x, x ∈ rankProfile c b → (c.rank a : ℕ) < x :=
+          rankProfile_elements_strict_bound c hpar hab
+        -- rp b is nonempty → first element exists and > rank a
+        have hne : (rankProfile c b).length ≥ 1 := rankProfile_nonempty c b
+        -- Use profileLT_prefix_diverge with a = [] (empty common prefix)
+        rw [hrp_a]
+        -- rp b is nonempty → first element exists and > rank a
+        cases hrp_b : rankProfile c b with
+        | nil =>
+          rw [List.eq_nil_iff_length_eq_zero] at hrp_b
+          omega
+        | cons first_elem rest =>
+          -- hrp_b : rankProfile c b = first_elem :: rest
+          -- profileLT [rank a] (first_elem :: rest) where rank a < first_elem
+          have hmem : first_elem ∈ rankProfile c b := by
+            rw [hrp_b]; simp [List.mem_cons]
+          have hlt : (c.rank a : ℕ) < first_elem := hbound first_elem hmem
+          -- Goal: profileLT [rank a] (first_elem :: rest), use prefix_diverge
+          exact @profileLT_prefix_diverge [] _ _ rest hlt
+      · -- Case 2: parent a = some r
+        obtain ⟨r, hpar_r⟩ := Option.ne_none_iff_exists.mp hpar
+        have hpar_r : c.parent a = some r := hpar_r.symm
+        have har : (a : ℕ) < (r : ℕ) := parent_right_of c hpar_r
+        have hrp_a : rankProfile c a = rankProfile c r ++ [(c.rank a : ℕ)] :=
+          rankProfile_cons_parent c hpar_r
+        by_cases hr_eq_q : (r : ℕ) = (b : ℕ)
+        · -- r = q: rp a = rp q ++ [rank a], longer → profileLT
+          have hr_fin_eq : r = b := Fin.eq_of_val_eq hr_eq_q
+          -- Replace r with b in hrp_a
+          rw [hr_fin_eq] at hrp_a
+          rw [hrp_a]
+          -- profileLT (rp b ++ [rank a]) (rp b): right disjunct (longer)
+          -- m = min (rp b ++ [rank a]).length (rp b).length = (rp b).length
+          -- take (rp b).length (rp b ++ [rank a]) = rp b (take up to length)
+          -- take (rp b).length (rp b) = rp b
+          -- So right disjunct: take m (LHS) = take m (RHS) ∧ LHS.length > RHS.length
+          have hlen_a : (rankProfile c b ++ [(c.rank a : ℕ)]).length =
+              (rankProfile c b).length + 1 := by simp [List.length_append]
+          have hm : min (rankProfile c b ++ [(c.rank a : ℕ)]).length (rankProfile c b).length
+              = (rankProfile c b).length := by rw [hlen_a]; omega
+          have htake_left : (rankProfile c b ++ [(c.rank a : ℕ)]).take (rankProfile c b).length
+              = rankProfile c b := by
+            rw [List.take_append_of_le_length (Nat.le_refl _),
+                (List.take_eq_self_iff _).mpr (Nat.le_refl _)]
+          have htake_right : (rankProfile c b).take (rankProfile c b).length = rankProfile c b :=
+            (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+          -- Right disjunct of profileLT
+          right
+          show (rankProfile c b ++ [(c.rank a : ℕ)]).take
+              (min (rankProfile c b ++ [(c.rank a : ℕ)]).length (rankProfile c b).length) =
+              (rankProfile c b).take
+              (min (rankProfile c b ++ [(c.rank a : ℕ)]).length (rankProfile c b).length)
+              ∧ (rankProfile c b ++ [(c.rank a : ℕ)]).length > (rankProfile c b).length
+          rw [hm, htake_left, htake_right]
+          refine ⟨rfl, by omega⟩
+        · -- r ≠ q. Either r < q or r > q.
+          have hr_ne_b : (r : ℕ) ≠ (b : ℕ) := hr_eq_q
+          by_cases hrb : (r : ℕ) < (b : ℕ)
+          · -- r < q: by IH on (r, q), profileLT (rp r) (rp q)
+            have hd'' : (b : ℕ) - (r : ℕ) - 1 < d' := by omega
+            have hih := hd' ((b : ℕ) - (r : ℕ) - 1) hd'' r b hrb (by rfl)
+            -- rp a = rp r ++ [rank a], and profileLT (rp r) (rp q)
+            -- Need: profileLT (rp r ++ [rank a]) (rp q)
+            rw [hrp_a]
+            exact profileLT_append_left hih
+          · -- r > q: p < q < r. parent_interval gives parent q = some s with s ≤ r.
+            have hqr : (b : ℕ) < (r : ℕ) := by omega
+            obtain ⟨s, hpar_s, hqs, hsr⟩ := parent_in_interval c hpar_r hab hqr
+            -- rp q = rp s ++ [rank q], rp a (=rp p) = rp r ++ [rank p]
+            have hrp_b : rankProfile c b = rankProfile c s ++ [(c.rank b : ℕ)] :=
+              rankProfile_cons_parent c hpar_s
+            -- Compare s and r:
+            by_cases hsr_eq : (s : ℕ) = (r : ℕ)
+            · -- s = r: rp p = rp r ++ [rank p], rp q = rp r ++ [rank q]
+              -- rank p < rank q (by parent_interval_strict, since p < q < r)
+              have hrank_lt : (c.rank a : ℕ) < (c.rank b : ℕ) :=
+                parent_interval_strict c hpar_r hab hqr
+              rw [hrp_a, hrp_b]
+              have hs_fin : s = r := Fin.eq_of_val_eq hsr_eq
+              rw [hs_fin]
+              exact profileLT_append_last hrank_lt
+            · -- s < r: by IH on (s, r), profileLT (rp s) (rp r)
+              -- This case is complex: need to relate rp r ++ [rank p] with rp s ++ [rank q]
+              -- using the fact that profileLT (rp s) (rp r) and rank p < rank q.
+              -- TODO: needs a "profileLT extension" lemma.
+              sorry
+    exact aux ((q : ℕ) - (p : ℕ) - 1) p q hpq (by rfl)
   · sorry
 
 /-- Step 1 (det:1454–1496): in every transition, the rank-profile of the
