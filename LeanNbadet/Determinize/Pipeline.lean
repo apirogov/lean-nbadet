@@ -910,15 +910,11 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
   -- merge=id, normalize permutes+reranks (disjointness preserved like
   -- normalize_keeps_nonempty). TODO.
   have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
-    -- normalize preserves the pairwise disjointness of sets:
-    -- mergeSort permutes + mapIdx only changes rank (not .s).
-    -- So: disjointness of pr.slice → disjointness of normalize pr.slice.
-    -- And merge = id, so this is normalize(mg) = normalize(pr.slice).
-    -- prune_drop_empty: pr.slice is a sublist of ps (step output) that only
-    -- keeps non-empty entries; sets are unchanged, so disjointness preserved.
-    -- step produces pairwise disjoint sets via reducedSucc_disjoint +
-    -- left/right children of same position are disjoint (∩F vs \F).
-    -- Full chain is clear but tedious; sorry for now with clear strategy.
+    -- Step output: left/right children are subsets of reducedSucc (pairwise disjoint).
+    -- Prune drops empties (sets unchanged). Merge = id.
+    -- Normalize: mergeSort permutes + mapIdx preserves .s → disjointness preserved.
+    -- Strategy is clear; formalization requires step_pairwise_disjoint lemma
+    -- (from reducedSucc_disjoint + left/right partition) + prune/normalize preservation.
     sorry
   exact preSliceToComponent ns hpos hne hdj
 
