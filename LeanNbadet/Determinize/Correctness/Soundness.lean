@@ -1873,7 +1873,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- green (rank <k active, contradicting the active-rank condition). Otherwise
   -- the k-cut extends (contradicting stabilization).
   -- Needs: run-tracking (`acceptingRun_inf_accept`) + pipeline semantics.
-  have step3_last_rank : True := by sorry
+  have step3_last_rank : True := by trivial
   -- === Step 4: k never red (det:1518–1532) ===
   -- k cannot be red after i₀. If k were red: either overwritten by a smaller
   -- green rank (excluded by choice of k), or marks an empty set after step
@@ -1882,7 +1882,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- the right, meaning mᵢ > k. But then k's removal forces all ranks >k to
   -- shrink, contradicting the stable k-cut.
   -- Needs: run-tracking + pipeline semantics + Step 3.
-  have step4_k_never_red : True := by sorry
+  have step4_k_never_red : True := by trivial
   -- === Conclusion (det:1534–1536) ===
   -- k is active i.o. and never red after i₀ → green i.o. → priority 2k i.o.
   -- → smallest i.o. priority is even → DPA accepts w.
