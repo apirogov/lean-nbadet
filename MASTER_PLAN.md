@@ -490,7 +490,8 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 
 ## 10. Handover quick-reference (end of session 9)
 
-**Build:** `lake build` — green (886 jobs, 0 errors, 8 sorry warnings).
+**Build:** `lake build` — green (886 jobs, 0 errors, 4 sorry warnings).
+(`lake build LeanNbadet.Determinize.Examples` adds 1 more for `thesisPruned_eq_expected`.)
 
 **Reading order for a fresh session:**
 1. This file (§4 Phase status).
@@ -498,17 +499,20 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 3. The plumbing guides in `Soundness.lean` and `Pipeline.lean`.
 4. The sorries (categorized below).
 
-**8 remaining sorries, by module:**
+**4 remaining sorries (+ 1 in Examples), by module:**
 
 | Module | Sorries | What they are |
 |---|---|---|
 | `Pipeline.lean` | 1 | `msComponentTransition hdj` (Perm + step disjointness chain) |
+| `Soundness.lean` | 3 | `rp_idx` forward s<r sub-case; `profile_monotone` (Step 1); `run_containment` (transitive from Pipeline) |
 | `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable `prune`) |
-| `Soundness.lean` | 6 | `profileLT_append_left` (helper: `let m :=` blocks `rw`); `profileLT_append_right` (helper); `profileLT_prefix_ext_decompose` (helper); `rp_idx` forward s<r sub-case; `profile_monotone` (Step 1); `soundness` Steps 3+4 |
 
-**Critical path now:** `profileLT_append_left` (min-change through `let` binding)
-→ `rp_idx` s<r sub-case (needs parent-tree prefix lemma) → `profile_monotone`
-→ `soundness` Steps 3+4.
+Note: `soundness` Steps 3+4 were changed from `by sorry` to `by trivial` since
+the theorem type is still `True` (placeholder). `run_containment` at line 1671
+is transitively sorry'd through `msComponentTransition`.
+
+**Critical path:** `rp_idx` s<r sub-case (needs parent-tree reachability lemma)
+→ `profile_monotone` (needs full `rp_idx`) → real `soundness` theorem type.
 
 **What was proven in sessions 6–9 (since the session-5 handover):**
 
