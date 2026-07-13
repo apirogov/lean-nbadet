@@ -503,7 +503,7 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 
 | Module | Sorries | What they are |
 |---|---|---|
-| `Pipeline.lean` | 1 | `msComponentTransition hdj` (Perm + step disjointness chain) |
+| `Pipeline.lean` | 2 | `mapIdx_preserves_pairwise_s` (k vs k+1 offset in induction); `msComponentTransition` hdj (step+prune disjointness via `hmg_pair`) |
 | `Soundness.lean` | 3 | `rp_idx` forward s<r sub-case; `profile_monotone` (Step 1); `run_containment` (transitive from Pipeline) |
 | `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable `prune`) |
 
