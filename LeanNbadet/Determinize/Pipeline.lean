@@ -878,6 +878,24 @@ noncomputable def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     disjoint := hdj
     nonempty := hne }
 
+/-- `mapIdx` preserves the pairwise disjointness of `.s` fields.
+    Each entry `⟨e.s, k⟩` has the same `.s` as `e`, so `Pairwise` of `.s`
+    is preserved regardless of the index assignment. -/
+lemma mapIdx_preserves_pairwise_s (l : PreSlice Q)
+    (h : l.Pairwise (fun a b => Disjoint a.s b.s)) :
+    (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).Pairwise
+      (fun a b => Disjoint a.s b.s) := by
+  induction l with
+  | nil => exact List.Pairwise.nil
+  | cons hd tl ih =>
+    cases h with
+    | cons hhd hptl =>
+      simp only [List.mapIdx_cons]
+      apply List.Pairwise.cons
+      · intro e' he'
+        sorry
+      · sorry
+
 /-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize` →
     `preSliceToComponent`. Takes a `Component` and a letter, returns the new
     `Component`.
@@ -910,12 +928,27 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
   -- merge=id, normalize permutes+reranks (disjointness preserved like
   -- normalize_keeps_nonempty). TODO.
   have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
-    -- Step output: left/right children are subsets of reducedSucc (pairwise disjoint).
-    -- Prune drops empties (sets unchanged). Merge = id.
-    -- Normalize: mergeSort permutes + mapIdx preserves .s → disjointness preserved.
-    -- Strategy is clear; formalization requires step_pairwise_disjoint lemma
-    -- (from reducedSucc_disjoint + left/right partition) + prune/normalize preservation.
-    sorry
+    intro i j hij
+    have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by sorry
+    have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
+      have hperm := List.mergeSort_perm mg (fun a b => a.r ≤ b.r)
+      have hsorted : (mg.mergeSort (fun a b => a.r ≤ b.r)).Pairwise
+          (fun a b => Disjoint a.s b.s) :=
+        (hperm.pairwise_iff (fun {_ _} h => Disjoint.symm h)).mpr hmg_pair
+      -- normalize = mergeSort + mapIdx; mapIdx preserves .s
+      -- The mapIdx induction has a k vs k+1 offset issue
+      -- (the index function changes in the recursive case)
+      -- This is structurally true but needs a shift-aware lemma
+      have hns : (mg.mergeSort (fun a b => a.r ≤ b.r)).mapIdx
+          (fun k e => (⟨e.s, k⟩ : PreEntry Q)) |>.Pairwise
+          (fun a b => Disjoint a.s b.s) := by
+        exact mapIdx_preserves_pairwise_s _ hsorted
+      exact hns
+    by_cases hlt : i < j
+    · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair i j hlt
+    · have : j < i := by omega
+      exact Disjoint.symm
+        ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair j i this)
   exact preSliceToComponent ns hpos hne hdj
 
 
