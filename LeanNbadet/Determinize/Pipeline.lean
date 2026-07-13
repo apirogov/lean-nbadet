@@ -881,13 +881,36 @@ noncomputable def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
 /-- `mapIdx` preserves the pairwise disjointness of `.s` fields.
     Each entry `⟨e.s, k⟩` has the same `.s` as `e`, so `Pairwise` of `.s`
     is preserved regardless of the index assignment.
-    (The k vs k+1 offset in the inductive step requires either a
-    pointwise-.s-equality lemma or an offset-generalized induction.) -/
+    Proved via pairwise_iff_get + get_mapIdx (bypasses k vs k+1 issue). -/
 lemma mapIdx_preserves_pairwise_s (l : PreSlice Q)
     (h : l.Pairwise (fun a b => Disjoint a.s b.s)) :
     (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).Pairwise
       (fun a b => Disjoint a.s b.s) := by
-  sorry
+  refine (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) _).mpr ?_
+  intro i j hij
+  -- mapIdx preserves length: (l.mapIdx f).length = l.length
+  -- So Fin (l.mapIdx f).length = Fin l.length (via cast)
+  -- (l.mapIdx f).get i = f i (l.get i') where i' = i.cast hlen
+  -- .s = (l.get i').s
+  have hlen : (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).length = l.length := by
+    rw [List.length_mapIdx]
+  have h_simp : ∀ (k : Fin l.length),
+      ((l.mapIdx (fun n e => (⟨e.s, n⟩ : PreEntry Q))).get (k.cast hlen.symm)).s = (l.get k).s := by
+    intro k; simp
+  -- Use h_simp with k = i.cast hlen and k = j.cast hlen
+  have hi : ((l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).get i).s = (l.get (i.cast hlen)).s := by
+    convert h_simp (i.cast hlen) using 2
+    simp [Fin.cast, hlen]
+  have hj : ((l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).get j).s = (l.get (j.cast hlen)).s := by
+    convert h_simp (j.cast hlen) using 2
+    simp [Fin.cast, hlen]
+  rw [hi, hj]
+  exact (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) l).mp h
+    (i.cast hlen) (j.cast hlen) (by
+      rw [Fin.lt_def]
+      rw [show (i.cast hlen).val = i.val from rfl,
+          show (j.cast hlen).val = j.val from rfl]
+      exact hij)
 
 /-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize` →
     `preSliceToComponent`. Takes a `Component` and a letter, returns the new
