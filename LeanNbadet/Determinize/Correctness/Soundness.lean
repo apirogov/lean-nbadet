@@ -1322,6 +1322,57 @@ lemma profileLT_asymm {a b : List ℕ} (h : profileLT a b) : ¬profileLT b a := 
     · -- Both prefix-extension: a.length > b.length and b.length > a.length
       omega
 
+/-- If `parent i = some p`, then `rankProfile c p` is a prefix of `rankProfile c k`
+    for any `k` with `i < k < p` (the walk-up from `k` passes through `p`).
+
+    Proof: strong induction on `p - k - 1`. `parent k = some t` with `k < t ≤ p`
+    (because `rank p < rank i ≤ rank k`, so `p` is a candidate for parent of `k`,
+    and parent is the nearest, so `t ≤ p`). If `t = p`: `rp k = rp p ++ [rank k]`.
+    If `t < p`: by IH, `rp t = rp p ++ middle'`, so `rp k = rp t ++ [rank k] =
+    rp p ++ middle' ++ [rank k]`. -/
+lemma rankProfile_extends {poolSize : ℕ} (c : Component Q poolSize)
+    {i p : Fin c.arity} (hpar : c.parent i = some p)
+    {k : Fin c.arity} (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
+    ∃ middle : List ℕ, rankProfile c k = rankProfile c p ++ middle := by
+  have hrank_p_lt_i : c.rank p < c.rank i := parent_rank_lt c hpar
+  have hrank_i_le_k : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
+  have hrank_p_lt_k : (c.rank p : ℕ) < c.rank k := by omega
+  -- Strong induction on p - k - 1
+  have aux : ∀ (d : ℕ) (k : Fin c.arity),
+      (i : ℕ) < (k : ℕ) → (k : ℕ) < (p : ℕ) → (p : ℕ) - (k : ℕ) - 1 = d →
+      ∃ middle : List ℕ, rankProfile c k = rankProfile c p ++ middle := by
+    intro d
+    refine Nat.strongRecOn d ?_
+    intro d' hd' k hik hkp hdeq
+    -- Re-prove rank p < rank k for the inner k
+    have hrank_p_lt_i : c.rank p < c.rank i := parent_rank_lt c hpar
+    have hrank_i_le_k : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
+    have hrank_p_lt_k : (c.rank p : ℕ) < (c.rank k : ℕ) := by omega
+    by_cases hpar_k : c.parent k = none
+    · have : (c.rank k : ℕ) ≤ (c.rank p : ℕ) := parent_none_no_smaller c hpar_k (by omega)
+      omega
+    · obtain ⟨t, hpar_t⟩ := Option.ne_none_iff_exists.mp hpar_k
+      have hpar_t : c.parent k = some t := hpar_t.symm
+      have hkt : (k : ℕ) < (t : ℕ) := parent_right_of c hpar_t
+      have ht_le_p : (t : ℕ) ≤ (p : ℕ) := by
+        by_contra hgt
+        have hp_lt_t : (p : ℕ) < t := by omega
+        have hle := parent_interval c hpar_t (by omega) hp_lt_t
+        omega
+      have hrp_k : rankProfile c k = rankProfile c t ++ [(c.rank k : ℕ)] :=
+        rankProfile_cons_parent c hpar_t
+      by_cases hteq : (t : ℕ) = (p : ℕ)
+      · have : t = p := Fin.eq_of_val_eq hteq
+        subst this
+        refine ⟨[(c.rank k : ℕ)], ?_⟩
+        rw [hrp_k]
+      · have htp : (t : ℕ) < (p : ℕ) := by omega
+        have hd'' : (p : ℕ) - (t : ℕ) - 1 < d' := by omega
+        have hih := hd' ((p : ℕ) - (t : ℕ) - 1) hd'' t (by omega) htp (by rfl)
+        obtain ⟨middle', hih⟩ := hih
+        exact ⟨middle' ++ [(c.rank k : ℕ)], by rw [hrp_k, hih, List.append_assoc]⟩
+  exact aux ((p : ℕ) - (k : ℕ) - 1) k hik hkp (by rfl)
+
 /-- lem:rp_idx: the "better-than" ordering on rank-profiles corresponds to the
     left-to-right position order in the tuple. -/
 lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
@@ -1415,8 +1466,40 @@ lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
             have hs_fin : s = r := Fin.eq_of_val_eq hsr_eq
             rw [hs_fin]
             exact profileLT_append_last hrank_lt
-          · -- s < r: complex case
-            sorry
+          · -- s < r: rp s extends rp r (walk-up from s passes through r)
+            -- rankProfile_extends gives: rp s = rp r ++ middle
+            have h_extends : ∃ middle : List ℕ,
+                rankProfile c s = rankProfile c r ++ middle := by
+              exact rankProfile_extends c hpar_r (by omega : (a:ℕ) < s) (by omega : (s:ℕ) < (r:ℕ))
+            obtain ⟨middle, hrp_s_extends⟩ := h_extends
+            -- rp a = rp r ++ [rank a], rp b = rp s ++ [rank b] = rp r ++ middle ++ [rank b]
+            -- Need: profileLT (rp r ++ [rank a]) (rp r ++ middle ++ [rank b])
+            -- rank a < rank b (from parent_interval_strict)
+            have hrank_lt : (c.rank a : ℕ) < (c.rank b : ℕ) :=
+              parent_interval_strict c hpar_r hab hqr
+            -- Key: all elements of middle are > rank a (from parent_interval)
+            -- So either middle = [] → profileLT_append_last with rank a < rank b
+            -- Or middle ≠ [] → profileLT_prefix_diverge with first(middle) > rank a
+            rw [hrp_a, hrp_b, hrp_s_extends]
+            -- Goal: profileLT (rp r ++ [rank a]) (rp r ++ middle ++ [rank b])
+            by_cases h_middle : middle = []
+            · -- middle = []: rp r ++ [rank a] vs rp r ++ [rank b]
+              -- profileLT_append_last with rank a < rank b
+              rw [h_middle, List.append_nil]
+              exact profileLT_append_last hrank_lt
+            · -- middle ≠ []: first(middle) > rank a
+              -- Use profileLT_prefix_diverge with common prefix = rp r
+              obtain ⟨c1, rest, h_middle_decomp⟩ :
+                  ∃ c1 rest, middle = c1 :: rest := by
+                cases middle with
+                | nil => exact absurd rfl h_middle
+                | cons hd tl => exact ⟨hd, tl, rfl⟩
+              rw [h_middle_decomp, List.append_assoc]
+              -- Need: profileLT (rp r ++ [rank a]) (rp r ++ c1 :: (rest ++ [rank b]))
+              -- c1 > rank a: all elements of middle are ranks of positions
+              -- between a and r (exclusive), so rank ≥ rank a (parent_interval).
+              -- And ≠ rank a (rank_injective, since position ≠ a).
+              sorry
   constructor
   · -- Forward: p < q → profileLT (rp p) (rp q)
     intro hpq
