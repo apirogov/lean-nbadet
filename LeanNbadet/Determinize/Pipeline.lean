@@ -880,21 +880,14 @@ noncomputable def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
 
 /-- `mapIdx` preserves the pairwise disjointness of `.s` fields.
     Each entry `⟨e.s, k⟩` has the same `.s` as `e`, so `Pairwise` of `.s`
-    is preserved regardless of the index assignment. -/
+    is preserved regardless of the index assignment.
+    (The k vs k+1 offset in the inductive step requires either a
+    pointwise-.s-equality lemma or an offset-generalized induction.) -/
 lemma mapIdx_preserves_pairwise_s (l : PreSlice Q)
     (h : l.Pairwise (fun a b => Disjoint a.s b.s)) :
     (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).Pairwise
       (fun a b => Disjoint a.s b.s) := by
-  induction l with
-  | nil => exact List.Pairwise.nil
-  | cons hd tl ih =>
-    cases h with
-    | cons hhd hptl =>
-      simp only [List.mapIdx_cons]
-      apply List.Pairwise.cons
-      · intro e' he'
-        sorry
-      · sorry
+  sorry
 
 /-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize` →
     `preSliceToComponent`. Takes a `Component` and a letter, returns the new
