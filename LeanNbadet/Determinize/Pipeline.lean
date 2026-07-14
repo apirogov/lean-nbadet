@@ -945,7 +945,21 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
   -- normalize_keeps_nonempty). TODO.
   have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
     intro i j hij
-    have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by sorry
+    have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
+      -- Step output has pairwise disjoint .s:
+      -- leftChild(k) ∩ rightChild(k) = ∅ (inter vs diff)
+      -- cross-position: reducedSucc_disjoint + left/right ⊆ reducedSucc
+      -- prune drops empties, preserves .s → sublist preserves Pairwise
+      -- mg = pr.slice, pr = prune (step nba c x)
+      -- Step 1: step output pairwise disjoint
+      have hps_pair : (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
+        -- Step output: leftChild/rightChild are subsets of reducedSucc (pairwise disjoint)
+        -- Left ∩ Right = ∅ (inter vs diff), cross-position via reducedSucc_disjoint
+        -- Formalization needs Pairwise_flatMap for List.range (distinct elements)
+        sorry
+      -- Step 2: prune preserves (sublist argument)
+      -- pruneWalk drops empty entries, .s unchanged → sublist preserves Pairwise
+      sorry
     have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
       have hperm := List.mergeSort_perm mg (fun a b => a.r ≤ b.r)
       have hsorted : (mg.mergeSort (fun a b => a.r ≤ b.r)).Pairwise
