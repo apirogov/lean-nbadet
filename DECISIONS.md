@@ -672,13 +672,13 @@ gotchas.
 - Removed broken stubs: `walkUp_extra_left_wf`, `walkUp_fuel_irrel`, `walkUp_stable`,
   `walkUp_extra_eq` (all replaced by the single `walkUp_extra_left`)
 
-### Remaining sorries (6 total)
-1. `msComponentTransition hdj` (Pipeline:888) — Perm extraction
-2. `thesisPruned_eq_expected` (Examples:159) — noncomputable
-3. `rp_idx` (Soundness) — structure set up, both directions sorry'd
-4. `profile_monotone` (Soundness) — needs `rp_idx` + pipeline semantics
-5. `soundness` Steps 3+4 (Soundness) — run-tracking meta-argument
-6. `soundness` placeholder (Soundness) — full type not yet connected
+### Remaining sorries (3 + 1 in Examples, as of session 10)
+1. `msComponentTransition hdj` (Pipeline:921) — `hmg_pair`: step output pairwise disjointness (needs `Pairwise_flatMap` for `List.range`) + prune preservation (needs sublist lemma). Normalize preservation fully proven (`Perm.pairwise_iff` + `mapIdx_preserves_pairwise_s` + `pairwise_iff_get`).
+2. `thesisPruned_eq_expected` (Examples:159) — noncomputable `prune` (uses `Classical.propDecidable`)
+3. `profile_monotone` (Soundness:1540) — statement incomplete (missing pipeline connection hypotheses between c and c')
+4. `run_containment` (Soundness:1762) — transitive from Pipeline #1
+
+Note: `soundness` Steps 3+4 use `by trivial` (theorem type is `True` placeholder). `rp_idx` is FULLY PROVEN ✅.
 
 ### Session 7 correction (2026-07-10) — the "phantom proofs" incident
 
@@ -715,31 +715,66 @@ build confirms them.
 must be ENFORCED — not just "should" but "must build after every edit, before
 writing any context notes."
 
-### `rp_idx` requires single-root invariant (session 6 finding)
+### `rp_idx` — FULLY PROVEN (sessions 8–10)
 
-- **`rp_idx` is FALSE for general `Component`s** (forests with multiple roots).
-  If `j` is a root and `i < j` is in a different tree with `root_i > j`, then
-  `rp(i).head = rank root_i ≥ rank j` (by `parent_none_no_smaller` for `j`),
-  making `profileLT rp(i) [rank j]` FALSE.
-- **The thesis assumes single-root** (det:498): "the right-most position in
-  the tuple always has rank 1, [and] is the only position for which parent
-  is undefined."
-- **Current `rp_idx` signature:** `(p : ℕ) < q ↔ profileLT (rankProfile c p) (rankProfile c q)`
-  — no `h_root`/`h_unique_root` hypotheses. The analysis suggested these aren't
-  needed (subtree contiguity is guaranteed by `parent` definition; ascending roots
-  is automatic from `parent_none_no_smaller` + injectivity). **BUT this is
-  UNVERIFIED** — both directions are sorry'd.
-- **Key sub-lemmas PROVED (verified by clean build):**
+- **`rp_idx` is now FULLY PROVEN ✅** (both directions, all 5 forward sub-cases).
+- The signature `(p : ℕ) < q ↔ profileLT (rankProfile c p) (rankProfile c q)` does
+  NOT need `h_root`/`h_unique_root` hypotheses — the parent-tree structure (rightmost
+  root, ascending ranks) guarantees the result.
+- **Key sub-lemmas ALL PROVEN:**
   - `parent_interval`: `parent i = some j` → `∀ k, i < k < j → rank i ≤ rank k`
   - `parent_none_no_smaller`: `parent i = none` → `∀ j > i, rank i ≤ rank j`
-- **Infrastructure lemmas for `rp_idx` (ALL SORRY'D, never compiled):**
   - `profileLT_append_last`, `profileLT_prefix_diverge`
   - `parent_in_interval`, `rankProfile_prefix_of_interval`
-  - `rankProfile_elements_bound/strict_bound`
-  - `rankProfile_suffix_bound/strict_bound`
-  These were written by the short-fast model but never verified. They contain
-  known errors (nonexistent constants, wrong types). Recover the proof
-  structures from session history if useful, but treat them as drafts.
+  - `rankProfile_elements_bound/strict_bound`, `rankProfile_suffix_bound/strict_bound`
+  - `rankProfile_extends` — strong induction: `parent i = some p`, `i < k < p` → `rp k = rp p ++ middle` with all elements `> rank i`
+  - `profileLT_irrefl`, `profileLT_asymm` (via `Std.Asymm` for `List ℕ` lex)
+  - `profileLT_append_left` (via `List.Lex.append_both` + `change` to expand `let m :=`)
+  - `mapIdx_preserves_pairwise_s` (via `pairwise_iff_get` + `Fin.cast`)
+
+### `rankProfile_extends` — the key reachability lemma (session 10)
+
+If `parent i = some p` and `i < k < p`, the walk-up from `k` passes through `p`,
+so `rankProfile c k = rankProfile c p ++ middle` with all elements `> rank i`.
+
+**Proof:** Strong induction on `p - k - 1`. `parent k = some t` with `t ≤ p`
+(because `rank p < rank i ≤ rank k`, so `p` is a candidate for parent of `k`,
+and parent is nearest, so `t ≤ p`). If `t = p`: `rp k = rp p ++ [rank k]`.
+If `t < p`: IH gives `rp t = rp p ++ middle'`, so `rp k = rp p ++ middle' ++ [rank k]`.
+
+The `∀ x ∈ middle, rank i < x` part: each element is `rank k'` for some `k'`
+between `i` and `p` (exclusive), so `parent_interval` gives `rank i ≤ rank k'`,
+and `rank_injective` (with `k' ≠ i`) gives strict inequality.
+
+### `mapIdx_preserves_pairwise_s` — bypassing k vs k+1 (session 10)
+
+`List.mapIdx` in the cons case produces `f 0 hd :: tl.mapIdx (fun k e => f (k+1) e)`,
+but the induction hypothesis gives `Pairwise R (tl.mapIdx (fun k e => f k e))`.
+The k vs k+1 offset blocks standard induction.
+
+**Solution:** Use `List.pairwise_iff_get` + `Fin.cast` instead of structural induction.
+Convert to `∀ i j, i < j → R ((l.mapIdx f).get i) ((l.mapIdx f).get j)`, use `simp`
+to reduce `(l.mapIdx f).get i = f i (l.get i)`, then `(l.get i).s = (l.get i).s`.
+`Fin.cast` with `List.length_mapIdx` bridges the `Fin (mapIdx ...).length` vs `Fin l.length` mismatch.
+
+### Pipeline `List` API gotchas (sessions 9–10)
+
+- **`List.Pairwise.append`** NOT available in Pipeline build context (works in standalone
+  tests with same imports — likely a transitive import difference). Work around by
+  manual induction on the head list.
+- **`List.get_mapIdx`** NOT available in Pipeline — use `simp` (which finds the lemma internally).
+- **`List.indexed`** NOT available in Pipeline — use `pairwise_iff_get` + `Fin.cast` instead.
+- **`List.Pairwise.disjoint`** NOT available in Pipeline — use `pairwise_iff_get` + `Disjoint.symm`.
+- **`List.pairwise_iff_get`** takes EXPLICIT `R` and `l` — use `@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) l` when `_` inference fails.
+- **`List.mem_nil`** does not exist — use `simp at h` for `x ∈ []` elimination.
+- **`List.mem_cons_self`** does not exist — use `by simp` for `x ∈ x :: l`.
+- **`List.take_append_drop`** has a DIFFERENT meaning in this Lean version than expected — use `List.take_append_drop` (which gives `l.take n ++ l.drop n = l`).
+
+### `Fin` gotchas (sessions 9–10)
+
+- **`Fin.lt_def` as `rw` works; `simp [Fin.lt_def]` hits max recursion depth.** Never use `simp` with `Fin.lt_def`.
+- **`Fin.cast h` converts `Fin n` to `Fin m` when `h : n = m`.** Prove `(i.cast h).val = i.val` with `rfl`.
+- **`Fin.eq_of_val_eq`** converts `(a : ℕ) = (b : ℕ)` to `a = b` (for `Fin` equality), then `subst`.
 
 ### `Fin.mk` construction with `omega`
 

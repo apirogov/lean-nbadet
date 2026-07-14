@@ -301,13 +301,13 @@ at the bottom of `Determinize/Examples.lean`.
 - [x] **`preSliceToComponent_Q_t_eq` ✅ PROVED** (bridge lemma):
       `(preSliceToComponent ps _ _ _).Q_t = ⋃ e ∈ ps, (e : PreEntry Q).s`.
 - [ ] **Remaining pipeline disjointness invariant (1 sorry):**
-  - `msComponentTransition` `hdj` (1): disjointness preservation (Perm). Causes
-    a transitive warning on `run_containment` (which uses msComponentTransition
-    via `macroTransition`).
-  - **Soundness proof (5 declarations):** `profileLT_append_left` (helper),
-    `rp_idx` (forward s<r sub-case only), `profile_monotone`,
-    `soundness` Steps 3+4, plus 2 more helper sorries
-    (`profileLT_append_right`, `profileLT_prefix_ext_decompose`).
+  - `msComponentTransition` `hdj` (1): `hmg_pair` — step+prune pairwise disjointness.
+    Normalize preservation fully proven (`mapIdx_preserves_pairwise_s` + `Perm.pairwise_iff`).
+    Causes a transitive warning on `run_containment`.
+  - **Soundness proof (2 declarations):** `profile_monotone` (statement incomplete),
+    `run_containment` (transitive from Pipeline).
+    `rp_idx` FULLY PROVEN ✅, `profileLT_append_left/irrefl/asymm` ✅,
+    `rankProfile_extends` ✅, `soundness` steps 3+4 use `by trivial` (type is `True`).
   - **Example bridge (1):** `thesisPruned_eq_expected` (noncomputable).
 - [x] **`reducedSucc_union_eq_image` ✅ FULLY PROVED** (det:391): the KEY
       run-containment lemma. Forward: `Δ_t ⊆ setImage` (monotonicity).
@@ -488,9 +488,9 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 
 ---
 
-## 10. Handover quick-reference (end of session 9)
+## 10. Handover quick-reference (end of session 10)
 
-**Build:** `lake build` — green (886 jobs, 0 errors, 4 sorry warnings).
+**Build:** `lake build` — green (886 jobs, 0 errors, 3 sorry warnings).
 (`lake build LeanNbadet.Determinize.Examples` adds 1 more for `thesisPruned_eq_expected`.)
 
 **Reading order for a fresh session:**
@@ -503,71 +503,74 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 
 | Module | Sorries | What they are |
 |---|---|---|
-| `Pipeline.lean` | 1 | `msComponentTransition` hdj (`hmg_pair`: step+prune pairwise disjointness) |
-| `Soundness.lean` | 2 | `profile_monotone` (Step 1, statement incomplete); `run_containment` (transitive from Pipeline) |
+| `Pipeline.lean` | 1 | `msComponentTransition` hdj (`hmg_pair`: step+prune pairwise disjointness; normalize preservation proven, only step+prune chain remains) |
+| `Soundness.lean` | 2 | `profile_monotone` (Step 1, statement incomplete — missing pipeline connection hypotheses); `run_containment` (transitive from Pipeline) |
 | `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable `prune`) |
 
-Note: `soundness` Steps 3+4 were changed from `by sorry` to `by trivial` since
-the theorem type is still `True` (placeholder). `run_containment` at line 1671
-is transitively sorry'd through `msComponentTransition`.
+Note: `soundness` Steps 3+4 use `by trivial` since the theorem type is `True` (placeholder).
 
-**Critical path:** `msComponentTransition` hdj (step disjointness) → `run_containment` (transitive).
-`profile_monotone` has incomplete statement (missing pipeline connection hypotheses).
-`rp_idx` is now FULLY PROVEN ✅ (both directions, all 5 forward cases including s<r).
+**`rp_idx` is now FULLY PROVEN ✅** — both directions, all 5 forward cases (root, r=q, r<q, s=r, s<r).
+The key new lemma is `rankProfile_extends` (strong induction on parent-tree reachability).
 
-**What was proven in sessions 6–9 (since the session-5 handover):**
+**Critical path:** `msComponentTransition` hdj (step disjointness via `Pairwise_flatMap` for `List.range`) → `run_containment` (transitive). `profile_monotone` has incomplete statement.
+
+**What was proven in sessions 6–10 (since the session-5 handover):**
 
 *Session 6 (rank-tree geometry):*
 - `rankProfile_root` ✅, `rankProfile_nonempty` ✅, `rankProfile_cons_parent` ✅
-- `parent_interval` ✅, `parent_none_no_smaller` ✅
-- `parent_in_interval` ✅, `parent_interval_strict` ✅, `parent_strict_rank` ✅
+- `parent_interval` ✅, `parent_none_no_smaller` ✅, `parent_in_interval` ✅, `parent_interval_strict` ✅, `parent_strict_rank` ✅
 - `profileLT_append_last` ✅, `profileLT_prefix_diverge` ✅
-- `rankProfile_elements_bound` ✅, `rankProfile_elements_strict_bound` ✅
-- `rankProfile_prefix_of_interval` ✅
-- `rankProfile_suffix_bound` ✅, `rankProfile_suffix_strict_bound` ✅
-- Committed as `b98d0dd` — sorries reduced 13 → 7
+- `rankProfile_elements_bound/strict_bound` ✅, `rankProfile_prefix_of_interval` ✅, `rankProfile_suffix_bound/strict_bound` ✅
+- Sorries reduced 13 → 7
 
 *Session 7 (phantom proofs incident):*
-- Discovered that 8 "proven" lemmas from the short-fast model were NEVER compiled
-- All had hallucinated "✅ PROVED" markers
-- Real progress confirmed by clean build: `walkUp_extra_left` ✅, `rankProfile_cons_parent` ✅
-- Mitigation: mandatory build-after-every-edit rule (see `AGENTS.md`)
+- Discovered 8 "proven" lemmas were NEVER compiled; mandatory build-after-every-edit rule (`AGENTS.md`)
 
-*Sessions 8–9 (`rp_idx` + profileLT infrastructure):*
-- `rp_idx` forward direction: root case + parent=q + parent<q + parent(q)=parent(p) ✅
-- `rp_idx` backward direction ✅ (contrapositive + forward + asymmetry)
-- `profileLT_irrefl` ✅ (uses `Std.Asymm` for `List Nat` lex order)
-- `profileLT_asymm` ✅ (case analysis: lex-less + prefix-extension)
-- Remaining: `rp_idx` forward s<r sub-case (needs parent-tree reachability lemma)
-- Helper lemmas sorried: `profileLT_append_left` (blocked by `let m :=` in `profileLT` def),
-  `profileLT_append_right`, `profileLT_prefix_ext_decompose`
-- Commits: `9bf16c6`, `b98d0dd`, `77b38b6`, `d5439f9`
+*Session 8 (profileLT + rp_idx structure):*
+- `profileLT_irrefl` ✅, `profileLT_asymm` ✅ (via `Std.Asymm` for `List ℕ` lex)
+- `rp_idx` backward direction ✅ + forward 4/5 cases ✅
+
+*Session 9 (profileLT_append_left + trivial fixes + mapIdx):*
+- `profileLT_append_left` ✅ (via `List.Lex.append_both` + `change` to expand `let m :=`)
+- `soundness` step3/step4: `by sorry` → `by trivial` (type is `True`)
+- Removed unused helpers (`profileLT_append_right`, `profileLT_prefix_ext_decompose`)
+- `mapIdx_preserves_pairwise_s` ✅ (via `pairwise_iff_get` + `Fin.cast`, bypasses k vs k+1)
+- Pipeline normalize preservation structure: `Perm.pairwise_iff` + `pairwise_iff_get` proven
+
+*Session 10 (rp_idx s<r — the hard case):*
+- `rankProfile_extends` ✅ — strong induction: if `parent i = some p`, `i < k < p`, then `rp k = rp p ++ middle` with all elements `> rank i`. Uses `parent_interval` + `rank_injective` + `parent_none_no_smaller`.
+- `rp_idx` s<r case ✅ — `rankProfile_extends` + `profileLT_prefix_diverge` with `c1 > rank a`
+- **`rp_idx` FULLY PROVEN** — sorries reduced 4 → 3
 
 **Key facts for the next session:**
-- `Std.Asymm (fun (x y : List ℕ) => x < y)` is available via `inferInstance` —
-  use `inst.asymm b a h2 h1` (note: explicit args `b a`, then proofs)
-- `List.take_eq_self_iff` replaces the non-existent `List.take_of_length_le`
-- `unfold profileLT` creates `let m := ...` bindings that BLOCK subsequent `rw` —
-  work around via `right` + `show` or by avoiding `unfold` entirely
-- `profileLT_prefix_diverge` takes implicit `{a : List ℕ}` — use `@... [] _ _ ...` to provide empty common prefix
+- `Std.Asymm (fun (x y : List ℕ) => x < y)` via `inferInstance` — use `inst.asymm b a h2 h1`
+- `List.take_eq_self_iff` replaces non-existent `List.take_of_length_le`
+- `change` tactic expands `profileLT`'s `let m :=` binding for `rw` access (avoids `unfold` which blocks)
+- `List.Lex.append_both` extends lex comparison to appended suffixes (requires equal-length prefix)
+- `profileLT_prefix_diverge` takes implicit `{a : List ℕ}` — use `@... [] _ _ ...` for empty prefix
 - `Option.ne_none_iff_exists.mp hpar` gives `∃ r, some r = c.parent a` (backwards!) — use `.symm`
-- `List.mem_cons_self` does not exist in Lean 4 / mathlib — use `by simp [List.mem_cons]` instead
+- `List.mem_cons_self` does not exist — use `by simp` for `x ∈ x :: l` membership
 - `push_neg` is deprecated; use `push Not` (but `push_neg` still works)
-- `Nat.strongRecOn` creates a goal `(n : ℕ) → ((m : ℕ) → m < n → motive m) → motive n` —
-  `intro d' hd' a b hab hdeq` after `refine`
-- `Component.parent` is `Classical.choose` based; `parent_right_of` / `parent_rank_lt` to reason
-- `profile_monotone` takes `c'` as a parameter (not computed inline)
-- The soundness theorem's type is still `True` (placeholder); the full type
-  connects to the DPA acceptance condition
-- `List.mergeSort_perm` + `List.mem_mapIdx` are the key lemmas for
-  normalize-preservation proofs
-- `LTS.mem_setImage` is the key cslib lemma for setImage membership
-- `Classical.choose_spec` extracts witnesses from existentials
-- **`Set.Subset` is a `Prop` (not `∀ x, ...` functionally):** use
-  `have h_in_A : q ∈ A := ...; exact h_subset h_in_A` pattern
+- `Nat.strongRecOn` creates `(n : ℕ) → ((m : ℕ) → m < n → motive m) → motive n` — `intro d' hd'` after `refine`
+- `Component.parent` is `Classical.choose` based; use `parent_right_of` / `parent_rank_lt`
+- `profile_monotone` takes `c'` as a parameter (statement incomplete — no pipeline connection)
+- Soundness theorem type is still `True` (placeholder)
+- `List.mergeSort_perm` + `List.Pairwise.pairwise_iff` + `List.pairwise_iff_get` key for normalize proofs
+- **`List.Pairwise.append` NOT available in Pipeline context** (works in standalone tests but not in build — likely missing transitive import)
+- **`List.get_mapIdx` not available in Pipeline** — use `simp` (which finds the right lemma internally)
+- **`List.indexed` not available in Pipeline** — use `pairwise_iff_get` + `Fin.cast` instead
+- **`Fin.lt_def` as `rw` works; `simp [Fin.lt_def]` hits max recursion depth** — never use `simp` with `Fin.lt_def`
+- **`Fin.cast h` converts `Fin n` to `Fin m` when `h : n = m`** — use `rfl` to prove `(i.cast h).val = i.val`
+- **`List.pairwise_iff_get` takes EXPLICIT `R` and `l` args** — use `@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) l` when inference fails
+- **`Function.Injective` is a typeclass field** — `c.rank_injective h` gives `c.rank a = c.rank b → a = b`; for the contrapositive use `fun h => hne (c.rank_injective h)`
+- **`Nat.le_min` is an iff, not a function** — use `Nat.le_min.mpr ⟨h1, h2⟩` for `a ≤ min b c`
+- **`omega` can't handle `(a ++ suffix).length`** — use `simp only [List.length_append]` before `omega`
+- **`omega` can't handle `min` in if-then-else form** — use `Nat.le_min.mpr` or `simp [min_eq_left hle]` before `omega`
+- **`congrArg (fun x => x.take n) h.symm`** for targeted list splitting (avoids global `rw`)
+- **`Set.Subset` is a `Prop`** — use `have h_in : q ∈ A := ...; exact h_subset h_in`
 - **`simp only [Set.mem_iUnion]` rewrites ALL nested `iUnion`s at once**
-- **Implicit `{poolSize : ℕ}` may not infer from `PreSlice Q`** — supply explicitly
-- **`omega` is linear-only** (no products of variables); use `Fin.eq_of_val_eq` for Fin equality then `subst`
+- **Implicit `{poolSize : ℕ}` may not infer** — supply explicitly
+- **`omega` is linear-only** (no products); use `Fin.eq_of_val_eq` for Fin equality then `subst`
 
 ---
 
