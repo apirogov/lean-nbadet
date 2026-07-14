@@ -937,12 +937,10 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
     exact normalize_keeps_nonempty pr.slice h_prune
   have hne : ∀ i : Fin ns.length, (ns.get i).s.Nonempty := fun i =>
     h_norm (ns.get i) (List.get_mem ns i)
-  -- Disjointness: needs step_children_disjoint (from reducedSucc_disjoint,
-  -- already proven) + prune/merge/normalize preserve disjointness.
-  -- Proof strategy: step produces pairwise disjoint sets (reducedSucc_disjoint
-  -- + left/right of same position), prune drops empties (sets unchanged),
-  -- merge=id, normalize permutes+reranks (disjointness preserved like
-  -- normalize_keeps_nonempty). TODO.
+  -- Disjointness: normalize preservation PROVEN (mapIdx_preserves_pairwise_s +
+  -- Perm.pairwise_iff + pairwise_iff_get). Remaining: step output pairwise
+  -- disjoint (hps_pair, needs Pairwise_flatMap for List.range) + prune
+  -- preservation (hpr_pair, needs sublist lemma).
   have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
     intro i j hij
     have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
@@ -965,10 +963,8 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
       have hsorted : (mg.mergeSort (fun a b => a.r ≤ b.r)).Pairwise
           (fun a b => Disjoint a.s b.s) :=
         (hperm.pairwise_iff (fun {_ _} h => Disjoint.symm h)).mpr hmg_pair
-      -- normalize = mergeSort + mapIdx; mapIdx preserves .s
-      -- The mapIdx induction has a k vs k+1 offset issue
-      -- (the index function changes in the recursive case)
-      -- This is structurally true but needs a shift-aware lemma
+      -- normalize = mergeSort + mapIdx; mapIdx preserves .s (proven via
+      -- pairwise_iff_get + Fin.cast, bypasses k vs k+1 offset)
       have hns : (mg.mergeSort (fun a b => a.r ≤ b.r)).mapIdx
           (fun k e => (⟨e.s, k⟩ : PreEntry Q)) |>.Pairwise
           (fun a b => Disjoint a.s b.s) := by

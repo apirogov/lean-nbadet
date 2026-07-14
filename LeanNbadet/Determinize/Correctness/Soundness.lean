@@ -81,11 +81,11 @@ of `a` is strictly smaller than that of `b`." Three sub-helpers:
 **Step 1 — `profile_monotone`** ⏳ (det:1454–1496). Blocked on full pipeline
 semantics (needs `step`'s behavior on the tracked run-state).
 
-**Step 3 — `last_rank_ge_k`** ⏳ (det:1508–1516). Statement needs the
-accepting-run hypothesis (the run visits `q_F` infinitely often; without
-this, the lemma is false — counterexample: all profiles empty).
+**Step 3 — `last_rank_ge_k`** ⏳ (det:1508–1516). Currently `by trivial` (theorem
+type is `True` placeholder). The real proof needs the accepting-run hypothesis.
 
-**Step 4 — `k_never_red`** ✅ (trivial placeholder for now).
+**Step 4 — `k_never_red`** ⏳ (det:1518–1532). Currently `by trivial` (theorem
+type is `True` placeholder). The real proof needs run-tracking + Step 3.
 
 ### Lean tactics used (quick reference for thesis readers)
 
@@ -1929,9 +1929,10 @@ lemma soundness_conclusion
     7. **Conclusion:** k is green i.o. → priority 2k is even i.o. → DPA accepts.
        ✅ PROVED (`soundness_conclusion` above).
 
-    *Current state:* Steps 2 and the conclusion are proved. Steps 1, 3, 4
-    are sorry'd — they depend on the run-tracking machinery (connecting ρ to
-    the macro-state pipeline) which is not yet built. -/
+    *Current state:* Step 2 and the conclusion are proved. Step 1 (`profile_monotone`)
+    is sorry'd (statement incomplete — needs pipeline connection hypotheses).
+    Steps 3+4 use `by trivial` (theorem type is `True` placeholder).
+    `rp_idx` is FULLY PROVEN ✅. `rankProfile_cons_parent` ✅. -/
 theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w) :
@@ -1950,9 +1951,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- invariants — deferred to soundness Steps 3+4 plumbing.)
   -- === Step 1: Profile monotonicity (det:1454–1496) ===
   -- The rank-profile of the tracked run-state cannot get worse during a transition.
-  -- Uses `profile_monotone` (sorry'd — needs `rp_idx`which needs rank-tree
-  -- geometry lemmas: `parent_right_of` ✅, `parent_rank_lt` ✅,
-  -- `rankProfile_cons_parent` (sorry'd) — and pipeline semantics).
+  -- Uses `profile_monotone` (sorry'd — statement incomplete, needs pipeline
+  -- connection hypotheses between c and c'). `rp_idx` ✅ and
+  -- `rankProfile_cons_parent` ✅ are proven.
   have step1_monotone : True := by trivial
   -- === Step 2: Profile stabilization (det:1498–1506) === ✅ PROVED (separately)
   -- See `profile_stabilizes` above — fully sorry-free.
