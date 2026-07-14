@@ -951,12 +951,12 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
       -- mg = pr.slice, pr = prune (step nba c x)
       -- Step 1: step output pairwise disjoint
       have hps_pair : (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-        -- Step output: leftChild/rightChild are subsets of reducedSucc (pairwise disjoint)
-        -- Left ∩ Right = ∅ (inter vs diff), cross-position via reducedSucc_disjoint
-        -- Formalization needs Pairwise_flatMap for List.range (distinct elements)
-        sorry
-      -- Step 2: prune preserves (sublist argument)
-      -- pruneWalk drops empty entries, .s unchanged → sublist preserves Pairwise
+        -- Use pairwise_iff_get which works without Nodup
+        have h_get : ∀ (i j : Fin (step nba c x).length),
+            i < j → Disjoint ((step nba c x).get i).s ((step nba c x).get j).s := by
+          sorry
+        exact (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) _).mpr h_get
+      -- Prune preserves: pruneWalk drops empties, .s unchanged → sublist of ps
       sorry
     have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
       have hperm := List.mergeSort_perm mg (fun a b => a.r ≤ b.r)
