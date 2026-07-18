@@ -951,11 +951,143 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
       -- mg = pr.slice, pr = prune (step nba c x)
       -- Step 1: step output pairwise disjoint
       have hps_pair : (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-        -- Use pairwise_iff_get which works without Nodup
-        have h_get : ∀ (i j : Fin (step nba c x).length),
-            i < j → Disjoint ((step nba c x).get i).s ((step nba c x).get j).s := by
-          sorry
-        exact (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) _).mpr h_get
+        -- Prove by induction on the range list, building up Pairwise via cons
+        -- step = range.flatMap f where f n = [LC(n), RC(n)]
+        -- At each step: f n is pairwise (LC∩RC=∅), and cross-position disjoint
+        -- via reducedSucc_disjoint
+        have h_intra : ∀ (k : Fin c.arity),
+            [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
+             (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)].Pairwise
+              (fun a b => Disjoint a.s b.s) := by
+          intro k
+          -- [LC, RC] = LC :: RC :: []
+          -- Pairwise.cons: ∀ b ∈ [RC], Disjoint LC b  AND  Pairwise R [RC]
+          apply List.Pairwise.cons
+          · intro b hb
+            rw [List.mem_cons] at hb
+            rcases hb with rfl | hb
+            · -- Disjoint leftChild rightChild = Disjoint (S∩F) (S\F)
+              rw [leftChild, rightChild]
+              exact Set.disjoint_left.mpr (fun x hxA hxB => hxB.2 hxA.2)
+            · simp at hb
+          · apply List.Pairwise.cons
+            · intro b hb; simp at hb
+            · exact List.Pairwise.nil
+        have h_inter : ∀ (k l : Fin c.arity), k ≠ l →
+            ∀ a ∈ [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
+                   (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)],
+            ∀ b ∈ [(⟨leftChild nba c l x, poolSize + (l : ℕ)⟩ : PreEntry Q),
+                   (⟨rightChild nba c l x, (c.rank l : ℕ)⟩ : PreEntry Q)],
+            Disjoint a.s b.s := by
+          intro k l hkl a ha b hb
+          have hdisj : Disjoint (reducedSucc nba c k x) (reducedSucc nba c l x) :=
+            reducedSucc_disjoint nba c k l x hkl
+          rw [List.mem_cons] at ha hb
+          -- ha : a = LC(k) ∨ a ∈ [RC(k)]
+          -- hb : b = LC(l) ∨ b ∈ [RC(l)]
+          -- Extract .s for each case
+          cases ha with
+          | inl ha => cases hb with
+            | inl hb =>
+              -- a = LC(k), b = LC(l)
+              rw [ha, hb]
+              exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+            | inr hb =>
+              -- a = LC(k), b = RC(l)
+              rw [ha]
+              rw [List.mem_cons] at hb
+              cases hb with
+              | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+              | inr hb => simp at hb
+          | inr ha =>
+            -- a ∈ [RC(k)]
+            rw [List.mem_cons] at ha
+            cases ha with
+            | inl ha => cases hb with
+              | inl hb =>
+                -- a = RC(k), b = LC(l)
+                rw [ha, hb]
+                exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+              | inr hb =>
+                -- a = RC(k), b = RC(l)
+                rw [ha]
+                rw [List.mem_cons] at hb
+                cases hb with
+                | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+                | inr hb => simp at hb
+            | inr ha => simp at ha
+        -- Build Pairwise on the flatMap by induction on range
+        -- Inline the Pairwise.append lemma (not available in Pipeline)
+        have pw_append : ∀ (l₁ l₂ : PreSlice Q),
+            l₁.Pairwise (fun a b => Disjoint a.s b.s) →
+            l₂.Pairwise (fun a b => Disjoint a.s b.s) →
+            (∀ a ∈ l₁, ∀ b ∈ l₂, Disjoint a.s b.s) →
+            (l₁ ++ l₂).Pairwise (fun a b => Disjoint a.s b.s) := by
+          intro l₁
+          induction l₁ with
+          | nil => intro l₂ _ h₂ _; exact h₂
+          | cons hd tl ih =>
+            intro l₂ h₁ h₂ hcross
+            cases h₁ with
+            | cons hhd htl =>
+              apply List.Pairwise.cons
+              · intro b hb
+                rcases List.mem_append.mp hb with htl | hl₂
+                · exact hhd b htl
+                · exact hcross hd (by simp) b hl₂
+              · exact ih l₂ htl h₂ (fun a ha b hb => hcross a (List.mem_cons_of_mem _ ha) b hb)
+        have hrange : ∀ (n : ℕ),
+            ((List.range n).flatMap (fun m =>
+              if hm : m < c.arity then
+                let k : Fin c.arity := ⟨m, hm⟩
+                [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+                 (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+              else [])).Pairwise (fun a b => Disjoint a.s b.s) := by
+          intro n
+          induction n with
+          | zero => simp [List.range_zero, List.flatMap_nil]
+          | succ n ih =>
+            simp only [List.range_succ, List.flatMap_append,
+              List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+            by_cases hn : n < c.arity
+            · rw [show (if h : n < c.arity then
+                  [(⟨leftChild nba c ⟨n,h⟩ x, poolSize + n⟩ : PreEntry Q),
+                   (⟨rightChild nba c ⟨n,h⟩ x, (c.rank ⟨n,h⟩ : ℕ)⟩ : PreEntry Q)]
+                else []) =
+                [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+                 (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]
+                from dif_pos hn]
+              have hfn : ([(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+                          (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]).Pairwise
+                  (fun a b => Disjoint a.s b.s) := h_intra ⟨n, hn⟩
+              have hrest : ((List.range n).flatMap (fun m =>
+                if hm : m < c.arity then
+                  let k : Fin c.arity := ⟨m, hm⟩
+                  [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+                   (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+                else [])).Pairwise (fun a b => Disjoint a.s b.s) := ih
+              have hcross : ∀ a ∈ (List.range n).flatMap (fun m =>
+                  if hm : m < c.arity then
+                    let k : Fin c.arity := ⟨m, hm⟩
+                    [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+                     (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+                  else []),
+                ∀ b ∈ [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+                       (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)],
+                Disjoint a.s b.s := by
+                intro a ha b hb
+                rw [List.mem_flatMap] at ha
+                obtain ⟨m, hm_range, ha⟩ := ha
+                have hm_lt_n : m < n := by simpa using hm_range
+                have hm_arity : m < c.arity := by omega
+                rw [dif_pos hm_arity] at ha
+                have hnm : (⟨n, hn⟩ : Fin c.arity) ≠ (⟨m, hm_arity⟩ : Fin c.arity) := by
+                  intro heq; simp at heq; omega
+                exact Disjoint.symm (h_inter ⟨n, hn⟩ ⟨m, hm_arity⟩ hnm b hb a ha)
+              exact pw_append _ _ hrest hfn hcross
+            · rw [dif_neg hn, List.append_nil]; exact ih
+        -- step = range c.arity flatMap f
+        exact hrange c.arity
       -- Prune preserves: pruneWalk drops empties, .s unchanged → sublist of ps
       sorry
     have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
