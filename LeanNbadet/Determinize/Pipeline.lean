@@ -1089,7 +1089,141 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
         -- step = range c.arity flatMap f
         exact hrange c.arity
       -- Prune preserves: pruneWalk drops empties, .s unchanged → sublist of ps
-      sorry
+      -- Key: every emitted entry's .s comes from a ps entry, and different
+      -- emitted entries come from different ps entries (pruneWalk processes
+      -- each entry at most once). Since ps has pairwise disjoint .s, so does pr.slice.
+      have hpr_pair : pr.slice.Pairwise (fun a b => Disjoint a.s b.s) := by
+        -- General invariant: pruneWalk preserves pairwise disjoint .s
+        -- when all .s in acc ++ held come from entries already processed
+        -- (which are pairwise disjoint with remaining entries)
+        have aux : ∀ (ps : PreSlice Q) (held : Option (PreEntry Q))
+            (trailing : List ℕ) (acc : PruneWalkResult Q),
+            ps.Pairwise (fun a b => Disjoint a.s b.s) →
+            acc.sliceRev.Pairwise (fun a b => Disjoint a.s b.s) →
+            (∀ h, held = some h →
+              ∀ a ∈ acc.sliceRev, Disjoint h.s a.s) →
+            (∀ e ∈ ps, ∀ h, held = some h → Disjoint e.s h.s) →
+            (∀ e ∈ ps, ∀ a ∈ acc.sliceRev, Disjoint e.s a.s) →
+            (pruneWalk ps held trailing acc).sliceRev.Pairwise
+              (fun a b => Disjoint a.s b.s) := by
+          intro ps
+          induction ps with
+          | nil =>
+            intro held trailing acc hps hacc hheld hps_held hps_acc
+            simp only [pruneWalk]
+            cases held with
+            | none => exact hacc
+            | some h =>
+              apply List.Pairwise.cons
+              · intro b hb; exact hheld h rfl b hb
+              · exact hacc
+          | cons e rest ih =>
+            intro held trailing acc hps hacc hheld hps_held hps_acc
+            cases hps with
+            | cons hps_hd hps_tl =>
+              by_cases he : e.s.Nonempty
+              · cases held with
+                | none =>
+                  simp only [pruneWalk, he]
+                  exact ih (some e) []
+                    { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
+                    hps_tl hacc
+                    (fun h heq a ha => by injection heq with heq; subst heq; exact hps_acc e (by simp) a ha)
+                    (fun e' he' h heq => by injection heq with heq; subst heq; exact Disjoint.symm (hps_hd e' he'))
+                    (fun e' he' a ha => hps_acc e' (List.mem_cons_of_mem _ he') a ha)
+                | some h =>
+                  simp only [pruneWalk, he]
+                  have he_h : Disjoint e.s h.s := hps_held e (by simp) h rfl
+                  have hnew_pw : (⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev).Pairwise
+                      (fun a b => Disjoint a.s b.s) :=
+                    List.Pairwise.cons (fun b hb => hheld h rfl b hb) hacc
+                  have hnew_held : ∀ h', some e = some h' →
+                    ∀ a ∈ (⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev),
+                    Disjoint h'.s a.s := by
+                    intro h' heq a ha; injection heq with heq; subst heq
+                    rw [List.mem_cons] at ha; rcases ha with rfl | ha_old
+                    · exact he_h
+                    · exact hps_acc e (by simp) a ha_old
+                  have hnew_ps_held : ∀ e' ∈ rest, ∀ h', some e = some h' →
+                    Disjoint e'.s h'.s := by
+                    intro e' he' h' heq; injection heq with heq; subst heq
+                    exact Disjoint.symm (hps_hd e' he')
+                  have hnew_ps_acc : ∀ e' ∈ rest, ∀ a ∈
+                    (⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev),
+                    Disjoint e'.s a.s := by
+                    intro e' he' a ha; rw [List.mem_cons] at ha
+                    rcases ha with rfl | ha_old
+                    · exact hps_held e' (List.mem_cons_of_mem _ he') h rfl
+                    · exact hps_acc e' (List.mem_cons_of_mem _ he') a ha_old
+                  exact ih (some e) []
+                    { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                                imgAlphaHat := e.r :: acc.imgAlphaHat }
+                    hps_tl hnew_pw hnew_held hnew_ps_held hnew_ps_acc
+              · simp only [pruneWalk, he]
+                exact ih held (e.r :: trailing)
+                  { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                              imgAlphaHat := e.r :: acc.imgAlphaHat }
+                  hps_tl hacc hheld
+                  (fun e' he' h hh => hps_held e' (List.mem_cons_of_mem _ he') h hh)
+                  (fun e' he' a ha => hps_acc e' (List.mem_cons_of_mem _ he') a ha)
+        -- Apply: ps = step output, held = none, trailing = [], acc = ⟨[], [], []⟩
+        have hps_pw : ps.Pairwise (fun a b => Disjoint a.s b.s) := hps_pair
+        have hacc : ([] : PreSlice Q).Pairwise (fun a b => Disjoint a.s b.s) :=
+          List.Pairwise.nil
+        have hheld : ∀ h, (none : Option (PreEntry Q)) = some h →
+          ∀ a ∈ ([] : PreSlice Q), Disjoint h.s a.s := by simp
+        have hps_held : ∀ e ∈ ps, ∀ h, (none : Option (PreEntry Q)) = some h →
+          Disjoint e.s h.s := by simp
+        have hps_acc : ∀ e ∈ ps, ∀ a ∈ ([] : PreSlice Q), Disjoint e.s a.s := by simp
+        have hresult := aux ps none [] ⟨[], [], []⟩
+          hps_pw hacc hheld hps_held hps_acc
+        -- pr.slice = result.sliceRev.reverse
+        -- Pairwise is preserved under reverse (for symmetric R, Disjoint is symmetric)
+        show pr.slice.Pairwise (fun a b => Disjoint a.s b.s)
+        rw [show pr.slice = (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse from rfl]
+        -- Reverse preserves Pairwise for symmetric R (Disjoint is symmetric)
+        have haux_result := aux ps none [] ⟨[], [], []⟩ hps_pw hacc hheld hps_held hps_acc
+        -- Inline: Pairwise R l → Pairwise R l.reverse (for symmetric R)
+        have pw_rev : ∀ (l : PreSlice Q), l.Pairwise (fun a b => Disjoint a.s b.s) →
+            l.reverse.Pairwise (fun a b => Disjoint a.s b.s) := by
+          intro l h
+          induction l with
+          | nil => exact List.Pairwise.nil
+          | cons hd tl ih =>
+            cases h with
+            | cons hhd htl =>
+              rw [List.reverse_cons]
+              -- (tl.reverse ++ [hd]).Pairwise R
+              have hcross : ∀ a ∈ tl.reverse, Disjoint a.s hd.s :=
+                fun a ha => Disjoint.symm (hhd a (List.mem_reverse.mp ha))
+              -- Prove (l₁ ++ [x]).Pairwise R from l₁.Pairwise R + ∀ a ∈ l₁, R a x
+              have pw_snoc : ∀ (l₁ : PreSlice Q) (x : PreEntry Q),
+                  l₁.Pairwise (fun a b => Disjoint a.s b.s) →
+                  (∀ a ∈ l₁, Disjoint a.s x.s) →
+                  (l₁ ++ [x]).Pairwise (fun a b => Disjoint a.s b.s) := by
+                intro l₁ x hl₁ hcx
+                induction l₁ with
+                | nil => exact List.Pairwise.cons (fun b hb => by simp at hb) List.Pairwise.nil
+                | cons y ys ihy =>
+                  cases hl₁ with
+                  | cons hyl hyt =>
+                    apply List.Pairwise.cons
+                    · intro b hb
+                      have : b ∈ ys ++ [x] := hb
+                      rw [List.mem_append] at this
+                      rcases this with hb_ys | hb_sing
+                      · exact hyl b hb_ys
+                      · rw [List.mem_cons] at hb_sing
+                        rcases hb_sing with rfl | hnil
+                        · exact hcx y (by simp)
+                        · exact absurd hnil (by simp)
+                    · exact ihy hyt (fun a ha => hcx a (List.mem_cons_of_mem _ ha))
+              exact pw_snoc tl.reverse hd (ih htl) hcross
+        exact pw_rev _ haux_result
+      -- mg = pr.slice (merge = identity)
+      show mg.Pairwise (fun a b => Disjoint a.s b.s)
+      rw [show mg = pr.slice from rfl]
+      exact hpr_pair
     have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
       have hperm := List.mergeSort_perm mg (fun a b => a.r ≤ b.r)
       have hsorted : (mg.mergeSort (fun a b => a.r ≤ b.r)).Pairwise
