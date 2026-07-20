@@ -499,20 +499,25 @@ lake env lean LeanNbadet/Examples/RunningExample.lean   # when it exists
 3. The plumbing guides in `Soundness.lean` and `Pipeline.lean`.
 4. The sorries (categorized below).
 
-**3 remaining sorries (+ 1 in Examples), by module:**
+**1 remaining sorry (+ 1 in Examples), by module:**
 
 | Module | Sorries | What they are |
 |---|---|---|
-| `Pipeline.lean` | 1 | `msComponentTransition` hdj (`hmg_pair`: step+prune pairwise disjointness; normalize preservation proven, only step+prune chain remains) |
-| `Soundness.lean` | 2 | `profile_monotone` (Step 1, statement incomplete — missing pipeline connection hypotheses); `run_containment` (transitive from Pipeline) |
+| `Soundness.lean` | 1 | `profile_monotone` (Step 1, statement fixed with `htrans`; proof needs position tracking lemma) |
 | `Examples.lean` | 1 | `thesisPruned_eq_expected` (bridge: noncomputable `prune`) |
 
-Note: `soundness` Steps 3+4 use `by trivial` since the theorem type is `True` (placeholder).
+Note: `soundness` Steps 3+4 use `by trivial` (theorem type is `True` placeholder).
+**Pipeline.lean is FULLY SORRY-FREE** ✅ (all disjointness invariants proven).
+`run_containment` ✅ (no longer transitively sorried).
+`rp_idx` FULLY PROVEN ✅.
 
 **`rp_idx` is now FULLY PROVEN ✅** — both directions, all 5 forward cases (root, r=q, r<q, s=r, s<r).
 The key new lemma is `rankProfile_extends` (strong induction on parent-tree reachability).
 
-**Critical path:** `msComponentTransition` hdj (step disjointness via `Pairwise_flatMap` for `List.range`) → `run_containment` (transitive). `profile_monotone` has incomplete statement.
+**Critical path:** `profile_monotone` proof (needs position tracking: after pipeline
+transition, q' position ≤ q position → profileLEk via rp_idx). All ingredients
+proven: `rp_idx` ✅, `rankProfile_extends` ✅, `reducedSucc_disjoint` ✅,
+`run_containment` ✅, Pipeline disjointness ✅.
 
 **What was proven in sessions 6–10 (since the session-5 handover):**
 

@@ -34,17 +34,17 @@ by category: what works, what doesn't, and patterns that save time.
 
 ---
 
-## Sorry tracker (3 + 1 in Examples, as of session 10)
+## Sorry tracker (1 + 1 in Examples, as of session 10)
 
 | # | Location | What | Status |
 |---|---|---|---|
-| 1 | Pipeline:921 | `msComponentTransition` hdj — `hmg_pair`: step+prune pairwise disjointness | Normalize preservation proven; step+prune chain needs `Pairwise_flatMap` for `List.range` + sublist lemma |
-| 2 | Soundness:1540 | `profile_monotone` — statement incomplete | Missing pipeline connection hypotheses between c and c' |
-| 3 | Soundness:1762 | `run_containment` — transitive from #1 | Will close when #1 closes |
-| 4 | Examples:159 | `thesisPruned_eq_expected` — noncomputable `prune` | `Classical.propDecidable` blocks `decide`/`native_decide` |
+| 1 | Soundness:1557 | `profile_monotone` — statement fixed (added `htrans : nba.Tr q x q'`), proof needs position tracking lemma | All ingredients proven: `rp_idx`, `rankProfile_extends`, `reducedSucc_disjoint`, `run_containment`, Pipeline disjointness |
+| 2 | Examples:159 | `thesisPruned_eq_expected` — noncomputable `prune` | `Classical.propDecidable` blocks `decide`/`native_decide` |
 
+**Pipeline.lean is FULLY SORRY-FREE** ✅.
+`run_containment` ✅ (no longer transitively sorried).
 `soundness` steps 3+4: `by trivial` (theorem type is `True` placeholder).
-`rp_idx`: FULLY PROVEN ✅ (both directions, all 5 forward cases).
+`rp_idx`: FULLY PROVEN ✅.
 
 ---
 
