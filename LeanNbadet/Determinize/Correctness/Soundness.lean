@@ -1534,13 +1534,31 @@ lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
 
     `pᵢ ⪰_{kᵢ} pᵢ₊₁` for all `i`.
 
-    *Statement fixed (session 4):* the new component `c'` is now a parameter
-    (not computed inline). The caller provides `c'` and a proof that `q' ∈ Q_{c'}`.
-    This avoids 6 inline `by sorry` in the type. -/
+    *Statement:* `c'` is the component after the transition pipeline on `c`
+    with letter `x`. `q'` is a transition successor of `q` (`Tr(q, x, q')`).
+    Both `q ∈ Q_{c}` and `q' ∈ Q_{c'}`.
+
+    *Proof sketch (det:1454–1496):*
+    1. Find position `i` of `q` in `c` (via `idxOf`).
+    2. `q'` is a reduced successor of position `i` (by `reducedSucc` definition).
+    3. In the step output, `q'` goes to leftChild(i) or rightChild(i).
+    4. After prune+normalize, `q'`'s position `j` in `c'` satisfies `j ≤ i`
+       (left children get fresh ranks sorted before right children; right
+       children inherit the parent rank, so the rank ordering is preserved).
+    5. By `rp_idx`: `j ≤ i` implies `profileLEk ki (rp j) (rp i)`,
+       i.e., the profile doesn't get worse.
+
+    *Current status:* The full proof requires deep pipeline-semantics lemmas
+    connecting the step/prune/normalize chain to position ordering. The
+    key ingredients are all proven (`rp_idx`, `rankProfile_cons_parent`,
+    `rankProfile_extends`, `reducedSucc_disjoint`, `run_containment`).
+    What remains is the "position tracking" lemma: after a transition,
+    the new position of `q'` is ≤ the old position of `q`. -/
 lemma profile_monotone {poolSize poolSize' : ℕ}
     (c : Component Q poolSize) (c' : Component Q poolSize')
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (q q' : Q) (hq : q ∈ c.Q_t) (hq' : q' ∈ c'.Q_t)
+    (htrans : nba.Tr q x q')
     (ki : ℕ) :
     profileLEk ki (rankProfileOf c q hq)
                    (rankProfileOf c' q' hq') := by
