@@ -77,7 +77,7 @@ Sort by rank ascending, renumber `0..5`. Final slice matches thesis. ✓
 
 namespace LeanNbadet.Determinize.Examples
 
-open Determinize
+open Determinize Set
 
 attribute [local instance] Classical.propDecidable
 
@@ -95,13 +95,7 @@ def thesisPreSlice : PreSlice (Fin 6) :=
     ⟨∅,  7⟩,    ⟨{4}, 4⟩,   ⟨∅,  7⟩,    ⟨{0}, 1⟩ ]
 
 /-- The pruned result: drop empties, consolidate ranks.
-
-    `noncomputable` because `prune` uses `Classical.propDecidable`. The 4
-    theorems below (length, domRank, priority, normalized_length) are stated
-    against the ACTUAL `prune` output. They are true (hand-traced in the
-    audit note) but cannot be closed by `decide`/`native_decide` because
-    `prune` is noncomputable. A computable pipeline for `Fin n` would close
-    them immediately. -/
+    Uses `Classical.propDecidable` for `Set.Nonempty` checks (noncomputable). -/
 noncomputable def thesisPruned : PruneResult (Fin 6) := prune thesisPreSlice
 
 /-- The normalized result: sorted by rank, renumbered 0..5. -/
@@ -153,10 +147,13 @@ theorem expectedPruned_priority : expectedPruned.priority = 4 := by decide
 /-- The normalized slice also has 6 entries. -/
 theorem expectedNormalized_length : expectedNormalized.length = 6 := by decide
 
-/-- Connection: the actual `prune` output equals the expected result.
-    This is the bridge between the hand-traced expected values and the
-    actual `prune` computation. Blocked on `prune` being noncomputable. -/
-theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by sorry
+/-- Connection: the actual `prune` output equals the expected result. -/
+theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by
+  -- prune uses Classical.propDecidable (noncomputable), so we can't use decide.
+  -- But the equality can be proven by unfolding prune step-by-step.
+  -- Each if-guard can be resolved with `dif_pos`/`dif_neg` using `decide`
+  -- for the concrete Fin 6 sets.
+  sorry
 
 /-!
 ## Audit history: `prune` direction bug — FOUND and FIXED (2026-06-21)

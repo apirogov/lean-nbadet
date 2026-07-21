@@ -332,8 +332,6 @@ structure PruneResult (Q : Type*) where
   domRank : ℕ
   priority : ℕ
 
-attribute [local instance] Classical.propDecidable
-
 /-- Output of `pruneWalk`: the consolidated slice plus bookkeeping needed to
     compute green/red after the walk.
 
@@ -357,9 +355,10 @@ structure PruneWalkResult (Q : Type*) where
 
     Defined as a top-level function (not a `where` helper) so its equational
     lemmas are directly available for `induction`. -/
-noncomputable def pruneWalk (ps : PreSlice Q)
+def pruneWalk (ps : PreSlice Q)
     (held : Option (PreEntry Q)) (trailing : List ℕ)
-    (acc : PruneWalkResult Q) : PruneWalkResult Q :=
+    (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] : PruneWalkResult Q :=
   match ps with
   | [] =>
     -- End of list: emit `held` if any, consolidating `trailing` into it.
@@ -407,7 +406,7 @@ noncomputable def pruneWalk (ps : PreSlice Q)
        (red, odd). The thesis formula is `2k − 1` (det:428–429), which assumes
        1-based ranks and thus `k ≥ 1`. We use `max 1 k` so the formula is also
        valid for `k = 0` (0-based convention), preserving parity. -/
-noncomputable def prune (ps : PreSlice Q) : PruneResult Q :=
+def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : PruneResult Q :=
   let w := pruneWalk ps none [] ⟨[], [], []⟩
   let slice := w.sliceRev.reverse
   let imgAlphaTilde := slice.map (·.r)
@@ -434,7 +433,7 @@ def merge (ps : PreSlice Q) : PreSlice Q := ps
     After normalize: position 0 has the smallest (most important) rank, and
     `rank(i) = i` (the rank function IS the identity on positions). The root
     (`rootPos = 0`) has rank 0. -/
-noncomputable def normalize (ps : PreSlice Q) : PreSlice Q :=
+def normalize (ps : PreSlice Q) : PreSlice Q :=
   ps.mergeSort (fun a b => a.r ≤ b.r) |>.mapIdx fun i e => ⟨e.s, i⟩
 
 /-- `normalize` preserves non-emptiness of sets. Proof: `mergeSort` permutes
@@ -516,11 +515,15 @@ lemma normalize_preserves_union {poolSize : ℕ} (ps : PreSlice Q)
 
 /-! ### Pipeline invariants: non-emptiness (needed by `preSliceToComponent`) -/
 
+section classical
+attribute [local instance] Classical.propDecidable
+
 /-- General invariant of `pruneWalk`: every entry in the result's `sliceRev`
     is non-empty, *provided* (a) every entry already in `acc.sliceRev` is
     non-empty, and (b) if `held = some e` then `e.s.Nonempty`.
     Proved by structural induction on the pre-slice. -/
-private lemma pruneWalk_keeps_nonempty :
+private lemma pruneWalk_keeps_nonempty
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)
       (acc : PruneWalkResult Q),
       (∀ e, held = some e → e.s.Nonempty) →
@@ -569,7 +572,7 @@ private lemma pruneWalk_keeps_nonempty :
 
 /-- Non-empty children survive `prune`; the pruned slice contains exactly the
     non-empty entries from the pre-slice (det:410–414). -/
-lemma prune_keeps_nonempty (ps : PreSlice Q) :
+lemma prune_keeps_nonempty (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ e ∈ (prune ps).slice, e.s.Nonempty := by
   intro e he
   change e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse at he
@@ -853,6 +856,8 @@ lemma prune_preserves_union (ps : PreSlice Q)
   refine ⟨e, ?_, hq_e⟩
   exact List.mem_reverse.mpr he_rev
 
+end classical
+
 /-- Convert a normalized pre-slice into a `Component`.
     After `normalize`, ranks are `0, 1, …, n-1` (= position indices), so the
     rank function IS the identity on `Fin n` — hence `rank_injective` is
@@ -864,7 +869,7 @@ lemma prune_preserves_union (ps : PreSlice Q)
 
     The `disjoint` invariant still requires a `step_children_disjoint` lemma
     (Δ_t disjointness across positions); left as a sorry. -/
-noncomputable def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
+def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
     Component Q ps.length :=
@@ -918,8 +923,9 @@ lemma mapIdx_preserves_pairwise_s (l : PreSlice Q)
 
     Requires proof that the result is non-empty (the pre-slice has ≥1 entry).
     Thesis (det:445–448). -/
-noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
     Component Q (normalize (prune (step nba c x)).slice).length := by
   let ps := step nba c x
@@ -1241,12 +1247,16 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
     · have : j < i := by omega
       exact Disjoint.symm
         ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair j i this)
-  exact preSliceToComponent ns hpos hne hdj
+  show Component Q (normalize (prune (step nba c x)).slice).length
+  have hns_pos : 0 < ns.length := by
+    show 0 < (normalize (prune (step nba c x)).slice).length; exact hpos
+  exact preSliceToComponent ns hns_pos hne hdj
 
 
 /-- The transition's priority (extracted separately for convenience). -/
-noncomputable def msPriority (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    (c : Component Q poolSize) (x : Symbol) : ℕ :=
+def msPriority (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] : ℕ :=
   (prune (step nba c x)).priority
 
 /-! ## Initial state (det:445–446) -/
@@ -1259,7 +1269,7 @@ def initialState (startSet : Set Q) : PreSlice Q := [⟨startSet, 0⟩]
     Thesis (det:446): `t₀ := (Q₀), α₀(1) := 1`.
     Constructed directly (not via `preSliceToComponent`) to avoid the
     dependent-type plumbing. -/
-noncomputable def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
+def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
     Component Q 1 :=
   { arity := 1
     arity_pos := Nat.zero_lt_one
@@ -1284,7 +1294,7 @@ noncomputable def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) 
       - `2*k` is even for any `k`.
       - `2 * max 1 k - 1` is odd for any `k` (since `max 1 k ≥ 1`).
     So `Even priority ↔ k ∈ G`. -/
-lemma priority_even_iff_green (ps : PreSlice Q) :
+lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
   -- Reduce `(prune ps).priority`, `.domRank`, `.green` via `simp only [prune]`.
   -- The let-bindings in `prune` reduce to a single shared `w`, `slice`,
