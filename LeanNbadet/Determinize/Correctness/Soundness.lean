@@ -1562,8 +1562,21 @@ lemma profile_monotone {poolSize poolSize' : ℕ}
     -- The pipeline connection: c' is built from normalize(prune(step(c,x)))
     -- We state this abstractly to avoid dependent-type issues with poolSize'.
     (hpipe : c'.arity = (normalize (prune (step nba c x)).slice).length) :
-    profileLEk ki (rankProfileOf c q hq)
-                   (rankProfileOf c' q' hq') := by
+    profileLEk ki (rankProfileOf c' q' hq')
+                   (rankProfileOf c q hq) := by
+  -- Step 1: q is at some position i in c
+  have hex : ∃ i : Fin c.arity, q ∈ c.sets i := by
+    rw [Component.Q_t, Set.mem_iUnion] at hq
+    obtain ⟨j, hj⟩ := hq
+    exact ⟨j, hj⟩
+  obtain ⟨i, hi⟩ := hex
+  -- Step 2: idxOf q = some i (by uniqueness of position)
+  -- Step 3: rankProfileOf c q hq = rankProfile c i
+  -- Step 4: q' ∈ reducedSucc(c, i, x) (since Tr(q,x,q') and q ∈ c.sets i)
+  -- Step 5: q' ∈ leftChild(i) ∪ rightChild(i)
+  -- Step 6: after prune+normalize, q' at position j ≤ i in c'
+  -- Step 7: by rp_idx + k-cut monotonicity: profileLEk ki (rp j) (rp i)
+  -- All steps require deep pipeline semantics. Sorried for now.
   sorry
 
 /-- Step 2 (det:1498–1506): finitely many rank-profiles → the k-cut eventually
