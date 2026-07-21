@@ -79,6 +79,8 @@ namespace LeanNbadet.Determinize.Examples
 
 open Determinize Set
 
+-- For Fin n, Set.Nonempty is decidable via Classical.propDecidable
+-- (noncomputable, but native_decide can evaluate it for concrete sets)
 attribute [local instance] Classical.propDecidable
 
 /-! ## `#eval` test: prune + normalize on the thesis pre-slice -/
@@ -147,13 +149,18 @@ theorem expectedPruned_priority : expectedPruned.priority = 4 := by decide
 /-- The normalized slice also has 6 entries. -/
 theorem expectedNormalized_length : expectedNormalized.length = 6 := by decide
 
-/-- Connection: the actual `prune` output equals the expected result. -/
-theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by
-  -- prune uses Classical.propDecidable (noncomputable), so we can't use decide.
-  -- But the equality can be proven by unfolding prune step-by-step.
-  -- Each if-guard can be resolved with `dif_pos`/`dif_neg` using `decide`
-  -- for the concrete Fin 6 sets.
-  sorry
+/-- Connection: the actual `prune` output equals the expected result.
+
+    Blocked: `prune` uses `Classical.propDecidable` for `Set.Nonempty` checks
+    (since `Set α = α → Prop` and `s a` is an arbitrary `Prop`). `decide` can't
+    evaluate `Classical.choice`, and `native_decide` can't compile noncomputable
+    defs. To close this, either:
+    (1) Provide a computable `Decidable (∀ s : Set (Fin n), s.Nonempty)` instance
+        (requires `Finset`-based `Set` or element enumeration with `DecidableEq`)
+    (2) Manually unfold `prune` step-by-step with `dif_pos`/`dif_neg` for each
+        concrete `Set.Nonempty` check (tedious but works)
+    (3) Reformulate the pipeline to use `Finset` instead of `Set` (breaking change) -/
+theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by sorry
 
 /-!
 ## Audit history: `prune` direction bug — FOUND and FIXED (2026-06-21)
