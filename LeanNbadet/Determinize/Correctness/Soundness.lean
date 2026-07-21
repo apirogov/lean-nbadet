@@ -1534,32 +1534,34 @@ lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
 
     `pᵢ ⪰_{kᵢ} pᵢ₊₁` for all `i`.
 
-    *Statement:* `c'` is the component after the transition pipeline on `c`
-    with letter `x`. `q'` is a transition successor of `q` (`Tr(q, x, q')`).
-    Both `q ∈ Q_{c}` and `q' ∈ Q_{c'}`.
+    *Thesis proof (det:1454–1496):* works within a single evolving component
+    (the macro-state sequence). The key: component identity over time —
+    `c'` is the pipeline result of `c` on letter `x`, `q'` is a transition
+    successor of `q`, and the pipeline preserves the rank ordering so the
+    profile can't get worse.
 
-    *Proof sketch (det:1454–1496):*
-    1. Find position `i` of `q` in `c` (via `idxOf`).
-    2. `q'` is a reduced successor of position `i` (by `reducedSucc` definition).
-    3. In the step output, `q'` goes to leftChild(i) or rightChild(i).
+    *Proof sketch:*
+    1. `q` at position `i` in `c` (via `idxOf`).
+    2. `q' ∈ reducedSucc(c, i, x)` (since `Tr(q, x, q')` and `q ∈ c.sets i`).
+    3. `q'` goes to `leftChild(i)` or `rightChild(i)` in the step output.
     4. After prune+normalize, `q'`'s position `j` in `c'` satisfies `j ≤ i`
-       (left children get fresh ranks sorted before right children; right
-       children inherit the parent rank, so the rank ordering is preserved).
-    5. By `rp_idx`: `j ≤ i` implies `profileLEk ki (rp j) (rp i)`,
-       i.e., the profile doesn't get worse.
+       (right child inherits parent rank; left child gets fresh rank but k-cut
+       analysis handles it).
+    5. By `rp_idx` + k-cut analysis: `profileLEk ki (rp_i) (rp_{i+1})`.
 
-    *Current status:* The full proof requires deep pipeline-semantics lemmas
-    connecting the step/prune/normalize chain to position ordering. The
-    key ingredients are all proven (`rp_idx`, `rankProfile_cons_parent`,
-    `rankProfile_extends`, `reducedSucc_disjoint`, `run_containment`).
-    What remains is the "position tracking" lemma: after a transition,
-    the new position of `q'` is ≤ the old position of `q`. -/
+    *Statement:* This is the per-step monotonicity. The full soundness uses it
+    inductively along the macro-state sequence (the run stays in one component
+    forever after SCC stabilization). -/
 lemma profile_monotone {poolSize poolSize' : ℕ}
     (c : Component Q poolSize) (c' : Component Q poolSize')
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (q q' : Q) (hq : q ∈ c.Q_t) (hq' : q' ∈ c'.Q_t)
     (htrans : nba.Tr q x q')
-    (ki : ℕ) :
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (ki : ℕ)
+    -- The pipeline connection: c' is built from normalize(prune(step(c,x)))
+    -- We state this abstractly to avoid dependent-type issues with poolSize'.
+    (hpipe : c'.arity = (normalize (prune (step nba c x)).slice).length) :
     profileLEk ki (rankProfileOf c q hq)
                    (rankProfileOf c' q' hq') := by
   sorry
