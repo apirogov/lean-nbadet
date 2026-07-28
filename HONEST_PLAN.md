@@ -1,78 +1,102 @@
 # Plan to Complete the Soundness Proof
 
+## Key definitions (confirmed by thesis author)
+
+- **k** = the smallest dominating rank appearing infinitely often. NOT the per-step `domRank`. The per-step `domRank = min(G ++ R)` fluctuates; k is its smallest i.o. value.
+- **Step 2**: the k-cut at rank k stabilizes: `profileEqk k p_i p_{i+1}` for all i ≥ i₀.
+- **Step 3**: `kcutLast k p_i ≥ k` for all i ≥ i₀.
+- **Step 4**: rank k is never red after i₀ (k ∉ R at any step ≥ i₀).
+
+## What this means for the proof
+
+**`hk_domrank` is WRONG and must be removed.** domRank is not constant at k. The contradiction in Steps 3+4 is NOT "domRank = k → green r < k impossible" per single step. It's:
+
+- Assume position < k (for contradiction with Step 3).
+- Left-child visits happen i.o. (C1).
+- At EACH such visit, either:
+  - Case 1 (right child non-empty): fresh rank → position changes → contradicts stability.
+  - Case 2 (right child empty): inherited rank r < k → r is green → domRank ≤ r < k at that step.
+- Case 2 produces domRank < k at infinitely many steps (since left-child visits are i.o.).
+- But k is the smallest i.o. domRank. A smaller rank appearing i.o. contradicts minimality.
+- Both cases contradict → position ≥ k.
+
+**This is an INFINITE argument, not single-step.** The proof can't close at one left-child visit — it needs to show domRank < k i.o.
+
 ## Current state
 
-### Soundness.lean — 4 sorries in `step3_4_combined`
+### Soundness.lean — `step3_4_combined` needs restructuring
 
-Hypotheses taken by `step3_4_combined`:
+The lemma currently takes `hk_domrank` (wrong) and tries to derive a single-step contradiction. It should instead:
 
-| Hypothesis | Status | Derivation |
-|---|---|---|
-| `hstable` (Step 2: k-cut stable) | Not wired | `profile_stabilizes` needs `hmono` + `hbounded` |
-| `hmono` (Step 1: cross-component monotonicity) | Not proven | Needs pipeline position tracking |
-| `hsingleton` (profiles are `[position]`) | Not connected | `preSliceToComponent_rankProfile_singleton` proven, needs connecting to `macroStateSeq` |
-| `hk_domrank` (domRank = k) | Not derived | Needs connection between profile stabilization and domRank (Phase 3) |
-| `hpool_ge_k` | Not derived | From step output size ≥ k (which follows from domRank = k) |
-| `hi₀_pos` (1 ≤ i₀) | Not derived | From `ms0` construction |
+1. Assume position < k.
+2. Show left-child visits i.o. produce domRank < k i.o. (via green rank < k).
+3. This contradicts k being the smallest i.o. domRank.
 
-The 4 sorries:
+Alternatively: keep the single-step structure but derive the contradiction from:
+- k is the smallest i.o. domRank → domRank ≥ k for all sufficiently large steps (not domRank = k).
+- Left-child visit at step j ≥ i₀ produces green r < k → domRank ≤ r < k at step j.
+- Since left-child visits are i.o., domRank < k i.o. → contradicts domRank ≥ k eventually.
 
-1. **Case A, r < k**: green rank < k contradicts domRank = k
-2. **Case A, r ≥ k**: rank ≥ k in surviving slice → position ≥ k after normalize
-3. **Case B, r < k**: same as #1 (via `consolidated_lt_original_in_ranksAtEmpty`)
-4. **Case B, r ≥ k**: same as #2
+Actually, "k is smallest i.o." means domRank = k i.o. and domRank ≥ k eventually (no smaller rank i.o.). So the hypothesis should be:
+
+`hmin_domrank : ∃ᶠ j in atTop, domRank_j = k ∧ ∀ r < k, ¬(r ∈ domRank i.o.)`
+
+More concretely: `∀ r < k, ∀ᶠ j in atTop, domRank_j ≠ r` (no smaller rank appears i.o.).
+
+Or even simpler: `∀ᶠ j in atTop, k ≤ domRank_j` (domRank ≥ k eventually).
+
+### Revised hypotheses for `step3_4_combined`
+
+Replace `hk_domrank` with:
+
+```
+hdomrank_ge_k : ∀ i ≥ i₀, k ≤ (prune (step ...)).domRank
+```
+
+This says: after stabilization, domRank ≥ k at every step. This follows from k being the smallest i.o. domRank (if domRank < k i.o., some rank < k is i.o., contradicting minimality).
+
+With this:
+- **Case A, r < k**: green r < k → domRank ≤ r < k. Contradicts `domRank ≥ k` at step j.
+- **Case A, r ≥ k**: position ≥ k (derivation from `domRank ≥ k` → no red < k → right children survive).
+- **Case B, r < k**: same as A.
+- **Case B, r ≥ k**: same as A.
+
+This is a SINGLE-STEP contradiction, which is what the current proof structure expects. The key: `domRank ≥ k` (not `domRank = k`) is the right hypothesis.
 
 ### Pipeline.lean — 0 sorries ✅
 
-All plumbing lemmas proven: B1-B4, `consolidated_rank_tracking`, `consolidated_lt_original_in_ranksAtEmpty`, `green_iff_in_slice_and_ranksAtEmpty`, `minD` lemmas.
-
 ## Phases
 
-### Phase 1: Derive green < k → contradiction from domRank = k (closes sorries #1, #3)
+### Phase 1: Replace `hk_domrank` with `hdomrank_ge_k`, derive green < k → contradiction
 
-If `domRank = k` and `r < k` and `r ∈ green`:
-- `r ∈ G` → `r ∈ G ++ R` (G is prefix of G++R)
-- `domRank = minD 1 (G ++ R) ≤ r < k`
-- Contradiction with `domRank = k`.
+Hypothesis: `domRank ≥ k` at step j. Green r < k → r ∈ G → r ∈ G++R → domRank ≤ r < k. Contradiction. Closes sorries #1, #3.
 
-Straightforward list membership + arithmetic.
+### Phase 2: Derive rank ≥ k → position ≥ k from `domRank ≥ k`
 
-### Phase 2: Derive rank ≥ k → position ≥ k (closes sorries #2, #4)
+If `domRank ≥ k`:
+- No rank < k is red (red m < k → m ∈ R → domRank ≤ m < k, contradicting domRank ≥ k).
+- All right children with rank 0,...,k-1 are non-empty (else their rank is red < k).
+- They survive → sort before left child (rank r ≥ k) → position ≥ k.
+- Needs hpool_ge_k for there to be ≥ k such right children.
 
-If `domRank = k`, `r ≥ k`, `r` in surviving slice, `poolSize ≥ k`:
-- `domRank = k` → no rank < k is red (red rank m < k → m ∈ R → domRank ≤ m < k)
-- All right children with rank 0, ..., k-1 are non-empty (else their rank is red < k)
-- They all survive → they all sort before left child (rank r ≥ k > their ranks)
-- At least k entries sort before → position ≥ k
+Closes sorries #2, #4.
 
-Needs: B4, step structure, normalize sorting. All available.
+### Phase 3: Derive `hdomrank_ge_k` from "k is smallest i.o. domRank"
 
-### Phase 3: Derive `hk_domrank` from stabilization
-
-After profile stabilization at k, show `domRank = k` for all steps ≥ i₀.
-
-Key question: **is k (the k-cut threshold where stabilization occurs) the same k as domRank?** If yes, this follows from the definition of stabilization. If no, a separate argument is needed.
+k is smallest i.o. domRank → domRank < k only finitely often → domRank ≥ k eventually. This is a standard fact about ℕ-sequences: if the smallest i.o. value is k, then values < k appear only finitely often, so eventually all values ≥ k.
 
 ### Phase 4: Derive remaining hypotheses
 
-- `hmono`: cross-component monotonicity from `profile_monotone` + pipeline
+- `hmono`: cross-component monotonicity (needs pipeline tracking)
 - `hstable`: from `profile_stabilizes` (needs `hmono` + `hbounded`)
-- `hsingleton`: connect `preSliceToComponent_rankProfile_singleton` to `macroStateSeq`
-- `hpool_ge_k`: from step output size (domRank = k implies G++R non-empty implies entries exist)
-- `hi₀_pos`, `ms0`, `hinit`, `htrans`: from `initialComponent` + pipeline
+- `hsingleton`: connect singleton lemma to `macroStateSeq`
+- `hpool_ge_k`: from component having enough entries
+- `ms0`, `hinit`, `htrans`, `hi₀_pos`: from `initialComponent` + pipeline
 
 ### Phase 5: Prove `soundness` theorem (not `True`)
 
-Construct priority sequence, apply `step3_4_combined` + `soundness_conclusion`.
+Extract priority sequence, apply `step3_4_combined` + `soundness_conclusion`.
 
-## Questions
+## Question answered
 
-1. Is the k in "k-cut stabilizes at rank k" the same as `domRank = min(G ++ R)`?
-
-2. With singleton profiles, `kcutLast k [position] = position`. Step 3 says `mᵢ ≥ k`. Is this `position ≥ domRank`?
-
-3. "k is never red" (Step 4): does this mean `k ∉ R`? Is this because `domRank = k` → k is green?
-
-4. Cross-component monotonicity: is `q ≤ p` because `ρ_{i+1} ∈ leftChild(m)` with `m ≤ p` and the left child sorts at position ≤ p after normalize?
-
-5. Does `poolSize ≥ k` follow from `domRank = k`?
+1. **k is the smallest dominating rank appearing i.o.** domRank fluctuates per-step. k is the limit. → `hk_domrank` is wrong, use `hdomrank_ge_k` (domRank ≥ k eventually).
