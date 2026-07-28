@@ -93,6 +93,63 @@ def List.minD (default : ℕ) : List ℕ → ℕ
   | [] => default
   | first :: rest => rest.foldl (fun a b => if a ≤ b then a else b) first
 
+/-- `List.minD d (x :: xs) ≤ x` — the min is at most the first element. -/
+lemma List.minD_cons_le (d : ℕ) (x : ℕ) (xs : List ℕ) :
+    List.minD d (x :: xs) ≤ x := by
+  induction xs generalizing x with
+  | nil => simp [List.minD]
+  | cons y ys ih =>
+    rw [List.minD, List.foldl_cons]
+    by_cases hxy : x ≤ y
+    · simp only [hxy]; exact ih x
+    · simp only [hxy]
+      have hyx : y < x := by omega
+      have : List.minD d (y :: ys) ≤ y := ih y
+      show List.foldl (fun a b => if a ≤ b then a else b) y ys ≤ x
+      rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from rfl]
+      omega
+
+/-- If `r = List.minD d (x :: xs)` and `r ≠ x`, then `r ∈ xs`. -/
+lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
+    (hr : r = List.minD d (x :: xs)) (hne : r ≠ x) :
+    r ∈ xs := by
+  -- Prove a more general fact: for any acc, foldl (min) acc xs ∈ acc :: xs,
+  -- and if the result ≠ acc, it's in xs.
+  -- This is the key: minD d (x :: xs) = xs.foldl (min) x.
+  -- The foldl accumulator is always an element of x :: (elements seen so far).
+  -- If the final result ≠ x, it must be from xs.
+  subst hr
+  induction xs generalizing x with
+  | nil => simp [List.minD] at hne
+  | cons y ys ih =>
+    rw [List.minD, List.foldl_cons]
+    by_cases hxy : x ≤ y
+    · -- acc = x, result = foldl min x ys = minD d (x :: ys)
+      simp only [List.minD, List.foldl_cons, hxy, if_true] at hne ⊢
+      by_cases heq : List.minD d (x :: ys) = x
+      · exact absurd heq hne
+      · have hmem := ih heq
+        exact List.mem_cons_of_mem y hmem
+    · -- acc = y, result = foldl min y ys = minD d (y :: ys)
+      simp only [hxy]
+      by_cases heq : List.minD d (y :: ys) = y
+      · show List.foldl (fun a b => if a ≤ b then a else b) y ys ∈ y :: ys
+        rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from rfl, heq]
+        exact List.mem_cons_self
+      · -- Use ih with x := y: if minD d (y :: ys) ≠ y, then minD d (y :: ys) ∈ ys
+        -- But ih has type: minD d (x :: ys) ≠ x → minD d (x :: ys) ∈ ys
+        -- With x := y: minD d (y :: ys) ≠ y → minD d (y :: ys) ∈ ys
+        -- But hne is about x, not y. We know r = minD d (y :: ys) ≠ x.
+        -- And heq : minD d (y :: ys) ≠ y.
+        -- So r = minD d (y :: ys) ∈ ys (by ih heq).
+        -- And r ≠ x (by hne), so r ∈ ys ⊂ y :: ys.
+        have hmem := ih heq
+        -- r = minD d (y :: ys) ∈ ys, and r ≠ x
+        -- But we need to show r ∈ y :: ys where r = minD d (y :: ys)
+        -- hmem : minD d (y :: ys) ∈ ys
+        -- We need: minD d (y :: ys) ∈ y :: ys
+        exact List.mem_cons_of_mem y hmem
+
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
@@ -465,6 +522,21 @@ lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
   rw [leftChild, rightChild]
   exact (Set.inter_union_diff _ _).symm
 
+/-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
+    then it lies in some left child (`reducedSucc ∩ accept`).
+
+    *Proof:* `reducedSucc_union_eq_image` gives `∃ k, q' ∈ reducedSucc(c, k, x)`.
+    Since `q' ∈ accept`, `q' ∈ reducedSucc(c, k, x) ∩ accept = leftChild`. -/
+lemma accepting_successor_in_some_leftChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (q' : Q) (hq' : q' ∈ nba.accept)
+    (himg : q' ∈ nba.setImage c.Q_t x) :
+    ∃ k : Fin c.arity, q' ∈ leftChild nba c k x := by
+  rw [← reducedSucc_union_eq_image nba c x] at himg
+  simp only [Set.mem_iUnion] at himg
+  obtain ⟨k, hk⟩ := himg
+  exact ⟨k, ⟨hk, hq'⟩⟩
+
 /-- The union of `.s` fields in the step output covers all reduced successors.
 
     `⋃_k reducedSucc(S_k) ⊆ ⋃_{e ∈ step(c, x)} e.s`.
@@ -491,6 +563,22 @@ lemma step_covers_reducedSucc {poolSize : ℕ}
     simp only [step, List.mem_flatMap, if_pos hk_val]
     refine ⟨k, hk_mem, ?_⟩
     simp
+
+/-- **B3:** The left child of position `k` in `step nba c x` has rank
+    `poolSize + k.val`, which is strictly greater than all ranks in `c`
+    (since `c.rank : Fin arity → Fin poolSize`, all ranks are `< poolSize`).
+
+    Stated as a membership fact: the entry
+    `⟨leftChild nba c k x, poolSize + k.val⟩` appears in `step nba c x`. -/
+lemma leftChild_rank_is_fresh {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (k : Fin c.arity) (x : Symbol) :
+    ⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ ∈ step nba c x := by
+  have hk_val : (k : ℕ) < c.arity := k.2
+  have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
+  simp only [step, List.mem_flatMap, if_pos hk_val]
+  refine ⟨k, hk_mem, ?_⟩
+  simp
 
 /-- `normalize` preserves the union of `.s` fields (with non-empty entries).
 
@@ -572,7 +660,7 @@ private lemma pruneWalk_keeps_nonempty
 
 /-- Non-empty children survive `prune`; the pruned slice contains exactly the
     non-empty entries from the pre-slice (det:410–414). -/
-lemma prune_keeps_nonempty (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    lemma prune_keeps_nonempty (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ e ∈ (prune ps).slice, e.s.Nonempty := by
   intro e he
   change e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse at he
@@ -582,27 +670,436 @@ lemma prune_keeps_nonempty (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s
     (fun _ h => by simp at h)
     e he
 
-/-- `pruneWalk` preserves the union of `.s` fields (backward direction).
+/-- **B1 helper: Non-empty entry survives prune with same set.**
+    
+    If an entry `e` is in the pre-slice and `e.s` is non-empty, then there
+    exists an entry in the pruned slice with the SAME set (only the rank may
+    change due to consolidation).
+    
+    *Thesis meaning (det:410–414):* `prune` drops EMPTY entries but preserves
+    the `.s` field of non-empty entries. The rank consolidation (`min` over
+    trailing empties) only affects `.r`, not `.s`. -/
+lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (he : e ∈ ps) (hne : e.s.Nonempty) :
+    ∃ e' ∈ (prune ps).slice, e'.s = e.s := by
+  -- Helper: pruneWalk preserves elements already in acc.sliceRev
+  have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q) (x : PreEntry Q),
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
+    intro l held tr ac x hx
+    induction l generalizing held tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      cases held with
+      | none => exact hx
+      | some e =>
+        simp only [List.mem_cons]
+        exact Or.inr hx
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        cases held with
+        | none =>
+          exact ih (some hd) []
+            { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+        | some h =>
+          exact ih (some hd) []
+            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            (by simp only [List.mem_cons]; exact Or.inr hx)
+      · simp only [↓if_neg hhd]
+        exact ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+  -- Helper: held non-empty entries are emitted
+  have h_held : ∀ (l : PreSlice Q) (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q),
+      h.s.Nonempty → ∃ e' ∈ (pruneWalk l (some h) tr ac).sliceRev, e'.s = h.s := by
+    intro l h tr ac hne
+    induction l generalizing h tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, rfl⟩
+      exact List.mem_cons_self
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, rfl⟩
+        exact h_preserve tl (some hd) []
+          { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          ⟨h.s, (h.r :: tr).minD h.r⟩ (by exact List.mem_cons_self)
+      · simp only [↓if_neg hhd]
+        let ac' := { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        exact ih h (hd.r :: tr) ac' hne
+  
+  -- Main: any non-empty entry in ps is emitted
+  have h_main : ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) (t : PreEntry Q),
+      t ∈ ps → t.s.Nonempty → ∃ e' ∈ (pruneWalk ps held tr ac).sliceRev, e'.s = t.s := by
+    intro ps
+    induction ps with
+    | nil =>
+      intro held tr ac t ht hne
+      simp at ht
+    | cons hd tl ih =>
+      intro held tr ac t ht hne
+      simp only [List.mem_cons] at ht
+      rcases ht with (rfl | htl)
+      · -- t = hd, so hd is now t
+        simp only [pruneWalk]
+        by_cases hhd : t.s.Nonempty
+        · simp only [↓if_pos hhd]
+          cases held with
+          | none =>
+            exact h_held tl t [] { ac with imgAlphaHat := t.r :: ac.imgAlphaHat } hne
+          | some h =>
+            let ac' := { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := t.r :: ac.imgAlphaHat }
+            exact h_held tl t [] ac' hhd
+        · contradiction
+      · -- t ∈ tl
+        simp only [pruneWalk]
+        by_cases hhd : hd.s.Nonempty
+        · simp only [↓if_pos hhd]
+          cases held with
+          | none =>
+            let ac' := { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            exact ih (some hd) [] ac' t htl hne
+          | some h =>
+            let ac' := { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            exact ih (some hd) [] ac' t htl hne
+        · simp only [↓if_neg hhd]
+          let ac' := { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          exact ih held (hd.r :: tr) ac' t htl hne
+  
+  -- Apply to our case
+  have : ∃ e' ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev, e'.s = e.s :=
+    h_main ps none [] ⟨[], [], []⟩ e he hne
+  obtain ⟨e', he', he'_eq⟩ := this
+  refine ⟨e', ?_, he'_eq⟩
+  simp only [prune]
+  rw [List.mem_reverse]
+  exact he'
 
-    *Key invariant:* every state `q` that is either (i) in the union of `.s`
-    of `acc.sliceRev`, or (ii) in the held entry's `.s` (if any), or (iii) in
-    some non-empty entry's `.s` in `ps`, is in the union of `.s` of the
-    result's `sliceRev`.
+/-- **B4:** A red rank does not appear in the surviving slice's ranks.
 
-    *Thesis meaning (for Anton):* `pruneWalk` only drops EMPTY entries. When
-    an entry is non-empty, its `.s` field is preserved (only `.r` may change).
-    So any state `q` present in the input (acc + held + non-empty entries of
-    `ps`) is still present in the output. This is the direction needed for
-    `prune_preserves_union`: `q ∈ ⋃ ps .s → q ∈ ⋃ pruned .s`.
+    `red = imgAlphaHat \ imgAlphaTilde` where `imgAlphaTilde = slice.map (·.r)`.
+    So if `r ∈ red` then `r ∉ imgAlphaTilde = slice.map (·.r)`. -/
+lemma red_rank_not_in_surviving_slice (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (prune ps).red) :
+    r ∉ (prune ps).slice.map (·.r) := by
+  simp only [prune, List.mem_filter, decide_eq_true_eq] at hr
+  obtain ⟨hr_img, hr_not⟩ := hr
+  simp only [prune] at hr_not ⊢
+  exact hr_not
 
-    *Why this formulation with `Option` `match` and a third union component:*
-    `pruneWalk` threads three sources of states: (a) the accumulator's
-    already-built `sliceRev`, (b) the single `held` entry being carried
-    forward until the next non-empty appears, and (c) the not-yet-processed
-    entries in `ps`. The invariant bundles all three into a single union so
-    that one induction principle suffices. The `if e.s.Nonempty then ... else ∅`
-    guard inside the third component ensures only non-empty entries contribute
-    (empty entries will be dropped by `pruneWalk`). -/
+/-- **Green membership:** A rank `r` is green iff `r` is in the surviving
+    slice's ranks (`imgAlphaTilde`) AND `r` was at an empty position
+    (`ranksAtEmpty`).
+
+    This is almost by definition: `G = imgAlphaTilde.filter(· ∈ ranksAtEmpty)`.
+    So `r ∈ G ↔ r ∈ imgAlphaTilde ∧ r ∈ ranksAtEmpty`. -/
+lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) :
+    r ∈ (prune ps).green ↔
+      r ∈ (prune ps).slice.map (·.r) ∧
+      r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
+  simp only [prune, PruneResult.green]
+  constructor
+  · intro h
+    simp only [Set.mem_setOf_eq] at h
+    rw [List.mem_filter] at h
+    obtain ⟨h1, h2⟩ := h
+    exact ⟨by simpa using h1, by simpa using h2⟩
+  · intro ⟨h1, h2⟩
+    simp only [Set.mem_setOf_eq]
+    rw [List.mem_filter]
+    exact ⟨h1, by simp; exact h2⟩
+
+/-- **Consolidated rank tracking:** For any rank `r` in the surviving slice,
+    either `r` was the original rank of some non-empty entry in `ps`, or
+    `r ∈ ranksAtEmpty` (it came from a trailing empty through consolidation).
+
+    This is the key plumbing fact: it connects surviving ranks to either
+    non-empty entries (original ranks) or empty entries (ranksAtEmpty).
+    Combined with `green_iff_in_slice_and_ranksAtEmpty`, this gives:
+    if `r` is in the surviving slice and `r` came from a trailing empty,
+    then `r` is GREEN. -/
+lemma consolidated_rank_tracking (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (prune ps).slice.map (·.r)) :
+    r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty ∨
+    ∃ e ∈ ps, e.s.Nonempty ∧ e.r = r := by
+  -- A surviving entry's consolidated rank is min(held.r :: trailing).
+  -- If min = held.r: r is the original rank of a non-empty entry (the held one).
+  -- If min ∈ trailing: r is a trailing empty's rank → in ranksAtEmpty.
+  -- Key invariant: trailing ranks are always in ranksAtEmpty (both added together).
+  -- We prove by induction on pruneWalk, tracking the held entry.
+  have h_main : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      (∀ e, held = some e → e.s.Nonempty) →
+      (∀ e, held = some e → e ∈ ps) →
+      (∀ e ∈ l, e ∈ ps) →
+      (∀ x ∈ tr, x ∈ ac.ranksAtEmpty) →
+      (∀ x ∈ ac.sliceRev.map (·.r),
+        x ∈ ac.ranksAtEmpty ∨ ∃ e ∈ ps, e.s.Nonempty ∧ e.r = x) →
+      ∀ x ∈ (pruneWalk l held tr ac).sliceRev.map (·.r),
+        x ∈ (pruneWalk l held tr ac).ranksAtEmpty ∨
+        (∃ e, held = some e ∧ e.r = x) ∨
+        ∃ e ∈ ps, e.s.Nonempty ∧ e.r = x := by
+    intro l held tr ac hheld hheld_mem hsub htr hac
+    induction l generalizing held tr ac with
+    | nil =>
+      intro x hx
+      simp only [pruneWalk] at hx
+      cases held with
+      | none =>
+        simp only [pruneWalk] at hx
+        -- pruneWalk [] none tr ac = ac, so hx : x ∈ ac.sliceRev.map(·.r)
+        -- ranksAtEmpty unchanged, so use hac
+        rcases hac x hx with h | hne
+        · left; exact h
+        · right; right; exact hne
+      | some e =>
+        simp only [List.map_cons, List.mem_cons] at hx
+        obtain heq_r | htail := hx
+        · subst heq_r
+          by_cases heq : e.r = (e.r :: tr).minD e.r
+          · right; left; exact ⟨e, rfl, heq⟩
+          · have h_in_tr : (e.r :: tr).minD e.r ∈ tr :=
+              List.minD_cons_neq_mem tr rfl (fun h' => heq h'.symm)
+            left; exact htr _ h_in_tr
+        · -- x ∈ ac.sliceRev.map(·.r): use hac
+          rcases hac x htail with h | hne
+          · left; exact h
+          · right; right; exact hne
+    | cons hd tl ih =>
+      intro x hx
+      simp only [pruneWalk] at hx
+      by_cases hhd : hd.s.Nonempty
+      · simp only [pruneWalk, ↓if_pos hhd] at hx ⊢
+        cases held with
+        | none =>
+          have hheldE : ∀ e', some hd = some e' → e'.s.Nonempty := by
+            intro e' heq; injection heq with heq; subst heq; exact hhd
+          have hheldE' : ∀ e', some hd = some e' → e' ∈ ps := by
+            intro e' heq; injection heq with heq; subst heq; exact hsub hd (by simp : hd ∈ hd :: tl)
+          have hsub' : ∀ e ∈ tl, e ∈ ps := fun e he => hsub e (List.mem_cons_of_mem _ he)
+          have htr' : ∀ (x : ℕ), x ∈ ([] : List ℕ) → x ∈ ac.ranksAtEmpty := by simp
+          have := ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            hheldE hheldE' hsub' htr' hac x hx
+          rcases this with h | ⟨e, heq, hrfl⟩ | hne
+          · left; exact h
+          · right; right; injection heq with heq; subst heq
+            exact ⟨hd, hsub hd (show hd ∈ hd :: tl from List.mem_cons_self), hhd, hrfl⟩
+          · right; right; exact hne
+        | some h =>
+          have hheldE : ∀ e', some hd = some e' → e'.s.Nonempty := by
+            intro e' heq; injection heq with heq; subst heq; exact hhd
+          have hheldE' : ∀ e', some hd = some e' → e' ∈ ps := by
+            intro e' heq; injection heq with heq; subst heq; exact hsub hd (by simp : hd ∈ hd :: tl)
+          have hsub' : ∀ e ∈ tl, e ∈ ps := fun e he => hsub e (List.mem_cons_of_mem _ he)
+          have htr' : ∀ (x : ℕ), x ∈ ([] : List ℕ) → x ∈ ac.ranksAtEmpty := by simp
+          have hac' : ∀ (x : ℕ),
+              x ∈ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev).map (·.r) →
+              x ∈ ac.ranksAtEmpty ∨ ∃ e ∈ ps, e.s.Nonempty ∧ e.r = x := by
+            intro x' hx'
+            simp only [List.map_cons, List.mem_cons] at hx'
+            obtain heq_r | htail := hx'
+            · subst heq_r
+              by_cases heq : h.r = (h.r :: tr).minD h.r
+              · right; exact ⟨h, hheld_mem h rfl, hheld h rfl, heq⟩
+              · have h_in_tr : (h.r :: tr).minD h.r ∈ tr :=
+                  List.minD_cons_neq_mem tr rfl (fun h' => heq h'.symm)
+                left; exact htr _ h_in_tr
+            · rcases hac x' htail with h | hne
+              · left; exact h
+              · right; exact hne
+          have := ih (some hd) []
+            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat } hheldE hheldE' hsub' htr' hac' x hx
+          rcases this with h | ⟨e, heq, hrfl⟩ | hne
+          · left; exact h
+          · right; right; injection heq with heq; subst heq
+            exact ⟨hd, hsub hd (show hd ∈ hd :: tl from List.mem_cons_self), hhd, hrfl⟩
+          · right; right; exact hne
+      · simp only [pruneWalk, ↓if_neg hhd] at hx ⊢
+        have hsub' : ∀ e ∈ tl, e ∈ ps := fun e he => hsub e (List.mem_cons_of_mem _ he)
+        have htr' : ∀ (x : ℕ), x ∈ (hd.r :: tr) → x ∈ (hd.r :: ac.ranksAtEmpty) := by
+          intro y hy
+          rcases List.mem_cons.mp hy with rfl | htr_y
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (htr y htr_y)
+        have hac' : ∀ (x : ℕ), x ∈ ac.sliceRev.map (·.r) →
+            x ∈ (hd.r :: ac.ranksAtEmpty) ∨ ∃ e ∈ ps, e.s.Nonempty ∧ e.r = x := by
+          intro y hy
+          rcases hac y hy with h | hne
+          · left; exact List.mem_cons_of_mem _ h
+          · right; exact hne
+        have := ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hheld hheld_mem hsub' htr' hac' x hx
+        rcases this with h | ⟨e, heq, hrfl⟩ | hne
+        · left; exact h
+        · right; left; exact ⟨e, heq, hrfl⟩
+        · right; right; exact hne
+  -- Apply to initial configuration
+  have hheld : ∀ e, (none : Option (PreEntry Q)) = some e → e.s.Nonempty := by simp
+  have hheld_mem : ∀ e, (none : Option (PreEntry Q)) = some e → e ∈ ps := by simp
+  have htr : ∀ (x : ℕ), x ∈ ([] : List ℕ) →
+      x ∈ (⟨[], [], []⟩ : PruneWalkResult Q).ranksAtEmpty := by simp
+  have h_slice : (prune ps).slice =
+      (pruneWalk ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    simp only [prune]
+  rw [h_slice, List.map_reverse, List.mem_reverse] at hr
+  have hac : ∀ (x : ℕ), x ∈ ([] : List (PreEntry Q)).map (·.r) →
+      x ∈ (⟨[], [], []⟩ : PruneWalkResult Q).ranksAtEmpty ∨
+      ∃ e ∈ ps, e.s.Nonempty ∧ e.r = x := by simp
+  have hsub : ∀ e ∈ ps, e ∈ ps := fun e he => he
+  have := h_main ps none [] (⟨[], [], []⟩ : PruneWalkResult Q) hheld hheld_mem hsub htr hac r hr
+  rcases this with h | ⟨e, heq, hrfl⟩ | hne
+  · left; exact h
+  · cases heq
+  · right; exact hne
+
+/-- **Consolidated rank less than original implies in ranksAtEmpty:**
+    If a non-empty entry `e` with rank `e.r` survives prune with a DIFFERENT
+    consolidated rank `r < e.r`, then `r ∈ ranksAtEmpty` (it came from a
+    trailing empty through `min(e.r :: trailing)`).
+
+    This is the key fact for Case B of `step3_4_combined`: if the left child's
+    fresh rank is `poolSize + m` but the consolidated rank `r < poolSize + m`,
+    then `r` came from trailing → `r ∈ ranksAtEmpty` → `r` is green. -/
+lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e : PreEntry Q) (he : e ∈ ps) (hne : e.s.Nonempty)
+    (hunique : ∀ e' ∈ ps, e'.s = e.s → e'.r = e.r)
+    (r : ℕ) (hr : ∃ e' ∈ (prune ps).slice, e'.s = e.s ∧ e'.r = r) (hr_ne : r ≠ e.r) :
+    r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
+  -- Prove by induction: for any pruneWalk call, if an entry in the output's
+  -- sliceRev has .s = e.s, then its rank is either e.r or in ranksAtEmpty.
+  -- This tracks .s through the held-entry chain.
+  have h_s_track : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      (∀ e' ∈ ac.sliceRev, e'.s = e.s → e'.r = e.r ∨ e'.r ∈ ac.ranksAtEmpty) →
+      (∀ e'' : PreEntry Q, held = some e'' → e''.s = e.s → e''.r = e.r) →
+      (∀ x ∈ tr, x ∈ ac.ranksAtEmpty) →
+      (∀ e' ∈ l, e' ∈ ps) →
+      ∀ e' ∈ (pruneWalk l held tr ac).sliceRev,
+        e'.s = e.s → e'.r = e.r ∨ e'.r ∈ (pruneWalk l held tr ac).ranksAtEmpty := by
+    intro l held tr ac hac hheld htr hsub
+    induction l generalizing held tr ac with
+    | nil =>
+      intro e' he' hs'
+      simp only [pruneWalk] at he'
+      cases held with
+      | none =>
+        -- output = ac, e' ∈ ac.sliceRev
+        exact hac e' he' hs'
+      | some h =>
+        -- output = {ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev}
+        simp only [List.mem_cons] at he'
+        rcases he' with rfl | htail
+        · -- e' = ⟨h.s, (h.r :: tr).minD h.r⟩, e'.s = h.s = e.s
+          -- e'.r = (h.r :: tr).minD h.r
+          -- hheld: h.s = e.s → h.r = e.r
+          have hh : h.r = e.r := hheld h rfl hs'
+          by_cases heq : h.r = (h.r :: tr).minD h.r
+          · -- e'.r = (h.r :: tr).minD h.r = h.r = e.r
+            left; exact heq.symm.trans hh
+          · -- e'.r ≠ h.r → e'.r ∈ tr → e'.r ∈ ac.ranksAtEmpty
+            have h_in_tr : (h.r :: tr).minD h.r ∈ tr :=
+              List.minD_cons_neq_mem tr rfl (fun h' => heq h'.symm)
+            right
+            have := htr _ h_in_tr
+            simp only [pruneWalk]
+            exact this
+        · -- e' ∈ ac.sliceRev
+          exact hac e' htail hs'
+    | cons hd tl ih =>
+      intro e' he' hs'
+      simp only [pruneWalk] at he' ⊢
+      by_cases hhd : hd.s.Nonempty
+      · simp only [pruneWalk, ↓if_pos hhd] at he' ⊢
+        cases held with
+        | none =>
+          -- hd non-empty, held = none: hold hd, recurse
+          have htr' : ∀ (x : ℕ), x ∈ ([] : List ℕ) → x ∈ ac.ranksAtEmpty := by simp
+          have hac' : ∀ e'' ∈ ac.sliceRev, e''.s = e.s →
+              e''.r = e.r ∨ e''.r ∈ ac.ranksAtEmpty := hac
+          have hheldE : ∀ e'', some hd = some e'' → e''.s = e.s → e''.r = e.r := by
+            intro e'' heq hs''
+            injection heq with heq; subst heq
+            exact hunique hd (hsub hd (by simp : hd ∈ hd :: tl)) hs''
+          have htr' : ∀ (x : ℕ), x ∈ ([] : List ℕ) → x ∈ ac.ranksAtEmpty := by simp
+          exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            hac' hheldE htr' (fun e' he' => hsub e' (List.mem_cons_of_mem _ he')) e' he' hs'
+        | some h =>
+          -- hd non-empty, held = some h: emit h, hold hd
+          have hheldE : ∀ e'', some hd = some e'' → e''.s = e.s → e''.r = e.r := by
+            intro e'' heq hs''
+            injection heq with heq; subst heq
+            exact hunique hd (hsub hd (by simp : hd ∈ hd :: tl)) hs''
+          have htr' : ∀ (x : ℕ), x ∈ ([] : List ℕ) → x ∈ ac.ranksAtEmpty := by simp
+          let new_rank := (h.r :: tr).minD h.r
+          have hac' : ∀ e'' ∈ (⟨h.s, new_rank⟩ :: ac.sliceRev),
+              e''.s = e.s → e''.r = e.r ∨ e''.r ∈ ac.ranksAtEmpty := by
+            intro e'' he'' hs''
+            simp only [List.mem_cons] at he''
+            rcases he'' with rfl | htail
+            · -- e'' = ⟨h.s, new_rank⟩, e''.s = h.s = e.s
+              have hh : h.r = e.r := hheld h rfl hs''
+              by_cases heq : h.r = new_rank
+              · left; exact heq.symm.trans hh
+              · have h_in_tr : new_rank ∈ tr :=
+                  List.minD_cons_neq_mem tr rfl (fun h' => heq h'.symm)
+                right; exact htr _ h_in_tr
+            · exact hac e'' htail hs''
+          exact ih (some hd) []
+            { ac with sliceRev := ⟨h.s, new_rank⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            hac' hheldE htr' (fun e' he' => hsub e' (List.mem_cons_of_mem _ he')) e' he' hs'
+      · simp only [pruneWalk, ↓if_neg hhd] at he' ⊢
+        -- hd empty: add to trailing and ranksAtEmpty
+        have htr' : ∀ (x : ℕ), x ∈ (hd.r :: tr) → x ∈ (hd.r :: ac.ranksAtEmpty) := by
+          intro x hx
+          rcases List.mem_cons.mp hx with rfl | htr_x
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (htr x htr_x)
+        have hac' : ∀ e'' ∈ ac.sliceRev, e''.s = e.s →
+            e''.r = e.r ∨ e''.r ∈ (hd.r :: ac.ranksAtEmpty) := by
+          intro e'' he'' hs''
+          rcases hac e'' he'' hs'' with h | h
+          · left; exact h
+          · right; exact List.mem_cons_of_mem _ h
+        exact ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          hac' hheld htr' (fun e' he' => hsub e' (List.mem_cons_of_mem _ he')) e' he' hs'
+  -- Apply to initial configuration
+  have htr_init : ∀ (x : ℕ), x ∈ ([] : List ℕ) →
+      x ∈ (⟨[], [], []⟩ : PruneWalkResult Q).ranksAtEmpty := by simp
+  have hac_init : ∀ e' ∈ ([] : List (PreEntry Q)), e'.s = e.s →
+      e'.r = e.r ∨ e'.r ∈ (⟨[], [], []⟩ : PruneWalkResult Q).ranksAtEmpty := by simp
+  have hheld_init : ∀ (e'' : PreEntry Q), (none : Option (PreEntry Q)) = some e'' →
+      e''.s = e.s → e''.r = e.r := by simp
+  obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_r⟩ := hr
+  have h_slice : (prune ps).slice =
+      (pruneWalk ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    simp only [prune]
+  rw [h_slice, List.mem_reverse] at h_surv_mem
+  have hsub_init : ∀ e' ∈ ps, e' ∈ ps := fun e' he' => he'
+  have h_track := h_s_track ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+    hac_init hheld_init htr_init hsub_init e_surv h_surv_mem h_surv_s
+  rw [h_surv_r] at h_track
+  rcases h_track with h_eq | h_in_empty
+  · -- r = e.r, contradicting hr_ne
+    exact absurd h_eq hr_ne
+  · -- r ∈ ranksAtEmpty
+    exact h_in_empty
 private lemma pruneWalk_union_backward :
     ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)
       (acc : PruneWalkResult Q),
@@ -882,6 +1379,34 @@ def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     rank_injective := by intro i j h; exact h
     disjoint := hdj
     nonempty := hne }
+
+/-- After `preSliceToComponent`, `rank = id`, so `rank i = i` for all `i`. -/
+lemma preSliceToComponent_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    ∀ i : Fin ps.length, ((preSliceToComponent ps hpos hne hdj).rank i : ℕ) = i := by
+  intro i
+  rfl
+
+/-- After `preSliceToComponent`, `parent i = none` for all `i`
+    (since `rank = id`, no `j > i` can have `rank j < rank i = i`). -/
+lemma preSliceToComponent_parent_none (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    ∀ i : Fin ps.length, (preSliceToComponent ps hpos hne hdj).parent i = none := by
+  intro i
+  show (if h : ∃ j, _ then _ else _) = none
+  split_ifs with h
+  · obtain ⟨j, hj_i_lt_j, hj_rank_lt, -⟩ := h
+    have hrank_eq : ∀ k, ((preSliceToComponent ps hpos hne hdj).rank k : ℕ) = k :=
+      preSliceToComponent_rank_eq_val ps hpos hne hdj
+    have hj_lt : (j : ℕ) < (i : ℕ) := by
+      have := hj_rank_lt
+      rw [show (preSliceToComponent ps hpos hne hdj).rank j = j from rfl,
+           show (preSliceToComponent ps hpos hne hdj).rank i = i from rfl] at this
+      exact Fin.lt_iff_val_lt_val.mp this
+    exact absurd hj_i_lt_j (by omega)
+  · rfl
 
 /-- `mapIdx` preserves the pairwise disjointness of `.s` fields.
     Each entry `⟨e.s, k⟩` has the same `.s` as `e`, so `Pairwise` of `.s`

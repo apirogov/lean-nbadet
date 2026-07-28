@@ -30,3 +30,13 @@ lemma. Never write multiple lemmas without building.
 
 NEVER re-run `lake build` repeatedly to inspect errors. Builds take 2+ minutes.
 Always pipe to `/tmp/build_check.log` and use `grep`/`read` to inspect.
+
+## MANDATORY: NEVER run `lake clean`
+
+NEVER run `lake clean` under any circumstances. It deletes 600+ cached mathlib
+modules and wastes 30+ minutes of rebuild time. If a build hangs or fails:
+- Kill the process (`pkill -9 lean`)
+- Retry the build
+- Do NOT clean the cache
+
+Only a human may decide to run `lake clean` (e.g., for actual cache corruption).

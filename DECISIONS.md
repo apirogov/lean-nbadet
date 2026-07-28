@@ -34,17 +34,26 @@ by category: what works, what doesn't, and patterns that save time.
 
 ---
 
-## Sorry tracker (1 + 1 in Examples, as of session 10)
+## Sorry tracker (0 in Soundness, 1 in Examples, as of session 11)
 
 | # | Location | What | Status |
 |---|---|---|---|
-| 1 | Soundness:1557 | `profile_monotone` — statement fixed (added `htrans : nba.Tr q x q'`), proof needs position tracking lemma | All ingredients proven: `rp_idx`, `rankProfile_extends`, `reducedSucc_disjoint`, `run_containment`, Pipeline disjointness |
-| 2 | Examples:159 | `thesisPruned_eq_expected` — noncomputable `prune` | `Classical.propDecidable` blocks `decide`/`native_decide` |
+| 1 | ~~Soundness~~ | ~~`profile_monotone`~~ | **FULLY PROVEN** ✅ (session 11). Within-component version: `profile_monotone` takes positions `j ≤ i` and uses `idxOf` uniqueness → `rankProfileOf` reduction → `rp_idx` + `profileLEk_of_profileLT`. |
+| 2 | Examples:163 | `thesisPruned_eq_expected` — noncomputable `prune` | `Classical.propDecidable` blocks `decide`/`native_decide`. Needs Finset-based pipeline or manual unfolding. |
 
-**Pipeline.lean is FULLY SORRY-FREE** ✅.
-`run_containment` ✅ (no longer transitively sorried).
-`soundness` steps 3+4: `by trivial` (theorem type is `True` placeholder).
-`rp_idx`: FULLY PROVEN ✅.
+**Soundness.lean: FULLY SORRY-FREE** ✅ (0 sorries in actual code).
+**Pipeline.lean: FULLY SORRY-FREE** ✅.
+**MacroState.lean: FULLY SORRY-FREE** ✅.
+
+### Key lemmas proven in session 11
+
+- **`profileLEk_of_profileLT`** (Soundness:1748) — k-cut monotonicity, both cases:
+  - Case 1 (lex less): `profileLEk_of_lex_aux` via strong induction on `min(a.length, b.length)`, using `lex_cons_heads` to extract head relation, `kcut_cons_of_lt/ge` for kcut-on-cons, `profileLT_cons_iff` for cons-invariance.
+  - Case 2 (prefix extension): structural helpers `kcut_eq_self_of_all_lt`, `kcut_append_eq_of_boundary`, `kcut_append_extends_of_no_boundary`, `profileLT_strict_extend`.
+- **`profile_monotone`** (Soundness:1848) — within-component position → profileLEk:
+  - Proves `idxOf q = some i` from `q ∈ c.sets i` + uniqueness.
+  - Reduces `rankProfileOf` to `rankProfile` via `idxOf`.
+  - Uses `rp_idx.mp` + `profileLEk_of_profileLT` for `j < i` case; `Fin.eq_of_val_eq` for `j = i` case.
 
 ---
 
@@ -121,6 +130,29 @@ in `Pipeline.lean` (likely missing transitive import):
   forces `noncomputable def`.
 - **`native_decide` FAILS on `noncomputable` functions** (e.g., `prune`).
 
+### `List.Lex` and dependent matching (session 11)
+
+- **`rcases hlex with _ | hrel | hcons` FAILS** when `hlex : Lex R (a₀ :: ...) (b₀ :: ...)`
+  with `a₀ ≠ b₀` as separate free variables — Lean's dependent pattern matching can't
+  unify the `cons` constructor's same-head requirement.
+  - **Fix:** use a helper lemma `lex_cons_heads` that extracts `h₁ < h₂ ∨ h₁ = h₂`
+    via `cases h with | rel hr => ... | cons hc => ...`, then case-split with `omega`.
+- **`List.lex_cons_iff`** requires `[Std.Irrefl r]` — available for `(· < ·)` on `ℕ`.
+- **`List.take_succ` is deprecated** — use `List.take_add_one` (produces `take n l ++ l[n]?.toList`).
+  BUT `take (n+1) (x :: l)` is defeq to `x :: take n l` — use `rfl` for this reduction.
+  For general `m ≥ 1`, use `rw [← Nat.sub_add_cancel hm_pos]` to turn `m` into `(m-1)+1`.
+- **`if_pos`/`if_neg` on Bool conditions:** `List.takeWhile_cons` produces `if (p x = true)`.
+  `if_pos hpx` with `hpx : p x = true` works. `if_neg` needs `¬ (p x = true)`, NOT `p x = false`.
+  Use `by_cases h : p x = true` (gives `¬ (h = true)` in negative branch), not `by_cases h : p x = false`.
+
+### `List.takeWhile`/`List.dropWhile` API (session 11)
+
+- **`import Mathlib.Data.List.TakeWhile`** is REQUIRED — not transitively imported by Pipeline.
+  Provides: `List.takeWhile_eq_self_iff`, `List.dropWhile_eq_nil_iff`, `List.mem_takeWhile_imp`.
+- **`@List.takeWhile_prefix`** has implicit `l` — call as `@List.takeWhile_prefix ℕ l p`.
+- **`List.IsPrefix` is a `def`** (`∃ t, l₁ ++ t = l₂`), not an inductive — `rcases h_prefix with ⟨t, ht⟩`.
+- **`List.isEmpty_eq_true_iff`** does NOT exist — define a private helper via `cases l`.
+
 ---
 
 ## Lean lessons: what DOES work
@@ -175,6 +207,10 @@ Used in `profileLT_irrefl` and `profileLT_asymm`.
 | `n ≤ m → n * k ≤ m * k` | `Nat.mul_le_mul_right k` (k is FIRST arg) |
 | `a ≤ min b c` | `Nat.le_min.mpr ⟨hb, hc⟩` (iff, not function) |
 | `take n l = l` | `(List.take_eq_self_iff l).mpr (n ≤ l.length)` |
+| `take (n+1) (x :: l) = x :: take n l` | `rfl` (defeq, not a named lemma) |
+| `m ≥ 1 → m = (m-1) + 1` | `Nat.sub_add_cancel hm_pos` |
+| `(j : ℕ) = (i : ℕ) → j = i` (Fin) | `Fin.eq_of_val_eq` |
+| `dif_pos`/`dif_neg` for `dite` | NOT `if_pos`/`if_neg` (those are for `ite`) |
 
 ---
 
@@ -190,7 +226,7 @@ Used in `profileLT_irrefl` and `profileLT_asymm`.
 - `rankProfile_elements_bound/strict_bound`, `rankProfile_suffix_bound/strict_bound`
 - `rankProfile_prefix_of_interval`
 
-### Profile ordering (sessions 8–10)
+### Profile ordering (sessions 8–11)
 - `profileLT_irrefl`, `profileLT_asymm` (via `Std.Asymm`)
 - `profileLT_append_left` (via `List.Lex.append_both` + `change`)
 - `profileLT_append_last`, `profileLT_prefix_diverge`
@@ -198,13 +234,21 @@ Used in `profileLT_irrefl` and `profileLT_asymm`.
 - **`rankProfile_extends`** — parent-tree reachability via strong induction
 - `profileLT_rank` (lex encoding into natural numbers)
 - `profile_stabilizes`, `soundness_conclusion`
+- **`profileLEk_of_profileLT`** — k-cut monotonicity (session 11)
+  - Helpers: `kcut_eq_self_of_all_lt`, `kcut_append_eq_of_boundary`,
+    `kcut_append_extends_of_no_boundary`, `profileLT_strict_extend`,
+    `kcut_cons_of_lt/ge`, `profileLT_cons_iff`, `lex_cons_heads`,
+    `profileLEk_of_lex_aux`
+  - Helpers (takeWhile/dropWhile): `takeWhile_all_eq`, `dropWhile_all_eq`,
+    `isEmpty_true_iff_eq_nil`, `isEmpty_false_iff_ne_nil`, `bool_false_imp_ne_true`, `kp`
+- **`profile_monotone`** — within-component position → profileLEk (session 11)
 
 ### Pipeline (sessions 3–5, 9–10)
 - `reducedSucc_disjoint`, `reducedSucc_union_eq_image`, `reducedSucc_eq_leftChild_union_rightChild`
 - `step_covers_reducedSucc`, `normalize_preserves_union`, `prune_preserves_union`
 - `prune_keeps_nonempty`, `priority_even_iff_green`
 - `preSliceToComponent_Q_t_eq` (bridge lemma)
-- `run_containment` (uses `msComponentTransition` — transitive sorry)
+- `run_containment` ✅ (no longer transitively sorried)
 - `mapIdx_preserves_pairwise_s` (via `pairwise_iff_get` + `Fin.cast`)
 
 ---

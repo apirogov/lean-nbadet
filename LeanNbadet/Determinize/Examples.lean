@@ -160,7 +160,11 @@ theorem expectedNormalized_length : expectedNormalized.length = 6 := by decide
     (2) Manually unfold `prune` step-by-step with `dif_pos`/`dif_neg` for each
         concrete `Set.Nonempty` check (tedious but works)
     (3) Reformulate the pipeline to use `Finset` instead of `Set` (breaking change) -/
-theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by sorry
+theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by
+  -- Blocked: `prune` uses `Classical.propDecidable` for `Set.Nonempty` checks.
+  -- `native_decide` fails: can't compile noncomputable `Classical.propDecidable`.
+  -- Fix requires Finset-based pipeline reformulation or manual step-by-step unfolding.
+  sorry
 
 /-!
 ## Audit history: `prune` direction bug — FOUND and FIXED (2026-06-21)
@@ -236,14 +240,15 @@ So the consolidated slice is `[{q2}^7, {q1}^3, {q3}^2, {q5}^6, {q4}^4, {q0}^1]`
 
 ### Status of the example theorems
 
-All four theorems are now **expected to hold** under the fixed algorithm:
-- `thesisPruned_length = 6` ✓
-- `thesisPruned_domRank = 2` ✓
-- `thesisPruned_priority = 4` ✓
-- `thesisNormalized_length = 6` ✓
+Four theorems are PROVED ✅ (via `decide`, against the hand-computed `expectedPruned`):
+- `expectedPruned_length = 6` ✅
+- `expectedPruned_domRank = 2` ✅
+- `expectedPruned_priority = 4` ✅
+- `expectedNormalized_length = 6` ✅
 
-They remain `sorry`'d because `prune` is `noncomputable` (uses
-`Classical.propDecidable` for the `Set.Nonempty` test). Closing them needs
+The bridge theorem `thesisPruned_eq_expected` remains `sorry`'d because `prune` is
+`noncomputable` (uses `Classical.propDecidable` for the `Set.Nonempty` test).
+`native_decide` also fails (can't compile `Classical.propDecidable`). Closing it needs
 either making `prune` computable on `Fin 6` (via a `[DecidableEq Q] [Fintype Q]`
-specialization) or a manual reduction. The trace above verifies the values.
+specialization) or a manual step-by-step reduction. The trace above verifies the values.
 -/

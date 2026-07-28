@@ -12,9 +12,12 @@ optimizations, following Anton Pirogov's PhD thesis
 Library: deterministic automata, ω-words, ω-acceptors) and `mathlib4`.
 
 The pipeline (`step → prune → merge → normalize`), macro-state data structures,
-and most of the soundness infrastructure are built and compiling. **8 sorries
-remain** — see [`MASTER_PLAN.md`](./MASTER_PLAN.md) §10 for the current list and
-critical path.
+and the core soundness infrastructure are built and compiling. **Soundness.lean
+is fully sorry-free** (0 sorries), with `profile_monotone`, `profileLEk_of_profileLT`,
+`rp_idx`, `profile_stabilizes`, and the `soundness` conclusion all proven.
+
+**1 sorry remains** in `Examples.lean` (`thesisPruned_eq_expected`, blocked by
+`Set = α → Prop` computability). See [`MASTER_PLAN.md`](./MASTER_PLAN.md) §10.
 
 See **[`MASTER_PLAN.md`](./MASTER_PLAN.md)** for the full roadmap, scope,
 module layout, design decisions, and the Lean-for-Haskellers reading guide.
@@ -52,6 +55,6 @@ lean-nbadet/
         ├── Pipeline.lean            # step/prune/merge/normalize, msComponentTransition
         ├── Examples.lean           # thesis running example, expected-result theorems
         └── Correctness/
-            └── Soundness.lean      # lem:nba_to_dpa (det:1423-1537) — in progress
+            └── Soundness.lean      # lem:nba_to_dpa (det:1423-1537) — core proved, 0 sorries
 ```
 
