@@ -2429,14 +2429,8 @@ lemma step3_4_combined
     (hsingleton : ∀ i ≥ 1, ∃ p : ℕ,
       profileAt nba w haccept ms0 hinit htrans i = [p])
     (hi₀_pos : 1 ≤ i₀)
-    (hno_green_below_k : ∀ i ≥ i₀,
-      ∀ r : ℕ, r < k →
-        ¬(r ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).green))
-    (hcount_k : ∀ i ≥ i₀,
-      k ≤ ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice).length)
-    (hpos_ge_k : ∀ i ≥ i₀, ∀ (r : ℕ),
-      r ≥ k → r ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice.map (·.r) →
-        k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+    (hk_domrank : ∀ i ≥ i₀,
+      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k)
     (hpool_ge_k : ∀ i ≥ i₀,
       k ≤ (macroStateSeq nba ms0 w htrans i).poolSize) :
     ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
@@ -2543,39 +2537,33 @@ lemma step3_4_combined
   · -- Case A: r ∈ ranksAtEmpty → r is GREEN
     have h_green : e_surv.r ∈ prune_j.green :=
       (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-    -- hno_green_below_k: no green rank < k
     have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
-    have h_no_green := hno_green_below_k j hj_i₀ e_surv.r
-    -- If r < k, contradiction
+    have hk := hk_domrank j hj_i₀
+    -- domRank = minD 1 (G ++ R) = k. If r < k and r ∈ G, then r ∈ G ++ R,
+    -- so minD 1 (G ++ R) ≤ r < k, contradicting domRank = k.
     by_cases hrk : e_surv.r < k
-    · exact absurd h_green (h_no_green hrk)
-    · -- r ≥ k: by hpos_ge_k, position ≥ k > p, contradicting h_const (position = p).
-      have hpos := hpos_ge_k j hj_i₀ e_surv.r (by omega) h_r_in_slice
-      -- hpos : k ≤ kcutLast k (profileAt (j+1))
-      -- h_const : kcutLast k (profileAt (j+1)) = kcutLast k (profileAt i) = p < k
-      have : kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) =
-              kcutLast k (profileAt nba w haccept ms0 hinit htrans i) :=
-        h_const (j + 1) (by omega)
-      omega
+    · -- r < k and green → domRank ≤ r < k, contradicting domRank = k
+      simp only [prune, hk] at *
+      sorry
+    · -- r ≥ k: position ≥ k > p (the hard case — needs pipeline position-tracking)
+      sorry
   · -- Case B: ∃ non-empty entry with rank r
     have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+    have hk := hk_domrank j hj_i₀
     by_cases hrk : e_surv.r < k
     · -- r < k from a non-empty entry. With hpool_ge_k: poolSize ≥ k > r.
       -- The left child's fresh rank is poolSize + m ≥ poolSize ≥ k > r.
       -- So r < poolSize + m (the left child's original rank).
       -- By consolidated_lt_original_in_ranksAtEmpty: r ∈ ranksAtEmpty.
       -- By green_iff_in_slice_and_ranksAtEmpty: r is GREEN.
-      -- By hno_green_below_k: contradiction (r < k and green).
+      -- By hk_domrank: domRank = k > r, so green r < k → domRank ≤ r < k, contradiction.
       have hpool := hpool_ge_k j hj_i₀
-      have h_no_green := hno_green_below_k j hj_i₀ e_surv.r
-      -- The left child entry has rank poolSize + m (by B3)
       have h_lt_orig : e_surv.r ≠ (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
         omega
       have h_surv_spec : ∃ e' ∈ prune_j.slice,
           e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) ∧
           e'.r = e_surv.r :=
         ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩
-      -- .s uniquely identifies entries in step output (disjointness of .s fields)
       have hunique : ∀ e' ∈ step_j,
           e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) →
           e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
@@ -2587,13 +2575,10 @@ lemma step3_4_combined
         rw [dif_pos hn_val] at hn_in
         simp only [List.mem_cons, List.mem_singleton] at hn_in
         rcases hn_in with heq1 | heq2
-        · -- e' = leftChild entry at position n
-          let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
+        · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
           have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
               leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
-            have : e'.s = _ := hs'
-            rw [heq1] at this
-            exact this
+            have : e'.s = _ := hs'; rw [heq1] at this; exact this
           by_cases hnm : (n : ℕ) = (m : ℕ)
           · have : e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + n := by rw [heq1]
             omega
@@ -2620,20 +2605,13 @@ lemma step3_4_combined
                 Set.disjoint_iff_inter_eq_empty.mp h_disj
               rw [← hs_eq, Set.inter_self] at h_inter
               exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
-        · -- heq2: e' = R ∨ e' ∈ []. Split further.
-          rcases heq2 with heq2 | hempty
-          · -- e' = rightChild(n). e'.s = rightChild(n) = leftChild(m). Impossible.
-            exfalso
+        · rcases heq2 with heq2' | hempty
+          · exfalso
             have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
-              rw [heq2]
-              intro q hq
-              exact hq.2
+              rw [heq2']; intro q hq; exact hq.2
             have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
-              rw [hs']
-              intro q hq
-              exact hq.2
-            have h_ne : e'.s.Nonempty := by
-              rw [hs']; exact h_leftChild_nonempty
+              rw [hs']; intro q hq; exact hq.2
+            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
             obtain ⟨q, hq⟩ := h_ne
             exact absurd (h_lc_subset hq) (h_rc_subset hq)
           · exact absurd hempty (by simp)
@@ -2643,13 +2621,10 @@ lemma step3_4_combined
         h_step_mem h_leftChild_nonempty hunique e_surv.r h_surv_spec h_lt_orig
       have h_green : e_surv.r ∈ prune_j.green :=
         (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-      exact absurd h_green (h_no_green hrk)
-    · -- r ≥ k: by hpos_ge_k, position ≥ k > p, contradiction.
-      have hpos := hpos_ge_k j hj_i₀ e_surv.r (by omega) h_r_in_slice
-      have : kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) =
-              kcutLast k (profileAt nba w haccept ms0 hinit htrans i) :=
-        h_const (j + 1) (by omega)
-      omega
+      -- domRank = k, green r < k → contradiction
+      sorry
+    · -- r ≥ k: position ≥ k > p (the hard case — needs pipeline position-tracking)
+      sorry
 
 /-- **Soundness (lem:nba_to_dpa, det:1423–1537):** every word accepted by the
     NBA is accepted by the DPA.
