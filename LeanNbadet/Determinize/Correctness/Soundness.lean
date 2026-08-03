@@ -133,6 +133,14 @@ noncomputable def walkUp {poolSize : ℕ} (c : Component Q poolSize) :
                 -- guard: only recurse when parent is strictly to the right
                 -- (always holds by `parent_right_of`); breaks potential cycles.
 
+/-- `walkUp` on `fuel + 1` unfolds to `c.rank j :: match c.parent j with ...`.
+    Equation lemma for the `succ` case (avoids simp recursion issues). -/
+@[simp] theorem walkUp_succ {poolSize : ℕ} (c : Component Q poolSize) (fuel : ℕ) (j : Fin c.arity) :
+    walkUp c (fuel + 1) j = (c.rank j : ℕ) :: match c.parent j with
+                | none => ([] : List ℕ)
+                | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else [] := by
+  rfl
+
 /-- The **rank-profile** of position `i` in a `Component`: the sequence of ranks
     along the path from the root to position `i` in the rank tree.
 
@@ -575,7 +583,35 @@ lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
         have := h_hit i
         omega
       exact aux_anti_bounded_stabilizes f (lo + 1) hi hanti hlo' hhi
-termination_by hi - lo
+  termination_by hi - lo
+
+/-- **Phase 3:** If `k` is the smallest value appearing infinitely often in an
+    ℕ-sequence `f` (i.e., `∀ p < k, ¬ ∃ᶠ f = p`), then eventually `k ≤ f i`.
+
+    Standard fact: `domRank < k` only finitely often → `domRank ≥ k` eventually.
+    Proof: `f i < k ↔ ∃ p < k, f i = p`; commute `∃ᶠ` past the finite `∃ p < k`
+    (`frequently_exists_iff` + `Set.finite_Iio`); then `not_frequently` +
+    `eventually_atTop`. -/
+lemma frequently_le_min_eventually_ge {f : ℕ → ℕ} {k : ℕ}
+    (hmin : ∀ p < k, ¬ ∃ᶠ i in Filter.atTop, f i = p) :
+    ∃ i₀, ∀ i ≥ i₀, k ≤ f i := by
+  -- f i < k ↔ ∃ p ∈ Finset.range k, f i = p
+  have h_lt_iff : ∀ i, f i < k ↔ ∃ p ∈ Finset.range k, f i = p := by
+    intro i
+    constructor
+    · intro hlt; exact ⟨f i, Finset.mem_range.mpr hlt, rfl⟩
+    · rintro ⟨p, hp, heq⟩; subst heq; exact Finset.mem_range.mp hp
+  -- ¬ ∃ᶠ i, f i < k  (from hmin via frequently_exists_finset)
+  have h_not_freq_lt : ¬ ∃ᶠ i in Filter.atTop, f i < k := by
+    intro h_freq
+    have h_freq' : ∃ᶠ i in Filter.atTop, ∃ p ∈ Finset.range k, f i = p :=
+      h_freq.mono fun i hi => (h_lt_iff i).mp hi
+    obtain ⟨p, hp, hfp⟩ := (Filter.frequently_exists_finset (Finset.range k)).mp h_freq'
+    exact hmin p (Finset.mem_range.mp hp) hfp
+  -- ∀ᶠ i, k ≤ f i  (from not_frequently + Nat.le_of_not_lt)
+  have h_ev : ∀ᶠ i in Filter.atTop, k ≤ f i :=
+    (Filter.not_frequently.mp h_not_freq_lt).mono fun _ hi => Nat.le_of_not_lt hi
+  exact Filter.eventually_atTop.mp h_ev
 
 /-! ### Properties of `parent` and the rank tree (det:494–516) -/
 
@@ -2265,6 +2301,93 @@ noncomputable def profileAt
     (acceptingRun nba w haccept n)
     (run_containment nba w haccept ms0 hinit htrans n)
 
+/-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq n).comp.rank i = i`.
+    This is `rfl` after unfolding `macroStateSeq (m+1) → macroTransition →
+    msComponentTransition → preSliceToComponent` (all defeq). -/
+lemma macroStateSeq_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
+    {w : Cslib.ωSequence Symbol}
+    {ms0 : MacroStateAt Q}
+    {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+    {n : ℕ} (hn : 1 ≤ n)
+    (i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity) :
+    ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) := by
+  obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  subst hm
+  rfl
+
+/-- After a pipeline step (n ≥ 1), `parent i = none` for all `i`
+    (since `rank = id`, no `j > i` has `rank j < rank i = i`). -/
+lemma macroStateSeq_parent_none {nba : NA.Buchi Q Symbol} [Fintype Q]
+    {w : Cslib.ωSequence Symbol}
+    {ms0 : MacroStateAt Q}
+    {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+    {n : ℕ} (hn : 1 ≤ n)
+    (i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity) :
+    (macroStateSeq nba ms0 w htrans n).comp.parent i = none := by
+  show (if h : ∃ j, _ then _ else _) = none
+  split
+  · next h =>
+    obtain ⟨j, hj_gt, hj_rank_lt, _⟩ := h
+    have hrank_j : ((macroStateSeq nba ms0 w htrans n).comp.rank j : ℕ) = (j : ℕ) :=
+      macroStateSeq_rank_eq_val hn j
+    have hrank_i : ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
+      macroStateSeq_rank_eq_val hn i
+    have hk_rank_lt_nat := Fin.lt_def.mp hj_rank_lt
+    rw [hrank_j, hrank_i] at hk_rank_lt_nat
+    exact absurd (Nat.lt_trans hk_rank_lt_nat hj_gt) (Nat.lt_irrefl _)
+  · rfl
+
+/-- **`hsingleton` derivation:** For `n ≥ 1`, `profileAt n = [p]` for some `p`
+    (profiles are singletons after pipeline steps, since `rank = id` →
+    `parent = none` → `rankProfile = [position]`). -/
+lemma profileAt_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
+    {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
+    {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
+    {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+    (n : ℕ) (hn : 1 ≤ n) :
+    ∃ p : ℕ, profileAt nba w haccept ms0 hinit htrans n = [p] := by
+  have h_rc := run_containment nba w haccept ms0 hinit htrans n
+  have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity,
+      (acceptingRun nba w haccept n) ∈ (macroStateSeq nba ms0 w htrans n).comp.sets i := by
+    have h_qt := h_rc
+    rw [Component.Q_t] at h_qt
+    simp only [Set.mem_iUnion] at h_qt
+    obtain ⟨i, hi⟩ := h_qt
+    exact ⟨i, hi⟩
+  let i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity := Classical.choose h_ex
+  refine ⟨i.val, ?_⟩
+  have h_idxOf : (macroStateSeq nba ms0 w htrans n).comp.idxOf
+      (acceptingRun nba w haccept n) = some i := by
+    rw [Component.idxOf, dif_pos h_ex]
+  show rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
+      (acceptingRun nba w haccept n) h_rc = [i.val]
+  rw [rankProfileOf, h_idxOf]
+  have hpos : 0 < (macroStateSeq nba ms0 w htrans n).comp.arity :=
+    (macroStateSeq nba ms0 w htrans n).comp.arity_pos
+  have hpar := macroStateSeq_parent_none hn i
+  have h_arity_eq : (macroStateSeq nba ms0 w htrans n).comp.arity =
+      (macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
+  have hrank : ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
+    macroStateSeq_rank_eq_val hn i
+  simp only [rankProfile]
+  have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans n).comp
+      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1)
+      i = [((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ)] := by
+    rw [h_arity_eq, walkUp_succ, hpar]
+  have h_walkUp2 : walkUp (macroStateSeq nba ms0 w htrans n).comp
+      (macroStateSeq nba ms0 w htrans n).comp.arity i =
+      walkUp (macroStateSeq nba ms0 w htrans n).comp
+      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) i := by
+    exact @Eq.subst ℕ (fun x =>
+      walkUp (macroStateSeq nba ms0 w htrans n).comp x i =
+      walkUp (macroStateSeq nba ms0 w htrans n).comp
+        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) i)
+      _ _ h_arity_eq.symm rfl
+  rw [h_walkUp2, h_walkUp, List.reverse_singleton, hrank]
+
 /-- **Conclusion of the soundness argument (det:1534–1536).**
 
     Given:
@@ -2429,10 +2552,13 @@ lemma step3_4_combined
     (hsingleton : ∀ i ≥ 1, ∃ p : ℕ,
       profileAt nba w haccept ms0 hinit htrans i = [p])
     (hi₀_pos : 1 ≤ i₀)
-    (hk_domrank : ∀ i ≥ i₀,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k)
+    (hdomrank_ge_k : ∀ i ≥ i₀,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
     (hpool_ge_k : ∀ i ≥ i₀,
-      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize) :
+      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)) :
     ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
   -- C1: accepting run visits left children infinitely often.
   have h_c1 := accepting_run_visits_leftChild_inf nba w haccept ms0 hinit htrans
@@ -2526,30 +2652,128 @@ lemma step3_4_combined
     exact ⟨e_surv, h_surv_mem, rfl⟩
   -- By consolidated_rank_tracking: r ∈ ranksAtEmpty ∨ ∃ non-empty entry with rank r
   have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
-  -- ρ_{j+1} is in e_surv.s = leftChild, so ρ_{j+1} is in the set at e_surv's position.
-  -- After normalize, e_surv's position is determined by its rank's sort order.
-  -- position(ρ_{j+1}) = e_surv's position in normalized component.
-  -- By h_const: position(ρ_{j+1}) = position(ρ_j) = p < k.
-  -- So e_surv's position = p < k.
-  -- The normalized rank at position p is p (rank = id).
-  -- So e_surv's consolidated rank r sorts to position p.
+  -- Position-tracking setup: find e_surv's index in the sorted (pre-normalize) slice.
+  let sorted := prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)
+  have hperm := List.mergeSort_perm prune_j.slice (fun (a b : PreEntry Q) => a.r ≤ b.r)
+  have h_in_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
+  obtain ⟨idx, hidx_len, hidx_eq⟩ := List.mem_iff_getElem.mp h_in_sorted
+  have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
+    rw [h_surv_s]; exact hm
+  -- [P2-e] Position-tracking: kcutLast k (profileAt (j+1)) = idx
+  -- Chain: sorted[idx]=e_surv → normalize[idx].s=e_surv.s → c_{j+1}.sets idx=e_surv.s
+  --       → ρ_{j+1}∈sets idx → idxOf=some idx → rankProfile=[idx] → kcutLast=idx
+  have h_pos : kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) = idx := by
+    -- Length: (normalize prune_j.slice).length = sorted.length
+    have h_norm_eq_sorted : (normalize prune_j.slice).length = sorted.length := by
+      show ((prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).mapIdx
+        (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q))).length =
+        (prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).length
+      simp only [List.length_mapIdx]
+    have hidx_norm : idx < (normalize prune_j.slice).length :=
+      h_norm_eq_sorted.symm ▸ hidx_len
+    -- (normalize prune_j.slice).get ⟨idx, h⟩ |>.s = e_surv.s
+    have h_norm_get_s : ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
+      unfold normalize
+      show ((List.mapIdx (fun i e => (⟨e.s, i⟩ : PreEntry Q))
+        (List.mergeSort prune_j.slice fun a b => decide (a.r ≤ b.r)))[idx]'hidx_norm).s = e_surv.s
+      rw [List.getElem_mapIdx, hidx_eq]
+    -- c_{j+1}.comp.sets ⟨idx, h⟩ = e_surv.s
+    -- Unfold macroStateSeq(j+1) → macroTransition → msComponentTransition → preSliceToComponent
+    -- Use show (defeq unification) to avoid rw Fin type issues.
+    have h_sets : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+        ⟨idx, hidx_norm⟩ = e_surv.s := by
+      have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+          ⟨idx, hidx_norm⟩ = ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s := by
+        rfl
+      rw [h1]; exact h_norm_get_s
+    -- ρ_{j+1} ∈ c_{j+1}.comp.sets ⟨idx, h⟩
+    have h_rho_in_sets : (acceptingRun nba w haccept) (j + 1) ∈
+        (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
+      rw [h_sets]; exact h_rho_in_es
+    -- idxOf c_{j+1}.comp ρ_{j+1} = some ⟨idx, h⟩
+    have h_rc := run_containment nba w haccept ms0 hinit htrans (j + 1)
+    let ρ := acceptingRun nba w haccept
+    have h_idxOf : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+        (ρ (j + 1)) = some ⟨idx, hidx_norm⟩ := by
+      have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
+          ρ (j + 1) ∈ (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+        ⟨⟨idx, hidx_norm⟩, h_rho_in_sets⟩
+      have h_choose_spec := Classical.choose_spec h_ex
+      have h_choose_eq : Classical.choose h_ex = ⟨idx, hidx_norm⟩ := by
+        apply (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+        · exact h_choose_spec
+        · exact h_rho_in_sets
+      rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+    -- profileAt (j+1) = [idx]
+    have h_profile : profileAt nba w haccept ms0 hinit htrans (j + 1) = [idx] := by
+      show rankProfileOf (macroStateSeq nba ms0 w htrans (j + 1)).comp
+          (ρ (j + 1)) h_rc = [idx]
+      rw [rankProfileOf, h_idxOf]
+      show rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp ⟨idx, hidx_norm⟩ = [idx]
+      -- parent i = none (from rank = id, which is rfl)
+      have hpar : (macroStateSeq nba ms0 w htrans (j + 1)).comp.parent ⟨idx, hidx_norm⟩ = none := by
+        show (if h : ∃ k, _ then _ else _) = none
+        split
+        · next h =>
+          obtain ⟨k, hk_gt, hk_rank_lt, _⟩ := h
+          have hrank_k : ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank k : ℕ) = (k : ℕ) := by rfl
+          have hrank_i : ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank ⟨idx, hidx_norm⟩ : ℕ) = idx := by rfl
+          have hk_rank_lt_nat := Fin.lt_def.mp hk_rank_lt
+          rw [hrank_k, hrank_i] at hk_rank_lt_nat
+          exact absurd (Nat.lt_trans hk_rank_lt_nat hk_gt) (Nat.lt_irrefl _)
+        · rfl
+      -- rankProfile c i = (walkUp c c.arity i).reverse; unfold and use hpar
+      have hpos : 0 < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity :=
+        (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity_pos
+      have hrank : ∀ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
+          ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank i : ℕ) = (i : ℕ) := fun _ => rfl
+      have hpos : 0 < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity :=
+        (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity_pos
+      have h_arity_eq : (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity =
+          (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1 := by omega
+      simp only [rankProfile]
+      have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
+          (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity ⟨idx, hidx_norm⟩ =
+          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
+          ((macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩ := by
+        exact @Eq.subst ℕ (fun x =>
+          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp x ⟨idx, hidx_norm⟩ =
+          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
+            ((macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩)
+          _ _ h_arity_eq.symm rfl
+      rw [h_walkUp, walkUp_succ, hpar, List.reverse_singleton, hrank]
+    rw [h_profile, kcutLast_singleton]
   rcases h_tracking with h_in_empty | h_from_nonempty
   · -- Case A: r ∈ ranksAtEmpty → r is GREEN
     have h_green : e_surv.r ∈ prune_j.green :=
       (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
     have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
-    have hk := hk_domrank j hj_i₀
-    -- domRank = minD 1 (G ++ R) = k. If r < k and r ∈ G, then r ∈ G ++ R,
-    -- so minD 1 (G ++ R) ≤ r < k, contradicting domRank = k.
+    have hk := hdomrank_ge_k j hj_i₀
+    -- domRank ≥ k. If r < k and r ∈ G, then r ∈ G ++ R,
+    -- so domRank = minD 1 (G ++ R) ≤ r < k, contradicting domRank ≥ k.
     by_cases hrk : e_surv.r < k
-    · -- r < k and green → domRank ≤ r < k, contradicting domRank = k
-      simp only [prune, hk] at *
-      sorry
-    · -- r ≥ k: position ≥ k > p (the hard case — needs pipeline position-tracking)
-      sorry
+    · -- r < k and green → domRank ≤ r < k, contradicting domRank ≥ k
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: counting → idx ≥ k; position-tracking → kcutLast = idx; h_const → idx < k. Contradiction.
+      have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+      have hfrozen_j := hfrozen j hj_i₀
+      have h_sorted := normalize_sorts_by_rank prune_j.slice
+      have hidx_r : (sorted[idx]'hidx_len).r = e_surv.r := by rw [hidx_eq]
+      have h_count_eq : (sorted.filter (fun e => e.r < k)).length =
+          (prune_j.slice.filter (fun e => e.r < k)).length :=
+        List.Perm.length_eq (hperm.filter (fun e => e.r < k))
+      have h_count_le_idx : (sorted.filter (fun e => e.r < k)).length ≤ idx :=
+        sorted_rank_count_below _ k h_sorted idx hidx_len (by rw [hidx_r]; omega)
+      have hidx_ge_k : k ≤ idx :=
+        Nat.le_trans (by rw [h_count_eq]; exact hfrozen_j) h_count_le_idx
+      have h_const_j1 := h_const (j + 1) (by omega)
+      rw [h_pos] at h_const_j1
+      omega
   · -- Case B: ∃ non-empty entry with rank r
     have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
-    have hk := hk_domrank j hj_i₀
+    have hk := hdomrank_ge_k j hj_i₀
     by_cases hrk : e_surv.r < k
     · -- r < k from a non-empty entry. With hpool_ge_k: poolSize ≥ k > r.
       -- The left child's fresh rank is poolSize + m ≥ poolSize ≥ k > r.
@@ -2621,10 +2845,24 @@ lemma step3_4_combined
         h_step_mem h_leftChild_nonempty hunique e_surv.r h_surv_spec h_lt_orig
       have h_green : e_surv.r ∈ prune_j.green :=
         (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-      -- domRank = k, green r < k → contradiction
-      sorry
-    · -- r ≥ k: position ≥ k > p (the hard case — needs pipeline position-tracking)
-      sorry
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: same counting + position-tracking as Case A
+      have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+      have hfrozen_j := hfrozen j hj_i₀
+      have h_sorted := normalize_sorts_by_rank prune_j.slice
+      have hidx_r : (sorted[idx]'hidx_len).r = e_surv.r := by rw [hidx_eq]
+      have h_count_eq : (sorted.filter (fun e => e.r < k)).length =
+          (prune_j.slice.filter (fun e => e.r < k)).length :=
+        List.Perm.length_eq (hperm.filter (fun e => e.r < k))
+      have h_count_le_idx : (sorted.filter (fun e => e.r < k)).length ≤ idx :=
+        sorted_rank_count_below _ k h_sorted idx hidx_len (by rw [hidx_r]; omega)
+      have hidx_ge_k : k ≤ idx :=
+        Nat.le_trans (by rw [h_count_eq]; exact hfrozen_j) h_count_le_idx
+      have h_const_j1 := h_const (j + 1) (by omega)
+      rw [h_pos] at h_const_j1
+      omega
 
 /-- **Soundness (lem:nba_to_dpa, det:1423–1537):** every word accepted by the
     NBA is accepted by the DPA.

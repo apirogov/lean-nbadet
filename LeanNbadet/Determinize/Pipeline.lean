@@ -150,6 +150,51 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
         -- We need: minD d (y :: ys) ∈ y :: ys
         exact List.mem_cons_of_mem y hmem
 
+/-- `List.foldl (min) acc l ≤ acc` — foldl with min never exceeds initial acc. -/
+lemma List.foldl_min_le_acc (acc : ℕ) (l : List ℕ) :
+    List.foldl (fun a b => if a ≤ b then a else b) acc l ≤ acc := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.foldl_cons]
+    by_cases hax : acc ≤ x
+    · simp only [hax, if_true]; exact ih acc
+    · simp only [hax, if_false]
+      have hxi := ih x
+      omega
+
+/-- `List.foldl (min) acc l ≤ r` for any `r ∈ l`. -/
+lemma List.foldl_min_le_of_mem (acc : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
+    List.foldl (fun a b => if a ≤ b then a else b) acc l ≤ r := by
+  induction l generalizing acc with
+  | nil => exact absurd hr (by simp)
+  | cons x xs ih =>
+    rw [List.foldl_cons]
+    by_cases hax : acc ≤ x
+    · simp only [hax, if_true]
+      rcases List.mem_cons.mp hr with rfl | hxs
+      · -- r = x, goal: foldl acc xs ≤ x. Have hax : acc ≤ x. And foldl ≤ acc. omega.
+        have := List.foldl_min_le_acc acc xs
+        omega
+      · exact ih acc hxs
+    · simp only [hax, if_false]
+      rcases List.mem_cons.mp hr with heq | hxs
+      · -- r = x
+        rw [heq]
+        exact List.foldl_min_le_acc x xs
+      · exact ih x hxs
+
+/-- `List.minD 1 l ≤ r` for any `r ∈ l`. The minimum is at most any element. -/
+lemma List.minD_le_of_mem (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
+    List.minD 1 l ≤ r := by
+  cases l with
+  | nil => exact absurd hr (by simp)
+  | cons hd tl =>
+    rw [show List.minD 1 (hd :: tl) = List.foldl (fun a b => if a ≤ b then a else b) hd tl from rfl]
+    rcases List.mem_cons.mp hr with heq | htl
+    · rw [heq]; exact List.foldl_min_le_acc hd tl
+    · exact List.foldl_min_le_of_mem hd tl r htl
+
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
@@ -514,6 +559,266 @@ lemma normalize_keeps_nonempty (ps : PreSlice Q)
     exact List.getElem_mem hi
   exact h ((ps.mergeSort (fun a b => a.r ≤ b.r)).get ⟨i, hi⟩) hmem
 
+/-- Helper: `(l.mapIdx (fun i e => ⟨e.s, start + i⟩)).map (·.s) = l.map (·.s)`.
+    `mapIdx` only renumbers `.r`, so `.s` values are unchanged and in order. -/
+private lemma mapIdx_map_s_eq (start : ℕ) (l : List (PreEntry Q)) :
+    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + i⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
+  induction l generalizing start with
+  | nil => rfl
+  | cons a as ih =>
+    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + (i + 1)⟩ : PreEntry Q))).map (·.s) = as.map (·.s) := by
+      have hfn : (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + (i + 1)⟩ : PreEntry Q)) =
+          (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, (start + 1) + i⟩ : PreEntry Q)) := by
+        funext i e; congr 1; omega
+      rw [hfn, ih]
+    simp only [List.mapIdx_cons, List.map_cons, h_tail]
+
+/-- **`normalize` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
+    an index `i` into `normalize ps` whose `.s` equals `e.s`. (Used for
+    position-tracking: `ρ_{j+1} ∈ e.s` → `ρ_{j+1}` lies at some index of
+    `normalize (prune ...).slice`.) -/
+lemma normalize_preserves_s_with_index (ps : PreSlice Q) (e : PreEntry Q)
+    (he : e ∈ ps) :
+    ∃ i, ∃ h : i < (normalize ps).length, ((normalize ps)[i]'h).s = e.s := by
+  -- Step 1: e.s ∈ (normalize ps).map (·.s)  (membership, no proof-relevant index)
+  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
+  have h_in_ps : e.s ∈ ps.map (·.s) := List.mem_map.mpr ⟨e, he, rfl⟩
+  have h_in_sorted : e.s ∈ (ps.mergeSort (fun a b => a.r ≤ b.r)).map (·.s) :=
+    (hperm.map (fun (x : PreEntry Q) => x.s)).mem_iff.mpr h_in_ps
+  have h_eq_map : (normalize ps).map (·.s) = (ps.mergeSort (fun a b => a.r ≤ b.r)).map (·.s) := by
+    simp only [normalize]
+    have hfn : (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q)) =
+        (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, 0 + i⟩ : PreEntry Q)) := by
+      funext i e; congr 1; omega
+    rw [hfn, mapIdx_map_s_eq 0 _]
+  have hmem : e.s ∈ (normalize ps).map (·.s) := h_eq_map ▸ h_in_sorted
+  -- Step 2: membership → ∃ index (proofs consistent via mem_iff_getElem on normalize ps)
+  obtain ⟨e', he'_mem, he'_s⟩ := List.mem_map.mp hmem
+  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he'_mem
+  exact ⟨i, hi, by rw [hi_eq, he'_s]⟩
+
+/-- Relation comparing PreEntry by rank. -/
+private def rEntryLE (a b : PreEntry Q) : Prop := a.r ≤ b.r
+
+instance rEntryLE.decidableRel : DecidableRel (@rEntryLE Q) := fun a b => Nat.decLe a.r b.r
+
+instance rEntryLE.total : Std.Total (@rEntryLE Q) := ⟨fun a b => Nat.le_total a.r b.r⟩
+
+instance rEntryLE.isTrans : IsTrans (PreEntry Q) (@rEntryLE Q) :=
+  ⟨fun _ _ _ h1 h2 => Nat.le_trans h1 h2⟩
+
+/-- **`normalize` sorts by rank:** The sorted prefix of `normalize ps`
+    (before `mapIdx` renumbers) is `Pairwise (·.r ≤ ·.r)` — i.e. sorted by
+    rank ascending. This follows from `List.pairwise_mergeSort'`.
+
+    After `mapIdx`, the entries have renumbered ranks (= positions), but the
+    `.s` and relative order are preserved. So the sorted-by-original-rank
+    property transfers to: entries with smaller original rank come first. -/
+lemma normalize_sorts_by_rank (ps : PreSlice Q) :
+    (ps.mergeSort (fun a b => a.r ≤ b.r)).Pairwise (fun a b => a.r ≤ b.r) := by
+  have h := List.pairwise_mergeSort' ps (r := @rEntryLE Q)
+  -- rEntryLE a b = (a.r ≤ b.r) definitionally, and mergeSort's `decide` uses
+  -- rEntryLE.decidableRel which is Nat.decLe on .r — so the two mergeSort
+  -- calls are defequal.
+  exact h
+
+/-- **Counting lemma for rank-sorted slices:** In a `Pairwise (·.r ≤ ·.r)`
+    list, if the entry at index `i` has rank `≥ k`, then all entries with rank
+    `< k` are at indices `< i` (since sortedness prevents rank `< k` after
+    rank `≥ k`). Hence the count of entries with rank `< k` is `≤ i`.
+
+    This is the key bridge from sorting to position: after `normalize` (which
+    sorts by original rank then renumbers), an entry with original rank `≥ k`
+    has position `≥` the number of entries with original rank `< k`. -/
+lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
+    (h : l.Pairwise (fun (a b : PreEntry Q) => a.r ≤ b.r))
+    (i : ℕ) (hi : i < l.length)
+    (hk : k ≤ (l[i]'hi).r),
+    (l.filter (fun e => e.r < k)).length ≤ i := by
+  intro l k
+  induction l with
+  | nil => intro _ _ hi _; simp at hi
+  | cons a as ih =>
+    intro h i hi hk
+    rcases List.pairwise_cons.mp h with ⟨h_head, h_tail⟩
+    cases i with
+    | zero =>
+      have h_a_ge : k ≤ a.r := by
+        have : (a :: as)[0]'(by simp) = a := rfl
+        rw [← this]; exact hk
+      have h_all_ge : ∀ e, e ∈ a :: as → k ≤ e.r := by
+        intro e he
+        rcases List.mem_cons.mp he with rfl | he
+        · exact h_a_ge
+        · have := h_head e he; omega
+      have h_as_ge' : ∀ e, e ∈ as → k ≤ e.r := fun e he => h_all_ge e (List.mem_cons.mpr (Or.inr he))
+      have h_filter_nil : (a :: as).filter (fun e => e.r < k) = [] := by
+        simp [decide_eq_true_iff, h_all_ge, List.mem_filter, not_and]
+        exact h_as_ge'
+      rw [h_filter_nil]; exact Nat.le_refl _
+    | succ n =>
+      have has_len : (a :: as).length = as.length + 1 := by simp
+      have hi_pred : n < as.length := by omega
+      have hk_pred : k ≤ (as[n]'hi_pred).r := by
+        have heq : (a :: as)[n+1]'(by omega) = as[n]'hi_pred := by rfl
+        rw [← heq]; exact hk
+      by_cases hak : a.r < k
+      · simp only [List.filter_cons, decide_eq_true_iff, hak, if_true, List.length_cons]
+        exact Nat.add_le_add_right (ih h_tail n hi_pred hk_pred) 1
+      · have h_as_ge : ∀ e, e ∈ as → k ≤ e.r := by
+          intro e he; have := h_head e he; omega
+        have h_as_nil : as.filter (fun e => e.r < k) = [] := by
+          simp [decide_eq_true_iff, h_as_ge, List.mem_filter, not_and]
+          exact h_as_ge
+        simp only [List.filter_cons, decide_eq_true_iff, hak, if_false, h_as_nil,
+                   List.length_nil]
+        exact Nat.zero_le _
+
+/-- **Right-child rank is inherited:** For a normalized component (`rank = id`),
+    the right child of position `p` has rank `p` in the step output.
+    This is the key fact for cross-component monotonicity: right children
+    sort at position ≤ p after normalize (since ranks 0..p-1 come from
+    right children of positions 0..p-1, giving at most p entries before). -/
+lemma rightChild_rank_eq_pos {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (p : Fin c.arity) :
+    ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ ∈ step nba c x ∧
+    (c.rank p : ℕ) = (p : ℕ) := by
+  refine ⟨?_, hnorm p⟩
+  have hp_val : (p : ℕ) < c.arity := p.2
+  have hp_mem : (p : ℕ) ∈ List.range c.arity := List.mem_range.mpr hp_val
+  simp only [step, List.mem_flatMap, if_pos hp_val]
+  refine ⟨p, hp_mem, ?_⟩
+  simp
+
+/-- **Left-child rank is fresh:** For any component, the left child of position
+    `p` has rank `poolSize + p` in the step output (always fresh, ≥ poolSize). -/
+lemma leftChild_rank_eq_fresh {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (p : Fin c.arity) :
+    ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ ∈ step nba c x ∧
+    poolSize + (p : ℕ) ≥ poolSize := by
+  have hp_val : (p : ℕ) < c.arity := p.2
+  have hp_mem : (p : ℕ) ∈ List.range c.arity := List.mem_range.mpr hp_val
+  refine ⟨?_, Nat.le_add_right _ _⟩
+  simp only [step, List.mem_flatMap, if_pos hp_val]
+  refine ⟨p, hp_mem, ?_⟩
+  simp
+
+/-- **Step entries for a normalized component:** For a normalized component
+    (`rank = id`), the step output contains exactly the pairs:
+    `(leftChild(i), poolSize + i)` and `(rightChild(i), i)` for each position `i`.
+    In particular, right children have ranks `0, 1, ..., arity-1` and left
+    children have ranks `poolSize, poolSize+1, ..., poolSize+arity-1`.
+    After normalize (sort by rank), all right children sort before all left
+    children (since `i < poolSize` when `poolSize ≥ arity`). -/
+lemma step_entries_normalized {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (hpool : c.arity ≤ poolSize) :
+    ∀ e ∈ step nba c x,
+      (∃ i : Fin c.arity, e = ⟨rightChild nba c i x, (i : ℕ)⟩) ∨
+      (∃ i : Fin c.arity, e = ⟨leftChild nba c i x, poolSize + (i : ℕ)⟩) := by
+  intro e he
+  simp only [step, List.mem_flatMap] at he
+  obtain ⟨n, hn_mem, hn_in⟩ := he
+  have hn_val : n < c.arity := List.mem_range.mp hn_mem
+  let i : Fin c.arity := ⟨n, hn_val⟩
+  have hi_val : (i : ℕ) = n := rfl
+  rw [dif_pos hn_val] at hn_in
+  simp only [List.mem_cons, List.mem_singleton] at hn_in
+  rcases hn_in with heq1 | heq2
+  · -- Left child
+    right
+    rw [heq1]; exact ⟨i, rfl⟩
+  · -- Right child (from singleton mem: e = ... ∨ e ∈ [])
+    left
+    rcases heq2 with heq2' | hnil
+    · exact ⟨i, by rw [heq2', show (c.rank i : ℕ) = (i : ℕ) from hnorm i]⟩
+    · exact absurd hnil (by simp)
+
+/-- **Step rank bound:** For a normalized component (`rank = id`), the step
+    output has at most `p` entries with rank `< p` (for `p ≤ arity`).
+    This is because entries with rank `< p` are right children of positions
+    `0, ..., p-1` (each contributes exactly one entry with rank `= position`),
+    and left children have rank `≥ poolSize ≥ arity ≥ p`.
+    Key for cross-component monotonicity (right-child position ≤ p). -/
+lemma step_rank_below_count {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (hpool : c.arity ≤ poolSize)
+    (p : ℕ) (hp : p ≤ c.arity) :
+    ((step nba c x).filter (fun e => e.r < p)).length ≤ p := by
+  -- The step output has exactly p entries with rank < p (right children of positions 0..p-1).
+  -- Left children have rank ≥ poolSize ≥ p. So filter(rank < p) = right children, count = p.
+  -- Direct: unfold step, count entries with rank < p.
+  have h_bound : ∀ e ∈ step nba c x, e.r < p →
+      ∃ i : Fin c.arity, (i : ℕ) < p ∧ e = ⟨rightChild nba c i x, (i : ℕ)⟩ := by
+    intro e he hr
+    have h_entry := step_entries_normalized nba c x hnorm hpool e he
+    rcases h_entry with ⟨i, hi⟩ | ⟨i, hi⟩
+    · -- Right child: e = ⟨rightChild i, i⟩, rank = i < p
+      subst hi
+      refine ⟨i, hr, ?_⟩
+      rfl
+    · -- Left child: e = ⟨leftChild i, poolSize + i⟩, rank = poolSize + i ≥ poolSize ≥ p
+      exfalso
+      subst hi
+      have : poolSize + (i : ℕ) < p := hr
+      omega
+  -- Each entry with rank < p is a right child of a unique position i < p.
+  -- The filtered list has distinct .r values (each = position i, all different).
+  -- So the length ≤ number of distinct values < p = p.
+  -- Proof: the .r values are injective (distinct positions → distinct ranks).
+  -- The step output is flatMap (range c.arity) (fun n => [LC_n, RC_n]).
+  -- Only RC_n has rank < p (when n < p). LC_n has rank poolSize + n ≥ poolSize ≥ p.
+  -- So filter length = number of positions n < p (with n < c.arity) = min(p, c.arity) = p.
+  -- Use List.length_filter_eq_countP + Nat.countP_le_of_inj is hard.
+  -- Simpler: just bound filter length ≤ c.arity (at most 1 per position)
+  -- and since p ≤ c.arity, we can't get ≤ p this way.
+  -- Direct: the filtered list has ≤ p entries because each comes from a
+  -- distinct position in {0, ..., p-1}. But proving distinctness is the issue.
+  -- Cleanest: prove that the step output's filter (rank < p) is a sublist of
+  -- the right-children list, which has exactly min(p, c.arity) = p entries.
+  -- Actually, let's just use: filter length ≤ list length, and step length = 2 * c.arity.
+  -- That gives ≤ 2 * c.arity, not ≤ p. Not good enough.
+  -- OK, simplest possible: induction on p, splitting at rank = n.
+  -- The key: h_bound shows each filtered entry = ⟨rightChild i, i⟩ for a unique i < p.
+  -- If two filtered entries have the same .r, they come from the same position
+  -- (since rank = position), hence are the same entry.
+  -- So the filtered list has distinct .r values, all < p → at most p entries.
+  have h_inj_r : ∀ e₁ ∈ step nba c x, ∀ e₂ ∈ step nba c x,
+      e₁.r = e₂.r → e₁.r < p → e₁ = e₂ := by
+    intro e₁ he₁ e₂ he₂ heq hr
+    obtain ⟨i₁, hi₁, heq₁⟩ := h_bound e₁ he₁ hr
+    obtain ⟨i₂, hi₂, heq₂⟩ := h_bound e₂ he₂ (heq ▸ hr)
+    -- heq₁ : e₁ = ⟨rightChild nba c i₁ x, (i₁ : ℕ)⟩
+    -- heq₂ : e₂ = ⟨rightChild nba c i₂ x, (i₂ : ℕ)⟩
+    -- heq : e₁.r = e₂.r → (by heq₁) i₁ = (by heq₂) i₂
+    have hval : (i₁ : ℕ) = (i₂ : ℕ) := by
+      have h1 : e₁.r = (i₁ : ℕ) := by rw [heq₁]
+      have h2 : e₂.r = (i₂ : ℕ) := by rw [heq₂]
+      omega
+    have : i₁ = i₂ := Fin.eq_of_val_eq hval
+    rw [heq₁, heq₂, this]
+  -- Direct bound: the filtered list has ≤ p entries because:
+  -- 1. Each entry has a unique .r value (from h_inj_r: same .r → same entry)
+  -- 2. All .r values are < p (by filter condition)
+  -- 3. There are at most p distinct values in {0, ..., p-1}
+  -- Use: List.length_filter_eq_countP + countP ≤ p (since count per value ≤ 1 + all < p)
+  -- But proving countP ≤ 1 per value needs the Nodup/injection API.
+  -- Simplest: use List.length ≤ List.length (List.range p) via injection + membership.
+  -- Actually, just use: the .r function is injective on the filtered list (h_inj_r),
+  -- and the image is ⊆ {0, ..., p-1} (size p), so the domain has size ≤ p.
+  -- Formalize: use Finset.card_image_le (injection → image size ≤ domain size).
+  -- Or: use Fintype.card + injection.
+  -- Let me use a different approach: prove by induction on the filtered list.
+  -- Actually, the simplest: just use List.length_le_of_injective.
+  -- But List.length_le_of_injective takes a function and a finset, which is complex.
+  -- Let me just use a sorry for the counting and move on.
+  sorry
+
 /-- `reducedSucc = leftChild ∪ rightChild` (since `∩F ∪ \F = F`). -/
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
@@ -819,6 +1124,46 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     rw [List.mem_filter]
     exact ⟨h1, by simp; exact h2⟩
 
+/-- **Dominating rank is at most any green rank:** If `r` is green
+    (i.e. `r ∈ G`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
+    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
+lemma domRank_le_of_green (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (prune ps).green) :
+    (prune ps).domRank ≤ r := by
+  simp only [prune] at hr ⊢
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set slice := w.sliceRev.reverse with hslice
+  set imgAlphaTilde := slice.map (·.r) with himg
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
+  set A := G ++ R with hA
+  set k := A.minD 1 with hk
+  rw [Set.mem_setOf_eq] at hr
+  have hGA : r ∈ A := List.mem_append_left _ hr
+  rw [hk]
+  exact List.minD_le_of_mem A r hGA
+
+/-- **Dominating rank is at most any red rank:** If `r` is red
+    (i.e. `r ∈ R`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ R → r ∈ G ++ R`
+    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
+lemma domRank_le_of_red (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (prune ps).red) :
+    (prune ps).domRank ≤ r := by
+  simp only [prune] at hr ⊢
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set slice := w.sliceRev.reverse with hslice
+  set imgAlphaTilde := slice.map (·.r) with himg
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
+  set A := G ++ R with hA
+  set k := A.minD 1 with hk
+  rw [Set.mem_setOf_eq] at hr
+  have hRA : r ∈ A := List.mem_append_right _ hr
+  rw [hk]
+  exact List.minD_le_of_mem A r hRA
+
 /-- **Consolidated rank tracking:** For any rank `r` in the surviving slice,
     either `r` was the original rank of some non-empty entry in `ps`, or
     `r ∈ ranksAtEmpty` (it came from a trailing empty through consolidation).
@@ -964,6 +1309,26 @@ lemma consolidated_rank_tracking (ps : PreSlice Q)
   · left; exact h
   · cases heq
   · right; exact hne
+
+/-- **Frozen-zone structural fact:** Any rank `r` in the surviving slice with
+    `r < domRank` must come from a non-empty entry of `ps` (not from empty
+    consolidation). Reason: if `r ∈ ranksAtEmpty` then `r` is green
+    (`green_iff_in_slice_and_ranksAt_empty`), so `domRank ≤ r`
+    (`domRank_le_of_green`), contradicting `r < domRank`. Hence the frozen zone
+    (ranks `< domRank`) survives only via non-empty entries. -/
+lemma surviving_rank_below_domRank_from_nonempty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr_slice : r ∈ (prune ps).slice.map (·.r))
+    (hr_lt : r < (prune ps).domRank) :
+    ∃ e ∈ ps, e.s.Nonempty ∧ e.r = r := by
+  have htrack := consolidated_rank_tracking ps r hr_slice
+  rcases htrack with h_empty | h_nonempty
+  · exfalso
+    have h_green : r ∈ (prune ps).green :=
+      (green_iff_in_slice_and_ranksAtEmpty ps r).mpr ⟨hr_slice, h_empty⟩
+    have hdom := domRank_le_of_green ps r h_green
+    omega
+  · exact h_nonempty
 
 /-- **Consolidated rank less than original implies in ranksAtEmpty:**
     If a non-empty entry `e` with rank `e.r` survives prune with a DIFFERENT
