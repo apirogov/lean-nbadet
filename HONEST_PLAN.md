@@ -69,6 +69,101 @@ The 4 sorries:
 3. **Case B, r < k**: same as #1 (via `consolidated_lt_original_in_ranksAtEmpty`)
 4. **Case B, r ≥ k**: same as #2
 
+## ⚠️ BLOCKER (discovered Aug 5 2026): `hmono` is FALSE in the current (flat) model
+
+**Concrete counterexample to `hmono` (position monotonicity).** Take an arity-1
+component `c_i` with `ρ_i` at position 0, and let `ρ_{i+1}` be an **accepting**
+direct successor (`ρ_{i+1} ∈ leftChild(c_i, 0, w_i)`, right child non-empty).
+`step` yields `[leftChild(0)@rank poolSize+0, rightChild(0)@rank 0]`; both
+children survive `prune` (right child non-empty); the formalization's `normalize`
+**sorts by rank**, giving `[rightChild(0)@0, leftChild(0)@1]` → `ρ_{i+1}` lands at
+**position 1**. So `position(ρ_{i+1}) = 1 > 0 = position(ρ_i)`, and
+`profileLEk k (profileAt (i+1)) (profileAt i)` (= `position_{i+1} ≤ position_i` on
+singletons) is **false**. Universal `hmono` is therefore unprovable as stated.
+
+**Root cause — model divergence from the thesis.**
+- **Thesis (det:1978–1993):** `normalize` assigns `rank = depth in the rank tree`
+  (children rank = parent+1, siblings same rank); the left child gets rank
+  `parent_rank + 1`. The rank-tree structure is **preserved**, profiles are
+  **multi-element** rank-tree paths, and the accepting left-branch makes a profile
+  **longer** (= *better* in the lex order `⪯`), which is how Step-1 monotonicity
+  `p_i ⪰_{k_i} p_{i+1}` holds.
+- **Formalization:** `leftChild_rank_eq_fresh` gives left children a **fresh rank
+  `poolSize + k`**, and `normalize = mergeSort by rank · mapIdx rerank` **sorts by
+  rank and reranks to `id`** (flat: `macroStateSeq_rank_eq_val`, `macroStateSeq_parent_none`,
+  `profileAt_singleton`). This **collapses** profiles to singletons `[position]`,
+  destroying the rank-tree depth structure that the thesis's monotonicity needs.
+
+So the formalization's `step`/`normalize` implement a **flat** construction that
+differs from the thesis's **depth-based** one. The tractable hmono pieces proven
+this session (`rightChild_sorted_index_le`, `leftChild_sorted_index_le_of_empty_right`,
+`reducedSucc_pos_le_of_mem_image`, `profileAt_succ_eq_sortedIndex`,
+`kcutLast_profileAt_eq_of_idxOf`) correctly handle the right-child, predecessor,
+and left-child-empty-right cases (position does not increase there), but the
+**direct accepting left-branch with non-empty right child** genuinely increases the
+position in the flat model, so no lemma can rescue universal `hmono` here.
+
+**Implication.** `profile_stabilizes` (which derives `hstable` from universal
+`hmono` + bounded) and `step3_4_combined` (which assumes `hmono ∀ i ≥ i₀`) both
+need a true `hmono`. With the flat model, the planned route is **blocked**.
+
+**Options to unblock (decision needed):**
+- **A. Match the thesis:** redefine `step` (left-child rank = `parent_rank + 1`) and
+  `normalize` (assign `rank = depth`, preserve tree; do NOT sort). Big refactor —
+  invalidates `leftChild_rank_eq_fresh`, `rightChild_rank_eq_pos`,
+  `step_entries_normalized`, `step_ranks_nodup`, `step_rank_below_count`,
+  `rightChild_sorted_index_le`, `leftChild_sorted_index_le_of_empty_right`,
+  `macroStateSeq_rank_eq_val`, `macroStateSeq_parent_none`, `profileAt_singleton`,
+  the position-tracking lemmas, etc. Then `hmono` becomes provable via the thesis's
+  "longer profile = better" argument.
+- **B. Keep the flat model, find an alternative soundness route** that does not need
+  universal position-monotonicity. Not obvious — the flat model's `hmono` is false,
+  so `profile_stabilizes` cannot be applied as-is.
+- **C. The flat model may be a known variant (e.g. Schewe-style fresh ranks) whose
+  correct soundness argument differs from the thesis's** — needs literature check
+  before refactoring.
+
+### Literature-check result (option C) — flat model is NOT a known variant
+
+The thesis's `normalize` (det:434–443, the Muller–Schupp version the formalization
+implements with `merge = id`) is precise:
+
+> `normalize` returns `(α', t')` with **`t' := tilde{t}`** (the post-prune tuple,
+> **order unchanged**) and a bijective ranking `α' : [1..|t'|]→[1..|t'|]` such that
+> `tilde{α}(j) < tilde{α}(k) ⇒ α'(j) < α'(k)` … "if there are several such `α'`,
+> any of these works" (det:438–439).
+
+So the thesis **reranks respecting the rank preorder but does NOT reorder the
+tuple**. The rank-tree parent (`↑(i) := min_{i<j} {j | rank j < rank i}`, det:496) is
+**preserved** — because the tuple order is unchanged, rank inversions remain
+(`rank j < rank i` for some `j > i`), so `parent ≠ none`, profiles are
+**multi-element** rank-tree paths, and Step-1 monotonicity works via the accepting
+left-branch making a profile **longer** (= better). The freedom in det:438–439 is
+ONLY in tie-breaking `α'` (among equal `tilde{α}` ranks), NOT in reordering `t'`.
+
+The formalization's `normalize = mergeSort by rank · mapIdx (rerank to id)`
+(`Pipeline.lean`, per `MASTER_PLAN.md:238`) **reorders the tuple** (sorts it),
+which is **outside** the thesis's spec (`t' := tilde{t}` is fixed). Sorting places
+positions in increasing-rank order, so `rank = id` is increasing and `parent i`
+(nearest `j > i` with `rank j < rank i`) is **always none** → flat tree → singleton
+profiles `[position]`. The rank tree — which the thesis's monotonicity REQUIRES —
+is destroyed. (The "any α' works" freedom does not license reordering `t'`; it
+only licenses tie-breaking among equal ranks.)
+
+**Conclusion:** the flat model is a **misreading of det:434–443** (the
+`MASTER_PLAN.md:238` gloss "sort by rank, renumber 0..n−1" is wrong — the thesis
+keeps the tuple order and only reranks). It is not a known-correct Schewe/LAR
+variant (Schewe orders by *latest appearance*, not by rank). The correct fix is
+**option A, narrowly**: change `normalize` to **keep the post-prune tuple order**
+and only **rerank to a compact order-respecting bijection** (preserving the rank
+tree), instead of `mergeSort + mapIdx`. This invalidates the flat-model lemmas
+(`macroStateSeq_rank_eq_val`, `macroStateSeq_parent_none`, `profileAt_singleton`,
+`step_ranks_nodup`, `step_rank_below_count`, `rightChild_sorted_index_le`,
+`leftChild_sorted_index_le_of_empty_right`, the position-tracking lemmas) — they
+were built for the flat tree and must be rebuilt around the structured tree. The
+3 lemmas added this session remain valid as *position-tracking scaffolding* but
+their `hmono` application collapses (positions are no longer the whole profile).
+
 ## Phases
 
 ### Phase 1: Derive green < k → contradiction (closes sorries #1, #3) ✅ DONE
