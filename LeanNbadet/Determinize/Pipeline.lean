@@ -611,6 +611,58 @@ private lemma mapIdx_map_s_eq (start : ℕ) (l : List (PreEntry Q)) :
       rw [hfn, ih]
     simp only [List.mapIdx_cons, List.map_cons, h_tail]
 
+/-- General `.s`-preservation for `mapIdx`-based reranking: for ANY rank function
+    `f`, `(l.mapIdx (fun i e => ⟨e.s, f i e⟩)).map (·.s) = l.map (·.s)`. Generalises
+    `mapIdx_map_s_eq` (which fixes `f i e = start + i`). -/
+private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q → ℕ) :
+    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, f i e⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons a as ih =>
+    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) =>
+        (⟨e.s, f (i + 1) e⟩ : PreEntry Q))).map (·.s) = as.map (·.s) :=
+      ih (fun (i : ℕ) (e : PreEntry Q) => f (i + 1) e)
+    simp only [List.mapIdx_cons, List.map_cons, h_tail]
+
+/-! ## Tree-preserving `normalize` (det:434–443, the CORRECT reading) — refactor in progress
+
+The flat `normalize = mergeSort by rank · mapIdx rerank-to-id` REORDERS the tuple,
+which det:434–443 does NOT permit (`t' := tilde{t}` is fixed; only `α'` is reranked
+to a compact order-respecting bijection). Sorting flattens the rank tree
+(`parent = none` → singleton profiles), which breaks `hmono` (see HONEST_PLAN
+BLOCKER). `normalize'` below is the tree-preserving variant: it KEEPS the
+post-prune tuple order and only reranks to a dense, order-respecting bijection
+(ties broken by position), preserving the rank tree. It is additive for now;
+once its properties are in place, `macroTransition` will switch to it and the
+flat-model lemmas will be rebuilt around the structured tree. -/
+
+/-- **Tree-preserving `normalize`** (det:434–443): keep the tuple order
+    (`t' := tilde{t}`, NOT reordered) and rerank to a compact order-respecting
+    bijection `α'`, ties broken by position. The new rank of position `i` is
+    `(# entries with rank < ps[i].r) + (# entries at positions < i with rank = ps[i].r)`
+    — the 0-indexed dense rank with position tie-break, a bijection `0..n-1`
+    respecting the post-prune rank preorder. This PRESERVES the rank tree (parent
+    `↑(i) = nearest j>i with rank j < rank i` stays non-trivial → multi-element
+    rank-profiles), unlike the flat `normalize`. -/
+def normalize' (ps : PreSlice Q) : PreSlice Q :=
+  ps.mapIdx fun (i : ℕ) (e : PreEntry Q) =>
+    ⟨e.s, (ps.filter (fun e' => e'.r < e.r)).length
+        + ((ps.take i).filter (fun e' => e'.r = e.r)).length⟩
+
+/-- `normalize'` keeps the tuple order: it only reranks, so `.s` values are
+    unchanged and in the same positions (unlike the flat `normalize`, which
+    `mergeSort`s the tuple). -/
+lemma normalize'_preserves_s (ps : PreSlice Q) :
+    (normalize' ps).map (·.s) = ps.map (·.s) := by
+  rw [normalize']
+  exact mapIdx_preserves_s ps (fun (i : ℕ) (e : PreEntry Q) =>
+    (ps.filter (fun e' => e'.r < e.r)).length
+      + ((ps.take i).filter (fun e' => e'.r = e.r)).length)
+
+/-- `normalize'` preserves the slice length. -/
+lemma normalize'_length (ps : PreSlice Q) : (normalize' ps).length = ps.length := by
+  simp only [normalize', List.length_mapIdx]
+
 /-- **`normalize` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
     an index `i` into `normalize ps` whose `.s` equals `e.s`. (Used for
     position-tracking: `ρ_{j+1} ∈ e.s` → `ρ_{j+1}` lies at some index of
