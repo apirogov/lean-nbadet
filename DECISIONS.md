@@ -22,8 +22,8 @@ by category: what works, what doesn't, and patterns that save time.
 **D2:** Fix `min-even` parity as a `def` with lemma linking to `2k/2k−1`.
 **D3 (dropped):** No NBA completeness preprocessing — cslib's NA is relation-based, partiality inherent.
 **D4/D11:** Unified `MacroState` (Option B) — generalized type from Phase 2, basic = degenerate case.
-**D5:** Root invariant `α(n)=1` as proof-field; `normalize` proves it each step.
-**D6:** Pairwise-distinct fresh ranks for `step` left children (proof variant, not literal `n+1`).
+**D5:** Root invariant `α(n)=1` as proof-field; `normalize` proves it each step. **⚠️ UNDER REVIEW:** the flat `normalize` (sort by rank) does NOT preserve the rank tree — see `REFACTOR_PLAN.md`. The tree-preserving `normalize'` is the correct reading of det:434–443.
+**D6:** Pairwise-distinct fresh ranks for `step` left children (proof variant, not literal `n+1`). **⚠️ UNDER REVIEW:** may also need to change to `parent_rank + 1` (det:1991, Safra-tree variant) if `normalize'`'s order-respecting rerank of fresh ranks doesn't yield the thesis's rank-tree structure. Investigate in REFACTOR_PLAN Phase R4.
 **D7:** `merge = identity` (Muller–Schupp canonical); choice-independence theorem later.
 **D8:** Executable core (`step`/`prune`/`normalize` are real `def`s for `#eval` auditability).
 **D9:** König's lemma from Mathlib (`konig_finite` ✅ proved, reusable).
@@ -36,13 +36,20 @@ by category: what works, what doesn't, and patterns that save time.
 
 ## Sorry tracker (0 in Soundness, 1 in Examples, as of session 11)
 
+> **⚠️ Caveat:** "0 sorries in Soundness.lean" is technically true but the
+> top-level `soundness` theorem is a `True` placeholder, and `hmono` is **false**
+> in the current flat model (see `HONEST_PLAN.md` BLOCKER, `REFACTOR_PLAN.md`).
+> `step3_4_combined` is sorry-free but takes `hsingleton`/`hmono`/`hfrozen` as
+> **hypotheses**, several of which are false in the flat model. So "sorry-free"
+> ≠ "soundness proven" here. The refactor (R0–R10) is the path to a real proof.
+
 | # | Location | What | Status |
 |---|---|---|---|
-| 1 | ~~Soundness~~ | ~~`profile_monotone`~~ | **FULLY PROVEN** ✅ (session 11). Within-component version: `profile_monotone` takes positions `j ≤ i` and uses `idxOf` uniqueness → `rankProfileOf` reduction → `rp_idx` + `profileLEk_of_profileLT`. |
+| 1 | ~~Soundness~~ | ~~`profile_monotone`~~ | **FULLY PROVEN** ✅ (session 11). Within-component version: `profile_monotone` takes positions `j ≤ i` and uses `idxOf` uniqueness → `rankProfileOf` reduction → `rp_idx` + `profileLEk_of_profileLT`. (Model-independent; survives the refactor.) |
 | 2 | Examples:163 | `thesisPruned_eq_expected` — noncomputable `prune` | `Classical.propDecidable` blocks `decide`/`native_decide`. Needs Finset-based pipeline or manual unfolding. |
 
-**Soundness.lean: FULLY SORRY-FREE** ✅ (0 sorries in actual code).
-**Pipeline.lean: FULLY SORRY-FREE** ✅.
+**Soundness.lean: 0 sorries in code, but `soundness : True` (stub) and `hmono` FALSE in flat model** ⚠️.
+**Pipeline.lean: 0 sorries, but flat-model lemmas marked OBSOLETE** (see `REFACTOR_PLAN.md` inventory).
 **MacroState.lean: FULLY SORRY-FREE** ✅.
 
 ### Key lemmas proven in session 11
@@ -245,11 +252,17 @@ Used in `profileLT_irrefl` and `profileLT_asymm`.
 
 ### Pipeline (sessions 3–5, 9–10)
 - `reducedSucc_disjoint`, `reducedSucc_union_eq_image`, `reducedSucc_eq_leftChild_union_rightChild`
-- `step_covers_reducedSucc`, `normalize_preserves_union`, `prune_preserves_union`
+- `step_covers_reducedSucc`, `prune_preserves_union`
 - `prune_keeps_nonempty`, `priority_even_iff_green`
 - `preSliceToComponent_Q_t_eq` (bridge lemma)
-- `run_containment` ✅ (no longer transitively sorried)
+- `run_containment` ✅ (no longer transitively sorried; will need a one-line rewire to `normalize'_preserves_union` in REFACTOR_PLAN R6)
 - `mapIdx_preserves_pairwise_s` (via `pairwise_iff_get` + `Fin.cast`)
+- `normalize_preserves_union`, `normalize_keeps_nonempty` — ⚠️ about the FLAT `normalize`; `normalize'` analogs needed (REFACTOR_PLAN R1).
+- `preSliceToComponent_rank_eq_val`/`_parent_none`, `normalize_preserves_s_with_index`,
+  `normalize_sorts_by_rank`, `sorted_nodup_pos_le_rank`, `step_ranks_nodup`,
+  `step_rank_below_count`, `rightChild/leftChild_sorted_index_le*` — ⚠️ OBSOLETE
+  flat-model hmono engine (marked in source); useless for tree-model hmono. See
+  `REFACTOR_PLAN.md`.
 
 ---
 

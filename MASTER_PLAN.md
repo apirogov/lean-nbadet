@@ -1,5 +1,18 @@
 # Master Plan — Formalizing NBA → DPA Determinization in Lean 4
 
+> **⚠️ BLOCKER (Aug 5 2026): soundness is blocked on a `normalize` refactor.**
+> The `normalize` described below as "sort by rank, renumber 0..n−1" (line 238,
+> D5, D6) is a **misreading of det:434–443** — the thesis keeps the post-prune
+> tuple order (`t' := tilde{t}`) and only reranks `α'` to a compact
+> order-respecting bijection; it does NOT reorder the tuple. Sorting flattens
+> the rank tree (`parent = none` → singleton profiles), which makes `hmono`
+> (cross-step profile monotonicity) **false** in the current model. The
+> top-level `soundness` theorem is a `True` placeholder.
+> See [`REFACTOR_PLAN.md`](./REFACTOR_PLAN.md) (phased roadmap R0–R10) and
+> [`HONEST_PLAN.md`](./HONEST_PLAN.md) (diagnosis). The historical content below
+> is kept for reference; treat Phase 3's `normalize` claim and Phase 4's
+> soundness claims as superseded by the refactor.
+
 **Project:** `LeanNbadet` — a faithful, machine-checked formalization of the
 nondeterministic-Büchi → deterministic-parity determinization construction and
 its optimizations, after Anton Pirogov's PhD thesis
@@ -235,7 +248,7 @@ phase is "done" until you sign off that its statements match your thesis.
       `leftChild`/`rightChild` (det:395–396), `step` (det:389–400, D6 distinct
       fresh ranks), `prune` (det:402–429: drop empties, consolidate min, green/red,
       dominating rank k, priority `2k` / `2*max 1 k − 1`), `merge = identity`
-      (det:1092), `normalize` (det:434–443: sort by rank, renumber 0..n−1).
+      (det:1092), `normalize` (det:434–443: ⚠️ WRONG reading "sort by rank, renumber 0..n−1" — the thesis keeps tuple order and only reranks; see REFACTOR_PLAN.md).
 - [x] **`prune` algorithm thesis-faithful** (FIXED 2026-06-21): `pruneWalk`
       carries `held : Option PreEntry` + `trailing` and emits `held` with
       consolidated rank `min(held.r :: trailing)` on the next non-empty
