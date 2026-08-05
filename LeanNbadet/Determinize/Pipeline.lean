@@ -663,6 +663,115 @@ lemma normalize'_preserves_s (ps : PreSlice Q) :
 lemma normalize'_length (ps : PreSlice Q) : (normalize' ps).length = ps.length := by
   simp only [normalize', List.length_mapIdx]
 
+/-- `normalize'` keeps each position's `.s` (only reranks): position `i` of
+    `normalize' ps` has the same `.s` as position `i` of `ps`. -/
+lemma normalize'_get_s (ps : PreSlice Q) (i : ℕ) (h : i < ps.length) :
+    ((normalize' ps)[i]'(by rw [normalize'_length ps]; exact h)).s = (ps[i]'h).s := by
+  simp only [normalize', List.getElem_mapIdx]
+
+/-- `normalize'` preserves non-emptiness of sets (corollary of `normalize'_get_s`). -/
+lemma normalize'_keeps_nonempty (ps : PreSlice Q)
+    (h : ∀ e ∈ ps, e.s.Nonempty) :
+    ∀ e ∈ normalize' ps, e.s.Nonempty := by
+  intro e he
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp he
+  have h' : i < ps.length := (normalize'_length ps) ▸ hi
+  rw [normalize'_get_s ps i h']
+  exact h _ (List.getElem_mem h')
+
+/-- `normalize'` preserves the union of sets (membership direction; matches the
+    flat `normalize_preserves_union` signature used by `run_containment`). -/
+lemma normalize'_preserves_union (ps : PreSlice Q) (q : Q)
+    (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
+    q ∈ ⋃ e ∈ normalize' ps, (e : PreEntry Q).s := by
+  simp only [Set.mem_iUnion] at hq ⊢
+  obtain ⟨e, he_mem, he_q⟩ := hq
+  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_mem
+  have hi'' : i < (normalize' ps).length := by rw [normalize'_length ps]; exact hi
+  refine ⟨(normalize' ps)[i]'hi'', List.getElem_mem hi'', ?_⟩
+  rw [normalize'_get_s ps i hi, hi_eq]; exact he_q
+
+/-- `normalize'` preserves pairwise-disjointness of `.s` (order unchanged →
+    `Pairwise` on `.s` transfers directly). -/
+lemma normalize'_preserves_pairwise_s (ps : PreSlice Q)
+    (h : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
+    (normalize' ps).Pairwise (fun a b => Disjoint a.s b.s) := by
+  have hlen : (normalize' ps).length = ps.length := normalize'_length ps
+  rw [List.pairwise_iff_getElem]
+  intro i j hi hj hij
+  have hi' : i < ps.length := hlen ▸ hi
+  have hj' : j < ps.length := hlen ▸ hj
+  rw [normalize'_get_s ps i hi', normalize'_get_s ps j hj']
+  exact (List.pairwise_iff_getElem.mp h) i j hi' hj' hij
+
+/-- Helper: the `< r`-filter and `= r`-filter on a list are disjoint (per
+    element: `<` and `=` are mutually exclusive on `ℕ`), so their lengths sum to
+    at most the list length. -/
+private lemma filter_lt_add_filter_eq_le (l : List (PreEntry Q)) (r : ℕ) :
+    (l.filter (fun e => e.r < r)).length + (l.filter (fun e => e.r = r)).length ≤ l.length := by
+  induction l with
+  | nil => rfl
+  | cons hd tl ih =>
+    by_cases hlt : hd.r < r
+    · have heq : ¬ hd.r = r := by omega
+      have h1 : (hd :: tl).filter (fun e => e.r < r) = hd :: tl.filter (fun e => e.r < r) := by
+        simp [List.filter_cons, decide_eq_true_iff, hlt]
+      have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
+        simp [List.filter_cons, decide_eq_true_iff, heq]
+      rw [h1, h2, List.length_cons, List.length_cons]
+      omega
+    · by_cases heq : hd.r = r
+      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
+          simp [List.filter_cons, decide_eq_true_iff, hlt]
+        have h2 : (hd :: tl).filter (fun e => e.r = r) = hd :: tl.filter (fun e => e.r = r) := by
+          simp [List.filter_cons, decide_eq_true_iff, heq]
+        rw [h1, h2, List.length_cons, List.length_cons]
+        omega
+      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
+          simp [List.filter_cons, decide_eq_true_iff, hlt]
+        have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
+          simp [List.filter_cons, decide_eq_true_iff, heq]
+        rw [h1, h2, List.length_cons]
+        omega
+
+/-- `normalize'` reranks into `Fin ps.length`: the new rank of position `i` is
+    `< ps.length`. The new rank counts `#{j : .r_j < .r_i} + #{j < i : .r_j = .r_i}`,
+    a set not containing position `i` itself (since `.r_i < .r_i` is false and
+    `i < i` is false), so its size is `< ps.length`. Concretely: split
+    `ps.filter (= r)` into `(take i)` and `(drop i)` parts via `List.filter_append`;
+    the `(drop i)` part contains position `i` (length `≥ 1`); together with the
+    `(< r)`-vs-`(= r)` disjointness helper, `new_rank + 1 ≤ ps.length`. -/
+lemma normalize'_rank_lt_length (ps : PreSlice Q) (i : ℕ) (h : i < ps.length) :
+    ((normalize' ps)[i]'(by rw [normalize'_length ps]; exact h)).r < ps.length := by
+  have hlen : (normalize' ps).length = ps.length := normalize'_length ps
+  have hi' : i < (normalize' ps).length := hlen.symm ▸ h
+  simp only [normalize', List.getElem_mapIdx]
+  set r := (ps[i]'h).r
+  set a := (ps.filter (fun e' => e'.r < r)).length
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
+  have h_filter_app : ps.filter (fun e' => e'.r = r) =
+      (ps.take i).filter (fun e' => e'.r = r) ++ (ps.drop i).filter (fun e' => e'.r = r) := by
+    rw [← List.filter_append, List.take_append_drop]
+  have h_i_in_drop : ps[i]'h ∈ (ps.drop i).filter (fun e' => e'.r = r) := by
+    have h_drop_len : (ps.drop i).length = ps.length - i := by exact List.length_drop
+    have h_drop_pos : 0 < (ps.drop i).length := by rw [h_drop_len]; omega
+    have h0 : (ps.drop i)[0]'h_drop_pos = ps[i]'h := by
+      simp only [List.getElem_drop, add_zero]
+    rw [List.mem_filter]
+    refine ⟨?_, decide_eq_true_iff.mpr rfl⟩
+    rw [← h0]
+    exact List.getElem_mem h_drop_pos
+  have h_drop_ne : (ps.drop i).filter (fun e' => e'.r = r) ≠ [] := List.ne_nil_of_mem h_i_in_drop
+  have h_drop_len : 1 ≤ ((ps.drop i).filter (fun e' => e'.r = r)).length := by
+    by_contra hgt; rw [not_le] at hgt
+    have hzero : ((ps.drop i).filter (fun e' => e'.r = r)).length = 0 := by omega
+    rw [← List.eq_nil_iff_length_eq_zero] at hzero
+    exact h_drop_ne hzero
+  have h_partition := filter_lt_add_filter_eq_le ps r
+  rw [h_filter_app, List.length_append] at h_partition
+  omega
+
+
 /-- **`normalize` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
     an index `i` into `normalize ps` whose `.s` equals `e.s`. (Used for
     position-tracking: `ρ_{j+1} ∈ e.s` → `ρ_{j+1}` lies at some index of
