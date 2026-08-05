@@ -2388,6 +2388,123 @@ lemma profileAt_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
       _ _ h_arity_eq.symm rfl
   rw [h_walkUp2, h_walkUp, List.reverse_singleton, hrank]
 
+/-- **Position of the tracked run-state (hmono "current-position" half):** For
+    `n ≥ 1`, if `ρ_n` sits at position `p` of `c_n` (i.e.
+    `(c_n).idxOf (ρ_n) = some p`), then `kcutLast k (profileAt n) = (p : ℕ)`.
+
+    This strengthens `profileAt_singleton` (which only gives `∃ p, profileAt n = [p]`)
+    by pinning the singleton's element to the *specific* position `p` supplied by
+    `idxOf`. It is the "current position" half of cross-component monotonicity
+    (`hmono`): combined with the succ-position bound (right/left-child sorted
+    index `≤ p`), it yields `kcutLast k (profileAt (n+1)) ≤ kcutLast k (profileAt n)`.
+
+    Proof mirrors `profileAt_singleton`: `idxOf = some p` → `rankProfileOf` reduces to
+    `rankProfile c p` → `(walkUp c arity p).reverse` → `walkUp_succ` + `parent = none`
+    (from `rank = id`) → `[rank p]` → `rank = id` → `[p]` → `kcutLast_singleton`. -/
+lemma kcutLast_profileAt_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
+    {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
+    {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
+    {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+    (k : ℕ) (n : ℕ) (hn : 1 ≤ n)
+    (p : Fin (macroStateSeq nba ms0 w htrans n).comp.arity)
+    (hidx : (macroStateSeq nba ms0 w htrans n).comp.idxOf
+        (acceptingRun nba w haccept n) = some p) :
+    kcutLast k (profileAt nba w haccept ms0 hinit htrans n) = (p : ℕ) := by
+  have h_rc := run_containment nba w haccept ms0 hinit htrans n
+  show kcutLast k (rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
+      (acceptingRun nba w haccept n) h_rc) = (p : ℕ)
+  rw [rankProfileOf, hidx]
+  show kcutLast k (rankProfile (macroStateSeq nba ms0 w htrans n).comp p) = (p : ℕ)
+  have hpos : 0 < (macroStateSeq nba ms0 w htrans n).comp.arity :=
+    (macroStateSeq nba ms0 w htrans n).comp.arity_pos
+  have hpar : (macroStateSeq nba ms0 w htrans n).comp.parent p = none :=
+    macroStateSeq_parent_none hn p
+  have h_arity_eq : (macroStateSeq nba ms0 w htrans n).comp.arity =
+      (macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
+  have hrank : ((macroStateSeq nba ms0 w htrans n).comp.rank p : ℕ) = (p : ℕ) :=
+    macroStateSeq_rank_eq_val hn p
+  simp only [rankProfile]
+  have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans n).comp
+      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p =
+      [((macroStateSeq nba ms0 w htrans n).comp.rank p : ℕ)] := by
+    rw [h_arity_eq, walkUp_succ, hpar]
+  have h_walkUp2 : walkUp (macroStateSeq nba ms0 w htrans n).comp
+      (macroStateSeq nba ms0 w htrans n).comp.arity p =
+      walkUp (macroStateSeq nba ms0 w htrans n).comp
+        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p := by
+    exact @Eq.subst ℕ (fun x =>
+      walkUp (macroStateSeq nba ms0 w htrans n).comp x p =
+      walkUp (macroStateSeq nba ms0 w htrans n).comp
+        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p)
+      _ _ h_arity_eq.symm rfl
+  rw [h_walkUp2, h_walkUp, List.reverse_singleton, hrank]
+  exact kcutLast_singleton k (p : ℕ)
+
+/-- **Position-tracking ([P2-e], "succ-position" half of `hmono`):** If a surviving
+    entry `e_surv` sits at sorted index `idx` of the pruned step slice
+    (`sorted[idx] = e_surv` for `sorted = (prune (step c_j w_j)).slice.mergeSort
+    (·.r ≤ ·.r)`), and `ρ_{j+1} ∈ e_surv.s`, then `kcutLast k (profileAt (j+1)) = idx`.
+
+    Chain: `sorted[idx]=e_surv` → `(normalize prune_j.slice)[idx].s = e_surv.s`
+    (via `mapIdx`) → `c_{j+1}.sets ⟨idx⟩ = e_surv.s` (unfold `macroTransition`/
+    `msComponentTransition`/`preSliceToComponent`, defeq) → `ρ_{j+1} ∈ c_{j+1}.sets
+    ⟨idx⟩` → `idxOf = some ⟨idx⟩` (via `idxOf_unique`) → `kcutLast k (profileAt
+    (j+1)) = idx` (via `kcutLast_profileAt_eq_of_idxOf`).
+
+    This extracts the position-tracking chain inlined in `step3_4_combined` into a
+    reusable form. Combined with `rightChild_sorted_index_le` /
+    `leftChild_sorted_index_le_of_empty_right` (which give `idx ≤ p`), it yields the
+    `hmono` succ-position bound `kcutLast k (profileAt (j+1)) ≤ (p : ℕ)`. -/
+lemma profileAt_succ_eq_sortedIndex {nba : NA.Buchi Q Symbol} [Fintype Q]
+    {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
+    {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
+    {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+    (k : ℕ) (j : ℕ) (e_surv : PreEntry Q) (idx : ℕ)
+    (hidx_len : idx <
+      ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice.mergeSort
+        (fun (a b : PreEntry Q) => a.r ≤ b.r)).length)
+    (hidx_eq : ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice.mergeSort
+        (fun (a b : PreEntry Q) => a.r ≤ b.r))[idx]'hidx_len = e_surv)
+    (h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s) :
+    kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) = idx := by
+  let prune_j := prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))
+  let sorted := prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)
+  have h_norm_eq_sorted : (normalize prune_j.slice).length = sorted.length := by
+    show ((prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).mapIdx
+      (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q))).length =
+      (prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).length
+    simp only [List.length_mapIdx]
+  have hidx_norm : idx < (normalize prune_j.slice).length :=
+    h_norm_eq_sorted.symm ▸ hidx_len
+  have h_norm_get_s : ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
+    unfold normalize
+    show ((List.mapIdx (fun i e => (⟨e.s, i⟩ : PreEntry Q))
+      (List.mergeSort prune_j.slice fun a b => decide (a.r ≤ b.r)))[idx]'hidx_norm).s = e_surv.s
+    rw [List.getElem_mapIdx, hidx_eq]
+  have h_sets : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+      ⟨idx, hidx_norm⟩ = e_surv.s := by
+    have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+        ⟨idx, hidx_norm⟩ = ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s := by rfl
+    rw [h1]; exact h_norm_get_s
+  have h_rho_in_sets : (acceptingRun nba w haccept) (j + 1) ∈
+      (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
+    rw [h_sets]; exact h_rho_in_es
+  let ρ := acceptingRun nba w haccept
+  have h_idxOf : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+      (ρ (j + 1)) = some ⟨idx, hidx_norm⟩ := by
+    have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
+        ρ (j + 1) ∈ (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+      ⟨⟨idx, hidx_norm⟩, h_rho_in_sets⟩
+    have h_choose_spec := Classical.choose_spec h_ex
+    have h_choose_eq : Classical.choose h_ex = ⟨idx, hidx_norm⟩ := by
+      apply (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+      · exact h_choose_spec
+      · exact h_rho_in_sets
+    rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+  exact kcutLast_profileAt_eq_of_idxOf k (j + 1) (by omega) ⟨idx, hidx_norm⟩ h_idxOf
+
 /-- **Conclusion of the soundness argument (det:1534–1536).**
 
     Given:

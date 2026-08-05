@@ -172,21 +172,18 @@ commute `∃ᶠ` past finite `∃` (`frequently_exists_finset`); `not_frequently
   `Eq.subst` for Fin type).
 - `hdomrank_ge_k`: ✅ DONE (Phase 3, `frequently_le_min_eventually_ge`).
 - `hpool_ge_k`: follows from `hfrozen` (≥ k entries with rank < k → slice length ≥ k → poolSize ≥ k). Not yet proven independently.
-- `hmono`: cross-component monotonicity (pipeline position tracking). **NOT proven — the long pole.**
+- `hmono`: cross-component monotonicity (pipeline position tracking). **Tractable core DONE,
+  long pole remaining** (see "Phase 4: `hmono` infrastructure" below for details).
   After normalize `rank = id`, so `profileAt n = [position(ρ_n)]` (singleton) and `hmono`
-  reduces to `position(ρ_{i+1}) ≤ position(ρ_i)`. This requires proving:
-  - Right-child position bound: `ρ_{i+1} ∈ rightChild(c_i, p, w_i)` (rank `c_i.rank p`) →
-    sorts at position ≤ p in `c_{i+1}`. Needs `c_i.rank p ≤ p`-style facts (only true after
-    normalize; before normalize `rank` need not be ≤ position).
-  - Left-child position bound: `ρ_{i+1} ∈ leftChild(c_i, m, w_i)` (fresh rank `poolSize + m`) →
-    sorts after position p. Needs `≥ p+1` entries with rank `< poolSize + m`.
-  - Cross-step rank-tree invariant: the frozen-zone stability ([P2-b-ii]).
-  No existing lemma or partial result. Multi-step effort.
+  reduces to `position(ρ_{i+1}) ≤ position(ρ_i)`. The right-child and left-child-empty-right
+  cases are fully proven (`rightChild_sorted_index_le`, `leftChild_sorted_index_le_of_empty_right`,
+  `reducedSucc_pos_le_of_mem_image`, `profileAt_succ_eq_sortedIndex`, `kcutLast_profileAt_eq_of_idxOf`).
+  The left-child-NON-empty-right case + universal `hmono` need the frozen-zone invariant ([P2-b-ii]).
 - `hstable`: from `profile_stabilizes` (needs `hmono` + `hbounded`). **Blocked on `hmono`.**
 - `hfrozen`: frozen zone persistence ([P2-b-ii]). NOT proven (long pole).
 - `ms0`, `hinit`, `htrans`, `hi₀_pos`: from `initialComponent` + pipeline. NOT yet wired.
 
-### Phase 4: `hmono` infrastructure — IN PROGRESS
+### Phase 4: `hmono` infrastructure — IN PROGRESS (tractable core DONE)
 
 **Proven (Pipeline.lean, all sorry-free):**
 - `rightChild_rank_eq_pos` — right child of position `p` has rank `p` (normalized component).
@@ -194,23 +191,51 @@ commute `∃ᶠ` past finite `∃` (`frequently_exists_finset`); `not_frequently
 - `step_entries_normalized` — step output structure: right children ranks `0..arity-1`,
   left children ranks `poolSize..poolSize+arity-1`. After normalize (sort by rank), all
   right children sort before all left children (since `i < poolSize` when `poolSize ≥ arity`).
-- `h_bound` (inside `step_rank_below_count`) — every entry with rank `< p` is a right child
-  of a unique position `< p`.
-- `h_inj_r` (inside `step_rank_below_count`) — entries with same `.r` are equal (injection).
-- `step_rank_below_count` — **1 sorry**: the counting argument (distinct `.r` values in
-  `{0, ..., p-1}` → at most `p` entries). The structural facts are all proven; the final
-  "Nodup + all `< p` → length `≤ p`" step needs a `Finset`/`Sublist` API lemma.
+- `step_ranks_nodup` — step output ranks are pairwise distinct (normalized component).
+- `sorted_nodup_pos_le_rank` — in a rank-sorted, rank-distinct slice, index `≤ rank`.
+- `prune_ranks_nodup` / `sorted_prune_ranks_nodup` — prune/normalize preserve rank-distinctness.
+- `nonempty_entry_survives_prune_rank_le` (B1 strengthened) — surviving rank `≤` original.
+- `step_rank_below_count` — **sorry CLOSED** ✅. Counting via indicator-sum = `min arity p`
+  (`sum_range_indicator`): `filter(rank < p).length = Σ 1_{n<p} = min arity p ≤ p`. No
+  `Finset`/`Sublist` API needed.
+- `rightChild_sorted_index_le` — right child of position `p` (non-empty) sorts at sorted
+  index `≤ p` (via `sorted_nodup_pos_le_rank` + surviving consolidated rank `≤ p`).
+- `leftChild_sorted_index_le_of_empty_right` — left child of position `p` sorts at sorted
+  index `≤ p` when the right child is empty (left child absorbs the empty right child's
+  rank `p` into its trailing → consolidated rank `≤ p`).
+- `reducedSucc_pos_le_of_mem_image` — **`hmono` core**: if `q' ∈ reducedSucc c k x`
+  (`k` = leftmost position reaching `q'`) and `q' ∈ setImage(sets p, x)`, then `k ≤ p`.
+  Engine of cross-step position monotonicity: the successor's reaching position `k` is `≤`
+  `ρ_j`'s position `p` (since `ρ_j ∈ sets p` + `Tr` → `ρ_{j+1} ∈ setImage(sets p)`).
+
+**Proven (Soundness.lean, all sorry-free):**
+- `kcutLast_profileAt_eq_of_idxOf` — "current-position" half of `hmono`: if
+  `idxOf (c_n) (ρ_n) = some p`, then `kcutLast k (profileAt n) = (p : ℕ)`. Strengthens
+  `profileAt_singleton` (pins the singleton element to the specific `idxOf` position).
+- `profileAt_succ_eq_sortedIndex` — "succ-position" half of `hmono` ([P2-e] extracted,
+  reusable): if surviving entry `e_surv` is at sorted index `idx` of the pruned step slice
+  and `ρ_{j+1} ∈ e_surv.s`, then `kcutLast k (profileAt (j+1)) = idx`. Extracts the chain
+  inlined in `step3_4_combined`, replacing its `walkUp` tail with a call to
+  `kcutLast_profileAt_eq_of_idxOf`.
+
+**`hmono` case status** (chain: `kcutLast(profileAt(j+1)) = idx ≤ k ≤ p = kcutLast(profileAt j)`):
+- **Right-child case**: `idx ≤ k` (`rightChild_sorted_index_le`) + `k ≤ p`
+  (`reducedSucc_pos_le_of_mem_image`) + position-tracking
+  (`profileAt_succ_eq_sortedIndex` + `kcutLast_profileAt_eq_of_idxOf`). **All ingredients proven.**
+- **Left-child-with-empty-right case**: `idx ≤ k` (`leftChild_sorted_index_le_of_empty_right`)
+  + same chain. **All ingredients proven.**
+- **Left-child-with-NON-empty-right case (the long pole)**: the left child sorts at rank
+  `poolSize + k` (after all right children), so its position can exceed `p`. Universal
+  `hmono` (`∀ i, profileLEk k (profileAt(i+1)) (profileAt i)`) therefore requires the
+  **frozen-zone / rank-tree stability invariant** ([P2-b-ii]) to rule out such position
+  jumps after stabilization. No existing lemma or partial result. Multi-step effort.
 
 **Remaining for `hmono`:**
-- **Right-child position `≤ p`**: follows from `step_rank_below_count` (at most `p` entries
-  with rank `< p` → entry with rank `p` sorts at position `≤ p` in the sorted slice).
-  Needs closing the `step_rank_below_count` counting sorry.
-- **Left-child position**: left children sort *after* all right children (rank `≥ poolSize`),
-  so their position could be `> p`. This means `hmono` requires the **stability hypothesis**
-  (k-cut stable → position doesn't change when k-cut is stable). This is the deep
-  connection to `hstable` and the frozen zone.
-- **Cross-step rank-tree invariant**: the frozen-zone stability argument ([P2-b-ii]).
-  No existing lemma or partial result. Multi-step effort.
+- **Frozen-zone stability ([P2-b-ii])**: ranks `< k` are present, non-empty, and survive
+  across steps (parent rank `<` child rank → prefix below domRank frozen). Genuine long pole.
+- **Assemble `hmono` theorem**: wire the cases via `run_containment` + transition
+  (`ρ_j ∈ sets p` + `Tr` → `ρ_{j+1} ∈ setImage(sets p)` → `reducedSucc_pos_le_of_mem_image`
+  gives `k ≤ p`) + `reducedSucc_eq_leftChild_union_rightChild` (child split) + the bounds above.
 
 ### Phase 5: Prove `soundness` theorem (not `True`)
 

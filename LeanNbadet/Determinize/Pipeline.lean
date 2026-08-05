@@ -269,6 +269,44 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   intro q hqSi hqSj
   exact hqSj.2 (h_img_mono (Set.sdiff_subset hqSi))
 
+/-- **Position monotonicity across a transition (hmono core):** If `q'` is a
+    reduced successor of position `k` (`q' ∈ reducedSucc c k x`, i.e. `k` is the
+    leftmost position reaching `q'`), and `q'` is also reached from position `p`
+    (`q' ∈ setImage (c.sets p) x`), then `(k : ℕ) ≤ (p : ℕ)`.
+
+    Intuition: `reducedSucc c k x = setImage(sets k) \ setImage(leftUnion k)`, so
+    `q' ∈ reducedSucc c k x` means `q'` is NOT reached by any position `< k`. If
+    `p < k`, then `sets p ⊆ leftUnion k`, so `setImage(sets p) ⊆ setImage(leftUnion k)`,
+    hence `q' ∈ setImage(leftUnion k)` — contradicting `q' ∉ setImage(leftUnion k)`.
+    So `k ≤ p`.
+
+    This is the engine of cross-component monotonicity (`hmono`): the successor
+    `ρ_{j+1}` lands at the leftmost position `k` reaching it, which is `≤` every
+    position reaching it — in particular `≤` the position `p` of `ρ_j`, since
+    `ρ_j ∈ sets p` and `Tr(ρ_j, w_j, ρ_{j+1})` puts `ρ_{j+1} ∈ setImage(sets p)`.
+    Combined with `rightChild_sorted_index_le` / `leftChild_sorted_index_le_of_empty_right`
+    (succ sorted index `≤ k`) and the position-tracking lemmas in `Soundness.lean`,
+    this yields `kcutLast k (profileAt (j+1)) ≤ (p : ℕ) = kcutLast k (profileAt j)`. -/
+lemma reducedSucc_pos_le_of_mem_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) (q' : Q)
+    (k p : Fin c.arity)
+    (hk : q' ∈ reducedSucc nba c k x)
+    (hp : q' ∈ nba.setImage (c.sets p) x) :
+    (k : ℕ) ≤ (p : ℕ) := by
+  have h_not_left : q' ∉ nba.setImage (leftUnion c k) x := hk.2
+  by_contra h_not_le
+  have hp_lt : (p : ℕ) < k := by omega
+  have h_sets_p_sub : c.sets p ⊆ leftUnion c k := by
+    intro q hq
+    simp only [leftUnion, Set.mem_iUnion]
+    exact ⟨⟨p, hp_lt⟩, hq⟩
+  have h_img_mono : nba.setImage (c.sets p) x ⊆ nba.setImage (leftUnion c k) x := by
+    intro q'' hq''
+    rw [LTS.mem_setImage] at hq'' ⊢
+    obtain ⟨s, hs, htr⟩ := hq''
+    exact ⟨s, h_sets_p_sub hs, htr⟩
+  exact h_not_left (h_img_mono hp)
+
 /-- The union of all reduced successors equals the full image of `Q_t` (det:391).
 
     `∪_j Δ_t(S_j, x) = Δ(∪_k S_k, x) = setImage(Q_t, x)`.
@@ -674,6 +712,307 @@ lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
                    List.length_nil]
         exact Nat.zero_le _
 
+/-- **Position ≤ rank in a rank-sorted, rank-distinct slice:** If `l` is sorted
+    by rank (`Pairwise (·.r ≤ ·.r)`) and all ranks are distinct
+    (`(l.map (·.r)).Nodup`), then the index of any entry is `≤` its rank.
+    (Positions `0 … i-1` have distinct ranks all `< l[i].r`, so they inject into
+    `Finset.range (l[i].r)`, giving `i ≤ l[i].r`.)
+
+    This is the counting bridge from sorting+distinctness to a position bound,
+    used for cross-component monotonicity (right-child case). -/
+lemma sorted_nodup_pos_le_rank (l : List (PreEntry Q))
+    (hsorted : l.Pairwise (fun a b => a.r ≤ b.r))
+    (hnodup : (l.map (·.r)).Nodup)
+    (i : ℕ) (hi : i < l.length) :
+    i ≤ (l[i]'hi).r := by
+  have hlen_map : (l.map (·.r)).length = l.length := by simp
+  -- Strict rank increase with index (sorted + distinct ranks).
+  have hstrict : ∀ j k : ℕ, (hj : j < l.length) → (hk : k < l.length) →
+      j < k → (l[j]'hj).r < (l[k]'hk).r := by
+    intro j k hj hk hjk
+    have hle : (l[j]'hj).r ≤ (l[k]'hk).r :=
+      (List.pairwise_iff_getElem.mp hsorted) j k hj hk hjk
+    have hne : (l[j]'hj).r ≠ (l[k]'hk).r := by
+      intro heq
+      have hinj := List.nodup_iff_injective_getElem.mp hnodup
+      have hjlen : j < (l.map (·.r)).length := by rw [hlen_map]; exact hj
+      have hklen : k < (l.map (·.r)).length := by rw [hlen_map]; exact hk
+      have heqm : (l.map (·.r))[j]'hjlen = (l.map (·.r))[k]'hklen := by
+        rw [List.getElem_map, List.getElem_map]; exact heq
+      have hfin : (⟨j, hjlen⟩ : Fin (l.map (·.r)).length) = ⟨k, hklen⟩ := hinj heqm
+      have hjk_eq : j = k := Fin.val_inj.mpr hfin
+      omega
+    omega
+  -- The first i entries form a Nodup rank list of length i, all < l[i].r.
+  have htake_len : (l.take i).length = i := by rw [List.length_take]; omega
+  have hnodup_take : ((l.take i).map (·.r)).Nodup :=
+    hnodup.sublist (List.Sublist.map (·.r) (List.take_sublist i l))
+  have hcard : (((l.take i).map (·.r)).toFinset).card = ((l.take i).map (·.r)).length :=
+    List.toFinset_card_of_nodup hnodup_take
+  have hsub : ((l.take i).map (·.r)).toFinset ⊆ Finset.range ((l[i]'hi).r) := by
+    intro r hr
+    rw [List.mem_toFinset] at hr
+    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hr
+    obtain ⟨j, hj, hj_eq⟩ := List.mem_iff_getElem.mp he_mem
+    have hj_i : j < i := by rw [htake_len] at hj; exact hj
+    have hj_l : j < l.length := by omega
+    rw [Finset.mem_range]
+    have hentry : e = l[j]'hj_l := by rw [← hj_eq]; exact List.getElem_take
+    have her : r = (l[j]'hj_l).r := by rw [← he_r, hentry]
+    rw [her]
+    exact hstrict j i hj_l hi hj_i
+  have hcardle := Finset.card_le_card hsub
+  rw [hcard, Finset.card_range, List.length_map, htake_len] at hcardle
+  exact hcardle
+
+/-- **`pruneWalk` produces distinct ranks:** If all the "live" ranks (already
+    emitted `sliceRev` ranks, the held entry's rank, the accumulated trailing
+    empty ranks, and the remaining input ranks) are pairwise distinct, then the
+    final `sliceRev` ranks are distinct.
+
+    The invariant is preserved because the consolidated rank `min(held.r ::
+    trailing)` is always drawn from the consumed region `{held.r} ∪ trailing`,
+    which is disjoint from the surviving ranks, the new held rank, and the
+    remaining input ranks. -/
+lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
+    (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++ (trailing ++
+          ps.map (·.r)))).Nodup) :
+    ((pruneWalk ps held trailing acc).sliceRev.map (·.r)).Nodup := by
+  -- Auxiliary: `minD` of a non-empty list is one of its elements.
+  have hminD_mem : ∀ (x : ℕ) (xs : List ℕ), (x :: xs).minD x ∈ x :: xs := by
+    intro x xs
+    by_cases hm : (x :: xs).minD x = x
+    · rw [hm]; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem x (List.minD_cons_neq_mem xs rfl hm)
+  induction ps generalizing held trailing acc with
+  | nil =>
+    cases held with
+    | none =>
+      -- pruneWalk [] none trailing acc = acc.
+      simp only [Option.toList_none, List.map_nil, List.nil_append, List.append_nil,
+                 List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ trailing).Nodup
+      exact h.of_append_left
+    | some e =>
+      -- pruneWalk [] (some e) trailing acc emits ⟨e.s, minD⟩.
+      simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
+                 List.append_nil, List.singleton_append, List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ e.r :: trailing).Nodup
+      have hA : (acc.sliceRev.map (·.r)).Nodup := h.of_append_left
+      have hdisj := List.disjoint_of_nodup_append h
+      have hmem := hminD_mem e.r trailing
+      -- Goal is defeq to ((e.r :: trailing).minD e.r :: acc.sliceRev.map (·.r)).Nodup.
+      exact List.nodup_cons.mpr ⟨fun hin => hdisj hin hmem, hA⟩
+  | cons e rest ih =>
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        simp only [pruneWalk, ↓if_pos hne]
+        apply ih
+        simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons,
+                   List.append_assoc] at h
+        -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
+        show (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
+        exact h.sublist (List.Sublist.append_left
+          (List.sublist_append_of_sublist_right (List.Sublist.refl _)) _)
+      | some hd =>
+        simp only [pruneWalk, ↓if_pos hne]
+        apply ih
+        simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
+                   List.append_nil, List.singleton_append, List.map_cons,
+                   List.append_assoc] at h
+        -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
+        show ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
+              e.r :: rest.map (·.r)).Nodup
+        rw [List.map_cons, List.cons_append]
+        -- goal : ((hd.r :: trailing).minD hd.r ::
+        --         (acc.sliceRev.map (·.r) ++ e.r :: rest.map)).Nodup
+        rw [List.nodup_append] at h
+        obtain ⟨hA, hBC, hdisj⟩ := h
+        rw [List.nodup_cons] at hBC
+        obtain ⟨hhd_notin, hBC'⟩ := hBC
+        rw [List.nodup_append] at hBC'
+        obtain ⟨hT, hX, hdisjTX⟩ := hBC'
+        have hmem := hminD_mem hd.r trailing
+        -- The tail (acc.sliceRev.map ++ e.r :: rest.map) is nodup (sublist of h's tail).
+        have htail : (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup := by
+          rw [List.nodup_append]
+          refine ⟨hA, hX, fun a ha b hb =>
+            hdisj a ha b (List.mem_cons_of_mem _ (List.mem_append_right _ hb))⟩
+        refine List.nodup_cons.mpr ⟨?_, htail⟩
+        intro hin
+        rcases List.mem_append.mp hin with hinA | hinX
+        · -- m ∈ acc.sliceRev.map, but m ∈ hd.r :: trailing ⊆ hd.r :: (trailing ++ ...)
+          have hm_in : (hd.r :: trailing).minD hd.r ∈
+              hd.r :: (trailing ++ e.r :: rest.map (·.r)) := by
+            rcases List.mem_cons.mp hmem with heq | hmT
+            · rw [heq]; exact List.mem_cons_self
+            · exact List.mem_cons_of_mem _ (List.mem_append_left _ hmT)
+          exact (hdisj _ hinA _ hm_in) rfl
+        · -- m ∈ e.r :: rest.map; but m ∈ hd.r :: trailing, disjoint from rest
+          rcases List.mem_cons.mp hmem with heq | hmT
+          · rw [heq] at hinX; exact hhd_notin (List.mem_append_right _ hinX)
+          · exact (hdisjTX _ hmT _ hinX) rfl
+    · -- Empty entry: accumulate into trailing.
+      simp only [pruneWalk, ↓if_neg hne]
+      apply ih
+      simp only [List.map_cons, List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
+      --      (trailing ++ e.r :: rest.map))).Nodup  (right-nested)
+      -- goal : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
+      --         ((e.r :: trailing) ++ rest.map))).Nodup  — a permutation.
+      refine (List.Perm.nodup_iff ?_).mpr h
+      repeat' apply List.Perm.append_left
+      exact List.perm_middle.symm
+
+/-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
+    ranks, then the pruned slice has distinct ranks. This is the key invariant
+    making the surviving slice a valid ranked slice, and it feeds
+    `sorted_nodup_pos_le_rank` for cross-component monotonicity. -/
+lemma prune_ranks_nodup (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (ps.map (·.r)).Nodup) :
+    ((prune ps).slice.map (·.r)).Nodup := by
+  show (((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse).map (·.r)).Nodup
+  rw [List.map_reverse, List.nodup_reverse]
+  apply pruneWalk_ranks_nodup
+  simpa using h
+
+/-- **Sorted prune ranks are distinct:** The rank-sorting performed by
+    `normalize` is a permutation, so distinctness of the prune slice's ranks
+    transfers to the sorted slice. Together with `normalize_sorts_by_rank`
+    (sortedness) and `step_ranks_nodup` (distinct step ranks), this gives the
+    two hypotheses of `sorted_nodup_pos_le_rank` for the pipeline output. -/
+lemma sorted_prune_ranks_nodup (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (ps.map (·.r)).Nodup) :
+    (((prune ps).slice.mergeSort (fun a b => a.r ≤ b.r)).map (·.r)).Nodup := by
+  have hperm := List.mergeSort_perm (prune ps).slice (fun a b => a.r ≤ b.r)
+  exact (List.Perm.nodup_iff (List.Perm.map (·.r) hperm)).mpr (prune_ranks_nodup ps h)
+
+/-- **Held entry absorbs trailing ranks:** If a non-empty entry `h` is held with
+    trailing list `tr`, and `r₀ ∈ tr`, then the surviving entry for `h` has
+    consolidated rank `≤ r₀` (the trailing only grows, so `r₀` stays in the
+    trailing until `h` is emitted, and `min(h.r :: trailing) ≤ r₀`).
+
+    Key for Case 2 (left child with empty right child): the right child's rank
+    `m` enters the left child's trailing, so the left child's consolidated rank
+    is `≤ m`. -/
+lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
+    (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : h.s.Nonempty) (r₀ : ℕ) (hr₀ : r₀ ∈ trailing) :
+    ∃ e' ∈ (pruneWalk ps (some h) trailing acc).sliceRev,
+      e'.s = h.s ∧ e'.r ≤ r₀ := by
+  -- Membership preservation: entries already in acc.sliceRev stay in the result.
+  have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q) (x : PreEntry Q),
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
+    intro l held tr ac x hx
+    induction l generalizing held tr ac with
+    | nil =>
+      cases held with
+      | none => simp only [pruneWalk]; exact hx
+      | some e => simp only [pruneWalk]; exact List.mem_cons_of_mem _ hx
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        cases held with
+        | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+        | some e =>
+          exact ih (some hd) []
+            { ac with sliceRev := ⟨e.s, (e.r :: tr).minD e.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            (by simp only [List.mem_cons]; exact Or.inr hx)
+      · simp only [↓if_neg hhd]
+        exact ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+  -- The consolidated rank `min(h.r :: trailing)` is `≤ r₀` whenever `r₀ ∈ trailing`.
+  have hminD_le : ∀ (tr : List ℕ), r₀ ∈ tr → (h.r :: tr).minD h.r ≤ r₀ := by
+    intro tr hr
+    show List.foldl (fun a b => if a ≤ b then a else b) h.r tr ≤ r₀
+    exact List.foldl_min_le_of_mem _ _ _ hr
+  induction ps generalizing trailing acc with
+  | nil =>
+    simp only [pruneWalk]
+    refine ⟨⟨h.s, (h.r :: trailing).minD h.r⟩, List.mem_cons_self, rfl, hminD_le _ hr₀⟩
+  | cons hd tl ih =>
+    simp only [pruneWalk]
+    by_cases hhd : hd.s.Nonempty
+    · -- hd non-empty: emit h with consolidated rank, hold hd.
+      simp only [↓if_pos hhd]
+      refine ⟨⟨h.s, (h.r :: trailing).minD h.r⟩,
+        h_preserve tl (some hd) []
+          { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+          ⟨h.s, (h.r :: trailing).minD h.r⟩ List.mem_cons_self,
+        rfl, hminD_le _ hr₀⟩
+    · -- hd empty: trailing grows, recurse.
+      simp only [↓if_neg hhd]
+      exact ih (hd.r :: trailing)
+        { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := hd.r :: acc.imgAlphaHat }
+        (List.mem_cons_of_mem _ hr₀)
+
+/-- **Surviving rank absorbs an immediately-following empty entry's rank:**
+    If `e` (non-empty) is immediately followed by `e₀` (empty) in the pre-slice,
+    then `e`'s surviving entry has consolidated rank `≤ e₀.r` (because `e₀.r`
+    enters `e`'s trailing when `e₀` is processed while `e` is held).
+
+    Key for Case 2 (left child with empty right child): the left child `e` is
+    immediately followed by the empty right child `e₀` (rank `p`), so the left
+    child's consolidated rank is `≤ p`. -/
+lemma pruneWalk_survives_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
+    (e e₀ : PreEntry Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : e.s.Nonempty) (hempty : ¬ e₀.s.Nonempty) :
+    ∃ e' ∈ (pruneWalk (l₁ ++ e :: e₀ :: l₂) held tr acc).sliceRev,
+      e'.s = e.s ∧ e'.r ≤ e₀.r := by
+  induction l₁ generalizing held tr acc with
+  | nil =>
+    simp only [List.nil_append, pruneWalk, ↓if_pos hne]
+    cases held with
+    | none =>
+      simp only [pruneWalk, ↓if_neg hempty]
+      refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
+        (List.mem_cons_self)
+    | some h =>
+      simp only [pruneWalk, ↓if_neg hempty]
+      refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
+        (List.mem_cons_self)
+  | cons hd l₁' ih =>
+    simp only [List.cons_append, pruneWalk]
+    by_cases hhd : hd.s.Nonempty
+    · simp only [↓if_pos hhd]
+      cases held with
+      | none =>
+        exact ih (some hd) [] { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat }
+      | some h =>
+        exact ih (some hd) []
+          { acc with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+    · simp only [↓if_neg hhd]
+      exact ih held (hd.r :: tr)
+        { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := hd.r :: acc.imgAlphaHat }
+
+/-- **`prune` version of `pruneWalk_survives_rank_le_of_next_empty`** (reverses
+    the walk's `sliceRev`). -/
+lemma nonempty_entry_survives_prune_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
+    (e e₀ : PreEntry Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : e.s.Nonempty) (hempty : ¬ e₀.s.Nonempty) :
+    ∃ e' ∈ (prune (l₁ ++ e :: e₀ :: l₂)).slice, e'.s = e.s ∧ e'.r ≤ e₀.r := by
+  have := pruneWalk_survives_rank_le_of_next_empty l₁ l₂ e e₀ none [] ⟨[], [], []⟩ hne hempty
+  obtain ⟨e', he', he'_s, he'_le⟩ := this
+  refine ⟨e', ?_, he'_s, he'_le⟩
+  simp only [prune]
+  rw [List.mem_reverse]
+  exact he'
+
 /-- **Right-child rank is inherited:** For a normalized component (`rank = id`),
     the right child of position `p` has rank `p` in the step output.
     This is the key fact for cross-component monotonicity: right children
@@ -738,6 +1077,62 @@ lemma step_entries_normalized {poolSize : ℕ}
     · exact ⟨i, by rw [heq2', show (c.rank i : ℕ) = (i : ℕ) from hnorm i]⟩
     · exact absurd hnil (by simp)
 
+/-- **Step ranks are distinct:** For a normalized component (`rank = id`) with
+    `arity ≤ poolSize`, the step output's ranks are pairwise distinct. The
+    ranks are the interleaved sequence `poolSize+0, 0, poolSize+1, 1, …`, and
+    the left-child ranks `poolSize + n` are all `≥ poolSize ≥ arity > n` (the
+    right-child ranks), so no collision occurs. This feeds `prune_ranks_nodup`
+    for cross-component monotonicity. -/
+lemma step_ranks_nodup {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (hpool : c.arity ≤ poolSize) :
+    ((step nba c x).map (·.r)).Nodup := by
+  rw [step, List.map_flatMap, List.nodup_flatMap]
+  constructor
+  · -- Each position's rank-pair `[poolSize + n, rank n]` is nodup.
+    intro n hn
+    have hn_lt : n < c.arity := List.mem_range.mp hn
+    have hrank : (c.rank ⟨n, hn_lt⟩ : ℕ) = n := hnorm ⟨n, hn_lt⟩
+    rw [dif_pos hn_lt]
+    -- Reduce map+projections and eliminate the `let` via defeq `show`.
+    show List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
+    -- `poolSize + n ≥ poolSize ≥ arity > n = rank n`, so the pair is nodup.
+    have hne : poolSize + n ≠ (c.rank ⟨n, hn_lt⟩ : ℕ) := by
+      have h := hnorm ⟨n, hn_lt⟩
+      omega
+    exact List.nodup_cons.mpr ⟨by simpa using hne, List.nodup_singleton _⟩
+  · -- Distinct positions give disjoint rank-pairs.
+    rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    rw [List.getElem_range hi, List.getElem_range hj]
+    have hi_lt : i < c.arity := by rw [List.length_range] at hi; exact hi
+    have hj_lt : j < c.arity := by rw [List.length_range] at hj; exact hj
+    have hri : (c.rank ⟨i, hi_lt⟩ : ℕ) = i := hnorm ⟨i, hi_lt⟩
+    have hrj : (c.rank ⟨j, hj_lt⟩ : ℕ) = j := hnorm ⟨j, hj_lt⟩
+    simp only [Function.onFun, dif_pos hi_lt, dif_pos hj_lt]
+    -- Reduce map+projections and eliminate the `let` via defeq `show`.
+    show List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
+           [poolSize + j, (c.rank ⟨j, hj_lt⟩ : ℕ)]
+    rw [hri, hrj]
+    -- goal: `List.Disjoint [poolSize + i, i] [poolSize + j, j]`
+    intro v hv1 hv2
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv1 hv2
+    rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
+
+/-- Auxiliary: the sum of the `< p` indicator over `List.range a` is `min a p`. -/
+lemma sum_range_indicator (a p : ℕ) :
+    ((List.range a).map (fun n => if n < p then 1 else 0)).sum = min a p := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [List.range_succ, List.map_append, List.sum_append]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    rw [ih]
+    by_cases ha : a < p
+    · rw [if_pos ha]; omega
+    · rw [if_neg ha]; omega
+
 /-- **Step rank bound:** For a normalized component (`rank = id`), the step
     output has at most `p` entries with rank `< p` (for `p ≤ arity`).
     This is because entries with rank `< p` are right children of positions
@@ -750,74 +1145,24 @@ lemma step_rank_below_count {poolSize : ℕ}
     (hpool : c.arity ≤ poolSize)
     (p : ℕ) (hp : p ≤ c.arity) :
     ((step nba c x).filter (fun e => e.r < p)).length ≤ p := by
-  -- The step output has exactly p entries with rank < p (right children of positions 0..p-1).
-  -- Left children have rank ≥ poolSize ≥ p. So filter(rank < p) = right children, count = p.
-  -- Direct: unfold step, count entries with rank < p.
-  have h_bound : ∀ e ∈ step nba c x, e.r < p →
-      ∃ i : Fin c.arity, (i : ℕ) < p ∧ e = ⟨rightChild nba c i x, (i : ℕ)⟩ := by
-    intro e he hr
-    have h_entry := step_entries_normalized nba c x hnorm hpool e he
-    rcases h_entry with ⟨i, hi⟩ | ⟨i, hi⟩
-    · -- Right child: e = ⟨rightChild i, i⟩, rank = i < p
-      subst hi
-      refine ⟨i, hr, ?_⟩
-      rfl
-    · -- Left child: e = ⟨leftChild i, poolSize + i⟩, rank = poolSize + i ≥ poolSize ≥ p
-      exfalso
-      subst hi
-      have : poolSize + (i : ℕ) < p := hr
-      omega
-  -- Each entry with rank < p is a right child of a unique position i < p.
-  -- The filtered list has distinct .r values (each = position i, all different).
-  -- So the length ≤ number of distinct values < p = p.
-  -- Proof: the .r values are injective (distinct positions → distinct ranks).
-  -- The step output is flatMap (range c.arity) (fun n => [LC_n, RC_n]).
-  -- Only RC_n has rank < p (when n < p). LC_n has rank poolSize + n ≥ poolSize ≥ p.
-  -- So filter length = number of positions n < p (with n < c.arity) = min(p, c.arity) = p.
-  -- Use List.length_filter_eq_countP + Nat.countP_le_of_inj is hard.
-  -- Simpler: just bound filter length ≤ c.arity (at most 1 per position)
-  -- and since p ≤ c.arity, we can't get ≤ p this way.
-  -- Direct: the filtered list has ≤ p entries because each comes from a
-  -- distinct position in {0, ..., p-1}. But proving distinctness is the issue.
-  -- Cleanest: prove that the step output's filter (rank < p) is a sublist of
-  -- the right-children list, which has exactly min(p, c.arity) = p entries.
-  -- Actually, let's just use: filter length ≤ list length, and step length = 2 * c.arity.
-  -- That gives ≤ 2 * c.arity, not ≤ p. Not good enough.
-  -- OK, simplest possible: induction on p, splitting at rank = n.
-  -- The key: h_bound shows each filtered entry = ⟨rightChild i, i⟩ for a unique i < p.
-  -- If two filtered entries have the same .r, they come from the same position
-  -- (since rank = position), hence are the same entry.
-  -- So the filtered list has distinct .r values, all < p → at most p entries.
-  have h_inj_r : ∀ e₁ ∈ step nba c x, ∀ e₂ ∈ step nba c x,
-      e₁.r = e₂.r → e₁.r < p → e₁ = e₂ := by
-    intro e₁ he₁ e₂ he₂ heq hr
-    obtain ⟨i₁, hi₁, heq₁⟩ := h_bound e₁ he₁ hr
-    obtain ⟨i₂, hi₂, heq₂⟩ := h_bound e₂ he₂ (heq ▸ hr)
-    -- heq₁ : e₁ = ⟨rightChild nba c i₁ x, (i₁ : ℕ)⟩
-    -- heq₂ : e₂ = ⟨rightChild nba c i₂ x, (i₂ : ℕ)⟩
-    -- heq : e₁.r = e₂.r → (by heq₁) i₁ = (by heq₂) i₂
-    have hval : (i₁ : ℕ) = (i₂ : ℕ) := by
-      have h1 : e₁.r = (i₁ : ℕ) := by rw [heq₁]
-      have h2 : e₂.r = (i₂ : ℕ) := by rw [heq₂]
-      omega
-    have : i₁ = i₂ := Fin.eq_of_val_eq hval
-    rw [heq₁, heq₂, this]
-  -- Direct bound: the filtered list has ≤ p entries because:
-  -- 1. Each entry has a unique .r value (from h_inj_r: same .r → same entry)
-  -- 2. All .r values are < p (by filter condition)
-  -- 3. There are at most p distinct values in {0, ..., p-1}
-  -- Use: List.length_filter_eq_countP + countP ≤ p (since count per value ≤ 1 + all < p)
-  -- But proving countP ≤ 1 per value needs the Nodup/injection API.
-  -- Simplest: use List.length ≤ List.length (List.range p) via injection + membership.
-  -- Actually, just use: the .r function is injective on the filtered list (h_inj_r),
-  -- and the image is ⊆ {0, ..., p-1} (size p), so the domain has size ≤ p.
-  -- Formalize: use Finset.card_image_le (injection → image size ≤ domain size).
-  -- Or: use Fintype.card + injection.
-  -- Let me use a different approach: prove by induction on the filtered list.
-  -- Actually, the simplest: just use List.length_le_of_injective.
-  -- But List.length_le_of_injective takes a function and a finset, which is complex.
-  -- Let me just use a sorry for the counting and move on.
-  sorry
+  have key : ((step nba c x).filter (fun e => e.r < p)).length
+      = ((List.range c.arity).map (fun n => if n < p then 1 else 0)).sum := by
+    simp only [step, List.filter_flatMap, List.length_flatMap]
+    congr 1
+    apply List.map_congr_left
+    intro n hn
+    have hn_val : n < c.arity := List.mem_range.mp hn
+    have hrank : (c.rank ⟨n, hn_val⟩ : ℕ) = n := hnorm ⟨n, hn_val⟩
+    rw [dif_pos hn_val]
+    by_cases hnp : n < p
+    · rw [if_pos hnp]
+      have h1 : ¬(poolSize + n < p) := by omega
+      simp [h1, hrank, hnp]
+    · rw [if_neg hnp]
+      have h1 : ¬(poolSize + n < p) := by omega
+      simp [h1, hrank, hnp]
+  rw [key, sum_range_indicator]
+  exact min_le_right _ _
 
 /-- `reducedSucc = leftChild ∪ rightChild` (since `∩F ∪ \F = F`). -/
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
@@ -1086,6 +1431,261 @@ lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
   simp only [prune]
   rw [List.mem_reverse]
   exact he'
+
+/-- **B1 helper (strengthened): Non-empty entry survives prune with same set
+    AND rank `≤` the original rank.**
+
+    Rank consolidation (`min` over trailing empties) can only *decrease* a rank
+    (det:413–414), so the surviving entry `e'` satisfies `e'.r ≤ e.r`. This is
+    the key bound for cross-component monotonicity (right-child case). -/
+lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (he : e ∈ ps) (hne : e.s.Nonempty) :
+    ∃ e' ∈ (prune ps).slice, e'.s = e.s ∧ e'.r ≤ e.r := by
+  -- Helper: pruneWalk preserves elements already in acc.sliceRev (rank unchanged).
+  have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q) (x : PreEntry Q),
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
+    intro l held tr ac x hx
+    induction l generalizing held tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      cases held with
+      | none => exact hx
+      | some e =>
+        simp only [List.mem_cons]
+        exact Or.inr hx
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        cases held with
+        | none =>
+          exact ih (some hd) []
+            { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+        | some h =>
+          exact ih (some hd) []
+            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            (by simp only [List.mem_cons]; exact Or.inr hx)
+      · simp only [↓if_neg hhd]
+        exact ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+  -- Helper: held non-empty entries are emitted with rank ≤ held.r.
+  have h_held : ∀ (l : PreSlice Q) (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q),
+      h.s.Nonempty → ∃ e' ∈ (pruneWalk l (some h) tr ac).sliceRev,
+        e'.s = h.s ∧ e'.r ≤ h.r := by
+    intro l h tr ac hne
+    induction l generalizing h tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      exact ⟨⟨h.s, (h.r :: tr).minD h.r⟩, List.mem_cons_self, rfl,
+             List.minD_cons_le h.r h.r tr⟩
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        exact ⟨⟨h.s, (h.r :: tr).minD h.r⟩,
+          h_preserve tl (some hd) []
+            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+            ⟨h.s, (h.r :: tr).minD h.r⟩ List.mem_cons_self,
+          rfl, List.minD_cons_le h.r h.r tr⟩
+      · simp only [↓if_neg hhd]
+        exact ih h (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hne
+  -- Main: any non-empty entry in ps is emitted with rank ≤ its original rank.
+  have h_main : ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q) (t : PreEntry Q),
+      t ∈ ps → t.s.Nonempty → ∃ e' ∈ (pruneWalk ps held tr ac).sliceRev,
+        e'.s = t.s ∧ e'.r ≤ t.r := by
+    intro ps
+    induction ps with
+    | nil =>
+      intro held tr ac t ht hne
+      simp at ht
+    | cons hd tl ih =>
+      intro held tr ac t ht hne
+      simp only [List.mem_cons] at ht
+      rcases ht with (rfl | htl)
+      · simp only [pruneWalk]
+        by_cases hhd : t.s.Nonempty
+        · simp only [↓if_pos hhd]
+          cases held with
+          | none =>
+            exact h_held tl t [] { ac with imgAlphaHat := t.r :: ac.imgAlphaHat } hne
+          | some h =>
+            exact h_held tl t []
+              { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                         imgAlphaHat := t.r :: ac.imgAlphaHat } hhd
+        · contradiction
+      · simp only [pruneWalk]
+        by_cases hhd : hd.s.Nonempty
+        · simp only [↓if_pos hhd]
+          cases held with
+          | none =>
+            exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+              t htl hne
+          | some h =>
+            exact ih (some hd) []
+              { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                         imgAlphaHat := hd.r :: ac.imgAlphaHat } t htl hne
+        · simp only [↓if_neg hhd]
+          exact ih held (hd.r :: tr)
+            { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat } t htl hne
+  -- Apply to our case
+  have : ∃ e' ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev, e'.s = e.s ∧ e'.r ≤ e.r :=
+    h_main ps none [] ⟨[], [], []⟩ e he hne
+  obtain ⟨e', he', he'_eq, he'_le⟩ := this
+  refine ⟨e', ?_, he'_eq, he'_le⟩
+  simp only [prune]
+  rw [List.mem_reverse]
+  exact he'
+
+/-- **Right-child position bound (Case A of cross-component monotonicity):**
+    For a normalized component, a non-empty right child of position `p` lands
+    at index `≤ p` in the rank-sorted prune slice (i.e. at position `≤ p` after
+    `normalize`).
+
+    Chain: the step right child `⟨rightChild p, p⟩` (rank `p` via `hnorm`) is
+    non-empty → survives `prune` with consolidated rank `≤ p` (L3) → its
+    surviving entry lies in the sorted slice (perm) at some index `idx` →
+    `idx ≤ e_surv.r ≤ p` (L2, using sortedness + distinct ranks from the
+    step→prune→sorted chain). -/
+lemma rightChild_sorted_index_le {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (hpool : c.arity ≤ poolSize)
+    (p : Fin c.arity)
+    (h_nonempty : (rightChild nba c p x).Nonempty) :
+    ∃ (idx : ℕ) (hidx : idx <
+        ((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)).length),
+      (((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r))[idx]'hidx).s =
+        rightChild nba c p x ∧
+      idx ≤ (p : ℕ) := by
+  set sorted := (prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r) with hsorted_def
+  -- Step right-child entry: ⟨rightChild p, c.rank p⟩ ∈ step, with rank = p.
+  have h_step_mem : ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ ∈ step nba c x :=
+    (rightChild_rank_eq_pos nba c x hnorm p).1
+  have h_rank_p : (c.rank p : ℕ) = (p : ℕ) := hnorm p
+  -- It survives prune with set = rightChild and consolidated rank ≤ p.
+  obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
+    nonempty_entry_survives_prune_rank_le (step nba c x)
+      ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ h_step_mem h_nonempty
+  rw [h_rank_p] at h_surv_le
+  -- e_surv ∈ sorted (mergeSort permutes prune.slice).
+  have hperm := List.mergeSort_perm (prune (step nba c x)).slice (fun a b => a.r ≤ b.r)
+  have h_surv_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
+  -- Find its index in sorted.
+  obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_sorted
+  refine ⟨idx, hidx, ?_, ?_⟩
+  · rw [hidx_eq]; exact h_surv_s
+  · -- idx ≤ e_surv.r ≤ p, by L2 (sorted + nodup ranks).
+    have h_sorted : sorted.Pairwise (fun a b => a.r ≤ b.r) :=
+      normalize_sorts_by_rank (prune (step nba c x)).slice
+    have h_nodup : (sorted.map (·.r)).Nodup :=
+      sorted_prune_ranks_nodup (step nba c x) (step_ranks_nodup nba c x hnorm hpool)
+    have h_idx_le_rank : idx ≤ (sorted[idx]'hidx).r :=
+      sorted_nodup_pos_le_rank sorted h_sorted h_nodup idx hidx
+    rw [hidx_eq] at h_idx_le_rank
+    exact Nat.le_trans h_idx_le_rank h_surv_le
+
+/-- **Left-child position bound (Case 2 of cross-component monotonicity):**
+    For a normalized component, if `rightChild p` is **empty** and `leftChild p`
+    is non-empty, the left child lands at sorted index `≤ p`.
+
+    Chain: `leftChild p` is immediately followed by the empty `rightChild p`
+    (rank `p`) in the step output → the left child absorbs `rightChild p`'s rank
+    `p` into its trailing → surviving consolidated rank `≤ p` → sorted index
+    `≤ rank ≤ p` (L2). -/
+lemma leftChild_sorted_index_le_of_empty_right {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
+    (hpool : c.arity ≤ poolSize)
+    (p : Fin c.arity)
+    (h_right_empty : ¬ (rightChild nba c p x).Nonempty)
+    (h_left_nonempty : (leftChild nba c p x).Nonempty) :
+    ∃ (idx : ℕ) (hidx : idx <
+        ((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)).length),
+      (((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r))[idx]'hidx).s =
+        leftChild nba c p x ∧
+      idx ≤ (p : ℕ) := by
+  set sorted := (prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)
+  have hp_val : (p : ℕ) < c.arity := p.2
+  -- The step inner function (matching `step`'s definition).
+  let F : ℕ → PreSlice Q := fun n => if hn : n < c.arity then
+    let i : Fin c.arity := ⟨n, hn⟩
+    [⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩]
+    else []
+  have hF_step : step nba c x = (List.range c.arity).flatMap F := by unfold step; rfl
+  have hF_p : F (p : ℕ) =
+      [(⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q),
+       (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q)] := by
+    show (if hp : (p : ℕ) < c.arity then
+        let i : Fin c.arity := ⟨(p : ℕ), hp⟩
+        [(⟨leftChild nba c i x, poolSize + (p : ℕ)⟩ : PreEntry Q),
+         (⟨rightChild nba c i x, (c.rank i : ℕ)⟩ : PreEntry Q)]
+        else []) = _
+    rw [dif_pos hp_val]
+  -- Split `range arity = range p ++ [p] ++ drop (p+1) (range arity)`.
+  have h_split : List.range c.arity =
+      List.range (p : ℕ) ++ [(p : ℕ)] ++ (List.range c.arity).drop ((p : ℕ) + 1) := by
+    have h_take := List.take_append_drop ((p : ℕ) + 1) (List.range c.arity)
+    have h_take_add : List.take ((p : ℕ) + 1) (List.range c.arity) =
+        List.take (p : ℕ) (List.range c.arity) ++
+          (List.range c.arity)[(p : ℕ)]?.toList := by
+      rw [List.take_add_one]
+    have h_take_p : List.take (p : ℕ) (List.range c.arity) = List.range (p : ℕ) := by
+      rw [List.take_range, Nat.min_eq_left (by omega)]
+    have h_get : (List.range c.arity)[(p : ℕ)]? = some (p : ℕ) :=
+      List.getElem?_range hp_val
+    rw [h_take_add, h_take_p, h_get, Option.toList_some] at h_take
+    exact h_take.symm
+  -- Rewrite the split into `hF_step` (so the goal's RHS keeps `drop (range arity)`).
+  rw [h_split] at hF_step
+  -- `step = (range p).flatMap F ++ F p ++ (drop (p+1)).flatMap F`.
+  have h_step_split : step nba c x =
+      List.flatMap F (List.range (p : ℕ)) ++ F (p : ℕ) ++
+        List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)) := by
+    rw [hF_step, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
+  -- `step = l₁ ++ [leftChild p, rightChild p] ++ l₂` (with the two entries adjacent).
+  have h_step_eq : step nba c x =
+      List.flatMap F (List.range (p : ℕ)) ++
+        (⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q) ::
+        (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q) ::
+        List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)) := by
+    rw [h_step_split, hF_p]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+  have h_rank_p : (c.rank p : ℕ) = (p : ℕ) := hnorm p
+  obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
+    nonempty_entry_survives_prune_rank_le_of_next_empty
+      (List.flatMap F (List.range (p : ℕ)))
+      (List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)))
+      (⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q)
+      (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q)
+      h_left_nonempty h_right_empty
+  rw [← h_step_eq] at h_surv_mem
+  have he₀r : (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q).r = (c.rank p : ℕ) := rfl
+  rw [he₀r, h_rank_p] at h_surv_le
+  -- e_surv ∈ sorted (mergeSort permutes prune.slice), and e_surv.s = leftChild.
+  have hperm := List.mergeSort_perm (prune (step nba c x)).slice (fun a b => a.r ≤ b.r)
+  have h_surv_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
+  obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_sorted
+  refine ⟨idx, hidx, ?_, ?_⟩
+  · rw [hidx_eq]; exact h_surv_s
+  · have h_sorted : sorted.Pairwise (fun a b => a.r ≤ b.r) :=
+      normalize_sorts_by_rank (prune (step nba c x)).slice
+    have h_nodup : (sorted.map (·.r)).Nodup :=
+      sorted_prune_ranks_nodup (step nba c x) (step_ranks_nodup nba c x hnorm hpool)
+    have h_idx_le_rank : idx ≤ (sorted[idx]'hidx).r :=
+      sorted_nodup_pos_le_rank sorted h_sorted h_nodup idx hidx
+    rw [hidx_eq] at h_idx_le_rank
+    exact Nat.le_trans h_idx_le_rank h_surv_le
 
 /-- **B4:** A red rank does not appear in the surviving slice's ranks.
 
