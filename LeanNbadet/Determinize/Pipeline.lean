@@ -2781,6 +2781,23 @@ lemma preSliceToComponent'_parent_eq_some_imp (ps : PreSlice Q) (hpos : 0 < ps.l
     subst hj
     exact Classical.choose_spec h
 
+/-- Specialization of `preSliceToComponent'_parent_def` to `preSliceToComponent'_normalize`:
+    the rank tree uses `(normalize' ps).get _).r` (the dense rank from `normalize'`)
+    instead of the original `.r` values. -/
+lemma preSliceToComponent'_normalize_parent_def (ps : PreSlice Q)
+    (hpos : 0 < (normalize' ps).length)
+    (hne : ∀ i : Fin (normalize' ps).length, ((normalize' ps).get i).s.Nonempty)
+    (hdj : ∀ i j : Fin (normalize' ps).length, i ≠ j →
+      Disjoint ((normalize' ps).get i).s ((normalize' ps).get j).s)
+    (i : Fin (normalize' ps).length) :
+    (preSliceToComponent'_normalize ps hpos hne hdj).parent i =
+      if h : ∃ j : Fin (normalize' ps).length, (i : ℕ) < j ∧
+             ((normalize' ps).get j).r < ((normalize' ps).get i).r ∧
+             ∀ k : Fin (normalize' ps).length, (i : ℕ) < k → (k : ℕ) < j →
+               ((normalize' ps).get i).r ≤ ((normalize' ps).get k).r
+      then some (Classical.choose h) else none := by
+  rfl
+
 
 /-- After `preSliceToComponent`, `rank = id`, so `rank i = i` for all `i`. -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
