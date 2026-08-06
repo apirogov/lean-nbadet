@@ -2670,6 +2670,81 @@ def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     disjoint := hdj
     nonempty := hne }
 
+/-! ## Tree-preserving `preSliceToComponent'` (uses `.r` as the rank) -/
+
+/-- **Tree-preserving `preSliceToComponent'`:** build a `Component` from a
+    (normalized) pre-slice, using the slice's `.r` field as the rank (NOT `id`).
+    This preserves the rank tree: `parent i = nearest j > i with rank j < rank i`
+    is non-trivial whenever the ranks are not in increasing order, so `rankProfile`
+    is a multi-element rank-tree path (the structure the thesis's monotonicity
+    needs).
+
+    Requires `h_inj` (ranks pairwise distinct) and `h_lt` (ranks fit in `Fin ps.length`);
+    `preSliceToComponent'_normalize` supplies these from the `normalize'` lemmas. -/
+def preSliceToComponent' (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    Component Q ps.length :=
+  { arity := ps.length
+    arity_pos := hpos
+    sets := fun i => (ps.get i).s
+    rank := fun i => ⟨(ps.get i).r, h_lt i⟩
+    rank_injective := by
+      intro i j h
+      by_contra hne
+      have h_r : (ps.get i).r = (ps.get j).r := by
+        have hval := congrArg Fin.val h
+        simpa using hval
+      exact h_inj i j hne h_r
+    disjoint := hdj
+    nonempty := hne }
+
+/-- Convenience: `preSliceToComponent'` specialized to `normalize' ps`'s output,
+    supplying `h_inj`/`h_lt` from `normalize'_rank_injective`/`_rank_lt_length`.
+    Used by `msComponentTransition'` (R3). -/
+def preSliceToComponent'_normalize (ps : PreSlice Q) (hpos : 0 < (normalize' ps).length)
+    (hne : ∀ i : Fin (normalize' ps).length, ((normalize' ps).get i).s.Nonempty)
+    (hdj : ∀ i j : Fin (normalize' ps).length, i ≠ j →
+      Disjoint ((normalize' ps).get i).s ((normalize' ps).get j).s) :
+    Component Q (normalize' ps).length :=
+  have hlen : (normalize' ps).length = ps.length := normalize'_length ps
+  preSliceToComponent' (normalize' ps) hpos hne hdj
+    (fun i j hij => by
+      have hi : i.1 < ps.length := hlen ▸ i.2
+      have hj : j.1 < ps.length := hlen ▸ j.2
+      have hne_val : i.1 ≠ j.1 := by intro heq; exact hij (Fin.eq_of_val_eq heq)
+      have h := normalize'_rank_injective ps i.1 j.1 hi hj hne_val
+      simp only [List.get_eq_getElem] at h ⊢
+      exact h)
+    (fun i => by
+      have hi : i.1 < ps.length := hlen ▸ i.2
+      have h := normalize'_rank_lt_length ps i.1 hi
+      simp only [List.get_eq_getElem] at h ⊢
+      omega)
+
+/-- `preSliceToComponent'`'s `rank i = (ps.get i).r` (the slice's `.r` field), as
+    a `Fin ps.length`. -/
+lemma preSliceToComponent'_rank_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (i : Fin ps.length) :
+    ((preSliceToComponent' ps hpos hne hdj h_inj h_lt).rank i : ℕ) = (ps.get i).r := by
+  rfl
+
+/-- `preSliceToComponent'`'s `sets i = (ps.get i).s` (same as the flat version). -/
+lemma preSliceToComponent'_sets_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (i : Fin ps.length) :
+    (preSliceToComponent' ps hpos hne hdj h_inj h_lt).sets i = (ps.get i).s := by
+  rfl
+
 /-- After `preSliceToComponent`, `rank = id`, so `rank i = i` for all `i`. -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
