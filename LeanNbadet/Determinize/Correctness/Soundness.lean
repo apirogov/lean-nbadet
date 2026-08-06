@@ -2439,6 +2439,25 @@ noncomputable def profileAt
     (acceptingRun nba w haccept n)
     (run_containment nba w haccept ms0 hinit htrans n)
 
+/-- **Tree-model `profileAt'` (R5):** the rank-profile of the tracked run-state
+    at time `n` along the tree-preserving `macroStateSeq'`. Same as `profileAt`
+    but using `macroStateSeq'` and `run_containment'`. Unlike the flat
+    `profileAt` (which is always a singleton `[p]` after step 1), `profileAt'`
+    can be a multi-element list (the rank-tree path from root to the run-state's
+    position) — the structure the thesis's `hmono` argument requires. -/
+noncomputable def profileAt'
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) : List ℕ :=
+  rankProfileOf (macroStateSeq' nba ms0 w htrans n).comp
+    (acceptingRun nba w haccept n)
+    (run_containment' nba w haccept ms0 hinit htrans n)
+
 /-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq n).comp.rank i = i`.
     This is `rfl` after unfolding `macroStateSeq (m+1) → macroTransition →
     msComponentTransition → preSliceToComponent` (all defeq). -/
