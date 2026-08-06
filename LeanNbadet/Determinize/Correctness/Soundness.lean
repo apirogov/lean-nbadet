@@ -740,6 +740,23 @@ lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
 
 /-! ## lem:rp_idx (det:1367–1372) -/
 
+/-- **Tree-model profile structure (R4):** if `parent i = none` (i is a root or
+    rootless sibling in the rank tree), then `rankProfile c i = [c.rank i]` — a
+    singleton. This is the tree-model generalization of the flat
+    `preSliceToComponent_rankProfile_singleton` (which held for ALL positions
+    because `rank = id` forced `parent = none` everywhere). In the tree model,
+    only rootless positions have singleton profiles; child positions have
+    multi-element profiles (the rank-tree path from root to position). -/
+lemma rankProfile_eq_singleton_of_parent_none {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) (hpar : c.parent i = none) :
+    rankProfile c i = [(c.rank i : ℕ)] := by
+  simp only [rankProfile]
+  cases h : c.arity with
+  | zero => exact absurd c.arity_pos (by rw [h]; simp)
+  | succ n =>
+    simp only [walkUp, hpar, List.reverse_cons, List.reverse_nil]
+    rfl
+
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/
