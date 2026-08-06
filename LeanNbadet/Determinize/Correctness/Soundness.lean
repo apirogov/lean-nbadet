@@ -2225,6 +2225,27 @@ private lemma preSliceToComponent_Q_t_eq
     subst hi_eq
     exact hq
 
+/-- **Tree-model `Q_t` bridge (R5):** `preSliceToComponent'_normalize`'s `Q_t`
+    equals `⋃ e ∈ normalize' ps, e.s` — same pattern as the flat
+    `preSliceToComponent_Q_t_eq` but for the tree-preserving component. -/
+private lemma preSliceToComponent'_normalize_Q_t_eq
+    (ps : PreSlice Q) (hpos : 0 < (normalize' ps).length)
+    (hne : ∀ i : Fin (normalize' ps).length, ((normalize' ps).get i).s.Nonempty)
+    (hdj : ∀ i j : Fin (normalize' ps).length, i ≠ j →
+      Disjoint ((normalize' ps).get i).s ((normalize' ps).get j).s) :
+    (preSliceToComponent'_normalize ps hpos hne hdj).Q_t =
+      ⋃ e ∈ normalize' ps, (e : PreEntry Q).s := by
+  ext q
+  simp only [Component.Q_t, Set.mem_iUnion]
+  constructor
+  · intro ⟨i, hi⟩
+    exact ⟨(normalize' ps).get i, List.get_mem (normalize' ps) i, hi⟩
+  · intro ⟨e, he_mem, hq⟩
+    obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_mem
+    refine ⟨⟨i, hi⟩, ?_⟩
+    subst hi_eq
+    exact hq
+
 theorem run_containment
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
@@ -2311,6 +2332,66 @@ theorem run_containment
         ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s
       rw [preSliceToComponent_Q_t_eq]
       rfl
+    rw [h_eq_Q_t]
+    exact h_norm
+
+/-- **Tree-model run-containment (R5):** the accepting run's state `ρ_i` is in
+    `(macroStateSeq' n).comp.Q_t` for all `i`. Same 4-step pipeline as the flat
+    `run_containment`, but using `normalize'_preserves_union` (R1) instead of
+    `normalize_preserves_union`, and `preSliceToComponent'_normalize_Q_t_eq`
+    for the `Q_t` bridge. No `merge = id` needed — `normalize'` doesn't use merge. -/
+theorem run_containment'
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length) :
+    ∀ i, (acceptingRun nba w haccept) i ∈
+        (macroStateSeq' nba ms0 w htrans i).comp.Q_t := by
+  intro i
+  induction i with
+  | zero => exact hinit
+  | succ i' ih =>
+    let ρ := acceptingRun nba w haccept
+    let c := macroStateSeq' nba ms0 w htrans
+    have h_tr := acceptingRun_trans nba w haccept i'
+    have h_qt := ih
+    have h_img : ρ (i' + 1) ∈ nba.setImage (c i').comp.Q_t (w i') := by
+      rw [LTS.mem_setImage]
+      exact ⟨ρ i', h_qt, h_tr⟩
+    have h_eq : (⋃ j : Fin (c i').comp.arity, reducedSucc nba (c i').comp j (w i'))
+              = nba.setImage (c i').comp.Q_t (w i') :=
+      reducedSucc_union_eq_image nba (c i').comp (w i')
+    rw [← h_eq] at h_img
+    simp only [Set.mem_iUnion] at h_img
+    obtain ⟨k, hk_reduced⟩ := h_img
+    have h_step : ρ (i' + 1) ∈ ⋃ e ∈ step nba (c i').comp (w i'), (e : PreEntry Q).s := by
+      have h := step_covers_reducedSucc nba (c i').comp (w i')
+      have h_in_A : ρ (i' + 1) ∈
+          ⋃ k : Fin (c i').comp.arity, reducedSucc nba (c i').comp k (w i') := by
+        simp only [Set.mem_iUnion]
+        exact ⟨k, hk_reduced⟩
+      exact h h_in_A
+    have h_prune : ρ (i' + 1) ∈
+        ⋃ e ∈ (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
+      prune_preserves_union (step nba (c i').comp (w i')) h_step
+    have h_norm : ρ (i' + 1) ∈
+        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
+      normalize'_preserves_union _ _ h_prune
+    have h_succ : macroStateSeq' nba ms0 w htrans (i' + 1) =
+        macroTransition' nba (c i') (w i') (htrans i' (c i')) :=
+      macroStateSeq'_succ _ _ _ _ _
+    rw [h_succ]
+    have h_eq_Q_t : (macroTransition' nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
+        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice,
+          (e : PreEntry Q).s := by
+      show (preSliceToComponent'_normalize
+        (prune (step nba (c i').comp (w i'))).slice _ _ _).Q_t =
+        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice,
+          (e : PreEntry Q).s
+      rw [preSliceToComponent'_normalize_Q_t_eq]
     rw [h_eq_Q_t]
     exact h_norm
 
