@@ -43,12 +43,12 @@ REQUIRES.
 "any α' works" freedom in `det:438–439` is ONLY in tie-breaking `α'`, NOT in
 reordering `t'`. It is not Schewe (Schewe orders by latest-appearance, not
 rank). **Conclusion:** the flat model is a misreading; the fix is a
-tree-preserving `normalize'` that keeps tuple order and only reranks to a
+tree-preserving `normalize` that keeps tuple order and only reranks to a
 compact order-respecting bijection.
 
 **The fix (in progress):** replace `normalize` with
 ```
-normalize' ps := ps.mapIdx fun i e => ⟨e.s, (ps.filter (·.r < e.r)).length
+normalize ps := ps.mapIdx fun i e => ⟨e.s, (ps.filter (·.r < e.r)).length
                                       + ((ps.take i).filter (·.r = e.r)).length⟩
 ```
 (dense rank with position tie-break; keeps tuple order; preserves the rank
@@ -70,10 +70,17 @@ tree). See §3 for the phased roadmap.
 - `profileLEk_of_profileLT`, `profileLT_rank`, `profileLT_prefix_diverge`
 
 R4 therefore only needed the **parent characterization** for the
-tree-model component (`preSliceToComponent'_parent_def` etc., all `rfl`)
+tree-model component (`preSliceToComponent_parent_def` etc., all `rfl`)
 to connect the tree model to the existing generic theory. The "longer =
 better" rule is already built into `profileLT`'s definition
 (`a.take m = b.take m ∧ a.length > b.length` → `profileLT a b`).
+
+**Naming convention:** the tree-model (correct) definitions have the clean
+names (`normalize`, `preSliceToComponent`, `msComponentTransition`,
+`macroTransition`, `macroStateSeq`, `run_containment`, `profileAt`). The
+flat-model (broken) definitions have the `_broken` suffix
+(`normalize_broken`, `preSliceToComponent_broken`, etc.). R6 deletes the
+`_broken` stuff once `step3_4_combined` and `soundness` are reworked.
 
 ---
 
@@ -82,21 +89,23 @@ better" rule is already built into `profileLT`'s definition
 | Phase | What | Status |
 |---|---|---|
 | R0 | OBSOLETE banners on 12 flat-model lemmas; doc cleanup | ✅ `883a949` |
-| R1 | `normalize'` core properties (preserves s/length/nonempty/union/pairwise; order-respecting; rank injective; rank < length) | ✅ `3f5671a`, `17df759` |
-| R2 | `preSliceToComponent'` (rank = `.r`, not `id`) + `_normalize` convenience + `_rank_eq`/`_sets_eq` accessors | ✅ `22db6db` |
-| R3 | Extract `step_pairwise_disjoint`/`prune_slice_pairwise_disjoint` as model-independent; `msComponentTransition'` (tree-preserving transition) | ✅ `faf9a69` |
-| R4 | Tree-model parent characterization (`preSliceToComponent'_parent_def`, `_eq_some_imp`, `_normalize_parent_def` — all `rfl`); `macroTransition'_rank_eq_r` (rank = `.r`, definitional); `macroStateSeq'`/`macroStateSeq'_succ` | ✅ `3295a7d`–`2d5670b` |
-| R5 | `run_containment'` (4-step pipeline with `normalize'_preserves_union`); `profileAt'` (tree-model rank-profile of tracked run-state) | ✅ `4c02480`, `a723a1b` |
-| R6 | **Cleanup**: remove the 12 OBSOLETE flat-model lemmas; rewire `macroTransition` to call `msComponentTransition'` (the switch — breaks flat lemmas by design); build green again | ⏳ |
-| R7 | `step3_4_combined'` for multi-element profiles (replace `hsingleton` hypothesis with tree-model profile structure). Two cases: (a) `m_i < k` → accepting run visits left child → either green rank `p < k` (contradicts domRank minimality) OR extends k-cut (violates stabilization); (b) `m_i ≥ k`. Needs `hstable` + `hmono` + C1. | ⏳ |
-| R8 | **`hmono'`** — the lemma that was FALSE in flat model, TRUE in tree model. Two cases: (i) right-child predecessor `ρ_{i+1} ∈ rightChild(k)` with `k ≤ p` (via `reducedSucc_pos_le_of_mem_image`) → depth ≤ p's depth → `profileLEk`; (ii) left-branch accepting `ρ_{i+1} ∈ leftChild(k)` → fresh rank → deeper in rank tree → profile longer → `profileLT` (longer-on-tie wins) → `profileLEk`. | ⏳ |
-| R9 | `hstable'` from `hmono'` + `profile_stabilizes` (generic, already proven, takes `hmono` as hyp) + `hbounded` (`profileRank_bound`). | ⏳ |
-| R10 | Assemble `soundness'` replacing the `True` stub: extract priority sequence from `msPriority` along `macroStateSeq'`, apply `step3_4_combined'` + `soundness_conclusion`; wire `ms0`/`hinit`/`htrans`/`hi₀_pos` from `initialComponent` + pipeline. | ⏳ |
+| R1 | `normalize` core properties (preserves s/length/nonempty/union/pairwise; order-respecting; rank injective; rank < length) | ✅ `3f5671a`, `17df759` |
+| R2 | `preSliceToComponent` (rank = `.r`, not `id`) + `_normalize` convenience + `_rank_eq`/`_sets_eq` accessors | ✅ `22db6db` |
+| R3 | Extract `step_pairwise_disjoint`/`prune_slice_pairwise_disjoint` as model-independent; `msComponentTransition` (tree-preserving transition) | ✅ `faf9a69` |
+| R4 | Tree-model parent characterization (`preSliceToComponent_parent_def`, `_eq_some_imp`, `_normalize_parent_def` — all `rfl`); `macroTransition_rank_eq_r` (rank = `.r`, definitional); `macroStateSeq`/`macroStateSeq_succ` | ✅ `3295a7d`–`2d5670b` |
+| R5 | `run_containment` (4-step pipeline with `normalize_preserves_union`); `profileAt` (tree-model rank-profile of tracked run-state) | ✅ `4c02480`, `a723a1b` |
+| Rename | Tree-model defs drop primes (clean names); flat-model defs get `_broken` suffix | ✅ `eab8096` |
+| R6 | **Cleanup**: delete `_broken` definitions/lemmmas (blocked until `step3_4_combined` and `soundness` are reworked in R7/R10 — they reference `_broken` defs) | ⏳ (after R10) |
+| R7 | `step3_4_combined` for multi-element profiles (replace `hsingleton` hypothesis with tree-model profile structure). Two cases: (a) `m_i < k` → accepting run visits left child → either green rank `p < k` (contradicts domRank minimality) OR extends k-cut (violates stabilization); (b) `m_i ≥ k`. Needs `hstable` + `hmono` + C1. | ⏳ |
+| R8 | **`hmono`** — the lemma that was FALSE in flat model, TRUE in tree model. Two cases: (i) right-child predecessor `ρ_{i+1} ∈ rightChild(k)` with `k ≤ p` (via `reducedSucc_pos_le_of_mem_image`) → depth ≤ p's depth → `profileLEk`; (ii) left-branch accepting `ρ_{i+1} ∈ leftChild(k)` → fresh rank → deeper in rank tree → profile longer → `profileLT` (longer-on-tie wins) → `profileLEk`. | ⏳ |
+| R9 | `hstable` from `hmono` + `profile_stabilizes` (generic, already proven, takes `hmono` as hyp) + `hbounded` (`profileRank_bound`). | ⏳ |
+| R10 | Assemble `soundness` replacing the `True` stub: extract priority sequence from `msPriority` along `macroStateSeq`, apply `step3_4_combined` + `soundness_conclusion`; wire `ms0`/`hinit`/`htrans`/`hi₀_pos` from `initialComponent` + pipeline. | ⏳ |
 
 **Verify strategy:** build after every `.lean` edit (per `AGENTS.md`), 0
-errors + 0 sorries before each commit, one lemma at a time. R1–R5 were
-additive (no breakage); R6 is the discontinuity (expect a cascade, fix in
-place); R7–R10 are the real proof work.
+errors + 0 sorries before each commit, one lemma at a time. R1–R5 + Rename
+were additive (no breakage); R6 (delete `_broken`) is deferred until after
+R7–R10 (the `_broken` defs are still referenced by `step3_4_combined` and
+`soundness`); R7–R10 are the real proof work.
 
 ---
 
@@ -131,22 +140,22 @@ list/order theory, with no dependency on the flat `normalize`:
   `prune_slice_pairwise_disjoint` (extracted in R3).
 - **Run tracking:** `acceptingRun_*`, `macroStateSeq_succ`,
   `accepting_run_visits_leftChild_inf` (C1), `run_containment` (flat;
-  tree-model `run_containment'` proven in R5).
+  tree-model `run_containment` proven in R5).
 - **Init:** `initialState`, `initialComponent` (single root, rank 0 — valid
   degenerate tree), `priority_even_iff_green`, `msPriority`.
 - **DomRank:** `frequently_le_min_eventually_ge` (hdomrank_ge_k).
-- **New tree-model lemmas (R1–R5):** `normalize'_preserves_s`,
-  `normalize'_length`, `normalize'_get_s`, `normalize'_keeps_nonempty`,
-  `normalize'_preserves_union`, `normalize'_preserves_pairwise_s`,
-  `normalize'_rank_injective`, `normalize'_rank_lt_length`,
-  `normalize'_order_respecting`, `preSliceToComponent'`,
-  `preSliceToComponent'_normalize`, `preSliceToComponent'_rank_eq`,
-  `preSliceToComponent'_sets_eq`, `preSliceToComponent'_parent_def`,
-  `preSliceToComponent'_parent_eq_some_imp`,
-  `preSliceToComponent'_normalize_parent_def`,
-  `preSliceToComponent'_normalize_Q_t_eq`, `msComponentTransition'`,
-  `macroTransition'`, `macroStateSeq'`, `macroStateSeq'_succ`,
-  `macroTransition'_rank_eq_r`, `run_containment'`, `profileAt'`.
+- **New tree-model lemmas (R1–R5):** `normalize_preserves_s`,
+  `normalize_length`, `normalize_get_s`, `normalize_keeps_nonempty`,
+  `normalize_preserves_union`, `normalize_preserves_pairwise_s`,
+  `normalize_rank_injective`, `normalize_rank_lt_length`,
+  `normalize_order_respecting`, `preSliceToComponent`,
+  `preSliceToComponent_normalize`, `preSliceToComponent_rank_eq`,
+  `preSliceToComponent_sets_eq`, `preSliceToComponent_parent_def`,
+  `preSliceToComponent_parent_eq_some_imp`,
+  `preSliceToComponent_normalize_parent_def`,
+  `preSliceToComponent_normalize_Q_t_eq`, `msComponentTransition`,
+  `macroTransition`, `macroStateSeq`, `macroStateSeq_succ`,
+  `macroTransition_rank_eq_r`, `run_containment`, `profileAt`.
 
 ## 5. Inventory: OBSOLETE (flat-model, false or useless after R6 switch)
 
@@ -166,7 +175,7 @@ by `step3_4_combined` and `soundness`).
   `sorted_prune_ranks_nodup`, `step_rank_below_count`,
   `rightChild_sorted_index_le`, `leftChild_sorted_index_le_of_empty_right`
 
-**About the FLAT `normalize` (replaced by `normalize'` analogs in R1):**
+**About the FLAT `normalize` (replaced by `normalize` analogs in R1):**
 - `normalize_preserves_s_with_index`, `normalize_sorts_by_rank`,
   `normalize_keeps_nonempty`, `normalize_preserves_union`
 
@@ -185,8 +194,8 @@ profiles in R7): `step3_4_combined`. Final assembly: `soundness` (the
 | D2 | Fix `min-even` parity as a `def` with lemma linking to `2k/2k−1` | ✅ |
 | D3 | No NBA completeness preprocessing (cslib NA is relation-based) | ✝ dropped |
 | D4/D11 | Unified `MacroState` (Option B); basic = degenerate case | ✅ |
-| D5 | Rank-tree shape as proof-field; **flat `normalize` does NOT preserve it** — tree-preserving `normalize'` is the correct reading of det:434–443 | ✎ amended |
-| D6 | Pairwise-distinct fresh ranks for `step` left children (proof variant, not literal `n+1`). **Open:** may need `parent_rank + 1` (det:1991, Safra-tree variant) if `normalize'`'s order-respecting rerank of fresh ranks doesn't yield the thesis's rank-tree structure — investigate in R7/R8. | ✎ under review |
+| D5 | Rank-tree shape as proof-field; **flat `normalize` does NOT preserve it** — tree-preserving `normalize` is the correct reading of det:434–443 | ✎ amended |
+| D6 | Pairwise-distinct fresh ranks for `step` left children (proof variant, not literal `n+1`). **Open:** may need `parent_rank + 1` (det:1991, Safra-tree variant) if `normalize`'s order-respecting rerank of fresh ranks doesn't yield the thesis's rank-tree structure — investigate in R7/R8. | ✎ under review |
 | D7 | `merge = identity` (Muller–Schupp canonical); choice-independence later | ✅ |
 | D8 | Executable core (`step`/`prune`/`normalize` real `def`s for `#eval`) | ✅ |
 | D9 | König's lemma from Mathlib (`konig_finite` ✅ proved, reusable) | ✅ |
@@ -254,14 +263,14 @@ lean-nbadet/
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
         ├── MacroState.lean            # Component (line 44), parent (87), idxOf (111)
-        ├── Pipeline.lean              # step/prune/merge/normalize, normalize' (647),
-        │                              #   preSliceToComponent' (~2690), msComponentTransition' (~3226),
+        ├── Pipeline.lean              # step/prune/merge/normalize, normalize (647),
+        │                              #   preSliceToComponent (~2690), msComponentTransition (~3226),
         │                              #   step_pairwise_disjoint / prune_slice_pairwise_disjoint (R3)
         ├── Examples.lean               # thesis running example (1 sorry: Set computability)
         └── Correctness/
             └── Soundness.lean          # lem:nba_to_dpa — R0–R5 done, R7–R10 remaining
-                                       #   macroTransition'/macroStateSeq' (2132/2140),
-                                       #   run_containment' (2343), profileAt' (2448)
+                                       #   macroTransition/macroStateSeq (2132/2140),
+                                       #   run_containment (2343), profileAt (2448)
 ```
 
 ---
@@ -271,8 +280,8 @@ lean-nbadet/
 1. **D6 — left-child rank structure (investigate in R7/R8):** the
    formalization uses pairwise-distinct fresh `poolSize + p` ranks; the
    thesis MS variant uses `n+1` for ALL left children (`det:398–400`). Does
-   `step` + `normalize'` produce a rank tree matching the thesis's intended
-   structure? If `normalize'`'s order-respecting rerank of distinct fresh
+   `step` + `normalize` produce a rank tree matching the thesis's intended
+   structure? If `normalize`'s order-respecting rerank of distinct fresh
    ranks gives a valid tree, fine. If not, may also need to fix `step`
    (left-child rank = `parent_rank + 1` per `det:1991`, Safra-tree variant).
 2. **`parent` characterization:** `parent i = nearest j > i with rank j <
