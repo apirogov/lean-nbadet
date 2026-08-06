@@ -5,7 +5,7 @@ import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
 /-!
 # Deterministic parity automaton (DPA) — the construction's output model
 
-First real module of `LeanNbadet` (Phase 0 of `MASTER_PLAN.md`).
+First real module of `LeanNbadet`.
 Defines the **transition-based** deterministic parity automaton (decision D1)
 with the **min-even** convention (D2), on top of Cslib's `DA`, and states the
 calibration theorem "every deterministic Büchi automaton is a DPA".

@@ -629,7 +629,7 @@ private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q
 The flat `normalize = mergeSort by rank · mapIdx rerank-to-id` REORDERS the tuple,
 which det:434–443 does NOT permit (`t' := tilde{t}` is fixed; only `α'` is reranked
 to a compact order-respecting bijection). Sorting flattens the rank tree
-(`parent = none` → singleton profiles), which breaks `hmono` (see HONEST_PLAN
+(`parent = none` → singleton profiles), which breaks `hmono` (see PLAN.md
 BLOCKER). `normalize'` below is the tree-preserving variant: it KEEPS the
 post-prune tuple order and only reranks to a dense, order-respecting bijection
 (ties broken by position), preserving the rank tree. It is additive for now;
@@ -1041,7 +1041,7 @@ lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
 
     This is the counting bridge from sorting+distinctness to a position bound,
     used for cross-component monotonicity (right-child case). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma sorted_nodup_pos_le_rank (l : List (PreEntry Q))
     (hsorted : l.Pairwise (fun a b => a.r ≤ b.r))
     (hnodup : (l.map (·.r)).Nodup)
@@ -1461,7 +1461,7 @@ lemma sum_range_indicator (a p : ℕ) :
     `0, ..., p-1` (each contributes exactly one entry with rank `= position`),
     and left children have rank `≥ poolSize ≥ arity ≥ p`.
     Key for cross-component monotonicity (right-child position ≤ p). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma step_rank_below_count {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
@@ -1878,7 +1878,7 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
     surviving entry lies in the sorted slice (perm) at some index `idx` →
     `idx ≤ e_surv.r ≤ p` (L2, using sortedness + distinct ranks from the
     step→prune→sorted chain). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma rightChild_sorted_index_le {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -1926,7 +1926,7 @@ lemma rightChild_sorted_index_le {poolSize : ℕ}
     (rank `p`) in the step output → the left child absorbs `rightChild p`'s rank
     `p` into its trailing → surviving consolidated rank `≤ p` → sorted index
     `≤ rank ≤ p` (L2). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma leftChild_sorted_index_le_of_empty_right {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -2800,7 +2800,7 @@ lemma preSliceToComponent'_normalize_parent_def (ps : PreSlice Q)
 
 
 /-- After `preSliceToComponent`, `rank = id`, so `rank i = i` for all `i`. -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
@@ -2810,7 +2810,7 @@ lemma preSliceToComponent_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
 
 /-- After `preSliceToComponent`, `parent i = none` for all `i`
     (since `rank = id`, no `j > i` can have `rank j < rank i = i`). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_parent_none (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :

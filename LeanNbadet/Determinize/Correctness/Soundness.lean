@@ -2397,7 +2397,7 @@ theorem run_containment'
 
 /-- After `preSliceToComponent`, `rankProfile c i = [i]` (single element),
     since `parent = none` for all positions (rank = id, no parent chain). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_rankProfile_singleton (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
@@ -2461,7 +2461,7 @@ noncomputable def profileAt'
 /-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq n).comp.rank i = i`.
     This is `rfl` after unfolding `macroStateSeq (m+1) → macroTransition →
     msComponentTransition → preSliceToComponent` (all defeq). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma macroStateSeq_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol}
     {ms0 : MacroStateAt Q}
@@ -2476,7 +2476,7 @@ lemma macroStateSeq_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
 
 /-- After a pipeline step (n ≥ 1), `parent i = none` for all `i`
     (since `rank = id`, no `j > i` has `rank j < rank i = i`). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma macroStateSeq_parent_none {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol}
     {ms0 : MacroStateAt Q}
@@ -2501,7 +2501,7 @@ lemma macroStateSeq_parent_none {nba : NA.Buchi Q Symbol} [Fintype Q]
 /-- **`hsingleton` derivation:** For `n ≥ 1`, `profileAt n = [p]` for some `p`
     (profiles are singletons after pipeline steps, since `rank = id` →
     `parent = none` → `rankProfile = [position]`). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma profileAt_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
@@ -2561,7 +2561,7 @@ lemma profileAt_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
     Proof mirrors `profileAt_singleton`: `idxOf = some p` → `rankProfileOf` reduces to
     `rankProfile c p` → `(walkUp c arity p).reverse` → `walkUp_succ` + `parent = none`
     (from `rank = id`) → `[rank p]` → `rank = id` → `[p]` → `kcutLast_singleton`. -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma kcutLast_profileAt_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
@@ -2617,7 +2617,7 @@ lemma kcutLast_profileAt_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
     reusable form. Combined with `rightChild_sorted_index_le` /
     `leftChild_sorted_index_le_of_empty_right` (which give `idx ≤ p`), it yields the
     `hmono` succ-position bound `kcutLast k (profileAt (j+1)) ≤ (p : ℕ)`. -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see REFACTOR_PLAN.md. Do not extend. -/
+/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
 lemma profileAt_succ_eq_sortedIndex {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
