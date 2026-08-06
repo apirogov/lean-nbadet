@@ -2121,6 +2121,62 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
 
+/-! ## Tree-preserving macro-state sequence (R4 foundation) -/
+
+/-- Tree-preserving `macroTransition'` (R4): like `macroTransition` but uses
+    `msComponentTransition'` (normalize' + preSliceToComponent'_normalize),
+    producing a `Component` whose `rank i = (ns.get i).r` (the slice's `.r`
+    field, NOT `id`). The rank tree is preserved, so `rankProfile` is a
+    multi-element rank-tree path. This is the transition the soundness refactor
+    (R5) switches to. -/
+noncomputable def macroTransition' (nba : NA.Buchi Q Symbol)
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize' (prune (step nba ms.comp x)).slice).length) :
+    MacroStateAt Q :=
+  ⟨(normalize' (prune (step nba ms.comp x)).slice).length,
+   msComponentTransition' nba ms.comp x hpos⟩
+
+/-- The tree-preserving macro-state sequence. -/
+noncomputable def macroStateSeq' (nba : NA.Buchi Q Symbol)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length) :
+    ℕ → MacroStateAt Q
+  | 0 => ms0
+  | n + 1 =>
+    let prev := macroStateSeq' nba ms0 w htrans n
+    macroTransition' nba prev (w n) (htrans n prev)
+
+/-- `macroStateSeq' (n+1)` is obtained from `macroStateSeq' n` via
+    `macroTransition'`. -/
+lemma macroStateSeq'_succ (nba : NA.Buchi Q Symbol)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) :
+    macroStateSeq' nba ms0 w htrans (n + 1) =
+    macroTransition' nba (macroStateSeq' nba ms0 w htrans n) (w n)
+      (htrans n (macroStateSeq' nba ms0 w htrans n)) := by
+  simp only [macroStateSeq', macroTransition']
+
+/-- **Tree-model rank (R4 core):** for `c' = macroTransition' ms x hpos`,
+    `(c').comp.rank i = ((normalize' (prune (step ms.comp x)).slice).get i).r` —
+    the rank is the slice's `.r` field (the order-respecting bijection from
+    `normalize'`), NOT `id`. This is the tree-model replacement for the flat
+    `macroStateSeq_rank_eq_val` (`rank = id`): since `.r` is not necessarily
+    increasing, the rank tree (`parent i = nearest j > i with rank j < rank i`)
+    is non-trivial and `rankProfile` is a multi-element path. Proven by unfolding
+    `macroTransition'`/`msComponentTransition'`/`preSliceToComponent'_normalize`
+    to `preSliceToComponent'` and applying `preSliceToComponent'_rank_eq`. -/
+lemma macroTransition'_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize' (prune (step nba ms.comp x)).slice).length)
+    (i : Fin (macroTransition' nba ms x hpos).comp.arity) :
+    ((macroTransition' nba ms x hpos).comp.rank i : ℕ) =
+      ((normalize' (prune (step nba ms.comp x)).slice).get
+        (i : Fin (normalize' (prune (step nba ms.comp x)).slice).length)).r := by
+  rfl
+
 /-! ## Run-containment invariant (det:1432–1433)
 
 The key invariant: at each step `i`, the run's current state `ρᵢ` is in the
