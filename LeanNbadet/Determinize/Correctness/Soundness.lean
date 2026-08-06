@@ -88,7 +88,7 @@ lemma because the thesis treats them as one intertwined argument. The proof
 is by contradiction: assuming `position < k`, a left-child visit leads to
 contradiction in two cases (right child non-empty → monotonicity violation;
 right child empty → green rank `< k` → priority `< 2k` violation). The
-singleton-profile structure (`[position]` after normalize) means profile
+singleton-profile structure (`[position]` after normalize_broken) means profile
 stability alone cannot detect the set change in case 2 — the contradiction
 requires combining profile monotonicity with priority/green reasoning.
 **FULLY PROVEN** — all cases closed via `consolidated_rank_tracking`,
@@ -2090,6 +2090,45 @@ structure MacroStateAt (Q : Type*) where
   comp : Component Q poolSize
 
 /-- The transition produces a new macro-state (with possibly different poolSize). -/
+noncomputable def macroTransition_broken (nba : NA.Buchi Q Symbol)
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize_broken (prune (step nba ms.comp x)).slice).length) :
+    MacroStateAt Q :=
+  ⟨(normalize_broken (prune (step nba ms.comp x)).slice).length,
+   msComponentTransition_broken nba ms.comp x hpos⟩
+
+/-- The macro-state sequence as a function `ℕ → MacroStateAt Q`.
+    Thesis (det:1429–1430). -/
+noncomputable def macroStateSeq_broken (nba : NA.Buchi Q Symbol)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length) :
+    ℕ → MacroStateAt Q
+  | 0 => ms0
+  | n + 1 =>
+    let prev := macroStateSeq_broken nba ms0 w htrans n
+    macroTransition_broken nba prev (w n) (htrans n prev)
+
+/-- The macro-state sequence satisfies: `c_{n+1}` is obtained from `c_n` by
+    the transition function. -/
+lemma macroStateSeq_broken_succ (nba : NA.Buchi Q Symbol)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) :
+    macroStateSeq_broken nba ms0 w htrans (n + 1) =
+    macroTransition_broken nba (macroStateSeq_broken nba ms0 w htrans n) (w n)
+      (htrans n (macroStateSeq_broken nba ms0 w htrans n)) := by
+  simp only [macroStateSeq_broken, macroTransition_broken]
+
+/-! ## Tree-preserving macro-state sequence (R4 foundation) -/
+
+/-- Tree-preserving `macroTransition` (R4): like `macroTransition_broken` but uses
+    `msComponentTransition_broken` (normalize_broken + preSliceToComponent_normalize),
+    producing a `Component` whose `rank i = (ns.get i).r` (the slice's `.r`
+    field, NOT `id`). The rank tree is preserved, so `rankProfile` is a
+    multi-element rank-tree path. This is the transition the soundness refactor
+    (R5) switches to. -/
 noncomputable def macroTransition (nba : NA.Buchi Q Symbol)
     (ms : MacroStateAt Q) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
@@ -2097,8 +2136,7 @@ noncomputable def macroTransition (nba : NA.Buchi Q Symbol)
   ⟨(normalize (prune (step nba ms.comp x)).slice).length,
    msComponentTransition nba ms.comp x hpos⟩
 
-/-- The macro-state sequence as a function `ℕ → MacroStateAt Q`.
-    Thesis (det:1429–1430). -/
+/-- The tree-preserving macro-state sequence. -/
 noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
@@ -2109,8 +2147,8 @@ noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
     let prev := macroStateSeq nba ms0 w htrans n
     macroTransition nba prev (w n) (htrans n prev)
 
-/-- The macro-state sequence satisfies: `c_{n+1}` is obtained from `c_n` by
-    the transition function. -/
+/-- `macroStateSeq (n+1)` is obtained from `macroStateSeq n` via
+    `macroTransition`. -/
 lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
@@ -2121,60 +2159,22 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
 
-/-! ## Tree-preserving macro-state sequence (R4 foundation) -/
-
-/-- Tree-preserving `macroTransition'` (R4): like `macroTransition` but uses
-    `msComponentTransition'` (normalize' + preSliceToComponent'_normalize),
-    producing a `Component` whose `rank i = (ns.get i).r` (the slice's `.r`
-    field, NOT `id`). The rank tree is preserved, so `rankProfile` is a
-    multi-element rank-tree path. This is the transition the soundness refactor
-    (R5) switches to. -/
-noncomputable def macroTransition' (nba : NA.Buchi Q Symbol)
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize' (prune (step nba ms.comp x)).slice).length) :
-    MacroStateAt Q :=
-  ⟨(normalize' (prune (step nba ms.comp x)).slice).length,
-   msComponentTransition' nba ms.comp x hpos⟩
-
-/-- The tree-preserving macro-state sequence. -/
-noncomputable def macroStateSeq' (nba : NA.Buchi Q Symbol)
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length) :
-    ℕ → MacroStateAt Q
-  | 0 => ms0
-  | n + 1 =>
-    let prev := macroStateSeq' nba ms0 w htrans n
-    macroTransition' nba prev (w n) (htrans n prev)
-
-/-- `macroStateSeq' (n+1)` is obtained from `macroStateSeq' n` via
-    `macroTransition'`. -/
-lemma macroStateSeq'_succ (nba : NA.Buchi Q Symbol)
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length)
-    (n : ℕ) :
-    macroStateSeq' nba ms0 w htrans (n + 1) =
-    macroTransition' nba (macroStateSeq' nba ms0 w htrans n) (w n)
-      (htrans n (macroStateSeq' nba ms0 w htrans n)) := by
-  simp only [macroStateSeq', macroTransition']
-
-/-- **Tree-model rank (R4 core):** for `c' = macroTransition' ms x hpos`,
-    `(c').comp.rank i = ((normalize' (prune (step ms.comp x)).slice).get i).r` —
+/-- **Tree-model rank (R4 core):** for `c' = macroTransition ms x hpos`,
+    `(c').comp.rank i = ((normalize_broken (prune (step ms.comp x)).slice).get i).r` —
     the rank is the slice's `.r` field (the order-respecting bijection from
-    `normalize'`), NOT `id`. This is the tree-model replacement for the flat
-    `macroStateSeq_rank_eq_val` (`rank = id`): since `.r` is not necessarily
+    `normalize_broken`), NOT `id`. This is the tree-model replacement for the flat
+    `macroStateSeq_broken_rank_eq_val` (`rank = id`): since `.r` is not necessarily
     increasing, the rank tree (`parent i = nearest j > i with rank j < rank i`)
     is non-trivial and `rankProfile` is a multi-element path. Proven by unfolding
-    `macroTransition'`/`msComponentTransition'`/`preSliceToComponent'_normalize`
-    to `preSliceToComponent'` and applying `preSliceToComponent'_rank_eq`. -/
-lemma macroTransition'_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
+    `macroTransition`/`msComponentTransition_broken`/`preSliceToComponent_normalize`
+    to `preSliceToComponent_broken` and applying `preSliceToComponent_rank_eq`. -/
+lemma macroTransition_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize' (prune (step nba ms.comp x)).slice).length)
-    (i : Fin (macroTransition' nba ms x hpos).comp.arity) :
-    ((macroTransition' nba ms x hpos).comp.rank i : ℕ) =
-      ((normalize' (prune (step nba ms.comp x)).slice).get
-        (i : Fin (normalize' (prune (step nba ms.comp x)).slice).length)).r := by
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (i : Fin (macroTransition nba ms x hpos).comp.arity) :
+    ((macroTransition nba ms x hpos).comp.rank i : ℕ) =
+      ((normalize (prune (step nba ms.comp x)).slice).get
+        (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)).r := by
   rfl
 
 /-! ## Run-containment invariant (det:1432–1433)
@@ -2188,7 +2188,7 @@ union of sets of the macro-state `cᵢ` (i.e., `ρᵢ ∈ Q_{cᵢ}`).
 Proof: `q' ∈ setImage(Q_t, wᵢ) = ∪_j reducedSucc(S_j)` (by
 `reducedSucc_union_eq_image`). So `q'` is in some `reducedSucc(S_k)`,
 hence in a left/right child of position `k` in the step output.
-After prune (keeps non-empty children), merge (identity), normalize
+After prune (keeps non-empty children), merge (identity), normalize_broken
 (reorders + reranks), `q'` is in some set of `c_{i+1}`.
 -/
 
@@ -2206,14 +2206,14 @@ After prune (keeps non-empty children), merge (identity), normalize
       initialized with `nba.start` as its only set, so `Q_{c₀} = nba.start`.
     - Step: `ρ_i ∈ Q_{c_i}` and `Tr(ρ_i, w_i, ρ_{i+1})` → `ρ_{i+1} ∈ Q_{c_{i+1}}`.
       Uses `reducedSucc_union_eq_image` to show `ρ_{i+1}` is in some
-      child set after `step`, then prune/normalize preserve membership. -/
--- Helper bridge: `Component.Q_t` for a preSliceToComponent-built `Component`
+      child set after `step`, then prune/normalize_broken preserve membership. -/
+-- Helper bridge: `Component.Q_t` for a preSliceToComponent_broken-built `Component`
 -- equals `⋃ e ∈ ps, e.s`.
-private lemma preSliceToComponent_Q_t_eq
+private lemma preSliceToComponent_broken_Q_t_eq
     {Q : Type*} (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
-    (preSliceToComponent ps hpos hne hdj).Q_t = ⋃ e ∈ ps, (e : PreEntry Q).s := by
+    (preSliceToComponent_broken ps hpos hne hdj).Q_t = ⋃ e ∈ ps, (e : PreEntry Q).s := by
   ext q
   simp only [Component.Q_t, Set.mem_iUnion]
   constructor
@@ -2225,37 +2225,37 @@ private lemma preSliceToComponent_Q_t_eq
     subst hi_eq
     exact hq
 
-/-- **Tree-model `Q_t` bridge (R5):** `preSliceToComponent'_normalize`'s `Q_t`
-    equals `⋃ e ∈ normalize' ps, e.s` — same pattern as the flat
-    `preSliceToComponent_Q_t_eq` but for the tree-preserving component. -/
-private lemma preSliceToComponent'_normalize_Q_t_eq
-    (ps : PreSlice Q) (hpos : 0 < (normalize' ps).length)
-    (hne : ∀ i : Fin (normalize' ps).length, ((normalize' ps).get i).s.Nonempty)
-    (hdj : ∀ i j : Fin (normalize' ps).length, i ≠ j →
-      Disjoint ((normalize' ps).get i).s ((normalize' ps).get j).s) :
-    (preSliceToComponent'_normalize ps hpos hne hdj).Q_t =
-      ⋃ e ∈ normalize' ps, (e : PreEntry Q).s := by
+/-- **Tree-model `Q_t` bridge (R5):** `preSliceToComponent_normalize`'s `Q_t`
+    equals `⋃ e ∈ normalize_broken ps, e.s` — same pattern as the flat
+    `preSliceToComponent_broken_Q_t_eq` but for the tree-preserving component. -/
+private lemma preSliceToComponent_normalize_Q_t_eq
+    (ps : PreSlice Q) (hpos : 0 < (normalize ps).length)
+    (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
+    (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
+      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s) :
+    (preSliceToComponent_normalize ps hpos hne hdj).Q_t =
+      ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
   ext q
   simp only [Component.Q_t, Set.mem_iUnion]
   constructor
   · intro ⟨i, hi⟩
-    exact ⟨(normalize' ps).get i, List.get_mem (normalize' ps) i, hi⟩
+    exact ⟨(normalize ps).get i, List.get_mem (normalize ps) i, hi⟩
   · intro ⟨e, he_mem, hq⟩
     obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_mem
     refine ⟨⟨i, hi⟩, ?_⟩
     subst hi_eq
     exact hq
 
-theorem run_containment
+theorem run_containment_broken
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length) :
     ∀ i, (acceptingRun nba w haccept) i ∈
-        (macroStateSeq nba ms0 w htrans i).comp.Q_t := by
+        (macroStateSeq_broken nba ms0 w htrans i).comp.Q_t := by
   intro i
   induction i with
   | zero => exact hinit
@@ -2264,7 +2264,7 @@ theorem run_containment
     -- Tr(ρ_{i'}, w_{i'}, ρ_{i'+1}) (from acceptingRun_trans)
     -- Need: ρ_{i'+1} ∈ Q_{c_{i'+1}}
     let ρ := acceptingRun nba w haccept
-    let c := macroStateSeq nba ms0 w htrans
+    let c := macroStateSeq_broken nba ms0 w htrans
     have h_tr := acceptingRun_trans nba w haccept i'
     -- ρ_{i'+1} ∈ setImage(Q_{c_{i'}}, w_{i'}) by the transition relation.
     -- (q ∈ Q_t, Tr(q, w, q') → q' ∈ setImage(Q_t, w))
@@ -2286,11 +2286,11 @@ theorem run_containment
     -- Key: the step output contains these children, and prune keeps non-empty
     -- entries. Since ρ_{i'+1} is in the child set, the child set is non-empty
     -- (ρ_{i'+1} is a witness), so it survives prune. After merge (identity)
-    -- and normalize (reorders + reranks, sets preserved), ρ_{i'+1} is in some
+    -- and normalize_broken (reorders + reranks, sets preserved), ρ_{i'+1} is in some
     -- set of c_{i'+1}.
     -- This is the pipeline membership preservation chain:
     --   step covers reducedSucc → child set non-empty → survives prune →
-    --   merge = id → normalize preserves sets → ρ_{i'+1} ∈ Q_{c_{i'+1}}
+    --   merge = id → normalize_broken preserves sets → ρ_{i'+1} ∈ Q_{c_{i'+1}}
     -- Step 1: ρ_{i'+1} ∈ ⋃ e ∈ step(c_{i'}, w_{i'}), e.s (via step_covers_reducedSucc).
     have h_step : ρ (i' + 1) ∈ ⋃ e ∈ step nba (c i').comp (w i'), (e : PreEntry Q).s := by
       have h := step_covers_reducedSucc nba (c i').comp (w i')
@@ -2302,60 +2302,60 @@ theorem run_containment
     have h_prune : ρ (i' + 1) ∈ ⋃ e ∈ (prune (step nba (c i').comp (w i'))).slice,
         (e : PreEntry Q).s :=
       prune_preserves_union (step nba (c i').comp (w i')) h_step
-    -- Step 3: ρ_{i'+1} ∈ ⋃ e ∈ normalize (prune (step ...)).slice, e.s
-    -- (via normalize_preserves_union; merge = id, so normalize(prune) directly).
-    have h_norm : ρ (i' + 1) ∈ ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice,
+    -- Step 3: ρ_{i'+1} ∈ ⋃ e ∈ normalize_broken (prune (step ...)).slice, e.s
+    -- (via normalize_broken_preserves_union; merge = id, so normalize_broken(prune) directly).
+    have h_norm : ρ (i' + 1) ∈ ⋃ e ∈ normalize_broken (prune (step nba (c i').comp (w i'))).slice,
         (e : PreEntry Q).s := by
       have h_merge : (merge (prune (step nba (c i').comp (w i'))).slice) =
           (prune (step nba (c i').comp (w i'))).slice := rfl
       rw [← h_merge]
-      exact @normalize_preserves_union _ _ 0 _ h_prune
+      exact @normalize_broken_preserves_union _ _ 0 _ h_prune
     -- Step 4: this union equals Q_{c_{i'+1}} because
-    -- c_{i'+1} = macroTransition(c_{i'}, w_{i'}, hpos) and macroTransition builds
-    -- its Component via preSliceToComponent over `normalize (prune (step ...)).slice`.
-    -- Unfold macroTransition → msComponentTransition, then preSliceToComponent_Q_t_eq.
-    have h_succ : macroStateSeq nba ms0 w htrans (i' + 1) =
-        macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
-          (htrans i' (macroStateSeq nba ms0 w htrans i')) :=
-      macroStateSeq_succ _ _ _ _ _
+    -- c_{i'+1} = macroTransition_broken(c_{i'}, w_{i'}, hpos) and macroTransition_broken builds
+    -- its Component via preSliceToComponent_broken over `normalize_broken (prune (step ...)).slice`.
+    -- Unfold macroTransition_broken → msComponentTransition_broken, then preSliceToComponent_broken_Q_t_eq.
+    have h_succ : macroStateSeq_broken nba ms0 w htrans (i' + 1) =
+        macroTransition_broken nba (macroStateSeq_broken nba ms0 w htrans i') (w i')
+          (htrans i' (macroStateSeq_broken nba ms0 w htrans i')) :=
+      macroStateSeq_broken_succ _ _ _ _ _
     rw [h_succ]
-    -- Now goal: ρ (i'+1) ∈ (macroTransition nba (c i') (w i') hpos).comp.Q_t
-    -- where macroTransition unfolds to msComponentTransition.
-    -- msComponentTransition's `let`-bindings include `ns = normalize mg`
+    -- Now goal: ρ (i'+1) ∈ (macroTransition_broken nba (c i') (w i') hpos).comp.Q_t
+    -- where macroTransition_broken unfolds to msComponentTransition_broken.
+    -- msComponentTransitions `let`-bindings include `ns = normalize_broken mg`
     -- where `mg = merge pr.slice = pr.slice` (definitionally, since `merge = id`).
-    -- So `.comp = preSliceToComponent ns hpos hne hdj`, and `Q_t = ⋃ e ∈ ns, e.s`.
-    -- We want: `(preSliceToComponent ns ...).Q_t = ⋃ e ∈ ns, e.s` via preSliceToComponent_Q_t_eq.
-    have h_eq_Q_t : (macroTransition nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
-        ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s := by
-      show (preSliceToComponent
-        (normalize (merge (prune (step nba (c i').comp (w i'))).slice)) _ _ _).Q_t =
-        ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s
-      rw [preSliceToComponent_Q_t_eq]
+    -- So `.comp = preSliceToComponent_broken ns hpos hne hdj`, and `Q_t = ⋃ e ∈ ns, e.s`.
+    -- We want: `(preSliceToComponent_broken ns ...).Q_t = ⋃ e ∈ ns, e.s` via preSliceToComponent_broken_Q_t_eq.
+    have h_eq_Q_t : (macroTransition_broken nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
+        ⋃ e ∈ normalize_broken (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s := by
+      show (preSliceToComponent_broken
+        (normalize_broken (merge (prune (step nba (c i').comp (w i'))).slice)) _ _ _).Q_t =
+        ⋃ e ∈ normalize_broken (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s
+      rw [preSliceToComponent_broken_Q_t_eq]
       rfl
     rw [h_eq_Q_t]
     exact h_norm
 
 /-- **Tree-model run-containment (R5):** the accepting run's state `ρ_i` is in
-    `(macroStateSeq' n).comp.Q_t` for all `i`. Same 4-step pipeline as the flat
-    `run_containment`, but using `normalize'_preserves_union` (R1) instead of
-    `normalize_preserves_union`, and `preSliceToComponent'_normalize_Q_t_eq`
-    for the `Q_t` bridge. No `merge = id` needed — `normalize'` doesn't use merge. -/
-theorem run_containment'
+    `(macroStateSeq n).comp.Q_t` for all `i`. Same 4-step pipeline as the flat
+    `run_containment_broken`, but using `normalize_preserves_union` (R1) instead of
+    `normalize_broken_preserves_union`, and `preSliceToComponent_normalize_Q_t_eq`
+    for the `Q_t` bridge. No `merge = id` needed — `normalize_broken` doesn't use merge. -/
+theorem run_containment
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length) :
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∀ i, (acceptingRun nba w haccept) i ∈
-        (macroStateSeq' nba ms0 w htrans i).comp.Q_t := by
+        (macroStateSeq nba ms0 w htrans i).comp.Q_t := by
   intro i
   induction i with
   | zero => exact hinit
   | succ i' ih =>
     let ρ := acceptingRun nba w haccept
-    let c := macroStateSeq' nba ms0 w htrans
+    let c := macroStateSeq nba ms0 w htrans
     have h_tr := acceptingRun_trans nba w haccept i'
     have h_qt := ih
     have h_img : ρ (i' + 1) ∈ nba.setImage (c i').comp.Q_t (w i') := by
@@ -2378,35 +2378,35 @@ theorem run_containment'
         ⋃ e ∈ (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
       prune_preserves_union (step nba (c i').comp (w i')) h_step
     have h_norm : ρ (i' + 1) ∈
-        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
-      normalize'_preserves_union _ _ h_prune
-    have h_succ : macroStateSeq' nba ms0 w htrans (i' + 1) =
-        macroTransition' nba (c i') (w i') (htrans i' (c i')) :=
-      macroStateSeq'_succ _ _ _ _ _
+        ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
+      normalize_preserves_union _ _ h_prune
+    have h_succ : macroStateSeq nba ms0 w htrans (i' + 1) =
+        macroTransition nba (c i') (w i') (htrans i' (c i')) :=
+      macroStateSeq_succ _ _ _ _ _
     rw [h_succ]
-    have h_eq_Q_t : (macroTransition' nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
-        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice,
+    have h_eq_Q_t : (macroTransition nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
+        ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice,
           (e : PreEntry Q).s := by
-      show (preSliceToComponent'_normalize
+      show (preSliceToComponent_normalize
         (prune (step nba (c i').comp (w i'))).slice _ _ _).Q_t =
-        ⋃ e ∈ normalize' (prune (step nba (c i').comp (w i'))).slice,
+        ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice,
           (e : PreEntry Q).s
-      rw [preSliceToComponent'_normalize_Q_t_eq]
+      rw [preSliceToComponent_normalize_Q_t_eq]
     rw [h_eq_Q_t]
     exact h_norm
 
-/-- After `preSliceToComponent`, `rankProfile c i = [i]` (single element),
+/-- After `preSliceToComponent_broken`, `rankProfile c i = [i]` (single element),
     since `parent = none` for all positions (rank = id, no parent chain). -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma preSliceToComponent_rankProfile_singleton (ps : PreSlice Q) (hpos : 0 < ps.length)
+lemma preSliceToComponent_broken_rankProfile_singleton (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
     (i : Fin ps.length) :
-    rankProfile (preSliceToComponent ps hpos hne hdj) i = [i] := by
-  have hpar := preSliceToComponent_parent_none ps hpos hne hdj i
+    rankProfile (preSliceToComponent_broken ps hpos hne hdj) i = [i] := by
+  have hpar := preSliceToComponent_broken_parent_none ps hpos hne hdj i
   simp only [rankProfile]
-  have hpos' : 0 < (preSliceToComponent ps hpos hne hdj).arity := hpos
-  cases h : (preSliceToComponent ps hpos hne hdj).arity with
+  have hpos' : 0 < (preSliceToComponent_broken ps hpos hne hdj).arity := hpos
+  cases h : (preSliceToComponent_broken ps hpos hne hdj).arity with
   | zero => exact absurd hpos' (by rw [h]; simp)
   | succ n =>
     simp only [walkUp, hpar, List.reverse_cons, List.reverse_nil]
@@ -2415,7 +2415,7 @@ lemma preSliceToComponent_rankProfile_singleton (ps : PreSlice Q) (hpos : 0 < ps
 /-- The rank-profile of the tracked run-state at time `n` (det:1432, 1454).
 
     This is the bridge between the run-tracking infrastructure
-    (`acceptingRun`, `macroStateSeq`, `run_containment`) and the rank-profile
+    (`acceptingRun`, `macroStateSeq_broken`, `run_containment_broken`) and the rank-profile
     ordering theory (`profileLT`, `profileLEk`, `kcut`) used in `profile_monotone`
     and `profile_stabilizes`.
 
@@ -2423,9 +2423,28 @@ lemma preSliceToComponent_rankProfile_singleton (ps : PreSlice Q) (hpos : 0 < ps
     current state in the current macro-state's component.
 
     *Implementation note:* `poolSize` is implicit in `rankProfileOf` and varies
-    per transition (since `macroTransition` may change the component arity);
-    `profileAt` projects to `List ℕ` to give a uniform type `ℕ → List ℕ` across
+    per transition (since `macroTransition_broken` may change the component arity);
+    `profileAt_broken` projects to `List ℕ` to give a uniform type `ℕ → List ℕ` across
     all time steps. -/
+noncomputable def profileAt_broken
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) : List ℕ :=
+  rankProfileOf (macroStateSeq_broken nba ms0 w htrans n).comp
+    (acceptingRun nba w haccept n)
+    (run_containment_broken nba w haccept ms0 hinit htrans n)
+
+/-- **Tree-model `profileAt` (R5):** the rank-profile of the tracked run-state
+    at time `n` along the tree-preserving `macroStateSeq`. Same as `profileAt_broken`
+    but using `macroStateSeq` and `run_containment`. Unlike the flat
+    `profileAt_broken` (which is always a singleton `[p]` after step 1), `profileAt`
+    can be a multi-element list (the rank-tree path from root to the run-state's
+    position) — the structure the thesis's `hmono` argument requires. -/
 noncomputable def profileAt
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
@@ -2439,37 +2458,18 @@ noncomputable def profileAt
     (acceptingRun nba w haccept n)
     (run_containment nba w haccept ms0 hinit htrans n)
 
-/-- **Tree-model `profileAt'` (R5):** the rank-profile of the tracked run-state
-    at time `n` along the tree-preserving `macroStateSeq'`. Same as `profileAt`
-    but using `macroStateSeq'` and `run_containment'`. Unlike the flat
-    `profileAt` (which is always a singleton `[p]` after step 1), `profileAt'`
-    can be a multi-element list (the rank-tree path from root to the run-state's
-    position) — the structure the thesis's `hmono` argument requires. -/
-noncomputable def profileAt'
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize' (prune (step nba ms.comp (w i))).slice).length)
-    (n : ℕ) : List ℕ :=
-  rankProfileOf (macroStateSeq' nba ms0 w htrans n).comp
-    (acceptingRun nba w haccept n)
-    (run_containment' nba w haccept ms0 hinit htrans n)
-
-/-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq n).comp.rank i = i`.
-    This is `rfl` after unfolding `macroStateSeq (m+1) → macroTransition →
-    msComponentTransition → preSliceToComponent` (all defeq). -/
+/-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq_broken n).comp.rank i = i`.
+    This is `rfl` after unfolding `macroStateSeq_broken (m+1) → macroTransition_broken →
+    msComponentTransition_broken → preSliceToComponent_broken` (all defeq). -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma macroStateSeq_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
+lemma macroStateSeq_broken_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol}
     {ms0 : MacroStateAt Q}
     {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length}
     {n : ℕ} (hn : 1 ≤ n)
-    (i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity) :
-    ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) := by
+    (i : Fin (macroStateSeq_broken nba ms0 w htrans n).comp.arity) :
+    ((macroStateSeq_broken nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) := by
   obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   subst hm
   rfl
@@ -2477,127 +2477,127 @@ lemma macroStateSeq_rank_eq_val {nba : NA.Buchi Q Symbol} [Fintype Q]
 /-- After a pipeline step (n ≥ 1), `parent i = none` for all `i`
     (since `rank = id`, no `j > i` has `rank j < rank i = i`). -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma macroStateSeq_parent_none {nba : NA.Buchi Q Symbol} [Fintype Q]
+lemma macroStateSeq_broken_parent_none {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol}
     {ms0 : MacroStateAt Q}
     {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length}
     {n : ℕ} (hn : 1 ≤ n)
-    (i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity) :
-    (macroStateSeq nba ms0 w htrans n).comp.parent i = none := by
+    (i : Fin (macroStateSeq_broken nba ms0 w htrans n).comp.arity) :
+    (macroStateSeq_broken nba ms0 w htrans n).comp.parent i = none := by
   show (if h : ∃ j, _ then _ else _) = none
   split
   · next h =>
     obtain ⟨j, hj_gt, hj_rank_lt, _⟩ := h
-    have hrank_j : ((macroStateSeq nba ms0 w htrans n).comp.rank j : ℕ) = (j : ℕ) :=
-      macroStateSeq_rank_eq_val hn j
-    have hrank_i : ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
-      macroStateSeq_rank_eq_val hn i
+    have hrank_j : ((macroStateSeq_broken nba ms0 w htrans n).comp.rank j : ℕ) = (j : ℕ) :=
+      macroStateSeq_broken_rank_eq_val hn j
+    have hrank_i : ((macroStateSeq_broken nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
+      macroStateSeq_broken_rank_eq_val hn i
     have hk_rank_lt_nat := Fin.lt_def.mp hj_rank_lt
     rw [hrank_j, hrank_i] at hk_rank_lt_nat
     exact absurd (Nat.lt_trans hk_rank_lt_nat hj_gt) (Nat.lt_irrefl _)
   · rfl
 
-/-- **`hsingleton` derivation:** For `n ≥ 1`, `profileAt n = [p]` for some `p`
+/-- **`hsingleton` derivation:** For `n ≥ 1`, `profileAt_broken n = [p]` for some `p`
     (profiles are singletons after pipeline steps, since `rank = id` →
     `parent = none` → `rankProfile = [position]`). -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma profileAt_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
+lemma profileAt_broken_singleton {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
     {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length}
     (n : ℕ) (hn : 1 ≤ n) :
-    ∃ p : ℕ, profileAt nba w haccept ms0 hinit htrans n = [p] := by
-  have h_rc := run_containment nba w haccept ms0 hinit htrans n
-  have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity,
-      (acceptingRun nba w haccept n) ∈ (macroStateSeq nba ms0 w htrans n).comp.sets i := by
+    ∃ p : ℕ, profileAt_broken nba w haccept ms0 hinit htrans n = [p] := by
+  have h_rc := run_containment_broken nba w haccept ms0 hinit htrans n
+  have h_ex : ∃ i : Fin (macroStateSeq_broken nba ms0 w htrans n).comp.arity,
+      (acceptingRun nba w haccept n) ∈ (macroStateSeq_broken nba ms0 w htrans n).comp.sets i := by
     have h_qt := h_rc
     rw [Component.Q_t] at h_qt
     simp only [Set.mem_iUnion] at h_qt
     obtain ⟨i, hi⟩ := h_qt
     exact ⟨i, hi⟩
-  let i : Fin (macroStateSeq nba ms0 w htrans n).comp.arity := Classical.choose h_ex
+  let i : Fin (macroStateSeq_broken nba ms0 w htrans n).comp.arity := Classical.choose h_ex
   refine ⟨i.val, ?_⟩
-  have h_idxOf : (macroStateSeq nba ms0 w htrans n).comp.idxOf
+  have h_idxOf : (macroStateSeq_broken nba ms0 w htrans n).comp.idxOf
       (acceptingRun nba w haccept n) = some i := by
     rw [Component.idxOf, dif_pos h_ex]
-  show rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
+  show rankProfileOf (macroStateSeq_broken nba ms0 w htrans n).comp
       (acceptingRun nba w haccept n) h_rc = [i.val]
   rw [rankProfileOf, h_idxOf]
-  have hpos : 0 < (macroStateSeq nba ms0 w htrans n).comp.arity :=
-    (macroStateSeq nba ms0 w htrans n).comp.arity_pos
-  have hpar := macroStateSeq_parent_none hn i
-  have h_arity_eq : (macroStateSeq nba ms0 w htrans n).comp.arity =
-      (macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
-  have hrank : ((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
-    macroStateSeq_rank_eq_val hn i
+  have hpos : 0 < (macroStateSeq_broken nba ms0 w htrans n).comp.arity :=
+    (macroStateSeq_broken nba ms0 w htrans n).comp.arity_pos
+  have hpar := macroStateSeq_broken_parent_none hn i
+  have h_arity_eq : (macroStateSeq_broken nba ms0 w htrans n).comp.arity =
+      (macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
+  have hrank : ((macroStateSeq_broken nba ms0 w htrans n).comp.rank i : ℕ) = (i : ℕ) :=
+    macroStateSeq_broken_rank_eq_val hn i
   simp only [rankProfile]
-  have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans n).comp
-      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1)
-      i = [((macroStateSeq nba ms0 w htrans n).comp.rank i : ℕ)] := by
+  have h_walkUp : walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+      ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1)
+      i = [((macroStateSeq_broken nba ms0 w htrans n).comp.rank i : ℕ)] := by
     rw [h_arity_eq, walkUp_succ, hpar]
-  have h_walkUp2 : walkUp (macroStateSeq nba ms0 w htrans n).comp
-      (macroStateSeq nba ms0 w htrans n).comp.arity i =
-      walkUp (macroStateSeq nba ms0 w htrans n).comp
-      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) i := by
+  have h_walkUp2 : walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+      (macroStateSeq_broken nba ms0 w htrans n).comp.arity i =
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+      ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1) i := by
     exact @Eq.subst ℕ (fun x =>
-      walkUp (macroStateSeq nba ms0 w htrans n).comp x i =
-      walkUp (macroStateSeq nba ms0 w htrans n).comp
-        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) i)
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp x i =
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+        ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1) i)
       _ _ h_arity_eq.symm rfl
   rw [h_walkUp2, h_walkUp, List.reverse_singleton, hrank]
 
 /-- **Position of the tracked run-state (hmono "current-position" half):** For
     `n ≥ 1`, if `ρ_n` sits at position `p` of `c_n` (i.e.
-    `(c_n).idxOf (ρ_n) = some p`), then `kcutLast k (profileAt n) = (p : ℕ)`.
+    `(c_n).idxOf (ρ_n) = some p`), then `kcutLast k (profileAt_broken n) = (p : ℕ)`.
 
-    This strengthens `profileAt_singleton` (which only gives `∃ p, profileAt n = [p]`)
+    This strengthens `profileAt_broken_singleton` (which only gives `∃ p, profileAt_broken n = [p]`)
     by pinning the singleton's element to the *specific* position `p` supplied by
     `idxOf`. It is the "current position" half of cross-component monotonicity
     (`hmono`): combined with the succ-position bound (right/left-child sorted
-    index `≤ p`), it yields `kcutLast k (profileAt (n+1)) ≤ kcutLast k (profileAt n)`.
+    index `≤ p`), it yields `kcutLast k (profileAt_broken (n+1)) ≤ kcutLast k (profileAt_broken n)`.
 
-    Proof mirrors `profileAt_singleton`: `idxOf = some p` → `rankProfileOf` reduces to
+    Proof mirrors `profileAt_broken_singleton`: `idxOf = some p` → `rankProfileOf` reduces to
     `rankProfile c p` → `(walkUp c arity p).reverse` → `walkUp_succ` + `parent = none`
     (from `rank = id`) → `[rank p]` → `rank = id` → `[p]` → `kcutLast_singleton`. -/
 /- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma kcutLast_profileAt_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
+lemma kcutLast_profileAt_broken_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
     {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length}
     (k : ℕ) (n : ℕ) (hn : 1 ≤ n)
-    (p : Fin (macroStateSeq nba ms0 w htrans n).comp.arity)
-    (hidx : (macroStateSeq nba ms0 w htrans n).comp.idxOf
+    (p : Fin (macroStateSeq_broken nba ms0 w htrans n).comp.arity)
+    (hidx : (macroStateSeq_broken nba ms0 w htrans n).comp.idxOf
         (acceptingRun nba w haccept n) = some p) :
-    kcutLast k (profileAt nba w haccept ms0 hinit htrans n) = (p : ℕ) := by
-  have h_rc := run_containment nba w haccept ms0 hinit htrans n
-  show kcutLast k (rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
+    kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans n) = (p : ℕ) := by
+  have h_rc := run_containment_broken nba w haccept ms0 hinit htrans n
+  show kcutLast k (rankProfileOf (macroStateSeq_broken nba ms0 w htrans n).comp
       (acceptingRun nba w haccept n) h_rc) = (p : ℕ)
   rw [rankProfileOf, hidx]
-  show kcutLast k (rankProfile (macroStateSeq nba ms0 w htrans n).comp p) = (p : ℕ)
-  have hpos : 0 < (macroStateSeq nba ms0 w htrans n).comp.arity :=
-    (macroStateSeq nba ms0 w htrans n).comp.arity_pos
-  have hpar : (macroStateSeq nba ms0 w htrans n).comp.parent p = none :=
-    macroStateSeq_parent_none hn p
-  have h_arity_eq : (macroStateSeq nba ms0 w htrans n).comp.arity =
-      (macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
-  have hrank : ((macroStateSeq nba ms0 w htrans n).comp.rank p : ℕ) = (p : ℕ) :=
-    macroStateSeq_rank_eq_val hn p
+  show kcutLast k (rankProfile (macroStateSeq_broken nba ms0 w htrans n).comp p) = (p : ℕ)
+  have hpos : 0 < (macroStateSeq_broken nba ms0 w htrans n).comp.arity :=
+    (macroStateSeq_broken nba ms0 w htrans n).comp.arity_pos
+  have hpar : (macroStateSeq_broken nba ms0 w htrans n).comp.parent p = none :=
+    macroStateSeq_broken_parent_none hn p
+  have h_arity_eq : (macroStateSeq_broken nba ms0 w htrans n).comp.arity =
+      (macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1 := by omega
+  have hrank : ((macroStateSeq_broken nba ms0 w htrans n).comp.rank p : ℕ) = (p : ℕ) :=
+    macroStateSeq_broken_rank_eq_val hn p
   simp only [rankProfile]
-  have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans n).comp
-      ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p =
-      [((macroStateSeq nba ms0 w htrans n).comp.rank p : ℕ)] := by
+  have h_walkUp : walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+      ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1) p =
+      [((macroStateSeq_broken nba ms0 w htrans n).comp.rank p : ℕ)] := by
     rw [h_arity_eq, walkUp_succ, hpar]
-  have h_walkUp2 : walkUp (macroStateSeq nba ms0 w htrans n).comp
-      (macroStateSeq nba ms0 w htrans n).comp.arity p =
-      walkUp (macroStateSeq nba ms0 w htrans n).comp
-        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p := by
+  have h_walkUp2 : walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+      (macroStateSeq_broken nba ms0 w htrans n).comp.arity p =
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+        ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1) p := by
     exact @Eq.subst ℕ (fun x =>
-      walkUp (macroStateSeq nba ms0 w htrans n).comp x p =
-      walkUp (macroStateSeq nba ms0 w htrans n).comp
-        ((macroStateSeq nba ms0 w htrans n).comp.arity - 1 + 1) p)
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp x p =
+      walkUp (macroStateSeq_broken nba ms0 w htrans n).comp
+        ((macroStateSeq_broken nba ms0 w htrans n).comp.arity - 1 + 1) p)
       _ _ h_arity_eq.symm rfl
   rw [h_walkUp2, h_walkUp, List.reverse_singleton, hrank]
   exact kcutLast_singleton k (p : ℕ)
@@ -2605,67 +2605,67 @@ lemma kcutLast_profileAt_eq_of_idxOf {nba : NA.Buchi Q Symbol} [Fintype Q]
 /-- **Position-tracking ([P2-e], "succ-position" half of `hmono`):** If a surviving
     entry `e_surv` sits at sorted index `idx` of the pruned step slice
     (`sorted[idx] = e_surv` for `sorted = (prune (step c_j w_j)).slice.mergeSort
-    (·.r ≤ ·.r)`), and `ρ_{j+1} ∈ e_surv.s`, then `kcutLast k (profileAt (j+1)) = idx`.
+    (·.r ≤ ·.r)`), and `ρ_{j+1} ∈ e_surv.s`, then `kcutLast k (profileAt_broken (j+1)) = idx`.
 
-    Chain: `sorted[idx]=e_surv` → `(normalize prune_j.slice)[idx].s = e_surv.s`
-    (via `mapIdx`) → `c_{j+1}.sets ⟨idx⟩ = e_surv.s` (unfold `macroTransition`/
-    `msComponentTransition`/`preSliceToComponent`, defeq) → `ρ_{j+1} ∈ c_{j+1}.sets
-    ⟨idx⟩` → `idxOf = some ⟨idx⟩` (via `idxOf_unique`) → `kcutLast k (profileAt
-    (j+1)) = idx` (via `kcutLast_profileAt_eq_of_idxOf`).
+    Chain: `sorted[idx]=e_surv` → `(normalize_broken prune_j.slice)[idx].s = e_surv.s`
+    (via `mapIdx`) → `c_{j+1}.sets ⟨idx⟩ = e_surv.s` (unfold `macroTransition_broken`/
+    `msComponentTransition_broken`/`preSliceToComponent_broken`, defeq) → `ρ_{j+1} ∈ c_{j+1}.sets
+    ⟨idx⟩` → `idxOf = some ⟨idx⟩` (via `idxOf_unique`) → `kcutLast k (profileAt_broken
+    (j+1)) = idx` (via `kcutLast_profileAt_broken_eq_of_idxOf`).
 
     This extracts the position-tracking chain inlined in `step3_4_combined` into a
     reusable form. Combined with `rightChild_sorted_index_le` /
     `leftChild_sorted_index_le_of_empty_right` (which give `idx ≤ p`), it yields the
-    `hmono` succ-position bound `kcutLast k (profileAt (j+1)) ≤ (p : ℕ)`. -/
+    `hmono` succ-position bound `kcutLast k (profileAt_broken (j+1)) ≤ (p : ℕ)`. -/
 /- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma profileAt_succ_eq_sortedIndex {nba : NA.Buchi Q Symbol} [Fintype Q]
+lemma profileAt_broken_succ_eq_sortedIndex {nba : NA.Buchi Q Symbol} [Fintype Q]
     {w : Cslib.ωSequence Symbol} {haccept : ωAcceptor.Accepts nba w}
     {ms0 : MacroStateAt Q} {hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t}
     {htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length}
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length}
     (k : ℕ) (j : ℕ) (e_surv : PreEntry Q) (idx : ℕ)
     (hidx_len : idx <
-      ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice.mergeSort
+      ((prune (step nba (macroStateSeq_broken nba ms0 w htrans j).comp (w j))).slice.mergeSort
         (fun (a b : PreEntry Q) => a.r ≤ b.r)).length)
-    (hidx_eq : ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice.mergeSort
+    (hidx_eq : ((prune (step nba (macroStateSeq_broken nba ms0 w htrans j).comp (w j))).slice.mergeSort
         (fun (a b : PreEntry Q) => a.r ≤ b.r))[idx]'hidx_len = e_surv)
     (h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s) :
-    kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) = idx := by
-  let prune_j := prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))
+    kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans (j + 1)) = idx := by
+  let prune_j := prune (step nba (macroStateSeq_broken nba ms0 w htrans j).comp (w j))
   let sorted := prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)
-  have h_norm_eq_sorted : (normalize prune_j.slice).length = sorted.length := by
+  have h_norm_eq_sorted : (normalize_broken prune_j.slice).length = sorted.length := by
     show ((prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).mapIdx
       (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q))).length =
       (prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).length
     simp only [List.length_mapIdx]
-  have hidx_norm : idx < (normalize prune_j.slice).length :=
+  have hidx_norm : idx < (normalize_broken prune_j.slice).length :=
     h_norm_eq_sorted.symm ▸ hidx_len
-  have h_norm_get_s : ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
-    unfold normalize
+  have h_norm_get_s : ((normalize_broken prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
+    unfold normalize_broken
     show ((List.mapIdx (fun i e => (⟨e.s, i⟩ : PreEntry Q))
       (List.mergeSort prune_j.slice fun a b => decide (a.r ≤ b.r)))[idx]'hidx_norm).s = e_surv.s
     rw [List.getElem_mapIdx, hidx_eq]
-  have h_sets : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+  have h_sets : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets
       ⟨idx, hidx_norm⟩ = e_surv.s := by
-    have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
-        ⟨idx, hidx_norm⟩ = ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s := by rfl
+    have h1 : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets
+        ⟨idx, hidx_norm⟩ = ((normalize_broken prune_j.slice).get ⟨idx, hidx_norm⟩).s := by rfl
     rw [h1]; exact h_norm_get_s
   have h_rho_in_sets : (acceptingRun nba w haccept) (j + 1) ∈
-      (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
+      (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
     rw [h_sets]; exact h_rho_in_es
   let ρ := acceptingRun nba w haccept
-  have h_idxOf : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+  have h_idxOf : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.idxOf
       (ρ (j + 1)) = some ⟨idx, hidx_norm⟩ := by
-    have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
-        ρ (j + 1) ∈ (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+    have h_ex : ∃ i : Fin (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity,
+        ρ (j + 1) ∈ (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets i :=
       ⟨⟨idx, hidx_norm⟩, h_rho_in_sets⟩
     have h_choose_spec := Classical.choose_spec h_ex
     have h_choose_eq : Classical.choose h_ex = ⟨idx, hidx_norm⟩ := by
-      apply (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+      apply (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.idxOf_unique
       · exact h_choose_spec
       · exact h_rho_in_sets
     rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
-  exact kcutLast_profileAt_eq_of_idxOf k (j + 1) (by omega) ⟨idx, hidx_norm⟩ h_idxOf
+  exact kcutLast_profileAt_broken_eq_of_idxOf k (j + 1) (by omega) ⟨idx, hidx_norm⟩ h_idxOf
 
 /-- **Conclusion of the soundness argument (det:1534–1536).**
 
@@ -2715,7 +2715,7 @@ lemma soundness_conclusion
     *Proof chain:*
     1. `acceptingRun_inf_accept` → `∃ᶠ k, ρ k ∈ accept`.
     2. `Filter.Frequently` is preserved under shift: `∃ᶠ k, P k → ∃ᶠ i, P (i+1)`.
-    3. `run_containment` → `ρ i ∈ (c i).comp.Q_t`.
+    3. `run_containment_broken` → `ρ i ∈ (c i).comp.Q_t`.
     4. `acceptingRun_trans` → `Tr(ρ i, w i, ρ (i+1))`.
     5. (3+4) → `ρ (i+1) ∈ setImage(Q_t, w i)` via `LTS.mem_setImage`.
     6. B2 (`accepting_successor_in_some_leftChild`): `ρ (i+1) ∈ accept` + (5) →
@@ -2727,13 +2727,13 @@ lemma accepting_run_visits_leftChild_inf
     (ms0 : MacroStateAt Q)
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length) :
     ∃ᶠ i in Filter.atTop,
-      ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      ∃ j : Fin (macroStateSeq_broken nba ms0 w htrans i).comp.arity,
         (acceptingRun nba w haccept) (i + 1) ∈
-          leftChild nba (macroStateSeq nba ms0 w htrans i).comp j (w i) := by
+          leftChild nba (macroStateSeq_broken nba ms0 w htrans i).comp j (w i) := by
   let ρ := acceptingRun nba w haccept
-  let c := macroStateSeq nba ms0 w htrans
+  let c := macroStateSeq_broken nba ms0 w htrans
   -- Step 1: ρ visits accept infinitely often.
   have h_inf_accept := acceptingRun_inf_accept nba w haccept
   -- Step 2: shift by 1 — ∃ᶠ k, P k → ∃ᶠ i, P (i+1).
@@ -2746,8 +2746,8 @@ lemma accepting_run_visits_leftChild_inf
     · omega
     · have hk1 : k - 1 + 1 = k := Nat.sub_add_cancel (by omega)
       rw [hk1]; exact hk_acc
-  -- Step 3: run_containment gives ρ i ∈ Q_{c i}.
-  have h_rc := run_containment nba w haccept ms0 hinit htrans
+  -- Step 3: run_containment_broken gives ρ i ∈ Q_{c i}.
+  have h_rc := run_containment_broken nba w haccept ms0 hinit htrans
   -- Step 4: combine at each frequently-met i.
   refine h_inf_accept_succ.mono ?_
   intro i hi_accept
@@ -2771,9 +2771,9 @@ lemma accepting_run_visits_leftChild_inf
     cases of the proof by contradiction require both profile and priority
     reasoning.
 
-    *Key insight:* After `normalize`, `rank(i) = i`, so `rankProfile c i = [i]`
+    *Key insight:* After `normalize_broken`, `rank(i) = i`, so `rankProfile c i = [i]`
     (singleton, since `parent = none` for all positions). Hence
-    `profileAt n = [position(ρ_n)]` and `kcutLast k (profileAt n) = position(ρ_n)`.
+    `profileAt_broken n = [position(ρ_n)]` and `kcutLast k (profileAt_broken n) = position(ρ_n)`.
 
     *Proof by contradiction (det:1508–1532):*
     Assume `position(ρ_i) = p < k` for some `i ≥ i₀`.
@@ -2786,7 +2786,7 @@ lemma accepting_run_visits_leftChild_inf
     `poolSize + m_j ≥ poolSize`. The left child is non-empty (witness: `ρ_{j+1}`).
 
     **Case 1 — right child non-empty (det:1513–1514):**
-    Left child keeps fresh rank `poolSize + m_j ≥ poolSize`. After normalize,
+    Left child keeps fresh rank `poolSize + m_j ≥ poolSize`. After normalize_broken,
     it sorts AFTER all entries with rank `< poolSize` (all right children).
     Since `ρ_j` was at position `p < poolSize`, at least `p+1` entries sort
     before the left child → `position(ρ_{j+1}) ≥ p+1 > p`.
@@ -2820,38 +2820,38 @@ lemma step3_4_combined
     (ms0 : MacroStateAt Q)
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+      0 < (normalize_broken (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i₀ : ℕ)
     (hstable : ∀ i ≥ i₀,
-      profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
-                  (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+      profileEqk k (profileAt_broken nba w haccept ms0 hinit htrans i)
+                  (profileAt_broken nba w haccept ms0 hinit htrans (i + 1)))
     (hmono : ∀ i ≥ i₀,
-      profileLEk k (profileAt nba w haccept ms0 hinit htrans (i + 1))
-                   (profileAt nba w haccept ms0 hinit htrans i))
+      profileLEk k (profileAt_broken nba w haccept ms0 hinit htrans (i + 1))
+                   (profileAt_broken nba w haccept ms0 hinit htrans i))
     (hsingleton : ∀ i ≥ 1, ∃ p : ℕ,
-      profileAt nba w haccept ms0 hinit htrans i = [p])
+      profileAt_broken nba w haccept ms0 hinit htrans i = [p])
     (hi₀_pos : 1 ≤ i₀)
     (hdomrank_ge_k : ∀ i ≥ i₀,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+      k ≤ (prune (step nba (macroStateSeq_broken nba ms0 w htrans i).comp (w i))).domRank)
     (hpool_ge_k : ∀ i ≥ i₀,
-      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
+      k ≤ (macroStateSeq_broken nba ms0 w htrans i).poolSize)
     (hfrozen : ∀ i ≥ i₀, k ≤
       List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)) :
-    ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+        (prune (step nba (macroStateSeq_broken nba ms0 w htrans i).comp (w i))).slice)) :
+    ∀ i ≥ i₀, k ≤ kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans i) := by
   -- C1: accepting run visits left children infinitely often.
   have h_c1 := accepting_run_visits_leftChild_inf nba w haccept ms0 hinit htrans
-  -- Profile after normalize is a singleton [position], so kcutLast = position.
+  -- Profile after normalize_broken is a singleton [position], so kcutLast = position.
   -- Stability (profileEqk on singletons) means position is constant for i ≥ i₀.
   -- Monotonicity (profileLEk on singletons) means position is non-increasing.
   intro i hi_ge
   by_contra hcontra
   -- Assume position(ρ_i) = p < k.
-  have h_lt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by omega
+  have h_lt : kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans i) < k := by omega
   -- By stability, position is constant p for all j ≥ i.
   have h_const : ∀ j ≥ i,
-      kcutLast k (profileAt nba w haccept ms0 hinit htrans j) =
-      kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+      kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans j) =
+      kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans i) := by
     intro j hj
     induction hj with
     | refl => rfl
@@ -2859,14 +2859,14 @@ lemma step3_4_combined
       have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hi_ge hj'_le
       have hstab := hstable j' hj'_i₀
       rw [profileEqk] at hstab
-      show (kcut k (profileAt nba w haccept ms0 hinit htrans (j'+1))).getLast?.getD 0 =
-           (kcut k (profileAt nba w haccept ms0 hinit htrans i)).getLast?.getD 0
+      show (kcut k (profileAt_broken nba w haccept ms0 hinit htrans (j'+1))).getLast?.getD 0 =
+           (kcut k (profileAt_broken nba w haccept ms0 hinit htrans i)).getLast?.getD 0
       rw [← hstab]
       exact ih
   -- By monotonicity, position(ρ_{j+1}) ≤ position(ρ_j) = p for j ≥ i.
   have h_mono_lt : ∀ j ≥ i,
-      kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) ≤
-      kcutLast k (profileAt nba w haccept ms0 hinit htrans j) := by
+      kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans (j + 1)) ≤
+      kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans j) := by
     intro j hj
     have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj
     have hmono' := hmono j hj_i₀
@@ -2893,9 +2893,9 @@ lemma step3_4_combined
   -- children (case 1), we get an immediate contradiction. The remaining sorry
   -- covers the case where some left-child visits have empty right children.
   have h_visits_inf : ∃ᶠ j in Filter.atTop, j ≥ i ∧
-      ∃ m : Fin (macroStateSeq nba ms0 w htrans j).comp.arity,
+      ∃ m : Fin (macroStateSeq_broken nba ms0 w htrans j).comp.arity,
         (acceptingRun nba w haccept) (j + 1) ∈
-          leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+          leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j) := by
     have := h_c1
     rw [Filter.frequently_atTop]
     intro N
@@ -2908,20 +2908,20 @@ lemma step3_4_combined
   obtain ⟨m, hm⟩ := hj_visit
   -- The left child set is non-empty (witness: ρ_{j+1}).
   -- By B1, an entry with .s = leftChild survives into the pruned slice.
-  let step_j := step nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+  let step_j := step nba (macroStateSeq_broken nba ms0 w htrans j).comp (w j)
   let prune_j := prune step_j
-  have h_leftChild_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+  have h_leftChild_nonempty : (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)).Nonempty :=
     ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
   -- B3: the left child entry is in step_j with rank poolSize + m
-  have h_step_mem : ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-                     (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
-    leftChild_rank_is_fresh nba (macroStateSeq nba ms0 w htrans j).comp m (w j)
+  have h_step_mem : ⟨leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j),
+                     (macroStateSeq_broken nba ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
+    leftChild_rank_is_fresh nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)
   -- B1: non-empty entry survives prune with same .s
   have h_survives : ∃ e' ∈ prune_j.slice,
-      e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) :=
+      e'.s = leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j) :=
     nonempty_entry_survives_prune step_j
-      ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-       (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+      ⟨leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j),
+       (macroStateSeq_broken nba ms0 w htrans j).poolSize + (m : ℕ)⟩
       h_step_mem h_leftChild_nonempty
   obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
   -- e_surv is in the pruned slice with .s = leftChild.
@@ -2931,94 +2931,94 @@ lemma step3_4_combined
     exact ⟨e_surv, h_surv_mem, rfl⟩
   -- By consolidated_rank_tracking: r ∈ ranksAtEmpty ∨ ∃ non-empty entry with rank r
   have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
-  -- Position-tracking setup: find e_surv's index in the sorted (pre-normalize) slice.
+  -- Position-tracking setup: find e_surv's index in the sorted (pre-normalize_broken) slice.
   let sorted := prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)
   have hperm := List.mergeSort_perm prune_j.slice (fun (a b : PreEntry Q) => a.r ≤ b.r)
   have h_in_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
   obtain ⟨idx, hidx_len, hidx_eq⟩ := List.mem_iff_getElem.mp h_in_sorted
   have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
     rw [h_surv_s]; exact hm
-  -- [P2-e] Position-tracking: kcutLast k (profileAt (j+1)) = idx
-  -- Chain: sorted[idx]=e_surv → normalize[idx].s=e_surv.s → c_{j+1}.sets idx=e_surv.s
+  -- [P2-e] Position-tracking: kcutLast k (profileAt_broken (j+1)) = idx
+  -- Chain: sorted[idx]=e_surv → normalize_broken[idx].s=e_surv.s → c_{j+1}.sets idx=e_surv.s
   --       → ρ_{j+1}∈sets idx → idxOf=some idx → rankProfile=[idx] → kcutLast=idx
-  have h_pos : kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) = idx := by
-    -- Length: (normalize prune_j.slice).length = sorted.length
-    have h_norm_eq_sorted : (normalize prune_j.slice).length = sorted.length := by
+  have h_pos : kcutLast k (profileAt_broken nba w haccept ms0 hinit htrans (j + 1)) = idx := by
+    -- Length: (normalize_broken prune_j.slice).length = sorted.length
+    have h_norm_eq_sorted : (normalize_broken prune_j.slice).length = sorted.length := by
       show ((prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).mapIdx
         (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q))).length =
         (prune_j.slice.mergeSort (fun (a b : PreEntry Q) => a.r ≤ b.r)).length
       simp only [List.length_mapIdx]
-    have hidx_norm : idx < (normalize prune_j.slice).length :=
+    have hidx_norm : idx < (normalize_broken prune_j.slice).length :=
       h_norm_eq_sorted.symm ▸ hidx_len
-    -- (normalize prune_j.slice).get ⟨idx, h⟩ |>.s = e_surv.s
-    have h_norm_get_s : ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
-      unfold normalize
+    -- (normalize_broken prune_j.slice).get ⟨idx, h⟩ |>.s = e_surv.s
+    have h_norm_get_s : ((normalize_broken prune_j.slice).get ⟨idx, hidx_norm⟩).s = e_surv.s := by
+      unfold normalize_broken
       show ((List.mapIdx (fun i e => (⟨e.s, i⟩ : PreEntry Q))
         (List.mergeSort prune_j.slice fun a b => decide (a.r ≤ b.r)))[idx]'hidx_norm).s = e_surv.s
       rw [List.getElem_mapIdx, hidx_eq]
     -- c_{j+1}.comp.sets ⟨idx, h⟩ = e_surv.s
-    -- Unfold macroStateSeq(j+1) → macroTransition → msComponentTransition → preSliceToComponent
+    -- Unfold macroStateSeq_broken(j+1) → macroTransition_broken → msComponentTransition_broken → preSliceToComponent_broken
     -- Use show (defeq unification) to avoid rw Fin type issues.
-    have h_sets : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+    have h_sets : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets
         ⟨idx, hidx_norm⟩ = e_surv.s := by
-      have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
-          ⟨idx, hidx_norm⟩ = ((normalize prune_j.slice).get ⟨idx, hidx_norm⟩).s := by
+      have h1 : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets
+          ⟨idx, hidx_norm⟩ = ((normalize_broken prune_j.slice).get ⟨idx, hidx_norm⟩).s := by
         rfl
       rw [h1]; exact h_norm_get_s
     -- ρ_{j+1} ∈ c_{j+1}.comp.sets ⟨idx, h⟩
     have h_rho_in_sets : (acceptingRun nba w haccept) (j + 1) ∈
-        (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
+        (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
       rw [h_sets]; exact h_rho_in_es
     -- idxOf c_{j+1}.comp ρ_{j+1} = some ⟨idx, h⟩
-    have h_rc := run_containment nba w haccept ms0 hinit htrans (j + 1)
+    have h_rc := run_containment_broken nba w haccept ms0 hinit htrans (j + 1)
     let ρ := acceptingRun nba w haccept
-    have h_idxOf : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+    have h_idxOf : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.idxOf
         (ρ (j + 1)) = some ⟨idx, hidx_norm⟩ := by
-      have h_ex : ∃ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
-          ρ (j + 1) ∈ (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+      have h_ex : ∃ i : Fin (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity,
+          ρ (j + 1) ∈ (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.sets i :=
         ⟨⟨idx, hidx_norm⟩, h_rho_in_sets⟩
       have h_choose_spec := Classical.choose_spec h_ex
       have h_choose_eq : Classical.choose h_ex = ⟨idx, hidx_norm⟩ := by
-        apply (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+        apply (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.idxOf_unique
         · exact h_choose_spec
         · exact h_rho_in_sets
       rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
-    -- profileAt (j+1) = [idx]
-    have h_profile : profileAt nba w haccept ms0 hinit htrans (j + 1) = [idx] := by
-      show rankProfileOf (macroStateSeq nba ms0 w htrans (j + 1)).comp
+    -- profileAt_broken (j+1) = [idx]
+    have h_profile : profileAt_broken nba w haccept ms0 hinit htrans (j + 1) = [idx] := by
+      show rankProfileOf (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp
           (ρ (j + 1)) h_rc = [idx]
       rw [rankProfileOf, h_idxOf]
-      show rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp ⟨idx, hidx_norm⟩ = [idx]
+      show rankProfile (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp ⟨idx, hidx_norm⟩ = [idx]
       -- parent i = none (from rank = id, which is rfl)
-      have hpar : (macroStateSeq nba ms0 w htrans (j + 1)).comp.parent ⟨idx, hidx_norm⟩ = none := by
+      have hpar : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.parent ⟨idx, hidx_norm⟩ = none := by
         show (if h : ∃ k, _ then _ else _) = none
         split
         · next h =>
           obtain ⟨k, hk_gt, hk_rank_lt, _⟩ := h
-          have hrank_k : ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank k : ℕ) = (k : ℕ) := by rfl
-          have hrank_i : ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank ⟨idx, hidx_norm⟩ : ℕ) = idx := by rfl
+          have hrank_k : ((macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.rank k : ℕ) = (k : ℕ) := by rfl
+          have hrank_i : ((macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.rank ⟨idx, hidx_norm⟩ : ℕ) = idx := by rfl
           have hk_rank_lt_nat := Fin.lt_def.mp hk_rank_lt
           rw [hrank_k, hrank_i] at hk_rank_lt_nat
           exact absurd (Nat.lt_trans hk_rank_lt_nat hk_gt) (Nat.lt_irrefl _)
         · rfl
       -- rankProfile c i = (walkUp c c.arity i).reverse; unfold and use hpar
-      have hpos : 0 < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity :=
-        (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity_pos
-      have hrank : ∀ i : Fin (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity,
-          ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank i : ℕ) = (i : ℕ) := fun _ => rfl
-      have hpos : 0 < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity :=
-        (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity_pos
-      have h_arity_eq : (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity =
-          (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1 := by omega
+      have hpos : 0 < (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity :=
+        (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity_pos
+      have hrank : ∀ i : Fin (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity,
+          ((macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.rank i : ℕ) = (i : ℕ) := fun _ => rfl
+      have hpos : 0 < (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity :=
+        (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity_pos
+      have h_arity_eq : (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity =
+          (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity - 1 + 1 := by omega
       simp only [rankProfile]
-      have h_walkUp : walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
-          (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity ⟨idx, hidx_norm⟩ =
-          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
-          ((macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩ := by
+      have h_walkUp : walkUp (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp
+          (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity ⟨idx, hidx_norm⟩ =
+          walkUp (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp
+          ((macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩ := by
         exact @Eq.subst ℕ (fun x =>
-          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp x ⟨idx, hidx_norm⟩ =
-          walkUp (macroStateSeq nba ms0 w htrans (j + 1)).comp
-            ((macroStateSeq nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩)
+          walkUp (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp x ⟨idx, hidx_norm⟩ =
+          walkUp (macroStateSeq_broken nba ms0 w htrans (j + 1)).comp
+            ((macroStateSeq_broken nba ms0 w htrans (j + 1)).comp.arity - 1 + 1) ⟨idx, hidx_norm⟩)
           _ _ h_arity_eq.symm rfl
       rw [h_walkUp, walkUp_succ, hpar, List.reverse_singleton, hrank]
     rw [h_profile, kcutLast_singleton]
@@ -3038,7 +3038,7 @@ lemma step3_4_combined
     · -- r ≥ k: counting → idx ≥ k; position-tracking → kcutLast = idx; h_const → idx < k. Contradiction.
       have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
       have hfrozen_j := hfrozen j hj_i₀
-      have h_sorted := normalize_sorts_by_rank prune_j.slice
+      have h_sorted := normalize_broken_sorts_by_rank prune_j.slice
       have hidx_r : (sorted[idx]'hidx_len).r = e_surv.r := by rw [hidx_eq]
       have h_count_eq : (sorted.filter (fun e => e.r < k)).length =
           (prune_j.slice.filter (fun e => e.r < k)).length :=
@@ -3061,50 +3061,50 @@ lemma step3_4_combined
       -- By green_iff_in_slice_and_ranksAtEmpty: r is GREEN.
       -- By hk_domrank: domRank = k > r, so green r < k → domRank ≤ r < k, contradiction.
       have hpool := hpool_ge_k j hj_i₀
-      have h_lt_orig : e_surv.r ≠ (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
+      have h_lt_orig : e_surv.r ≠ (macroStateSeq_broken nba ms0 w htrans j).poolSize + (m : ℕ) := by
         omega
       have h_surv_spec : ∃ e' ∈ prune_j.slice,
-          e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) ∧
+          e'.s = leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j) ∧
           e'.r = e_surv.r :=
         ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩
       have hunique : ∀ e' ∈ step_j,
-          e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) →
-          e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
+          e'.s = leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j) →
+          e'.r = (macroStateSeq_broken nba ms0 w htrans j).poolSize + (m : ℕ) := by
         intro e' he' hs'
-        have h_mem : e' ∈ step nba (macroStateSeq nba ms0 w htrans j).comp (w j) := he'
+        have h_mem : e' ∈ step nba (macroStateSeq_broken nba ms0 w htrans j).comp (w j) := he'
         simp only [step, List.mem_flatMap] at h_mem
         obtain ⟨n, hn_mem, hn_in⟩ := h_mem
-        have hn_val : n < (macroStateSeq nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
+        have hn_val : n < (macroStateSeq_broken nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
         rw [dif_pos hn_val] at hn_in
         simp only [List.mem_cons, List.mem_singleton] at hn_in
         rcases hn_in with heq1 | heq2
-        · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
-          have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
-              leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+        · let n_fin : Fin (macroStateSeq_broken nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
+          have hs_eq : leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin (w j) =
+              leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j) := by
             have : e'.s = _ := hs'; rw [heq1] at this; exact this
           by_cases hnm : (n : ℕ) = (m : ℕ)
-          · have : e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + n := by rw [heq1]
+          · have : e'.r = (macroStateSeq_broken nba ms0 w htrans j).poolSize + n := by rw [heq1]
             omega
           · exfalso
             have hne : n_fin ≠ m := by
               intro h; apply hnm; have : n_fin.val = m.val := Fin.val_inj.mpr h; exact this
             have h_disj : Disjoint
-                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
-                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) := by
+                (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin (w j))
+                (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)) := by
               have hrs : Disjoint
-                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
-                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) :=
-                reducedSucc_disjoint nba (macroStateSeq nba ms0 w htrans j).comp n_fin m (w j) hne
+                  (reducedSucc nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin (w j))
+                  (reducedSucc nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)) :=
+                reducedSucc_disjoint nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin m (w j) hne
               exact Set.disjoint_of_subset
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) nba.accept)
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) nba.accept)
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin (w j)) nba.accept)
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)) nba.accept)
                 hrs
-            have h_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+            have h_nonempty : (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)).Nonempty :=
               h_leftChild_nonempty
             rw [← hs_eq] at h_nonempty
             exact absurd h_nonempty (by
-              have h_inter : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) ∩
-                     (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) = ∅ :=
+              have h_inter : (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp n_fin (w j)) ∩
+                     (leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j)) = ∅ :=
                 Set.disjoint_iff_inter_eq_empty.mp h_disj
               rw [← hs_eq, Set.inter_self] at h_inter
               exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
@@ -3119,8 +3119,8 @@ lemma step3_4_combined
             exact absurd (h_lc_subset hq) (h_rc_subset hq)
           · exact absurd hempty (by simp)
       have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
-        ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-         (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+        ⟨leftChild nba (macroStateSeq_broken nba ms0 w htrans j).comp m (w j),
+         (macroStateSeq_broken nba ms0 w htrans j).poolSize + (m : ℕ)⟩
         h_step_mem h_leftChild_nonempty hunique e_surv.r h_surv_spec h_lt_orig
       have h_green : e_surv.r ∈ prune_j.green :=
         (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
@@ -3130,7 +3130,7 @@ lemma step3_4_combined
     · -- r ≥ k: same counting + position-tracking as Case A
       have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
       have hfrozen_j := hfrozen j hj_i₀
-      have h_sorted := normalize_sorts_by_rank prune_j.slice
+      have h_sorted := normalize_broken_sorts_by_rank prune_j.slice
       have hidx_r : (sorted[idx]'hidx_len).r = e_surv.r := by rw [hidx_eq]
       have h_count_eq : (sorted.filter (fun e => e.r < k)).length =
           (prune_j.slice.filter (fun e => e.r < k)).length :=
@@ -3174,9 +3174,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Pick an accepting run ρ of the NBA on w.
   let ρ := acceptingRun nba w haccept
   -- Initial macro-state + transition hypotheses come from the pipeline
-  -- (initialComponent + msComponentTransition always yields non-empty
+  -- (initialComponent + msComponentTransition_broken always yields non-empty
   -- normalized slices). These are postulated here as hypotheses; the bridge
-  -- `profileAt` uses them to give the profile sequence `pᵢ := profileAt n`.
+  -- `profileAt_broken` uses them to give the profile sequence `pᵢ := profileAt_broken n`.
   -- (TODO: construct ms0, hinit, htrans from `nba.start` and pipeline
   -- invariants — deferred to soundness Steps 3+4 plumbing.)
   -- === Step 1: Profile monotonicity (det:1454–1496) === ✅ PROVED

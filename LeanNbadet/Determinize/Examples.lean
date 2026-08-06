@@ -5,7 +5,7 @@ import LeanNbadet.Determinize.Pipeline
 # Thesis example: concrete transition trace (concrete_example_det.tex)
 
 This module traces the worked example from the thesis through the pipeline
-(`step` → `prune` → `merge` → `normalize`).
+(`step` → `prune` → `merge` → `normalize_broken`).
 
 ## The NBA (6 states)
 
@@ -70,7 +70,7 @@ Drop empties, consolidate (min over intervals):
 - **Dominating** `k = min(2, 5, 6) = 2`
 - **Priority** = `2·2 = 4` (even, green) ✓
 
-## `normalize`
+## `normalize_broken`
 
 Sort by rank ascending, renumber `0..5`. Final slice matches thesis. ✓
 -/
@@ -83,13 +83,13 @@ open Determinize Set
 -- (noncomputable, but native_decide can evaluate it for concrete sets)
 attribute [local instance] Classical.propDecidable
 
-/-! ## `#eval` test: prune + normalize on the thesis pre-slice -/
+/-! ## `#eval` test: prune + normalize_broken on the thesis pre-slice -/
 
 /-- The pre-slice from the thesis example, using `Fin 6` as states
     (0=q₀, 1=q₁, 2=q₂, 3=q₃, 4=q₄, 5=q₅).
 
     Constructed manually from the step trace above (bypassing `step` which
-    needs the full NBA). This tests `prune` and `normalize` — the
+    needs the full NBA). This tests `prune` and `normalize_broken` — the
     computationally interesting parts of the pipeline. -/
 def thesisPreSlice : PreSlice (Fin 6) :=
   [ ⟨{2}, 7⟩,   ⟨{1}, 3⟩,   ⟨{3}, 7⟩,   ⟨∅,  5⟩,
@@ -102,7 +102,7 @@ noncomputable def thesisPruned : PruneResult (Fin 6) := prune thesisPreSlice
 
 /-- The normalized result: sorted by rank, renumbered 0..5. -/
 noncomputable def thesisNormalized : PreSlice (Fin 6) :=
-  normalize (merge thesisPruned.slice)
+  normalize_broken (merge thesisPruned.slice)
 
 /-- Hand-computed expected result from the audit trace.
 
@@ -133,7 +133,7 @@ The pre-slice has 12 entries: 6 non-empty, 6 empty. After prune:
 - Dominating rank k = min(2,6,5) = 2.
 - Priority = 2·2 = 4 (even, green).
 
-After normalize: sorted by rank, renumbered 0..5.
+After normalize_broken: sorted by rank, renumbered 0..5.
 -/
 
 /-- The pruned slice has 6 entries (all non-empty survive).
