@@ -2745,6 +2745,43 @@ lemma preSliceToComponent'_sets_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
     (preSliceToComponent' ps hpos hne hdj h_inj h_lt).sets i = (ps.get i).s := by
   rfl
 
+/-- **Tree-model `parent` characterization (R4):** for `preSliceToComponent'`,
+    `parent i` reduces to the nearest-position search using `(ps.get _).r`
+    directly (since `rank i = ⟨(ps.get i).r, _⟩` definitionally). The rank tree
+    is NON-trivial: `parent` can be `some j` when a position `j > i` has
+    `(ps.get j).r < (ps.get i).r` — unlike the flat `preSliceToComponent`
+    where `rank = id` forces `parent = none` for all `i`. -/
+lemma preSliceToComponent'_parent_def (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (i : Fin ps.length) :
+    (preSliceToComponent' ps hpos hne hdj h_inj h_lt).parent i =
+      if h : ∃ j : Fin ps.length, (i : ℕ) < j ∧ (ps.get j).r < (ps.get i).r ∧
+              ∀ k : Fin ps.length, (i : ℕ) < k → (k : ℕ) < j → (ps.get i).r ≤ (ps.get k).r
+       then some (Classical.choose h) else none := by
+  rfl
+
+/-- If `parent i = some j` in the tree-model component, then `j > i`,
+    `(ps.get j).r < (ps.get i).r`, and `j` is the NEAREST such position
+    (minimality: no position between `i` and `j` has rank `< (ps.get i).r`). -/
+lemma preSliceToComponent'_parent_eq_some_imp (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (i j : Fin ps.length)
+    (hpar : (preSliceToComponent' ps hpos hne hdj h_inj h_lt).parent i = some j) :
+    (i : ℕ) < j ∧ (ps.get j).r < (ps.get i).r ∧
+    ∀ k : Fin ps.length, (i : ℕ) < k → (k : ℕ) < j → (ps.get i).r ≤ (ps.get k).r := by
+  rw [preSliceToComponent'_parent_def] at hpar
+  split_ifs at hpar with h
+  · injection hpar with hj
+    subst hj
+    exact Classical.choose_spec h
+
+
 /-- After `preSliceToComponent`, `rank = id`, so `rank i = i` for all `i`. -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see REFACTOR_PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
