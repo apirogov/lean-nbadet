@@ -1402,6 +1402,65 @@ lemma profileLT_asymm {a b : List ℕ} (h : profileLT a b) : ¬profileLT b a := 
     · -- Both prefix-extension: a.length > b.length and b.length > a.length
       omega
 
+/-- `profileLT` is transitive. Via the `profileRank` strict-order embedding and
+    trichotomy of `<` on lists. -/
+lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT b c) :
+    profileLT a c := by
+  have h_elem_bound : ∀ (l : List ℕ) (x : ℕ), x ∈ l → x ≤ l.max?.getD 0 := by
+    intro l x hx
+    cases h : l.max? with
+    | none => simp [List.max?_eq_none_iff.mp h] at hx
+    | some m =>
+      have hm := (List.max?_eq_some_iff.mp h)
+      simp [h]; exact hm.2 x hx
+  set maxLen := max (max a.length b.length) c.length
+  set maxVal := max (max (a.max?.getD 0) (b.max?.getD 0)) (c.max?.getD 0)
+  have ha_len : a.length ≤ maxLen := by simp [maxLen]
+  have hb_len : b.length ≤ maxLen := by simp [maxLen]
+  have hc_len : c.length ≤ maxLen := by simp [maxLen]
+  have hae : ∀ x ∈ a, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound a x hx) (by simp [maxVal])
+  have hbe : ∀ x ∈ b, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound b x hx) (by simp [maxVal])
+  have hce : ∀ x ∈ c, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound c x hx) (by simp [maxVal])
+  have hra_lt_b := profileLT_rank maxLen maxVal hab ha_len hb_len hae hbe
+  have hrb_lt_c := profileLT_rank maxLen maxVal hbc hb_len hc_len hbe hce
+  have hra_lt_c : profileRank maxLen maxVal a < profileRank maxLen maxVal c :=
+    Nat.lt_trans hra_lt_b hrb_lt_c
+  by_contra h_neg
+  by_cases hac : profileLT a c
+  · exact h_neg hac
+  · by_cases hca : profileLT c a
+    · have hrc_lt_a := profileLT_rank maxLen maxVal hca hc_len ha_len hce hae
+      exact Nat.lt_irrefl _ (Nat.lt_trans hra_lt_c hrc_lt_a)
+    · simp only [profileLT] at hac hca
+      have hm : min c.length a.length = min a.length c.length := by omega
+      rw [hm] at hca
+      have hn_lt_ac : ¬(a.take (min a.length c.length) < c.take (min a.length c.length)) :=
+        fun h => hac (Or.inl h)
+      have hn_ext_ac : a.take (min a.length c.length) = c.take (min a.length c.length) → ¬(a.length > c.length) :=
+        fun heq h => hac (Or.inr ⟨heq, h⟩)
+      have hn_lt_ca : ¬(c.take (min a.length c.length) < a.take (min a.length c.length)) :=
+        fun h => hca (Or.inl h)
+      have hn_ext_ca : c.take (min a.length c.length) = a.take (min a.length c.length) → ¬(c.length > a.length) :=
+        fun heq h => hca (Or.inr ⟨heq, h⟩)
+      rcases lt_trichotomy (a.take (min a.length c.length)) (c.take (min a.length c.length)) with hlt | heq | hgt
+      · exact hn_lt_ac hlt
+      · have h_not_gt : ¬(a.length > c.length) := hn_ext_ac heq
+        have h_not_gt2 : ¬(c.length > a.length) := hn_ext_ca heq.symm
+        have hlen_eq : a.length = c.length := by omega
+        have ha_take : a.take (min a.length c.length) = a := by
+          have hm : min a.length c.length = a.length := by rw [hlen_eq]; omega
+          rw [hm]; exact (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+        have hc_take : c.take (min a.length c.length) = c := by
+          have hm : min a.length c.length = c.length := by rw [hlen_eq]; omega
+          rw [hm]; exact (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+        rw [ha_take, hc_take] at heq
+        subst heq
+        exact profileLT_asymm hab hbc
+      · exact hn_lt_ca hgt
+
 /-- If `parent i = some p`, then `rankProfile c p` is a prefix of `rankProfile c k`
     for any `k` with `i < k < p` (the walk-up from `k` passes through `p`).
 
