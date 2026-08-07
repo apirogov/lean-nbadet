@@ -1461,6 +1461,21 @@ lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT 
         exact profileLT_asymm hab hbc
       · exact hn_lt_ca hgt
 
+/-- `profileLEk` is transitive: `a ⪯_k b` and `b ⪯_k c` imply `a ⪯_k c`.
+    Four cases from the two disjunctions (profileLT or kcut-equal), using
+    `profileLT_trans` for the (LT, LT) case and `eq_trans` for (eq, eq). -/
+lemma profileLEk_trans (k : ℕ) {a b c : List ℕ}
+    (hab : profileLEk k a b) (hbc : profileLEk k b c) :
+    profileLEk k a c := by
+  unfold profileLEk at hab hbc ⊢
+  rcases hab with hlt_ab | heq_ab
+  · rcases hbc with hlt_bc | heq_bc
+    · exact Or.inl (profileLT_trans hlt_ab hlt_bc)
+    · rw [heq_bc] at hlt_ab; exact Or.inl hlt_ab
+  · rcases hbc with hlt_bc | heq_bc
+    · rw [← heq_ab] at hlt_bc; exact Or.inl hlt_bc
+    · exact Or.inr (heq_ab.trans heq_bc)
+
 /-- If `parent i = some p`, then `rankProfile c p` is a prefix of `rankProfile c k`
     for any `k` with `i < k < p` (the walk-up from `k` passes through `p`).
 
