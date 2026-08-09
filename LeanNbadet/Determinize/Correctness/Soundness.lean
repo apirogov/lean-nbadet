@@ -1476,6 +1476,13 @@ lemma profileLEk_trans (k : ℕ) {a b c : List ℕ}
     · rw [← heq_ab] at hlt_bc; exact Or.inl hlt_bc
     · exact Or.inr (heq_ab.trans heq_bc)
 
+/-- `profileLEk` is reflexive: `a ⪯_k a`. Trivially `kcut k a = kcut k a`. -/
+lemma profileLEk_refl (k : ℕ) (a : List ℕ) : profileLEk k a a := by
+  unfold profileLEk; exact Or.inr rfl
+
+/-- `profileEqk` is reflexive. -/
+lemma profileEqk_refl (k : ℕ) (a : List ℕ) : profileEqk k a a := rfl
+
 /-- If `parent i = some p`, then `rankProfile c p` is a prefix of `rankProfile c k`
     for any `k` with `i < k < p` (the walk-up from `k` passes through `p`).
 
