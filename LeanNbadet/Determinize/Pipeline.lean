@@ -771,6 +771,96 @@ lemma normalize_rank_lt_length (ps : PreSlice Q) (i : ℕ) (h : i < ps.length) :
   rw [h_filter_app, List.length_append] at h_partition
   omega
 
+/-- **Dense rank ≤ original rank (hmono building block):** `normalize` maps
+    original rank `r` to dense rank `r'` with `r' ≤ r`, **when the pre-slice's
+    ranks are injective**. The dense rank is `#{<r} + #{<i, =r}`. With injectivity,
+    `#{<r} ≤ r` (at most `r` distinct values in `{0, ..., r-1}`), and `#{<i, =r} ≤ 1`
+    (at most one entry with rank `= r` before position `i`). So `r' ≤ r + 1`... actually
+    `r' = #{<r} + #{<i, =r} ≤ r + 1`. But with the tie-break, position `i` itself has
+    rank `r`, so `#{<i, =r}` counts entries before `i` with rank `r`, which is 0 (by
+    injectivity, no other entry has rank `r`). So `r' = #{<r} ≤ r`.
+    This is the key fact for `normalize` monotonicity: dense ranks are
+    lex-smaller than original ranks, making profiles lex-smaller. -/
+lemma normalize_dense_rank_le (ps : PreSlice Q) (i : ℕ) (h : i < ps.length)
+    (h_inj : ∀ (j k : ℕ) (hj : j < ps.length) (hk : k < ps.length), j ≠ k →
+      (ps[j]'hj).r ≠ (ps[k]'hk).r) :
+    ((normalize ps)[i]'(by rw [normalize_length ps]; exact h)).r ≤ (ps[i]'h).r := by
+  simp only [normalize, List.getElem_mapIdx]
+  set r := (ps[i]'h).r
+  set a := (ps.filter (fun e' => e'.r < r)).length
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
+  have h_b_eq_zero : b = 0 := by
+    by_contra hne
+    -- b > 0 means ∃ entry in ps.take i with .r = r.
+    -- But by injectivity, only ps[i] has rank r, and ps[i] ∉ ps.take i.
+    -- Contradiction.
+    have h_pos : 0 < b := by omega
+    -- Get an element from the filter (b = length of filter > 0 → filter ≠ [])
+    have h_filter_nonempty : (ps.take i).filter (fun e' => e'.r = r) ≠ [] := by
+      by_contra h_nil
+      have : ((ps.take i).filter (fun e' => e'.r = r)).length = 0 := by
+        rw [h_nil]; simp
+      omega
+    cases h_filter : (ps.take i).filter (fun e' => e'.r = r) with
+    | nil => exact absurd h_filter h_filter_nonempty
+    | cons e' _ =>
+    have he'_filter_mem : e' ∈ (ps.take i).filter (fun e' => e'.r = r) := by
+      rw [h_filter]; exact .head _
+    have he'_mem : e' ∈ ps.take i := (List.mem_filter.mp he'_filter_mem).1
+    have he'_r : e'.r = r := by
+      have h_decide := (List.mem_filter.mp he'_filter_mem).2
+      exact decide_eq_true_iff.mp h_decide
+    obtain ⟨j, hj_lt, hj_eq⟩ := List.mem_iff_getElem.mp he'_mem
+    have hj_lt_ps : j < ps.length := by
+      have : j < (ps.take i).length := hj_lt
+      rw [List.length_take] at this
+      omega
+    have h_j_r : (ps[j]'hj_lt_ps).r = r := by
+      have h_take_eq : (ps.take i)[j]'hj_lt = ps[j]'hj_lt_ps := by
+        simp [List.getElem_take]
+      rw [← h_take_eq, hj_eq]; exact he'_r
+    have h_j_lt_i : j < i := by
+      have h_take_len : (ps.take i).length = min i ps.length := List.length_take
+      have : j < min i ps.length := h_take_len ▸ hj_lt
+      omega
+    have h_j_ne_i : j ≠ i := by omega
+    exact h_inj j i hj_lt_ps h h_j_ne_i (by rw [h_j_r])
+  rw [h_b_eq_zero]
+  have h_a_le : a ≤ r := by
+    -- Pigeonhole: with injective ranks, at most r entries have rank < r.
+    -- (ps.map (·.r)).Nodup from h_inj; filter is a sublist → nodup;
+    -- toFinset ⊆ range r → card ≤ r; nodup → card = length.
+    have hlen : (ps.map (·.r)).length = ps.length := by simp
+    have h_rank_nodup : (ps.map (·.r)).Nodup := by
+      rw [List.nodup_iff_injective_getElem]
+      intro i j h_eq
+      have h_i_lt : ↑i < ps.length := by rw [← hlen]; exact i.is_lt
+      have h_j_lt : ↑j < ps.length := by rw [← hlen]; exact j.is_lt
+      have h_ranks : (ps[↑i]'h_i_lt).r = (ps[↑j]'h_j_lt).r := by
+        have h1 : (ps.map (·.r))[↑i]'(i.is_lt) = (ps[↑i]'h_i_lt).r := by simp
+        have h2 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_j_lt).r := by simp
+        rw [← h1, ← h2]; exact h_eq
+      by_contra h_ne
+      have h_val_ne : (↑i : ℕ) ≠ ↑j := fun h => h_ne (Fin.eq_of_val_eq h)
+      exact absurd h_ranks (h_inj ↑i ↑j h_i_lt h_j_lt h_val_ne)
+    have h_filter_sublist : (ps.filter (fun e' => e'.r < r)).Sublist ps := List.filter_sublist
+    have h_filter_rank_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
+      h_rank_nodup.sublist (List.Sublist.map (·.r) h_filter_sublist)
+    have h_card : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset.card =
+        ((ps.filter (fun e' => e'.r < r)).map (·.r)).length :=
+      List.toFinset_card_of_nodup h_filter_rank_nodup
+    have h_sub : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset ⊆ Finset.range r := by
+      intro r' hr'
+      rw [List.mem_toFinset] at hr'
+      obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hr'
+      rw [Finset.mem_range, ← he_r]
+      exact decide_eq_true_iff.mp (List.mem_filter.mp he_mem).2
+    have h_cardle := Finset.card_le_card h_sub
+    rw [h_card, Finset.card_range] at h_cardle
+    rw [List.length_map] at h_cardle
+    exact h_cardle
+  omega
+
 /-- Helper: position `i` is in `(ps.drop i).filter(= r)` when `ps[i].r = r`
     (so the latter's length is `≥ 1`). -/
 private lemma drop_filter_pos (ps : PreSlice Q) (r : ℕ) (i : ℕ)
