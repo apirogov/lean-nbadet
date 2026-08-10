@@ -1993,6 +1993,72 @@ lemma profileLEk_of_profileLT {k : ℕ} {a b : List ℕ}
       -- Goal: profileLT (b ++ middle) b, with middle ≠ []
       exact profileLT_strict_extend b middle hmid_ne
 
+/-- **Pointwise ≤ on same-length lists → `List.Lex` or equal.**
+    If `a.length = b.length` and every `a[i] ≤ b[i]`, then either all
+    elements are equal (`a = b`) or the first differing position has
+    `a[j] < b[j]` (giving `List.Lex (· < ·) a b`).
+    Used for `normalize` monotonicity: dense ranks are ≤ original ranks. -/
+lemma lex_of_pointwise_le (a b : List ℕ) (hlen : a.length = b.length)
+    (hpw : ∀ i : Fin a.length, a.get i ≤ b.get (i.cast hlen)) :
+    a = b ∨ List.Lex (· < ·) a b := by
+  revert hpw hlen; revert b
+  induction a with
+  | nil =>
+    intro b hlen hpw; left
+    have : b.length = 0 := by rw [← hlen]; rfl
+    exact (List.eq_nil_of_length_eq_zero this).symm
+  | cons a₀ as ih =>
+    intro b hlen hpw
+    cases hb : b with
+    | nil => rw [hb] at hlen; exact absurd hlen (by simp)
+    | cons b₀ bs =>
+    subst hb
+    have h₀ : a₀ ≤ b₀ := hpw ⟨0, by simp⟩
+    rcases Nat.lt_or_eq_of_le h₀ with hlt | heq
+    · right; exact List.Lex.rel hlt
+    · have hlen' : as.length = bs.length := by
+        have : as.length + 1 = bs.length + 1 := by
+          have := hlen; simp only [List.length_cons] at this; exact this
+        omega
+      have hpw' : ∀ i : Fin as.length, as.get i ≤ bs.get (i.cast hlen') := by
+        intro i
+        have hpos : i.val + 1 < (a₀ :: as).length := by
+          have : (a₀ :: as).length = as.length + 1 := rfl; omega
+        exact hpw ⟨i + 1, hpos⟩
+      rcases ih bs hlen' hpw' with heq' | hlex
+      · left; rw [heq', heq]
+      · right; rw [heq]; exact List.Lex.cons hlex
+
+/-- **Pointwise ≤ on same-length profiles → `profileLEk`.**
+    If two rank-profiles have the same length and every element of the first
+    is `≤` the corresponding element of the second, then `profileLEk k`
+    holds for any `k`. This is the key lemma for **`normalize` monotonicity**
+    (det:1463–1465): `normalize` preserves the rank tree (same profile length)
+    and assigns dense ranks `≤` original ranks (`normalize_dense_rank_le`),
+    so the normalized profile is pointwise `≤` the original, giving
+    `profileLEk k (rp c' j) (rp c i)`.
+
+    Proof: `lex_of_pointwise_le` gives `a = b ∨ List.Lex (· < ·) a b`.
+    If `a = b`, kcuts are equal (`profileEqk`).
+    If `List.Lex`, same length makes `profileLT` reduce to lex, then
+    `profileLEk_of_profileLT` gives `profileLEk`. -/
+lemma profileLEk_of_pointwise_le (a b : List ℕ) (k : ℕ) (hlen : a.length = b.length)
+    (hpw : ∀ i : Fin a.length, a.get i ≤ b.get (i.cast hlen)) :
+    profileLEk k a b := by
+  rcases lex_of_pointwise_le a b hlen hpw with heq | hlex
+  · right; rw [heq]
+  · -- Same length → profileLT reduces to List.Lex on full lists
+    -- profileLEk_of_profileLT gives profileLEk from profileLT
+    have hprof : profileLT a b := by
+      show a.take (min a.length b.length) < b.take (min a.length b.length) ∨ _
+      rw [hlen]
+      simp only [min_self, List.take_length]
+      rw [show a.take b.length = a from List.take_of_length_le (by omega : a.length ≤ b.length)]
+      left; exact hlex
+    rcases profileLEk_of_profileLT hprof with hlt | heq
+    · left; exact hlt
+    · right; exact heq
+
 /-- Step 1 (det:1454–1496): in every transition, the rank-profile of the
     tracked run-state cannot get worse w.r.t. the dominating rank's k-cut.
 
