@@ -2944,6 +2944,8 @@ lemma preSliceToComponent_normalize_parent_def (ps : PreSlice Q)
   rfl
 
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
+
+/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_broken_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
