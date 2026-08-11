@@ -1053,6 +1053,29 @@ lemma normalize_rank_lt_iff (ps : PreSlice Q) (j k : ℕ)
   have h_norm_ge := h_ge_imp h_ge
   omega
 
+/-- **Order isomorphism (≤ version):** with injective ranks,
+    `(ps[j]).r ≤ (ps[k]).r ↔ ((normalize ps)[j]).r ≤ ((normalize ps)[k]).r`.
+    Contrapositive of `normalize_rank_lt_iff` (with j,k swapped). -/
+lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
+    (hj : j < ps.length) (hk : k < ps.length)
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    (ps[j]'hj).r ≤ (ps[k]'hk).r ↔
+      ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r ≤
+        ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r := by
+  refine ⟨fun hle => ?_, fun hle => ?_⟩
+  · by_contra hnot
+    have hnorm_lt : ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r <
+        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r := by omega
+    have hps_lt : (ps[k]'hk).r < (ps[j]'hj).r :=
+      (normalize_rank_lt_iff ps k j hk hj h_inj).mpr hnorm_lt
+    omega
+  · by_contra hnot
+    have hps_lt : (ps[k]'hk).r < (ps[j]'hj).r := by omega
+    have hnorm_lt : ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r <
+        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r :=
+      (normalize_rank_lt_iff ps k j hk hj h_inj).mp hps_lt
+    omega
 
 /-- **`normalize_broken` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
     an index `i` into `normalize_broken ps` whose `.s` equals `e.s`. (Used for
@@ -2920,8 +2943,6 @@ lemma preSliceToComponent_normalize_parent_def (ps : PreSlice Q)
       then some (Classical.choose h) else none := by
   rfl
 
-
-/-- After `preSliceToComponent_broken`, `rank = id`, so `rank i = i` for all `i`. -/
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_broken_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
