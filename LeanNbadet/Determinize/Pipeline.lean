@@ -1021,6 +1021,38 @@ lemma normalize_rank_injective (ps : PreSlice Q) (i j : ℕ)
     have := normalize_rank_injective_lt ps j i hj hi hlt
     intro h_eq; exact this h_eq.symm
 
+/-- **Order isomorphism (hmono building block):** with injective ranks,
+    `(ps[j]).r < (ps[k]).r ↔ ((normalize ps)[j]).r < ((normalize ps)[k]).r`.
+    Forward: `normalize_order_respecting`. Backward: contrapositive of forward
+    (swapped j,k) + injectivity (to rule out equality).
+    This gives a full order isomorphism, preserving the rank tree parent structure. -/
+lemma normalize_rank_lt_iff (ps : PreSlice Q) (j k : ℕ)
+    (hj : j < ps.length) (hk : k < ps.length)
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    (ps[j]'hj).r < (ps[k]'hk).r ↔
+      ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r <
+        ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r := by
+  refine ⟨fun h => normalize_order_respecting ps j k hj hk h, fun h => ?_⟩
+  by_cases h_jk : j = k
+  · subst h_jk; omega
+  have h_r_ne : (ps[j]'hj).r ≠ (ps[k]'hk).r := h_inj j k hj hk h_jk
+  have h_fwd_swap : (ps[k]'hk).r < (ps[j]'hj).r →
+      ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r <
+        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r :=
+    normalize_order_respecting ps k j hk hj
+  have h_ge_imp : (ps[k]'hk).r ≤ (ps[j]'hj).r →
+      ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r ≤
+        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r := by
+    intro hle
+    rcases Nat.lt_or_eq_of_le hle with hlt | heq
+    · exact Nat.le_of_lt (h_fwd_swap hlt)
+    · exact absurd heq h_r_ne.symm
+  by_contra h_not
+  have h_ge : (ps[k]'hk).r ≤ (ps[j]'hj).r := by omega
+  have h_norm_ge := h_ge_imp h_ge
+  omega
+
 
 /-- **`normalize_broken` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
     an index `i` into `normalize_broken ps` whose `.s` equals `e.s`. (Used for
