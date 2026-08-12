@@ -237,6 +237,70 @@ lemma profileLEk_singleton {k a b : ℕ} : profileLEk k [a] [b] ↔ a ≤ b := b
     · left; exact hlt
     · right; simp [heq]
 
+/-- `profileEqk` implies `kcutLast` equality (k-cuts are equal → last elements equal). -/
+lemma kcutLast_eq_of_profileEqk {k : ℕ} {a b : List ℕ}
+    (h : profileEqk k a b) : kcutLast k a = kcutLast k b := by
+  rw [profileEqk] at h
+  rw [kcutLast, kcutLast, h]
+
+/-- Head of `dropWhile (· < k) p` is NOT `< k` (it's the first element not dropped). -/
+private lemma head_dropWhile_not_lt {k : ℕ} {p : List ℕ} {hd : ℕ} {tl : List ℕ}
+    (h : p.dropWhile (· < k) = hd :: tl) : ¬ (hd < k) := by
+  induction p with
+  | nil => simp at h
+  | cons y ys ih =>
+    simp only [List.dropWhile_cons] at h
+    by_cases hp : decide (y < k) = true
+    · rw [if_pos hp] at h; exact ih h
+    · rw [if_neg hp] at h
+      injection h with hy _
+      subst hd; exact fun hlt => hp (by simp [hlt])
+
+/-- `kcutLast k p < k` implies `kcut k p = p` (no element ≥ k was found,
+    so the k-cut is the entire profile). -/
+lemma kcut_eq_self_of_kcutLast_lt {k : ℕ} {p : List ℕ}
+    (h : kcutLast k p < k) : kcut k p = p := by
+  -- If some x ≥ k is in p, the first such x is the last element of kcut,
+  -- so kcutLast ≥ k. Hence kcutLast < k ⟹ no x ≥ k ⟹ takeWhile = p ⟹ kcut = p.
+  by_cases hex : ∃ x ∈ p, k ≤ x
+  · obtain ⟨x, hx_mem, hx_ge⟩ := hex
+    have hdrop_ne : p.dropWhile (· < k) ≠ [] := by
+      intro h
+      rw [List.dropWhile_eq_nil_iff] at h
+      have := h x hx_mem
+      rw [decide_eq_true_iff] at this
+      omega
+    obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop_ne
+    have hhd_ge : k ≤ hd := by
+      have hnot := head_dropWhile_not_lt hdrop_eq
+      omega
+    -- kcut = takeWhile ++ [hd], kcutLast = hd ≥ k, contradicting h
+    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+      rw [kcut, hdrop_eq]
+    have hlast : kcutLast k p = hd := by
+      rw [kcutLast, hkcut, List.getLast?_append]
+      simp
+    rw [hlast] at h
+    omega
+  · -- No element ≥ k: all elements < k, so takeWhile = p, dropWhile = [], kcut = p
+    push_neg at hex
+    have hdrop : p.dropWhile (· < k) = [] := by
+      rw [List.dropWhile_eq_nil_iff]
+      intro x hx; exact decide_eq_true_iff.mpr (hex x hx)
+    have htw : p.takeWhile (· < k) = p := by
+      rw [List.takeWhile_eq_self_iff]
+      intro x hx; exact decide_eq_true_iff.mpr (hex x hx)
+    rw [kcut, hdrop, List.append_nil, htw]
+
+/-- `profileEqk k a b` + `kcutLast k a < k` implies `a = b`
+    (k-cut = full profile, and k-cuts are equal). -/
+lemma profile_eq_of_profileEqk_of_kcutLast_lt {k : ℕ} {a b : List ℕ}
+    (h_eq : profileEqk k a b) (h_lt : kcutLast k a < k) : a = b := by
+  have ha := kcut_eq_self_of_kcutLast_lt h_lt
+  have hb := kcut_eq_self_of_kcutLast_lt (by rw [← kcutLast_eq_of_profileEqk h_eq]; exact h_lt)
+  rw [profileEqk, ha, hb] at h_eq
+  exact h_eq
+
 /-! ## Auxiliary: a finite-list measure making `profileLT` well-founded -/
 
 /-- Pad a list to length `maxLen` with `maxVal + 1`, then encode as a natural
