@@ -3061,6 +3061,42 @@ lemma accepting_run_visits_leftChild_inf
   exact accepting_successor_in_some_leftChild nba (c i).comp (w i)
     (ρ (i + 1)) hi_accept h_img
 
+/-- **C1 (tree-model):** accepting run visits left children infinitely often.
+    Same as `accepting_run_visits_leftChild_inf` but using `macroStateSeq` and
+    `run_containment` (tree-preserving normalize). -/
+lemma accepting_run_visits_leftChild_inf_tree
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∃ᶠ i in Filter.atTop,
+      ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+        (acceptingRun nba w haccept) (i + 1) ∈
+          leftChild nba (macroStateSeq nba ms0 w htrans i).comp j (w i) := by
+  let ρ := acceptingRun nba w haccept
+  let c := macroStateSeq nba ms0 w htrans
+  have h_inf_accept := acceptingRun_inf_accept nba w haccept
+  have h_inf_accept_succ : ∃ᶠ i in Filter.atTop, ρ (i + 1) ∈ nba.accept := by
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨k, hk_ge, hk_acc⟩ := (Filter.frequently_atTop.mp h_inf_accept) (N + 1)
+    refine ⟨k - 1, ?_, ?_⟩
+    · omega
+    · have hk1 : k - 1 + 1 = k := Nat.sub_add_cancel (by omega)
+      rw [hk1]; exact hk_acc
+  have h_rc := run_containment nba w haccept ms0 hinit htrans
+  refine h_inf_accept_succ.mono ?_
+  intro i hi_accept
+  have h_tr := acceptingRun_trans nba w haccept i
+  have h_img : ρ (i + 1) ∈ nba.setImage (c i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rc i, h_tr⟩
+  exact accepting_successor_in_some_leftChild nba (c i).comp (w i)
+    (ρ (i + 1)) hi_accept h_img
+
 /-- **Step 3+4 combined: after stabilization, mᵢ ≥ k AND k is never red
     (det:1508–1532).**
 
