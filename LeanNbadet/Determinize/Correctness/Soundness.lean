@@ -2634,6 +2634,29 @@ noncomputable def profileAt
     (acceptingRun nba w haccept n)
     (run_containment nba w haccept ms0 hinit htrans n)
 
+/-- **R9: Profile stabilization for `profileAt` (det:1498-1506).**
+    Applies `profile_stabilizes` to the `profileAt` sequence, using `hmono`
+    and `hbounded` as hypotheses. After some time `i0`, the k-cut is stable. -/
+lemma profileAt_stabilizes
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k bound : ℕ)
+    (hmono : ∀ i, profileLEk k
+      (profileAt nba w haccept ms0 hinit htrans (i + 1))
+      (profileAt nba w haccept ms0 hinit htrans i))
+    (hbounded : ∀ i, (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profileAt nba w haccept ms0 hinit htrans i), r ≤ bound + k) :
+    ∃ i₀, ∀ i ≥ i₀,
+      profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
+                  (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
+  exact profile_stabilizes
+    (fun n => profileAt nba w haccept ms0 hinit htrans n) k bound hmono hbounded
+
 /-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq_broken n).comp.rank i = i`.
     This is `rfl` after unfolding `macroStateSeq_broken (m+1) → macroTransition_broken →
     msComponentTransition_broken → preSliceToComponent_broken` (all defeq). -/
