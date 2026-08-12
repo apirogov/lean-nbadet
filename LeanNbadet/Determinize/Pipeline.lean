@@ -2943,7 +2943,150 @@ lemma preSliceToComponent_normalize_parent_def (ps : PreSlice Q)
       then some (Classical.choose h) else none := by
   rfl
 
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
+/-- **Parent preservation (hmono building block):** the rank tree parent is
+    the SAME before and after `normalize` (modulo `Fin.cast` on the arity
+    equality). Uses the rank order isomorphism to show the parent conditions
+    are equivalent, plus uniqueness of the nearest `j`.
+
+    Since `Fin.cast` is definitionally the identity on `ℕ` values, all cast
+    plumbing is `rfl`. -/
+lemma preSliceToComponent_normalize_parent_eq
+    (c_orig c_norm : Component Q poolSize)
+    (h_arity : c_orig.arity = c_norm.arity)
+    (h_rank_lt : ∀ (i j : Fin c_orig.arity), (c_orig.rank i : ℕ) < (c_orig.rank j : ℕ) ↔
+      (c_norm.rank (i.cast h_arity) : ℕ) < (c_norm.rank (j.cast h_arity) : ℕ))
+    (h_rank_le : ∀ (i j : Fin c_orig.arity), (c_orig.rank i : ℕ) ≤ (c_orig.rank j : ℕ) ↔
+      (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank (j.cast h_arity) : ℕ))
+    (i : Fin c_orig.arity) :
+    c_norm.parent (i.cast h_arity) = Option.map (Fin.cast h_arity) (c_orig.parent i) := by
+  -- Both parents are: if ∃ j, conditions then some (choose h) else none
+  -- The conditions are equivalent via h_rank_lt / h_rank_le (since Fin.cast is
+  -- identity on ℕ values, (i.cast h_arity : ℕ) = (i : ℕ)).
+  have hcast_val : ∀ (j : Fin c_orig.arity), (j.cast h_arity : ℕ) = (j : ℕ) := fun _ => rfl
+  have hcast_val' : ∀ (j : Fin c_norm.arity), (j.cast h_arity.symm : ℕ) = (j : ℕ) := fun _ => rfl
+  -- Uniqueness of the parent witness in c_norm
+  have h_unique : ∀ (j1 j2 : Fin c_norm.arity),
+      ((i.cast h_arity : ℕ) < j1 ∧ (c_norm.rank j1 : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
+       ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j1 → (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ)) →
+      ((i.cast h_arity : ℕ) < j2 ∧ (c_norm.rank j2 : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
+       ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j2 → (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ)) →
+      j1 = j2 := by
+    intro j1 j2 ha hb
+    by_contra hne; have : (j1 : ℕ) < j2 ∨ (j2 : ℕ) < j1 := by omega
+    rcases this with hlt | hgt
+    · have := hb.2.2 j1 ha.1 hlt; omega
+    · have := ha.2.2 j2 hb.1 hgt; omega
+  -- Case split on whether the normalize parent exists
+  by_cases h_norm : ∃ j : Fin c_norm.arity,
+    (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
+    ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
+      c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
+  · -- normalize parent exists → original parent also exists (via rank iso)
+    have h_choose_norm := Classical.choose_spec h_norm
+    -- Don't destructure h_norm; keep it for if_pos and Classical.choose
+    set j := Classical.choose h_norm
+    have hj_spec : (i.cast h_arity : ℕ) < j ∧ (c_norm.rank j : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
+      ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j →
+        (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ) := h_choose_norm
+    obtain ⟨hj_i, hj_r, hj_min⟩ := hj_spec
+    have h_orig : ∃ j' : Fin c_orig.arity, (i : ℕ) < j' ∧ c_orig.rank j' < c_orig.rank i ∧
+      ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j' → c_orig.rank i ≤ c_orig.rank k := by
+      refine ⟨j.cast h_arity.symm, hj_i, ?_, ?_⟩
+      · have hcast_j : (j.cast h_arity.symm).cast h_arity = j := rfl
+        have hrank_j : c_norm.rank ((j.cast h_arity.symm).cast h_arity) = c_norm.rank j :=
+          congrArg c_norm.rank hcast_j
+        have hlt_iff := h_rank_lt (j.cast h_arity.symm) i
+        rw [hrank_j] at hlt_iff
+        -- hlt_iff: (c_orig.rank (j.cast h_arity.symm) : ℕ) < (c_orig.rank i : ℕ) ↔
+        --          (c_norm.rank j : ℕ) < (c_norm.rank (Fin.cast h_arity i) : ℕ)
+        -- hj_r : c_norm.rank j < c_norm.rank (Fin.cast h_arity i)  (Fin.lt)
+        -- Need: c_orig.rank (j.cast h_arity.symm) < c_orig.rank i  (Fin.lt)
+        -- h_rank_lt uses (c_orig.rank i : ℕ) < (c_orig.rank j : ℕ) (Nat.lt on coerced Fin)
+        -- Fin.lt is defined as Fin.val a < Fin.val b, which IS Nat.lt on coerced values.
+        -- So (c_orig.rank j' : ℕ) < (c_orig.rank i : ℕ) is the same as c_orig.rank j' < c_orig.rank i.
+        -- The iff should work if the types match.
+        exact hlt_iff.mpr hj_r
+      intro k hki hkj
+      have hle_iff := h_rank_le i k
+      -- hle_iff: (c_orig.rank i) ≤ (c_orig.rank k) ↔ (c_norm.rank (i.cast h_arity)) ≤ (c_norm.rank (k.cast h_arity))
+      -- hj_min (k.cast h_arity) gives: (c_norm.rank (i.cast h_arity)) ≤ (c_norm.rank (k.cast h_arity))
+      have hle := hle_iff.mpr (hj_min (k.cast h_arity) hki hkj)
+      exact hle
+    -- Both parents are `some (choose ...)`; show they pick the same j (via uniq)
+    have h_choose_orig := Classical.choose_spec h_orig
+    -- Translate h_choose_orig to the normalize setting
+    have h_orig_as_norm : (i.cast h_arity : ℕ) < Fin.cast h_arity (Classical.choose h_orig) ∧
+        (c_norm.rank (Fin.cast h_arity (Classical.choose h_orig)) : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
+        ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k →
+          (k : ℕ) < Fin.cast h_arity (Classical.choose h_orig) →
+          (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ) := by
+      refine ⟨h_choose_orig.1, (h_rank_lt (Classical.choose h_orig) i).mp h_choose_orig.2.1, ?_⟩
+      intro k hki hkj
+      have hcast_k : (k.cast h_arity.symm).cast h_arity = k := rfl
+      have hrank_k : c_norm.rank ((k.cast h_arity.symm).cast h_arity) = c_norm.rank k :=
+        congrArg c_norm.rank hcast_k
+      have hle := h_rank_le i (k.cast h_arity.symm)
+      rw [hrank_k] at hle
+      have := h_choose_orig.2.2 (k.cast h_arity.symm) hki (by
+        have h1 : (k.cast h_arity.symm : ℕ) = (k : ℕ) := rfl
+        have h2 : ((Classical.choose h_orig : Fin c_orig.arity) : ℕ) =
+            ((Fin.cast h_arity (Classical.choose h_orig)) : ℕ) := rfl
+        omega)
+      exact hle.mp this
+    have h_eq : j = Fin.cast h_arity (Classical.choose h_orig) :=
+      h_unique _ _ h_choose_norm h_orig_as_norm
+    -- Unfold both parents. Both are if-then-else.
+    unfold Component.parent
+    -- LHS: if h_norm then some (choose h_norm) else none → some (choose h_norm) (since h_norm holds)
+    -- RHS: Option.map ... (if h_orig then some (choose h_orig) else none) → some (Fin.cast h_arity (choose h_orig))
+    -- h_eq: choose h_norm = Fin.cast h_arity (choose h_orig)
+    -- Use if_pos on both sides (both h_norm and h_orig hold)
+    have h_lhs_val : (if h : ∃ j : Fin c_norm.arity,
+        (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
+        ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
+          c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
+      then some (Classical.choose h) else none) = some j := by
+      simp only [dif_pos h_norm]
+      rfl
+    rw [h_lhs_val]
+    have h_rhs_val : Option.map (Fin.cast h_arity)
+        (if h : ∃ j : Fin c_orig.arity, (i : ℕ) < j ∧ c_orig.rank j < c_orig.rank i ∧
+          ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j → c_orig.rank i ≤ c_orig.rank k
+        then some (Classical.choose h) else none) = some (Fin.cast h_arity (Classical.choose h_orig)) := by
+      simp only [dif_pos h_orig, Option.map_some]
+    rw [h_rhs_val, h_eq]
+  · -- normalize parent doesn't exist → original also doesn't exist
+    have h_no_orig : ¬(∃ j : Fin c_orig.arity, (i : ℕ) < j ∧ (c_orig.rank j : ℕ) < (c_orig.rank i : ℕ) ∧
+      ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j → (c_orig.rank i : ℕ) ≤ (c_orig.rank k : ℕ)) := by
+      intro h_orig
+      obtain ⟨j, hj_i, hj_r, hj_min⟩ := h_orig
+      have h_norm' : ∃ j' : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < j' ∧
+          c_norm.rank j' < c_norm.rank (Fin.cast h_arity i) ∧
+          ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j' →
+            c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k := by
+        refine ⟨Fin.cast h_arity j, hj_i, (h_rank_lt j i).mp hj_r, ?_⟩
+        intro k hki hkj
+        have hcast_k : (k.cast h_arity.symm).cast h_arity = k := rfl
+        have hrank_k : c_norm.rank ((k.cast h_arity.symm).cast h_arity) = c_norm.rank k :=
+          congrArg c_norm.rank hcast_k
+        have hle := h_rank_le i (k.cast h_arity.symm)
+        rw [hrank_k] at hle
+        have := hj_min (k.cast h_arity.symm) hki hkj
+        exact hle.mp this
+      exact h_norm h_norm'
+    -- Both parents are none
+    unfold Component.parent
+    split_ifs with h1
+    · exfalso; exact h_no_orig h1
+    · -- RHS = Option.map ... none. Need LHS = none too.
+      -- LHS: if h : ∃ j : Fin c_norm.arity, ... then some ... else none
+      -- h_norm : ¬(∃ j : Fin c_norm.arity, ...)
+      by_cases h2 : ∃ j : Fin c_norm.arity,
+        (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
+        ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
+          c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
+      · exfalso; exact h_norm h2
+      · simp only [dif_neg h2, dif_neg h1, Option.map_none]
 
 /- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
 lemma preSliceToComponent_broken_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
