@@ -861,6 +861,30 @@ lemma normalize_dense_rank_le (ps : PreSlice Q) (i : ℕ) (h : i < ps.length)
     exact h_cardle
   omega
 
+/-- Dense rank lower bound: if `ps[i].r ≥ k` and there are `≥ k` entries with
+    `.r < k`, then the dense rank of `ps[i]` after `normalize` is `≥ k`.
+    Key for tree-model `step3_4_combined`: fresh entries (`.r ≥ k`) get
+    dense rank `≥ k` from `hfrozen`. -/
+lemma normalize_dense_rank_ge_of_frozen (ps : PreSlice Q) (k : ℕ) (i : ℕ) (h : i < ps.length)
+    (hk : k ≤ (ps[i]'h).r)
+    (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length) :
+    k ≤ ((normalize ps)[i]'(by rw [normalize_length ps]; exact h)).r := by
+  simp only [normalize, List.getElem_mapIdx]
+  set r := (ps[i]'h).r
+  set a := (ps.filter (fun e' => e'.r < r)).length
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
+  -- a ≥ (ps.filter (·.r < k)).length (since k ≤ r → .r < k → .r < r)
+  have h_a_ge : (ps.filter (fun e' => e'.r < k)).length ≤ a := by
+    unfold a
+    have hsub : List.Sublist
+        (ps.filter (fun e' => decide (e'.r < k)))
+        (ps.filter (fun e' => decide (e'.r < r))) :=
+      List.monotone_filter_right ps (fun e hp => by
+        have : e.r < k := decide_eq_true_iff.mp hp
+        exact decide_eq_true_iff.mpr (Nat.lt_of_lt_of_le this hk))
+    exact hsub.length_le
+  omega
+
 /-- Helper: position `i` is in `(ps.drop i).filter(= r)` when `ps[i].r = r`
     (so the latter's length is `≥ 1`). -/
 private lemma drop_filter_pos (ps : PreSlice Q) (r : ℕ) (i : ℕ)
