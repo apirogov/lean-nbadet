@@ -738,7 +738,36 @@ lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
   · omega
   · simp [walkUp, h]
 
-/-! ## lem:rp_idx (det:1367–1372) -/
+/-- All elements of `rankProfile c i` are `< poolSize` (since each is
+    `(c.rank j : ℕ)` for some `j`, and `c.rank j : Fin poolSize`).
+    Used for `hbounded` in `profile_stabilizes`. -/
+lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) : ∀ x ∈ rankProfile c i, x < poolSize := by
+  intro x hx
+  rw [rankProfile, List.mem_reverse] at hx
+  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
+      ∀ y, y ∈ walkUp c fuel j → y < poolSize := by
+    intro fuel
+    induction fuel with
+    | zero => intro j y hy; simp [walkUp] at hy
+    | succ fuel ih =>
+      intro j y hy
+      have h_walk : walkUp c (fuel + 1) j = (c.rank j : ℕ) ::
+          (match c.parent j with
+           | none => ([] : List ℕ)
+           | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else ([] : List ℕ)) := by
+        simp only [walkUp]
+      rw [h_walk, List.mem_cons] at hy
+      rcases hy with hy_head | hy_tail
+      · subst hy_head; exact Fin.is_lt _
+      · by_cases hpar : c.parent j = none
+        · rw [hpar] at hy_tail; simp at hy_tail
+        · obtain ⟨p, hpar⟩ := Option.ne_none_iff_exists.mp hpar
+          rw [hpar.symm] at hy_tail
+          have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c (hpar.symm)
+          simp only [hpar.symm, if_pos hjp] at hy_tail
+          exact ih p y hy_tail
+  exact aux c.arity i x hx
 
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
