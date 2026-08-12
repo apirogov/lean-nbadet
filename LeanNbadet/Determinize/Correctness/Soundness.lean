@@ -301,6 +301,27 @@ lemma profile_eq_of_profileEqk_of_kcutLast_lt {k : ℕ} {a b : List ℕ}
   rw [profileEqk, ha, hb] at h_eq
   exact h_eq
 
+/-- If `p` contains an element `≥ k`, then `kcutLast k p ≥ k`
+    (the first `≥ k` element is the last element of the k-cut). -/
+lemma kcutLast_ge_of_exists_ge {k : ℕ} {p : List ℕ}
+    (h : ∃ x ∈ p, k ≤ x) : k ≤ kcutLast k p := by
+  obtain ⟨x, hx_mem, hx_ge⟩ := h
+  by_cases hdrop : p.dropWhile (· < k) = []
+  · rw [List.dropWhile_eq_nil_iff] at hdrop
+    have := hdrop x hx_mem
+    rw [decide_eq_true_iff] at this
+    omega
+  · obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop
+    have hhd_ge : k ≤ hd := by
+      have hnot := head_dropWhile_not_lt hdrop_eq
+      omega
+    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+      rw [kcut, hdrop_eq]
+    have hlast : kcutLast k p = hd := by
+      rw [kcutLast, hkcut, List.getLast?_append]
+      simp
+    rw [hlast]; exact hhd_ge
+
 /-! ## Auxiliary: a finite-list measure making `profileLT` well-founded -/
 
 /-- Pad a list to length `maxLen` with `maxVal + 1`, then encode as a natural
@@ -801,6 +822,20 @@ lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
   cases h : c.arity
   · omega
   · simp [walkUp, h]
+
+/-- If `c.rank i ≥ k`, then `kcutLast k (rankProfile c i) ≥ k`
+    (the rank is the last element of the profile, so the profile has an
+    element `≥ k`). -/
+lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : Component Q poolSize}
+    (i : Fin c.arity) (hri : k ≤ (c.rank i : ℕ)) :
+    k ≤ kcutLast k (rankProfile c i) := by
+  have hlast := rankProfile_last c i
+  simp at hlast
+  rw [List.getLast?_eq_some_iff] at hlast
+  obtain ⟨ys, hl⟩ := hlast
+  have hmem : (c.rank i : ℕ) ∈ rankProfile c i := by
+    rw [hl]; simp
+  exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
 /-- All elements of `rankProfile c i` are `< poolSize` (since each is
     `(c.rank j : ℕ)` for some `j`, and `c.rank j : Fin poolSize`).
