@@ -1007,6 +1007,26 @@ lemma kcut_elements_mem {k : ℕ} {p : List ℕ} : ∀ r ∈ kcut k p, r ∈ p :
       have : h ∈ p.dropWhile (fun a => decide (a < k)) := by rw [h_drop]; simp
       exact (List.dropWhile_sublist (fun a => decide (a < k))).subset this
 
+/-- **hmono Gap 1: normalize monotonicity.** If two components share the same
+    arity, have the same parent structure, and the second's ranks are pointwise
+    ≤ the first's, then the second's rankProfile is profileLEk k ≤ the first's.
+
+    This is the key lemma for the normalize step: `normalize` produces dense
+    ranks ≤ original ranks (normalize_dense_rank_le) and preserves the parent
+    tree (preSliceToComponent_normalize_parent_eq). -/
+lemma normalize_profile_le {poolSize : ℕ} (c_orig c_norm : Component Q poolSize)
+    (h_arity : c_orig.arity = c_norm.arity)
+    (h_rank_le : ∀ i : Fin c_orig.arity,
+      (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_orig.rank i : ℕ))
+    (h_parent : ∀ i : Fin c_orig.arity,
+      c_norm.parent (i.cast h_arity) = Option.map (Fin.cast h_arity) (c_orig.parent i))
+    (k : ℕ) (i : Fin c_orig.arity) :
+    profileLEk k (rankProfile c_norm (i.cast h_arity)) (rankProfile c_orig i) := by
+  -- walkUp follows the same parent chain in both (h_parent), with ≤ ranks (h_rank_le).
+  -- By induction on fuel: same length + pointwise ≤ → profileLEk of reversed.
+  -- The induction is straightforward but requires careful Fin.cast handling.
+  sorry
+
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/
