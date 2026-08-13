@@ -3955,9 +3955,10 @@ lemma step3_4_combined_broken
     4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
        red → priority `2k` is the smallest i.o. priority → DPA accepts.
 
-    `hmono` and `hbounded` are taken as hypotheses (R8b and `hbounded` are
-    deferred — they require cross-component profile comparison and uniform
-    pool-size bounds respectively). The remaining steps are fully proven. -/
+    `hmono` is taken as a hypothesis (R8b is deferred — it requires
+    cross-component profile comparison). `hbounded` is discharged automatically
+    by `profileAt_hbounded` (pool size bounded by `|Q|`). The remaining
+    steps are fully proven except the priority bridge. -/
 theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -3965,12 +3966,10 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k bound : ℕ)
+    (k : ℕ)
     (hmono : ∀ i, profileLEk k
       (profileAt nba w haccept ms0 hinit htrans (i + 1))
       (profileAt nba w haccept ms0 hinit htrans i))
-    (hbounded : ∀ i, (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound ∧
-      ∀ r ∈ kcut k (profileAt nba w haccept ms0 hinit htrans i), r ≤ bound + k)
     (hdomrank_ge_k : ∀ i ≥ 1,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
     (hpool_ge_k : ∀ i ≥ 1,
@@ -3984,6 +3983,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       Even m ∧
       ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority ≠ m' := by
+  -- Discharge hbounded automatically via profileAt_hbounded.
+  obtain ⟨bound, hbounded⟩ := profileAt_hbounded nba w haccept ms0 hinit htrans k
   -- Step 2: Profile stabilization → ∃ i₀, profiles k-cut stable for i ≥ i₀.
   obtain ⟨i₀_raw, hstable_raw⟩ :=
     profileAt_stabilizes nba w haccept ms0 hinit htrans k bound hmono hbounded
