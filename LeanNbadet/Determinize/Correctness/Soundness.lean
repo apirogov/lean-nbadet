@@ -990,6 +990,23 @@ lemma kcut_length_le_of_pairwise_lt {k : ℕ} {p : List ℕ}
     have : (p.takeWhile (fun a => decide (a < k))).length ≤ k := h_tw_le_k
     simp; omega
 
+/-- All elements of `kcut k p` are in `p`. -/
+lemma kcut_elements_mem {k : ℕ} {p : List ℕ} : ∀ r ∈ kcut k p, r ∈ p := by
+  intro r hr
+  rw [kcut] at hr
+  rw [List.mem_append] at hr
+  cases hr with
+  | inl h_tw =>
+    exact (List.takeWhile_sublist (fun a => decide (a < k))).subset h_tw
+  | inr h_match =>
+    cases h_drop : p.dropWhile (fun a => decide (a < k)) with
+    | nil => simp only [h_drop] at h_match; simp at h_match
+    | cons h tl =>
+      simp only [h_drop, List.mem_singleton] at h_match
+      rw [h_match]
+      have : h ∈ p.dropWhile (fun a => decide (a < k)) := by rw [h_drop]; simp
+      exact (List.dropWhile_sublist (fun a => decide (a < k))).subset this
+
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/
@@ -2897,10 +2914,64 @@ lemma profileAt_hbounded
     (k : ℕ) :
     ∃ bound : ℕ, ∀ i, (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound ∧
       ∀ r ∈ kcut k (profileAt nba w haccept ms0 hinit htrans i), r ≤ bound + k := by
-  -- bound = max (k + 1) (Fintype.card Q)
-  -- Length: kcut.length ≤ k+1 (from strictly increasing profile)
-  -- Elements: r < poolSize = arity ≤ Fintype.card Q (from disjoint nonempty sets)
-  sorry
+  -- For n ≥ 1: poolSize = arity ≤ |Q| (macroTransition sets poolSize = slice.length = arity)
+  -- For n = 0: poolSize = ms0.poolSize (might be larger, use as bound)
+  -- Length: always ≤ k+1 (strictly increasing profile)
+  set card := Fintype.card Q
+  set bound := max (k + 1) (max ms0.poolSize card)
+  refine ⟨bound, ?_⟩
+  intro i
+  let c := (macroStateSeq nba ms0 w htrans i).comp
+  let pool := (macroStateSeq nba ms0 w htrans i).poolSize
+  let ρ := acceptingRun nba w haccept
+  have h_rc : ρ i ∈ c.Q_t := run_containment nba w haccept ms0 hinit htrans i
+  have h_pos : ∃ pos : Fin c.arity, c.idxOf (ρ i) = some pos ∧ ρ i ∈ c.sets pos := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc
+    obtain ⟨pos, hpos⟩ := h_rc
+    refine ⟨pos, ?_, hpos⟩
+    have h_ex : ∃ j : Fin c.arity, ρ i ∈ c.sets j := ⟨pos, hpos⟩
+    have h_choose_eq : Classical.choose h_ex = pos := by
+      apply c.idxOf_unique
+      · exact Classical.choose_spec h_ex
+      · exact hpos
+    rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+  obtain ⟨pos, h_idxOf, h_pos_mem⟩ := h_pos
+  have h_profile : profileAt nba w haccept ms0 hinit htrans i = rankProfile c pos := by
+    show rankProfileOf c (ρ i) h_rc = rankProfile c pos
+    rw [rankProfileOf, h_idxOf]
+  -- Element bound
+  have h_elem : ∀ r ∈ kcut k (profileAt nba w haccept ms0 hinit htrans i), r ≤ bound + k := by
+    intro r hr
+    have h_mem : r ∈ rankProfile c pos := by
+      rw [← h_profile]; exact kcut_elements_mem r hr
+    have h_lt : r < pool := rankProfile_elements_lt_poolSize c pos r h_mem
+    -- pool ≤ max ms0.poolSize card: for n=0, pool=ms0.poolSize; for n≥1, pool=arity≤card
+    have h_pool_le : pool ≤ max ms0.poolSize card := by
+      by_cases hi : i = 0
+      · -- n = 0: pool = ms0.poolSize
+        show (macroStateSeq nba ms0 w htrans i).poolSize ≤ max ms0.poolSize card
+        rw [hi]
+        show (macroStateSeq nba ms0 w htrans 0).poolSize ≤ max ms0.poolSize card
+        rw [show macroStateSeq nba ms0 w htrans 0 = ms0 from rfl]
+        omega
+      · -- n ≥ 1: pool = arity ≤ card (from macroTransition construction)
+        have : pool = c.arity := by
+          obtain ⟨m, hm⟩ : ∃ m, i = m + 1 := ⟨i - 1, by omega⟩
+          subst hm
+          have h_succ : macroStateSeq nba ms0 w htrans (m + 1) =
+            macroTransition nba (macroStateSeq nba ms0 w htrans m) (w m)
+              (htrans m (macroStateSeq nba ms0 w htrans m)) := macroStateSeq_succ _ _ _ _ _
+          show (macroStateSeq nba ms0 w htrans (m + 1)).poolSize =
+               (macroStateSeq nba ms0 w htrans (m + 1)).comp.arity
+          rw [h_succ]
+          rfl
+        rw [this]; exact c.arity_le_card.trans (Nat.le_max_right _ _)
+    omega
+  -- Length bound
+  have h_pw := rankProfile_strictly_increasing c pos
+  have h_len : (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound := by
+    rw [h_profile]; exact (kcut_length_le_of_pairwise_lt h_pw).trans (Nat.le_max_left _ _)
+  exact ⟨h_len, h_elem⟩
 
 /-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq_broken n).comp.rank i = i`.
     This is `rfl` after unfolding `macroStateSeq_broken (m+1) → macroTransition_broken →
