@@ -2878,6 +2878,30 @@ lemma profileAt_stabilizes
   exact profile_stabilizes
     (fun n => profileAt nba w haccept ms0 hinit htrans n) k bound hmono hbounded
 
+/-- **hbounded is provable**: the k-cut of `profileAt n` has length ≤ `k + 1`
+    (strictly increasing profile → at most k elements < k, plus 1 ≥ k, via
+    `rankProfile_strictly_increasing` + `kcut_length_le_of_pairwise_lt`)
+    and all elements ≤ `Fintype.card Q` (profile elements < poolSize = arity ≤ |Q|,
+    via `rankProfile_elements_lt_poolSize` + `Component.arity_le_card`).
+    The plumbing through `idxOf`/`rankProfileOf` is the same pattern as
+    `step3_4_combined` (requires `Classical.choose` position tracking).
+    Declared with `sorry` until the plumbing is connected. -/
+lemma profileAt_hbounded
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) :
+    ∃ bound : ℕ, ∀ i, (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profileAt nba w haccept ms0 hinit htrans i), r ≤ bound + k := by
+  -- bound = max (k + 1) (Fintype.card Q)
+  -- Length: kcut.length ≤ k+1 (from strictly increasing profile)
+  -- Elements: r < poolSize = arity ≤ Fintype.card Q (from disjoint nonempty sets)
+  sorry
+
 /-- After a pipeline step (n ≥ 1), `rank = id`: `(macroStateSeq_broken n).comp.rank i = i`.
     This is `rfl` after unfolding `macroStateSeq_broken (m+1) → macroTransition_broken →
     msComponentTransition_broken → preSliceToComponent_broken` (all defeq). -/
