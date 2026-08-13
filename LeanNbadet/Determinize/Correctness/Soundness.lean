@@ -868,6 +868,40 @@ lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSiz
           exact ih p y hy_tail
   exact aux c.arity i x hx
 
+/-- Length of `rankProfile c i` is ≤ `c.arity` (the walk has at most `arity` steps,
+    since each step goes to a strictly smaller position). -/
+lemma rankProfile_length_le_arity {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) : (rankProfile c i).length ≤ c.arity := by
+  show (walkUp c c.arity i).reverse.length ≤ c.arity
+  rw [List.length_reverse]
+  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
+      (walkUp c fuel j).length ≤ fuel := by
+    intro fuel
+    induction fuel with
+    | zero => intro j; simp [walkUp]
+    | succ fuel ih =>
+      intro j
+      cases hpar : c.parent j with
+      | none =>
+        rw [walkUp_succ, hpar]
+        simp
+      | some p =>
+        by_cases hjp : (j : ℕ) < (p : ℕ)
+        · -- j < p: length = 1 + (walkUp c fuel p).length ≤ 1 + fuel
+          have hlen : (walkUp c (fuel + 1) j).length = 1 + (walkUp c fuel p).length := by
+            simp only [walkUp_succ, hpar, hjp, if_pos hjp, if_true, List.length_cons]
+            omega
+          rw [hlen]
+          have := ih p
+          omega
+        · -- j ≥ p: length = 1 ≤ 1 + fuel
+          have hlen : (walkUp c (fuel + 1) j).length = 1 := by
+            simp only [walkUp_succ, hpar, hjp, if_neg hjp, if_false, List.length_cons,
+              List.length_nil]
+          rw [hlen]
+          omega
+  exact aux c.arity i
+
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/
