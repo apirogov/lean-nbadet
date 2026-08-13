@@ -902,6 +902,94 @@ lemma rankProfile_length_le_arity {poolSize : ℕ} (c : Component Q poolSize)
           omega
   exact aux c.arity i
 
+/-- `walkUp` produces strictly decreasing ranks (parent chain has `rank j < rank i`).
+    So `rankProfile = walkUp.reverse` is strictly increasing. -/
+lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) : List.Pairwise (· < ·) (rankProfile c i) := by
+  show List.Pairwise (· < ·) (walkUp c c.arity i).reverse
+  rw [List.pairwise_reverse]
+  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
+      List.Pairwise (fun x y => y < x) (walkUp c fuel j) := by
+    intro fuel
+    induction fuel with
+    | zero => intro j; simp [walkUp]
+    | succ fuel ih =>
+      intro j
+      cases hpar : c.parent j with
+      | none =>
+        simp only [walkUp_succ, hpar]
+        simp
+      | some p =>
+        simp only [walkUp_succ, hpar]
+        by_cases hjp : (j : ℕ) < (p : ℕ)
+        · rw [if_pos hjp]
+          apply List.Pairwise.cons
+          · intro y hy
+            have hpar_lt : c.rank p < c.rank j := parent_rank_lt c hpar
+            have h_bound : ∀ y ∈ walkUp c fuel p, y ≤ (c.rank p : ℕ) := by
+              have hle : ∀ (f : ℕ) (k : Fin c.arity),
+                  ∀ y, y ∈ walkUp c f k → y ≤ (c.rank k : ℕ) := by
+                intro f
+                induction f with
+                | zero => intro k y hy; simp [walkUp] at hy
+                | succ f ih =>
+                  intro k y hy
+                  cases hp : c.parent k with
+                  | none =>
+                    simp only [walkUp_succ, hp] at hy
+                    have : y = (c.rank k : ℕ) := List.mem_singleton.mp hy
+                    rw [this]
+                  | some q =>
+                    simp only [walkUp_succ, hp] at hy
+                    by_cases hkq : (k : ℕ) < (q : ℕ)
+                    · rw [if_pos hkq] at hy
+                      cases hy with
+                      | head => exact Nat.le_refl _
+                      | tail _ hyt =>
+                        have := ih q y hyt
+                        have hpq : c.rank q < c.rank k := parent_rank_lt c hp
+                        omega
+                    · simp [hkq] at hy; rw [hy]
+              exact hle fuel p
+            have := h_bound y hy
+            omega
+          · exact ih p
+        · rw [if_neg hjp]; simp
+  exact aux c.arity i
+
+/-- `kcut k p` of a strictly increasing list has length ≤ `k + 1`. -/
+lemma kcut_length_le_of_pairwise_lt {k : ℕ} {p : List ℕ}
+    (h : List.Pairwise (· < ·) p) : (kcut k p).length ≤ k + 1 := by
+  have h_tw_sub : (p.takeWhile (fun x => decide (x < k))).Sublist p :=
+    List.takeWhile_sublist (fun x => decide (x < k))
+  have h_tw_pw : List.Pairwise (· < ·) (p.takeWhile (fun x => decide (x < k))) :=
+    h.sublist h_tw_sub
+  have h_tw_nodup : (p.takeWhile (fun x => decide (x < k))).Nodup := by
+    rw [List.nodup_iff_pairwise_ne]
+    have hpw : List.Pairwise (fun x y => x < y) (p.takeWhile (fun x => decide (x < k))) := h_tw_pw
+    exact hpw.imp (fun hxy => Nat.ne_of_lt hxy)
+  have h_tw_all_lt : ∀ z ∈ p.takeWhile (fun a => decide (a < k)), z < k := by
+    intro z hz
+    have := List.mem_takeWhile_imp hz
+    exact decide_eq_true_iff.mp this
+  have h_tw_le_k : (p.takeWhile (fun x => decide (x < k))).length ≤ k := by
+    have h_finset_sub : (p.takeWhile (fun x => decide (x < k))).toFinset ⊆ Finset.range k := by
+      intro z hz
+      rw [List.mem_toFinset] at hz
+      exact Finset.mem_range.mpr (h_tw_all_lt z hz)
+    have h_card := Finset.card_le_card h_finset_sub
+    rw [Finset.card_range] at h_card
+    have h_card_eq : (p.takeWhile (fun x => decide (x < k))).toFinset.card =
+        (p.takeWhile (fun x => decide (x < k))).length :=
+      List.toFinset_card_of_nodup h_tw_nodup
+    omega
+  by_cases hdw : p.dropWhile (fun a => decide (a < k)) = []
+  · unfold kcut; rw [hdw, List.append_nil]; omega
+  · obtain ⟨h, tl, hdeq⟩ := List.exists_cons_of_ne_nil hdw
+    unfold kcut; rw [hdeq, List.length_append]
+    have : (p.takeWhile (fun a => decide (a < k))).length ≤ k := h_tw_le_k
+    simp; omega
+
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/

@@ -120,6 +120,31 @@ lemma idxOf_unique {q : Q} {i j : Fin c.arity}
   by_contra hne
   exact (Set.disjoint_left.mp (c.disjoint i j hne) hi) hj
 
+/-- The arity of a component is at most `|Q|` (non-empty disjoint sets
+    partition a subset of Q, so there are at most `|Q|` of them).
+
+    Proof: choose one element from each set (nonempty). By disjointness,
+    the chosen elements are distinct. So we have `arity` distinct elements
+    of Q, giving `arity ≤ Fintype.card Q`. -/
+lemma arity_le_card [Fintype Q] : c.arity ≤ Fintype.card Q := by
+  have h_ex : ∀ i : Fin c.arity, ∃ q : Q, q ∈ c.sets i := c.nonempty
+  let f (i : Fin c.arity) : Q := Classical.choose (h_ex i)
+  have hf : ∀ i, f i ∈ c.sets i := fun i => Classical.choose_spec (h_ex i)
+  have hf_inj : Function.Injective f := by
+    intro i j hij
+    by_contra hne
+    have hdisj := c.disjoint i j hne
+    have hfi : f i ∈ c.sets i := hf i
+    have hfj : f j ∈ c.sets j := hf j
+    rw [← hij] at hfj
+    have h_inter : f i ∈ c.sets i ∩ c.sets j := ⟨hfi, hfj⟩
+    exact absurd h_inter (by
+      have : c.sets i ∩ c.sets j = ∅ := Set.disjoint_iff_inter_eq_empty.mp hdisj
+      rw [this]; simp)
+  have hle := @Fintype.card_le_of_injective (Fin c.arity) Q (Fin.fintype c.arity) inferInstance f hf_inj
+  have : Fintype.card (Fin c.arity) = c.arity := Fintype.card_fin c.arity
+  omega
+
 end Component
 
 /-! ## Generalized macro-state (thesis opt:160–168)
