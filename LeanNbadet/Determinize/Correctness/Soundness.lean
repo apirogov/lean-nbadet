@@ -3097,6 +3097,257 @@ lemma accepting_run_visits_leftChild_inf_tree
   exact accepting_successor_in_some_leftChild nba (c i).comp (w i)
     (ρ (i + 1)) hi_accept h_img
 
+/-- Helper for `step3_4_combined`: if `e_surv.r ≥ k` and `hfrozen` holds, then
+    the run-state's position in `c_{j+1}` has rank `≥ k`, giving
+    `kcutLast k (profileAt (j+1)) ≥ k`, contradicting constancy. -/
+private lemma step3_4_r_ge_k_contradiction
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q) (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i₀ j : ℕ) (hj_i₀ : i₀ ≤ j) (i : ℕ) (hi_ge : i₀ ≤ i) (hij : i ≤ j)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
+    (h_const : ∀ j' ≥ i,
+      profileAt nba w haccept ms0 hinit htrans j' =
+      profileAt nba w haccept ms0 hinit htrans i)
+    (h_lt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k)
+    (prune_j : PruneResult Q)
+    (e_surv : PreEntry Q) (h_surv_mem : e_surv ∈ prune_j.slice)
+    (h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s)
+    (h_er_ge_k : k ≤ e_surv.r)
+    (h_prune_eq : prune_j = prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))) :
+    False := by
+  subst h_prune_eq
+  -- Now prune_j is replaced by prune (step ...) everywhere; types match by defeq
+  obtain ⟨idx, hidx_len, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_mem
+  have hidx_norm : idx < (normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice).length := by
+    rw [normalize_length]; exact hidx_len
+  have hfrozen_j : k ≤ ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice.filter (fun e => e.r < k)).length :=
+    hfrozen j hj_i₀
+  have h_er_ge_k' : k ≤ ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice[idx]'hidx_len).r := by
+    rw [hidx_eq]; exact h_er_ge_k
+  have h_dense_ge : k ≤ ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice)[idx]'hidx_norm).r :=
+    normalize_dense_rank_ge_of_frozen _ k idx hidx_len h_er_ge_k' hfrozen_j
+  -- After subst, (macroStateSeq (j+1)).comp.arity = (normalize (prune (step ...)).slice).length by defeq
+  have h_rank_ge : k ≤ ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank
+      ⟨idx, hidx_norm⟩ : ℕ) := by
+    have h : ((macroStateSeq nba ms0 w htrans (j + 1)).comp.rank ⟨idx, hidx_norm⟩ : ℕ) =
+        ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice).get
+          ⟨idx, hidx_norm⟩).r := rfl
+    rw [h, List.get_eq_getElem]; exact h_dense_ge
+  have h_sets : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets
+      ⟨idx, hidx_norm⟩ = e_surv.s := by
+    have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ =
+        (List.get (normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice)
+          ⟨idx, hidx_norm⟩).s := rfl
+    rw [h1, List.get_eq_getElem]
+    have h2 := normalize_get_s _ idx hidx_len
+    rw [h2, hidx_eq]
+  let ρ := acceptingRun nba w haccept
+  have h_rc := run_containment nba w haccept ms0 hinit htrans (j + 1)
+  have h_rho_in_sets : ρ (j + 1) ∈
+      (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨idx, hidx_norm⟩ := by
+    rw [h_sets]; exact h_rho_in_es
+  have h_idxOf : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+      (ρ (j + 1)) = some ⟨idx, hidx_norm⟩ := by
+    have h_ex : ∃ i, ρ (j + 1) ∈
+        (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+      ⟨⟨idx, hidx_norm⟩, h_rho_in_sets⟩
+    have h_choose_eq : Classical.choose h_ex = ⟨idx, hidx_norm⟩ := by
+      apply (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+      · exact Classical.choose_spec h_ex
+      · exact h_rho_in_sets
+    rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+  have h_profile : profileAt nba w haccept ms0 hinit htrans (j + 1) =
+      rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp ⟨idx, hidx_norm⟩ := by
+    show rankProfileOf (macroStateSeq nba ms0 w htrans (j + 1)).comp
+        (ρ (j + 1)) h_rc = _
+    rw [rankProfileOf, h_idxOf]
+  have h_kcutLast_ge : k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans (j + 1)) := by
+    rw [h_profile]
+    exact rankProfile_kcutLast_ge_of_rank_ge ⟨idx, hidx_norm⟩ h_rank_ge
+  have h_const_j1 := h_const (j + 1) (by omega : i ≤ j + 1)
+  rw [h_const_j1] at h_kcutLast_ge
+  exact absurd h_kcutLast_ge (Nat.not_le_of_lt h_lt)
+
+/-- **Step 3+4 combined (tree-model): after stabilization, mᵢ ≥ k (det:1508–1532).**
+
+    Tree-preserving version: uses `profileAt` (multi-element profiles) and
+    `normalize` (order-preserving rerank). Takes `hmono` (step monotonicity)
+    as a hypothesis.
+
+    *Proof:* Assume `kcutLast k (profileAt i) < k`. By `kcut_eq_self_of_kcutLast_lt`
+    + `profile_eq_of_profileEqk_of_kcutLast_lt` + stability: profile is constant.
+    C1 gives a left-child visit at `j ≥ i`. The left child's fresh rank `≥ k`.
+    After normalize (dense rank), the component's rank at the run-state's position
+    is `≥ k` (from `normalize_dense_rank_ge_of_frozen` + `hfrozen`).
+    By `rankProfile_kcutLast_ge_of_rank_ge`: `kcutLast k (profileAt (j+1)) ≥ k`,
+    contradicting constancy. The `r < k` sub-cases use the green/domRank argument. -/
+lemma step3_4_combined
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (i₀ : ℕ)
+    (hstable : ∀ i ≥ i₀,
+      profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
+                  (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+    (hmono : ∀ i ≥ i₀,
+      profileLEk k (profileAt nba w haccept ms0 hinit htrans (i + 1))
+                   (profileAt nba w haccept ms0 hinit htrans i))
+    (hi₀_pos : 1 ≤ i₀)
+    (hdomrank_ge_k : ∀ i ≥ i₀,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+    (hpool_ge_k : ∀ i ≥ i₀,
+      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)) :
+    ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+  -- C1: accepting run visits left children infinitely often.
+  have h_c1 := accepting_run_visits_leftChild_inf_tree nba w haccept ms0 hinit htrans
+  intro i hi_ge
+  by_contra hcontra
+  have h_lt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by omega
+  -- Constancy: profileAt j = profileAt i for all j ≥ i
+  -- (stability + kcutLast < k → profile_eq_of_profileEqk_of_kcutLast_lt)
+  have h_const : ∀ j ≥ i,
+      profileAt nba w haccept ms0 hinit htrans j =
+      profileAt nba w haccept ms0 hinit htrans i := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hi_ge hj'
+      have hstab := hstable j' hj'_i₀
+      have h_lt_j' : kcutLast k (profileAt nba w haccept ms0 hinit htrans j') < k :=
+        ih.symm ▸ h_lt
+      have := profile_eq_of_profileEqk_of_kcutLast_lt hstab h_lt_j'
+      rw [← this, ih]
+  -- C1: get a left-child visit at j ≥ i
+  have h_visits_inf : ∃ᶠ j in Filter.atTop, j ≥ i ∧
+      ∃ m : Fin (macroStateSeq nba ms0 w htrans j).comp.arity,
+        (acceptingRun nba w haccept) (j + 1) ∈
+          leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+    have := h_c1
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨j, hj_ge, hj_visit⟩ := (Filter.frequently_atTop.mp this) (max N i)
+    exact ⟨j, by omega, (by omega : i ≤ j), hj_visit⟩
+  obtain ⟨j, hj_ge_i, hj_ge_N, hj_visit⟩ :=
+    (Filter.frequently_atTop.mp h_visits_inf) i
+  obtain ⟨m, hm⟩ := hj_visit
+  let step_j := step nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+  let prune_j := prune step_j
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+  have h_leftChild_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+    ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
+  have h_step_mem : ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+                     (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
+    leftChild_rank_is_fresh nba (macroStateSeq nba ms0 w htrans j).comp m (w j)
+  have h_survives : ∃ e' ∈ prune_j.slice,
+      e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) :=
+    nonempty_entry_survives_prune step_j
+      ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+       (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+      h_step_mem h_leftChild_nonempty
+  obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
+  have h_r_in_slice : e_surv.r ∈ prune_j.slice.map (·.r) := by
+    simp only [List.mem_map, exists_prop]
+    exact ⟨e_surv, h_surv_mem, rfl⟩
+  have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
+    rw [h_surv_s]; exact hm
+  have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
+  rcases h_tracking with h_in_empty | h_from_nonempty
+  · -- Case A: r ∈ ranksAtEmpty
+    have h_green : e_surv.r ∈ prune_j.green :=
+      (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+    by_cases hrk : e_surv.r < k
+    · -- r < k and green → domRank ≤ r < k, contradicting domRank ≥ k
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: dense rank ≥ k → kcutLast ≥ k → contradiction with constancy
+      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+  · -- Case B: ∃ non-empty entry with rank r
+    by_cases hrk : e_surv.r < k
+    · -- r < k: consolidated → ranksAtEmpty → green → domRank ≤ r < k → contradiction
+      have hpool := hpool_ge_k j hj_i₀
+      have h_lt_orig : e_surv.r ≠ (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by omega
+      have hunique : ∀ e' ∈ step_j,
+          e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) →
+          e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
+        intro e' he' hs'
+        have h_mem : e' ∈ step nba (macroStateSeq nba ms0 w htrans j).comp (w j) := he'
+        simp only [step, List.mem_flatMap] at h_mem
+        obtain ⟨n, hn_mem, hn_in⟩ := h_mem
+        have hn_val : n < (macroStateSeq nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
+        rw [dif_pos hn_val] at hn_in
+        simp only [List.mem_cons, List.mem_singleton] at hn_in
+        rcases hn_in with heq1 | heq2
+        · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
+          have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
+              leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+            have : e'.s = _ := hs'; rw [heq1] at this; exact this
+          by_cases hnm : (n : ℕ) = (m : ℕ)
+          · have : e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + n := by rw [heq1]
+            omega
+          · exfalso
+            have hne : n_fin ≠ m := by
+              intro h; apply hnm; have := Fin.val_inj.mpr h; exact this
+            have h_disj : Disjoint
+                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
+                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) := by
+              have hrs : Disjoint
+                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
+                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) :=
+                reducedSucc_disjoint nba (macroStateSeq nba ms0 w htrans j).comp n_fin m (w j) hne
+              exact Set.disjoint_of_subset
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) nba.accept)
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) nba.accept)
+                hrs
+            have h_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+              h_leftChild_nonempty
+            rw [← hs_eq] at h_nonempty
+            exact absurd h_nonempty (by
+              have h_inter : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) ∩
+                     (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) = ∅ :=
+                Set.disjoint_iff_inter_eq_empty.mp h_disj
+              rw [← hs_eq, Set.inter_self] at h_inter
+              exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
+        · rcases heq2 with heq2' | hempty
+          · exfalso
+            have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
+              rw [heq2']; intro q hq; exact hq.2
+            have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
+              rw [hs']; intro q hq; exact hq.2
+            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
+            obtain ⟨q, hq⟩ := h_ne
+            exact absurd (h_lc_subset hq) (h_rc_subset hq)
+          · exact absurd hempty (by simp)
+      have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
+        ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+         (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+        h_step_mem h_leftChild_nonempty hunique e_surv.r
+        ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩ h_lt_orig
+      have h_green : e_surv.r ∈ prune_j.green :=
+        (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: same dense rank argument
+      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+
 /-- **Step 3+4 combined: after stabilization, mᵢ ≥ k AND k is never red
     (det:1508–1532).**
 
@@ -3147,7 +3398,7 @@ lemma accepting_run_visits_leftChild_inf_tree
     - Case B, `r ≥ k`: `hpos_ge_k` → position `≥ k > p` → stability contradiction
     Key plumbing lemmas: `consolidated_rank_tracking`, `consolidated_lt_original_in_ranksAtEmpty`,
     `green_iff_in_slice_and_ranksAtEmpty`, `List.minD_cons_le/neq_mem`. -/
-lemma step3_4_combined
+lemma step3_4_combined_broken
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
