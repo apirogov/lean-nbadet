@@ -3768,24 +3768,23 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority ≠ m' := by
   -- Step 2: Profile stabilization → ∃ i₀, profiles k-cut stable for i ≥ i₀.
-  obtain ⟨i₀, hstable⟩ := profileAt_stabilizes nba w haccept ms0 hinit htrans k bound hmono hbounded
-  -- Ensure i₀ ≥ 1 for step3_4_combined's hi₀_pos requirement.
-  have hi₀_pos : 1 ≤ i₀ := by
-    -- profileAt_stabilizes gives i₀ from the measure-decrease argument;
-    -- we can always take max(i₀, 1) since stability only gets stronger.
-    -- For now, if i₀ = 0, we can use i₀ = 1 (stability still holds for i ≥ 1).
-    by_cases h : 1 ≤ i₀
-    · exact h
-    · have : i₀ = 0 := by omega
-      -- If i₀ = 0, stability holds for all i ≥ 0, hence for all i ≥ 1.
-      -- Re-obtain with i₀' = 1.
-      sorry
+  obtain ⟨i₀_raw, hstable_raw⟩ :=
+    profileAt_stabilizes nba w haccept ms0 hinit htrans k bound hmono hbounded
+  -- Use i₀ = max(i₀_raw, 1) to ensure hi₀_pos : 1 ≤ i₀.
+  -- Stability still holds since i ≥ max(i₀_raw, 1) → i ≥ i₀_raw.
+  set i₀ := max i₀_raw 1
+  have hi₀_pos : 1 ≤ i₀ := Nat.le_max_right i₀_raw 1
+  have hstable : ∀ i ≥ i₀,
+    profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
+                (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
+    intro i hi
+    exact hstable_raw i (by omega : i₀_raw ≤ i)
   -- Step 3+4: After stabilization, kcutLast k (profileAt i) ≥ k for i ≥ i₀.
   have h_step3_4 := step3_4_combined nba w haccept ms0 hinit htrans k i₀
     hstable (fun i hi => hmono i) hi₀_pos
-    (fun i hi => hdomrank_ge_k i (by omega))
-    (fun i hi => hpool_ge_k i (by omega))
-    (fun i hi => hfrozen i (by omega))
+    (fun i hi => hdomrank_ge_k i (by omega : 1 ≤ i))
+    (fun i hi => hpool_ge_k i (by omega : 1 ≤ i))
+    (fun i hi => hfrozen i (by omega : 1 ≤ i))
   -- Step 4 (green i.o.): rank k is active i.o. → priority 2k i.o.
   -- From h_step3_4: kcutLast ≥ k → k is active.
   -- From C1 + accepting run: k is visited i.o. → priority 2k appears i.o.
