@@ -3,6 +3,7 @@ import LeanNbadet.Determinize.MacroState
 import LeanNbadet.Determinize.Pipeline
 import LeanNbadet.Determinize.Correctness.ProfileTheory
 import LeanNbadet.Determinize.Correctness.RankTree
+import LeanNbadet.Determinize.Correctness.Hpsi
 import Mathlib.Data.List.TakeWhile
 
 /-!
@@ -121,7 +122,6 @@ variable {Q Symbol : Type*}
 attribute [local instance] Classical.propDecidable
 
 
-
 /-! ## Run-tracking infrastructure (det:1428–1433)
 
 The soundness proof starts by fixing an accepting NBA run ρ = q₀q₁q₂… and
@@ -174,33 +174,6 @@ lemma acceptingRun_inf_accept (nba : NA.Buchi Q Symbol)
     ∃ᶠ k in Filter.atTop, (acceptingRun nba w haccept) k ∈ nba.accept := by
   have h := Classical.choose_spec haccept
   exact h.2
-/-! ## Tree-preserving macro-state sequence (R4 foundation) -/
-
-/-- The macro-state sequence: `c₀ = initialComponent`, `c_{i+1} = transition`.
-
-    Thesis (det:1429–1430): "Take the run of B on w and consider its sequence
-    of ranked slices s₀, s₁, … with sᵢ = (αᵢ, tᵢ)."
-
-    The macro-state's arity changes at each step (prune may drop entries),
-    so we use `∃ n, Component Q n` to package the component with its pool size. -/
-structure MacroStateAt (Q : Type*) where
-  poolSize : ℕ
-  comp : Component Q poolSize
-
-/-- Tree-preserving `macroTransition` (R4): uses the tree-preserving `normalize` (
-    `msComponentTransition` (normalize + preSliceToComponent_normalize),
-    producing a `Component` whose `rank i = (ns.get i).r` (the slice's `.r`
-    field, NOT `id`). The rank tree is preserved, so `rankProfile` is a
-    multi-element rank-tree path. This is the transition the soundness refactor
-    (R5) switches to. -/
-noncomputable def macroTransition (nba : NA.Buchi Q Symbol)
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
-    MacroStateAt Q :=
-  ⟨(normalize (prune (step nba ms.comp x)).slice).length,
-   msComponentTransition nba ms.comp x hpos⟩
-
-/-- The tree-preserving macro-state sequence. -/
 noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
@@ -222,24 +195,6 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
     macroTransition nba (macroStateSeq nba ms0 w htrans n) (w n)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
-
-/-- **Tree-model rank (R4 core):** for `c' = macroTransition ms x hpos`,
-    `(c').comp.rank i = ((normalize (prune (step ms.comp x)).slice).get i).r` —
-    the rank is the slice's `.r` field (the order-respecting bijection from
-    NOT `id`): the rank is the slice's `.r` (dense), not the flat model's
-    `rank = id`
-    increasing, the rank tree (`parent i = nearest j > i with rank j < rank i`)
-    is non-trivial and `rankProfile` is a multi-element path. Proven by unfolding
-    (`macroTransition` via `preSliceToComponent_normalize`, i.e. the tree-model
-    `preSliceToComponent` with `rank i = (ps.get i).r`). -/
-lemma macroTransition_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
-    (i : Fin (macroTransition nba ms x hpos).comp.arity) :
-    ((macroTransition nba ms x hpos).comp.rank i : ℕ) =
-      ((normalize (prune (step nba ms.comp x)).slice).get
-        (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)).r := by
-  rfl
 
 /-! ## Run-containment invariant (det:1432–1433)
 
@@ -1253,7 +1208,6 @@ lemma profileLEk_snoc_of_ascending (k : ℕ) (A B : List ℕ) (an bo : ℕ)
         exact absurd (h_B_all_lt a (by rw [← hEQ]; exact ha_mem)) (by omega)
     · rw [kcut_append_singleton_neg hB_drop]
       exact hAB
-
 
 
 /-! ## hmono: cross-step profile monotonicity (det:1454–1496)

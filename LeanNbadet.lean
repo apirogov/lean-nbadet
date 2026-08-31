@@ -7,4 +7,5 @@ import LeanNbadet.Prelim.ReducedSplitTree
 import LeanNbadet.Determinize.MacroState
 import LeanNbadet.Determinize.Pipeline
 import LeanNbadet.Determinize.Examples
+import LeanNbadet.Determinize.Correctness.Hpsi
 import LeanNbadet.Determinize.Correctness.Soundness
