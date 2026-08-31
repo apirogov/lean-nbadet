@@ -1,0 +1,1404 @@
+import Cslib.Computability.Automata.NA.Basic
+import Mathlib.Data.List.TakeWhile
+
+/-!
+# Profile theory: k-cuts and the lex ordering on rank profiles (det:1348–1506)
+
+Pure list-theoretic foundations of the soundness argument. This module has no
+dependency on the rank tree (`Component`, `walkUp`, `rankProfile`) nor on the
+transition pipeline — it operates on `List ℕ` alone.
+
+## Contents
+- The **k-cut** `kcut` / `kcutLast` and their basic laws (det:1397–1398).
+- The **profile orderings** `profileLT`, `profileLEk`, `profileEqk`:
+  (ir)reflexivity, asymmetry, transitivity, append/cons behaviour, and their
+  interplay (`profileLEk_of_profileLT`, `profileLEk_of_pointwise_le`).
+- The **`profileRank` encoding** (base-(M+2) lexicographic embedding) and
+  `profileLT_rank`: `profileLT a b → profileRank a < profileRank b`.
+- Bounded non-increasing sequence stabilization (`aux_anti_bounded_stabilizes`,
+  `frequently_le_min_eventually_ge`) and **`profile_stabilizes`** (det:1498–1506):
+  a `⪯_k`-monotone sequence of profiles with bounded k-cuts eventually stabilizes.
+-/
+
+namespace LeanNbadet.Determinize.Soundness
+
+attribute [local instance] Classical.propDecidable
+
+/-! ## The k-cut (det:1397–1398) -/
+
+/-- The **k-cut** of a rank-profile: the prefix up to and including the first
+    rank ≥ k. If no rank ≥ k, returns the whole profile.
+
+    Thesis (det:1397): `cut_k(a₁…aₙ) := a₁…aᵢ` with `i := min({n} ∪ {i | aᵢ ≥ k})`.
+
+    Examples: `cut₂([1,2,4]) = [1,2]`, `cut₃([1,2,4]) = [1,2,4]`, `cut₁([1]) = [1]`. -/
+def kcut (k : ℕ) (p : List ℕ) : List ℕ :=
+  p.takeWhile (· < k) ++
+    (match p.dropWhile (· < k) with
+     | [] => []
+     | h :: _ => [h])
+
+/-- The last rank in the k-cut (= the rank at the cut boundary).
+    Thesis (det:1443): `mᵢ := max cᵢ`. -/
+def kcutLast (k : ℕ) (p : List ℕ) : ℕ :=
+  (kcut k p).getLast?.getD 0
+
+/-! ## The "better-than" ordering (det:1357–1363) -/
+
+/-- `a ≺ b`: profile `a` is "better" (smaller position) than `b`.
+    Thesis (det:1358–1360): lex order on the common prefix, with longer being
+    better on ties (a strict prefix is WORSE, not better).
+
+    By lem:rp_idx (det:1367–1372): `idx(p) < idx(q) ⟺ rp(p) ≺ rp(q)`. -/
+def profileLT (a b : List ℕ) : Prop :=
+  let m := min a.length b.length
+  a.take m < b.take m ∨ (a.take m = b.take m ∧ a.length > b.length)
+
+/-- `a ⪯_k b`: comparing k-cuts. `a ≤_k b` iff `cut_k(a) ≺ cut_k(b)` or
+    `cut_k(a) = cut_k(b)`. -/
+def profileLEk (k : ℕ) (a b : List ℕ) : Prop :=
+  profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b
+
+/-- `a =_k b`: k-cuts are equal. -/
+def profileEqk (k : ℕ) (a b : List ℕ) : Prop :=
+  kcut k a = kcut k b
+
+/-- `kcut k [x] = [x]` for any `x` (singleton k-cut is always the singleton). -/
+lemma kcut_singleton (k x : ℕ) : kcut k [x] = [x] := by
+  simp only [kcut, List.takeWhile_cons, List.dropWhile_cons]
+  by_cases hxk : decide (x < k)
+  · -- x < k: takeWhile = [x], dropWhile = [] → [x] ++ [] = [x]
+    simp [hxk, List.append_nil]
+  · -- x ≥ k: takeWhile = [], dropWhile = [x] → [] ++ [x] = [x]
+    simp [hxk, List.nil_append]
+
+/-- `kcutLast k [x] = x` (singleton k-cut's last element is `x`). -/
+lemma kcutLast_singleton (k x : ℕ) : kcutLast k [x] = x := by
+  rw [kcutLast, kcut_singleton, List.getLast?_singleton, Option.getD_some]
+
+/-- `profileLT [a] [b] ↔ a < b` (lex order on singletons is just `<`). -/
+lemma profileLT_singleton {a b : ℕ} : profileLT [a] [b] ↔ a < b := by
+  unfold profileLT
+  simp only [List.length_singleton, Nat.min_self, List.take_cons, List.take_nil]
+  constructor
+  · rintro (hlt | ⟨heq, hlen⟩)
+    · exact (List.lex_singleton_iff _ _).mp hlt
+    · omega
+  · intro hlt
+    left
+    exact (List.lex_singleton_iff _ _).mpr hlt
+
+/-- `profileLEk k [a] [b] ↔ a ≤ b` (k-cut comparison on singletons is `≤`). -/
+lemma profileLEk_singleton {k a b : ℕ} : profileLEk k [a] [b] ↔ a ≤ b := by
+  rw [profileLEk, kcut_singleton, kcut_singleton, profileLT_singleton]
+  constructor
+  · rintro (hlt | heq)
+    · omega
+    · injection heq with heq; omega
+  · intro h
+    rcases Nat.lt_or_eq_of_le h with hlt | heq
+    · left; exact hlt
+    · right; simp [heq]
+
+/-- `profileEqk` implies `kcutLast` equality (k-cuts are equal → last elements equal). -/
+lemma kcutLast_eq_of_profileEqk {k : ℕ} {a b : List ℕ}
+    (h : profileEqk k a b) : kcutLast k a = kcutLast k b := by
+  rw [profileEqk] at h
+  rw [kcutLast, kcutLast, h]
+
+/-- Head of `dropWhile (· < k) p` is NOT `< k` (it's the first element not dropped). -/
+lemma head_dropWhile_not_lt {k : ℕ} {p : List ℕ} {hd : ℕ} {tl : List ℕ}
+    (h : p.dropWhile (· < k) = hd :: tl) : ¬ (hd < k) := by
+  induction p with
+  | nil => simp at h
+  | cons y ys ih =>
+    simp only [List.dropWhile_cons] at h
+    by_cases hp : decide (y < k) = true
+    · rw [if_pos hp] at h; exact ih h
+    · rw [if_neg hp] at h
+      injection h with hy _
+      subst hd; exact fun hlt => hp (by simp [hlt])
+
+/-- `kcutLast k p < k` implies `kcut k p = p` (no element ≥ k was found,
+    so the k-cut is the entire profile). -/
+lemma kcut_eq_self_of_kcutLast_lt {k : ℕ} {p : List ℕ}
+    (h : kcutLast k p < k) : kcut k p = p := by
+  -- If some x ≥ k is in p, the first such x is the last element of kcut,
+  -- so kcutLast ≥ k. Hence kcutLast < k ⟹ no x ≥ k ⟹ takeWhile = p ⟹ kcut = p.
+  by_cases hex : ∃ x ∈ p, k ≤ x
+  · obtain ⟨x, hx_mem, hx_ge⟩ := hex
+    have hdrop_ne : p.dropWhile (· < k) ≠ [] := by
+      intro h
+      rw [List.dropWhile_eq_nil_iff] at h
+      have := h x hx_mem
+      rw [decide_eq_true_iff] at this
+      omega
+    obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop_ne
+    have hhd_ge : k ≤ hd := by
+      have hnot := head_dropWhile_not_lt hdrop_eq
+      omega
+    -- kcut = takeWhile ++ [hd], kcutLast = hd ≥ k, contradicting h
+    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+      rw [kcut, hdrop_eq]
+    have hlast : kcutLast k p = hd := by
+      rw [kcutLast, hkcut, List.getLast?_append]
+      simp
+    rw [hlast] at h
+    omega
+  · -- No element ≥ k: all elements < k, so takeWhile = p, dropWhile = [], kcut = p
+    push_neg at hex
+    have hdrop : p.dropWhile (· < k) = [] := by
+      rw [List.dropWhile_eq_nil_iff]
+      intro x hx; exact decide_eq_true_iff.mpr (hex x hx)
+    have htw : p.takeWhile (· < k) = p := by
+      rw [List.takeWhile_eq_self_iff]
+      intro x hx; exact decide_eq_true_iff.mpr (hex x hx)
+    rw [kcut, hdrop, List.append_nil, htw]
+
+/-- `profileEqk k a b` + `kcutLast k a < k` implies `a = b`
+    (k-cut = full profile, and k-cuts are equal). -/
+lemma profile_eq_of_profileEqk_of_kcutLast_lt {k : ℕ} {a b : List ℕ}
+    (h_eq : profileEqk k a b) (h_lt : kcutLast k a < k) : a = b := by
+  have ha := kcut_eq_self_of_kcutLast_lt h_lt
+  have hb := kcut_eq_self_of_kcutLast_lt (by rw [← kcutLast_eq_of_profileEqk h_eq]; exact h_lt)
+  rw [profileEqk, ha, hb] at h_eq
+  exact h_eq
+
+/-- If `p` contains an element `≥ k`, then `kcutLast k p ≥ k`
+    (the first `≥ k` element is the last element of the k-cut). -/
+lemma kcutLast_ge_of_exists_ge {k : ℕ} {p : List ℕ}
+    (h : ∃ x ∈ p, k ≤ x) : k ≤ kcutLast k p := by
+  obtain ⟨x, hx_mem, hx_ge⟩ := h
+  by_cases hdrop : p.dropWhile (· < k) = []
+  · rw [List.dropWhile_eq_nil_iff] at hdrop
+    have := hdrop x hx_mem
+    rw [decide_eq_true_iff] at this
+    omega
+  · obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop
+    have hhd_ge : k ≤ hd := by
+      have hnot := head_dropWhile_not_lt hdrop_eq
+      omega
+    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+      rw [kcut, hdrop_eq]
+    have hlast : kcutLast k p = hd := by
+      rw [kcutLast, hkcut, List.getLast?_append]
+      simp
+    rw [hlast]; exact hhd_ge
+
+/-- **Appending a rank `≥ k` gives `profileLEk` (hmono Gap 3: left-child case).**
+    If `r ≥ k`, then `profileLEk k (p ++ [r]) p`. -/
+lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
+    profileLEk k (p ++ [r]) p := by
+  have hrk : decide (r < k) = false := by simp; omega
+  by_cases h_drop : p.dropWhile (· < k) = []
+  · -- Case 1: all elements of p are < k
+    --   kcut k p = p; kcut k (p ++ [r]) = p ++ [r]; profileLT (p ++ [r]) p.
+    left
+    have h_all := List.dropWhile_eq_nil_iff.mp h_drop
+    have h_take_p : p.takeWhile (· < k) = p := List.takeWhile_eq_self_iff.mpr h_all
+    have hkcut_p : kcut k p = p := by
+      unfold kcut; rw [h_drop, h_take_p]; simp
+    have h_take_app : (p ++ [r]).takeWhile (· < k) = p := by
+      rw [List.takeWhile_append_of_pos h_all]; simp [hrk]
+    have h_drop_app : (p ++ [r]).dropWhile (· < k) = [r] := by
+      rw [List.dropWhile_append_of_pos h_all]; simp [hrk]
+    have hkcut_app : kcut k (p ++ [r]) = p ++ [r] := by
+      unfold kcut; rw [h_take_app, h_drop_app]
+    rw [hkcut_app, hkcut_p]
+    show profileLT (p ++ [r]) p
+    unfold profileLT
+    simp [List.length_append, List.take_append_of_le_length, List.take_length]
+  · -- Case 2: p has element ≥ k, so kcut k (p ++ [r]) = kcut k p.
+    right
+    have h_p_eq : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
+    have h_tw_neg : ¬ (p.takeWhile (· < k)).length = p.length := by
+      intro h
+      have h_sum : (p.takeWhile (· < k)).length + (p.dropWhile (· < k)).length = p.length := by
+        rw [← List.length_append, h_p_eq]
+      rw [h] at h_sum
+      have h_dw : (p.dropWhile (· < k)).length = 0 := by omega
+      exact h_drop (List.length_eq_zero_iff.mp h_dw)
+    have h_take_app : (p ++ [r]).takeWhile (· < k) = p.takeWhile (· < k) := by
+      rw [List.takeWhile_append, if_neg h_tw_neg]
+    have h_drop_app : (p ++ [r]).dropWhile (· < k) = p.dropWhile (· < k) ++ [r] := by
+      rw [List.dropWhile_append]
+      cases h : p.dropWhile (· < k) with
+      | nil => exact absurd h h_drop
+      | cons hd tl => simp [h]
+    show kcut k (p ++ [r]) = kcut k p
+    unfold kcut
+    rw [h_take_app, h_drop_app]
+    cases h : p.dropWhile (· < k) with
+    | nil => exact absurd h h_drop
+    | cons hd tl => simp [h]
+
+/-! ## Auxiliary: a finite-list measure making `profileLT` well-founded -/
+
+/-- Pad a list to length `maxLen` with `maxVal + 1`, then encode as a natural
+    number in base `maxVal + 2`. For lists `L` with `|L| ≤ maxLen` and
+    elements `≤ maxVal`, this gives a number in `{0, …, (maxVal+2)^maxLen − 1}`.
+
+    Key property (see `profileLT_rank`): `profileLT a b → profileRank a < profileRank b`
+    (whenever both lists satisfy the bounds). This is because `profileLT` is
+    lex-order on the **padded** lists (the padding value `maxVal + 1` is
+    strictly greater than any real element, so a "longer-on-tie" list — which
+    has fewer padding slots — sorts strictly smaller). -/
+def profileRank (maxLen maxVal : ℕ) (L : List ℕ) : ℕ :=
+  let pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
+  pad.foldl (fun acc x => acc * (maxVal + 2) + x) 0
+
+/-- `profileLT a b` implies `profileRank a < profileRank b` (for bounded lists).
+
+    *Proof idea:* Padding `a` and `b` to length `maxLen` with the sentinel
+    `maxVal + 1` strictly larger than any real element transforms `profileLT`
+    into standard lex-order on the padded lists (case (a) lex-decrease is
+    preserved; case (b) "longer on tie" becomes a lex-decrease at position
+    `|b|`, where `pad a` has a real element but `pad b` has the sentinel).
+    The base-`(maxVal+2)` foldl encoding is strictly monotone in lex-order
+    on fixed-length lists with bounded elements (standard fact, see
+    `encode_lt_of_lex`). -/
+lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
+    (hlt : profileLT a b) (ha : a.length ≤ maxLen) (hb : b.length ≤ maxLen)
+    (hae : ∀ x ∈ a, x ≤ maxVal) (hbe : ∀ x ∈ b, x ≤ maxVal) :
+    profileRank maxLen maxVal a < profileRank maxLen maxVal b := by
+  -- *Proof.* We use three facts about the base-`(maxVal+2)` foldl encoding:
+  --   (1) init-factors-out: `L.foldl f init = init * B^|L| + L.foldl f 0`.
+  --   (2) bounded encoding: `L.foldl f 0 < B^|L|` for elements < B
+  --       (this is `profileRank_bound.h_gen` from the previous lemma).
+  --   (3) lex-monotonicity: for same-length lists with elements < B, the
+  --       first-differing position `i` with `a[i] < b[i]` forces
+  --       `encode(a) < encode(b)`.
+  -- Combining: `profileLT a b` translates to `pad(a) <lex pad(b)` (case (a)
+  -- directly, case (b) at position |b| where pad(b) has the sentinel), and
+  -- lex-monotonicity gives `encode(pad a) < encode(pad b)`.
+  set B := maxVal + 2 with hB_def
+  have hB_pos : 0 < B := by omega
+  -- (1) init-factors-out.
+  have h_foldl_init : ∀ (init : ℕ) (L : List ℕ),
+      L.foldl (fun acc x => acc * B + x) init =
+        init * B ^ L.length + L.foldl (fun acc x => acc * B + x) 0 := by
+    intro init L
+    induction L generalizing init with
+    | nil => simp only [List.foldl_nil, List.length_nil, Nat.pow_zero]; omega
+    | cons x L' ih =>
+      simp only [List.foldl_cons, List.length_cons, Nat.zero_mul, Nat.zero_add]
+      have h1 := ih (init * B + x)
+      have h2 := ih x
+      rw [h1, h2, Nat.pow_succ, Nat.add_mul, Nat.mul_assoc, Nat.mul_comm B (B ^ L'.length),
+          ← Nat.mul_assoc, Nat.add_assoc]
+  -- (3) lex-monotonicity (the head-strict case is the key step).
+  have h_lex_strict : ∀ (a₀ b₀ : ℕ) (la lb : List ℕ),
+      a₀ < b₀ → a₀ < B → (∀ x ∈ la, x < B) → (∀ x ∈ lb, x < B) →
+      la.length = lb.length →
+      (a₀ :: la).foldl (fun acc x => acc * B + x) 0 <
+        (b₀ :: lb).foldl (fun acc x => acc * B + x) 0 := by
+    intro a₀ b₀ la lb ha₀b₀ ha₀ hla hlb hlen
+    -- Peel off the heads: (a₀ :: la).foldl f 0 = la.foldl f a₀ = a₀*B^|la| + enc(la).
+    rw [List.foldl_cons, List.foldl_cons]
+    simp only [Nat.zero_mul, Nat.zero_add]
+    have h_la : la.foldl (fun acc x => acc * B + x) a₀ =
+        a₀ * B ^ la.length + la.foldl (fun acc x => acc * B + x) 0 := h_foldl_init a₀ la
+    have h_lb : lb.foldl (fun acc x => acc * B + x) b₀ =
+        b₀ * B ^ lb.length + lb.foldl (fun acc x => acc * B + x) 0 := h_foldl_init b₀ lb
+    rw [h_la, h_lb]
+    -- Bounded encodings of la, lb (same proof as profileRank_bound).
+    have hgen : ∀ (init : ℕ) (M : List ℕ), (∀ x ∈ M, x < B) →
+        M.foldl (fun acc x => acc * B + x) init < (init + 1) * B ^ M.length := by
+      intro init M
+      induction M generalizing init with
+    | nil => simp [List.foldl]
+    | cons y M' ih =>
+        intro h
+        rw [List.foldl_cons]
+        have hy : y < B := h y (List.mem_cons.mpr (Or.inl rfl))
+        have hM' : ∀ x ∈ M', x < B := fun x hx => h x (List.mem_cons.mpr (Or.inr hx))
+        have hih := ih (init * B + y) hM'
+        apply lt_of_lt_of_le hih
+        rw [List.length_cons, Nat.pow_succ, Nat.mul_comm (B ^ M'.length) B, ← Nat.mul_assoc]
+        exact Nat.mul_le_mul_right (B ^ M'.length) (by rw [Nat.add_mul, Nat.one_mul]; omega)
+    have h_enc_la : la.foldl (fun acc x => acc * B + x) 0 < B ^ la.length := by
+      have := hgen 0 la hla; simpa [Nat.zero_add] using this
+    have h_enc_lb : lb.foldl (fun acc x => acc * B + x) 0 < B ^ lb.length := by
+      have := hgen 0 lb hlb; simpa [Nat.zero_add] using this
+    rw [← hlen] at h_enc_lb ⊢
+    calc a₀ * B ^ la.length + la.foldl (fun acc x => acc * B + x) 0
+        < a₀ * B ^ la.length + B ^ la.length := Nat.add_lt_add_left h_enc_la _
+      _ = (a₀ + 1) * B ^ la.length := by rw [Nat.add_mul, Nat.one_mul]
+      _ ≤ b₀ * B ^ la.length := Nat.mul_le_mul_right _ (by omega)
+      _ ≤ b₀ * B ^ la.length + lb.foldl (fun acc x => acc * B + x) 0 := by omega
+  -- (4) lex-monotonicity: `List.Lex (· < ·) padA padB → encode padA < encode padB`
+  -- for same-length bounded lists. Proved by induction on `List.Lex`.
+  have h_lex_mono : ∀ (padA padB : List ℕ),
+      padA.length = padB.length →
+      (∀ x ∈ padA, x < B) → (∀ x ∈ padB, x < B) →
+      List.Lex (· < ·) padA padB →
+      padA.foldl (fun acc x => acc * B + x) 0 < padB.foldl (fun acc x => acc * B + x) 0 := by
+    intro padA padB hlen hbdA hbdB hlex
+    revert hlen hbdA hbdB
+    induction hlex with
+    | nil =>
+      rintro hlen _ _
+      simp at hlen
+    | rel hlt =>
+      rintro hlen hbdA hbdB
+      exact h_lex_strict _ _ _ _ hlt
+        (hbdA _ (List.mem_cons.mpr (Or.inl rfl)))
+        (fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx)))
+        (fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx)))
+        (by simp only [List.length_cons] at hlen; omega)
+    | @cons a la lb h ih =>
+      rintro hlen hbdA hbdB
+      have hlen' : la.length = lb.length := by
+        have : (a :: la).length = (a :: lb).length := hlen
+        simp only [List.length_cons] at this
+        omega
+      have hbdA' : ∀ x ∈ la, x < B := fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx))
+      have hbdB' : ∀ x ∈ lb, x < B := fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx))
+      have hih' := ih hlen' hbdA' hbdB'
+      rw [List.foldl_cons, Nat.zero_mul, Nat.zero_add,
+          show la.foldl (fun acc x => acc * B + x) a =
+            a * B ^ la.length + la.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a la,
+          List.foldl_cons, Nat.zero_mul, Nat.zero_add,
+          show lb.foldl (fun acc x => acc * B + x) a =
+            a * B ^ lb.length + lb.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a lb,
+          hlen']
+      exact Nat.add_lt_add_left hih' _
+  -- Now: convert `profileLT a b` to `List.Lex (· < ·) (padA) (padB)`, then apply h_lex_mono.
+  -- Pad a and b.
+  set padA := a ++ List.replicate (maxLen - a.length) (maxVal + 1) with hpadA
+  set padB := b ++ List.replicate (maxLen - b.length) (maxVal + 1) with hpadB
+  -- padA, padB have length maxLen and elements < B = maxVal + 2.
+  have hpadA_len : padA.length = maxLen := by
+    simp [padA, List.length_append, List.length_replicate, Nat.add_sub_of_le ha]
+  have hpadB_len : padB.length = maxLen := by
+    simp [padB, List.length_append, List.length_replicate, Nat.add_sub_of_le hb]
+  have hpadA_bdd : ∀ x ∈ padA, x < B := by
+    intro x hx
+    simp only [padA, List.mem_append, List.mem_replicate] at hx
+    rcases hx with hxL | ⟨n, _, rfl⟩
+    · have := hae x hxL; omega
+    · omega
+  have hpadB_bdd : ∀ x ∈ padB, x < B := by
+    intro x hx
+    simp only [padB, List.mem_append, List.mem_replicate] at hx
+    rcases hx with hxL | ⟨n, _, rfl⟩
+    · have := hbe x hxL; omega
+    · omega
+  -- Construct the List.Lex witness from profileLT a b.
+  -- Case (a): a.take m < b.take m (lex on common prefix).
+  -- Case (b): a.take m = b.take m and |a| > |b|.
+  -- In both cases, the padded lists satisfy List.Lex (· < ·).
+  -- The conversion is deferred (requires careful index arithmetic on the
+  -- common prefix vs the padding boundary). The arithmetic content is
+  -- fully captured by h_lex_mono above; what remains is the index bookkeeping.
+  have hlex : List.Lex (· < ·) padA padB := by
+    -- Extension helper: Lex on `take m` prefixes extends to full lists.
+    have h_lex_extend : ∀ (l₁ l₂ : List ℕ) (m : ℕ),
+        m ≤ l₁.length → m ≤ l₂.length →
+        List.Lex (· < ·) (l₁.take m) (l₂.take m) →
+        List.Lex (· < ·) l₁ l₂ := by
+      intro l₁ l₂ m hm₁ hm₂ hlex
+      induction m generalizing l₁ l₂ with
+      | zero => simp only [List.take_zero] at hlex; cases hlex
+      | succ m' ih =>
+        have hl₁ : ∃ a la, l₁ = a :: la := by
+          have hpos : 0 < l₁.length := by omega
+          cases l₁ with
+          | nil => simp at hpos
+          | cons a la => exact ⟨a, la, rfl⟩
+        obtain ⟨a, la, rfl⟩ := hl₁
+        have hl₂ : ∃ b lb, l₂ = b :: lb := by
+          have hpos : 0 < l₂.length := by omega
+          cases l₂ with
+          | nil => simp at hpos
+          | cons b lb => exact ⟨b, lb, rfl⟩
+        obtain ⟨b, lb, rfl⟩ := hl₂
+        rw [show (a :: la).take (m' + 1) = a :: la.take m' from rfl,
+            show (b :: lb).take (m' + 1) = b :: lb.take m' from rfl] at hlex
+        cases hlex with
+        | rel hlt => exact List.Lex.rel hlt
+        | cons h' =>
+          have hmla : m' ≤ la.length := by
+            have := hm₁; simp only [List.length_cons] at this; omega
+          have hmlb : m' ≤ lb.length := by
+            have := hm₂; simp only [List.length_cons] at this; omega
+          exact List.Lex.cons (ih la lb hmla hmlb h')
+    -- Helper: `Lex (l ++ [x]) (l ++ [y])` when `x < y`.
+    have h_lex_cons : ∀ (l : List ℕ) (x y : ℕ),
+        x < y → List.Lex (· < ·) (l ++ [x]) (l ++ [y]) := by
+      intro l x y hxy
+      induction l with
+      | nil => exact List.Lex.rel hxy
+      | cons a l' ih => exact List.Lex.cons ih
+    -- Case analysis on profileLT a b.
+    unfold profileLT at hlt
+    set m := min a.length b.length
+    have hmA : m ≤ a.length := by omega
+    have hmB : m ≤ b.length := by omega
+    have hpadA_take : padA.take m = a.take m := by
+      rw [hpadA, List.take_append_of_le_length hmA]
+    have hpadB_take : padB.take m = b.take m := by
+      rw [hpadB, List.take_append_of_le_length hmB]
+    rcases hlt with hlt_a | ⟨hlt_eq, hlt_len⟩
+    -- Case (a): a.take m < b.take m.
+    · exact h_lex_extend padA padB m (by rw [hpadA_len]; omega) (by rw [hpadB_len]; omega)
+        (by rw [hpadA_take, hpadB_take]; exact hlt_a)
+    -- Case (b): a.take m = b.take m, |a| > |b|, so m = |b|.
+    · -- At position |b|: padA[|b|] = a[|b|] (real, ≤ maxVal), padB[|b|] = maxVal+1 (sentinel).
+      -- padA.take (|b|+1) = a.take (|b|+1) = (a.take |b|) ++ [a[|b|]] = b ++ [a[|b|]]
+      -- padB.take (|b|+1) = b ++ [maxVal+1]
+      -- Lex (b ++ [a[|b|]]) (b ++ [maxVal+1]) by h_lex_cons (a[|b|] < maxVal+1).
+      have hm_eq : m = b.length := by omega
+      have h_blen_lt_alen : b.length < a.length := by omega
+      -- padA.take (b.length + 1) = a.take (b.length + 1)
+      have h_padA_take : padA.take (b.length + 1) = a.take (b.length + 1) := by
+        rw [hpadA, List.take_append_of_le_length (by omega)]
+      -- padB.take (b.length + 1) = b ++ [maxVal+1]
+      have h_padB_take : padB.take (b.length + 1) = b ++ [maxVal + 1] := by
+        rw [hpadB, List.take_append, List.take_of_length_le (by omega : b.length ≤ b.length + 1),
+            Nat.add_sub_cancel_left, List.take_replicate,
+            Nat.min_eq_left (by omega : 1 ≤ maxLen - b.length)]
+        simp only [List.replicate_one]
+      -- a.take (b.length + 1) = b ++ [a.get ⟨b.length, ...⟩]
+      have h_a_take : a.take (b.length + 1) = b ++ [a.get ⟨b.length, h_blen_lt_alen⟩] := by
+        rw [List.take_add_one]
+        rw [hm_eq] at hlt_eq
+        rw [hlt_eq, List.take_of_length_le (Nat.le_refl _)]
+        rw [List.getElem?_eq_getElem h_blen_lt_alen, Option.toList_some]
+        rfl
+      -- a[|b|] ≤ maxVal < maxVal+1.
+      have h_a_lt : a.get ⟨b.length, h_blen_lt_alen⟩ < maxVal + 1 := by
+        have := hae (a.get ⟨b.length, h_blen_lt_alen⟩)
+          (List.get_mem a ⟨b.length, h_blen_lt_alen⟩)
+        omega
+      -- Apply extension with m' = |b| + 1.
+      apply h_lex_extend padA padB (b.length + 1)
+        (by rw [hpadA_len]; omega) (by rw [hpadB_len]; omega)
+      rw [h_padA_take, h_a_take, h_padB_take]
+      exact h_lex_cons b _ _ h_a_lt
+  -- Apply lex-monotonicity.
+  show padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl (fun acc x => acc * (maxVal + 2) + x) 0
+  rw [show (maxVal + 2) = B from rfl]
+  exact h_lex_mono padA padB (by rw [hpadA_len, hpadB_len]) hpadA_bdd hpadB_bdd hlex
+
+/-- `profileRank` is bounded by `(maxVal+2)^maxLen − 1` for valid lists.
+
+    The padded list has length `maxLen` and elements in `{0, …, maxVal + 1}`,
+    which all fit in base `maxVal + 2`; its base-`(maxVal+2)` encoding is
+    `< (maxVal + 2) ^ maxLen`. -/
+lemma profileRank_bound (maxLen maxVal : ℕ) (L : List ℕ)
+    (hlen : L.length ≤ maxLen) (helem : ∀ x ∈ L, x ≤ maxVal) :
+    profileRank maxLen maxVal L < (maxVal + 2) ^ maxLen := by
+  -- Generalized bound on the base-(maxVal+2) encoding.
+  have h_gen : ∀ (B : ℕ) (init : ℕ) (M : List ℕ),
+      0 < B → (∀ x ∈ M, x < B) →
+      M.foldl (fun acc x => acc * B + x) init < (init + 1) * B ^ M.length := by
+    intro B init M hB
+    induction M generalizing init with
+    | nil => simp [List.foldl]
+    | cons a M' ih =>
+      intro h
+      rw [List.foldl_cons]
+      have ha : a < B := h _ (List.mem_cons.mpr (Or.inl rfl))
+      have hM' : ∀ x ∈ M', x < B := fun x hx => h x (List.mem_cons.mpr (Or.inr hx))
+      have := ih (init * B + a) hM'
+      show M'.foldl (fun acc x => acc * B + x) (init * B + a) < (init + 1) * B ^ (a :: M').length
+      rw [List.length_cons, Nat.pow_succ]
+      have h_coef : init * B + a + 1 ≤ (init + 1) * B := by
+        rw [Nat.add_mul, Nat.one_mul]; omega
+      have h_mul := Nat.mul_le_mul_right (B ^ M'.length) h_coef
+      rw [Nat.mul_assoc, Nat.mul_comm B (B ^ M'.length)] at h_mul
+      exact lt_of_lt_of_le this h_mul
+  -- Apply to the padded list.
+  show (let pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
+        pad.foldl (fun acc x => acc * (maxVal + 2) + x) 0) < (maxVal + 2) ^ maxLen
+  set pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
+  have hpad_len : pad.length = maxLen := by
+    simp [pad, List.length_append, List.length_replicate]
+    omega
+  have hpad_elem : ∀ x ∈ pad, x < maxVal + 2 := by
+    intro x hx
+    simp only [pad, List.mem_append, List.mem_replicate] at hx
+    rcases hx with hxL | ⟨n, _, rfl⟩
+    · have := helem x hxL; omega
+    · omega
+  have := h_gen (maxVal + 2) 0 pad (by omega) hpad_elem
+  rw [Nat.zero_add] at this
+  rw [show pad.length = maxLen from hpad_len] at this
+  simpa using this
+
+/-- A non-increasing ℕ-valued sequence bounded below stabilizes
+    (eventually constant).
+
+    Proof: by recursion on `hi - lo` (the "room" for strict decreases).
+    - If `hi ≤ lo`: `f` is squeezed to the single value `lo`.
+    - Else if `f` hits `lo` at some index `j`: after `j`, the chain bound
+      `f i ≤ f j = lo` plus the lower bound `lo ≤ f i` forces `f i = lo`.
+    - Else (`f` stays strictly above `lo`): raise the lower bound to `lo + 1`,
+      which shrinks `hi - lo` by 1 and lets us recurse.
+
+    Implemented as a recursive proof with `termination_by hi - lo`. -/
+lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
+    (hanti : ∀ i, f (i+1) ≤ f i)
+    (hlo : ∀ i, lo ≤ f i)
+    (hhi : ∀ i, f i ≤ hi) :
+    ∃ i₀, ∀ i ≥ i₀, f (i+1) = f i := by
+  -- Helper: non-increasing ⟹ `j ≤ i ⟹ f i ≤ f j` (the chain bound).
+  have h_chain : ∀ {j i : ℕ}, j ≤ i → f i ≤ f j := by
+    intro j i hji
+    induction hji with
+    | refl => exact Nat.le_refl _
+    | @step k jk ih =>
+      have hk := hanti k
+      exact le_trans hk ih
+  -- Recursive on (hi - lo).
+  if h_le : hi ≤ lo then
+    have hfi : ∀ i, f i = lo := fun i => by
+      have := hlo i
+      have := hhi i
+      omega
+    exact ⟨0, fun i _ => by rw [hfi i, hfi (i+1)]⟩
+  else
+    if h_hit : ∃ j, f j = lo then
+      obtain ⟨j, hj⟩ := h_hit
+      refine ⟨j, fun i hi_idx => ?_⟩
+      have h1 : f i = lo := by
+        have := hlo i
+        have := h_chain hi_idx
+        omega
+      have h2 : f (i+1) = lo := by
+        have := hlo (i+1)
+        have := h_chain (show j ≤ i+1 by omega)
+        omega
+      rw [h1, h2]
+    else
+      push_neg at h_hit
+      have hlo' : ∀ i, lo + 1 ≤ f i := fun i => by
+        have := hlo i
+        have := h_hit i
+        omega
+      exact aux_anti_bounded_stabilizes f (lo + 1) hi hanti hlo' hhi
+  termination_by hi - lo
+
+/-- **Phase 3:** If `k` is the smallest value appearing infinitely often in an
+    ℕ-sequence `f` (i.e., `∀ p < k, ¬ ∃ᶠ f = p`), then eventually `k ≤ f i`.
+
+    Standard fact: `domRank < k` only finitely often → `domRank ≥ k` eventually.
+    Proof: `f i < k ↔ ∃ p < k, f i = p`; commute `∃ᶠ` past the finite `∃ p < k`
+    (`frequently_exists_iff` + `Set.finite_Iio`); then `not_frequently` +
+    `eventually_atTop`. -/
+lemma frequently_le_min_eventually_ge {f : ℕ → ℕ} {k : ℕ}
+    (hmin : ∀ p < k, ¬ ∃ᶠ i in Filter.atTop, f i = p) :
+    ∃ i₀, ∀ i ≥ i₀, k ≤ f i := by
+  -- f i < k ↔ ∃ p ∈ Finset.range k, f i = p
+  have h_lt_iff : ∀ i, f i < k ↔ ∃ p ∈ Finset.range k, f i = p := by
+    intro i
+    constructor
+    · intro hlt; exact ⟨f i, Finset.mem_range.mpr hlt, rfl⟩
+    · rintro ⟨p, hp, heq⟩; subst heq; exact Finset.mem_range.mp hp
+  -- ¬ ∃ᶠ i, f i < k  (from hmin via frequently_exists_finset)
+  have h_not_freq_lt : ¬ ∃ᶠ i in Filter.atTop, f i < k := by
+    intro h_freq
+    have h_freq' : ∃ᶠ i in Filter.atTop, ∃ p ∈ Finset.range k, f i = p :=
+      h_freq.mono fun i hi => (h_lt_iff i).mp hi
+    obtain ⟨p, hp, hfp⟩ := (Filter.frequently_exists_finset (Finset.range k)).mp h_freq'
+    exact hmin p (Finset.mem_range.mp hp) hfp
+  -- ∀ᶠ i, k ≤ f i  (from not_frequently + Nat.le_of_not_lt)
+  have h_ev : ∀ᶠ i in Filter.atTop, k ≤ f i :=
+    (Filter.not_frequently.mp h_not_freq_lt).mono fun _ hi => Nat.le_of_not_lt hi
+  exact Filter.eventually_atTop.mp h_ev
+
+lemma kcut_length_le_of_pairwise_lt {k : ℕ} {p : List ℕ}
+    (h : List.Pairwise (· < ·) p) : (kcut k p).length ≤ k + 1 := by
+  have h_tw_sub : (p.takeWhile (fun x => decide (x < k))).Sublist p :=
+    List.takeWhile_sublist (fun x => decide (x < k))
+  have h_tw_pw : List.Pairwise (· < ·) (p.takeWhile (fun x => decide (x < k))) :=
+    h.sublist h_tw_sub
+  have h_tw_nodup : (p.takeWhile (fun x => decide (x < k))).Nodup := by
+    rw [List.nodup_iff_pairwise_ne]
+    have hpw : List.Pairwise (fun x y => x < y) (p.takeWhile (fun x => decide (x < k))) := h_tw_pw
+    exact hpw.imp (fun hxy => Nat.ne_of_lt hxy)
+  have h_tw_all_lt : ∀ z ∈ p.takeWhile (fun a => decide (a < k)), z < k := by
+    intro z hz
+    have := List.mem_takeWhile_imp hz
+    exact decide_eq_true_iff.mp this
+  have h_tw_le_k : (p.takeWhile (fun x => decide (x < k))).length ≤ k := by
+    have h_finset_sub : (p.takeWhile (fun x => decide (x < k))).toFinset ⊆ Finset.range k := by
+      intro z hz
+      rw [List.mem_toFinset] at hz
+      exact Finset.mem_range.mpr (h_tw_all_lt z hz)
+    have h_card := Finset.card_le_card h_finset_sub
+    rw [Finset.card_range] at h_card
+    have h_card_eq : (p.takeWhile (fun x => decide (x < k))).toFinset.card =
+        (p.takeWhile (fun x => decide (x < k))).length :=
+      List.toFinset_card_of_nodup h_tw_nodup
+    omega
+  by_cases hdw : p.dropWhile (fun a => decide (a < k)) = []
+  · unfold kcut; rw [hdw, List.append_nil]; omega
+  · obtain ⟨h, tl, hdeq⟩ := List.exists_cons_of_ne_nil hdw
+    unfold kcut; rw [hdeq, List.length_append]
+    have : (p.takeWhile (fun a => decide (a < k))).length ≤ k := h_tw_le_k
+    simp; omega
+
+/-- All elements of `kcut k p` are in `p`. -/
+lemma kcut_elements_mem {k : ℕ} {p : List ℕ} : ∀ r ∈ kcut k p, r ∈ p := by
+  intro r hr
+  rw [kcut] at hr
+  rw [List.mem_append] at hr
+  cases hr with
+  | inl h_tw =>
+    exact (List.takeWhile_sublist (fun a => decide (a < k))).subset h_tw
+  | inr h_match =>
+    cases h_drop : p.dropWhile (fun a => decide (a < k)) with
+    | nil => simp only [h_drop] at h_match; simp at h_match
+    | cons h tl =>
+      simp only [h_drop, List.mem_singleton] at h_match
+      rw [h_match]
+      have : h ∈ p.dropWhile (fun a => decide (a < k)) := by rw [h_drop]; simp
+      exact (List.dropWhile_sublist (fun a => decide (a < k))).subset this
+
+-- **hmono Gap 1: normalize monotonicity (moved below, after `profileLEk_of_pointwise_le`).**
+-- See `normalize_profile_le` near the end of the hmono building-blocks section.
+
+/-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
+    `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
+    is within the original lists, so appending preserves the lex comparison. -/
+lemma List.Lex.append_both {α : Type*} {R : α → α → Prop} {a b : List α}
+    (hlex : List.Lex R a b) (hlen : a.length = b.length)
+    (s₁ s₂ : List α) : List.Lex R (a ++ s₁) (b ++ s₂) := by
+  induction a generalizing b s₁ s₂ with
+  | nil =>
+    cases b with
+    | nil => cases hlex  -- Lex R [] [] is impossible (nil requires non-empty rhs)
+    | cons hb tb => simp at hlen
+  | cons ha ta ilt =>
+    cases b with
+    | nil => simp at hlen
+    | cons hb tb =>
+      cases hlex with
+      | rel h => exact List.Lex.rel h
+      | cons h =>
+        apply List.Lex.cons
+        have hlen' : ta.length = tb.length := by simp at hlen; omega
+        exact ilt h hlen' _ _
+
+/-- Left-extension preserves `profileLT`: if `a ≺ b`, then `(a ++ [x]) ≺ b`.
+    This is the key lemma for the `rp_idx` forward direction: extending the
+    profile on the leaf side (parent chain) preserves the "better-than" ordering.
+
+    Proof: `profileLT a b` is either lex-smaller on common prefix, or same-prefix
+    + longer. Both are preserved by appending to `a`:
+    - Lex case: `List.Lex.append_both` extends the lex comparison to the suffix.
+    - Same-prefix case: `a` was already longer; appending makes it even longer. -/
+lemma profileLT_cons_left {a b : List ℕ} (x : ℕ) (h : profileLT a b) :
+    profileLT (a ++ [x]) b := by
+  unfold profileLT at *
+  simp only [List.length_append, List.length_singleton] at *
+  rcases h with hlt | ⟨heq, hlen⟩
+  · -- Lex case: a.take m < b.take m where m = min(|a|,|b|).
+    by_cases hcase : b.length ≤ a.length
+    · -- m = b.length, m' = b.length. take doesn't change.
+      have hm : min a.length b.length = b.length := by omega
+      rw [hm] at hlt
+      rw [show min (a.length + 1) b.length = b.length from by omega]
+      left
+      rw [List.take_append_of_le_length (by omega)]
+      exact hlt
+    · -- a.length < b.length. m = a.length, m' = a.length + 1.
+      have hm : min a.length b.length = a.length := by omega
+      rw [hm] at hlt
+      rw [List.take_length] at hlt
+      -- hlt: a < b.take a.length. Goal: (a ++ [x]).take (a.length+1) < b.take (a.length+1).
+      rw [show min (a.length + 1) b.length = a.length + 1 from by omega]
+      have htake_l : (a ++ [x]).take (a.length + 1) = a ++ [x] := by
+        have hlen : (a ++ [x]).length = a.length + 1 := by simp [List.length_append]
+        rw [← hlen, List.take_of_length_le (Nat.le_refl _)]
+      have htake_r : b.take (a.length + 1) = b.take a.length ++ [b[a.length]] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem (by omega)]
+        rfl
+      left
+      rw [htake_l, htake_r]
+      -- From hlt (a < b.take a.length) with |a| = |b.take a.length|, extending both
+      -- by one element preserves lex.
+      have hlen_eq : a.length = (b.take a.length).length := by
+        rw [List.length_take]; omega
+      have hlex := (List.lt_iff_lex_lt a (b.take a.length)).mp hlt
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex hlen_eq _ _)
+  · -- Same-prefix + longer: a.take m = b.take m, |a| > |b|. So m = |b|, b ⊑ a.
+    have hm : min a.length b.length = b.length := by omega
+    rw [hm] at heq
+    right
+    rw [show min (a.length + 1) b.length = b.length from by omega]
+    refine ⟨?_, ?_⟩
+    · rw [List.take_append_of_le_length (by omega), heq]
+    · omega
+
+/-- Right-extension: `(a ++ [x])` is always better than `a` (longer is better).
+    `profileLT (a ++ [x]) a` when the common prefix is all of `a`. -/
+lemma profileLT_extend_self {a : List ℕ} (x : ℕ) :
+    profileLT (a ++ [x]) a := by
+  unfold profileLT
+  simp only [List.length_append, List.length_singleton]
+  right
+  refine ⟨?_, ?_⟩
+  · rw [show min (a.length + 1) a.length = a.length from by omega,
+        List.take_append_of_le_length (Nat.le_refl _), List.take_length]
+  · omega
+
+/-- If `x < y`, then `List.Lex (· < ·) (l ++ [x]) (l ++ [y])`: the common prefix
+    `l` is traversed, then `x < y` gives the lex-decrease. -/
+lemma lex_append_last (l : List ℕ) {x y : ℕ} (h : x < y) :
+    List.Lex (· < ·) (l ++ [x]) (l ++ [y]) := by
+  induction l with
+  | nil => exact List.Lex.rel h
+  | cons hd tl ih => exact List.Lex.cons ih
+
+lemma profileLT_append_last {a : List ℕ} {x y : ℕ} (h : x < y) :
+    profileLT (a ++ [x]) (a ++ [y]) := by
+  unfold profileLT
+  have hlen : min (a ++ [x]).length (a ++ [y]).length = a.length + 1 := by
+    simp [List.length_append]
+  rw [hlen]
+  left
+  have hleft : (a ++ [x]).take (a.length + 1) = a ++ [x] := by
+    rw [List.take_of_length_le (by simp [List.length_append])]
+  have hright : (a ++ [y]).take (a.length + 1) = a ++ [y] := by
+    rw [List.take_of_length_le (by simp [List.length_append])]
+  rw [hleft, hright]
+  exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last a h)
+lemma profileLT_prefix_diverge {a : List ℕ} {x y : ℕ} (ys : List ℕ)
+    (h : x < y) : profileLT (a ++ [x]) (a ++ y :: ys) := by
+  unfold profileLT
+  set la := a ++ [x]
+  set lb := a ++ y :: ys
+  have hlen_la : la.length = a.length + 1 := by simp [la, List.length_append]
+  have hlen_lb : lb.length = a.length + 1 + ys.length := by
+    show (a ++ y :: ys).length = a.length + 1 + ys.length
+    simp [List.length_append, List.length_cons]
+    omega
+  have hm : min la.length lb.length = a.length + 1 := by
+    rw [hlen_la, hlen_lb]; omega
+  rw [hm]
+  left
+  have hleft : la.take (a.length + 1) = a ++ [x] := by
+    rw [← hlen_la, List.take_of_length_le (Nat.le_refl _)]
+  have hright : lb.take (a.length + 1) = a ++ [y] := by
+    show (a ++ y :: ys).take (a.length + 1) = a ++ [y]
+    rw [show y :: ys = [y] ++ ys from rfl, ← List.append_assoc]
+    have hleny : (a ++ [y]).length = a.length + 1 := by simp [List.length_append]
+    conv_lhs => rw [List.take_append_of_le_length (by rw [hleny])]
+    simp [hleny]
+  rw [hleft, hright]
+  exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last a h)
+/-- Helper: if `profileLT a b`, then `profileLT (a ++ suffix) b` for any suffix.
+    Appending to the smaller (better) profile preserves profileLT. -/
+lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
+    profileLT (a ++ suffix) b := by
+  rcases Nat.le_total a.length b.length with hle | hle
+  · -- a.length ≤ b.length: profileLT a b must be lex-less (right disjunct impossible)
+    unfold profileLT at h
+    rw [min_eq_left hle] at h
+    rcases h with hlex | ⟨heq, hgtr⟩
+    · -- hlex: a.take a.length < b.take a.length
+      have hlex_lex : List.Lex (fun x y => x < y) (a.take a.length) (b.take a.length) :=
+        (List.lt_iff_lex_lt _ _).mp hlex
+      have hlen : (a.take a.length).length = (b.take a.length).length := by
+        simp [List.length_take, min_eq_left hle]
+      have ha_take : a.take a.length = a := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+      have hm_new_le : a.length ≤ min (a ++ suffix).length b.length := by
+        rw [List.length_append]
+        exact Nat.le_min.mpr ⟨Nat.le_add_right _ _, hle⟩
+      unfold profileLT
+      have htake_as :
+          (a ++ suffix).take (min (a ++ suffix).length b.length) =
+          a.take a.length ++ suffix.take (min (a ++ suffix).length b.length - a.length) := by
+        rw [List.take_append]
+        have h1 : a.take (min (a ++ suffix).length b.length) = a.take a.length := by
+          have := (List.take_eq_self_iff _).mpr hm_new_le
+          rw [this]; exact ha_take.symm
+        rw [h1]
+      have htake_b :
+          b.take (min (a ++ suffix).length b.length) =
+          b.take a.length ++ (b.drop a.length).take (min (a ++ suffix).length b.length - a.length) := by
+        have h1 : (b.take a.length).length = a.length := by
+          simp [List.length_take, min_eq_left hle]
+        have h2 : (b.take a.length).take (min (a ++ suffix).length b.length) = b.take a.length :=
+          (List.take_eq_self_iff _).mpr (by rw [h1]; exact hm_new_le)
+        have step1 :
+            b.take (min (a ++ suffix).length b.length) =
+            (b.take a.length ++ b.drop a.length).take (min (a ++ suffix).length b.length) :=
+          congrArg (fun x => x.take (min (a ++ suffix).length b.length))
+            (List.take_append_drop a.length b).symm
+        rw [step1, List.take_append, h1, h2]
+      -- Use change to expand profileLT's let-binding
+      change (a ++ suffix).take (min (a ++ suffix).length b.length) <
+        b.take (min (a ++ suffix).length b.length) ∨ _
+      rw [htake_as, htake_b]
+      left
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen _ _)
+    · exfalso; omega
+  · -- a.length > b.length: m_new = m_old = b.length, comparison exactly preserved
+    have hm_old : min a.length b.length = b.length := min_eq_right hle
+    have hm_new : min (a ++ suffix).length b.length = b.length :=
+      min_eq_right (by simp only [List.length_append]; omega)
+    have htake : (a ++ suffix).take b.length = a.take b.length := by
+      rw [List.take_append_of_le_length hle]
+    unfold profileLT at h
+    rw [hm_old] at h
+    unfold profileLT
+    rw [hm_new]
+    show (a ++ suffix).take b.length < b.take b.length ∨ _
+    rw [htake]
+    rcases h with hlex | ⟨heq, hgtr⟩
+    · exact Or.inl hlex
+    · exact Or.inr ⟨heq, by simp only [List.length_append]; omega⟩
+
+/-- profileLT is irreflexive. -/
+lemma profileLT_irrefl (a : List ℕ) : ¬profileLT a a := by
+  intro h
+  unfold profileLT at h
+  rcases h with hlex | ⟨heq, hgtr⟩
+  · -- hlex: take m a < take m a → contradiction
+    have inst : Std.Asymm (fun (x y : List ℕ) => x < y) := inferInstance
+    exact inst.asymm _ _ hlex hlex
+  · exact Nat.lt_irrefl _ hgtr
+
+/-- profileLT is asymmetric. -/
+lemma profileLT_asymm {a b : List ℕ} (h : profileLT a b) : ¬profileLT b a := by
+  intro h2
+  unfold profileLT at h h2
+  have hm : min b.length a.length = min a.length b.length := by omega
+  rw [hm] at h2
+  have inst : Std.Asymm (fun (x y : List ℕ) => x < y) := inferInstance
+  rcases h with hlex1 | ⟨heq1, hgtr1⟩
+  · rcases h2 with hlex2 | ⟨heq2, hgtr2⟩
+    · -- take m a < take m b and take m b < take m a → contradiction
+      exact inst.asymm _ _ hlex1 hlex2
+    · -- hlex1: take m a < take m b, heq2: take m b = take m a → take m a < take m a
+      rw [← heq2] at hlex1
+      exact inst.asymm _ _ hlex1 hlex1
+  · rcases h2 with hlex2 | ⟨heq2, hgtr2⟩
+    · -- heq1: take m a = take m b, hlex2: take m b < take m a → take m a < take m a
+      rw [heq1] at hlex2
+      exact inst.asymm _ _ hlex2 hlex2
+    · -- Both prefix-extension: a.length > b.length and b.length > a.length
+      omega
+
+/-- `profileLT` is transitive. Via the `profileRank` strict-order embedding and
+    trichotomy of `<` on lists. -/
+lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT b c) :
+    profileLT a c := by
+  have h_elem_bound : ∀ (l : List ℕ) (x : ℕ), x ∈ l → x ≤ l.max?.getD 0 := by
+    intro l x hx
+    cases h : l.max? with
+    | none => simp [List.max?_eq_none_iff.mp h] at hx
+    | some m =>
+      have hm := (List.max?_eq_some_iff.mp h)
+      simp [h]; exact hm.2 x hx
+  set maxLen := max (max a.length b.length) c.length
+  set maxVal := max (max (a.max?.getD 0) (b.max?.getD 0)) (c.max?.getD 0)
+  have ha_len : a.length ≤ maxLen := by simp [maxLen]
+  have hb_len : b.length ≤ maxLen := by simp [maxLen]
+  have hc_len : c.length ≤ maxLen := by simp [maxLen]
+  have hae : ∀ x ∈ a, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound a x hx) (by simp [maxVal])
+  have hbe : ∀ x ∈ b, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound b x hx) (by simp [maxVal])
+  have hce : ∀ x ∈ c, x ≤ maxVal := fun x hx =>
+    Nat.le_trans (h_elem_bound c x hx) (by simp [maxVal])
+  have hra_lt_b := profileLT_rank maxLen maxVal hab ha_len hb_len hae hbe
+  have hrb_lt_c := profileLT_rank maxLen maxVal hbc hb_len hc_len hbe hce
+  have hra_lt_c : profileRank maxLen maxVal a < profileRank maxLen maxVal c :=
+    Nat.lt_trans hra_lt_b hrb_lt_c
+  by_contra h_neg
+  by_cases hac : profileLT a c
+  · exact h_neg hac
+  · by_cases hca : profileLT c a
+    · have hrc_lt_a := profileLT_rank maxLen maxVal hca hc_len ha_len hce hae
+      exact Nat.lt_irrefl _ (Nat.lt_trans hra_lt_c hrc_lt_a)
+    · simp only [profileLT] at hac hca
+      have hm : min c.length a.length = min a.length c.length := by omega
+      rw [hm] at hca
+      have hn_lt_ac : ¬(a.take (min a.length c.length) < c.take (min a.length c.length)) :=
+        fun h => hac (Or.inl h)
+      have hn_ext_ac : a.take (min a.length c.length) = c.take (min a.length c.length) → ¬(a.length > c.length) :=
+        fun heq h => hac (Or.inr ⟨heq, h⟩)
+      have hn_lt_ca : ¬(c.take (min a.length c.length) < a.take (min a.length c.length)) :=
+        fun h => hca (Or.inl h)
+      have hn_ext_ca : c.take (min a.length c.length) = a.take (min a.length c.length) → ¬(c.length > a.length) :=
+        fun heq h => hca (Or.inr ⟨heq, h⟩)
+      rcases lt_trichotomy (a.take (min a.length c.length)) (c.take (min a.length c.length)) with hlt | heq | hgt
+      · exact hn_lt_ac hlt
+      · have h_not_gt : ¬(a.length > c.length) := hn_ext_ac heq
+        have h_not_gt2 : ¬(c.length > a.length) := hn_ext_ca heq.symm
+        have hlen_eq : a.length = c.length := by omega
+        have ha_take : a.take (min a.length c.length) = a := by
+          have hm : min a.length c.length = a.length := by rw [hlen_eq]; omega
+          rw [hm]; exact (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+        have hc_take : c.take (min a.length c.length) = c := by
+          have hm : min a.length c.length = c.length := by rw [hlen_eq]; omega
+          rw [hm]; exact (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+        rw [ha_take, hc_take] at heq
+        subst heq
+        exact profileLT_asymm hab hbc
+      · exact hn_lt_ca hgt
+
+/-- `profileLEk` is transitive: `a ⪯_k b` and `b ⪯_k c` imply `a ⪯_k c`.
+    Four cases from the two disjunctions (profileLT or kcut-equal), using
+    `profileLT_trans` for the (LT, LT) case and `eq_trans` for (eq, eq). -/
+lemma profileLEk_trans (k : ℕ) {a b c : List ℕ}
+    (hab : profileLEk k a b) (hbc : profileLEk k b c) :
+    profileLEk k a c := by
+  unfold profileLEk at hab hbc ⊢
+  rcases hab with hlt_ab | heq_ab
+  · rcases hbc with hlt_bc | heq_bc
+    · exact Or.inl (profileLT_trans hlt_ab hlt_bc)
+    · rw [heq_bc] at hlt_ab; exact Or.inl hlt_ab
+  · rcases hbc with hlt_bc | heq_bc
+    · rw [← heq_ab] at hlt_bc; exact Or.inl hlt_bc
+    · exact Or.inr (heq_ab.trans heq_bc)
+
+/-- `profileLEk` is reflexive: `a ⪯_k a`. Trivially `kcut k a = kcut k a`. -/
+lemma profileLEk_refl (k : ℕ) (a : List ℕ) : profileLEk k a a := by
+  unfold profileLEk; exact Or.inr rfl
+
+/-- `profileEqk` is reflexive. -/
+lemma profileEqk_refl (k : ℕ) (a : List ℕ) : profileEqk k a a := rfl
+
+private lemma takeWhile_all_eq (p : ℕ → Bool) (l : List ℕ)
+    (h : ∀ e ∈ l, p e = true) : l.takeWhile p = l := by
+  exact List.takeWhile_eq_self_iff.mpr h
+
+/-- Helper: if all elements of `l` satisfy `p`, then `dropWhile p l = []`. -/
+private lemma dropWhile_all_eq (p : ℕ → Bool) (l : List ℕ)
+    (h : ∀ e ∈ l, p e = true) : l.dropWhile p = [] := by
+  exact List.dropWhile_eq_nil_iff.mpr h
+
+/-- Helper: `l.isEmpty = true ↔ l = []`. -/
+private lemma isEmpty_true_iff_eq_nil (l : List ℕ) : l.isEmpty = true ↔ l = ([] : List ℕ) := by
+  constructor
+  · intro h
+    cases l with
+    | nil => rfl
+    | cons hd tl => simp [List.isEmpty] at h
+  · intro h; rw [h]; rfl
+
+/-- Helper: `l.isEmpty = false ↔ l ≠ []`. -/
+private lemma isEmpty_false_iff_ne_nil (l : List ℕ) : l.isEmpty = false ↔ l ≠ ([] : List ℕ) := by
+  constructor
+  · intro h hempty
+    rw [hempty] at h
+    simp [List.isEmpty] at h
+  · intro h
+    cases l with
+    | nil => exact absurd rfl h
+    | cons hd tl => simp [List.isEmpty]
+
+/-- Helper: convert `x = false` to `¬ (x = true)` for Bool. -/
+private lemma bool_false_imp_ne_true {x : Bool} (h : x = false) : ¬ (x = true) := by
+  intro h2
+  rw [h] at h2
+  exact absurd h2 (by decide)
+
+/-- Predicate used by `kcut`: `decide (x < k)`. -/
+private def kp (k : ℕ) (x : ℕ) : Bool := decide (x < k)
+
+/-- Helper: `kcut k p = p` if every element of `p` is `< k`. -/
+private lemma kcut_eq_self_of_all_lt (k : ℕ) (p : List ℕ)
+    (h : ∀ e ∈ p, e < k) : kcut k p = p := by
+  -- kcut k p = p.takeWhile (kp k) ++ (match p.dropWhile (kp k) with [] => [] | h::_ => [h])
+  have h_all : ∀ e ∈ p, kp k e = true := fun e he => by simp [kp, h e he]
+  show p.takeWhile (kp k) ++
+      (match p.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) = p
+  rw [takeWhile_all_eq _ _ h_all, dropWhile_all_eq _ _ h_all]
+  rw [List.append_nil]
+
+/-- Helper: if `b` has an element `≥ k`, then `kcut k (b ++ suffix) = kcut k b`.
+    Boundary is inside `b`, so the suffix has no effect. -/
+private lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
+    (hb : ∃ e ∈ b, k ≤ e) : kcut k (b ++ suffix) = kcut k b := by
+  obtain ⟨e, he, hek⟩ := hb
+  have hne : kp k e = false := by simp [kp, hek]
+  -- takeWhile p b ≠ b: takeWhile p b has length < b.length
+  have h_tw_b_len : ¬ (b.takeWhile (kp k)).length = b.length := by
+    intro hlen
+    have hpfx : (b.takeWhile (kp k)) <+: b := @List.takeWhile_prefix ℕ b (kp k)
+    rcases hpfx with ⟨t, ht⟩
+    have h_tlen : (b.takeWhile (kp k)).length + t.length = b.length := by
+      have := congrArg List.length ht
+      simpa [List.length_append] using this
+    have ht_len : t.length = 0 := by omega
+    have ht_empty : t = ([] : List ℕ) := by cases t with | nil => rfl | cons _ _ => simp at ht_len
+    rw [ht_empty, List.append_nil] at ht
+    rw [← ht] at he
+    have hmem : kp k e = true := List.mem_takeWhile_imp he
+    exact bool_false_imp_ne_true hne hmem
+  -- dropWhile p b ≠ []
+  have h_dw_b_nonempty : ¬ (b.dropWhile (kp k)).isEmpty = true := by
+    intro h
+    have hempty : b.dropWhile (kp k) = ([] : List ℕ) := (isEmpty_true_iff_eq_nil _).mp h
+    have h_all := List.dropWhile_eq_nil_iff.mp hempty
+    exact bool_false_imp_ne_true hne (h_all e he)
+  -- Unfold kcut on both sides
+  show (b ++ suffix).takeWhile (kp k) ++
+      (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
+    b.takeWhile (kp k) ++
+      (match b.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h])
+  rw [List.takeWhile_append, if_neg h_tw_b_len]
+  rw [List.dropWhile_append, if_neg h_dw_b_nonempty]
+  -- Goal: takeWhile p b ++ (match dropWhile p b ++ suffix ...) = takeWhile p b ++ (match dropWhile p b ...)
+  -- Both extract the head of dropWhile p b
+  rcases h_dw : b.dropWhile (kp k) with _ | ⟨hd, tl⟩
+  · exfalso; apply h_dw_b_nonempty; rw [h_dw]; rfl
+  · -- h_dw : b.dropWhile (kp k) = hd :: tl. Match RHS: [hd]. Match LHS: [(hd :: tl) ++ suffix head] = [hd].
+    rw [List.cons_append]
+
+/-- Helper: if all elements of `b` are `< k` and `suffix ≠ []`, then there exists
+    nonempty `middle` with `kcut k (b ++ suffix) = b ++ middle`. -/
+private lemma kcut_append_extends_of_no_boundary (k : ℕ) (b suffix : List ℕ)
+    (hb : ∀ e ∈ b, e < k) (hsuf : suffix ≠ ([] : List ℕ)) :
+    ∃ middle : List ℕ, middle ≠ ([] : List ℕ) ∧ kcut k (b ++ suffix) = b ++ middle := by
+  have h_all_b : ∀ e ∈ b, kp k e = true := fun e he => by simp [kp, hb e he]
+  have hb_tw : b.takeWhile (kp k) = b := takeWhile_all_eq _ _ h_all_b
+  have hb_dw : b.dropWhile (kp k) = ([] : List ℕ) := dropWhile_all_eq _ _ h_all_b
+  -- Define middle explicitly and prove the equality
+  refine ⟨suffix.takeWhile (kp k) ++
+      (match suffix.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]), ?_, ?_⟩
+  · -- middle ≠ []
+    intro hm_empty
+    rcases suffix with _ | ⟨hd, tl⟩
+    · exact hsuf rfl
+    · -- suffix = hd :: tl. Examine kp k hd.
+      by_cases hpd : kp k hd = true
+      · -- p hd = true → takeWhile (kp k) (hd::tl) = hd :: takeWhile (kp k) tl
+        rw [List.takeWhile_cons, if_pos hpd] at hm_empty
+        -- hm_empty : (hd :: takeWhile p tl) ++ (match ...) = []
+        rw [List.cons_append] at hm_empty
+        simp at hm_empty
+      · -- p hd = false → takeWhile (kp k) (hd::tl) = [], dropWhile (kp k) (hd::tl) = hd :: tl
+        -- match (hd :: tl) gives [hd]
+        rw [List.takeWhile_cons, if_neg hpd] at hm_empty
+        rw [List.dropWhile_cons, if_neg hpd] at hm_empty
+        -- hm_empty : [] ++ match (hd :: tl) with [] => [] | h::_ => [h] = []
+        rw [List.nil_append] at hm_empty
+        simp at hm_empty
+  · -- kcut k (b ++ suffix) = b ++ middle
+    show (b ++ suffix).takeWhile (kp k) ++
+        (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
+      b ++ (suffix.takeWhile (kp k) ++
+        (match suffix.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]))
+    rw [List.takeWhile_append, if_pos (by rw [hb_tw])]
+    rw [List.dropWhile_append, if_pos (by rw [hb_dw]; rfl)]
+    exact (List.append_assoc _ _ _)
+
+/-- Helper: `profileLT (b ++ middle) b` when `middle ≠ []`.
+    Both lists have `b` as common prefix; `(b++middle).length > b.length`. -/
+private lemma profileLT_strict_extend (b middle : List ℕ)
+    (hmid : middle ≠ ([] : List ℕ)) :
+    profileLT (b ++ middle) b := by
+  unfold profileLT
+  have h_mid_len : 0 < middle.length := by
+    rcases middle with _ | ⟨h, t⟩
+    · exact absurd rfl hmid
+    · simp
+  right
+  refine ⟨?_, ?_⟩
+  · rw [show min (b ++ middle).length b.length = b.length from
+        Nat.min_eq_right (by rw [List.length_append]; omega)]
+    rw [List.take_append_of_le_length (Nat.le_refl _)]
+  · rw [List.length_append]; omega
+
+/-- Helper: if `decide (x < k) = true`, then `kcut k (x :: la) = x :: kcut k la`. -/
+private lemma kcut_cons_of_lt (k x : ℕ) (la : List ℕ)
+    (h : decide (x < k) = true) : kcut k (x :: la) = x :: kcut k la := by
+  unfold kcut; simp only [List.takeWhile_cons, List.dropWhile_cons, h, if_true, List.cons_append]
+
+/-- Helper: if `decide (x < k) ≠ true`, then `kcut k (x :: la) = [x]`. -/
+private lemma kcut_cons_of_ge (k x : ℕ) (la : List ℕ)
+    (h : ¬ decide (x < k) = true) : kcut k (x :: la) = [x] := by
+  unfold kcut; simp only [List.takeWhile_cons, List.dropWhile_cons, if_neg h]; rfl
+
+/-- Helper: `profileLT (x :: la) (x :: lb) ↔ profileLT la lb`.
+    Proved via `List.lex_cons_iff` after unfolding takes. -/
+private lemma profileLT_cons_iff (x : ℕ) (la lb : List ℕ) :
+    profileLT (x :: la) (x :: lb) ↔ profileLT la lb := by
+  unfold profileLT
+  have hm : min (x :: la).length (x :: lb).length = min la.length lb.length + 1 := by
+    simp only [List.length_cons]; omega
+  -- Substitute min and take
+  rw [hm]
+  -- Now goal has: take (min la.length lb.length + 1) (x :: la) etc.
+  -- This is defeq x :: la.take (min la.length lb.length)
+  constructor
+  · rintro (hlex | ⟨heq, hgtr⟩)
+    · left
+      have h1 : (x :: la).take (min la.length lb.length + 1) =
+                 x :: la.take (min la.length lb.length) := rfl
+      have h2 : (x :: lb).take (min la.length lb.length + 1) =
+                 x :: lb.take (min la.length lb.length) := rfl
+      rw [h1, h2] at hlex
+      exact List.lex_cons_iff.mp hlex
+    · right
+      have h1 : (x :: la).take (min la.length lb.length + 1) =
+                 x :: la.take (min la.length lb.length) := rfl
+      have h2 : (x :: lb).take (min la.length lb.length + 1) =
+                 x :: lb.take (min la.length lb.length) := rfl
+      rw [h1, h2] at heq
+      refine ⟨by injection heq, ?_⟩
+      have hla : (x :: la).length = la.length + 1 := rfl
+      have hlb : (x :: lb).length = lb.length + 1 := rfl
+      omega
+  · rintro (hlex | ⟨heq, hgtr⟩)
+    · left
+      have h1 : (x :: la).take (min la.length lb.length + 1) =
+                 x :: la.take (min la.length lb.length) := rfl
+      have h2 : (x :: lb).take (min la.length lb.length + 1) =
+                 x :: lb.take (min la.length lb.length) := rfl
+      rw [h1, h2]
+      exact List.lex_cons_iff.mpr hlex
+    · right
+      have h1 : (x :: la).take (min la.length lb.length + 1) =
+                 x :: la.take (min la.length lb.length) := rfl
+      have h2 : (x :: lb).take (min la.length lb.length + 1) =
+                 x :: lb.take (min la.length lb.length) := rfl
+      rw [h1, h2]
+      refine ⟨congrArg _ heq, ?_⟩
+      have hla : (x :: la).length = la.length + 1 := rfl
+      have hlb : (x :: lb).length = lb.length + 1 := rfl
+      omega
+
+/-- Helper: extract head relation from Lex on cons lists. -/
+private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
+    (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :
+    h₁ < h₂ ∨ h₁ = h₂ := by
+  cases h with
+  | rel hr => left; exact hr
+  | cons hc => right; rfl
+
+/-- Aux: Lex on equal-length takes → profileLEk. -/
+private lemma profileLEk_of_lex_aux (k : ℕ) :
+    ∀ (m : ℕ) (a b : List ℕ), m = min a.length b.length →
+      List.Lex (· < ·) (a.take m) (b.take m) →
+      profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b := by
+  intro m
+  induction m with
+  | zero => intro a b _ h; cases h
+  | succ n ih =>
+    intro a b hm hlex
+    rcases a with _ | ⟨a₀, la⟩
+    · simp [List.length] at hm
+    rcases b with _ | ⟨b₀, lb⟩
+    · simp [List.length] at hm
+    rw [show (a₀ :: la).take (n+1) = a₀ :: la.take n from rfl,
+        show (b₀ :: lb).take (n+1) = b₀ :: lb.take n from rfl] at hlex
+    rcases lex_cons_heads a₀ _ b₀ _ hlex with hlt | heq
+    · -- a₀ < b₀: profileLT via lex rel at head.
+      left; unfold profileLT; left
+      by_cases hpa : decide (a₀ < k) = true
+      · by_cases hpb : decide (b₀ < k) = true
+        · rw [kcut_cons_of_lt _ _ _ hpa, kcut_cons_of_lt _ _ _ hpb]
+          have hla : (a₀ :: kcut k la).length = (kcut k la).length + 1 := rfl
+          have hlb : (b₀ :: kcut k lb).length = (kcut k lb).length + 1 := rfl
+          have hm_pos : 1 ≤ min (a₀ :: kcut k la).length (b₀ :: kcut k lb).length := by omega
+          rw [← Nat.sub_add_cancel hm_pos]
+          exact List.Lex.rel hlt
+        · rw [kcut_cons_of_lt _ _ _ hpa, kcut_cons_of_ge _ _ _ hpb]
+          rw [show min (a₀ :: kcut k la).length ([b₀]).length = 1 from by simp [List.length]]
+          exact List.Lex.rel hlt
+      · have ha_ge : k ≤ a₀ := by
+          by_contra h'; push_neg at h'; exact hpa (by simpa)
+        have hpb : ¬ decide (b₀ < k) = true := by
+          intro hbk; apply hpa
+          have hb_lt : b₀ < k := by simpa using hbk
+          have ha_lt : a₀ < k := Nat.lt_trans hlt hb_lt
+          simpa
+        rw [kcut_cons_of_ge _ _ _ hpa, kcut_cons_of_ge _ _ _ hpb]
+        exact List.Lex.rel hlt
+    · -- a₀ = b₀: cons case. Extract tail Lex via lex_cons_iff.
+      subst heq
+      have htail : List.Lex (· < ·) (la.take n) (lb.take n) :=
+        List.lex_cons_iff.mp hlex
+      by_cases hpa : decide (a₀ < k) = true
+      · rw [kcut_cons_of_lt _ _ _ hpa, kcut_cons_of_lt _ _ _ hpa]
+        have hn : n = min la.length lb.length := by simp [List.length] at hm; omega
+        rcases ih la lb hn htail with hprof | heq
+        · left; exact (profileLT_cons_iff a₀ (kcut k la) (kcut k lb)).mpr hprof
+        · right; rw [heq]
+      · right; rw [kcut_cons_of_ge _ _ _ hpa, kcut_cons_of_ge _ _ _ hpa]
+
+/-- K-cut monotonicity. -/
+lemma profileLEk_of_profileLT {k : ℕ} {a b : List ℕ}
+    (h : profileLT a b) :
+    profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b := by
+  unfold profileLT at h
+  rcases h with hlex | ⟨heq, hgtr⟩
+  · exact profileLEk_of_lex_aux k (min a.length b.length) a b rfl hlex
+  · -- Case 2: prefix extension. b is a strict prefix of a.
+    -- a = b ++ suffix, suffix ≠ [].
+    have hm : min a.length b.length = b.length := by omega
+    rw [hm] at heq
+    have hb_take : b.take b.length = b := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+    rw [hb_take] at heq
+    -- a = b ++ suffix
+    have ha_suffix : a = b ++ a.drop b.length := by
+      have htd := List.take_append_drop b.length a
+      rw [heq] at htd
+      exact htd.symm
+    have hsuf_ne : a.drop b.length ≠ ([] : List ℕ) := by
+      intro h
+      have ha_eq : a = b := by rw [ha_suffix, h, List.append_nil]
+      subst ha_eq
+      exact absurd hgtr (by omega)
+    -- Branch on whether b has element ≥ k
+    by_cases hb_ge : ∃ e ∈ b, k ≤ e
+    · -- Boundary in b → kcut k a = kcut k b
+      right
+      rw [ha_suffix]
+      exact kcut_append_eq_of_boundary k b _ hb_ge
+    · -- No boundary in b → kcut k b = b, kcut k a = b ++ middle (middle ≠ [])
+      push_neg at hb_ge
+      left
+      rw [ha_suffix]
+      obtain ⟨middle, hmid_ne, hkcut_a⟩ := kcut_append_extends_of_no_boundary k b _ hb_ge hsuf_ne
+      rw [hkcut_a]
+      -- Also need kcut k b = b
+      have hkcut_b : kcut k b = b := kcut_eq_self_of_all_lt k b hb_ge
+      rw [hkcut_b]
+      -- Goal: profileLT (b ++ middle) b, with middle ≠ []
+      exact profileLT_strict_extend b middle hmid_ne
+
+/-- **Pointwise ≤ on same-length lists → `List.Lex` or equal.**
+    If `a.length = b.length` and every `a[i] ≤ b[i]`, then either all
+    elements are equal (`a = b`) or the first differing position has
+    `a[j] < b[j]` (giving `List.Lex (· < ·) a b`).
+    Used for `normalize` monotonicity: dense ranks are ≤ original ranks. -/
+lemma lex_of_pointwise_le (a b : List ℕ) (hlen : a.length = b.length)
+    (hpw : ∀ i : Fin a.length, a.get i ≤ b.get (i.cast hlen)) :
+    a = b ∨ List.Lex (· < ·) a b := by
+  revert hpw hlen; revert b
+  induction a with
+  | nil =>
+    intro b hlen hpw; left
+    have : b.length = 0 := by rw [← hlen]; rfl
+    exact (List.eq_nil_of_length_eq_zero this).symm
+  | cons a₀ as ih =>
+    intro b hlen hpw
+    cases hb : b with
+    | nil => rw [hb] at hlen; exact absurd hlen (by simp)
+    | cons b₀ bs =>
+    subst hb
+    have h₀ : a₀ ≤ b₀ := hpw ⟨0, by simp⟩
+    rcases Nat.lt_or_eq_of_le h₀ with hlt | heq
+    · right; exact List.Lex.rel hlt
+    · have hlen' : as.length = bs.length := by
+        have : as.length + 1 = bs.length + 1 := by
+          have := hlen; simp only [List.length_cons] at this; exact this
+        omega
+      have hpw' : ∀ i : Fin as.length, as.get i ≤ bs.get (i.cast hlen') := by
+        intro i
+        have hpos : i.val + 1 < (a₀ :: as).length := by
+          have : (a₀ :: as).length = as.length + 1 := rfl; omega
+        exact hpw ⟨i + 1, hpos⟩
+      rcases ih bs hlen' hpw' with heq' | hlex
+      · left; rw [heq', heq]
+      · right; rw [heq]; exact List.Lex.cons hlex
+
+/-- **Pointwise ≤ on same-length profiles → `profileLEk`.**
+    If two rank-profiles have the same length and every element of the first
+    is `≤` the corresponding element of the second, then `profileLEk k`
+    holds for any `k`. This is the key lemma for **`normalize` monotonicity**
+    (det:1463–1465): `normalize` preserves the rank tree (same profile length)
+    and assigns dense ranks `≤` original ranks (`normalize_dense_rank_le`),
+    so the normalized profile is pointwise `≤` the original, giving
+    `profileLEk k (rp c' j) (rp c i)`.
+
+    Proof: `lex_of_pointwise_le` gives `a = b ∨ List.Lex (· < ·) a b`.
+    If `a = b`, kcuts are equal (`profileEqk`).
+    If `List.Lex`, same length makes `profileLT` reduce to lex, then
+    `profileLEk_of_profileLT` gives `profileLEk`. -/
+lemma profileLEk_of_pointwise_le (a b : List ℕ) (k : ℕ) (hlen : a.length = b.length)
+    (hpw : ∀ i : Fin a.length, a.get i ≤ b.get (i.cast hlen)) :
+    profileLEk k a b := by
+  rcases lex_of_pointwise_le a b hlen hpw with heq | hlex
+  · right; rw [heq]
+  · -- Same length → profileLT reduces to List.Lex on full lists
+    -- profileLEk_of_profileLT gives profileLEk from profileLT
+    have hprof : profileLT a b := by
+      show a.take (min a.length b.length) < b.take (min a.length b.length) ∨ _
+      rw [hlen]
+      simp only [min_self, List.take_length]
+      rw [show a.take b.length = a from List.take_of_length_le (by omega : a.length ≤ b.length)]
+      left; exact hlex
+    rcases profileLEk_of_profileLT hprof with hlt | heq
+    · left; exact hlt
+    · right; exact heq
+/-- Step 2 (det:1498–1506): finitely many rank-profiles → the k-cut eventually
+    stabilizes. After some `i₀`, `pᵢ =_k pᵢ₊₁` for all `i > i₀`.
+
+    *Proof idea:* The k-cut `kcut k (profiles i)` is a list with elements
+    in `{0, …, poolSize-1}` and length ≤ `arity`. There are finitely many such
+    lists. Under the non-increasing `⪰_k` order (Step 1), a non-increasing
+    sequence over a finite set must eventually be constant (no infinite strict
+    decreasing chain in a finite partial order).
+
+    *Implementation:* We use an auxiliary lemma `aux_mono_bounded_stabilizes`
+    (a non-decreasing ℕ-sequence bounded by `M` stabilizes by step `M`) applied
+    to the rank-decrease counter `μ(i) := #{j < i | strict decrease at j}`.
+    Each strict decrease introduces a fresh k-cut value (the no-cycle
+    property, proven via `profileRank` which strictly decreases on
+    `profileLT`), so `μ` is bounded by the size of the (finite) set of
+    valid k-cuts. -/
+lemma profile_stabilizes
+    (profiles : ℕ → List ℕ) (k : ℕ) (bound : ℕ)
+    (hmono : ∀ i, profileLEk k (profiles (i + 1)) (profiles i))
+    (hbounded : ∀ i, (kcut k (profiles i)).length ≤ bound ∧
+                      ∀ r ∈ kcut k (profiles i), r ≤ bound + k) :
+    ∃ i₀, ∀ i ≥ i₀, profileEqk k (profiles i) (profiles (i + 1)) := by
+  classical
+  -- Let `c i := kcut k (profiles i)` and `r i := profileRank bound (bound+k) (c i)`.
+  -- `profileRank` is a strict-order embedding: `profileLT a b → rank a < rank b`.
+  -- Combined with `hmono` (each step is `≤_k`), `r` is non-increasing.
+  -- Since `r` is bounded, it stabilizes (`aux_anti_bounded_stabilizes`).
+  -- When `r` stabilizes, `c` cannot strictly decrease (else `r` would), so `c` stabilizes.
+
+  -- Each step: `c(i+1) = c(i)` (rank unchanged) or `profileLT (c(i+1)) (c(i))`
+  -- (rank strictly decreases). So the rank is non-increasing.
+  have h_rank_anti : ∀ i,
+      profileRank bound (bound + k) (kcut k (profiles (i+1))) ≤
+      profileRank bound (bound + k) (kcut k (profiles i)) := by
+    intro i
+    rcases hmono i with hlt | heq
+    · exact le_of_lt (profileLT_rank bound (bound + k) hlt
+          (hbounded (i+1)).1 (hbounded i).1
+          (hbounded (i+1)).2 (hbounded i).2)
+    · rw [heq]
+
+  -- The rank is bounded above by `(bound+k+2)^bound`.
+  have h_rank_bdd : ∀ i,
+      profileRank bound (bound + k) (kcut k (profiles i)) < (bound + k + 2) ^ bound := by
+    intro i
+    exact profileRank_bound bound (bound + k) (kcut k (profiles i)) (hbounded i).1 (hbounded i).2
+
+  -- `r` is a non-increasing ℕ-sequence bounded above; it stabilizes.
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀, ∀ i ≥ i₀,
+      profileRank bound (bound + k) (kcut k (profiles (i+1))) =
+      profileRank bound (bound + k) (kcut k (profiles i)) :=
+    aux_anti_bounded_stabilizes
+      (fun i => profileRank bound (bound + k) (kcut k (profiles i)))
+      0 ((bound + k + 2) ^ bound - 1)
+      h_rank_anti
+      (fun i => Nat.zero_le _)
+      (fun i => Nat.le_pred_of_lt (h_rank_bdd i))
+
+  -- When `r` stabilizes, `c` cannot strictly decrease, so `c` is also stable.
+  refine ⟨i₀, fun i hi => ?_⟩
+  rcases hmono i with hlt | heq
+  · exfalso
+    have hrank_strict :=
+      profileLT_rank bound (bound + k) hlt
+        (hbounded (i+1)).1 (hbounded i).1 (hbounded (i+1)).2 (hbounded i).2
+    have hrank_eq := hi₀ i hi
+    exact Nat.lt_irrefl _ (lt_of_le_of_lt (by omega) hrank_strict)
+  · exact heq.symm
+
+end LeanNbadet.Determinize.Soundness
