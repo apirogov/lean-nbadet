@@ -141,6 +141,19 @@ def expectedPruned : PruneResult (Fin 6) :=
 def expectedNormalized : PreSlice (Fin 6) :=
   [ ⟨{2}, 5⟩, ⟨{1}, 2⟩, ⟨{3}, 1⟩, ⟨{5}, 4⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩ ]
 
+/-- **Machine-checked normalize bridge:** applying `normalize ∘ merge` to the
+    expected pruned slice yields exactly `expectedNormalized`.
+
+    Unlike the `prune` bridge (which needs the classical `Set.Nonempty` test),
+    `normalize` is a pure `mapIdx` over a literal list, so the defining
+    reduction goes through and `rfl` closes the equality. This machine-checks
+    the dense-rerank column of the trace table above. -/
+def expectedPrunedSlice : PreSlice (Fin 6) :=
+  [ ⟨{2}, 7⟩, ⟨{1}, 3⟩, ⟨{3}, 2⟩, ⟨{5}, 6⟩, ⟨{4}, 4⟩, ⟨{0}, 1⟩ ]
+
+theorem normalize_of_expected :
+    normalize (merge expectedPrunedSlice) = expectedNormalized := by rfl
+
 /-! ## Expected results (matching thesis concrete_example_det.tex)
 
 The pre-slice has 12 entries: 6 non-empty, 6 empty. After prune:
