@@ -564,66 +564,6 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
     (det:1259–1294). -/
 def merge (ps : PreSlice Q) : PreSlice Q := ps
 
-/-! ## `normalize_broken` (det:434–443) -/
-
-/-- `normalize_broken`: sort by current rank (ascending = most important first), then
-    assign new ranks `0, 1, …, n-1`. This produces a bijection preserving the
-    preorder induced by the pruned ranks (thesis det:435–437).
-
-    After normalize_broken: position 0 has the smallest (most important) rank, and
-    `rank(i) = i` (the rank function IS the identity on positions). The root
-    (`rootPos = 0`) has rank 0. -/
-def normalize_broken (ps : PreSlice Q) : PreSlice Q :=
-  ps.mergeSort (fun a b => a.r ≤ b.r) |>.mapIdx fun i e => ⟨e.s, i⟩
-
-/-- `normalize_broken` preserves non-emptiness of sets. Proof: `mergeSort` permutes
-    (so `∀ e ∈ sorted, P e ↔ ∀ e ∈ ps, P e`), and `mapIdx` preserves `.s`
-    (so `∀ e ∈ mapIdx f sorted, e.s.Nonempty ↔ ∀ e ∈ sorted, e.s.Nonempty`). -/
-lemma normalize_broken_keeps_nonempty (ps : PreSlice Q)
-    (h : ∀ e ∈ ps, e.s.Nonempty) :
-    ∀ e ∈ normalize_broken ps, e.s.Nonempty := by
-  rw [normalize_broken]
-  intro e he
-  simp only [List.mem_mapIdx] at he
-  obtain ⟨i, hi, rfl⟩ := he
-  -- e = ⟨(sorted[i]).s, i⟩ where sorted = ps.mergeSort ...
-  -- So e.s = sorted[i].s = (ps.mergeSort ...)[i].s
-  -- (ps.mergeSort ...) is a permutation of ps (by mergeSort_perm)
-  -- So sorted[i] ∈ ps (by Perm.mem_iff + getElem_mem)
-  -- And h says all elements of ps have nonempty .s
-  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
-  have hmem : (ps.mergeSort (fun a b => a.r ≤ b.r))[i] ∈ ps := by
-    apply hperm.mem_iff.mp
-    exact List.getElem_mem hi
-  exact h ((ps.mergeSort (fun a b => a.r ≤ b.r)).get ⟨i, hi⟩) hmem
-
-/-- Helper: `(l.mapIdx (fun i e => ⟨e.s, start + i⟩)).map (·.s) = l.map (·.s)`.
-    `mapIdx` only renumbers `.r`, so `.s` values are unchanged and in order. -/
-private lemma mapIdx_map_s_eq (start : ℕ) (l : List (PreEntry Q)) :
-    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + i⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
-  induction l generalizing start with
-  | nil => rfl
-  | cons a as ih =>
-    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + (i + 1)⟩ : PreEntry Q))).map (·.s) = as.map (·.s) := by
-      have hfn : (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, start + (i + 1)⟩ : PreEntry Q)) =
-          (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, (start + 1) + i⟩ : PreEntry Q)) := by
-        funext i e; congr 1; omega
-      rw [hfn, ih]
-    simp only [List.mapIdx_cons, List.map_cons, h_tail]
-
-/-- General `.s`-preservation for `mapIdx`-based reranking: for ANY rank function
-    `f`, `(l.mapIdx (fun i e => ⟨e.s, f i e⟩)).map (·.s) = l.map (·.s)`. Generalises
-    `mapIdx_map_s_eq` (which fixes `f i e = start + i`). -/
-private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q → ℕ) :
-    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, f i e⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons a as ih =>
-    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) =>
-        (⟨e.s, f (i + 1) e⟩ : PreEntry Q))).map (·.s) = as.map (·.s) :=
-      ih (fun (i : ℕ) (e : PreEntry Q) => f (i + 1) e)
-    simp only [List.mapIdx_cons, List.map_cons, h_tail]
-
 /-! ## Tree-preserving `normalize_broken` (det:434–443, the CORRECT reading) — refactor in progress
 
 The flat `normalize_broken = mergeSort by rank · mapIdx rerank-to-id` REORDERS the tuple,
@@ -648,10 +588,18 @@ def normalize (ps : PreSlice Q) : PreSlice Q :=
   ps.mapIdx fun (i : ℕ) (e : PreEntry Q) =>
     ⟨e.s, (ps.filter (fun e' => e'.r < e.r)).length
         + ((ps.take i).filter (fun e' => e'.r = e.r)).length⟩
+/-- General `.s`-preservation for `mapIdx`-based reranking: for ANY rank function
+    `f`, `(l.mapIdx (fun i e => ⟨e.s, f i e⟩)).map (·.s) = l.map (·.s)`. -/
+private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q → ℕ) :
+    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, f i e⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons a as ih =>
+    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) =>
+        (⟨e.s, f (i + 1) e⟩ : PreEntry Q))).map (·.s) = as.map (·.s) :=
+      ih (fun (i : ℕ) (e : PreEntry Q) => f (i + 1) e)
+    simp only [List.mapIdx_cons, List.map_cons, h_tail]
 
-/-- `normalize` keeps the tuple order: it only reranks, so `.s` values are
-    unchanged and in the same positions (unlike the flat `normalize_broken`, which
-    `mergeSort`s the tuple). -/
 lemma normalize_preserves_s (ps : PreSlice Q) :
     (normalize ps).map (·.s) = ps.map (·.s) := by
   rw [normalize]
@@ -885,6 +833,112 @@ lemma normalize_dense_rank_ge_of_frozen (ps : PreSlice Q) (k : ℕ) (i : ℕ) (h
     exact hsub.length_le
   omega
 
+/-- A `Nodup` list of naturals all `< r`, with `k < r` not in the list, has
+    length `≤ r - 1` (pigeonhole: `{0, …, r-1} \ {k}` has `r-1` elements). -/
+lemma List.length_le_of_nodup_bounded_missing (l : List ℕ) (h_nodup : l.Nodup)
+    (h_bound : ∀ x ∈ l, x < r) (hk_lt : k < r) (hk_notin : k ∉ l) :
+    l.length ≤ r - 1 := by
+  classical
+  have h_toFinset_card : l.toFinset.card = l.length := List.toFinset_card_of_nodup h_nodup
+  have h_subset : l.toFinset ⊆ (Finset.range r).erase k := by
+    intro x hx
+    rw [Finset.mem_erase, Finset.mem_range]
+    have hx_mem : x ∈ l := List.mem_toFinset.mp hx
+    have hx_ne_k : x ≠ k := by intro h; subst h; exact hk_notin hx_mem
+    have hx_lt : x < r := h_bound x hx_mem
+    exact ⟨hx_ne_k, hx_lt⟩
+  have h_card : ((Finset.range r).erase k).card = r - 1 := by
+    rw [Finset.card_erase_of_mem (Finset.mem_range.mpr hk_lt), Finset.card_range]
+  calc l.length = l.toFinset.card := h_toFinset_card.symm
+    _ ≤ ((Finset.range r).erase k).card := Finset.card_le_card h_subset
+    _ = r - 1 := h_card
+
+/-- **Gap-closing (strict dense-rank decrease when a rank is missing).**
+    If the pre-slice has pairwise-distinct ranks (each `< ps.length`), entry `i`
+    has rank `r`, and a rank `k < r` is NOT present in the slice, then the dense
+    rank assigned by `normalize` to entry `i` is strictly `< r` (the gap at `k`
+    is closed). Key lemma for the k-never-red argument (det:1529–1531). -/
+lemma normalize_dense_rank_strictly_lt_of_missing (ps : PreSlice Q)
+    (h_inj : ∀ (j k : ℕ) (hj : j < ps.length) (hk : k < ps.length), j ≠ k →
+      (ps[j]'hj).r ≠ (ps[k]'hk).r)
+    (h_lt : ∀ j : ℕ, (hj : j < ps.length) → (ps.get ⟨j, hj⟩).r < ps.length)
+    (i : ℕ) (hi : i < ps.length) (r : ℕ) (hir : (ps[i]'hi).r = r)
+    (k : ℕ) (hk_lt : k < r) (hk_missing : k ∉ ps.map (·.r)) :
+    ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r < r := by
+  simp only [normalize, List.getElem_mapIdx]
+  -- The simp produces a goal with `ps[i].r`; rewrite it to `r` via `hir`.
+  conv_lhs => rw [show (ps[i]'hi).r = r from hir]
+  set a := (ps.filter (fun e' => e'.r < r)).length
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
+  -- Distinct ranks → only ps[i] has rank r, and ps[i] ∉ ps.take i → b = 0.
+  have h_b_zero : b = 0 := by
+    unfold b
+    by_contra hpos
+    have h_pos : 0 < b := by omega
+    have h_filter_ne : (ps.take i).filter (fun e' => e'.r = r) ≠ [] := by
+      by_contra hnil
+      have : ((ps.take i).filter (fun e' => e'.r = r)).length = 0 := by rw [hnil]; simp
+      omega
+    obtain ⟨e', he'_mem⟩ := List.exists_mem_of_ne_nil _ h_filter_ne
+    have he'_filter : e' ∈ (ps.take i).filter (fun e' => e'.r = r) := he'_mem
+    obtain ⟨he'_in_take, he'_r⟩ := List.mem_filter.mp he'_filter
+    have he'_r' : e'.r = r := decide_eq_true_iff.mp he'_r
+    obtain ⟨j, hj_lt, hj_eq⟩ := List.mem_iff_getElem.mp he'_in_take
+    have hj_lt_ps : j < ps.length := by
+      have : j < (ps.take i).length := hj_lt
+      rw [List.length_take] at this; omega
+    have h_j_r : (ps[j]'hj_lt_ps).r = r := by
+      have h_take_eq : (ps.take i)[j]'hj_lt = ps[j]'hj_lt_ps := by simp [List.getElem_take]
+      rw [← h_take_eq, hj_eq]; exact he'_r'
+    have h_j_ne_i : j ≠ i := by
+      have h_take_le : (ps.take i).length ≤ i := List.length_take_le i ps
+      have h_j_lt_i : j < i := by
+        have : j < (ps.take i).length := hj_lt
+        rw [List.length_take] at this; omega
+      omega
+    have hcon := h_inj j i hj_lt_ps hi h_j_ne_i
+    rw [h_j_r, hir] at hcon; exact hcon rfl
+  -- dense rank = a + 0 = a = #{e' : e'.r < r}. Bound a ≤ r - 1.
+  have h_a_le : a ≤ r - 1 := by
+    -- The ranks < r present in ps are distinct (h_inj) values in {0,...,r-1},
+    -- with k (< r) absent (hk_missing). So at most r-1 of them.
+    have hlen : (ps.map (·.r)).length = ps.length := by simp
+    have h_rank_nodup : (ps.map (·.r)).Nodup := by
+      rw [List.nodup_iff_injective_getElem]
+      intro j k' h_eq
+      have h_i_lt : (↑j : ℕ) < ps.length := by rw [← hlen]; exact j.is_lt
+      have h_j_lt : (↑k' : ℕ) < ps.length := by rw [← hlen]; exact k'.is_lt
+      have h_ranks : (ps[↑j]'h_i_lt).r = (ps[↑k']'h_j_lt).r := by
+        have h1 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_i_lt).r := by simp
+        have h2 : (ps.map (·.r))[↑k']'(k'.is_lt) = (ps[↑k']'h_j_lt).r := by simp
+        rw [← h1, ← h2]; exact h_eq
+      by_contra h_ne
+      have h_val_ne : (↑j : ℕ) ≠ (↑k' : ℕ) := fun h => h_ne (Fin.eq_of_val_eq h)
+      exact absurd h_ranks (h_inj ↑j ↑k' h_i_lt h_j_lt h_val_ne)
+    have h_filter_ranks_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
+      h_rank_nodup.sublist (List.Sublist.map (·.r) (List.filter_sublist : (ps.filter _).Sublist ps))
+    have h_all_lt : ∀ x ∈ (ps.filter (fun e' => e'.r < r)).map (·.r), x < r := by
+      intro x hx
+      obtain ⟨e, he_filter, he_x⟩ := List.mem_map.mp hx
+      rw [← he_x]
+      exact decide_eq_true_iff.mp (List.mem_filter.mp he_filter).2
+    have h_k_notin : k ∉ (ps.filter (fun e' => e'.r < r)).map (·.r) := by
+      intro hx
+      obtain ⟨e, he_filter, he_x⟩ := List.mem_map.mp hx
+      have he_mem : e ∈ ps := (List.mem_filter.mp he_filter).1
+      exact hk_missing (by simp only [List.mem_map]; exact ⟨e, he_mem, he_x⟩)
+    unfold a
+    -- (ps.filter ...).length = ((ps.filter ...).map .r).length (map preserves length)
+    have h_map_len : ((ps.filter (fun e' => e'.r < r)).map (·.r)).length =
+        (ps.filter (fun e' => e'.r < r)).length := by simp [List.length_map]
+    rw [← h_map_len]
+    exact List.length_le_of_nodup_bounded_missing _ h_filter_ranks_nodup h_all_lt hk_lt h_k_notin
+  -- dense rank = a + b, with b = 0 and a ≤ r - 1 and 0 < r (from hk_lt).
+  have hr_pos : 0 < r := by omega
+  have h_b0 : b = 0 := h_b_zero
+  have h_a' : a ≤ r - 1 := h_a_le
+  omega
+
 /-- Helper: position `i` is in `(ps.drop i).filter(= r)` when `ps[i].r = r`
     (so the latter's length is `≥ 1`). -/
 private lemma drop_filter_pos (ps : PreSlice Q) (r : ℕ) (i : ℕ)
@@ -1105,59 +1159,6 @@ lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
     an index `i` into `normalize_broken ps` whose `.s` equals `e.s`. (Used for
     position-tracking: `ρ_{j+1} ∈ e.s` → `ρ_{j+1}` lies at some index of
     `normalize_broken (prune ...).slice`.) -/
-lemma normalize_broken_preserves_s_with_index (ps : PreSlice Q) (e : PreEntry Q)
-    (he : e ∈ ps) :
-    ∃ i, ∃ h : i < (normalize_broken ps).length, ((normalize_broken ps)[i]'h).s = e.s := by
-  -- Step 1: e.s ∈ (normalize_broken ps).map (·.s)  (membership, no proof-relevant index)
-  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
-  have h_in_ps : e.s ∈ ps.map (·.s) := List.mem_map.mpr ⟨e, he, rfl⟩
-  have h_in_sorted : e.s ∈ (ps.mergeSort (fun a b => a.r ≤ b.r)).map (·.s) :=
-    (hperm.map (fun (x : PreEntry Q) => x.s)).mem_iff.mpr h_in_ps
-  have h_eq_map : (normalize_broken ps).map (·.s) = (ps.mergeSort (fun a b => a.r ≤ b.r)).map (·.s) := by
-    simp only [normalize_broken]
-    have hfn : (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, i⟩ : PreEntry Q)) =
-        (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, 0 + i⟩ : PreEntry Q)) := by
-      funext i e; congr 1; omega
-    rw [hfn, mapIdx_map_s_eq 0 _]
-  have hmem : e.s ∈ (normalize_broken ps).map (·.s) := h_eq_map ▸ h_in_sorted
-  -- Step 2: membership → ∃ index (proofs consistent via mem_iff_getElem on normalize_broken ps)
-  obtain ⟨e', he'_mem, he'_s⟩ := List.mem_map.mp hmem
-  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he'_mem
-  exact ⟨i, hi, by rw [hi_eq, he'_s]⟩
-
-/-- Relation comparing PreEntry by rank. -/
-private def rEntryLE (a b : PreEntry Q) : Prop := a.r ≤ b.r
-
-instance rEntryLE.decidableRel : DecidableRel (@rEntryLE Q) := fun a b => Nat.decLe a.r b.r
-
-instance rEntryLE.total : Std.Total (@rEntryLE Q) := ⟨fun a b => Nat.le_total a.r b.r⟩
-
-instance rEntryLE.isTrans : IsTrans (PreEntry Q) (@rEntryLE Q) :=
-  ⟨fun _ _ _ h1 h2 => Nat.le_trans h1 h2⟩
-
-/-- **`normalize_broken` sorts by rank:** The sorted prefix of `normalize_broken ps`
-    (before `mapIdx` renumbers) is `Pairwise (·.r ≤ ·.r)` — i.e. sorted by
-    rank ascending. This follows from `List.pairwise_mergeSort'`.
-
-    After `mapIdx`, the entries have renumbered ranks (= positions), but the
-    `.s` and relative order are preserved. So the sorted-by-original-rank
-    property transfers to: entries with smaller original rank come first. -/
-lemma normalize_broken_sorts_by_rank (ps : PreSlice Q) :
-    (ps.mergeSort (fun a b => a.r ≤ b.r)).Pairwise (fun a b => a.r ≤ b.r) := by
-  have h := List.pairwise_mergeSort' ps (r := @rEntryLE Q)
-  -- rEntryLE a b = (a.r ≤ b.r) definitionally, and mergeSort's `decide` uses
-  -- rEntryLE.decidableRel which is Nat.decLe on .r — so the two mergeSort
-  -- calls are defequal.
-  exact h
-
-/-- **Counting lemma for rank-sorted slices:** In a `Pairwise (·.r ≤ ·.r)`
-    list, if the entry at index `i` has rank `≥ k`, then all entries with rank
-    `< k` are at indices `< i` (since sortedness prevents rank `< k` after
-    rank `≥ k`). Hence the count of entries with rank `< k` is `≤ i`.
-
-    This is the key bridge from sorting to position: after `normalize_broken` (which
-    sorts by original rank then renumbers), an entry with original rank `≥ k`
-    has position `≥` the number of entries with original rank `< k`. -/
 lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
     (h : l.Pairwise (fun (a b : PreEntry Q) => a.r ≤ b.r))
     (i : ℕ) (hi : i < l.length)
@@ -1201,196 +1202,6 @@ lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
         simp only [List.filter_cons, decide_eq_true_iff, hak, if_false, h_as_nil,
                    List.length_nil]
         exact Nat.zero_le _
-
-/-- **Position ≤ rank in a rank-sorted, rank-distinct slice:** If `l` is sorted
-    by rank (`Pairwise (·.r ≤ ·.r)`) and all ranks are distinct
-    (`(l.map (·.r)).Nodup`), then the index of any entry is `≤` its rank.
-    (Positions `0 … i-1` have distinct ranks all `< l[i].r`, so they inject into
-    `Finset.range (l[i].r)`, giving `i ≤ l[i].r`.)
-
-    This is the counting bridge from sorting+distinctness to a position bound,
-    used for cross-component monotonicity (right-child case). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma sorted_nodup_pos_le_rank (l : List (PreEntry Q))
-    (hsorted : l.Pairwise (fun a b => a.r ≤ b.r))
-    (hnodup : (l.map (·.r)).Nodup)
-    (i : ℕ) (hi : i < l.length) :
-    i ≤ (l[i]'hi).r := by
-  have hlen_map : (l.map (·.r)).length = l.length := by simp
-  -- Strict rank increase with index (sorted + distinct ranks).
-  have hstrict : ∀ j k : ℕ, (hj : j < l.length) → (hk : k < l.length) →
-      j < k → (l[j]'hj).r < (l[k]'hk).r := by
-    intro j k hj hk hjk
-    have hle : (l[j]'hj).r ≤ (l[k]'hk).r :=
-      (List.pairwise_iff_getElem.mp hsorted) j k hj hk hjk
-    have hne : (l[j]'hj).r ≠ (l[k]'hk).r := by
-      intro heq
-      have hinj := List.nodup_iff_injective_getElem.mp hnodup
-      have hjlen : j < (l.map (·.r)).length := by rw [hlen_map]; exact hj
-      have hklen : k < (l.map (·.r)).length := by rw [hlen_map]; exact hk
-      have heqm : (l.map (·.r))[j]'hjlen = (l.map (·.r))[k]'hklen := by
-        rw [List.getElem_map, List.getElem_map]; exact heq
-      have hfin : (⟨j, hjlen⟩ : Fin (l.map (·.r)).length) = ⟨k, hklen⟩ := hinj heqm
-      have hjk_eq : j = k := Fin.val_inj.mpr hfin
-      omega
-    omega
-  -- The first i entries form a Nodup rank list of length i, all < l[i].r.
-  have htake_len : (l.take i).length = i := by rw [List.length_take]; omega
-  have hnodup_take : ((l.take i).map (·.r)).Nodup :=
-    hnodup.sublist (List.Sublist.map (·.r) (List.take_sublist i l))
-  have hcard : (((l.take i).map (·.r)).toFinset).card = ((l.take i).map (·.r)).length :=
-    List.toFinset_card_of_nodup hnodup_take
-  have hsub : ((l.take i).map (·.r)).toFinset ⊆ Finset.range ((l[i]'hi).r) := by
-    intro r hr
-    rw [List.mem_toFinset] at hr
-    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hr
-    obtain ⟨j, hj, hj_eq⟩ := List.mem_iff_getElem.mp he_mem
-    have hj_i : j < i := by rw [htake_len] at hj; exact hj
-    have hj_l : j < l.length := by omega
-    rw [Finset.mem_range]
-    have hentry : e = l[j]'hj_l := by rw [← hj_eq]; exact List.getElem_take
-    have her : r = (l[j]'hj_l).r := by rw [← he_r, hentry]
-    rw [her]
-    exact hstrict j i hj_l hi hj_i
-  have hcardle := Finset.card_le_card hsub
-  rw [hcard, Finset.card_range, List.length_map, htake_len] at hcardle
-  exact hcardle
-
-/-- **`pruneWalk` produces distinct ranks:** If all the "live" ranks (already
-    emitted `sliceRev` ranks, the held entry's rank, the accumulated trailing
-    empty ranks, and the remaining input ranks) are pairwise distinct, then the
-    final `sliceRev` ranks are distinct.
-
-    The invariant is preserved because the consolidated rank `min(held.r ::
-    trailing)` is always drawn from the consumed region `{held.r} ∪ trailing`,
-    which is disjoint from the surviving ranks, the new held rank, and the
-    remaining input ranks. -/
-lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
-    (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++ (trailing ++
-          ps.map (·.r)))).Nodup) :
-    ((pruneWalk ps held trailing acc).sliceRev.map (·.r)).Nodup := by
-  -- Auxiliary: `minD` of a non-empty list is one of its elements.
-  have hminD_mem : ∀ (x : ℕ) (xs : List ℕ), (x :: xs).minD x ∈ x :: xs := by
-    intro x xs
-    by_cases hm : (x :: xs).minD x = x
-    · rw [hm]; exact List.mem_cons_self
-    · exact List.mem_cons_of_mem x (List.minD_cons_neq_mem xs rfl hm)
-  induction ps generalizing held trailing acc with
-  | nil =>
-    cases held with
-    | none =>
-      -- pruneWalk [] none trailing acc = acc.
-      simp only [Option.toList_none, List.map_nil, List.nil_append, List.append_nil,
-                 List.append_assoc] at h
-      -- h : (acc.sliceRev.map (·.r) ++ trailing).Nodup
-      exact h.of_append_left
-    | some e =>
-      -- pruneWalk [] (some e) trailing acc emits ⟨e.s, minD⟩.
-      simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
-                 List.append_nil, List.singleton_append, List.append_assoc] at h
-      -- h : (acc.sliceRev.map (·.r) ++ e.r :: trailing).Nodup
-      have hA : (acc.sliceRev.map (·.r)).Nodup := h.of_append_left
-      have hdisj := List.disjoint_of_nodup_append h
-      have hmem := hminD_mem e.r trailing
-      -- Goal is defeq to ((e.r :: trailing).minD e.r :: acc.sliceRev.map (·.r)).Nodup.
-      exact List.nodup_cons.mpr ⟨fun hin => hdisj hin hmem, hA⟩
-  | cons e rest ih =>
-    by_cases hne : e.s.Nonempty
-    · cases held with
-      | none =>
-        simp only [pruneWalk, ↓if_pos hne]
-        apply ih
-        simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons,
-                   List.append_assoc] at h
-        -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
-        show (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
-        exact h.sublist (List.Sublist.append_left
-          (List.sublist_append_of_sublist_right (List.Sublist.refl _)) _)
-      | some hd =>
-        simp only [pruneWalk, ↓if_pos hne]
-        apply ih
-        simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
-                   List.append_nil, List.singleton_append, List.map_cons,
-                   List.append_assoc] at h
-        -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
-        show ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
-              e.r :: rest.map (·.r)).Nodup
-        rw [List.map_cons, List.cons_append]
-        -- goal : ((hd.r :: trailing).minD hd.r ::
-        --         (acc.sliceRev.map (·.r) ++ e.r :: rest.map)).Nodup
-        rw [List.nodup_append] at h
-        obtain ⟨hA, hBC, hdisj⟩ := h
-        rw [List.nodup_cons] at hBC
-        obtain ⟨hhd_notin, hBC'⟩ := hBC
-        rw [List.nodup_append] at hBC'
-        obtain ⟨hT, hX, hdisjTX⟩ := hBC'
-        have hmem := hminD_mem hd.r trailing
-        -- The tail (acc.sliceRev.map ++ e.r :: rest.map) is nodup (sublist of h's tail).
-        have htail : (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup := by
-          rw [List.nodup_append]
-          refine ⟨hA, hX, fun a ha b hb =>
-            hdisj a ha b (List.mem_cons_of_mem _ (List.mem_append_right _ hb))⟩
-        refine List.nodup_cons.mpr ⟨?_, htail⟩
-        intro hin
-        rcases List.mem_append.mp hin with hinA | hinX
-        · -- m ∈ acc.sliceRev.map, but m ∈ hd.r :: trailing ⊆ hd.r :: (trailing ++ ...)
-          have hm_in : (hd.r :: trailing).minD hd.r ∈
-              hd.r :: (trailing ++ e.r :: rest.map (·.r)) := by
-            rcases List.mem_cons.mp hmem with heq | hmT
-            · rw [heq]; exact List.mem_cons_self
-            · exact List.mem_cons_of_mem _ (List.mem_append_left _ hmT)
-          exact (hdisj _ hinA _ hm_in) rfl
-        · -- m ∈ e.r :: rest.map; but m ∈ hd.r :: trailing, disjoint from rest
-          rcases List.mem_cons.mp hmem with heq | hmT
-          · rw [heq] at hinX; exact hhd_notin (List.mem_append_right _ hinX)
-          · exact (hdisjTX _ hmT _ hinX) rfl
-    · -- Empty entry: accumulate into trailing.
-      simp only [pruneWalk, ↓if_neg hne]
-      apply ih
-      simp only [List.map_cons, List.append_assoc] at h
-      -- h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
-      --      (trailing ++ e.r :: rest.map))).Nodup  (right-nested)
-      -- goal : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
-      --         ((e.r :: trailing) ++ rest.map))).Nodup  — a permutation.
-      refine (List.Perm.nodup_iff ?_).mpr h
-      repeat' apply List.Perm.append_left
-      exact List.perm_middle.symm
-
-/-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
-    ranks, then the pruned slice has distinct ranks. This is the key invariant
-    making the surviving slice a valid ranked slice, and it feeds
-    `sorted_nodup_pos_le_rank` for cross-component monotonicity. -/
-lemma prune_ranks_nodup (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h : (ps.map (·.r)).Nodup) :
-    ((prune ps).slice.map (·.r)).Nodup := by
-  show (((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse).map (·.r)).Nodup
-  rw [List.map_reverse, List.nodup_reverse]
-  apply pruneWalk_ranks_nodup
-  simpa using h
-
-/-- **Sorted prune ranks are distinct:** The rank-sorting performed by
-    `normalize_broken` is a permutation, so distinctness of the prune slice's ranks
-    transfers to the sorted slice. Together with `normalize_broken_sorts_by_rank`
-    (sortedness) and `step_ranks_nodup` (distinct step ranks), this gives the
-    two hypotheses of `sorted_nodup_pos_le_rank` for the pipeline output. -/
-lemma sorted_prune_ranks_nodup (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h : (ps.map (·.r)).Nodup) :
-    (((prune ps).slice.mergeSort (fun a b => a.r ≤ b.r)).map (·.r)).Nodup := by
-  have hperm := List.mergeSort_perm (prune ps).slice (fun a b => a.r ≤ b.r)
-  exact (List.Perm.nodup_iff (List.Perm.map (·.r) hperm)).mpr (prune_ranks_nodup ps h)
-
-/-- **Held entry absorbs trailing ranks:** If a non-empty entry `h` is held with
-    trailing list `tr`, and `r₀ ∈ tr`, then the surviving entry for `h` has
-    consolidated rank `≤ r₀` (the trailing only grows, so `r₀` stays in the
-    trailing until `h` is emitted, and `min(h.r :: trailing) ≤ r₀`).
-
-    Key for Case 2 (left child with empty right child): the right child's rank
-    `m` enters the left child's trailing, so the left child's consolidated rank
-    is `≤ m`. -/
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -1509,21 +1320,6 @@ lemma nonempty_entry_survives_prune_rank_le_of_next_empty (l₁ l₂ : PreSlice 
     This is the key fact for cross-component monotonicity: right children
     sort at position ≤ p after normalize_broken (since ranks 0..p-1 come from
     right children of positions 0..p-1, giving at most p entries before). -/
-lemma rightChild_rank_eq_pos {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (p : Fin c.arity) :
-    ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ ∈ step nba c x ∧
-    (c.rank p : ℕ) = (p : ℕ) := by
-  refine ⟨?_, hnorm p⟩
-  have hp_val : (p : ℕ) < c.arity := p.2
-  have hp_mem : (p : ℕ) ∈ List.range c.arity := List.mem_range.mpr hp_val
-  simp only [step, List.mem_flatMap, if_pos hp_val]
-  refine ⟨p, hp_mem, ?_⟩
-  simp
-
-/-- **Left-child rank is fresh:** For any component, the left child of position
-    `p` has rank `poolSize + p` in the step output (always fresh, ≥ poolSize). -/
 lemma leftChild_rank_eq_fresh {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (p : Fin c.arity) :
@@ -1611,6 +1407,44 @@ lemma step_ranks_nodup {poolSize : ℕ}
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv1 hv2
     rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
 
+/-- **Step ranks are distinct (general version):** the step output of ANY
+    component has distinct ranks: left children get `poolSize + n` (distinct,
+    `≥ poolSize`), right children get `c.rank n` (injective, `< poolSize`).
+    Unlike `step_ranks_nodup`, this does not need `rank = id`. -/
+lemma step_ranks_nodup_gen {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
+    ((step nba c x).map (·.r)).Nodup := by
+  rw [step, List.map_flatMap, List.nodup_flatMap]
+  constructor
+  · -- Each position's rank-pair `[poolSize + n, c.rank n]` is nodup.
+    intro n hn
+    have hn_lt : n < c.arity := List.mem_range.mp hn
+    rw [dif_pos hn_lt]
+    show List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
+    have hne : poolSize + n ≠ (c.rank ⟨n, hn_lt⟩ : ℕ) := by
+      have := (c.rank ⟨n, hn_lt⟩).isLt
+      omega
+    exact List.nodup_cons.mpr ⟨by simpa using hne, List.nodup_singleton _⟩
+  · -- Distinct positions give disjoint rank-pairs.
+    rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    rw [List.getElem_range hi, List.getElem_range hj]
+    have hi_lt : i < c.arity := by rw [List.length_range] at hi; exact hi
+    have hj_lt : j < c.arity := by rw [List.length_range] at hj; exact hj
+    simp only [Function.onFun, dif_pos hi_lt, dif_pos hj_lt]
+    show List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
+           [poolSize + j, (c.rank ⟨j, hj_lt⟩ : ℕ)]
+    have hres_ne : (c.rank ⟨i, hi_lt⟩ : ℕ) ≠ (c.rank ⟨j, hj_lt⟩ : ℕ) := by
+      intro hcon
+      have hfin : c.rank ⟨i, hi_lt⟩ = c.rank ⟨j, hj_lt⟩ := Fin.eq_of_val_eq hcon
+      have hind := c.rank_injective hfin
+      exact (Nat.ne_of_lt hij) (congrArg Fin.val hind)
+    intro v hv1 hv2
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv1 hv2
+    have hlt_i := (c.rank ⟨i, hi_lt⟩).isLt
+    have hlt_j := (c.rank ⟨j, hj_lt⟩).isLt
+    rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
+
 /-- Auxiliary: the sum of the `< p` indicator over `List.range a` is `min a p`. -/
 lemma sum_range_indicator (a p : ℕ) :
     ((List.range a).map (fun n => if n < p then 1 else 0)).sum = min a p := by
@@ -1623,46 +1457,142 @@ lemma sum_range_indicator (a p : ℕ) :
     by_cases ha : a < p
     · rw [if_pos ha]; omega
     · rw [if_neg ha]; omega
+/-- Restored from _broken cleanup: lemmas needed by tree-model code. -/
+lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
+    (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++ (trailing ++
+          ps.map (·.r)))).Nodup) :
+    ((pruneWalk ps held trailing acc).sliceRev.map (·.r)).Nodup := by
+  -- Auxiliary: `minD` of a non-empty list is one of its elements.
+  have hminD_mem : ∀ (x : ℕ) (xs : List ℕ), (x :: xs).minD x ∈ x :: xs := by
+    intro x xs
+    by_cases hm : (x :: xs).minD x = x
+    · rw [hm]; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem x (List.minD_cons_neq_mem xs rfl hm)
+  induction ps generalizing held trailing acc with
+  | nil =>
+    cases held with
+    | none =>
+      -- pruneWalk [] none trailing acc = acc.
+      simp only [Option.toList_none, List.map_nil, List.nil_append, List.append_nil,
+                 List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ trailing).Nodup
+      exact h.of_append_left
+    | some e =>
+      -- pruneWalk [] (some e) trailing acc emits ⟨e.s, minD⟩.
+      simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
+                 List.append_nil, List.singleton_append, List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ e.r :: trailing).Nodup
+      have hA : (acc.sliceRev.map (·.r)).Nodup := h.of_append_left
+      have hdisj := List.disjoint_of_nodup_append h
+      have hmem := hminD_mem e.r trailing
+      -- Goal is defeq to ((e.r :: trailing).minD e.r :: acc.sliceRev.map (·.r)).Nodup.
+      exact List.nodup_cons.mpr ⟨fun hin => hdisj hin hmem, hA⟩
+  | cons e rest ih =>
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        simp only [pruneWalk, ↓if_pos hne]
+        apply ih
+        simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons,
+                   List.append_assoc] at h
+        -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
+        show (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
+        exact h.sublist (List.Sublist.append_left
+          (List.sublist_append_of_sublist_right (List.Sublist.refl _)) _)
+      | some hd =>
+        simp only [pruneWalk, ↓if_pos hne]
+        apply ih
+        simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
+                   List.append_nil, List.singleton_append, List.map_cons,
+                   List.append_assoc] at h
+        -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
+        show ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
+              e.r :: rest.map (·.r)).Nodup
+        rw [List.map_cons, List.cons_append]
+        -- goal : ((hd.r :: trailing).minD hd.r ::
+        --         (acc.sliceRev.map (·.r) ++ e.r :: rest.map)).Nodup
+        rw [List.nodup_append] at h
+        obtain ⟨hA, hBC, hdisj⟩ := h
+        rw [List.nodup_cons] at hBC
+        obtain ⟨hhd_notin, hBC'⟩ := hBC
+        rw [List.nodup_append] at hBC'
+        obtain ⟨hT, hX, hdisjTX⟩ := hBC'
+        have hmem := hminD_mem hd.r trailing
+        -- The tail (acc.sliceRev.map ++ e.r :: rest.map) is nodup (sublist of h's tail).
+        have htail : (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup := by
+          rw [List.nodup_append]
+          refine ⟨hA, hX, fun a ha b hb =>
+            hdisj a ha b (List.mem_cons_of_mem _ (List.mem_append_right _ hb))⟩
+        refine List.nodup_cons.mpr ⟨?_, htail⟩
+        intro hin
+        rcases List.mem_append.mp hin with hinA | hinX
+        · -- m ∈ acc.sliceRev.map, but m ∈ hd.r :: trailing ⊆ hd.r :: (trailing ++ ...)
+          have hm_in : (hd.r :: trailing).minD hd.r ∈
+              hd.r :: (trailing ++ e.r :: rest.map (·.r)) := by
+            rcases List.mem_cons.mp hmem with heq | hmT
+            · rw [heq]; exact List.mem_cons_self
+            · exact List.mem_cons_of_mem _ (List.mem_append_left _ hmT)
+          exact (hdisj _ hinA _ hm_in) rfl
+        · -- m ∈ e.r :: rest.map; but m ∈ hd.r :: trailing, disjoint from rest
+          rcases List.mem_cons.mp hmem with heq | hmT
+          · rw [heq] at hinX; exact hhd_notin (List.mem_append_right _ hinX)
+          · exact (hdisjTX _ hmT _ hinX) rfl
+    · -- Empty entry: accumulate into trailing.
+      simp only [pruneWalk, ↓if_neg hne]
+      apply ih
+      simp only [List.map_cons, List.append_assoc] at h
+      -- h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
+      --      (trailing ++ e.r :: rest.map))).Nodup  (right-nested)
+      -- goal : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
+      --         ((e.r :: trailing) ++ rest.map))).Nodup  — a permutation.
+      refine (List.Perm.nodup_iff ?_).mpr h
+      repeat' apply List.Perm.append_left
+      exact List.perm_middle.symm
 
-/-- **Step rank bound:** For a normalized component (`rank = id`), the step
-    output has at most `p` entries with rank `< p` (for `p ≤ arity`).
-    This is because entries with rank `< p` are right children of positions
-    `0, ..., p-1` (each contributes exactly one entry with rank `= position`),
-    and left children have rank `≥ poolSize ≥ arity ≥ p`.
-    Key for cross-component monotonicity (right-child position ≤ p). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma step_rank_below_count {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (hpool : c.arity ≤ poolSize)
-    (p : ℕ) (hp : p ≤ c.arity) :
-    ((step nba c x).filter (fun e => e.r < p)).length ≤ p := by
-  have key : ((step nba c x).filter (fun e => e.r < p)).length
-      = ((List.range c.arity).map (fun n => if n < p then 1 else 0)).sum := by
-    simp only [step, List.filter_flatMap, List.length_flatMap]
-    congr 1
-    apply List.map_congr_left
-    intro n hn
-    have hn_val : n < c.arity := List.mem_range.mp hn
-    have hrank : (c.rank ⟨n, hn_val⟩ : ℕ) = n := hnorm ⟨n, hn_val⟩
-    rw [dif_pos hn_val]
-    by_cases hnp : n < p
-    · rw [if_pos hnp]
-      have h1 : ¬(poolSize + n < p) := by omega
-      simp [h1, hrank, hnp]
-    · rw [if_neg hnp]
-      have h1 : ¬(poolSize + n < p) := by omega
-      simp [h1, hrank, hnp]
-  rw [key, sum_range_indicator]
-  exact min_le_right _ _
 
-/-- `reducedSucc = leftChild ∪ rightChild` (since `∩F ∪ \F = F`). -/
+/-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
+    ranks, then the pruned slice has distinct ranks. This is the key invariant
+    making the surviving slice a valid ranked slice, and it feeds
+    `sorted_nodup_pos_le_rank` for cross-component monotonicity. -/
+lemma prune_ranks_nodup (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (ps.map (·.r)).Nodup) :
+    ((prune ps).slice.map (·.r)).Nodup := by
+  show (((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse).map (·.r)).Nodup
+  rw [List.map_reverse, List.nodup_reverse]
+  apply pruneWalk_ranks_nodup
+  simpa using h
+
+
+
+/-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
+    ranks, then the pruned slice has distinct ranks. -/
+lemma sorted_prune_ranks_nodup (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : (ps.map (·.r)).Nodup) :
+    (((prune ps).slice.mergeSort (fun a b => a.r ≤ b.r)).map (·.r)).Nodup := by
+  have hperm := List.mergeSort_perm (prune ps).slice (fun a b => a.r ≤ b.r)
+  exact (List.Perm.nodup_iff (List.Perm.map (·.r) hperm)).mpr (prune_ranks_nodup ps h)
+
+/-- **Held entry absorbs trailing ranks:** If a non-empty entry `h` is held with
+    trailing list `tr`, and `r₀ ∈ tr`, then the surviving entry for `h` has
+    consolidated rank `≤ r₀` (the trailing only grows, so `r₀` stays in the
+    trailing until `h` is emitted, and `min(h.r :: trailing) ≤ r₀`).
+
+    Key for Case 2 (left child with empty right child): the right child's rank
+    `m` enters the left child's trailing, so the left child's consolidated rank
+    is `≤ m`. -/
+
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (i : Fin c.arity) (x : Symbol) :
     reducedSucc nba c i x = leftChild nba c i x ∪ rightChild nba c i x := by
   rw [leftChild, rightChild]
   exact (Set.inter_union_diff _ _).symm
+
+
 
 /-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
     then it lies in some left child (`reducedSucc ∩ accept`).
@@ -1678,13 +1608,158 @@ lemma accepting_successor_in_some_leftChild {poolSize : ℕ}
   simp only [Set.mem_iUnion] at himg
   obtain ⟨k, hk⟩ := himg
   exact ⟨k, ⟨hk, hq'⟩⟩
+/-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
+    then it lies in some left child (`reducedSucc ∩ accept`).
 
-/-- The union of `.s` fields in the step output covers all reduced successors.
+    *Proof:* `reducedSucc_union_eq_image` gives `∃ k, q' ∈ reducedSucc(c, k, x)`.
+    Since `q' ∈ accept`, `q' ∈ reducedSucc(c, k, x) ∩ accept = leftChild`. -/
 
-    `⋃_k reducedSucc(S_k) ⊆ ⋃_{e ∈ step(c, x)} e.s`.
+lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) :
+    r ∈ (prune ps).green ↔
+      r ∈ (prune ps).slice.map (·.r) ∧
+      r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
+  simp only [prune, PruneResult.green]
+  constructor
+  · intro h
+    simp only [Set.mem_setOf_eq] at h
+    rw [List.mem_filter] at h
+    obtain ⟨h1, h2⟩ := h
+    exact ⟨by simpa using h1, by simpa using h2⟩
+  · intro ⟨h1, h2⟩
+    simp only [Set.mem_setOf_eq]
+    rw [List.mem_filter]
+    exact ⟨h1, by simp; exact h2⟩
 
-    This is because `step` produces entries for `leftChild(S_k)` and
-    `rightChild(S_k)` for each position `k`, and `reducedSucc = leftChild ∪ rightChild`. -/
+/-- **Dominating rank is at most any green rank:** If `r` is green
+    (i.e. `r ∈ G`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
+    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
+
+lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) :
+    (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
+  have h_intra : ∀ (k : Fin c.arity),
+      [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
+       (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)].Pairwise
+        (fun a b => Disjoint a.s b.s) := by
+    intro k
+    apply List.Pairwise.cons
+    · intro b hb
+      rw [List.mem_cons] at hb
+      rcases hb with rfl | hb
+      · rw [leftChild, rightChild]
+        exact Set.disjoint_left.mpr (fun x hxA hxB => hxB.2 hxA.2)
+      · simp at hb
+    · apply List.Pairwise.cons
+      · intro b hb; simp at hb
+      · exact List.Pairwise.nil
+  have h_inter : ∀ (k l : Fin c.arity), k ≠ l →
+      ∀ a ∈ [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
+             (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)],
+      ∀ b ∈ [(⟨leftChild nba c l x, poolSize + (l : ℕ)⟩ : PreEntry Q),
+             (⟨rightChild nba c l x, (c.rank l : ℕ)⟩ : PreEntry Q)],
+      Disjoint a.s b.s := by
+    intro k l hkl a ha b hb
+    have hdisj : Disjoint (reducedSucc nba c k x) (reducedSucc nba c l x) :=
+      reducedSucc_disjoint nba c k l x hkl
+    rw [List.mem_cons] at ha hb
+    cases ha with
+    | inl ha => cases hb with
+      | inl hb =>
+        rw [ha, hb]
+        exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+      | inr hb =>
+        rw [ha]
+        rw [List.mem_cons] at hb
+        cases hb with
+        | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+        | inr hb => simp at hb
+    | inr ha =>
+      rw [List.mem_cons] at ha
+      cases ha with
+      | inl ha => cases hb with
+        | inl hb =>
+          rw [ha, hb]
+          exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+        | inr hb =>
+          rw [ha]
+          rw [List.mem_cons] at hb
+          cases hb with
+          | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
+          | inr hb => simp at hb
+      | inr ha => simp at ha
+  have pw_append : ∀ (l₁ l₂ : PreSlice Q),
+      l₁.Pairwise (fun a b => Disjoint a.s b.s) →
+      l₂.Pairwise (fun a b => Disjoint a.s b.s) →
+      (∀ a ∈ l₁, ∀ b ∈ l₂, Disjoint a.s b.s) →
+      (l₁ ++ l₂).Pairwise (fun a b => Disjoint a.s b.s) := by
+    intro l₁
+    induction l₁ with
+    | nil => intro l₂ _ h₂ _; exact h₂
+    | cons hd tl ih =>
+      intro l₂ h₁ h₂ hcross
+      cases h₁ with
+      | cons hhd htl =>
+        apply List.Pairwise.cons
+        · intro b hb
+          rcases List.mem_append.mp hb with htl | hl₂
+          · exact hhd b htl
+          · exact hcross hd (by simp) b hl₂
+        · exact ih l₂ htl h₂ (fun a ha b hb => hcross a (List.mem_cons_of_mem _ ha) b hb)
+  have hrange : ∀ (n : ℕ),
+      ((List.range n).flatMap (fun m =>
+        if hm : m < c.arity then
+          let k : Fin c.arity := ⟨m, hm⟩
+          [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+           (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+        else [])).Pairwise (fun a b => Disjoint a.s b.s) := by
+    intro n
+    induction n with
+    | zero => simp [List.range_zero, List.flatMap_nil]
+    | succ n ih =>
+      simp only [List.range_succ, List.flatMap_append,
+        List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+      by_cases hn : n < c.arity
+      · rw [show (if h : n < c.arity then
+            [(⟨leftChild nba c ⟨n,h⟩ x, poolSize + n⟩ : PreEntry Q),
+             (⟨rightChild nba c ⟨n,h⟩ x, (c.rank ⟨n,h⟩ : ℕ)⟩ : PreEntry Q)]
+          else []) =
+          [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+           (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]
+          from dif_pos hn]
+        have hfn : ([(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+                    (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]).Pairwise
+            (fun a b => Disjoint a.s b.s) := h_intra ⟨n, hn⟩
+        have hrest : ((List.range n).flatMap (fun m =>
+          if hm : m < c.arity then
+            let k : Fin c.arity := ⟨m, hm⟩
+            [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+             (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+          else [])).Pairwise (fun a b => Disjoint a.s b.s) := ih
+        have hcross : ∀ a ∈ (List.range n).flatMap (fun m =>
+            if hm : m < c.arity then
+              let k : Fin c.arity := ⟨m, hm⟩
+              [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
+               (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
+            else []),
+          ∀ b ∈ [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
+                 (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)],
+          Disjoint a.s b.s := by
+          intro a ha b hb
+          rw [List.mem_flatMap] at ha
+          obtain ⟨m, hm_range, ha⟩ := ha
+          have hm_lt_n : m < n := by simpa using hm_range
+          have hm_arity : m < c.arity := by omega
+          rw [dif_pos hm_arity] at ha
+          have hnm : (⟨n, hn⟩ : Fin c.arity) ≠ (⟨m, hm_arity⟩ : Fin c.arity) := by
+            intro heq; simp at heq; omega
+          exact Disjoint.symm (h_inter ⟨n, hn⟩ ⟨m, hm_arity⟩ hnm b hb a ha)
+        exact pw_append _ _ hrest hfn hcross
+      · rw [dif_neg hn, List.append_nil]; exact ih
+  exact hrange c.arity
+
+
 lemma step_covers_reducedSucc {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
     (⋃ k : Fin c.arity, reducedSucc nba c k x) ⊆
@@ -1706,6 +1781,58 @@ lemma step_covers_reducedSucc {poolSize : ℕ}
     refine ⟨k, hk_mem, ?_⟩
     simp
 
+/-- Length of a flatMap over a range with constant block length 2. -/
+lemma flatMap_range_two_length {β : Type*} (f : ℕ → List β) (N : ℕ)
+    (hlen : ∀ n, n < N → (f n).length = 2) :
+    ((List.range N).flatMap f).length = 2 * N := by
+  rw [List.length_flatMap]
+  rw [List.map_congr_left fun n hn => hlen n (List.mem_range.mp hn)]
+  rw [show (List.range N).map (fun _ => 2) = (List.range N).map (Function.const _ 2) from rfl,
+      List.map_const, List.length_range]
+  simp only [List.sum_replicate]
+  show N * 2 = 2 * N
+  omega
+
+/-- Indexing into a flatMap of constant-2 blocks: index `2*m+1` lands on the
+    second element of block `m` (getElem? form, avoids dependent proofs). -/
+lemma flatMap_range_two_getElem?_snd {β : Type*} (f : ℕ → List β) (N m : ℕ)
+    (hlen : ∀ n, n < N → (f n).length = 2) (hm : m < N) :
+    ((List.range N).flatMap f)[2*m+1]? = (f m)[1]? := by
+  have hlm : ((List.range m).flatMap f).length = 2 * m :=
+    flatMap_range_two_length f m (fun n hn => hlen n (by omega))
+  have h1 : List.range N = (List.range (m+1)) ++ (List.range (N-(m+1))).map (m+1 + ·) := by
+    have h := @List.range_add (m+1) (N-(m+1))
+    rw [show m+1+(N-(m+1)) = N from by omega] at h
+    exact h
+  have h2 : List.range (m+1) = List.range m ++ [m] := List.range_succ
+  rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m+1))).map (m+1 + ·)).flatMap f)[2*m+1]?
+      = ((List.range m).flatMap f ++ f m)[2*m+1]? :=
+        List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
+    _ = (f m)[2*m+1 - ((List.range m).flatMap f).length]? :=
+        List.getElem?_append_right (by rw [hlm]; omega)
+    _ = (f m)[1]? := by rw [hlm, show 2*m+1-2*m = 1 from by omega]
+
+/-- Indexing into a flatMap of constant-2 blocks: index `2*m` lands on the
+    first element of block `m` (getElem? form). -/
+lemma flatMap_range_two_getElem?_fst {β : Type*} (f : ℕ → List β) (N m : ℕ)
+    (hlen : ∀ n, n < N → (f n).length = 2) (hm : m < N) :
+    ((List.range N).flatMap f)[2*m]? = (f m)[0]? := by
+  have hlm : ((List.range m).flatMap f).length = 2 * m :=
+    flatMap_range_two_length f m (fun n hn => hlen n (by omega))
+  have h1 : List.range N = (List.range (m+1)) ++ (List.range (N-(m+1))).map (m+1 + ·) := by
+    have h := @List.range_add (m+1) (N-(m+1))
+    rw [show m+1+(N-(m+1)) = N from by omega] at h
+    exact h
+  have h2 : List.range (m+1) = List.range m ++ [m] := List.range_succ
+  rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m+1))).map (m+1 + ·)).flatMap f)[2*m]?
+      = ((List.range m).flatMap f ++ f m)[2*m]? :=
+        List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
+    _ = (f m)[2*m - ((List.range m).flatMap f).length]? :=
+        List.getElem?_append_right (by rw [hlm])
+    _ = (f m)[0]? := by rw [hlm, show 2*m-2*m = 0 from by omega]
+
 /-- **B3:** The left child of position `k` in `step nba c x` has rank
     `poolSize + k.val`, which is strictly greater than all ranks in `c`
     (since `c.rank : Fin arity → Fin poolSize`, all ranks are `< poolSize`).
@@ -1722,24 +1849,124 @@ lemma leftChild_rank_is_fresh {poolSize : ℕ}
   refine ⟨k, hk_mem, ?_⟩
   simp
 
-/-- `normalize_broken` preserves the union of `.s` fields (with non-empty entries).
+/-- **Right-child rank is the original rank (hmono Gap 3 building block):**
+    The right child of position `k` appears in the step output with rank
+    `(c.rank k : ℕ)` — the SAME rank as position `k` in the original component.
+    (No `hnorm` hypothesis needed — this is by `step`'s definition.)
 
-    If `q ∈ ⋃ e ∈ ps, e.s` and all entries are non-empty, then
-    `q ∈ ⋃ e ∈ normalize_broken ps, e.s`.
+    This is the key fact for the step monotonicity "right-child" case: the
+    right child inherits the original rank, so its rank-tree path matches
+    `c`'s path to position `k` (since left children have higher ranks
+    `≥ poolSize > c.rank k` and don't affect the parent relations among
+    right children). -/
+lemma rightChild_rank_is_original {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (k : Fin c.arity) (x : Symbol) :
+    ⟨rightChild nba c k x, (c.rank k : ℕ)⟩ ∈ step nba c x := by
+  have hk_val : (k : ℕ) < c.arity := k.2
+  have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
+  simp only [step, List.mem_flatMap, if_pos hk_val]
+  refine ⟨k, hk_mem, ?_⟩
+  simp
 
-    This follows because `mergeSort` permutes and `mapIdx` preserves `.s`. -/
-lemma normalize_broken_preserves_union {poolSize : ℕ} (ps : PreSlice Q)
-    (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
-    q ∈ ⋃ e ∈ normalize_broken ps, (e : PreEntry Q).s := by
-  rw [normalize_broken]
-  simp only [Set.mem_iUnion] at hq ⊢
-  obtain ⟨e, he_mem, he_q⟩ := hq
-  have hperm := List.mergeSort_perm ps (fun a b => a.r ≤ b.r)
-  have he_sorted : e ∈ ps.mergeSort (fun a b => a.r ≤ b.r) := hperm.mem_iff.mpr he_mem
-  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_sorted
-  refine ⟨⟨(ps.mergeSort (fun a b => a.r ≤ b.r))[i]'hi |>.s, i⟩, ?_, ?_⟩
-  · simp only [List.mem_mapIdx]; exact ⟨i, hi, rfl⟩
-  · simp only [hi_eq]; exact he_q
+/-- `step nba c x` has length `2 * c.arity` (each position produces a left-child
+    and a right-child entry). -/
+lemma step_length {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
+    (step nba c x).length = 2 * c.arity := by
+  unfold step
+  rw [List.length_flatMap]
+  have heq : ∀ (n : ℕ), n < c.arity →
+      ((if hn : n < c.arity then
+        let j : Fin c.arity := ⟨n, hn⟩
+        [⟨leftChild nba c j x, poolSize + n⟩,
+         ⟨rightChild nba c j x, (c.rank j : ℕ)⟩] else ([] : PreSlice Q)).length) = 2 := by
+    intro n hn
+    rw [dif_pos hn]
+    simp only [List.length_cons, List.length_nil]
+  rw [List.map_congr_left fun n hn => heq n (List.mem_range.mp hn)]
+  rw [show (List.range c.arity).map (fun _ => 2) =
+        (List.range c.arity).map (Function.const _ 2) from rfl,
+      List.map_const, List.length_range]
+  simp only [List.sum_replicate]
+  -- Goal: c.arity • 2 = 2 * c.arity, where • is Nat multiplication (via smul).
+  show c.arity * 2 = 2 * c.arity
+  omega
+
+/-- **Step rank < poolSize ⟹ right child (hmono Gap 3 building block):**
+    Any entry in `step nba c x` whose rank is `< poolSize` must be a right child
+    (with rank `(c.rank p : ℕ)` for some position `p`). Left children have ranks
+    `poolSize + p ≥ poolSize`, so they cannot have rank `< poolSize`.
+
+    This is the key structural fact for step monotonicity: for `k ≤ poolSize`,
+    the k-cut of a profile in the step output only involves right children's
+    ranks (= `c`'s original ranks), since left children's ranks `≥ poolSize ≥ k`
+    are at or beyond the k-cut boundary. -/
+lemma step_rank_lt_poolSize_is_rightChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (e : PreEntry Q) (he : e ∈ step nba c x) (hr : e.r < poolSize) :
+    ∃ p : Fin c.arity, e.s = rightChild nba c p x ∧ e.r = (c.rank p : ℕ) := by
+  simp only [step, List.mem_flatMap] at he
+  obtain ⟨n, hn_mem, hn_in⟩ := he
+  have hn_val : n < c.arity := List.mem_range.mp hn_mem
+  rw [dif_pos hn_val] at hn_in
+  simp at hn_in
+  rcases hn_in with heq1 | heq2
+  · exfalso
+    have : e.r = poolSize + n := by rw [heq1]
+    omega
+  · refine ⟨⟨n, hn_val⟩, ?_, ?_⟩
+    · rw [heq2]
+    · rw [heq2]
+
+/-- The `2*m+1`-th entry of `step nba c x` is position `m`'s right-child entry
+    `⟨rightChild nba c m x, (c.rank m : ℕ)⟩` (getElem? form; position-level
+    companion of `rightChild_rank_is_original`). -/
+lemma step_getElem?_rightChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (m : Fin c.arity) :
+    (step nba c x)[2*(m:ℕ)+1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩ := by
+  have hlen2 : ∀ n, n < c.arity →
+      (if hn : n < c.arity then
+        let i : Fin c.arity := ⟨n, hn⟩
+        ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+        else ([] : PreSlice Q)).length = 2 := by
+    intro n hn; rw [dif_pos hn]; rfl
+  have hun : step nba c x = (List.range c.arity).flatMap (fun n =>
+      if hn : n < c.arity then
+        let i : Fin c.arity := ⟨n, hn⟩
+        ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+        else ([] : PreSlice Q)) := rfl
+  rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.2]
+  show ((if hm2 : (m:ℕ) < c.arity then
+      let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
+      ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+      else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
+  rw [dif_pos m.2]; rfl
+
+/-- The `2*m`-th entry of `step nba c x` is position `m`'s left-child entry
+    `⟨leftChild nba c m x, poolSize + m⟩` (getElem? form). -/
+lemma step_getElem?_leftChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (m : Fin c.arity) :
+    (step nba c x)[2*(m:ℕ)]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩ := by
+  have hlen2 : ∀ n, n < c.arity →
+      (if hn : n < c.arity then
+        let i : Fin c.arity := ⟨n, hn⟩
+        ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+        else ([] : PreSlice Q)).length = 2 := by
+    intro n hn; rw [dif_pos hn]; rfl
+  have hun : step nba c x = (List.range c.arity).flatMap (fun n =>
+      if hn : n < c.arity then
+        let i : Fin c.arity := ⟨n, hn⟩
+        ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+        else ([] : PreSlice Q)) := rfl
+  rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.2]
+  show ((if hm2 : (m:ℕ) < c.arity then
+      let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
+      ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+      else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
+  rw [dif_pos m.2]; rfl
 
 /-! ## Pre-slice → Component (closing the loop) + pipeline invariants -/
 
@@ -2036,191 +2263,6 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
   simp only [prune]
   rw [List.mem_reverse]
   exact he'
-
-/-- **Right-child position bound (Case A of cross-component monotonicity):**
-    For a normalized component, a non-empty right child of position `p` lands
-    at index `≤ p` in the rank-sorted prune slice (i.e. at position `≤ p` after
-    `normalize_broken`).
-
-    Chain: the step right child `⟨rightChild p, p⟩` (rank `p` via `hnorm`) is
-    non-empty → survives `prune` with consolidated rank `≤ p` (L3) → its
-    surviving entry lies in the sorted slice (perm) at some index `idx` →
-    `idx ≤ e_surv.r ≤ p` (L2, using sortedness + distinct ranks from the
-    step→prune→sorted chain). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma rightChild_sorted_index_le {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (hpool : c.arity ≤ poolSize)
-    (p : Fin c.arity)
-    (h_nonempty : (rightChild nba c p x).Nonempty) :
-    ∃ (idx : ℕ) (hidx : idx <
-        ((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)).length),
-      (((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r))[idx]'hidx).s =
-        rightChild nba c p x ∧
-      idx ≤ (p : ℕ) := by
-  set sorted := (prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r) with hsorted_def
-  -- Step right-child entry: ⟨rightChild p, c.rank p⟩ ∈ step, with rank = p.
-  have h_step_mem : ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ ∈ step nba c x :=
-    (rightChild_rank_eq_pos nba c x hnorm p).1
-  have h_rank_p : (c.rank p : ℕ) = (p : ℕ) := hnorm p
-  -- It survives prune with set = rightChild and consolidated rank ≤ p.
-  obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
-    nonempty_entry_survives_prune_rank_le (step nba c x)
-      ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ h_step_mem h_nonempty
-  rw [h_rank_p] at h_surv_le
-  -- e_surv ∈ sorted (mergeSort permutes prune.slice).
-  have hperm := List.mergeSort_perm (prune (step nba c x)).slice (fun a b => a.r ≤ b.r)
-  have h_surv_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
-  -- Find its index in sorted.
-  obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_sorted
-  refine ⟨idx, hidx, ?_, ?_⟩
-  · rw [hidx_eq]; exact h_surv_s
-  · -- idx ≤ e_surv.r ≤ p, by L2 (sorted + nodup ranks).
-    have h_sorted : sorted.Pairwise (fun a b => a.r ≤ b.r) :=
-      normalize_broken_sorts_by_rank (prune (step nba c x)).slice
-    have h_nodup : (sorted.map (·.r)).Nodup :=
-      sorted_prune_ranks_nodup (step nba c x) (step_ranks_nodup nba c x hnorm hpool)
-    have h_idx_le_rank : idx ≤ (sorted[idx]'hidx).r :=
-      sorted_nodup_pos_le_rank sorted h_sorted h_nodup idx hidx
-    rw [hidx_eq] at h_idx_le_rank
-    exact Nat.le_trans h_idx_le_rank h_surv_le
-
-/-- **Left-child position bound (Case 2 of cross-component monotonicity):**
-    For a normalized component, if `rightChild p` is **empty** and `leftChild p`
-    is non-empty, the left child lands at sorted index `≤ p`.
-
-    Chain: `leftChild p` is immediately followed by the empty `rightChild p`
-    (rank `p`) in the step output → the left child absorbs `rightChild p`'s rank
-    `p` into its trailing → surviving consolidated rank `≤ p` → sorted index
-    `≤ rank ≤ p` (L2). -/
-/- OBSOLETE (flat-model hmono engine, pre-refactor): see PLAN.md. Do not extend. -/
-lemma leftChild_sorted_index_le_of_empty_right {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (hpool : c.arity ≤ poolSize)
-    (p : Fin c.arity)
-    (h_right_empty : ¬ (rightChild nba c p x).Nonempty)
-    (h_left_nonempty : (leftChild nba c p x).Nonempty) :
-    ∃ (idx : ℕ) (hidx : idx <
-        ((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)).length),
-      (((prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r))[idx]'hidx).s =
-        leftChild nba c p x ∧
-      idx ≤ (p : ℕ) := by
-  set sorted := (prune (step nba c x)).slice.mergeSort (fun a b => a.r ≤ b.r)
-  have hp_val : (p : ℕ) < c.arity := p.2
-  -- The step inner function (matching `step`'s definition).
-  let F : ℕ → PreSlice Q := fun n => if hn : n < c.arity then
-    let i : Fin c.arity := ⟨n, hn⟩
-    [⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩]
-    else []
-  have hF_step : step nba c x = (List.range c.arity).flatMap F := by unfold step; rfl
-  have hF_p : F (p : ℕ) =
-      [(⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q),
-       (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q)] := by
-    show (if hp : (p : ℕ) < c.arity then
-        let i : Fin c.arity := ⟨(p : ℕ), hp⟩
-        [(⟨leftChild nba c i x, poolSize + (p : ℕ)⟩ : PreEntry Q),
-         (⟨rightChild nba c i x, (c.rank i : ℕ)⟩ : PreEntry Q)]
-        else []) = _
-    rw [dif_pos hp_val]
-  -- Split `range arity = range p ++ [p] ++ drop (p+1) (range arity)`.
-  have h_split : List.range c.arity =
-      List.range (p : ℕ) ++ [(p : ℕ)] ++ (List.range c.arity).drop ((p : ℕ) + 1) := by
-    have h_take := List.take_append_drop ((p : ℕ) + 1) (List.range c.arity)
-    have h_take_add : List.take ((p : ℕ) + 1) (List.range c.arity) =
-        List.take (p : ℕ) (List.range c.arity) ++
-          (List.range c.arity)[(p : ℕ)]?.toList := by
-      rw [List.take_add_one]
-    have h_take_p : List.take (p : ℕ) (List.range c.arity) = List.range (p : ℕ) := by
-      rw [List.take_range, Nat.min_eq_left (by omega)]
-    have h_get : (List.range c.arity)[(p : ℕ)]? = some (p : ℕ) :=
-      List.getElem?_range hp_val
-    rw [h_take_add, h_take_p, h_get, Option.toList_some] at h_take
-    exact h_take.symm
-  -- Rewrite the split into `hF_step` (so the goal's RHS keeps `drop (range arity)`).
-  rw [h_split] at hF_step
-  -- `step = (range p).flatMap F ++ F p ++ (drop (p+1)).flatMap F`.
-  have h_step_split : step nba c x =
-      List.flatMap F (List.range (p : ℕ)) ++ F (p : ℕ) ++
-        List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)) := by
-    rw [hF_step, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  -- `step = l₁ ++ [leftChild p, rightChild p] ++ l₂` (with the two entries adjacent).
-  have h_step_eq : step nba c x =
-      List.flatMap F (List.range (p : ℕ)) ++
-        (⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q) ::
-        (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q) ::
-        List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)) := by
-    rw [h_step_split, hF_p]
-    simp only [List.append_assoc, List.cons_append, List.nil_append]
-  have h_rank_p : (c.rank p : ℕ) = (p : ℕ) := hnorm p
-  obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
-    nonempty_entry_survives_prune_rank_le_of_next_empty
-      (List.flatMap F (List.range (p : ℕ)))
-      (List.flatMap F ((List.range c.arity).drop ((p : ℕ) + 1)))
-      (⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ : PreEntry Q)
-      (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q)
-      h_left_nonempty h_right_empty
-  rw [← h_step_eq] at h_surv_mem
-  have he₀r : (⟨rightChild nba c p x, (c.rank p : ℕ)⟩ : PreEntry Q).r = (c.rank p : ℕ) := rfl
-  rw [he₀r, h_rank_p] at h_surv_le
-  -- e_surv ∈ sorted (mergeSort permutes prune.slice), and e_surv.s = leftChild.
-  have hperm := List.mergeSort_perm (prune (step nba c x)).slice (fun a b => a.r ≤ b.r)
-  have h_surv_sorted : e_surv ∈ sorted := hperm.mem_iff.mpr h_surv_mem
-  obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_sorted
-  refine ⟨idx, hidx, ?_, ?_⟩
-  · rw [hidx_eq]; exact h_surv_s
-  · have h_sorted : sorted.Pairwise (fun a b => a.r ≤ b.r) :=
-      normalize_broken_sorts_by_rank (prune (step nba c x)).slice
-    have h_nodup : (sorted.map (·.r)).Nodup :=
-      sorted_prune_ranks_nodup (step nba c x) (step_ranks_nodup nba c x hnorm hpool)
-    have h_idx_le_rank : idx ≤ (sorted[idx]'hidx).r :=
-      sorted_nodup_pos_le_rank sorted h_sorted h_nodup idx hidx
-    rw [hidx_eq] at h_idx_le_rank
-    exact Nat.le_trans h_idx_le_rank h_surv_le
-
-/-- **B4:** A red rank does not appear in the surviving slice's ranks.
-
-    `red = imgAlphaHat \ imgAlphaTilde` where `imgAlphaTilde = slice.map (·.r)`.
-    So if `r ∈ red` then `r ∉ imgAlphaTilde = slice.map (·.r)`. -/
-lemma red_rank_not_in_surviving_slice (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (r : ℕ) (hr : r ∈ (prune ps).red) :
-    r ∉ (prune ps).slice.map (·.r) := by
-  simp only [prune, List.mem_filter, decide_eq_true_eq] at hr
-  obtain ⟨hr_img, hr_not⟩ := hr
-  simp only [prune] at hr_not ⊢
-  exact hr_not
-
-/-- **Green membership:** A rank `r` is green iff `r` is in the surviving
-    slice's ranks (`imgAlphaTilde`) AND `r` was at an empty position
-    (`ranksAtEmpty`).
-
-    This is almost by definition: `G = imgAlphaTilde.filter(· ∈ ranksAtEmpty)`.
-    So `r ∈ G ↔ r ∈ imgAlphaTilde ∧ r ∈ ranksAtEmpty`. -/
-lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (r : ℕ) :
-    r ∈ (prune ps).green ↔
-      r ∈ (prune ps).slice.map (·.r) ∧
-      r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
-  simp only [prune, PruneResult.green]
-  constructor
-  · intro h
-    simp only [Set.mem_setOf_eq] at h
-    rw [List.mem_filter] at h
-    obtain ⟨h1, h2⟩ := h
-    exact ⟨by simpa using h1, by simpa using h2⟩
-  · intro ⟨h1, h2⟩
-    simp only [Set.mem_setOf_eq]
-    rw [List.mem_filter]
-    exact ⟨h1, by simp; exact h2⟩
-
-/-- **Dominating rank is at most any green rank:** If `r` is green
-    (i.e. `r ∈ G`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
-    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
 lemma domRank_le_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).green) :
@@ -2257,6 +2299,147 @@ lemma domRank_le_of_red (ps : PreSlice Q)
   have hRA : r ∈ A := List.mem_append_right _ hr
   rw [hk]
   exact List.minD_le_of_mem A r hRA
+
+/-- **Red ranks are exactly the `img(α̂)` ranks that did not survive. -/
+lemma red_iff (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) :
+    r ∈ (prune ps).red ↔
+      r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat ∧
+      r ∉ (prune ps).slice.map (·.r) := by
+  simp only [prune, PruneResult.red]
+  constructor
+  · intro h
+    simp only [Set.mem_setOf_eq] at h
+    rw [List.mem_filter] at h
+    exact ⟨h.1, by simpa using h.2⟩
+  · intro ⟨h1, h2⟩
+    simp only [Set.mem_setOf_eq]
+    rw [List.mem_filter]
+    exact ⟨h1, by simpa using h2⟩
+
+/-- `imgAlphaHat` grows along `pruneWalk`. -/
+lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
+    ac.imgAlphaHat ⊆ (pruneWalk l held tr ac).imgAlphaHat := by
+  induction l generalizing held tr ac with
+  | nil => simp only [pruneWalk]; cases held <;> simp
+  | cons hd tl ih =>
+    simp only [pruneWalk]
+    by_cases hhd : hd.s.Nonempty
+    · rw [if_pos hhd]
+      cases held with
+      | none =>
+        have := ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        intro x hx
+        exact this (List.mem_cons_of_mem _ hx)
+      | some h =>
+        have := ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        intro x hx
+        exact this (List.mem_cons_of_mem _ hx)
+    · rw [if_neg hhd]
+      have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      intro x hx
+      exact this (List.mem_cons_of_mem _ hx)
+
+/-- `ranksAtEmpty` grows along `pruneWalk`. -/
+lemma ranksAtEmpty_subset_pruneWalk (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
+    ac.ranksAtEmpty ⊆ (pruneWalk l held tr ac).ranksAtEmpty := by
+  induction l generalizing held tr ac with
+  | nil => simp only [pruneWalk]; cases held <;> simp
+  | cons hd tl ih =>
+    simp only [pruneWalk]
+    by_cases hhd : hd.s.Nonempty
+    · rw [if_pos hhd]
+      cases held with
+      | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      | some h => exact ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+    · rw [if_neg hhd]
+      have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      intro x hx
+      exact this (List.mem_cons_of_mem _ hx)
+
+/-- Every entry's rank lands in `imgAlphaHat` (= `img(α̂)`). -/
+lemma imgAlphaHat_mem_of_mem (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e : PreEntry Q) (he : e ∈ ps) :
+    e.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
+  have h : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q), e ∈ l →
+      e.r ∈ (pruneWalk l held tr ac).imgAlphaHat := by
+    intro l held tr ac he'
+    induction l generalizing held tr ac with
+    | nil => exact absurd he' (by simp)
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      rcases List.mem_cons.mp he' with rfl | htl
+      · by_cases hhd : e.s.Nonempty
+        · rw [if_pos hhd]
+          cases held with
+          | none =>
+            exact imgAlphaHat_subset_pruneWalk tl (some e) [] _ List.mem_cons_self
+          | some hh =>
+            exact imgAlphaHat_subset_pruneWalk tl (some e) [] _ List.mem_cons_self
+        · rw [if_neg hhd]
+          exact imgAlphaHat_subset_pruneWalk tl held (e.r :: tr) _ List.mem_cons_self
+      · by_cases hhd : hd.s.Nonempty
+        · rw [if_pos hhd]
+          cases held with
+          | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+        · rw [if_neg hhd]
+          exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+  exact h ps none [] ⟨[], [], []⟩ he
+
+/-- Every empty entry's rank lands in `ranksAtEmpty`. -/
+lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e : PreEntry Q) (he : e ∈ ps) (hne : ¬ e.s.Nonempty) :
+    e.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
+  have h : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q), e ∈ l →
+      e.r ∈ (pruneWalk l held tr ac).ranksAtEmpty := by
+    intro l held tr ac he'
+    induction l generalizing held tr ac with
+    | nil => exact absurd he' (by simp)
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      rcases List.mem_cons.mp he' with rfl | htl
+      · rw [if_neg hne]
+        exact ranksAtEmpty_subset_pruneWalk tl held (e.r :: tr) _ List.mem_cons_self
+      · by_cases hhd : hd.s.Nonempty
+        · rw [if_pos hhd]
+          cases held with
+          | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+        · rw [if_neg hhd]
+          exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+  exact h ps none [] ⟨[], [], []⟩ he
+
+/-- **Entries with rank below the dominating rank are non-empty (det:1479–1482):**
+    if `e.r < domRank`, then `e` cannot be empty — its rank would be at-empty, and
+    either green (if it survives in the image) or red (if not), in both cases
+    forcing `domRank ≤ e.r`. This is the thesis's "no rank `< k_i` marked an
+    empty set after `step`". -/
+lemma nonempty_of_rank_lt_domRank (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e : PreEntry Q) (he : e ∈ ps) (hr : e.r < (prune ps).domRank) :
+    e.s.Nonempty := by
+  by_contra hne
+  have h_rae := ranksAtEmpty_mem_of_empty ps e he hne
+  have h_hat := imgAlphaHat_mem_of_mem ps e he
+  by_cases himg : e.r ∈ (prune ps).slice.map (·.r)
+  · have h_green : e.r ∈ (prune ps).green :=
+      (green_iff_in_slice_and_ranksAtEmpty ps e.r).mpr ⟨himg, h_rae⟩
+    have := domRank_le_of_green ps e.r h_green
+    omega
+  · have h_red : e.r ∈ (prune ps).red :=
+      (red_iff ps e.r).mpr ⟨h_hat, himg⟩
+    have := domRank_le_of_red ps e.r h_red
+    omega
 
 /-- **Consolidated rank tracking:** For any rank `r` in the surviving slice,
     either `r` was the original rank of some non-empty entry in `ps`, or
@@ -2812,33 +2995,130 @@ lemma prune_preserves_union (ps : PreSlice Q)
   refine ⟨e, ?_, hq_e⟩
   exact List.mem_reverse.mpr he_rev
 
-end classical
+/-- **Prune preserves low-rank non-empty entries (hmono Gap 2: prune k-cut
+    preservation, det:1479–1496).** If a non-empty entry `e` has rank `r` strictly
+    below `domRank`, then `e` survives `prune` with its rank UNCHANGED (not
+    consolidated to a smaller value).
 
-/-- Convert a normalized pre-slice into a `Component`.
-    After `normalize_broken`, ranks are `0, 1, …, n-1` (= position indices), so the
-    rank function IS the identity on `Fin n` — hence `rank_injective` is
-    trivial (✅ proved).
+    *Proof:* By `nonempty_entry_survives_prune_rank_le`, `e` survives with rank
+    `≤ r`. If the surviving rank `r'` is strictly less than `r`, then
+    `consolidated_lt_original_in_ranksAtEmpty` puts `r'` in `ranksAtEmpty`, hence
+    `r'` is green (`green_iff_in_slice_and_ranksAtEmpty`), so `domRank ≤ r'`
+    (`domRank_le_of_green`) — contradicting `r' < r < domRank`. So `r' = r`. -/
+lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e : PreEntry Q) (he : e ∈ ps) (hne : e.s.Nonempty)
+    (hunique : ∀ e' ∈ ps, e'.s = e.s → e'.r = e.r)
+    (hr_lt : e.r < (prune ps).domRank) :
+    ∃ e' ∈ (prune ps).slice, e'.s = e.s ∧ e'.r = e.r := by
+  obtain ⟨e', he'_mem, he'_s, he'_le⟩ :=
+    nonempty_entry_survives_prune_rank_le ps e he hne
+  by_cases heq : e'.r = e.r
+  · exact ⟨e', he'_mem, he'_s, heq⟩
+  have h_lt : e'.r < e.r := by omega
+  have hr_witness : ∃ e'' ∈ (prune ps).slice, e''.s = e.s ∧ e''.r = e'.r :=
+    ⟨e', he'_mem, he'_s, rfl⟩
+  have h_in_empty : e'.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+    consolidated_lt_original_in_ranksAtEmpty ps e he hne hunique e'.r hr_witness heq
+  have hr_slice : e'.r ∈ (prune ps).slice.map (·.r) := by
+    simp only [List.mem_map, exists_prop]
+    exact ⟨e', he'_mem, rfl⟩
+  have h_green : e'.r ∈ (prune ps).green :=
+    (green_iff_in_slice_and_ranksAtEmpty ps e'.r).mpr ⟨hr_slice, h_in_empty⟩
+  have hdom := domRank_le_of_green ps e'.r h_green
+  omega
 
-    The `nonempty` invariant is taken as a **hypothesis** `hne` (✅ closed:
-    the pipeline caller `msComponentTransition_broken` provides it from
-    `prune_keeps_nonempty` + `normalize_broken_keeps_nonempty`).
+/-- **Right-child survival position under `domRank ≥ k` (hmono building block).**
+    For position `j` in `c` with `c.rank j < k ≤ domRank(ps)`, the right-child
+    entry `⟨rightChild c j x, c.rank j⟩` is nonempty (rank `< domRank`), survives
+    prune, and lands at a specific index in `(prune ps).slice` with rank
+    `≤ c.rank j`. Returns that index + the rank/set bounds.
 
-    The `disjoint` invariant still requires a `step_children_disjoint` lemma
-    (Δ_t disjointness across positions); left as a sorry. -/
-def preSliceToComponent_broken (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
-    Component Q ps.length :=
-  let n := ps.length
-  have hn : 0 < n := hpos
-  { arity := n
-    arity_pos := hn
-    sets := fun i => (ps.get i).s
-    rank := fun i => ⟨i.1, i.2⟩
-    rank_injective := by intro i j h; exact h
-    disjoint := hdj
-    nonempty := hne }
+    This is the position map `ψ j` for `cross_component_profileLEk_chain` in the
+    ANC <k case of `hmono_step`. -/
+lemma rc_survives_position {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (j : Fin c.arity)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (hjk : (c.rank j : ℕ) < k) :
+    ∃ (idx : ℕ), ∃ (hidx : idx < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).s = rightChild nba c j x ∧
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).r ≤ (c.rank j : ℕ) := by
+  set ps := step nba c x
+  have h_rc_mem : ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ∈ ps :=
+    rightChild_rank_is_original nba c j x
+  have h_rc_ne : (rightChild nba c j x).Nonempty :=
+    nonempty_of_rank_lt_domRank ps
+      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
+      (by simp; exact hjk.trans_le hdom)
+  obtain ⟨e_s, h_s_mem, h_s_s, h_s_le⟩ :=
+    nonempty_entry_survives_prune_rank_le ps
+      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem h_rc_ne
+  obtain ⟨idx, h_idx_mem, h_idx_eq⟩ := List.mem_iff_getElem.mp h_s_mem
+  have h_get_eq : (prune ps).slice.get ⟨idx, h_idx_mem⟩ = e_s := by
+    rw [List.get_eq_getElem, h_idx_eq]
+  refine ⟨idx, h_idx_mem, ?_, ?_⟩
+  · rw [h_get_eq]; exact h_s_s
+  · rw [h_get_eq]; exact h_s_le
 
+/-- **Right-child survival position with EXACT rank under `domRank ≥ k`:**
+    strengthens `rc_survives_position`: for a position `j` with rank `< k`, the
+    surviving right-child entry in the pruned slice has EXACTLY the original
+    rank `(c.rank j : ℕ)` — ranks below `domRank` are never consolidated
+    (`prune_preserves_low_rank_nonempty`). This is the "no < k red/green"
+    exactness of the thesis (det:1482–1490). -/
+lemma rc_survives_position_exact {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (j : Fin c.arity)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (hjk : (c.rank j : ℕ) < k) :
+    ∃ (idx : ℕ), ∃ (hidx : idx < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).s = rightChild nba c j x ∧
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).r = (c.rank j : ℕ) := by
+  set ps := step nba c x
+  have h_rc_mem : ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ∈ ps :=
+    rightChild_rank_is_original nba c j x
+  have h_rc_ne : (rightChild nba c j x).Nonempty :=
+    nonempty_of_rank_lt_domRank ps
+      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
+      (by simp; exact hjk.trans_le hdom)
+  have hunique : ∀ e' ∈ ps, e'.s = rightChild nba c j x → e'.r = (c.rank j : ℕ) := by
+    intro e' he' hs'
+    have hpw := step_pairwise_disjoint nba c x
+    obtain ⟨i', hi', hget⟩ := List.mem_iff_getElem.mp he'
+    obtain ⟨irc, hirc, hgetrc⟩ := List.mem_iff_getElem.mp h_rc_mem
+    have hget' : List.get (step nba c x) ⟨i', hi'⟩ = e' := by
+      rw [List.get_eq_getElem]; exact hget
+    have hgetrc' : List.get (step nba c x) ⟨irc, hirc⟩ =
+        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
+      rw [List.get_eq_getElem]; exact hgetrc
+    have h_idx_eq : i' = irc := by
+      by_contra hne_idx
+      rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+      · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨irc, hirc⟩ hlt
+        rw [hget', hgetrc'] at h_pair
+        have h2 : Disjoint e'.s (rightChild nba c j x) := h_pair
+        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+        rw [hs', Set.inter_self] at h_inter
+        exact absurd h_inter h_rc_ne.ne_empty
+      · have h_pair := List.pairwise_iff_get.mp hpw ⟨irc, hirc⟩ ⟨i', hi'⟩ hgt
+        rw [hgetrc', hget'] at h_pair
+        have h2 : Disjoint (rightChild nba c j x) e'.s := h_pair
+        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+        rw [hs', Set.inter_self] at h_inter
+        exact absurd h_inter h_rc_ne.ne_empty
+    subst h_idx_eq
+    have h := hget.symm.trans hgetrc
+    rw [h]
+  obtain ⟨e₂, he₂_mem, he₂_s, he₂_r⟩ :=
+    prune_preserves_low_rank_nonempty ps ⟨rightChild nba c j x, (c.rank j : ℕ)⟩
+      h_rc_mem h_rc_ne hunique (by simp; exact hjk.trans_le hdom)
+  obtain ⟨idx, h_idx_mem, h_idx_eq⟩ := List.mem_iff_getElem.mp he₂_mem
+  have h_get_eq : (prune ps).slice.get ⟨idx, h_idx_mem⟩ = e₂ := by
+    rw [List.get_eq_getElem, h_idx_eq]
+  refine ⟨idx, h_idx_mem, ?_, ?_⟩
+  · rw [h_get_eq]; exact he₂_s
+  · rw [h_get_eq]; exact he₂_r
 /-! ## Tree-preserving `preSliceToComponent` (uses `.r` as the rank) -/
 
 /-- **Tree-preserving `preSliceToComponent`:** build a `Component` from a
@@ -2966,347 +3246,6 @@ lemma preSliceToComponent_normalize_parent_def (ps : PreSlice Q)
                ((normalize ps).get i).r ≤ ((normalize ps).get k).r
       then some (Classical.choose h) else none := by
   rfl
-
-/-- **Parent preservation (hmono building block):** the rank tree parent is
-    the SAME before and after `normalize` (modulo `Fin.cast` on the arity
-    equality). Uses the rank order isomorphism to show the parent conditions
-    are equivalent, plus uniqueness of the nearest `j`.
-
-    Since `Fin.cast` is definitionally the identity on `ℕ` values, all cast
-    plumbing is `rfl`. -/
-lemma preSliceToComponent_normalize_parent_eq
-    (c_orig c_norm : Component Q poolSize)
-    (h_arity : c_orig.arity = c_norm.arity)
-    (h_rank_lt : ∀ (i j : Fin c_orig.arity), (c_orig.rank i : ℕ) < (c_orig.rank j : ℕ) ↔
-      (c_norm.rank (i.cast h_arity) : ℕ) < (c_norm.rank (j.cast h_arity) : ℕ))
-    (h_rank_le : ∀ (i j : Fin c_orig.arity), (c_orig.rank i : ℕ) ≤ (c_orig.rank j : ℕ) ↔
-      (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank (j.cast h_arity) : ℕ))
-    (i : Fin c_orig.arity) :
-    c_norm.parent (i.cast h_arity) = Option.map (Fin.cast h_arity) (c_orig.parent i) := by
-  -- Both parents are: if ∃ j, conditions then some (choose h) else none
-  -- The conditions are equivalent via h_rank_lt / h_rank_le (since Fin.cast is
-  -- identity on ℕ values, (i.cast h_arity : ℕ) = (i : ℕ)).
-  have hcast_val : ∀ (j : Fin c_orig.arity), (j.cast h_arity : ℕ) = (j : ℕ) := fun _ => rfl
-  have hcast_val' : ∀ (j : Fin c_norm.arity), (j.cast h_arity.symm : ℕ) = (j : ℕ) := fun _ => rfl
-  -- Uniqueness of the parent witness in c_norm
-  have h_unique : ∀ (j1 j2 : Fin c_norm.arity),
-      ((i.cast h_arity : ℕ) < j1 ∧ (c_norm.rank j1 : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
-       ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j1 → (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ)) →
-      ((i.cast h_arity : ℕ) < j2 ∧ (c_norm.rank j2 : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
-       ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j2 → (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ)) →
-      j1 = j2 := by
-    intro j1 j2 ha hb
-    by_contra hne; have : (j1 : ℕ) < j2 ∨ (j2 : ℕ) < j1 := by omega
-    rcases this with hlt | hgt
-    · have := hb.2.2 j1 ha.1 hlt; omega
-    · have := ha.2.2 j2 hb.1 hgt; omega
-  -- Case split on whether the normalize parent exists
-  by_cases h_norm : ∃ j : Fin c_norm.arity,
-    (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
-    ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
-      c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
-  · -- normalize parent exists → original parent also exists (via rank iso)
-    have h_choose_norm := Classical.choose_spec h_norm
-    -- Don't destructure h_norm; keep it for if_pos and Classical.choose
-    set j := Classical.choose h_norm
-    have hj_spec : (i.cast h_arity : ℕ) < j ∧ (c_norm.rank j : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
-      ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k → (k : ℕ) < j →
-        (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ) := h_choose_norm
-    obtain ⟨hj_i, hj_r, hj_min⟩ := hj_spec
-    have h_orig : ∃ j' : Fin c_orig.arity, (i : ℕ) < j' ∧ c_orig.rank j' < c_orig.rank i ∧
-      ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j' → c_orig.rank i ≤ c_orig.rank k := by
-      refine ⟨j.cast h_arity.symm, hj_i, ?_, ?_⟩
-      · have hcast_j : (j.cast h_arity.symm).cast h_arity = j := rfl
-        have hrank_j : c_norm.rank ((j.cast h_arity.symm).cast h_arity) = c_norm.rank j :=
-          congrArg c_norm.rank hcast_j
-        have hlt_iff := h_rank_lt (j.cast h_arity.symm) i
-        rw [hrank_j] at hlt_iff
-        -- hlt_iff: (c_orig.rank (j.cast h_arity.symm) : ℕ) < (c_orig.rank i : ℕ) ↔
-        --          (c_norm.rank j : ℕ) < (c_norm.rank (Fin.cast h_arity i) : ℕ)
-        -- hj_r : c_norm.rank j < c_norm.rank (Fin.cast h_arity i)  (Fin.lt)
-        -- Need: c_orig.rank (j.cast h_arity.symm) < c_orig.rank i  (Fin.lt)
-        -- h_rank_lt uses (c_orig.rank i : ℕ) < (c_orig.rank j : ℕ) (Nat.lt on coerced Fin)
-        -- Fin.lt is defined as Fin.val a < Fin.val b, which IS Nat.lt on coerced values.
-        -- So (c_orig.rank j' : ℕ) < (c_orig.rank i : ℕ) is the same as c_orig.rank j' < c_orig.rank i.
-        -- The iff should work if the types match.
-        exact hlt_iff.mpr hj_r
-      intro k hki hkj
-      have hle_iff := h_rank_le i k
-      -- hle_iff: (c_orig.rank i) ≤ (c_orig.rank k) ↔ (c_norm.rank (i.cast h_arity)) ≤ (c_norm.rank (k.cast h_arity))
-      -- hj_min (k.cast h_arity) gives: (c_norm.rank (i.cast h_arity)) ≤ (c_norm.rank (k.cast h_arity))
-      have hle := hle_iff.mpr (hj_min (k.cast h_arity) hki hkj)
-      exact hle
-    -- Both parents are `some (choose ...)`; show they pick the same j (via uniq)
-    have h_choose_orig := Classical.choose_spec h_orig
-    -- Translate h_choose_orig to the normalize setting
-    have h_orig_as_norm : (i.cast h_arity : ℕ) < Fin.cast h_arity (Classical.choose h_orig) ∧
-        (c_norm.rank (Fin.cast h_arity (Classical.choose h_orig)) : ℕ) < (c_norm.rank (i.cast h_arity) : ℕ) ∧
-        ∀ k : Fin c_norm.arity, (i.cast h_arity : ℕ) < k →
-          (k : ℕ) < Fin.cast h_arity (Classical.choose h_orig) →
-          (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_norm.rank k : ℕ) := by
-      refine ⟨h_choose_orig.1, (h_rank_lt (Classical.choose h_orig) i).mp h_choose_orig.2.1, ?_⟩
-      intro k hki hkj
-      have hcast_k : (k.cast h_arity.symm).cast h_arity = k := rfl
-      have hrank_k : c_norm.rank ((k.cast h_arity.symm).cast h_arity) = c_norm.rank k :=
-        congrArg c_norm.rank hcast_k
-      have hle := h_rank_le i (k.cast h_arity.symm)
-      rw [hrank_k] at hle
-      have := h_choose_orig.2.2 (k.cast h_arity.symm) hki (by
-        have h1 : (k.cast h_arity.symm : ℕ) = (k : ℕ) := rfl
-        have h2 : ((Classical.choose h_orig : Fin c_orig.arity) : ℕ) =
-            ((Fin.cast h_arity (Classical.choose h_orig)) : ℕ) := rfl
-        omega)
-      exact hle.mp this
-    have h_eq : j = Fin.cast h_arity (Classical.choose h_orig) :=
-      h_unique _ _ h_choose_norm h_orig_as_norm
-    -- Unfold both parents. Both are if-then-else.
-    unfold Component.parent
-    -- LHS: if h_norm then some (choose h_norm) else none → some (choose h_norm) (since h_norm holds)
-    -- RHS: Option.map ... (if h_orig then some (choose h_orig) else none) → some (Fin.cast h_arity (choose h_orig))
-    -- h_eq: choose h_norm = Fin.cast h_arity (choose h_orig)
-    -- Use if_pos on both sides (both h_norm and h_orig hold)
-    have h_lhs_val : (if h : ∃ j : Fin c_norm.arity,
-        (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
-        ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
-          c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
-      then some (Classical.choose h) else none) = some j := by
-      simp only [dif_pos h_norm]
-      rfl
-    rw [h_lhs_val]
-    have h_rhs_val : Option.map (Fin.cast h_arity)
-        (if h : ∃ j : Fin c_orig.arity, (i : ℕ) < j ∧ c_orig.rank j < c_orig.rank i ∧
-          ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j → c_orig.rank i ≤ c_orig.rank k
-        then some (Classical.choose h) else none) = some (Fin.cast h_arity (Classical.choose h_orig)) := by
-      simp only [dif_pos h_orig, Option.map_some]
-    rw [h_rhs_val, h_eq]
-  · -- normalize parent doesn't exist → original also doesn't exist
-    have h_no_orig : ¬(∃ j : Fin c_orig.arity, (i : ℕ) < j ∧ (c_orig.rank j : ℕ) < (c_orig.rank i : ℕ) ∧
-      ∀ k : Fin c_orig.arity, (i : ℕ) < k → (k : ℕ) < j → (c_orig.rank i : ℕ) ≤ (c_orig.rank k : ℕ)) := by
-      intro h_orig
-      obtain ⟨j, hj_i, hj_r, hj_min⟩ := h_orig
-      have h_norm' : ∃ j' : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < j' ∧
-          c_norm.rank j' < c_norm.rank (Fin.cast h_arity i) ∧
-          ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j' →
-            c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k := by
-        refine ⟨Fin.cast h_arity j, hj_i, (h_rank_lt j i).mp hj_r, ?_⟩
-        intro k hki hkj
-        have hcast_k : (k.cast h_arity.symm).cast h_arity = k := rfl
-        have hrank_k : c_norm.rank ((k.cast h_arity.symm).cast h_arity) = c_norm.rank k :=
-          congrArg c_norm.rank hcast_k
-        have hle := h_rank_le i (k.cast h_arity.symm)
-        rw [hrank_k] at hle
-        have := hj_min (k.cast h_arity.symm) hki hkj
-        exact hle.mp this
-      exact h_norm h_norm'
-    -- Both parents are none
-    unfold Component.parent
-    split_ifs with h1
-    · exfalso; exact h_no_orig h1
-    · -- RHS = Option.map ... none. Need LHS = none too.
-      -- LHS: if h : ∃ j : Fin c_norm.arity, ... then some ... else none
-      -- h_norm : ¬(∃ j : Fin c_norm.arity, ...)
-      by_cases h2 : ∃ j : Fin c_norm.arity,
-        (Fin.cast h_arity i : ℕ) < j ∧ c_norm.rank j < c_norm.rank (Fin.cast h_arity i) ∧
-        ∀ k : Fin c_norm.arity, (Fin.cast h_arity i : ℕ) < k → (k : ℕ) < j →
-          c_norm.rank (Fin.cast h_arity i) ≤ c_norm.rank k
-      · exfalso; exact h_norm h2
-      · simp only [dif_neg h2, dif_neg h1, Option.map_none]
-
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma preSliceToComponent_broken_rank_eq_val (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
-    ∀ i : Fin ps.length, ((preSliceToComponent_broken ps hpos hne hdj).rank i : ℕ) = i := by
-  intro i
-  rfl
-
-/-- After `preSliceToComponent_broken`, `parent i = none` for all `i`
-    (since `rank = id`, no `j > i` can have `rank j < rank i = i`). -/
-/- OBSOLETE (flat-model, FALSE after tree-refactor): see PLAN.md. Remove in R6. -/
-lemma preSliceToComponent_broken_parent_none (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
-    ∀ i : Fin ps.length, (preSliceToComponent_broken ps hpos hne hdj).parent i = none := by
-  intro i
-  show (if h : ∃ j, _ then _ else _) = none
-  split_ifs with h
-  · obtain ⟨j, hj_i_lt_j, hj_rank_lt, -⟩ := h
-    have hrank_eq : ∀ k, ((preSliceToComponent_broken ps hpos hne hdj).rank k : ℕ) = k :=
-      preSliceToComponent_broken_rank_eq_val ps hpos hne hdj
-    have hj_lt : (j : ℕ) < (i : ℕ) := by
-      have := hj_rank_lt
-      rw [show (preSliceToComponent_broken ps hpos hne hdj).rank j = j from rfl,
-           show (preSliceToComponent_broken ps hpos hne hdj).rank i = i from rfl] at this
-      exact Fin.lt_iff_val_lt_val.mp this
-    exact absurd hj_i_lt_j (by omega)
-  · rfl
-
-/-- `mapIdx` preserves the pairwise disjointness of `.s` fields.
-    Each entry `⟨e.s, k⟩` has the same `.s` as `e`, so `Pairwise` of `.s`
-    is preserved regardless of the index assignment.
-    Proved via pairwise_iff_get + get_mapIdx (bypasses k vs k+1 issue). -/
-lemma mapIdx_preserves_pairwise_s (l : PreSlice Q)
-    (h : l.Pairwise (fun a b => Disjoint a.s b.s)) :
-    (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).Pairwise
-      (fun a b => Disjoint a.s b.s) := by
-  refine (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) _).mpr ?_
-  intro i j hij
-  -- mapIdx preserves length: (l.mapIdx f).length = l.length
-  -- So Fin (l.mapIdx f).length = Fin l.length (via cast)
-  -- (l.mapIdx f).get i = f i (l.get i') where i' = i.cast hlen
-  -- .s = (l.get i').s
-  have hlen : (l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).length = l.length := by
-    rw [List.length_mapIdx]
-  have h_simp : ∀ (k : Fin l.length),
-      ((l.mapIdx (fun n e => (⟨e.s, n⟩ : PreEntry Q))).get (k.cast hlen.symm)).s = (l.get k).s := by
-    intro k; simp
-  -- Use h_simp with k = i.cast hlen and k = j.cast hlen
-  have hi : ((l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).get i).s = (l.get (i.cast hlen)).s := by
-    convert h_simp (i.cast hlen) using 2
-    simp [Fin.cast, hlen]
-  have hj : ((l.mapIdx (fun k e => (⟨e.s, k⟩ : PreEntry Q))).get j).s = (l.get (j.cast hlen)).s := by
-    convert h_simp (j.cast hlen) using 2
-    simp [Fin.cast, hlen]
-  rw [hi, hj]
-  exact (@List.pairwise_iff_get (PreEntry Q) (fun a b => Disjoint a.s b.s) l).mp h
-    (i.cast hlen) (j.cast hlen) (by
-      rw [Fin.lt_def]
-      rw [show (i.cast hlen).val = i.val from rfl,
-          show (j.cast hlen).val = j.val from rfl]
-      exact hij)
-
-/-- **`step` output is pairwise disjoint on `.s`** (det:391, model-independent):
-    left/right children of one position are disjoint (`S∩F` vs `S\F`); children
-    of different positions are disjoint via `reducedSucc_disjoint`. Extracted
-    from `msComponentTransition_broken`'s inline `hps_pair` so both the flat and the
-    tree-preserving (`msComponentTransition`) transitions can reuse it. -/
-lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    (c : Component Q poolSize) (x : Symbol) :
-    (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-  have h_intra : ∀ (k : Fin c.arity),
-      [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
-       (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)].Pairwise
-        (fun a b => Disjoint a.s b.s) := by
-    intro k
-    apply List.Pairwise.cons
-    · intro b hb
-      rw [List.mem_cons] at hb
-      rcases hb with rfl | hb
-      · rw [leftChild, rightChild]
-        exact Set.disjoint_left.mpr (fun x hxA hxB => hxB.2 hxA.2)
-      · simp at hb
-    · apply List.Pairwise.cons
-      · intro b hb; simp at hb
-      · exact List.Pairwise.nil
-  have h_inter : ∀ (k l : Fin c.arity), k ≠ l →
-      ∀ a ∈ [(⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ : PreEntry Q),
-             (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)],
-      ∀ b ∈ [(⟨leftChild nba c l x, poolSize + (l : ℕ)⟩ : PreEntry Q),
-             (⟨rightChild nba c l x, (c.rank l : ℕ)⟩ : PreEntry Q)],
-      Disjoint a.s b.s := by
-    intro k l hkl a ha b hb
-    have hdisj : Disjoint (reducedSucc nba c k x) (reducedSucc nba c l x) :=
-      reducedSucc_disjoint nba c k l x hkl
-    rw [List.mem_cons] at ha hb
-    cases ha with
-    | inl ha => cases hb with
-      | inl hb =>
-        rw [ha, hb]
-        exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
-      | inr hb =>
-        rw [ha]
-        rw [List.mem_cons] at hb
-        cases hb with
-        | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
-        | inr hb => simp at hb
-    | inr ha =>
-      rw [List.mem_cons] at ha
-      cases ha with
-      | inl ha => cases hb with
-        | inl hb =>
-          rw [ha, hb]
-          exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
-        | inr hb =>
-          rw [ha]
-          rw [List.mem_cons] at hb
-          cases hb with
-          | inl hb => rw [hb]; exact hdisj.mono (fun _ hx => hx.1) (fun _ hx => hx.1)
-          | inr hb => simp at hb
-      | inr ha => simp at ha
-  have pw_append : ∀ (l₁ l₂ : PreSlice Q),
-      l₁.Pairwise (fun a b => Disjoint a.s b.s) →
-      l₂.Pairwise (fun a b => Disjoint a.s b.s) →
-      (∀ a ∈ l₁, ∀ b ∈ l₂, Disjoint a.s b.s) →
-      (l₁ ++ l₂).Pairwise (fun a b => Disjoint a.s b.s) := by
-    intro l₁
-    induction l₁ with
-    | nil => intro l₂ _ h₂ _; exact h₂
-    | cons hd tl ih =>
-      intro l₂ h₁ h₂ hcross
-      cases h₁ with
-      | cons hhd htl =>
-        apply List.Pairwise.cons
-        · intro b hb
-          rcases List.mem_append.mp hb with htl | hl₂
-          · exact hhd b htl
-          · exact hcross hd (by simp) b hl₂
-        · exact ih l₂ htl h₂ (fun a ha b hb => hcross a (List.mem_cons_of_mem _ ha) b hb)
-  have hrange : ∀ (n : ℕ),
-      ((List.range n).flatMap (fun m =>
-        if hm : m < c.arity then
-          let k : Fin c.arity := ⟨m, hm⟩
-          [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
-           (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
-        else [])).Pairwise (fun a b => Disjoint a.s b.s) := by
-    intro n
-    induction n with
-    | zero => simp [List.range_zero, List.flatMap_nil]
-    | succ n ih =>
-      simp only [List.range_succ, List.flatMap_append,
-        List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
-      by_cases hn : n < c.arity
-      · rw [show (if h : n < c.arity then
-            [(⟨leftChild nba c ⟨n,h⟩ x, poolSize + n⟩ : PreEntry Q),
-             (⟨rightChild nba c ⟨n,h⟩ x, (c.rank ⟨n,h⟩ : ℕ)⟩ : PreEntry Q)]
-          else []) =
-          [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
-           (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]
-          from dif_pos hn]
-        have hfn : ([(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
-                    (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]).Pairwise
-            (fun a b => Disjoint a.s b.s) := h_intra ⟨n, hn⟩
-        have hrest : ((List.range n).flatMap (fun m =>
-          if hm : m < c.arity then
-            let k : Fin c.arity := ⟨m, hm⟩
-            [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
-             (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
-          else [])).Pairwise (fun a b => Disjoint a.s b.s) := ih
-        have hcross : ∀ a ∈ (List.range n).flatMap (fun m =>
-            if hm : m < c.arity then
-              let k : Fin c.arity := ⟨m, hm⟩
-              [(⟨leftChild nba c k x, poolSize + m⟩ : PreEntry Q),
-               (⟨rightChild nba c k x, (c.rank k : ℕ)⟩ : PreEntry Q)]
-            else []),
-          ∀ b ∈ [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
-                 (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)],
-          Disjoint a.s b.s := by
-          intro a ha b hb
-          rw [List.mem_flatMap] at ha
-          obtain ⟨m, hm_range, ha⟩ := ha
-          have hm_lt_n : m < n := by simpa using hm_range
-          have hm_arity : m < c.arity := by omega
-          rw [dif_pos hm_arity] at ha
-          have hnm : (⟨n, hn⟩ : Fin c.arity) ≠ (⟨m, hm_arity⟩ : Fin c.arity) := by
-            intro heq; simp at heq; omega
-          exact Disjoint.symm (h_inter ⟨n, hn⟩ ⟨m, hm_arity⟩ hnm b hb a ha)
-        exact pw_append _ _ hrest hfn hcross
-      · rw [dif_neg hn, List.append_nil]; exact ih
-  exact hrange c.arity
-
-/-- **`prune` preserves pairwise-disjointness of `.s`** (model-independent):
-    `pruneWalk` drops empties and keeps `.s` values from the input (each emitted
-    entry comes from a distinct input entry), so pairwise-disjointness transfers.
-    Extracted from `msComponentTransition_broken`'s inline `hpr_pair`. -/
 lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hps : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
@@ -3427,77 +3366,421 @@ lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
         exact pw_snoc tl.reverse hd (ih htl) hcross
   exact pw_rev _ haux_result
 
+/-- **Position uniqueness by set (pruned slice):** if the input's sets are
+    pairwise disjoint, then a set occurs at most once in the pruned slice
+    (all slice entries are non-empty, so equal sets would contradict
+    disjointness). -/
+lemma prune_slice_set_injective (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hps : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (a b : ℕ) (ha : a < (prune ps).slice.length) (hb : b < (prune ps).slice.length)
+    (h : ((prune ps).slice[a]'ha).s = ((prune ps).slice[b]'hb).s) : a = b := by
+  have hpr := prune_slice_pairwise_disjoint ps hps
+  have hne := prune_keeps_nonempty ps
+  have h' : (List.get (prune ps).slice ⟨a, ha⟩).s = (List.get (prune ps).slice ⟨b, hb⟩).s := by
+    rw [List.get_eq_getElem, List.get_eq_getElem]; exact h
+  by_contra hab
+  rcases Nat.lt_or_gt_of_ne hab with hab | hab
+  · have h_pair := List.pairwise_iff_get.mp hpr ⟨a, ha⟩ ⟨b, hb⟩ hab
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+    rw [← h', Set.inter_self] at h_inter
+    exact absurd h_inter (hne _ (List.getElem_mem ha)).ne_empty
+  · have h_pair := List.pairwise_iff_get.mp hpr ⟨b, hb⟩ ⟨a, ha⟩ hab
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+    rw [h', Set.inter_self] at h_inter
+    exact absurd h_inter (hne _ (List.getElem_mem hb)).ne_empty
+
+/-! ## `prune` preserves the order of surviving entries (`.s` sequence) -/
+
+/-- The `.s` sequence produced by `pruneWalk` equals the accumulator's `.s`
+    sequence, then the held entry's `.s`, then the remaining list's `.s`
+    sequence filtered to non-emptiness. This is the order-preservation engine:
+    surviving entries appear in their original relative order. -/
+lemma pruneWalk_s_rev_reverse_eq_append (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
+    ((pruneWalk l held tr ac).sliceRev.reverse.map (·.s))
+      = ac.sliceRev.reverse.map (·.s)
+        ++ (held.toList.map (·.s))
+        ++ (l.filter (·.s.Nonempty)).map (·.s) := by
+  induction l generalizing held tr ac with
+  | nil =>
+    simp only [pruneWalk]
+    cases held with
+    | none => simp
+    | some h =>
+      show (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev).reverse.map (·.s) = _
+      rw [List.reverse_cons, List.map_append]
+      simp [Option.toList_some]
+  | cons e rest ih =>
+    by_cases he : e.s.Nonempty
+    · have hhe : decide e.s.Nonempty = true := decide_eq_true_iff.mpr he
+      have hfilter : (e :: rest).filter (·.s.Nonempty) = e :: rest.filter (·.s.Nonempty) := by
+        simp only [List.filter_cons, hhe, if_true]
+      cases held with
+      | none =>
+        have h1 := ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
+        have hw : pruneWalk (e :: rest) none tr ac
+            = pruneWalk rest (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat } := by
+          simp only [pruneWalk]
+          rw [if_pos he]
+        rw [hw, h1, hfilter]
+        simp [Option.toList_none]
+      | some h =>
+        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        have hw : pruneWalk (e :: rest) (some h) tr ac
+            = pruneWalk rest (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat } := by
+          simp only [pruneWalk]
+          rw [if_pos he]
+        rw [hw, h1, hfilter, List.reverse_cons, List.map_append]
+        simp [Option.toList_some, List.append_assoc]
+    · have hhe : decide e.s.Nonempty = false := decide_eq_false_iff_not.mpr he
+      have hfilter : (e :: rest).filter (·.s.Nonempty) = rest.filter (·.s.Nonempty) := by
+        simp only [List.filter_cons, hhe, if_neg (show ¬ (false = true) from Bool.false_ne_true)]
+      have hw : pruneWalk (e :: rest) held tr ac
+          = pruneWalk rest held (e.r :: tr)
+            { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat } := by
+        simp only [pruneWalk]
+        rw [if_neg he]
+      rw [hw, ih held (e.r :: tr) _, hfilter]
+
+/-- **The pruned slice's `.s` sequence is the filtered input's `.s` sequence:**
+    every non-empty entry survives, in order. -/
+lemma prune_slice_map_s_eq_filter_nonempty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).slice.map (·.s) = (ps.filter (·.s.Nonempty)).map (·.s) := by
+  show ((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev).reverse.map (·.s) = _
+  rw [pruneWalk_s_rev_reverse_eq_append ps none [] ⟨[], [], []⟩]
+  simp [Option.toList_none]
+
+/-- Position of a non-empty element inside the filtered list (getElem? form to
+    avoid dependent index rewrites): element `l[i]` (non-empty) sits at position
+    `#(non-empty among l[0..i))`. -/
+lemma filter_getElem?_of_nonempty (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i : ℕ) (hi : i < l.length) (hne : (l[i]'hi).s.Nonempty) :
+    (l.filter (·.s.Nonempty))[((l.take i).filter (·.s.Nonempty)).length]? = some (l[i]'hi) := by
+  have hne' : decide (l[i]'hi).s.Nonempty = true := decide_eq_true_iff.mpr hne
+  have h_decomp : l = l.take i ++ [l[i]'hi] ++ l.drop (i + 1) := by
+    have h2 : l[i]'hi :: l.drop (i + 1) = l.drop i := List.getElem_cons_drop hi
+    have h3 : [l[i]'hi] ++ l.drop (i + 1) = l[i]'hi :: l.drop (i + 1) := rfl
+    have h4 : l.take i ++ [l[i]'hi] ++ l.drop (i + 1) = l := by
+      rw [List.append_assoc, h3, h2, List.take_append_drop]
+    rw [h4]
+  have h_sing : [l[i]'hi].filter (·.s.Nonempty) = [l[i]'hi] := by
+    simp only [List.filter_cons, List.filter_nil, if_pos hne']
+  have h_filter : l.filter (·.s.Nonempty)
+      = (l.take i).filter (·.s.Nonempty) ++ [l[i]'hi] ++ (l.drop (i + 1)).filter (·.s.Nonempty) := by
+    conv_lhs => rw [h_decomp]
+    rw [List.filter_append, List.filter_append, h_sing]
+  rw [h_filter, List.append_assoc, List.getElem?_append]
+  have hlt : ¬ ((l.take i).filter (·.s.Nonempty)).length <
+      ((l.take i).filter (·.s.Nonempty)).length := lt_irrefl _
+  rw [if_neg hlt]
+  have hsub : ((l.take i).filter (·.s.Nonempty)).length -
+      ((l.take i).filter (·.s.Nonempty)).length = 0 := Nat.sub_self _
+  rw [hsub]
+  simp
+
+/-- The filtered-position is strictly monotone: if `i < j` are both non-empty,
+    the position of `l[i]` in `l.filter (·.s.Nonempty)` is strictly less than
+    the position of `l[j]`. -/
+lemma filter_nonempty_position_lt (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i j : ℕ) (hi : i < l.length) (hj : j < l.length) (hij : i < j)
+    (hne_i : (l[i]'hi).s.Nonempty) :
+    ((l.take i).filter (·.s.Nonempty)).length < ((l.take j).filter (·.s.Nonempty)).length := by
+  -- take (i+1) = take i ++ [l[i]], so filter length grows by 1; take (i+1) <+ take j.
+  have h_take : l.take (i + 1) = l.take i ++ [l[i]'hi] := by
+    rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
+  have h_sing : [l[i]'hi].filter (·.s.Nonempty) = [l[i]'hi] := by
+    have hne' : decide (l[i]'hi).s.Nonempty = true := decide_eq_true_iff.mpr hne_i
+    simp only [List.filter_cons, List.filter_nil, if_pos hne']
+  have h1 : ((l.take (i + 1)).filter (·.s.Nonempty)).length
+      = ((l.take i).filter (·.s.Nonempty)).length + 1 := by
+    rw [h_take, List.filter_append, h_sing, List.length_append]
+    simp
+  have h2 : List.Sublist ((l.take (i + 1)).filter (·.s.Nonempty)) ((l.take j).filter (·.s.Nonempty)) := by
+    have hsub : List.Sublist (l.take (i + 1)) (l.take j) := by
+      have htk : l.take (i + 1) = (l.take j).take (i + 1) := by
+        rw [List.take_take]
+        congr 1
+        omega
+      rw [htk]
+      exact List.take_sublist (i + 1) (l.take j)
+    exact hsub.filter _
+  have h3 := h2.length_le
+  omega
+
+/-- The surviving entry in the pruned slice corresponding to a non-empty input
+    element `ps[i]`: it sits at position `#(non-empty among ps[0..i))`. -/
+lemma prune_slice_getElem_of_nonempty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i : ℕ) (hi : i < ps.length) (hne : (ps[i]'hi).s.Nonempty) :
+    ∃ (a : ℕ) (ha : a < (prune ps).slice.length),
+      ((prune ps).slice[a]'ha).s = (ps[i]'hi).s ∧
+      a = ((ps.take i).filter (·.s.Nonempty)).length := by
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have hgm := filter_getElem?_of_nonempty ps i hi hne
+  -- (slice.map s)[a]? = some (ps[i].s) where a = filter-position
+  have h_a? : ((prune ps).slice.map (·.s))[((ps.take i).filter (·.s.Nonempty)).length]?
+      = some (ps[i]'hi).s := by
+    rw [hmap, List.getElem?_map, hgm]
+    rfl
+  -- numeric bound
+  have h_lt : ((ps.take i).filter (·.s.Nonempty)).length < (prune ps).slice.length := by
+    by_contra hcon
+    push_neg at hcon
+    have hlm : ((prune ps).slice.map (·.s)).length = (prune ps).slice.length := by simp
+    have hnone : ((prune ps).slice.map (·.s))[((ps.take i).filter (·.s.Nonempty)).length]?
+        = none := by
+      rw [List.getElem?_eq_none_iff]
+      omega
+    rw [hnone] at h_a?
+    simp at h_a?
+  refine ⟨_, h_lt, ?_, rfl⟩
+  -- value identification
+  have h1 := h_a?
+  have h_len_map : ((ps.take i).filter (·.s.Nonempty)).length
+      < ((prune ps).slice.map (·.s)).length := by
+    have hlm : ((prune ps).slice.map (·.s)).length = (prune ps).slice.length := by simp
+    omega
+  rw [List.getElem?_eq_getElem h_len_map] at h1
+  have hinj := Option.some.inj h1
+  simpa using hinj
+
+/-- **Order preservation (`W11`):** the surviving entries' relative order in the
+    pruned slice matches their order in the input. -/
+lemma prune_slice_s_order (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i j : ℕ) (hi : i < ps.length) (hj : j < ps.length) (hij : i < j)
+    (hne_i : (ps[i]'hi).s.Nonempty) (hne_j : (ps[j]'hj).s.Nonempty) :
+    ∃ (a b : ℕ) (ha : a < (prune ps).slice.length) (hb : b < (prune ps).slice.length),
+      ((prune ps).slice[a]'ha).s = (ps[i]'hi).s ∧
+      ((prune ps).slice[b]'hb).s = (ps[j]'hj).s ∧
+      a < b := by
+  obtain ⟨a, ha, ha_s, rfl_a⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
+  obtain ⟨b, hb, hb_s, rfl_b⟩ := prune_slice_getElem_of_nonempty ps j hj hne_j
+  have hlt : a < b := by
+    rw [rfl_a, rfl_b]
+    exact filter_nonempty_position_lt ps i j hi hj hij hne_i
+  exact ⟨a, b, ha, hb, ha_s, hb_s, hlt⟩
+
+
+/-- **Right-child slice positions are order-preserving:** for two `< k`-rank
+    positions `j₁ < j₂`, their surviving right-child entries appear in the
+    pruned slice in the same order. Uses `prune_slice_s_order` on the step
+    indices `2*j₁+1 < 2*j₂+1` and set-position uniqueness
+    (`prune_slice_set_injective`). -/
+lemma rc_pos_monotone {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (j₁ j₂ : Fin c.arity) (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
+    (hjj : (j₁ : ℕ) < (j₂ : ℕ))
+    (i₁ : ℕ) (hi₁ : i₁ < (prune (step nba c x)).slice.length)
+    (hg₁ : ((prune (step nba c x)).slice.get ⟨i₁, hi₁⟩).s = rightChild nba c j₁ x)
+    (i₂ : ℕ) (hi₂ : i₂ < (prune (step nba c x)).slice.length)
+    (hg₂ : ((prune (step nba c x)).slice.get ⟨i₂, hi₂⟩).s = rightChild nba c j₂ x) :
+    i₁ < i₂ := by
+  have hne₁ : (rightChild nba c j₁ x).Nonempty :=
+    nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩
+      (rightChild_rank_is_original nba c j₁ x) (by simp; exact hj₁.trans_le hdom)
+  have hne₂ : (rightChild nba c j₂ x).Nonempty :=
+    nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩
+      (rightChild_rank_is_original nba c j₂ x) (by simp; exact hj₂.trans_le hdom)
+  have hpos₁ : 2*(j₁:ℕ)+1 < (step nba c x).length := by
+    rw [step_length nba c x]; omega
+  have hpos₂ : 2*(j₂:ℕ)+1 < (step nba c x).length := by
+    rw [step_length nba c x]; omega
+  have hs₁ : ((step nba c x)[2*(j₁:ℕ)+1]'hpos₁).s = rightChild nba c j₁ x := by
+    obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₁)
+    have hval : (step nba c x)[2*(j₁:ℕ)+1]'hpos₁ =
+        ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩ := hget
+    rw [hval]
+  have hs₂ : ((step nba c x)[2*(j₂:ℕ)+1]'hpos₂).s = rightChild nba c j₂ x := by
+    obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₂)
+    have hval : (step nba c x)[2*(j₂:ℕ)+1]'hpos₂ =
+        ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩ := hget
+    rw [hval]
+  obtain ⟨a, b, ha, hb, ha_s, hb_s, hab⟩ :=
+    prune_slice_s_order (step nba c x) (2*(j₁:ℕ)+1) (2*(j₂:ℕ)+1) hpos₁ hpos₂ (by omega)
+      (by rw [hs₁]; exact hne₁) (by rw [hs₂]; exact hne₂)
+  have hra : ((prune (step nba c x)).slice[a]'ha).s = rightChild nba c j₁ x :=
+    ha_s.trans hs₁
+  have hrb : ((prune (step nba c x)).slice[b]'hb).s = rightChild nba c j₂ x :=
+    hb_s.trans hs₂
+  have hg₁' : ((prune (step nba c x)).slice[i₁]'hi₁).s = rightChild nba c j₁ x := hg₁
+  have hg₂' : ((prune (step nba c x)).slice[i₂]'hi₂).s = rightChild nba c j₂ x := hg₂
+  have ha_eq : a = i₁ :=
+    prune_slice_set_injective (step nba c x) (step_pairwise_disjoint nba c x)
+      a i₁ ha hi₁ (hra.trans hg₁'.symm)
+  have hb_eq : b = i₂ :=
+    prune_slice_set_injective (step nba c x) (step_pairwise_disjoint nba c x)
+      b i₂ hb hi₂ (hrb.trans hg₂'.symm)
+  omega
+
+
+/-! ## Rank absorption: a later empty's rank is dominated by a surviving entry -/
+/-- `List.minD d l ≤ r` for any `d` when `r ∈ l` (nonempty lists are
+    default-independent). -/
+lemma List.minD_le_of_mem_gen (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
+    List.minD d l ≤ r := by
+  cases l with
+  | nil => exact absurd hr (by simp)
+  | cons x xs =>
+    exact List.minD_le_of_mem (x :: xs) r hr
+
+/-- `sliceRev` grows along `pruneWalk` (new emissions are prepended). -/
+lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
+    ac.sliceRev ⊆ (pruneWalk l held tr ac).sliceRev := by
+  induction l generalizing held tr ac with
+  | nil =>
+    simp only [pruneWalk]
+    cases held with
+    | none => simp
+    | some h =>
+      show ac.sliceRev ⊆ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev)
+      intro x hx
+      exact List.mem_cons_of_mem _ hx
+  | cons e rest ih =>
+    simp only [pruneWalk]
+    by_cases he : e.s.Nonempty
+    · rw [if_pos he]
+      cases held with
+      | none => exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
+      | some h =>
+        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        intro x hx
+        exact h1 (List.mem_cons_of_mem _ hx)
+    · rw [if_neg he]
+      exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
+
+/-- **Trailing absorption:** if `r ∈ tr` while a non-empty `h` is held, then
+    eventually an emitted entry has rank `≤ r` (namely, `h`'s consolidated
+    rank `min(h.r :: tr) ≤ r`). -/
+lemma pruneWalk_trailing_absorbed (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q) (r : ℕ)
+    (hr : r ∈ tr) :
+    ∃ x ∈ (pruneWalk l (some h) tr ac).sliceRev.reverse, x.r ≤ r := by
+  induction l generalizing h tr ac with
+  | nil =>
+    simp only [pruneWalk]
+    refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, by simp, ?_⟩
+    exact List.minD_le_of_mem_gen h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
+  | cons e rest ih =>
+    simp only [pruneWalk]
+    by_cases he : e.s.Nonempty
+    · rw [if_pos he]
+      refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, ?_⟩
+      · have hsub := sliceRev_subset_pruneWalk rest (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        exact List.mem_reverse.mpr (hsub (List.mem_cons_self))
+      · exact List.minD_le_of_mem_gen h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
+    · rw [if_neg he]
+      exact ih h (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat } (List.mem_cons_of_mem _ hr)
+
+/-- **Absorption with a held non-empty entry:** walking `l` holding a non-empty
+    entry, any empty `e_b ∈ l` gets its rank dominated by a surviving entry. -/
+lemma pruneWalk_absorb_after_nonempty (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q) (e_b : PreEntry Q)
+    (hne_h : h.s.Nonempty) (hne_b : ¬ e_b.s.Nonempty) (heb : e_b ∈ l) :
+    ∃ x ∈ (pruneWalk l (some h) tr ac).sliceRev.reverse, x.r ≤ e_b.r := by
+  induction l generalizing h tr ac with
+  | nil =>
+    exact absurd heb (by simp)
+  | cons e rest ih =>
+    rcases List.mem_cons.mp heb with rfl | htl
+    · -- e = e_b (empty): absorbed into trailing; held stays h.
+      simp only [pruneWalk]
+      rw [if_neg hne_b]
+      exact pruneWalk_trailing_absorbed rest h (e_b.r :: tr)
+        { ac with ranksAtEmpty := e_b.r :: ac.ranksAtEmpty, imgAlphaHat := e_b.r :: ac.imgAlphaHat }
+        e_b.r (List.mem_cons_self)
+    · -- e_b ∈ rest: walk one step, then recurse.
+      simp only [pruneWalk]
+      by_cases he : e.s.Nonempty
+      · rw [if_pos he]
+        exact ih e [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat } he htl
+      · rw [if_neg he]
+        exact ih h (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat } hne_h htl
+
+/-- **Absorption with a non-empty entry to the left (red-rank elimination):**
+    walking `front ++ e_b :: back` where `front` contains a non-empty entry,
+    the empty `e_b`'s rank is dominated by some surviving entry. This is the
+    key fact that closes the red case: a non-empty entry to the left of an
+    empty one forces the empty's rank to be absorbed (never purely red). -/
+lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) (e_b : PreEntry Q)
+    (hne_b : ¬ e_b.s.Nonempty)
+    (hfront : ∃ x ∈ front, x.s.Nonempty) :
+    ∃ x ∈ (pruneWalk (front ++ e_b :: back) held tr ac).sliceRev.reverse, x.r ≤ e_b.r := by
+  induction front generalizing held tr ac with
+  | nil =>
+    obtain ⟨x, hx, -⟩ := hfront
+    exact absurd hx (by simp)
+  | cons f rest ih =>
+    simp only [List.cons_append, pruneWalk]
+    by_cases hf : f.s.Nonempty
+    · rw [if_pos hf]
+      cases held with
+      | none =>
+        exact pruneWalk_absorb_after_nonempty (rest ++ e_b :: back) f []
+          { ac with imgAlphaHat := f.r :: ac.imgAlphaHat } e_b hf hne_b
+          (List.mem_append_right _ (List.mem_cons_self))
+      | some h =>
+        exact pruneWalk_absorb_after_nonempty (rest ++ e_b :: back) f []
+          { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := f.r :: ac.imgAlphaHat }
+          e_b hf hne_b (List.mem_append_right _ (List.mem_cons_self))
+    · rw [if_neg hf]
+      have hfront' : ∃ x ∈ rest, x.s.Nonempty := by
+        obtain ⟨x, hx, hxne⟩ := hfront
+        rcases List.mem_cons.mp hx with rfl | h'
+        · exact absurd hxne hf
+        · exact ⟨x, h', hxne⟩
+      exact ih held (f.r :: tr)
+        { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty, imgAlphaHat := f.r :: ac.imgAlphaHat }
+        hfront'
+
+/-- **Surviving entry dominates a later empty's rank:** if `e_a` is non-empty
+    and `e_b` (empty) occurs later in `ps`, then the pruned slice contains an
+    entry whose rank is `≤ e_b.r`. -/
+lemma prune_absorb_rank_le_of_later_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e_a e_b : PreEntry Q)
+    (hne_a : e_a.s.Nonempty) (hne_b : ¬ e_b.s.Nonempty)
+    (i_a i_b : ℕ) (hi_a : i_a < ps.length) (hi_b : i_b < ps.length) (hab : i_a < i_b)
+    (ha : ps[i_a]'hi_a = e_a) (hb : ps[i_b]'hi_b = e_b) :
+    ∃ x ∈ (prune ps).slice, x.r ≤ e_b.r := by
+  have h2 : e_b :: ps.drop (i_b + 1) = ps.drop i_b := by
+    rw [← hb]
+    exact List.getElem_cons_drop hi_b
+  have h_split : ps = ps.take i_b ++ (e_b :: ps.drop (i_b + 1)) := by
+    have h1 : ps.take i_b ++ ps.drop i_b = ps := List.take_append_drop i_b ps
+    conv_lhs => rw [← h1, ← h2]
+  have hfront : ∃ x ∈ ps.take i_b, x.s.Nonempty := by
+    have hidx : i_a < (ps.take i_b).length := by rw [List.length_take]; omega
+    have hget : (ps.take i_b)[i_a]'hidx = e_a := by
+      rw [List.getElem_take]; exact ha
+    refine ⟨e_a, ?_, hne_a⟩
+    rw [← hget]
+    exact List.getElem_mem hidx
+  have h := pruneWalk_absorb_of_later_empty (ps.take i_b) (ps.drop (i_b + 1))
+    none [] ⟨[], [], []⟩ e_b hne_b hfront
+  rw [← h_split] at h
+  rw [show (prune ps).slice = (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse from rfl]
+  exact h
+
 /-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize_broken` →
     `preSliceToComponent_broken`. Takes a `Component` and a letter, returns the new
     `Component`.
 
     Requires proof that the result is non-empty (the pre-slice has ≥1 entry).
     Thesis (det:445–448). -/
-def msComponentTransition_broken (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hpos : 0 < (normalize_broken (prune (step nba c x)).slice).length) :
-    Component Q (normalize_broken (prune (step nba c x)).slice).length := by
-  let ps := step nba c x
-  let pr := prune ps
-  let mg := merge pr.slice
-  let ns := normalize_broken mg
-  -- Non-emptiness: from prune_keeps_nonempty + normalize_broken_keeps_nonempty.
-  -- `mg = merge pr.slice = pr.slice` (merge = identity).
-  -- `prune_keeps_nonempty` gives ∀ e ∈ pr.slice, e.s.Nonempty.
-  -- `normalize_broken_keeps_nonempty` gives ∀ e ∈ normalize_broken pr.slice, e.s.Nonempty.
-  have h_prune : ∀ e ∈ pr.slice, e.s.Nonempty := prune_keeps_nonempty ps
-  have h_norm : ∀ e ∈ ns, e.s.Nonempty := by
-    have : mg = pr.slice := rfl
-    rw [this] at *
-    exact normalize_broken_keeps_nonempty pr.slice h_prune
-  have hne : ∀ i : Fin ns.length, (ns.get i).s.Nonempty := fun i =>
-    h_norm (ns.get i) (List.get_mem ns i)
-  -- Disjointness: normalize_broken preservation PROVEN (mapIdx_preserves_pairwise_s +
-  -- Perm.pairwise_iff + pairwise_iff_get). Remaining: step output pairwise
-  -- disjoint (hps_pair, needs Pairwise_flatMap for List.range) + prune
-  -- preservation (hpr_pair, needs sublist lemma).
-  have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
-    intro i j hij
-    have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-      have hps_pair := step_pairwise_disjoint nba c x
-      have hpr_pair := prune_slice_pairwise_disjoint (step nba c x) hps_pair
-      show mg.Pairwise (fun a b => Disjoint a.s b.s)
-      rw [show mg = pr.slice from rfl]
-      exact hpr_pair
-    have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-      have hperm := List.mergeSort_perm mg (fun a b => a.r ≤ b.r)
-      have hsorted : (mg.mergeSort (fun a b => a.r ≤ b.r)).Pairwise
-          (fun a b => Disjoint a.s b.s) :=
-        (hperm.pairwise_iff (fun {_ _} h => Disjoint.symm h)).mpr hmg_pair
-      -- normalize_broken = mergeSort + mapIdx; mapIdx preserves .s (proven via
-      -- pairwise_iff_get + Fin.cast, bypasses k vs k+1 offset)
-      have hns : (mg.mergeSort (fun a b => a.r ≤ b.r)).mapIdx
-          (fun k e => (⟨e.s, k⟩ : PreEntry Q)) |>.Pairwise
-          (fun a b => Disjoint a.s b.s) := by
-        exact mapIdx_preserves_pairwise_s _ hsorted
-      exact hns
-    by_cases hlt : i < j
-    · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair i j hlt
-    · have : j < i := by omega
-      exact Disjoint.symm
-        ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair j i this)
-  show Component Q (normalize_broken (prune (step nba c x)).slice).length
-  have hns_pos : 0 < ns.length := by
-    show 0 < (normalize_broken (prune (step nba c x)).slice).length; exact hpos
-  exact preSliceToComponent_broken ns hns_pos hne hdj
-
-/-- **Tree-preserving transition** (R3): `step` → `prune` → `merge` → `normalize`
-    → `preSliceToComponent_normalize`. Identical to `msComponentTransition_broken` except
-    `normalize` (keeps tuple order, preserves the rank tree) replaces the flat
-    `normalize_broken` (sorts by rank), and `preSliceToComponent_normalize` (rank = `.r`)
-    replaces `preSliceToComponent_broken` (rank = `id`). The disjointness proof is much
-    shorter: `normalize` preserves order, so `normalize_preserves_pairwise_s`
-    transfers `mg`'s pairwise-disjointness directly (no `mergeSort`/`mapIdx`
-    gymnastics). This is the transition the soundness refactor (R5) will switch
-    `macroTransition` to, producing tree-structured macro-states whose
-    `rankProfile` is a multi-element rank-tree path (the structure `hmono`
-    needs). -/
 def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -3607,5 +3890,44 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
   · -- k ∉ G: priority = 2 * max 1 k - 1 (odd). RHS = False.
     simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
     refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
+
+/-- **Priority lower bound:** `priority ≥ 2 * domRank - 1`.
+    From the formula: if green, `priority = 2*domRank ≥ 2*domRank - 1`;
+    if red, `priority = 2*max 1 domRank - 1 ≥ 2*domRank - 1` (since `max 1 r ≥ r`). -/
+lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    2 * (prune ps).domRank - 1 ≤ (prune ps).priority := by
+  simp only [prune]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  set k := A.minD 1
+  -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
+  -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
+  by_cases hg : k ∈ G
+  · simp only [hg, ↓reduceIte]; omega
+  · simp only [hg, ↓reduceIte]; omega
+
+/-- **Priority = 2*domRank when green.** -/
+lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hgreen : (prune ps).domRank ∈ (prune ps).green) :
+    (prune ps).priority = 2 * (prune ps).domRank := by
+  simp only [prune]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  set k := A.minD 1
+  have hk : k ∈ G := hgreen
+  simp only [hk, ↓reduceIte]
+
+
+end classical
 
 end LeanNbadet.Determinize
