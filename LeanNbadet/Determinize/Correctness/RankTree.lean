@@ -277,42 +277,6 @@ lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSiz
           exact ih p y hy_tail
   exact aux c.arity i x hx
 
-/-- Length of `rankProfile c i` is ≤ `c.arity` (the walk has at most `arity` steps,
-    since each step goes to a strictly smaller position). -/
-lemma rankProfile_length_le_arity {poolSize : ℕ} (c : Component Q poolSize)
-    (i : Fin c.arity) : (rankProfile c i).length ≤ c.arity := by
-  show (walkUp c c.arity i).reverse.length ≤ c.arity
-  rw [List.length_reverse]
-  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
-      (walkUp c fuel j).length ≤ fuel := by
-    intro fuel
-    induction fuel with
-    | zero => intro j; simp [walkUp]
-    | succ fuel ih =>
-      intro j
-      cases hpar : c.parent j with
-      | none =>
-        rw [walkUp_succ, hpar]
-        simp
-      | some p =>
-        by_cases hjp : (j : ℕ) < (p : ℕ)
-        · -- j < p: length = 1 + (walkUp c fuel p).length ≤ 1 + fuel
-          have hlen : (walkUp c (fuel + 1) j).length = 1 + (walkUp c fuel p).length := by
-            simp only [walkUp_succ, hpar, hjp, if_pos hjp, if_true, List.length_cons]
-            omega
-          rw [hlen]
-          have := ih p
-          omega
-        · -- j ≥ p: length = 1 ≤ 1 + fuel
-          have hlen : (walkUp c (fuel + 1) j).length = 1 := by
-            simp only [walkUp_succ, hpar, hjp, if_neg hjp, if_false, List.length_cons,
-              List.length_nil]
-          rw [hlen]
-          omega
-  exact aux c.arity i
-
-/-- `walkUp` produces strictly decreasing ranks (parent chain has `rank j < rank i`).
-    So `rankProfile = walkUp.reverse` is strictly increasing. -/
 lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : List.Pairwise (· < ·) (rankProfile c i) := by
   show List.Pairwise (· < ·) (walkUp c c.arity i).reverse
@@ -428,17 +392,6 @@ lemma parent_in_interval {poolSize : ℕ} (c : Component Q poolSize)
   have hle := hr'_spec.2.2 p (by omega) hrp
   omega
 
-/-- If `parent i = some p` and `i < k < p`, then `parent k = some r` with `r ≤ p`.
-    This is a consequence of `parent_in_interval` (stripped of the witness). -/
-lemma parent_in_interval_simple {poolSize : ℕ} (c : Component Q poolSize)
-    {i p k : Fin c.arity} (hpar : c.parent i = some p)
-    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
-    ∃ r : Fin c.arity, c.parent k = some r ∧ (r : ℕ) ≤ (p : ℕ) := by
-  obtain ⟨r, hrpar, hrk, hrp⟩ := parent_in_interval c hpar hik hkp
-  exact ⟨r, hrpar, hrp⟩
-
-/-- Helper: `walkUp` with `fuel + 1` fuel decomposes as `c.rank j :: walkUp c fuel p`
-    when `parent j = some p` and `j < p` (which always holds by `parent_right_of`). -/
 lemma walkUp_cons {poolSize : ℕ} (c : Component Q poolSize)
     (fuel : ℕ) (j : Fin c.arity) (p : Fin c.arity)
     (hpar : c.parent j = some p) :
@@ -743,70 +696,6 @@ lemma rankProfile_suffix_bound {poolSize : ℕ} (c : Component Q poolSize)
       | inr hy_eq => subst hy_eq; exact parent_interval c hpar hiw hwp
   exact aux ((p : ℕ) - k - 1) k hik hkp (by rfl) x hx
 
-/-- Strengthened: if `parent i = some p` and `i < k < p`, then every element of
-    the suffix is STRICTLY > `rank i` (by `rankProfile_suffix_bound` + injectivity:
-    positions producing suffix ranks are in (i, p), hence ≠ i). -/
-lemma rankProfile_suffix_strict_bound {poolSize : ℕ} (c : Component Q poolSize)
-    {i p k : Fin c.arity} (hpar : c.parent i = some p)
-    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ))
-    (x : ℕ) (hx : x ∈ (rankProfile c k).drop (rankProfile c p).length) :
-    (c.rank i : ℕ) < x := by
-  -- Helper: for w with i < w < p, all elements of suffix are > rank i (strict)
-  have aux : ∀ (d : ℕ) (w : Fin c.arity),
-      (i : ℕ) < (w : ℕ) → (w : ℕ) < (p : ℕ) → (p : ℕ) - (w : ℕ) - 1 = d →
-      ∀ y, y ∈ (rankProfile c w).drop (rankProfile c p).length → (c.rank i : ℕ) < y := by
-    intro d
-    refine Nat.strongRecOn d ?_
-    intro d' hd' w hiw hwp hw_eq y hy
-    obtain ⟨r, hpar_r, hwr, hrp⟩ := parent_in_interval c hpar hiw hwp
-    have hrp_w : rankProfile c w = rankProfile c r ++ [(c.rank w : ℕ)] :=
-      rankProfile_cons_parent c hpar_r
-    by_cases hrp_eq : (r : ℕ) = (p : ℕ)
-    · have hr_eq_p : r = p := Fin.eq_of_val_eq hrp_eq
-      subst hr_eq_p
-      rw [hrp_w] at hy
-      rw [List.drop_append_of_le_length (Nat.le_refl _)] at hy
-      simp at hy
-      subst y
-      -- rank i < rank w: by parent_interval (rank i ≤ rank w) + rank_injective
-      have hle : c.rank i ≤ c.rank w := parent_interval c hpar hiw hwp
-      -- If rank i = rank w, then i = w, but i < w, contradiction
-      by_contra hcontr
-      push_neg at hcontr
-      have heq : (c.rank i : ℕ) = (c.rank w : ℕ) := Nat.le_antisymm hle hcontr
-      have hfin_eq : c.rank i = c.rank w := Fin.eq_of_val_eq heq
-      have : i = w := c.rank_injective hfin_eq
-      omega
-    · have hrp_lt : (r : ℕ) < (p : ℕ) := by omega
-      have hd'' : (p : ℕ) - (r : ℕ) - 1 < d' := by omega
-      have hlen_p : (rankProfile c p).length ≤ (rankProfile c r).length := by
-        obtain ⟨suffix_r, hne_r, hrp_r⟩ :=
-          rankProfile_prefix_of_interval c hpar (by omega : (i : ℕ) < r) hrp_lt
-        rw [hrp_r]
-        simp [List.length_append]
-      rw [hrp_w, List.drop_append_of_le_length hlen_p] at hy
-      rw [List.mem_append, List.mem_singleton] at hy
-      cases hy with
-      | inl hy_r => exact hd' ((p : ℕ) - (r : ℕ) - 1) hd'' r (by omega) hrp_lt (by rfl) y hy_r
-      | inr hy_eq =>
-        subst hy_eq
-        have hle : c.rank i ≤ c.rank w := parent_interval c hpar hiw hwp
-        by_contra hcontr
-        push_neg at hcontr
-        have heq : (c.rank i : ℕ) = (c.rank w : ℕ) := Nat.le_antisymm hle hcontr
-        have hfin_eq : c.rank i = c.rank w := Fin.eq_of_val_eq heq
-        have : i = w := c.rank_injective hfin_eq
-        omega
-  exact aux ((p : ℕ) - k - 1) k hik hkp (by rfl) x hx
-
-/-- If `parent i = some p`, then `rankProfile c p` is a prefix of `rankProfile c k`
-    for any `k` with `i < k < p` (the walk-up from `k` passes through `p`).
-
-    Proof: strong induction on `p - k - 1`. `parent k = some t` with `k < t ≤ p`
-    (because `rank p < rank i ≤ rank k`, so `p` is a candidate for parent of `k`,
-    and parent is the nearest, so `t ≤ p`). If `t = p`: `rp k = rp p ++ [rank k]`.
-    If `t < p`: by IH, `rp t = rp p ++ middle'`, so `rp k = rp t ++ [rank k] =
-    rp p ++ middle' ++ [rank k]`. -/
 lemma rankProfile_extends {poolSize : ℕ} (c : Component Q poolSize)
     {i p : Fin c.arity} (hpar : c.parent i = some p)
     {k : Fin c.arity} (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
@@ -1050,51 +939,6 @@ lemma profile_monotone {poolSize : ℕ}
     right
     rw [Fin.eq_of_val_eq hj_eq_i]
 
-/-- **Left-child profileLEk (hmono Gap 3: left-child case assembly).**
-    If `m ≤ pos_i` and `k ≤ poolSize`, then appending the fresh left-child rank
-    `poolSize + m` (which is `≥ k`) to `rankProfile c m` gives a profile that is
-    `profileLEk k` `rankProfile c pos_i`.
-
-    *Proof:* `profileLEk_append_ge` (fresh rank ≥ k) + `rp_idx`/`profileLEk_refl`
-    (position monotonicity `m ≤ pos_i`) + `profileLEk_trans`. -/
-lemma leftChild_profileLEk {poolSize : ℕ} (c : Component Q poolSize)
-    (k : ℕ) (m pos_i : Fin c.arity)
-    (hm_le : (m : ℕ) ≤ (pos_i : ℕ)) (hk_pool : k ≤ poolSize) :
-    profileLEk k (rankProfile c m ++ [poolSize + (m : ℕ)])
-                 (rankProfile c pos_i) := by
-  have h_fresh_ge : k ≤ poolSize + (m : ℕ) := by omega
-  have h_append : profileLEk k (rankProfile c m ++ [poolSize + (m : ℕ)])
-                               (rankProfile c m) :=
-    profileLEk_append_ge h_fresh_ge
-  have h_mono : profileLEk k (rankProfile c m) (rankProfile c pos_i) := by
-    rcases Nat.lt_or_eq_of_le hm_le with hm_lt | hm_eq
-    · exact profileLEk_of_profileLT ((rp_idx (c := c)).mp hm_lt)
-    · rw [← Fin.eq_of_val_eq hm_eq]; exact profileLEk_refl k _
-  exact profileLEk_trans k h_append h_mono
-
-/-- **hmono Gap 1: normalize monotonicity (det:1462–1466).** If two components
-    share the same arity, have the same parent structure, and the second's ranks
-    are pointwise `≤` the first's, then the second's `rankProfile` is
-    `profileLEk k ≤` the first's.
-
-    This is the key lemma for the `normalize` step: the thesis says
-    "for `normalize` this is easy to see, because by definition it must preserve
-    the relative ordering and only closes the unused rank 'gaps' after removal
-    of empty sets and eventual merges. Hence it can make a rank profile only
-    lexicographically smaller in each position by reassigning ranks, without
-    changing the length."
-
-    *Proof:* Strong induction on `c_orig.arity - ((j : ℕ) + 1)` — a measure that
-    strictly decreases when walking up the parent chain (the parent is strictly
-    to the right, by `parent_right_of`). At each step, we `case` on
-    `c_orig.parent j`:
-      - If `none`: both `rankProfile`s are singletons `[rank j]` (by
-        `rankProfile_root`). Their single elements satisfy `≤` by `h_rank_le`.
-      - If `some p`: `rankProfile c j = rankProfile c p ++ [rank j]` (by
-        `rankProfile_cons_parent`). Apply IH to position `p` (measure
-        decreases), then check the prefix (by IH) and the last element
-        (by `h_rank_le`).
-    Finally `profileLEk_of_pointwise_le` closes the goal. -/
 lemma normalize_profile_le {poolSize : ℕ} (c_orig c_norm : Component Q poolSize)
     (h_arity : c_orig.arity = c_norm.arity)
     (h_rank_le : ∀ i : Fin c_orig.arity,

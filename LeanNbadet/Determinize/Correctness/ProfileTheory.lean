@@ -983,18 +983,6 @@ private lemma isEmpty_true_iff_eq_nil (l : List ℕ) : l.isEmpty = true ↔ l = 
     | cons hd tl => simp [List.isEmpty] at h
   · intro h; rw [h]; rfl
 
-/-- Helper: `l.isEmpty = false ↔ l ≠ []`. -/
-private lemma isEmpty_false_iff_ne_nil (l : List ℕ) : l.isEmpty = false ↔ l ≠ ([] : List ℕ) := by
-  constructor
-  · intro h hempty
-    rw [hempty] at h
-    simp [List.isEmpty] at h
-  · intro h
-    cases l with
-    | nil => exact absurd rfl h
-    | cons hd tl => simp [List.isEmpty]
-
-/-- Helper: convert `x = false` to `¬ (x = true)` for Bool. -/
 private lemma bool_false_imp_ne_true {x : Bool} (h : x = false) : ¬ (x = true) := by
   intro h2
   rw [h] at h2

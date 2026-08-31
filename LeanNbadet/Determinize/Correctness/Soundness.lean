@@ -90,7 +90,7 @@ lemma because the thesis treats them as one intertwined argument. The proof
 is by contradiction: assuming `position < k`, a left-child visit leads to
 contradiction in two cases (right child non-empty → monotonicity violation;
 right child empty → green rank `< k` → priority `< 2k` violation). The
-singleton-profile structure (`[position]` after normalize_broken) means profile
+singleton-profile structure (a sort-based rerank would flatten the tree) means profile
 stability alone cannot detect the set change in case 2 — the contradiction
 requires combining profile monotonicity with priority/green reasoning.
 **FULLY PROVEN** — all cases closed via `consolidated_rank_tracking`,
@@ -187,7 +187,7 @@ structure MacroStateAt (Q : Type*) where
   poolSize : ℕ
   comp : Component Q poolSize
 
-/-- Tree-preserving `macroTransition` (R4): like `macroTransition_broken` but uses
+/-- Tree-preserving `macroTransition` (R4): uses the tree-preserving `normalize` (
     `msComponentTransition` (normalize + preSliceToComponent_normalize),
     producing a `Component` whose `rank i = (ns.get i).r` (the slice's `.r`
     field, NOT `id`). The rank tree is preserved, so `rankProfile` is a
@@ -224,14 +224,14 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
   simp only [macroStateSeq, macroTransition]
 
 /-- **Tree-model rank (R4 core):** for `c' = macroTransition ms x hpos`,
-    `(c').comp.rank i = ((normalize_broken (prune (step ms.comp x)).slice).get i).r` —
+    `(c').comp.rank i = ((normalize (prune (step ms.comp x)).slice).get i).r` —
     the rank is the slice's `.r` field (the order-respecting bijection from
-    `normalize_broken`), NOT `id`. This is the tree-model replacement for the flat
-    `macroStateSeq_broken_rank_eq_val` (`rank = id`): since `.r` is not necessarily
+    NOT `id`): the rank is the slice's `.r` (dense), not the flat model's
+    `rank = id`
     increasing, the rank tree (`parent i = nearest j > i with rank j < rank i`)
     is non-trivial and `rankProfile` is a multi-element path. Proven by unfolding
-    `macroTransition`/`msComponentTransition_broken`/`preSliceToComponent_normalize`
-    to `preSliceToComponent_broken` and applying `preSliceToComponent_rank_eq`. -/
+    (`macroTransition` via `preSliceToComponent_normalize`, i.e. the tree-model
+    `preSliceToComponent` with `rank i = (ps.get i).r`). -/
 lemma macroTransition_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
@@ -252,7 +252,7 @@ union of sets of the macro-state `cᵢ` (i.e., `ρᵢ ∈ Q_{cᵢ}`).
 Proof: `q' ∈ setImage(Q_t, wᵢ) = ∪_j reducedSucc(S_j)` (by
 `reducedSucc_union_eq_image`). So `q'` is in some `reducedSucc(S_k)`,
 hence in a left/right child of position `k` in the step output.
-After prune (keeps non-empty children), merge (identity), normalize_broken
+After prune (keeps non-empty children), merge (identity), normalize
 (reorders + reranks), `q'` is in some set of `c_{i+1}`.
 -/
 
@@ -270,7 +270,7 @@ After prune (keeps non-empty children), merge (identity), normalize_broken
       initialized with `nba.start` as its only set, so `Q_{c₀} = nba.start`.
     - Step: `ρ_i ∈ Q_{c_i}` and `Tr(ρ_i, w_i, ρ_{i+1})` → `ρ_{i+1} ∈ Q_{c_{i+1}}`.
       Uses `reducedSucc_union_eq_image` to show `ρ_{i+1}` is in some
-      child set after `step`, then prune/normalize_broken preserve membership. -/
+      child set after `step`, then prune/normalize preserve membership. -/
 private lemma preSliceToComponent_normalize_Q_t_eq
     (ps : PreSlice Q) (hpos : 0 < (normalize ps).length)
     (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)

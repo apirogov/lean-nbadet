@@ -2,7 +2,7 @@ import Cslib.Computability.Automata.NA.Basic
 import LeanNbadet.Determinize.MacroState
 
 /-!
-# Transition pipeline: `step` → `prune` → `normalize_broken` (thesis det:214–451)
+# Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)
 
 The transition function of the DPA takes a macro-state and a letter, and
 produces a new macro-state plus a priority. It decomposes into four phases:
@@ -14,8 +14,8 @@ produces a new macro-state plus a priority. It decomposes into four phases:
    minimum rank in its interval. Compute green/red signals and the dominating
    rank `k`.
 3. **`merge`** (det:1092–1255): identity in the basic Muller–Schupp construction.
-4. **`normalize_broken`** (det:434–443): renumber ranks to a bijection preserving the
-   preorder.
+4. **`normalize`** (det:434–443): rerank to a dense order-respecting bijection
+   (tree-preserving: keeps the slot order, only renumbers).
 
 The priority is `2k` (green, even) or `2·max 1 k − 1` (red, odd) where `k` is the
 dominating rank (det:428–429). The `max 1 k` guard handles the 0-based rank
@@ -66,8 +66,10 @@ G/R from the final slice. This matches the thesis exactly (det:421–425).
 
 **`merge`** (det:1092): `def merge ps := ps` — identity for Muller–Schupp.
 
-**`normalize_broken`** (det:434–443): `mergeSort` by rank, then `mapIdx` to renumber
-positions `0..n−1`. After normalize_broken, `rank(i) = i` (identity on positions).
+**`normalize`** (det:434–443, tree-preserving): keep the slot order and rerank to
+a dense order-respecting bijection (new rank = #entries with smaller rank +
+#earlier entries with equal rank). Unlike the old flat sort-based variant, the
+rank tree (and hence multi-element rank profiles) survives.
 
 ### Invariant lemmas (proven)
 
@@ -79,11 +81,9 @@ positions `0..n−1`. After normalize_broken, `rank(i) = i` (identity on positio
 
 ### Open sorries in this module
 
-- **`preSliceToComponent_broken.disjoint`**: needs `step_children_disjoint` — the Δ_t
-  disjointness across positions (depends on input Component's disjointness).
-- **`preSliceToComponent_broken.nonempty`**: follows from `prune_keeps_nonempty` +
-  `normalize_broken_keeps_nonempty` (needs a proof that mergeSort permutes + mapIdx
-  preserves `.s`).
+- Both proven ✅: `preSliceToComponent_normalize` consumes
+  `prune_slice_pairwise_disjoint` (from `step_pairwise_disjoint`) and
+  `prune_keeps_nonempty` + `normalize_keeps_nonempty`.
 -/
 
 /-- Minimum of a `List ℕ` with a default for the empty case. Defined at file
@@ -201,7 +201,7 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-! ## Pre-slice (intermediate representation between `step` and `normalize_broken`) -/
+/-! ## Pre-slice (intermediate representation between `step` and `normalize`) -/
 
 /-- A pre-slice entry: a set paired with its tentative rank (before pruning). -/
 structure PreEntry (Q : Type*) where
@@ -564,26 +564,24 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
     (det:1259–1294). -/
 def merge (ps : PreSlice Q) : PreSlice Q := ps
 
-/-! ## Tree-preserving `normalize_broken` (det:434–443, the CORRECT reading) — refactor in progress
+/-! ## Tree-preserving `normalize` (det:434–443)
 
-The flat `normalize_broken = mergeSort by rank · mapIdx rerank-to-id` REORDERS the tuple,
-which det:434–443 does NOT permit (`t' := tilde{t}` is fixed; only `α'` is reranked
-to a compact order-respecting bijection). Sorting flattens the rank tree
-(`parent = none` → singleton profiles), which breaks `hmono` (see PLAN.md
-BLOCKER). `normalize` below is the tree-preserving variant: it KEEPS the
-post-prune tuple order and only reranks to a dense, order-respecting bijection
-(ties broken by position), preserving the rank tree. It is additive for now;
-once its properties are in place, `macroTransition` will switch to it and the
-flat-model lemmas will be rebuilt around the structured tree. -/
+Flat `mergeSort`-then-renumber REORDERS the tuple, which det:434–443 does NOT
+permit (`t' := tilde{t}` is fixed; only `α'` is reranked to a compact
+order-respecting bijection). Sorting would also flatten the rank tree
+(`parent = none` → singleton profiles), which breaks the `hmono` argument.
+`normalize` therefore KEEPS the post-prune slot order and only reranks to a
+dense, order-respecting bijection (ties broken by position), preserving the
+rank tree. This is the variant used by `macroTransition`. -/
 
-/-- **Tree-preserving `normalize_broken`** (det:434–443): keep the tuple order
+/-- **Tree-preserving `normalize`** (det:434–443): keep the tuple order
     (`t' := tilde{t}`, NOT reordered) and rerank to a compact order-respecting
     bijection `α'`, ties broken by position. The new rank of position `i` is
     `(# entries with rank < ps[i].r) + (# entries at positions < i with rank = ps[i].r)`
     — the 0-indexed dense rank with position tie-break, a bijection `0..n-1`
     respecting the post-prune rank preorder. This PRESERVES the rank tree (parent
     `↑(i) = nearest j>i with rank j < rank i` stays non-trivial → multi-element
-    rank-profiles), unlike the flat `normalize_broken`. -/
+    rank-profiles), unlike a sort-and-renumber variant. -/
 def normalize (ps : PreSlice Q) : PreSlice Q :=
   ps.mapIdx fun (i : ℕ) (e : PreEntry Q) =>
     ⟨e.s, (ps.filter (fun e' => e'.r < e.r)).length
@@ -600,14 +598,6 @@ private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q
       ih (fun (i : ℕ) (e : PreEntry Q) => f (i + 1) e)
     simp only [List.mapIdx_cons, List.map_cons, h_tail]
 
-lemma normalize_preserves_s (ps : PreSlice Q) :
-    (normalize ps).map (·.s) = ps.map (·.s) := by
-  rw [normalize]
-  exact mapIdx_preserves_s ps (fun (i : ℕ) (e : PreEntry Q) =>
-    (ps.filter (fun e' => e'.r < e.r)).length
-      + ((ps.take i).filter (fun e' => e'.r = e.r)).length)
-
-/-- `normalize` preserves the slice length. -/
 lemma normalize_length (ps : PreSlice Q) : (normalize ps).length = ps.length := by
   simp only [normalize, List.length_mapIdx]
 
@@ -628,7 +618,7 @@ lemma normalize_keeps_nonempty (ps : PreSlice Q)
   exact h _ (List.getElem_mem h')
 
 /-- `normalize` preserves the union of sets (membership direction; matches the
-    flat `normalize_broken_preserves_union` signature used by `run_containment`). -/
+    signature used by `run_containment`). -/
 lemma normalize_preserves_union (ps : PreSlice Q) (q : Q)
     (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
     q ∈ ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
@@ -1155,53 +1145,6 @@ lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
       (normalize_rank_lt_iff ps k j hk hj h_inj).mp hps_lt
     omega
 
-/-- **`normalize_broken` preserves `.s` with an index:** For any entry `e ∈ ps`, there is
-    an index `i` into `normalize_broken ps` whose `.s` equals `e.s`. (Used for
-    position-tracking: `ρ_{j+1} ∈ e.s` → `ρ_{j+1}` lies at some index of
-    `normalize_broken (prune ...).slice`.) -/
-lemma sorted_rank_count_below : ∀ (l : List (PreEntry Q)) (k : ℕ)
-    (h : l.Pairwise (fun (a b : PreEntry Q) => a.r ≤ b.r))
-    (i : ℕ) (hi : i < l.length)
-    (hk : k ≤ (l[i]'hi).r),
-    (l.filter (fun e => e.r < k)).length ≤ i := by
-  intro l k
-  induction l with
-  | nil => intro _ _ hi _; simp at hi
-  | cons a as ih =>
-    intro h i hi hk
-    rcases List.pairwise_cons.mp h with ⟨h_head, h_tail⟩
-    cases i with
-    | zero =>
-      have h_a_ge : k ≤ a.r := by
-        have : (a :: as)[0]'(by simp) = a := rfl
-        rw [← this]; exact hk
-      have h_all_ge : ∀ e, e ∈ a :: as → k ≤ e.r := by
-        intro e he
-        rcases List.mem_cons.mp he with rfl | he
-        · exact h_a_ge
-        · have := h_head e he; omega
-      have h_as_ge' : ∀ e, e ∈ as → k ≤ e.r := fun e he => h_all_ge e (List.mem_cons.mpr (Or.inr he))
-      have h_filter_nil : (a :: as).filter (fun e => e.r < k) = [] := by
-        simp [decide_eq_true_iff, h_all_ge, List.mem_filter, not_and]
-        exact h_as_ge'
-      rw [h_filter_nil]; exact Nat.le_refl _
-    | succ n =>
-      have has_len : (a :: as).length = as.length + 1 := by simp
-      have hi_pred : n < as.length := by omega
-      have hk_pred : k ≤ (as[n]'hi_pred).r := by
-        have heq : (a :: as)[n+1]'(by omega) = as[n]'hi_pred := by rfl
-        rw [← heq]; exact hk
-      by_cases hak : a.r < k
-      · simp only [List.filter_cons, decide_eq_true_iff, hak, if_true, List.length_cons]
-        exact Nat.add_le_add_right (ih h_tail n hi_pred hk_pred) 1
-      · have h_as_ge : ∀ e, e ∈ as → k ≤ e.r := by
-          intro e he; have := h_head e he; omega
-        have h_as_nil : as.filter (fun e => e.r < k) = [] := by
-          simp [decide_eq_true_iff, h_as_ge, List.mem_filter, not_and]
-          exact h_as_ge
-        simp only [List.filter_cons, decide_eq_true_iff, hak, if_false, h_as_nil,
-                   List.length_nil]
-        exact Nat.zero_le _
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -1302,74 +1245,6 @@ lemma pruneWalk_survives_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
         { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
                    imgAlphaHat := hd.r :: acc.imgAlphaHat }
 
-/-- **`prune` version of `pruneWalk_survives_rank_le_of_next_empty`** (reverses
-    the walk's `sliceRev`). -/
-lemma nonempty_entry_survives_prune_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
-    (e e₀ : PreEntry Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hne : e.s.Nonempty) (hempty : ¬ e₀.s.Nonempty) :
-    ∃ e' ∈ (prune (l₁ ++ e :: e₀ :: l₂)).slice, e'.s = e.s ∧ e'.r ≤ e₀.r := by
-  have := pruneWalk_survives_rank_le_of_next_empty l₁ l₂ e e₀ none [] ⟨[], [], []⟩ hne hempty
-  obtain ⟨e', he', he'_s, he'_le⟩ := this
-  refine ⟨e', ?_, he'_s, he'_le⟩
-  simp only [prune]
-  rw [List.mem_reverse]
-  exact he'
-
-/-- **Right-child rank is inherited:** For a normalized component (`rank = id`),
-    the right child of position `p` has rank `p` in the step output.
-    This is the key fact for cross-component monotonicity: right children
-    sort at position ≤ p after normalize_broken (since ranks 0..p-1 come from
-    right children of positions 0..p-1, giving at most p entries before). -/
-lemma leftChild_rank_eq_fresh {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (p : Fin c.arity) :
-    ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ ∈ step nba c x ∧
-    poolSize + (p : ℕ) ≥ poolSize := by
-  have hp_val : (p : ℕ) < c.arity := p.2
-  have hp_mem : (p : ℕ) ∈ List.range c.arity := List.mem_range.mpr hp_val
-  refine ⟨?_, Nat.le_add_right _ _⟩
-  simp only [step, List.mem_flatMap, if_pos hp_val]
-  refine ⟨p, hp_mem, ?_⟩
-  simp
-
-/-- **Step entries for a normalized component:** For a normalized component
-    (`rank = id`), the step output contains exactly the pairs:
-    `(leftChild(i), poolSize + i)` and `(rightChild(i), i)` for each position `i`.
-    In particular, right children have ranks `0, 1, ..., arity-1` and left
-    children have ranks `poolSize, poolSize+1, ..., poolSize+arity-1`.
-    After normalize_broken (sort by rank), all right children sort before all left
-    children (since `i < poolSize` when `poolSize ≥ arity`). -/
-lemma step_entries_normalized {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (hpool : c.arity ≤ poolSize) :
-    ∀ e ∈ step nba c x,
-      (∃ i : Fin c.arity, e = ⟨rightChild nba c i x, (i : ℕ)⟩) ∨
-      (∃ i : Fin c.arity, e = ⟨leftChild nba c i x, poolSize + (i : ℕ)⟩) := by
-  intro e he
-  simp only [step, List.mem_flatMap] at he
-  obtain ⟨n, hn_mem, hn_in⟩ := he
-  have hn_val : n < c.arity := List.mem_range.mp hn_mem
-  let i : Fin c.arity := ⟨n, hn_val⟩
-  have hi_val : (i : ℕ) = n := rfl
-  rw [dif_pos hn_val] at hn_in
-  simp only [List.mem_cons, List.mem_singleton] at hn_in
-  rcases hn_in with heq1 | heq2
-  · -- Left child
-    right
-    rw [heq1]; exact ⟨i, rfl⟩
-  · -- Right child (from singleton mem: e = ... ∨ e ∈ [])
-    left
-    rcases heq2 with heq2' | hnil
-    · exact ⟨i, by rw [heq2', show (c.rank i : ℕ) = (i : ℕ) from hnorm i]⟩
-    · exact absurd hnil (by simp)
-
-/-- **Step ranks are distinct:** For a normalized component (`rank = id`) with
-    `arity ≤ poolSize`, the step output's ranks are pairwise distinct. The
-    ranks are the interleaved sequence `poolSize+0, 0, poolSize+1, 1, …`, and
-    the left-child ranks `poolSize + n` are all `≥ poolSize ≥ arity > n` (the
-    right-child ranks), so no collision occurs. This feeds `prune_ranks_nodup`
-    for cross-component monotonicity. -/
 lemma step_ranks_nodup {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
@@ -1445,19 +1320,6 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
     have hlt_j := (c.rank ⟨j, hj_lt⟩).isLt
     rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
 
-/-- Auxiliary: the sum of the `< p` indicator over `List.range a` is `min a p`. -/
-lemma sum_range_indicator (a p : ℕ) :
-    ((List.range a).map (fun n => if n < p then 1 else 0)).sum = min a p := by
-  induction a with
-  | zero => simp
-  | succ a ih =>
-    rw [List.range_succ, List.map_append, List.sum_append]
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
-    rw [ih]
-    by_cases ha : a < p
-    · rw [if_pos ha]; omega
-    · rw [if_neg ha]; omega
-/-- Restored from _broken cleanup: lemmas needed by tree-model code. -/
 lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
     (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -1566,32 +1428,12 @@ lemma prune_ranks_nodup (ps : PreSlice Q)
   simpa using h
 
 
-
-/-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
-    ranks, then the pruned slice has distinct ranks. -/
-lemma sorted_prune_ranks_nodup (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h : (ps.map (·.r)).Nodup) :
-    (((prune ps).slice.mergeSort (fun a b => a.r ≤ b.r)).map (·.r)).Nodup := by
-  have hperm := List.mergeSort_perm (prune ps).slice (fun a b => a.r ≤ b.r)
-  exact (List.Perm.nodup_iff (List.Perm.map (·.r) hperm)).mpr (prune_ranks_nodup ps h)
-
-/-- **Held entry absorbs trailing ranks:** If a non-empty entry `h` is held with
-    trailing list `tr`, and `r₀ ∈ tr`, then the surviving entry for `h` has
-    consolidated rank `≤ r₀` (the trailing only grows, so `r₀` stays in the
-    trailing until `h` is emitted, and `min(h.r :: trailing) ≤ r₀`).
-
-    Key for Case 2 (left child with empty right child): the right child's rank
-    `m` enters the left child's trailing, so the left child's consolidated rank
-    is `≤ m`. -/
-
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (i : Fin c.arity) (x : Symbol) :
     reducedSucc nba c i x = leftChild nba c i x ∪ rightChild nba c i x := by
   rw [leftChild, rightChild]
   exact (Set.inter_union_diff _ _).symm
-
 
 
 /-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
@@ -1970,7 +1812,7 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
 
 /-! ## Pre-slice → Component (closing the loop) + pipeline invariants -/
 
-/-! ### Pipeline invariants: non-emptiness (needed by `preSliceToComponent_broken`) -/
+/-! ### Pipeline invariants: non-emptiness (used by `preSliceToComponent`) -/
 
 section classical
 attribute [local instance] Classical.propDecidable
@@ -3184,22 +3026,6 @@ lemma preSliceToComponent_rank_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
     ((preSliceToComponent ps hpos hne hdj h_inj h_lt).rank i : ℕ) = (ps.get i).r := by
   rfl
 
-/-- `preSliceToComponent`'s `sets i = (ps.get i).s` (same as the flat version). -/
-lemma preSliceToComponent_sets_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
-    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
-    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (i : Fin ps.length) :
-    (preSliceToComponent ps hpos hne hdj h_inj h_lt).sets i = (ps.get i).s := by
-  rfl
-
-/-- **Tree-model `parent` characterization (R4):** for `preSliceToComponent`,
-    `parent i` reduces to the nearest-position search using `(ps.get _).r`
-    directly (since `rank i = ⟨(ps.get i).r, _⟩` definitionally). The rank tree
-    is NON-trivial: `parent` can be `some j` when a position `j > i` has
-    `(ps.get j).r < (ps.get i).r` — unlike the flat `preSliceToComponent_broken`
-    where `rank = id` forces `parent = none` for all `i`. -/
 lemma preSliceToComponent_parent_def (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
@@ -3212,40 +3038,6 @@ lemma preSliceToComponent_parent_def (ps : PreSlice Q) (hpos : 0 < ps.length)
        then some (Classical.choose h) else none := by
   rfl
 
-/-- If `parent i = some j` in the tree-model component, then `j > i`,
-    `(ps.get j).r < (ps.get i).r`, and `j` is the NEAREST such position
-    (minimality: no position between `i` and `j` has rank `< (ps.get i).r`). -/
-lemma preSliceToComponent_parent_eq_some_imp (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
-    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
-    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (i j : Fin ps.length)
-    (hpar : (preSliceToComponent ps hpos hne hdj h_inj h_lt).parent i = some j) :
-    (i : ℕ) < j ∧ (ps.get j).r < (ps.get i).r ∧
-    ∀ k : Fin ps.length, (i : ℕ) < k → (k : ℕ) < j → (ps.get i).r ≤ (ps.get k).r := by
-  rw [preSliceToComponent_parent_def] at hpar
-  split_ifs at hpar with h
-  · injection hpar with hj
-    subst hj
-    exact Classical.choose_spec h
-
-/-- Specialization of `preSliceToComponent_parent_def` to `preSliceToComponent_normalize`:
-    the rank tree uses `(normalize ps).get _).r` (the dense rank from `normalize`)
-    instead of the original `.r` values. -/
-lemma preSliceToComponent_normalize_parent_def (ps : PreSlice Q)
-    (hpos : 0 < (normalize ps).length)
-    (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
-    (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
-      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s)
-    (i : Fin (normalize ps).length) :
-    (preSliceToComponent_normalize ps hpos hne hdj).parent i =
-      if h : ∃ j : Fin (normalize ps).length, (i : ℕ) < j ∧
-             ((normalize ps).get j).r < ((normalize ps).get i).r ∧
-             ∀ k : Fin (normalize ps).length, (i : ℕ) < k → (k : ℕ) < j →
-               ((normalize ps).get i).r ≤ ((normalize ps).get k).r
-      then some (Classical.choose h) else none := by
-  rfl
 lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hps : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
@@ -3746,41 +3538,6 @@ lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
         { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty, imgAlphaHat := f.r :: ac.imgAlphaHat }
         hfront'
 
-/-- **Surviving entry dominates a later empty's rank:** if `e_a` is non-empty
-    and `e_b` (empty) occurs later in `ps`, then the pruned slice contains an
-    entry whose rank is `≤ e_b.r`. -/
-lemma prune_absorb_rank_le_of_later_empty (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (e_a e_b : PreEntry Q)
-    (hne_a : e_a.s.Nonempty) (hne_b : ¬ e_b.s.Nonempty)
-    (i_a i_b : ℕ) (hi_a : i_a < ps.length) (hi_b : i_b < ps.length) (hab : i_a < i_b)
-    (ha : ps[i_a]'hi_a = e_a) (hb : ps[i_b]'hi_b = e_b) :
-    ∃ x ∈ (prune ps).slice, x.r ≤ e_b.r := by
-  have h2 : e_b :: ps.drop (i_b + 1) = ps.drop i_b := by
-    rw [← hb]
-    exact List.getElem_cons_drop hi_b
-  have h_split : ps = ps.take i_b ++ (e_b :: ps.drop (i_b + 1)) := by
-    have h1 : ps.take i_b ++ ps.drop i_b = ps := List.take_append_drop i_b ps
-    conv_lhs => rw [← h1, ← h2]
-  have hfront : ∃ x ∈ ps.take i_b, x.s.Nonempty := by
-    have hidx : i_a < (ps.take i_b).length := by rw [List.length_take]; omega
-    have hget : (ps.take i_b)[i_a]'hidx = e_a := by
-      rw [List.getElem_take]; exact ha
-    refine ⟨e_a, ?_, hne_a⟩
-    rw [← hget]
-    exact List.getElem_mem hidx
-  have h := pruneWalk_absorb_of_later_empty (ps.take i_b) (ps.drop (i_b + 1))
-    none [] ⟨[], [], []⟩ e_b hne_b hfront
-  rw [← h_split] at h
-  rw [show (prune ps).slice = (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse from rfl]
-  exact h
-
-/-- The **full Muller–Schupp transition**: `step` → `prune` → `normalize_broken` →
-    `preSliceToComponent_broken`. Takes a `Component` and a letter, returns the new
-    `Component`.
-
-    Requires proof that the result is non-empty (the pre-slice has ≥1 entry).
-    Thesis (det:445–448). -/
 def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -3820,22 +3577,8 @@ def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     show 0 < (normalize (prune (step nba c x)).slice).length; exact hpos
   exact preSliceToComponent_normalize pr.slice hns_pos hne hdj
 
-/-- The transition's priority (extracted separately for convenience). -/
-def msPriority (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] : ℕ :=
-  (prune (step nba c x)).priority
-
 /-! ## Initial state (det:445–446) -/
 
-/-- The initial pre-slice: a single set with rank 0.
-    Thesis (det:446): `t₀ := (Q₀), α₀(1) := 1`. -/
-def initialState (startSet : Set Q) : PreSlice Q := [⟨startSet, 0⟩]
-
-/-- The initial `Component` from the NBA's start set.
-    Thesis (det:446): `t₀ := (Q₀), α₀(1) := 1`.
-    Constructed directly (not via `preSliceToComponent_broken`) to avoid the
-    dependent-type plumbing. -/
 def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
     Component Q 1 :=
   { arity := 1
