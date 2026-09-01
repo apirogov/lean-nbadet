@@ -130,6 +130,21 @@ errors before proceeding. All commits target 0 sorries.
 **Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
 
 All 5 remaining sorries were re-attacked; precise conclusions:
+**FAITHFULNESS AUDIT (Aug 31 2026, vs thesis det:1468–1496):**
+- Step case split: our `by_cases hp_rank : c_i.rank p < k` is equivalent to the
+  thesis's `m_i ≥ k_i` split — for strictly-increasing profiles (proven:
+  `rankProfile_strictly_increasing`) with last element = `c_i.rank p` (proven:
+  `rankProfile_last`), `m_i ≥ k ⟺ c_i.rank p ≥ k`. ✓ FAITHFUL.
+- Step-1 step case (i)/(ii) of det:1468–1477: our uniform `p ≤ pos_i` +
+  `profile_monotone` at Step 5 covers both, via `profileLEk_trans`. ✓ FAITHFUL.
+- The ≥k seam gap is a FORMALIZATION ARTIFACT (PLAN design decision 3): the
+  thesis argues the cut comparison directly via the pipeline effect (red →
+  gap closing; green → overwrite), but even that direct route needs the `<k`
+  prefix correspondence between old and new cuts — no free lunch. The ANC
+  framework is the right formalization; the seam is the correct discharge
+  point. The single missing fact: `parent(u) = ψ(parent p)` for `rank p ≥ k`
+  (which the fallback-ψ doesn't provide).
+
 1. **≥k seams (3)** — blocked on the ANC-extension: for `rank p ≥ k` the local
    ψ's fallback (slot 0) doesn't identify `u`, so the k-cut comparison lacks
    the `<k`-ancestor correspondence. Both `profileLEk_append_ge` routes fail
