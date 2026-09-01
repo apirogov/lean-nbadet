@@ -148,6 +148,19 @@ Root sub-case (`p` a `≥k` root): old cut = `[rank p]`, new boundary ≤ rank p
 and every element of `rp c₁ u` ≤ `rank_u` ≤ rank p (suffix-bound) — direct
 singleton argument. Estimated ~200–300 lines, unlocks 3 sorries.
 
+**WP-1 refinement (Aug 31 2026, after first proof attempt):**
+
+WP-1's boundary fact `parent(u) = ψ q_top` (q_top = topmost `<k` ancestor of
+p) does NOT follow from order-preservation alone: ψ q_top lies LEFT of u
+with smaller rank, but parents are to the RIGHT. The missing argument is the
+**no-intervening-parents** claim (PLAN's Aug 24 note, now the crux): between
+consecutive chain images `ψ q` and `ψ q'` (q the parent of q'), no slot in
+between has smaller rank than `ψ q`'s target — i.e. `parent (ψ q') = ψ q`.
+This is a position-tracking argument over the pruned slice (~150 lines),
+dischargeable from `prune_slice_s_order` (order preservation) +
+`prune_slice_set_injective` + the ascending-profile bounds. Once proven,
+the snoc assembly completes WP-1.
+
 **WP-2: k-never-red (~300 lines).** Skeleton fully identified (see below).
 
 **WP-3: hgreen (~300 lines).** Mirror of step3_4_combined Case A at i.o.
