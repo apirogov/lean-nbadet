@@ -127,7 +127,30 @@ errors before proceeding. All commits target 0 sorries.
 | 1 | `hmono_step` | 3 | (a) left-child ≥k seam — same structure as <k case but with no LC/RC parent link when RC empty; (b) right-child ≥k seam root sub-case; (c) right-child ≥k seam parent sub-case. **Key insight (unproven)**: for rank p ≥ k, c_i1.comp.rank u ≥ k (u = RC(p) survivor: unchanged rank p ≥ k, or consolidated→green→≥domRank≥k), so `profileLEk k (rp c_i1 u) (rp c_i parent-chain)`. Blocked: u's parent chain in c_i1 for ≥k p isn't ψ-preserved (h_ψ_parent only covers <k); thesis (det:1479) just asserts "k_i-cut not influenced". |
 | 2 | `soundness` bridge | 2 | (a) k-never-red (hgreen_io, det:1518–1532 Step 4): red + domRank=k → stability contradiction via "ranks > k get smaller after normalize" + run-state placement. (b) hgreen: green i.o. (C1 + left-child + hfrozen + stability, mirror of step3_4_combined Case A at i.o.). |
 
-**Next work order:**
+**Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
+
+All 5 remaining sorries were re-attacked; precise conclusions:
+1. **≥k seams (3)** — blocked on the ANC-extension: for `rank p ≥ k` the local
+   ψ's fallback (slot 0) doesn't identify `u`, so the k-cut comparison lacks
+   the `<k`-ancestor correspondence. Both `profileLEk_append_ge` routes fail
+   (the reverse `profileLEk k B (B ++ [r])` is FALSE when `B` is all-`<k` —
+   extension is worse). Suggested attack: define a MIXED map ψ' = ψ on `<k`
+   positions, u on p, show parent preservation for the `<k` ANCESTORS of p
+   (they exist unless p is a ≥k root — separate easy case), run
+   `cross_component_profileLEk_chain` with ψ'.
+2. **k-never-red (1)** — priority i odd (`priority_even_iff_green`) and
+   ≥ 2k-1 (`priority_ge_2_domRank_minus_1`); refute priority = 2k-1.
+   Sub-case (a) "overwritten by smaller green" ALREADY impossible:
+   domRank = k = min A means no green rank < k. Sub-case (b) "k marks an empty
+   set": needs run-state-position tracking (all sets left of rank-k's slot
+   empty → run state to the RIGHT → k not its ancestor → kcutLast > k) plus
+   `normalize_dense_rank_strictly_lt_of_missing` (Pipeline.lean:851, PROVEN)
+   → all ranks > k strictly decrease → kcut changes → contradicts hstable.
+   ~300 lines.
+3. **hgreen (1)** — i.o. LC visits: consolidated LC rank ≥ k (green argument);
+   RC empty → green → domRank = k → priority 2k; RC non-empty → fresh rank
+   ≥ poolSize > k → dense > k → kcut changes → contradicts hstable. ~300 lines.
+
 1. **≥k seams (hmono_step)** — suggested attack: prove that for rank p ≥ k,
    u's k-cut equals the common <k ancestor chain's k-cut. Options:
    (i) extend ψ to map ≥k j to their ACTUAL surviving RC positions
