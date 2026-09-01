@@ -1369,37 +1369,33 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
           exact h.trans_eq h3.symm
         ⟨h_surv.choose, h_idx⟩
       else ⟨0, c_i1.comp.arity_pos⟩
+    have h_len_ns_of : ∀ (i' : Fin c_i1.comp.arity),
+        i'.val < ((normalize (prune (step nba c_i (w i))).slice).length) := by
+      intro i'
+      have h1 : i'.val < c_i1.comp.arity := i'.isLt
+      exact h1.trans_eq (hc_i1_arity)
     have h_ψ_rank : ∀ j, (c_i.rank j : ℕ) < k →
         (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) := by
       intro j hjk
-      unfold ψ
-      rw [dif_pos hjk]
-      -- ψ j = ⟨(rc_survives_position ... j ...).choose, _⟩
-      have h_surv := rc_survives_position nba c_i (w i) k j hdom_ps hjk
-      have h_choose_pr := h_surv.choose_spec.choose
-      have h_choose_ns : h_surv.choose < ns.length :=
-        h_choose_pr.trans_eq hns_len.symm
-      have h_choose_c_i1 : h_surv.choose < c_i1.comp.arity := by
-        rw [hc_i1_arity]; exact h_choose_ns
-      -- c_i1.rank ⟨choose, _⟩ = (ns.get ⟨choose, _⟩).r (by macroTransition_rank_eq_r)
-      have h_pos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
-        htrans i ms_i
-      have h_rank_def : (c_i1.comp.rank ⟨h_surv.choose, h_choose_c_i1⟩ : ℕ) =
-          (ns.get ⟨h_surv.choose, h_choose_ns⟩).r := by
-        have := macroTransition_rank_eq_r nba ms_i (w i) h_pos
-          ⟨h_surv.choose, h_choose_c_i1⟩
-        simp only [List.get_eq_getElem] at this
-        convert this using 2 <;> rfl
-      rw [h_rank_def]
-      -- (ns.get _).r ≤ (pr.slice.get _).r (normalize_dense_rank_le)
-      have h_norm_le : (ns.get ⟨h_surv.choose, h_choose_ns⟩).r ≤
-          (pr.slice.get ⟨h_surv.choose, h_choose_pr⟩).r := by
-        have h1 := normalize_dense_rank_le pr.slice h_surv.choose h_choose_pr h_inj
-        convert h1 using 1 <;> rfl
-      -- (pr.slice.get _).r ≤ c_i.rank j (from h_surv)
-      have h_pr_le : (pr.slice.get ⟨h_surv.choose, h_choose_pr⟩).r ≤ (c_i.rank j : ℕ) :=
-        h_surv.choose_spec.choose_spec.2
-      exact Nat.le_trans h_norm_le h_pr_le
+      have h_val : (ψ j).val =
+          (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose := by
+        unfold ψ
+        rw [dif_pos hjk]
+      -- c_i1.comp = hpsiComponent (same wrapper, rfl), so delegate to the
+      -- general hpsi_rank_gen with the local ψ:
+      have hc1_rank_get : ∀ (i' : Fin c_i1.comp.arity),
+          (c_i1.comp.rank i' : ℕ) =
+          ((normalize (prune (step nba c_i (w i))).slice).get
+            (⟨i'.val, h_len_ns_of i'⟩ :
+            Fin (normalize (prune (step nba c_i (w i))).slice).length)).r := by
+        intro i'
+        have h_key := macroTransition_rank_eq_r nba ms_i (w i)
+          (htrans i ms_i) i'
+        simp only [List.get_eq_getElem] at h_key
+        convert h_key using 2 <;> rfl
+      exact hpsi_rank_gen nba c_i (w i) c_i1.comp (htrans i ms_i) hc_i1_arity
+        hc1_rank_get k hdom_ps h_inj hjk ψ h_val
+
     have h_ψ_parent : ∀ j, (c_i.rank j : ℕ) < k →
         c_i1.comp.parent (ψ j) = Option.map ψ (c_i.parent j) := by
       intro j hjk
