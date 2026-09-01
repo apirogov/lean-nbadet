@@ -128,6 +128,34 @@ errors before proceeding. All commits target 0 sorries.
 
 **Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
 
+**Recommended order of attack — three self-contained work packages:**
+
+**WP-1 (do first): the ANC-extension lemma `hpsi_parent_ge`.**
+Statement: fix `c`, `x`, slices as in Hpsi.lean, `rank p ≥ k ≤ domRank`, and
+`u` = the surviving RC slot of `p` (with `rank_u ≤ rank p`, `rank_u ≥ k`).
+Define the mixed map `ψ' j := if rank j < k then ψ j else u` (ψ' agrees with
+the local ψ on `<k` positions and maps `p` itself to `u`). Prove:
+1. `ψ'`-parent preservation for `<k` positions whose parent is ALSO `<k`
+   (immediate from `h_ψ_parent` — the local ψ and ψ' agree there);
+2. `parent(u) = ψ'(parent p)` when `rank p ≥ k` and `c.parent p = some q` with
+   `rank q < k` — the single genuinely new fact (nearest-with-smaller-rank
+   through prune+normalize at the boundary);
+3. `ψ' p = u` (definitionally true by construction, unlike the fallback-ψ).
+Then `cross_component_profileLEk_chain` with `ψ'` gives
+`profileLEk k (rp c₁ u) (rp c p)` — discharging ALL THREE ≥k seam sorries at
+once (LC-≥k included, via the same map with `u := u_rc` when RC survives).
+Root sub-case (`p` a `≥k` root): old cut = `[rank p]`, new boundary ≤ rank p
+and every element of `rp c₁ u` ≤ `rank_u` ≤ rank p (suffix-bound) — direct
+singleton argument. Estimated ~200–300 lines, unlocks 3 sorries.
+
+**WP-2: k-never-red (~300 lines).** Skeleton fully identified (see below).
+
+**WP-3: hgreen (~300 lines).** Mirror of step3_4_combined Case A at i.o.
+
+**WP-4 (post-soundness): completeness** — run-DAG, good(i), König; heaviest.
+
+
+
 **FAITHFULNESS AUDIT** (Aug 31 2026, vs thesis det:1468–1496):**
 - Step case split: our `by_cases hp_rank : c_i.rank p < k` is equivalent to the
   thesis's `m_i ≥ k_i` split — for strictly-increasing profiles (proven:
