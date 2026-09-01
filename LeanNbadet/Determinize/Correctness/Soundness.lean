@@ -1991,11 +1991,75 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
         -- But we need to know the parent chains correspond... which is the ANC machinery.
         -- Since we can't access ψ here, let's just use the rank bound + profileLEk_append_ge:
         by_cases hpar_p : c_i.parent p = none
-        · -- p is root: rp c_i p = [c_i.rank p], kcut = [] (rank p ≥ k)
+        · -- p is root: rp c_i p = [c_i.rank p]; its kcut is [c_i.rank p]
+          -- (rank p ≥ k, kcut_singleton), and every element of rp c₁ u is
+          -- ≤ c₁.rank u ≤ rank p (survivor floor + dense-rank bound), so the
+          -- k-cut comparison is a first-element comparison.
           rw [rankProfile_root c_i hpar_p]
-          -- goal: profileLEk k (rp c_i1 u) [c_i.rank p]
-          -- kcut([c_i.rank p]) = [c_i.rank p] (boundary included, kcut_singleton)
-          sorry
+          -- Survivor floor: k ≤ c₁.rank u (the RC(p) entry's rank is rank p
+          -- or green ≥ domRank ≥ k; hfrozen lifts it to the dense rank).
+          have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := by
+            rw [h_rank_def]
+            have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hfrozen_i
+              ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
+              u_raw hu_raw_mem hu_raw_s
+            simp only [List.get_eq_getElem] at h_ns ⊢
+            exact h_ns
+          -- Every element of rp c₁ u is ≤ its last element c₁.rank u.
+          have h_elems : ∀ x ∈ rankProfile c_i1.comp u,
+              x ≤ (c_i1.comp.rank u : ℕ) := by
+            have hpair := rankProfile_strictly_increasing c_i1.comp u
+            have hlast := rankProfile_last c_i1.comp u
+            intro x hx
+            have hxl := pairwise_lt_le_getLast hpair x hx
+            rw [hlast] at hxl
+            simpa using hxl
+          -- Decompose the profile into head + rest.
+          have h_A_ne : rankProfile c_i1.comp u ≠ [] := by
+            have h1 := rankProfile_nonempty c_i1.comp u
+            intro h0
+            rw [h0] at h1
+            simpa using h1
+          obtain ⟨a_head, A_rest, hA_cons⟩ := List.exists_cons_of_ne_nil h_A_ne
+          have h_head_le : a_head ≤ (c_i1.comp.rank u : ℕ) :=
+            h_elems a_head (by rw [hA_cons]; simp)
+          have h_head_le_p : a_head ≤ (c_i.rank p : ℕ) := h_head_le.trans h_rank_u_le
+          rw [hA_cons]
+          by_cases h_head_k : a_head < k
+          · -- head < k ≤ rank p: the kcut's head is a_head, so the k-cuts
+            -- compare by their first elements.
+            have h_kc_head : (kcut k (a_head :: A_rest)).head? = some a_head := by
+              rw [kcut_head (A := a_head :: A_rest) (by simp)]
+              simp
+            have h_kc_ne : (kcut k (a_head :: A_rest)) ≠ [] :=
+              kcut_ne_nil_of_ne_nil (A := a_head :: A_rest) (by simp)
+            obtain ⟨t, hkc_eq⟩ : ∃ t, kcut k (a_head :: A_rest) = a_head :: t := by
+              cases hkc : kcut k (a_head :: A_rest) with
+              | nil => exact absurd hkc h_kc_ne
+              | cons h t' =>
+                refine ⟨t', ?_⟩
+                have h_h : h = a_head := by
+                  have : (h :: t').head? = some a_head := by
+                    rw [← hkc]; exact h_kc_head
+                  simp at this
+                  exact this
+                rw [h_h]
+            show profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c_i.rank p)]) ∨
+                 kcut k (a_head :: A_rest) = kcut k [↑(c_i.rank p)]
+            rw [kcut_singleton, hkc_eq]
+            exact Or.inl (profileLT_cons_singleton t (by omega))
+          · -- head ≥ k: the kcut is the singleton [a_head]; compare singletons.
+            have h_kc : kcut k (a_head :: A_rest) = [a_head] := by
+              unfold kcut
+              have hd : decide (a_head < k) = false := by simp; omega
+              simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+              simp
+            show profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c_i.rank p)]) ∨
+                 kcut k (a_head :: A_rest) = kcut k [↑(c_i.rank p)]
+            rw [h_kc, kcut_singleton]
+            by_cases h_eq : a_head = (c_i.rank p : ℕ)
+            · exact Or.inr (by rw [h_eq])
+            · exact Or.inl (profileLT_cons_singleton [] (by omega))
         · -- p has parent
           obtain ⟨parent_p, hpar_eq⟩ := Option.ne_none_iff_exists.mp hpar_p
           have hpar_eq : c_i.parent p = some parent_p := hpar_eq.symm

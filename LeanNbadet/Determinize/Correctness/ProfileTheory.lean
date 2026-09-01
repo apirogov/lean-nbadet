@@ -100,6 +100,68 @@ lemma profileLEk_singleton {k a b : ℕ} : profileLEk k [a] [b] ↔ a ≤ b := b
     · left; exact hlt
     · right; simp [heq]
 
+/-- The head of the k-cut equals the head of the list (for nonempty lists):
+    the first element survives either into `takeWhile` or into the boundary. -/
+lemma kcut_head {k : ℕ} {A : List ℕ} (hA : A ≠ []) :
+    (kcut k A).head? = A.head? := by
+  cases A with
+  | nil => exact absurd rfl hA
+  | cons a rest =>
+    show (kcut k (a :: rest)).head? = some a
+    unfold kcut
+    by_cases hk : decide (a < k) = true
+    · simp only [List.takeWhile_cons, hk, List.dropWhile_cons, hk]
+      cases hdw : rest.dropWhile (· < k) with
+      | nil => simp
+      | cons b t => simp
+    · have hnot : ¬ decide (a < k) := by omega
+      have hd : decide (a < k) = false := by simp [hnot]
+      simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+      simp
+
+/-- The k-cut of a nonempty list is nonempty. -/
+lemma kcut_ne_nil_of_ne_nil {k : ℕ} {A : List ℕ} (hA : A ≠ []) : kcut k A ≠ [] := by
+  cases hkc : kcut k A with
+  | nil =>
+    exfalso
+    have h_head := kcut_head (k := k) (A := A) hA
+    rw [hkc] at h_head
+    cases A with
+    | nil => exact hA rfl
+    | cons a t => simp at h_head
+  | cons a t => exact List.cons_ne_nil a t
+
+/-- In a strictly-`<`-pairwise list, every element is ≤ the last element
+    (sorted lists attain their maximum at the end). -/
+lemma pairwise_lt_le_getLast {l : List ℕ} (h : l.Pairwise (· < ·)) :
+    ∀ x ∈ l, x ≤ l.getLast?.getD 0 := by
+  induction l with
+  | nil => intro x hx; simp at hx
+  | cons a rest ih =>
+    intro x hx
+    simp only [List.pairwise_cons] at h
+    obtain ⟨hall, hrest⟩ := h
+    rcases List.mem_cons.mp hx with rfl | hx_rest
+    · cases rest with
+      | nil => simp
+      | cons b t =>
+        have hmem_b : b ∈ b :: t := by simp
+        have hab : x < b := hall b hmem_b
+        have hle := ih hrest b hmem_b
+        show x ≤ (b :: t).getLast?.getD 0
+        omega
+    · have hle := ih hrest x hx_rest
+      obtain ⟨z, hz⟩ : ∃ z, rest.getLast? = some z := by
+        cases rest with
+        | nil => exact absurd hx_rest (by simp)
+        | cons b t => exact ⟨t.getLast?.getD b, by simp [List.getLast?_cons]⟩
+      rw [hz] at hle
+      have hle' : x ≤ z := by simpa using hle
+      have hEq : (a :: rest).getLast?.getD 0 = z := by
+        rw [List.getLast?_cons, hz]
+        simp
+      omega
+
 /-- `profileEqk` implies `kcutLast` equality (k-cuts are equal → last elements equal). -/
 lemma kcutLast_eq_of_profileEqk {k : ℕ} {a b : List ℕ}
     (h : profileEqk k a b) : kcutLast k a = kcutLast k b := by
@@ -766,6 +828,20 @@ lemma profileLT_append_last {a : List ℕ} {x y : ℕ} (h : x < y) :
     rw [List.take_of_length_le (by simp [List.length_append])]
   rw [hleft, hright]
   exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last a h)
+/-- `profileLT (a :: t) [b]` whenever `a < b`: the common prefix has length 1
+    and the single-element comparison decides. -/
+lemma profileLT_cons_singleton {a b : ℕ} (t : List ℕ) (h : a < b) :
+    profileLT (a :: t) [b] := by
+  unfold profileLT
+  have hmin : min (a :: t).length [b].length = 1 := by simp
+  rw [hmin]
+  left
+  show (a :: t).take 1 < [b].take 1
+  have h1 : (a :: t).take 1 = [a] := by simp
+  have h2 : [b].take 1 = [b] := by simp
+  rw [h1, h2]
+  exact (List.lt_iff_lex_lt _ _).mpr ((List.lex_singleton_iff _ _).mpr h)
+
 lemma profileLT_prefix_diverge {a : List ℕ} {x y : ℕ} (ys : List ℕ)
     (h : x < y) : profileLT (a ++ [x]) (a ++ y :: ys) := by
   unfold profileLT
