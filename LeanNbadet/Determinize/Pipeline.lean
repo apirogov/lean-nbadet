@@ -150,6 +150,33 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
         -- We need: minD d (y :: ys) ∈ y :: ys
         exact List.mem_cons_of_mem y hmem
 
+/-- `List.foldl (min) acc l ≥ B` when `B ≤ acc` and every element of `l` is
+    `≥ B` (the foldl accumulator never drops below the floor). -/
+lemma List.foldl_min_ge {B : ℕ} (l : List ℕ) (acc : ℕ)
+    (hacc : B ≤ acc) (hl : ∀ x ∈ l, B ≤ x) :
+    B ≤ List.foldl (fun a b => if a ≤ b then a else b) acc l := by
+  induction l generalizing acc with
+  | nil => exact hacc
+  | cons x xs ih =>
+    rw [List.foldl_cons]
+    by_cases hax : acc ≤ x
+    · simp only [hax, if_true]
+      exact ih acc hacc (fun y hy => hl y (List.mem_cons_of_mem x hy))
+    · simp only [hax, if_false]
+      have hx : B ≤ x := hl x (List.mem_cons_self ..)
+      exact ih x hx (fun y hy => hl y (List.mem_cons_of_mem x hy))
+
+/-- `List.minD d l ≥ B` when `B ≤ d` and every element of `l` is `≥ B`. -/
+lemma List.minD_ge {B : ℕ} (l : List ℕ) (d : ℕ)
+    (hd : B ≤ d) (hl : ∀ x ∈ l, B ≤ x) :
+    B ≤ List.minD d l := by
+  cases l with
+  | nil => exact hd
+  | cons x xs =>
+    rw [List.minD]
+    exact List.foldl_min_ge xs x (hl x (List.mem_cons_self ..))
+      (fun y hy => hl y (List.mem_cons_of_mem x hy))
+
 /-- `List.foldl (min) acc l ≤ acc` — foldl with min never exceeds initial acc. -/
 lemma List.foldl_min_le_acc (acc : ℕ) (l : List ℕ) :
     List.foldl (fun a b => if a ≤ b then a else b) acc l ≤ acc := by
@@ -1144,6 +1171,98 @@ lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
         ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r :=
       (normalize_rank_lt_iff ps k j hk hj h_inj).mp hps_lt
     omega
+
+/-- **pruneWalk rank floor (≥k seam foundation):** if `B` bounds the held
+    entry's rank, every trailing rank, and every rank in the remaining list,
+    then every entry the walk emits (beyond what was already in `acc`) has
+    rank `≥ B`. This is the mechanism behind "consolidation can only absorb
+    ranks from the window" (det:1476–1478). -/
+lemma pruneWalk_floor (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (B : ℕ)
+    (hB_held : ∀ e, held = some e → B ≤ e.r)
+    (hB_tr : ∀ x ∈ tr, B ≤ x)
+    (hB_l : ∀ e ∈ l, B ≤ e.r) :
+    ∀ x ∈ (pruneWalk l held tr acc).sliceRev, x ∈ acc.sliceRev ∨ B ≤ x.r := by
+  induction l generalizing held tr acc with
+  | nil =>
+    intro x hx
+    cases held with
+    | none => exact Or.inl hx
+    | some e =>
+      simp only [pruneWalk, List.mem_cons] at hx
+      rcases hx with hxE | hx_acc
+      · right
+        subst hxE
+        refine List.minD_ge (e.r :: tr) e.r (hB_held e rfl) ?_
+        intro y hy
+        rcases List.mem_cons.mp hy with rfl | hy_tr
+        · exact hB_held e rfl
+        · exact hB_tr y hy_tr
+      · exact Or.inl hx_acc
+  | cons e rest ih =>
+    intro x hx
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        -- Hold e; acc.sliceRev unchanged.
+        have hB_e : B ≤ e.r := hB_l e (List.mem_cons_self ..)
+        have hstep : pruneWalk (e :: rest) none tr acc =
+            pruneWalk rest (some e) []
+              {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+          simp only [pruneWalk, if_pos hne]
+        have h_key := ih (some e) []
+          {acc with imgAlphaHat := e.r :: acc.imgAlphaHat}
+          (fun f hf => by injection hf with h; subst h; exact hB_e) (by simp)
+          (fun f hf => hB_l f (List.mem_cons_of_mem e hf))
+        rw [hstep] at hx
+        exact h_key x hx
+      | some h =>
+        -- Emit h with consolidated rank, then hold e.
+        have hB_h : B ≤ h.r := hB_held h rfl
+        have hB_e : B ≤ e.r := hB_l e (List.mem_cons_self ..)
+        have hstep : pruneWalk (e :: rest) (some h) tr acc =
+            pruneWalk rest (some e) []
+              {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
+                        imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+          simp only [pruneWalk, if_pos hne]
+        have h_key := ih (some e) []
+          {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
+                    imgAlphaHat := e.r :: acc.imgAlphaHat}
+          (fun f hf => by injection hf with h'; subst h'; exact hB_e) (by simp)
+          (fun f hf => hB_l f (List.mem_cons_of_mem e hf))
+        rw [hstep] at hx
+        rcases h_key x hx with hmem | hge
+        · have hmem' : x ∈ ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev := hmem
+          simp only [List.mem_cons] at hmem'
+          rcases hmem' with hxE | hx_acc
+          · right
+            subst hxE
+            refine List.minD_ge (h.r :: tr) h.r hB_h ?_
+            intro y hy
+            rcases List.mem_cons.mp hy with rfl | hy_tr
+            · exact hB_h
+            · exact hB_tr y hy_tr
+          · exact Or.inl hx_acc
+        · exact Or.inr hge
+    · -- Empty: record rank, keep holding.
+      have hB_e : B ≤ e.r := hB_l e (List.mem_cons_self ..)
+      have hstep : pruneWalk (e :: rest) held tr acc =
+          pruneWalk rest held (e.r :: tr)
+            {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                      imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+        simp only [pruneWalk, if_neg hne]
+      have h_key := ih held (e.r :: tr)
+        {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                  imgAlphaHat := e.r :: acc.imgAlphaHat}
+        hB_held
+        (fun y hy => by
+          rcases List.mem_cons.mp hy with rfl | hy_tr
+          · exact hB_e
+          · exact hB_tr y hy_tr)
+        (fun f hf => hB_l f (List.mem_cons_of_mem e hf))
+      rw [hstep] at hx
+      exact h_key x hx
 
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)

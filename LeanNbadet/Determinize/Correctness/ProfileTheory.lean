@@ -247,6 +247,67 @@ lemma kcutLast_ge_of_exists_ge {k : ℕ} {p : List ℕ}
       simp
     rw [hlast]; exact hhd_ge
 
+/-- **kcut is blind to ≥k tails (hmono ≥k seam, Case B helper):** if `p`
+    already contains an element `≥ k`, then appending another one does not
+    change the k-cut (the boundary is found inside `p` either way). -/
+lemma kcut_append_ge_of_mem_ge {k r : ℕ} {p : List ℕ}
+    (hmem : ∃ x ∈ p, k ≤ x) :
+    kcut k (p ++ [r]) = kcut k p := by
+  -- Decompose p = T ++ D with T = takeWhile (<k), D = dropWhile (<k) ≠ [].
+  have hTD : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p :=
+    List.takeWhile_append_dropWhile
+  -- Elements of takeWhile (<k) are < k; so the ≥k witness lives in D.
+  have hD_ne : p.dropWhile (· < k) ≠ [] := by
+    intro h0
+    obtain ⟨x, hx_mem, hx_ge⟩ := hmem
+    have hx_T_lt : ∀ y ∈ p.takeWhile (· < k), y < k := fun y hy =>
+      decide_eq_true_iff.mp
+        (List.mem_takeWhile_imp (p := fun z => decide (z < k)) (l := p) hy)
+    have hx_in : x ∈ p.dropWhile (· < k) := by
+      rw [← hTD] at hx_mem
+      rcases List.mem_append.mp hx_mem with h | h
+      · have hx_lt : x < k := decide_eq_true_iff.mp
+          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) (l := p) h)
+        omega
+      · exact h
+    rw [h0] at hx_in
+    simp at hx_in
+  obtain ⟨hd, tl, hD_cons⟩ := List.exists_cons_of_ne_nil hD_ne
+  have hhd_ge : k ≤ hd := by
+    have := head_dropWhile_not_lt hD_cons
+    omega
+  -- takeWhile of the append stops at the same boundary.
+  have h_take : (p ++ [r]).takeWhile (· < k) = p.takeWhile (· < k) := by
+    rw [List.takeWhile_append]
+    by_cases hall : (p.takeWhile (· < k)).length = p.length
+    · exfalso
+      have hlenD : p.dropWhile (· < k) = [] := by
+        have hlen : (p.takeWhile (· < k)).length + (p.dropWhile (· < k)).length = p.length := by
+          rw [← List.length_append]
+          exact congrArg List.length hTD
+        have h0 : (p.dropWhile (· < k)).length = 0 := by
+          rw [hall] at hlen
+          omega
+        exact List.length_eq_zero_iff.mp h0
+      exact hD_ne hlenD
+    · simp [hall]
+  -- dropWhile of the append extends D by [r] (D nonempty).
+  have h_drop : (p ++ [r]).dropWhile (· < k) = p.dropWhile (· < k) ++ [r] := by
+    rw [List.dropWhile_append]
+    have hne : ¬ (p.dropWhile (· < k)).isEmpty := by
+      intro hE
+      rw [hD_cons] at hE
+      simp at hE
+    simp [hne]
+  -- The RHS k-cut: boundary = hd.
+  have h_rhs : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+    unfold kcut
+    rw [hD_cons]
+  rw [h_rhs]
+  unfold kcut
+  rw [h_take, h_drop, hD_cons]
+  rfl
+
 /-- **Appending a rank `≥ k` gives `profileLEk` (hmono Gap 3: left-child case).**
     If `r ≥ k`, then `profileLEk k (p ++ [r]) p`. -/
 lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
