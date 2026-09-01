@@ -264,31 +264,46 @@ New proven machinery (0-sorry, full build green):
   for rank q ≥ k is now a 3-line corollary (rankProfile_cons_parent +
   rankProfile_last + this lemma).
 
-**Between-floor application plan (Sep 1 2026, precise):**
+**Between-floor application plan (Sep 1 2026, precise; split lemmas LANDED in
+c2a01c5):**
+
+Landed in c2a01c5: `pruneWalk_append` (existence split), `pruneWalk_snoc_split`
+(snoc at a nonempty entry: held = exactly e, tr reset to []), and
+`pruneWalk_set_origin` (every emitted entry beyond acc.sliceRev carries the set
+of some entry of the superlist l₀ — identifies pruned-slice sets with step-slice
+sets; will discharge pruneWalk_floor's acc disjunct by step-set disjointness).
+
 Goal: every pr-slot m ∈ (u_raw, ψ q) has pr[m].r ≥ rank p (then
 normalize_rank_le_iff gives the parent_eq_some minimality for
 `c₁.parent u = ψ q`, Case A).
-1. SPLIT the walk at both window ends: ps = a ++ c ++ b″ with
-   a = ps.take (2p+2), c = ps[2p+2 .. 2q+1) (window interior),
-   via a `pruneWalk_append` lemma (∃ held' tr' acc', pruneWalk (a ++ b) ... =
-   pruneWalk b held' tr' acc', by induction on a; ~40 lines, NOT yet written).
-2. Apply `pruneWalk_floor` to the window-interior chunk c with state
-   (H = RC(p)'s entry, T = [], A) and B = rank p:
-   - hB_held: H = RC(p)'s entry, rank p ≤ rank p ✓;
-   - hB_tr: T = [] (tr resets at the held RC(p)) ✓;
-   - hB_l: EVERY window-interior entry (LC(r)/RC(r), r ∈ (p,q)) has step-rank
-     ≥ rank p: RC(r) by parent_interval, LC(r) fresh poolSize + r > rank p ✓.
-3. Conclusion: entries emitted while processing c have rank ≥ rank p. The
-   between-slots m ∈ (u_raw, ψ q) correspond (prune_slice_getElem_of_nonempty
-   + set injectivity + position monotonicity) to original indices in
-   [2p+2, 2q+1) = exactly c ✓.
-4. Discharge `x ∈ A.sliceRev` (the leftover disjunct) by SET-DISJOINTNESS:
-   A.sliceRev holds entries from ps-indices ≤ 2p, whose sets are disjoint
-   from x's set (step_pairwise_disjoint + distinct indices) — needs
-   "A.sliceRev entries come from prefix indices" (a walk invariant) OR the
-   cheaper route: A.sliceRev ⊆ final slice (walk-monotonicity) + slot
-   bookkeeping (A.sliceRev.length = u_raw, prefix emissions land < u_raw).
-5. Assemble: minimality via normalize_rank_le_iff (order iso, needs h_inj),
+
+REFINEMENT found while implementing: the window-interior chunk must EXCLUDE
+RC(q)'s entry (rank q < rank p would break pruneWalk_floor's hB_l), yet the
+emission at head index 2q+1 (which emits the held-from-window entry — a
+between-slot candidate landing at slot #(take j) < ψ q since RC(q) is nonempty)
+must still be covered. Correct decomposition:
+1. `pruneWalk_snoc_split` at 2p+1: ps = ps.take (2p+1) ++ [RC(p)] ++ rest —
+   the walk = pruneWalk rest (some RC(p)-entry) [] A (tr reset ✓).
+2. `pruneWalk_snoc_split` at 2q+1: rest = c ++ [RC(q)] ++ b″ with
+   c = ps[2p+2 .. 2q+1) — the walk = pruneWalk b″ (some RC(q)) [] A″.
+3. Apply `pruneWalk_floor` to l := c with state (some RC(p), [], A),
+   B := rank p: hB_held ✓ (rank p ≤ rank p); hB_tr ✓ ([]); hB_l ✓ — EVERY
+   c-entry (LC(r)/RC(r), r ∈ (p,q)) has step-rank ≥ rank p: RC(r) by
+   parent_interval, LC(r) fresh poolSize + r > rank p. Conclusion: emissions
+   during c have rank ≥ rank p or are in A.sliceRev (discharged by
+   `pruneWalk_set_origin` + step-set disjointness: A-entries come from
+   indices ≤ 2p, between-slots from indices > 2p+1).
+4. The emission at head 2q+1: one-step unfold of pruneWalk on (RC(q) :: b″)
+   from (some h, T, A″) — the emitted head is ⟨h.s, minD (h.r :: T) h.r⟩ with
+   h = the held-at-2q+1 (= last nonempty of ps.take (2q+1): a window entry or
+   RC(p) — both ≥ rank p) and T = empties in (idx h, 2q+1) ⊆ window (≥ rank p)
+   ⟹ minD ≥ rank p via List.minD_ge. Needs only the one-step equation
+   (simp [pruneWalk, if_pos]) + List.minD_ge — ~15 lines, NOT yet written.
+5. Position translation: between-slots m ∈ (u_raw, ψ q) ↔ original indices
+   j ∈ (2p+1, 2q+1) via prune_slice_getElem_of_nonempty + set injectivity +
+   a position-monotonicity mini-lemma (#(nonempty in take j) monotone in j,
+   ~10 lines, NOT yet written). The survivor of ps[j] is at slot #(take j).
+6. Assemble: minimality via normalize_rank_le_iff (order iso, needs h_inj),
    then parent_eq_some gives c₁.parent u = ψ q; rankProfile_cons_parent +
    the <k-chain profile EQUALITY rp c₁ (ψ q) = rp c_i q (extract h_ψ_parent
    from hmono_step into Hpsi.lean first, ~100 lines) + kcut of the all-<k
