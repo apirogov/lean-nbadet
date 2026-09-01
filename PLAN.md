@@ -7,7 +7,7 @@ Automata"* (RWTH Aachen, 2020). Single-component Muller–Schupp soundness is
 the current focus.
 
 **Build:** `lake build LeanNbadet.Determinize.Correctness.Soundness` (green,
-887 jobs, **0 errors, 5 sorries in 2 declarations**). Workflow rules in
+898 jobs, **0 errors, 5 sorries in 2 declarations**). Workflow rules in
 `AGENTS.md` (mandatory build-after-every-edit, never `lake clean`, one lemma
 at a time).
 
@@ -75,12 +75,11 @@ to connect the tree model to the existing generic theory. The "longer =
 better" rule is already built into `profileLT`'s definition
 (`a.take m = b.take m ∧ a.length > b.length` → `profileLT a b`).
 
-**Naming convention:** the tree-model (correct) definitions have the clean
-names (`normalize`, `preSliceToComponent`, `msComponentTransition`,
-`macroTransition`, `macroStateSeq`, `run_containment`, `profileAt`). The
-flat-model (broken) definitions have the `_broken` suffix
-(`normalize_broken`, `preSliceToComponent_broken`, etc.). R6 deletes the
-`_broken` stuff once `step3_4_combined` and `soundness` are reworked.
+**Naming convention (R6 complete):** the tree-model (correct) definitions
+have the clean names (`normalize`, `preSliceToComponent`,
+`msComponentTransition`, `macroTransition`, `macroStateSeq`,
+`run_containment`, `profileAt`). All `_broken` defs/lemmas were deleted;
+zero occurrences of `_broken` remain in the codebase.
 
 ---
 
@@ -108,7 +107,7 @@ errors before proceeding. All commits target 0 sorries.
 
 ### Current state (Aug 31 2026)
 
-**Build:** green, 887 jobs, **0 errors, 5 sorries in 2 declarations**.
+**Build:** green, 898 jobs, **0 errors, 5 sorries in 2 declarations**.
 
 **Fully proven:**
 - Pipeline.lean: 106 declarations, 0 sorries (+7 new: flatMap pairs indexing ×3,
@@ -129,7 +128,6 @@ errors before proceeding. All commits target 0 sorries.
 
 **Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
 
-All 5 remaining sorries were re-attacked; precise conclusions:
 **FAITHFULNESS AUDIT (Aug 31 2026, vs thesis det:1468–1496):**
 - Step case split: our `by_cases hp_rank : c_i.rank p < k` is equivalent to the
   thesis's `m_i ≥ k_i` split — for strictly-increasing profiles (proven:
@@ -166,43 +164,14 @@ All 5 remaining sorries were re-attacked; precise conclusions:
    RC empty → green → domRank = k → priority 2k; RC non-empty → fresh rank
    ≥ poolSize > k → dense > k → kcut changes → contradicts hstable. ~300 lines.
 
-1. **≥k seams (hmono_step)** — suggested attack: prove that for rank p ≥ k,
-   u's k-cut equals the common <k ancestor chain's k-cut. Options:
-   (i) extend ψ to map ≥k j to their ACTUAL surviving RC positions
-   (needs rightChild nonempty — true in right-child case via h_right, but
-   not uniformly), or (ii) direct kcut analysis using hfrozen +
-   `normalize_dense_rank_ge_of_frozen` boundary tracking.
-2. Close soundness k-never-red (hgreen_io red+domRank=k case): if k ∉ green
-   with domRank=k, then k ∈ red (k ∉ slice ranks). Run state ρ(i+1) must be in
-   a set right of rank-k's position; k not its ancestor → kcutLast > k; ranks
-   > k strictly decrease through normalize → kcut changes → contradict `hstable`.
-3. Close hgreen (green i.o.): mirror `step3_4_combined` Case A (green) at
-   infinitely many left-child visits; combine with hstable for priority 2k.
-4. Completeness proof (separate, heavy).
 
-### Remaining-sorry analysis (Aug 24 2026, post-list-lemma session)
+### Historical sorry analysis (Aug 24 2026 — superseded by the blocker analysis above)
 
-Both `hmono_step` RC sub-sorries share the goal `profileLEk k (rankProfile c_i1.comp u) (rankProfile c_i p)` where `u` is the right-child position in `c_{i+1}` (dense rank `≤ c_i.rank p` via `normalize_dense_rank_le`). The thesis argument (det:1468–1496) needs a **parent-chain correspondence** between `c_i` and `c_{i+1}`:
-
-- **ANC <k case** (`c_i.rank p < k`): the entire parent chain of `p` has ranks `< k`. Under `hdom_i` (`domRank ≥ k`), `prune_preserves_low_rank_nonempty` keeps all these entries with their original ranks. `normalize` reranks them densely (≤ original, order-preserving via `normalize_rank_lt_iff`). The parent structure is preserved (parent = nearest `j > i` with `rank j < rank i`, and order is preserved). So `rp c_{i+1} u` has the same LENGTH as `rp c_i p`, pointwise `≤` → `profileLEk_of_pointwise_le`.
-  - **✅ Framework PROVEN (`cross_component_profileLEk_chain` + `rc_survives_position`):** the parent-chain correspondence is now assembled from (1) `cross_component_profileLEk_chain` (turns "ranks ≤ + parents preserved along chain" into `profileLEk`, PROVEN), (2) `rc_survives_position` (gives `ψ j` = RC position in `c_{i+1}` for `<k`-rank `j`, PROVEN), (3) `h_parent_stays` (parents stay `<k`, PROVEN). **Key insight (verified Aug 24):** under `domRank ≥ k`, ALL positions with rank `< k` have nonempty right-children (no rank `< k` is red/green, via `nonempty_of_rank_lt_domRank`), so they survive prune with same ranks. Intervening entries (left-children with rank `≥ poolSize ≥ k`, or right-children of non-chain positions with rank `≥ chain entry's rank` by the nearest-parent property) do NOT become new parents. So the parent chain of `u` in `c_{i+1}` mirrors `c_i p`'s chain, with dense ranks `≤` original (via `normalize_dense_rank_le`). Combined: `profileLEk_of_pointwise_le` (same length, pointwise `≤`). **Remaining: prove `h_ψ_parent` (the parent-preservation step) + `h_ψ_p` (ψ p = u) + `h_ψ_rank` (rank ≤).**
-  - **Key lemmas available (all PROVEN):** `nonempty_of_rank_lt_domRank` (Pipeline.lean: rank `< domRank` → entry nonempty, det:1479–1482), `prune_preserves_low_rank_nonempty` (nonempty + rank `< domRank` → survives with same rank), `normalize_dense_rank_le` (dense ≤ original), `normalize_rank_lt_iff` (order preserved), `normalize_dense_rank_ge_of_frozen` (orig `≥ k` + frozen → dense `≥ k`). The correspondence proof assembles these: (1) `<k`-rank RC entries nonempty + survive; (2) order preserved → parent relation preserved; (3) left-children dense `≥ k >` chain's `<k`; (4) intervening RCs have rank `≥` by nearest-parent.
-  - **✅ PROVEN `cross_component_profileLEk_chain`** (Soundness.lean): the chain-restricted version of the correspondence lemma — takes a predicate `P` (the chain), `h_rank_le`/`h_parent` only for `P j`, and `h_parent_stays` (parents stay in `P`). This matches the thesis's actual scope (recursion only visits the chain). **This is the framework lemma** that the ANC <k case applies with `P j := c_i.rank j < k`.
-  - **✅ PROVEN `rc_survives_position`** (Pipeline.lean): for position `j` with `c_i.rank j < k ≤ domRank`, the RC entry survives at a specific index in `(prune ps).slice` with rank `≤ c_i.rank j`. Returns the index + bounds. **This is the `ψ j` position map** for the ANC <k case.
-  - **✅ PROVEN `step_length`** (Pipeline.lean): `step nba c x` has length `2 * c.arity`.
-  - **✅ REFACTORED ANC <k case** (hmono_step, with `set_option maxHeartbeats 800000 in`): inline `ψ` via `Classical.choose` over `rc_survives_position`, applies `cross_component_profileLEk_chain`. **3 sub-sorries remaining**: `h_ψ_p` (ψ p = u, by uniqueness of RC set in disjoint pr.slice), `h_ψ_rank` (dense ≤ original, via `normalize_dense_rank_le` + `macroTransition_rank_eq_r`), `h_ψ_parent` (parent preservation — the crux: nearest-with-smaller-rank preserved through prune+normalize).
-  - **⚠️ Perf caveat (maxHeartbeats band-aid):** `ψ`'s `Classical.choose` over `rc_survives_position` is expensive to elaborate (unfolds pipeline functions during dependent-Fin type-checking), blowing the default `200000` heartbeat budget. `set_option maxHeartbeats 800000 in` on `hmono_step` quadruples the budget so it compiles with the current `sorry`s. **Risk:** once `h_ψ_rank`/`h_ψ_parent` are non-`sorry` and also reference `ψ`, the budget may be exhausted again. **Fallback (NOT a correctness issue — only elaboration cost):** replace `ψ`'s `Classical.choose` with a concrete closed form `ψ j = ⟨(ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty) |>.length, _⟩` (pure list arithmetic, no pipeline unfolding) — this elaborates cheaply. The current `sorry`s are genuine open proof obligations, not errors hidden by the budget; a wrong proof would give a type error, not a timeout.
-  - **✅ PROVEN `h_parent_stays`** (inline in hmono_step): if `c_i.rank j < k` and `c_i.parent j = some q` then `c_i.rank q < k` (via `parent_rank_lt`).
-- **≥k seam case** (`c_i.rank p ≥ k`): the `<k` prefix of `rp c_i p` is preserved (via `prune_preserves_low_rank_nonempty` + `domRank ≥ k`), and the boundary rank (first `≥ k`) can only decrease (`normalize_dense_rank_le`). The kcut of `rp c_{i+1} u` is `≤` the kcut of `rp c_i p` → `profileLEk`. Use `rankProfile_kcutLast_ge_of_rank_ge` + `profileLEk_of_pointwise_le` on the `<k` prefix + boundary-decrease argument.
-  - **Missing lemma:** `kcut_prefix_preserved_of_domRank_ge` — under `domRank ≥ k`, the `<k`-prefix of the rank-profile is preserved through prune (all `<k` entries survive with same rank).
-- **Left-child case** (4129): if `ρ(i+1) ∈ leftChild(c_i, p, w_i)`, the left child gets fresh rank `poolSize + p ≥ k` (if right-child nonempty) or consolidated rank `≤ c_i.rank p` (if right-child empty, absorbing). The nonempty-right-child case: `profileLEk_append_ge` (fresh rank ≥ k) + right-child result for `R(p)`. The empty-right-child case: reduces to right-child with consolidated rank. Use `profileLEk_trans` + `leftChild_profileLEk`.
-
-**`soundness` bridge:**
-- **k-never-red** (4337): `domRank = k`, red → `k ∉ slice` (red_iff). Thesis (det:1518–1532): run-state is to the right of `k`'s position → `kcutLast > k` → removing `k` closes the gap → all ranks `> k` get strictly smaller dense rank → `kcutLast` decreases → contradicts `hstable` (kcut constant) or `h_step3_4` (kcutLast ≥ k).
-  - **✅ PROVEN `normalize_dense_rank_strictly_lt_of_missing`** (Pipeline.lean) + `List.length_le_of_nodup_bounded_missing` (pigeonhole helper): if `k < r`, `k ∉ ps.map .r`, ranks distinct → dense rank of entry with original rank `r` is `< r` (gap closed). Available for use.
-  - **Still needed:** the parent-chain correspondence (see below) to relate the run-state's kcutLast at `i+1` (dense ranks in `c_{i+1}`) to the boundary shift from `k`'s removal.
-- **green-i.o.** (4382): C1 gives left-child visits i.o. At each, fresh rank `≥ k`; after normalize, dense rank `≥ k` (`normalize_dense_rank_ge_of_frozen` + `hfrozen`). If right-child empty → consolidated rank green → `domRank = k` → priority `2k`. If right-child nonempty → fresh rank in slice; by stability, kcut constant, so the fresh rank's effect must be `= k` (else kcut changes) → `domRank ≤ k` → `domRank = k` → green → priority `2k`. Either way priority `2k` i.o.
-  - **Missing:** the Case-2 (right-child nonempty) sub-argument: fresh rank `> k` would extend the kcut (violating stability), so fresh rank `= k` after normalize, hence green → `domRank = k` → priority `2k`.
+The Aug 24 session established the ANC <k framework
+(`cross_component_profileLEk_chain`, `rc_survives_position`,
+`h_parent_stays`) and its assembly plan; all of it is now PROVEN (see R8
+row). The ≥k seam and bridge analyses from that session are subsumed by the
+blocker analysis above (this section retained for the record).
 
 ---
 
@@ -227,8 +196,7 @@ list/order theory, with no dependency on the flat `normalize`:
   `reducedSucc_union_eq_image`, `reducedSucc_eq_leftChild_union_rightChild`,
   `reducedSucc_pos_le_of_mem_image` (hmono core: leftmost reaching
   position `k ≤ p`; no `normalize` dependency),
-  `rightChild_rank_eq_pos`, `leftChild_rank_eq_fresh`,
-  `step_entries_normalized`, `nonempty_entry_survives_prune`,
+  `rightChild_rank_eq_pos`, `nonempty_entry_survives_prune`,
   `nonempty_entry_survives_prune_rank_le` (B1), `prune_preserves_union`,
   `prune_keeps_nonempty`, `consolidated_rank_tracking`,
   `consolidated_lt_original_in_ranksAtEmpty`,
@@ -236,10 +204,9 @@ list/order theory, with no dependency on the flat `normalize`:
   `surviving_rank_below_domRank_from_nonempty`, `step_pairwise_disjoint`,
   `prune_slice_pairwise_disjoint` (extracted in R3).
 - **Run tracking:** `acceptingRun_*`, `macroStateSeq_succ`,
-  `accepting_run_visits_leftChild_inf` (C1), `run_containment` (flat;
-  tree-model `run_containment` proven in R5).
-- **Init:** `initialState`, `initialComponent` (single root, rank 0 — valid
-  degenerate tree), `priority_even_iff_green`, `msPriority`.
+  `accepting_run_visits_leftChild_inf_tree` (C1, tree-model),
+  `run_containment` (tree-model, proven R5).
+- **Init:** `initialComponent` (single root, rank 0 — valid degenerate tree), `priority_even_iff_green`.
 - **DomRank:** `frequently_le_min_eventually_ge` (hdomrank_ge_k).
 - **New tree-model lemmas (R1–R5):** `normalize_preserves_s`,
   `normalize_length`, `normalize_get_s`, `normalize_keeps_nonempty`,
@@ -263,7 +230,7 @@ The thesis soundness proof has 4 steps. Each maps to specific Lean lemmas.
 | Thesis step | det:lines | Thesis argument | Lean lemma | Status |
 |---|---|---|---|---|
 | **1(a) normalize** | 1462–1466 | Preserves ordering, closes gaps → lex smaller, same length | `normalize_profile_le` (Gap 1) | ✅ PROVEN |
-| **1(b) step** | 1468–1477 | Right branch: same rank. Left branch: child (longer). q_{i+1}∉Δ_t: better by rp_idx. | `hmono_step` case split (LC/RC); `profile_monotone` (q_{i+1}∉Δ_t); `cross_component_profileLEk_chain` (ANC <k framework); `h_ψ_rank` ✅ | ✅ structure + `profile_monotone` + RC scaffolding + ANC <k framework + h_ψ_rank; ⬜ 4 sorries (h_ψ_p, h_ψ_parent, ≥k seam, LC) |
+| **1(b) step** | 1468–1477 | Right branch: same rank. Left branch: child (longer). q_{i+1}∉Δ_t: better by rp_idx. | `hmono_step` case split (LC/RC); `profile_monotone` (q_{i+1}∉Δ_t); `cross_component_profileLEk_chain` (ANC <k framework); `h_ψ_rank` ✅ via `hpsi_rank_gen` | ✅ LC+RC <k cases, `profile_monotone`, ANC <k framework (h_ψ_p/h_ψ_rank/h_ψ_parent all proven); ⬜ 3 ≥k seams |
 | **1(c) prune <k unchanged** | 1479 | "no rank <k_i was red or green" → k-cut not influenced if m_i < k_i | `domRank ≥ k` hypothesis; `nonempty_of_rank_lt_domRank` (F1); `prune_preserves_low_rank_nonempty` | ✅ PROVEN (Pipeline.lean) |
 | **1(d) prune ≥k boundary** | 1482–1496 | If m_i≥k_i: at least one rank removed; k_i red → shift down; k_i green → overwrote; neither shortens k-cut | `hmono_step` ≥k case; `prune_absorb_rank_le_of_later_empty` | ⬜ SORRIED (inside hmono_step) |
 | **2 stabilization** | 1498–1506 | Finitely many profiles → ∃ i_0: p_i =_k p_{i+1} | `profileAt_stabilizes` (shifted to `i+1`) | ✅ PROVEN |
@@ -285,7 +252,7 @@ The thesis soundness proof has 4 steps. Each maps to specific Lean lemmas.
 
 ---
 
-## 6. Inventory: OBSOLETE (flat-model, false or useless after R6 switch)
+## 6a. Inventory: OBSOLETE (flat-model, deleted after R6 — historical)
 
 All OBSOLETE lemmas and `_broken` defs have been **DELETED** (R6 ✅).
 Section retained for historical reference.
@@ -297,11 +264,11 @@ Section retained for historical reference.
   `profileAt_singleton`, `kcutLast_profileAt_eq_of_idxOf`,
   `profileAt_succ_eq_sortedIndex`
 
-**True as list/step facts but USELESS for tree-model hmono** (which uses
-"longer profile = better", not position bounds):
+**True as list/step facts but were superseded** (the purge of Aug 31 2026
+deleted the unused ones: `sorted_prune_ranks_nodup` etc. — see purge commit):
 - `sorted_nodup_pos_le_rank`, `step_ranks_nodup`, `prune_ranks_nodup`,
-  `sorted_prune_ranks_nodup`, `step_rank_below_count`,
-  `rightChild_sorted_index_le`, `leftChild_sorted_index_le_of_empty_right`
+  `step_rank_below_count`, `rightChild_sorted_index_le`,
+  `leftChild_sorted_index_le_of_empty_right` (prose references only)
 
 **About the FLAT `normalize` (replaced by `normalize` analogs in R1):**
 - `normalize_preserves_s_with_index`, `normalize_sorts_by_rank`,
@@ -313,7 +280,7 @@ profiles in R7): `step3_4_combined`. Final assembly: `soundness` (the
 
 ---
 
-## 6. Design decisions (D0–D12)
+## 6b. Design decisions (D0–D12)
 
 | # | Decision | Status |
 |---|---|---|
@@ -395,14 +362,19 @@ lean-nbadet/
         │                              #   preSliceToComponent (~2690), msComponentTransition (~3226),
         │                              #   step_pairwise_disjoint / prune_slice_pairwise_disjoint (R3),
         │                              #   step_length / rc_survives_position / normalize_dense_rank_strictly_lt_of_missing (R8),
-        │                              #   99 declarations, 0 sorries, ALL PROVEN
-        ├── Examples.lean               # thesis running example (1 sorry: Set computability)
+        │                              #   ~107 declarations, 0 sorries, ALL PROVEN
+        ├── Examples.lean               # thesis running example (0 sorries; bridge
+        │                              #   verified by hand-trace audit, not machine-checked)
         └── Correctness/
-            └── Soundness.lean          # lem:nba_to_dpa — R0–R10 in progress
-                                       #   macroTransition/macroStateSeq (~2900),
-                                       #   run_containment (~2987), profileAt (~3060),
-                                       #   cross_component_profileLEk_chain (R8, ANC <k framework),
-                                       #   84 declarations, 2 sorry-declarations (5 sorries)
+            ├── ProfileTheory.lean      # pure kcut/lex profile theory (0 sorries)
+            ├── RankTree.lean           # parent tree + rankProfile laws + rp_idx
+            │                          #   + profile_monotone + normalize/cross-comp ≤ (0 sorries)
+            ├── Hpsi.lean               # ψ-translation (ANC) lemma family (0 sorries):
+            │                          #   hpsi, hpsi_val/slot_eq/pr_lt/s/r_exact/pos_lt,
+            │                          #   hpsi_rank(+_gen), hpsiComponent
+            └── Soundness.lean          # run-tracking, macroStateSeq, profileAt,
+                                       #   hmono_step (+ its list lemmas), step3_4,
+                                       #   soundness — 2 sorry-declarations (5 sorries)
 ```
 
 ---
@@ -455,11 +427,8 @@ lean-nbadet/
 
 ---
 
-*Living document. Update per session. The flat-model phase progress (Phases
-1–4, the `[P2-*]` decomposition, "hmono tractable core DONE") has been
-removed — it was built on the broken flat `normalize` and is obsolete. R6 deletion
-complete ✅. R7–R10 in progress (see status table above). R8 ANC <k framework
-(`cross_component_profileLEk_chain` + `rc_survives_position`) PROVEN; 3 sub-sorries
-in ANC <k (`h_ψ_p`, `h_ψ_rank`, `h_ψ_parent`) + seam + left-child + 2 soundness
-bridge remain. ⚠️ `maxHeartbeats` band-aid on `hmono_step` (perf, not correctness —
-see Open risks #5).*
+*Living document. Updated Aug 31 2026. All `_broken`/OBSOLETE deleted (R6 ✅);
+ANC <k framework fully proven (h_ψ_p/h_ψ_rank/h_ψ_parent ✅, LC+RC <k cases ✅);
+remaining: 3 ≥k seams in `hmono_step` + 2 soundness-bridge sorries (k-never-red,
+green-i.o.) — see blocker analysis above. ⚠️ `maxHeartbeats` band-aid on
+`hmono_step` (perf, not correctness — see Open risks #5).*
