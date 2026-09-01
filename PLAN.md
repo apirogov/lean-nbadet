@@ -128,7 +128,7 @@ errors before proceeding. All commits target 0 sorries.
 
 **Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
 
-**FAITHFULNESS AUDIT (Aug 31 2026, vs thesis det:1468–1496):**
+**FAITHFULNESS AUDIT** (Aug 31 2026, vs thesis det:1468–1496):**
 - Step case split: our `by_cases hp_rank : c_i.rank p < k` is equivalent to the
   thesis's `m_i ≥ k_i` split — for strictly-increasing profiles (proven:
   `rankProfile_strictly_increasing`) with last element = `c_i.rank p` (proven:
@@ -163,7 +163,6 @@ errors before proceeding. All commits target 0 sorries.
 3. **hgreen (1)** — i.o. LC visits: consolidated LC rank ≥ k (green argument);
    RC empty → green → domRank = k → priority 2k; RC non-empty → fresh rank
    ≥ poolSize > k → dense > k → kcut changes → contradicts hstable. ~300 lines.
-
 
 ### Historical sorry analysis (Aug 24 2026 — superseded by the blocker analysis above)
 
