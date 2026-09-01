@@ -126,7 +126,7 @@ errors before proceeding. All commits target 0 sorries.
 | 1 | `hmono_step` | 3 | (a) left-child ≥k seam — same structure as <k case but with no LC/RC parent link when RC empty; (b) right-child ≥k seam root sub-case; (c) right-child ≥k seam parent sub-case. **Key insight (unproven)**: for rank p ≥ k, c_i1.comp.rank u ≥ k (u = RC(p) survivor: unchanged rank p ≥ k, or consolidated→green→≥domRank≥k), so `profileLEk k (rp c_i1 u) (rp c_i parent-chain)`. Blocked: u's parent chain in c_i1 for ≥k p isn't ψ-preserved (h_ψ_parent only covers <k); thesis (det:1479) just asserts "k_i-cut not influenced". |
 | 2 | `soundness` bridge | 2 | (a) k-never-red (hgreen_io, det:1518–1532 Step 4): red + domRank=k → stability contradiction via "ranks > k get smaller after normalize" + run-state placement. (b) hgreen: green i.o. (C1 + left-child + hfrozen + stability, mirror of step3_4_combined Case A at i.o.). |
 
-**Next work order (updated Aug 31 2026, post-Hpsi blocker analysis):**
+**Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
 
 **Recommended order of attack — three self-contained work packages:**
 
@@ -160,6 +160,95 @@ This is a position-tracking argument over the pruned slice (~150 lines),
 dischargeable from `prune_slice_s_order` (order preservation) +
 `prune_slice_set_injective` + the ascending-profile bounds. Once proven,
 the snoc assembly completes WP-1.
+
+**WP-1 progress (Sep 1 2026): RC ≥k ROOT seam CLOSED (5 → 4 sorries).**
+
+New machinery (all proven, build-verified, commit b626581):
+- `ProfileTheory`: `kcut_head` (kcut preserves the head of a nonempty list),
+  `kcut_ne_nil_of_ne_nil`, `pairwise_lt_le_getLast` (sorted list: elements
+  ≤ last), `profileLT_cons_singleton` (profileLT (a :: t) [b] for a < b).
+- `Hpsi.prune_survivor_rank_ge`: a step entry with nonempty set and rank ≥ k
+  surviving prune at slot m has NORMALIZED rank ≥ k. Proof: surviving rank =
+  original (≥ k) or consolidated ≠ original → `ranksAtEmpty` → green →
+  `≥ domRank ≥ k` (domRank_le_of_green), then
+  `normalize_dense_rank_ge_of_frozen` (hfrozen) lifts to the dense rank.
+  This is the reusable "survivor floor" — the LC seam's inline copy of the
+  same argument (h_lc_rank_ge_k + hu_lc_ns_r_ge_k) can later be replaced by
+  a call to it.
+- Soundness: RC ≥k root sub-case proven: rp c_i p = [rank p] (kcut = [rank p]
+  by kcut_singleton); every element of rp c₁ u is ≤ c₁.rank u (floor +
+  pairwise_lt_le_getLast) ≤ rank p; kcut(rp c₁ u) is nonempty with head
+  a_head ≤ rank p; if a_head < k ≤ rank p → profileLT_cons_singleton;
+  if a_head ≥ k → kcut = [a_head] and singleton comparison (≤ or =).
+
+**WP-1 remaining architecture (Sep 1 2026, second analysis round):**
+
+The mixed-map ψ' chain-lemma route is DEAD (P-closure fails for ≥k parents;
+the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
+
+*RC ≥k parent sub-case (rank p ≥ k, c.parent p = some q):*
+- **Case A (rank q < k)** — boundary-parent fact `c₁.parent u = ψ q` holds.
+  Three conditions via `parent_eq_some`:
+  (i) u_raw < ψ q: position order of the two RC survivors (step 2p+1 < 2q+1);
+      NOTE `rc_pos_monotone` needs rank < k — use `prune_slice_s_order`
+      directly (it takes nonemptiness, which we have for both).
+  (ii) c₁.rank (ψ q) = rank q < k ≤ c₁.rank u: hpsi_r_exact + survivor floor.
+  (iii) minimality: every pr-slot m ∈ (u_raw, ψ q) has pr[m].r ≥ pr[u_raw].r.
+        PROOF SKETCH (verified by hand): survivors with step idx in
+        (2p+1, 2q+1) are RC(r)/LC(r), r ∈ (p, q], plus LC(q).
+        - RC(r): own rank ≥ rank p (parent_interval c (hp: p<r<q)); if
+          consolidated, it absorbed only empties in (2r+1, ≤2q+1) — RC(r″)
+          with r″ ∈ (r, q): rank r″ ≥ rank p (parent_interval) ⟹ floor ≥
+          rank p.
+        - LC(r): own rank poolSize + r > rank p; trailing empties = RC(r″)
+          ranks ≥ rank p (as above) and LC(r‴) fresh ranks > rank p ⟹ floor
+          ≥ rank p. Crucially RC(q) is NONEMPTY (rank q < k ≤ domRank), so
+          the next nonempty after any t ∈ (2p+1, 2q+1) is ≤ 2q+1 — the
+          trailing window stays inside (2p+1, 2q+1). ✓
+        MISSING LEMMA (the only new pruneWalk work, ~100–150 lines):
+        **range-restricted consolidation floor** — "the entry emitted for a
+        held entry h (at step idx t) has rank ≥ B, provided B ≤ h.r and every
+        empty entry in ps with step idx ∈ (t, idx of next nonempty) has rank
+        ≥ B". `consolidated_lt_original_in_ranksAtEmpty` is too coarse
+        (ranksAtEmpty is global); the range restriction needs a pruneWalk
+        induction tracking the current position. Once (iii) is available:
+        minimality via `normalize_rank_le_iff` (order iso), then
+        `parent_eq_some` gives c₁.parent u = ψ q, `rankProfile_cons_parent`
+        + the <k-chain PROFILE EQUALITY rp c₁ (ψ q) = rp c_i q (chain lemma
+        with P := <k + hpsi_r_exact pointwise equality — needs h_ψ_parent
+        EXTRACTED from hmono_step into Hpsi.lean, ~100 lines) + kcut of an
+        all-<k append (rp c_i q all <k, boundary = appended rank) +
+        `profileLT_append_last`/equality with c₁.rank u ≤ rank p. Case A
+        total ≈ 250–300 lines.
+- **Case B (rank q ≥ k)**: kcut(rp c_i p) = kcut(rp c_i q) (rp c_i q contains
+  the ≥k element rank q — needs `kcut_append_ge_of_mem_ge : (∃ x ∈ B, k ≤ x)
+  → kcut k (B ++ [r]) = kcut k B`, ~15 lines, NOT yet written). Then need
+  profileLEk k (rp c₁ u) (rp c_i q). Key structural facts (hand-verified):
+  (a) c₁.rank u ≥ k (survivor floor ✓ proven);
+  (b) u cannot be a <k slot: if it were, classification (h_classify) makes
+      u = ψ m with RC(m)'s set = RC(p)'s set ⟹ m = p (step-set injectivity)
+      ⟹ rank p < k, contradiction;
+  (c) INTERCEPTION: every pr-slot z > u_raw with ns[z].r < ns[u_raw].r lies
+      ON u's parent₁-chain (the chain's next hop is the NEAREST such slot,
+      so it cannot skip over z); hence the chain terminates at a root s_J
+      with rank s_J ≤ ns[z].r for every such z;
+  (d) if some <k position m > p exists, ψ m intercepts ⟹ rank s_J < k,
+      contradicting (a)+(b)-style chain analysis ⟹ in the all-≥k-chain
+      sub-case, no <k position lies right of p;
+  (e) OPEN END (the genuinely hard remainder): bounding the chain root's
+      rank by rank q / rank a₀ (p's tree root) when RC(a₀) is empty — the
+      interception bound needs SOME right-of-u_raw slot with ns-rank ≤ the
+      target. If RC(q) is nonempty with pr-rank < pr[u_raw].r, the
+      boundary-parent argument (ii)+(iii) with q in place of the <k parent
+      gives c₁.parent u = RC(q)'s slot and the recursion continues on q
+      (rank q < rank p — strong induction on rank). Sub-case A' (rank q < k)
+      is Case A; sub-case B' (rank q ≥ k, RC(q) nonempty, pr-rank ordered)
+      recurses; the truly stuck corner is RC(q) empty or pr-rank ≥ pr[u_raw].r.
+- **LC ≥k seam**: in the RC(p)-nonempty + pr[u_rc].r < pr[u_lc].r sub-case,
+  adjacency (u_rc = u_lc + 1 — needs only LC(p) nonempty for the count) +
+  `parent_eq_some` give parent₁(u_lc) = u_rc, and `profileLEk_append_ge`
+  (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
+  Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
 **WP-2: k-never-red (~300 lines).** Skeleton fully identified (see below).
 
@@ -409,12 +498,14 @@ lean-nbadet/
             ├── ProfileTheory.lean      # pure kcut/lex profile theory (0 sorries)
             ├── RankTree.lean           # parent tree + rankProfile laws + rp_idx
             │                          #   + profile_monotone + normalize/cross-comp ≤ (0 sorries)
-            ├── Hpsi.lean               # ψ-translation (ANC) lemma family (0 sorries):
+            ├── Hpsi.lean               # ψ-translation (ANC) lemma family + ≥k survivor
+            │                          #   floor (prune_survivor_rank_ge) (0 sorries):
             │                          #   hpsi, hpsi_val/slot_eq/pr_lt/s/r_exact/pos_lt,
             │                          #   hpsi_rank(+_gen), hpsiComponent
             └── Soundness.lean          # run-tracking, macroStateSeq, profileAt,
                                        #   hmono_step (+ its list lemmas), step3_4,
-                                       #   soundness — 2 sorry-declarations (5 sorries)
+                                       #   soundness — 2 sorry-declarations (4 sorries;
+                                       #   RC ≥k root seam closed Sep 1 2026)
 ```
 
 ---
