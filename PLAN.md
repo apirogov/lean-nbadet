@@ -250,6 +250,50 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**WP-1 progress (Sep 1 2026, round 2): floor machinery landed (commit 81ab2b6).**
+
+New proven machinery (0-sorry, full build green):
+- `Pipeline.List.foldl_min_ge` / `List.minD_ge`: minD never drops below B when
+  B bounds the default and every element.
+- `Pipeline.pruneWalk_floor`: if B bounds (i) the held entry's rank, (ii) every
+  trailing rank, and (iii) every rank in the remaining list, then every entry
+  the walk emits beyond `acc.sliceRev` has rank ≥ B. ~90 lines, plain
+  induction on the list threading (held, tr, acc).
+- `ProfileTheory.kcut_append_ge_of_mem_ge`: (∃ x ∈ p, k ≤ x) →
+  kcut k (p ++ [r]) = kcut k p — Case B's `kcut(rp c_i p) = kcut(rp c_i q)`
+  for rank q ≥ k is now a 3-line corollary (rankProfile_cons_parent +
+  rankProfile_last + this lemma).
+
+**Between-floor application plan (Sep 1 2026, precise):**
+Goal: every pr-slot m ∈ (u_raw, ψ q) has pr[m].r ≥ rank p (then
+normalize_rank_le_iff gives the parent_eq_some minimality for
+`c₁.parent u = ψ q`, Case A).
+1. SPLIT the walk at both window ends: ps = a ++ c ++ b″ with
+   a = ps.take (2p+2), c = ps[2p+2 .. 2q+1) (window interior),
+   via a `pruneWalk_append` lemma (∃ held' tr' acc', pruneWalk (a ++ b) ... =
+   pruneWalk b held' tr' acc', by induction on a; ~40 lines, NOT yet written).
+2. Apply `pruneWalk_floor` to the window-interior chunk c with state
+   (H = RC(p)'s entry, T = [], A) and B = rank p:
+   - hB_held: H = RC(p)'s entry, rank p ≤ rank p ✓;
+   - hB_tr: T = [] (tr resets at the held RC(p)) ✓;
+   - hB_l: EVERY window-interior entry (LC(r)/RC(r), r ∈ (p,q)) has step-rank
+     ≥ rank p: RC(r) by parent_interval, LC(r) fresh poolSize + r > rank p ✓.
+3. Conclusion: entries emitted while processing c have rank ≥ rank p. The
+   between-slots m ∈ (u_raw, ψ q) correspond (prune_slice_getElem_of_nonempty
+   + set injectivity + position monotonicity) to original indices in
+   [2p+2, 2q+1) = exactly c ✓.
+4. Discharge `x ∈ A.sliceRev` (the leftover disjunct) by SET-DISJOINTNESS:
+   A.sliceRev holds entries from ps-indices ≤ 2p, whose sets are disjoint
+   from x's set (step_pairwise_disjoint + distinct indices) — needs
+   "A.sliceRev entries come from prefix indices" (a walk invariant) OR the
+   cheaper route: A.sliceRev ⊆ final slice (walk-monotonicity) + slot
+   bookkeeping (A.sliceRev.length = u_raw, prefix emissions land < u_raw).
+5. Assemble: minimality via normalize_rank_le_iff (order iso, needs h_inj),
+   then parent_eq_some gives c₁.parent u = ψ q; rankProfile_cons_parent +
+   the <k-chain profile EQUALITY rp c₁ (ψ q) = rp c_i q (extract h_ψ_parent
+   from hmono_step into Hpsi.lean first, ~100 lines) + kcut of the all-<k
+   append + profileLT_append_last / kcut equality with c₁.rank u ≤ rank p.
+
 **WP-2: k-never-red (~300 lines).** Skeleton fully identified (see below).
 
 **WP-3: hgreen (~300 lines).** Mirror of step3_4_combined Case A at i.o.
