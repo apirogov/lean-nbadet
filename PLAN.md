@@ -250,6 +250,43 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**WP-1 progress (Sep 2 2026, round 3): RC ≥k root + RC ≥k parent Case A CLOSED.**
+
+Landed this round (all 0-sorry, full build green):
+- `Pipeline.prune_slice_rank_ge_between` (generic between-slot floor: survivor of
+  ps[i0] with i0 in (a,b), ps[b] nonempty, window-interior ranks ≥ B ⟹ the
+  survivor's pr-slot has rank ≥ B; replaced the component-specialized
+  window_survivor_rank_floor) + the position-translation glue:
+  `prune_slice_slot_eq_filter_count`, `prune_slice_mem_s_of_nonempty`,
+  `prune_slice_rank_ge_between_slots` (packaged σ-bounds form).
+- `ProfileTheory` helpers: lex_app_left_of_lex_length, lex_app_right_of_lex,
+  kcut_of_all_lt, takeWhile_append_ge, kcut_append_boundary, profileLT_congr,
+  profileLT_of_lex_of_length_eq, profileLT_append_lt_last,
+  **profileLT_append_boundaries** (the boundary-append comparison: all-<k X,Y,
+  ≥k r1≤r2, chain profileLT-or-eq ⟹ profileLT (X++[r1]) (Y++[r2]) ∨ equality;
+  ~180 lines, three length-cases in Form-1 + Form-2 via app_right + the
+  X[m] < r2 bound from hX+hr2).
+- Soundness: **RC ≥k root closed** (prune_survivor_rank_ge + kcut-head
+  first-element comparison, commit b626581) and **RC ≥k parent Case A closed**
+  (commit 57ff03b): by_cases on rank q < k; Case A = boundary-parent fact
+  c1.parent u = ψ q via parent_eq_some's three conditions
+  (position order via σ-identification + filter_nonempty_position_lt;
+  rank order via survivor floor; minimality via prune_slice_rank_ge_between_slots
+  with the window bound hB_win [LC(r) fresh poolSize+r > rank p by even/odd
+  mod-2 case analysis; RC(r) by parent_interval] transported through
+  normalize_rank_le_iff) + the profile argument (cons_parent on both sides,
+  both chains all-<k by elements-≤-last, kcut_append_boundary makes the kcuts
+  the raw appends, profileLT_append_boundaries with the chain inequality from
+  cross_component_profileLEk_chain at q + rank u ≤ rank p).
+
+Remaining sorries (4, baseline 4): LC ≥k seam (~1853), RC ≥k parent Case B
+(rank q ≥ k, ~2264), k-never-red (~2416), hgreen (~2461).
+
+Case B state: kcut(rp c_i p) = kcut(rp c_i q) is a 3-line corollary of
+kcut_append_ge_of_mem_ge (rank q ∈ rp c_i q, rank q ≥ k). Still needed:
+profileLEk k (rp c1 u) (rp c_i q) — the interception argument (c)+(d) and the
+open corner (e) (chain-root rank bound when RC(q)/RC(a₀) empty).
+
 **WP-1 progress (Sep 1 2026, round 2): floor machinery landed (commit 81ab2b6).**
 
 New proven machinery (0-sorry, full build green):
