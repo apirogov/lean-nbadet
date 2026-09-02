@@ -250,6 +250,45 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**Case B investigation (Sep 2 2026, round 4) — ground truth established, decision point.**
+
+Facts verified against the actual definitions (MacroState.parent, Pipeline.step/prune,
+Hpsi.hpsi_r_exact, h_classify in Soundness ~1445):
+- `Component.parent i` = nearest j > i with rank j < rank i (parent to the RIGHT);
+  chain profile [root,...,i] has increasing ranks, root rightmost.
+- `step` = for each i: LC(i) (accepting succ, fresh rank poolSize+i) at 2i,
+  RC(i) (non-accepting succ, rank c.rank i) at 2i+1.
+- **ns-rank < k ⟺ pr-rank < k ⟺ ψ-image** (⇐: hfrozen k ≤ #pr-entries with r<k
+  forces dense(v) ≥ k for v ≥ k; ⇒: h_classify + hpsi_r_exact + set-injectivity).
+- **<k exactness (NEW, not yet formalized): ns(ψ j) = rank j EXACTLY** in the
+  hmono_step context — the dominating-rank property forbids empty RC(j) for
+  rank j < k, so ALL k old ranks < k survive with exact values, making the
+  dense rank of rank j equal rank j. Strengthens h_ψ_rank's ≤ to =.
+- Sub-case B' (rank q ≥ k, RC(q) ≠ ∅): parent_eq_some's three conditions hold
+  (position: RC(q)-slot right of u_raw; rank: strict via RC(q)-slot's own
+  pr-rank = rank q ∈ [rank q, rank p); minimality: no j ∈ (p,q) has rank j <
+  rank p by nearest-parent) — goal reduces to the same statement for q, strong
+  induction on rank p. BUT wrinkle: needs the RC(q)-slot's ns-rank < c₁.rank u,
+  which fails if α̃(u_raw) < rank p (consolidation absorbed a smaller rank).
+- **Consolidation wrinkle (the real difficulty):** α̃(u_raw) = min(rank p,
+  absorbed trailing empties' ranks) can be < rank p — in the corner, the empty
+  RC(q) (rank q < rank p) itself can be absorbed into u's own rank when all of
+  LC(j),RC(j) for j ∈ (p,q] are empty. Similarly α̃(RC(q)) < rank q possible.
+- **THESIS (det:1487–1512) proves the ≥k case differently** — slice-level, not
+  per-slot: (1) no rank < k_i red/green (dominating rank) ⟹ the k_i-cut's <k
+  prefix untouched and its LENGTH cannot shrink (shrinking would need a <k
+  green); (2) normalize/prune/merge only reassign ≤ ranks, so cut values only
+  decrease; (3) if the boundary m_i was overwritten, the cut decreased directly.
+  "Neither prune nor merge can make the k_i-cut shorter, as for prune this
+  would imply that a rank < k_i was green and for merge, that it collapses
+  sets with ranks < k_i, which is forbidden."
+
+DECISION NEEDED: (A) push the per-slot route (B' recursion + corner head-on,
+multi-session, corner needs a new idea given the consolidation wrinkle) vs
+(B) re-anchor the ≥k remainder on the thesis's slice-level cut-preservation
+argument (formalize "k-cut cannot worsen through prune+normalize" as a
+slice lemma; the corner dissolves into it; Case A stays as proven).
+
 **WP-1 progress (Sep 2 2026, round 3): RC ≥k root + RC ≥k parent Case A CLOSED.**
 
 Landed this round (all 0-sorry, full build green):
