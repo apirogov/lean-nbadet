@@ -1543,6 +1543,50 @@ lemma pruneWalk_empties (em : PreSlice Q) (b : PreSlice Q) (h : PreEntry Q)
     · intro x hx
       exact hPres x hx
 
+/-- **First nonempty entry after an index** (used to locate the emission
+    point of a held entry): if `ps[N]` is nonempty and `i₀ < N`, then there is
+    a first nonempty index `j` in `(i₀, N]`. -/
+lemma exists_first_nonempty_after (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (d i₀ N : ℕ) (hEq : i₀ + d = N) (hi₀N : i₀ < N) (hN : N < ps.length)
+    (hneN : ((ps[N]'hN).s.Nonempty)) :
+    ∃ j, i₀ < j ∧ j ≤ N ∧ (∃ hj : j < ps.length, ((ps[j]'hj).s.Nonempty)) ∧
+      (∀ k, i₀ < k → k < j → ∀ hk : k < ps.length,
+        ¬ ((ps[k]'hk).s.Nonempty)) := by
+  revert hN hneN
+  induction d generalizing i₀ with
+  | zero =>
+    intro hN hneN
+    omega
+  | succ d ih =>
+    intro hN hneN
+    have hlen_next : i₀ + 1 < ps.length := by omega
+    by_cases hnext : ((ps[i₀ + 1]'hlen_next).s.Nonempty)
+    · refine ⟨i₀ + 1, by omega, by omega, ⟨hlen_next, hnext⟩, ?_⟩
+      intro k hk₁ hk₂ hk
+      exact absurd hk₂ (by omega)
+    · have hEq' : (i₀ + 1) + d = N := by omega
+      have hnextN : ((ps[N]'hN).s.Nonempty) := hneN
+      rcases Nat.eq_zero_or_pos d with hd0 | hdpos
+      · have hNe : i₀ + 1 = N := by omega
+        have hcontra : ((ps[i₀ + 1]'hlen_next).s.Nonempty) := by
+          have hEqEntry : ((ps[(i₀ + 1 : ℕ)]'hlen_next) : PreEntry Q) =
+              ((ps[N]'hN) : PreEntry Q) :=
+            congrArg (fun i => ps.get (i : Fin ps.length)) (Fin.ext hNe)
+          rw [hEqEntry]
+          exact hneN
+        exact absurd hcontra hnext
+      · have hlt : i₀ + 1 < N := by omega
+        have hind := ih (i₀ + 1) hEq' hlt hN hnextN
+        obtain ⟨j, hj₁, hj₂, hj₃, hj₄⟩ := hind
+        obtain ⟨hj, hne_j⟩ := hj₃
+        refine ⟨j, by omega, hj₂, ⟨hj, hne_j⟩, ?_⟩
+        intro k hk₁ hk₂ hk
+        have hle : i₀ + 1 ≤ k := by omega
+        rcases Nat.eq_or_lt_of_le hle with hke | hkg
+        · subst hke; exact hnext
+        · exact hj₄ k hkg hk₂ hk
+
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -2184,8 +2228,6 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
   rw [dif_pos m.2]; rfl
 
-/-- The `2*m`-th entry of `step nba c x` is position `m`'s left-child entry
-    `⟨leftChild nba c m x, poolSize + m⟩` (getElem? form). -/
 lemma step_getElem?_leftChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (m : Fin c.arity) :
@@ -3581,6 +3623,184 @@ lemma prune_slice_set_injective (ps : PreSlice Q)
     exact absurd h_inter (hne _ (List.getElem_mem hb)).ne_empty
 
 /-! ## `prune` preserves the order of surviving entries (`.s` sequence) -/
+
+/-- **Window survivor floor (RC ≥k parent seam, Case A core):** if every
+    entry of the step slice inside the window `(2p+1, 2q+1)` has step-rank
+    `≥ c.rank p` (parent-interval for right children, freshness for left
+    children), the entry at `i₀` in the window is nonempty with rank `≥ c.rank p`,
+    and RC(q)'s entry is nonempty, then the pruned-slice slot carrying the
+    survivor of `ps[i₀]` has rank `≥ c.rank p`.
+
+    *Proof:* the survivor of `ps[i₀]` is the held entry emitted at the first
+    nonempty index `jstar` after `i₀` (which exists and is `≤ 2q+1` since RC(q)
+    is nonempty); its consolidated rank is `minD (ps[i₀].r :: T')` where `T'`
+    collects the ranks of the empty entries in `(i₀, jstar)` — all inside the
+    window, hence `≥ c.rank p`; and `ps[i₀].r ≥ c.rank p`. Both bounds feed
+    `List.minD_ge`. -/
+lemma window_survivor_rank_floor {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (p q : Fin c.arity) (hpar : c.parent p = some q)
+    (hlen_step : 2*(q:ℕ)+1 < (step nba c x).length)
+    (hne_rcq : (rightChild nba c q x).Nonempty)
+    (hB_win : ∀ (j : ℕ), 2*(p:ℕ)+1 < j → j < 2*(q:ℕ)+1 →
+      ∀ hj : j < (step nba c x).length, (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r)
+    (i₀ : ℕ) (hi₀_lo : 2*(p:ℕ)+1 < i₀) (hi₀_hi : i₀ < 2*(q:ℕ)+1)
+    (hi₀ : i₀ < (step nba c x).length)
+    (hne_i₀ : ((step nba c x)[i₀]'hi₀).s.Nonempty)
+    (hB_i₀ : (c.rank p : ℕ) ≤ ((step nba c x)[i₀]'hi₀).r)
+    (m : ℕ) (hm : m < (prune (step nba c x)).slice.length)
+    (hm_s : ((prune (step nba c x)).slice[m]'hm).s = ((step nba c x)[i₀]'hi₀).s) :
+    (c.rank p : ℕ) ≤ ((prune (step nba c x)).slice[m]'hm).r := by
+  set ps := step nba c x with hps_def
+  -- the first nonempty index jstar after i₀ (exists since RC(q) at 2q+1 is nonempty)
+  have hlen_2q1 : 2*(q:ℕ)+1 < ps.length := hlen_step
+  have hne_2q1 : ((ps[2*(q:ℕ)+1]'hlen_2q1).s.Nonempty) := by
+    obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+      (step_getElem?_rightChild nba c x q)
+    have hEqEntry : ((ps[2*(q:ℕ)+1]'hlen_2q1) : PreEntry Q) =
+        ((ps[2*(q:ℕ)+1]'hbound) : PreEntry Q) := rfl
+    rw [hEqEntry, hget]
+    exact hne_rcq
+  obtain ⟨jstar, hjstar_lo, hjstar_hi, hjstar_ne, hjstar_min⟩ :=
+    exists_first_nonempty_after ps (2*(q:ℕ)+1 - i₀) i₀ (2*(q:ℕ)+1)
+      (by omega) (by omega) hlen_2q1 hne_2q1
+  obtain ⟨hjstar_len, hne_jstar⟩ := hjstar_ne
+  -- list splits
+  have hsplit1 : ps = ps.take i₀ ++ [ps[i₀]'hi₀] ++ ps.drop (i₀+1) := by
+    have h1 : ps.take (i₀+1) = ps.take i₀ ++ [ps[i₀]'hi₀] := by
+      rw [List.take_succ]; simp [hi₀]
+    have h2 : ps.take (i₀+1) ++ ps.drop (i₀+1) = ps := List.take_append_drop (i₀+1) ps
+    conv_lhs => rw [← h2, h1]
+  have hsplit2 : ps.drop (i₀+1) =
+      (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) := by
+    have h4 : ps.drop jstar = [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) := by
+      have h1b : ps.take (jstar+1) ++ ps.drop (jstar+1) = ps := List.take_append_drop (jstar+1) ps
+      rw [List.take_succ] at h1b
+      rw [show ps[jstar]? = some (ps[jstar]'hjstar_len) from by simp [hjstar_len],
+        Option.toList_some] at h1b
+      rw [List.append_assoc] at h1b
+      have h3b : ps.take jstar ++ ps.drop jstar = ps := List.take_append_drop jstar ps
+      have h4b : ps.take jstar ++ ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) =
+          ps.take jstar ++ ps.drop jstar := h1b.trans h3b.symm
+      exact List.append_right_injective _ h4b.symm
+    calc ps.drop (i₀+1)
+        = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ (ps.drop (i₀+1)).drop (jstar - (i₀+1)) :=
+          (List.take_append_drop (jstar - (i₀+1)) (ps.drop (i₀+1))).symm
+      _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ ps.drop jstar := by
+            rw [List.drop_drop, show (i₀+1) + (jstar - (i₀+1)) = jstar from by omega]
+      _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) := by
+            rw [h4]
+      _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) :=
+            (List.append_assoc _ _ _).symm
+  -- walk chain: split at the snoc ps[i₀], walk the empties, emit at ps[jstar]
+  obtain ⟨acc₁, hwalk1⟩ := pruneWalk_snoc_split (as := ps.take i₀) (e := ps[i₀]'hi₀)
+    (b := ps.drop (i₀+1)) none [] ⟨[], [], []⟩ hne_i₀
+  have hwalk1' : pruneWalk ps none [] ⟨[], [], []⟩ =
+      pruneWalk (ps.drop (i₀+1)) (some (ps[i₀]'hi₀)) [] acc₁ := by
+    conv_lhs => rw [hsplit1]
+    exact hwalk1
+  obtain ⟨T', acc₁', hwalk2, hT'bound, hT'pres⟩ :=
+    pruneWalk_empties (em := (ps.drop (i₀+1)).take (jstar - (i₀+1)))
+      (b := [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) (h := ps[i₀]'hi₀) [] acc₁
+      (by
+        intro g hg
+        obtain ⟨t, ht, hget⟩ := List.mem_iff_getElem.mp hg
+        have hlen_drop : (ps.drop (i₀+1)).length = ps.length - (i₀+1) := List.length_drop
+        have hlen_em : t < (ps.drop (i₀+1)).length := by
+          have hsub : ((ps.drop (i₀+1)).take (jstar - (i₀+1))).Sublist (ps.drop (i₀+1)) :=
+            List.take_sublist _ _
+          exact Nat.lt_of_lt_of_le ht hsub.length_le
+        have hk : (i₀+1) + t < ps.length := by
+          have hle : t ≤ (ps.drop (i₀+1)).length := Nat.le_of_lt hlen_em
+          have h2 := hlen_drop
+          omega
+        have hlt_jstar : (i₀+1) + t < jstar := by
+          have h1 : ((ps.drop (i₀+1)).take (jstar - (i₀+1))).length
+              = min (jstar - (i₀+1)) (ps.drop (i₀+1)).length := List.length_take
+          have h2 := hlen_em
+          have h3 := hjstar_lo
+          omega
+        have hg_ps : g = ps[(i₀+1) + t]'hk := by
+          rw [← hget, List.getElem_take, List.getElem_drop]
+        rw [hg_ps]
+        exact hjstar_min ((i₀+1) + t) (by omega) hlt_jstar hk)
+  have hwalk2' : pruneWalk (ps.drop (i₀+1)) (some (ps[i₀]'hi₀)) [] acc₁ =
+      pruneWalk ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) (some (ps[i₀]'hi₀)) T' acc₁' := by
+    conv_lhs => rw [hsplit2, List.append_assoc]
+    exact hwalk2
+  rw [List.cons_append] at hwalk2
+  have hstep3 : pruneWalk ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) (some (ps[i₀]'hi₀)) T' acc₁' =
+      pruneWalk (ps.drop (jstar+1)) (some (ps[jstar]'hjstar_len)) []
+        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :=
+    pruneWalk_cons_held_eq (f := ps[jstar]'hjstar_len) (rest := ps.drop (jstar+1))
+      (h := ps[i₀]'hi₀) T' acc₁' hne_jstar
+  -- the emitted entry's rank ≥ c.rank p
+  have hT'_le : ∀ y ∈ T', (c.rank p : ℕ) ≤ y := by
+    intro y hy
+    rcases hT'bound y hy with hmem | horg
+    · exact absurd hmem (by simp)
+    · obtain ⟨g, hg_mem, hg_r⟩ := horg
+      obtain ⟨t, ht, hget⟩ := List.mem_iff_getElem.mp hg_mem
+      have hlen_drop : (ps.drop (i₀+1)).length = ps.length - (i₀+1) := List.length_drop
+      have hk : (i₀+1) + t < ps.length := by
+        have hsub : ((ps.drop (i₀+1)).take (jstar - (i₀+1))).Sublist (ps.drop (i₀+1)) :=
+          List.take_sublist _ _
+        have hlt : t < (ps.drop (i₀+1)).length := Nat.lt_of_lt_of_le ht hsub.length_le
+        have h2 := hlen_drop
+        omega
+      have hlt_jstar : (i₀+1) + t < jstar := by
+        have hsub : ((ps.drop (i₀+1)).take (jstar - (i₀+1))).Sublist (ps.drop (i₀+1)) :=
+          List.take_sublist _ _
+        have h1 : ((ps.drop (i₀+1)).take (jstar - (i₀+1))).length
+            = min (jstar - (i₀+1)) (ps.drop (i₀+1)).length := List.length_take
+        have h2 := ht
+        have h3 := hjstar_lo
+        omega
+      have hg_ps : g = ps[(i₀+1) + t]'hk := by
+        rw [← hget, List.getElem_take, List.getElem_drop]
+      rw [← hg_r, hg_ps]
+      exact hB_win ((i₀+1) + t) (by omega) (by omega) (by omega)
+  have hminD : (c.rank p : ℕ) ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := by
+    refine List.minD_ge ((ps[i₀]'hi₀).r :: T') (ps[i₀]'hi₀).r hB_i₀ ?_
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hyT
+    · exact hB_i₀
+    · exact hT'_le y hyT
+  -- the emitted entry lives in the final pruned slice, at slot m
+  have hout : pruneWalk ps none [] ⟨[], [], []⟩ =
+      pruneWalk (ps.drop (jstar+1)) (some (ps[jstar]'hjstar_len)) []
+        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :=
+    hwalk1'.trans (hwalk2'.trans hstep3)
+  set acc'' := {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} with hacc''
+  let hE : PreEntry Q := PreEntry.mk (ps[i₀]'hi₀).s
+      (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T'))
+  have hE_mem_acc : hE ∈ ({acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} : PruneWalkResult Q).sliceRev := by
+    show hE ∈ PreEntry.mk (ps[i₀]'hi₀).s
+        (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev
+    exact List.mem_cons_self
+  have hE_mem_final : hE ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev := by
+    rw [hout]
+    exact pruneWalk_preserve (ps.drop (jstar+1)) (some (ps[jstar]'hjstar_len)) [] acc'' hE
+      hE_mem_acc
+  -- pr.slice = sliceRev.reverse; e* ∈ pr.slice at some index idx = m
+  have hpr_slice : (prune ps).slice =
+      (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse := rfl
+  obtain ⟨idx, hidx, hidx_get⟩ :=
+    List.mem_iff_getElem.mp
+      (List.mem_reverse.mpr hE_mem_final)
+  have hidx_s : ((prune ps).slice[idx]'hidx).s = (ps[i₀]'hi₀).s := by
+    have h1 : ((prune ps).slice[idx]'hidx : PreEntry Q) = hE := hidx_get
+    rw [h1]
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    rw [hps_def]
+    exact step_pairwise_disjoint nba c x
+  have hidx_eq : idx = m :=
+    prune_slice_set_injective ps hdisj idx m hidx hm (hidx_s.trans hm_s.symm)
+  subst hidx_eq
+  calc (c.rank p : ℕ) ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := hminD
+    _ = ((prune ps).slice[idx]'hidx).r := by
+        rw [show ((prune ps).slice[idx]'hidx : PreEntry Q) = hE from hidx_get]
 
 /-- The `.s` sequence produced by `pruneWalk` equals the accumulator's `.s`
     sequence, then the held entry's `.s`, then the remaining list's `.s`
