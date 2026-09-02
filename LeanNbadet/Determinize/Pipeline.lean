@@ -1433,6 +1433,116 @@ lemma pruneWalk_set_origin (l₀ l : PreSlice Q) (held : Option (PreEntry Q)) (t
           (fun f hf => hl_sub f (List.mem_cons_of_mem e hf)) hheld hacc x hx
 
 
+/-- **Position monotonicity:** the pruned-slice position formula
+    `#(nonempty in ps.take i)` is monotone nondecreasing in `i`. Used (with
+    `prune_slice_getElem_of_nonempty` + set injectivity) to translate between
+    pruned-slice slots and step-slice indices. -/
+lemma filter_nonempty_position_mono (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i j : ℕ) (hij : i ≤ j) :
+    ((ps.take i).filter (·.s.Nonempty)).length ≤
+      ((ps.take j).filter (·.s.Nonempty)).length := by
+  have hsub : (ps.take i).Sublist (ps.take j) := by
+    have h1 : ps.take i = (ps.take j).take i := by
+      rw [List.take_take]; congr 1; omega
+    exact h1 ▸ List.take_sublist i (ps.take j)
+  have hfil : ((ps.take i).filter (·.s.Nonempty)).Sublist
+      ((ps.take j).filter (·.s.Nonempty)) :=
+    List.Sublist.filter (p := fun e => e.s.Nonempty) hsub
+  exact hfil.length_le
+
+/-- One `pruneWalk` step over a nonempty head with a held entry: the held
+    entry is emitted with its consolidated rank and the head becomes held. -/
+lemma pruneWalk_cons_held_eq (f : PreEntry Q) (rest : PreSlice Q)
+    (h : PreEntry Q) (T : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : f.s.Nonempty) :
+    pruneWalk (f :: rest) (some h) T acc =
+      pruneWalk rest (some f) []
+        {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: T)⟩ :: acc.sliceRev,
+                  imgAlphaHat := f.r :: acc.imgAlphaHat} := by
+  simp only [pruneWalk, if_pos hne]
+
+/-- **pruneWalk preserves the accumulator:** entries already in `acc.sliceRev`
+    are carried through to the output (the walk only ever prepends to
+    `sliceRev`). -/
+lemma pruneWalk_preserve (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    ∀ x ∈ acc.sliceRev, x ∈ (pruneWalk l held tr acc).sliceRev := by
+  induction l generalizing held tr acc with
+  | nil =>
+    intro x hx
+    cases held with
+    | none => exact hx
+    | some h =>
+      have hout : (pruneWalk [] (some h) tr acc).sliceRev =
+          ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev := rfl
+      rw [hout]
+      exact List.mem_cons_of_mem _ hx
+  | cons e rest ih =>
+    intro x hx
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        have hstep : pruneWalk (e :: rest) none tr acc =
+            pruneWalk rest (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+          simp only [pruneWalk, if_pos hne]
+        rw [hstep]
+        exact ih (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} x hx
+      | some h =>
+        have hstep : pruneWalk (e :: rest) (some h) tr acc =
+            pruneWalk rest (some e) []
+              {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
+                        imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+          simp only [pruneWalk, if_pos hne]
+        rw [hstep]
+        exact ih (some e) []
+          {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
+                    imgAlphaHat := e.r :: acc.imgAlphaHat} x (List.mem_cons_of_mem _ hx)
+    · have hstep : pruneWalk (e :: rest) held tr acc =
+          pruneWalk rest held (e.r :: tr)
+            {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                      imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+        simp only [pruneWalk, if_neg hne]
+      rw [hstep]
+      exact ih held (e.r :: tr)
+        {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                  imgAlphaHat := e.r :: acc.imgAlphaHat} x hx
+
+/-- **pruneWalk over an all-empty chunk:** walking empties preserves the held
+    entry, accumulates their ranks into the trailing buffer, and leaves the
+    accumulated `sliceRev` intact. -/
+lemma pruneWalk_empties (em : PreSlice Q) (b : PreSlice Q) (h : PreEntry Q)
+    (T : List ℕ) (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h_em : ∀ g ∈ em, ¬ g.s.Nonempty) :
+    ∃ T' : List ℕ, ∃ acc' : PruneWalkResult Q,
+      pruneWalk (em ++ b) (some h) T acc = pruneWalk b (some h) T' acc' ∧
+      (∀ x ∈ T', x ∈ T ∨ ∃ g ∈ em, g.r = x) ∧
+      (∀ x ∈ acc.sliceRev, x ∈ acc'.sliceRev) := by
+  induction em generalizing T acc with
+  | nil => exact ⟨T, acc, rfl, fun x hx => Or.inl hx, fun x hx => hx⟩
+  | cons e rest ih =>
+    rw [List.cons_append]
+    have hstep : pruneWalk (e :: (rest ++ b)) (some h) T acc =
+        pruneWalk (rest ++ b) (some h) (e.r :: T)
+          {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                    imgAlphaHat := e.r :: acc.imgAlphaHat} := by
+      simp only [pruneWalk, if_neg (h_em e (List.mem_cons_self ..))]
+    obtain ⟨T', acc'', hEq, hInv, hPres⟩ := ih (e.r :: T)
+      {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                imgAlphaHat := e.r :: acc.imgAlphaHat}
+      (fun g hg => h_em g (List.mem_cons_of_mem e hg))
+    refine ⟨T', acc'', hstep.trans hEq, ?_, ?_⟩
+    · intro x hx
+      rcases hInv x hx with hmem | horg
+      · rcases List.mem_cons.mp hmem with rfl | hm
+        · exact Or.inr ⟨e, List.mem_cons_self .., rfl⟩
+        · exact Or.inl hm
+      · obtain ⟨g, hg_mem, hg_r⟩ := horg
+        exact Or.inr ⟨g, List.mem_cons_of_mem e hg_mem, hg_r⟩
+    · intro x hx
+      exact hPres x hx
+
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
