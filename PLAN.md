@@ -261,8 +261,8 @@ give profileLEk k for EVERY k (no kcut case analysis). `cross_component_profileL
 Target lemma (generalizes cross_component_profileLEk to subchain+decrease):
   chain_correspondence_profileLEk: if there is an order-preserving injection
   from the new chain of u to the old chain of p such that (i) retained ranks
-  are pointwise ≤ (ns(ψ-image) ≤ old rank; for <k nodes EXACTLY equal by the
-  <k-exactness fact), (ii) skipped old-chain nodes have ranks ≥ the next
+  are pointwise ≤ (ns(ψ-image) ≤ old rank; for <k nodes ns = #{old ranks
+  below} ≤ old rank), (ii) skipped old-chain nodes have ranks ≥ the next
   retained node's rank (automatic: chain ranks strictly decrease, so any
   forward skip lands on a SMALLER rank than the skipped node), and (iii) the
   new chain's <k tail is not a strict prefix of the old's <k prefix (the new
@@ -273,9 +273,11 @@ Target lemma (generalizes cross_component_profileLEk to subchain+decrease):
   prefixes fall through to the roots.
 
 Implementation order:
-1. `<k exactness`: ns(ψ j) = rank j in hmono_step context (dominating-rank
-   property ⟹ all k old ranks < k survive unconsolidated ⟹ dense exact).
-   ~80 lines, self-contained, strengthens Case A retroactively too.
+1. `<k count lemma`: ns(ψ j) = #{m : rank m < rank j} (ALL such RC(m) survive
+   unconsolidated by the dominating-rank property), hence ns(ψ j) ≤ rank j —
+   the h_ψ_rank ≤-form made constructive. NOTE: exact equality with rank j
+   needs downward-dense old ranks (NOT general — rank_injective ≠ surjective);
+   pointwise ≤ is what the correspondence lemma consumes.
 2. Chain-tail facts: the new chain's <k nodes form a contiguous ψ-image tail
    (chain pr-ranks strictly decrease; pr-rank < k ⟺ ψ-image).
 3. The correspondence lemma above, by the cross_component_profileLEk
