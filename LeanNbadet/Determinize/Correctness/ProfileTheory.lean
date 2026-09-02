@@ -1526,4 +1526,87 @@ lemma profile_stabilizes
     exact Nat.lt_irrefl _ (lt_of_le_of_lt (by omega) hrank_strict)
   · exact heq.symm
 
+/-! ### Append/Lex helpers for the ≥k parent case -/
+
+/-- Lex with equal-length left sides is preserved when appending arbitrary
+    tails to both sides. -/
+lemma lex_app_left_of_lex_length {α : Type*} [LinearOrder α] {X Z : List α}
+    (h : List.Lex (α := α) (· < ·) X Z) (hlen : X.length = Z.length)
+    (l₁ l₂ : List α) : List.Lex (α := α) (· < ·) (X ++ l₁) (Z ++ l₂) := by
+  revert hlen
+  induction h with
+  | nil =>
+    intro hlen
+    cases Z with
+    | nil => exact absurd hlen (by simp)
+    | cons z zs => simp at hlen
+  | rel hlt => intro _; exact List.Lex.rel hlt
+  | cons _ h_ih =>
+    intro hlen
+    refine List.Lex.cons (h_ih ?_)
+    simp only [List.length_cons] at hlen
+    omega
+
+/-- Lex is preserved when prepending a common prefix. -/
+lemma lex_app_right_of_lex {α : Type*} [LinearOrder α] {a b : List α}
+    (h : List.Lex (α := α) (· < ·) a b) (t : List α) :
+    List.Lex (α := α) (· < ·) (t ++ a) (t ++ b) := by
+  induction t with
+  | nil => simpa using h
+  | cons u t ih => exact List.Lex.cons ih
+
+/-- `kcut k p = p` when every element of `p` is `< k`. -/
+lemma kcut_of_all_lt {k : ℕ} {p : List ℕ} (h : ∀ x ∈ p, x < k) : kcut k p = p := by
+  have hT : p.takeWhile (· < k) = p :=
+    List.takeWhile_eq_self_iff.mpr
+      (fun x hx => decide_eq_true_iff.mpr (h x hx))
+  have hD : p.dropWhile (· < k) = [] :=
+    List.dropWhile_eq_nil_iff.mpr
+      (fun x hx => decide_eq_true_iff.mpr (h x hx))
+  unfold kcut
+  rw [hT, hD]
+  simp
+
+/-- The `<k`-takeWhile of `A ++ [r]` is `A` when `A` is all-`<k` and `r ≥ k`. -/
+lemma takeWhile_append_ge {k r : ℕ} {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
+    (A ++ [r]).takeWhile (· < k) = A := by
+  induction A with
+  | nil =>
+    have hr' : ¬(r < k) := Nat.not_lt.mpr hr
+    simp [hr']
+  | cons a t ih =>
+    have hdec : decide ((a : ℕ) < k) = true := decide_eq_true_iff.mpr (hA a (by simp))
+    rw [List.cons_append, List.takeWhile_cons, hdec, if_pos rfl,
+      ih (fun x hx => hA x (by simp [hx]))]
+
+/-- `kcut k (A ++ [r]) = A ++ [r]` when `A` is all-`<k` and `r ≥ k`. -/
+lemma kcut_append_boundary {k r : ℕ} {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) : kcut k (A ++ [r]) = A ++ [r] := by
+  have htake := takeWhile_append_ge hA hr
+  have hTD := List.takeWhile_append_dropWhile (p := fun x => decide (x < k)) (l := A ++ [r])
+  rw [htake] at hTD
+  have hdrop : (A ++ [r]).dropWhile (· < k) = [r] := by
+    have h1 : A ++ (A ++ [r]).dropWhile (· < k) = A ++ [r] := hTD
+    exact List.append_right_injective _ h1
+  unfold kcut
+  rw [htake, hdrop]
+
+/-- Same length + Lex implies `profileLT`. -/
+lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
+    (hlex : List.Lex (· < ·) a b) (hlen : a.length = b.length) : profileLT a b := by
+  have h1 : min a.length b.length = a.length := min_eq_left hlen.le
+  have h2 : List.take a.length a = a := List.take_length
+  have h3 : List.take a.length b = b := by rw [hlen]; exact List.take_length
+  unfold profileLT
+  simp only [h1, h2, h3]
+  exact Or.inl hlex
+
+/-- Appending a strictly smaller last element to a common prefix is `profileLT`. -/
+lemma profileLT_append_lt_last {A : List ℕ} {x y : ℕ} (hxy : x < y) :
+    profileLT (A ++ [x]) (A ++ [y]) := by
+  refine profileLT_of_lex_of_length_eq
+    (lex_app_right_of_lex (List.Lex.rel hxy) A) ?_
+  simp [List.length_append]
+
 end LeanNbadet.Determinize.Soundness
