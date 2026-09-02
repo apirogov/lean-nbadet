@@ -250,6 +250,43 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**Slice-level route adopted (Sep 2 2026, round 5) — implementation plan.**
+
+Decision: thesis slice-level route (user-confirmed). Key tool discovered:
+`ProfileTheory.profileLEk_of_pointwise_le` — equal-length pointwise-≤ lists
+give profileLEk k for EVERY k (no kcut case analysis). `cross_component_profileLEk`
+(RankTree ~1199) is exactly this shape via a ψ-correspondence induction
+(root case + cons_parent case, strong induction on arity - (j+1)).
+
+Target lemma (generalizes cross_component_profileLEk to subchain+decrease):
+  chain_correspondence_profileLEk: if there is an order-preserving injection
+  from the new chain of u to the old chain of p such that (i) retained ranks
+  are pointwise ≤ (ns(ψ-image) ≤ old rank; for <k nodes EXACTLY equal by the
+  <k-exactness fact), (ii) skipped old-chain nodes have ranks ≥ the next
+  retained node's rank (automatic: chain ranks strictly decrease, so any
+  forward skip lands on a SMALLER rank than the skipped node), and (iii) the
+  new chain's <k tail is not a strict prefix of the old's <k prefix (the new
+  chain root's rank ≤ the old chain root's rank — both chains descend to
+  their tree roots), then profileLEk k (rp c₁ u) (rp c_i p) for every k.
+  Deviation analysis: at the first divergence the new element is SMALLER
+  (chain ranks decrease along the old chain), so lex-LT holds there; equal
+  prefixes fall through to the roots.
+
+Implementation order:
+1. `<k exactness`: ns(ψ j) = rank j in hmono_step context (dominating-rank
+   property ⟹ all k old ranks < k survive unconsolidated ⟹ dense exact).
+   ~80 lines, self-contained, strengthens Case A retroactively too.
+2. Chain-tail facts: the new chain's <k nodes form a contiguous ψ-image tail
+   (chain pr-ranks strictly decrease; pr-rank < k ⟺ ψ-image).
+3. The correspondence lemma above, by the cross_component_profileLEk
+   induction skeleton (root + cons_parent, measure arity-(j+1)).
+4. Case B closes by instantiating (3); Case A can be re-derived from (3)
+   (optional cleanup; keep the proven path).
+
+Note: prune-entry consolidation (α̃ = min over absorbed trailing empties)
+is the only obstacle to pointwise-≤ on ≥k nodes; the survivor-floor lemma
+(prune_survivor_rank_ge) and green/dominating-rank machinery bound it.
+
 **Case B investigation (Sep 2 2026, round 4) — ground truth established, decision point.**
 
 Facts verified against the actual definitions (MacroState.parent, Pipeline.step/prune,
