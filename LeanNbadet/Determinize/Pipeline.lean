@@ -3624,47 +3624,37 @@ lemma prune_slice_set_injective (ps : PreSlice Q)
 
 /-! ## `prune` preserves the order of surviving entries (`.s` sequence) -/
 
-/-- **Window survivor floor (RC ≥k parent seam, Case A core):** if every
-    entry of the step slice inside the window `(2p+1, 2q+1)` has step-rank
-    `≥ c.rank p` (parent-interval for right children, freshness for left
-    children), the entry at `i₀` in the window is nonempty with rank `≥ c.rank p`,
-    and RC(q)'s entry is nonempty, then the pruned-slice slot carrying the
-    survivor of `ps[i₀]` has rank `≥ c.rank p`.
+/-- **Between-slot floor (generic):** if `ps[a]` and `ps[b]` are nonempty with
+    `a < b`, every entry of `ps` strictly between `a` and `b` has rank `≥ B`,
+    and `m` is a pruned-slice slot strictly between the survivor-slots of
+    `ps[a]` and `ps[b]` (i.e. between `#(nonempty in ps.take a)` and
+    `#(nonempty in ps.take b)`), then `pr[m].r ≥ B`.
 
-    *Proof:* the survivor of `ps[i₀]` is the held entry emitted at the first
-    nonempty index `jstar` after `i₀` (which exists and is `≤ 2q+1` since RC(q)
-    is nonempty); its consolidated rank is `minD (ps[i₀].r :: T')` where `T'`
-    collects the ranks of the empty entries in `(i₀, jstar)` — all inside the
-    window, hence `≥ c.rank p`; and `ps[i₀].r ≥ c.rank p`. Both bounds feed
-    `List.minD_ge`. -/
-lemma window_survivor_rank_floor {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
+    *Proof:* `pr[m]` carries the survivor of some `ps[j]` with `a < j < b`
+    (position translation via the filtered-s-sequence equality and set
+    injectivity). The survivor of `ps[j]` is the held entry emitted at the
+    first nonempty index `jstar` after `j` (which exists and is `≤ b` since
+    `ps[b]` is nonempty); its consolidated rank is `minD (ps[j].r :: T')`
+    where `T'` collects the ranks of the empty entries in `(j, jstar)` — all
+    inside `(a, b)`, hence `≥ B`; and `ps[j].r ≥ B` by `hB_win`. Both bounds
+    feed `List.minD_ge`. -/
+lemma prune_slice_rank_ge_between (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (p q : Fin c.arity) (hpar : c.parent p = some q)
-    (hlen_step : 2*(q:ℕ)+1 < (step nba c x).length)
-    (hne_rcq : (rightChild nba c q x).Nonempty)
-    (hB_win : ∀ (j : ℕ), 2*(p:ℕ)+1 < j → j < 2*(q:ℕ)+1 →
-      ∀ hj : j < (step nba c x).length, (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r)
-    (i₀ : ℕ) (hi₀_lo : 2*(p:ℕ)+1 < i₀) (hi₀_hi : i₀ < 2*(q:ℕ)+1)
-    (hi₀ : i₀ < (step nba c x).length)
-    (hne_i₀ : ((step nba c x)[i₀]'hi₀).s.Nonempty)
-    (hB_i₀ : (c.rank p : ℕ) ≤ ((step nba c x)[i₀]'hi₀).r)
-    (m : ℕ) (hm : m < (prune (step nba c x)).slice.length)
-    (hm_s : ((prune (step nba c x)).slice[m]'hm).s = ((step nba c x)[i₀]'hi₀).s) :
-    (c.rank p : ℕ) ≤ ((prune (step nba c x)).slice[m]'hm).r := by
-  set ps := step nba c x with hps_def
-  -- the first nonempty index jstar after i₀ (exists since RC(q) at 2q+1 is nonempty)
-  have hlen_2q1 : 2*(q:ℕ)+1 < ps.length := hlen_step
-  have hne_2q1 : ((ps[2*(q:ℕ)+1]'hlen_2q1).s.Nonempty) := by
-    obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
-      (step_getElem?_rightChild nba c x q)
-    have hEqEntry : ((ps[2*(q:ℕ)+1]'hlen_2q1) : PreEntry Q) =
-        ((ps[2*(q:ℕ)+1]'hbound) : PreEntry Q) := rfl
-    rw [hEqEntry, hget]
-    exact hne_rcq
+    (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
+    (B : ℕ) (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
+    (hne_b : (ps[b]'hb).s.Nonempty)
+    (hB_win : ∀ (j : ℕ), a < j → j < b → ∀ hj : j < ps.length, B ≤ (ps[j]'hj).r)
+    (i₀ : ℕ) (hi₀_lo : a < i₀) (hi₀_hi : i₀ < b)
+    (hi₀ : i₀ < ps.length)
+    (hne_i₀ : (ps[i₀]'hi₀).s.Nonempty)
+    (m : ℕ) (hm : m < (prune ps).slice.length)
+    (hm_s : ((prune ps).slice[m]'hm).s = (ps[i₀]'hi₀).s) :
+    B ≤ ((prune ps).slice[m]'hm).r := by
+  have hB_i₀ : B ≤ (ps[i₀]'hi₀).r := hB_win i₀ hi₀_lo hi₀_hi hi₀
+  -- the first nonempty index jstar after i₀ (exists since ps[b] is nonempty)
   obtain ⟨jstar, hjstar_lo, hjstar_hi, hjstar_ne, hjstar_min⟩ :=
-    exists_first_nonempty_after ps (2*(q:ℕ)+1 - i₀) i₀ (2*(q:ℕ)+1)
-      (by omega) (by omega) hlen_2q1 hne_2q1
+    exists_first_nonempty_after ps (b - i₀) i₀ b
+      (by omega) (by omega) hb hne_b
   obtain ⟨hjstar_len, hne_jstar⟩ := hjstar_ne
   -- list splits
   have hsplit1 : ps = ps.take i₀ ++ [ps[i₀]'hi₀] ++ ps.drop (i₀+1) := by
@@ -3735,8 +3725,8 @@ lemma window_survivor_rank_floor {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fin
         {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :=
     pruneWalk_cons_held_eq (f := ps[jstar]'hjstar_len) (rest := ps.drop (jstar+1))
       (h := ps[i₀]'hi₀) T' acc₁' hne_jstar
-  -- the emitted entry's rank ≥ c.rank p
-  have hT'_le : ∀ y ∈ T', (c.rank p : ℕ) ≤ y := by
+  -- the emitted entry's rank ≥ B
+  have hT'_le : ∀ y ∈ T', B ≤ y := by
     intro y hy
     rcases hT'bound y hy with hmem | horg
     · exact absurd hmem (by simp)
@@ -3761,7 +3751,7 @@ lemma window_survivor_rank_floor {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fin
         rw [← hget, List.getElem_take, List.getElem_drop]
       rw [← hg_r, hg_ps]
       exact hB_win ((i₀+1) + t) (by omega) (by omega) (by omega)
-  have hminD : (c.rank p : ℕ) ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := by
+  have hminD : B ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := by
     refine List.minD_ge ((ps[i₀]'hi₀).r :: T') (ps[i₀]'hi₀).r hB_i₀ ?_
     intro y hy
     rcases List.mem_cons.mp hy with rfl | hyT
@@ -3792,13 +3782,10 @@ lemma window_survivor_rank_floor {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fin
   have hidx_s : ((prune ps).slice[idx]'hidx).s = (ps[i₀]'hi₀).s := by
     have h1 : ((prune ps).slice[idx]'hidx : PreEntry Q) = hE := hidx_get
     rw [h1]
-  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
-    rw [hps_def]
-    exact step_pairwise_disjoint nba c x
   have hidx_eq : idx = m :=
-    prune_slice_set_injective ps hdisj idx m hidx hm (hidx_s.trans hm_s.symm)
+    prune_slice_set_injective ps hdisj_ps idx m hidx hm (hidx_s.trans hm_s.symm)
   subst hidx_eq
-  calc (c.rank p : ℕ) ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := hminD
+  calc B ≤ List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T') := hminD
     _ = ((prune ps).slice[idx]'hidx).r := by
         rw [show ((prune ps).slice[idx]'hidx : PreEntry Q) = hE from hidx_get]
 
@@ -3958,6 +3945,72 @@ lemma prune_slice_getElem_of_nonempty (ps : PreSlice Q)
   rw [List.getElem?_eq_getElem h_len_map] at h1
   have hinj := Option.some.inj h1
   simpa using hinj
+
+/-- A pruned-slice slot carrying the set of a nonempty entry `ps[j]` is exactly
+    the survivor-slot `#(nonempty in ps.take j)`. -/
+lemma prune_slice_slot_eq_filter_count (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
+    (j : ℕ) (hj : j < ps.length) (hne : (ps[j]'hj).s.Nonempty)
+    (m : ℕ) (hm : m < (prune ps).slice.length)
+    (hm_s : ((prune ps).slice[m]'hm).s = (ps[j]'hj).s) :
+    m = ((ps.take j).filter (·.s.Nonempty)).length := by
+  obtain ⟨a, ha, ha_s, rfl_a⟩ := prune_slice_getElem_of_nonempty ps j hj hne
+  have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
+    rw [hm_s, ha_s]
+  have : m = a := prune_slice_set_injective ps hdisj_ps m a hm ha hsame
+  rw [this]; exact rfl_a
+
+/-- A nonempty pruned-slice slot's set comes from some nonempty entry of `ps`. -/
+lemma prune_slice_mem_s_of_nonempty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (m : ℕ) (hm : m < (prune ps).slice.length)
+    (hne : ((prune ps).slice[m]'hm).s.Nonempty) :
+    ∃ (j : ℕ) (hj : j < ps.length),
+      (ps[j]'hj).s = ((prune ps).slice[m]'hm).s ∧ (ps[j]'hj).s.Nonempty := by
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have hmem : ((prune ps).slice[m]'hm).s ∈
+      ((prune ps).slice.map (·.s)) :=
+    List.mem_map.mpr ⟨(prune ps).slice[m]'hm, List.mem_iff_getElem.mpr ⟨m, hm, rfl⟩, rfl⟩
+  rw [hmap] at hmem
+  obtain ⟨e, he_mem, he_s⟩ := List.mem_map.mp hmem
+  have he_filt := (List.mem_filter.mp he_mem).2
+  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp (List.mem_filter.mp he_mem).1
+  refine ⟨j, hj, ?_, ?_⟩
+  · rw [hje]; exact he_s
+  · rw [hje]; exact decide_eq_true_iff.mp he_filt
+
+/-- **Between-slot floor (packaged):** if `ps[a]` and `ps[b]` are nonempty with
+    `a < b`, every entry of `ps` strictly between them has rank `≥ B`, and `m`
+    is a pruned-slice slot strictly between the survivor-slots of `ps[a]` and
+    `ps[b]`, then `pr[m].r ≥ B`. -/
+lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
+    (B : ℕ) (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
+    (hne_b : (ps[b]'hb).s.Nonempty)
+    (hB_win : ∀ (j : ℕ), a < j → j < b → ∀ hj : j < ps.length, B ≤ (ps[j]'hj).r)
+    (m : ℕ) (hm : m < (prune ps).slice.length)
+    (hgt : ((ps.take a).filter (·.s.Nonempty)).length < m)
+    (hlt : m < ((ps.take b).filter (·.s.Nonempty)).length) :
+    B ≤ ((prune ps).slice[m]'hm).r := by
+  have hne_m : ((prune ps).slice[m]'hm).s.Nonempty :=
+    prune_keeps_nonempty ps ((prune ps).slice[m]'hm) (List.getElem_mem hm)
+  obtain ⟨j, hj, hjs, hjne⟩ := prune_slice_mem_s_of_nonempty ps m hm hne_m
+  have hm_count : m = ((ps.take j).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj_ps j hj hjne m hm hjs.symm
+  have hj_gt : a < j := by
+    by_contra hcon
+    push_neg at hcon
+    have hmono := filter_nonempty_position_mono ps j a (Nat.le_of_lt_succ (by omega))
+    omega
+  have hj_lt : j < b := by
+    by_contra hcon
+    push_neg at hcon
+    have hmono := filter_nonempty_position_mono ps b j hcon
+    omega
+  exact prune_slice_rank_ge_between ps hdisj_ps B a b ha hb hab hne_b hB_win j
+    hj_gt hj_lt hj hjne m hm (by rw [hjs])
 
 /-- **Order preservation (`W11`):** the surviving entries' relative order in the
     pruned slice matches their order in the input. -/
