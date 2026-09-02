@@ -1609,4 +1609,174 @@ lemma profileLT_append_lt_last {A : List ℕ} {x y : ℕ} (hxy : x < y) :
     (lex_app_right_of_lex (List.Lex.rel hxy) A) ?_
   simp [List.length_append]
 
+/-- `l.take n = l` when `n ≥ |l|`. -/
+private lemma take_all_of_ge {l : List ℕ} {n : ℕ} (h : l.length ≤ n) : l.take n = l := by
+  have h1 := List.take_append_drop n l
+  rw [List.drop_eq_nil_of_le h, List.append_nil] at h1
+  exact h1
+
+/-- `l.take (m+1) = l.take m ++ [l[m]]` when `m < |l|`. -/
+private lemma take_succ_get {l : List ℕ} {m : ℕ} (h : m < l.length) :
+    l.take (m + 1) = l.take m ++ [l[m]] := by
+  have h1 : l[m]? = some (l[m]'h) := List.getElem?_eq_getElem h
+  rw [List.take_succ, h1, Option.toList_some]
+
+/-- **Boundary-append comparison:** if `X` and `Y` are all-`<k` lists, `r₁, r₂ ≥ k`,
+    the chain comparison is `profileLT X Y ∨ X = Y`, and `r₁ ≤ r₂`, then
+    `profileLT (X ++ [r₁]) (Y ++ [r₂]) ∨ (X ++ [r₁]) = (Y ++ [r₂])`. -/
+lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
+    (hX : ∀ x ∈ X, x < k) (hY : ∀ y ∈ Y, y < k)
+    (hr₁ : k ≤ r₁) (hr₂ : k ≤ r₂)
+    (hchain : profileLT X Y ∨ X = Y)
+    (hr₁r₂ : r₁ ≤ r₂) :
+    profileLT (X ++ [r₁]) (Y ++ [r₂]) ∨ (X ++ [r₁]) = (Y ++ [r₂]) := by
+  rcases hchain with hlt | heq
+  · -- the chains are strictly ordered: compare the (m+1)-prefixes
+    simp only [profileLT] at hlt
+    rcases hlt with h1 | h2
+    · -- Form 1: X.take m < Y.take m
+      rcases Nat.le_total X.length Y.length with hXY | hYX
+      · -- |X| ≤ |Y|: m = |X|
+        have hmeq : min X.length Y.length = X.length := Nat.min_eq_left hXY
+        rw [hmeq] at h1
+        rw [List.take_length] at h1
+        -- h1 : X < Y.take |X|
+        by_cases hYe : Y.length = X.length
+        · -- equal lengths: both takes are the full appends
+          have hL1 : (X ++ [r₁]).length = X.length + 1 := by simp [List.length_append]
+          have hL2 : (Y ++ [r₂]).length = Y.length + 1 := by simp [List.length_append]
+          have hmin' : min (X ++ [r₁]).length (Y ++ [r₂]).length = X.length + 1 := by
+            rw [hL1, hL2]; omega
+          have htakeX : (X ++ [r₁]).take (X.length + 1) = X ++ [r₁] :=
+            take_all_of_ge (by rw [hL1])
+          have htakeY : (Y ++ [r₂]).take (X.length + 1) = Y ++ [r₂] :=
+            take_all_of_ge (by rw [hL2, hYe])
+          have hYtake_eq : Y.take X.length = Y := by
+            rw [show X.length = Y.length from hYe.symm, List.take_length]
+          rw [hYtake_eq] at h1
+          refine Or.inl ?_
+          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
+            (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
+              (X ++ [r₁]).length > (Y ++ [r₂]).length)
+          rw [hmin', htakeX, htakeY]
+          exact Or.inl (lex_app_left_of_lex_length h1 hYe.symm [r₁] [r₂])
+        · -- |Y| > |X|: the second take is Y.take |X| ++ [Y[|X|]]
+          have hYgt : X.length < Y.length := by omega
+          have hL1 : (X ++ [r₁]).length = X.length + 1 := by simp [List.length_append]
+          have hL2 : (Y ++ [r₂]).length = Y.length + 1 := by simp [List.length_append]
+          have hmin' : min (X ++ [r₁]).length (Y ++ [r₂]).length = X.length + 1 := by
+            rw [hL1, hL2]; omega
+          have htakeX : (X ++ [r₁]).take (X.length + 1) = X ++ [r₁] :=
+            take_all_of_ge (by rw [hL1])
+          have htakeY : (Y ++ [r₂]).take (X.length + 1)
+              = Y.take X.length ++ [Y[X.length]] := by
+            rw [List.take_append, take_succ_get hYgt]
+            have h0 : [r₂].take (X.length + 1 - Y.length) = [] := by
+              have hsub : X.length + 1 - Y.length = 0 := by omega
+              simp [hsub]
+            rw [h0, List.append_nil]
+          refine Or.inl ?_
+          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
+            (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
+              (X ++ [r₁]).length > (Y ++ [r₂]).length)
+          rw [hmin', htakeX, htakeY]
+          exact Or.inl (lex_app_left_of_lex_length h1 (by
+            have h := List.length_take (i := X.length) (l := Y)
+            omega) [r₁] [Y[X.length]])
+      · -- |Y| ≤ |X|: m = |Y|, the second take is Y ++ [r₂]
+        have hmeq : min X.length Y.length = Y.length := Nat.min_eq_right hYX
+        rw [hmeq] at h1
+        rw [List.take_length] at h1
+        -- h1 : X.take |Y| < Y
+        have hL2 : (Y ++ [r₂]).length = Y.length + 1 := by simp [List.length_append]
+        have htakeY : (Y ++ [r₂]).take (Y.length + 1) = Y ++ [r₂] :=
+          take_all_of_ge (by rw [hL2])
+        by_cases hXe : X.length = Y.length
+        · -- |X| = |Y|: X.take |Y| = X, both takes are the full appends
+          have hXfull : X.take Y.length = X := by
+            rw [show Y.length = X.length from hXe.symm, List.take_length]
+          rw [hXfull] at h1
+          -- h1 : X < Y
+          have hL1 : (X ++ [r₁]).length = X.length + 1 := by simp [List.length_append]
+          have hmin' : min (X ++ [r₁]).length (Y ++ [r₂]).length = Y.length + 1 := by
+            rw [hL1, hL2, hXe]; omega
+          have htakeX : (X ++ [r₁]).take (Y.length + 1) = X ++ [r₁] :=
+            take_all_of_ge (by rw [hL1, hXe])
+          refine Or.inl ?_
+          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
+            (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
+              (X ++ [r₁]).length > (Y ++ [r₂]).length)
+          rw [hmin', htakeX, htakeY]
+          exact Or.inl (lex_app_left_of_lex_length h1 hXe [r₁] [r₂])
+        · -- |Y| < |X|: the first take is X.take |Y| ++ [X[|Y|]]
+          have hYlt : Y.length < X.length := Nat.lt_of_le_of_ne hYX (fun h => hXe h.symm)
+          have hL1 : (X ++ [r₁]).length = X.length + 1 := by simp [List.length_append]
+          have hmin' : min (X ++ [r₁]).length (Y ++ [r₂]).length = Y.length + 1 := by
+            rw [hL1, hL2]; omega
+          have htakeX : (X ++ [r₁]).take (Y.length + 1)
+              = X.take Y.length ++ [X[Y.length]] := by
+            rw [List.take_append, take_succ_get hYlt]
+            have h0 : [r₁].take (Y.length + 1 - X.length) = [] := by
+              have hsub : Y.length + 1 - X.length = 0 := by omega
+              simp [hsub]
+            rw [h0, List.append_nil]
+          refine Or.inl ?_
+          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
+            (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+              = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
+              (X ++ [r₁]).length > (Y ++ [r₂]).length)
+          rw [hmin', htakeX, htakeY]
+          exact Or.inl (lex_app_left_of_lex_length h1 (by
+            have h := List.length_take (i := Y.length) (l := X)
+            omega) [X[Y.length]] [r₂])
+    · -- Form 2: X.take m = Y.take m ∧ |X| > |Y|
+      obtain ⟨htake_eq, hlen_gt⟩ := h2
+      have hYlt : Y.length < X.length := hlen_gt
+      have hYle : Y.length ≤ X.length := Nat.le_of_lt hYlt
+      have hmeq : min X.length Y.length = Y.length := Nat.min_eq_right hYle
+      have hXtake_eq : X.take Y.length = Y := by
+        rw [← hmeq, htake_eq, hmeq]
+        exact List.take_length
+      have hL1 : (X ++ [r₁]).length = X.length + 1 := by simp [List.length_append]
+      have hL2 : (Y ++ [r₂]).length = Y.length + 1 := by simp [List.length_append]
+      have hmin' : min (X ++ [r₁]).length (Y ++ [r₂]).length = Y.length + 1 := by
+        rw [hL1, hL2]; omega
+      have htakeX : (X ++ [r₁]).take (Y.length + 1) = Y ++ [X[Y.length]] := by
+        rw [List.take_append, take_succ_get hYlt, hXtake_eq]
+        have h0 : [r₁].take (Y.length + 1 - X.length) = [] := by
+          have hsub : Y.length + 1 - X.length = 0 := by omega
+          simp [hsub]
+        rw [h0, List.append_nil]
+      have htakeY : (Y ++ [r₂]).take (Y.length + 1) = Y ++ [r₂] :=
+        take_all_of_ge (by rw [hL2])
+      refine Or.inl ?_
+      show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
+        (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
+          (X ++ [r₁]).length > (Y ++ [r₂]).length)
+      rw [hmin', htakeX, htakeY]
+      exact Or.inl (lex_app_right_of_lex (List.Lex.rel (by
+        have hmem : X[Y.length] ∈ X := List.getElem_mem _
+        have hlt2 : X[Y.length] < k := hX _ hmem
+        omega)) Y)
+  · -- X = Y: compare the appended boundary ranks
+    rw [heq]
+    rcases Nat.lt_trichotomy r₁ r₂ with h | h | h
+    · exact Or.inl (profileLT_append_lt_last h)
+    · exact Or.inr (by rw [h])
+    · exact absurd (by omega) (Nat.not_lt.mpr hr₁r₂)
+
+/-- `profileLT` respects rewriting both sides. -/
+lemma profileLT_congr {a b a' b' : List ℕ} (h1 : a = a') (h2 : b = b')
+    (h : profileLT a b) : profileLT a' b' := by
+  rw [← h1, ← h2]; exact h
+
 end LeanNbadet.Determinize.Soundness

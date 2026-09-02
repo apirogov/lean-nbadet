@@ -2069,8 +2069,199 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
           -- So profileLEk k (rp c_i1 u) (rp c_i parent_p) → profileLEk k (rp c_i1 u) (rp c_i parent_p ++ [rank p])
           -- via profileLEk_refl on the kcut level (same kcut)
           -- Need: profileLEk k (rp c_i1 u) (rp c_i parent_p)
-          -- This is the recursive case...
-          sorry
+          -- Survivor floor: k ≤ c₁.rank u (the RC(p) entry's rank is rank p ≥ k)
+          have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := by
+            rw [h_rank_def]
+            have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hfrozen_i
+              ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
+              u_raw hu_raw_mem hu_raw_s
+            simp only [List.get_eq_getElem] at h_ns ⊢
+            exact h_ns
+          by_cases hq_k : (c_i.rank parent_p : ℕ) < k
+          · -- Case A: rank q < k — the boundary-parent fact c₁.parent u = ψ parent_p
+            -- (α) step-index bounds for the RC entries at 2p+1 and 2q+1
+            have hp21 : 2*(p:ℕ)+1 < (step nba c_i (w i)).length := by
+              obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                (step_getElem?_rightChild nba c_i (w i) p)
+              exact hbound
+            have hq21 : 2*(parent_p:ℕ)+1 < (step nba c_i (w i)).length := by
+              obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                (step_getElem?_rightChild nba c_i (w i) parent_p)
+              exact hbound
+            have hrc_s : ((step nba c_i (w i))[2*(p:ℕ)+1]'hp21).s
+                = rightChild nba c_i p (w i) := by
+              obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+                (step_getElem?_rightChild nba c_i (w i) p)
+              have hEq : ((step nba c_i (w i))[2*(p:ℕ)+1]'hp21 : PreEntry Q) =
+                  ((step nba c_i (w i))[2*(p:ℕ)+1]'hbound : PreEntry Q) := rfl
+              rw [hEq, hget]
+            have hne_rcp : ((step nba c_i (w i))[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+              rw [hrc_s]; exact h_rc_nonempty
+            -- (β) RC(q)'s survivor slot (exists: rank q < k ≤ domRank)
+            obtain ⟨ψq_idx, hψq_len, hψq_s, hψq_r⟩ :=
+              rc_survives_position_exact nba c_i (w i) k parent_p hdom_ps hq_k
+            have hrcq_s : ((step nba c_i (w i))[2*(parent_p:ℕ)+1]'hq21).s
+                = rightChild nba c_i parent_p (w i) := by
+              obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+                (step_getElem?_rightChild nba c_i (w i) parent_p)
+              have hEq : ((step nba c_i (w i))[2*(parent_p:ℕ)+1]'hq21 : PreEntry Q) =
+                  ((step nba c_i (w i))[2*(parent_p:ℕ)+1]'hbound : PreEntry Q) := rfl
+              rw [hEq, hget]
+            have hne_rcq : ((step nba c_i (w i))[2*(parent_p:ℕ)+1]'hq21).s.Nonempty := by
+              rw [hrcq_s, ← hψq_s]
+              exact prune_keeps_nonempty ps _
+                (List.get_mem _ _)
+            -- (γ) survivor-slot identifications (σ-form)
+            have hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s) :=
+              step_pairwise_disjoint nba c_i (w i)
+            have hu_sigma : u_raw = ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
+              prune_slice_slot_eq_filter_count ps hdisj_ps (2*(p:ℕ)+1) hp21 hne_rcp
+                u_raw hu_raw_mem (hu_raw_s.trans hrc_s.symm)
+            have hψq_sigma : (ψ parent_p).val =
+                ((ps.take (2*(parent_p:ℕ)+1)).filter (·.s.Nonempty)).length := by
+              have hval : (ψ parent_p).val =
+                  (rc_survives_position nba c_i (w i) k parent_p hdom_ps hq_k).choose := by
+                unfold ψ; rw [dif_pos hq_k]
+              have hch := rc_survives_position nba c_i (w i) k parent_p hdom_ps hq_k
+              have hchoose_eq : hch.choose =
+                  ((ps.take (2*(parent_p:ℕ)+1)).filter (·.s.Nonempty)).length :=
+                prune_slice_slot_eq_filter_count ps hdisj_ps (2*(parent_p:ℕ)+1) hq21 hne_rcq
+                  hch.choose hch.choose_spec.choose
+                  ((hch.choose_spec.choose_spec.1).trans hrcq_s.symm)
+              rw [hval, hchoose_eq]
+            -- (δ) position order: u < ψ q
+            have h_p_lt_q : (p:ℕ) < (parent_p:ℕ) := parent_right_of c_i hpar_eq
+            have hu_lt_ψq : u_raw < (ψ parent_p).val := by
+              rw [hu_sigma, hψq_sigma]
+              exact filter_nonempty_position_lt ps (2*(p:ℕ)+1) (2*(parent_p:ℕ)+1)
+                hp21 hq21 (by omega) hne_rcp
+            -- (ε) window bound: every step-entry in (2p+1, 2q+1) has rank ≥ rank p
+            have hpool_p : (c_i.rank p : ℕ) < poolSize := Fin.isLt _
+            have hB_win : ∀ (j : ℕ), 2*(p:ℕ)+1 < j → j < 2*(parent_p:ℕ)+1 →
+                ∀ hj : j < (step nba c_i (w i)).length,
+                (c_i.rank p : ℕ) ≤ ((step nba c_i (w i))[j]'hj).r := by
+              intro j hj₁ hj₂ hj
+              rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
+              · -- even: j = 2*(j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
+                have hj2 : j = 2 * (j / 2) := by
+                  have := Nat.div_add_mod j 2
+                  rw [hmod] at this
+                  omega
+                have hr_arity : j / 2 < c_i.arity := by
+                  have h1 : j / 2 ≤ (parent_p:ℕ) := by omega
+                  exact Nat.lt_of_le_of_lt h1 parent_p.isLt
+                have h1 : (step nba c_i (w i))[j]? =
+                    some ⟨leftChild nba c_i (⟨j / 2, hr_arity⟩ : Fin c_i.arity) (w i),
+                      poolSize + j / 2⟩ := by
+                  conv_lhs => rw [hj2]
+                  exact step_getElem?_leftChild nba c_i (w i) ⟨j / 2, hr_arity⟩
+                obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+                have h2 : ((step nba c_i (w i))[j]'hj).r = poolSize + j / 2 := by
+                  have hEq : ((step nba c_i (w i))[j]'hj : PreEntry Q) =
+                      ((step nba c_i (w i))[j]'h' : PreEntry Q) := rfl
+                  rw [hEq, hget']
+                rw [h2]
+                omega
+              · -- odd: j = 2*(j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
+                have hj2 : j = 2 * (j / 2) + 1 := by
+                  have := Nat.div_add_mod j 2
+                  rw [hmod] at this
+                  omega
+                have hr_arity : j / 2 < c_i.arity := by
+                  have h1 : j / 2 ≤ (parent_p:ℕ) := by omega
+                  exact Nat.lt_of_le_of_lt h1 parent_p.isLt
+                have h1 : (step nba c_i (w i))[j]? =
+                    some ⟨rightChild nba c_i (⟨j / 2, hr_arity⟩ : Fin c_i.arity) (w i),
+                      (c_i.rank ⟨j / 2, hr_arity⟩ : ℕ)⟩ := by
+                  conv_lhs => rw [hj2]
+                  exact step_getElem?_rightChild nba c_i (w i) ⟨j / 2, hr_arity⟩
+                obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+                have h2 : ((step nba c_i (w i))[j]'hj).r = (c_i.rank ⟨j / 2, hr_arity⟩ : ℕ) := by
+                  have hEq : ((step nba c_i (w i))[j]'hj : PreEntry Q) =
+                      ((step nba c_i (w i))[j]'h' : PreEntry Q) := rfl
+                  rw [hEq, hget']
+                rw [h2]
+                have hpi := parent_interval c_i hpar_eq
+                  (k := ⟨j / 2, hr_arity⟩) (by simp only [Fin.val_mk]; omega)
+                  (by simp only [Fin.val_mk]; omega)
+                simpa using hpi
+            -- (ζ) minimality: every slot strictly between u and ψ q has rank ≥ rank p
+            have hmin : ∀ (k' : Fin c_i1.comp.arity), (u:ℕ) < k' → (k':ℕ) < (ψ parent_p).val →
+                (c_i1.comp.rank u : ℕ) ≤ (c_i1.comp.rank k' : ℕ) := by
+              intro k' h1 h2
+              have hc_i1_pr' : c_i1.comp.arity = pr.slice.length := hc_i1_arity.trans hns_len
+              have hk'_len : (k':ℕ) < pr.slice.length := by rw [← hc_i1_pr']; exact k'.isLt
+              have hu_len : u_raw < pr.slice.length := by rw [← hc_i1_pr']; exact hu_c_i1
+              have h1' : u_raw < (k':ℕ) := h1
+              have hfloor := prune_slice_rank_ge_between_slots ps hdisj_ps (c_i.rank p : ℕ)
+                (2*(p:ℕ)+1) (2*(parent_p:ℕ)+1) hp21 hq21 (by omega) hne_rcq hB_win
+                (k':ℕ) hk'_len (by rw [← hu_sigma]; omega) (by rw [← hψq_sigma]; omega)
+              have hpr_le : ((prune ps).slice[u_raw]'hu_len).r
+                  ≤ ((prune ps).slice[(k':ℕ)]'hk'_len).r :=
+                Nat.le_trans hu_raw_r hfloor
+              -- order iso: pr-rank ≤ ⟹ comp-rank ≤
+              have hcomp_u : (c_i1.comp.rank u : ℕ) = (ns.get ⟨u_raw, hu_ns⟩).r := h_rank_def
+              have hcomp_k' : (c_i1.comp.rank k' : ℕ) =
+                  (ns.get ⟨(k':ℕ), (by rw [← hc_i1_arity]; exact k'.isLt)⟩).r := by
+                have hpos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
+                  htrans i ms_i
+                have h := macroTransition_rank_eq_r nba ms_i (w i) hpos k'
+                simp only [List.get_eq_getElem] at h
+                convert h using 2 <;> rfl
+              have hiso := normalize_rank_le_iff pr.slice u_raw (k':ℕ) hu_len hk'_len h_inj
+              rw [hcomp_u, hcomp_k']
+              exact hiso.mp hpr_le
+            -- (η) the boundary-parent fact
+            have hpar_u : c_i1.comp.parent u = some (ψ parent_p) :=
+              parent_eq_some c_i1.comp hu_lt_ψq
+                (by have := h_ψ_rank parent_p hq_k; omega)
+                hmin
+            -- (θ) the profile argument
+            have h_chain_q : profileLEk k (rankProfile c_i1.comp (ψ parent_p))
+                (rankProfile c_i parent_p) :=
+              cross_component_profileLEk_chain c_i c_i1.comp ψ
+                (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays
+                k parent_p hq_k
+            -- every element of a rank profile is ≤ its last element
+            have h_elems_le : ∀ {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity),
+                ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
+              intro _ps c i x hx
+              have hpair := rankProfile_strictly_increasing c i
+              have hlast := rankProfile_last c i
+              have hxl := pairwise_lt_le_getLast hpair x hx
+              rw [hlast] at hxl
+              simpa using hxl
+            -- both chains are all-<k
+            have hψq_rank_le : (c_i1.comp.rank (ψ parent_p) : ℕ) ≤ (c_i.rank parent_p : ℕ) :=
+              h_ψ_rank parent_p hq_k
+            have hX_all_lt : ∀ x ∈ rankProfile c_i1.comp (ψ parent_p), x < k := by
+              intro x hx
+              have h1 := h_elems_le c_i1.comp (ψ parent_p) x hx
+              omega
+            have hY_all_lt : ∀ x ∈ rankProfile c_i parent_p, x < k := by
+              intro x hx
+              have h1 := h_elems_le c_i parent_p x hx
+              omega
+            -- k-cut identifications: the chains are all-<k, so their k-cuts are
+            -- the chains themselves; the appended ≥k boundary ranks are included
+            have hkcX : kcut k (rankProfile c_i1.comp (ψ parent_p))
+                = rankProfile c_i1.comp (ψ parent_p) := kcut_of_all_lt hX_all_lt
+            have hkcY : kcut k (rankProfile c_i parent_p)
+                = rankProfile c_i parent_p := kcut_of_all_lt hY_all_lt
+            have hkc_chain : profileLT (rankProfile c_i1.comp (ψ parent_p))
+                (rankProfile c_i parent_p) ∨
+                rankProfile c_i1.comp (ψ parent_p) = rankProfile c_i parent_p := by
+              have h2' := h_chain_q
+              simp only [profileLEk, hkcX, hkcY] at h2'
+              exact h2'
+            simp only [profileLEk]
+            rw [rankProfile_cons_parent c_i1.comp hpar_u,
+              kcut_append_boundary hX_all_lt h_rank_u_ge,
+              kcut_append_boundary hY_all_lt h_ge]
+            exact profileLT_append_boundaries hX_all_lt hY_all_lt h_rank_u_ge h_ge
+              hkc_chain h_rank_u_le
+          · -- Case B: rank q ≥ k
+            sorry
   -- Step 5: Position monotonicity (p ≤ pos_i → profileLEk)
   have h_pos_mono : profileLEk k (rankProfile c_i p) (rankProfile c_i pos_i) := by
     have h_at_i' : profileAt nba w haccept ms0 hinit htrans i = rankProfile c_i pos_i := h_at_i
