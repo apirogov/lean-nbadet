@@ -1592,6 +1592,37 @@ lemma kcut_append_boundary {k r : ℕ} {A : List ℕ}
   unfold kcut
   rw [htake, hdrop]
 
+/-- The `<k`-takeWhile of `A ++ (r :: rest)` is `A` when `A` is all-`<k` and
+    `r ≥ k` (the takeWhile stops at `r` regardless of `rest`). -/
+lemma takeWhile_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
+    (A ++ (r :: rest)).takeWhile (· < k) = A := by
+  induction A with
+  | nil =>
+    have hr' : ¬(r < k) := Nat.not_lt.mpr hr
+    simp [hr']
+  | cons a t ih =>
+    have hdec : decide ((a : ℕ) < k) = true := decide_eq_true_iff.mpr (hA a (by simp))
+    rw [List.cons_append, List.takeWhile_cons, hdec, if_pos rfl,
+      ih (fun x hx => hA x (by simp [hx]))]
+
+/-- Generalized boundary k-cut: `kcut k (A ++ (r :: rest)) = A ++ [r]` when
+    `A` is all-`<k` and `r ≥ k` (the first `≥k` element is the boundary `r`;
+    the remaining `rest` is ignored). Needed for the old-side chain
+    decomposition `chain = (<k segment) ++ (boundary :: rest)`. -/
+lemma kcut_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
+    kcut k (A ++ (r :: rest)) = A ++ [r] := by
+  have htake := takeWhile_append_ge_cons rest hA hr
+  have hTD := List.takeWhile_append_dropWhile (p := fun x => decide (x < k))
+    (l := A ++ (r :: rest))
+  rw [htake] at hTD
+  have hdrop : (A ++ (r :: rest)).dropWhile (· < k) = r :: rest := by
+    have h1 : A ++ (A ++ (r :: rest)).dropWhile (· < k) = A ++ (r :: rest) := hTD
+    exact List.append_right_injective _ h1
+  unfold kcut
+  rw [htake, hdrop]
+
 /-- Same length + Lex implies `profileLT`. -/
 lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
     (hlex : List.Lex (· < ·) a b) (hlen : a.length = b.length) : profileLT a b := by
@@ -1601,6 +1632,26 @@ lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
   unfold profileLT
   simp only [h1, h2, h3]
   exact Or.inl hlex
+
+/-- Divergent-prefix append: if `X` and `Y` have equal length and
+    `profileLT X Y`, then `profileLT (X ++ [r₁]) (Y ++ [r₂])` for ANY boundary
+    ranks `r₁ r₂` — the lex divergence lies strictly inside the common
+    prefix, so the appended elements never matter. Case B's `<k`-prefixes
+    diverge exactly here (the equal-boundary route is the other case). -/
+lemma profileLT_append_diff_suffix {X Y : List ℕ} {r₁ r₂ : ℕ}
+    (hlen : X.length = Y.length) (h : profileLT X Y) :
+    profileLT (X ++ [r₁]) (Y ++ [r₂]) := by
+  have hlex : List.Lex (· < ·) X Y := by
+    simp only [profileLT] at h
+    rcases h with h1 | ⟨_, h3⟩
+    · have hmin : min X.length Y.length = X.length := min_eq_left hlen.le
+      rw [hmin, List.take_length] at h1
+      have hYtake : Y.take X.length = Y := by rw [hlen]; exact List.take_length
+      rw [hYtake] at h1
+      exact (List.lt_iff_lex_lt X Y).mp h1
+    · omega
+  have hlen' : (X ++ [r₁]).length = (Y ++ [r₂]).length := by simp [List.length_append, hlen]
+  exact profileLT_of_lex_of_length_eq (List.Lex.append_both hlex hlen [r₁] [r₂]) hlen'
 
 /-- Appending a strictly smaller last element to a common prefix is `profileLT`. -/
 lemma profileLT_append_lt_last {A : List ℕ} {x y : ℕ} (hxy : x < y) :
