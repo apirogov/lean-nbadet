@@ -250,6 +250,32 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**Boundary crux analysis (round 7) — the last open fact for Case B.**
+
+After both chain_splits, the goal reduces (equal-prefix case) to:
+  head tail₁ ≤ head tail₂, i.e. ns(X_m) ≤ rank child, where
+  - X_m = the chain-node on u's chain whose parent₁ is ψ t₀ (head tail₁'s
+    origin; ns(X_m) ≥ k from the tail's ≥k property),
+  - child = t₀'s chain-child (parent_i child = some t₀, rank child ≥ k,
+    head tail₂'s origin).
+
+Worked examples (hand-verified, both regimes): crux holds with equality or
+strictly. Emerging structure: in both examples X_m = the RC(child)-slot,
+and then ns(X_m) = dense(α̃(RC(child))) ≤ dense(rank child) ≤ rank child
+(dense monotone in α̃; #{pr < v} ≤ v by distinctness). So a sufficient
+route: show the last ≥k interception on u's chain before ψ t₀ is exactly
+the RC(child)-slot — plausible since both have parent₁ = ψ t₀-candidates
+and the RC(child)-slot's pr-rank = rank child < rank-of-everything between
+child and t₀ — but NOT yet proven.
+
+Fallback if the identification fails: prove ns(X_m) ≤ rank child directly
+from parent₁(X_m) = ψ t₀'s minimality (all slots in (X_m, ψ t₀) have
+pr-rank ≥ α̃(X_m)) + the position of child's step relative to X_m's.
+
+Implementation note: the ψ-slot facts (h_ψ_s, h_ψ_r_exact, h_classify,
+h_ψ_pr_lt) are nested inside h_ψ_parent's proof — Case B needs them
+re-derived locally (~45 lines) or the block hoisted to the RC-branch level.
+
 **Case B assembly lemmas landed (round 6).**
 
 - `ProfileTheory.kcut_append_ge_cons` : kcut k (A ++ (r :: rest)) = A ++ [r]
