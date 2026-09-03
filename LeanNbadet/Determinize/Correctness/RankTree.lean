@@ -1331,6 +1331,47 @@ lemma cross_component_profileLEk_chain {poolSize_o poolSize_n : ℕ}
   rw [h_rn, h_ro]
   exact profileLEk_of_pointwise_le rp_n rp_o k hLen hpw
 
+/-- **Chain-length correspondence.** If `ψ` preserves the parent structure
+    (`c_norm.parent (ψ j) = (c_orig.parent j).map ψ` for every `j`), then the
+    rank profiles have equal lengths: the two chains correspond node-by-node
+    (each parent-hop maps to a parent-hop).  Needed so that
+    `profileLT_append_diff_suffix` applies to the `<k` prefix chains of the
+    RC ≥k parent case.  Strong induction on `arity - (j+1)`, mirroring
+    `cross_component_profileLEk`. -/
+lemma rankProfile_length_map {poolSize_o poolSize_n : ℕ}
+    (c_orig : Component Q poolSize_o) (c_norm : Component Q poolSize_n)
+    (ψ : Fin c_orig.arity → Fin c_norm.arity)
+    (h_parent : ∀ j : Fin c_orig.arity,
+      c_norm.parent (ψ j) = Option.map ψ (c_orig.parent j))
+    (j : Fin c_orig.arity) :
+    (rankProfile c_norm (ψ j)).length = (rankProfile c_orig j).length := by
+  have main : ∀ (m : ℕ) (j : Fin c_orig.arity),
+      c_orig.arity - ((j : ℕ) + 1) = m →
+      (rankProfile c_norm (ψ j)).length = (rankProfile c_orig j).length := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih j hj_eq
+    by_cases hpar_o : c_orig.parent j = none
+    · have hpar_n : c_norm.parent (ψ j) = none := by
+        rw [h_parent, hpar_o, Option.map_none]
+      have h_rn := rankProfile_root c_norm hpar_n
+      have h_ro := rankProfile_root c_orig hpar_o
+      rw [h_rn, h_ro]
+      rfl
+    · obtain ⟨p_o, hpar_o_some⟩ := Option.ne_none_iff_exists.mp hpar_o
+      have hpar_o_eq : c_orig.parent j = some p_o := hpar_o_some.symm
+      have hpar_n : c_norm.parent (ψ j) = some (ψ p_o) := by
+        rw [h_parent, hpar_o_eq]; simp [Option.map]
+      have h_rn := rankProfile_cons_parent c_norm hpar_n
+      have h_ro := rankProfile_cons_parent c_orig hpar_o_eq
+      have hjp : (j : ℕ) < (p_o : ℕ) := parent_right_of c_orig hpar_o_eq
+      have hm'' : c_orig.arity - ((p_o : ℕ) + 1) < m' := by omega
+      have hih := ih _ hm'' p_o rfl
+      rw [h_rn, h_ro]
+      simp only [List.length_append, List.length_singleton]
+      rw [hih]
+  exact main (c_orig.arity - ((j : ℕ) + 1)) j rfl
+
 /-- **Cross-component profileLEk (hmono Gap 3: step monotonicity core).**
     Generalization of `normalize_profile_le` to components with DIFFERENT arities,
     using a correspondence function `ψ : Fin c_orig.arity → Fin c_norm.arity`.
