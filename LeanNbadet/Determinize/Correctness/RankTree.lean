@@ -490,6 +490,79 @@ lemma rankProfile_cons_parent {poolSize : ℕ} (c : Component Q poolSize)
     exact walkUp_extra_left c p p
   rw [h_lhs, h_rhs]
 
+/-- **Abstract chain-split (interception core).** If `z ≤ w` positionally,
+    `rank w < K ≤ rank z`, and every strictly-intermediate position has rank
+    `≥ K`, then the parent-chain of `z` reaches `w`: the rank profile of `z`
+    decomposes as the profile of `w` followed by a tail whose elements are all
+    `≥ K`.
+
+    Engine of the RC ≥k interception argument: `z` is the surviving `≥k` slot,
+    `w` the first `<k` slot at-or-right of it, and the exclusion says no slot
+    strictly between them has rank `< K`. Termination: each parent-hop moves
+    strictly right (`parent_right_of`) but never past `w` (the contrapositive
+    of `parent_interval`), so the positional measure `w - z` strictly
+    decreases along the strong induction. -/
+lemma chain_split_of_bounded_candidate {poolSize : ℕ} (c : Component Q poolSize)
+    (K : ℕ) (z w : Fin c.arity)
+    (hz : K ≤ (c.rank z : ℕ)) (hw : (c.rank w : ℕ) < K)
+    (hzw : (z : ℕ) ≤ (w : ℕ))
+    (hexcl : ∀ j' : Fin c.arity, (z : ℕ) < (j' : ℕ) → (j' : ℕ) < (w : ℕ) →
+      K ≤ (c.rank j' : ℕ)) :
+    ∃ tail : List ℕ, rankProfile c z = rankProfile c w ++ tail ∧ ∀ x ∈ tail, K ≤ x := by
+  have main : ∀ (m : ℕ) (z : Fin c.arity), (w : ℕ) - (z : ℕ) = m →
+      (z : ℕ) ≤ (w : ℕ) → K ≤ (c.rank z : ℕ) →
+      (∀ j' : Fin c.arity, (z : ℕ) < (j' : ℕ) → (j' : ℕ) < (w : ℕ) →
+        K ≤ (c.rank j' : ℕ)) →
+      ∃ tail : List ℕ, rankProfile c z = rankProfile c w ++ tail ∧ ∀ x ∈ tail, K ≤ x := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih z hmz hzw' hz' hexcl'
+    rcases Nat.lt_or_ge (z : ℕ) (w : ℕ) with hlt | heq
+    · -- z < w: w is a right-smaller candidate, so the parent exists and is ≤ w
+      have hcand : (c.rank w : ℕ) < (c.rank z : ℕ) := Nat.lt_of_lt_of_le hw hz'
+      have hpar_ne : c.parent z ≠ none := by
+        intro hnone
+        have hle := parent_none_no_smaller c hnone hlt
+        omega
+      obtain ⟨y, hy⟩ := Option.ne_none_iff_exists.mp hpar_ne
+      have hpar_eq : c.parent z = some y := hy.symm
+      have hyz : (z : ℕ) < (y : ℕ) := parent_right_of c hpar_eq
+      have hyw : (y : ℕ) ≤ (w : ℕ) := by
+        by_contra hgt
+        have hwy : (w : ℕ) < (y : ℕ) := by omega
+        have hle := parent_interval c hpar_eq hlt hwy
+        omega
+      have hcons : rankProfile c z = rankProfile c y ++ [(c.rank z : ℕ)] :=
+        rankProfile_cons_parent c hpar_eq
+      rcases Nat.lt_or_ge (y : ℕ) (w : ℕ) with hylt | hyeq
+      · -- y strictly between z and w: rank y ≥ K, recurse
+        have hyK : K ≤ (c.rank y : ℕ) := hexcl' y hyz hylt
+        have hm'' : (w : ℕ) - (y : ℕ) < m' := by omega
+        obtain ⟨tail', hrp', htail'⟩ :=
+          ih ((w : ℕ) - (y : ℕ)) hm'' y rfl (by omega) hyK
+            (fun j' hj1 hj2 => hexcl' j' (by omega) (by omega))
+        refine ⟨tail' ++ [(c.rank z : ℕ)], ?_, ?_⟩
+        · rw [hcons, hrp', List.append_assoc]
+        · intro x hx
+          rcases List.mem_append.mp hx with hx | hx
+          · exact htail' x hx
+          · rw [List.mem_singleton] at hx
+            subst hx
+            exact hz'
+      · -- y = w: direct split
+        have hyw_eq : y = w := Fin.ext (by omega)
+        subst hyw_eq
+        refine ⟨[(c.rank z : ℕ)], hcons, ?_⟩
+        intro x hx
+        rw [List.mem_singleton] at hx
+        subst hx
+        exact hz'
+    · -- z = w: empty tail
+      have hzw_eq : z = w := Fin.ext (by omega)
+      subst hzw_eq
+      exact ⟨[], by rw [List.append_nil], by intro x hx; simp at hx⟩
+  exact main ((w : ℕ) - (z : ℕ)) z rfl hzw hz hexcl
+
 /-- If `parent i = some p` and `i < k < p`, then `rankProfile c k` has
     `rankProfile c p` as a prefix: `rp k = rp p ++ suffix` with `suffix ≠ []`.
     
