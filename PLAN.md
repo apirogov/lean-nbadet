@@ -283,8 +283,27 @@ nonempty_entry_survives_prune_rank_le + dense monotonicity).
   (X_m, ψ t₀) has pr ≥ α̃(X_m) ≥ k, the old tail₂'s head (= rank child)
   vs the new head must be compared without s.
 
-Also needed for the branch: rankProfile_length_map (equal chain lengths
-under the ψ-parent correspondence, for profileLT_append_diff_suffix).
+✓ LANDED rankProfile_length_map (9f6a58f).
+
+Crux route refined (round 9) — replace the on/off-chain case analysis with
+a STRENGTHENED chain split: `chain_split_head_le` (RankTree, ~80 lines, same
+induction skeleton as chain_split_of_bounded_candidate, hypothesis z < w):
+  ∃ b tail, rp c z = rp c w ++ (b :: tail) ∧ K ≤ b ∧ (∀ x ∈ b::tail, K ≤ x)
+  ∧ (∀ z', z ≤ z' < w → K ≤ rank z' → b ≤ rank z')
+  (the head b is ≤ EVERY ≥K slot in [z, w)).
+  Induction: y = parent z ≤ w; y = w ⟹ b = rank z and the slots in (z, w)
+  don't qualify for z (parent_interval) ⟹ rank z ≤ rank z'; y < w ⟹ b = b_y
+  and z' = z via b_y ≤ rank y < rank z (IH at y + parent_rank_lt), z' ∈ (z, y)
+  via rank z ≤ rank z' < ... wait: b_y ≤ rank y (IH at y) and rank y < rank z
+  ≤ rank z' (parent_interval at z), z' ∈ [y, w) via IH.
+  Then the crux: the witness z* = the surviving slot whose consolidation
+  interval contains step 2·child+1 (the RC(child)-slot itself if RC(child)
+  ≠ ∅, else the nearest survivor to its left — exists ALWAYS):
+  ns(z*) ≥ k free from hexcl_new + h_rank_u_ge; b ≤ ns(z*) by the head-bound;
+  ns(z*) ≤ rank child needs the NEW Pipeline fact: the surviving entry's
+  α̃ ≤ the rank of any empty entry it absorbs (α̃ = min over the interval;
+  ~50 lines pruneWalk induction) — this ALSO covers the RC(child) = ∅ corner
+  uniformly. Then b ≤ ns(z*) ≤ dense(rank child) ≤ rank child.
 
 Implementation note: the ψ-slot facts (h_ψ_s, h_ψ_r_exact, h_classify,
 h_ψ_pr_lt) are nested inside h_ψ_parent's proof — Case B needs them
