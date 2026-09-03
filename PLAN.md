@@ -265,8 +265,10 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   gives the hop existence).
 
 Remaining instantiation in hmono_step's Case B (rank q ≥ k):
-1. Construct t₀ (highest <k node on p's chain; all-≥k-chain regime handled
-   separately) and a_{J₀+1} = its tree-child on the chain (rank ≥ k).
+1. ✓ LANDED `RankTree.chain_descent_lt_split`: t₀ construction (first <K
+   node on p's chain: positional bound j ≤ t₀, rank t₀ < K, exclusion
+   (j, t₀), chain-child with rank ≥ K) + the all-≥K regime split
+   (∀ x ∈ rankProfile c j, K ≤ x).
 2. Exclusion fact: every slot strictly between u_raw and ψ t₀ has ns ≥ k
    (ns < k ⟺ ψ-image; a ψ-image there would have preimage m ∈ (p, t₀) with
    rank m ≥ k by nearest-parent, contradicting rank m < k).
