@@ -305,6 +305,30 @@ induction skeleton as chain_split_of_bounded_candidate, hypothesis z < w):
   ~50 lines pruneWalk induction) — this ALSO covers the RC(child) = ∅ corner
   uniformly. Then b ≤ ns(z*) ≤ dense(rank child) ≤ rank child.
 
+**Regime (ii) reduction (Sep 3 2026) — Case B, parent_p chain all >= k.**
+
+Old cut is a SINGLETON: rp c_i parent_p all >= k and rank p >= k
+  =>  kcut k (rp c_i parent_p ++ [rank p]) = [r0],
+  r0 = first element of rp c_i parent_p = chain-root rank of parent_p
+  (chain root = suffix-min position: parent i = none iff rank i = min over j >= i).
+New cut's FIRST element is always rho_u = first element of rp c1 u
+  (= chain-root rank of u in c1):
+  - rho_u < k: new cut = (<k prefix) ++ [boundary]; first element rho_u < k <= r0
+    => strict first-element drop => profileLT. AUTOMATIC.
+  - rho_u >= k: whole chain >= k (root carries the chain min), takeWhile empty,
+    new cut = [rho_u] singleton; [rho_u] vs [r0]: < gives profileLT
+    (profileLT_cons_singleton), = gives equal. Only rho_u > r0 fails.
+  => REGIME (ii) <= ONE FACT: rho_u <= r0.
+
+rho_u = min NS-rank over surviving step-entries at positions >= 2p+1
+  (these map order-iso onto c1 slots [u, arity1) since sigma(2p+1) = u);
+r0 = min c_i-rank over threads j >= parent_p.
+Survivors' NS-ranks <= step ranks (consolidation nonempty_entry_survives_prune_rank_le
+  + normalize_dense_rank_le with h_inj), BUT the survivor set is a SUBSET of the old
+  suffix => subset-min argument goes the WRONG WAY. Needs a genuine lemma:
+  **chain-root-rank comparison across the transition** (sigma-correspondence +
+  frozen/dominating-rank facts), est. 50-100 lines, standalone-testable.
+
 Implementation note: the ψ-slot facts (h_ψ_s, h_ψ_r_exact, h_classify,
 h_ψ_pr_lt) are nested inside h_ψ_parent's proof — Case B needs them
 re-derived locally (~45 lines) or the block hoisted to the RC-branch level.
