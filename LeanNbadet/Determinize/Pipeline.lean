@@ -2545,6 +2545,137 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
   simp only [prune]
   rw [List.mem_reverse]
   exact he'
+
+/-- **Absorber bound (consolidation floor over an absorbed empty):** if the
+    non-empty entry `h` sits at position `i`, the empty entry `e` at position
+    `j > i`, and every entry strictly between them is empty, then `e` falls
+    into `h`'s trailing consolidation window, so the entry emitted for `h`'s
+    slot has rank `≤ e.r` (the consolidated rank is `min(h.r :: trailing)` and
+    `e.r` lies in the trailing list; thesis det:413–414). This is the
+    "surviving entry's α̃ is at most the rank of any empty entry it absorbs"
+    bound used for the ≥k parent case. -/
+lemma prune_absorb_empty_rank_le (ps : PreSlice Q) (i j : ℕ) (h e : PreEntry Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hi : ps[i]? = some h) (hj : ps[j]? = some e) (hij : i < j)
+    (hwin : ∀ i' : ℕ, i < i' → i' < j → ∀ x : PreEntry Q,
+      ps[i']? = some x → ¬ x.s.Nonempty)
+    (hne : h.s.Nonempty) (he_empty : ¬ e.s.Nonempty) :
+    ∃ e' ∈ (prune ps).slice, e'.s = h.s ∧ e'.r ≤ e.r := by
+  -- Cons structure of the drops at `i` and `j`.
+  obtain ⟨t, hdropi⟩ : ∃ t, ps.drop i = h :: t := by
+    have hd0 : (ps.drop i)[0]? = some h := by rw [List.getElem?_drop]; simpa using hi
+    cases hd : ps.drop i with
+    | nil => rw [hd] at hd0; simp at hd0
+    | cons a t =>
+      rw [hd] at hd0
+      simp only [List.getElem?_cons_zero] at hd0
+      injection hd0 with h1
+      subst h1
+      exact ⟨t, rfl⟩
+  have hti : t = ps.drop (i + 1) := by
+    show (h :: t).drop 1 = ps.drop (i + 1)
+    rw [← hdropi, List.drop_drop]
+  obtain ⟨t₀, hdropj⟩ : ∃ t₀, ps.drop j = e :: t₀ := by
+    have hd0 : (ps.drop j)[0]? = some e := by rw [List.getElem?_drop]; simpa using hj
+    cases hd : ps.drop j with
+    | nil => rw [hd] at hd0; simp at hd0
+    | cons a t₀ =>
+      rw [hd] at hd0
+      simp only [List.getElem?_cons_zero] at hd0
+      injection hd0 with h1
+      subst h1
+      exact ⟨t₀, rfl⟩
+  have htj : t₀ = ps.drop (j + 1) := by
+    show (e :: t₀).drop 1 = ps.drop (j + 1)
+    rw [← hdropj, List.drop_drop]
+  -- The window between `h` and `e` is all-empty.
+  have hmid : ∀ x ∈ (ps.drop (i + 1)).take (j - i - 1), ¬ x.s.Nonempty := by
+    intro x hx
+    obtain ⟨k, hk, hget⟩ := List.mem_take_iff_getElem.mp hx
+    have hklen : k < (ps.drop (i + 1)).length := Nat.lt_of_lt_of_le hk (Nat.min_le_right _ _)
+    have hlen : (ps.drop (i + 1)).length = ps.length - (i + 1) := by simp
+    rw [List.getElem_drop] at hget
+    refine hwin (i + 1 + k) (by omega) (by omega) x ?_
+    rw [List.getElem?_eq_getElem (by omega)]
+    rw [hget]
+  -- Reach the held state: walking over any prefix, the entry `h` becomes held
+  -- with an empty trailing list, then the mid-empties and `e` accumulate into
+  -- the trailing list, putting `e.r` into it.
+  have reach : ∀ (mid : PreSlice Q), (∀ x ∈ mid, ¬ x.s.Nonempty) →
+      ∀ (tr : List ℕ) (ac : PruneWalkResult Q),
+      ∃ e' ∈ (pruneWalk (mid ++ e :: ps.drop (j + 1)) (some h) tr ac).sliceRev,
+        e'.s = h.s ∧ e'.r ≤ e.r := by
+    intro mid
+    induction mid with
+    | nil =>
+      intro _ tr ac
+      simp only [List.nil_append, pruneWalk]
+      simp only [↓if_neg he_empty]
+      exact pruneWalk_held_survives_rank_le_trailing (ps.drop (j + 1)) h (e.r :: tr)
+        { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
+                   imgAlphaHat := e.r :: ac.imgAlphaHat } hne e.r List.mem_cons_self
+    | cons m₀ m' ih =>
+      intro hmid tr ac
+      simp only [List.cons_append, pruneWalk]
+      simp only [↓if_neg (hmid m₀ List.mem_cons_self)]
+      exact ih (fun x hx => hmid x (List.mem_cons_of_mem _ hx)) (m₀.r :: tr)
+        { ac with ranksAtEmpty := m₀.r :: ac.ranksAtEmpty,
+                   imgAlphaHat := m₀.r :: ac.imgAlphaHat }
+  have thru : ∀ (pre : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      ∃ e' ∈ (pruneWalk
+        (pre ++ h :: ((ps.drop (i + 1)).take (j - i - 1) ++ e :: ps.drop (j + 1)))
+        held tr ac).sliceRev, e'.s = h.s ∧ e'.r ≤ e.r := by
+    intro pre
+    induction pre with
+    | nil =>
+      intro held tr ac
+      simp only [List.nil_append, pruneWalk]
+      simp only [↓if_pos hne]
+      cases held with
+      | none =>
+        exact reach _ hmid [] { ac with imgAlphaHat := h.r :: ac.imgAlphaHat }
+      | some h₀ =>
+        exact reach _ hmid []
+          { ac with sliceRev := ⟨h₀.s, (h₀.r :: tr).minD h₀.r⟩ :: ac.sliceRev,
+                     imgAlphaHat := h.r :: ac.imgAlphaHat }
+    | cons hd tl ih =>
+      intro held tr ac
+      simp only [List.cons_append, pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · simp only [↓if_pos hhd]
+        cases held with
+        | none =>
+          exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        | some h₀ =>
+          exact ih (some hd) []
+            { ac with sliceRev := ⟨h₀.s, (h₀.r :: tr).minD h₀.r⟩ :: ac.sliceRev,
+                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      · simp only [↓if_neg hhd]
+        exact ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
+  -- Assemble the split of `ps`.
+  have h3 : (ps.drop (i + 1)).drop (j - i - 1) = ps.drop j := by
+    rw [List.drop_drop]
+    congr 1
+    omega
+  have hsplit : ps = ps.take i ++ h
+      :: ((ps.drop (i + 1)).take (j - i - 1) ++ e :: ps.drop (j + 1)) := by
+    calc ps = ps.take i ++ ps.drop i := (List.take_append_drop i ps).symm
+      _ = ps.take i ++ h :: t := by rw [hdropi]
+      _ = ps.take i ++ h :: ps.drop (i + 1) := by rw [hti]
+      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1)
+            ++ (ps.drop (i + 1)).drop (j - i - 1)) := by rw [List.take_append_drop]
+      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1) ++ ps.drop j) := by rw [h3]
+      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1)
+            ++ e :: ps.drop (j + 1)) := by rw [hdropj, htj]
+  obtain ⟨e', he'mem, he's, he'r⟩ := thru (ps.take i) none [] ⟨[], [], []⟩
+  refine ⟨e', ?_, he's, he'r⟩
+  simp only [prune]
+  rw [hsplit, List.mem_reverse]
+  exact he'mem
+
 lemma domRank_le_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).green) :
