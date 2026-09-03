@@ -250,6 +250,35 @@ the fallback-ψ breaks h_parent). The correct decomposition, per sub-case:
   (rank u_lc ≥ k ✓ already in context) reduces LC ≥k to the RC ≥k result.
   Other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) open.
 
+**Case B assembly lemmas landed (round 6).**
+
+- `ProfileTheory.kcut_append_ge_cons` : kcut k (A ++ (r :: rest)) = A ++ [r]
+  (A all-<k, r ≥ k) — the old-side chain decomposition cut.
+- `ProfileTheory.profileLT_append_diff_suffix` : equal-length X Y with
+  profileLT X Y ⟹ profileLT (X ++ [r₁]) (Y ++ [r₂]) for ANY r₁ r₂ — closes
+  Case B outright whenever the <k prefixes diverge (no boundary condition).
+- `RankTree.chain_split_of_bounded_candidate` : the interception engine —
+  for z ≤ w positional, rank w < K ≤ rank z, all strictly-intermediate slots
+  ≥ K: rankProfile c z = rankProfile c w ++ tail with tail elements ≥ K
+  (strong induction on w - z; parent_right_of + parent_interval
+  contrapositive give the never-jump-past bound; parent_none_no_smaller
+  gives the hop existence).
+
+Remaining instantiation in hmono_step's Case B (rank q ≥ k):
+1. Construct t₀ (highest <k node on p's chain; all-≥k-chain regime handled
+   separately) and a_{J₀+1} = its tree-child on the chain (rank ≥ k).
+2. Exclusion fact: every slot strictly between u_raw and ψ t₀ has ns ≥ k
+   (ns < k ⟺ ψ-image; a ψ-image there would have preimage m ∈ (p, t₀) with
+   rank m ≥ k by nearest-parent, contradicting rank m < k).
+3. Position fact: u_raw < ψ t₀ (σ-map strict monotonicity, t₀ > p, RC(t₀)
+   survives).
+4. Instantiate chain_split (c₁, k, u, ψ t₀) ⟹ rp c₁ u = rp c₁ (ψ t₀) ++ tail,
+   tail ≥ k; kcut_append_ge_cons ⟹ new kcut = rp c₁ (ψ t₀) ++ [head tail].
+5. cross_component_profileLEk_chain at t₀ + kcut_of_all_lt ⟹ prefix
+   comparison; profileLT case closed by profileLT_append_diff_suffix;
+   equality case by profileLT_append_boundaries ⟹ boundary crux
+   head tail ≤ rank a_{J₀+1} (the one genuinely open fact).
+
 **Slice-level route adopted (Sep 2 2026, round 5) — implementation plan.**
 
 Decision: thesis slice-level route (user-confirmed). Key tool discovered:
