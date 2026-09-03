@@ -1396,111 +1396,112 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact hpsi_rank_gen nba c_i (w i) c_i1.comp (htrans i ms_i) hc_i1_arity
         hc1_rank_get k hdom_ps h_inj hjk ψ h_val
 
+    have h_pos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
+      htrans i ms_i
+    have hc_i1_pr : c_i1.comp.arity = pr.slice.length := hc_i1_arity.trans hns_len
+    have h_ψ_pr_lt : ∀ j', (c_i.rank j' : ℕ) < k → (ψ j').val < pr.slice.length := by
+      intro j' hjk'; rw [← hc_i1_pr]; exact (ψ j').isLt
+    have h_ψ_val : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
+        (ψ j').val = (rc_survives_position nba c_i (w i) k j' hdom_ps hjk').choose := by
+      intro j' hjk'; unfold ψ; rw [dif_pos hjk']
+    have h_ψ_s : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
+        (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) := by
+      intro j' hjk'
+      have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
+      obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
+        rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
+      have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
+      have h_surv_s : (pr.slice.get ⟨h_surv.choose, h_surv.choose_spec.choose⟩).s =
+          rightChild nba c_i j' (w i) := h_surv.choose_spec.choose_spec.1
+      have h_choose_eq_idx : h_surv.choose = idx :=
+        hinj h_surv.choose idx h_surv.choose_spec.choose hidx (h_surv_s.trans hidx_s.symm)
+      have h_val_eq_idx : (ψ j').val = idx :=
+        (h_ψ_val j' hjk').trans h_choose_eq_idx
+      subst h_val_eq_idx
+      exact hidx_s
+    have h_ψ_r_exact : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
+        (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r = (c_i.rank j' : ℕ) := by
+      intro j' hjk'
+      have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
+      obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
+        rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
+      have h_ψ_s' : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) :=
+        h_ψ_s j' hjk'
+      have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
+      have h_eq_pos : (ψ j').val = idx :=
+        hinj (ψ j').val idx (h_ψ_pr_lt j' hjk') hidx (h_ψ_s'.trans hidx_s.symm)
+      have : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r =
+          (pr.slice.get ⟨idx, hidx⟩).r := by subst h_eq_pos; rfl
+      rw [this, hidx_r]
+    have h_ψ_pos_lt : ∀ j₁ j₂, (c_i.rank j₁ : ℕ) < k → (c_i.rank j₂ : ℕ) < k →
+        (j₁ : ℕ) < (j₂ : ℕ) → (ψ j₁ : ℕ) < (ψ j₂ : ℕ) := by
+      intro j₁ j₂ hj₁ hj₂ hjj
+      exact rc_pos_monotone nba c_i (w i) k hdom_ps j₁ j₂ hj₁ hj₂ hjj
+        (ψ j₁).val (h_ψ_pr_lt j₁ hj₁) (h_ψ_s j₁ hj₁)
+        (ψ j₂).val (h_ψ_pr_lt j₂ hj₂) (h_ψ_s j₂ hj₂)
+    have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
+        (pr.slice[z]'hz).r < k →
+        ∃ m : Fin c_i.arity, (c_i.rank m : ℕ) = (pr.slice[z]'hz).r ∧ (c_i.rank m : ℕ) < k := by
+      intro z hz hr_z
+      have hr_mem : (pr.slice[z]'hz).r ∈ (prune ps).slice.map (·.r) :=
+        List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩
+      have hr_dom : (pr.slice[z]'hz).r < (prune ps).domRank := hr_z.trans_le hdom_ps
+      obtain ⟨e, he_mem, he_ne, he_r⟩ :=
+        surviving_rank_below_domRank_from_nonempty ps (pr.slice[z]'hz).r hr_mem hr_dom
+      have he_lt_pool : e.r < (macroStateSeq nba ms0 w htrans i).poolSize := by
+        rw [he_r]; exact hr_z.trans_le hpool
+      obtain ⟨m, hm_s, hm_r⟩ := step_rank_lt_poolSize_is_rightChild nba c_i (w i) e he_mem he_lt_pool
+      refine ⟨m, ?_, ?_⟩
+      · exact hm_r.symm.trans he_r
+      · rw [← hm_r, he_r]; exact hr_z
+    have h_rank_def : ∀ (i' : Fin c_i1.comp.arity),
+        (c_i1.comp.rank i' : ℕ) = (ns.get ⟨i'.val, (by rw [← hc_i1_arity]; exact i'.isLt)⟩).r := by
+      intro i'
+      have := macroTransition_rank_eq_r nba ms_i (w i) h_pos i'
+      simp only [List.get_eq_getElem] at this
+      convert this using 2 <;> rfl
+    have h_norm_lt_iff : ∀ (a b : Fin c_i1.comp.arity),
+        (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r <
+        (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
+        (c_i1.comp.rank a : ℕ) < (c_i1.comp.rank b : ℕ) := by
+      intro a b
+      have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
+      have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
+      have hns_a : a.val < ns.length := hns_len ▸ ha
+      have hns_b : b.val < ns.length := hns_len ▸ hb
+      have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
+      have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
+      constructor
+      · intro hlt
+        have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r :=
+          (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mp hlt
+        omega
+      · intro hlt
+        have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r := by omega
+        exact (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mpr h
+    have h_norm_le_iff : ∀ (a b : Fin c_i1.comp.arity),
+        (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r ≤
+        (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
+        (c_i1.comp.rank a : ℕ) ≤ (c_i1.comp.rank b : ℕ) := by
+      intro a b
+      have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
+      have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
+      have hns_a : a.val < ns.length := hns_len ▸ ha
+      have hns_b : b.val < ns.length := hns_len ▸ hb
+      have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
+      have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
+      constructor
+      · intro hle
+        have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r :=
+          (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mp hle
+        omega
+      · intro hle
+        have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r := by omega
+        exact (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mpr h
+
     have h_ψ_parent : ∀ j, (c_i.rank j : ℕ) < k →
         c_i1.comp.parent (ψ j) = Option.map ψ (c_i.parent j) := by
       intro j hjk
-      have h_pos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
-        htrans i ms_i
-      have hc_i1_pr : c_i1.comp.arity = pr.slice.length := hc_i1_arity.trans hns_len
-      have h_ψ_pr_lt : ∀ j', (c_i.rank j' : ℕ) < k → (ψ j').val < pr.slice.length := by
-        intro j' hjk'; rw [← hc_i1_pr]; exact (ψ j').isLt
-      have h_ψ_val : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
-          (ψ j').val = (rc_survives_position nba c_i (w i) k j' hdom_ps hjk').choose := by
-        intro j' hjk'; unfold ψ; rw [dif_pos hjk']
-      have h_ψ_s : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
-          (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) := by
-        intro j' hjk'
-        have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
-        obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
-          rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
-        have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
-        have h_surv_s : (pr.slice.get ⟨h_surv.choose, h_surv.choose_spec.choose⟩).s =
-            rightChild nba c_i j' (w i) := h_surv.choose_spec.choose_spec.1
-        have h_choose_eq_idx : h_surv.choose = idx :=
-          hinj h_surv.choose idx h_surv.choose_spec.choose hidx (h_surv_s.trans hidx_s.symm)
-        have h_val_eq_idx : (ψ j').val = idx :=
-          (h_ψ_val j' hjk').trans h_choose_eq_idx
-        subst h_val_eq_idx
-        exact hidx_s
-      have h_ψ_r_exact : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
-          (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r = (c_i.rank j' : ℕ) := by
-        intro j' hjk'
-        have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
-        obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
-          rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
-        have h_ψ_s' : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) :=
-          h_ψ_s j' hjk'
-        have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
-        have h_eq_pos : (ψ j').val = idx :=
-          hinj (ψ j').val idx (h_ψ_pr_lt j' hjk') hidx (h_ψ_s'.trans hidx_s.symm)
-        have : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r =
-            (pr.slice.get ⟨idx, hidx⟩).r := by subst h_eq_pos; rfl
-        rw [this, hidx_r]
-      have h_ψ_pos_lt : ∀ j₁ j₂, (c_i.rank j₁ : ℕ) < k → (c_i.rank j₂ : ℕ) < k →
-          (j₁ : ℕ) < (j₂ : ℕ) → (ψ j₁ : ℕ) < (ψ j₂ : ℕ) := by
-        intro j₁ j₂ hj₁ hj₂ hjj
-        exact rc_pos_monotone nba c_i (w i) k hdom_ps j₁ j₂ hj₁ hj₂ hjj
-          (ψ j₁).val (h_ψ_pr_lt j₁ hj₁) (h_ψ_s j₁ hj₁)
-          (ψ j₂).val (h_ψ_pr_lt j₂ hj₂) (h_ψ_s j₂ hj₂)
-      have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
-          (pr.slice[z]'hz).r < k →
-          ∃ m : Fin c_i.arity, (c_i.rank m : ℕ) = (pr.slice[z]'hz).r ∧ (c_i.rank m : ℕ) < k := by
-        intro z hz hr_z
-        have hr_mem : (pr.slice[z]'hz).r ∈ (prune ps).slice.map (·.r) :=
-          List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩
-        have hr_dom : (pr.slice[z]'hz).r < (prune ps).domRank := hr_z.trans_le hdom_ps
-        obtain ⟨e, he_mem, he_ne, he_r⟩ :=
-          surviving_rank_below_domRank_from_nonempty ps (pr.slice[z]'hz).r hr_mem hr_dom
-        have he_lt_pool : e.r < (macroStateSeq nba ms0 w htrans i).poolSize := by
-          rw [he_r]; exact hr_z.trans_le hpool
-        obtain ⟨m, hm_s, hm_r⟩ := step_rank_lt_poolSize_is_rightChild nba c_i (w i) e he_mem he_lt_pool
-        refine ⟨m, ?_, ?_⟩
-        · exact hm_r.symm.trans he_r
-        · rw [← hm_r, he_r]; exact hr_z
-      have h_rank_def : ∀ (i' : Fin c_i1.comp.arity),
-          (c_i1.comp.rank i' : ℕ) = (ns.get ⟨i'.val, (by rw [← hc_i1_arity]; exact i'.isLt)⟩).r := by
-        intro i'
-        have := macroTransition_rank_eq_r nba ms_i (w i) h_pos i'
-        simp only [List.get_eq_getElem] at this
-        convert this using 2 <;> rfl
-      have h_norm_lt_iff : ∀ (a b : Fin c_i1.comp.arity),
-          (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r <
-          (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
-          (c_i1.comp.rank a : ℕ) < (c_i1.comp.rank b : ℕ) := by
-        intro a b
-        have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
-        have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
-        have hns_a : a.val < ns.length := hns_len ▸ ha
-        have hns_b : b.val < ns.length := hns_len ▸ hb
-        have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
-        have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
-        constructor
-        · intro hlt
-          have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r :=
-            (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mp hlt
-          omega
-        · intro hlt
-          have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r := by omega
-          exact (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mpr h
-      have h_norm_le_iff : ∀ (a b : Fin c_i1.comp.arity),
-          (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r ≤
-          (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
-          (c_i1.comp.rank a : ℕ) ≤ (c_i1.comp.rank b : ℕ) := by
-        intro a b
-        have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
-        have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
-        have hns_a : a.val < ns.length := hns_len ▸ ha
-        have hns_b : b.val < ns.length := hns_len ▸ hb
-        have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
-        have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
-        constructor
-        · intro hle
-          have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r :=
-            (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mp hle
-          omega
-        · intro hle
-          have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r := by omega
-          exact (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mpr h
       -- Main case split on c_i.parent j
       by_cases hpar : c_i.parent j = none
       · -- None case: no smaller rank to the right of j in c_i
