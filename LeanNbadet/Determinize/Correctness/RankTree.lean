@@ -1372,6 +1372,106 @@ lemma rankProfile_length_map {poolSize_o poolSize_n : ℕ}
       rw [hih]
   exact main (c_orig.arity - ((j : ℕ) + 1)) j rfl
 
+/-- **Strengthened chain-split with head bound.** Under the hypotheses of
+    `chain_split_of_bounded_candidate` (with `z < w`), the parent-chain of
+    `z` reaches `w` and the split's HEAD `b` (the `K`-cut boundary rank of
+    the `z`-chain) is `≤` the rank of EVERY `≥ K` slot positionally in
+    `[z, w)`.  This kills the on/off-chain case analysis in the RC ≥k
+    boundary crux: any `≥ k` witness slot in the window dominates the new
+    cut boundary.  Induction mirrors `chain_split_of_bounded_candidate`;
+    the three position ranges `[z, w) = {z} ∪ (z, y) ∪ [y, w)` fall to
+    `parent_interval` (non-qualifying slots), the IH head-bound at `y`, and
+    `parent_rank_lt`. -/
+lemma chain_split_head_le {poolSize : ℕ} (c : Component Q poolSize)
+    (K : ℕ) (z w : Fin c.arity)
+    (hz : K ≤ (c.rank z : ℕ)) (hw : (c.rank w : ℕ) < K)
+    (hzw : (z : ℕ) < (w : ℕ))
+    (hexcl : ∀ j' : Fin c.arity, (z : ℕ) < (j' : ℕ) → (j' : ℕ) < (w : ℕ) →
+      K ≤ (c.rank j' : ℕ)) :
+    ∃ b : ℕ, ∃ tail : List ℕ,
+      rankProfile c z = rankProfile c w ++ (b :: tail) ∧
+      K ≤ b ∧
+      (∀ x ∈ (b :: tail), K ≤ x) ∧
+      (∀ z' : Fin c.arity, (z : ℕ) ≤ (z' : ℕ) → (z' : ℕ) < (w : ℕ) →
+        K ≤ (c.rank z' : ℕ) → b ≤ (c.rank z' : ℕ)) := by
+  have main : ∀ (m : ℕ) (z : Fin c.arity), (w : ℕ) - (z : ℕ) = m →
+      (z : ℕ) < (w : ℕ) → K ≤ (c.rank z : ℕ) →
+      (∀ j' : Fin c.arity, (z : ℕ) < (j' : ℕ) → (j' : ℕ) < (w : ℕ) →
+        K ≤ (c.rank j' : ℕ)) →
+      ∃ b : ℕ, ∃ tail : List ℕ,
+        rankProfile c z = rankProfile c w ++ (b :: tail) ∧
+        K ≤ b ∧
+        (∀ x ∈ (b :: tail), K ≤ x) ∧
+        (∀ z' : Fin c.arity, (z : ℕ) ≤ (z' : ℕ) → (z' : ℕ) < (w : ℕ) →
+          K ≤ (c.rank z' : ℕ) → b ≤ (c.rank z' : ℕ)) := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih z hmz hlt hz' hexcl'
+    have hcand : (c.rank w : ℕ) < (c.rank z : ℕ) := Nat.lt_of_lt_of_le hw hz'
+    have hpar_ne : c.parent z ≠ none := by
+      intro hnone
+      have hle := parent_none_no_smaller c hnone hlt
+      omega
+    obtain ⟨y, hy⟩ := Option.ne_none_iff_exists.mp hpar_ne
+    have hpar_eq : c.parent z = some y := hy.symm
+    have hyz : (z : ℕ) < (y : ℕ) := parent_right_of c hpar_eq
+    have hyw : (y : ℕ) ≤ (w : ℕ) := by
+      by_contra hgt
+      have hwy : (w : ℕ) < (y : ℕ) := by omega
+      have hle := parent_interval c hpar_eq hlt hwy
+      omega
+    have hcons : rankProfile c z = rankProfile c y ++ [(c.rank z : ℕ)] :=
+      rankProfile_cons_parent c hpar_eq
+    rcases Nat.lt_or_ge (y : ℕ) (w : ℕ) with hylt | hyeq
+    · have hyK : K ≤ (c.rank y : ℕ) := hexcl' y hyz hylt
+      have hm'' : (w : ℕ) - (y : ℕ) < m' := by omega
+      obtain ⟨b_y, tail_y, hrp_y, hb_y, htail_y, hhead_y⟩ :=
+        ih ((w : ℕ) - (y : ℕ)) hm'' y rfl hylt hyK
+          (fun j' hj1 hj2 => hexcl' j' (by omega) (by omega))
+      refine ⟨b_y, tail_y ++ [(c.rank z : ℕ)], ?_, hb_y, ?_, ?_⟩
+      · rw [hcons, hrp_y]
+        simp only [List.append_assoc, List.cons_append]
+      · intro x hx
+        rcases List.mem_cons.mp hx with hx | hx
+        · subst hx
+          exact hb_y
+        · rcases List.mem_append.mp hx with hx | hx
+          · exact htail_y x (List.mem_cons_of_mem _ hx)
+          · rw [List.mem_singleton] at hx
+            subst hx
+            exact hz'
+      · intro z' hz'1 hz'2 hz'K
+        rcases Nat.lt_trichotomy (z' : ℕ) (y : ℕ) with hlt' | heq' | hgt'
+        · rcases Nat.lt_or_eq_of_le hz'1 with hzz | hzz
+          · have hle := parent_interval c hpar_eq hzz hlt'
+            have h_y_lt : (c.rank y : ℕ) < (c.rank z : ℕ) := parent_rank_lt c hpar_eq
+            have h_le_y : b_y ≤ (c.rank y : ℕ) := hhead_y y (le_refl _) hylt hyK
+            exact Nat.le_trans h_le_y (Nat.le_of_lt (Nat.lt_of_lt_of_le h_y_lt hle))
+          · have h_y_lt : (c.rank y : ℕ) < (c.rank z : ℕ) := parent_rank_lt c hpar_eq
+            have h_le_y : b_y ≤ (c.rank y : ℕ) := hhead_y y (le_refl _) hylt hyK
+            have hzz' : (c.rank z : ℕ) = (c.rank z' : ℕ) :=
+              congrArg (fun x => ((c.rank x : Fin poolSize) : ℕ)) (Fin.ext hzz)
+            exact Nat.le_trans h_le_y (Nat.le_of_lt (Nat.lt_of_lt_of_le h_y_lt (Nat.le_of_eq hzz')))
+        · have h_le_y : b_y ≤ (c.rank y : ℕ) := hhead_y y (le_refl _) hylt hyK
+          have hzy : z' = y := Fin.ext heq'
+          subst hzy
+          exact h_le_y
+        · exact hhead_y z' (Nat.le_of_lt hgt') hz'2 hz'K
+    · have hyw_eq : y = w := Fin.ext (by omega)
+      subst hyw_eq
+      refine ⟨(c.rank z : ℕ), [], by rw [hcons], hz', ?_, ?_⟩
+      · intro x hx
+        rw [List.mem_singleton] at hx
+        subst hx
+        exact hz'
+      · intro z' hz'1 hz'2 hz'K
+        rcases Nat.lt_or_eq_of_le hz'1 with hlt' | heq'
+        · exact parent_interval c hpar_eq hlt' hz'2
+        · have hzz : z = z' := Fin.ext heq'
+          subst hzz
+          exact Nat.le_refl _
+  exact main ((w : ℕ) - (z : ℕ)) z rfl hzw hz hexcl
+
 /-- **Cross-component profileLEk (hmono Gap 3: step monotonicity core).**
     Generalization of `normalize_profile_le` to components with DIFFERENT arities,
     using a correspondence function `ψ : Fin c_orig.arity → Fin c_norm.arity`.
