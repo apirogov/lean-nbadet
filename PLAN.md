@@ -268,9 +268,23 @@ the RC(child)-slot — plausible since both have parent₁ = ψ t₀-candidates
 and the RC(child)-slot's pr-rank = rank child < rank-of-everything between
 child and t₀ — but NOT yet proven.
 
-Fallback if the identification fails: prove ns(X_m) ≤ rank child directly
-from parent₁(X_m) = ψ t₀'s minimality (all slots in (X_m, ψ t₀) have
-pr-rank ≥ α̃(X_m)) + the position of child's step relative to X_m's.
+Crux resolution sketch (round 8, one corner open): let s = the survivor
+slot of the RC(child) entry WHEN RC(child) ≠ ∅ (its ns ≤ rank child via
+nonempty_entry_survives_prune_rank_le + dense monotonicity).
+- s = X_m: done. s > X_m: X_m's parent₁-minimality (s ∈ (X_m, ψ t₀)) gives
+  ns(X_m) ≤ ns(s) ≤ rank child. s < X_m on the chain: chain ns-ranks
+  strictly decrease ⟹ ns(X_m) < ns(s) ≤ rank child. s < X_m off the chain:
+  s lies strictly between consecutive chain-nodes y_i < s < y_{i+1}, failed
+  to qualify for y_i ⟹ ns(y_i) ≤ ns(s), and the later chain-nodes (incl.
+  X_m) have ns < ns(y_i) ≤ ns(s) ≤ rank child.
+- OPEN CORNER: RC(child) = ∅ (rank child ≥ k is not dominating-protected).
+  Then no s exists; need a replacement witness or a direct argument for
+  ns(X_m) ≤ rank child. NOTE: if RC(child) = ∅ and every slot in
+  (X_m, ψ t₀) has pr ≥ α̃(X_m) ≥ k, the old tail₂'s head (= rank child)
+  vs the new head must be compared without s.
+
+Also needed for the branch: rankProfile_length_map (equal chain lengths
+under the ψ-parent correspondence, for profileLT_append_diff_suffix).
 
 Implementation note: the ψ-slot facts (h_ψ_s, h_ψ_r_exact, h_classify,
 h_ψ_pr_lt) are nested inside h_ψ_parent's proof — Case B needs them
