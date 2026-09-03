@@ -1623,6 +1623,27 @@ lemma kcut_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
   unfold kcut
   rw [htake, hdrop]
 
+/-- The k-cut of a list starting with `h` still starts with `h` (the head is
+    either taken by the `<k` prefix or is the ≥k boundary). -/
+lemma kcut_cons_head {k h : ℕ} (t : List ℕ) :
+    ∃ t' : List ℕ, kcut k (h :: t) = h :: t' := by
+  unfold kcut
+  by_cases hh : h < k
+  · have hd : decide (h < k) = true := by simp [hh]
+    simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+    exact ⟨_, rfl⟩
+  · have hd : decide (h < k) = false := by simp; omega
+    simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+    exact ⟨[], by simp⟩
+
+/-- The k-cut of a list whose head is `≥ k` is the singleton of that head. -/
+lemma kcut_cons_ge {k h : ℕ} (t : List ℕ) (hk : k ≤ h) :
+    kcut k (h :: t) = [h] := by
+  have hd : decide (h < k) = false := by simp; omega
+  unfold kcut
+  simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+  simp
+
 /-- Same length + Lex implies `profileLT`. -/
 lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
     (hlex : List.Lex (· < ·) a b) (hlen : a.length = b.length) : profileLT a b := by

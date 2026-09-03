@@ -617,6 +617,60 @@ lemma rankProfile_root {poolSize : ℕ} (c : Component Q poolSize)
   · omega
   · simp [walkUp, h, hpar, List.reverse_singleton]
 
+/-- The head of the rank profile of `u` (the chain root's rank) is at most the
+    rank of every slot at or after `u`: the chain root is the suffix minimum of
+    the rank function on `[u, arity)`. Also provides the head decomposition of
+    the (always nonempty) profile. -/
+lemma rankProfile_head_le {poolSize : ℕ} (c : Component Q poolSize)
+    (u : Fin c.arity) :
+    ∃ h t, rankProfile c u = h :: t ∧
+      ∀ z : Fin c.arity, (u : ℕ) ≤ (z : ℕ) → h ≤ (c.rank z : ℕ) := by
+  have main : ∀ (m : ℕ) (u : Fin c.arity), (c.arity : ℕ) - (u : ℕ) = m →
+      ∃ h t, rankProfile c u = h :: t ∧
+        ∀ z : Fin c.arity, (u : ℕ) ≤ (z : ℕ) → h ≤ (c.rank z : ℕ) := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih u hmu
+    by_cases hp : c.parent u = none
+    · have hrp : rankProfile c u = [(c.rank u : ℕ)] := rankProfile_root c hp
+      refine ⟨(c.rank u : ℕ), [], hrp, ?_⟩
+      intro z huz
+      rcases Nat.lt_or_eq_of_le huz with hlt | heq
+      · exact parent_none_no_smaller c hp hlt
+      · have huz' : u = z := Fin.ext heq
+        subst huz'
+        exact le_refl _
+    · obtain ⟨y, hy⟩ := Option.ne_none_iff_exists.mp hp
+      have hpar : c.parent u = some y := hy.symm
+      have hlt : (u : ℕ) < (y : ℕ) := parent_right_of c hpar
+      have hrp : rankProfile c u = rankProfile c y ++ [(c.rank u : ℕ)] :=
+        rankProfile_cons_parent c hpar
+      have h_y_lt : (c.rank y : ℕ) < (c.rank u : ℕ) := parent_rank_lt c hpar
+      obtain ⟨hy₀, ty₀, hyt, hbound⟩ := ih (c.arity - y) (by omega) y rfl
+      have hpair := rankProfile_strictly_increasing c y
+      have hlast := rankProfile_last c y
+      have hxl := pairwise_lt_le_getLast hpair hy₀ (by rw [hyt]; exact List.mem_cons_self)
+      have h_head_y : hy₀ ≤ (c.rank y : ℕ) := by
+        rw [hlast] at hxl
+        exact hxl
+      have hu_eq : rankProfile c u = hy₀ :: (ty₀ ++ [(c.rank u : ℕ)]) := by
+        rw [hrp, hyt, List.cons_append]
+      refine ⟨hy₀, ty₀ ++ [(c.rank u : ℕ)], hu_eq, ?_⟩
+      intro z huz
+      rcases Nat.lt_trichotomy (z : ℕ) (y : ℕ) with hzy | heqzy | hzy
+      · rcases Nat.lt_or_eq_of_le huz with hzz | hzz
+        · have h_int : (c.rank u : ℕ) ≤ (c.rank z : ℕ) := parent_interval c hpar hzz hzy
+          omega
+        · have hzz' : u = z := Fin.ext hzz
+          subst hzz'
+          omega
+      · have hzy' : y = z := Fin.ext heqzy.symm
+        subst hzy'
+        exact h_head_y
+      · exact hbound z (by omega)
+  obtain ⟨h, t, hrp, hh⟩ := main ((c.arity : ℕ) - (u : ℕ)) u rfl
+  exact ⟨h, t, hrp, hh⟩
+
 /-- **Descent to the first `<K` chain node** (the `t₀` construction). For a
     position `j` with `K ≤ rank j`, either
 
