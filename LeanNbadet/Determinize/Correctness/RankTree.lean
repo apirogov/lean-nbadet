@@ -563,6 +563,7 @@ lemma chain_split_of_bounded_candidate {poolSize : ℕ} (c : Component Q poolSiz
       exact ⟨[], by rw [List.append_nil], by intro x hx; simp at hx⟩
   exact main ((w : ℕ) - (z : ℕ)) z rfl hzw hz hexcl
 
+
 /-- If `parent i = some p` and `i < k < p`, then `rankProfile c k` has
     `rankProfile c p` as a prefix: `rp k = rp p ++ suffix` with `suffix ≠ []`.
     
@@ -615,6 +616,85 @@ lemma rankProfile_root {poolSize : ℕ} (c : Component Q poolSize)
   cases h : c.arity
   · omega
   · simp [walkUp, h, hpar, List.reverse_singleton]
+
+/-- **Descent to the first `<K` chain node** (the `t₀` construction). For a
+    position `j` with `K ≤ rank j`, either
+
+    * some node on `j`'s parent-chain drops below `K` — then there is a first
+      such node `t₀` with `(j:ℕ) ≤ (t₀:ℕ)`, `rank t₀ < K`, every position
+      strictly between `j` and `t₀` of rank `≥ K`, and a chain-child `child`
+      of `t₀` (towards `j`, `parent child = some t₀`) with
+      `t₀ < child ≤ j` and `rank child ≥ K`; or
+    * the whole rank profile of `j` is `≥ K` (the all-`≥K` regime: the chain
+      root included, so the `K`-cut of the profile is the singleton
+      `[head]`).
+
+    Strong induction on `rank j` (`parent_rank_lt` strictly decreases it);
+    the exclusion between `j` and the immediate parent comes from
+    `parent_interval`. -/
+lemma chain_descent_lt_split {poolSize : ℕ} (c : Component Q poolSize) (K : ℕ)
+    (j : Fin c.arity) (hj : K ≤ (c.rank j : ℕ)) :
+    (∃ t₀ child : Fin c.arity, (j : ℕ) ≤ (t₀ : ℕ) ∧ (c.rank t₀ : ℕ) < K ∧
+        (∀ j' : Fin c.arity, (j : ℕ) < (j' : ℕ) → (j' : ℕ) < (t₀ : ℕ) →
+          K ≤ (c.rank j' : ℕ)) ∧
+        (j : ℕ) ≤ (child : ℕ) ∧ (child : ℕ) < (t₀ : ℕ) ∧
+        c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ)) ∨
+    (∀ x ∈ rankProfile c j, K ≤ x) := by
+  have main : ∀ (m : ℕ) (j : Fin c.arity), (c.rank j : ℕ) = m →
+      K ≤ (c.rank j : ℕ) →
+      (∃ t₀ child : Fin c.arity, (j : ℕ) ≤ (t₀ : ℕ) ∧ (c.rank t₀ : ℕ) < K ∧
+          (∀ j' : Fin c.arity, (j : ℕ) < (j' : ℕ) → (j' : ℕ) < (t₀ : ℕ) →
+            K ≤ (c.rank j' : ℕ)) ∧
+          (j : ℕ) ≤ (child : ℕ) ∧ (child : ℕ) < (t₀ : ℕ) ∧
+          c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ)) ∨
+      (∀ x ∈ rankProfile c j, K ≤ x) := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih j hmj hj'
+    by_cases hpar : c.parent j = none
+    · -- j is a chain root: singleton profile, all ≥ K
+      right
+      have hrp : rankProfile c j = [(c.rank j : ℕ)] := rankProfile_root c hpar
+      rw [hrp]
+      intro x hx
+      simp only [List.mem_singleton] at hx
+      subst hx
+      exact hj'
+    · obtain ⟨j', hpar_eq⟩ := Option.ne_none_iff_exists.mp hpar
+      have hpar_some : c.parent j = some j' := hpar_eq.symm
+      have hjp : (j : ℕ) < (j' : ℕ) := parent_right_of c hpar_some
+      have hrank_lt : (c.rank j' : ℕ) < (c.rank j : ℕ) := parent_rank_lt c hpar_some
+      by_cases hj'k : (c.rank j' : ℕ) < K
+      · -- the parent already drops below K: t₀ = j', child = j
+        left
+        refine ⟨j', j, hjp.le, hj'k, ?_, le_refl _, hjp, hpar_some, hj'⟩
+        intro j'' hj1 hj2
+        have hle := parent_interval c hpar_some hj1 hj2
+        omega
+      · -- parent still ≥ K: recurse
+        have hm'' : (c.rank j' : ℕ) < m' := by omega
+        have hj'K : K ≤ (c.rank j' : ℕ) := by omega
+        rcases ih _ hm'' j' rfl hj'K with ⟨t₀, child, h1, h2, hex, h4, h5, h6, h7⟩ | hall
+        · left
+          refine ⟨t₀, child, by omega, h2, ?_, by omega, h5, h6, h7⟩
+          intro j'' hj1 hj2
+          rcases Nat.lt_trichotomy (j'' : ℕ) (j' : ℕ) with hlt | heqj | hgt
+          · have hle := parent_interval c hpar_some hj1 (by omega)
+            omega
+          · have hj''eq : j'' = j' := Fin.ext heqj
+            subst hj''eq
+            exact hj'K
+          · exact hex j'' hgt hj2
+        · right
+          have hcons := rankProfile_cons_parent c hpar_some
+          intro x hx
+          rw [hcons] at hx
+          rcases List.mem_append.mp hx with hx | hx
+          · exact hall x hx
+          · rw [List.mem_singleton] at hx
+            subst hx
+            exact hj'
+  exact main (c.rank j : ℕ) j rfl hj
 
 /-- If `parent i = none` and `i < m`, then for every element `x` of
     `rankProfile c m`, `(c.rank i : ℕ) ≤ x` (and by injectivity, `< x`).
