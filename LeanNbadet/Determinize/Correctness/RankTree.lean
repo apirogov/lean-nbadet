@@ -682,7 +682,9 @@ lemma rankProfile_head_le {poolSize : ℕ} (c : Component Q poolSize)
       such node `t₀` with `(j:ℕ) ≤ (t₀:ℕ)`, `rank t₀ < K`, every position
       strictly between `j` and `t₀` of rank `≥ K`, and a chain-child `child`
       of `t₀` (towards `j`, `parent child = some t₀`) with
-      `t₀ < child ≤ j` and `rank child ≥ K`; or
+      `t₀ < child ≤ j` and `rank child ≥ K`; moreover `child` lies ON `j`'s
+      parent-chain: `rankProfile c j = rankProfile c child ++ rest` (so the
+      chain's `≥K` boundary adjacent to `t₀` is exactly `rank child`); or
     * the whole rank profile of `j` is `≥ K` (the all-`≥K` regime: the chain
       root included, so the `K`-cut of the profile is the singleton
       `[head]`).
@@ -696,7 +698,8 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : Component Q poolSize) (K : �
         (∀ j' : Fin c.arity, (j : ℕ) < (j' : ℕ) → (j' : ℕ) < (t₀ : ℕ) →
           K ≤ (c.rank j' : ℕ)) ∧
         (j : ℕ) ≤ (child : ℕ) ∧ (child : ℕ) < (t₀ : ℕ) ∧
-        c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ)) ∨
+        c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ) ∧
+        (∃ rest : List ℕ, rankProfile c j = rankProfile c child ++ rest)) ∨
     (∀ x ∈ rankProfile c j, K ≤ x) := by
   have main : ∀ (m : ℕ) (j : Fin c.arity), (c.rank j : ℕ) = m →
       K ≤ (c.rank j : ℕ) →
@@ -704,7 +707,8 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : Component Q poolSize) (K : �
           (∀ j' : Fin c.arity, (j : ℕ) < (j' : ℕ) → (j' : ℕ) < (t₀ : ℕ) →
             K ≤ (c.rank j' : ℕ)) ∧
           (j : ℕ) ≤ (child : ℕ) ∧ (child : ℕ) < (t₀ : ℕ) ∧
-          c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ)) ∨
+          c.parent child = some t₀ ∧ K ≤ (c.rank child : ℕ) ∧
+          (∃ rest : List ℕ, rankProfile c j = rankProfile c child ++ rest)) ∨
       (∀ x ∈ rankProfile c j, K ≤ x) := by
     intro m
     refine Nat.strongRecOn m ?_
@@ -725,24 +729,29 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : Component Q poolSize) (K : �
       by_cases hj'k : (c.rank j' : ℕ) < K
       · -- the parent already drops below K: t₀ = j', child = j
         left
-        refine ⟨j', j, hjp.le, hj'k, ?_, le_refl _, hjp, hpar_some, hj'⟩
-        intro j'' hj1 hj2
-        have hle := parent_interval c hpar_some hj1 hj2
-        omega
+        refine ⟨j', j, hjp.le, hj'k, ?_, le_refl _, hjp, hpar_some, hj', ?_⟩
+        · intro j'' hj1 hj2
+          have hle := parent_interval c hpar_some hj1 hj2
+          omega
+        · exact ⟨[], by rw [List.append_nil]⟩
       · -- parent still ≥ K: recurse
         have hm'' : (c.rank j' : ℕ) < m' := by omega
         have hj'K : K ≤ (c.rank j' : ℕ) := by omega
-        rcases ih _ hm'' j' rfl hj'K with ⟨t₀, child, h1, h2, hex, h4, h5, h6, h7⟩ | hall
+        rcases ih _ hm'' j' rfl hj'K with
+            ⟨t₀, child, h1, h2, hex, h4, h5, h6, h7, h8⟩ | hall
         · left
-          refine ⟨t₀, child, by omega, h2, ?_, by omega, h5, h6, h7⟩
-          intro j'' hj1 hj2
-          rcases Nat.lt_trichotomy (j'' : ℕ) (j' : ℕ) with hlt | heqj | hgt
-          · have hle := parent_interval c hpar_some hj1 (by omega)
-            omega
-          · have hj''eq : j'' = j' := Fin.ext heqj
-            subst hj''eq
-            exact hj'K
-          · exact hex j'' hgt hj2
+          refine ⟨t₀, child, by omega, h2, ?_, by omega, h5, h6, h7, ?_⟩
+          · intro j'' hj1 hj2
+            rcases Nat.lt_trichotomy (j'' : ℕ) (j' : ℕ) with hlt | heqj | hgt
+            · have hle := parent_interval c hpar_some hj1 (by omega)
+              omega
+            · have hj''eq : j'' = j' := Fin.ext heqj
+              subst hj''eq
+              exact hj'K
+            · exact hex j'' hgt hj2
+          · obtain ⟨rest, hr'⟩ := h8
+            refine ⟨rest ++ [(c.rank j : ℕ)], ?_⟩
+            rw [rankProfile_cons_parent c hpar_some, hr', List.append_assoc]
         · right
           have hcons := rankProfile_cons_parent c hpar_some
           intro x hx
