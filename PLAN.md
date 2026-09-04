@@ -160,6 +160,58 @@ J/hJne.
 **Next work order:** WP-2 (k-never-red, ~300 lines, skeleton in §"1.
 k-never-red" below) → WP-3 (hgreen, ~300 lines) → 0 sorries.
 
+**WP-2 case analysis (Sep 4 2026, worked out; ready to formalize).**
+
+Setting (the hgreen_io sorry, ~3358): i ≥ i₀, hstable i, h_step3_4 i
+(kcutLast ≥ k), domRank(prune ps_i) = k, domRank ∉ green.  Goal: priority > 2k;
+priority = 2*max 1 k - 1, so for k = 0 done trivially (1 > 0); k ≥ 1 needs
+False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
+`domRank_le_of_green`, `ranksAtEmpty_mem_of_empty`, `imgAlphaHat_mem_of_mem`,
+`consolidated_rank_tracking`, `normalize_dense_rank_strictly_lt_of_missing`
+(Pipeline:851), `reducedSucc_pos_le_of_mem_image` (Pipeline:317).
+
+1. **k ∈ red**: domRank = minD (G++R) 1 = k.  Either k ∈ A (⟹ k ∈ R since
+   k ∉ green) or A = ∅ ∧ k = 1 (minD default).  The A = ∅ edge: no empty
+   step entries (an empty entry's rank ∈ ranksAtEmpty and, R = ∅ forcing it
+   into img(α̃), would be green < ... contra G = ∅), every rank survives
+   unconsolidated; priority = 1 < 2k = 2 — NOT obviously contradictory;
+   needs either an hstable/h_step3_4 argument or a design-level check
+   (A = ∅ ⇒ prune = identity on ranks; dense(RC(j)) = #{m' : rank m' < rank j};
+   c_i ranks are dense so this equals rank j — consistent).  RESOLVE FIRST.
+2. **No empty step entry has rank < k** (from domRank = k): an empty entry
+   with rank r < k has r ∈ ranksAtEmpty; r ∈ img(α̃) ⟹ green, else
+   r ∈ red — both give domRank ≤ r < k.  ~25 lines, self-contained.
+3. **The rank-k step entry e_k is EMPTY**: if nonempty, its survivor's
+   α̃ = min(k, trailing); trailing empties have ranks > k (by 2 + rank
+   distinctness) so α̃ = k, k ∈ img(α̃), contra k ∈ red.  ~25 lines.
+4. **Holder analysis for the empty e_k**: absorbed into the nearest nonempty
+   holder h (if any): α̃(h) = min(h.r, tr ∪ {k}); α̃ = k ⟹ k survives (contra);
+   α̃ < k via an empty's rank r' < k ⟹ green < k (contra domRank = k); α̃ < k
+   via h.r < k — the holder's OWN rank (NOT green — no domRank contra!):
+   h is RC(m) with rank m < k (LC ranks ≥ poolSize ≥ k; LC-holder with
+   poolSize = k edge gives α̃ = k, contra), surviving unconsolidated with
+   rank m.  The thesis's dichotomy misses this h.r < k case — the positional
+   argument below must cover BOTH "no holder" and "holder with rank < k".
+5. **Positional argument** (thesis det:1523–1528): need pos_i > j₀ (j₀ = the
+   unique position with rank j₀ = k; exists by rank density/injectivity) —
+   then j₀ ∉ chain(pos_i) (chain moves right) ⟹ k ∉ rp c_i pos_i ⟹
+   m_i := kcutLast > k (m_i ≥ k, m_i ≠ k).  The "all sets to the left were
+   empty" claim only holds in the no-holder case; in the holder case use the
+   REDUCED-SUCCESSOR semantics: rightChild(j₀) = ∅ means every non-accepting
+   successor of sets j₀ is already reached from leftUnion(j₀) — combined with
+   the run state ρ(i+1) ∈ rightChild(pos_i) ∪ leftChild(pos_i) and
+   `reducedSucc_pos_le_of_mem_image` to pin pos_i vs j₀.  NEEDS WORK — this
+   is the crux; ~100 lines.
+6. **Endgame (gap-closing, det:1528–1532)**: k ∉ img(α̃) (k red) ⟹ every
+   pruned entry with rank > k gets a STRICTLY smaller dense rank
+   (`normalize_dense_rank_strictly_lt_of_missing`); the run state's survivor
+   at i+1 has pr-rank ≥ k (its own rank ≥ k and no empties < k to
+   consolidate with); derive kcut k (profileAt (i+1)) ≠ kcut k (profileAt i)
+   (the boundary strictly decreases along the run-state correspondence) —
+   contra hstable.  ~100 lines; the cross-component boundary comparison may
+   be reusable from the h_gek/Case-A machinery.
+
+
 **Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
 
 **Recommended order of attack — three self-contained work packages:**
