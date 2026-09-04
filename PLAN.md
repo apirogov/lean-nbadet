@@ -178,9 +178,9 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
    needs either an hstable/h_step3_4 argument or a design-level check
    (A = ∅ ⇒ prune = identity on ranks; dense(RC(j)) = #{m' : rank m' < rank j};
    c_i ranks are dense so this equals rank j — consistent).  RESOLVE FIRST.
-2. **No empty step entry has rank < k** (from domRank = k): an empty entry
-   with rank r < k has r ∈ ranksAtEmpty; r ∈ img(α̃) ⟹ green, else
-   r ∈ red — both give domRank ≤ r < k.  ~25 lines, self-contained.
+2. **No empty step entry has rank < k** (from domRank = k): ALREADY PROVEN —
+   `Pipeline.nonempty_of_rank_lt_domRank` (empty ⟹ rank ≥ domRank; the
+   green/red dichotomy via ranksAtEmpty_mem_of_empty + red_iff is its proof).
 3. **The rank-k step entry e_k is EMPTY**: if nonempty, its survivor's
    α̃ = min(k, trailing); trailing empties have ranks > k (by 2 + rank
    distinctness) so α̃ = k, k ∈ img(α̃), contra k ∈ red.  ~25 lines.
