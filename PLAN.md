@@ -7,7 +7,7 @@ Automata"* (RWTH Aachen, 2020). Single-component Muller–Schupp soundness is
 the current focus.
 
 **Build:** `lake build LeanNbadet.Determinize.Correctness.Soundness` (green,
-898 jobs, **0 errors, 3 sorries in 2 declarations**). Workflow rules in
+898 jobs, **0 errors, 2 sorries in 1 declaration**). Workflow rules in
 `AGENTS.md` (mandatory build-after-every-edit, never `lake clean`, one lemma
 at a time).
 
@@ -107,63 +107,58 @@ errors before proceeding. All commits target 0 sorries.
 
 ### Current state (Sep 4 2026)
 
-**Build:** green, 898 jobs, **0 errors, 3 sorries in 2 declarations**.
+**Build:** green, 898 jobs, **0 errors, 2 sorries in 1 declaration**.
 
-**WP-1 progress (Sep 4 2026): RC ≥k parent Case B Regime (i) CLOSED — all
-three RC ≥k seams now proven (4 → 3 sorries).**
+**WP-1 COMPLETE (Sep 4 2026, rounds 1–2): all three RC ≥k seams AND the LC
+≥k seam closed — `hmono_step` is now FULLY PROVEN (4 → 2 sorries).**
 
-What landed (uncommitted, build-verified 0 errors):
+Round 1 (commit a9294b2): RC ≥k parent Case B Regime (i).
 - `RankTree.chain_descent_lt_split` STRENGTHENED: the first disjunct now also
   returns `∃ rest, rankProfile c j = rankProfile c child ++ rest` (child lies
-  ON j's parent-chain). Induction: base `⟨[], append_nil⟩`; step conses
-  `rank j` via `rankProfile_cons_parent` + `append_assoc`. This pins the old
-  k-cut boundary to `rank child` (previously only positional/rank data — an
-  off-chain `child` satisfying the old data would break the crux).
-- Soundness, RC ≥k parent Case B, Regime (i) (first <k node t₀ on
-  parent_p's chain) — the full assembly after the `(δ)` exclusion `hexcl`:
-  1. Helpers (regime-(ii) idioms, W-parametrized): `hcount_mono`,
-     `hψ_sigma` (ψ j = σ(2j+1) for rank j < k), `hpin` (witness-slot
-     extractor with upper bound W: survivor of a nonempty step entry at i
-     with σ(i) ∈ [u_raw, W) yields z with u ≤ z < W ∧ rank z ≤ e'.r),
-     `h_elems_le` (profile elements ≤ last).
-  2. `hexcl_c1` (c₁-side exclusion, every slot in (u, ψ t₀) has rank ≥ k):
-     c₁.rank j' < k ⟹ pr[j'].r < k (contrapositive of
-     `normalize_dense_rank_ge_of_frozen` + `h_c1_rank_ns`) ⟹ `h_classify`
-     back-classifies to m with rank m < k ⟹ slot identification j' = ψ m
-     (`h_inj` pr-rank injectivity) ⟹ σ-monotonicity pins p < m < t₀
-     (contrapositive via `hcount_mono`) ⟹ contradicts `hexcl`.
-  3. Old k-cut: `chain_split_of_bounded_candidate c_i k parent_p t₀` +
-     the strengthened child-chain decomposition ⟹
-     `kcut k (rp c_i parent_p ++ [rank p]) = rp c_i t₀ ++ [rank child]`
-     (`kcut_append_ge_cons`; A = rp c_i t₀ all-<k via elements ≤ rank t₀).
-  4. New k-cut: `chain_split_head_le c_i1.comp k u (ψ t₀)` (hz = survivor
-     floor, hw = h_ψ_rank t₀, hzw = hu_lt_ψt0', hexcl = hexcl_c1) ⟹
-     `kcut k (rp c₁ u) = rp c₁ (ψ t₀) ++ [b]` with the HEAD BOUND
-     (b ≤ c₁.rank z' for every ≥k slot z' ∈ [u, ψ t₀)).
-  5. Prefixes: `cross_component_profileLEk_chain` at t₀ + `kcut_of_all_lt`
-     ⟹ profileLT-or-eq on the all-<k prefixes.
-  6. **Boundary crux b ≤ rank child RESOLVED** (was the round-9 open
-     corner): witness z* = the survivor slot of the RC(child) step entry
-     (2·child+1) — RC(child) nonempty: its own survivor
-     (`nonempty_entry_survives_prune_rank_le`); RC(child) empty: the Nat.find
-     nearest-absorber idiom + `prune_absorb_empty_rank_le` (survivor rank ≤
-     absorbed empty's rank = rank child). In both cases z* ∈ [u, ψ t₀)
-     (σ-order via `filter_nonempty_position_lt`) and k ≤ c₁.rank z*
-     (z* = u: survivor floor; else `hexcl_c1`), so the head bound gives
-     b ≤ c₁.rank z* ≤ e'.r ≤ rank child. Finish: `profileLT_append_boundaries`.
-  7. The `(δ)` m = parent_p omega fixed by lifting `hmp` to Fin equality
-     (`Fin.eq_of_val_eq hmp`) then rw at hm_lt_k — omega vs hq_k.
+  ON j's parent-chain) — pins the old k-cut boundary to `rank child`.
+- Regime (i) assembly after the `(δ)` exclusion `hexcl`: `hexcl_c1`
+  (c₁-side exclusion via normalize_dense_rank_ge_of_frozen + h_classify
+  back-classification + h_inj + σ-monotonicity), both k-cut decompositions
+  (`kcut_append_ge_cons`; old boundary = `rank child`), new-side
+  `chain_split_head_le` with its HEAD BOUND, prefixes via
+  `cross_component_profileLEk_chain` at t₀, and the **boundary crux
+  b ≤ rank child** resolved by the RC(child)-slot witness (its own survivor
+  when nonempty, else the Nat.find absorber via `prune_absorb_empty_rank_le`)
+  fed to the head bound.
 
-**3 sorries in 2 declarations:**
+Round 2: LC ≥k seam — the whole RC ≥k block was LIFTED into a generalized
+`have h_gek` in hmono_step's shared scope, stated for an ARBITRARY surviving
+slot `u` whose step-entry sits at step-index `J ∈ [2p, 2p+1]`:
+  `h_gek : ∀ u J, k ≤ rank p → u.val < pr.slice.length → u.val = σ(J) →
+   J < ps.length → ps[J] nonempty → 2p ≤ J ≤ 2p+1 → pr[u].r ≤ rank p →
+   k ≤ rank₁ u → profileLEk k (rp c₁ u) (rp c_i p)`.
+Generalization deltas: σ-id and floor became hypotheses; `hB_win`'s window
+weakened to `J < j` (odd case splits `j/2 = p` — trivial — vs `j/2 > p` —
+parent_interval); the two `m = p` exclusion sub-cases ((δ) h_m_gt_p,
+hexcl_c1's hp_lt_m) die by rank contra (rank m < k vs k ≤ rank p), since
+σ(2p+1) = σ(J)+1 when J = 2p; the Nat.find absorber's `hfind_gt` uses
+J/hJne.
+- Right-child ≥k seam = `h_gek` at (u := RC(p) survivor, J := 2p+1).
+- **Left-child ≥k seam**, by_cases on RC(p) = rightChild nba c_i p (w i):
+  * **RC(p) nonempty**: adjacency u_rc = u_lc + 1 (the <k case's
+    filter-count argument, rank-independent) + `profile_monotone c₁ k`
+    (both slots carry Q_t sets) give `profileLEk k (rp c₁ u_lc) (rp c₁ u_rc)`;
+    `h_gek` at u_rc + trans.  NO rank comparison between u_lc and u_rc —
+    this kills the old "RC-rank ≥ LC-rank" open sub-case AND the
+    `pr[u_lc].r = poolSize+p` no-absorption lemma requirement.
+  * **RC(p) empty**: `prune_absorb_empty_rank_le ps 2p (2p+1)` (the window
+    (2p, 2p+1) is empty, so the LC survivor absorbs the empty RC(p) entry of
+    rank p) + set-injectivity give `pr[u_lc].r ≤ rank p`; `h_gek` applies to
+    u_lc DIRECTLY at J = 2p.
+
+**2 sorries in 1 declaration (`soundness` bridge):**
 
 | # | Declaration | Sorries | What remains |
 |---|---|---|---|
-| 1 | `hmono_step` | 1 | LC ≥k seam (~1865): "rank p ≥ k left-child seam — needs the ≥k right-child result". Per the Sep 1 analysis: in the RC(p)-nonempty + pr[u_rc].r < pr[u_lc].r sub-case, adjacency + parent_eq_some + profileLEk_append_ge reduce it to the (now PROVEN) RC ≥k result; other sub-cases (RC(p) empty, or RC-rank ≥ LC-rank) still open. The RC ≥k argument currently lives inline in the right-child branch — consider hoisting it to a standalone lemma before attacking this. |
-| 2 | `soundness` bridge | 2 | (a) k-never-red (~3193, det:1518–1532 Step 4): red + domRank=k → stability contradiction. (b) hgreen (~3238): green i.o. (C1 + left-child + hfrozen + stability, mirror of step3_4_combined Case A at i.o.). |
+| 2 | `soundness` bridge | 2 | (a) k-never-red (~3358, det:1518–1532 Step 4): red + domRank=k → stability contradiction. (b) hgreen (~3403): green i.o. (C1 + left-child + hfrozen + stability, mirror of step3_4_combined Case A at i.o.). |
 
-**Next work order:** WP-1 remainder (LC ≥k seam, hoist the RC ≥k block into
-a reusable lemma first) → WP-2 (k-never-red, ~300 lines, skeleton in §"1.
-k-never-red" below) → WP-3 (hgreen, ~300 lines).
+**Next work order:** WP-2 (k-never-red, ~300 lines, skeleton in §"1.
+k-never-red" below) → WP-3 (hgreen, ~300 lines) → 0 sorries.
 
 **Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
 
