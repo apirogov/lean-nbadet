@@ -310,12 +310,13 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   NEW component's <k ranks are IDENTICAL to the pruned ones — and (by
   rank_lt_k_in_slice + normalize's surjectivity onto [0,length)) the new
   <k positions are in ψ-correspondence with the old ones.
-  - REMAINING for the kernel (in order): (1) instantiate h_val in the live
-  leaf: every value v < k present in the pruned slice — from
-  rank_lt_k_in_slice applied to the OLD component (poolSize = arity, rank
-  surjective → each v < k is an old rank → survives) — plus pruned ranks
-  are exactly the old RC ranks (consolidation = min with absorbed ≥ k —
-  need the absorbed-ranks-≥k fact as in survivor_rank_eq_or_ge);
+  - REMAINING for the kernel (in order): (1) ✅ DONE (committed):
+  `Soundness.macroStateSeq_rank_surjective` — every value v < arity is
+  achieved by c_i's rank (i ≥ 1 via macroStateSeq_succ + the pruned-slice
+  distinctness bridge + normalize_rank_surjective + macroTransition_rank_eq_r;
+  i = 0 via the ms0 hypotheses hsurj0/h_inj0).  In the live leaf (i ≥ i₀ ≥ 1):
+  every v < k ≤ arity is an old rank → rank_lt_k_in_slice gives its RC entry
+  surviving with pruned rank v → h_val for normalize_dense_rank_eq_of_lt_k.
   (2) hstable's <k cut elements are the same VALUES in old and new (they
   are, both = [0..j*-1]-subsequence of ranks < k... actually directly:
   profileEqk gives kcut equality; the old <k cut part = the old chain's
