@@ -272,7 +272,20 @@ transfer directly.
 1. ✅ DONE & COMMITTED: the kcut-monotonicity block (~330 lines, sorry-free):
    `kcut_mono_of_profileLT` + helpers (cons passthrough/stop, cons-lift,
    head-divergence, drop-form divergence extraction, prefix descent).
-2. ✅ MOSTLY DONE in-proof inside the leaf: (a) e_k exhibit + EMPTY
+2. ✅✅ DONE — α̃(e*) > k IS NOW PROVEN (committed): in-leaf `h_ne_k`
+   (a survivor of e*'s set with rank k would put k in the pruned-rank image,
+   contra red_iff's second component) and `h_gt` (α̃ < k dies via
+   kcutLast_lt_of_survivor_rank_lt — the pos_{i+1} = ⟨n⟩ transport uses the
+   simp-only unfolding chain [macroStateSeq, macroTransition,
+   msComponentTransition, preSliceToComponent_normalize, preSliceToComponent,
+   List.get_eq_getElem, Fin.val_mk] and EXPLICIT normalize_get_s args with hn
+   to avoid the rw bound-mvar leak; the hpsiComponent-form must be stated
+   verbatim in h_at_i1 so omega sees identical atoms).  THE SORRY AT
+   Soundness.lean:3812 IS NOW EXACTLY THE LIVE-CASE KERNEL: given e* (the
+   run state's LC(p)/RC(p) entry, nonempty, surviving with α̃(e*) > k) and
+   e_k = RC(j₀) empty with rank k, derive the contradiction — i.e. the R-G
+   attack (kcut_mono_of_profileLT + rp_idx + the shared-boundary q*) or R-E.
+   The prior text of item 2 (superseded) read: ✅ MOSTLY DONE in-proof inside the leaf: (a) e_k exhibit + EMPTY
    (red_iff + imgAlphaHat_rank_of_entry + step_rank_lt_poolSize_
    is_rightChild + rank_k_step_entry_empty; k < poolSize from hpool_ge_k +
    k ≠ poolSize); (b) the run state's entry e* via the NEW standalone lemma
