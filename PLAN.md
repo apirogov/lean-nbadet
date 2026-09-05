@@ -184,8 +184,11 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
 `consolidated_rank_tracking`, `normalize_dense_rank_strictly_lt_of_missing`
 (Pipeline:851), `reducedSucc_pos_le_of_mem_image` (Pipeline:317).
 
-1. **k ∈ red**: domRank = minD (G++R) 1 = k.  Either k ∈ A (⟹ k ∈ R since
-   k ∉ green) or A = ∅ ∧ k = 1 (minD default).  The A = ∅ edge: no empty
+1. **k ∈ red — PROVEN & COMMITTED:** `Soundness.red_or_A_empty_of_domRank_eq`
+   (via new `List.minD_mem`): k ∈ red, or G = R = ∅ ∧ k = 1 (the A = ∅ edge).
+   *k = poolSize case also dies free now:* one line —
+   `rankProfile_kcutLast_lt_of_rank_lt c pos (k := poolSize by Fin.is_lt)`
+   contradicts h_step3_4; so k < poolSize and e_k = RC(j₀).  The A = ∅ edge: no empty
    step entries (an empty entry's rank ∈ ranksAtEmpty and, R = ∅ forcing it
    into img(α̃), would be green < ... contra G = ∅), every rank survives
    unconsolidated; priority = 1 < 2k = 2 — NOT obviously contradictory;
