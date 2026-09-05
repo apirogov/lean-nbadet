@@ -196,6 +196,92 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
 
+/-- **Every rank value below the arity is achieved by a transition
+    component** (k-never-red value-surjectivity): for `i ≥ 1`, `c_i` is a
+    `macroTransition` component, whose rank equals the previous
+    `normalize`'s dense ranks (`macroTransition_rank_eq_r`); by
+    `normalize_rank_surjective` (distinctness from
+    `normalize_rank_injective`-style counting — supplied by the pruned-slice
+    rank distinctness), every value `v < arity` is some position's rank.
+    For `i = 0` we take the value-surjectivity as a hypothesis on `ms0`
+    (the basic construction's `poolSize = arity` bijection property). -/
+lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
+    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
+    : ∀ (i : ℕ) (v : ℕ),
+      0 < i → v < (macroStateSeq nba ms0 w htrans i).comp.arity →
+      ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+        ((macroStateSeq nba ms0 w htrans i).comp.rank j : ℕ) = v := by
+  intro i v hpos hlt
+  induction i with
+  | zero => exact absurd hpos (by omega)
+  | succ i ih =>
+    -- c_{i+1} = macroTransition applied to c_i's macro-state
+    rw [macroStateSeq_succ nba ms0 w htrans i]
+    set ms_i := macroStateSeq nba ms0 w htrans i with hms_i
+    set ms_i1 := macroTransition nba ms_i (w i) (htrans i ms_i) with hms_i1
+    -- arity = normalize slice length
+    have h_arity : ms_i1.comp.arity =
+        (normalize (prune (step nba ms_i.comp (w i))).slice).length := by
+      show (macroTransition nba ms_i (w i) (htrans i ms_i)).comp.arity = _
+      rfl
+    -- the pruned slice's ranks are pairwise distinct
+    have h_ps_nodup : (((step nba ms_i.comp (w i))).map (·.r)).Nodup :=
+      step_ranks_nodup_gen nba ms_i.comp (w i)
+    have h_pr_nodup : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).Nodup :=
+      prune_ranks_nodup _ h_ps_nodup
+    have h_dist : ∀ (a b : ℕ) (ha : a < (prune (step nba ms_i.comp (w i))).slice.length)
+        (hb : b < (prune (step nba ms_i.comp (w i))).slice.length), a ≠ b →
+        ((prune (step nba ms_i.comp (w i))).slice[a]'ha).r ≠
+        ((prune (step nba ms_i.comp (w i))).slice[b]'hb).r := by
+      intro a b ha hb hab hcon
+      have hpw : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).Pairwise (· ≠ ·) :=
+        h_pr_nodup
+      have hmap_len : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).length =
+          (prune (step nba ms_i.comp (w i))).slice.length := by simp
+      have hget_a : ((prune (step nba ms_i.comp (w i))).slice.map (·.r))[a]'(by
+          rw [hmap_len]; exact ha) =
+          ((prune (step nba ms_i.comp (w i))).slice[a]'ha).r := by
+        simp only [List.getElem_map]
+      have hget_b : ((prune (step nba ms_i.comp (w i))).slice.map (·.r))[b]'(by
+          rw [hmap_len]; exact hb) =
+          ((prune (step nba ms_i.comp (w i))).slice[b]'hb).r := by
+        simp only [List.getElem_map]
+      have hlt : a < b ∨ b < a := by omega
+      rcases hlt with hlt | hgt
+      · have h := List.pairwise_iff_getElem.mp hpw a b
+          (by rw [hmap_len]; exact ha) (by rw [hmap_len]; exact hb) hlt
+        rw [hget_a, hget_b] at h
+        exact absurd hcon h
+      · have h := List.pairwise_iff_getElem.mp hpw b a
+          (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
+        rw [hget_a, hget_b] at h
+        exact absurd hcon.symm h
+    -- apply normalize_rank_surjective to the pruned slice
+    have hv_pr : v < (prune (step nba ms_i.comp (w i))).slice.length := by
+      have h1 : v < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
+        hlt.trans_eq h_arity
+      rw [normalize_length] at h1
+      exact h1
+    obtain ⟨idx, hidx_len, hidx_r⟩ :=
+      normalize_rank_surjective (prune (step nba ms_i.comp (w i))).slice h_dist v hv_pr
+    -- convert the slice index to a component position
+    have hidx_arity : idx < ms_i1.comp.arity := by
+      rw [h_arity, normalize_length]
+      exact hidx_len
+    refine ⟨⟨idx, hidx_arity⟩, ?_⟩
+    have hrank := macroTransition_rank_eq_r nba ms_i (w i) (htrans i ms_i)
+      ⟨idx, hidx_arity⟩
+    -- hrank : (ms_i1.comp.rank ⟨idx⟩) = (normalize ...).slice.get ⟨idx, _⟩ |>.r
+    -- the get form equals the getElem form; hidx_r closes it
+    rw [hrank]
+    exact hidx_r
+
 /-! ## Run-containment invariant (det:1432–1433)
 
 The key invariant: at each step `i`, the run's current state `ρᵢ` is in the
