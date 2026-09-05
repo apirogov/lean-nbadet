@@ -4614,6 +4614,38 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
   simp only [hk, ↓reduceIte]
 
 
+/-- **A = ∅ priority floor (thesis det:426–428 convention):** when both green
+    and red are empty, the active-rank list is empty and the priority is
+    `2*(max step rank + 1) + 1 ≥ 3` — strictly above every `2k` with `k ≤ 1`
+    (the only `k` compatible with `domRank = minD 1 ∅ = 1` under
+    `hdomrank_ge_k`).  Discharges the A = ∅ edge of the k-never-red argument
+    by arithmetic. -/
+lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hgreen : (prune ps).green = ∅) (hred : (prune ps).red = ∅) :
+    3 ≤ (prune ps).priority := by
+  simp only [prune]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set G := w.sliceRev.reverse.map (·.r) |>.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r)) with hR
+  have hG_nil : G = [] := by
+    by_contra hne
+    obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
+    have hg' : g ∈ (prune ps).green := hg
+    rw [hgreen] at hg'
+    exact absurd hg' (Set.notMem_empty g)
+  have hR_nil : R = [] := by
+    by_contra hne
+    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil R hne
+    have hr' : r ∈ (prune ps).red := hr
+    rw [hred] at hr'
+    exact absurd hr' (Set.notMem_empty r)
+  show 3 ≤ (if G ++ R = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
+      else _)
+  rw [show G ++ R = [] from by rw [hG_nil, hR_nil]; rfl]
+  simp only [if_true]
+  omega
+
 end classical
 
 end LeanNbadet.Determinize
