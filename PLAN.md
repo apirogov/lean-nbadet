@@ -160,6 +160,20 @@ J/hJne.
 **Next work order:** WP-2 (k-never-red, ~300 lines, skeleton in §"1.
 k-never-red" below) → WP-3 (hgreen, ~300 lines) → 0 sorries.
 
+**Audit (Sep 5 2026, "any cheating?" check).**  Exactly 2 sorries (Soundness
+3358/3403); no axiom / native_decide / unsafe / skipKernelTC / implemented_by
+anywhere; prune, normalize, pruneWalk, profileEqk, kcutLast never modified
+since root (only a Decidable-instance refactor + file split); the root's
+vacuous `soundness : True` was replaced by the genuine parity conclusion.
+CAVEATS (end-to-end work beyond the 2 sorries): `soundness` is conditional on
+6 free hypotheses — `ms0`, `hinit`, `htrans`, `hdomrank_ge_k`, `hpool_ge_k`,
+`hfrozen` — which are pipeline invariants NOT yet derived from the
+construction (no invariant lemmas exist).  Full NBA-accepts ⟹ DPA-accepts
+additionally needs: (a) initial macro state from `nba.start` (initialComponent
+exists), (b) the invariants by induction along macroStateSeq, (c) a bridge
+priority = DPA `prioSeq` (the priority is prune's emission inside
+macroTransition, so this should be definitional).  Plan these as WP-4.
+
 **WP-2 case analysis (Sep 4 2026, worked out; ready to formalize).**
 
 Setting (the hgreen_io sorry, ~3358): i ≥ i₀, hstable i, h_step3_4 i
