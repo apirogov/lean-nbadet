@@ -3579,6 +3579,20 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               --     > k (death lemma + k ∈ red), and the live case α̃(e*) > k
               --     ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed against
               --     mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
+              have hpool_le : k ≤ (macroStateSeq nba ms0 w htrans i).poolSize :=
+                hpool_ge_k i
+              have hklt : k < (macroStateSeq nba ms0 w htrans i).poolSize := by omega
+              -- k ∈ img(α̂) (the first red_iff component) exhibits the entry.
+              obtain ⟨h_hat, h_hat_not⟩ := (red_iff ps_i k).mp hk_red
+              obtain ⟨e_k, he_k, hr_k⟩ := imgAlphaHat_rank_of_entry ps_i k h_hat
+              -- e_k is the right child of the position j₀ with rank k.
+              obtain ⟨j₀, hj₀s, hj₀r⟩ := step_rank_lt_poolSize_is_rightChild nba
+                (macroStateSeq nba ms0 w htrans i).comp (w i) e_k he_k
+                (by rw [hr_k]; exact hklt)
+              -- e_k is EMPTY (rank_k_step_entry_empty).
+              have h_empty := rank_k_step_entry_empty nba
+                (macroStateSeq nba ms0 w htrans i).comp (w i) k hdom_eq hk_red
+                e_k he_k hr_k
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
