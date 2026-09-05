@@ -299,10 +299,30 @@ transfer directly.
    kcutLast_lt_of_survivor_rank_lt (the transition component is
    hpsiComponent, definitional) contra h_step3_4 at i+1; α̃ = k dies via
    k ∈ slice.map(·.r) contra red_iff's second component (h_hat_not).
-3. ⏳ NEXT: R-G — with `kcut_mono_of_profileLT` + `rp_idx` + hmono + hstable,
-   derive: p < pos_i ⟹ cut(rp c_i p) = cut(π_i) ⟹ (rank injectivity) the
-   chains share the boundary node q*; then close the q*-survivor step or
-   switch to R-E (subtree containment, thesis-faithful).
+3. ⏳ NEXT: R-I (**NEW route found Sep 5 late — the absorber argument**;
+   concretizes R-G's missing step).  Setup: e_k = RC(j₀) empty rank k,
+   j₀ < pos_i; let e' := the FIRST nonempty step entry after position j₀
+   (exists: pos_i's entry is nonempty, so e' ≤ pos_i positionally).  Facts
+   derivable from the pruneWalk semantics (pruneWalk: a nonempty entry emits
+   the held entry with rank min(held.r :: trailing); empties accumulate into
+   trailing): (i) e' is the ABSORBER of k — its survivor's pruned rank
+   r_a = min(e'.r, ranks of empties in (j₀, e')) ≤ k, and r_a ≠ k since
+   k ∉ img(α̃) — so **r_a < k**; (ii) by fact (4) (absorbed empties have
+   rank ≥ k, via survivor_rank_eq_or_ge + domRank = k) the trailing ranks are
+   ≥ k, forcing **e'.r = r_a < k** (the absorber's own rank is < k, unchanged).
+   MISSING LEMMA (the only new formalization needed): pruneWalk
+   absorber-inversion — "the survivor of the first nonempty after an empty of
+   rank k has pruned rank ≤ k" (~60–100 lines, pruneWalk induction; the
+   h_preserve pattern from nonempty_entry_survives_prune generalizes).
+   THEN the endgame (unchanged from the wall): connect e'/σ_a to the new
+   chain of σ — e' ≤ pos_i + rp_idx + kcut_mono give cut(rp e') ≼ cut(π_i);
+   the new chain's <k part must contain e''s dense rank — the contradiction
+   shape is mᵢ ≤ α̃(e*)−1 < α̃(e*) vs α̃(e*) ≤ mᵢ.  If the connection still
+   blocks, R-E (thesis subtree containment, det:602–609) is the fallback.
+   (Prior item 3 text — superseded: R-G with kcut_mono_of_profileLT + rp_idx
+   + hmono + hstable ⟹ p < pos_i ⟹ cut(rp c_i p) = cut(π_i) ⟹ shared
+   boundary q*; the q*-survivor step is exactly what R-I now attacks via the
+   absorber instead.)
 4. WP-3 (hgreen): assess independence from the wall before starting.
 
 **Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
