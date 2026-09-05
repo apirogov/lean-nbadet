@@ -3720,6 +3720,95 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   e'.s = e_star.s → e'.r ≠ k := by
                 intro e' he' hs' hr_eq
                 exact h_hat_not (List.mem_map.mpr ⟨e', he', hr_eq⟩)
+              -- A survivor of e*'s set has pruned rank > k.
+              have h_gt : ∀ e' ∈ (prune (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i))).slice,
+                  e'.s = e_star.s → k < e'.r := by
+                intro e' he' hs'
+                have hne : e'.r ≠ k := h_ne_k e' he' hs'
+                rcases Nat.lt_or_ge e'.r k with hlt | hge
+                · -- α̃ < k: the death lemma + h_step3_4 at i+1
+                  exfalso
+                  have h0 := List.mem_iff_getElem?.mp he'
+                  obtain ⟨n, hn_get⟩ := h0
+                  obtain ⟨hn, hn_get⟩ := List.getElem?_eq_some_iff.mp hn_get
+                  have hn_arr : n < (normalize (prune (step nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i))).slice).length := by
+                    rw [normalize_length]; exact hn
+                  -- pos_{i+1} and its idxOf form
+                  have h_rc_i1 := run_containment nba w haccept ms0 hinit htrans (i + 1)
+                  rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
+                  obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
+                  have h_idx_i1 : (macroStateSeq nba ms0 w htrans (i + 1)).comp.idxOf
+                      (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
+                    show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                        acceptingRun nba w haccept (i + 1)
+                          ∈ (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets j
+                        then some (Classical.choose h) else none) = some pos_i1
+                    have hwit : ∃ j : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                        acceptingRun nba w haccept (i + 1)
+                          ∈ (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets j :=
+                      ⟨pos_i1, h_rho_i1⟩
+                    rw [dif_pos hwit]
+                    apply congrArg
+                    exact (macroStateSeq nba ms0 w htrans (i + 1)).comp.idxOf_unique
+                      (Classical.choose_spec hwit) h_rho_i1
+                  -- ρ(i+1) lies in the ⟨n⟩-slot's set
+                  have h_rho_in_n : acceptingRun nba w haccept (i + 1)
+                      ∈ (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets
+                      (⟨n, hn_arr⟩ : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) := by
+                    have h2 : (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets
+                        (⟨n, hn_arr⟩ : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity)
+                        = ((normalize (prune (step nba
+                            (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)[n]'hn_arr).s := by
+                      simp only [macroStateSeq, macroTransition, msComponentTransition,
+                        preSliceToComponent_normalize, preSliceToComponent, List.get_eq_getElem,
+                        Fin.val_mk]
+                      rfl
+                    rw [h2,
+                      normalize_get_s (prune (step nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i))).slice n hn,
+                      hn_get, hs']
+                    exact h_rho_star
+                  have h_pos_eq : pos_i1 =
+                      (⟨n, hn_arr⟩ : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) :=
+                    (macroStateSeq nba ms0 w htrans (i + 1)).comp.idxOf_unique
+                      h_rho_i1 h_rho_in_n
+                  -- the death lemma
+                  have hdeath := kcutLast_lt_of_survivor_rank_lt nba
+                    (macroStateSeq nba ms0 w htrans i) (w i)
+                    (htrans i (macroStateSeq nba ms0 w htrans i)) k
+                    (⟨n, hn_arr⟩ :
+                      Fin (normalize (prune (step nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i))).slice).length)
+                    (by
+                      have hrlt : ((prune (step nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i))).slice[n]'hn).r < k := by
+                        rw [hn_get]
+                        exact hlt
+                      exact hrlt)
+                  -- connect profileAt (i+1) to the transition component's rank at ⟨n⟩
+                  have h_at_i1 : profileAt nba w haccept ms0 hinit htrans (i + 1)
+                      = rankProfile (hpsiComponent nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i)
+                          (htrans i (macroStateSeq nba ms0 w htrans i)))
+                        (⟨n, hn_arr⟩ : Fin (hpsiComponent nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i)
+                          (htrans i (macroStateSeq nba ms0 w htrans i))).arity) := by
+                    unfold profileAt rankProfileOf
+                    rw [h_idx_i1, h_pos_eq]
+                    rfl
+                  have hdeath' : kcutLast k (rankProfile (hpsiComponent nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i)
+                      (htrans i (macroStateSeq nba ms0 w htrans i)))
+                    (⟨n, hn_arr⟩ : Fin (hpsiComponent nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i)
+                      (htrans i (macroStateSeq nba ms0 w htrans i))).arity)) < k :=
+                    hdeath
+                  have h34 := h_step3_4 (i + 1) (by omega)
+                  rw [h_at_i1] at h34
+                  omega
+                · omega
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
