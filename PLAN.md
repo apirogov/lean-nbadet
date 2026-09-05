@@ -174,6 +174,20 @@ exists), (b) the invariants by induction along macroStateSeq, (c) a bridge
 priority = DPA `prioSeq` (the priority is prune's emission inside
 macroTransition, so this should be definitional).  Plan these as WP-4.
 
+**WP-2 STATUS (Sep 5, end of day).**  The hgreen_io sorry is now a SINGLE
+leaf: k ≥ 1 ∧ domRank = k ∧ k ∉ green ∧ k ∈ red ∧ k < poolSize (all other
+cases discharged INSIDE the proof: k=0 trivial, A=∅ edge by the priority
+design fix, k=poolSize via the death engine, green case by priority_eq).
+Proven & committed lemmas: rankProfile_kcutLast_lt_of_rank_lt,
+kcutLast_lt_of_survivor_rank_lt, imgAlphaHat_rank_of_entry,
+step_rank_eq_of_set_eq, rank_k_step_entry_empty, List.minD_mem,
+red_or_A_empty_of_domRank_eq, survivor_rank_eq_or_ge,
+three_le_priority_of_green_red_empty (+ the A=∅ priority design fix).
+REMAINING: (i) formalize in-proof: e_k = RC(j₀) exhibit + empty (lemmas
+ready), the run state's entry e* via the reducedSucc machinery, α̃(e*) > k
+(death lemma); (ii) THE LIVE CASE: α̃(e*) ≤ mᵢ — see item 6's two routes;
+(iii) WP-3 hgreen (the other sorry).
+
 **WP-2 case analysis (Sep 4 2026, worked out; ready to formalize).**
 
 Setting (the hgreen_io sorry, ~3358): i ≥ i₀, hstable i, h_step3_4 i
