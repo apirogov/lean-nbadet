@@ -302,12 +302,34 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   therefore CLOSED: exactly mᵢ − k old positions carry old ranks in
   [k, mᵢ) (surjectivity + injectivity), each contributing an RC step entry
   with that exact rank.
-  - NEXT CONCRETE TARGET (new-side count identity): formalize
-  `dense_rank_eq_count`: for the pruned slice with distinct ranks, the
-  dense rank of slot i = #{slots j : pruned[j].r < pruned[i].r} — this is
-  normalize's DEFINITION (new rank = #entries with smaller rank + #earlier
-  equal, and distinctness kills the tie term; the machinery is exactly
-  `normalize_dense_rank_le`'s internal counting with a = the count, b = 0).
+  ✅ DONE (committed): `Pipeline.normalize_dense_rank_eq_of_lt_k` — the
+  dense rerank is the IDENTITY on the <k block (hfrozen + all values <k
+  present as hypotheses; both toFinset counting bounds + the b=0 tie
+  argument from normalize_dense_rank_le's internal proof).  Consequence:
+  every pruned slot with pruned rank r < k keeps dense rank r, i.e. the
+  NEW component's <k ranks are IDENTICAL to the pruned ones — and (by
+  rank_lt_k_in_slice + normalize's surjectivity onto [0,length)) the new
+  <k positions are in ψ-correspondence with the old ones.
+  - REMAINING for the kernel (in order): (1) instantiate h_val in the live
+  leaf: every value v < k present in the pruned slice — from
+  rank_lt_k_in_slice applied to the OLD component (poolSize = arity, rank
+  surjective → each v < k is an old rank → survives) — plus pruned ranks
+  are exactly the old RC ranks (consolidation = min with absorbed ≥ k —
+  need the absorbed-ranks-≥k fact as in survivor_rank_eq_or_ge);
+  (2) hstable's <k cut elements are the same VALUES in old and new (they
+  are, both = [0..j*-1]-subsequence of ranks < k... actually directly:
+  profileEqk gives kcut equality; the old <k cut part = the old chain's
+  ranks < k = a subsequence of distinct values < k; new likewise; equal
+  lists!); (3) the boundary: old boundary mᵢ > k STRICT (audit's free
+  fact, positional), its RC entry's survivor (if survives) has pruned rank
+  in [k, mᵢ] and dense ≤ pruned; if pruned = mᵢ, dense = mᵢ (a ≤ mᵢ via
+  values-below-mᵢ count + ≥ via... the mᵢ-value count needs values [k,mᵢ)
+  present — NOT automatic — this is where the forcing lives: if some value
+  in [k,mᵢ) is missing from the pruned slice (e.g. k itself, red!), the
+  dense rank of the mᵢ-entry is < mᵢ — the DROP — and hstable says the new
+  chain's boundary is mᵢ EXACTLY, so the new boundary's entry is NOT the
+  old mᵢ-entry's survivor → it is a dropped-in absorber or an entry with
+  pruned rank > mᵢ → descend/land analysis as mapped below.
   Then: boundary dense rank mᵢ (hstable) ⟺ exactly mᵢ survivors below it;
   the old count says mᵢ − k + 1 of the [k, mᵢ] RC entries existed
   (mᵢ − k with ranks in [k, mᵢ) + the rank-k one); rank-k is RED (gone);
