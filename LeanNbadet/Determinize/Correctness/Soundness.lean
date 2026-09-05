@@ -1382,6 +1382,36 @@ lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
     · exact absurd hg hng
     · exact hr
 
+/-- **Survivor rank dichotomy (k-red regime):** under `domRank = k`, a
+    nonempty step entry's survivor either keeps the entry's own rank, or has
+    rank `≥ k` (a lowered rank is consolidated from an empty set's rank, hence
+    lies in `ranksAtEmpty` and the pruned slice — green — hence ≥
+    `domRank = k`).  Feeds both the death branch and the live case of the
+    k-never-red argument. -/
+lemma survivor_rank_eq_or_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ)
+    (hdom_eq : (prune (step nba c x)).domRank = k)
+    (e : PreEntry Q) (he : e ∈ step nba c x) (hne : e.s.Nonempty)
+    (e' : PreEntry Q) (he'mem : e' ∈ (prune (step nba c x)).slice)
+    (hs : e'.s = e.s) :
+    e'.r = e.r ∨ k ≤ e'.r := by
+  by_cases h : e'.r = e.r
+  · exact Or.inl h
+  · right
+    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
+      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
+    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
+        ⟨e', he'mem, hs, rfl⟩ h
+    have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
+      List.mem_map.mpr ⟨e', he'mem, rfl⟩
+    have h_green : e'.r ∈ (prune (step nba c x)).green :=
+      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    exact h_dom_le
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
