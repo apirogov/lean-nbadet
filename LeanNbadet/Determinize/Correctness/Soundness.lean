@@ -3714,6 +3714,12 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                         (macroStateSeq nba ms0 w htrans i).comp (w i) p⟩,
                     ⟨acceptingRun nba w haccept (i + 1), hR⟩, hR⟩
               obtain ⟨h_or, ⟨e_star, he_star, hne_star, h_rho_star⟩⟩ := h_lc_or_rc
+              -- A survivor of e*'s set cannot have pruned rank k (k ∈ red).
+              have h_ne_k : ∀ e' ∈ (prune (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i))).slice,
+                  e'.s = e_star.s → e'.r ≠ k := by
+                intro e' he' hs' hr_eq
+                exact h_hat_not (List.mem_map.mpr ⟨e', he', hr_eq⟩)
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
