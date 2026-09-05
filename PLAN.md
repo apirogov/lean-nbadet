@@ -288,6 +288,34 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
     < mᵢ, or any old-rank-in-[k,mᵢ) survivor with a dropped pruned rank —
     we get the contradiction.  The ONLY escape: every such survivor is
     shielded by a <k survivor sitting between the descent path and it.
+  ✅ ASSETS BANKED (committed this session): (i) `Pipeline.rank_lt_k_in_slice`
+  — all k component ranks below k SURVIVE (RC-witness + red_iff converse +
+  domRank_le_of_red); (ii) `nonempty_of_rank_lt_domRank` (pre-existing) —
+  empty step entries never carry ranks < k, so <k survivors have NONEMPTY
+  original entries and UNCHANGED ranks (fact 4 complete); (iii)
+  `Pipeline.normalize_rank_surjective` — the dense rerank is surjective
+  onto [0, length); with poolSize = arity (macroTransition: poolSize :=
+  slice.length = arity, a definitional construction property — see
+  macroTransition at Hpsi.lean:55 and preSliceToComponent's
+  `Component Q ps.length`), every transition component's rank is a
+  BIJECTION onto [0, arity).  The old-side premise of the counting kill is
+  therefore CLOSED: exactly mᵢ − k old positions carry old ranks in
+  [k, mᵢ) (surjectivity + injectivity), each contributing an RC step entry
+  with that exact rank.
+  - NEXT CONCRETE TARGET (new-side count identity): formalize
+  `dense_rank_eq_count`: for the pruned slice with distinct ranks, the
+  dense rank of slot i = #{slots j : pruned[j].r < pruned[i].r} — this is
+  normalize's DEFINITION (new rank = #entries with smaller rank + #earlier
+  equal, and distinctness kills the tie term; the machinery is exactly
+  `normalize_dense_rank_le`'s internal counting with a = the count, b = 0).
+  Then: boundary dense rank mᵢ (hstable) ⟺ exactly mᵢ survivors below it;
+  the old count says mᵢ − k + 1 of the [k, mᵢ] RC entries existed
+  (mᵢ − k with ranks in [k, mᵢ) + the rank-k one); rank-k is RED (gone);
+  pruned ranks of survivors ≤ original (consolidation drops only); so
+  #{survivors with pruned < mᵢ} ≤ k + (mᵢ − k − 1) + #{absorber drops
+  into [k, mᵢ)} = mᵢ − 1 + #absorbers — forcing ≥ 1 absorber drop into
+  [k, mᵢ) — the compensating early-α̃-drop EXISTS; combine with the
+  descent-landing analysis for the final contradiction.
   - THE COUNTING KILL (to formalize): the boundary has dense rank mᵢ
     ⟺ exactly mᵢ survivors have pruned rank < its pruned rank.  The old
     rank-mᵢ level: mᵢ old entries (RC of the mᵢ positions with rank < mᵢ)
