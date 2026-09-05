@@ -246,6 +246,7 @@ lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : Component Q poo
     rw [hl]; simp
   exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
+
 /-- All elements of `rankProfile c i` are `< poolSize` (since each is
     `(c.rank j : ℕ)` for some `j`, and `c.rank j : Fin poolSize`).
     Used for `hbounded` in `profile_stabilizes`. -/
@@ -329,6 +330,45 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
           · exact ih p
         · rw [if_neg hjp]; simp
   exact aux c.arity i
+
+/-- Converse of `rankProfile_kcutLast_ge_of_rank_ge` (WP-2 k-never-red death
+    engine): if `c.rank i < k`, then every profile element is `≤ c.rank i < k`
+    (the profile is strictly increasing with last element `c.rank i`), so the
+    k-cut is the whole profile and `kcutLast = c.rank i < k`. -/
+lemma rankProfile_kcutLast_lt_of_rank_lt {k poolSize : ℕ} {c : Component Q poolSize}
+    (i : Fin c.arity) (hri : (c.rank i : ℕ) < k) :
+    kcutLast k (rankProfile c i) < k := by
+  have hinc := rankProfile_strictly_increasing c i
+  have hlast := rankProfile_last c i
+  have h_all_le : ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
+    intro x hx
+    have h := pairwise_lt_le_getLast hinc x hx
+    rw [hlast] at h
+    simpa using h
+  have h_drop : (rankProfile c i).dropWhile (· < k) = [] := by
+    by_contra hne
+    obtain ⟨hd, tl, hcons⟩ := List.exists_cons_of_ne_nil hne
+    have hsplit : (rankProfile c i).takeWhile (· < k)
+        ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
+    rw [hcons] at hsplit
+    have hhd_mem : hd ∈ rankProfile c i := by
+      rw [← hsplit]
+      exact List.mem_append.mpr (Or.inr List.mem_cons_self)
+    have hge : k ≤ hd := by
+      have := head_dropWhile_not_lt (k := k) (p := rankProfile c i)
+        (hd := hd) (tl := tl) hcons
+      omega
+    have hle := h_all_le hd hhd_mem
+    omega
+  have h_kcut : kcut k (rankProfile c i) = rankProfile c i := by
+    rw [kcut, h_drop]
+    have hsplit : (rankProfile c i).takeWhile (· < k)
+        ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
+    rw [h_drop] at hsplit
+    simpa using hsplit
+  rw [kcutLast, h_kcut, hlast]
+  simpa using hri
+
 
 /-- If `parent i = some p` and `i < j < p`, then `parent j = some r` with `r ≤ p`.
     
