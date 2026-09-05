@@ -274,14 +274,23 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
      img(α̃)); showing some chain element has α̃ ≤ mᵢ (e.g. the boundary
      node q_t's survivor, α̃(q_t) ∈ (k, mᵢ]) is on σ's chain is the OPEN
      ancestry question.
-7. **A = ∅ edge (domRank = minD 1 ∅ = 1, so k = 1):** R = ∅ ⟹ every empty
-   entry's rank is either green (contra G = ∅) or red (contra R = ∅) ⟹ NO
-   empty entries ⟹ prune preserves all 2·poolSize ranks and normalize is
-   rank-identity (RC(j)-survivor keeps dense rank c_i.rank j; LC(j)-survivor
-   gets poolSize + j).  Priority = 1 < 2k = 2, so hgreen_io FAILS unless the
-   hypotheses refute this configuration.  NOT YET RESOLVED — candidate: the
-   doubling contradicts profile boundedness/stability, or the reducedSucc
-   route kills it too.  Investigate right after the main case.
+7. **A = ∅ edge — POTENTIAL DESIGN GAP (Sep 5, escalated).**  hdomrank_ge_k
+   (k ≤ domRank ∀ i ≥ i₀) forces k ≤ 1 in this case: k = 0 is trivial
+   (priority 1 > 0), but **k = 1 is a genuine problem**: priority =
+   2·max 1 1 − 1 = 1 < 2 = 2k, violating hgreen_io.  Configuration: no empty
+   entries, no red, all 2·poolSize entries survive unconsolidated; new ranks:
+   RC(j)-survivor keeps dense rank c_i.rank j, LC(j)-survivor gets
+   poolSize + j; the new chain from an RC-slot reproduces the OLD parent-chain
+   shape (LC ranks ≥ poolSize never interfere with nearest-right-smaller), so
+   the k = 1 cut is PRESERVED — the configuration looks CONSISTENT with
+   hstable.  Root cause: `prune` uses `List.minD 1 A` (default 1) where the
+   thesis uses k := |Q|+1 when A = ∅ (priority 2(|Q|+1) − 1 = 2|Q|+1 > 2k
+   always — no soundness issue there).  OPTIONS: (a) change the default to
+   poolSize + 1 (design fix, ripples through prune lemmas); (b) prove
+   A ≠ ∅ under the pipeline invariants (may be false!); (c) prove the A = ∅
+   configuration cannot occur infinitely often after i₀ (would suffice for
+   hgreen_io's ∀-statement?  NO — hgreen_io needs it NEVER after i₀).
+   DECIDE BEFORE FURTHER WP-2 WORK; check DECISIONS.md conventions first.
 6. **Endgame (gap-closing, det:1528–1532)**: k ∉ img(α̃) (k red) ⟹ every
    pruned entry with rank > k gets a STRICTLY smaller dense rank
    (`normalize_dense_rank_strictly_lt_of_missing`); the run state's survivor
