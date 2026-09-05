@@ -252,11 +252,12 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
      (nonempty_entry_survives_prune_rank_le); = k ⟹ k ∈ img(α̃) contra k ∈ R
      (red_iff); < k ⟹ consolidated_lt_original_in_ranksAtEmpty + green +
      domRank_le_of_green ⟹ domRank < k contra.
-   - *DEATH LEMMA (α̃* < k):* if α̃* < k then new-rank(σ) ≤ α̃* < k
-     (normalize_dense_rank_le, prune_ranks_nodup); the whole chain from σ up
-     has new-ranks ≤ new-rank(σ) < k (parent_rank_lt decreases upward), so
-     kcut k π_{i+1} = π_{i+1} and kcutLast = new-rank(σ) < k — contra
-     h_step3_4 at i+1.  Hence α̃* ≥ k, and α̃* = k dies (k ∈ img(α̃) contra
+   - *DEATH LEMMA (α̃* < k) — ENGINE PROVEN:* `RankTree.
+     rankProfile_kcutLast_lt_of_rank_lt` (rank c_{i+1} σ < k ⟹ kcutLast
+     k π_{i+1} < k, via strictly-increasing profile + kcut = self) is
+     COMMITTED.  Remaining glue for the death lemma: α̃* < k ⟹ new-rank(σ)
+     ≤ α̃* < k via normalize_dense_rank_le (needs prune_ranks_nodup) and
+     rank c_{i+1} σ = the normalize dense rank at slot σ.  Hence α̃* ≥ k, and α̃* = k dies (k ∈ img(α̃) contra
      k ∈ R), so α̃* > k, and e*.r ≥ k too.
    - *LIVE CASE (α̃* > k):* gap-closing gives new-rank(σ) ≤ α̃* - 1
      (normalize_dense_rank_strictly_lt_of_missing, k missing), so
