@@ -202,6 +202,49 @@ position ≤ pos_i), σ := its survivor slot = pos_{i+1} (idxOf uniqueness).
     (5) α̃(holder of an empty RC(j)) = rank j EXACTLY when the holder's own
     rank > rank j and the only ≤rank-j absorbed empty is RC(j) itself.
 
+### THESIS AUDIT (Sep 5, late — det:1518–1532 vs our formalization)
+The thesis's Step 4 chain, verbatim-structured: k red ⟹ the rank-k entry
+marks an EMPTY set after step and is removed during prune ⟹ ("removed not
+due to being overwritten") **all sets to the left in the tuple were empty**
+⟹ the run state's set is strictly RIGHT of the rank-k position ⟹ **k cannot
+be an ancestor node of that state, implying mᵢ > k** ⟹ "due to rank k being
+removed, all sets with ranks > k (including the set with rank mᵢ) must get a
+strictly smaller rank after merge and normalize" (the DENSE-RERANK DROP) ⟹
+contradicts cut_k stability.  VERDICT PER STEP:
+- Tree direction: CONFIRMED MATCHING — thesis det:495 defines parent as "the
+  closest index to the RIGHT of i that has a smaller rank" — identical to our
+  parent_right_of; children are left of parents (det:513).  So "k cannot be
+  an ancestor of the run state's node" is POSITIONAL/TRIVIAL in BOTH
+  constructions (ancestors sit strictly right of the node; the rank-k
+  position j₀ < pos_i is left of the chain) — no set-nesting needed THERE,
+  and **mᵢ > k (strictly!) is derivable in our setting**: the boundary = k
+  would put the rank-k position j₀ on pos_i's rightward chain — impossible.
+  (Our h_step3_4 only gave mᵢ ≥ k; the STRICT mᵢ > k is new and free.)
+- The dense-rerank drop: ALREADY FORMALIZED —
+  `normalize_dense_rank_strictly_lt_of_missing` (used for fact (2)).
+  With all <k ranks surviving (else they'd be in R, contra domRank = k) and
+  the rank-k entry removed, EVERY surviving rank > k strictly drops. ✓
+- THE REMAINING GAP (= the wall, precisely): the thesis's final inference
+  needs "the survivor of the old mᵢ-node lies on the run state's NEW chain"
+  (so the new boundary ≤ the mᵢ-node's dropped new rank < mᵢ, contra
+  stability).  In the thesis this rides on the tuple/tree construction's
+  set-nesting discipline (the S^↓/subtree machinery, det:602–609: an
+  ancestor's set contains the descendant's, so the mᵢ-set — ⊇ the run
+  state's set — survives and stays an ancestor).  OUR rank-derived tree has
+  NO set-nesting invariant along tree edges (verified: the parent of an
+  LC-entry can be an RC-entry with an unrelated set), so THIS STEP DOES NOT
+  TRANSFER.  This is a construction-design gap, NOT a Lean limitation, and
+  NOT a misreading of the thesis — the thesis argument is sound FOR ITS
+  construction; ours lacks the invariant it consumes.
+- CONSEQUENCE for R-I: the absorber facts (survivor rank < k etc.) attack
+  the same gap from the prune side; the (β) case (all-empty prefix) is where
+  the missing nesting invariant would have been consumed.  R-E (port the
+  nesting invariant: prove sets-parent ⊇ sets-child along our tree edges as
+  an additional invariant of the construction — plausibly FALSE for LC/RC
+  mixes; the honest alternative is to prove the NESTING-FREE substitute:
+  the new chain's boundary node's entry's set intersects/contains the run
+  image — i.e. recover just enough containment for the boundary step).
+
 ### THE WALL (the precise open statement)
 Need: α̃(e*) ≤ mᵢ  (then mᵢ ≤ α̃(e*)−1 < α̃(e*) ≤ mᵢ — contra).
 Every route tried reduces to: **connect the old k-cut boundary node q_t
