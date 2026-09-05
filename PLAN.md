@@ -248,10 +248,9 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
    - *k = poolSize case dies for free:* all profile ranks < poolSize
      (rankProfile_elements_lt_poolSize) but h_step3_4 gives mᵢ ≥ k =
      poolSize — contra.  So k < poolSize and e_k = RC(j₀).
-   - *e_k empty:* if RC(j₀) nonempty, its survivor has rank ≤ k
-     (nonempty_entry_survives_prune_rank_le); = k ⟹ k ∈ img(α̃) contra k ∈ R
-     (red_iff); < k ⟹ consolidated_lt_original_in_ranksAtEmpty + green +
-     domRank_le_of_green ⟹ domRank < k contra.
+   - *e_k empty — PROVEN & COMMITTED:* `Soundness.rank_k_step_entry_empty`
+     (with new Pipeline helpers `imgAlphaHat_rank_of_entry` — needed to
+     exhibit e_k from k ∈ img(α̂) — and `step_rank_eq_of_set_eq`).
    - *DEATH LEMMA (α̃* < k) — ENGINE PROVEN:* `RankTree.
      rankProfile_kcutLast_lt_of_rank_lt` (rank c_{i+1} σ < k ⟹ kcutLast
      k π_{i+1} < k, via strictly-increasing profile + kcut = self) is
