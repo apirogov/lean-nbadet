@@ -2043,6 +2043,40 @@ lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
       · rw [dif_neg hn, List.append_nil]; exact ih
   exact hrange c.arity
 
+/-- **Step entries with equal nonempty sets have equal ranks:** the step tuple
+    is pairwise disjoint, so two entries sharing a nonempty set coincide.
+    (Extracted from `prune_survivor_rank_ge`; used by the k-never-red
+    consolidated-rank argument.) -/
+lemma step_rank_eq_of_set_eq (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol)
+    (e₀ e' : PreEntry Q) (he₀ : e₀ ∈ step nba c x) (he' : e' ∈ step nba c x)
+    (hs : e'.s = e₀.s) (hne₀ : e₀.s.Nonempty) :
+    e'.r = e₀.r := by
+  have hpw := step_pairwise_disjoint nba c x
+  obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
+  obtain ⟨i₀, hi₀, hget₀⟩ := List.mem_iff_getElem.mp he₀
+  have hget'' : List.get (step nba c x) ⟨i', hi'⟩ = e' := by
+    rw [List.get_eq_getElem]; exact hget'
+  have hget₀' : List.get (step nba c x) ⟨i₀, hi₀⟩ = e₀ := by
+    rw [List.get_eq_getElem]; exact hget₀
+  have h_idx_eq : i' = i₀ := by
+    by_contra hne_idx
+    rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨i₀, hi₀⟩ hlt
+      rw [hget'', hget₀'] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₀, hi₀⟩ ⟨i', hi'⟩ hgt
+      rw [hget₀', hget''] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+  subst h_idx_eq
+  exact congrArg PreEntry.r (hget''.symm.trans hget₀')
+
 
 lemma step_covers_reducedSucc {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
@@ -2806,6 +2840,60 @@ lemma imgAlphaHat_mem_of_mem (ps : PreSlice Q)
         · rw [if_neg hhd]
           exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
+
+/-- **Converse of `imgAlphaHat_mem_of_mem`:** every rank in `imgAlphaHat` is the
+    rank of some step entry (`img(α̂)` is exactly the set of step ranks).
+    Needed to exhibit the rank-`k` entry in the k-never-red argument
+    (det:1518–1532). -/
+lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat) :
+    ∃ e ∈ ps, e.r = r := by
+  have h : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q), r ∈ (pruneWalk l held tr ac).imgAlphaHat →
+      r ∈ ac.imgAlphaHat ∨ ∃ e ∈ l, e.r = r := by
+    intro l held tr ac
+    induction l generalizing held tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      cases held with
+      | none => intro h'; exact Or.inl h'
+      | some e => intro h'; exact Or.inl h'
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · rw [if_pos hhd]
+        cases held with
+        | none =>
+          have h' := ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          intro hr'
+          rcases h' hr' with hmem | hex
+          · rcases List.mem_cons.mp hmem with rfl | hmem'
+            · exact Or.inr ⟨hd, List.mem_cons_self, rfl⟩
+            · exact Or.inl hmem'
+          · obtain ⟨e, hem, hrr⟩ := hex
+            exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
+        | some hh =>
+          have h' := ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          intro hr'
+          rcases h' hr' with hmem | hex
+          · rcases List.mem_cons.mp hmem with rfl | hmem'
+            · exact Or.inr ⟨hd, List.mem_cons_self, rfl⟩
+            · exact Or.inl hmem'
+          · obtain ⟨e, hem, hrr⟩ := hex
+            exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
+      · rw [if_neg hhd]
+        have h' := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        intro hr'
+        rcases h' hr' with hmem | hex
+        · rcases List.mem_cons.mp hmem with rfl | hmem'
+          · exact Or.inr ⟨hd, List.mem_cons_self, rfl⟩
+          · exact Or.inl hmem'
+        · obtain ⟨e, hem, hrr⟩ := hex
+          exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
+  rcases h ps none [] ⟨[], [], []⟩ hr with h' | hex
+  · exact absurd h' (by simp : ¬ (r ∈ (⟨[], [], []⟩ : PruneWalkResult Q).imgAlphaHat))
+  · exact hex
 
 /-- Every empty entry's rank lands in `ranksAtEmpty`. -/
 lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)

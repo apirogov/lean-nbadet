@@ -1309,6 +1309,42 @@ lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact lt_of_le_of_lt hdense hr_lt
   exact rankProfile_kcutLast_lt_of_rank_lt _ hrank_lt
 
+/-- **WP-2, the rank-`k` step entry is empty (det:1523–1525):** under
+    `domRank = k` with `k` red, a nonempty rank-`k` step entry would survive
+    the prune with rank `= k` — contradicting `k ∈ red` (red ranks are absent
+    from the pruned slice) — or with a consolidated rank `< k`, which is green
+    (it lies in `ranksAtEmpty` and the pruned slice), forcing `domRank < k`. -/
+lemma rank_k_step_entry_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ)
+    (hdom_eq : (prune (step nba c x)).domRank = k)
+    (hk_red : k ∈ (prune (step nba c x)).red) :
+    ∀ e ∈ step nba c x, e.r = k → ¬ e.s.Nonempty := by
+  intro e he hrk hne
+  -- A nonempty entry survives the prune with rank ≤ its own.
+  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
+    nonempty_entry_survives_prune_rank_le (step nba c x) e he hne
+  have hle : e'.r ≤ k := he'r_le.trans hrk.le
+  have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e', he'mem, rfl⟩
+  by_cases hr_eq : e'.r = k
+  · -- k survives → contradicts k ∈ red (red ranks are absent from the slice)
+    rw [hr_eq] at h_r_map
+    obtain ⟨_, h2⟩ := (red_iff (step nba c x) k).mp hk_red
+    exact h2 h_r_map
+  · -- Consolidated rank < k: green, forcing domRank < k
+    have hlt : e'.r < k := by omega
+    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
+      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
+    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
+        ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
+    have h_green : e'.r ∈ (prune (step nba c x)).green :=
+      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    omega
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
