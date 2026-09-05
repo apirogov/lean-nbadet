@@ -1238,6 +1238,77 @@ path correspondence between the step output and c_i. The proof outline:
   `profileLEk_of_pointwise_le`.
 - In both cases, `profileLEk_trans` with `profile_monotone` (p ≤ pos_i)
   gives the final result. -/
+/-- **WP-2 death lemma (slot form):** if the pruned-slice entry at slot `i` has
+    pruned rank `< k`, then the transition component's position `i` has rank
+    `< k` (dense rank ≤ pruned rank, by rank distinctness of the pruned slice),
+    hence `kcutLast k` of its rank profile is `< k`
+    (`rankProfile_kcutLast_lt_of_rank_lt`).  Kills the "α̃* < k" branch of the
+    k-never-red argument: combined with `step3_4_combined` (`kcutLast ≥ k`
+    after stabilization) the run state's survivor always has pruned rank ≥ k. -/
+lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (k : ℕ)
+    (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)
+    (hr_lt : ((prune (step nba ms.comp x)).slice[i.val]'(by
+      exact Nat.lt_of_lt_of_eq i.isLt
+        (normalize_length (prune (step nba ms.comp x)).slice))).r < k) :
+    kcutLast k (rankProfile (hpsiComponent nba ms.comp x hpos)
+      (⟨i.val, i.isLt⟩ :
+        Fin (hpsiComponent nba ms.comp x hpos).arity)) < k := by
+  let pr := prune (step nba ms.comp x)
+  have hlen : i.val < pr.slice.length :=
+    Nat.lt_of_lt_of_eq i.isLt (normalize_length pr.slice)
+  -- Rank distinctness of the pruned slice (hmono_step's h_inj pattern).
+  have hps_nodup : (((step nba ms.comp x)).map (·.r)).Nodup :=
+    step_ranks_nodup_gen nba ms.comp x
+  have hpr_nodup : ((pr.slice).map (·.r)).Nodup := prune_ranks_nodup _ hps_nodup
+  have h_inj : ∀ (a b : ℕ) (ha : a < pr.slice.length) (hb : b < pr.slice.length),
+      a ≠ b → (pr.slice[a]'ha).r ≠ (pr.slice[b]'hb).r := by
+    intro a b ha hb hab hcon
+    have hpw : (pr.slice.map (·.r)).Pairwise (· ≠ ·) := hpr_nodup
+    have hmap_len : (pr.slice.map (·.r)).length = pr.slice.length := by simp
+    have hget_a : (pr.slice.map (·.r))[a]'(by rw [hmap_len]; exact ha)
+        = (pr.slice[a]'ha).r := by
+      simp only [List.getElem_map]
+    have hget_b : (pr.slice.map (·.r))[b]'(by rw [hmap_len]; exact hb)
+        = (pr.slice[b]'hb).r := by
+      simp only [List.getElem_map]
+    have hlt : a < b ∨ b < a := by omega
+    rcases hlt with hlt | hgt
+    · have h := List.pairwise_iff_getElem.mp hpw a b
+        (by rw [hmap_len]; exact ha) (by rw [hmap_len]; exact hb) hlt
+      rw [hget_a, hget_b] at h
+      exact absurd hcon h
+    · have h := List.pairwise_iff_getElem.mp hpw b a
+        (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
+      rw [hget_a, hget_b] at h
+      exact absurd hcon.symm h
+  -- Dense rank at slot i.val is ≤ the pruned rank.
+  have hdense : ((normalize pr.slice)[i.val]'(by
+      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r
+      ≤ (pr.slice[i.val]'hlen).r :=
+    normalize_dense_rank_le pr.slice i.val hlen h_inj
+  -- The transition component's rank at position i.val equals the dense rank.
+  have hrank : ((hpsiComponent nba ms.comp x hpos).rank
+      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ)
+      = ((normalize pr.slice)[i.val]'(by
+          exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r := by
+    have har : i.val < (macroTransition nba ms x hpos).comp.arity := by
+      show i.val < List.length (normalize (prune (step nba ms.comp x)).slice)
+      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm
+    have hmt := macroTransition_rank_eq_r nba ms x hpos
+      (⟨i.val, har⟩ :
+        Fin (macroTransition nba ms x hpos).comp.arity)
+    rw [List.get_eq_getElem] at hmt
+    exact hmt
+  -- Combine: component rank < k, then the k-cut engine.
+  have hrank_lt : ((hpsiComponent nba ms.comp x hpos).rank
+      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ) < k := by
+    rw [hrank]
+    exact lt_of_le_of_lt hdense hr_lt
+  exact rankProfile_kcutLast_lt_of_rank_lt _ hrank_lt
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
