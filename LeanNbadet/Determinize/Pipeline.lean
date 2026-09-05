@@ -2854,6 +2854,7 @@ lemma imgAlphaHat_mem_of_mem (ps : PreSlice Q)
           exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
 
+
 /-- **Converse of `imgAlphaHat_mem_of_mem`:** every rank in `imgAlphaHat` is the
     rank of some step entry (`img(α̂)` is exactly the set of step ranks).
     Needed to exhibit the rank-`k` entry in the k-never-red argument
@@ -2907,6 +2908,33 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
   rcases h ps none [] ⟨[], [], []⟩ hr with h' | hex
   · exact absurd h' (by simp : ¬ (r ∈ (⟨[], [], []⟩ : PruneWalkResult Q).imgAlphaHat))
   · exact hex
+
+
+/-- **Every component rank below k survives the prune** (k-never-red asset):
+    a position j with rank r < k has its RC entry in the step with rank r;
+    if r were not in img(α̃), r would be red (r ∈ img(α̂), r ∉ img(α̃)),
+    forcing domRank ≤ r < k — contradicting domRank ≥ k.  Hence r ∈ img(α̃). -/
+lemma rank_lt_k_in_slice {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (j : Fin c.arity) :
+    (c.rank j : ℕ) < k →
+    (c.rank j : ℕ) ∈ (prune (step nba c x)).slice.map (·.r) := by
+  intro hjk
+  have he : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈ step nba c x := by
+    rw [List.mem_iff_getElem?]
+    refine ⟨2 * (j : ℕ) + 1, ?_⟩
+    exact step_getElem?_rightChild nba c x j
+  have hhat : (c.rank j : ℕ)
+      ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat :=
+    imgAlphaHat_mem_of_mem (step nba c x) _ he
+  by_contra hnot
+  have hred : (c.rank j : ℕ) ∈ (prune (step nba c x)).red :=
+    (red_iff (step nba c x) _).mpr ⟨hhat, hnot⟩
+  have := domRank_le_of_red (step nba c x) _ hred
+  omega
 
 /-- Every empty entry's rank lands in `ranksAtEmpty`. -/
 lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
