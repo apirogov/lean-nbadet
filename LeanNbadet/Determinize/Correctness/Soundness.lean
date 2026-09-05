@@ -282,6 +282,7 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [hrank]
     exact hidx_r
 
+
 /-! ## Run-containment invariant (det:1432–1433)
 
 The key invariant: at each step `i`, the run's current state `ρᵢ` is in the
@@ -1497,6 +1498,49 @@ lemma survivor_rank_eq_or_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
     rw [hdom_eq] at h_dom_le
     exact h_dom_le
+
+/-- **The ψ-exactness counting lemma** (k-never-red endgame engine): for a
+    position `j` with old rank `< k`, its RC entry survives the prune with
+    pruned rank EXACTLY the old rank `r = c.rank j` (consolidation only
+    lowers toward absorbed ≥ k ranks — `survivor_rank_eq_or_ge` — and
+    absorbed ranks are ≥ k because empty entries carry rank ≥ k
+    (`nonempty_of_rank_lt_domRank`)). -/
+lemma psi_survivor_rank_exact {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom_eq : (prune (step nba c x)).domRank = k)
+    (j : Fin c.arity) (hjk : (c.rank j : ℕ) < k) :
+    ∃ s : Fin (prune (step nba c x)).slice.length,
+      ((prune (step nba c x)).slice.get s).r = (c.rank j : ℕ) := by
+  obtain ⟨idx, hidx, hs, hle⟩ := rc_survives_position nba c x k j
+    (by rw [hdom_eq]) hjk
+  refine ⟨⟨idx, hidx⟩, ?_⟩
+  -- the slice slot as an entry + membership in the pruned slice
+  set e' := (prune (step nba c x)).slice.get ⟨idx, hidx⟩ with he'_def
+  have he'_mem : e' ∈ (prune (step nba c x)).slice := by
+    rw [he'_def]
+    exact List.getElem_mem hidx
+  -- e' survives the RC entry: same set, nonempty (the RC entry is nonempty
+  -- since its rank < k = domRank)
+  have h_rc_ne : (rightChild nba c j x).Nonempty := by
+    have h_mem : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈
+        step nba c x := rightChild_rank_is_original nba c j x
+    have h_lt : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r
+        < (prune (step nba c x)).domRank := by
+      show (c.rank j : ℕ) < _
+      omega
+    exact nonempty_of_rank_lt_domRank (step nba c x)
+      (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) h_mem h_lt
+  have hdom : k ≤ (prune (step nba c x)).domRank := by rw [hdom_eq]
+  -- dichotomy: e'.r = own rank OR ≥ k; combined with ≤ own rank < k → =
+  have h_dich := survivor_rank_eq_or_ge nba c x k hdom_eq
+    (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q)
+    (rightChild_rank_is_original nba c j x) h_rc_ne
+    e' he'_mem hs
+  have h_lt_own : (c.rank j : ℕ) < k := hjk
+  rcases h_dich with h_eq | h_ge
+  · exact h_eq
+  · omega
 
 /-- **Run-state successor entry (hmono_step Steps 1–3, extracted for the
     k-never-red argument):** the run's state ρ(i+1) lies in the step entry at
