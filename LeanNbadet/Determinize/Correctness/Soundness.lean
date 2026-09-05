@@ -3538,15 +3538,48 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           rcases red_or_A_empty_of_domRank_eq ps_i k hdom_eq
               (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
           · -- k ∈ red with k ≥ 1: the k-never-red core (det:1518–1532).
-            -- Established so far: k < poolSize (the k = poolSize case dies via
-            -- rankProfile_kcutLast_lt_of_rank_lt + h_step3_4), the rank-k step
-            -- entry e_k = RC(j₀) exists (imgAlphaHat_rank_of_entry +
-            -- step_rank_lt_poolSize_is_rightChild) and is EMPTY
-            -- (rank_k_step_entry_empty); the run state's entry e* survives
-            -- with pruned rank > k (death lemma + k ∈ red), and the live case
-            -- α̃(e*) > k ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed
-            -- against mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
-            sorry
+            -- (a) k = poolSize dies: every profile rank < poolSize = k, so
+            --     kcutLast < k, contradicting h_step3_4.
+            by_cases hkpool : k = (macroStateSeq nba ms0 w htrans i).poolSize
+            · exfalso
+              have h_rc_i := run_containment nba w haccept ms0 hinit htrans i
+              have h_pos_i : ∃ pos_i : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+                  (macroStateSeq nba ms0 w htrans i).comp.idxOf (acceptingRun nba w haccept i)
+                    = some pos_i ∧
+                  acceptingRun nba w haccept i
+                    ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i := by
+                  rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+                  obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+                  refine ⟨pos_i, ?_, hpos_i⟩
+                  have h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+                      acceptingRun nba w haccept i
+                        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j :=
+                    ⟨pos_i, hpos_i⟩
+                  show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+                        acceptingRun nba w haccept i
+                          ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j
+                        then some (Classical.choose h) else none) = some pos_i
+                  rw [dif_pos h]
+                  apply congrArg
+                  exact (macroStateSeq nba ms0 w htrans i).comp.idxOf_unique
+                    (Classical.choose_spec h) hpos_i
+              obtain ⟨pos_i, hidx_i, _⟩ := h_pos_i
+              have h_at : profileAt nba w haccept ms0 hinit htrans i
+                  = rankProfile (macroStateSeq nba ms0 w htrans i).comp pos_i := by
+                unfold profileAt rankProfileOf
+                rw [hidx_i]
+              have hlt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by
+                rw [h_at]
+                exact rankProfile_kcutLast_lt_of_rank_lt pos_i
+                  (by rw [hkpool]; exact Fin.isLt _)
+              have h34 := h_step3_4 i hi
+              omega
+            · -- (b) k < poolSize: the rank-k entry e_k = RC(j₀) exists and is
+              --     empty; the run state's entry e* survives with pruned rank
+              --     > k (death lemma + k ∈ red), and the live case α̃(e*) > k
+              --     ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed against
+              --     mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
+              sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
             have hp3 : 3 ≤ (prune ps_i).priority :=
