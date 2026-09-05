@@ -150,6 +150,14 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
         -- We need: minD d (y :: ys) ∈ y :: ys
         exact List.mem_cons_of_mem y hmem
 
+/-- The minimum of a nonempty list is a member of the list (k-never-red
+    helper: `domRank = k` with `k ∉ green` forces `k ∈ red` or `A = ∅`). -/
+lemma List.minD_mem {d : ℕ} {x : ℕ} (xs : List ℕ) :
+    List.minD d (x :: xs) ∈ x :: xs := by
+  by_cases h : List.minD d (x :: xs) = x
+  · rw [h]; exact List.mem_cons_self
+  · exact List.mem_cons_of_mem _ (List.minD_cons_neq_mem xs rfl h)
+
 /-- `List.foldl (min) acc l ≥ B` when `B ≤ acc` and every element of `l` is
     `≥ B` (the foldl accumulator never drops below the floor). -/
 lemma List.foldl_min_ge {B : ℕ} (l : List ℕ) (acc : ℕ)

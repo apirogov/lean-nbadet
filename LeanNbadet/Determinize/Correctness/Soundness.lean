@@ -1345,6 +1345,43 @@ lemma rank_k_step_entry_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [hdom_eq] at h_dom_le
     omega
 
+/-- **WP-2, k is red (or the A = ∅ edge):** from `domRank = k` and
+    `k ∉ green`, either `k ∈ red`, or the active-rank list `A = G ++ R` is
+    empty (which forces `k = 1`, the `minD` default — the degenerate edge
+    case handled separately). -/
+lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (k : ℕ)
+    (hdom : (prune ps).domRank = k) (hng : k ∉ (prune ps).green) :
+    k ∈ (prune ps).red ∨
+      ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧ k = 1) := by
+  simp only [prune, Set.mem_setOf_eq] at hdom ⊢
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set imgAlphaTilde := w.sliceRev.reverse.map (·.r) with himg
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
+  by_cases hA : G ++ R = []
+  · right
+    refine ⟨?_, ?_, ?_⟩
+    · rw [Set.eq_empty_iff_forall_notMem]
+      intro n hn
+      exact absurd (List.mem_append.mpr (Or.inl hn) : n ∈ G ++ R) (by rw [hA]; simp)
+    · rw [Set.eq_empty_iff_forall_notMem]
+      intro n hn
+      exact absurd (List.mem_append.mpr (Or.inr hn) : n ∈ G ++ R) (by rw [hA]; simp)
+    · have h1 : List.minD 1 (G ++ R) = 1 := by rw [hA]; rfl
+      omega
+  · left
+    obtain ⟨a, as, hAcons⟩ := List.exists_cons_of_ne_nil hA
+    rw [hAcons] at hdom
+    have hkA : k ∈ a :: as := by
+      rw [← hdom]
+      exact List.minD_mem as
+    rw [← hAcons] at hkA
+    rcases List.mem_append.mp hkA with hg | hr
+    · exact absurd hg hng
+    · exact hr
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
