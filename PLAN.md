@@ -310,10 +310,21 @@ transfer directly.
    k ∉ img(α̃) — so **r_a < k**; (ii) by fact (4) (absorbed empties have
    rank ≥ k, via survivor_rank_eq_or_ge + domRank = k) the trailing ranks are
    ≥ k, forcing **e'.r = r_a < k** (the absorber's own rank is < k, unchanged).
-   MISSING LEMMA (the only new formalization needed): pruneWalk
-   absorber-inversion — "the survivor of the first nonempty after an empty of
-   rank k has pruned rank ≤ k" (~60–100 lines, pruneWalk induction; the
-   h_preserve pattern from nonempty_entry_survives_prune generalizes).
+   ✅ UPDATE (same session): the absorber-inversion lemma ALREADY EXISTS —
+   `Pipeline.pruneWalk_held_survives_rank_le_trailing` (:1602): from a walk
+   state holding h (h.s nonempty) with r₀ ∈ trailing, some survivor of h's
+   set has pruned rank ≤ r₀.  So case (a) — a nonempty step entry precedes
+   RC(j₀) — gives a survivor with rank ≤ k, hence < k (k ∉ img(α̃)).  TWO
+   remaining gaps: (α) the walk-state inversion "if some entry before RC(j₀)
+   is nonempty then held ≠ none at RC(j₀) with k ∈ trailing" (~40 lines,
+   pruneWalk induction on the prefix); (β) case (b) — ALL entries before
+   RC(j₀) empty (the pre-first-nonempty prefix): the k joins a trailing with
+   held = none and is DISCARDED at the first nonempty (the walk resets
+   trailing) — here the contradiction must come from elsewhere: the
+   LC-monotonicity (leftUnion grows with j ⟹ LC(j₀) empty ∧ ρ(i+1) ∈ LC(p)
+   nonempty ⟹ p > j₀) and the old-chain <k nodes (positions > pos_i > j₀)
+   surviving with UNCHANGED ranks r₀..r_{j*-1} — the dense-rank-0 root
+   identification is the natural next probe.
    THEN the endgame (unchanged from the wall): connect e'/σ_a to the new
    chain of σ — e' ≤ pos_i + rp_idx + kcut_mono give cut(rp e') ≼ cut(π_i);
    the new chain's <k part must contain e''s dense rank — the contradiction
