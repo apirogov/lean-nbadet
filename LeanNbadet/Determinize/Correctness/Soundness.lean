@@ -3684,6 +3684,36 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               have h_empty := rank_k_step_entry_empty nba
                 (macroStateSeq nba ms0 w htrans i).comp (w i) k hdom_eq hk_red
                 e_k he_k hr_k
+              -- The run state's successor entry e* at the reducedSucc
+              -- position p ≤ pos_i.
+              obtain ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, hp_lr⟩ :=
+                run_succ_in_step_entry nba w haccept ms0 hinit htrans i
+              -- e* is the LC(p) or RC(p) step entry; it contains ρ(i+1),
+              -- hence is nonempty.
+              have h_lc_or_rc : (acceptingRun nba w haccept (i + 1)
+                    ∈ leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)
+                  ∨ acceptingRun nba w haccept (i + 1)
+                    ∈ rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i))
+                  ∧ ∃ e_star : PreEntry Q, e_star ∈ step nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i) ∧
+                    e_star.s.Nonempty ∧
+                    acceptingRun nba w haccept (i + 1) ∈ e_star.s := by
+                rcases hp_lr with hL | hR
+                · refine ⟨Or.inl hL, ?_⟩
+                  exact ⟨⟨leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i),
+                    (macroStateSeq nba ms0 w htrans i).poolSize + (p : ℕ)⟩,
+                    List.mem_iff_getElem?.mpr ⟨2 * (p : ℕ),
+                      step_getElem?_leftChild nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i) p⟩,
+                    ⟨acceptingRun nba w haccept (i + 1), hL⟩, hL⟩
+                · refine ⟨Or.inr hR, ?_⟩
+                  exact ⟨⟨rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i),
+                    ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ)⟩,
+                    List.mem_iff_getElem?.mpr ⟨2 * (p : ℕ) + 1,
+                      step_getElem?_rightChild nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i) p⟩,
+                    ⟨acceptingRun nba w haccept (i + 1), hR⟩, hR⟩
+              obtain ⟨h_or, ⟨e_star, he_star, hne_star, h_rho_star⟩⟩ := h_lc_or_rc
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
