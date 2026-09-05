@@ -268,14 +268,21 @@ transfer directly.
   k-never-red only for the priorities that matter for soundness (the min-i.o.
   priority) — likely NOT weaker enough to help; keep as last resort.
 
-### Recommended order
-1. Prove the kcut-monotonicity half-lemma (asset for every route; ~100 lines,
-   zero risk).  2. Formalize in-proof: e_k exhibit+empty, e* + α̃(e*) > k
-   (shrinks the leaf's informal debt; ~80 lines).  3. Attempt R-G with R-C's
-   corollary; if the q*-survivor step blocks again, switch to R-E (subtree
-   containment) as the thesis-faithful route.  4. WP-3 (hgreen) can proceed
-   INDEPENDENTLY of the wall (its LC-visit/green argument may not need the
-   boundary correspondence — assess before starting).
+### Recommended order — PROGRESS (Sep 5, late)
+1. ✅ DONE & COMMITTED: the kcut-monotonicity block (~330 lines, sorry-free):
+   `kcut_mono_of_profileLT` + helpers (cons passthrough/stop, cons-lift,
+   head-divergence, drop-form divergence extraction, prefix descent).
+2. ✅ PARTLY DONE: e_k exhibit + EMPTY now formalized IN-PROOF inside the
+   leaf (red_iff + imgAlphaHat_rank_of_entry + step_rank_lt_poolSize_
+   is_rightChild + rank_k_step_entry_empty; k < poolSize from hpool_ge_k +
+   k ≠ poolSize).  REMAINS in-proof: the run state's entry e* via the
+   reducedSucc machinery (p ≤ pos_i, ρ(i+1) ∈ LC(p) ∪ RC(p)) and α̃(e*) > k
+   via the death lemma (~70 lines, mechanical).
+3. ⏳ NEXT: R-G — with `kcut_mono_of_profileLT` + `rp_idx` + hmono + hstable,
+   derive: p < pos_i ⟹ cut(rp c_i p) = cut(π_i) ⟹ (rank injectivity) the
+   chains share the boundary node q*; then close the q*-survivor step or
+   switch to R-E (subtree containment, thesis-faithful).
+4. WP-3 (hgreen): assess independence from the wall before starting.
 
 **Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
 
