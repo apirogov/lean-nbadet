@@ -1412,6 +1412,97 @@ lemma survivor_rank_eq_or_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [hdom_eq] at h_dom_le
     exact h_dom_le
 
+/-- **Run-state successor entry (hmono_step Steps 1–3, extracted for the
+    k-never-red argument):** the run's state ρ(i+1) lies in the step entry at
+    the reducedSucc position `p ≤ pos_i` — i.e. in the left child (accepting
+    successors) or the right child (non-accepting) of `p`'s set. -/
+lemma run_succ_in_step_entry (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) :
+    ∃ pos_i p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      (macroStateSeq nba ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i ∧
+      (p : ℕ) ≤ (pos_i : ℕ) ∧
+      (acceptingRun nba w haccept (i + 1)
+          ∈ leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)
+        ∨ acceptingRun nba w haccept (i + 1)
+          ∈ rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)) := by
+  have h_rc_i := run_containment nba w haccept ms0 hinit htrans i
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- Step 1: ρ(i) is at position pos_i in c_i.
+  have h_pos_i : ∃ pos_i : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      (macroStateSeq nba ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+        acceptingRun nba w haccept i
+          ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j := ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+          acceptingRun nba w haccept i
+            ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact (macroStateSeq nba ms0 w htrans i).comp.idxOf_unique
+      (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
+  have h_img_pos : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
+  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
+  have h_img_qt : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      reducedSucc nba (macroStateSeq nba ms0 w htrans i).comp j (w i))
+      = nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) :=
+    reducedSucc_union_eq_image nba (macroStateSeq nba ms0 w htrans i).comp (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : (macroStateSeq nba ms0 w htrans i).comp.sets pos_i
+        ⊆ leftUnion (macroStateSeq nba ms0 w htrans i).comp p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage
+        ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : acceptingRun nba w haccept (i + 1)
+        ∈ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  -- Step 4: reducedSucc = leftChild ∪ rightChild.
+  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
+    (macroStateSeq nba ms0 w htrans i).comp p (w i)
+  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
+  rw [h_union] at hp_reduced
+  rcases hp_reduced with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
