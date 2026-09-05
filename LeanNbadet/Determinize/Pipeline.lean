@@ -1129,6 +1129,52 @@ lemma normalize_rank_injective (ps : PreSlice Q) (i j : ℕ)
     have := normalize_rank_injective_lt ps j i hj hi hlt
     intro h_eq; exact this h_eq.symm
 
+/-- **Normalize ranks are surjective onto `[0, length)`** (counting kill
+    asset): with pairwise-distinct ranks (the pruned slice invariant), the
+    dense rerank is injective (normalize_rank_injective) and bounded
+    (normalize_rank_lt_length), so the `length` values land injectively in
+    `Fin length` — hence every value below `length` is achieved.  This makes
+    `poolSize = arity` components' ranks a BIJECTION onto `[0, arity)`. -/
+lemma normalize_rank_surjective (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (r : ℕ) (hr : r < ps.length) :
+    ∃ i : ℕ, ∃ _hi : i < ps.length,
+      ((normalize ps)[i]'(by rw [normalize_length ps]; exact _hi)).r = r := by
+  -- the finset of new ranks has card = length (injective image), ⊆ Fin length
+  -- (bounded), so it is all of Fin length — hence r is in it.
+  set S : Finset ℕ := (Finset.univ (α := Fin ps.length)).image
+    (fun i => ((normalize ps)[i.val]'(by rw [normalize_length ps]; exact i.isLt)).r)
+  have h_card : S.card = ps.length := by
+    rw [Finset.card_image_of_injOn]
+    · simp only [Finset.card_univ, Fintype.card_fin]
+    · intro a _ b _ hab
+      by_contra hne
+      by_cases hab' : a.val = b.val
+      · exact hne (Fin.ext hab')
+      · exact normalize_rank_injective ps a.val b.val a.isLt b.isLt hab' hab
+  have h_sub : ∀ x ∈ S, x < ps.length := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨i, _, hix⟩
+    have h1 : ((normalize ps)[i.val]'(by rw [normalize_length ps]; exact i.isLt)).r
+        < ps.length := normalize_rank_lt_length ps i.val i.isLt
+    rw [hix] at h1
+    exact h1
+  -- S ⊆ Finset.range ps.length, both have card ps.length → equal
+  have h_range : S ⊆ Finset.range ps.length := by
+    intro x hx
+    rw [Finset.mem_range]
+    exact h_sub x hx
+  have h_range_card : (Finset.range ps.length).card = ps.length := by simp
+  have h_eq : S = Finset.range ps.length :=
+    Finset.eq_of_subset_of_card_le h_range (by rw [h_range_card, h_card])
+  have h_mem : r ∈ S := by
+    rw [h_eq, Finset.mem_range]
+    exact hr
+  rcases Finset.mem_image.mp h_mem with ⟨i, _, hir⟩
+  exact ⟨i.val, i.isLt, hir⟩
+
 /-- **Order isomorphism (hmono building block):** with injective ranks,
     `(ps[j]).r < (ps[k]).r ↔ ((normalize ps)[j]).r < ((normalize ps)[k]).r`.
     Forward: `normalize_order_respecting`. Backward: contrapositive of forward
