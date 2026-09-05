@@ -272,12 +272,20 @@ transfer directly.
 1. ✅ DONE & COMMITTED: the kcut-monotonicity block (~330 lines, sorry-free):
    `kcut_mono_of_profileLT` + helpers (cons passthrough/stop, cons-lift,
    head-divergence, drop-form divergence extraction, prefix descent).
-2. ✅ PARTLY DONE: e_k exhibit + EMPTY now formalized IN-PROOF inside the
-   leaf (red_iff + imgAlphaHat_rank_of_entry + step_rank_lt_poolSize_
+2. ✅ MOSTLY DONE in-proof inside the leaf: (a) e_k exhibit + EMPTY
+   (red_iff + imgAlphaHat_rank_of_entry + step_rank_lt_poolSize_
    is_rightChild + rank_k_step_entry_empty; k < poolSize from hpool_ge_k +
-   k ≠ poolSize).  REMAINS in-proof: the run state's entry e* via the
-   reducedSucc machinery (p ≤ pos_i, ρ(i+1) ∈ LC(p) ∪ RC(p)) and α̃(e*) > k
-   via the death lemma (~70 lines, mechanical).
+   k ≠ poolSize); (b) the run state's entry e* via the NEW standalone lemma
+   `Soundness.run_succ_in_step_entry` (pos_i via idxOf-unique, p ≤ pos_i via
+   leftUnion, ρ(i+1) ∈ LC(p) ∪ RC(p)) + the LC(p)/RC(p) step-entry
+   construction (step_getElem?_leftChild/rightChild + mem_iff_getElem?,
+   nonempty via the ρ(i+1) witness).  REMAINS in-proof (~50 lines,
+   mechanical): the survivor slot σ of e* (nonempty_entry_survives_prune),
+   pos_{i+1} = σ (idxOf-unique at i+1 + prune_slice_pairwise_disjoint +
+   normalize_get_s), then α̃(e*) > k: α̃ < k dies via
+   kcutLast_lt_of_survivor_rank_lt (the transition component is
+   hpsiComponent, definitional) contra h_step3_4 at i+1; α̃ = k dies via
+   k ∈ slice.map(·.r) contra red_iff's second component (h_hat_not).
 3. ⏳ NEXT: R-G — with `kcut_mono_of_profileLT` + `rp_idx` + hmono + hstable,
    derive: p < pos_i ⟹ cut(rp c_i p) = cut(π_i) ⟹ (rank injectivity) the
    chains share the boundary node q*; then close the q*-survivor step or
