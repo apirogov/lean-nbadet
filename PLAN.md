@@ -268,14 +268,52 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   with rank < (current descent rank) sits between the descent path and the
   q_{j*}-survivor; iterating, the shield must be a <k-rank survivor
   (survivors in [k, mᵢ) right of the boundary are excluded outright).
-  THE REMAINING MATH: characterize the <k survivors' positions — they are
-  exactly the survivors of the old RC(j) with old rank j < k (ranks
-  unchanged, positions = old positions with rank < k), which lie LEFT of
-  j₀ (old rank < k < rank j₀... careful: old ranks are dense but not
-  position-monotone) — show no <k-rank survivor can sit between e*'s slot
-  and q_{j*}'s slot in the slice order, i.e. the shield cannot exist.
-  THAT is the last open step — a concrete positional claim about the slice
-  order of old <k-rank positions vs the [j₀, q_{j*}] slot interval.
+  ✅ PROVEN (committed, Pipeline.rank_lt_k_in_slice): all k ranks < k
+  survive (RC-witness + red_iff converse + domRank_le_of_red) — so the
+  survivors with pruned rank < k are EXACTLY k, and every pruned rank ≥ k
+  has dense rank ≥ k.
+  THE REFINED ENDGAME (counting form — final open step):
+  - q_{j*}'s RC entry (rank mᵢ > k, right of e*'s slot): if it survives,
+    its pruned rank ρ ∈ [k, mᵢ] (≥ k by prune_survivor_rank_ge, ≤ mᵢ by
+    consolidation), so its DENSE rank ∈ [k, mᵢ]  — precisely:
+    dense(ρ) = k + #{survivors with pruned rank in [k, ρ)}.
+  - Old component: exactly mᵢ old positions have old rank < mᵢ (bijection);
+    exactly mᵢ − k old positions have old rank in [k, mᵢ), each contributing
+    an RC entry with that rank to the step.
+  - hstable + the descent: the boundary node (last ≥k visited, dense rank
+    mᵢ EXACTLY) sits at some position b; the node after it is < k; every
+    visited ≥k node has dense rank ≥ mᵢ; NO visited node has dense rank in
+    [k, mᵢ).  So if the descent would land on ANY survivor with dense rank
+    in [k, mᵢ) — in particular q_{j*}'s RC-survivor when its pruned rank
+    < mᵢ, or any old-rank-in-[k,mᵢ) survivor with a dropped pruned rank —
+    we get the contradiction.  The ONLY escape: every such survivor is
+    shielded by a <k survivor sitting between the descent path and it.
+  - THE COUNTING KILL (to formalize): the boundary has dense rank mᵢ
+    ⟺ exactly mᵢ survivors have pruned rank < its pruned rank.  The old
+    rank-mᵢ level: mᵢ old entries (RC of the mᵢ positions with rank < mᵢ)
+    + LC entries (all ≥ poolSize ≥ mᵢ).  Since the rank-k RC entry is GONE
+    (red), at most mᵢ − 1 of the old below-mᵢ RCs survive-as-RC; but
+    consolidation can only DROP pruned ranks below their originals, so
+    #{survivors with pruned rank < mᵢ} ≤ mᵢ − 1 + (drops from above mᵢ).
+    The drops-from-above are the absorbers of empty RCs — each absorber's
+    pruned rank = min(own, absorbed ranks) — and absorbed ranks ≥ k (fact 4,
+    survivor_rank_eq_or_ge).  So the count #{pruned < mᵢ} = k + #{pruned in
+    [k, mᵢ)} where the [k, mᵢ) survivors are: surviving old-[k,mᵢ) RCs
+    (≤ mᵢ − 1 − k of them since rank-k is gone... minus more gone) PLUS
+    dropped-from-above absorbers.  The dense rank mᵢ boundary forces
+    #{pruned in [k, mᵢ)} = mᵢ − k EXACTLY — i.e., NOT ONE of the old
+    [k, mᵢ) RC entries is missing or dropped, AND no absorber dropped into
+    [k, mᵢ).  But the rank-k entry IS gone — rank k is one of the old
+    [k, mᵢ) ranks — CONTRADICTION unless an absorber dropped INTO [k, mᵢ)
+    to compensate — and that absorber has pruned rank in [k, mᵢ), dense rank
+    in [k, mᵢ), and is landed-on-or-shielded...  This closes the loop:
+    the compensating absorber is exactly the early-α̃-drop, and the descent
+    must land on it (contradiction) or it must be shielded — iterate the
+    shield analysis on IT: its shield must again be < k (survivors in
+    [k, mᵢ) are excluded) — a SECOND <k survivor strictly between the
+    first absorber and the descent...  The descent has σ's position on the
+    left; the shields accumulate; the final formalization target is the
+    termination/position bookkeeping of this iteration.
   (Previous wall text superseded — it reduced to the same connection:)
   Every route tried reduces to: **connect the old k-cut boundary node q_t
   (ancestor-or-self of pos_i with rank mᵢ) to a node of the NEW chain from σ**.
