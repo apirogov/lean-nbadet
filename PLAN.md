@@ -234,12 +234,43 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
    ancestry of the survivor slots (slots right of σ(RC(pos_i)) have α̃ >
    α̃(RC(pos_i)) when their positions are in (pos_i, q_t) by parent_interval
    + α̃-distinctness — plausible but unproven).
-   (b) *reducedSucc route (PREFERRED — reuses the hmono engine):* hmono_step
-   gives profileLEk k π_{i+1} (rankProfile c_i p) with p = the leftmost
-   position reaching ρ(i+1), p ≤ pos_i (reducedSucc_pos_le_of_mem_image).
-   With hstable (kcut π_{i+1} = kcut π_i): kcut k π_i ≤_k kcut k (rp c_i p).
-   The contradiction must come from pinning kcut k (rp c_i p) against mᵢ > k
-   using e_k = RC(j₀) EMPTY + j₀ vs p geometry + α̃ facts.  NEEDS WORK.
+   (b) *reducedSucc route:* hmono_step gives profileLEk k π_{i+1} (rp c_i p),
+   p = leftmost position reaching ρ(i+1), p ≤ pos_i.  STATUS (Sep 5, 2nd
+   pass): the naive closure FAILS — rp(p) ≺ π_i (rp_idx, RankTree:983) does
+   NOT descend to strict k-cut decrease (chains can share the ≥k boundary:
+   [1,7,2] ≺ [1,7,9] both cut to [1,7]); and if the cuts are equal there is
+   no contradiction.  The p = pos_i sub-case is the real content:
+
+   **Sharpened sub-case analysis (Sep 5, 2nd pass).**  Let e* ∈ {LC(p), RC(p)}
+   be the step entry whose set contains ρ(i+1) (nonempty).  Let α̃* := the
+   pruned rank of e*'s survivor σ, pos_{i+1} = σ (idxOf uniqueness via
+   disjointness — same pattern as hmono_step's Step 1).
+   - *k = poolSize case dies for free:* all profile ranks < poolSize
+     (rankProfile_elements_lt_poolSize) but h_step3_4 gives mᵢ ≥ k =
+     poolSize — contra.  So k < poolSize and e_k = RC(j₀).
+   - *e_k empty:* if RC(j₀) nonempty, its survivor has rank ≤ k
+     (nonempty_entry_survives_prune_rank_le); = k ⟹ k ∈ img(α̃) contra k ∈ R
+     (red_iff); < k ⟹ consolidated_lt_original_in_ranksAtEmpty + green +
+     domRank_le_of_green ⟹ domRank < k contra.
+   - *DEATH LEMMA (α̃* < k):* if α̃* < k then new-rank(σ) ≤ α̃* < k
+     (normalize_dense_rank_le, prune_ranks_nodup); the whole chain from σ up
+     has new-ranks ≤ new-rank(σ) < k (parent_rank_lt decreases upward), so
+     kcut k π_{i+1} = π_{i+1} and kcutLast = new-rank(σ) < k — contra
+     h_step3_4 at i+1.  Hence α̃* ≥ k, and α̃* = k dies (k ∈ img(α̃) contra
+     k ∈ R), so α̃* > k, and e*.r ≥ k too.
+   - *LIVE CASE (α̃* > k):* gap-closing gives new-rank(σ) ≤ α̃* - 1
+     (normalize_dense_rank_strictly_lt_of_missing, k missing), so
+     mᵢ = mᵢ₊₁ ≤ new-rank(σ) < α̃* ≤ e*.r.  For e* = RC(pos_i): mᵢ < v₀,
+     so the boundary q_t is a PROPER ancestor of pos_i.  REMAINING GAP:
+     α̃* ≤ mᵢ is needed (then mᵢ₊₁ ≤ α̃* - 1 < mᵢ contra).  α̃* =
+     min(e*.r, absorbed empties of e*); ALL absorbed empties of any surviving
+     entry have rank ≥ k (else green/red < k contra domRank = k).  Bad
+     sub-case: v₀ > mᵢ and no absorbed empty of RC(pos_i) with rank ≤ mᵢ.
+     Chain-boundary analysis started: the new chain's ≥k boundary slot s_u
+     has α̃(s_u) > mᵢ (since #{α̃ < α̃(s_u)} = mᵢ but k < mᵢ is missing from
+     img(α̃)); showing some chain element has α̃ ≤ mᵢ (e.g. the boundary
+     node q_t's survivor, α̃(q_t) ∈ (k, mᵢ]) is on σ's chain is the OPEN
+     ancestry question.
 7. **A = ∅ edge (domRank = minD 1 ∅ = 1, so k = 1):** R = ∅ ⟹ every empty
    entry's rank is either green (contra G = ∅) or red (contra R = ∅) ⟹ NO
    empty entries ⟹ prune preserves all 2·poolSize ranks and normalize is
