@@ -3527,9 +3527,33 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           unfold priority
           rw [priority_eq_2_domRank_of_green ps_i hgreen, hdom_eq]
         exact hne hprio
-      · -- Red: priority = 2*k - 1. k-never-red argument needed.
-        -- k is red → k ∉ slice → run-state affected → kcut changes → contradicts stability
-        sorry
+      · -- Red: priority = 2*k - 1.  k-never-red argument (det:1518–1532).
+        -- Step 0: k = 0 is trivial (priority ≥ 1 > 0 = 2k).
+        by_cases hk0 : k = 0
+        · have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
+            priority_ge_2_domRank_minus_1 ps_i
+          rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
+          omega
+        · -- k ≥ 1: either k is red, or the A = ∅ edge (k = 1, priority ≥ 3 > 2).
+          rcases red_or_A_empty_of_domRank_eq ps_i k hdom_eq
+              (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
+          · -- k ∈ red with k ≥ 1: the k-never-red core (det:1518–1532).
+            -- Established so far: k < poolSize (the k = poolSize case dies via
+            -- rankProfile_kcutLast_lt_of_rank_lt + h_step3_4), the rank-k step
+            -- entry e_k = RC(j₀) exists (imgAlphaHat_rank_of_entry +
+            -- step_rank_lt_poolSize_is_rightChild) and is EMPTY
+            -- (rank_k_step_entry_empty); the run state's entry e* survives
+            -- with pruned rank > k (death lemma + k ∈ red), and the live case
+            -- α̃(e*) > k ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed
+            -- against mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
+            sorry
+          · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
+            obtain ⟨hgE, hrE, hk1⟩ := hAempty
+            have hp3 : 3 ≤ (prune ps_i).priority :=
+              three_le_priority_of_green_red_empty ps_i hgE hrE
+            rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
+            rw [hk1] at hne ⊢
+            omega
     · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2*(k+1) - 1 = 2*k + 1 > 2*k
       have hdom_gt : k < (prune ps_i).domRank := by omega
       have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
