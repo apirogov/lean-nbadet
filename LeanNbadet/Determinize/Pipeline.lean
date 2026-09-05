@@ -589,7 +589,12 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
   let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   let A := G ++ R
   let k := List.minD 1 A
-  let prio := if k ∈ G then 2 * k else 2 * max 1 k - 1
+  -- Thesis (det:426–428): when A = ∅ the dominating rank is |Q|+1, giving an
+  -- odd priority strictly above every 2k (k ≤ poolSize) — the "no active
+  -- rank" transition is never the parity-witness.  We use max(rank)+1 (an
+  -- upper bound for the thesis's |Q|+1 role, computable from the slice data).
+  let prio := if A = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
+              else if k ∈ G then 2 * k else 2 * max 1 k - 1
   ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩
 
 /-! ## `merge` (det:1092–1255) -/
@@ -4516,7 +4521,8 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
   set A := G ++ R with hA
   set k := A.minD 1 with hk
-  -- Goal now: Even (if k ∈ G then 2*k else 2*max 1 k - 1) ↔ k ∈ {n | n ∈ G}
+  -- Goal now: Even (if A = [] then 2*(max rank+1)+1 else if k ∈ G then 2*k
+  -- else 2*max 1 k - 1) ↔ k ∈ {n | n ∈ G}
   have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
   have h_odd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
     intro n hn
@@ -4524,13 +4530,36 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
     -- `2 * max 1 n - 1 = m + m` plus `max 1 n ≥ 1` gives a parity contradiction.
     have : max 1 n ≥ 1 := Nat.le_max_left 1 n
     omega
-  by_cases hg : k ∈ G
-  · -- k ∈ G: priority = 2*k (even). RHS = True.
-    simp only [hg, ↓reduceIte, Set.mem_setOf_eq, iff_true]
-    exact h_even k
-  · -- k ∉ G: priority = 2 * max 1 k - 1 (odd). RHS = False.
-    simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
-    refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
+  have h_odd_big : ¬ Even (2 * (w.imgAlphaHat.foldl max 0 + 1) + 1) := by
+    intro hn
+    obtain ⟨m, hm⟩ := hn
+    omega
+  by_cases hAe : A = []
+  · -- A = ∅: priority = 2*(max rank+1)+1 (odd); domRank = 1 ∉ G = ∅.
+    have hG_nil : G = [] := by
+      by_contra hne
+      obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
+      have hmem : g ∈ G ++ R := List.mem_append.mpr (Or.inl hg)
+      rw [← hA, hAe] at hmem
+      simp at hmem
+    have hk1 : k = 1 := by
+      show List.minD 1 A = 1
+      rw [hAe]
+      rfl
+    have hkG : ¬ (k ∈ G) := by
+      rw [hk1, hG_nil]
+      simp
+    rw [hAe]
+    simp only [hAe, ↓reduceIte, Set.mem_setOf_eq]
+    refine ⟨fun heven => absurd heven h_odd_big, fun h => absurd h hkG⟩
+  · rw [if_neg hAe]
+    by_cases hg : k ∈ G
+    · -- k ∈ G: priority = 2*k (even). RHS = True.
+      simp only [hg, ↓reduceIte, Set.mem_setOf_eq, iff_true]
+      exact h_even k
+    · -- k ∉ G: priority = 2 * max 1 k - 1 (odd). RHS = False.
+      simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
+      refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
 
 /-- **Priority lower bound:** `priority ≥ 2 * domRank - 1`.
     From the formula: if green, `priority = 2*domRank ≥ 2*domRank - 1`;
@@ -4546,11 +4575,21 @@ lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   set A := G ++ R
   set k := A.minD 1
-  -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
-  -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
-  by_cases hg : k ∈ G
-  · simp only [hg, ↓reduceIte]; omega
-  · simp only [hg, ↓reduceIte]; omega
+  by_cases hAe : A = []
+  · -- A = ∅: domRank = 1, priority = 2*(max rank+1)+1 ≥ 1 = 2*1-1
+    have hk1 : k = 1 := by
+      show List.minD 1 A = 1
+      rw [hAe]
+      rfl
+    rw [hAe]
+    simp only [hAe, ↓reduceIte]
+    omega
+  · rw [if_neg hAe]
+    -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
+    -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
+    by_cases hg : k ∈ G
+    · simp only [hg, ↓reduceIte]; omega
+    · simp only [hg, ↓reduceIte]; omega
 
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
@@ -4566,6 +4605,12 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
   set A := G ++ R
   set k := A.minD 1
   have hk : k ∈ G := hgreen
+  have hAe : ¬ (A = []) := by
+    intro hnil
+    have hmem : k ∈ G ++ R := List.mem_append.mpr (Or.inl hk)
+    rw [show G ++ R = A from rfl, hnil] at hmem
+    simp at hmem
+  rw [if_neg hAe]
   simp only [hk, ↓reduceIte]
 
 
