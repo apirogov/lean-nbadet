@@ -174,146 +174,108 @@ exists), (b) the invariants by induction along macroStateSeq, (c) a bridge
 priority = DPA `prioSeq` (the priority is prune's emission inside
 macroTransition, so this should be definitional).  Plan these as WP-4.
 
-**WP-2 STATUS (Sep 5, end of day).**  The hgreen_io sorry is now a SINGLE
-leaf: k ≥ 1 ∧ domRank = k ∧ k ∉ green ∧ k ∈ red ∧ k < poolSize (all other
-cases discharged INSIDE the proof: k=0 trivial, A=∅ edge by the priority
-design fix, k=poolSize via the death engine, green case by priority_eq).
-Proven & committed lemmas: rankProfile_kcutLast_lt_of_rank_lt,
-kcutLast_lt_of_survivor_rank_lt, imgAlphaHat_rank_of_entry,
-step_rank_eq_of_set_eq, rank_k_step_entry_empty, List.minD_mem,
-red_or_A_empty_of_domRank_eq, survivor_rank_eq_or_ge,
-three_le_priority_of_green_red_empty (+ the A=∅ priority design fix).
-REMAINING: (i) formalize in-proof: e_k = RC(j₀) exhibit + empty (lemmas
-ready), the run state's entry e* via the reducedSucc machinery, α̃(e*) > k
-(death lemma); (ii) THE LIVE CASE: α̃(e*) ≤ mᵢ — see item 6's two routes;
-(iii) WP-3 hgreen (the other sorry).
+## WP-2 SYSTEMATIC MAP (Sep 5, post serious-attempt #1 — READ THIS BEFORE ANY WP-2 WORK)
 
-**WP-2 case analysis (Sep 4 2026, worked out; ready to formalize).**
+### Current sorry shape
+The hgreen_io sorry is ONE leaf: i ≥ i₀, hstable i, h_step3_4 i, k ≥ 1,
+domRank = k, k ∉ green, k ∈ red, k < poolSize.  All sibling cases are
+discharged inside the proof (k=0; A=∅ edge via the priority design fix;
+k=poolSize via the death engine; green via priority_eq).
 
-Setting (the hgreen_io sorry, ~3358): i ≥ i₀, hstable i, h_step3_4 i
-(kcutLast ≥ k), domRank(prune ps_i) = k, domRank ∉ green.  Goal: priority > 2k;
-priority = 2*max 1 k - 1, so for k = 0 done trivially (1 > 0); k ≥ 1 needs
-False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
-`domRank_le_of_green`, `ranksAtEmpty_mem_of_empty`, `imgAlphaHat_mem_of_mem`,
-`consolidated_rank_tracking`, `normalize_dense_rank_strictly_lt_of_missing`
-(Pipeline:851), `reducedSucc_pos_le_of_mem_image` (Pipeline:317).
+### Proven & committed (build green, sorry count 2)
+Death engine `rankProfile_kcutLast_lt_of_rank_lt`; death lemma
+`kcutLast_lt_of_survivor_rank_lt`; `imgAlphaHat_rank_of_entry`;
+`step_rank_eq_of_set_eq`; `rank_k_step_entry_empty`; `List.minD_mem`;
+`red_or_A_empty_of_domRank_eq`; `survivor_rank_eq_or_ge`;
+`three_le_priority_of_green_red_empty`; A=∅ priority design fix (prune emits
+2*(max step rank+1)+1 when A=∅, matching thesis det:426-428's |Q|+1 role).
 
-1. **k ∈ red — PROVEN & COMMITTED:** `Soundness.red_or_A_empty_of_domRank_eq`
-   (via new `List.minD_mem`): k ∈ red, or G = R = ∅ ∧ k = 1 (the A = ∅ edge).
-   *k = poolSize case also dies free now:* one line —
-   `rankProfile_kcutLast_lt_of_rank_lt c pos (k := poolSize by Fin.is_lt)`
-   contradicts h_step3_4; so k < poolSize and e_k = RC(j₀).  The A = ∅ edge: no empty
-   step entries (an empty entry's rank ∈ ranksAtEmpty and, R = ∅ forcing it
-   into img(α̃), would be green < ... contra G = ∅), every rank survives
-   unconsolidated; priority = 1 < 2k = 2 — NOT obviously contradictory;
-   needs either an hstable/h_step3_4 argument or a design-level check
-   (A = ∅ ⇒ prune = identity on ranks; dense(RC(j)) = #{m' : rank m' < rank j};
-   c_i ranks are dense so this equals rank j — consistent).  RESOLVE FIRST.
-2. **No empty step entry has rank < k** (from domRank = k): ALREADY PROVEN —
-   `Pipeline.nonempty_of_rank_lt_domRank` (empty ⟹ rank ≥ domRank; the
-   green/red dichotomy via ranksAtEmpty_mem_of_empty + red_iff is its proof).
-3. **The rank-k step entry e_k is EMPTY**: if nonempty, its survivor's
-   α̃ = min(k, trailing); trailing empties have ranks > k (by 2 + rank
-   distinctness) so α̃ = k, k ∈ img(α̃), contra k ∈ red.  ~25 lines.
-4. **Holder analysis for the empty e_k**: absorbed into the nearest nonempty
-   holder h (if any): α̃(h) = min(h.r, tr ∪ {k}); α̃ = k ⟹ k survives (contra);
-   α̃ < k via an empty's rank r' < k ⟹ green < k (contra domRank = k); α̃ < k
-   via h.r < k — the holder's OWN rank (NOT green — no domRank contra!):
-   h is RC(m) with rank m < k (LC ranks ≥ poolSize ≥ k; LC-holder with
-   poolSize = k edge gives α̃ = k, contra), surviving unconsolidated with
-   rank m.  The thesis's dichotomy misses this h.r < k case — the positional
-   argument below must cover BOTH "no holder" and "holder with rank < k".
-5. **Positional argument — RESOLVED (Sep 5):** in the k-red case ALL nonempty
-   step entries left of e_k have rank < k (a nonempty g left of e_k with
-   rank w ≥ k: its absorbed run contains e_k, so α̃(g) ≤ k, and α̃(g) < k is
-   green < k (contra domRank = k) while α̃(g) = k puts k ∈ img(α̃) (contra
-   k ∈ R)) — so the run state's set (nonempty, rank v₀ = c_i.rank pos_i ≥ k
-   since the profile increases to v₀ ≥ kcutLast ≥ k) is neither left of e_k
-   nor equal to it (e_k empty, run set nonempty) ⟹ **pos_i > j₀** where
-   j₀ := the position with c_i.rank j₀ = k (j₀ exists: e_k = RC(j₀) by
-   `step_rank_lt_poolSize_is_rightChild` — NO rank-surjectivity needed).
-   Ancestors of pos_i are > pos_i > j₀ (parent_right_of) ⟹ j₀ is not an
-   ancestor-or-self of pos_i ⟹ mᵢ ≠ k (boundary rank is some ancestor-or-self
-   rank, ranks injective) ⟹ **mᵢ > k** (with h_step3_4).
-   *Sub-case v₀ = k dies immediately:* α̃(RC(pos_i)) = min(k, absorbed);
-   α̃ = k ⟹ k ∈ img(α̃) contra k ∈ R; α̃ < k is an absorbed empty's rank,
-   green < k contra domRank = k.  So v₀ > k.
-6. **Endgame — two candidate routes (Sep 5):**
-   (a) *Boundary-node route:* q_t := the ancestor-or-self of pos_i with rank
-   mᵢ (the k-cut boundary node).  α̃(RC(q_t)) ∈ [k, mᵢ] (same green argument),
-   and since k ∉ img(α̃) with k < α̃(RC(q_t)), 
-   `normalize_dense_rank_strictly_lt_of_missing` gives
-   rank c_{i+1} (survivor of RC(q_t)) < mᵢ.  If that survivor is an
-   ancestor-or-self of pos_{i+1} in the NEW tree, then
-   mᵢ₊₁ ≤ its new-rank < mᵢ = mᵢ₊₁ (kcutLast_eq_of_profileEqk) — CONTRA.
-   OPEN: (i) is RC(q_t) nonempty? (set-nesting along rank-tree edges is NOT
-   an available invariant — the tree is defined by ranks only); (ii) new-tree
-   ancestry of the survivor slots (slots right of σ(RC(pos_i)) have α̃ >
-   α̃(RC(pos_i)) when their positions are in (pos_i, q_t) by parent_interval
-   + α̃-distinctness — plausible but unproven).
-   (b) *reducedSucc route:* hmono_step gives profileLEk k π_{i+1} (rp c_i p),
-   p = leftmost position reaching ρ(i+1), p ≤ pos_i.  STATUS (Sep 5, 2nd
-   pass): the naive closure FAILS — rp(p) ≺ π_i (rp_idx, RankTree:983) does
-   NOT descend to strict k-cut decrease (chains can share the ≥k boundary:
-   [1,7,2] ≺ [1,7,9] both cut to [1,7]); and if the cuts are equal there is
-   no contradiction.  The p = pos_i sub-case is the real content:
+### Established facts in the live leaf (all derived, most NOT yet formalized)
+e* := the run state's step entry (∋ ρ(i+1), = LC(p) or RC(p), p = reducedSucc
+position ≤ pos_i), σ := its survivor slot = pos_{i+1} (idxOf uniqueness).
+(1) α̃(e*) > k  [ < k dies by the death lemma + h_step3_4 at i+1; = k dies by
+    k ∈ red ].  (2) new-rank(σ) ≤ α̃(e*) − 1 (k missing from img(α̃),
+    normalize_dense_rank_strictly_lt_of_missing).  (3) mᵢ = mᵢ₊₁ ≤ new-rank(σ)
+    (hstable + kcutLast_eq_of_profileEqk + boundary ≤ last profile element).
+    (4) All absorbed empties of any surviving entry have rank ≥ k
+    (else green/red < k contra domRank = k) — via survivor_rank_eq_or_ge.
+    (5) α̃(holder of an empty RC(j)) = rank j EXACTLY when the holder's own
+    rank > rank j and the only ≤rank-j absorbed empty is RC(j) itself.
 
-   **Sharpened sub-case analysis (Sep 5, 2nd pass).**  Let e* ∈ {LC(p), RC(p)}
-   be the step entry whose set contains ρ(i+1) (nonempty).  Let α̃* := the
-   pruned rank of e*'s survivor σ, pos_{i+1} = σ (idxOf uniqueness via
-   disjointness — same pattern as hmono_step's Step 1).
-   - *k = poolSize case dies for free:* all profile ranks < poolSize
-     (rankProfile_elements_lt_poolSize) but h_step3_4 gives mᵢ ≥ k =
-     poolSize — contra.  So k < poolSize and e_k = RC(j₀).
-   - *e_k empty — PROVEN & COMMITTED:* `Soundness.rank_k_step_entry_empty`
-     (with new Pipeline helpers `imgAlphaHat_rank_of_entry` — needed to
-     exhibit e_k from k ∈ img(α̂) — and `step_rank_eq_of_set_eq`).
-   - *DEATH LEMMA (α̃* < k) — ENGINE PROVEN:* `RankTree.
-     rankProfile_kcutLast_lt_of_rank_lt` (rank c_{i+1} σ < k ⟹ kcutLast
-     k π_{i+1} < k, via strictly-increasing profile + kcut = self) is
-     COMMITTED.  Remaining glue for the death lemma: α̃* < k ⟹ new-rank(σ)
-     ≤ α̃* < k via normalize_dense_rank_le (needs prune_ranks_nodup) and
-     rank c_{i+1} σ = the normalize dense rank at slot σ.  Hence α̃* ≥ k, and α̃* = k dies (k ∈ img(α̃) contra
-     k ∈ R), so α̃* > k, and e*.r ≥ k too.
-   - *LIVE CASE (α̃* > k):* gap-closing gives new-rank(σ) ≤ α̃* - 1
-     (normalize_dense_rank_strictly_lt_of_missing, k missing), so
-     mᵢ = mᵢ₊₁ ≤ new-rank(σ) < α̃* ≤ e*.r.  For e* = RC(pos_i): mᵢ < v₀,
-     so the boundary q_t is a PROPER ancestor of pos_i.  REMAINING GAP:
-     α̃* ≤ mᵢ is needed (then mᵢ₊₁ ≤ α̃* - 1 < mᵢ contra).  α̃* =
-     min(e*.r, absorbed empties of e*); ALL absorbed empties of any surviving
-     entry have rank ≥ k (else green/red < k contra domRank = k).  Bad
-     sub-case: v₀ > mᵢ and no absorbed empty of RC(pos_i) with rank ≤ mᵢ.
-     Chain-boundary analysis started: the new chain's ≥k boundary slot s_u
-     has α̃(s_u) > mᵢ (since #{α̃ < α̃(s_u)} = mᵢ but k < mᵢ is missing from
-     img(α̃)); showing some chain element has α̃ ≤ mᵢ (e.g. the boundary
-     node q_t's survivor, α̃(q_t) ∈ (k, mᵢ]) is on σ's chain is the OPEN
-     ancestry question.
-7. **A = ∅ edge — POTENTIAL DESIGN GAP (Sep 5, escalated).**  hdomrank_ge_k
-   (k ≤ domRank ∀ i ≥ i₀) forces k ≤ 1 in this case: k = 0 is trivial
-   (priority 1 > 0), but **k = 1 is a genuine problem**: priority =
-   2·max 1 1 − 1 = 1 < 2 = 2k, violating hgreen_io.  Configuration: no empty
-   entries, no red, all 2·poolSize entries survive unconsolidated; new ranks:
-   RC(j)-survivor keeps dense rank c_i.rank j, LC(j)-survivor gets
-   poolSize + j; the new chain from an RC-slot reproduces the OLD parent-chain
-   shape (LC ranks ≥ poolSize never interfere with nearest-right-smaller), so
-   the k = 1 cut is PRESERVED — the configuration looks CONSISTENT with
-   hstable.  Root cause: `prune` uses `List.minD 1 A` (default 1) where the
-   thesis uses k := |Q|+1 when A = ∅ (priority 2(|Q|+1) − 1 = 2|Q|+1 > 2k
-   always — no soundness issue there).  OPTIONS: (a) change the default to
-   poolSize + 1 (design fix, ripples through prune lemmas); (b) prove
-   A ≠ ∅ under the pipeline invariants (may be false!); (c) prove the A = ∅
-   configuration cannot occur infinitely often after i₀ (would suffice for
-   hgreen_io's ∀-statement?  NO — hgreen_io needs it NEVER after i₀).
-   DECIDE BEFORE FURTHER WP-2 WORK; check DECISIONS.md conventions first.
-6. **Endgame (gap-closing, det:1528–1532)**: k ∉ img(α̃) (k red) ⟹ every
-   pruned entry with rank > k gets a STRICTLY smaller dense rank
-   (`normalize_dense_rank_strictly_lt_of_missing`); the run state's survivor
-   at i+1 has pr-rank ≥ k (its own rank ≥ k and no empties < k to
-   consolidate with); derive kcut k (profileAt (i+1)) ≠ kcut k (profileAt i)
-   (the boundary strictly decreases along the run-state correspondence) —
-   contra hstable.  ~100 lines; the cross-component boundary comparison may
-   be reusable from the h_gek/Case-A machinery.
+### THE WALL (the precise open statement)
+Need: α̃(e*) ≤ mᵢ  (then mᵢ ≤ α̃(e*)−1 < α̃(e*) ≤ mᵢ — contra).
+Every route tried reduces to: **connect the old k-cut boundary node q_t
+(ancestor-or-self of pos_i with rank mᵢ) to a node of the NEW chain from σ**.
+The blocker in all variants: the new chain from σ(RC(j)) steps to "the nearest
+right survivor with α̃ < α̃(RC(j))", and α̃ can DROP EARLY — an entry can
+absorb far-right empties with ranks below the next ancestor's rank (e.g. the
+rank-0 root position's RC entry, if empty and in the absorbed run) — so the
+"fate descent" along the ancestor chain can JUMP PAST fate-carriers.  The
+thesis (det:1528-1532) bridges this implicitly via its lower-set/subtree
+machinery (S^↓, ←(i), det:602-609); our tree is rank-derived and carries no
+set-nesting invariant along tree edges, so the thesis argument does NOT
+transfer directly.
 
+### Routes explored (verdicts — do NOT retry without a new idea)
+- R-A "boundary-node survivor ancestry" (route (a)): BLOCKED at the same wall
+  (needs σ(RC(q_t)) on the new chain; early-α̃-drops break it).
+- R-B "naive rp_idx descent" (route (b), 1st pass): DEAD — profileLT on full
+  profiles does not descend strictly to k-cuts ([1,7,2] ≺ [1,7,9] share cut
+  [1,7]); equality case gives no contradiction.
+- R-C "equality-refinement" (serious attempt #1, this session): PARTIAL —
+  yields a real structural lemma: **p < pos_i ⟹ cut(rp c_i p) = cut(π_i)**
+  (hmono+hstable give cut(π_i) ≼ cut(rp p); rp_idx + the monotonicity fact
+  below give cut(rp p) ≼ cut(π_i); asymmetry kills strictness on either
+  side).  Corollary: by rank injectivity, p's and pos_i's chains share the
+  SAME boundary node q* (the unique rank-mᵢ node) and the same <k ancestor
+  ranks.  STILL lands on the wall: q*'s survivor must be connected to the new
+  chain from σ.  The monotonicity half-lemma IS provable and is an asset:
+  **profileLT a b ⟹ profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b**
+  (case check: lex divergence at t always descends to cut divergence at t —
+  all three <k/≥k sub-cases; prefix+longer case gives equality when b's
+  boundary exists, strict-else).  NOT YET PROVEN IN LEAN (~100 lines,
+  self-contained ProfileTheory — recommended first concrete task).
+- R-D "fate descent / ancestry" (2nd pass): the descent claim
+  "the new chain from σ(RC(p)) visits the fate-carrier of every ancestor
+  rank ≥ k" is FALSE in general — early α̃ drops make the chain jump past
+  fate-carriers (verified by the α̃(RC(q_v)) ∈ [k, rank q_v] analysis: the
+  chain stops at the first fate-carrier whose α̃ < the next ancestor's rank).
+
+### Candidate routes NOT yet exhausted
+- R-E **Subtree/containment route (thesis-faithful):** port the thesis's
+  S^↓ machinery: prove ρ(i+1)'s position lies in the subtree of the survivor
+  of q_t (or of q*'s fate-carrier) via SET containment of subtree unions
+  (MacroState.lean already defines `subtree`/`leftBound`; no lemmas connect
+  them to the transition).  Risk: needs a containment invariant
+  ( setImage(sets j) ⊆ setImage(subtree(q)) for j in q's subtree ) — plausibly
+  provable from disjointness + the leftmost-reaching (reducedSucc) structure;
+  NOT yet attempted.  This is the most thesis-faithful remaining route.
+- R-F **New-boundary identification:** prove directly that the new chain's
+  boundary slot s_u (new-rank = mᵢ, α̃(s_u) > mᵢ) has its entry positioned
+  strictly LEFT of the rank-mᵢ entry's position q_t — then the <k prefix
+  equality (hstable, elementwise) + injectivity force the OLD chain above q_t
+  to have the same node multiset as the NEW chain above s_u — and derive a
+  length/counting contradiction (the old chain above q_t contains the rank-k
+  node j₀ iff... ).  Speculative; needs a concrete counting statement.
+- R-G **Strengthen hmono to an equality criterion:** prove: under hstable +
+  k-red, p = pos_i FORCED (using R-C's shared-boundary corollary + the
+  positional fact pos_i > j₀ + RC(j₀) empty + reducedSucc leftmost: if p < pos_i
+  the shared boundary node q* is a common ancestor ≥ ... — derive that q*'s
+  entry RC(q*) is EMPTY-or-absorbed and contradict the cut equality via the
+  death lemma applied at q*'s survivor).  Most promising SHORT route if the
+  q*-survivor analysis closes; reuses R-C's corollary.
+- R-H **Weaken the goal honestly:** if the wall persists, consider proving
+  k-never-red only for the priorities that matter for soundness (the min-i.o.
+  priority) — likely NOT weaker enough to help; keep as last resort.
+
+### Recommended order
+1. Prove the kcut-monotonicity half-lemma (asset for every route; ~100 lines,
+   zero risk).  2. Formalize in-proof: e_k exhibit+empty, e* + α̃(e*) > k
+   (shrinks the leaf's informal debt; ~80 lines).  3. Attempt R-G with R-C's
+   corollary; if the q*-survivor step blocks again, switch to R-E (subtree
+   containment) as the thesis-faithful route.  4. WP-3 (hgreen) can proceed
+   INDEPENDENTLY of the wall (its LC-visit/green argument may not need the
+   boundary correspondence — assess before starting).
 
 **Next work order (updated Sep 1 2026, post RC-root closure; 4 sorries left):**
 
