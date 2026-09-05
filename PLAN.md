@@ -310,6 +310,15 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   NEW component's <k ranks are IDENTICAL to the pruned ones — and (by
   rank_lt_k_in_slice + normalize's surjectivity onto [0,length)) the new
   <k positions are in ψ-correspondence with the old ones.
+  ✅ ENGINE DONE (committed): `Pipeline.normalize_dense_rank_eq_count` —
+  dense rank of slot i = #{j : pruned[j].r < pruned[i].r} exactly (the
+  #smaller term of normalize's definition; tie term 0 by distinctness).
+  NOTE (design finding): the drop lemma's `h_lt` premise (pruned rank <
+  slice length) is NOT true for the pruned slice in general — the drop
+  must go through the COUNT identity, not the h_lt-based drop lemma: the
+  m_i-survivor's dense rank = #{pruned < its pruned rank} = k (the <k
+  block: exactly k values via h_val) + #{pruned in [k, rho)} — and the old
+  count below m_i was m_i (bijection) — the balance is the forcing.
   - REMAINING for the kernel (in order): (1) ✅ DONE (committed):
   `Soundness.macroStateSeq_rank_surjective` — every value v < arity is
   achieved by c_i's rank (i ≥ 1 via macroStateSeq_succ + the pruned-slice
