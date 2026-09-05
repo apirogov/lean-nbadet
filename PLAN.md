@@ -206,16 +206,48 @@ False.  Available Pipeline bookkeeping: `red_iff`, `domRank_le_of_red`,
    poolSize = k edge gives α̃ = k, contra), surviving unconsolidated with
    rank m.  The thesis's dichotomy misses this h.r < k case — the positional
    argument below must cover BOTH "no holder" and "holder with rank < k".
-5. **Positional argument** (thesis det:1523–1528): need pos_i > j₀ (j₀ = the
-   unique position with rank j₀ = k; exists by rank density/injectivity) —
-   then j₀ ∉ chain(pos_i) (chain moves right) ⟹ k ∉ rp c_i pos_i ⟹
-   m_i := kcutLast > k (m_i ≥ k, m_i ≠ k).  The "all sets to the left were
-   empty" claim only holds in the no-holder case; in the holder case use the
-   REDUCED-SUCCESSOR semantics: rightChild(j₀) = ∅ means every non-accepting
-   successor of sets j₀ is already reached from leftUnion(j₀) — combined with
-   the run state ρ(i+1) ∈ rightChild(pos_i) ∪ leftChild(pos_i) and
-   `reducedSucc_pos_le_of_mem_image` to pin pos_i vs j₀.  NEEDS WORK — this
-   is the crux; ~100 lines.
+5. **Positional argument — RESOLVED (Sep 5):** in the k-red case ALL nonempty
+   step entries left of e_k have rank < k (a nonempty g left of e_k with
+   rank w ≥ k: its absorbed run contains e_k, so α̃(g) ≤ k, and α̃(g) < k is
+   green < k (contra domRank = k) while α̃(g) = k puts k ∈ img(α̃) (contra
+   k ∈ R)) — so the run state's set (nonempty, rank v₀ = c_i.rank pos_i ≥ k
+   since the profile increases to v₀ ≥ kcutLast ≥ k) is neither left of e_k
+   nor equal to it (e_k empty, run set nonempty) ⟹ **pos_i > j₀** where
+   j₀ := the position with c_i.rank j₀ = k (j₀ exists: e_k = RC(j₀) by
+   `step_rank_lt_poolSize_is_rightChild` — NO rank-surjectivity needed).
+   Ancestors of pos_i are > pos_i > j₀ (parent_right_of) ⟹ j₀ is not an
+   ancestor-or-self of pos_i ⟹ mᵢ ≠ k (boundary rank is some ancestor-or-self
+   rank, ranks injective) ⟹ **mᵢ > k** (with h_step3_4).
+   *Sub-case v₀ = k dies immediately:* α̃(RC(pos_i)) = min(k, absorbed);
+   α̃ = k ⟹ k ∈ img(α̃) contra k ∈ R; α̃ < k is an absorbed empty's rank,
+   green < k contra domRank = k.  So v₀ > k.
+6. **Endgame — two candidate routes (Sep 5):**
+   (a) *Boundary-node route:* q_t := the ancestor-or-self of pos_i with rank
+   mᵢ (the k-cut boundary node).  α̃(RC(q_t)) ∈ [k, mᵢ] (same green argument),
+   and since k ∉ img(α̃) with k < α̃(RC(q_t)), 
+   `normalize_dense_rank_strictly_lt_of_missing` gives
+   rank c_{i+1} (survivor of RC(q_t)) < mᵢ.  If that survivor is an
+   ancestor-or-self of pos_{i+1} in the NEW tree, then
+   mᵢ₊₁ ≤ its new-rank < mᵢ = mᵢ₊₁ (kcutLast_eq_of_profileEqk) — CONTRA.
+   OPEN: (i) is RC(q_t) nonempty? (set-nesting along rank-tree edges is NOT
+   an available invariant — the tree is defined by ranks only); (ii) new-tree
+   ancestry of the survivor slots (slots right of σ(RC(pos_i)) have α̃ >
+   α̃(RC(pos_i)) when their positions are in (pos_i, q_t) by parent_interval
+   + α̃-distinctness — plausible but unproven).
+   (b) *reducedSucc route (PREFERRED — reuses the hmono engine):* hmono_step
+   gives profileLEk k π_{i+1} (rankProfile c_i p) with p = the leftmost
+   position reaching ρ(i+1), p ≤ pos_i (reducedSucc_pos_le_of_mem_image).
+   With hstable (kcut π_{i+1} = kcut π_i): kcut k π_i ≤_k kcut k (rp c_i p).
+   The contradiction must come from pinning kcut k (rp c_i p) against mᵢ > k
+   using e_k = RC(j₀) EMPTY + j₀ vs p geometry + α̃ facts.  NEEDS WORK.
+7. **A = ∅ edge (domRank = minD 1 ∅ = 1, so k = 1):** R = ∅ ⟹ every empty
+   entry's rank is either green (contra G = ∅) or red (contra R = ∅) ⟹ NO
+   empty entries ⟹ prune preserves all 2·poolSize ranks and normalize is
+   rank-identity (RC(j)-survivor keeps dense rank c_i.rank j; LC(j)-survivor
+   gets poolSize + j).  Priority = 1 < 2k = 2, so hgreen_io FAILS unless the
+   hypotheses refute this configuration.  NOT YET RESOLVED — candidate: the
+   doubling contradicts profile boundedness/stability, or the reducedSucc
+   route kills it too.  Investigate right after the main case.
 6. **Endgame (gap-closing, det:1528–1532)**: k ∉ img(α̃) (k red) ⟹ every
    pruned entry with rank > k gets a STRICTLY smaller dense rank
    (`normalize_dense_rank_strictly_lt_of_missing`); the run state's survivor
