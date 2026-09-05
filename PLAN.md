@@ -319,6 +319,12 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   m_i-survivor's dense rank = #{pruned < its pruned rank} = k (the <k
   block: exactly k values via h_val) + #{pruned in [k, rho)} — and the old
   count below m_i was m_i (bijection) — the balance is the forcing.
+  ✅ ENGINE DONE (committed): `Soundness.psi_survivor_rank_exact` — every
+  old <k position's RC entry survives with pruned rank EXACTLY its old
+  rank (≤-witness + dichotomy upgrade).  Combined with
+  normalize_dense_rank_eq_of_lt_k: the <k survivors keep BOTH their pruned
+  and their dense ranks — the ψ-chain identification is now fully formal
+  ground.
   - REMAINING for the kernel (in order): (1) ✅ DONE (committed):
   `Soundness.macroStateSeq_rank_surjective` — every value v < arity is
   achieved by c_i's rank (i ≥ 1 via macroStateSeq_succ + the pruned-slice
