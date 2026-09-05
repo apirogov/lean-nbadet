@@ -245,10 +245,40 @@ contradicts cut_k stability.  VERDICT PER STEP:
   the new chain's boundary node's entry's set intersects/contains the run
   image — i.e. recover just enough containment for the boundary step).
 
-### THE WALL (the precise open statement)
+### THE WALL — FINAL FORM (Sep 5, session end: the greedy-descent reformulation)
 Need: α̃(e*) ≤ mᵢ  (then mᵢ ≤ α̃(e*)−1 < α̃(e*) ≤ mᵢ — contra).
-Every route tried reduces to: **connect the old k-cut boundary node q_t
-(ancestor-or-self of pos_i with rank mᵢ) to a node of the NEW chain from σ**.
+Since `normalize` is a dense ORDER-RESPECTING bijection (Pipeline:619-623),
+dense(x) < dense(y) ⟺ orig(x) < orig(y), so the NEW chain of σ IS, by the
+parent definition, a **greedy rightward rank-descent through the survivor
+slice**: start at σ's slot; repeatedly jump to the NEAREST RIGHT survivor
+slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
+- Descent ranks strictly decrease; the new k-cut's boundary = the LAST
+  visited node with rank ≥ k, with dense rank mᵢ (hstable); hence every
+  visited ≥k node has pruned rank ≥ mᵢ, and the node after the boundary has
+  pruned rank < k, hence **NO survivor strictly right of the boundary node
+  has pruned rank in [k, mᵢ)** (else the greedy step would land in [k,mᵢ),
+  contradicting "all visited ≥k ranks ≥ mᵢ" or "boundary is last ≥k").
+- The old boundary node q_{j*} (rank mᵢ > k STRICTLY — audit gave this:
+  j₀ < pos_i is left of pos_i's rightward chain) has its RC entry RIGHT of
+  e*'s slot; if it survives, its pruned rank is in [k, mᵢ] (≤ mᵢ by
+  absorption, ≥ k by prune_survivor_rank_ge with e₀.r = mᵢ ≥ k).
+- KILL SHAPE: if q_{j*}'s RC-survivor has pruned rank < mᵢ, the greedy
+  descent from σ either LANDS on it (→ a visited ≥k node with rank < mᵢ —
+  CONTRADICTION with hstable) or is SHIELDED from it — i.e. some survivor
+  with rank < (current descent rank) sits between the descent path and the
+  q_{j*}-survivor; iterating, the shield must be a <k-rank survivor
+  (survivors in [k, mᵢ) right of the boundary are excluded outright).
+  THE REMAINING MATH: characterize the <k survivors' positions — they are
+  exactly the survivors of the old RC(j) with old rank j < k (ranks
+  unchanged, positions = old positions with rank < k), which lie LEFT of
+  j₀ (old rank < k < rank j₀... careful: old ranks are dense but not
+  position-monotone) — show no <k-rank survivor can sit between e*'s slot
+  and q_{j*}'s slot in the slice order, i.e. the shield cannot exist.
+  THAT is the last open step — a concrete positional claim about the slice
+  order of old <k-rank positions vs the [j₀, q_{j*}] slot interval.
+  (Previous wall text superseded — it reduced to the same connection:)
+  Every route tried reduces to: **connect the old k-cut boundary node q_t
+  (ancestor-or-self of pos_i with rank mᵢ) to a node of the NEW chain from σ**.
 The blocker in all variants: the new chain from σ(RC(j)) steps to "the nearest
 right survivor with α̃ < α̃(RC(j))", and α̃ can DROP EARLY — an entry can
 absorb far-right empties with ranks below the next ancestor's rank (e.g. the
