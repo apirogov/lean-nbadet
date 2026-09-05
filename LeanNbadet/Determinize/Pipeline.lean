@@ -863,6 +863,131 @@ lemma normalize_dense_rank_ge_of_frozen (ps : PreSlice Q) (k : ℕ) (i : ℕ) (h
     exact hsub.length_le
   omega
 
+/-- **Dense rank = pruned rank below k** (k-never-red engine): in a pruned
+    slice with pairwise-distinct ranks, if ≥ k entries have rank < k
+    (hfrozen) and every component rank value below k is present in the
+    slice (the `rank_lt_k_in_slice` value-survival), then for any slot with
+    pruned rank r < k, `normalize` assigns dense rank EXACTLY r — the
+    rerank is the identity on the <k block.  (Proof: the #smaller-count is
+    exactly r: all of 0..r-1 present by surjectivity, distinctness bars
+    anything else below r; the tie term is 0.) -/
+lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (k : ℕ) (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
+    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (i : ℕ) (hi : i < ps.length) (hr : (ps[i]'hi).r < k) :
+    ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r = (ps[i]'hi).r := by
+  simp only [normalize, List.getElem_mapIdx]
+  set r := (ps[i]'hi).r with hr_def
+  -- the two counting terms
+  set a := (ps.filter (fun e' => e'.r < r)).length with ha_def
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length with hb_def
+  -- tie term b = 0 (distinct ranks; only slot i has rank r, and it is not in take i)
+  have h_b_eq_zero : b = 0 := by
+    by_contra hne
+    have h_pos : 0 < b := by omega
+    have h_filter_nonempty : (ps.take i).filter (fun e' => e'.r = r) ≠ [] := by
+      by_contra h_nil
+      have : ((ps.take i).filter (fun e' => e'.r = r)).length = 0 := by
+        rw [h_nil]; simp
+      omega
+    cases h_filter : (ps.take i).filter (fun e' => e'.r = r) with
+    | nil => exact absurd h_filter h_filter_nonempty
+    | cons e' _ =>
+      have he'_filter_mem : e' ∈ (ps.take i).filter (fun e' => e'.r = r) := by
+        rw [h_filter]; exact .head _
+      have he'_mem : e' ∈ ps.take i := (List.mem_filter.mp he'_filter_mem).1
+      have he'_r : e'.r = r := by
+        have h_decide := (List.mem_filter.mp he'_filter_mem).2
+        exact decide_eq_true_iff.mp h_decide
+      obtain ⟨j, hj_lt, hj_eq⟩ := List.mem_iff_getElem.mp he'_mem
+      have hj_lt_ps : j < ps.length := by
+        have : j < (ps.take i).length := hj_lt
+        rw [List.length_take] at this
+        omega
+      have h_j_r : (ps[j]'hj_lt_ps).r = r := by
+        have h_take_eq : (ps.take i)[j]'hj_lt = ps[j]'hj_lt_ps := by
+          simp [List.getElem_take]
+        rw [← h_take_eq, hj_eq]; exact he'_r
+      have h_j_lt_i : j < i := by
+        have : j < (ps.take i).length := hj_lt
+        rw [List.length_take] at this
+        omega
+      exact h_inj j i hj_lt_ps hi (by omega) h_j_r
+  -- the below-count a = r exactly: (≤) nodup-bounded; (≥) all values 0..r-1 present
+  -- a ≤ r: pigeonhole (mirror of normalize_dense_rank_le's proof, :808-840)
+  have h_a_le : a ≤ r := by
+    have hlen : (ps.map (·.r)).length = ps.length := by simp
+    have h_rank_nodup : (ps.map (·.r)).Nodup := by
+      rw [List.nodup_iff_injective_getElem]
+      intro i j h_eq
+      have h_i_lt : ↑i < ps.length := by rw [← hlen]; exact i.is_lt
+      have h_j_lt : ↑j < ps.length := by rw [← hlen]; exact j.is_lt
+      have h_ranks : (ps[↑i]'h_i_lt).r = (ps[↑j]'h_j_lt).r := by
+        have h1 : (ps.map (·.r))[↑i]'(i.is_lt) = (ps[↑i]'h_i_lt).r := by simp
+        have h2 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_j_lt).r := by simp
+        rw [← h1, ← h2]; exact h_eq
+      by_contra h_ne
+      have h_val_ne : (↑i : ℕ) ≠ ↑j := fun h => h_ne (Fin.eq_of_val_eq h)
+      exact absurd h_ranks (h_inj ↑i ↑j h_i_lt h_j_lt h_val_ne)
+    have h_filter_sublist : (ps.filter (fun e' => e'.r < r)).Sublist ps := List.filter_sublist
+    have h_filter_rank_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
+      h_rank_nodup.sublist (List.Sublist.map (·.r) h_filter_sublist)
+    have h_card : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset.card =
+        ((ps.filter (fun e' => e'.r < r)).map (·.r)).length :=
+      List.toFinset_card_of_nodup h_filter_rank_nodup
+    have h_sub : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset ⊆ Finset.range r := by
+      intro r' hr'
+      rw [List.mem_toFinset] at hr'
+      obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hr'
+      rw [Finset.mem_range, ← he_r]
+      exact decide_eq_true_iff.mp (List.mem_filter.mp he_mem).2
+    have h_cardle := Finset.card_le_card h_sub
+    rw [h_card, Finset.card_range] at h_cardle
+    rw [List.length_map] at h_cardle
+    exact h_cardle
+  -- a ≥ r: every value v < r is present (h_val via r < k) → range r ⊆ toFinset
+  have h_a_ge : r ≤ a := by
+    have hlen : (ps.map (·.r)).length = ps.length := by simp
+    have h_rank_nodup : (ps.map (·.r)).Nodup := by
+      rw [List.nodup_iff_injective_getElem]
+      intro i j h_eq
+      have h_i_lt : ↑i < ps.length := by rw [← hlen]; exact i.is_lt
+      have h_j_lt : ↑j < ps.length := by rw [← hlen]; exact j.is_lt
+      have h_ranks : (ps[↑i]'h_i_lt).r = (ps[↑j]'h_j_lt).r := by
+        have h1 : (ps.map (·.r))[↑i]'(i.is_lt) = (ps[↑i]'h_i_lt).r := by simp
+        have h2 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_j_lt).r := by simp
+        rw [← h1, ← h2]; exact h_eq
+      by_contra h_ne
+      have h_val_ne : (↑i : ℕ) ≠ ↑j := fun h => h_ne (Fin.eq_of_val_eq h)
+      exact absurd h_ranks (h_inj ↑i ↑j h_i_lt h_j_lt h_val_ne)
+    have h_filter_sublist : (ps.filter (fun e' => e'.r < r)).Sublist ps := List.filter_sublist
+    have h_filter_rank_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
+      h_rank_nodup.sublist (List.Sublist.map (·.r) h_filter_sublist)
+    have h_card : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset.card =
+        ((ps.filter (fun e' => e'.r < r)).map (·.r)).length :=
+      List.toFinset_card_of_nodup h_filter_rank_nodup
+    have h_sup : Finset.range r ⊆ ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset := by
+      intro v hv
+      rw [Finset.mem_range] at hv
+      have h_v_in : v ∈ ps.map (·.r) := h_val v (by omega)
+      obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp h_v_in
+      have h_e_filter : e ∈ ps.filter (fun e' => e'.r < r) := by
+        rw [List.mem_filter]
+        constructor
+        · exact he_mem
+        · rw [he_r]
+          exact decide_eq_true_iff.mpr (by omega)
+      rw [List.mem_toFinset]
+      exact List.mem_map.mpr ⟨e, h_e_filter, he_r⟩
+    have h_cardge := Finset.card_le_card h_sup
+    rw [h_card, Finset.card_range] at h_cardge
+    rw [List.length_map] at h_cardge
+    exact h_cardge
+  -- conclude: dense rank of slot i = a + b = r + 0 = r
+  omega
 /-- A `Nodup` list of naturals all `< r`, with `k < r` not in the list, has
     length `≤ r - 1` (pigeonhole: `{0, …, r-1} \ {k}` has `r-1` elements). -/
 lemma List.length_le_of_nodup_bounded_missing (l : List ℕ) (h_nodup : l.Nodup)
