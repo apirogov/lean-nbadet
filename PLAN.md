@@ -1264,3 +1264,40 @@ ANC <k framework fully proven (h_ψ_p/h_ψ_rank/h_ψ_parent ✅, LC+RC <k cases 
 remaining: 3 ≥k seams in `hmono_step` + 2 soundness-bridge sorries (k-never-red,
 green-i.o.) — see blocker analysis above. ⚠️ `maxHeartbeats` band-aid on
 `hmono_step` (perf, not correctness — see Open risks #5).*
+
+## SESSION PROGRESS (Sep 6): the positional engine is now FULLY FORMAL
+✅ COMMITTED ENGINES (Pipeline): pruneWalk_empties_fold (explicit empty-block
+fold); pruneWalk_survivor_of_held_before_empties (the absorber, from-scratch
+form); pruneWalk_survivor_before_empties_gen (the general-prefix absorber —
+any incoming walk state, both held-cases reset tr to [] on the nonempty h);
+prune_survivor_le_of_empty_between (INDEX-level: nonempty at p, empty at
+j > p, all between empty ⟹ survivor of p's set with pruned rank ≤ rank of j).
+✅ COMMITTED IN-LEAF (Soundness): h_absorb (the local absorber-contradiction
+— bridges walk.sliceRev → prune.slice via h_slice + mem_reverse, contra h_gt
+via omega); h_lc_or_rc STRENGTHENED with h_slot (e*'s slot = 2p or 2p+1, via
+step_getElem?_leftChild/rightChild + getElem?_eq_some_iff); hlen_step/hj0lt/
+hslotK (e_k's slot = 2j₀+1 via cases e_k + hj₀s/hj₀r); hlcrc (LC ∩ RC = ∅ by
+defeq — hr hq.2); **h_pos: j₀ < p ∨ (∃ m strictly between the slots nonempty)
+— with j₀ = p killed by Fin.ext hj0p + subst + hslotK.symm.trans hslotE vs
+h_empty/hne_star, and j₀ > p killed by h_absorb**.
+⟹ THE POSITIONAL FACT IS NOW ENGINE-BACKED: in the surviving world, either
+j₀ < p (mᵢ > k is then positional: j₀ is left of pos_i's rightward chain) or
+a NONEMPTY entry A sits strictly between e*'s and e_k's slots (feeding the
+chain-membership analysis: A's survivor is right of σ with A = RC(u), rank
+u < k ⟹ the <k identification pins it).
+NEXT (in order): (2) the between-nonempty case → A = RC(u) with rank u < k
+ψ-pins into the new <k block right of σ — chain-membership contra hstable;
+(3) the j₀ < p case → mᵢ > k positionally → the boundary balance
+(dense(B') = mᵢ via macroStateSeq_rank_surjective + the count identity) and
+the greedy-descent landing contra.
+CAUTION (parser traps hit this session): `x :: l ++ m` parses as
+`(x :: l) ++ m` (:: binds TIGHTER than ++ in Lean 4 — normalize with
+List.cons_append/simp only [List.cons_append] and match the ih's exact term);
+structure instances must be SINGLE-LINE inside rw[…] and application args;
+`|>.length` breaks parsing inside have-types; List.mem_take_iff does NOT
+exist — use List.mem_iff_getElem (bounded) + List.getElem_take +
+List.getElem_drop; the drop-decomposition lemma is
+List.drop_eq_getElem_cons; Set.mem_diff is gone — Set-diff membership
+unfolds by defeq (hr hq.2); Set.not_nonempty_iff_eq_empty (¬s.Nonempty ↔
+s = ∅) bridges push_neg's ¬Nonempty → s = ∅ output; rw under getElem
+proof-args fails (motive) — use Fin.ext + subst instead.
