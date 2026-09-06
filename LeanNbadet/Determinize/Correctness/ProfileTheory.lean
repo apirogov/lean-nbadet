@@ -43,6 +43,44 @@ def kcut (k : ℕ) (p : List ℕ) : List ℕ :=
 def kcutLast (k : ℕ) (p : List ℕ) : ℕ :=
   (kcut k p).getLast?.getD 0
 
+/-- The k-cut's boundary rank, when it equals `k`, is an element of the
+    profile (k-never-red engine: the boundary node of the chain has rank `k`). -/
+lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hk : k ≠ 0)
+    (h : kcutLast k p = k) : k ∈ p := by
+  by_cases hdrop : p.dropWhile (· < k) = []
+  · -- no element ≥ k: the k-cut is the whole profile, so k is its last
+    have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
+    rw [hdrop] at hsplit
+    have hkcut : kcut k p = p := by
+      simp only [kcut]
+      simp [hdrop, hsplit]
+    have hlast : kcutLast k p = p.getLast?.getD 0 := by
+      unfold kcutLast; rw [hkcut]
+    rw [hlast] at h
+    cases hgl : p.getLast? with
+    | none => rw [hgl] at h; simp at h; exact absurd h.symm hk
+    | some x =>
+      rw [hgl] at h
+      simp only [Option.getD_some] at h
+      have hxmem : x ∈ p := List.mem_of_getLast? hgl
+      rw [← h]
+      exact hxmem
+  · -- the boundary hd = the dropWhile's head; kcut = takeWhile ++ [hd]
+    obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop
+    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
+      simp only [kcut]
+      simp [hdrop_eq]
+    have hlast : kcutLast k p = hd := by
+      unfold kcutLast; rw [hkcut, List.getLast?_concat]
+      rfl
+    rw [hlast] at h
+    have hhd : hd ∈ p := by
+      have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
+      rw [← hsplit, hdrop_eq]
+      exact List.mem_append.mpr (Or.inr List.mem_cons_self)
+    rw [← h]
+    exact hhd
+
 /-! ## The "better-than" ordering (det:1357–1363) -/
 
 /-- `a ≺ b`: profile `a` is "better" (smaller position) than `b`.

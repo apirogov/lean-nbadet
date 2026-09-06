@@ -4130,6 +4130,31 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                         intro m hm1 hm2 hmlen
                         exact Set.not_nonempty_iff_eq_empty.mpr
                           (hcon m (by omega) hm2 hmlen))).elim
+              -- The positional fact mᵢ > k (case I): j₀ < p puts the rank-k
+              -- position left of pos_i, hence off pos_i's rightward chain, so
+              -- the k-cut's boundary rank is not k.
+              have h_mi_gt : j₀ < p →
+                  k < kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+                intro hj0p
+                have hge := h_step3_4 i hi
+                have hne : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) ≠ k := by
+                  intro heq
+                  have hmem : k ∈ rankProfile
+                      (macroStateSeq nba ms0 w htrans i).comp pos_i := by
+                    rw [show profileAt nba w haccept ms0 hinit htrans i
+                        = rankProfile (macroStateSeq nba ms0 w htrans i).comp pos_i from by
+                      unfold profileAt rankProfileOf
+                      rw [hidx_i]] at heq
+                    exact kcutLast_eq_mem hk0 heq
+                  obtain ⟨u, hu_rank, hu_ge⟩ :=
+                    rankProfile_mem_pos (macroStateSeq nba ms0 w htrans i).comp pos_i k hmem
+                  have huj : u = j₀ :=
+                    (macroStateSeq nba ms0 w htrans i).comp.rank_injective
+                      (Fin.ext (by rw [hu_rank]; exact (hj₀r.symm.trans hr_k).symm))
+                  rw [huj] at hu_ge
+                  have hcontra : (j₀ : ℕ) < (j₀ : ℕ) := by omega
+                  exact absurd hcontra (Nat.lt_irrefl _)
+                exact lt_of_le_of_ne hge (Ne.symm hne)
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty

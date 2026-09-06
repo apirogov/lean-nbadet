@@ -247,6 +247,36 @@ lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : Component Q poo
   exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
 
+/-- Every rank on the `walkUp` chain from `i` comes from a node at position
+    `≥ i` (the chain walks strictly rightward by `parent_right_of`). -/
+lemma walkUp_mem_rank_pos {poolSize : ℕ} (c : Component Q poolSize) :
+    ∀ (fuel : ℕ) (i : Fin c.arity) (r : ℕ), r ∈ walkUp c fuel i →
+      ∃ u : Fin c.arity, (c.rank u : ℕ) = r ∧ (i : ℕ) ≤ (u : ℕ) := by
+  intro fuel
+  induction fuel with
+  | zero => intro i r hr; cases hr
+  | succ fuel ih =>
+    intro i r hr
+    rw [walkUp_succ] at hr
+    rcases List.mem_cons.mp hr with rfl | hm
+    · exact ⟨i, rfl, Nat.le_refl _⟩
+    · cases hc : c.parent i with
+      | none => simp [hc] at hm
+      | some p =>
+        simp only [hc] at hm
+        split at hm
+        · obtain ⟨u, hu_rank, hu_ge⟩ := ih p r hm
+          exact ⟨u, hu_rank, Nat.le_trans (Nat.le_of_lt (parent_right_of c hc)) hu_ge⟩
+        · simp at hm
+
+/-- A rank on the profile's chain comes from a node at position `≥` the
+    chain's start (k-never-red positional engine). -/
+lemma rankProfile_mem_pos {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity)
+    (r : ℕ) (hr : r ∈ rankProfile c i) :
+    ∃ u : Fin c.arity, (c.rank u : ℕ) = r ∧ (i : ℕ) ≤ (u : ℕ) := by
+  rw [rankProfile, List.mem_reverse] at hr
+  exact walkUp_mem_rank_pos c c.arity i r hr
+
 /-- All elements of `rankProfile c i` are `< poolSize` (since each is
     `(c.rank j : ℕ)` for some `j`, and `c.rank j : Fin poolSize`).
     Used for `hbounded` in `profile_stabilizes`. -/
