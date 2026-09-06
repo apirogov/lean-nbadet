@@ -325,6 +325,10 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   normalize_dense_rank_eq_of_lt_k: the <k survivors keep BOTH their pruned
   and their dense ranks — the ψ-chain identification is now fully formal
   ground.
+  ✅ IN-LEAF (committed): the RC-case rank constraint — e* = RC(p) →
+  rank p > k (< k: ψ-exact survivor + h_gt; = k: p = j₀ by rank-injectivity
+  + e_k empty contra the run-state witness).  This is the first piece of
+  the positional structure of the live case.
   - REMAINING for the kernel (in order): (1) ✅ DONE (committed):
   `Soundness.macroStateSeq_rank_surjective` — every value v < arity is
   achieved by c_i's rank (i ≥ 1 via macroStateSeq_succ + the pruned-slice
