@@ -3820,7 +3820,18 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               obtain ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, hp_lr⟩ :=
                 run_succ_in_step_entry nba w haccept ms0 hinit htrans i
               -- e* is the LC(p) or RC(p) step entry; it contains ρ(i+1),
-              -- hence is nonempty.
+              -- hence is nonempty.  The witness also records e*'s slot index
+              -- (2p for the left child, 2p+1 for the right child).
+              have hlen_step : (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i)).length
+                  = 2 * (macroStateSeq nba ms0 w htrans i).comp.arity :=
+                step_length nba (macroStateSeq nba ms0 w htrans i).comp (w i)
+              have h2p : 2 * (p : ℕ) < (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i)).length := by
+                rw [hlen_step]; have := p.isLt; omega
+              have h2p1 : 2 * (p : ℕ) + 1 < (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i)).length := by
+                rw [hlen_step]; have := p.isLt; omega
               have h_lc_or_rc : (acceptingRun nba w haccept (i + 1)
                     ∈ leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)
                   ∨ acceptingRun nba w haccept (i + 1)
@@ -3828,7 +3839,11 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   ∧ ∃ e_star : PreEntry Q, e_star ∈ step nba
                       (macroStateSeq nba ms0 w htrans i).comp (w i) ∧
                     e_star.s.Nonempty ∧
-                    acceptingRun nba w haccept (i + 1) ∈ e_star.s := by
+                    acceptingRun nba w haccept (i + 1) ∈ e_star.s ∧
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[2 * (p : ℕ)]'h2p
+                        = e_star
+                      ∨ (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[2 * (p : ℕ) + 1]'h2p1
+                        = e_star) := by
                 rcases hp_lr with hL | hR
                 · refine ⟨Or.inl hL, ?_⟩
                   exact ⟨⟨leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i),
@@ -3836,15 +3851,19 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                     List.mem_iff_getElem?.mpr ⟨2 * (p : ℕ),
                       step_getElem?_leftChild nba
                         (macroStateSeq nba ms0 w htrans i).comp (w i) p⟩,
-                    ⟨acceptingRun nba w haccept (i + 1), hL⟩, hL⟩
+                    ⟨acceptingRun nba w haccept (i + 1), hL⟩, hL,
+                    Or.inl (List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i) p)).2⟩
                 · refine ⟨Or.inr hR, ?_⟩
                   exact ⟨⟨rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i),
                     ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ)⟩,
                     List.mem_iff_getElem?.mpr ⟨2 * (p : ℕ) + 1,
                       step_getElem?_rightChild nba
                         (macroStateSeq nba ms0 w htrans i).comp (w i) p⟩,
-                    ⟨acceptingRun nba w haccept (i + 1), hR⟩, hR⟩
-              obtain ⟨h_or, ⟨e_star, he_star, hne_star, h_rho_star⟩⟩ := h_lc_or_rc
+                    ⟨acceptingRun nba w haccept (i + 1), hR⟩, hR,
+                    Or.inr (List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i) p)).2⟩
+              obtain ⟨h_or, ⟨e_star, he_star, hne_star, h_rho_star, h_slot⟩⟩ := h_lc_or_rc
               -- A survivor of e*'s set cannot have pruned rank k (k ∈ red).
               have h_ne_k : ∀ e' ∈ (prune (step nba
                   (macroStateSeq nba ms0 w htrans i).comp (w i))).slice,
