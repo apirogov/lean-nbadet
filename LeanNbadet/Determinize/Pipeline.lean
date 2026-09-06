@@ -2049,6 +2049,81 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
                      imgAlphaHat := hd.r :: acc.imgAlphaHat }
         exact ⟨s, hs, hset, hr⟩
 
+/-- **The rank-k absorber at indices** (k-never-red positional engine): if a
+    nonempty entry sits at index `p`, an empty entry sits at index `j > p`, and
+    every entry strictly between them is empty, then the prune emits a survivor
+    of the index-`p` entry's set with pruned rank `≤` the index-`j` entry's rank
+    — the held `p`-entry absorbs the `j`-entry's rank into its trailing block. -/
+lemma prune_survivor_le_of_empty_between (L : PreSlice Q) (p j : ℕ)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hp : p < L.length) (hj : j < L.length) (hpj : p < j)
+    (h_star : (L[p]'hp).s.Nonempty)
+    (h_k_empty : ¬ (L[j]'hj).s.Nonempty)
+    (h_between : ∀ m, p < m → m < j → ∀ (hm : m < L.length),
+      ¬ (L[m]'hm).s.Nonempty) :
+    ∃ s ∈ (pruneWalk L none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev,
+      s.s = (L[p]'hp).s ∧ s.r ≤ (L[j]'hj).r := by
+  have hp1 : p + 1 ≤ j := by omega
+  -- every entry of the between-block is empty
+  have h_take_empty : ∀ f ∈ (L.drop (p + 1)).take (j - p - 1), ¬ f.s.Nonempty := by
+    intro f hf
+    obtain ⟨i, hi_len, hfi⟩ := List.mem_iff_getElem.mp hf
+    have hlen : i < j - p - 1 := by
+      rw [List.length_take] at hi_len
+      omega
+    have h1 : ((L.drop (p + 1)).take (j - p - 1))[i]'hi_len
+        = (L.drop (p + 1))[i]'(by rw [List.length_drop]; omega) := by
+      rw [List.getElem_take]
+    have h2 : (L.drop (p + 1))[i]'(by rw [List.length_drop]; omega)
+        = (L[p + 1 + i]'(by omega : p + 1 + i < L.length)) := by
+      rw [List.getElem_drop]
+    rw [← hfi, h1, h2]
+    exact h_between (p + 1 + i) (by omega) (by omega) (by omega)
+  -- the full decomposition: L = take p ++ L[p] :: (take-block ++ [L[j]] ++ drop (j+1))
+  have h2 : L.drop p = (L[p]'hp) :: L.drop (p + 1) :=
+    List.drop_eq_getElem_cons hp
+  have hd_drop' : p + 1 + (j - p - 1) = j := by omega
+  have h3 : (L.drop (p + 1)).take (j - p - 1) ++ L.drop j = L.drop (p + 1) := by
+    refine Eq.trans ?_ (List.take_append_drop (j - p - 1) (L.drop (p + 1)))
+    rw [List.drop_drop, hd_drop']
+  have h4 : L.drop j = (L[j]'hj) :: L.drop (j + 1) :=
+    List.drop_eq_getElem_cons hj
+  have h2 : L.drop p = (L[p]'hp) :: L.drop (p + 1) :=
+    List.drop_eq_getElem_cons hp
+  have hd_drop' : p + 1 + (j - p - 1) = j := by omega
+  have h3 : (L.drop (p + 1)).take (j - p - 1) ++ L.drop j = L.drop (p + 1) := by
+    refine Eq.trans ?_ (List.take_append_drop (j - p - 1) (L.drop (p + 1)))
+    rw [List.drop_drop, hd_drop']
+  have h4 : L.drop j = (L[j]'hj) :: L.drop (j + 1) :=
+    List.drop_eq_getElem_cons hj
+  have hL : L = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++ L.drop (j + 1) := by
+    calc L = L.take p ++ L.drop p := (List.take_append_drop p L).symm
+    _ = L.take p ++ ((L[p]'hp) :: L.drop (p + 1)) := by rw [h2]
+    _ = L.take p ++ ((L[p]'hp) :: ((L.drop (p + 1)).take (j - p - 1) ++ L.drop j)) := by rw [h3]
+    _ = L.take p ++ ((L[p]'hp) :: ((L.drop (p + 1)).take (j - p - 1) ++ ((L[j]'hj) :: L.drop (j + 1)))) := by rw [h4]
+    _ = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++ L.drop (j + 1) := by
+          rw [List.append_assoc, List.cons_append, List.append_assoc, List.singleton_append]
+  -- apply the general absorber
+  obtain ⟨s, hs_mem, hs_set, hs_r⟩ :=
+    pruneWalk_survivor_before_empties_gen (L.take p) (L[p]'hp)
+      ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]) (L.drop (j + 1)) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+      h_star (L[j]'hj).r
+      (by
+        intro e he
+        rcases List.mem_append.mp he with hm | hm
+        · exact h_take_empty e hm
+        · rcases List.mem_singleton.mp hm with rfl
+          exact h_k_empty)
+      (by
+        have hmap : List.map (fun x => x.r) ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj])
+            = List.map (fun x => x.r) ((L.drop (p + 1)).take (j - p - 1)) ++ (L[j]'hj).r :: [] := by
+          rw [List.map_append, List.map_cons, List.map_nil]
+        rw [hmap]
+        exact List.mem_append.mpr (Or.inr (by simp)))
+  refine ⟨s, ?_, hs_set, hs_r⟩
+  rw [hL]
+  exact hs_mem
+
 /-- **Surviving rank absorbs an immediately-following empty entry's rank:**
     If `e` (non-empty) is immediately followed by `e₀` (empty) in the pre-slice,
     then `e`'s surviving entry has consolidated rank `≤ e₀.r` (because `e₀.r`
