@@ -4030,6 +4030,106 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   rw [hgetK, hr_k] at hs_r
                   exact hs_r
                 omega
+              -- The positional split (absorber-backed): either the rank-k
+              -- position is left of p, or a nonempty entry sits strictly
+              -- between e*'s slot and e_k's slot (else the absorber gives a
+              -- survivor of e*'s set with pruned rank ≤ k, contradicting h_gt).
+              have hlen_step : (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)).length
+                  = 2 * (macroStateSeq nba ms0 w htrans i).comp.arity :=
+                step_length nba (macroStateSeq nba ms0 w htrans i).comp (w i)
+              have hj0lt : 2 * (j₀ : ℕ) + 1 < (step nba
+                  (macroStateSeq nba ms0 w htrans i).comp (w i)).length := by
+                rw [hlen_step]; have := j₀.isLt; omega
+              have hslotK : (step nba (macroStateSeq nba ms0 w htrans i).comp
+                  (w i))[2 * (j₀ : ℕ) + 1]'hj0lt = e_k := by
+                cases e_k with
+                | mk s r =>
+                  rw [(List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i) j₀)).2, ← hj₀s, ← hj₀r]
+              have hlcrc : ∀ q ∈ leftChild nba
+                  (macroStateSeq nba ms0 w htrans i).comp p (w i),
+                  q ∉ rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i) := by
+                intro q hq hr
+                exact ((Set.mem_sdiff q).mp hr).2 hq.2
+              have h_pos : j₀ < p ∨ ∃ m, 2 * (p : ℕ) < m ∧ m < 2 * (j₀ : ℕ) + 1 ∧
+                  ∃ (hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp
+                    (w i)).length),
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[m]'hm).s.Nonempty := by
+                rcases h_or with hLc | hRc
+                · -- e* = the LC(p) entry (slot 2p): the disjointness rules
+                  -- out the RC slot (the run state would be in both children).
+                  have hslotE : (step nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i))[2 * (p : ℕ)]'(by
+                      rw [hlen_step]; have := p.isLt; omega) = e_star := by
+                    rcases h_slot with h | h
+                    · exact h
+                    · exfalso
+                      have hsetRC : rightChild nba
+                          (macroStateSeq nba ms0 w htrans i).comp p (w i) = e_star.s := by
+                        rw [← congrArg PreEntry.s h,
+                          (List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
+                            (macroStateSeq nba ms0 w htrans i).comp (w i) p)).2]
+                      exact hlcrc _ hLc (by rw [hsetRC]; exact h_rho_star)
+                  by_cases hj0p : j₀ < p
+                  · exact Or.inl hj0p
+                  · right
+                    by_contra hcon
+                    push_neg at hcon
+                    have hstarE : ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))[2 * (p : ℕ)]'(by
+                        rw [hlen_step]; have := p.isLt; omega)).s.Nonempty := by
+                      rw [hslotE]; exact hne_star
+                    have hkemptyE : ¬ ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))[2 * (j₀ : ℕ) + 1]'hj0lt).s.Nonempty := by
+                      rw [hslotK]; exact h_empty
+                    have hbetweenE : ∀ m, 2 * (p : ℕ) < m → m < 2 * (j₀ : ℕ) + 1 →
+                        ∀ (hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i)).length),
+                          ¬ ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                            (w i))[m]'hm).s.Nonempty := by
+                      intro m hm1 hm2 hmlen
+                      exact Set.not_nonempty_iff_eq_empty.mpr (hcon m hm1 hm2 hmlen)
+                    exact (h_absorb (2 * (p : ℕ)) (2 * (j₀ : ℕ) + 1)
+                      (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
+                      hslotE hslotK
+                      (by
+                        intro m hm1 hm2 hmlen
+                        exact Set.not_nonempty_iff_eq_empty.mpr
+                          (hcon m hm1 hm2 hmlen))).elim
+                · -- e* = the RC(p) entry (slot 2p+1)
+                  have hslotE : (step nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i))[2 * (p : ℕ) + 1]'(by
+                      rw [hlen_step]; have := p.isLt; omega) = e_star := by
+                    rcases h_slot with h | h
+                    · exfalso
+                      have hsetLC : leftChild nba
+                          (macroStateSeq nba ms0 w htrans i).comp p (w i) = e_star.s := by
+                        rw [← congrArg PreEntry.s h,
+                          (List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba
+                            (macroStateSeq nba ms0 w htrans i).comp (w i) p)).2]
+                      exact hlcrc _ (by rw [hsetLC]; exact h_rho_star) hRc
+                    · exact h
+                  rcases Nat.lt_trichotomy (j₀ : ℕ) (p : ℕ) with hj0p | hj0p | hj0p
+                  · exact Or.inl hj0p
+                  · -- j₀ = p: the slots coincide, so e_k = e* — contra
+                    -- nonempty/empty.
+                    exfalso
+                    have hfin : j₀ = p := Fin.ext hj0p
+                    subst hfin
+                    have hke : e_k = e_star := hslotK.symm.trans hslotE
+                    rw [hke] at h_empty
+                    exact h_empty hne_star
+                  · -- j₀ > p: the absorber contradicts h_gt
+                    right
+                    by_contra hcon
+                    push_neg at hcon
+                    exact (h_absorb (2 * (p : ℕ) + 1) (2 * (j₀ : ℕ) + 1)
+                      (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
+                      hslotE hslotK
+                      (by
+                        intro m hm1 hm2 hmlen
+                        exact Set.not_nonempty_iff_eq_empty.mpr
+                          (hcon m (by omega) hm2 hmlen))).elim
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
