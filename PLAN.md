@@ -1301,3 +1301,16 @@ List.drop_eq_getElem_cons; Set.mem_diff is gone — Set-diff membership
 unfolds by defeq (hr hq.2); Set.not_nonempty_iff_eq_empty (¬s.Nonempty ↔
 s = ∅) bridges push_neg's ¬Nonempty → s = ∅ output; rw under getElem
 proof-args fails (motive) — use Fin.ext + subst instead.
+
+## SESSION PROGRESS (Sep 6, cont.): mᵢ > k is now FORMAL
+✅ COMMITTED: ProfileTheory.kcutLast_eq_mem (kcutLast k p = k, k ≠ 0 ⟹ k ∈ p —
+the boundary-node extraction via dropWhile-head + getLast?_concat);
+RankTree.walkUp_mem_rank_pos + rankProfile_mem_pos (every chain rank comes
+from a node at position ≥ the chain start — parent_right_of induction);
+**leaf h_mi_gt: j₀ < p ⟹ mᵢ > k** (mᵢ ≠ k: the boundary rank = k would put
+the rank-k node j₀ on pos_i's rightward chain, contra j₀ < p ≤ pos_i; then
+h_step3_4's ≥ + ≠ via lt_of_le_of_ne).  THE AUDIT'S "mᵢ > k IS FREE" GAP IS
+CLOSED — the boundary balance (dense(B') = mᵢ) can now use STRICT descent.
+NEXT: (2) the between-nonempty case (A = RC(u), rank u < k right of σ);
+(3) the j₀ < p case's endgame: the boundary balance + the greedy-descent
+landing contra (the descent machinery is the last big unit).
