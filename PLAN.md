@@ -325,6 +325,28 @@ slot with a smaller ORIGINAL (pruned) rank.  Consequences (all provable):
   normalize_dense_rank_eq_of_lt_k: the <k survivors keep BOTH their pruned
   and their dense ranks — the ψ-chain identification is now fully formal
   ground.
+  ASSEMBLY STATE (this session, after the RC-case constraint):
+  - The interval claim is PROVEN-GRADE: every survivor slot strictly
+    between σ's slot and ψ(q_{j*-1})'s slot has dense rank ≥ mᵢ (the
+    chain segments each forbid ranks < the child's rank ≥ mᵢ; the
+    <k identification ψ(q_v) = the chain's rank-r_v nodes is now FULLY
+    ENGINE-BACKED: hstable's kcut equality + ψ-exactness + the dense
+    identity on <k + normalize_rank_injective).
+  - THE NEXT LEAF-HAVE (route found, not yet formalized): h_gt ⟹
+    k ∉ e*'s trailing — else `pruneWalk_held_survives_rank_le_trailing`
+    (Pipeline:1602, applied with h := e*, r₀ := k) yields a survivor of
+    e*'s set with pruned rank ≤ k, contradicting h_gt (> k).  The walk
+    -state decomposition at e_k's slot then gives: (i) e_k's slot < e*'s
+    slot ⟹ j₀ < p ≤ pos_i (THE POSITIONAL FACT), or (ii) a nonempty
+    entry A sits strictly between e*'s and e_k's slots (then A's survivor
+    is a <k survivor right of σ when A = RC(u), rank u < k — feed into
+    the chain-membership analysis), or (iii) the all-empty-prefix
+    discard case (e_k's rank silently dropped — then the <k count
+    #{pruned < k} = k via hfrozen still pins the <k block, and j₀'s
+    position is unconstrained — the residual open sub-case).
+  - The count balance NEVER contradicts alone (drops compensate gones
+    exactly) — the descent/parent structure (nearest-right-smaller) is
+    ESSENTIAL; the interval claim above is its formal core.
   ✅ IN-LEAF (committed): the RC-case rank constraint — e* = RC(p) →
   rank p > k (< k: ψ-exact survivor + h_gt; = k: p = j₀ by rank-injectivity
   + e_k empty contra the run-state witness).  This is the first piece of
