@@ -563,6 +563,30 @@ def pruneWalk (ps : PreSlice Q)
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                     imgAlphaHat  := e.r :: acc.imgAlphaHat }
 
+/-- **The empties-fold decomposition** (k-never-red positional engine): walking
+    a block of empties followed by `rest` from held-entry `h` is the same as
+    walking `rest` with `h` held and the reversed empty ranks prepended to the
+    trailing list and the two accumulators. -/
+lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
+    (tr : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h_empty : ∀ e ∈ empties, ¬ e.s.Nonempty) :
+    pruneWalk (empties ++ rest) (some h) tr acc =
+      pruneWalk rest (some h) ((empties.map (·.r)).reverse ++ tr)
+        { acc with ranksAtEmpty := (empties.map (·.r)).reverse ++ acc.ranksAtEmpty,
+                   imgAlphaHat := (empties.map (·.r)).reverse ++ acc.imgAlphaHat } := by
+  induction empties generalizing tr acc with
+  | nil => simp
+  | cons e es ih =>
+    have he0 : ¬ e.s.Nonempty := h_empty e List.mem_cons_self
+    have hes : ∀ e' ∈ es, ¬ e'.s.Nonempty :=
+      fun x hx => h_empty x (List.mem_cons_of_mem _ hx)
+    simp only [List.cons_append, pruneWalk, if_neg he0]
+    set acc' := { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty, imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
+    rw [ih (e.r :: tr) acc' hes]
+    simp only [hacc', List.map_cons, List.reverse_cons, List.cons_append,
+      List.nil_append, List.append_assoc]
+
 /-- `prune`: drop empty sets, consolidate ranks, compute green/red signals and
     priority. Thesis (det:402–429).
 
@@ -1885,6 +1909,37 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
         { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
                    imgAlphaHat := hd.r :: acc.imgAlphaHat }
         (List.mem_cons_of_mem _ hr₀)
+
+
+/-- **The absorber corollary** (k-never-red positional engine): a nonempty
+    entry `h` followed by a block of empties (one of which has rank `r₀`)
+    emits a survivor of `h`'s set with pruned rank `≤ r₀` — the held entry
+    consolidates `min(h.r :: trailing)` over the whole empty block. -/
+lemma pruneWalk_survivor_of_held_before_empties (h : PreEntry Q)
+    (empties rest : PreSlice Q) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : h.s.Nonempty) (r₀ : ℕ)
+    (h_empty : ∀ e ∈ empties, ¬ e.s.Nonempty)
+    (hr₀ : r₀ ∈ empties.map (·.r)) :
+    ∃ s ∈ (pruneWalk (h :: empties ++ rest) none [] acc).sliceRev,
+      s.s = h.s ∧ s.r ≤ r₀ := by
+  have hstep1 : ∀ (L : PreSlice Q) (ac : PruneWalkResult Q),
+      pruneWalk (h :: L) none [] ac =
+        pruneWalk L (some h) [] { ac with imgAlphaHat := h.r :: ac.imgAlphaHat } := by
+    intro L ac
+    rw [pruneWalk]
+    rw [if_pos hne]
+  rw [List.cons_append, hstep1 (empties ++ rest) acc,
+    pruneWalk_empties_fold h empties rest []
+      { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
+  have hmem_r0 : r₀ ∈ (empties.map (·.r)).reverse ++ [] := by
+    simpa using List.mem_reverse.mpr hr₀
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    pruneWalk_held_survives_rank_le_trailing rest h
+      ((empties.map (·.r)).reverse ++ [])
+      { { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } with ranksAtEmpty := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).imgAlphaHat }
+      hne r₀ hmem_r0
+  exact ⟨e', he'mem, he's, he'r⟩
 
 /-- **Surviving rank absorbs an immediately-following empty entry's rank:**
     If `e` (non-empty) is immediately followed by `e₀` (empty) in the pre-slice,
