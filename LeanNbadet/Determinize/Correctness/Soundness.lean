@@ -1511,10 +1511,11 @@ lemma psi_survivor_rank_exact {poolSize : ℕ}
     (k : ℕ) (hdom_eq : (prune (step nba c x)).domRank = k)
     (j : Fin c.arity) (hjk : (c.rank j : ℕ) < k) :
     ∃ s : Fin (prune (step nba c x)).slice.length,
+      ((prune (step nba c x)).slice.get s).s = rightChild nba c j x ∧
       ((prune (step nba c x)).slice.get s).r = (c.rank j : ℕ) := by
   obtain ⟨idx, hidx, hs, hle⟩ := rc_survives_position nba c x k j
     (by rw [hdom_eq]) hjk
-  refine ⟨⟨idx, hidx⟩, ?_⟩
+  refine ⟨⟨idx, hidx⟩, hs, ?_⟩
   -- the slice slot as an entry + membership in the pruned slice
   set e' := (prune (step nba c x)).slice.get ⟨idx, hidx⟩ with he'_def
   have he'_mem : e' ∈ (prune (step nba c x)).slice := by
@@ -3939,6 +3940,38 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   rw [h_at_i1] at h34
                   omega
                 · omega
+              -- The RC-case rank constraint: if e* = RC(p) then rank p > k
+              -- (else psi_survivor_rank_exact exhibits a survivor of e*'s set
+              -- with pruned rank = rank p < k, contradicting h_gt).
+              have h_rc_rank : e_star.s = rightChild nba
+                  (macroStateSeq nba ms0 w htrans i).comp p (w i) →
+                  k < ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ) := by
+                intro hq
+                by_contra hge
+                rcases Nat.lt_or_ge ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ) k
+                  with hlt | heq
+                · -- rank p < k: the ψ-exact survivor of e*'s set has rank < k
+                  obtain ⟨s, hs_set, hs_rank⟩ := psi_survivor_rank_exact nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i) k hdom_eq p hlt
+                  have hs_set' : ((prune ps_i).slice.get s).s = e_star.s := by
+                    rw [hs_set, hq]
+                  have h_gt_s := h_gt _ (List.getElem_mem s.isLt) hs_set'
+                  have hbridge : ((prune (step nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i))).slice[s.val]'s.isLt).r =
+                      ((prune (step nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i))).slice.get s).r := rfl
+                  omega
+                · -- rank p = k: p = j₀ by rank injectivity, so e*'s set =
+                  -- e_k's set, which is empty — contradicting hne_star
+                  have hrp : ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ) = k :=
+                    by omega
+                  have hp_j0 : p = j₀ :=
+                    (macroStateSeq nba ms0 w htrans i).comp.rank_injective
+                      (Fin.ext (by rw [hrp]; exact (hj₀r.symm.trans hr_k).symm))
+                  rw [hp_j0] at hq
+                  have h_star_empty : e_star.s = e_k.s := by rw [hq, hj₀s]
+                  rw [h_star_empty] at hne_star
+                  exact h_empty hne_star
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
