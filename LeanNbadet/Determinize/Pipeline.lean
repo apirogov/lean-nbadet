@@ -1941,6 +1941,114 @@ lemma pruneWalk_survivor_of_held_before_empties (h : PreEntry Q)
       hne r₀ hmem_r0
   exact ⟨e', he'mem, he's, he'r⟩
 
+/-- **The general-prefix absorber**: a nonempty entry `h` preceded by an
+    arbitrary prefix `l₁` and followed by a block of empties (one of which has
+    rank `r₀`) emits a survivor of `h`'s set with pruned rank `≤ r₀`, from any
+    incoming walk state. Both held-cases reset `tr` to `[]` when `h` is
+    processed (it is nonempty), so the fold plus the held-survivor lemma fire. -/
+lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
+    (empties rest : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : h.s.Nonempty) (r₀ : ℕ)
+    (h_empty : ∀ e ∈ empties, ¬ e.s.Nonempty)
+    (hr₀ : r₀ ∈ empties.map (·.r)) :
+    ∃ s ∈ (pruneWalk (l₁ ++ h :: empties ++ rest) held tr acc).sliceRev,
+      s.s = h.s ∧ s.r ≤ r₀ := by
+  induction l₁ generalizing held tr acc with
+  | nil =>
+    rw [List.nil_append]
+    cases held with
+    | none =>
+      rw [List.cons_append]
+      have hstep : pruneWalk (h :: (empties ++ rest)) none tr acc =
+          pruneWalk (empties ++ rest) (some h) []
+            { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } := by
+        rw [pruneWalk.eq_3]
+        rw [if_pos hne]
+      rw [hstep, pruneWalk_empties_fold h empties rest []
+        { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
+      have hmem_r0 : r₀ ∈ (empties.map (·.r)).reverse ++ [] := by
+        simpa using List.mem_reverse.mpr hr₀
+      obtain ⟨e', he'mem, he's, he'r⟩ :=
+        pruneWalk_held_survives_rank_le_trailing rest h
+          ((empties.map (·.r)).reverse ++ [])
+          { { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } with ranksAtEmpty := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).imgAlphaHat }
+          hne r₀ hmem_r0
+      exact ⟨e', he'mem, he's, he'r⟩
+    | some g =>
+      rw [List.cons_append]
+      have hstep : pruneWalk (h :: (empties ++ rest)) (some g) tr acc =
+          pruneWalk (empties ++ rest) (some h) []
+            { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
+                       imgAlphaHat := h.r :: acc.imgAlphaHat } := by
+        rw [pruneWalk.eq_4]
+        rw [if_pos hne]
+      rw [hstep, pruneWalk_empties_fold h empties rest []
+        { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
+                   imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
+      have hmem_r0 : r₀ ∈ (empties.map (·.r)).reverse ++ [] := by
+        simpa using List.mem_reverse.mpr hr₀
+      set accg : PruneWalkResult Q := { acc with
+        sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
+        imgAlphaHat := h.r :: acc.imgAlphaHat } with haccg
+      obtain ⟨e', he'mem, he's, he'r⟩ :=
+        pruneWalk_held_survives_rank_le_trailing rest h
+          ((empties.map (·.r)).reverse ++ [])
+          { accg with ranksAtEmpty := (empties.map (·.r)).reverse ++ accg.ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ accg.imgAlphaHat }
+          hne r₀ hmem_r0
+      exact ⟨e', he'mem, he's, he'r⟩
+  | cons hd tl ih =>
+    simp only [List.cons_append]
+    by_cases hhd : hd.s.Nonempty
+    · cases held with
+      | none =>
+        have hstep : pruneWalk (hd :: ((tl ++ h :: empties) ++ rest)) none tr acc =
+            pruneWalk ((tl ++ h :: empties) ++ rest) (some hd) []
+              { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
+          rw [pruneWalk.eq_3]
+          rw [if_pos hhd]
+        rw [hstep]
+        obtain ⟨s, hs, hset, hr⟩ := ih (some hd) []
+          { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat }
+        exact ⟨s, hs, hset, hr⟩
+      | some g =>
+        have hstep : pruneWalk (hd :: ((tl ++ h :: empties) ++ rest)) (some g) tr acc =
+            pruneWalk ((tl ++ h :: empties) ++ rest) (some hd) []
+              { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
+                         imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
+          rw [pruneWalk.eq_4]
+          rw [if_pos hhd]
+        rw [hstep]
+        obtain ⟨s, hs, hset, hr⟩ := ih (some hd) []
+          { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+        exact ⟨s, hs, hset, hr⟩
+    · cases held with
+      | none =>
+        have hstep : pruneWalk (hd :: ((tl ++ h :: empties) ++ rest)) none tr acc =
+            pruneWalk ((tl ++ h :: empties) ++ rest) none (hd.r :: tr)
+              { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                         imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
+          rw [pruneWalk.eq_3]
+          rw [if_neg hhd]
+        rw [hstep]
+        obtain ⟨s, hs, hset, hr⟩ := ih none (hd.r :: tr)
+          { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+        exact ⟨s, hs, hset, hr⟩
+      | some g =>
+        have hstep : pruneWalk (hd :: ((tl ++ h :: empties) ++ rest)) (some g) tr acc =
+            pruneWalk ((tl ++ h :: empties) ++ rest) (some g) (hd.r :: tr)
+              { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                         imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
+          rw [pruneWalk.eq_4]
+          rw [if_neg hhd]
+        rw [hstep]
+        obtain ⟨s, hs, hset, hr⟩ := ih (some g) (hd.r :: tr)
+          { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+        exact ⟨s, hs, hset, hr⟩
+
 /-- **Surviving rank absorbs an immediately-following empty entry's rank:**
     If `e` (non-empty) is immediately followed by `e₀` (empty) in the pre-slice,
     then `e`'s surviving entry has consolidated rank `≤ e₀.r` (because `e₀.r`
