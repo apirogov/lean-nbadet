@@ -3972,6 +3972,45 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   have h_star_empty : e_star.s = e_k.s := by rw [hq, hj₀s]
                   rw [h_star_empty] at hne_star
                   exact h_empty hne_star
+              -- The absorber contradiction (k-never-red positional engine): if
+              -- e_k's index exceeds e*'s index and every entry strictly between
+              -- them is empty, then a survivor of e*'s set has pruned rank ≤ k
+              -- (the held e* absorbs k into its trailing block), contradicting
+              -- h_gt. Hence: either e_k precedes e*, or some entry strictly
+              -- between them is nonempty.
+              have h_absorb : ∀ (nE nK : ℕ),
+                  (hnE : nE < (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)).length) →
+                  (hnK : nK < (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)).length) →
+                  (hlt : nE < nK) →
+                  ((step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[nE]'hnE
+                      = e_star) →
+                  ((step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[nK]'hnK
+                      = e_k) →
+                  (∀ m, nE < m → m < nK →
+                    ∀ hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)).length,
+                      ¬ (((step nba (macroStateSeq nba ms0 w htrans i).comp (w i))[m]'hm).s.Nonempty)) →
+                  False := by
+                intro nE nK hnE hnK hlt hgetE hgetK hbetween
+                obtain ⟨s, hs_mem, hs_set, hs_r⟩ :=
+                  prune_survivor_le_of_empty_between
+                    (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) nE nK
+                    hnE hnK hlt (by rw [hgetE]; exact hne_star)
+                    (by rw [hgetK]; exact h_empty) hbetween
+                have h_slice : (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice =
+                    (pruneWalk (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) none []
+                      (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+                  simp only [prune]
+                have hs_prune : s ∈ (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice := by
+                  rw [h_slice]
+                  exact List.mem_reverse.mpr hs_mem
+                have hs_set' : s.s = e_star.s := by rw [hs_set, hgetE]
+                have hgt := h_gt s hs_prune hs_set'
+                have hrk : s.r ≤ k := by
+                  rw [hgetK, hr_k] at hs_r
+                  exact hs_r
+                omega
               sorry
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
             obtain ⟨hgE, hrE, hk1⟩ := hAempty
