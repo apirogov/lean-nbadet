@@ -1656,3 +1656,14 @@ Next: resolve mᵢ=k as a shared have (closes case-1's staged sorry AND h_res3's
 rank dichotomy), then h_res3 (max-selection + absorber
 prune_survivor_le_of_empty_between at (m, 2B+1) + the same v'-machinery),
 then h_res's assembly, then hgreen.
+
+## mᵢ = k CLOSED (case 1 complete)
+
+mᵢ = k (via h_step3_4's ≥) ⟹ B = j₀ by rank_injective (hB_rank: rank B = mᵢ,
+hj₀r: rank j₀ = k) ⟹ the mᵢ-entry = the rank-k step-entry, empty by
+rank_k_step_entry_empty (∀ e ∈ step, e.r = k → ¬ e.s.Nonempty, fed hB_r +
+hmike_eq) — contra hRCB. NOTE: this kill USES hRCB, so in h_res3's world
+(mᵢ-entry empty) mᵢ = k remains possible; there the s.r = mᵢ = k case of the
+rank dichotomy needs its own treatment (candidate: the survivor's set ≠ e*'s
+set, but h_ne_k is e*-specific — needs the analog for the between-entry, or
+the h_hat consolidation argument). Remaining: h_res3, h_res assembly, hgreen.
