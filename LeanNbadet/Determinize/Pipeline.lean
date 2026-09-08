@@ -610,6 +610,7 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
   let slice := w.sliceRev.reverse
   let imgAlphaTilde := slice.map (·.r)
   let G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+
   let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   let A := G ++ R
   let k := List.minD 1 A
@@ -620,6 +621,48 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
   let prio := if A = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
               else if k ∈ G then 2 * k else 2 * max 1 k - 1
   ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩
+
+/-- **Walk set-decomposition** (pruned-index→slot order bridge): walking `rest`
+    with `held` and accumulator `acc`, the final slice's sets are `acc`'s sets
+    (emitted earlier, hence after the new ones once reversed) followed by the
+    sets of the non-empty entries of `held :: rest`, in pre-slice order.
+    Rank consolidation only affects ranks, not sets. -/
+lemma pruneWalk_sets_spec (rest : PreSlice Q) (held : Option (PreEntry Q))
+    (tr : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    ((pruneWalk rest held tr acc).sliceRev.reverse.map (·.s)) =
+      (acc.sliceRev.reverse.map (·.s)) ++
+        ((held.toList.map (·.s)) ++
+          ((rest.filter (fun e => e.s.Nonempty)).map (·.s))) := by
+  induction rest generalizing held tr acc with
+  | nil =>
+    cases held with
+    | none => simp [pruneWalk]
+    | some e =>
+      simp only [pruneWalk]
+      simp [List.reverse_cons, List.map_cons]
+  | cons e rest' ih =>
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        set acc' : PruneWalkResult Q :=
+          { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
+        simp only [pruneWalk, hne, if_true, ← hacc']
+        rw [ih (some e) [] acc']
+        simp [List.filter_cons, hne, List.map_cons, hacc']
+      | some h =>
+        set acc' : PruneWalkResult Q :=
+          { acc with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
+        simp only [pruneWalk, hne, if_true, ← hacc']
+        rw [ih (some e) [] acc']
+        simp [List.filter_cons, hne, List.map_cons, List.reverse_cons, hacc']
+    · set acc' : PruneWalkResult Q :=
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
+      simp only [pruneWalk, hne, if_false, ← hacc']
+      rw [ih held (e.r :: tr) acc']
+      simp [List.filter_cons, hne, hacc']
 
 /-! ## `merge` (det:1092–1255) -/
 
