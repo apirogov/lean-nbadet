@@ -458,6 +458,91 @@ lemma rankProfile_kcutLast_lt_of_rank_lt {k poolSize : ℕ} {c : Component Q poo
   rw [kcutLast, h_kcut, hlast]
   simpa using hri
 
+/-- **k-cut prefix engine** (persistence route, ≥k sub-case): on a rank
+    profile (strictly increasing), every element *below* the boundary rank
+    `kcutLast k` is itself `< k` — the boundary is the FIRST `≥ k` rank on
+    the path.  Hence a path element with `k ≤ r < kcutLast k` cannot exist. -/
+lemma rankProfile_lt_kcutLast_lt_k {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) (k r : ℕ)
+    (hr_mem : r ∈ rankProfile c i) (hr_lt : r < kcutLast k (rankProfile c i)) :
+    r < k := by
+  have hinc : (rankProfile c i).Pairwise (· < ·) := rankProfile_strictly_increasing c i
+  -- every element of a takeWhile (· < k) is < k
+  have h_tw_lt : ∀ (l : List ℕ), ∀ x ∈ l.takeWhile (· < k), x < k := by
+    intro l
+    induction l with
+    | nil => intro x hx; simp at hx
+    | cons a t ih =>
+      intro x hx
+      rw [List.takeWhile_cons] at hx
+      by_cases ha : a < k
+      · simp [ha, List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · exact ha
+        · exact ih x hx
+      · simp [ha] at hx
+  have hsplit : (rankProfile c i).takeWhile (· < k)
+      ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
+  cases hd : (rankProfile c i).dropWhile (· < k) with
+  | nil =>
+    -- the whole profile is < k
+    have h_tw : (rankProfile c i).takeWhile (· < k) = rankProfile c i := by
+      rw [hd] at hsplit
+      simpa using hsplit
+    rw [← h_tw] at hr_mem
+    exact h_tw_lt _ _ hr_mem
+  | cons hd_val tl =>
+    have hsplit' : rankProfile c i = (rankProfile c i).takeWhile (· < k)
+        ++ hd_val :: tl := by
+      refine hsplit.symm.trans ?_
+      rw [hd]
+    -- the boundary rank is the dropWhile head (cf. the kcutLast_eq_mem pattern)
+    have h_kcut_gen : ∀ (p : List ℕ), p.dropWhile (· < k) = hd_val :: tl →
+        kcut k p = p.takeWhile (· < k) ++ [hd_val] := by
+      intro p hdrop
+      simp only [kcut]
+      simp [hdrop]
+    have h_kcut := h_kcut_gen (rankProfile c i) hd
+    have h_last : kcutLast k (rankProfile c i) = hd_val := by
+      unfold kcutLast
+      rw [h_kcut, List.getLast?_concat]
+      rfl
+    -- r sits either in the takeWhile part (already < k) or in hd :: tl
+    rw [hsplit'] at hr_mem
+    rcases List.mem_append.mp hr_mem with h_tw | h_cons
+    · exact h_tw_lt _ _ h_tw
+    · rcases List.mem_cons.mp h_cons with rfl | h_tl
+      · rw [h_last] at hr_lt; omega
+      · -- r comes after hd_val in the profile, so hd_val < r (the strictly
+        -- increasing profile's drop is still pairwise), contradicting
+        -- r < kcutLast = hd_val
+        have h_pw_drop : ∀ (n : ℕ) (L : List ℕ), L.Pairwise (· < ·) →
+            (L.drop n).Pairwise (· < ·) := by
+          intro n
+          induction n with
+          | zero => intro L h; exact h
+          | succ n ih =>
+            intro L h
+            cases L with
+            | nil => exact List.Pairwise.nil
+            | cons a t =>
+              show (t.drop n).Pairwise (· < ·)
+              cases h with
+              | cons _ htail => exact ih t htail
+        have h_drop_eq : (rankProfile c i).drop
+            ((rankProfile c i).takeWhile (· < k)).length = hd_val :: tl := by
+          set n := ((rankProfile c i).takeWhile (· < k)).length with hn_def
+          rw [hsplit', List.drop_append, hn_def]
+          simp
+        have h_pw_suffix : (hd_val :: tl).Pairwise (· < ·) := by
+          rw [← h_drop_eq]
+          exact h_pw_drop _ _ hinc
+        have h_cross : hd_val < r := by
+          cases h_pw_suffix with
+          | cons hfor _ => exact hfor r h_tl
+        rw [h_last] at hr_lt
+        omega
+
 
 /-- If `parent i = some p` and `i < j < p`, then `parent j = some r` with `r ≤ p`.
     
