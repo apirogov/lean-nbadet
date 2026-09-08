@@ -1314,3 +1314,24 @@ CLOSED — the boundary balance (dense(B') = mᵢ) can now use STRICT descent.
 NEXT: (2) the between-nonempty case (A = RC(u), rank u < k right of σ);
 (3) the j₀ < p case's endgame: the boundary balance + the greedy-descent
 landing contra (the descent machinery is the last big unit).
+
+## SESSION PROGRESS (Sep 6, cont. 2): the dense-rerank DROP is now in-leaf
+✅ COMMITTED: Pipeline.normalize_dense_rank_le_of_missing (self-contained
+drop-engine: distinct pruned ranks + slot rank r + missing k < r ⟹ dense
+rank at that slot ≤ r−1 — pigeonhole via toFinset ⊆ range r \ {k}).
+✅ COMMITTED IN-LEAF (fact 2 of the contradiction skeleton): the σ-slot
+(pos_{i+1}) is IDENTIFIED with e*'s survivor slot — ρ(i+1) lies in both the
+σ-slot's pruned set (via run_containment + h_arity + normalize_get_s) and
+e_s.s = e*.s (h_rho_star), and prune_slice_pairwise_disjoint
+(step_pairwise_disjoint premise!) + List.pairwise_iff_getElem + Disjoint.
+ne_of_mem force the slots equal; then h_drop:
+  new-rank(σ) = dense(α̃) ≤ α̃ − 1   where α̃ = e*'s survivor's pruned rank,
+with h_dist (rank injectivity from prune_ranks_nodup + step_ranks_nodup_gen)
+feeding normalize_dense_rank_le_of_missing, and h_alpha_gt (k < α̃ via h_gt).
+CONTRADICTION SKELETON NOW: mᵢ = mᵢ₊₁ ≤ new-rank(σ) ≤ α̃ − 1 (facts 2+3) and
+mᵢ > k (h_mi_gt); REMAINING: fact 3 (mᵢ₊₁ ≤ new-rank(σ): kcutLast ≤ profile
+last — needs kcutLast_le_getLast) and the α̃ ≤ mᵢ endgame (the descent).
+TRAPS: prune_slice_pairwise_disjoint needs step_pairwise_disjoint as its
+premise; Disjoint.ne_of_mem returns point-INEQUALITY (close with
+`fun h => h rfl`); rw under getElem proof-args fails on dependent Fin types —
+use pure omega chains with normalize_length as an explicit `have`.
