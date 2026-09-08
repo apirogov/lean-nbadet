@@ -277,6 +277,65 @@ lemma rankProfile_mem_pos {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c
   rw [rankProfile, List.mem_reverse] at hr
   exact walkUp_mem_rank_pos c c.arity i r hr
 
+/-- **Chain-landing engine** (k-never-red persistence route): if `v` lies
+    strictly right of `i` with a strictly smaller rank, then the parent-chain
+    from `i` reaches a node `w` at position `≤ v` with rank `≤ rank v` within
+    `fuel + 1` steps, provided the fuel suffices (`v ≤ i + fuel`).
+
+    *Proof:* the chain walks strictly rightward (`parent_right_of`); while the
+    current node `u` still has `rank v < rank u`, its parent is the *nearest*
+    node to the right with smaller rank, which must be `≤ v` because `v`
+    itself is a right-smaller candidate (else `parent_interval` gives
+    `rank i ≤ rank v`, contradicting the hypothesis). Hence the chain never
+    jumps past `v`. At `fuel = arity - 1` the condition `v ≤ i + arity - 1`
+    holds automatically, so the witness lands on the profile's own chain
+    (`walkUp c c.arity i`, as used by `rankProfile`). -/
+lemma walkUp_landing {poolSize : ℕ} (c : Component Q poolSize) (v : Fin c.arity) :
+    ∀ (fuel : ℕ) (i : Fin c.arity), (i : ℕ) < (v : ℕ) → c.rank v < c.rank i →
+      (v : ℕ) ≤ (i : ℕ) + fuel →
+      ∃ w : Fin c.arity, (c.rank w : ℕ) ∈ walkUp c (fuel + 1) i ∧
+        (w : ℕ) ≤ (v : ℕ) ∧ c.rank w ≤ c.rank v := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro i hi_v _hrv hv
+    omega
+  | succ f ih =>
+    intro i hi_v hrv hv_fuel
+    -- the parent of `i` exists: `v` is a node to the right with smaller rank
+    rcases hp : c.parent i with _ | p
+    · exact absurd (parent_none_no_smaller c hp hi_v) (by intro hle; omega)
+    · have hip := parent_right_of c hp
+      -- the parent does not jump past `v`: `v` is a right-smaller candidate
+      have hpv : (p : ℕ) ≤ (v : ℕ) := by
+        by_contra hcon
+        have hvp : (v : ℕ) < (p : ℕ) := by omega
+        have hint := parent_interval c hp hi_v hvp
+        omega
+      by_cases hrp : c.rank p ≤ c.rank v
+      · -- stopping case: the parent itself is the landing witness
+        refine ⟨p, ?_, hpv, hrp⟩
+        rw [walkUp_succ, hp]
+        simp only [hip, if_true]
+        rw [walkUp_succ]
+        simp
+      · -- recursion case: the parent still has rank above `rank v`
+        push_neg at hrp
+        have hpv_lt : (p : ℕ) < (v : ℕ) := by
+          rcases Nat.lt_or_ge (p : ℕ) (v : ℕ) with h | h
+          · exact h
+          · exfalso
+            have hpv_eq : (p : ℕ) = (v : ℕ) := le_antisymm hpv h
+            have hfin : p = v := Fin.ext hpv_eq
+            subst hfin
+            omega
+        obtain ⟨w, hw_mem, hw_le, hw_rank⟩ :=
+          ih p hpv_lt hrp (by omega)
+        refine ⟨w, ?_, hw_le, hw_rank⟩
+        rw [walkUp_succ, hp]
+        simp only [hip, if_true]
+        exact List.mem_cons_of_mem _ hw_mem
+
 /-- All elements of `rankProfile c i` are `< poolSize` (since each is
     `(c.rank j : ℕ)` for some `j`, and `c.rank j : Fin poolSize`).
     Used for `hbounded` in `profile_stabilizes`. -/
