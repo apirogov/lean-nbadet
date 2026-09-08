@@ -1635,3 +1635,24 @@ Draft reverted (not compiling); remaining tangles:
    the rank-atoms via `set` before omega; or replace omega by explicit
    Nat.lt_irrefl-chains. Staged sorries would be: mᵢ=k (hv'rk ≥-case) and the
    p=B hps2-core (baseline needs 5, hook already considered).
+
+## Case 1 CLOSED (except mᵢ = k); the mᵢ = k lead
+
+Committed: the mᵢ-entry's survivor is the v' (index via mem_iff_getElem, rank
+via the mᵢ>k count/drop dichotomy, order via prune_survivor_index_lt; p=B
+killed by the skeleton chain). Remaining sorries: h_res, h_res3, mᵢ=k, hgreen.
+
+mᵢ = k analysis: mᵢ = k ⟺ k ∈ profileAt i (kcut = takeWhile(<k) ++ [first ≥k],
+chain strictly increasing) ⟺ the rank-k position j₀ lies on the old chain from
+pos_i (rank-injectivity: the chain-position with rank k IS j₀ — the u-pattern
+at Soundness 4149). LEAD: rank_k_step_entry_empty says RC(j₀)'s step entry is
+EMPTY, while h_hat (k ∈ img(α̂)) says some pruned survivor has rank k — its set
+comes from a HIGHER-rank entry consolidated down to k. Combining "j₀ on the
+chain + RC(j₀) empty" with the σ-node's entry (e* = the p-child, p ≤ pos_i ≤
+j₀) and the hstable/kcut structure should yield the contradiction; the
+candidate finisher: on the chain, the mᵢ-boundary rank's holder's entry state
+vs the h_drop/halpha machinery at pos_i1 (same shape as the p=B kill).
+Next: resolve mᵢ=k as a shared have (closes case-1's staged sorry AND h_res3's
+rank dichotomy), then h_res3 (max-selection + absorber
+prune_survivor_le_of_empty_between at (m, 2B+1) + the same v'-machinery),
+then h_res's assembly, then hgreen.
