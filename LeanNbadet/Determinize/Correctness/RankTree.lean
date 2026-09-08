@@ -277,6 +277,85 @@ lemma rankProfile_mem_pos {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c
   rw [rankProfile, List.mem_reverse] at hr
   exact walkUp_mem_rank_pos c c.arity i r hr
 
+/-- Every rank on the `walkUp` chain from `j` is `≤ rank j` (the chain's ranks
+    strictly decrease upward, starting at `rank j`). -/
+lemma walkUp_rank_le_head {poolSize : ℕ} (c : Component Q poolSize) :
+    ∀ (fuel : ℕ) (j : Fin c.arity), ∀ y ∈ walkUp c fuel j, y ≤ (c.rank j : ℕ) := by
+  intro fuel
+  induction fuel with
+  | zero => intro j y hy; simp [walkUp] at hy
+  | succ f ih =>
+    intro j y hy
+    rw [walkUp_succ] at hy
+    rcases List.mem_cons.mp hy with hy_head | hy_tail
+    · rw [hy_head]
+    · cases hpar : c.parent j with
+      | none => simp [hpar] at hy_tail
+      | some p =>
+        simp only [hpar] at hy_tail
+        by_cases hjp : (j : ℕ) < (p : ℕ)
+        · rw [if_pos hjp] at hy_tail
+          have h1 := ih p y hy_tail
+          have h2 := parent_rank_lt c hpar
+          omega
+        · rw [if_neg hjp] at hy_tail
+          simp at hy_tail
+
+/-- **Chain-position order** (persistence route, old-path order): two nodes on
+    the same `walkUp` chain compare positionally as their ranks compare — the
+    chain walks strictly rightward (`parent_right_of`) while its ranks strictly
+    decrease (`parent_rank_lt`).  Hence the node with the smaller rank sits
+    strictly further right. -/
+lemma walkUp_later_right {poolSize : ℕ} (c : Component Q poolSize) :
+    ∀ (fuel : ℕ) (i u v : Fin c.arity), (c.rank u : ℕ) ∈ walkUp c fuel i →
+      (c.rank v : ℕ) ∈ walkUp c fuel i → c.rank v < c.rank u →
+      (u : ℕ) < (v : ℕ) := by
+  intro fuel
+  induction fuel with
+  | zero => intro i u v hu _ _; cases hu
+  | succ f ih =>
+    intro i u v hu hv hlt
+    rw [walkUp_succ] at hu hv
+    rcases List.mem_cons.mp hu with hur | hu'
+    · -- rank u = rank i, so u = i (rank is injective); rewrite the goal
+      have hui : u = i := c.rank_injective (Fin.ext hur)
+      rw [hui]
+      rcases List.mem_cons.mp hv with hvr | hv'
+      · omega
+      · -- v is on the chain above the parent, hence strictly right of i
+        cases hpar : c.parent i with
+        | none => simp [hpar] at hv'
+        | some p =>
+          simp only [hpar] at hv'
+          split at hv'
+          · obtain ⟨w, hw_rank, hw_ge⟩ := walkUp_mem_rank_pos c f p (c.rank v) hv'
+            have hvw : v = w := c.rank_injective (Fin.ext hw_rank.symm)
+            have hip := parent_right_of c hpar
+            omega
+          · simp at hv'
+    · -- rank u is in the tail
+      rcases List.mem_cons.mp hv with hvr | hv'
+      · -- rank v = rank i, but rank u ≤ rank(parent i) < rank i = rank v
+        cases hpar : c.parent i with
+        | none => simp [hpar] at hu'
+        | some p =>
+          simp only [hpar] at hu'
+          split at hu'
+          · have h1 := walkUp_rank_le_head c f p (c.rank u) hu'
+            have h2 := parent_rank_lt c hpar
+            omega
+          · simp at hu'
+      · -- both on the chain above the parent: the induction hypothesis
+        cases hpar : c.parent i with
+        | none => simp [hpar] at hu'
+        | some p =>
+          simp only [hpar] at hu' hv'
+          by_cases hip : (i : ℕ) < (p : ℕ)
+          · rw [if_pos hip] at hu' hv'
+            exact ih p u v hu' hv' hlt
+          · rw [if_neg hip] at hu'
+            exact absurd hu' List.not_mem_nil
+
 /-- **Chain-landing engine** (k-never-red persistence route): if `v` lies
     strictly right of `i` with a strictly smaller rank, then the parent-chain
     from `i` reaches a node `w` at position `≤ v` with rank `≤ rank v` within
