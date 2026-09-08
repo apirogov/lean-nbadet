@@ -1473,3 +1473,38 @@ REMAINING in the leaf (one sorry):
   (iii) the h_pos case-(b) (nonempty-between) and the all-empty-prefix
       discard sub-case (PLAN cont. 4) — feed into the same machinery.
 Hook: 0 errors, 2 sorries (leaf + hgreen), baseline 2.
+
+## BREAKTHROUGH: RANK-PROVENANCE DISSOLVES E5 (Sep 6, cont. 8)
+User insight adopted: track the RANK's movement as the identity token — the
+rank lives on a set, persists (RC-inheritance) or relocates LEFT (green
+absorption, exactly what pruneWalk computes) until it goes red. No node
+identity needed; the prune's absorb bookkeeping IS the provenance record.
+CONSEQUENCE — the mᵢ-rank-holder analysis (B := the old position with rank
+mᵢ = the old path's k-cut boundary; its pre-slice entry is RC(B) at slot
+2B+1 with rank mᵢ).  KEY FACT: e* is nonempty and strictly left of 2B+1
+(B is an ancestor of σ ⟹ B > pos_i ≥ p), so the closest nonempty left of
+2B+1 always exists and sits at slot ≥ e*'s slot.  Hence the mᵢ-rank's
+holder (if mᵢ survives this transition) is never left of the new σ-node:
+  case 1  RC(B) ≠ ∅:  holder = RC(B)'s survivor, slot 2B+1 > e*'s slot,
+          new rank ≤ mᵢ−1 (drop engine, k < mᵢ missing) ⟹ valid v′ for
+          h_land_lt_k ⟹ <k landing witness.
+  case 2  RC(B) = ∅ ∧ all entries strictly between e* and 2B+1 empty:
+          the mᵢ-rank's absorption interval IS e*'s trailing interval
+          ⟹ α̃ ≤ mᵢ (prune_survivor_le_of_empty_between generalized to the
+          2B+1 entry + the σ-slot identification) ⟹ skeleton closes:
+          mᵢ = mᵢ₊₁ ≤ new-rank(σ) ≤ α̃−1 ≤ mᵢ−1.  CONTRADICTION — leaf done.
+  case 3  RC(B) = ∅ ∧ nonempty A strictly between: the mᵢ-rank relocates
+          onto (or loses its min to) A's survivor ⟹ that survivor is a
+          valid v′ (slot > e*'s slot, new rank ≤ mᵢ−1) ⟹ h_land_lt_k.
+  degenerate B = σ: the mᵢ-rank sits on nonempty e* itself ⟹ α̃ = mᵢ
+          directly ⟹ skeleton contradiction.
+Subtleties: identity token is LINEAGE (old-rank origin), not rank value —
+normalize renumbers; but tracking is only needed within one transition,
+where pruneWalk's ranksAtEmpty/trailing already records it.
+Sub-blocks still to build for the <k witness assembly (cases 1/3):
+  E6 converse needs h_val (value-surjectivity < k: from
+  macroStateSeq_rank_surjective + rank_lt_k_in_slice) and the
+  pruned-index→step-slot order bridge (filter order preservation).
+Implementation order: (1) B exhibit + slot-2B+1 rank identification +
+case split; (2) case 2 + degenerate closed in-leaf; (3) cases 1/3 →
+h_land_lt_k → residual <k-assembly sorry.
