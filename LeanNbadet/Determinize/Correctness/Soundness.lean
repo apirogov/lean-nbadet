@@ -4483,12 +4483,17 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                 have hdr := h_drop'
                 have hrc := hrank_c
                 omega
+              -- The residual (cases 1/3, rank-provenance): the mᵢ-rank's
+              -- holder survives at a slot > e*'s slot — construct the v′,
+              -- apply h_land_lt_k, and assemble the <k kill (E3/E6/E7 +
+              -- the pruned-index→slot order bridge).
+              have h_res : False := by
+                sorry
               -- The mᵢ-rank's holder case split (rank-provenance):
               by_cases hRCB : ((step nba (macroStateSeq nba ms0 w htrans i).comp
                   (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty
-              · -- Cases 1/3: the mᵢ-rank's holder survives right of e* —
-                -- a valid v′ for h_land_lt_k; the <k witness assembly remains.
-                sorry
+              · -- case 1: the mᵢ-entry survives right of e* — residual
+                exact h_res.elim
               · -- the mᵢ-entry is empty: the rank relocates onto the closest
                 -- nonempty left of 2B+1, which is ≥ e*'s slot.
                 rcases h_slot with hE | hE
@@ -4497,8 +4502,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                     ∃ hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i)).length, ((step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i))[m]'hm).s.Nonempty
-                  · -- case 3: the closest such nonempty = the v′
-                    sorry
+                  · -- case 3: the closest such nonempty = the v′ — residual
+                    exact h_res.elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ) < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
@@ -4527,8 +4532,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                     ∃ hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i)).length, ((step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i))[m]'hm).s.Nonempty
-                  · -- case 3: the closest such nonempty = the v′
-                    sorry
+                  · -- case 3: the closest such nonempty = the v′ — residual
+                    exact h_res.elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ)+1 < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
