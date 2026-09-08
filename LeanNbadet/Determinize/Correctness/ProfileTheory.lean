@@ -110,6 +110,32 @@ lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hk : k ≠ 0)
     rw [← h]
     exact hhd
 
+/-- Dropping a prefix of a list of length `l₁` from `l₁ ++ l₂` yields `l₂`. -/
+theorem List.drop_append_eq {α : Type*} :
+    ∀ (l₁ l₂ : List α), (l₁ ++ l₂).drop l₁.length = l₂ := by
+  intro l₁
+  induction l₁ with
+  | nil => intro l₂; simp
+  | cons a t ih =>
+    intro l₂
+    show (t ++ l₂).drop t.length = l₂
+    exact ih l₂
+
+/-- Dropping a prefix preserves `Pairwise`. -/
+theorem List.drop_pairwise {α : Type*} {R : α → α → Prop} :
+    ∀ (n : ℕ) (l : List α), l.Pairwise R → (l.drop n).Pairwise R := by
+  intro n
+  induction n with
+  | zero => intro l h; simpa using h
+  | succ n ih =>
+    intro l h
+    cases l with
+    | nil => exact List.Pairwise.nil
+    | cons a t =>
+      show (t.drop n).Pairwise R
+      cases h with
+      | cons _ htail => exact ih t htail
+
 /-! ## The "better-than" ordering (det:1357–1363) -/
 
 /-- `a ≺ b`: profile `a` is "better" (smaller position) than `b`.
@@ -573,6 +599,46 @@ lemma head_dropWhile_not_lt {k : ℕ} {p : List ℕ} {hd : ℕ} {tl : List ℕ}
     · rw [if_neg hp] at h
       injection h with hy _
       subst hd; exact fun hlt => hp (by simp [hlt])
+
+/-- **k-cut membership below the boundary** (persistence route): on an
+    increasing profile, every element `< k` lies inside the k-cut — the
+    boundary `hd` of the dropWhile-part is the first `≥ k` rank, and the
+    strictly increasing profile keeps everything after it above `hd`. -/
+lemma kcut_mem_lt {k : ℕ} {p : List ℕ} (hp : p.Pairwise (· < ·))
+    {r : ℕ} (hr_mem : r ∈ p) (hr_k : r < k) : r ∈ kcut k p := by
+  have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
+  rw [← hsplit] at hr_mem
+  show r ∈ p.takeWhile (· < k) ++
+    (match p.dropWhile (· < k) with
+     | [] => ([] : List ℕ)
+     | h :: _ => [h])
+  rcases List.mem_append.mp hr_mem with h_tw | h_drop
+  · exact List.mem_append_left _ h_tw
+  · cases hdrop : p.dropWhile (· < k) with
+    | nil => simp [hdrop] at h_drop
+    | cons hd_val tl =>
+      rw [hdrop] at h_drop
+      have hhd_ge : k ≤ hd_val := by
+        have := head_dropWhile_not_lt (k := k) (p := p)
+          (hd := hd_val) (tl := tl) hdrop
+        omega
+      rcases List.mem_cons.mp h_drop with rfl | h_tl
+      · omega
+      · -- r comes after hd_val in the increasing profile: hd_val < r
+        have hsplit2 : p = p.takeWhile (· < k) ++ hd_val :: tl := by
+          refine hsplit.symm.trans ?_
+          rw [hdrop]
+        have hdrop_eq : p.drop (p.takeWhile (· < k)).length = hd_val :: tl := by
+          set n := (p.takeWhile (· < k)).length with hn_def
+          rw [hsplit2, List.drop_append, hn_def]
+          simp
+        have hpw : (hd_val :: tl).Pairwise (· < ·) := by
+          rw [← hdrop_eq]
+          exact List.drop_pairwise _ p hp
+        cases hpw with
+        | cons hfor _ =>
+          have : hd_val < r := hfor r h_tl
+          omega
 
 /-- `kcutLast k p < k` implies `kcut k p = p` (no element ≥ k was found,
     so the k-cut is the entire profile). -/
