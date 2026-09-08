@@ -1553,3 +1553,10 @@ Hook: 0 errors, sorry count 2 (leaf residual + hgreen), baseline 2.
   getElem?_append if trips dependent elimination at map instances).
 - Next: in-leaf residual (re-parameterize h_res to take the v', construct v' in
   cases 1/3, h_val sub-block, assemble the <k kill), then hgreen, then WP-4.
+
+## Hook policy change (user-approved)
+
+Baseline raised 2 -> 4 so the soundness residual can be staged as separate
+obligations per commit (0-error full build still enforced; sorry list printed
+every commit). Endgame target unchanged: 2 sorries (parameterized h_res +
+hgreen), then 0. No more structural contortions to fit the count.
