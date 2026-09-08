@@ -4510,9 +4510,166 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               -- The mᵢ-rank's holder case split (rank-provenance):
               by_cases hRCB : ((step nba (macroStateSeq nba ms0 w htrans i).comp
                   (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty
-              · -- case 1: the mᵢ-entry survives right of e* — its survivor is
-                -- the v′ (pruned index > e*'s, rank ≤ mᵢ) — staged
-                sorry
+              · -- case 1: the mᵢ-entry survives right of e*. Its survivor is
+                -- the v′ for h_res: index v'', new rank < mᵢ (when mᵢ > k),
+                -- position > pos_i1 (the pruned-index→slot order bridge).
+                obtain ⟨e_v, he_v_mem, he_v_set, he_v_rle⟩ :=
+                  nonempty_entry_survives_prune_rank_le
+                    (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))[2*(B:ℕ)+1]'hB_slot_lt)
+                    (List.getElem_mem hB_slot_lt) hRCB
+                obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp he_v_mem
+                have hv''_arity : v'' <
+                    (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity := by
+                  have h1 := h_arity
+                  have h2 := normalize_length (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice
+                  omega
+                have hv''_n : v'' < (normalize (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice).length := by
+                  have h2 := normalize_length (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice
+                  omega
+                have hrank_v : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank
+                    (⟨v'', hv''_arity⟩ :
+                      Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
+                    = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))).slice)[v'']'hv''_n).r := by
+                  simp only [macroStateSeq, macroTransition, msComponentTransition,
+                    preSliceToComponent_normalize, preSliceToComponent,
+                    List.get_eq_getElem, Fin.val_mk]
+                  rfl
+                have he_v_rle' : e_v.r ≤ kcutLast k (profileAt nba w haccept ms0 hinit
+                    htrans i) := by
+                  have h1 := he_v_rle
+                  have h2 := hB_r
+                  omega
+                have hv'rk : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank
+                    (⟨v'', hv''_arity⟩ :
+                      Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
+                    < kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+                  rw [hrank_v]
+                  have heq : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[v'']'hv''_lt).r = e_v.r := by rw [hv''_eq]
+                  rcases Nat.lt_or_ge k
+                      (kcutLast k (profileAt nba w haccept ms0 hinit htrans i))
+                    with hmik | hmike
+                  · rcases Nat.lt_or_ge e_v.r
+                      (kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) with hlt | hge
+                    · have h1 : ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice)[v'']'hv''_n).r
+                          ≤ ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                            (w i))).slice[v'']'hv''_lt).r :=
+                        normalize_dense_rank_le (prune (step nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i))).slice v'' hv''_lt
+                          h_dist
+                      omega
+                    · have hr_eq : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice[v'']'hv''_lt).r =
+                        kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by omega
+                      have h2 : ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice)[v'']'hv''_n).r
+                          ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) - 1 :=
+                        normalize_dense_rank_le_of_missing (prune (step nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i))).slice h_dist v''
+                          hv''_lt (kcutLast k (profileAt nba w haccept ms0 hinit htrans i))
+                          hr_eq k hmik h_hat_not
+                      omega
+                  · -- mᵢ = k: the rank bound is inconclusive — staged
+                    sorry
+                have hv'ord : (pos_i1 : ℕ) < v'' := by
+                  have hstep_disj := step_pairwise_disjoint nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i)
+                  have hps_star : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[(pos_i1 : ℕ)]'hlen_n).s = e_star.s := by
+                    subst hsame
+                    have hpe : hn_s = hlen_n := Subsingleton.elim _ _
+                    rw [hpe] at hn_s_eq
+                    rw [hn_s_eq]
+                    exact he_s_s
+                  have hv''_set : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[v'']'hv''_lt).s =
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s := by
+                    rw [hv''_eq]
+                    exact he_v_set
+                  rcases h_slot with hE | hE
+                  · exact prune_survivor_index_lt
+                      (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) hstep_disj
+                      h2p hB_slot_lt (by have h1 := hp_le; have h2 := hB_ge; omega)
+                      (by rw [hE]; exact hne_star) hRCB hlen_n hv''_lt
+                      (by rw [hps_star, hE]) hv''_set
+                  · rcases Nat.lt_or_ge (p : ℕ) (B : ℕ) with hpb | hpB
+                    · exact prune_survivor_index_lt
+                        (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) hstep_disj
+                        h2p1 hB_slot_lt (by omega)
+                        (by rw [hE]; exact hne_star) hRCB hlen_n hv''_lt
+                        (by rw [hps_star, hE]) hv''_set
+                    · -- p = B: e* = the mᵢ-entry itself; the skeleton chain kills
+                      have hpB_eq : (B : ℕ) = (p : ℕ) := by omega
+                      have hBp : B = p := Fin.ext hpB_eq
+                      subst hBp
+                      have he_r : e_star.r = kcutLast k (profileAt nba w haccept ms0 hinit
+                          htrans i) := by
+                        rw [← hE]; exact hB_r
+                      obtain ⟨e_s2, he_s2_mem, he_s2_set, he_s2_rle⟩ :=
+                        nonempty_entry_survives_prune_rank_le
+                          (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) e_star
+                          he_star hne_star
+                      have hps2 : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice[(pos_i1 : ℕ)]'hlen_n).r = e_s2.r := by
+                        have hstep_pair := prune_slice_pairwise_disjoint
+                          (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))
+                          hstep_disj
+                        obtain ⟨nE2, hnE2, hnE2_eq⟩ := List.mem_iff_getElem.mp he_s2_mem
+                        have hsame2 : nE2 = (pos_i1 : ℕ) := by
+                          by_contra hne_slots
+                          have hs2 : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                              (w i))).slice[nE2]'hnE2).s = e_star.s := by
+                            rw [hnE2_eq]; exact he_s2_set
+                          rcases Nat.lt_or_ge nE2 (pos_i1 : ℕ) with hlt2 | hge2
+                          · have hd := List.pairwise_iff_getElem.mp hstep_pair nE2
+                              (pos_i1 : ℕ) hnE2 hlen_n hlt2
+                            exact absurd (hd.ne_of_mem (by rw [hs2]; exact h_rho_star)
+                              h_rho_pruned) (fun h => h rfl)
+                          · have hd := List.pairwise_iff_getElem.mp hstep_pair (pos_i1 : ℕ)
+                              nE2 hlen_n hnE2 (by omega)
+                            exact absurd (hd.ne_of_mem h_rho_pruned
+                              (by rw [hs2]; exact h_rho_star)) (fun h => h rfl)
+                        subst hsame2
+                        have hpe2 : hnE2 = hlen_n := Subsingleton.elim _ _
+                        rw [hpe2] at hnE2_eq
+                        rw [hnE2_eq]
+                      -- the skeleton chain: mᵢ ≤ α̃-new ≤ α̃-pruned − 1, while
+                      -- α̃-pruned = e_s2.r ≤ e*.r = mᵢ and α̃-pruned > k ≥ 0.
+                      have hchain1 : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) ≤
+                          ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                              (w i))).slice)[(pos_i1 : ℕ)]'hn_n).r := by
+                        have h1' := h_fact3
+                        rw [hrank_c] at h1'
+                        rw [h_meq]
+                        exact h1'
+                      have hchain2 : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) ≤
+                          ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                              (w i))).slice[(pos_i1 : ℕ)]'hlen_n).r - 1 :=
+                        hchain1.trans h_drop'
+                      have hRpos : 0 < ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice[(pos_i1 : ℕ)]'hlen_n).r :=
+                        Nat.lt_of_le_of_lt (Nat.zero_le _) h_alpha_gt
+                      have h8 : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice[(pos_i1 : ℕ)]'hlen_n).r ≤
+                          kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+                        rw [hps2]
+                        exact le_trans he_s2_rle he_r.le
+                      have hcon : (kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) <
+                          (kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) :=
+                        lt_of_le_of_lt hchain2
+                          (lt_of_lt_of_le (Nat.sub_lt hRpos (by omega)) h8)
+                      exact absurd hcon (Nat.lt_irrefl _)
+                exact (h_res (⟨v'', hv''_arity⟩ :
+                  Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) hv'ord
+                hv'rk).elim
               · -- the mᵢ-entry is empty: the rank relocates onto the closest
                 -- nonempty left of 2B+1, which is ≥ e*'s slot.
                 rcases h_slot with hE | hE
