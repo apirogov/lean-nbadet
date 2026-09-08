@@ -1393,3 +1393,33 @@ FOUR INGREDIENTS remain, in dependency order:
       trailing, dropping that holder's pruned rank ≤ mᵢ — chase where that
       holder sits relative to σ).
 (D),(B),(C) are bankable engine work; (A) is the open mathematical core.
+
+## PERSISTENCE ROUTE — 3 ENGINES BANKED (Sep 6, cont. 5)
+The thesis-faithful route (Step 4's final sentence made explicit). Committed:
+  1. `walkUp_landing` (RankTree, f08c5fc): if v is right of u with rank v <
+     rank u, the parent-chain from u reaches w ≤ v with rank w ≤ rank v within
+     fuel+1 steps (condition v ≤ i + fuel; at fuel = arity−1 always holds).
+     NOTE: the earlier "landing is forced ON v" claim was FALSE (nearest-
+     smaller skips weaker candidates, e.g. ranks [5,1,3]); this is the
+     corrected form.
+  2. `rankProfile_lt_kcutLast_lt_k` (RankTree, d1235db): on an increasing
+     profile, r ∈ profile with r < kcutLast k ⟹ r < k. Kills the ≥k sub-case
+     (a chain node with k ≤ rank w < mᵢ contradicts the boundary).
+  3. `kcut_mem_lt` + `List.drop_pairwise`/`drop_append_eq` (ProfileTheory,
+     3ec4ef2): r ∈ increasing profile, r < k ⟹ r ∈ kcut k p. With
+     `kcut_subset_self` + profileEqk-stability: a new-path element with rank
+     < k has its rank on the OLD path too (the <k sub-case bridge).
+REMAINING for the leaf (α̃ ≤ mᵢ / the k-never-red contradiction):
+  (E5) the v'-exhibit: RC(B)'s survivor — existence (RC(B) = reducedSucc(B) \
+       accept may be EMPTY — the (A)-gap resurfaces HERE, not in the descent),
+       its new rank ≤ mᵢ−1 (drop-engine), its position right of the new
+       σ-node's (slot order 2B+1 > e*'s slot, order preserved by prune).
+  (E6) the ψ-identification at the DENSE-rank level: the c'-node with new
+       rank ρ < k is RC(old rank-ρ position)'s survivor at slot 2a+1
+       (psi_survivor_rank_exact is the PRUNED-rank form; needs the dense
+       bridge: pruned ranks < k ↔ old ranks < k bijectively).
+  (E7) old-path position order: the before-B path nodes have positions > B
+       (the walkUp goes right; the path lists root-first).
+  Then the <k sub-case: w = RC(a)'s survivor with a > B (old-path order) vs
+  a ≤ B (landing slot order) — contradiction. The ≥k sub-case: engine 2.
+Hook: 0 errors, 2 sorries (leaf final assembly + hgreen), baseline 2.
