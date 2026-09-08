@@ -1423,3 +1423,27 @@ REMAINING for the leaf (α̃ ≤ mᵢ / the k-never-red contradiction):
   Then the <k sub-case: w = RC(a)'s survivor with a > B (old-path order) vs
   a ≤ B (landing slot order) — contradiction. The ≥k sub-case: engine 2.
 Hook: 0 errors, 2 sorries (leaf final assembly + hgreen), baseline 2.
+
+## PERSISTENCE ROUTE — E7 BANKED, E6 EXISTS (Sep 6, cont. 6)
+  4. `walkUp_rank_le_head` + `walkUp_later_right` (RankTree, 7c2bd5e): two
+     nodes on the same walkUp chain satisfy pos(u) < pos(v) whenever
+     rank v < rank u — the OLD-path order engine (E7): a before-B path node
+     (smaller rank) sits strictly RIGHT of B.
+  E6 discovery: `normalize_dense_rank_eq_of_lt_k` (Pipeline:898) already
+     provides the dense-rank bridge — with distinct pruned ranks + frozen
+     count + value-surjectivity, pruned rank r < k ⟹ new rank EXACTLY r.
+     Combined with `step_rank_lt_poolSize_is_rightChild` (a step entry with
+     rank < poolSize IS an RC(a) with rank a) and rank-injectivity, the
+     <k sub-case identification is: c'-node w with new rank ρ < k ⟹ w is the
+     RC(a)-survivor, rank a = ρ, slot 2a+1, a ≠ B.
+REMAINING (all in-leaf assembly in Soundness's live case):
+  - the ≥k sub-case kill: w on the new path, k ≤ rank w ≤ mᵢ−1, contra
+    `rankProfile_lt_kcutLast_lt_k` (engine 2) with mᵢ₊₁ = mᵢ (hstable).
+  - the <k sub-case kill: E3 (kcut_mem_lt + stability + kcut_subset_self)
+    puts ρ on the old path; rankProfile_mem_pos + rank-injectivity make
+    a an old-path node; walkUp_later_right gives pos(a) > pos(B); the
+    landing gives w ≤ v positionally ⟹ slot 2a+1 ≤ 2B+1 ⟹ a ≤ B — contra.
+  - the v'-exhibit (E5): RC(B)'s survivor — the existence gap (RC(B) may be
+    empty) is the last mathematical risk; fallback: chase the absorbed-
+    holder analysis (PLAN cont. 4 option ii).
+Hook: 0 errors, 2 sorries (leaf final assembly + hgreen), baseline 2.
