@@ -1335,3 +1335,25 @@ TRAPS: prune_slice_pairwise_disjoint needs step_pairwise_disjoint as its
 premise; Disjoint.ne_of_mem returns point-INEQUALITY (close with
 `fun h => h rfl`); rw under getElem proof-args fails on dependent Fin types —
 use pure omega chains with normalize_length as an explicit `have`.
+
+## SESSION PROGRESS (Sep 6, cont. 3): the contradiction skeleton is ASSEMBLED
+✅ COMMITTED: ProfileTheory.kcut_subset_self (the k-cut is a sublist of the
+profile — cases hd : dropWhile + rw + simp iota-reduction of the match);
+kcutLast_le_of_forall_le (the boundary ≤ any bound for the whole profile).
+✅ COMMITTED IN-LEAF: fact (3) — mᵢ₊₁ ≤ new-rank(σ): the boundary ≤ the
+profile's last element (= the new rank at σ by rankProfile_last) via
+pairwise_lt_le_getLast (its getD-form — no getLast?/getLast bridge needed!)
++ h_at_i1 (profileAt (i+1) = rankProfile c_{i+1} pos_i1 via the (i+1)-idxOf,
+whose dif_pos witness needs a NAMED have — the inline ⟨⟩ breaks elaboration).
+FULL SKELETON (all machine-checked in-leaf):
+  mᵢ = mᵢ₊₁ (hstable)   ≤  new-rank(σ)  (fact 3)   ≤  α̃ − 1  (fact 2)
+  and mᵢ > k (h_mi_gt),  α̃ > k (h_gt).
+ONE MISSING INEQUALITY CLOSES THE LEAF: α̃ ≤ mᵢ (then mᵢ ≤ α̃−1 < α̃ ≤ mᵢ).
+That is the greedy-descent endgame: e*'s survivor IS σ; the new chain of σ
+descends rightward in dense ranks (order-respecting); the boundary b (dense
+rank mᵢ) has original rank < α̃; the old boundary q_{j*} (rank mᵢ, on pos_i's
+chain, ≥ pos_i) has its RC-entry right of e*'s slot — if it survives its
+pruned rank ∈ [k, mᵢ] (≥ k by the ψ-disjointness argument, ≤ mᵢ by
+absorption) and its dense rank < mᵢ — the descent must land on it (contra:
+a visited ≥k node with dense rank < mᵢ) or be shielded by a <k survivor;
+iterate.  NEXT SESSION: formalize the descent-step lemma.
