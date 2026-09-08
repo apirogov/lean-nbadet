@@ -4576,8 +4576,24 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                           hv''_lt (kcutLast k (profileAt nba w haccept ms0 hinit htrans i))
                           hr_eq k hmik h_hat_not
                       omega
-                  · -- mᵢ = k: the rank bound is inconclusive — staged
-                    sorry
+                  · -- mᵢ ≤ k, hence = k (h_step3_4): then B = j₀ by rank
+                    -- injectivity, so the mᵢ-entry is the rank-k entry, which
+                    -- rank_k_step_entry_empty makes empty — contra hRCB.
+                    have hmike_eq : kcutLast k (profileAt nba w haccept ms0 hinit
+                        htrans i) = k := by
+                      have hge := h_step3_4 i hi
+                      omega
+                    have hBj₀ : B = j₀ :=
+                      (macroStateSeq nba ms0 w htrans i).comp.rank_injective
+                        (Fin.ext (by have h1 := hB_rank; have h2 := hj₀r; omega))
+                    subst hBj₀
+                    have h_emptyB := rank_k_step_entry_empty nba
+                      (macroStateSeq nba ms0 w htrans i).comp (w i) k hdom_eq hk_red
+                      ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))[2*(B:ℕ)+1]'hB_slot_lt)
+                      (List.getElem_mem hB_slot_lt)
+                      (by rw [hB_r]; exact hmike_eq)
+                    exact (h_emptyB hRCB).elim
                 have hv'ord : (pos_i1 : ℕ) < v'' := by
                   have hstep_disj := step_pairwise_disjoint nba
                     (macroStateSeq nba ms0 w htrans i).comp (w i)
