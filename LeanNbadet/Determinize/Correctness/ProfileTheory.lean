@@ -43,6 +43,35 @@ def kcut (k : ℕ) (p : List ℕ) : List ℕ :=
 def kcutLast (k : ℕ) (p : List ℕ) : ℕ :=
   (kcut k p).getLast?.getD 0
 
+/-- The k-cut is a sublist of the profile. -/
+lemma kcut_subset_self (k : ℕ) (p : List ℕ) : ∀ x ∈ kcut k p, x ∈ p := by
+  intro x hx
+  unfold kcut at hx
+  have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
+  rcases List.mem_append.mp hx with hm | hm
+  · rw [← hsplit]
+    exact List.mem_append.mpr (Or.inl hm)
+  · have hmem : x ∈ p.dropWhile (· < k) := by
+      cases hd : p.dropWhile (· < k) with
+      | nil => rw [hd] at hm; simp at hm
+      | cons h t =>
+        rw [hd] at hm
+        simp only [List.mem_singleton] at hm
+        obtain ⟨rfl⟩ := hm
+        exact List.mem_cons_self
+    rw [← hsplit]
+    exact List.mem_append.mpr (Or.inr hmem)
+
+/-- The k-cut's boundary rank is bounded by any bound for the whole profile. -/
+lemma kcutLast_le_of_forall_le {k : ℕ} {p : List ℕ} (r : ℕ)
+    (hr : ∀ x ∈ p, x ≤ r) : kcutLast k p ≤ r := by
+  unfold kcutLast
+  cases hgl : (kcut k p).getLast? with
+  | none => simp
+  | some x =>
+    simp only [Option.getD_some]
+    exact hr x (kcut_subset_self k p x (List.mem_of_getLast? hgl))
+
 /-- The k-cut's boundary rank, when it equals `k`, is an element of the
     profile (k-never-red engine: the boundary node of the chain has rank `k`). -/
 lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hk : k ≠ 0)

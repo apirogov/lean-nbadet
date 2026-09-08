@@ -4274,6 +4274,39 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                 ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice[(pos_i1 : ℕ)]'hlen_n).r
                 rfl k h_alpha_gt
                 (by intro hmem; exact h_hat_not hmem)
+              -- Fact (3): mᵢ₊₁ ≤ new-rank(σ) — the boundary rank is at most
+              -- the profile's last element, which is the rank at σ.
+              have h_idx_i1 : (macroStateSeq nba ms0 w htrans (i + 1)).comp.idxOf
+                  (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
+                show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                    acceptingRun nba w haccept (i + 1)
+                      ∈ (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets j
+                    then some (Classical.choose h) else none) = some pos_i1
+                have hwit : ∃ j : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                    acceptingRun nba w haccept (i + 1)
+                      ∈ (macroStateSeq nba ms0 w htrans (i + 1)).comp.sets j :=
+                  ⟨pos_i1, h_rho_i1⟩
+                rw [dif_pos hwit]
+                apply congrArg
+                exact (macroStateSeq nba ms0 w htrans (i + 1)).comp.idxOf_unique
+                  (Classical.choose_spec hwit) h_rho_i1
+              have h_at_i1 : profileAt nba w haccept ms0 hinit htrans (i + 1)
+                  = rankProfile (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1 := by
+                unfold profileAt rankProfileOf
+                rw [h_idx_i1]
+              have h_fact3 : kcutLast k
+                  (profileAt nba w haccept ms0 hinit htrans (i + 1))
+                  ≤ ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ) := by
+                rw [h_at_i1]
+                refine kcutLast_le_of_forall_le _ ?_
+                intro x hx
+                have hinc := rankProfile_strictly_increasing
+                  (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1
+                have hlast := rankProfile_last
+                  (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1
+                have hx_le := pairwise_lt_le_getLast hinc x hx
+                rw [hlast] at hx_le
+                simpa using hx_le
               sorry
 
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
