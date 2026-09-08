@@ -1580,3 +1580,26 @@ Two blockers before it compiles:
 Order part (pos_i1 < v'' via prune_survivor_index_lt, casing on h_slot; the
 p = B sub-case in the RC-slot form needs its own counting-kill: α̃ =
 #{pruned < mᵢ} ≤ mᵢ − 1 since k < mᵢ is missing) remains staged.
+
+## Case-1 rank part: the "=" case needs k < kcutLast — NOT yet derived
+
+h_drop (Soundness 4271) shows the exact drop-engine call-shape:
+  normalize_dense_rank_le_of_missing (prune ...).slice h_dist i hi
+    (prune-slice[i]).r rfl k h_alpha_gt (by intro hmem; exact h_hat_not hmem)
+— note h_alpha_gt (k < the σ-slot's PRUNED rank) supplies k < r there.
+For the case-1 v' (survivor of the mᵢ-entry): the "<" case of the dichotomy
+(e_v.r < kcutLast) closes by normalize_dense_rank_le alone. The "=" case
+(e_v.r = kcutLast) needs k < kcutLast k (profileAt i):
+- h_mi_gt (4136) : j₀ < p → k < kcutLast — CONDITIONAL; j₀ < p is never
+  derived anywhere in the leaf; h_mi_gt is currently UNUSED.
+- h_fact3/h_meq/h_drop'/hrank_c give mᵢ₊₁ ≤ α̃-new ≤ α̃-pruned − 1 and
+  α̃-pruned > k — these do NOT yield k < mᵢ.
+- NOTE: the branch GOAL is `priority i > 2 * k`; in the red case the priority
+  is 2·max(1,mᵢ₊₁)−1, so the goal is essentially mᵢ₊₁ > k — i.e. k < mᵢ is
+  (part of) what the whole skeleton is proving, NOT a free hypothesis.
+  Resolving where k < mᵢ legitimately comes from (likely: k ∈ red ⟹ k ∈
+  img(α̂) ⟹ the rank-k position's entry survives in the OLD prune ⟹ combined
+  with the k-cut structure / j₀'s position) is the NEXT decision point.
+  If it genuinely requires case analysis, the case-1 rank part may need the
+  same ψ-exactness + reducedSucc-disjointness argument used for the "<k"
+  exclusion in the v'-plan (r ≠ k there).
