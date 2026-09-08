@@ -1508,3 +1508,26 @@ Sub-blocks still to build for the <k witness assembly (cases 1/3):
 Implementation order: (1) B exhibit + slot-2B+1 rank identification +
 case split; (2) case 2 + degenerate closed in-leaf; (3) cases 1/3 →
 h_land_lt_k → residual <k-assembly sorry.
+
+## RANK-PROVENANCE ENDGAME IMPLEMENTED (Sep 6, cont. 9, commit 4dc5e28)
+In the leaf, after h_land_lt_k (all machine-checked, 0 errors):
+  - h_mi_mem: mᵢ ∈ old profile (the k-cut's last element; nonempty k-cut via
+    mᵢ ≥ k ≠ 0) → kcut_subset_self → rankProfile_mem_pos gives B (rank B = mᵢ,
+    pos_i ≤ B).  h_at' re-derived locally from the branch's hidx_i.
+  - The mᵢ-entry: slot 2B+1 = RC(B), rank = mᵢ (step_getElem?_rightChild).
+  - h_case2 (CLOSED): mᵢ-entry empty ∧ all entries strictly between e*'s slot
+    and 2B+1 empty ⟹ prune_survivor_le_of_empty_between (with the nE < 2B+1
+    hypothesis) yields a survivor s of e*'s set with pruned rank ≤ mᵢ; the
+    σ-slot identification (pairwise disjointness, both sets = e*.s, nonempty)
+    pins s = the σ-slot entry ⟹ α̃ ≤ mᵢ ⟹ skeleton: mᵢ = mᵢ₊₁ ≤ new-rank(σ)
+    ≤ α̃−1 ≤ mᵢ−1.  CONTRADICTION.
+  - Case split: hRCB nonempty → residual; else rcases h_slot (LC/RC slots),
+    by_cases on the between-nonempty → residual; case 2 closed in both slot
+    branches.  RC-branch derives p < B (else e* = the mᵢ-entry, nonempty,
+    contra hRCB — the degenerate case dissolves as predicted).
+  - ONE residual sorry (cases 1/3 merged): the mᵢ-rank's holder survives at a
+    slot > e*'s slot ⟹ construct the v′ (needs: survivor pruned rank ≠ k via
+    k ∈ red, > k via the ψ+disjointness argument, drop engine ⟹ new rank
+    ≤ mᵢ−1; position via the pruned-index→slot order bridge) ⟹ h_land_lt_k
+    ⟹ the <k witness ⟹ E3+E6+E7 assembly + slot order ⟹ contradiction.
+Hook: 0 errors, sorry count 2 (leaf residual + hgreen), baseline 2.
