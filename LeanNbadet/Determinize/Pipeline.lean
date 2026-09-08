@@ -664,6 +664,272 @@ lemma pruneWalk_sets_spec (rest : PreSlice Q) (held : Option (PreEntry Q))
       rw [ih held (e.r :: tr) acc']
       simp [List.filter_cons, hne, hacc']
 
+/-- Membership in a `take` decays to a bounded index. -/
+private lemma mem_take_idx {α : Type*} {l : List α} {x : α} {t : ℕ} (h : x ∈ l.take t) :
+    ∃ j, j < t ∧ l[j]? = some x := by
+  induction l generalizing t with
+  | nil => cases t <;> simp at h
+  | cons a l ih =>
+    cases t with
+    | zero => simp at h
+    | succ t' =>
+      have htake : (a :: l).take (t' + 1) = a :: l.take t' := by
+        simp [List.take_cons]
+      rw [htake] at h
+      rcases List.mem_cons.mp h with rfl | hm
+      · exact ⟨0, by omega, by simp⟩
+      · obtain ⟨j, hj, hget⟩ := ih hm
+        exact ⟨j + 1, by omega, by simp [hget]⟩
+
+/-- Membership in a `drop` decays to a lower-bounded index. -/
+private lemma mem_drop_idx {α : Type*} : ∀ (l : List α) (x : α) (t : ℕ),
+    x ∈ l.drop t → ∃ j, t ≤ j ∧ l[j]? = some x := by
+  intro l
+  induction l with
+  | nil => intro x t h; simp at h
+  | cons a l ih =>
+    intro x t h
+    cases t with
+    | zero =>
+      rcases List.mem_cons.mp h with rfl | hm
+      · exact ⟨0, by omega, by simp⟩
+      · obtain ⟨j, hj, hget⟩ := ih x 0 hm
+        exact ⟨j + 1, by omega, by simp [hget]⟩
+    | succ t' =>
+      have hdrop : (a :: l).drop (t' + 1) = l.drop t' := by simp [List.drop]
+      rw [hdrop] at h
+      obtain ⟨j, hj, hget⟩ := ih x t' h
+      exact ⟨j + 1, by omega, by simp [hget]⟩
+
+/-- Pre-image extraction for `map`, by induction on the list (avoids
+    case analysis on membership in a stuck `map` term). -/
+private lemma mem_map_preimage {α β : Type*} {f : α → β} : ∀ (l : List α) (y : β),
+    y ∈ l.map f → ∃ x, x ∈ l ∧ f x = y := by
+  intro l
+  induction l with
+  | nil => intro y h; cases h
+  | cons a l ih =>
+    intro y h
+    rw [List.map_cons] at h
+    rcases List.mem_cons.mp h with rfl | hm
+    · exact ⟨a, by simp, rfl⟩
+    · obtain ⟨x, hx, hfx⟩ := ih y hm
+      exact ⟨x, List.mem_cons_of_mem a hx, hfx⟩
+
+/-- The pruned slice's sets, split at a non-empty slot `t`: the sets of the
+    non-empty entries before `t`, the set of entry `t`, and the sets of the
+    non-empty entries after `t`, in pre-slice order. -/
+lemma prune_survivor_sets_split (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (t : ℕ) (ht : t < ps.length) (hne : (ps[t]'ht).s.Nonempty) :
+    ((prune ps).slice.map (·.s)) =
+      ((ps.take t).filter (fun e => e.s.Nonempty)).map (·.s) ++
+        [(ps[t]'ht).s] ++
+        ((ps.drop (t + 1)).filter (fun e => e.s.Nonempty)).map (·.s) := by
+  have hsets : ((prune ps).slice.map (·.s)) =
+      ((ps.filter (fun e => e.s.Nonempty)).map (·.s)) := by
+    simp only [prune]
+    rw [pruneWalk_sets_spec]
+    simp
+  rw [hsets]
+  have htd : ps = ps.take (t + 1) ++ ps.drop (t + 1) :=
+    (List.take_append_drop (t + 1) ps).symm
+  conv =>
+    lhs
+    rw [htd]
+  rw [List.filter_append, List.map_append]
+  have htake : ps.take (t + 1) = ps.take t ++ [(ps[t]'ht)] := by simp
+  rw [htake, List.filter_append, List.map_append, List.filter_cons_of_pos (by simp [hne])]
+  simp
+
+/-- Reading the split from the right: a position past the take-part comes
+    from the drop-part. -/
+private lemma split_getElem_right {α : Type*} {A : List α} {x y : α} {B : List α}
+    {i : ℕ} (hi : A.length < i) (h : (A ++ [x] ++ B)[i]? = some y) :
+    y ∈ B := by
+  have hAx : (A ++ [x]).length = A.length + 1 := by simp
+  rw [List.getElem?_append] at h
+  by_cases hc : i < (A ++ [x]).length
+  · rw [if_pos hc] at h
+    omega
+  · rw [if_neg hc] at h
+    rw [hAx] at h
+    obtain ⟨hk, hget⟩ := List.getElem?_eq_some_iff.mp h
+    rw [← hget]
+    exact List.getElem_mem hk
+
+/-- Reading the split from the left: a position within the take-part. -/
+private lemma split_getElem_left {α : Type*} {A : List α} {x y : α} {B : List α}
+    {i : ℕ} (hi : i < A.length) (h : (A ++ [x] ++ B)[i]? = some y) :
+    y ∈ A := by
+  have hAx : (A ++ [x]).length = A.length + 1 := by simp
+  rw [List.getElem?_append] at h
+  by_cases hc : i < (A ++ [x]).length
+  · rw [if_pos hc] at h
+    rw [List.getElem?_append] at h
+    by_cases hc2 : i < A.length
+    · rw [if_pos hc2] at h
+      obtain ⟨hk2, hget⟩ := List.getElem?_eq_some_iff.mp h
+      rw [← hget]
+      exact List.getElem_mem hk2
+    · rw [if_neg hc2] at h
+      omega
+  · omega
+
+/-- **The pruned-index→slot order bridge**: for a pairwise-disjoint pre-slice,
+    if `t₁ < t₂` are non-empty slots and `i₁`, `i₂` are pruned-slice positions
+    whose sets are the sets of `ps[t₁]`, `ps[t₂]` respectively, then `i₁ < i₂`. -/
+lemma prune_survivor_index_lt (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hdisj : ps.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s))
+    {t₁ t₂ : ℕ} (ht₁ : t₁ < ps.length) (ht₂ : t₂ < ps.length) (hlt : t₁ < t₂)
+    (hne₁ : (ps[t₁]'ht₁).s.Nonempty) (hne₂ : (ps[t₂]'ht₂).s.Nonempty)
+    {i₁ i₂ : ℕ} (hi₁ : i₁ < (prune ps).slice.length) (hi₂ : i₂ < (prune ps).slice.length)
+    (h₁ : ((prune ps).slice[i₁]'hi₁).s = (ps[t₁]'ht₁).s)
+    (h₂ : ((prune ps).slice[i₂]'hi₂).s = (ps[t₂]'ht₂).s) :
+    i₁ < i₂ := by
+  have hmaplen : ((prune ps).slice.map (·.s)).length = (prune ps).slice.length :=
+    List.length_map _
+  have hS₁ : ((prune ps).slice.map (·.s))[i₁] = (ps[t₁]'ht₁).s := by
+    rw [List.getElem_map (f := fun (x : PreEntry Q) => x.s)
+      (l := (prune ps).slice) (i := i₁) (h := by omega)]
+    exact h₁
+  have hS₂ : ((prune ps).slice.map (·.s))[i₂] = (ps[t₂]'ht₂).s := by
+    rw [List.getElem_map (f := fun (x : PreEntry Q) => x.s)
+      (l := (prune ps).slice) (i := i₂) (h := by omega)]
+    exact h₂
+  have hS₁? : ((prune ps).slice.map (·.s))[i₁]? = some (ps[t₁]'ht₁).s := by
+    simp [hS₁, hi₁]
+  have hS₂? : ((prune ps).slice.map (·.s))[i₂]? = some (ps[t₂]'ht₂).s := by
+    simp [hS₂, hi₂]
+  have hsp₁ := prune_survivor_sets_split ps t₁ ht₁ hne₁
+  have hsp₂ := prune_survivor_sets_split ps t₂ ht₂ hne₂
+  have hne_set : ∀ (j k : ℕ) (hj : j < ps.length) (hk : k < ps.length), j ≠ k →
+      (ps[j]'hj).s.Nonempty → (ps[j]'hj).s ≠ (ps[k]'hk).s := by
+    intro j k hj hk hjk hnj heq
+    rcases Nat.lt_or_ge j k with hltjk | hgejk
+    · have hd := List.pairwise_iff_getElem.mp hdisj j k hj hk hltjk
+      obtain ⟨x, hx⟩ := hnj
+      exact Set.disjoint_left.mp hd hx (heq ▸ hx)
+    · have hkj : k < j := by omega
+      have hd := List.pairwise_iff_getElem.mp hdisj k j hk hj hkj
+      obtain ⟨x, hx⟩ := hnj
+      exact Set.disjoint_left.mp hd (heq ▸ hx) hx
+  set c₁ := ((ps.take t₁).filter (fun e => e.s.Nonempty)).length with hc₁
+  set c₂ := ((ps.take t₂).filter (fun e => e.s.Nonempty)).length with hc₂
+  have hfull₁? : (((ps.take t₁).filter (fun e => e.s.Nonempty)).map (·.s) ++
+      [(ps[t₁]'ht₁).s] ++
+      ((ps.drop (t₁ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[i₁]? =
+      some (ps[t₁]'ht₁).s := by
+    rw [← hsp₁]
+    exact hS₁?
+  have hfull₂? : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s) ++
+      [(ps[t₂]'ht₂).s] ++
+      ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[i₂]? =
+      some (ps[t₂]'ht₂).s := by
+    rw [← hsp₂]
+    exact hS₂?
+  -- (1) i₁ ≤ c₁: past the take-part, the set would come from a later entry
+  have hA : i₁ ≤ c₁ := by
+    by_contra hcon
+    have hlenA₁ : (((ps.take t₁).filter (fun e => e.s.Nonempty)).map (·.s)).length = c₁ := by
+      simp [hc₁]
+    have hgt : (((ps.take t₁).filter (fun e => e.s.Nonempty)).map (·.s)).length < i₁ := by omega
+    have hBget :=
+      split_getElem_right (A := ((ps.take t₁).filter (fun e => e.s.Nonempty)).map (·.s))
+        (x := (ps[t₁]'ht₁).s)
+        (B := ((ps.drop (t₁ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))
+        (i := i₁) hgt hfull₁?
+    obtain ⟨e, he_filt, he_set⟩ := mem_map_preimage _ _ hBget
+    obtain ⟨hedrop, _⟩ := List.mem_filter.mp he_filt
+    obtain ⟨j, hj, hjget⟩ := mem_drop_idx ps e (t₁ + 1) hedrop
+    have hjlt : j < ps.length := by
+      obtain ⟨hj1, _⟩ := (List.getElem?_eq_some_iff).mp hjget
+      exact hj1
+    have hjset : (ps[j]'hjlt).s = e.s := by
+      obtain ⟨_, hget'⟩ := (List.getElem?_eq_some_iff).mp hjget
+      exact congrArg (·.s) hget'
+    rw [he_set] at hjset
+    have hjne : (ps[j]'hjlt).s.Nonempty := by rw [hjset]; exact hne₁
+    exact hne_set j t₁ hjlt ht₁ (by omega) hjne hjset
+  -- (2) c₂ ≤ i₂: within the take-part, the set would come from an earlier entry
+  have hB : c₂ ≤ i₂ := by
+    by_contra hcon
+    have hlenA₂ : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s)).length = c₂ := by
+      simp [hc₂]
+    have hlt2 : i₂ < (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s)).length := by omega
+    have hAget :=
+      split_getElem_left (A := ((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s))
+        (x := (ps[t₂]'ht₂).s)
+        (B := ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))
+        (i := i₂) hlt2 hfull₂?
+    obtain ⟨e, he_filt, he_set⟩ := mem_map_preimage _ _ hAget
+    obtain ⟨hetake, _⟩ := List.mem_filter.mp he_filt
+    obtain ⟨j, hj, hjget⟩ := mem_take_idx hetake
+    have hjlt : j < ps.length := by omega
+    have hjset : (ps[j]'hjlt).s = e.s := by
+      obtain ⟨_, hget'⟩ := (List.getElem?_eq_some_iff).mp hjget
+      exact congrArg (·.s) hget'
+    rw [he_set] at hjset
+    have hjne : (ps[j]'hjlt).s.Nonempty := by rw [hjset]; exact hne₂
+    exact hne_set j t₂ hjlt ht₂ (by omega) hjne hjset
+  -- (3) c₁ < c₂
+  have hC : c₁ < c₂ := by
+    by_contra hcon
+    have hle : c₂ ≤ c₁ := by omega
+    -- the middle position of the t₁-split reads ps[t₁].s
+    have hmid₁? : (((ps.take t₁).filter (fun e => e.s.Nonempty)).map (·.s) ++
+        [(ps[t₁]'ht₁).s] ++
+        ((ps.drop (t₁ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[c₁]? =
+        some (ps[t₁]'ht₁).s := by
+      simp [List.getElem?_append, hc₁]
+    have hS₁c? : ((prune ps).slice.map (·.s))[c₁]? = some (ps[t₁]'ht₁).s := by
+      rw [hsp₁]
+      exact hmid₁?
+    rcases Nat.lt_or_ge c₂ c₁ with hltc | heqc
+    · -- c₂ < c₁: the t₂-split places c₁ in its drop-part, whose entries sit after t₂
+      have hfullc? : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s) ++
+          [(ps[t₂]'ht₂).s] ++
+          ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[c₁]? =
+          some (ps[t₁]'ht₁).s := by
+        rw [← hsp₂]
+        exact hS₁c?
+      have hltc' : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s)).length < c₁ := by
+        have : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s)).length = c₂ := by
+          simp [hc₂]
+        omega
+      have hBget :=
+        split_getElem_right (A := ((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s))
+          (x := (ps[t₂]'ht₂).s)
+          (B := ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))
+          (i := c₁) hltc' hfullc?
+      obtain ⟨e, he_filt, he_set⟩ := mem_map_preimage _ _ hBget
+      obtain ⟨hedrop, _⟩ := List.mem_filter.mp he_filt
+      obtain ⟨j, hj, hjget⟩ := mem_drop_idx ps e (t₂ + 1) hedrop
+      have hjlt : j < ps.length := by
+        obtain ⟨hj1, _⟩ := (List.getElem?_eq_some_iff).mp hjget
+        exact hj1
+      have hjset : (ps[j]'hjlt).s = e.s := by
+        obtain ⟨_, hget'⟩ := (List.getElem?_eq_some_iff).mp hjget
+        exact congrArg (·.s) hget'
+      rw [he_set] at hjset
+      have hjne : (ps[j]'hjlt).s.Nonempty := by rw [hjset]; exact hne₁
+      exact hne_set j t₁ hjlt ht₁ (by omega) hjne hjset
+    · -- c₂ = c₁: the two middle elements coincide
+      have hmid₂? : (((ps.take t₂).filter (fun e => e.s.Nonempty)).map (·.s) ++
+          [(ps[t₂]'ht₂).s] ++
+          ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[c₂]? =
+          some (ps[t₂]'ht₂).s := by
+        simp [List.getElem?_append, hc₂]
+      have hS₂c? : ((prune ps).slice.map (·.s))[c₂]? = some (ps[t₂]'ht₂).s := by
+        rw [hsp₂]
+        exact hmid₂?
+      have heq : c₁ = c₂ := by omega
+      rw [← heq] at hS₂c?
+      rw [hS₂c?] at hS₁c?
+      simp at hS₁c?
+      exact hne_set t₁ t₂ ht₁ ht₂ (by omega) hne₁ hS₁c?.symm
+  omega
 /-! ## `merge` (det:1092–1255) -/
 
 /-- The `merge` operation: identity for the basic Muller–Schupp construction.
