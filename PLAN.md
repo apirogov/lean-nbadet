@@ -1616,3 +1616,22 @@ in the mᵢ = k world (candidate: k on the chain ties the rank-k entry's fate to
 the σ-relocation; or the ψ-exactness + reducedSucc-disjointness route).
 Practical plan: split case 1 into mᵢ > k (v' works, rank part closes) and
 mᵢ = k (separate kill, possibly via h_hat/hat_not + chain membership).
+
+## Case-1 close: 95% drafted; two omega/unification tangles remain
+
+Full draft written (survivor + index + arity + hrank_v + rank dichotomy with
+the mᵢ>k drop engine + order bridge for LC (2p<2B+1 via hp_le+hB_ge) and RC
+(p<B), p=B skeleton kill via hps2+he_r+h_fact3/h_meq/h_drop'/hrank_c).
+Draft reverted (not compiling); remaining tangles:
+1. Bridge call-sites want h₁ as (prune-slice[pos_i1]).s = (step[t]).s — fix:
+   keep hps_star : ... = e_star.s and pass `(by rw [hps_star, hE])`. (Verified
+   the fix shape; the surrounding errors were: `rw [← hE]` in he_r, `.elim` on
+   the final h_res application.)
+2. omega tangles: (a) the hsame2 disjointness-absurd chain mis-elaborates
+   (omega-proof term where a membership is expected); (b) the final
+   kcutLast<kcutLast omega-kill fails internally (an Exists.choose atom from
+   the context enters omega's coefficient list). Fixes to try: restate the
+   absurd as `exact absurd (show (0:ℕ)=1 by ...) (by omega)`; or generalize
+   the rank-atoms via `set` before omega; or replace omega by explicit
+   Nat.lt_irrefl-chains. Staged sorries would be: mᵢ=k (hv'rk ≥-case) and the
+   p=B hps2-core (baseline needs 5, hook already considered).
