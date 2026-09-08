@@ -4307,6 +4307,64 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                 have hx_le := pairwise_lt_le_getLast hinc x hx
                 rw [hlast] at hx_le
                 simpa using hx_le
+              -- The k-cut stability transfers to the boundary ranks: mᵢ = mᵢ₊₁.
+              have h_meq : kcutLast k (profileAt nba w haccept ms0 hinit htrans i)
+                  = kcutLast k
+                      (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
+                have hs := hstable i hi
+                rw [kcutLast, kcutLast, hs]
+              -- Persistence route, ≥k exclusion: any c'-node strictly right of
+              -- the new σ-node with rank ≤ mᵢ − 1 forces (via the landing
+              -- engine) a chain node w with rank ≤ mᵢ − 1 onto the new σ-path;
+              -- the boundary engine then excludes rank w ≥ k, so the landing
+              -- witness has rank < k (the raw <k witness for the sub-case
+              -- assembly below).
+              have h_land_lt_k : ∀ v' : Fin
+                  (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                  ((pos_i1 : ℕ) < (v' : ℕ)) →
+                  ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank v' : ℕ)
+                    < kcutLast k (profileAt nba w haccept ms0 hinit htrans i) →
+                  ∃ z : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity,
+                    ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank z : ℕ)
+                      ∈ rankProfile
+                        (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1 ∧
+                    ((z : ℕ) ≤ (v' : ℕ)) ∧
+                    ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank z : ℕ) < k := by
+                intro v' hv'_lt hv'_le
+                have harity_pos : 1 ≤ (macroStateSeq nba ms0 w htrans
+                    (i + 1)).comp.arity := by
+                  have := pos_i1.isLt; omega
+                have hfuel : (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity - 1 + 1
+                    = (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity := by omega
+                -- the landing: the chain from the new σ-node reaches w ≤ v'
+                obtain ⟨z, hz_mem, hz_le, hz_rank⟩ :=
+                  walkUp_landing (macroStateSeq nba ms0 w htrans (i + 1)).comp v'
+                    ((macroStateSeq nba ms0 w htrans (i + 1)).comp.arity - 1) pos_i1
+                    hv'_lt (by
+                      have h3 := h_fact3
+                      have hme := h_meq
+                      omega)
+                    (by have := v'.isLt; omega)
+                rw [hfuel] at hz_mem
+                have hmem_prof : ((macroStateSeq nba ms0 w htrans
+                    (i + 1)).comp.rank z : ℕ) ∈ rankProfile
+                    (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1 := by
+                  rw [rankProfile, List.mem_reverse]
+                  exact hz_mem
+                -- the ≥k case contradicts the boundary engine
+                have hlt_cut : ((macroStateSeq nba ms0 w htrans
+                    (i + 1)).comp.rank z : ℕ)
+                    < kcutLast k (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
+                  rw [← h_meq]
+                  omega
+                refine ⟨z, hmem_prof, hz_le, ?_⟩
+                by_contra hge
+                push_neg at hge
+                have hlt_k := rankProfile_lt_kcutLast_lt_k
+                  (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1 k
+                  ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank z : ℕ)
+                  hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
+                omega
               sorry
 
           · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
