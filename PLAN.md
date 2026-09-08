@@ -1560,3 +1560,23 @@ Baseline raised 2 -> 4 so the soundness residual can be staged as separate
 obligations per commit (0-error full build still enforced; sorry list printed
 every commit). Endgame target unchanged: 2 sorries (parameterized h_res +
 hgreen), then 0. No more structural contortions to fit the count.
+
+## Case-1 v'-construction: drafted, two details open (uncommitted draft reverted)
+
+Draft (in session notes): survivor of the 2B+1 entry via
+nonempty_entry_survives_prune_rank_le + List.mem_iff_getElem index extraction +
+arity-fit (h_arity + normalize_length omega) + hrank_v (hrank_c simp pattern at
+v'') + the RANK PART CLOSED: dichotomy on e_v.r vs kcutLast —
+normalize_dense_rank_le (count bound) if <, normalize_dense_rank_le_of_missing
+(drop engine, k missing via h_hat_not, k < mᵢ via h_mi_gt) if =.
+Two blockers before it compiles:
+1. h_mi_gt : j₀ < p → k < kcutLast — needs j₀ < p IN SCOPE in the case-1
+   branch (hj₀p not currently available there; j₀ is the rank-k position,
+   u-identification pattern exists at 4149-4153).
+2. omega atom-linking in the hlt-branch: h1 (normalize_dense_rank_le) uses the
+   normalize-getElem with the LEMMA'S proof-shape; heq/hv''_eq use hv''_lt —
+   the getElem proof-args must be made syntactically identical (restate h1's
+   index-proof to match, or generalize the pruned rank into a local r first).
+Order part (pos_i1 < v'' via prune_survivor_index_lt, casing on h_slot; the
+p = B sub-case in the RC-slot form needs its own counting-kill: α̃ =
+#{pruned < mᵢ} ≤ mᵢ − 1 since k < mᵢ is missing) remains staged.
