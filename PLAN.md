@@ -1603,3 +1603,16 @@ For the case-1 v' (survivor of the mᵢ-entry): the "<" case of the dichotomy
   If it genuinely requires case analysis, the case-1 rank part may need the
   same ψ-exactness + reducedSucc-disjointness argument used for the "<k"
   exclusion in the v'-plan (r ≠ k there).
+
+## Resolution shape for k < mᵢ (follow-up to 613e255)
+
+kcut k p = takeWhile (· < k) ++ [first element ≥ k]; kcutLast = that boundary
+rank. Chain strictly increasing ⟹ mᵢ > k ⟺ k ∉ profileAt i (k not on the old
+chain from pos_i). step3_4_combined gives mᵢ ≥ k UNCONDITIONALLY (mᵢ < k would
+freeze the profile forever, contra C1) — so only the sub-case mᵢ = k remains:
+there the case-1 v' survivor has pruned rank k and new rank #{pruned < k} ≥ k
+(hfrozen) = mᵢ, so the v' rank-bound FAILS and case 1 needs separate treatment
+in the mᵢ = k world (candidate: k on the chain ties the rank-k entry's fate to
+the σ-relocation; or the ψ-exactness + reducedSucc-disjointness route).
+Practical plan: split case 1 into mᵢ > k (v' works, rank part closes) and
+mᵢ = k (separate kill, possibly via h_hat/hat_not + chain membership).
