@@ -1357,3 +1357,39 @@ pruned rank ∈ [k, mᵢ] (≥ k by the ψ-disjointness argument, ≤ mᵢ by
 absorption) and its dense rank < mᵢ — the descent must land on it (contra:
 a visited ≥k node with dense rank < mᵢ) or be shielded by a <k survivor;
 iterate.  NEXT SESSION: formalize the descent-step lemma.
+
+## THE FINAL UNIT, REFINED (Sep 6, cont. 4): the descent LANDING is FORCED
+Key simplification discovered while scoping: the shield-iteration is UNNECESSARY.
+The new component's parent is "nearest RIGHT slot with smaller rank" (the
+generic Component machinery: parent_right_of + parent_rank_lt apply to c_{i+1}
+for free).  So along the new chain from σ, for ANY chain-node u with the
+q_{j*}-survivor slot v strictly right of u and rank(v) < rank(u): the parent
+of u is the NEAREST such node, hence pos(parent(u)) ≤ pos(v).  The chain
+positions strictly increase and are bounded by pos(v); the step that would
+jump PAST v contradicts nearest-ness.  Therefore the chain LANDS ON v exactly.
+Then: v on the chain with rank(v) ∈ [k, mᵢ) (≥ k by the ψ-disjointness
+argument: a survivor with pruned rank ρ < k IS the ψ-exact survivor of the old
+rank-ρ position — pruned ranks are distinct (h_dist) — so its set is that
+position's RC-set, and reducedSucc-pairwise-disjointness (Pipeline:268) forces
+the positions equal, contra rank q_{j*} = mᵢ > k ≥ ρ) contradicts "every chain
+node with rank ≥ k has rank ≥ mᵢ₊₁ = mᵢ".
+FOUR INGREDIENTS remain, in dependency order:
+  (D) chain-landing lemma: for the Component tree, if v is right of u with
+      rank v < rank u, the walkUp-chain from u contains v.  [induction on
+      walkUp fuel + parent_right_of + parent_rank_lt; ~40 lines; PURE ENGINE]
+  (B) ψ-disjointness: survivor pruned rank < k ⟹ set = RC(old position of
+      that rank).  [h_dist + psi_survivor_rank_exact + reducedSucc-disjoint;
+      ~30 lines; needs the <k-ψ-identification corollary packaged]
+  (C) order-preservation: the q_{j*}-survivor slot is right of σ.
+      [survivors preserve pre-slice order; check existing walk lemmas]
+  (A) EXISTENCE of the q_{j*}-survivor: the RC(q_{j*})-entry must be nonempty.
+      THIS IS THE NESTING GAP AGAIN: needs q_{j*}'s set ⊇ (or ∋ a state of)
+      the run state's set — the construction-design invariant the thesis
+      consumes silently (det:602–609) and our rank-derived tree lacks.
+      Honest options: (i) prove a restricted nesting fact for CHAIN nodes
+      (plausibly true: parent sets ⊇ child sets along k-cut-stable chains?);
+      (ii) re-derive the contradiction without (A) (e.g. via the absorbed-
+      holder analysis: if RC(q_{j*}) is empty its rank mᵢ enters some holder's
+      trailing, dropping that holder's pruned rank ≤ mᵢ — chase where that
+      holder sits relative to σ).
+(D),(B),(C) are bankable engine work; (A) is the open mathematical core.
