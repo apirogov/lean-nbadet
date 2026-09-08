@@ -1447,3 +1447,29 @@ REMAINING (all in-leaf assembly in Soundness's live case):
     empty) is the last mathematical risk; fallback: chase the absorbed-
     holder analysis (PLAN cont. 4 option ii).
 Hook: 0 errors, 2 sorries (leaf final assembly + hgreen), baseline 2.
+
+## IN-LEAF ASSEMBLY STARTED (Sep 6, cont. 7): >=k sub-case EXCLUDED
+Committed 68e0621, in the live leaf right before the sorry:
+  - `h_meq`: kcutLast k (profileAt i) = kcutLast k (profileAt (i+1)) — the
+    boundary stability (congrArg over hstable's profileEqk).
+  - `h_land_lt_k`: ANY c'-node v' with pos_i1 < v' and rank v' <= m_i - 1
+    yields a landing witness w ON the new sigma-path (rank w in rankProfile
+    c' pos_i1) with w <= v' and rank w < k.  Proof: walkUp_landing (fuel :=
+    arity-1, condition v' <= pos_i1 + arity - 1 always true) + the >=k case
+    killed by rankProfile_lt_kcutLast_lt_k against kcutLast = m_{i+1} = m_i.
+    This is the >=k sub-case kill, packaged as an EXISTENCE of the raw <k
+    witness.  All ingredients verified; zero open risk.
+REMAINING in the leaf (one sorry):
+  (i) the <k sub-case kill: from h_land_lt_k's witness w (rank rho < k):
+      E3 (kcut_mem_lt + hstable + kcut_subset_self) puts rho on the OLD path;
+      rankProfile_mem_pos + rank-injectivity give the old node a with
+      rank a = rho; E6 (normalize_dense_rank_eq_of_lt_k + hfrozen + h_val +
+      step_rank_lt_poolSize_is_rightChild) identifies w's entry as the
+      RC(a)-survivor at slot 2a+1; the landing's w <= v' + slot-order gives
+      a <= v'-position-analog; walkUp_later_right gives a > B (old-path
+      order) — contradiction (modulo the v'-exhibit).
+  (ii) the v'-exhibit (E5): RC(B)'s survivor — the existence gap (RC(B) =
+      reducedSucc(B) \ accept may be empty); fallback: absorbed-holder chase.
+  (iii) the h_pos case-(b) (nonempty-between) and the all-empty-prefix
+      discard sub-case (PLAN cont. 4) — feed into the same machinery.
+Hook: 0 errors, 2 sorries (leaf + hgreen), baseline 2.
