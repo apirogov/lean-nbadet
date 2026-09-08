@@ -1531,3 +1531,25 @@ In the leaf, after h_land_lt_k (all machine-checked, 0 errors):
     ≤ mᵢ−1; position via the pruned-index→slot order bridge) ⟹ h_land_lt_k
     ⟹ the <k witness ⟹ E3+E6+E7 assembly + slot order ⟹ contradiction.
 Hook: 0 errors, sorry count 2 (leaf residual + hgreen), baseline 2.
+
+## Order-bridge complete (991fdbe, 7fc1379)
+
+- `pruneWalk_sets_spec` (Pipeline ~613): the walk's final slice sets =
+  acc sets ++ (held :: nonempty rest) sets in pre-slice order. Proof: induction
+  on rest, cases on held; `set acc'` + `simp only [pruneWalk, hne, if_true, ← hacc']`
+  then `rw [ih (some e) [] acc']` (fold the accumulator literal back via ← hacc'
+  BEFORE applying the IH, else simp's map/reverse shuffling breaks the match).
+- `prune_survivor_sets_split`: pruned sets = (take t).filter.map ++ [ps[t].s] ++
+  (drop (t+1)).filter.map for nonempty t. Uses conv-lhs + take_append_drop +
+  `htake : ps.take (t+1) = ps.take t ++ [ps[t]] := by simp`.
+- `prune_survivor_index_lt` (THE order bridge): pairwise-disjoint ps, t₁ < t₂
+  nonempty, survivors i₁ i₂ with matching sets ⟹ i₁ < i₂. Three claims:
+  i₁ ≤ c₁ (past take ⟹ later entry, disjointness contra), c₂ ≤ i₂ (within take
+  ⟹ earlier entry), c₁ < c₂ (middle positions; c₂=c₁ case collapses the two
+  middle sets). Helpers: mem_take_idx, mem_drop_idx, mem_map_preimage
+  (list-induction pre-image extraction — Mathlib's mem_map.mp/rcases on a
+  membership in a STUCK map term trips dependent elimination), and
+  split_getElem_left/right (if_pos/if_neg based, NOT split — `split` on the
+  getElem?_append if trips dependent elimination at map instances).
+- Next: in-leaf residual (re-parameterize h_res to take the v', construct v' in
+  cases 1/3, h_val sub-block, assemble the <k kill), then hgreen, then WP-4.
