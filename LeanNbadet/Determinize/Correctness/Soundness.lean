@@ -4500,13 +4500,158 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               -- onto the closest nonempty strictly between e*'s slot lo and
               -- 2B+1; that entry's survivor is the v′ for h_res.
               have h_res3 : ∀ lo : ℕ, lo < 2*(B:ℕ)+1 →
+                  (∃ hlo' : lo < (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i)).length,
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))[lo]'hlo') = e_star) →
                   (∃ m, lo < m ∧ m < 2*(B:ℕ)+1 ∧ ∃ hm : m <
                     (step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i)).length,
                     ((step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i))[m]'hm).s.Nonempty) → False := by
-                intro lo hlo hbet
-                sorry
+                intro lo hlo hlo_star hbet
+                have hj_empty : ¬(((step nba (macroStateSeq nba ms0 w htrans i).comp
+                    (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) := by
+                  -- supplied by the callers (the hRCB-false world) — staged
+                  sorry
+                -- the largest nonempty slot strictly between lo and 2B+1:
+                -- descend from 2B; the first nonempty from the top is the max.
+                have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2*(B:ℕ) →
+                    (∃ m, lo < m ∧ m ≤ k₀ ∧ ∃ hm : m <
+                        (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i)).length,
+                      ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))[m]'hm).s.Nonempty) →
+                    ∃ m, lo < m ∧ m ≤ k₀ ∧
+                      (∃ hm : m < (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i)).length,
+                        ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))[m]'hm).s.Nonempty) ∧
+                      (∀ m', m < m' → m' ≤ k₀ → ∀ hm' : m' <
+                          (step nba (macroStateSeq nba ms0 w htrans i).comp
+                            (w i)).length,
+                        ¬(((step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))[m']'hm').s.Nonempty)) := by
+                  intro k₀
+                  induction k₀ with
+                  | zero => intro _ hex; obtain ⟨m, hm1, hm2, _, _⟩ := hex; omega
+                  | succ k₁ ih =>
+                    intro hk₁ hex
+                    have hk1L : k₁ + 1 < (step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i)).length := by
+                      rw [hlen_step]; have := B.isLt; omega
+                    by_cases htop : ∃ hm : k₁ + 1 <
+                        (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i)).length,
+                      ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))[k₁+1]'hm).s.Nonempty
+                    · refine ⟨k₁+1, ?_, by omega, htop, ?_⟩
+                      · obtain ⟨mm, hmm1, hmm2, _, _⟩ := hex; omega
+                      · intro m' hm'1 hm'2 hm'len hcon
+                        omega
+                    · obtain ⟨mm, hmm1, hmm2, hmm3⟩ := hex
+                      have hmm2' : mm ≤ k₁ := by
+                        rcases Nat.lt_or_ge mm (k₁+1) with hlt' | hge'
+                        · omega
+                        · have heq'' : mm = k₁ + 1 := by omega
+                          subst heq''
+                          exact absurd hmm3 htop
+                      obtain ⟨m'', hm1'', hm2'', hm3'', hm4''⟩ := ih (by omega)
+                        ⟨mm, hmm1, hmm2', hmm3⟩
+                      refine ⟨m'', hm1'', by omega, hm3'', ?_⟩
+                      intro m' hm'1 hm'2 hm'len hcon
+                      rcases Nat.lt_or_ge m' (k₁+1) with hlt' | hge'
+                      · exact hm4'' m' hm'1 (by omega) hm'len hcon
+                      · have heq' : m' = k₁ + 1 := by omega
+                        subst heq'
+                        exact htop ⟨hm'len, hcon⟩
+                obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2*(B:ℕ)) (by omega)
+                  (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
+                      exact ⟨m₀, hm01, by omega, hm03⟩)
+                -- the absorber: the m-entry's survivor has rank ≤ mᵢ
+                obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
+                  prune_survivor_le_of_empty_between
+                    (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) m
+                    (2*(B:ℕ)+1) hm hB_slot_lt (by omega) hmne hj_empty
+                    (by intro m'' hm''1 hm''2 hm''len hcon
+                        exact hmaxi m'' hm''1 (by omega) hm''len hcon)
+                have h_slice : (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                    (w i))).slice =
+                    (pruneWalk (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) none []
+                      (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+                  simp only [prune]
+                have hs_prune : s ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                    (w i))).slice := by
+                  rw [h_slice]; exact List.mem_reverse.mpr hs_mem
+                obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp hs_prune
+                have hv''_gt : (pos_i1 : ℕ) < v'' := by
+                  have hstep_disj := step_pairwise_disjoint nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i)
+                  have hps_star : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[(pos_i1 : ℕ)]'hlen_n).s = e_star.s := by
+                    subst hsame
+                    have hpe : hn_s = hlen_n := Subsingleton.elim _ _
+                    rw [hpe] at hn_s_eq
+                    rw [hn_s_eq]
+                    exact he_s_s
+                  obtain ⟨hlo'', hlo_get⟩ := hlo_star
+                  have hv''_set : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[v'']'hv''_lt).s =
+                    ((step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))[m]'hm).s := by
+                    rw [hv''_eq]; exact hs_set
+                  exact prune_survivor_index_lt
+                    (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) hstep_disj
+                    hlo'' hm (by omega) (by rw [hlo_get]; exact hne_star) hmne
+                    hlen_n hv''_lt (by rw [hps_star, hlo_get]) hv''_set
+                have hv''_arity : v'' <
+                    (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity := by
+                  have h1 := h_arity
+                  have h2 := normalize_length (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice
+                  omega
+                have hv''_n : v'' < (normalize (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice).length := by
+                  have h2 := normalize_length (prune (step nba
+                    (macroStateSeq nba ms0 w htrans i).comp (w i))).slice
+                  omega
+                have hrank_v : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank
+                    (⟨v'', hv''_arity⟩ :
+                      Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
+                    = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))).slice)[v'']'hv''_n).r := by
+                  simp only [macroStateSeq, macroTransition, msComponentTransition,
+                    preSliceToComponent_normalize, preSliceToComponent,
+                    List.get_eq_getElem, Fin.val_mk]
+                  rfl
+                have hs_rle' : s.r ≤ kcutLast k (profileAt nba w haccept ms0 hinit
+                    htrans i) := by
+                  have h1 := hs_rle
+                  have h2 := hB_r
+                  omega
+                have hv'rk : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank
+                    (⟨v'', hv''_arity⟩ :
+                      Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
+                    < kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+                  rw [hrank_v]
+                  have heq : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))).slice[v'']'hv''_lt).r = s.r := by rw [hv''_eq]
+                  rcases Nat.lt_or_ge s.r
+                      (kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) with hlt | hge
+                  · have h1 : ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                        (w i))).slice)[v'']'hv''_n).r
+                        ≤ ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice[v'']'hv''_lt).r :=
+                      normalize_dense_rank_le (prune (step nba
+                        (macroStateSeq nba ms0 w htrans i).comp (w i))).slice v'' hv''_lt
+                        h_dist
+                    omega
+                  · -- s.r = mᵢ: the drop engine needs k < mᵢ; the mᵢ = k corner
+                    -- is staged.
+                    sorry
+                exact (h_res (⟨v'', hv''_arity⟩ :
+                  Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) hv''_gt
+                hv'rk).elim
               -- The mᵢ-rank's holder case split (rank-provenance):
               by_cases hRCB : ((step nba (macroStateSeq nba ms0 w htrans i).comp
                   (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty
@@ -4696,7 +4841,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                       (w i))[m]'hm).s.Nonempty
                   · -- case 3: the closest such nonempty's survivor = the v′
                     exact (h_res3 (2*(p:ℕ))
-                      (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega) hbet).elim
+                      (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
+                      ⟨h2p, hE⟩ hbet).elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ) < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
@@ -4727,7 +4873,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                       (w i))[m]'hm).s.Nonempty
                   · -- case 3: the closest such nonempty's survivor = the v′
                     exact (h_res3 (2*(p:ℕ)+1)
-                      (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega) hbet).elim
+                      (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
+                      ⟨h2p1, hE⟩ hbet).elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ)+1 < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
