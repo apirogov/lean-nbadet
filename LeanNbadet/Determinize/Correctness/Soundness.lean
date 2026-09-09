@@ -4644,9 +4644,28 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                         (macroStateSeq nba ms0 w htrans i).comp (w i))).slice v'' hv''_lt
                         h_dist
                     omega
-                  · -- s.r = mᵢ: the drop engine needs k < mᵢ; the mᵢ = k corner
-                    -- is staged.
-                    sorry
+                  · -- s.r = mᵢ. If mᵢ > k: the drop engine (k ∈ pruned ranks is
+                    -- missing, h_hat_not) gives ≤ s.r − 1 < mᵢ. If mᵢ = k: the
+                    -- survivor's pruned rank IS k — contra h_hat_not directly.
+                    have hs_eq : s.r = kcutLast k (profileAt nba w haccept ms0 hinit
+                        htrans i) := by omega
+                    rcases Nat.lt_or_ge k
+                        (kcutLast k (profileAt nba w haccept ms0 hinit htrans i))
+                      with hmik | hmike
+                    · have h2 := normalize_dense_rank_le_of_missing (prune (step nba
+                          (macroStateSeq nba ms0 w htrans i).comp (w i))).slice h_dist
+                          v'' hv''_lt s.r heq k (by omega) h_hat_not
+                      omega
+                    · have hsk : s.r = k := by
+                        have h3 := h_step3_4 i hi
+                        omega
+                      have hmem : k ∈ ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+                          (w i))).slice.map (·.r)) := by
+                        apply List.mem_map.mpr
+                        refine ⟨_, List.getElem_mem hv''_lt, ?_⟩
+                        rw [hv''_eq]
+                        exact hsk
+                      exact absurd hmem h_hat_not
                 exact (h_res (⟨v'', hv''_arity⟩ :
                   Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) hv''_gt
                 hv'rk).elim
