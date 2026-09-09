@@ -4504,16 +4504,14 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                       (w i)).length,
                     ((step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i))[lo]'hlo') = e_star) →
+                  ¬(((step nba (macroStateSeq nba ms0 w htrans i).comp
+                      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
                   (∃ m, lo < m ∧ m < 2*(B:ℕ)+1 ∧ ∃ hm : m <
                     (step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i)).length,
                     ((step nba (macroStateSeq nba ms0 w htrans i).comp
                       (w i))[m]'hm).s.Nonempty) → False := by
-                intro lo hlo hlo_star hbet
-                have hj_empty : ¬(((step nba (macroStateSeq nba ms0 w htrans i).comp
-                    (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) := by
-                  -- supplied by the callers (the hRCB-false world) — staged
-                  sorry
+                intro lo hlo hlo_star hj_empty hbet
                 -- the largest nonempty slot strictly between lo and 2B+1:
                 -- descend from 2B; the first nonempty from the top is the max.
                 have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2*(B:ℕ) →
@@ -4842,7 +4840,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   · -- case 3: the closest such nonempty's survivor = the v′
                     exact (h_res3 (2*(p:ℕ))
                       (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
-                      ⟨h2p, hE⟩ hbet).elim
+                      ⟨h2p, hE⟩ hRCB hbet).elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ) < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
@@ -4874,7 +4872,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                   · -- case 3: the closest such nonempty's survivor = the v′
                     exact (h_res3 (2*(p:ℕ)+1)
                       (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
-                      ⟨h2p1, hE⟩ hbet).elim
+                      ⟨h2p1, hE⟩ hRCB hbet).elim
                   · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
                     have hbet2 : ∀ m, 2*(p:ℕ)+1 < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
                         (step nba (macroStateSeq nba ms0 w htrans i).comp
