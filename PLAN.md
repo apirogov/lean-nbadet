@@ -1667,3 +1667,72 @@ hmike_eq) — contra hRCB. NOTE: this kill USES hRCB, so in h_res3's world
 rank dichotomy needs its own treatment (candidate: the survivor's set ≠ e*'s
 set, but h_ne_k is e*-specific — needs the analog for the between-entry, or
 the h_hat consolidation argument). Remaining: h_res3, h_res assembly, hgreen.
+
+
+## h_res diagnosed (this session, GLM+Kimi): statement unprovable as generalized;
+## correct content = strict k-cut shrink (thesis step 4, det:1518–1532)
+
+### Session recap
+- h_res3 CLOSED (2 commits): max-selection descent onto the closest nonempty
+  strictly between e*'s slot and 2B+1; absorber prune_survivor_le_of_empty_between;
+  sliceRev/index/order bridges; hj_empty parameterized (both case-3 call sites in
+  the hRCB-negative world, typechecker-verified); the mᵢ=k "corner" killed by
+  h_hat_not (s.r = mᵢ = k makes k a pruned rank — contradiction). Sorries 4 → 2
+  (h_res body 4498, hgreen ~4956).
+
+### Why h_res is unprovable as stated (v' arbitrary)
+h_res : ∀ v' > pos_i1, rank(v') < kcutLast(i) → False. A k-STABLE world can
+carry frozen ranks < k in the new chain's root-side tail (walk from pos_i1 goes
+rightward toward smaller ranks; tail members are right of pos_i1 with rank < k ≤
+mᵢ): such a world satisfies all leaf hypotheses WITH a legal v'. Hence the leaf's
+content is not the arbitrary-v' kill; it is the THESIS statement: rank-k removed
+(prune min-consolidation loses it) ⟹ the run-profile's k-cut SHRINKS strictly:
+
+  profileLT (kcut k (profileAt (i+1))) (kcut k (profileAt i))
+
+contradicting profileEqk (hstable) via profileLT_irrefl (ProfileTheory 1453).
+
+### Why the machinery ~already exists
+- prune semantics (thesis det:404–429 verified = our pruneWalk): surviving set's
+  rank = min over its block [x_i, x_{i+1}); red = img(α̂)\img(α̃) = ranks losing
+  every block-min.
+- Density gap: k ∉ pruned ranks ⟹ every pruned rank > k reranks ≤ rank−1
+  (normalize_dense_rank_le_of_missing, Pipeline ~1654) — EXISTING.
+- The ψ/ANC family (Hpsi.lean + hmono_step, Soundness 1638–3631):
+  * rc_survives_position_exact: rank-<k old positions' RC children survive with
+    pruned rank EXACTLY = old rank;
+  * h_ψ_pos_lt: ψ position-monotone; h_classify: every pruned rank < k classifies
+    to an old <k position;
+  * h_ψ_parent: c₁.parent (ψ j) = Option.map ψ (c_i.parent j) (rank j < k);
+  * cross_component_profileLEk_chain (RankTree 1603): pointwise-rle chain
+    profileLEk from rank-le + parent-exact ψ on a parent-closed predicate.
+- hmono_step's shape: rp(ρ(i+1)) ⪯ₖ rp c_i p ⪯ₖ rp c_i pos_i = profileAt i;
+  strictness can only live in the transition step (2→3) — the k-cut's boundary
+  element m ≥ k (h_step3_4) whose successor-image drops (missing k) or vanishes.
+
+### Route A (chosen): strict-cut lemma
+lemma profileLT_of_red ... : k red at step i (i ≥ stable zone, domRank-floor,
+  hfrozen, hpool) → profileLT (kcut k (profileAt (i+1))) (kcut k (profileAt i)).
+Proof shape: mirror hmono_step's decomposition; <k prefix preserved EXACTLY
+(ψ rank-exact + hfrozen ⟹ new tail = old tail elementwise); at the boundary
+depth: old boundary rank m = kcutLast(rp c_i p-region) ≥ k; its successor
+  RC(B): pruned rank ≤ m (min-consolidation), = m impossible (that'd put k... —
+  k ≠ m handled by m > k vs m = k separately; m = k ⟹ pruned-rank < k since
+  = k contrad by h_hat_not), ⟹ dense < m ⟹ lex-decrease at depth l+1, OR
+  RC(B) empty ⟹ cut shortens/lengthens into profileLT either way.
+The ONE new sub-lemma expected: boundary-successor depth-alignment — the new
+k-cut's length-(l]+1) element IS on the chain at the depth below the ψ-tail
+(c₁.parent-relation of the ψ-tail-top to the boundary's successor region;
+check hpsi_slot_eq/prune_survivor_rank_ge for half of it).
+mᵢ = k does NOT need a case split: boundary rank = k ⟹ successor's pruned-rank
+≤ k, ≠ k (h_hat_not), < k ⟹ lex-decrease at the same depth. Uniform.
+
+### Then
+- Rewire the leaf: replace h_res/h_res3/case-1/2/3 apparatus entirely by
+  profileLT_of_red + profileEqk ⟹ False (profileLT_irrefl with maxLen/maxVal
+  from rankProfile bounds). Sorries 2 → 1 (hgreen). The case-2 absorber code
+  may be deleted wholesale (it was a handmade fragment of the same argument).
+- hgreen (WP-3, ~4956): uses k-active i.o. + the same machinery (visits_LC +
+  consolidated_rank_tracking pattern from step3_4_combined's proof is the
+  template); the never-red result is the leaf just closed.
+- WP-4: discharge the 6 free soundness hypotheses last.
