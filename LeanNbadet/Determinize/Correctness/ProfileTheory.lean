@@ -250,6 +250,59 @@ lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
   | nil => rfl
   | cons h' t => rfl
 
+/-- **Boundary-exclusion (the engine of k-never-red):** in a strictly
+    increasing list whose k-cut ends at the boundary rank `m ≥ k` (with `m` on
+    the list), every element strictly below `m` is strictly below `k` — the
+    boundary is the FIRST element ≥ k, so nothing in `[k, m)` lies on the list. -/
+lemma kcutLast_members_below {k m x : ℕ} {l : List ℕ}
+    (hinc : l.Pairwise (· < ·)) (hml : kcutLast k l = m) (hmem : m ∈ l)
+    (hge : k ≤ m) (hxl : x ∈ l) (hxlt : x < m) : x < k := by
+  induction l with
+  | nil => cases hxl
+  | cons a l' ih =>
+    cases hinc with
+    | cons hall ht =>
+      rcases List.mem_cons.mp hxl with hx_eq | hxmem
+      · -- x = a
+        by_cases hak : a < k
+        · rw [hx_eq]; exact hak
+        · -- a ≥ k: the cut is the singleton [a], so m = a; but x = a < m = a
+          unfold kcutLast at hml
+          rw [kcut_cons_ge_of_le k a l' (by omega : k ≤ a)] at hml
+          rw [List.getLast?_singleton, Option.getD_some] at hml
+          rw [hx_eq] at hxlt
+          omega
+      · -- x ∈ l'
+        by_cases hak : a < k
+        · -- the cut gains the head: kcutLast is preserved (l' ≠ [] since m ≥ k > a ∈ l')
+          have hl'ne : l' ≠ [] := by
+            intro hnil
+            subst hnil
+            rw [List.mem_singleton] at hmem
+            subst hmem
+            unfold kcutLast at hml
+            rw [kcut_singleton k m, List.getLast?_singleton, Option.getD_some] at hml
+            omega
+          have hlast : kcutLast k (a :: l') = kcutLast k l' := by
+            unfold kcutLast
+            rw [kcut_cons_lt_of_lt k a l' hak]
+            cases hkc : kcut k l' with
+            | nil => exact absurd hkc (kcut_ne_nil_of_ne_nil hl'ne)
+            | cons c t => simp
+          have hmem' : m ∈ l' := by
+            rcases List.mem_cons.mp hmem with hm_eq | hmem'
+            · subst hm_eq
+              omega
+            · exact hmem'
+          exact ih ht (hlast.symm.trans hml) hmem' hxmem
+        · -- a ≥ k: the cut is the singleton [a], so m = a; then x ∈ l' gives a < x < a
+          unfold kcutLast at hml
+          rw [kcut_cons_ge_of_le k a l' (by omega : k ≤ a)] at hml
+          rw [List.getLast?_singleton, Option.getD_some] at hml
+          subst hml
+          have := hall x hxmem
+          omega
+
 private lemma list_lt_cons_cons {X' Y' : List ℕ} (d : ℕ) :
     d :: X' < d :: Y' ↔ X' < Y' := by
   constructor
