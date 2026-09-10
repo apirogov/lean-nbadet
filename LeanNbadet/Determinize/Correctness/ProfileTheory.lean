@@ -1654,7 +1654,7 @@ private lemma kcut_eq_self_of_all_lt (k : ℕ) (p : List ℕ)
 
 /-- Helper: if `b` has an element `≥ k`, then `kcut k (b ++ suffix) = kcut k b`.
     Boundary is inside `b`, so the suffix has no effect. -/
-private lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
+lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
     (hb : ∃ e ∈ b, k ≤ e) : kcut k (b ++ suffix) = kcut k b := by
   obtain ⟨e, he, hek⟩ := hb
   have hne : kp k e = false := by simp [kp, hek]
