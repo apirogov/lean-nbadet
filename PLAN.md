@@ -1736,3 +1736,107 @@ mᵢ = k does NOT need a case split: boundary rank = k ⟹ successor's pruned-ra
   consolidated_rank_tracking pattern from step3_4_combined's proof is the
   template); the never-red result is the leaf just closed.
 - WP-4: discharge the 6 free soundness hypotheses last.
+
+
+# ============================================================
+# GRINDABLE BREAKDOWN: the h_res leaf (step-4, k-never-red) → profileLT_of_red
+# (written for a worker that executes items mechanically, top to bottom)
+# ============================================================
+
+## Target
+lemma profileLT_of_red (same fixed context as hmono_lemma) :
+  ∀ i, 1 ≤ i → k ∉ (prune (step ... i)).slice.map (·.r) → [+ domRank k form]
+    → profileLT (kcut k (profileAt (i+1))) (kcut k (profileAt i))
+
+Then the leaf (h_res, Soundness ~3736–3660) closes by:
+  hstable i hi : profileEqk k (profileAt i) (profileAt (i+1))
+  profileEqk unfolds to kcut-equality; profileLT + equality ⟹ False via
+  profileLT_irrefl (ProfileTheory 1453; check its maxLen/maxVal args and
+  instantiate with rankProfile length/value bounds — maybe need a tiny wrapper:
+  profileLT_neq : profileLT a b → a ≠ b — prove it first, 5 lines).
+
+## Phase 0 — RECON (no proving; read + write the map into PLAN.md)
+### 0.1 h_gek map (Soundness ~2016–3603, ~1600 lines)
+Deliverable: "h_gek map" section: every by_cases/rcases branch with
+input/output. Mark explicitly:
+  (a) where the ≥k boundary region of rp c_i p is handled;
+  (b) "RC ≥k parent Case B" (PLAN WP-1 round 3) — was it closed and HOW?
+  (c) "LC ≥k seam" — the analogous survivor-of-LC-with-empty-RC argument;
+  (d) any lemma of shape: successor-of-old-chain-member = new-chain member
+      (the ALIGNMENT). Candidates: parent_eq_some three-condition usages,
+      prune_slice_rank_ge_between_slots (window minimality), hpsi_slot_eq.
+
+### 0.2 Fix the statement details of profileLT_of_red
+Decide the exact hypothesis on k (the codebase's red form: hk_red via
+red_iff → ⟨h_hat, h_hat_not⟩ — probably just h_hat_not suffices) and whether
+hpool/hfrozen/hdom bounds are needed (hfrozen YES for rank-exact tail;
+hdom YES for rc_survives; hpool only if poolSize enters).
+
+## Phase 1 — SCAFFOLD (small commits, sorry count ≤ 4 always)
+### 1.1 (5 lines) profileLT_neq : profileLT a b → a ≠ b in ProfileTheory.
+### 1.2 profileLT_of_red stated (body := sorry) placed after hmono_lemma
+    (~Soundness 3660). Build. Commit. (sorries 2→3 ≤ 4.)
+
+## Phase 2 — THE PROOF as four standalone sub-lemmas
+Order: each is a separate `lemma` or `have`. Acceptance per item:
+build passes 0 errors; the item's own statement has no sorry.
+### 2.1 tail_exact — the <k-prefix correspondence.
+Statement shape: let l := (kcut k (profileAt i)).takeWhile-length...
+simpler: (kcut k (rp c₁ pos_i1)).filter? — the usable form:
+  takeWhile (· < k) (rp c₁ pos_i1) = takeWhile (· < k) (rp c_i pos_i)
+  AS LISTS (the <k head of both profiles are identical).
+Tools: rc_survives_position_exact (rank-exact images), h_ψ_parent
+(parent-exact), h_classify (no other <k ranks), hfrozen (dense = exact),
+List induction down the old chain.
+Sign-off: compiles.
+
+### 2.2 boundary_drop — the old-run-boundary's successor has dense-rank < m.
+Definitions needed FIRST (write as `let`s):
+  B := the old-chain position with c_i.rank B = kcutLast k (profileAt i)
+       (existence: kcutLast ∈ profileAt i via kcut_mem + h_step3_4;
+        uniqueness: rank-injective).
+  m := kcutLast k (profileAt i).
+Facts to prove:
+  (i) RC(B) slot's pruned survivor rank r ✓ ≤ m (min-consolidation
+      ≤ held-rank — one-line via prune_walk min lemmas / nonempty..._rank_le);
+  (ii) r ≠ m when m = k (else k ∈ pruned ranks contra h_hat_not);
+      r = m & m > k impossible/does-not-help — split m > k vs m = k here;
+  (iii) dense rank of the survivor < m ⟵ #{pruned < r} ≤ r − 1 (k missing,
+      normalize_dense_rank_le_of_missing) for the r ≥ k side; r < k side
+      only arises via trailing-min from an EMPTY slot ⟹ r green ⟹ r < k
+      active ⟹ contra domRank = k — i.e., PROVE r ≥ k from domRank-min.
+
+### 2.3 boundary_on_chain — THE flagged-hard one (possibly ready from 0.1(d)).
+Statement: the boundary's successor image-position lies on the new chain
+from pos_i1 at the depth immediately below the ψ-tail:
+  parent of the image = ψ-image of the old boundary's parent-in-chain
+  (tail-top), or the image IS the new boundary position z.
+Try in order:
+  (1) direct from 0.1(d) findings;
+  (2) parent_eq_some three conditions (position order + rank bound +
+      minimality) mirroring "RC ≥k parent Case A" (commit 57ff03b);
+  (3) fallback: the slice-level route (old PLAN decision-B): lemma
+      "k-cut cannot worsen through prune+normalize + red-overwritten
+      boundary ⟹ decreases directly" — check what WP-1 rounds already built
+      (prune_slice_rank_ge_between, profileLT_append_boundaries).
+
+### 2.4 assemble profileLT_of_red.
+Cases: if the new boundary position's rank < m → lex-decrease at depth l+1
+with equal prefix (2.1) → profileLT via
+profileLT_append_boundaries/profileLT_of_lex_of_length_eq helpers.
+If new cut SHORTER: profileLT via length route (longer-is-better);
+  but shortening needs <k green — excluded by domRank-min (prove inline).
+
+## Phase 3 — LEAF REWIRE
+Replace h_res/h_res3/case-1/2/3/h_case2 apparatus in the hne-branch with
+  have h_strict := profileLT_of_red ...
+  exact absurd (by [kcut-equality from hstable i hi]) (profileLT_neq h_strict).symm
+Delete the apparatus; build; commit. (sorries 3→2.)
+
+## Phase 4 — hgreen (WP-3)
+Template: step3_4_combined's proof (visits_LC + consolidated_rank_tracking
++ green_iff_in_slice_and_ranksAtEmpty + k-never-red = our leaf).
+  
+## Global acceptance
+0 errors always; sorry count never exceeds 4; PLAN.md updated per phase;
+each phase ends with a commit.
