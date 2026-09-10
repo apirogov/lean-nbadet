@@ -1840,3 +1840,58 @@ Template: step3_4_combined's proof (visits_LC + consolidated_rank_tracking
 ## Global acceptance
 0 errors always; sorry count never exceeds 4; PLAN.md updated per phase;
 each phase ends with a commit.
+
+
+# ============================================================
+# SESSION RESULT (Sep 10): h_res SORRY ELIMINATED - 1 sorry left (hgreen)
+# ============================================================
+
+## What closed h_res (the k-never-red core)
+The endgame's single gap (h_res) was killed by a UNIVERSAL rank-provenance
+argument replacing the planned profileLT_of_red route entirely:
+
+- The two h_res call sites (case 1: the RC(B)-survivor; h_res3: the
+  closest-nonempty absorber's survivor) share the shape:
+  pos_i1 < v''  and  c1.rank v'' < m_i  and  v-primes pre-slice entry at slot t <= 2B+1.
+- The kill: h_land_lt_k gives a sigma-path member z with rank z < k and z <= v''.
+  The frozen-punchline chain (h_val: every value < k is a pruned raw, via
+  arity >= k from hfrozen + normalize_rank_surjective + rc_survives_position_exact;
+  then normalize_dense_rank_eq_of_lt_k) gives dense(raw) = raw below k, so z's
+  provenance position j_z (via consolidated_rank_tracking +
+  prune_preserves_low_rank_nonempty + step_rank_eq_of_set_eq +
+  step_rank_lt_poolSize_is_rightChild) has c_i.rank j_z = c1.rank z < k.
+  The cut-equality (hstable) transfers rank z to the OLD profile
+  (kcut_mem_lt + kcut_subset_self), so rankProfile_mem_pos + rank-injectivity
+  make j_z a <k OLD-CHAIN member - hence root-side of B, index j_z > B
+  (profile-prefix argument: rp pos_i = rp B ++ restB = rp j_z ++ restz;
+  the longer prefix contains the shorter; the |rp B| <= |rp j_z| case dies via
+  walkUp_rank_le_head). Then z's slot = sigma(2 j_z + 1) > sigma(t) = v''
+  (both entries nonempty; filter_nonempty_position_lt), contradicting z <= v''.
+
+## New infrastructure committed
+- RankTree: walkUp_stable, walkUp_stable_ge, rankProfile_prefix_of_mem
+  (chain membership implies rankProfile c i = rankProfile c u ++ rest).
+- ProfileTheory: kcutLast_members_below (boundary-exclusion engine);
+  kcut_append_eq_of_boundary made public.
+- Hpsi: hpsi_parent (psi preserves parents on the <k region).
+- Pipeline: prune_slice_rank_ne (the h_dist form of prune_ranks_nodup);
+  Soundness: macroStateSeq_rank_surj_succ (rank-value surjectivity for
+  i >= 1 without ms0 side conditions).
+
+## Remaining: hgreen (the LAST sorry, Soundness ~5300)
+Goal: forall j, exists i >= j, priority i = 2 * k.
+Reduction: post-i0, k active iff k in green (k never red, proven); and
+priority = 2*domRank exactly when domRank = k in green. So hgreen needs
+domRank = k infinitely often (i.e. k in green i.o.).
+Evidence available at a C1 left-child visit j >= i0 (template:
+step3_4_combined): the LC(m) entry survives; its consolidated rank
+r = min(poolSize + m :: trailing); if RC(m) is empty then c.rank m < poolSize+m
+is in the trailing, so r < the LC raw implies r in ranksAtEmpty (tracking
+Case A) implies r green; r >= k (all ingredients >= k). This gives
+domRank <= r with r green.
+OPEN QUESTION: what forces domRank = k (i.e. r = k) at visits - the stability
+of the k-cut pins the run-state slot's dense rank = dense(r) as the profile's
+LAST element (>= kcutLast = M); the missing step is the argument that the
+visit's green rank must equal k (thesis det:1533-1536 "k active i.o. + never
+red implies green i.o." uses that the thesis's k IS the stabilized dominating
+rank, which our parameterized k only bounds below).
