@@ -277,6 +277,97 @@ lemma rankProfile_mem_pos {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c
   rw [rankProfile, List.mem_reverse] at hr
   exact walkUp_mem_rank_pos c c.arity i r hr
 
+/-- The walk stabilizes once the fuel covers the remaining index range: with
+    `arity ≤ j + n` steps available, one more step changes nothing (the chain
+    from `j` moves strictly right and must have hit the root). -/
+lemma walkUp_stable {poolSize : ℕ} (c : Component Q poolSize) :
+    ∀ (n : ℕ) (j : Fin c.arity), c.arity ≤ (j : ℕ) + n →
+      walkUp c n j = walkUp c (n + 1) j := by
+  intro n
+  induction n with
+  | zero => intro j h; exact absurd h (by have := j.isLt; omega)
+  | succ n ih =>
+    intro j h
+    rw [walkUp_succ, walkUp_succ]
+    cases hpar : c.parent j with
+    | none => simp
+    | some p =>
+      simp only [hpar]
+      by_cases hjp : (j : ℕ) < (p : ℕ)
+      · rw [if_pos hjp, if_pos hjp]
+        have hpp : (j : ℕ) < (p : ℕ) := hjp
+        have : c.arity ≤ (p : ℕ) + n := by
+          have := parent_right_of c hpar; omega
+        exact congrArg _ (ih p this)
+      · rw [if_neg hjp, if_neg hjp]
+
+/-- Walking `d` steps with `d ≥ arity - j` reaches the same (full) chain as
+    any larger fuel. -/
+lemma walkUp_stable_ge {poolSize : ℕ} (c : Component Q poolSize)
+    {j : Fin c.arity} {d : ℕ} (hd : c.arity ≤ (j : ℕ) + d) (n : ℕ) :
+    walkUp c d j = walkUp c (d + n) j := by
+  induction n with
+  | zero => rw [Nat.add_zero]
+  | succ n ih =>
+    have h2 : d + (n + 1) = (d + n) + 1 := by omega
+    rw [h2, ← walkUp_stable c (d + n) j (by omega)]
+    exact ih
+
+/-- **Profile prefix (chain membership):** if `u`'s rank lies on `i`'s chain
+    (i.e. `rank u ∈ rankProfile c i`, which by rank-injectivity means `u` is a
+    node of the `parent`-path from `i` to the root), then `rankProfile c i`
+    extends `rankProfile c u` — the path from the root to `u` is the initial
+    segment of the path from the root to `i`. -/
+lemma rankProfile_prefix_of_mem {poolSize : ℕ} (c : Component Q poolSize)
+    {i u : Fin c.arity} (h : (c.rank u : ℕ) ∈ rankProfile c i) :
+    ∃ rest, rankProfile c i = rankProfile c u ++ rest := by
+  -- same-fuel split: visiting u inside i's walk splits the walk there, and
+  -- the split point's index has advanced by at least pre.length steps.
+  have key : ∀ (fuel : ℕ) (i' u' : Fin c.arity), (c.rank u' : ℕ) ∈ walkUp c fuel i' →
+      ∃ pre : List ℕ, pre.length ≤ fuel ∧ ((i' : ℕ) + pre.length ≤ (u' : ℕ)) ∧
+        walkUp c fuel i' = pre ++ walkUp c (fuel - pre.length) u' := by
+    intro fuel
+    induction fuel with
+    | zero => intro i' u' hr; cases hr
+    | succ fuel ih =>
+      intro i' u' hr
+      rw [walkUp_succ] at hr
+      rcases List.mem_cons.mp hr with hr_eq | hm
+      · have hval : c.rank u' = c.rank i' := Fin.val_injective hr_eq
+        have hue : u' = i' := c.rank_injective hval
+        subst hue
+        refine ⟨[], ?_, ?_, ?_⟩
+        · simp
+        · simp
+        · simp
+      · cases hc : c.parent i' with
+        | none => simp [hc] at hm
+        | some p =>
+          simp only [hc] at hm
+          by_cases hjp : (i' : ℕ) < (p : ℕ)
+          · rw [if_pos hjp] at hm
+            obtain ⟨pre, hplen, hidx, hpre⟩ := ih p u' hm
+            have hlen' : ((c.rank i' : ℕ) :: pre).length = pre.length + 1 := by simp
+            have hp : (i' : ℕ) < (p : ℕ) := parent_right_of c hc
+            refine ⟨(c.rank i' : ℕ) :: pre, ?_, ?_, ?_⟩
+            · simp only [hlen']; omega
+            · simp only [hlen']; omega
+            · have hfu : fuel + 1 - ((c.rank i' : ℕ) :: pre).length = fuel - pre.length := by
+                rw [hlen']; omega
+              rw [walkUp_succ, hfu]
+              simp only [hc, if_pos hjp, hpre, List.cons_append]
+          · rw [if_neg hjp] at hm; simp at hm
+  rw [rankProfile, List.mem_reverse] at h
+  obtain ⟨pre, hplen, hidx, hsplit⟩ := key c.arity i u h
+  -- the u-walk's fuel covers the remaining index range, so it is the full chain
+  have hconv : walkUp c (c.arity - pre.length) u = walkUp c c.arity u := by
+    have h1 : c.arity ≤ (u : ℕ) + (c.arity - pre.length) := by omega
+    have h2 := walkUp_stable_ge (c := c) (j := u) (d := c.arity - pre.length) h1 pre.length
+    rw [show (c.arity - pre.length) + pre.length = c.arity from by omega] at h2
+    exact h2
+  refine ⟨pre.reverse, ?_⟩
+  rw [rankProfile, hsplit, hconv, List.reverse_append, rankProfile]
+
 /-- Every rank on the `walkUp` chain from `j` is `≤ rank j` (the chain's ranks
     strictly decrease upward, starting at `rank j`). -/
 lemma walkUp_rank_le_head {poolSize : ℕ} (c : Component Q poolSize) :
