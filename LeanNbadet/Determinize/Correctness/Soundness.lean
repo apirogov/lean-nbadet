@@ -3656,6 +3656,38 @@ lemma hmono_lemma
   exact hmono_step nba w haccept ms0 hinit htrans k i
     (hpool_ge_k i) (hfrozen i) (hdomrank_ge_k i hi)
 
+/-- **Strict profile decrease under red (thesis step 4, det:1518–1532).**
+    If rank `k` is removed by `prune` (red: `k ∈ img(α̂)` but `k ∉ img(α̃)`),
+    then the run-profile's k-cut strictly decreases. Combined with stability
+    (equal k-cuts), this refutes `k` being red after `i₀`.
+    Proof roadmap (PLAN.md "GRINDABLE BREAKDOWN"): the <k prefix of the two
+    k-cuts is elementwise identical (ψ/ANC exact-rank correspondence +
+    hfrozen); the old run-boundary's successor (the mᵢ-entry region) either
+    vanishes or reranks strictly below `mᵢ` (density gap from the missing
+    rank `k`); the boundary-successor sits at the aligned chain depth
+    (boundary_on_chain sub-lemma). -/
+lemma profileLT_of_red
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ)
+    (hdomrank_ge_k : ∀ i ≥ 1,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+    (hpool_ge_k : ∀ i,
+      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
+    (hfrozen : ∀ i, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
+    (i : ℕ) (hi : 1 ≤ i)
+    (hred : k ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red) :
+    profileLT (kcut k (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+              (kcut k (profileAt nba w haccept ms0 hinit htrans i)) := by
+  sorry
+
 /-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
 
     This theorem assembles the four proof steps:

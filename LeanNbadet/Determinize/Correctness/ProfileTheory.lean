@@ -1460,6 +1460,8 @@ lemma profileLT_irrefl (a : List ℕ) : ¬profileLT a a := by
   · exact Nat.lt_irrefl _ hgtr
 
 /-- profileLT is asymmetric. -/
+lemma profileLT_neq {a b : List ℕ} (h : profileLT a b) : a ≠ b := by
+  intro hab; subst hab; exact profileLT_irrefl _ h
 lemma profileLT_asymm {a b : List ℕ} (h : profileLT a b) : ¬profileLT b a := by
   intro h2
   unfold profileLT at h h2
