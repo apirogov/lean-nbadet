@@ -2718,6 +2718,36 @@ lemma prune_ranks_nodup (ps : PreSlice Q)
   simpa using h
 
 
+/-- **Pointwise rank distinctness** (the `h_dist` form of `prune_ranks_nodup`):
+    two distinct slots of the pruned slice carry distinct ranks. -/
+lemma prune_slice_rank_ne {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+    (hb : b < (prune (step nba c x)).slice.length) (hab : a ≠ b) :
+    ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r := by
+  have hnodup : ((prune (step nba c x)).slice.map (·.r)).Nodup :=
+    prune_ranks_nodup _ (step_ranks_nodup_gen nba c x)
+  have hmaplen : ((prune (step nba c x)).slice.map (·.r)).length
+      = (prune (step nba c x)).slice.length := by simp
+  have hpw : ((prune (step nba c x)).slice.map (·.r)).Pairwise (· ≠ ·) := hnodup
+  have hga : ((prune (step nba c x)).slice.map (·.r))[a]'(by rw [hmaplen]; exact ha)
+      = ((prune (step nba c x)).slice[a]'ha).r := by
+    simp only [List.getElem_map]
+  have hgb : ((prune (step nba c x)).slice.map (·.r))[b]'(by rw [hmaplen]; exact hb)
+      = ((prune (step nba c x)).slice[b]'hb).r := by
+    simp only [List.getElem_map]
+  rcases Nat.lt_or_ge a b with hlt | hge
+  · have h := List.pairwise_iff_getElem.mp hpw a b
+      (by rw [hmaplen]; exact ha) (by rw [hmaplen]; exact hb) hlt
+    rw [hga, hgb] at h
+    exact h
+  · have h := List.pairwise_iff_getElem.mp hpw b a
+      (by rw [hmaplen]; exact hb) (by rw [hmaplen]; exact ha) (Nat.lt_of_le_of_ne hge (fun h => hab h.symm))
+    rw [hgb, hga] at h
+    exact fun hcon => h hcon.symm
+
+
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (i : Fin c.arity) (x : Symbol) :
