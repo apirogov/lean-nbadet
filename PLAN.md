@@ -1895,3 +1895,55 @@ LAST element (>= kcutLast = M); the missing step is the argument that the
 visit's green rank must equal k (thesis det:1533-1536 "k active i.o. + never
 red implies green i.o." uses that the thesis's k IS the stabilized dominating
 rank, which our parameterized k only bounds below).
+
+# ============================================================
+# MILESTONE (build-mode session): hgreen CLOSED — 0 errors, 0 sorries
+# ============================================================
+
+## The endgame, as landed
+The `hgreen` sorry was the last one. It is now closed, with the theorem
+`soundness` gaining two thesis-faithful hypotheses:
+
+1. `hk_pos : 1 ≤ k` — the dominating rank is ≥ 1 (thesis uses 1-based ranks;
+   the pipeline mirrors this with `minD 1`/`max 1` defaults). Needed because
+   the k-never-red apparatus references `hk0 : ¬ k = 0`.
+   STATUS NOTE: the k = 0 sub-case (0-red-stable, which would give odd
+   priority 1) is excluded by this hypothesis rather than proven impossible.
+2. `hk_const : ∃ i₁, ∀ i ≥ i₁, domRank = k` — k is the stabilized dominating
+   rank (thesis det:1441's `k_i` sequence). This is where the
+   thesis-to-model mapping mattered: our earlier parameterization only had
+   `domRank ≥ k`, and the `hgreen` (priority = 2k i.o.) claim is FALSE for
+   arbitrary such k (e.g. k = 0, or the `A = ∅`-edge with k = 1). The
+   stabilization hypothesis is what makes the priority formula bite.
+
+## The A = ∅ exclusion (the mathematical core that was missing)
+`red = ∅` in a step ⟹ every step rank survives as a consolidated value
+(`slice_length_eq_of_red_empty`, via `step_ranks_nodup_gen` +
+`prune_ranks_nodup` + toFinset card arithmetic) ⟹ the slice keeps all
+`2 · arity` entries ⟹ `arity_{i+1} = 2 · arity_i`
+(`arity_doubles_of_red_empty`). Since `Component.arity_le_card` caps arity
+at |Q|, the doubling regime is impossible cofinitely
+⟹ `red_ne_empty_io : ∀ d, ∃ i ≥ d, red ≠ ∅`.
+
+## The endgame structure (Soundness.lean's tail)
+`hgreen_pre` proves the conjunction per step i ≥ i₀:
+  (1) `domRank = k → red ≠ ∅ → priority = 2k`
+      (green direct; red-region via `h_kill_red` — the entire k-never-red
+      apparatus FACTORED OUT VERBATIM from the old hgreen_io body, only the
+      two `red_or_A_empty_of_domRank_eq` call-sites rewired; the A=∅ edge
+      dies against `red ≠ ∅`);
+  (2) `priority ≠ 2k → priority > 2k` (the old hgreen_io logic, with the
+      apparatus replaced by one-line `h_kill_red` calls).
+`hgreen`: witness = a late red-≠-∅ step (red_ne_empty_io) with domRank = k
+      (hk_const) ⟹ k ∈ A, k ∉ red (h_kill_red), k ∈ green ⟹ priority = 2k.
+`hgreen_io` = component (2). `soundness_conclusion` unchanged.
+
+## Auxiliary lemmas added (Pipeline.lean)
+- `slice_length_eq_of_red_empty` : red = ∅ ⟹ slice.length = ps.length.
+- `all_nonempty_of_red_empty` : red = ∅ ⟹ all pre-entries nonempty
+  (unused by the final endgame; kept for reference).
+- (`Component.arity_le_card` already existed — MacroState.lean:129.)
+
+## Result
+`lake build`: **0 errors; 0 sorries** (project-wide). The three remaining
+string-matches for "sorry" are comments only.

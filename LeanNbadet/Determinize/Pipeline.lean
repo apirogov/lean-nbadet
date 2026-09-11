@@ -5539,6 +5539,61 @@ lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
   simp only [if_true]
   omega
 
+/-- **`slice.length = ps.length` when `red = ∅`:** if no rank disappears,
+    then every step rank survives as some pruned rank (`img α̂ ⊆ img α̃` as
+    sets), the toFinset cards satisfy `ps.length ≤ slice.length`, and the
+    prune-walk only emits non-empty entries (`slice.length ≤ ps.length`). -/
+lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnodup : (ps.map (·.r)).Nodup)
+    (hred : (prune ps).red = ∅) :
+    (prune ps).slice.length = ps.length := by
+  have hsub : ∀ r ∈ ps.map (·.r), r ∈ (prune ps).slice.map (·.r) := by
+    intro r hr
+    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hr
+    subst he_r
+    have h_in_hat : e.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat :=
+      imgAlphaHat_mem_of_mem ps e he_mem
+    by_contra h_not
+    have h_in_red : e.r ∈ (prune ps).red := (red_iff ps e.r).mpr ⟨h_in_hat, h_not⟩
+    rw [hred] at h_in_red
+    exact absurd h_in_red (Set.notMem_empty _)
+  -- Cardinality comparison.
+  have h_card_le : (ps.map (·.r)).toFinset.card ≤
+      ((prune ps).slice.map (·.r)).toFinset.card := by
+    apply Finset.card_le_card
+    intro r hr
+    rw [List.mem_toFinset] at hr ⊢
+    exact hsub r hr
+  rw [List.toFinset_card_of_nodup hnodup] at h_card_le
+  have h_nodupsli : ((prune ps).slice.map (·.r)).Nodup := prune_ranks_nodup ps hnodup
+  rw [List.toFinset_card_of_nodup h_nodupsli] at h_card_le
+  simp only [List.length_map] at h_card_le
+  -- slice.length ≤ ps.length via the sets-map characterization.
+  have h_len_le : (prune ps).slice.length ≤ ps.length := by
+    have hmap := prune_slice_map_s_eq_filter_nonempty ps
+    have h1 : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
+      have := congrArg List.length hmap
+      rwa [List.length_map, List.length_map] at this
+    rw [h1]
+    exact List.length_filter_le _ _
+  omega
+
+/-- **The locate pair:** `green = ∅ ∧ red = ∅` implies every pre-slice entry is
+    non-empty, i.e. the prune removed nothing (used card-free; the exact
+    doubling comes via `step_length`). -/
+lemma all_nonempty_of_red_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnodup : (ps.map (·.r)).Nodup)
+    (hred : (prune ps).red = ∅) :
+    (ps.filter (·.s.Nonempty)).length = ps.length := by
+  have h := slice_length_eq_of_red_empty ps hnodup hred
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have h1 : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
+    have := congrArg List.length hmap
+    rwa [List.length_map, List.length_map] at this
+  omega
+
 end classical
 
 end LeanNbadet.Determinize
