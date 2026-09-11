@@ -5594,6 +5594,107 @@ lemma all_nonempty_of_red_empty (ps : PreSlice Q)
     rwa [List.length_map, List.length_map] at this
   omega
 
+/-- **Every `step` rank is `< poolSize + arity`:** the fresh left-child ranks
+    are `poolSize + n` with `n < arity`, and the original component ranks are
+    `< poolSize`. Used to bound the dominating rank (WP-D). -/
+lemma mem_step_rank_lt {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    (e : PreEntry Q) (he : e ∈ step nba c x) :
+    e.r < poolSize + c.arity := by
+  simp only [step, List.mem_flatMap] at he
+  obtain ⟨n, hn_mem, hn_in⟩ := he
+  have hn_lt : n < c.arity := List.mem_range.mp hn_mem
+  rw [dif_pos hn_lt] at hn_in
+  simp only [List.mem_cons, List.mem_singleton] at hn_in
+  rcases hn_in with rfl | h
+  · show poolSize + n < poolSize + c.arity
+    omega
+  · rcases h with rfl | h
+    · show ((c.rank ⟨n, hn_lt⟩ : Fin poolSize) : ℕ) < poolSize + c.arity
+      have := (c.rank ⟨n, hn_lt⟩).isLt
+      omega
+    · cases h
+
+/-- **`ranksAtEmpty ⊆ imgAlphaHat`:** the walk records every entry's rank in
+    `imgAlphaHat`, so anything recorded as marking an empty set is a step rank. -/
+lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (r : ℕ) (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty) :
+    r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
+  have h : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      (∀ x ∈ ac.ranksAtEmpty, x ∈ ac.imgAlphaHat) →
+      r ∈ (pruneWalk l held tr ac).ranksAtEmpty →
+      r ∈ (pruneWalk l held tr ac).imgAlphaHat := by
+    intro l held tr ac hacc
+    induction l generalizing held tr ac with
+    | nil =>
+      intro hr'
+      cases held with
+      | none => exact hacc r hr'
+      | some e => exact hacc r hr'
+    | cons e rest ih =>
+      intro hr'
+      simp only [pruneWalk] at hr' ⊢
+      by_cases hne : e.s.Nonempty
+      · rw [if_pos hne] at hr' ⊢
+        cases held with
+        | none =>
+          exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
+            (fun x hx => List.mem_cons_of_mem _ (hacc x hx)) hr'
+        | some hh =>
+          exact ih (some e) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+            (fun x hx => List.mem_cons_of_mem _ (hacc x hx)) hr'
+      · rw [if_neg hne] at hr' ⊢
+        exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
+          (fun x hx => by
+            rcases List.mem_cons.mp hx with rfl | hx'
+            · exact List.mem_cons_self
+            · exact List.mem_cons_of_mem _ (hacc x hx')) hr'
+  exact h ps none [] ⟨[], [], []⟩ (fun x hx => by simp at hx) hr
+
+/-- **The dominating rank is bounded by `poolSize + arity`** (WP-D: the
+    dominating-rank sequence takes finitely many values). The `A = ∅` case
+    gives `1 ≤ poolSize + arity` since `arity ≥ 1`; otherwise `min A ∈ A`,
+    and every active rank is a step rank (via `imgAlphaHat`). -/
+lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune (step nba c x)).domRank ≤ poolSize + c.arity := by
+  set ps := step nba c x with hps
+  have hpool_pos : 1 ≤ poolSize := by
+    have := (c.rank ⟨0, c.arity_pos⟩).isLt
+    omega
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set imgT := w.sliceRev.reverse.map (·.r) with himgT
+  set G := imgT.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgT) with hR
+  have hdom_eq : (prune ps).domRank = List.minD 1 (G ++ R) := rfl
+  rw [hdom_eq]
+  by_cases hnil : G ++ R = []
+  · rw [hnil]; simp only [List.minD]
+    have h1 : 1 ≤ c.arity := c.arity_pos
+    omega
+  · obtain ⟨a, ta, hA⟩ : ∃ a ta, G ++ R = a :: ta := by
+      cases h : G ++ R with
+      | nil => exact absurd h hnil
+      | cons a ta => exact ⟨a, ta, rfl⟩
+    rw [hA]
+    have hmin_mem : List.minD 1 (a :: ta) ∈ a :: ta := List.minD_mem ta
+    have hmemA : List.minD 1 (a :: ta) ∈ G ++ R := by rw [hA]; exact hmin_mem
+    have hbound : ∀ v ∈ G ++ R, v < poolSize + c.arity := by
+      intro v hv
+      rcases List.mem_append.mp hv with hG_v | hR_v
+      · rw [hG, List.mem_filter] at hG_v
+        have hhat := ranksAtEmpty_mem_imgAlphaHat ps v (of_decide_eq_true hG_v.2)
+        obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
+        rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
+      · rw [hR, List.mem_filter] at hR_v
+        obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hR_v.1
+        rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
+    have := hbound (List.minD 1 (a :: ta)) hmemA
+    omega
+
 end classical
 
 end LeanNbadet.Determinize
