@@ -2062,3 +2062,65 @@ stay disjoint+nonempty), and thread the thesis's "merge doesn't touch
 condition. **Verdict: additive change at one seam; the current proof is
 untouched and keeps building identically** — the generalization only adds a
 parameter around `msComponentTransition`.
+
+# ============================================================
+# WP-D session log 2: eventualization landed; regime analysis
+# ============================================================
+
+## Landed (commit 7085267)
+`soundness`'s three k-hypotheses are now EVENTUAL (∃ N, ∀ i ≥ N, …), matching
+thesis det:1441's k ("smallest dominating rank appearing infinitely often" —
+the user confirmed: the per-transition dominating rank does NOT stabilize;
+only the min-i.o. value is fixed, and the k-CUT stabilizes). Machinery runs
+on the tail `fun i => profileAt (M + i)`; `i₀ ≥ M + i₀_shift` and `≥ N₃ + 1`
+(hfrozen must fire at `i − 1` inside the engine's arity-≥k derivation).
+Lean gotcha recorded: `omega` treats `max` as an opaque if-then-else atom —
+introduce thresholds via `obtain ⟨x, h₁, h₂⟩ : ∃ x, … ∧ … := ⟨max …, …⟩`
+so no `max` survives in a hypothesis TYPE.
+
+## Thesis-author confirmations (this session)
+- **Children order: LC first, RC second** ("left comes first obviously") —
+  our `step` layout (LC at slot 2i, RC at 2i+1) is thesis-faithful.
+- **Boundedness is trivial** (finitely many NBA states ⟹ the rank
+  tree/tuple's state space is bounded) — the extraction's finite-pigeonhole
+  framing (`exists_smallest_io_of_bounded`) is the intended shape.
+
+## New structural fact (derived, not yet formalized)
+**Empty RC ⟹ active rank < poolSize.** An empty right-child entry RC(j) has
+rank `c.rank j < poolSize`, and that rank is active: green if absorbed
+(∈ ranksAtEmpty ∩ img(α̃)) or red if killed (∈ img(α̂) \ img(α̃)). Hence:
+`min(G ∪ R) < poolSize` UNLESS every RC entry is nonempty — the
+**all-RC-nonempty regime**, where A ⊆ fresh ranks [poolSize, poolSize+arity)
+and hpool (k ≤ poolSize) can genuinely fail. The regime is realizable at a
+single step (1-set component, non-accepting sole successor: LC = ∅ red,
+domRank = 1 = poolSize; a 2-set variant gives domRank = 2 > poolSize = 1).
+
+## Open math questions for the thesis author (asked, awaiting answers)
+1. **Step 4's reading**: "…implying that mᵢ > k" — mᵢ = max cut_k(pᵢ) < k by
+   definition. Is mᵢ here the max of the FULL profile, and what exactly is
+   the contradiction with "cut_k stable" when rank k is removed?
+2. **Fresh dominating ranks**: can min(G ∪ R) be a left-child's fresh rank
+   (the regime above) at the k-hits i.o.? If the thesis's step-4 positional
+   argument must cover "the set with rank k" being a left-child set, how?
+   (Our distinct-fresh-ranks refinement det:1407–1416 makes the rank-k entry
+   unique, but hpool still fails in the regime.)
+3. **A = ∅ default**: the thesis's kᵢ := |Q|+1 at all-sets-nonempty steps.
+   For the min-i.o. selection never to pick the default, we need genuine
+   dominating ranks < |Q|+1 i.o. — does the thesis assume/derive
+   min(G ∪ R) ≤ |Q| at every A ≠ ∅ step (via question 2), or handle the
+   default-hit case otherwise?  (Our model's default is `minD 1 A` — value 1 —
+   which is WORSE: A=∅ steps could supply k = 1; we likely must switch to a
+   large default, e.g. `max img(α̂) + 1`, or thread |Q| into `prune`.)
+
+## Next grind (independent of the open questions)
+- Extraction instance: the all-i bound `domRank_i < B` (B := ms0.poolSize +
+  2|Q| + 1; for i ≥ 1 domRank ≤ poolSize + arity ≤ 2|Q| via
+  `domRank_le_poolSize_plus_arity` + `poolSize_i = arity_i` — verify the
+  poolSize dynamics lemma first) + `obtain ⟨k, ⟨N, hN⟩, hkio⟩ :=
+  exists_smallest_io_of_bounded …`.
+- (ACT): `∀ v < k, v ∉ G_i ∪ R_i` eventually — from hN + `domRank_le_of_green/red`
+  (min A ≤ any active rank). ~15 lines. Feeds nothing yet but documents the
+  activity form.
+- hk_const → i.o.-hits refactor for k ≥ 2 (hits + h_kill_red + A=∅ dies via
+  domRank = 1 ≠ k) — REQUIRES hpool at the hits, i.e. blocked on question 2
+  unless the regime kill lands first.
