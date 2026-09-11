@@ -3779,7 +3779,13 @@ lemma red_ne_empty_io (nba : NA.Buchi Q Symbol) [Fintype Q]
 
     `hmono` is discharged from `hmono_lemma` using `hpool_ge_k` and `hfrozen`.
     `hbounded` is discharged automatically by `profileAt_hbounded`.
-    The remaining step is fully proven except the priority bridge. -/
+    Step 4 needs `k` to be the *stabilized* dominating rank (`hk_const`,
+    det:1441) and positive (`hk_pos`, matching the thesis's 1-based ranks);
+    the `domRank ≥ k` hypothesis bounds below ranks before stabilization.
+    The "k is active i.o." half additionally uses `red_ne_empty_io`: an
+    infinitely long red-empty regime would double the arity each step,
+    contradicting `arity ≤ |Q|`.
+    The theorem is fully proven (0 errors, 0 `sorry`s). -/
 theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
