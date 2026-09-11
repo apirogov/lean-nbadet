@@ -4,30 +4,52 @@ A Lean 4 formalization of the **NBA → DPA determinization** construction
 (nondeterministic Büchi automata → deterministic parity automata) and its
 optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
-Automata"*.
+Automata"* (RWTH Aachen, 2020).
 
-## Status
+## Status (Sep 11 2026)
 
-**Soundness in progress — R0–R5 of the tree-model refactor done, R7–R10
-remaining.** Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
-[`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`.
+Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
+[`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
+**0 errors, 0 sorries, no axioms** (also no `native_decide`/unsafe/axiom
+shortcuts anywhere; the pre-commit hook guards the sorry count at 0).
 
-The pipeline (`step → prune → merge → normalize`), macro-state data
-structures, and the profile/order theory are proven and sorry-free.
-**However, the top-level `soundness` theorem is currently a `True`
-placeholder.** The cross-step monotonicity lemma (`hmono`) was **false in
-the original flat model** (the formalization's `normalize` sorted the
-tuple, misreading `det:434–443` — the thesis keeps the tuple order and only
-reranks, preserving the rank tree). This collapsed profiles to singletons
-and broke the thesis's "longer profile = better" monotonicity argument.
-The fix (R0–R10, in progress) switches to a tree-preserving `normalize'`.
+**Proven:**
 
-**1 sorry remains** in `Examples.lean` (`thesisPruned_eq_expected`, blocked
-by `Set = α → Prop` computability).
+- The pipeline (`step → prune → merge → normalize`), macro-state data
+  structures, the reduced split-tree/rank-tree theory, and the profile
+  (k-cut) order theory — all sorry-free.
+- **`soundness`** (`Correctness/Soundness.lean`): if the NBA accepts `w`,
+  then the smallest priority occurring infinitely often along the
+  macro-state run is even (`lem:nba_to_dpa`, det:1423–1537). The full
+  four-step argument is formalized: profile k-cut monotonicity (`hmono`),
+  k-cut stabilization, kcutLast ≥ k, and k-never-red (the `h_kill_red`
+  apparatus), ending with the priority bridge. The theorem takes the
+  dominating rank `k` with five hypotheses; `hk_const` (`domRank`
+  stabilizes to `k`) and `hk_pos` (`1 ≤ k`) currently model the thesis's
+  det:1441 choice of `k` as the stabilized dominating rank (1-based
+  convention) — see PLAN.md for the discharge plan.
+- `Examples.lean`: four `decide`-proven example theorems against the
+  hand-computed prune of the thesis's running example.
 
-See **[`PLAN.md`](./PLAN.md)** for the single source of truth: the
-diagnosis, phased roadmap (R0–R10), inventory of what stays vs. what's
-obsolete, design decisions, Lean lessons, and open risks.
+**Known gaps (not formalized):**
+
+- **Completeness** (`lem:dpa_to_nba`, det:1916): the reverse direction
+  (DPA accepts ⟹ NBA accepts) via run-DAG + König — not started.
+- **Automaton-level packaging**: no `determinize : NBA → DPA` constructor
+  appears yet at the automaton level; `soundness` is about the
+  macro-state *run's* priority sequence of a word, not about a DPA object.
+- **Merge degrees of freedom**: the thesis's general `merge`
+  (det:1092–1255) may collapse groups of adjacent non-empty sets in
+  several legitimate ways; we fix the identity merge (the basic
+  Muller–Schupp construction). The optimization chapter's merge variants
+  are out of scope for now.
+- **Hypotheses discharge** for `soundness`'s free parameters (produce the
+  stabilized dominating rank `k` from the run and derive the five
+  properties — the thesis's step-0).
+
+See **[`PLAN.md`](./PLAN.md)** for the status log and the next-step
+roadmap (WP-C packaging, WP-D hypotheses discharge, WP-E completeness,
+WP-B general merge).
 
 ## Build
 
@@ -38,7 +60,6 @@ lake build LeanNbadet.Determinize.Correctness.Soundness  # soundness module
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
-The dependency footprint is large (mathlib); subsequent builds are fast.
 Workflow rules in [`AGENTS.md`](./AGENTS.md) (mandatory build-after-every-edit).
 
 ## Layout
@@ -49,7 +70,7 @@ lean-nbadet/
 ├── lean-toolchain         # leanprover/lean4:v4.31.0-rc2
 ├── LeanNbadet.lean        # library root
 ├── AGENTS.md              # build workflow rules for AI assistants
-├── PLAN.md                # single source of truth: diagnosis, roadmap, inventory
+├── PLAN.md                # status log + roadmap
 ├── README.md              # this file (thin entry point)
 └── LeanNbadet/
     ├── Basic.lean
@@ -59,8 +80,11 @@ lean-nbadet/
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
         ├── MacroState.lean            # Component + MacroState (opt:160-168, det:194-211)
-        ├── Pipeline.lean              # step/prune/merge/normalize, normalize', msComponentTransition'
-        ├── Examples.lean             # thesis running example (1 sorry: Set computability)
+        ├── Pipeline.lean              # step/prune/merge/normalize + prune/normalize facts
+        ├── Examples.lean             # thesis running example (4 decide-proved theorems)
         └── Correctness/
-            └── Soundness.lean          # lem:nba_to_dpa (det:1423-1537) — R0–R5 done, R7–R10 remaining
+            ├── ProfileTheory.lean     # k-cut, profileLT/LEk/Eqk order theory
+            ├── RankTree.lean          # rank-tree parent/chain/profile theory
+            ├── Hpsi.lean              # macroTransition + the ψ parent-map
+            └── Soundness.lean          # lem:nba_to_dpa (det:1423-1537) — COMPLETE
 ```

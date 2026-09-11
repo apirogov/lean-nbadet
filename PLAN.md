@@ -3,15 +3,35 @@
 A Lean 4 formalization of the **NBA → DPA determinization** construction
 (nondeterministic Büchi → deterministic parity) following Anton Pirogov's PhD
 thesis *"Determinization and Ambiguity of Classical and Probabilistic Büchi
-Automata"* (RWTH Aachen, 2020). Single-component Muller–Schupp soundness is
-the current focus.
+Automata"* (RWTH Aachen, 2020).
 
-**Build:** `lake build LeanNbadet.Determinize.Correctness.Soundness` (green,
-898 jobs, **0 errors, 2 sorries in 1 declaration**). Workflow rules in
-`AGENTS.md` (mandatory build-after-every-edit, never `lake clean`, one lemma
-at a time).
+**Current state (Sep 11 2026):** `lake build` green, **0 errors, 0 sorries**,
+no axioms. The `soundness` theorem (`lem:nba_to_dpa`, det:1423–1537) is
+fully proven — see the milestone entries near the end of this file for the
+`h_res`/`hgreen` closures. Workflow rules in `AGENTS.md`.
+
+## What's NOT done — next-step work packages
+
+- **WP-D (hypotheses discharge).** `soundness` currently takes k with five
+  hypotheses (`hdomrank_ge_k`, `hpool_ge_k`, `hfrozen`, `hk_pos`, `hk_const`).
+  Wrap it in an unconditional theorem: produce the smallest i.o.-occurring
+  `domRank` value as k (finitely many values exist), shift the run to its
+  tail, and derive the five properties — thesis det:1441's step-0.
+- **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
+  accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
+  substantial proof effort; the König side is available in `Prelim/Konig`.
+- **WP-C (automaton-level packaging).** Construct `determinize : NBA → DPA`
+  as an automaton (finite macro-state space: arity ≤ |Q|, ranks bounded) and
+  state the iff `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)` using WP-D + WP-E.
+- **WP-B (general merge).** The thesis's general `merge` (det:1092–1255)
+  collapses adjacent non-empty sets with legitimate freedom in the choice.
+  We currently implement only the identity merge (Muller–Schupp). Formalize
+  merge as a parameter (a constraint-respecting grouping) and extend the
+  correctness proof.
 
 ---
+
+# ARCHIVE — historical development log below
 
 ## 1. The BLOCKER (diagnosed Aug 5 2026) — and the fix
 
