@@ -2124,3 +2124,71 @@ domRank = 1 = poolSize; a 2-set variant gives domRank = 2 > poolSize = 1).
 - hk_const → i.o.-hits refactor for k ≥ 2 (hits + h_kill_red + A=∅ dies via
   domRank = 1 ≠ k) — REQUIRES hpool at the hits, i.e. blocked on question 2
   unless the regime kill lands first.
+
+# ============================================================
+# WP-D session log 3: the three answers resolved (thesis-aligned)
+# ============================================================
+
+## 1. The k-cut is INCLUSIVE-prefix — verified, ours already matches
+Thesis det:1397–1398: `cut_k(a₁…a_n) := a₁…a_i`, `i = min({n} ∪ {i | a_i ≥ k})`
+— the profile prefix up to AND INCLUDING the first rank ≥ k. Our `kcut`
+(Soundness.lean table det:1397–1398; `kcut_append_singleton`) is exactly
+`takeWhile (· < k) ++ [first ≥ k]` — identical. So `kcutLast k p` = the
+boundary rank (first chain rank ≥ k) when the chain reaches k, else the chain
+top; `h_step3_4 : k ≤ kcutLast` = "the chain reaches ≥ k" ✓.
+Step 4 now reads cleanly: k not an ancestor of the run's state ⟹ the boundary
+is strictly above k ⟹ m_i > k; k removed ⟹ all ranks > k drop by 1 after
+merge+normalize ⟹ the new boundary m_i − 1 ≠ m_i ⟹ cuts differ ⟹ contra
+stability. RESOLVED — no thesis gap.
+
+## 2. Reread (det:389–429, 1410–1416) — our model is faithful
+- LC (accepting) at odd 2i−1 BEFORE RC (non-accepting) at 2i — our layout
+  exact ("left comes first").
+- Thesis literal: ALL left children share the fresh rank n+1; **det:1410–1416
+  then switches the proofs to distinct fresh ranks** ("left child sets all
+  get fresh and unused, but already different ranks … normalize only closes
+  gaps") — our D6 refinement is thesis-sanctioned verbatim.
+- prune = min over the interval from each nonempty to the next (= our
+  pruneWalk); G/R/A/k/priority formulas match ours exactly, except our
+  A=∅ default (1 vs |Q|+1) and our A=∅ priority branch.
+- The all-RC-nonempty regime (min A fresh): the intended killer is step 3's
+  dichotomy — at k = fresh n+1 every dense profile rank is ≤ n < k, so the
+  cut is the whole profile, and every C1 left visit strictly grows it (the
+  new bottom node's dense rank ≤ n enters the inclusive cut) ⟹ contra
+  stability.
+
+## 3. Where the A=∅ default's mechanics comes from
+|Q|+1 strictly exceeds every rank that can ever appear in a profile (dense
+ranks ≤ |Q|). So IF the default ever became the min-i.o. k, the whole profile
+sits below k forever and step 3's left-visit growth argument contradicts
+stability — the default's safety is a CONSEQUENCE of the step-3 engine, not
+an assumption. Our default `minD 1 A` lacks this property (1 ≤ |Q|−1; the
+growth argument can't fire) — the root of the k=1 pathology.
+**Action: switch the default to |Q|+1 (thread [Fintype Q] into `prune`).**
+Ripple: `red_or_A_empty_of_domRank_eq` ("k = 1" disjunct → "k = default"),
+`three_le_priority_of_green_red_empty` unchanged (A=∅ priority branch stays),
+A=∅ priority value stays 2(max+1)+1.
+
+## Architectural consequence (the hpool/hfrozen crutches)
+Thesis steps 1–2 need NO per-step poolSize/frozen hypotheses: step 1 is at
+the transition's OWN k_i ("no rank < k_i was red or green" is automatic from
+k_i = min A), and step 2 deduces the fixed-k monotonicity because cut_k(p) is
+a PREFIX of cut_{k_i}(p) for k ≤ k_i (increasing profiles) and ⪯ passes to
+prefixes. Our hmono_step's hpool/hfrozen are artifacts of fixing k per-step.
+Two discharge routes:
+(a) keep the crutched hmono_step; discharge hpool/hfrozen (needs the regime
+    kill first — step-3-style, without k-cuts);
+(b) thesis-faithful: prove per-step monotonicity at k_i (reusing hmono_step's
+    machinery), then the prefix-lex deduction lemma
+    `k ≤ k' → profileLEk k' A B → profileLEk k A B`.
+Route (b) dissolves the crutches AND makes the default-switch safe; route
+(a) is less refactoring. Decide after measuring how deep hmono_step's
+hpool/hfrozen uses go (7 sites, all in the <k-rank sub-arguments).
+
+## Updated next grind
+1. Default switch (mechanical, ~10 lemma touchpoints).
+2. Prefix-lex lemma `profileLEk` monotone in k (small, self-contained).
+3. Extraction instance (the all-i domRank bound B := ms0.poolSize + 2|Q| + 1
+   — verify poolSize_i = arity_i for i ≥ 1 first) + (ACT) activity form.
+4. Decide (a) vs (b); then the endgame wrapper with k from the extraction
+   (k ≥ 2: hits + h_kill_red + A=∅ dies via domRank = default ≠ k).
