@@ -1967,3 +1967,98 @@ at |Q|, the doubling regime is impossible cofinitely
 ## Result
 `lake build`: **0 errors; 0 sorries** (project-wide). The three remaining
 string-matches for "sorry" are comments only.
+
+# ============================================================
+# WP-D BATTLE PLAN (the unconditional closing of the forward direction)
+# ============================================================
+
+## State after this session (foundation landed, committed)
+- Pipeline.lean: `mem_step_rank_lt` (`e.r < poolSize + arity` for step
+  entries), `ranksAtEmpty_mem_imgAlphaHat`, `domRank_le_poolSize_plus_arity`
+  (`domRank ≤ poolSize + arity ≤ 2|Q|` for `i ≥ 1` since then
+  `poolSize = slice.length = arity ≤ |Q|`) ⟹ the dominating-rank sequence
+  takes finitely many values.
+- Soundness.lean: `exists_smallest_io_of_bounded` (finite pigeonhole
+  ⟹ `∃ k`, eventually-dominant and i.o.-equal — det:1441's k).
+- Plus, earlier: `arity_doubles_of_red_empty` + `red_ne_empty_io`
+  (the `A = ∅`-forever exclusion) and `slice_length_eq_of_red_empty`.
+
+## The remaining grind (each step sign-offable in build)
+
+1. **The domRank-instance bound** (`Soundness.lean`, ~20 lines):
+   `∀ i ≥ 1, domRank(step-on-ms_i) < 2 * Fintype.card Q + 1` via
+   `domRank_le_poolSize_plus_arity` + `poolSize_i = arity_i` (i ≥ 1) +
+   `Component.arity_le_card`. Verify at build whether
+   `poolSize_i = arity_i` comes out by `macroStateSeq_succ` +
+   `macroTransition`'s definitional length, else add a one-line lemma.
+2. **k-extraction instance (one-liner)**:
+   `obtain ⟨k, ⟨N, hN⟩, hkio⟩ := exists_smallest_io_of_bounded (domRank-seq)
+     (2*|Q|+1) ...`.
+3. **Eventual forms of the three machinery-hypotheses** for the extracted k:
+   - `∀ i ≥ N, k ≤ domRank_i` — direct from hN.
+   - `∀ i ≥ N, k ≤ poolSize_i` — derivable: poolSize_i = arity_i, and the
+     arity dynamics (doubling on red-empty steps, bounded by |Q|) leave to
+     estimate; alternatively route via the hfrozen-activity form below.
+   - `∀ i ≥ N, k ≤ #{raws < k at step i}` (hfrozen) — **TRICKY**. Its true
+     thesis content is "no rank < k is dominating/active eventually". The
+     exact-activity formulation is `∀ i ≥ N, ∀ v < k, v ∉ G_i ∪ R_i`
+     (vacuously true on A=∅ steps!) — and the codebase-check (hmono_step's
+     ONE use: `rc_survives_position ... hdom_ps hjk`) shows the machinery
+     needs exactly that: `rank < k` implies the RC entry is nonempty and
+     survives (else its raw < k lands in ranksAtEmpty ⟹ green or red ⟹ a
+     rank < k active ⟹ minimality of k contradicted via
+     `domRank_le_of_green/red`). So: add an **activity-form variant** of the
+     three-step-hypothesis feeding `rc_survives_position`, and derive the
+     activity-form from k's minimality.
+   - `hk_pos` (1 ≤ k): the smallest-i.o. could be 0 in principle (rank 0 at
+     an empty leftmost RC i.o.). Either prove that can't happen i.o. (the
+     analysis below) or special-case it in the wrapper (priority 0 is even).
+4. **The endgame wrapper** `soundness' (nba, w, haccept, ms0, hinit, htrans)`:
+   - run the whole soundness endgame on the **tail** `profileAt (N + ·)`:
+     stabilize via `profile_stabilizes` (needs `hmono` on the tail — direct
+     per-step `hmono_step` application with the eventual hypotheses);
+     `step3_4_combined` already takes eventual-form hypotheses;
+     the k-never-red kill (`h_kill_red` machinery) needs `k ≠ 0` and the
+     wellformed-slot data — all available post-N.
+   - witness steps for `hgreen`: hkio gives `domRank = k` i.o.;
+     **at k ≥ 2**: A ≠ ∅ automatic (A = ∅ ⟹ domRank = 1 ≠ k) ⟹ k ∈ A ⟹
+     k ∉ red (kill) ⟹ k ∈ green ⟹ priority = 2k ⟹ `soundness_conclusion`.
+   - **k = 1 pathology (the only irreducible open case)**: the witness needs
+     `(domRank = 1 ∧ A ≠ ∅)` to occur i.o.; domRank = 1 also occurs at
+     A = ∅ steps (the `minD 1` default) with odd priorities ≥ 3. If such
+     steps dominated i.o., the true smallest-i.o. priority would be odd —
+     contradicting the correctness theorem we're proving — so this regime
+     is impossible in principle, but Lean needs the argument. **Candidate
+     kill**: cofinal A=∅ steps double the arity every time
+     (`arity_doubles_of_red_empty`); combined with C1 visits i.o. the
+     arity budget (≤ |Q|, then re-shrunk only when a rank disappears)
+     forces an active `domRank = 1`-hit i.o. Alternatively, extract k not
+     from the domRank sequence but from the *activity witness* values
+     directly: `k :=` smallest i.o.-occurring value of
+     `min A` restricted to A ≠ ∅ steps (infinite by `red_ne_empty_io`),
+     with the eventual no-<-domination proved via a finer inactivity
+     analysis at A=∅ steps (where domRank defaults to 1: kill by
+     noting that a cofinal A-∅ regime contradicts the C1 visits i.o. +
+     the rank-pigeonhole on ≤ |Q| raws... unproven, flagged).
+   - **k = 0 pathology**: if the extraction gives k = 0, the apparatus's
+     two `hk0`-uses break. The honest fix: 0 active i.o. means the rank-0
+     RC entry empty i.o.; the kill argument at k = 0 is a degenerate case
+     (the boundary machinery is vacuous). Likely provable directly, or
+     rendered moot by the same regime-analysis as item 4.
+
+## Merge-generalization audit (answered: compatible, additive, zero breakage)
+
+`merge` enters the pipeline at exactly ONE seam: `msComponentTransition`'s
+`let mg := merge pr.slice; let ns := normalize mg` (Pipeline.lean ~5344).
+The identity merge is then collapsed in **4 spots** via
+`rw [show mg = pr.slice from rfl]` (nonemptiness + pairwise-disjointness).
+Everything downstream — `macroStateSeq`, the whole prune/Pipeline fact-base,
+the rank-tree/profile/k-cut theory, the soundness proof — never mentions
+`merge`. **Generalization (WP-B)**: parameterize `merge` by a merge-spec
+(a constraint-respecting grouping of adjacent non-empty sets, thesis
+det:1139–1194), re-prove those 4 local obligations (contiguous-group unions
+stay disjoint+nonempty), and thread the thesis's "merge doesn't touch
+<k_i-ranks' sets" constraint (det:1485–1490) as the spec's correctness
+condition. **Verdict: additive change at one seam; the current proof is
+untouched and keeps building identically** — the generalization only adds a
+parameter around `msComponentTransition`.
