@@ -3843,11 +3843,11 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ)
-    (hdomrank_ge_k : ∀ i ≥ 1,
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
-    (hpool_ge_k : ∀ i,
+    (hpool_ge_k : ∃ N, ∀ i ≥ N,
       k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen : ∀ i, k ≤
+    (hfrozen : ∃ N, ∀ i ≥ N, k ≤
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
     -- The stabilized dominating rank is ≥ 1 (thesis: ranks are 1-based; our
@@ -3863,38 +3863,67 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       Even m ∧
       ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority ≠ m' := by
-  -- Discharge hmono via hmono_lemma (from hpool_ge_k + hfrozen + hdomrank_ge_k),
-  -- restricted to `i ≥ 1` (domRank ≥ k is only given for `i ≥ 1`).
-  have hmono := hmono_lemma nba w haccept ms0 hinit htrans k hpool_ge_k hfrozen
-    hdomrank_ge_k
+  -- The three hypotheses are eventual (thesis det:1441's k only dominates the
+  -- dominating-rank sequence from some point on). Unpack the thresholds and
+  -- run the machinery on the tail: per-step monotonicity from M on, then
+  -- profile stabilization along `fun i => profileAt (M + i)`.
+  obtain ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
+  obtain ⟨N₂, hpool_ev⟩ := hpool_ge_k
+  obtain ⟨N₃, hfrozen_ev⟩ := hfrozen
+  -- A tail threshold dominating all three thresholds.  Introduced as a plain
+  -- fvar with linear facts (`max` appears only in the witness term; `omega`
+  -- cannot see through `max` atoms).
+  obtain ⟨M, hM_dom, hM_pool, hM_frz, hM_pos⟩ :
+      ∃ M, N₁ ≤ M ∧ N₂ ≤ M ∧ N₃ ≤ M ∧ 1 ≤ M :=
+    ⟨max (max N₁ N₂) (max N₃ 1),
+      Nat.le_trans (Nat.le_max_left N₁ N₂) (Nat.le_max_left _ _),
+      Nat.le_trans (Nat.le_max_right N₁ N₂) (Nat.le_max_left _ _),
+      Nat.le_trans (Nat.le_max_left N₃ 1) (Nat.le_max_right _ _),
+      Nat.le_trans (Nat.le_max_right N₃ 1) (Nat.le_max_right _ _)⟩
+  -- Per-step monotonicity (hmono_step) at every step i ≥ M: the eventual
+  -- hypotheses fire since M bounds all three thresholds.
+  have hmono_ev : ∀ i ≥ M,
+      profileLEk k
+        (profileAt nba w haccept ms0 hinit htrans (i + 1))
+        (profileAt nba w haccept ms0 hinit htrans i) := by
+    intro i hi
+    exact hmono_step nba w haccept ms0 hinit htrans k i
+      (hpool_ev i (by omega)) (hfrozen_ev i (by omega)) (hdom_ev i (by omega))
   -- Discharge hbounded automatically via profileAt_hbounded.
   obtain ⟨bound, hbounded⟩ := profileAt_hbounded nba w haccept ms0 hinit htrans k
   -- Step 2: Profile stabilization → ∃ i₀, profiles k-cut stable for i ≥ i₀.
-  -- Apply `profile_stabilizes` to the shifted sequence `fun i => profileAt (i+1)`:
-  -- monotonicity for the shifted sequence is `hmono (i+1)`, which holds since
-  -- `i + 1 ≥ 1`.
+  -- Apply `profile_stabilizes` to the tail sequence `fun i => profileAt (M + i)`:
+  -- monotonicity for the tail is `hmono_ev (M + i)`, which holds since
+  -- `M + i ≥ M`.
   obtain ⟨i₀_shift, hstable_shift⟩ :=
-    profile_stabilizes (fun i => profileAt nba w haccept ms0 hinit htrans (i + 1))
-      k bound (fun i => hmono (i + 1) (Nat.le_add_left 1 i))
-      (fun i => hbounded (i + 1))
-  -- Shift back: stability from `i₀_shift + 1` onward.
-  set i₀ := max (i₀_shift + 1) 1
-  have hi₀_pos : 1 ≤ i₀ := Nat.le_max_right (i₀_shift + 1) 1
+    profile_stabilizes (fun i => profileAt nba w haccept ms0 hinit htrans (M + i))
+      k bound (fun i => hmono_ev (M + i) (by omega))
+      (fun i => hbounded (M + i))
+  -- Shift back: stability from `M + i₀_shift` onward.  The extra `N₃ + 1`
+  -- bound below ensures `hfrozen` fires at `i - 1` too (used by the
+  -- arity-≥k derivation inside the k-never-red engine).
+  obtain ⟨i₀, hi₀_stab, hi₀_frz'⟩ : ∃ i₀, M + i₀_shift ≤ i₀ ∧ N₃ + 1 ≤ i₀ :=
+    ⟨max (M + i₀_shift) (N₃ + 1), Nat.le_max_left _ _, Nat.le_max_right _ _⟩
+  have hi₀_pos : 1 ≤ i₀ := by omega
+  have hi₀_dom : N₁ ≤ i₀ := by omega
+  have hi₀_pool : N₂ ≤ i₀ := by omega
+  have hi₀_frz : N₃ ≤ i₀ := by omega
+  have hi₀_M : M ≤ i₀ := by omega
   have hstable : ∀ i ≥ i₀,
       profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
                  (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
     intro i hi
-    have hi_ge : i₀_shift + 1 ≤ i := le_trans (Nat.le_max_left _ _) hi
+    have hi_ge : M + i₀_shift ≤ i := by omega
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi_ge
-    have h := hstable_shift (i₀_shift + j) (Nat.le_add_right _ _)
-    rw [show i₀_shift + 1 + j = i₀_shift + j + 1 from by omega]
+    have h := hstable_shift (i₀_shift + j) (by omega)
+    rw [show M + i₀_shift + j = M + (i₀_shift + j) from by omega]
     exact h
   -- Step 3+4: After stabilization, kcutLast k (profileAt i) ≥ k for i ≥ i₀.
   have h_step3_4 := step3_4_combined nba w haccept ms0 hinit htrans k i₀
-    hstable (fun i hi => hmono i (le_trans hi₀_pos hi)) hi₀_pos
-    (fun i hi => hdomrank_ge_k i (by omega : 1 ≤ i))
-    (fun i hi => hpool_ge_k i)
-    (fun i hi => hfrozen i)
+    hstable (fun i hi => hmono_ev i (by omega)) hi₀_pos
+    (fun i hi => hdom_ev i (by omega))
+    (fun i hi => hpool_ev i (by omega))
+    (fun i hi => hfrozen_ev i (by omega))
   -- Step 4 (green i.o.): rank k is active i.o. → priority 2k i.o.
   -- From h_step3_4: kcutLast ≥ k → k is active.
   -- From C1 + accepting run: k is visited i.o. → priority 2k appears i.o.
@@ -3913,7 +3942,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       (priority i ≠ 2 * k → priority i > 2 * k) := by
     refine ⟨i₀, fun i hi => ?_⟩
     let ps_i := step nba (macroStateSeq nba ms0 w htrans i).comp (w i)
-    have hdom : k ≤ (prune ps_i).domRank := hdomrank_ge_k i (by omega : 1 ≤ i)
+    have hdom : k ≤ (prune ps_i).domRank := hdom_ev i (by omega)
     have hk0 : ¬ k = 0 := by omega
     -- The k-never-red core (det:1518–1532), factored out for use in both the
     -- `domRank = k → priority = 2k` step and the `priority > 2k` bound.
@@ -3962,7 +3991,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
         --     ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed against
         --     mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
         have hpool_le : k ≤ (macroStateSeq nba ms0 w htrans i).poolSize :=
-          hpool_ge_k i
+          hpool_ev i (by omega)
         have hklt : k < (macroStateSeq nba ms0 w htrans i).poolSize := by omega
         -- k ∈ img(α̂) (the first red_iff component) exhibits the entry.
         obtain ⟨h_hat, h_hat_not⟩ := (red_iff ps_i k).mp hk_red
@@ -4674,8 +4703,8 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           have hps_disj := step_pairwise_disjoint nba
             (macroStateSeq nba ms0 w htrans i).comp (w i)
           have hdom_i : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-              (w i))).domRank := hdomrank_ge_k i (by omega : 1 ≤ i)
-          have hfz := hfrozen i
+              (w i))).domRank := hdom_ev i (by omega)
+          have hfz := hfrozen_ev i (by omega)
           -- (0) every value < k occurs as a pruned raw (frozen surjectivity):
           --     arity ≥ k (hfrozen), the rank values fill [0, arity)
           --     (macroStateSeq_rank_surjective), and each rank value < k
@@ -4689,7 +4718,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                 = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
                   (w i'))).slice).length := rfl
             rw [haeq]
-            have h1 := hfrozen i'
+            have h1 := hfrozen_ev i' (by omega)
             have h2 : ((prune (step nba (macroStateSeq nba ms0 w htrans i').comp
                 (w i'))).slice.filter (fun e => e.r < k)).length
                 ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
