@@ -1957,6 +1957,98 @@ private lemma cutLE_singleton_prefix {x : ℕ} {W Z : List ℕ}
       rw [List.length_singleton, List.length_append, List.length_cons,
           List.length_cons] at hlen
       omega
+
+/-- **Level-passing** (thesis det:1500–1503): comparing profiles at a larger
+    cut level implies the comparison at any smaller level — the smaller cut is
+    a prefix of the larger one ("if one sequence is not lexicographically
+    larger than the other, clearly this also applies to their prefixes").
+    Unconditional: pure list algebra on the k-cuts. -/
+lemma profileLEk_mono_level {k k' : ℕ} (h : k ≤ k') {a b : List ℕ}
+    (hle : profileLEk k' a b) : profileLEk k a b := by
+  induction a generalizing b with
+  | nil =>
+    unfold profileLEk at hle
+    rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
+    rcases hle with hlt | heq
+    · exact absurd hlt (not_profileLT_nil _)
+    · cases hb : b with
+      | nil =>
+        unfold profileLEk
+        exact Or.inr rfl
+      | cons y b' =>
+        exfalso
+        subst hb
+        rw [kcut_cons] at heq
+        by_cases hy : y < k' <;> simp [hy] at heq
+  | cons x a' ih =>
+    unfold profileLEk at hle ⊢
+    rw [kcut_cons] at hle ⊢
+    rcases Nat.lt_or_ge x k with hx | hx
+    · -- x < k ⟹ x < k': both a-cuts are cons-shaped
+      have hx' : x < k' := Nat.lt_of_lt_of_le hx h
+      rw [if_pos hx]
+      rw [if_pos hx'] at hle
+      cases b with
+      | nil =>
+        rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
+        rw [show kcut k ([] : List ℕ) = [] from by simp [kcut]]
+        exact cutLE_cons_nil x (kcut k a')
+      | cons y b' =>
+        rw [kcut_cons] at hle
+        rcases Nat.lt_or_ge y k' with hy | hy
+        · rw [if_pos hy] at hle
+          rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
+          · rw [kcut_cons]
+            rcases Nat.lt_or_ge y k with hyk | hyk
+            · rw [if_pos hyk]
+              exact Or.inl (profileLT_of_head_lt hxy _ _)
+            · rw [if_neg (Nat.not_lt.mpr hyk)]
+              exact Or.inl (profileLT_cons_singleton _ hxy)
+          · subst rxy
+            have hIH := ih htail
+            rw [kcut_cons, if_pos hx]
+            exact (cutLE_cons_iff_self x (kcut k a') (kcut k b')).mpr hIH
+        · -- y ≥ k': the b-cut at both levels is the singleton [y]
+          have hnk : ¬(y < k) := Nat.not_lt.mpr (Nat.le_trans h hy)
+          rw [kcut_cons, if_neg hnk]
+          rw [if_neg (Nat.not_lt.mpr hy)] at hle
+          rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
+          · exact Or.inl (profileLT_cons_singleton _ hxy)
+          · omega
+    · -- x ≥ k: the a-cut at level k is the singleton [x]
+      have hnk : ¬(x < k) := Nat.not_lt.mpr hx
+      rw [if_neg hnk]
+      rcases Nat.lt_or_ge x k' with hx' | hx'
+      · rw [if_pos hx'] at hle
+        cases b with
+        | nil =>
+          rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
+          rw [show kcut k ([] : List ℕ) = [] from by simp [kcut]]
+          exact cutLE_cons_nil x []
+        | cons y b' =>
+          rw [kcut_cons] at hle
+          rcases Nat.lt_or_ge y k' with hy | hy
+          · rw [if_pos hy] at hle
+            rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
+            · rw [kcut_cons]
+              rcases Nat.lt_or_ge y k with hyk | hyk
+              · rw [if_pos hyk]
+                exact Or.inl ((profileLT_singleton_cons_iff x y _).mpr hxy)
+              · rw [if_neg (Nat.not_lt.mpr hyk)]
+                exact Or.inl (profileLT_singleton.mpr hxy)
+            · subst rxy
+              rw [kcut_cons, if_neg hnk]
+              exact Or.inr rfl
+          · rw [if_neg (Nat.not_lt.mpr hy)] at hle
+            rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
+            · rw [kcut_cons, if_neg (Nat.not_lt.mpr (Nat.le_trans h hy))]
+              exact Or.inl (profileLT_singleton.mpr hxy)
+            · subst rxy
+              rw [kcut_cons, if_neg hnk]
+              exact Or.inr rfl
+      · -- x ≥ k': hle only says cutLE [x] (kcut k' b); pass to the smaller cut
+        rw [if_neg (Nat.not_lt.mpr hx')] at hle
+        exact cutLE_singleton_prefix (kcut_prefix_of_le k k' b h) hle
 /-- Helper: extract head relation from Lex on cons lists. -/
 private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
     (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :
