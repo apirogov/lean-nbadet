@@ -2406,3 +2406,35 @@ The wrapper `soundness'` is now: `exists_domRank_k` + the discharge of
 eventually` (hfrozen: `frozen_of_arity_ge`; hpool: poolSize = arity) plus the
 k=0 degenerate case.  The regime kill (or route (b)) is the single remaining
 mathematical piece.
+
+## Session log: the regime kill and hk_pos — refined analysis (no landing yet)
+**The regime is single-step consistent with (ACT).** At a late regime step
+(poolSize < k): all RCs nonempty (component ranks < k are inactive ⟹ they
+survive and never mark empties); the only possible empties are LC(p) with
+p ≥ k − poolSize (their ranks ≥ k are the active ones); every block's
+consolidation min is the held entry's own rank when the held is an RC or a
+low LC (the trailing empties' ranks are all ≥ k > the held's), so no <k rank
+is ever green or red — (ACT) is maintained.  Conclusion: the kill REQUIRES
+the dynamics (k-cut stability / the visits), i.e. the unconditional per-step
+monotonicity (thesis step 1 at k_i, or route (b)) — there is no elementary
+single-step contradiction.  Note the coincidence trap: regime steps and C1
+visits are both i.o. but need not coincide; the thesis's step-3 dichotomy
+works at ANY late visit because the "k-cut grows" case needs only
+dense(LC) < k, which in the regime holds since the k_i-cut there is the
+whole profile (dominating rank > every profile rank).
+
+**hk_pos / the k = 0 case — one discovery, one open route.**
+- Discovery: 0 CAN be red — the empties BEFORE the first nonempty entry
+  contribute their ranks to `ranksAtEmpty` only (the walk resets `trailing`
+  at the first nonempty), so if the rank-0 entry is empty AND every entry
+  left of it is empty, then 0 ∈ R (priority 1 steps).  The earlier claim
+  "0 is never red" is FALSE.
+- Open route: k = 0 means 0 ∈ A i.o.  If 0 ∈ G i.o., priority 0 = 2k occurs
+  i.o. and the k=0 case closes trivially (Even 0, GOAL-2 vacuous).  If 0 ∈ R
+  i.o. with 0 ∈ G only finitely, the theorem's own conclusion forces 0 ∈ G
+  i.o.; the proof must derive it from the rank-0 position's role in the run's
+  chain (the rank-0 position is on every maximal parent-chain or is a root —
+  check `parent`'s structure for the dense-rank components) plus the C1
+  visits.  Formalizing "0 ∈ G i.o. or the k=0 regime is impossible" is the
+  remaining k=0 work; the engine's `hk0`-usages (kcutLast_eq_mem) need a k=0
+  variant or the case must be discharged before entering the engine.
