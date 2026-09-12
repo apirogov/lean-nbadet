@@ -2350,3 +2350,33 @@ k-cut version at ANY level k ≤ (both profiles' max rank) from it — no
 poolSize/frozen crutches anywhere.  The existing 2000-line hmono_step stays
 as-is for the k < poolSize regime; the wrapper only needs the unconditional
 statement to cover the regime steps.
+
+## WP-D state after c581ca6 — what the wrapper still needs
+Landed: `exists_domRank_k` (the det:1441 k-selection: eventual domination +
+i.o.-hits, from the boundedness via `exists_smallest_io_of_bounded`) and
+`active_below_k_finite` (the (ACT) activity form: below k nothing is green or
+red eventually).  The k-selection is fully constructive.
+
+The unconditional endgame wrapper `soundness'` needs, from `exists_domRank_k`:
+1. `hk_const` REPLACEMENT: the current `soundness` assumes domRank = k
+   eventually (FALSE in general); the wrapper must witness priority = 2k i.o.
+   from the i.o.-HITS instead: at a late hit (domRank = k), A = ∅ forces
+   domRank = 2|Q|+1 ≠ k, so A ≠ ∅, k = min A ∈ A; k ∈ red is killed by
+   h_kill_red (needs the hypotheses below at the hit); so k ∈ green ⟹
+   priority = 2k.  GOAL-2 (nothing below 2k i.o.) already only needs the
+   eventual hypotheses.
+2. `hpool_ge_k` (k ≤ poolSize_i eventually) and `hfrozen` (k ≤ #{r < k}
+   eventually): BOTH reduce to `k ≤ arity_i eventually` (poolSize = arity for
+   i ≥ 1 via the transition; hfrozen's ≥k-entry count then follows from
+   `rc_survives_position_exact` + rank surjectivity + (ACT)).  This is THE
+   remaining mathematical piece: the all-RC-nonempty regime
+   (min A ≥ poolSize possible) — kill it by the thesis step-3 mechanism (the
+   C1 left-visit growth: at a left visit with RC nonempty the LC's dense rank
+   < arity_{i+1} enters the k-cut, contradicting stability — our
+   `h_step3_4` cannot run there since it presumes k ≤ poolSize), or switch
+   the wrapper to route (b) (unconditional profile-worsening + the
+   level-passing lemma, both analyzed in the previous log entry).
+3. `hk_pos` (1 ≤ k): k = 0 means rank 0 is active i.o. (the rank-0 RC empty
+   i.o.).  Either prove impossible (open, likely same visit-machinery as 2)
+   or special-case the wrapper (m = 0 needs 0 ∈ G i.o. — from 0 ∈ A i.o. and
+   the k=0-kill degenerating).
