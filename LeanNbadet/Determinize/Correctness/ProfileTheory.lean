@@ -43,6 +43,59 @@ def kcut (k : ℕ) (p : List ℕ) : List ℕ :=
 def kcutLast (k : ℕ) (p : List ℕ) : ℕ :=
   (kcut k p).getLast?.getD 0
 
+/-- **The k-cut is prefix-monotone in the cut level** (thesis step 2's
+    det:1489-1491 deduction): for `k <= k'`, `kcut k p` is a prefix of
+    `kcut k' p`.  Unconditional: the `takeWhile` block only grows with the
+    level, and the inclusive boundary (the first rank `>= k`) either falls
+    inside the larger block or coincides with the `k'`-boundary. -/
+lemma kcut_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
+    kcut k p <+: kcut k' p := by
+  induction p with
+  | nil => simp [kcut]
+  | cons a p ih =>
+    rcases Nat.lt_or_ge a k with hak | hak
+    · have hak' : a < k' := Nat.lt_of_lt_of_le hak h
+      have h1 : kcut k (a :: p) = a :: kcut k p := by
+        simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+          decide_eq_true_iff.mpr hak]
+        cases hd : p.dropWhile (· < k) with
+        | nil => simp [hd, kcut]
+        | cons b t => simp [hd, kcut]
+      have h2 : kcut k' (a :: p) = a :: kcut k' p := by
+        simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+          decide_eq_true_iff.mpr hak']
+        cases hd : p.dropWhile (· < k') with
+        | nil => simp [hd, kcut]
+        | cons b t => simp [hd, kcut]
+      rw [h1, h2]
+      obtain ⟨t, ht⟩ := ih
+      exact ⟨t, by simp [ht, List.cons_append]⟩
+    · have hka : k ≤ a := hak
+      rcases Nat.lt_or_ge a k' with hak' | hak'
+      · -- k ≤ a < k': the k-cut stops at a (just [a]), the k'-cut continues
+        have h1 : kcut k (a :: p) = [a] := by
+          simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+            decide_eq_false_iff_not.mpr (Nat.not_lt.mpr hka)]
+          simp
+        have h2 : kcut k' (a :: p) = a :: kcut k' p := by
+          simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+            decide_eq_true_iff.mpr hak']
+          cases hd : p.dropWhile (· < k') with
+          | nil => simp [hd, kcut]
+          | cons b t => simp [hd, kcut]
+        rw [h1, h2]
+        exact ⟨kcut k' p, rfl⟩
+      · -- k' ≤ a: both cuts stop at a
+        have h1 : kcut k (a :: p) = [a] := by
+          simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+            decide_eq_false_iff_not.mpr (Nat.not_lt.mpr hka)]
+          simp
+        have h2 : kcut k' (a :: p) = [a] := by
+          simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
+            decide_eq_false_iff_not.mpr (Nat.not_lt.mpr hak')]
+          simp
+        rw [h1, h2]
+
 /-- The k-cut is a sublist of the profile. -/
 lemma kcut_subset_self (k : ℕ) (p : List ℕ) : ∀ x ∈ kcut k p, x ∈ p := by
   intro x hx
