@@ -212,18 +212,19 @@ skeletons; exact signatures found during grind):
       the parent decoding (forest), and green/red/vanished bookkeeping.
       NO concrete-rank facts, NO density assumptions, NO room hypotheses:
 
-      (B1) quiet survival — EXISTS as `nonempty_of_rank_lt_domRank` +
-           `surviving_rank_below_domRank_from_nonempty` + `rc_survives_position`:
-           an entry with value < ℓ is nonempty (its value being red/green
-           would contradict ℓ = min A) and survives consolidation.
-      (B2) value preservation below ℓ — NEW, small: if e.r = v < ℓ and e is
-           the held of its block, its consolidated value is still v: any
-           trailing rank t < v would be a surviving empty-marked rank, i.e.
-           green < ℓ — impossible. (Walk-level statement about
-           `pruneWalk`; grind target.)
-      (B3) fresh names exceed old names — NEW, trivial: every fresh LC rank
-           is ≥ poolSize, every old name is < poolSize (`Fin poolSize`
-           bound). Hence a fresh entry can never become the parent of an old
+      (B1) quiet survival — EXISTS: `nonempty_of_rank_lt_domRank`,
+           `nonempty_entry_survives_prune_rank_le` (Pipeline ≈3393),
+           `surviving_rank_below_domRank_from_nonempty`, `rc_survives_position`.
+      (B2) value preservation below ℓ — EXISTS (verified Sep 12):
+           `prune_preserves_low_rank_nonempty` (Pipeline ≈4463): a nonempty
+           entry with rank < domRank survives prune with EXACTLY its rank
+           (any smaller consolidated value would be green < domRank);
+           packaged positionally as `rc_survives_position_exact`. Do NOT
+           re-prove; use these.
+      (B3) fresh names exceed old names — SMALL, mostly packaging: every
+           fresh LC rank is `poolSize + n`, every old name is `< poolSize`
+           (`Fin poolSize` bound; the ≤-side appears as `hu_lc_r :
+           e.r ≤ poolSize + p` inside the old hmono_step). Hence a fresh entry can never become the parent of an old
            entry (it is never a right-SMALLER neighbor), and never inserts a
            value ≤ an old value v (for the counting in B2/B5). This is the
            rank-agnostic replacement for `h_classify`'s regime-blindness.
