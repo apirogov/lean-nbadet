@@ -175,6 +175,7 @@ lemma acceptingRun_inf_accept (nba : NA.Buchi Q Symbol)
   have h := Classical.choose_spec haccept
   exact h.2
 noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
@@ -187,6 +188,7 @@ noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
 /-- `macroStateSeq (n+1)` is obtained from `macroStateSeq n` via
     `macroTransition`. -/
 lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
@@ -195,6 +197,28 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
     macroTransition nba (macroStateSeq nba ms0 w htrans n) (w n)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
+
+/-- **The rank pool is bounded by `|Q|` from step 1 on** (WP-D): for `i ≥ 1`
+    the component is a `normalize`-output, so `poolSize = arity ≤ |Q|`
+    (`Component.arity_le_card`). -/
+lemma macroStateSeq_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) :
+    (macroStateSeq nba ms0 w htrans i).poolSize ≤ Fintype.card Q := by
+  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [macroStateSeq_succ nba ms0 w htrans i']
+  show (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
+    (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize ≤ Fintype.card Q
+  have harity : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+      (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
+      = (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+        (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize := by
+    simp only [macroTransition]
+    rfl
+  rw [← harity]
+  exact Component.arity_le_card _
 
 /-- **Every rank value below the arity is achieved by a transition
     component** (k-never-red value-surjectivity): for `i ≥ 1`, `c_i` is a
@@ -1469,14 +1493,16 @@ lemma rank_k_step_entry_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 /-- **WP-2, k is red (or the A = ∅ edge):** from `domRank = k` and
     `k ∉ green`, either `k ∈ red`, or the active-rank list `A = G ++ R` is
-    empty (which forces `k = 1`, the `minD` default — the degenerate edge
-    case handled separately). -/
+    empty (which forces `k = 2|Q|+1`, the `minD` default — the degenerate
+    edge case handled separately). -/
 lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (k : ℕ)
     (hdom : (prune ps).domRank = k) (hng : k ∉ (prune ps).green) :
     k ∈ (prune ps).red ∨
-      ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧ k = 1) := by
+      ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧
+        k = 2 * Fintype.card Q + 1) := by
   simp only [prune, Set.mem_setOf_eq] at hdom ⊢
   set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
   set imgAlphaTilde := w.sliceRev.reverse.map (·.r) with himg
@@ -1491,7 +1517,8 @@ lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
     · rw [Set.eq_empty_iff_forall_notMem]
       intro n hn
       exact absurd (List.mem_append.mpr (Or.inr hn) : n ∈ G ++ R) (by rw [hA]; simp)
-    · have h1 : List.minD 1 (G ++ R) = 1 := by rw [hA]; rfl
+    · have h1 : List.minD (2 * Fintype.card Q + 1) (G ++ R)
+          = 2 * Fintype.card Q + 1 := by rw [hA]; rfl
       omega
   · left
     obtain ⟨a, as, hAcons⟩ := List.exists_cons_of_ne_nil hA
@@ -5412,37 +5439,67 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           exact absurd hrE hredne
     · -- GOAL 2: after i₀, if priority ≠ 2k then priority > 2k.
       intro hne
-      by_cases hdom_eq : (prune ps_i).domRank = k
-      · -- domRank = k. If green: priority = 2*k (contradicts hne). If red: h_kill_red.
-        by_cases hgreen : (prune ps_i).domRank ∈ (prune ps_i).green
-        · -- Green: priority = 2*k, contradicting hne
-          exfalso
-          have hprio : priority i = 2 * k := by
-            unfold priority
-            rw [priority_eq_2_domRank_of_green ps_i hgreen, hdom_eq]
-          exact hne hprio
-        · -- Red: priority = 2*k - 1. k = 0 trivial; else h_kill_red or the A-∅ edge.
-          by_cases hkz : k = 0
-          · have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
-              priority_ge_2_domRank_minus_1 ps_i
-            rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
-            omega
-          · rcases red_or_A_empty_of_domRank_eq ps_i k hdom_eq
-                (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
-            · exact (h_kill_red hdom_eq hk_red).elim
-            · -- A = ∅ edge: k = 1, priority = 2*(max step rank+1)+1 ≥ 3 > 2 = 2k.
-              obtain ⟨hgE, hrE, hk1⟩ := hAempty
-              have hp3 : 3 ≤ (prune ps_i).priority :=
-                three_le_priority_of_green_red_empty ps_i hgE hrE
-              rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
-              rw [hk1] at hne ⊢
-              omega
-      · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2*(k+1) - 1 = 2*k + 1 > 2*k
-        have hdom_gt : k < (prune ps_i).domRank := by omega
-        have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
-          priority_ge_2_domRank_minus_1 ps_i
-        rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
+      rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
+      -- The A = ∅ case first: there domRank is the default 2|Q|+1, and the
+      -- A = ∅ priority branch 2·(max img(α̂)+1)+1 exceeds 2·poolSize ≥ 2k
+      -- (hpool_ev, since i ≥ i₀ ≥ N₂).
+      by_cases hAe : (prune ps_i).green = ∅ ∧ (prune ps_i).red = ∅
+      · have hprio_gt : 2 * (macroStateSeq nba ms0 w htrans i).poolSize
+            < (prune ps_i).priority :=
+          priority_gt_double_poolSize_of_A_empty nba
+            (macroStateSeq nba ms0 w htrans i).comp (w i) hAe.1 hAe.2
+        have hpool := hpool_ev i (by omega)
         omega
+      · -- A ≠ ∅: the dominating rank is an active rank (min A ∈ A), hence a
+        -- step rank < poolSize + arity ≤ 2|Q| — off the default.
+        have hD : (prune ps_i).domRank < 2 * Fintype.card Q + 1 := by
+          by_cases hG0 : (prune ps_i).green = ∅
+          · -- green empty: red must be nonempty (else hAe is contradicted)
+            have hRne : (prune ps_i).red.Nonempty := by
+              by_contra hR0
+              exact hAe ⟨hG0, Set.not_nonempty_iff_eq_empty.mp hR0⟩
+            obtain ⟨v, hv⟩ := hRne
+            have hvlt := active_rank_lt_step nba
+              (macroStateSeq nba ms0 w htrans i).comp (w i) v (Or.inr hv)
+            have hle := domRank_le_of_red ps_i v hv
+            have hpc := macroStateSeq_poolSize_le_card nba ms0 w htrans i (by omega)
+            have har := Component.arity_le_card
+              (macroStateSeq nba ms0 w htrans i).comp
+            omega
+          · obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hG0
+            have hvlt := active_rank_lt_step nba
+              (macroStateSeq nba ms0 w htrans i).comp (w i) v (Or.inl hv)
+            have hle := domRank_le_of_green ps_i v hv
+            have hpc := macroStateSeq_poolSize_le_card nba ms0 w htrans i (by omega)
+            have har := Component.arity_le_card
+              (macroStateSeq nba ms0 w htrans i).comp
+            omega
+        by_cases hdom_eq : (prune ps_i).domRank = k
+        · -- domRank = k. If green: priority = 2*k (contradicts hne). If red: h_kill_red.
+          by_cases hgreen : (prune ps_i).domRank ∈ (prune ps_i).green
+          · -- Green: priority = 2*k, contradicting hne
+            exfalso
+            have hprio : priority i = 2 * k := by
+              unfold priority
+              rw [priority_eq_2_domRank_of_green ps_i hgreen, hdom_eq]
+            exact hne hprio
+          · -- Red: k = 0 trivial; else h_kill_red or the A-∅ edge (k = 2|Q|+1,
+            -- contradicting hD since domRank = k there).
+            by_cases hkz : k = 0
+            · have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
+                priority_ge_2_domRank_minus_1 ps_i hD
+              omega
+            · rcases red_or_A_empty_of_domRank_eq ps_i k hdom_eq
+                  (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
+              · exact (h_kill_red hdom_eq hk_red).elim
+              · -- A = ∅ edge: k = 2|Q|+1 contradicts hD (domRank = k there).
+                obtain ⟨hgE, hrE, hk1⟩ := hAempty
+                omega
+        · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2*(k+1) - 1 = 2*k + 1 > 2*k
+          have hdom_gt : k < (prune ps_i).domRank := by omega
+          have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
+            priority_ge_2_domRank_minus_1 ps_i hD
+          omega
 
   obtain ⟨i₀', hpre⟩ := hgreen_pre
   obtain ⟨i₁, hconst⟩ := hk_const

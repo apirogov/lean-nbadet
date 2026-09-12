@@ -52,7 +52,7 @@ structure MacroStateAt (Q : Type*) where
     whose `comp.rank i = (ns.get i).r` (the slice's `.r` field, NOT `id`).
     The rank tree is preserved, so `rankProfile` is a multi-element rank-tree
     path. This is the transition the soundness refactor (R5) uses. -/
-noncomputable def macroTransition (nba : NA.Buchi Q Symbol)
+noncomputable def macroTransition (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
     MacroStateAt Q :=

@@ -219,13 +219,38 @@ lemma List.foldl_min_le_of_mem (acc : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ 
         exact List.foldl_min_le_acc x xs
       · exact ih x hxs
 
-/-- `List.minD 1 l ≤ r` for any `r ∈ l`. The minimum is at most any element. -/
-lemma List.minD_le_of_mem (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
-    List.minD 1 l ≤ r := by
+/-- `List.foldl max b l ≥ b` (the accumulator only grows). -/
+private lemma foldl_max_ge_init : ∀ (l : List ℕ) (b : ℕ), b ≤ l.foldl max b := by
+  intro l
+  induction l with
+  | nil => intro b; exact Nat.le_refl b
+  | cons a tl ih =>
+    intro b
+    rw [show (a :: tl).foldl max b = tl.foldl max (max b a) from rfl]
+    exact Nat.le_trans (Nat.le_max_left b a) (ih (max b a))
+
+/-- `List.foldl max b l ≥ x` for any `x ∈ l` (and any accumulator `b`). -/
+private lemma foldl_max_ge_of_mem : ∀ (l : List ℕ) (x : ℕ), x ∈ l → ∀ (b : ℕ),
+    x ≤ l.foldl max b := by
+  intro l
+  induction l with
+  | nil => intro x hx; exact absurd hx (by simp)
+  | cons a tl ih =>
+    intro x hx b
+    rw [show (a :: tl).foldl max b = tl.foldl max (max b a) from rfl]
+    rcases List.mem_cons.mp hx with rfl | htl
+    · have h1 := foldl_max_ge_init tl (max b x)
+      omega
+    · exact ih x htl (max b a)
+
+/-- `List.minD d l ≤ r` for any `r ∈ l` and any default `d`. The minimum is at
+    most any element. -/
+lemma List.minD_le_of_mem (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
+    List.minD d l ≤ r := by
   cases l with
   | nil => exact absurd hr (by simp)
   | cons hd tl =>
-    rw [show List.minD 1 (hd :: tl) = List.foldl (fun a b => if a ≤ b then a else b) hd tl from rfl]
+    rw [show List.minD d (hd :: tl) = List.foldl (fun a b => if a ≤ b then a else b) hd tl from rfl]
     rcases List.mem_cons.mp hr with heq | htl
     · rw [heq]; exact List.foldl_min_le_acc hd tl
     · exact List.foldl_min_le_of_mem hd tl r htl
@@ -605,7 +630,8 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
        (red, odd). The thesis formula is `2k − 1` (det:428–429), which assumes
        1-based ranks and thus `k ≥ 1`. We use `max 1 k` so the formula is also
        valid for `k = 0` (0-based convention), preserving parity. -/
-def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : PruneResult Q :=
+def prune (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] : PruneResult Q :=
   let w := pruneWalk ps none [] ⟨[], [], []⟩
   let slice := w.sliceRev.reverse
   let imgAlphaTilde := slice.map (·.r)
@@ -613,7 +639,14 @@ def prune (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] : Prun
 
   let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   let A := G ++ R
-  let k := List.minD 1 A
+  -- Thesis (det:426–427): the dominating rank defaults to `|Q|+1` when no
+  -- rank is active.  In our 0-based model with distinct fresh ranks, every
+  -- genuine dominating rank is `< poolSize + arity ≤ 2|Q|`, so the default
+  -- `2|Q|+1` strictly exceeds all of them: `A = ∅` transitions can never
+  -- supply the smallest-infinitely-occurring dominating rank, and every
+  -- profile rank sits strictly below the default (the C1 left-visit growth
+  -- argument kills the default-regime).
+  let k := List.minD (2 * Fintype.card Q + 1) A
   -- Thesis (det:426–428): when A = ∅ the dominating rank is |Q|+1, giving an
   -- odd priority strictly above every 2k (k ≤ poolSize) — the "no active
   -- rank" transition is never the parity-witness.  We use max(rank)+1 (an
@@ -720,6 +753,7 @@ private lemma mem_map_preimage {α β : Type*} {f : α → β} : ∀ (l : List �
     non-empty entries before `t`, the set of entry `t`, and the sets of the
     non-empty entries after `t`, in pre-slice order. -/
 lemma prune_survivor_sets_split (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (t : ℕ) (ht : t < ps.length) (hne : (ps[t]'ht).s.Nonempty) :
     ((prune ps).slice.map (·.s)) =
@@ -780,6 +814,7 @@ private lemma split_getElem_left {α : Type*} {A : List α} {x y : α} {B : List
     if `t₁ < t₂` are non-empty slots and `i₁`, `i₂` are pruned-slice positions
     whose sets are the sets of `ps[t₁]`, `ps[t₂]` respectively, then `i₁ < i₂`. -/
 lemma prune_survivor_index_lt (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hdisj : ps.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s))
     {t₁ t₂ : ℕ} (ht₁ : t₁ < ps.length) (ht₂ : t₂ < ps.length) (hlt : t₁ < t₂)
@@ -2709,6 +2744,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
     making the surviving slice a valid ranked slice, and it feeds
     `sorted_nodup_pos_le_rank` for cross-component monotonicity. -/
 lemma prune_ranks_nodup (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h : (ps.map (·.r)).Nodup) :
     ((prune ps).slice.map (·.r)).Nodup := by
@@ -2777,6 +2813,7 @@ lemma accepting_successor_in_some_leftChild {poolSize : ℕ}
     Since `q' ∈ accept`, `q' ∈ reducedSucc(c, k, x) ∩ accept = leftChild`. -/
 
 lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) :
     r ∈ (prune ps).green ↔
@@ -2795,8 +2832,8 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     exact ⟨h1, by simp; exact h2⟩
 
 /-- **Dominating rank is at most any green rank:** If `r` is green
-    (i.e. `r ∈ G`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
-    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
+    (i.e. `r ∈ G`), then `domRank = minD (2|Q|+1) (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
+    and the minimum is at most every element. -/
 
 lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) :
@@ -3223,7 +3260,8 @@ private lemma pruneWalk_keeps_nonempty
 
 /-- Non-empty children survive `prune`; the pruned slice contains exactly the
     non-empty entries from the pre-slice (det:410–414). -/
-    lemma prune_keeps_nonempty (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+lemma prune_keeps_nonempty (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ e ∈ (prune ps).slice, e.s.Nonempty := by
   intro e he
   change e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse at he
@@ -3243,6 +3281,7 @@ private lemma pruneWalk_keeps_nonempty
     the `.s` field of non-empty entries. The rank consolidation (`min` over
     trailing empties) only affects `.r`, not `.s`. -/
 lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (he : e ∈ ps) (hne : e.s.Nonempty) :
     ∃ e' ∈ (prune ps).slice, e'.s = e.s := by
@@ -3352,6 +3391,7 @@ lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
     (det:413–414), so the surviving entry `e'` satisfies `e'.r ≤ e.r`. This is
     the key bound for cross-component monotonicity (right-child case). -/
 lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (he : e ∈ ps) (hne : e.s.Nonempty) :
     ∃ e' ∈ (prune ps).slice, e'.s = e.s ∧ e'.r ≤ e.r := by
@@ -3467,6 +3507,7 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
     "surviving entry's α̃ is at most the rank of any empty entry it absorbs"
     bound used for the ≥k parent case. -/
 lemma prune_absorb_empty_rank_le (ps : PreSlice Q) (i j : ℕ) (h e : PreEntry Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hi : ps[i]? = some h) (hj : ps[j]? = some e) (hij : i < j)
     (hwin : ∀ i' : ℕ, i < i' → i' < j → ∀ x : PreEntry Q,
@@ -3589,6 +3630,7 @@ lemma prune_absorb_empty_rank_le (ps : PreSlice Q) (i j : ℕ) (h e : PreEntry Q
   exact he'mem
 
 lemma domRank_le_of_green (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).green) :
     (prune ps).domRank ≤ r := by
@@ -3599,16 +3641,17 @@ lemma domRank_le_of_green (ps : PreSlice Q)
   set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
   set A := G ++ R with hA
-  set k := A.minD 1 with hk
+  set k := A.minD (2 * Fintype.card Q + 1) with hk
   rw [Set.mem_setOf_eq] at hr
   have hGA : r ∈ A := List.mem_append_left _ hr
   rw [hk]
-  exact List.minD_le_of_mem A r hGA
+  exact List.minD_le_of_mem _ A r hGA
 
 /-- **Dominating rank is at most any red rank:** If `r` is red
-    (i.e. `r ∈ R`), then `domRank = minD 1 (G ++ R) ≤ r`, since `r ∈ R → r ∈ G ++ R`
-    and `minD 1 (G ++ R)` is at most every element of `G ++ R`. -/
+    (i.e. `r ∈ R`), then `domRank = minD (2|Q|+1) (G ++ R) ≤ r`, since `r ∈ R → r ∈ G ++ R`
+    and the minimum is at most every element. -/
 lemma domRank_le_of_red (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).red) :
     (prune ps).domRank ≤ r := by
@@ -3619,14 +3662,15 @@ lemma domRank_le_of_red (ps : PreSlice Q)
   set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
   set A := G ++ R with hA
-  set k := A.minD 1 with hk
+  set k := A.minD (2 * Fintype.card Q + 1) with hk
   rw [Set.mem_setOf_eq] at hr
   have hRA : r ∈ A := List.mem_append_right _ hr
   rw [hk]
-  exact List.minD_le_of_mem A r hRA
+  exact List.minD_le_of_mem _ A r hRA
 
 /-- **Red ranks are exactly the `img(α̂)` ranks that did not survive. -/
 lemma red_iff (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) :
     r ∈ (prune ps).red ↔
@@ -3832,6 +3876,7 @@ lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
     forcing `domRank ≤ e.r`. This is the thesis's "no rank `< k_i` marked an
     empty set after `step`". -/
 lemma nonempty_of_rank_lt_domRank (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (e : PreEntry Q) (he : e ∈ ps) (hr : e.r < (prune ps).domRank) :
     e.s.Nonempty := by
@@ -3858,6 +3903,7 @@ lemma nonempty_of_rank_lt_domRank (ps : PreSlice Q)
     if `r` is in the surviving slice and `r` came from a trailing empty,
     then `r` is GREEN. -/
 lemma consolidated_rank_tracking (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).slice.map (·.r)) :
     r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty ∨
@@ -4001,6 +4047,7 @@ lemma consolidated_rank_tracking (ps : PreSlice Q)
     (`domRank_le_of_green`), contradicting `r < domRank`. Hence the frozen zone
     (ranks `< domRank`) survives only via non-empty entries. -/
 lemma surviving_rank_below_domRank_from_nonempty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr_slice : r ∈ (prune ps).slice.map (·.r))
     (hr_lt : r < (prune ps).domRank) :
@@ -4023,6 +4070,7 @@ lemma surviving_rank_below_domRank_from_nonempty (ps : PreSlice Q)
     fresh rank is `poolSize + m` but the consolidated rank `r < poolSize + m`,
     then `r` came from trailing → `r ∈ ranksAtEmpty` → `r` is green. -/
 lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (e : PreEntry Q) (he : e ∈ ps) (hne : e.s.Nonempty)
     (hunique : ∀ e' ∈ ps, e'.s = e.s → e'.r = e.r)
@@ -4367,6 +4415,7 @@ private lemma pruneWalk_union_backward :
     witness `q`) that `q ∈ ⋃ e ∈ ps, if e.s.Nonempty then e.s else ∅`, and
     the two other union components are empty by initialization. -/
 lemma prune_preserves_union (ps : PreSlice Q)
+    [Fintype Q]
     (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
     q ∈ ⋃ e ∈ (prune ps).slice, (e : PreEntry Q).s := by
   -- Instantiate pruneWalk_union_backward with the initial configuration:
@@ -4383,7 +4432,6 @@ lemma prune_preserves_union (ps : PreSlice Q)
     simp only [Set.mem_iUnion] at hq ⊢
     obtain ⟨e, he_ps, hq_e⟩ := hq
     refine ⟨e, he_ps, ?_⟩
-    show q ∈ if (∃ x, x ∈ e.s) then e.s else ∅
     rw [if_pos ⟨q, hq_e⟩]
     exact hq_e
   have hback : q ∈ (⋃ e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev,
@@ -4413,6 +4461,7 @@ lemma prune_preserves_union (ps : PreSlice Q)
     `r'` is green (`green_iff_in_slice_and_ranksAtEmpty`), so `domRank ≤ r'`
     (`domRank_le_of_green`) — contradicting `r' < r < domRank`. So `r' = r`. -/
 lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (e : PreEntry Q) (he : e ∈ ps) (hne : e.s.Nonempty)
     (hunique : ∀ e' ∈ ps, e'.s = e.s → e'.r = e.r)
@@ -4444,6 +4493,7 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
     This is the position map `ψ j` for `cross_component_profileLEk_chain` in the
     ANC <k case of `hmono_step`. -/
 lemma rc_survives_position {poolSize : ℕ}
+    [Fintype Q]
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (k : ℕ) (j : Fin c.arity)
     (hdom : k ≤ (prune (step nba c x)).domRank)
@@ -4475,6 +4525,7 @@ lemma rc_survives_position {poolSize : ℕ}
     (`prune_preserves_low_rank_nonempty`). This is the "no < k red/green"
     exactness of the thesis (det:1482–1490). -/
 lemma rc_survives_position_exact {poolSize : ℕ}
+    [Fintype Q]
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (k : ℕ) (j : Fin c.arity)
     (hdom : k ≤ (prune (step nba c x)).domRank)
@@ -4604,6 +4655,7 @@ lemma preSliceToComponent_parent_def (ps : PreSlice Q) (hpos : 0 < ps.length)
   rfl
 
 lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hps : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
     (prune ps).slice.Pairwise (fun a b => Disjoint a.s b.s) := by
@@ -4728,6 +4780,7 @@ lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
     (all slice entries are non-empty, so equal sets would contradict
     disjointness). -/
 lemma prune_slice_set_injective (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hps : ps.Pairwise (fun a b => Disjoint a.s b.s))
     (a b : ℕ) (ha : a < (prune ps).slice.length) (hb : b < (prune ps).slice.length)
@@ -4764,6 +4817,7 @@ lemma prune_slice_set_injective (ps : PreSlice Q)
     inside `(a, b)`, hence `≥ B`; and `ps[j].r ≥ B` by `hB_win`. Both bounds
     feed `List.minD_ge`. -/
 lemma prune_slice_rank_ge_between (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
     (B : ℕ) (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
@@ -4969,6 +5023,7 @@ lemma pruneWalk_s_rev_reverse_eq_append (l : PreSlice Q)
 /-- **The pruned slice's `.s` sequence is the filtered input's `.s` sequence:**
     every non-empty entry survives, in order. -/
 lemma prune_slice_map_s_eq_filter_nonempty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     (prune ps).slice.map (·.s) = (ps.filter (·.s.Nonempty)).map (·.s) := by
   show ((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev).reverse.map (·.s) = _
@@ -5037,6 +5092,7 @@ lemma filter_nonempty_position_lt (l : PreSlice Q)
 /-- The surviving entry in the pruned slice corresponding to a non-empty input
     element `ps[i]`: it sits at position `#(non-empty among ps[0..i))`. -/
 lemma prune_slice_getElem_of_nonempty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (i : ℕ) (hi : i < ps.length) (hne : (ps[i]'hi).s.Nonempty) :
     ∃ (a : ℕ) (ha : a < (prune ps).slice.length),
@@ -5074,6 +5130,7 @@ lemma prune_slice_getElem_of_nonempty (ps : PreSlice Q)
 /-- A pruned-slice slot carrying the set of a nonempty entry `ps[j]` is exactly
     the survivor-slot `#(nonempty in ps.take j)`. -/
 lemma prune_slice_slot_eq_filter_count (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
     (j : ℕ) (hj : j < ps.length) (hne : (ps[j]'hj).s.Nonempty)
@@ -5088,6 +5145,7 @@ lemma prune_slice_slot_eq_filter_count (ps : PreSlice Q)
 
 /-- A nonempty pruned-slice slot's set comes from some nonempty entry of `ps`. -/
 lemma prune_slice_mem_s_of_nonempty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (m : ℕ) (hm : m < (prune ps).slice.length)
     (hne : ((prune ps).slice[m]'hm).s.Nonempty) :
@@ -5110,6 +5168,7 @@ lemma prune_slice_mem_s_of_nonempty (ps : PreSlice Q)
     is a pruned-slice slot strictly between the survivor-slots of `ps[a]` and
     `ps[b]`, then `pr[m].r ≥ B`. -/
 lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
     (B : ℕ) (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
@@ -5140,6 +5199,7 @@ lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
 /-- **Order preservation (`W11`):** the surviving entries' relative order in the
     pruned slice matches their order in the input. -/
 lemma prune_slice_s_order (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (i j : ℕ) (hi : i < ps.length) (hj : j < ps.length) (hij : i < j)
     (hne_i : (ps[i]'hi).s.Nonempty) (hne_j : (ps[j]'hj).s.Nonempty) :
@@ -5161,6 +5221,7 @@ lemma prune_slice_s_order (ps : PreSlice Q)
     indices `2*j₁+1 < 2*j₂+1` and set-position uniqueness
     (`prune_slice_set_injective`). -/
 lemma rc_pos_monotone {poolSize : ℕ}
+    [Fintype Q]
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (k : ℕ)
     (hdom : k ≤ (prune (step nba c x)).domRank)
@@ -5217,7 +5278,7 @@ lemma List.minD_le_of_mem_gen (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) 
   cases l with
   | nil => exact absurd hr (by simp)
   | cons x xs =>
-    exact List.minD_le_of_mem (x :: xs) r hr
+    exact List.minD_le_of_mem d (x :: xs) r hr
 
 /-- `sliceRev` grows along `pruneWalk` (new emissions are prepended). -/
 lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
@@ -5335,6 +5396,7 @@ lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
         hfront'
 
 def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
@@ -5400,7 +5462,8 @@ def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
       - `2*k` is even for any `k`.
       - `2 * max 1 k - 1` is odd for any `k` (since `max 1 k ≥ 1`).
     So `Even priority ↔ k ∈ G`. -/
-lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
   -- Reduce `(prune ps).priority`, `.domRank`, `.green` via `simp only [prune]`.
   -- The let-bindings in `prune` reduce to a single shared `w`, `slice`,
@@ -5413,7 +5476,7 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
   set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
   set A := G ++ R with hA
-  set k := A.minD 1 with hk
+  set k := A.minD (2 * Fintype.card Q + 1) with hk
   -- Goal now: Even (if A = [] then 2*(max rank+1)+1 else if k ∈ G then 2*k
   -- else 2*max 1 k - 1) ↔ k ∈ {n | n ∈ G}
   have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
@@ -5435,8 +5498,8 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
       have hmem : g ∈ G ++ R := List.mem_append.mpr (Or.inl hg)
       rw [← hA, hAe] at hmem
       simp at hmem
-    have hk1 : k = 1 := by
-      show List.minD 1 A = 1
+    have hk1 : k = 2 * Fintype.card Q + 1 := by
+      show List.minD (2 * Fintype.card Q + 1) A = 2 * Fintype.card Q + 1
       rw [hAe]
       rfl
     have hkG : ¬ (k ∈ G) := by
@@ -5454,38 +5517,41 @@ lemma priority_even_iff_green (ps : PreSlice Q) [dec : ∀ (s : Set Q), Decidabl
       simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
       refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
 
-/-- **Priority lower bound:** `priority ≥ 2 * domRank - 1`.
+/-- **Priority lower bound (off the default):** if the dominating rank is not
+    the `A = ∅` default `2|Q|+1`, then `priority ≥ 2 * domRank - 1`.
     From the formula: if green, `priority = 2*domRank ≥ 2*domRank - 1`;
-    if red, `priority = 2*max 1 domRank - 1 ≥ 2*domRank - 1` (since `max 1 r ≥ r`). -/
+    if red, `priority = 2*max 1 domRank - 1 ≥ 2*domRank - 1` (since `max 1 r ≥ r`).
+    The `A = ∅` case is excluded by the hypothesis: there the dominating rank
+    equals the default. -/
 lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
     2 * (prune ps).domRank - 1 ≤ (prune ps).priority := by
-  simp only [prune]
+  simp only [prune] at hnd ⊢
   set w := pruneWalk ps none [] ⟨[], [], []⟩
   set slice := w.sliceRev.reverse
   set imgAlphaTilde := slice.map (·.r)
   set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   set A := G ++ R
-  set k := A.minD 1
-  by_cases hAe : A = []
-  · -- A = ∅: domRank = 1, priority = 2*(max rank+1)+1 ≥ 1 = 2*1-1
-    have hk1 : k = 1 := by
-      show List.minD 1 A = 1
-      rw [hAe]
-      rfl
-    rw [hAe]
-    simp only [hAe, ↓reduceIte]
-    omega
-  · rw [if_neg hAe]
-    -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
-    -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
-    by_cases hg : k ∈ G
-    · simp only [hg, ↓reduceIte]; omega
-    · simp only [hg, ↓reduceIte]; omega
+  set k := A.minD (2 * Fintype.card Q + 1) with hk
+  -- A = ∅ would force k = 2|Q|+1, contradicting hnd
+  have hAne : ¬ (A = []) := by
+    intro hAe
+    rw [hAe] at hk
+    have hkD : k = 2 * Fintype.card Q + 1 := hk
+    exact absurd hkD (by omega)
+  rw [if_neg hAne]
+  -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
+  -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
+  by_cases hg : k ∈ G
+  · simp only [hg, ↓reduceIte]; omega
+  · simp only [hg, ↓reduceIte]; omega
 
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).domRank ∈ (prune ps).green) :
     (prune ps).priority = 2 * (prune ps).domRank := by
@@ -5496,7 +5562,7 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
   set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
   set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   set A := G ++ R
-  set k := A.minD 1
+  set k := A.minD (2 * Fintype.card Q + 1)
   have hk : k ∈ G := hgreen
   have hAe : ¬ (A = []) := by
     intro hnil
@@ -5514,6 +5580,7 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     `hdomrank_ge_k`).  Discharges the A = ∅ edge of the k-never-red argument
     by arithmetic. -/
 lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).green = ∅) (hred : (prune ps).red = ∅) :
     3 ≤ (prune ps).priority := by
@@ -5544,6 +5611,7 @@ lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
     sets), the toFinset cards satisfy `ps.length ≤ slice.length`, and the
     prune-walk only emits non-empty entries (`slice.length ≤ ps.length`). -/
 lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hnodup : (ps.map (·.r)).Nodup)
     (hred : (prune ps).red = ∅) :
@@ -5583,6 +5651,7 @@ lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
     non-empty, i.e. the prune removed nothing (used card-free; the exact
     doubling comes via `step_length`). -/
 lemma all_nonempty_of_red_empty (ps : PreSlice Q)
+    [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hnodup : (ps.map (·.r)).Nodup)
     (hred : (prune ps).red = ∅) :
@@ -5653,14 +5722,102 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
             · exact List.mem_cons_of_mem _ (hacc x hx')) hr'
   exact h ps none [] ⟨[], [], []⟩ (fun x hx => by simp at hx) hr
 
-/-- **The dominating rank is bounded by `poolSize + arity`** (WP-D: the
-    dominating-rank sequence takes finitely many values). The `A = ∅` case
-    gives `1 ≤ poolSize + arity` since `arity ≥ 1`; otherwise `min A ∈ A`,
-    and every active rank is a step rank (via `imgAlphaHat`). -/
+/-- **Every active rank is a step rank:** green and red ranks are
+    `< poolSize + arity` (WP-D factoring).  Green ranks lie in `ranksAtEmpty`
+    (hence in `img(α̂)` via `ranksAtEmpty_mem_imgAlphaHat`); red ranks lie in
+    `img(α̂) \ img(α̃)` directly; both are step-entry ranks, bounded by
+    `mem_step_rank_lt`. -/
+lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (v : ℕ) (hv : v ∈ (prune (step nba c x)).green ∨ v ∈ (prune (step nba c x)).red) :
+    v < poolSize + c.arity := by
+  set ps := step nba c x with hps
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  rcases hv with hv | hv
+  · obtain ⟨_, h_rae⟩ := (green_iff_in_slice_and_ranksAtEmpty ps v).mp hv
+    have hhat := ranksAtEmpty_mem_imgAlphaHat ps v h_rae
+    obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
+    rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
+  · -- v ∈ red = {n | n ∈ R-list} with R-list = imgAlphaHat.filter …
+    have hmem : v ∈ w.imgAlphaHat := by
+      have hR : v ∈ (w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r))) := by
+        have hset : v ∈ {n : ℕ | n ∈ w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r))} := hv
+        exact hset
+      exact (List.mem_filter.mp hR).1
+    obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hmem
+    rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
+
+/-- **At an `A = ∅` step the priority exceeds `2 · poolSize`:** with no active
+    rank the priority takes the `A = ∅` branch `2·(max img(α̂)+1)+1`, and the
+    left-child rank `poolSize + 0` appears in `img(α̂)` unconditionally
+    (`imgAlphaHat` records every pre-slice rank).  Feeds GOAL-2's `A = ∅`
+    case via `k ≤ poolSize`. -/
+lemma priority_gt_double_poolSize_of_A_empty (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hG : (prune (step nba c x)).green = ∅)
+    (hR : (prune (step nba c x)).red = ∅) :
+    2 * poolSize < (prune (step nba c x)).priority := by
+  set ps := step nba c x with hps
+  simp only [prune]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set G := w.sliceRev.reverse.map (·.r) |>.filter (· ∈ w.ranksAtEmpty) with hG_eq
+  set R := w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r)) with hR_eq
+  have hG_nil : G = [] := by
+    by_contra hne
+    obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
+    have hg' : g ∈ (prune ps).green := hg
+    rw [hG] at hg'
+    exact absurd hg' (Set.notMem_empty g)
+  have hR_nil : R = [] := by
+    by_contra hne
+    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil R hne
+    have hr' : r ∈ (prune ps).red := hr
+    rw [hR] at hr'
+    exact absurd hr' (Set.notMem_empty r)
+  -- the LC(0) rank is in img(α̂) (every pre-slice rank is recorded)
+  have hlc0 : ⟨leftChild nba c ⟨0, c.arity_pos⟩ x, (poolSize + 0 : ℕ)⟩ ∈ ps :=
+    leftChild_rank_is_fresh nba c ⟨0, c.arity_pos⟩ x
+  have hmem : (poolSize + 0 : ℕ) ∈ w.imgAlphaHat :=
+    imgAlphaHat_mem_of_mem ps _ hlc0
+  have hmax : poolSize ≤ w.imgAlphaHat.foldl max 0 := by
+    have := foldl_max_ge_of_mem _ (poolSize + 0) hmem 0
+    omega
+  -- the priority takes the A = ∅ branch
+  show 2 * poolSize < (if G ++ R = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
+    else _)
+  rw [show G ++ R = [] from by rw [hG_nil, hR_nil]; rfl]
+  simp only [if_true]
+  omega
+
+/-- **The dominating rank is bounded by `poolSize + arity` when some rank is
+    red** (a red rank is active and `< poolSize + arity`; the dominating rank
+    is at most every active rank). -/
+lemma domRank_le_poolSize_plus_arity_of_red_ne (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hR : (prune (step nba c x)).red ≠ ∅) :
+    (prune (step nba c x)).domRank ≤ poolSize + c.arity := by
+  obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hR
+  have hvlt := active_rank_lt_step nba c x v (Or.inr hv)
+  have hle := domRank_le_of_red (step nba c x) v hv
+  omega
+
+/-- **The dominating rank is bounded by `poolSize + arity`, unless it is the
+    `A = ∅` default** (WP-D: the dominating-rank sequence takes finitely many
+    values). If some rank is active, `min A ∈ A` and every active rank is a
+    step rank (via `imgAlphaHat`); if `A = ∅`, the dominating rank is the
+    default `2|Q|+1`. -/
 lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
-    (prune (step nba c x)).domRank ≤ poolSize + c.arity := by
+    (prune (step nba c x)).domRank ≤ poolSize + c.arity ∨
+      (prune (step nba c x)).domRank = 2 * Fintype.card Q + 1 := by
   set ps := step nba c x with hps
   have hpool_pos : 1 ≤ poolSize := by
     have := (c.rank ⟨0, c.arity_pos⟩).isLt
@@ -5669,12 +5826,11 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
   set imgT := w.sliceRev.reverse.map (·.r) with himgT
   set G := imgT.filter (· ∈ w.ranksAtEmpty) with hG
   set R := w.imgAlphaHat.filter (· ∉ imgT) with hR
-  have hdom_eq : (prune ps).domRank = List.minD 1 (G ++ R) := rfl
+  have hdom_eq : (prune ps).domRank = List.minD (2 * Fintype.card Q + 1) (G ++ R) := rfl
   rw [hdom_eq]
   by_cases hnil : G ++ R = []
-  · rw [hnil]; simp only [List.minD]
-    have h1 : 1 ≤ c.arity := c.arity_pos
-    omega
+  · rw [hnil]
+    exact Or.inr rfl
   · obtain ⟨a, ta, hA⟩ : ∃ a ta, G ++ R = a :: ta := by
       cases h : G ++ R with
       | nil => exact absurd h hnil
@@ -5692,7 +5848,10 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
       · rw [hR, List.mem_filter] at hR_v
         obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hR_v.1
         rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
+    have hmin_eq : List.minD (2 * Fintype.card Q + 1) (a :: ta)
+        = List.minD 1 (a :: ta) := rfl
     have := hbound (List.minD 1 (a :: ta)) hmemA
+    refine Or.inl ?_
     omega
 
 end classical
