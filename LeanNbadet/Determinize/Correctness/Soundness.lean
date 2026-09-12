@@ -3843,6 +3843,73 @@ lemma exists_smallest_io_of_bounded (f : ℕ → ℕ) (B : ℕ) (hB : ∀ i, f i
     obtain ⟨i, hi_mem, hi_gt⟩ := hk_mem.exists_gt d
     exact ⟨i, Nat.le_of_lt hi_gt, hi_mem⟩
 
+/-- **WP-D extraction (thesis det:1441):** the dominating-rank sequence takes
+    finitely many values (each is `< poolSize + arity ≤ 2|Q|` from step 1 on,
+    and `< ms0.poolSize + 2|Q| + 2` at step 0), so there is a smallest
+    infinitely-occurring dominating rank `k`: eventually `k ≤ domRank_i`,
+    and `domRank_i = k` infinitely often. -/
+lemma exists_domRank_k (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∃ k, (∃ N, ∀ i ≥ N,
+        k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) ∧
+      (∀ d, ∃ i ≥ d,
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k) := by
+  classical
+  have hB : ∀ i, (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank
+      < ms0.poolSize + 2 * Fintype.card Q + 2 := by
+    intro i
+    rcases Nat.eq_zero_or_pos i with rfl | hi
+    · rcases domRank_le_poolSize_plus_arity nba
+          (macroStateSeq nba ms0 w htrans 0).comp (w 0) with h | h
+      · have hP0 : (macroStateSeq nba ms0 w htrans 0).poolSize = ms0.poolSize := rfl
+        have har := Component.arity_le_card
+          (macroStateSeq nba ms0 w htrans 0).comp
+        omega
+      · omega
+    · rcases domRank_le_poolSize_plus_arity nba
+          (macroStateSeq nba ms0 w htrans i).comp (w i) with h | h
+      · have hpc := macroStateSeq_poolSize_le_card nba ms0 w htrans i hi
+        have har := Component.arity_le_card (macroStateSeq nba ms0 w htrans i).comp
+        omega
+      · omega
+  exact exists_smallest_io_of_bounded _ _ hB
+
+/-- **WP-D activity form (thesis det:1482–1490):** below the extracted `k`,
+    no rank is active eventually: an active rank `v < k` would force
+    `domRank ≤ v < k`, contradicting the eventual domination `k ≤ domRank`.
+    Vacuous on `A = ∅` steps (where the dominating rank is the `2|Q|+1`
+    default). -/
+lemma active_below_k_finite (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (N : ℕ)
+    (hN : ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) :
+    ∀ i ≥ N, ∀ v < k,
+      v ∉ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).green ∧
+      v ∉ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red := by
+  intro i hi v hv
+  constructor
+  · intro hmem
+    have hle := domRank_le_of_green
+      (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) v hmem
+    have hdom := hN i hi
+    omega
+  · intro hmem
+    have hle := domRank_le_of_red
+      (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) v hmem
+    have hdom := hN i hi
+    omega
+
 /-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
 
     This theorem assembles the four proof steps:
