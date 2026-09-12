@@ -2388,3 +2388,21 @@ With `poolSize = arity` (i ≥ 1) factored out, BOTH crutch hypotheses
 (hpool, hfrozen) now reduce to the single statement **k ≤ arity_i eventually**
 — i.e., the all-RC-nonempty regime kill (or route (b)) is the LAST
 mathematical piece before the unconditional wrapper.
+
+## Landed: hk_const → hk_hits (the theorem is now extraction-shaped)
+`soundness`'s k-hypotheses are now EXACTLY what `exists_domRank_k` supplies:
+`hdomrank_ge_k` (eventual domination) + `hk_hits` (domRank = k infinitely
+often — det:1441's min-i.o. selection).  The false-in-general `hk_const`
+(domRank = k eventually) is GONE.  Machinery changes:
+- the k-never-red engine is generalized over i (`h_kill_red_gen : ∀ i ≥ i₀,
+  domRank_i = k → k ∈ red_i → False`, hoisted to the proof's top level — the
+  ~1400-line engine body untouched, only the scaffolding moved);
+- `hgreen` runs on the hits: at a late hit, A = ∅ forces domRank = 2|Q|+1 ≠
+  k (k ≤ 2|Q| derived at a red≠∅ step via `domRank_le_poolSize_plus_arity_of_red_ne`),
+  so A ≠ ∅ and k = min A ∈ A; k ∈ red dies by `h_kill_red_gen`; k ∈ green
+  gives priority = 2k.
+The wrapper `soundness'` is now: `exists_domRank_k` + the discharge of
+`hpool_ge_k` / `hfrozen` / `hk_pos` — all three reducing to `k ≤ arity_i
+eventually` (hfrozen: `frozen_of_arity_ge`; hpool: poolSize = arity) plus the
+k=0 degenerate case.  The regime kill (or route (b)) is the single remaining
+mathematical piece.
