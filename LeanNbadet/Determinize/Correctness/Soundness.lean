@@ -198,6 +198,25 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransition]
 
+/-- **The rank pool equals the arity from step 1 on** (WP-D): for `i ≥ 1`
+    the component is a `normalize`-output — `preSliceToComponent` of the
+    normalized slice — whose rank pool and arity are both the slice length. -/
+lemma macroStateSeq_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) :
+    (macroStateSeq nba ms0 w htrans i).comp.arity
+      = (macroStateSeq nba ms0 w htrans i).poolSize := by
+  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [macroStateSeq_succ nba ms0 w htrans i']
+  show (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
+    (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
+    = (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
+      (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize
+  simp only [macroTransition]
+  rfl
+
 /-- **The rank pool is bounded by `|Q|` from step 1 on** (WP-D): for `i ≥ 1`
     the component is a `normalize`-output, so `poolSize = arity ≤ |Q|`
     (`Component.arity_le_card`). -/
@@ -207,16 +226,7 @@ lemma macroStateSeq_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ) (hi : 1 ≤ i) :
     (macroStateSeq nba ms0 w htrans i).poolSize ≤ Fintype.card Q := by
-  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-  rw [macroStateSeq_succ nba ms0 w htrans i']
-  show (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
-    (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize ≤ Fintype.card Q
-  have harity : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
-      (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
-      = (macroTransition nba (macroStateSeq nba ms0 w htrans i')
-        (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize := by
-    simp only [macroTransition]
-    rfl
+  have harity := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi
   rw [← harity]
   exact Component.arity_le_card _
 
@@ -3909,6 +3919,61 @@ lemma active_below_k_finite (nba : NA.Buchi Q Symbol) [Fintype Q]
       (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) v hmem
     have hdom := hN i hi
     omega
+
+/-- **WP-D frozen-count reduction:** if `k ≤ domRank` and `k ≤ arity` at a
+    transition (i ≥ 1), then at least `k` entries of the pruned slice have
+    rank `< k`.  For every `v < k`: `v` occurs as a component rank
+    (`macroStateSeq_rank_surj_succ`), and its right-child entry survives the
+    prune at EXACTLY rank `v` (`rc_survives_position_exact`); the surviving
+    ranks are pairwise distinct, so the `k` values `0..k-1` are `k` distinct
+    filter entries. -/
+lemma frozen_of_arity_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (i : ℕ) (hi : 1 ≤ i)
+    (hdom : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+      (w i))).domRank)
+    (har : k ≤ (macroStateSeq nba ms0 w htrans i).comp.arity) :
+    k ≤ List.length (List.filter (fun e => e.r < k)
+      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice) := by
+  classical
+  set msi := macroStateSeq nba ms0 w htrans i with hmsi
+  set sl := (prune (step nba msi.comp (w i))).slice with hsl
+  -- every v < k occurs as the rank of a filter entry
+  have hsub : ∀ v < k, v ∈ (sl.filter (fun e => e.r < k)).map (·.r) := by
+    intro v hv
+    have hv_arity : v < msi.comp.arity := Nat.lt_of_lt_of_le hv har
+    obtain ⟨j, hj⟩ := macroStateSeq_rank_surj_succ nba ms0 w htrans i hi v hv_arity
+    obtain ⟨idx, hidx, _, hr⟩ :=
+      rc_survives_position_exact nba msi.comp (w i) k j hdom (by rw [hj]; exact hv)
+    have hmem : (sl.get ⟨idx, hidx⟩ : PreEntry Q) ∈ sl := List.getElem_mem hidx
+    have hmem' : (sl.get ⟨idx, hidx⟩ : PreEntry Q) ∈ sl.filter (fun e => e.r < k) := by
+      refine List.mem_filter.mpr ⟨hmem, ?_⟩
+      rw [hr, hj]
+      exact decide_eq_true_iff.mpr hv
+    exact List.mem_map.mpr ⟨sl.get ⟨idx, hidx⟩, hmem', by rw [hr, hj]⟩
+  -- the surviving ranks are pairwise distinct
+  have hnodup : ((sl.filter (fun e => e.r < k)).map (·.r)).Nodup := by
+    have h1 : (sl.map (·.r)).Nodup := by
+      refine prune_ranks_nodup (step nba msi.comp (w i)) ?_
+      exact step_ranks_nodup_gen nba msi.comp (w i)
+    refine h1.sublist ?_
+    exact List.Sublist.map (fun x : PreEntry Q => x.r) List.filter_sublist
+  -- the counting: k distinct values ⟹ the filter has ≥ k entries
+  have hcard : (Finset.range k).card
+      ≤ ((sl.filter (fun e => e.r < k)).map (·.r)).toFinset.card := by
+    apply Finset.card_le_card
+    intro v hv
+    rw [Finset.mem_range] at hv
+    exact List.mem_toFinset.mpr (hsub v hv)
+  have hnoduplen : ((sl.filter (fun e => e.r < k)).map (·.r)).toFinset.card
+      = ((sl.filter (fun e => e.r < k)).map (·.r)).length :=
+    List.toFinset_card_of_nodup hnodup
+  have hmaplen : ((sl.filter (fun e => e.r < k)).map (·.r)).length
+      = (sl.filter (fun e => e.r < k)).length := List.length_map _
+  have hrcard : (Finset.range k).card = k := Finset.card_range k
+  omega
 
 /-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
 
