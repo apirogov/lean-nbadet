@@ -2313,3 +2313,40 @@ Result: `Š_i := ⋃_{j ∈ I_i} S̃_j`, `α̌(i) := min_{j ∈ I_i} α̃(j)`.
 Not started — queued behind WP-D (the extraction + endgame wrapper).  The
 audit verdict stands: additive change at one seam, zero risk to the existing
 0-sorry proof.
+
+## Route-(b) deep analysis (the level-passing lemma; next work package)
+Formal target: `profileLEk_mono_level : k ≤ k' → Pairwise (·<·) a →
+Pairwise (·<·) b → profileLEk k' a b → profileLEk k a b`
+(profileLEk k a b := profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b;
+profileLT A B := A.take m < B.take m ∨ (A.take m = B.take m ∧ A.length >
+B.length) — LONGER is better on ties).  `kcut_prefix_of_le` (landed) gives
+A := kcut k a ⊴ A' := kcut k' a and B ⊴ B'.  Case split on profileLEk k' a b:
+- **A' = B'**: the k-boundaries of a and b sit ≤ the k'-boundary, inside the
+  agreement prefix of a and b (which extends at least to the k'-boundary) ⟹
+  the first-≥k indices coincide and the boundary values agree ⟹ A = B.
+- **lex-at-j** (A'.take m < B'.take m, first difference at j): a and b agree
+  below j; either both k-boundaries are < j (then the agreement forces
+  n_k(a) = n_k(b) with equal boundary values ⟹ A = B) or both are ≥ j
+  (then A[j] = a[j] = A'[j] < B'[j] = b[j] = B[j] with agreement below j
+  ⟹ A ≺ B at the same j).
+- **equal-takes-and-A'-longer**: B' = A'.take m; a and b agree below
+  m = len B'; both k-boundaries ≤ min(n'ₐ, n'ᵦ)-ish land inside the
+  agreement prefix OR the profiles continue (b all < k' case): A and B are
+  both prefixes of A', hence comparable; A ⊊ B is impossible (the agreement
+  forces len A ≥ len B); A = B ✓; B ⊊ A ⟹ A longer with equal takes ⟹
+  A ≺ B.  (Key sanity check that motivated the case work: at k = k' with
+  a = b ++ [x], x ≥ k': A = b ++ [x] ≻-looks-longer — and indeed A ≺ B is
+  FALSE there — profileLEk k a b FAILS — correct, since the k'-level
+  relation A' ≺ B' also fails; the lemma is only claimed in the ⊆-direction
+  k ≤ k'.)
+Discovery en route: in the all-RC-nonempty regime (dominating rank = a fresh
+rank > poolSize), the k_i-cut of BOTH profiles is the whole profile (dense
+ranks < arity ≤ poolSize < k_i), so the regime's per-step monotonicity is the
+UNCONDITIONAL profile-worsening statement (thesis det:1460–1462: "regardless
+of the current dominating rank k_i, the rank profile cannot get worse during
+normalize or step").  This suggests the cleanest route (b) implementation:
+prove the unconditional step-level profile-worsening once, then get the
+k-cut version at ANY level k ≤ (both profiles' max rank) from it — no
+poolSize/frozen crutches anywhere.  The existing 2000-line hmono_step stays
+as-is for the k < poolSize regime; the wrapper only needs the unconditional
+statement to cover the regime steps.
