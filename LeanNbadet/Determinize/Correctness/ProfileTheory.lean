@@ -246,6 +246,17 @@ lemma profileLEk_singleton {k a b : ℕ} : profileLEk k [a] [b] ↔ a ≤ b := b
     · left; exact hlt
     · right; simp [heq]
 
+/-- The k-cut of a cons-list: the head either extends the `takeWhile` block
+    (when `< k`) or IS the inclusive boundary (when `≥ k`). -/
+lemma kcut_cons (k : ℕ) (x : ℕ) (p : List ℕ) :
+    kcut k (x :: p) = if x < k then x :: kcut k p else [x] := by
+  unfold kcut
+  simp only [List.takeWhile_cons, List.dropWhile_cons, decide_eq_true_eq]
+  by_cases hx : x < k
+  · rw [if_pos hx, if_pos hx, if_pos hx, List.cons_append]
+  · rw [if_neg hx, if_neg hx, if_neg hx]
+    simp
+
 /-- The head of the k-cut equals the head of the list (for nonempty lists):
     the first element survives either into `takeWhile` or into the boundary. -/
 lemma kcut_head {k : ℕ} {A : List ℕ} (hA : A ≠ []) :
@@ -1859,6 +1870,93 @@ private lemma profileLT_cons_iff (x : ℕ) (la lb : List ℕ) :
       have hlb : (x :: lb).length = lb.length + 1 := rfl
       omega
 
+
+/-- Raw cut-comparison: `profileLT` or equality — the shape of `profileLEk`
+    without the cut level (`profileLEk k a b` is definitionally
+    `cutLE (kcut k a) (kcut k b)`). -/
+private def cutLE (a b : List ℕ) : Prop := profileLT a b ∨ a = b
+
+/-- A cons-list compares below `[]` (longer is better at the empty take). -/
+private lemma cutLE_cons_nil (x : ℕ) (A : List ℕ) : cutLE (x :: A) [] := by
+  refine Or.inl ?_
+  unfold profileLT
+  simp
+
+/-- `profileLT` against the empty list is impossible (the empty take is
+    equal, and the longer side is the other one). -/
+private lemma not_profileLT_nil (T : List ℕ) : ¬ profileLT [] T := by
+  unfold profileLT
+  simp
+
+/-- A singleton compares below a cons-list iff its head is smaller: forwards
+    by asymmetry against `profileLT_cons_singleton` (and the equal-head case
+    reducing to the impossible `profileLT [] T`), backwards by
+    `profileLT_of_head_lt`. -/
+private lemma profileLT_singleton_cons_iff (x w : ℕ) (T : List ℕ) :
+    profileLT [x] (w :: T) ↔ x < w := by
+  constructor
+  · intro h
+    by_cases hlt : x < w
+    · exact hlt
+    · exfalso
+      rcases Nat.lt_or_ge w x with hw | hge
+      · exact profileLT_asymm h (profileLT_cons_singleton T hw)
+      · have hx : x = w := by omega
+        subst hx
+        exact not_profileLT_nil T ((profileLT_cons_iff x [] T).mp h)
+  · intro h
+    exact profileLT_of_head_lt h [] T
+
+/-- Head case analysis: a comparison between two cons-lists either orders the
+    heads strictly, or (with equal heads) reduces to the tails. -/
+private lemma cutLE_cons_cons {x y : ℕ} {A B : List ℕ}
+    (h : cutLE (x :: A) (y :: B)) : x < y ∨ (x = y ∧ cutLE A B) := by
+  unfold cutLE at h
+  rcases h with hlt | heq
+  · by_cases hxy : x = y
+    · subst hxy
+      exact Or.inr ⟨rfl, Or.inl ((profileLT_cons_iff x A B).mp hlt)⟩
+    · rcases Nat.lt_or_ge x y with hlt' | hge
+      · exact Or.inl hlt'
+      · exfalso
+        have hylt : y < x := by omega
+        exact profileLT_asymm hlt (profileLT_of_head_lt hylt B A)
+  · injection heq with hxy hAB
+    exact Or.inr ⟨hxy, Or.inr hAB⟩
+
+/-- Equal heads cancel in the raw cut-comparison. -/
+private lemma cutLE_cons_iff_self (x : ℕ) (A B : List ℕ) :
+    cutLE (x :: A) (x :: B) ↔ cutLE A B := by
+  unfold cutLE
+  constructor
+  · rintro (hlt | heq)
+    · exact Or.inl ((profileLT_cons_iff x A B).mp hlt)
+    · injection heq with _ hAB
+      exact Or.inr hAB
+  · rintro (hlt | heq)
+    · exact Or.inl ((profileLT_cons_iff x A B).mpr hlt)
+    · exact Or.inr (by rw [heq])
+
+/-- A singleton comparison passes to prefixes: `cutLE [x] Z` and `W <+: Z`
+    imply `cutLE [x] W`. -/
+private lemma cutLE_singleton_prefix {x : ℕ} {W Z : List ℕ}
+    (hp : W <+: Z) (h : cutLE [x] Z) : cutLE [x] W := by
+  obtain ⟨t, rfl⟩ := hp
+  match W, t with
+  | [], _ => exact cutLE_cons_nil x []
+  | w :: ws, [] =>
+    rw [List.append_nil] at h
+    exact h
+  | w :: ws, u :: ts =>
+    rcases h with hlt | heq
+    · have hlt' : profileLT [x] (w :: (ws ++ u :: ts)) := hlt
+      have hxw : x < w := (profileLT_singleton_cons_iff x w (ws ++ u :: ts)).mp hlt'
+      exact Or.inl ((profileLT_singleton_cons_iff x w ws).mpr hxw)
+    · exfalso
+      have hlen : ([x] : List ℕ).length = ((w :: ws) ++ u :: ts).length := by rw [heq]
+      rw [List.length_singleton, List.length_append, List.length_cons,
+          List.length_cons] at hlen
+      omega
 /-- Helper: extract head relation from Lex on cons lists. -/
 private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
     (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :
