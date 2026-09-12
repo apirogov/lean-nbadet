@@ -2380,3 +2380,11 @@ The unconditional endgame wrapper `soundness'` needs, from `exists_domRank_k`:
    i.o.).  Either prove impossible (open, likely same visit-machinery as 2)
    or special-case the wrapper (m = 0 needs 0 ∈ G i.o. — from 0 ∈ A i.o. and
    the k=0-kill degenerating).
+
+## Landed: the hfrozen reduction (frozen_of_arity_ge)
+`k ≤ arity_i ∧ k ≤ domRank_i ⟹ k ≤ #{slice entries with r < k}` — via rank
+surjectivity + `rc_survives_position_exact` + nodup counting (no (ACT) needed).
+With `poolSize = arity` (i ≥ 1) factored out, BOTH crutch hypotheses
+(hpool, hfrozen) now reduce to the single statement **k ≤ arity_i eventually**
+— i.e., the all-RC-nonempty regime kill (or route (b)) is the LAST
+mathematical piece before the unconditional wrapper.
