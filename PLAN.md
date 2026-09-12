@@ -2241,3 +2241,19 @@ hpool/hfrozen uses go (7 sites, all in the <k-rank sub-arguments).
    hpool/hfrozen uses go — 7 sites, all in the <k sub-arguments); then the
    endgame wrapper with k from the extraction (k ≥ 2 hits: A=∅ dies since
    domRank = 2|Q|+1 ≠ k; k ∈ A; k ∉ red by h_kill_red; k ∈ green).
+
+## kcut_prefix_of_le landed; the (b)-half analysis (next session's opener)
+`kcut_prefix_of_le : k ≤ k' → kcut k p <+: kcut k' p` (unconditional) is in.
+The remaining half — `profileLEk` passes to smaller levels for INCREASING
+profiles — needs: for increasing p, the k-boundary position ≤ the k'-boundary
+position and the cut agrees with the profile on the common agreement prefix.
+Case split on `profileLT (kcut k' a) (kcut k' b)`:
+- equal cuts ⟹ equal k-cuts (the boundaries sit inside the agreement prefix —
+  the profiles agree below min-len, and both k-boundaries are ≤ the k'-
+  boundary which is < min-len or at the shared end);
+- lex-at-j ⟹ both k-cuts extend past j (else the first difference of the
+  k-cuts would be < j, contradicting the agreement) ⟹ lex-at-j carries over;
+- equal-takes-and-longer ⟹ the shorter k'-cut is a prefix of the longer; the
+  k-cuts align inside the agreement prefix ⟹ either equal or the same lex
+  relation.  Requires `rankProfile_strictly_increasing` (Pairwise (· < ·) form
+  — check its exact shape first) phrased on both profiles.
