@@ -1381,10 +1381,13 @@ lemma List.length_le_of_nodup_bounded_missing (l : List ℕ) (h_nodup : l.Nodup)
     has rank `r`, and a rank `k < r` is NOT present in the slice, then the dense
     rank assigned by `normalize` to entry `i` is strictly `< r` (the gap at `k`
     is closed). Key lemma for the k-never-red argument (det:1529–1531). -/
+-- (B5 in PLAN.md: the shift fact — no length-bound hypothesis needed; the
+-- counting `List.length_le_of_nodup_bounded_missing` only uses distinctness
+-- and the missing value, so this applies to pruned slices whose values may
+-- exceed the slice length, e.g. fresh left-child ranks.)
 lemma normalize_dense_rank_strictly_lt_of_missing (ps : PreSlice Q)
     (h_inj : ∀ (j k : ℕ) (hj : j < ps.length) (hk : k < ps.length), j ≠ k →
       (ps[j]'hj).r ≠ (ps[k]'hk).r)
-    (h_lt : ∀ j : ℕ, (hj : j < ps.length) → (ps.get ⟨j, hj⟩).r < ps.length)
     (i : ℕ) (hi : i < ps.length) (r : ℕ) (hir : (ps[i]'hi).r = r)
     (k : ℕ) (hk_lt : k < r) (hk_missing : k ∉ ps.map (·.r)) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r < r := by
