@@ -12,22 +12,361 @@ fully proven — see the milestone entries near the end of this file for the
 
 ## What's NOT done — next-step work packages
 
-- **WP-D (hypotheses discharge).** `soundness` currently takes k with five
-  hypotheses (`hdomrank_ge_k`, `hpool_ge_k`, `hfrozen`, `hk_pos`, `hk_const`).
-  Wrap it in an unconditional theorem: produce the smallest i.o.-occurring
-  `domRank` value as k (finitely many values exist), shift the run to its
-  tail, and derive the five properties — thesis det:1441's step-0.
+- **WP-D (hypotheses discharge + thesis-faithful reflow).** See the
+  execution plan in the next section.
+- **WP-M (merge-strategy parametrization, before WP-E).** Restate the
+  determinization construction parametrized by an arbitrary merge strategy
+  satisfying the thesis constraints (det:1125–1133: adjacent grouping;
+  (C1) `α̃(l) < k → singleton group`; (C2) `α̃(l) = k → max I = l`), with all
+  three strategies implemented: identity merge (Muller–Schupp, done),
+  Safra-style, maximal allowed. The current code uses only identity merge;
+  the single seam is `msComponentTransition`. The correctness proof must be
+  parametrized by the strategy (both WP-D and WP-E sides), so WP-M feeds
+  into WP-C/WP-E rather than following them.
 - **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
   accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
   substantial proof effort; the König side is available in `Prelim/Konig`.
 - **WP-C (automaton-level packaging).** Construct `determinize : NBA → DPA`
   as an automaton (finite macro-state space: arity ≤ |Q|, ranks bounded) and
   state the iff `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)` using WP-D + WP-E.
-- **WP-B (general merge).** The thesis's general `merge` (det:1092–1255)
-  collapses adjacent non-empty sets with legitimate freedom in the choice.
-  We currently implement only the identity merge (Muller–Schupp). Formalize
-  merge as a parameter (a constraint-respecting grouping) and extend the
-  correctness proof.
+- ~~WP-B (general merge)~~ — superseded by WP-M above.
+
+---
+
+# WP-D — CURRENT EXECUTION PLAN (Sep 12 2026; supersedes all earlier WP-D notes)
+
+This section is authoritative. Everything below `# ARCHIVE` is history.
+Build/test discipline per `AGENTS.md`: one lemma at a time, build after every
+edit (pipe to `/tmp/build_check.log`, grep counts), never `lake clean`, commit
+green states.
+
+## 0. What exists NOW (green, committed)
+
+`soundness` (Soundness.lean ≈3990) proves, for an accepting run:
+
+    ∃ m, (∀ j, ∃ i ≥ j, priority i = m) ∧ Even m ∧
+      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀, priority i ≠ m'
+
+under FIVE hypotheses on k (exact current signature):
+
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N, k ≤ (prune (step nba …i… (w i))).domRank)   -- (E1)
+    (hpool_ge_k    : ∃ N, ∀ i ≥ N, k ≤ (macroStateSeq …i).poolSize)           -- room, crutch
+    (hfrozen       : ∃ N, ∀ i ≥ N, k ≤ #( pruned-slice entries with .r < k )) -- room, crutch
+    (hk_pos        : 1 ≤ k)
+    (hk_hits       : ∀ d, ∃ i ≥ d, (prune (step nba …i… (w i))).domRank = k)  -- (E2)
+
+Inside, already assembled and GREEN:
+- `exists_domRank_k` (≈3846): from the bounded domRank sequence extract
+  k = smallest infinitely-occurring value, together with (E1) and (E2) —
+  this is thesis det:1441 verbatim. Also `active_below_k_finite` (≈3885):
+  (ACT) after N₁ no rank < k is ever green or red. These two are DONE and
+  already in the shape the k-selection needs.
+- k-never-red engine `h_kill_red_gen` (hoisted inside `soundness`):
+  `∀ i ≥ i₀, domRank_i = k → k ∈ red_i → False` (thesis step 4, det:1523–1535).
+  Body is one large proof; refactoring it into micro-lemmas is optional (it
+  compiles); do not touch it unless its hypotheses change.
+- `hgreen`: priority 2k appears i.o. — proven from (E2)-hits + engine +
+  `hk_le_card : k ≤ 2|Q|` (derived at a red≠∅ step, via
+  `domRank_le_poolSize_plus_arity_of_red_ne`, red≠∅-i.o. from
+  `red_ne_empty_io`).
+- Profile theory (ProfileTheory.lean): `kcut`, `kcutLast`, `profileLT`,
+  `profileLEk`, `profileEqk`, `kcut_prefix_of_le`, `kcut_singleton`,
+  `kcutLast_eq_mem`, `profile_stabilizes` (bounded + monotone ⟹
+  eventually `profileEqk`), plus `profileAt_hbounded` (Soundness ≈504).
+
+## 1. Thesis mapping (det:1423–1537) — the authoritative decomposition
+
+Thesis: pᵢ = rank profile of the run state's position = its ancestor chain
+(read rootward), cᵢ = cut_{kᵢ}(pᵢ), kᵢ = dominating (minimal active) rank of
+transition i, k = min infinitely-often kᵢ.
+
+1. (det:1454–1496) Per transition: pᵢ ⪰_{kᵢ} pᵢ₊₁ ("cut cannot get worse").
+   Facts used: no rank < kᵢ active (definitional from min Aᵢ); prune removes
+   some rank ≥ kᵢ; merge/prune never touch ranks < kᵢ; normalize is
+   order-preserving rerank (only closes gaps).
+2. (det:1498–1504) Level-passing: past N₁ (no domination below k), kᵢ ≥ k,
+   so ⪰_{kᵢ} implies ⪰_k (k-cut is a prefix of the kᵢ-cut); bounded patterns
+   ⟹ eventually pᵢ₊₁ =_k pᵢ for all i > i₀. THE FIX K IS STABILIZED BEFORE
+   ANY ROOM ARGUMENT — the thesis never assumes anything below k exists.
+3. (det:1513–1522) mᵢ ≥ k for i > i₀: else a late q_F-visit (C1) either
+   (a) makes mᵢ < k green — impossible by (ACT), or
+   (b) lengthens the k-cut — violating step-2 stability.  Step 3 ALSO kills
+   the small-arity regime (poolSize < k ⟹ mᵢ < k automatically).
+4. (det:1523–1535) k cannot be red: overwritten ⟹ smaller green (impossible
+   by (k),(ACT)); empty-kill ⟹ everything left of the rank-k slot empty, run
+   state is not left of/in it, k not an ancestor of it ⟹ mᵢ > k, and the
+   removal of k shifts all ranks > k down, contradicting step-2 stability.
+
+## 2. Why our current formalization deviates (and why it's WRONG to keep)
+
+**Author directives (binding, restated Sep 12):**
+- NO assumption on concrete rank values. Ranks are arbitrary ℕs (gaps
+  allowed); the ONLY structure is: ranks injective, decoded into a FOREST by
+  the parent map (det:494–516: `parent i =` nearest `j > i` with
+  `rank j < rank i`), plus the green/red/vanished bookkeeping per transition.
+  The proof may never key off facts like "rank 0 exists", "the rightmost
+  position is minimal", "names < k are exactly 0..k−1" — not even when they
+  happen to be provable for the identity-merge construction, because the
+  generalized (merge-parametrized) form breaks them (forest, gaps) and WP-M
+  must inherit this proof.
+- Allowed: properties that are THEOREMS of the pipeline (e.g. post-`normalize`
+  names are dense 0..len−1 — `normalize`'s definition), used as derived facts.
+- Forbidden as hypotheses: anything the thesis does not assume (in
+  particular the "room below the cut" conditions).
+- Formalize close to the thesis: small composable lemmas, one per thesis
+  sentence; everything must follow from the dynamics of pattern
+  stabilization under rank bookkeeping.
+
+Our `hmono_step` (Soundness ≈1710, `set_option maxHeartbeats 800000`,
+~1500-line monolith) proves per-transition `profileLEk k` under per-step
+(hpool), (hfrozen), (hdom_i). The room crutches leak in at EXACTLY four
+places:
+- `h_classify` (≈1921): classifies pruned-slice entries with rank < k as
+  *old right-child* entries via (hpool: k ≤ poolSize). In the small-arity
+  regime a fresh left-child rank < k can survive quietly, so the
+  classification is genuinely false without the regime kill.
+- three calls `normalize_dense_rank_ge_of_frozen` /
+  `prune_survivor_rank_ge` (≈2744, ≈3209, ≈3436, ≈3668): "consolidated rank
+  ≥ k ⟹ dense rank ≥ k", proved by COUNTING ≥ k ranks below k (hfrozen).
+  Thesis never counts in that direction: it only compares names via
+  normalize order-respect.
+
+hfrozen (≥ k distinct ranks below k present) is EXACTLY equivalent to
+"arity ≥ k" *given post-normalize density*; both follow from step 3
+(mᵢ ≥ k ⟹ the chain has an element ≥ k ⟹ arity > k; hpool follows since
+poolSize ≥ arity). So the room crutches are NOT input assumptions — they are
+outputs of step 3, and the proof order must be: per-transition (no room) →
+stabilization → step 3 → room facts → engine.
+
+## 2b. Generalizations the proof must survive (optimizations.tex, ch:optimizations)
+
+The `opt:` citations in our code point to the thesis's optimization chapter.
+Its first section (sec:modular_construction) generalizes the construction in
+ways the soundness proof MUST already tolerate (this is why the author insists
+on forest semantics and rank-agnosticism):
+
+- **Global ranks over many components** (opt ≈150–160): a macrostate has
+  m tuples, each with `αᵢ : [1..nᵢ] ↪ [1..n]` injective, and the images
+  partition [n]. Our `Component` type (rank : Fin arity → Fin poolSize,
+  injective) is already this general. Initial ranks are "arbitrary different
+  ranks" (opt ≈201–204) — nothing may be assumed about concrete values.
+- **relocate + buffer set** (opt ≈162–172): states reaching a foreign SCC
+  are moved to a NEW RIGHTMOST set with a fresh LARGEST rank; such sets have
+  no smaller-ranked position to their right, i.e. `parent = none` — they are
+  ROOTLESS SIBLINGS. Quote (opt ≈166–172): a tuple represents "multiple such
+  trees in an ordered forest". Consequence for the proof: there may be MANY
+  parent-less positions with unrelated ranks; every chain/ancestor argument
+  may use only "parent(j) > j and rank(parent j) < rank j", never "the"
+  root, never rank values.
+- **Global priorities** (opt ≈174–180): G and R are UNIONS over the
+  components; k := min(G ⊎ R) (or |Q|+1) is the globally smallest event
+  rank; priority 2k / 2k−1 as before. Correctness rests on one component's
+  green-i.o./red-f.o. dominating the others through the global total order.
+- **Soundness adaptation** (opt ≈279–294): an accepting run switches SCCs
+  finitely often, hence is confined from some j on to one component's tuple;
+  relocate "cannot make the rank-profile of states along the run worse after
+  time j"; then the SAME lem:nba_to_dpa arguments run on that tuple's
+  sequence. For us: the per-transition and k-selection machinery must be
+  stated so that a later modular wrapper can confine to one component and
+  reuse it verbatim.
+
+Checklist for every lemma landed under WP-D: (i) no single-root assumption,
+(ii) no concrete-rank fact (no "rank 0 exists", no "rightmost is minimal"),
+(iii) no density assumption beyond theorems of `normalize`, (iv) no room
+hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
+
+## 3. D1 — per-transition monotonicity without room hypotheses
+
+GOAL (new lemma, replaces the role of `hmono_step`):
+
+    lemma profileLEk_step_domRank :
+        profileLEk (prune (step nba c (w i))).domRank (profileAt …(i+1)) (profileAt …i)
+
+    -- hdom at level kᵢ comes FREE: domRank ≥ domRank. Then level-pass:
+
+    lemma profileLEk_step (hk : k ≤ domRankᵢ) :
+        profileLEk k (profileAt …(i+1)) (profileAt …i)
+    := profileLEk_mono_level hk profileLEk_step_domRank
+
+   (`profileLEk_mono_level` = thesis det:1500–1503 "a ⪯_{k'} b ⟹ a ⪯_k b for
+   k ≤ k'" — pure-list lemma over kcut/profileLT; grindable independently.)
+
+Decompose the per-transition proof into micro-lemmas mirroring det:1454–1496
+sentence by sentence — implement in Hpsi/Pipeline (statements below are
+skeletons; exact signatures found during grind):
+
+  (a) visit-side (det:1466–1477): for the run's transition ρᵢ → ρᵢ₊₁:
+      - right branch (ρᵢ₊₁ ∈ RC(class of ρᵢ)): bottom rank unchanged
+        (c-rank of the RC entry = old rank by `rightChild_rank_is_original`),
+      - left branch (ρᵢ₊₁ ∈ LC): the new position is a NEW child of ρᵢ's
+        position in the fresh rank-tree ⟹ chain strictly longer ⟹ profile
+        strictly ⪯-better (`profileLT`),
+      - ρᵢ₊₁ ∉ Δ-family of ρᵢ's set: predecessor at lower tuple index ⟹
+        ⪯-strict via `rp_idx`-shaped comparisons.  (We have
+        `reducedSucc_eq_leftChild_union_rightChild`,
+        `run_containment`, `acceptingRun_trans`, and the position machinery
+        from hmono_step's preamble — likely reusable verbatim.)
+  (b) prune/normalize-side bookkeeping at level ℓ := domRankᵢ. The ENTIRE
+      per-transition and step-4 machinery rests on six standalone facts
+      (B1)–(B6) — each a small composable lemma using ONLY: rank injectivity,
+      the parent decoding (forest), and green/red/vanished bookkeeping.
+      NO concrete-rank facts, NO density assumptions, NO room hypotheses:
+
+      (B1) quiet survival — EXISTS as `nonempty_of_rank_lt_domRank` +
+           `surviving_rank_below_domRank_from_nonempty` + `rc_survives_position`:
+           an entry with value < ℓ is nonempty (its value being red/green
+           would contradict ℓ = min A) and survives consolidation.
+      (B2) value preservation below ℓ — NEW, small: if e.r = v < ℓ and e is
+           the held of its block, its consolidated value is still v: any
+           trailing rank t < v would be a surviving empty-marked rank, i.e.
+           green < ℓ — impossible. (Walk-level statement about
+           `pruneWalk`; grind target.)
+      (B3) fresh names exceed old names — NEW, trivial: every fresh LC rank
+           is ≥ poolSize, every old name is < poolSize (`Fin poolSize`
+           bound). Hence a fresh entry can never become the parent of an old
+           entry (it is never a right-SMALLER neighbor), and never inserts a
+           value ≤ an old value v (for the counting in B2/B5). This is the
+           rank-agnostic replacement for `h_classify`'s regime-blindness.
+      (B4) parent preservation below ℓ — NEW, the heart of "not influenced":
+           for a quiet entry q (value < ℓ) its decoded parent is preserved
+           by prune+normalize: parent(q) survives by (B1) (its value < q's
+           value < ℓ), and no removed entry between q and parent(q) can have
+           value < q's value (it would be a NEARER right-smaller neighbor,
+           i.e. BE parent(q), which survives) ⟹ the nearest right-smaller
+           among survivors is still parent(q). Fresh entries never intrude
+           by (B3). Normalize preserves the value order ⟹ parent structure
+           survives verbatim. (Grind target; statement on `Component` +
+           the post-prune positions.)
+      (B5) shift above the removed rank — NEW: if value k is removed (red)
+           while all values < k survive, then every surviving value v > k
+           receives a strictly smaller dense name after normalize:
+           dense'(v) ≤ dense(v) − 1, because k was one of the values < v and
+           is gone. Counting ONLY in the decrease direction — legal without
+           any density/gap assumption. (Grind target.)
+      (B6) leading zone — NEW: a red entry with no nonempty entry to its
+           left (the walk's pre-held zone) forces every nonempty entry — in
+           particular the run's successor's entry — to lie strictly right of
+           it. Pure walk arithmetic; no rank facts. (Grind target.)
+
+      With (B1)–(B4), the < ℓ part of the run's chain maps to the next
+      component with IDENTICAL names and IDENTICAL parent structure — this
+      is thesis det:1479–1485's "clearly the kᵢ-cut is not influenced",
+      made precise without room assumptions. With (B5), the boundary/above
+      part only improves (values shift strictly down when the boundary rank
+      is removed) — thesis det:1485–1496.
+  (c) normalize-side (det:1460–1465): reranking preserves order and may only
+      lower names per position, never lengthens/shortens chains along
+      surviving positions: chain along ancestors maps positionwise.
+  (d) merge is identity (MSCI) — nothing to do.
+  (e) assembly: kᵢ-cut comparison case split on mᵢ < kᵢ vs mᵢ ≥ kᵢ
+      (boundary-shrink analysis of det:1485–1496, expressed with kcutLast).
+
+NOTE on a subtle coloration issue a grinding agent must NOT "fix" by adding
+hypotheses: in the small-arity regime (poolSize < k), a fresh LC rank below k
+can enter the new chain (visit) — the k-cut then becomes strictly *longer*.
+That is the ⪯-BETTER direction, so `profileLEk` still holds; any inner
+equality claims (σ-position correspondence, cut-preservation) that the
+monolith currently derives in that corner must be downgraded to ⪯-claims or
+case-split away. Failures of the form "expected Eq, only ⪯ holds" are the
+signature of exactly this; resolve them by relaxing the inner claim, NEVER by
+re-adding room hypotheses.
+
+## 4. D2 — stabilization (mostly plumbing)
+
+Feed `profileAt_hbounded` (✓ exists) + D1's `profileLEk_step` for all i ≥ N₁
+into `profile_stabilizes` ⟹ ∃ i₀ ≥ N₁, ∀ i ≥ i₀, `profileEqk k (pᵢ) (pᵢ₊₁)`.
+Get N₁ from `exists_domRank_k` ("after N₁ no domRank < k", i.e. (E1)). This
+is thesis step 2.
+
+## 5. D3 — mᵢ ≥ k eventually (thesis step 3), NEW but small
+
+Assume mᵢ := kcutLast k (profileAt i) < k at some i > i₀; obtain a q_F-visit
+after i: the accepting run visits an accepting state q_F i.o. (from
+`haccept`-shaped acceptance of the Büchi run; an "i.o. visit" lemma may
+already exist — check `red_ne_empty_io`-adjacent material.
+If missing: prove `∃ q ∈ F, ∀ d, ∃ i ≥ d, ρ i = q ∧ ρ (i+1) ∈ F`-shaped
+i.o.-visit lemma — pigeonhole over finitely many states).
+At the visit transition (LEFT branch of (D1a)): the run state's new position
+is a fresh child of its old position ⟹ its chain = old chain + 1 new bottom
+element that is < k when (a-cases apply ⟹ green < k ⟹ contradict (ACT)),
+otherwise the new k-cut ≠ old k-cut with old one =_k next one ⟹ contradict
+D2's stability.  Conclude ∀ i > i₀, k ≤ kcutLast k (profileAt i).
+
+Existing helpers to mine: `kcutLast_eq_mem`, `kcut_singleton`,
+`rankProfile_strictly_increasing`, `rankProfile_last`, parent/chain
+machinery in MacroState/Pipeline, the visit-branch facts inside
+hmono_step (lines ≈1750–1800 area handle the same Δ-dichotomy).
+
+## 6. D4 — discharge the soundness hypotheses in a new wrapper `soundness'`
+
+    theorem soundness' (nba w haccept ms0 hinit htrans) : ∃ m, ... (as now)
+
+  1. `exists_domRank_k` ⟹ k, (E1), (E2), and via `active_below_k_finite`
+     the (ACT) used by the engine.
+  2. D2, D3 ⟹ i₀ with stable cuts and mᵢ ≥ k.
+  3. Room discharge for the engine (which stays as-is, only instantiated
+     later): for i ≥ some N ≥ max(N₁, i₀):
+     - arityᵢ ≥ k: from k ≤ mᵢ ∈ profileAt i ⊂ ranks-of-cᵢ and
+       ranks-are-< arity (Fin-bound) — note mᵢ is a VALUE of the (i+1)-slice;
+       check index alignment: mᵢ lives in tuple i; ranks of tuple i are <
+       arityᵢ.
+     - poolSizeᵢ ≥ k: poolSize ≥ arity (LC fresh ranks exceed poolSize and
+       occupy [poolSize, poolSize+arity)); verify the exact relation from
+       `macroStateSeq`/`Component` definitions; the two bounds in the
+       signature were precision-crafted — recompute rather than assume.
+     - hfrozenᵢ: arityᵢ ≥ k ⟹ all dense names 0..k−1 present in the slice ⟹
+       # entries with .r < k ≥ k — legal BECAUSE we prove FROM
+       post-normalize density, we do not assume it.
+  4. k = 0 case (hk_pos): hk_pos is an ARTIFACT — the step-4 engine argument
+     works verbatim for k = 0 (NO concrete-rank facts allowed anywhere, per
+     §2/§2b; only forest decoding + bookkeeping). Do NOT special-case k = 0
+     with a separate lemma; instead remove `hk_pos : 1 ≤ k` from `soundness`
+     by repairing its k = 0 degeneracies. The case analysis:
+     - "k overwritten by a smaller green rank" is vacuous (nothing < 0).
+     - k = 0 red ⟹ the rank-0 entry is empty and sits in the LEADING
+       all-empty zone of the pre-slice (its rank reaches `ranksAtEmpty` but
+       not `img(α̃)` — the walk's pre-held zone). The run's successor
+       occupies a nonempty entry, which therefore lies strictly RIGHT of the
+       rank-0 slot; entry-index arithmetic (the rank-0 entry is the RC at
+       2j₀+1, the run's entry is LC/RC at 2j* / 2j*+1) gives j* > j₀ (the
+       j* = j₀ + run-in-LC(j₀) shape is excluded: LC(j₀) at 2j₀ < 2j₀+1
+       would be a nonempty entry left of the rank-0 slot).
+     - Forest decoding (det:494–516): every ancestor of j* lies strictly
+       right of j* (parents are rightward), hence ≠ j₀; ranks injective ⟹
+       the chain's root has rank ≠ 0. For k = 0 the k-cut of ANY profile is
+       `[rp[0]]` (`takeWhile (· < 0) = []`), i.e. `kcutLast 0 p = p[0]` =
+       the chain root's rank, so mᵢ ≠ 0, and step-3's mᵢ ≥ k gives mᵢ > 0.
+     - Shift horn (det:1529–1535): names < k are immutable across the
+       transition ((ACT): no rank < k is removed, and by (B2)-style counting
+       in the SURVIVAL direction only — no density assumption); every
+       surviving value > k receives a strictly smaller dense name
+       (dense'(v) ≤ dense(v) − 1 because the removed k counted below v).
+       The chain root has rank mᵢ > k ⟹ its name strictly drops ⟹ the
+       k-cut changes value ⟹ contradicts D2's `profileEqk` stability.
+     - Engine work: `hk_pos` feeds `hk0 : ¬k = 0` uses inside the engine
+       (e.g. `kcutLast_eq_mem`'s k ≠ 0 side-condition — for k = 0 the
+       dropWhile-nil branch is vacuous since every value ≥ 0, and the
+       lemma's k = 0 instance holds via the cons branch; the hk0-omega
+       branches re-derive). Grind these one at a time; each is small.
+  5. k ≥ 1: feed everything into `soundness`.
+
+## 7. Verification anchors while grinding D1
+
+- The per-transition claims must hold for EVERY i (not just late i), so
+  NOTHING in D1 may reference N₁/i₀/k-stability/ACT.
+- Sanity-test each micro-lemma against BOTH regimes before assembling
+  (H_ADD_TEST: mentally instantiate poolSize = 1, arity = 1, kᵢ = arity+1 —
+  the chain must still ⪯-compare).
+- If a tentatively-stated micro-lemma proves to need an assumption the
+  thesis doesn't make, STOP and re-read det:1454–1496 — the corresponding
+  thesis sentence is being mis-shaped (thesis has exactly the
+  minA-vacuum + removal-monotonicity and nothing else).
+
+## 8. After WP-D
+
+WP-M (stated above), then WP-C packaging, then WP-E completeness, then WP-B
+superseded/merged into WP-M. Update this PLAN when any of the D-items land;
+delete or reword anything that drifts.
 
 ---
 
