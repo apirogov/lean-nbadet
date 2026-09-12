@@ -2192,3 +2192,52 @@ hpool/hfrozen uses go (7 sites, all in the <k-rank sub-arguments).
    — verify poolSize_i = arity_i for i ≥ 1 first) + (ACT) activity form.
 4. Decide (a) vs (b); then the endgame wrapper with k from the extraction
    (k ≥ 2: hits + h_kill_red + A=∅ dies via domRank = default ≠ k).
+
+# ============================================================
+# WP-D session log 4: the default switch landed
+# ============================================================
+
+## Landed (commit d4b0973) — the A=∅ default is now 2|Q|+1
+- `prune` gained `[Fintype Q]`; `domRank := List.minD (2*|Q|+1) A`.
+  Every genuine dominating rank is `< poolSize + arity ≤ 2|Q|` (i ≥ 1), so
+  A=∅ transitions can never supply the min-i.o. dominating rank, and the
+  A=∅ priority branch stays far above 2k.  Thesis-faithful (det:426–427).
+- Ripple handled: `List.minD_le_of_mem` generalized over the default (the
+  project already had `minD_le_of_mem_gen` — both retained);
+  `domRank_le_poolSize_plus_arity` restated as `bound ∨ = default`;
+  `priority_ge_2_domRank_minus_1` restricted to off-default domRank
+  (at A=∅ the bound is false: 2(2|Q|+1)−1 > 2(max+1)+1 is possible).
+- New small lemmas (per the split-big-proofs rule):
+  `active_rank_lt_step` (every active rank < poolSize+arity),
+  `priority_gt_double_poolSize_of_A_empty` (the A=∅ priority > 2·poolSize —
+  the LC(0) rank is always in img(α̂)),
+  `domRank_le_poolSize_plus_arity_of_red_ne`,
+  `macroStateSeq_poolSize_le_card` (poolSize ≤ |Q| for i ≥ 1 — the
+  poolSize-dynamics fact the extraction bound needs).
+- `red_or_A_empty_of_domRank_eq` now yields `k = 2|Q|+1`; GOAL-2 restructured:
+  the A=∅ case closes via hpool + the priority floor; the `k = 2|Q|+1` edge
+  dies against `domRank < 2|Q|+1` (no hkD global fact needed).
+- Instancing lesson (recorded): do NOT add `[Fintype Q]` as a section
+  `variable` — it leaks into every proof context and shifts `Decidable
+  s.Nonempty` synthesis (Fintype-based vs Classical), breaking `show`s.
+  Explicit binders on `prune` + the ~40 prune-mentioning declarations only.
+
+## Next grind (in order)
+1. **Prefix-lex pair** (the thesis's step-2 deduction, det:1489–1491):
+   (a) `kcut_prefix_of_le : k ≤ k' → profile increasing → kcut k p <:+ kcut k' p`
+   (the inclusive boundary only moves right);
+   (b) `profileLEk` passes to smaller cut-levels: `k ≤ k' → profileLEk k' A B →
+   profileLEk k A B` (lex passes to prefixes: same-first-difference case +
+   both-are-prefixes-of-cut_{k'}(B) case).  This unlocks route (b) of the
+   crutch analysis: per-step monotonicity at the transition's OWN k_i
+   (automatic: no rank < k_i is active) implies the fixed-k monotonicity.
+2. **Extraction instance**: the all-i bound `domRank_i < ms0.poolSize + 2|Q| + 2`
+   (i = 0: domRank ≤ ms0.poolSize + arity; i ≥ 1: ≤ 2|Q| via
+   `domRank_le_poolSize_plus_arity` + `macroStateSeq_poolSize_le_card`) +
+   `obtain ⟨k, ⟨N, hN⟩, hkio⟩ := exists_smallest_io_of_bounded …`.
+3. **(ACT)**: `∀ v < k, v ∉ G_i ∪ R_i` eventually — from hN +
+   `domRank_le_of_green`/`domRank_le_of_red` (min A ≤ any active rank).
+4. Decide route (a) vs (b) for hmono (after measuring how deep hmono_step's
+   hpool/hfrozen uses go — 7 sites, all in the <k sub-arguments); then the
+   endgame wrapper with k from the extraction (k ≥ 2 hits: A=∅ dies since
+   domRank = 2|Q|+1 ≠ k; k ∈ A; k ∉ red by h_kill_red; k ∈ green).
