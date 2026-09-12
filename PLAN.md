@@ -2257,3 +2257,59 @@ Case split on `profileLT (kcut k' a) (kcut k' b)`:
   k-cuts align inside the agreement prefix ⟹ either equal or the same lex
   relation.  Requires `rankProfile_strictly_increasing` (Pairwise (· < ·) form
   — check its exact shape first) phrased on both profiles.
+
+# ============================================================
+# WP-M (explicit goal, per the thesis author): merge-strategy
+# parametrization with all three strategies implemented
+# ============================================================
+
+## Goal statement
+After WP-D closes, the determinization must be **parametrized by a merge
+strategy** and come with **all three strategies implemented**:
+1. **No merge** — all groups singletons (the Muller–Schupp construction;
+   our current `merge = id`).
+2. **Safra-style merge** — iteratively merge two neighbouring sets whenever
+   the left set's rank is `> k` and the right set's rank is `≥ k` (thesis
+   det:1136–1138 comment), to fixpoint.
+3. **Maximal allowed merge** — a greedy maximal grouping: every adjacent
+   pair permitted by the constraints is merged.
+
+## The stated constraints (det:1125–1133, verbatim role)
+A strategy picks, for the pruned pre-slice `(t̃, α̃)` with dominating rank
+`k := prune.domRank`, a grouping `I₁, …, I_{n'}` of `{1..ñ}` into adjacent
+groups (`min I₁ = 1`, `max I_{n'} = ñ`, `min I_j = max I_{j-1} + 1`) such that:
+- **(C1)** `α̃(l) < k → |I_{j(l)}| = 1` — no set of rank `< k` is merged with
+  anything (the <k nodes of the Safra/rank tree do not change);
+- **(C2)** `α̃(l) = k → max I_{j(l)} = l` — the rank-k set may only absorb
+  sets to its LEFT (it is the right end of its group; it is not merged with
+  sets outside its subtree).
+Result: `Š_i := ⋃_{j ∈ I_i} S̃_j`, `α̌(i) := min_{j ∈ I_i} α̃(j)`.
+
+## Formalization plan
+- `MergeGrouping (ps : PruneResult-ish) (k : ℕ) (I : grouping) : Prop` — the
+  adjacency + (C1) + (C2) predicate (our ranks are 0-based: `< k` and `= k`
+  as in the thesis; note our slice is 0-indexed and LC/RC-ordered).
+- `MergeStrategy Q := (pruned pre-slice + k) → grouping` (with the
+  well-formedness side conditions), parameterizing `msComponentTransition` /
+  `macroTransition` at the single seam (Pipeline ~5344 `let mg := merge …`).
+- Re-prove the 4 local identity-collapse obligations under a general
+  constraint-satisfying merge: the merged slice's sets stay nonempty (unions
+  of nonempty sets) and pairwise disjoint (contiguous groups of an already
+  pairwise-disjoint slice); `normalize` then behaves as before.
+- Soundness must be re-run with the merge-compatibility used exactly where
+  the thesis uses it (det:1485–1490): the k-cut machinery is insensitive to
+  merges of sets with rank `> k` / to the left of the rank-k set; C1 + C2 are
+  precisely what `h_kill_red`'s positional engine needs.
+- The three strategies, each proven to satisfy the constraints:
+  `strategy_id` (trivial), `strategy_safra` (the greedy left->right pair
+  scan to fixpoint; terminates by the tuple length), `strategy_max`
+  (single-pass greedy: extend the current group rightward while the next
+  set's rank is `≥ k` and the current group's min rank is `> k`).
+- Acceptance/parity downstream (`priority`, ψ-machinery) is merge-oblivious
+  (audited earlier): the correctness statement should be stated for an
+  ARBITRARY constraint-satisfying strategy.
+
+## Status
+Not started — queued behind WP-D (the extraction + endgame wrapper).  The
+audit verdict stands: additive change at one seam, zero risk to the existing
+0-sorry proof.
