@@ -431,7 +431,6 @@ lemma hpsi_parent {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (hpool : k ≤ poolSize)
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
       ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
