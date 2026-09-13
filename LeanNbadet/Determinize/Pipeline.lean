@@ -4534,7 +4534,9 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
 
 /-- **Seam floor helper (replaces the hfrozen counting — PLAN.md §3):** in
     the ≥k-seam (`k ≤ c.arity`, so the dense old names `0..k−1` exist), a
-    pruned slot whose value is `≥ poolSize` has normalize-dense name `≥ k`.
+    pruned slot whose value is `≥ k` OR `≥ poolSize` has normalize-dense name
+    `≥ k` (in both cases every quiet name `0..k−1` is strictly below the
+    slot's value).
     The `k` quiet names `0..k−1` survive prune with EXACT values (B2:
     `prune_preserves_low_rank_nonempty`), each is `< poolSize ≤` the slot's
     value, and the pruned ranks are distinct — so at least `k` pruned values
@@ -4550,7 +4552,8 @@ lemma ns_rank_ge_k_of_pruned_ge_poolSize {poolSize : ℕ}
     (hk_arity : k ≤ c.arity)
     (hsurj : ∀ v : ℕ, v < c.arity → ∃ j : Fin c.arity, (c.rank j : ℕ) = v)
     (z : ℕ) (hz : z < (prune (step nba c x)).slice.length)
-    (hval : poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r) :
+    (hval : k ≤ ((prune (step nba c x)).slice[z]'hz).r
+      ∨ poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r) :
     k ≤ ((normalize (prune (step nba c x)).slice)[z]'
       (by exact hz.trans_eq (normalize_length _).symm)).r := by
   -- the pruned ranks are pairwise distinct
@@ -4641,7 +4644,10 @@ lemma ns_rank_ge_k_of_pruned_ge_poolSize {poolSize : ℕ}
     have h_arity_le : c.arity ≤ poolSize := by
       simpa [Fintype.card_fin] using hcard
     have hlt_pool : v < poolSize := by omega
-    have hltv : e'.r < ((prune (step nba c x)).slice[z]'hz).r := by omega
+    have hltv : e'.r < ((prune (step nba c x)).slice[z]'hz).r := by
+      rcases hval with h | h
+      · omega
+      · omega
     rw [decide_eq_true_iff.mpr hltv]
   -- the filter's length is ≥ k (it contains the k distinct values 0..k−1)
   have h_len : k ≤
