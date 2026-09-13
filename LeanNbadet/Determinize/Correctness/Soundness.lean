@@ -1706,6 +1706,84 @@ lemma run_succ_in_step_entry (nba : NA.Buchi Q Symbol) [Fintype Q]
   · exact Or.inl h
   · exact Or.inr h
 
+/-- **D1 prelude (extracted from the hmono_step preamble — thesis
+    det:1466–1477's case-split input):** the run's position bridge across one
+    transition.  `pos_i` is the position of `ρ i` in the current component
+    (via `idxOf`), and `p ≤ pos_i` is a position whose restricted successor
+    set contains `ρ (i+1)` (in fact the minimal one; the `p ≤ pos_i` bound
+    comes from `S_{pos_i} ⊆ leftUnion p` for `pos_i < p`).  Uses NO rank or
+    room hypotheses. -/
+lemma run_transition_position (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) :
+    ∃ (pos_i p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity),
+      (macroStateSeq nba ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      (acceptingRun nba w haccept) i
+          ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i ∧
+      (acceptingRun nba w haccept) (i + 1)
+          ∈ nba.setImage
+              ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i) ∧
+      (acceptingRun nba w haccept) (i + 1)
+          ∈ reducedSucc nba (macroStateSeq nba ms0 w htrans i).comp p (w i) ∧
+      (p : ℕ) ≤ (pos_i : ℕ) := by
+  let ρ := acceptingRun nba w haccept
+  let c_i := (macroStateSeq nba ms0 w htrans i).comp
+  have h_rc_i := run_containment nba w haccept ms0 hinit htrans i
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- ρ i is at position pos_i in c_i
+  have h_pos_i : ∃ pos_i : Fin c_i.arity,
+      c_i.idxOf (ρ i) = some pos_i ∧ ρ i ∈ c_i.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact c_i.idxOf_unique (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- ρ(i+1) ∈ setImage(c_i.sets pos_i, w i)
+  have h_img_pos : ρ (i+1) ∈ nba.setImage (c_i.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rho_in_pos_i, h_tr⟩
+  -- ρ(i+1) ∈ ⋃_j reducedSucc(c_i, j, w i) = setImage(c_i.Q_t, w i)
+  have h_img_qt : ρ (i+1) ∈ nba.setImage c_i.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin c_i.arity, reducedSucc nba c_i j (w i))
+      = nba.setImage c_i.Q_t (w i) :=
+    reducedSucc_union_eq_image nba c_i (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  -- p ≤ pos_i (if pos_i < p, then S_{pos_i} ⊆ leftUnion p, so
+  -- setImage(S_{pos_i}) ⊆ setImage(leftUnion p), contradicting reducedSucc)
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : c_i.sets pos_i ⊆ leftUnion c_i p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage (c_i.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion c_i p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : ρ (i+1) ∈ nba.setImage (leftUnion c_i p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  exact ⟨pos_i, p, hidx_i, h_rho_in_pos_i, h_img_pos, hp_reduced, hp_le⟩
+
 set_option maxHeartbeats 800000 in
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
