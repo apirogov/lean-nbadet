@@ -177,6 +177,30 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
 
 ## 3. D1 — per-transition monotonicity without room hypotheses
 
+**EXTRACTION STATUS (Sep 12, late):**
+- `run_transition_position` (Soundness, before hmono_step) — the D1 prelude,
+  extracted crutch-free: pos_i (idxOf), the p ≤ pos_i restricted-successor
+  position, the setImage fact.
+- `step_profile_mono` (Soundness) — the ENTIRE ~1900-line step-part of
+  hmono_step, now a STANDALONE lemma: statement
+  `profileLEk k (profileAt (i+1)) (rankProfile c_i p)` under
+  (hdom, hpool, hfrozen, p, hp_reduced). `hmono_step` is a thin wrapper
+  (preamble + step_profile_mono + profile_monotone + profileLEk_trans).
+  Build green, 0 sorries.
+- REMAINING DE-CRUTCH inside step_profile_mono (the room sites, by line):
+  h_classify ≈1954 (he_lt_pool from hpool — replace by B3's
+  `pruned_lt_domRank_origin` disjunction, exactly like the hpsi_parent
+  rework); the survivor-FLOOR sites ≈2777, ≈3242, ≈3469
+  (normalize_dense_rank_ge_of_frozen / prune_survivor_rank_ge with hfrozen_i)
+  — these prove dense-rank FLOORS (k ≤ dense name), which B5 cannot replace
+  directly; per §3's NOTE they must be DOWNGRADED to ⪯-claims or case-split:
+  design the ≥k-seam rework so the cut comparison only needs
+  "the new boundary value is ≥ the old boundary value OR the cut got
+  lex-smaller", provable from B5 (missing rank ⟹ dense strictly drops) plus
+  B2 (quiet names exact). The `hpool`-alias at ≈3185 dies with hpool itself.
+
+Original plan text:
+
 GOAL (new lemma, replaces the role of `hmono_step`):
 
     lemma profileLEk_step_domRank :
