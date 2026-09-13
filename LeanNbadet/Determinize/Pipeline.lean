@@ -3155,6 +3155,27 @@ lemma step_rank_lt_poolSize_is_rightChild {poolSize : ℕ}
     · rw [heq2]
     · rw [heq2]
 
+-- Bookkeeping fact **B3** (PLAN.md): the shape disjunction for step entries.
+-- Unlike `step_rank_lt_poolSize_is_rightChild` this makes NO assumption on
+-- the rank, so it applies in the small-arity regime where a fresh left-child
+-- rank can sit below the dominating rank.
+/-- **Step-entry shape (B3):** every entry of `step nba c x` is either a
+    left-child entry (fresh rank `poolSize + p ≥ poolSize`) or a right-child
+    entry (original rank `(c.rank p : ℕ) < poolSize`). -/
+lemma step_entry_shape {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (e : PreEntry Q) (he : e ∈ step nba c x) :
+    (∃ p : Fin c.arity, e = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩)
+    ∨ (∃ p : Fin c.arity, e = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩) := by
+  simp only [step, List.mem_flatMap] at he
+  obtain ⟨n, hn_mem, hn_in⟩ := he
+  have hn_val : n < c.arity := List.mem_range.mp hn_mem
+  rw [dif_pos hn_val] at hn_in
+  simp at hn_in
+  rcases hn_in with heq1 | heq2
+  · exact Or.inl ⟨⟨n, hn_val⟩, heq1⟩
+  · exact Or.inr ⟨⟨n, hn_val⟩, heq2⟩
+
 /-- The `2*m+1`-th entry of `step nba c x` is position `m`'s right-child entry
     `⟨rightChild nba c m x, (c.rank m : ℕ)⟩` (getElem? form; position-level
     companion of `rightChild_rank_is_original`). -/
@@ -4063,6 +4084,30 @@ lemma surviving_rank_below_domRank_from_nonempty (ps : PreSlice Q)
     have hdom := domRank_le_of_green ps r h_green
     omega
   · exact h_nonempty
+
+/-- **Origin of a low pruned rank (B3-consumable):** a pruned-slice rank `r`
+    below the dominating rank `k` is either an old right-child rank (equal to
+    `(c.rank p : ℕ)` for some position) or a fresh left-child rank
+    (`≥ poolSize`).  NO `k ≤ poolSize` hypothesis — the disjunction is what
+    survives in the small-arity regime (a fresh LC block cannot consolidate
+    below its fresh value without a smaller surviving empty rank, i.e. green
+    below `k`). -/
+lemma pruned_lt_domRank_origin {poolSize : ℕ}
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (r : ℕ) (hr_mem : r ∈ (prune (step nba c x)).slice.map (·.r)) (hrk : r < k) :
+    (∃ p : Fin c.arity, r = (c.rank p : ℕ)) ∨ poolSize ≤ r := by
+  have hr_dom : r < (prune (step nba c x)).domRank := hrk.trans_le hdom
+  obtain ⟨e, he_mem, he_ne, he_r⟩ :=
+    surviving_rank_below_domRank_from_nonempty (step nba c x) r hr_mem hr_dom
+  rcases step_entry_shape nba c x e he_mem with ⟨p, hp⟩ | ⟨p, hp⟩
+  · right
+    have hr_fresh : e.r = poolSize + (p : ℕ) := by rw [hp]
+    omega
+  · left
+    exact ⟨p, by rw [← he_r, hp]⟩
 
 /-- **Consolidated rank less than original implies in ranksAtEmpty:**
     If a non-empty entry `e` with rank `e.r` survives prune with a DIFFERENT
