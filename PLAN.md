@@ -221,14 +221,22 @@ skeletons; exact signatures found during grind):
            (any smaller consolidated value would be green < domRank);
            packaged positionally as `rc_survives_position_exact`. Do NOT
            re-prove; use these.
-      (B3) fresh names exceed old names — SMALL, mostly packaging: every
-           fresh LC rank is `poolSize + n`, every old name is `< poolSize`
-           (`Fin poolSize` bound; the ≤-side appears as `hu_lc_r :
-           e.r ≤ poolSize + p` inside the old hmono_step). Hence a fresh entry can never become the parent of an old
+      (B3) — LANDED (Sep 12): `step_entry_shape` + `pruned_lt_domRank_origin`
+           (Pipeline, after `surviving_rank_below_domRank_from_nonempty`):
+           every step entry is a fresh-LC (rank ≥ poolSize) or old-RC
+           (rank = c.rank p) entry; a pruned rank < domRank originates from a
+           nonempty step entry, giving the disjunction with NO poolSize
+           bound. Hence a fresh entry can never become the parent of an old
            entry (it is never a right-SMALLER neighbor), and never inserts a
            value ≤ an old value v (for the counting in B2/B5). This is the
            rank-agnostic replacement for `h_classify`'s regime-blindness.
-      (B4) parent preservation below ℓ — NEW, the heart of "not influenced":
+      (B4) parent preservation below ℓ — LANDED (Sep 12), crutch-free:
+           `hpsi_parent` (Hpsi.lean) proves
+           `(hpsiComponent).parent (hpsi j) = (hpsi j) <$> c.parent j` for
+           quiet j with NO hpool — the provenance classification inside was
+           replaced by B3's disjunction (old case: parent_interval /
+           parent_none_no_smaller; fresh case: poolSize > old names).
+           Original statement was:
            for a quiet entry q (value < ℓ) its decoded parent is preserved
            by prune+normalize: parent(q) survives by (B1) (its value < q's
            value < ℓ), and no removed entry between q and parent(q) can have
@@ -238,16 +246,18 @@ skeletons; exact signatures found during grind):
            by (B3). Normalize preserves the value order ⟹ parent structure
            survives verbatim. (Grind target; statement on `Component` +
            the post-prune positions.)
-      (B5) shift above the removed rank — NEW: if value k is removed (red)
-           while all values < k survive, then every surviving value v > k
-           receives a strictly smaller dense name after normalize:
-           dense'(v) ≤ dense(v) − 1, because k was one of the values < v and
-           is gone. Counting ONLY in the decrease direction — legal without
-           any density/gap assumption. (Grind target.)
-      (B6) leading zone — NEW: a red entry with no nonempty entry to its
-           left (the walk's pre-held zone) forces every nonempty entry — in
-           particular the run's successor's entry — to lie strictly right of
-           it. Pure walk arithmetic; no rank facts. (Grind target.)
+      (B5) — LANDED (Sep 12): `normalize_dense_rank_strictly_lt_of_missing`
+           (Pipeline ≈1384) — the unused `h_lt` (all values < length) was
+           DROPPED: the counting (`List.length_le_of_nodup_bounded_missing`)
+           only needs distinctness + the missing value, and h_lt genuinely
+           fails for pruned slices (fresh LC values ≥ poolSize). Compose with
+           `red_iff` (k red ⟹ k ∉ pruned values) at use sites. Original
+           statement was:
+      (B6) leading zone — likely NOT needed as a separate lemma: the
+           k-never-red engine (`h_kill_red_gen`) already internalizes the
+           step-4 positional argument with its own case analysis; B6 would
+           only re-derive part of it. Revisit only if the D1 assembly gets
+           stuck on the boundary case.
 
       With (B1)–(B4), the < ℓ part of the run's chain maps to the next
       component with IDENTICAL names and IDENTICAL parent structure — this
