@@ -193,11 +193,27 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
   rework); the survivor-FLOOR sites ≈2777, ≈3242, ≈3469
   (normalize_dense_rank_ge_of_frozen / prune_survivor_rank_ge with hfrozen_i)
   — these prove dense-rank FLOORS (k ≤ dense name), which B5 cannot replace
-  directly; per §3's NOTE they must be DOWNGRADED to ⪯-claims or case-split:
-  design the ≥k-seam rework so the cut comparison only needs
-  "the new boundary value is ≥ the old boundary value OR the cut got
-  lex-smaller", provable from B5 (missing rank ⟹ dense strictly drops) plus
-  B2 (quiet names exact). The `hpool`-alias at ≈3185 dies with hpool itself.
+  directly.  **SEAM DESIGN (Sep 12, late — the count-up insight):** in the
+  ≥k-seam (the boundary case m ≥ k), `arity ≥ k` is FREE: m is a chain rank
+  and chain ranks are < arity (Fin bound), so k ≤ m < arity.  Consequently
+  arity ≤ poolSize (rank injective into Fin poolSize), and in the seam the
+  count-UP arguments are legitimate WITHOUT any density assumption:
+  the old component's names are dense 0..arity−1 (a THEOREM of normalize),
+  the k names 0..k−1 are quiet (no active < k) hence survive as pruned
+  values with exact values (B2), and each is < poolSize ≤ the fresh slot's
+  pruned value — so a slot whose pruned value is ≥ poolSize has ns-rank
+  (dense name) ≥ k.  HELPER TO LAND:
+      `ns_rank_ge_k_of_pruned_ge_poolSize` : in the ≥k-seam context
+      (k ≤ m < arity ≤ poolSize), poolSize ≤ pr.slice[z].r →
+      k ≤ (normalize pr.slice)[z].r
+      (via: exhibit the k distinct quiet names 0..k−1 as pruned values below
+      pr[z].r — old-name surjectivity + rightChild_rank_is_original +
+      prune_preserves_low_rank_nonempty — then nodup counting).
+  This helper replaces ALL THREE floor sites (they live only in the ≥k-seam);
+  h_classify's four callers then close: callers 1-2 by omega (fresh value
+  ≥ poolSize > old names), caller 3 VACUOUS (its slot's pruned value EQUALS
+  an old name < poolSize, killing the fresh disjunct), caller 4 by the
+  helper.  The `hpool`-alias at ≈3185 dies with hpool itself.
 
 Original plan text:
 
