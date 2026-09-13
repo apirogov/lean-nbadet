@@ -209,11 +209,36 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
       (via: exhibit the k distinct quiet names 0..k−1 as pruned values below
       pr[z].r — old-name surjectivity + rightChild_rank_is_original +
       prune_preserves_low_rank_nonempty — then nodup counting).
-  This helper replaces ALL THREE floor sites (they live only in the ≥k-seam);
-  h_classify's four callers then close: callers 1-2 by omega (fresh value
+  This helper replaces the floor sites WHERE THE SEAM GIVES arity ≥ k;
+  h_classify's four callers: callers 1-2 close by omega (fresh value
   ≥ poolSize > old names), caller 3 VACUOUS (its slot's pruned value EQUALS
-  an old name < poolSize, killing the fresh disjunct), caller 4 by the
-  helper.  The `hpool`-alias at ≈3185 dies with hpool itself.
+  an old name < poolSize, killing the fresh disjunct) — these three reworks
+  are PREPARED (mechanical rcases + omega branches, drafted Sep 12 but
+  reverted to keep the build green pending caller 4, see below).  The
+  `hpool`-alias at ≈3185 dies with hpool itself.
+
+  **CALLER 4 / THE (ζ)-BLOCK — THE OPEN DESIGN POINT (Sep 12, late):**
+  helper LANDED as `ns_rank_ge_k_of_pruned_ge_poolSize` (Pipeline, after
+  rc_survives_position) with hypothesis `poolSize ≤ pr[z].r`; GENERALIZE it
+  to the disjunction `k ≤ pr[z].r ∨ poolSize ≤ pr[z].r` (the proof's omega
+  only needs the k quiet names 0..k−1 below the slot's value).  Then:
+  - the ≥k sub-case of caller 4 (pr[j'].r ≥ k): the helper's Or.inl replaces
+    `normalize_dense_rank_ge_of_frozen … hfrozen_i` — BUT only when
+    `k ≤ c.arity` holds in context (hk_arity).
+  - the < k sub-case's FRESH branch (pr[j'].r ≥ poolSize, < k): the helper's
+    Or.inr gives ns[j'].r ≥ k — AGAIN conditioned on k ≤ c.arity.
+  THE QUESTION: does the (ζ)-block (`hexcl_c1`, Soundness ≈2789) sit in a
+  context where `k ≤ c_i.arity` is derivable?  The seam insight says YES iff
+  the block is inside the m ≥ k case (m = the cut's boundary is a chain rank
+  < arity, so m ≥ k ⟹ arity > k; the regime arity < k then EXCLUDES the
+  whole ≥k-seam and only the m < k case remains).  If the (ζ)-block is NOT
+  under m ≥ k, its claim may be FALSE in the regime (a fresh LC block can
+  consolidate to its own fresh value in [poolSize, k) with ns-rank < k when
+  arity < k) and the ≥k-seam analysis must be RESTRUCTURED (the plan's
+  ⪯-downgrade): verify the enclosing case split of step_profile_mono around
+  the WP-1/u_lc machinery before touching caller 4.  Do NOT land the
+  h_classify swap until this is resolved — callers 1-3 alone break the
+  build (caller 4 still pattern-matches the old conjunction).
 
 Original plan text:
 
