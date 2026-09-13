@@ -4532,6 +4532,150 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
   have hdom := domRank_le_of_green ps e'.r h_green
   omega
 
+/-- **Seam floor helper (replaces the hfrozen counting — PLAN.md §3):** in
+    the ≥k-seam (`k ≤ c.arity`, so the dense old names `0..k−1` exist), a
+    pruned slot whose value is `≥ poolSize` has normalize-dense name `≥ k`.
+    The `k` quiet names `0..k−1` survive prune with EXACT values (B2:
+    `prune_preserves_low_rank_nonempty`), each is `< poolSize ≤` the slot's
+    value, and the pruned ranks are distinct — so at least `k` pruned values
+    lie strictly below the slot's value, and the dense name (their count) is
+    `≥ k`.  No density assumption beyond the old component's
+    normalize-density (hypothesized as `hsurj`); the count-UP direction is
+    legitimate because the exhibited values are k DISTINCT witnesses. -/
+lemma ns_rank_ge_k_of_pruned_ge_poolSize {poolSize : ℕ}
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (hk_arity : k ≤ c.arity)
+    (hsurj : ∀ v : ℕ, v < c.arity → ∃ j : Fin c.arity, (c.rank j : ℕ) = v)
+    (z : ℕ) (hz : z < (prune (step nba c x)).slice.length)
+    (hval : poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r) :
+    k ≤ ((normalize (prune (step nba c x)).slice)[z]'
+      (by exact hz.trans_eq (normalize_length _).symm)).r := by
+  -- the pruned ranks are pairwise distinct
+  have hps_nodup : ((step nba c x).map (·.r)).Nodup := step_ranks_nodup_gen nba c x
+  have hpr_nodup : (((prune (step nba c x)).slice).map (·.r)).Nodup :=
+    prune_ranks_nodup (step nba c x) hps_nodup
+  have h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r := by
+    intro a b ha hb hab hcon
+    have hpw : ((prune (step nba c x)).slice.map (·.r)).Pairwise (· ≠ ·) := hpr_nodup
+    have hmap_len : ((prune (step nba c x)).slice.map (·.r)).length
+        = (prune (step nba c x)).slice.length := by simp
+    have hget_a : ((prune (step nba c x)).slice.map (·.r))[a]'(by rw [hmap_len]; exact ha)
+        = ((prune (step nba c x)).slice[a]'ha).r := by
+      simp only [List.getElem_map]
+    have hget_b : ((prune (step nba c x)).slice.map (·.r))[b]'(by rw [hmap_len]; exact hb)
+        = ((prune (step nba c x)).slice[b]'hb).r := by
+      simp only [List.getElem_map]
+    by_contra hne
+    have hlt : a < b ∨ b < a := by omega
+    rcases hlt with hlt | hgt
+    · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha)
+        (by rw [hmap_len]; exact hb) hlt
+      rw [hget_a, hget_b] at this
+      exact absurd hcon this
+    · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb)
+        (by rw [hmap_len]; exact ha) hgt
+      rw [hget_b, hget_a] at this
+      exact absurd hcon.symm this
+  -- the dense name at z is exactly the count of strictly smaller pruned values
+  have h_count := normalize_dense_rank_eq_count (prune (step nba c x)).slice h_inj z hz
+  -- every old name v < k survives prune with exact value v
+  have hsurv : ∀ v : ℕ, v < k →
+      ∃ (j : Fin c.arity), ∃ e' ∈ (prune (step nba c x)).slice,
+        e'.s = rightChild nba c j x ∧ e'.r = v := by
+    intro v hv
+    obtain ⟨j, hj_rank⟩ := hsurj v (by omega)
+    have h_rc_mem : ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ∈ step nba c x :=
+      rightChild_rank_is_original nba c j x
+    have h_rc_ne : (rightChild nba c j x).Nonempty :=
+      nonempty_of_rank_lt_domRank (step nba c x)
+        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
+        (by rw [hj_rank]; exact hv.trans_le hdom)
+    have hunique : ∀ e' ∈ step nba c x, e'.s = (rightChild nba c j x) →
+        e'.r = (c.rank j : ℕ) := by
+      intro e' he' hs'
+      have hdisj := step_pairwise_disjoint nba c x
+      obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
+      obtain ⟨i₀, hi₀, hget₀⟩ := List.mem_iff_getElem.mp h_rc_mem
+      have hget'' : (step nba c x).get ⟨i', hi'⟩ = e' := by
+        rw [List.get_eq_getElem]; exact hget'
+      have hget₀' : (step nba c x).get ⟨i₀, hi₀⟩
+          = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
+        rw [List.get_eq_getElem]; exact hget₀
+      have h_idx_eq : i' = i₀ := by
+        by_contra hne_idx
+        rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+        · have h_pair := List.pairwise_iff_get.mp hdisj ⟨i', hi'⟩ ⟨i₀, hi₀⟩ hlt
+          rw [hget'', hget₀'] at h_pair
+          rw [hs'] at h_pair
+          have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+          rw [Set.inter_self] at h_inter
+          exact absurd h_inter h_rc_ne.ne_empty
+        · have h_pair := List.pairwise_iff_get.mp hdisj ⟨i₀, hi₀⟩ ⟨i', hi'⟩ hgt
+          rw [hget₀', hget''] at h_pair
+          rw [hs'] at h_pair
+          have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+          rw [Set.inter_self] at h_inter
+          exact absurd h_inter h_rc_ne.ne_empty
+      subst h_idx_eq
+      rw [← hget'', hget₀']
+    obtain ⟨e', he'_mem, he'_s, he'_r⟩ :=
+      prune_preserves_low_rank_nonempty (step nba c x)
+        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩
+        h_rc_mem h_rc_ne hunique (by rw [hj_rank]; exact hv.trans_le hdom)
+    exact ⟨j, e', he'_mem, he'_s, by rw [he'_r, hj_rank]⟩
+  -- the k quiet names are distinct pruned values strictly below the slot's value
+  have h_sub : ∀ v ∈ Finset.range k, v ∈
+      (((prune (step nba c x)).slice.filter
+        (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)) := by
+    intro v hv
+    have hvk : v < k := Finset.mem_range.mp hv
+    obtain ⟨j, e', he'_mem, he'_s, he'_r⟩ := hsurv v hvk
+    refine List.mem_map.mpr ⟨e', ?_, he'_r⟩
+    refine List.mem_filter.mpr ⟨he'_mem, ?_⟩
+    have hcard := Fintype.card_le_of_injective c.rank c.rank_injective
+    have h_arity_le : c.arity ≤ poolSize := by
+      simpa [Fintype.card_fin] using hcard
+    have hlt_pool : v < poolSize := by omega
+    have hltv : e'.r < ((prune (step nba c x)).slice[z]'hz).r := by omega
+    rw [decide_eq_true_iff.mpr hltv]
+  -- the filter's length is ≥ k (it contains the k distinct values 0..k−1)
+  have h_len : k ≤
+      (((prune (step nba c x)).slice.filter
+        (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).length := by
+    have hrange : (Finset.range k).card = k := Finset.card_range k
+    have hcard : (Finset.range k).card ≤
+        (((prune (step nba c x)).slice.filter
+          (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).toFinset.card := by
+      refine Finset.card_le_card ?_
+      intro v hv
+      exact List.mem_toFinset.mpr (h_sub v hv)
+    have hcard2 : (((prune (step nba c x)).slice.filter
+        (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).toFinset.card
+        ≤ (((prune (step nba c x)).slice.filter
+          (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).length :=
+      List.toFinset_card_le _
+    have hmaplen : (((prune (step nba c x)).slice.filter
+        (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).length
+        = ((prune (step nba c x)).slice.filter
+          (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).length := by simp
+    omega
+  -- h_len is about the mapped list; bridge to the filter length used by
+  -- normalize_dense_rank_eq_count
+  have h_len' : k ≤ ((prune (step nba c x)).slice.filter
+      (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).length := by
+    have hmaplen : (((prune (step nba c x)).slice.filter
+        (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).map (·.r)).length
+        = ((prune (step nba c x)).slice.filter
+          (fun e => e.r < ((prune (step nba c x)).slice[z]'hz).r)).length := by simp
+    exact hmaplen ▸ h_len
+  rw [h_count]
+  exact h_len'
+
 /-- **Right-child survival position under `domRank ≥ k` (hmono building block).**
     For position `j` in `c` with `c.rank j < k ≤ domRank(ps)`, the right-child
     entry `⟨rightChild c j x, c.rank j⟩` is nonempty (rank `< domRank`), survives
