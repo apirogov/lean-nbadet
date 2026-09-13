@@ -455,19 +455,16 @@ lemma hpsi_parent {poolSize : ℕ}
         Fin (macroTransition nba (⟨poolSize, c⟩ : MacroStateAt Q) x hpos).comp.arity)
     simp only [List.get_eq_getElem] at hkey
     convert hkey using 2 <;> rfl
-  -- every pruned rank < k comes from an old position's rank (provenance)
+  -- every pruned rank < k is EITHER an old right-child rank OR a fresh
+  -- left-child rank (>= poolSize) — bookkeeping fact B3; no poolSize bound,
+  -- so this holds in the small-arity regime too.
   have h_classify : ∀ (z : ℕ) (hz : z < pr.slice.length),
       (pr.slice[z]'hz).r < k →
-      ∃ m : Fin c.arity, (c.rank m : ℕ) = (pr.slice[z]'hz).r := by
+      (∃ m : Fin c.arity, (pr.slice[z]'hz).r = (c.rank m : ℕ))
+        ∨ poolSize ≤ (pr.slice[z]'hz).r := by
     intro z hz hr_z
-    have hr_mem : (pr.slice[z]'hz).r ∈ pr.slice.map (·.r) :=
-      List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩
-    have hr_dom : (pr.slice[z]'hz).r < pr.domRank := hr_z.trans_le hdom
-    obtain ⟨e, he_mem, he_ne, he_r⟩ :=
-      surviving_rank_below_domRank_from_nonempty (step nba c x) _ hr_mem hr_dom
-    have he_lt_pool : e.r < poolSize := by rw [he_r]; exact hr_z.trans_le hpool
-    obtain ⟨m, hm_s, hm_r⟩ := step_rank_lt_poolSize_is_rightChild nba c x e he_mem he_lt_pool
-    exact ⟨m, hm_r.symm.trans he_r⟩
+    exact pruned_lt_domRank_origin nba c x k hdom _
+      (List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩) hr_z
   -- ns-rank order ↔ pruned-rank order (both directions, on component ranks)
   have h_norm_lt_iff : ∀ (a b : Fin (hpsiComponent nba c x hpos).arity),
       (pr.slice[a.val]'(normalize_length pr.slice ▸ a.isLt)).r < (pr.slice[b.val]'(normalize_length pr.slice ▸ b.isLt)).r ↔
@@ -546,31 +543,38 @@ lemma hpsi_parent {poolSize : ℕ}
         (h_norm_lt_iff z' _).mpr h_rk_z_lt
       rw [h_ψ_r_exact j hjk] at hlt
       omega
-    obtain ⟨m, hm_rk⟩ := h_classify (z' : ℕ) hz'_pr h_pr_z_lt_k
-    -- the slot z' IS the ψ-slot of m (distinct slots have distinct pruned ranks)
-    have h_z_psi_m : (z' : ℕ) = (hpsi nba c x hpos k hdom m).val := by
-      by_contra hne_zm
-      exact h_inj (z' : ℕ) _ hz'_pr (h_ψ_pr_lt m (by omega)) hne_zm
-        (by rw [h_ψ_r_exact m (by omega), ← hm_rk])
-    have h_psi_j_lt_psi_m : ((hpsi nba c x hpos k hdom j : Fin (hpsiComponent nba c x hpos).arity) : ℕ)
-        < ((hpsi nba c x hpos k hdom m : Fin (hpsiComponent nba c x hpos).arity) : ℕ) := by
-      have h1 := h_psi_lt_z
-      rw [h_z_psi_m] at h1
-      exact h1
-    -- j < m (else the ψ order or the rank exactness breaks)
-    have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-      by_contra hne_jm
-      rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-      · have hlt1 := h_ψ_pos_lt m j (by omega) hjk hmlt
-        rw [h_z_psi_m] at h_psi_lt_z
+    -- The low pruned rank at slot z' exceeds c.rank j either way:
+    -- old case: z' is the ψ-slot of an old position m right of j, and
+    --   parent_none_no_smaller forces c.rank j ≤ c.rank m = pr[z'].r;
+    -- fresh case: pr[z'].r ≥ poolSize > c.rank j (Fin bound).
+    have hns : (c.rank j : ℕ) ≤ (pr.slice[(z' : ℕ)]'hz'_pr).r := by
+      rcases h_classify (z' : ℕ) hz'_pr h_pr_z_lt_k with ⟨m, hm_rk⟩ | hfresh
+      · have h_z_psi_m : (z' : ℕ) = (hpsi nba c x hpos k hdom m).val := by
+          by_contra hne_zm
+          exact h_inj (z' : ℕ) _ hz'_pr (h_ψ_pr_lt m (by omega)) hne_zm
+            (by rw [h_ψ_r_exact m (by omega), ← hm_rk])
+        have h_psi_j_lt_psi_m : ((hpsi nba c x hpos k hdom j :
+            Fin (hpsiComponent nba c x hpos).arity) : ℕ)
+            < ((hpsi nba c x hpos k hdom m :
+                Fin (hpsiComponent nba c x hpos).arity) : ℕ) := by
+          have h1 := h_psi_lt_z
+          rw [h_z_psi_m] at h1
+          exact h1
+        -- j < m (else the ψ order or the rank exactness breaks)
+        have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+          by_contra hne_jm
+          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+          · have hlt1 := h_ψ_pos_lt m j (by omega) hjk hmlt
+            rw [h_z_psi_m] at h_psi_lt_z
+            omega
+          · have hmj : m = j := Fin.ext hmeq
+            subst hmj
+            omega
+        -- none-parent means no smaller rank to the right: contradiction
+        have h_no_smaller := parent_none_no_smaller c hpar h_j_lt_m
+        exact Nat.le_trans (Fin.le_def.mp h_no_smaller) (le_of_eq hm_rk.symm)
+      · have hlt_pool : (c.rank j : ℕ) < poolSize := (c.rank j).isLt
         omega
-      · have hmj : m = j := Fin.ext hmeq
-        subst hmj
-        omega
-    -- none-parent means no smaller rank to the right: contradiction
-    have h_no_smaller := parent_none_no_smaller c hpar h_j_lt_m
-    have hns : (c.rank j : ℕ) ≤ (pr.slice[(z' : ℕ)]'hz'_pr).r :=
-      Nat.le_trans (Fin.le_def.mp h_no_smaller) (le_of_eq hm_rk)
     have hlt : (pr.slice[(z' : ℕ)]'hz'_pr).r
         < (pr.slice[(hpsi nba c x hpos k hdom j).val]'(h_ψ_pr_lt j hjk)).r :=
       (h_norm_lt_iff z' _).mpr h_rk_z_lt
@@ -603,40 +607,46 @@ lemma hpsi_parent {poolSize : ℕ}
       intro k' hkj' hkq'
       have hk'_pr : (k' : ℕ) < pr.slice.length := hns_eq ▸ k'.isLt
       by_cases hr_k' : (pr.slice[(k' : ℕ)]'hk'_pr).r < k
-      · -- classify: k' is the ψ-slot of some old m with rank m = pr[k'].r
-        obtain ⟨m, hm_rk⟩ := h_classify (k' : ℕ) hk'_pr hr_k'
-        have h_k'_psi_m : (k' : ℕ) = (hpsi nba c x hpos k hdom m).val := by
-          by_contra hne_km
-          exact h_inj (k' : ℕ) _ hk'_pr (h_ψ_pr_lt m (by omega)) hne_km
-            (by rw [h_ψ_r_exact m (by omega), ← hm_rk])
-        have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-          by_contra hne_jm
-          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-          · have hlt1 := h_ψ_pos_lt m j (by omega) hjk hmlt
-            rw [h_k'_psi_m] at hkj'
-            omega
-          · have hmj : m = j := Fin.ext hmeq
-            subst hmj
-            rw [h_k'_psi_m] at hkj'
-            omega
-        have h_m_lt_q : (m : ℕ) < q := by
-          by_contra hne_mq
-          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
-          · have hlt2 := h_ψ_pos_lt q m hq_lt_k (by omega) hqlt
-            rw [h_k'_psi_m] at hkq'
-            omega
-          · have hqm : q = m := Fin.ext hmeq
-            subst hqm
-            rw [h_k'_psi_m] at hkq'
-            omega
-        -- parent_interval: rank j ≤ rank m = pr[k'].r
-        have h_rk_j_le_m : c.rank j ≤ c.rank m :=
-          parent_interval c hpar_eq (by omega) (by omega)
-        -- lift to component ranks via the ns-order
-        have hle : (pr.slice[((hpsi nba c x hpos k hdom j : Fin (hpsiComponent nba c x hpos).arity) : ℕ)]'(
+      · -- the low pruned rank at slot k' is ≥ c.rank j either way:
+        -- old case: k' is the ψ-slot of an old m with j < m < q, and
+        --   parent_interval gives c.rank j ≤ c.rank m = pr[k'].r;
+        -- fresh case: pr[k'].r ≥ poolSize > c.rank j (Fin bound).
+        have hle : (pr.slice[((hpsi nba c x hpos k hdom j :
+            Fin (hpsiComponent nba c x hpos).arity) : ℕ)]'(
             h_ψ_pr_lt j hjk)).r ≤ (pr.slice[(k' : ℕ)]'hk'_pr).r := by
-          rw [h_ψ_r_exact j hjk, ← hm_rk]
-          exact Fin.le_def.mpr h_rk_j_le_m
+          rcases h_classify (k' : ℕ) hk'_pr hr_k' with ⟨m, hm_rk⟩ | hfresh
+          · have h_k'_psi_m : (k' : ℕ) = (hpsi nba c x hpos k hdom m).val := by
+              by_contra hne_km
+              exact h_inj (k' : ℕ) _ hk'_pr (h_ψ_pr_lt m (by omega)) hne_km
+                (by rw [h_ψ_r_exact m (by omega), ← hm_rk])
+            have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+              by_contra hne_jm
+              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+              · have hlt1 := h_ψ_pos_lt m j (by omega) hjk hmlt
+                rw [h_k'_psi_m] at hkj'
+                omega
+              · have hmj : m = j := Fin.ext hmeq
+                subst hmj
+                rw [h_k'_psi_m] at hkj'
+                omega
+            have h_m_lt_q : (m : ℕ) < q := by
+              by_contra hne_mq
+              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
+              · have hlt2 := h_ψ_pos_lt q m hq_lt_k (by omega) hqlt
+                rw [h_k'_psi_m] at hkq'
+                omega
+              · have hqm : q = m := Fin.ext hmeq
+                subst hqm
+                rw [h_k'_psi_m] at hkq'
+                omega
+            -- parent_interval: rank j ≤ rank m = pr[k'].r
+            have h_rk_j_le_m : c.rank j ≤ c.rank m :=
+              parent_interval c hpar_eq (by omega) (by omega)
+            rw [h_ψ_r_exact j hjk, hm_rk]
+            exact Fin.le_def.mpr h_rk_j_le_m
+          · have hlt_pool : (c.rank j : ℕ) < poolSize := (c.rank j).isLt
+            rw [h_ψ_r_exact j hjk]
+            omega
         exact (h_norm_le_iff _ k').mp hle
       · -- k' holds a ≥ k pruned rank, so its component rank is ≥ k > rank (hpsi j)... ≤:
         have hle : (pr.slice[((hpsi nba c x hpos k hdom j : Fin (hpsiComponent nba c x hpos).arity) : ℕ)]'(
