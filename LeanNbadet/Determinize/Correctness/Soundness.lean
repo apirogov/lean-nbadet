@@ -3850,6 +3850,64 @@ lemma hmono_lemma
   exact hmono_step nba w haccept ms0 hinit htrans k i
     (hpool_ge_k i) (hfrozen i) (hdomrank_ge_k i hi)
 
+/-- **The rank names of a live component are dense (WP-D):** for `i ≥ 1` the
+    component is a `normalize`-output, so every `v < arity` is some position's
+    rank.  No hypothesis on the initial macro-state. -/
+lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) (v : ℕ)
+    (hv : v < (macroStateSeq nba ms0 w htrans i).comp.arity) :
+    ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      ((macroStateSeq nba ms0 w htrans i).comp.rank j : ℕ) = v := by
+  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [macroStateSeq_succ nba ms0 w htrans i'] at hv ⊢
+  set S := (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
+    (w i'))).slice with hS
+  -- the component's arity is the normalized slice's length (rfl)
+  have h_arity : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+      (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
+      = (normalize S).length := by
+    show (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+      (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
+      = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
+        (w i'))).slice).length
+    rfl
+  have hvns : v < S.length := by
+    rw [← normalize_length]
+    exact h_arity ▸ hv
+  have h_inj : ∀ (a b : ℕ) (ha : a < S.length) (hb : b < S.length), a ≠ b →
+      (S[a]'ha).r ≠ (S[b]'hb).r := by
+    intro a b ha hb hab hcon
+    have hpw : (S.map (·.r)).Pairwise (· ≠ ·) :=
+      prune_ranks_nodup (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
+        (step_ranks_nodup_gen nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
+    have hmap_len : (S.map (·.r)).length = S.length := by simp
+    have hget_a : (S.map (·.r))[a]'(by rw [hmap_len]; exact ha) = (S[a]'ha).r := by
+      simp only [List.getElem_map]
+    have hget_b : (S.map (·.r))[b]'(by rw [hmap_len]; exact hb) = (S[b]'hb).r := by
+      simp only [List.getElem_map]
+    by_contra hne
+    have hlt : a < b ∨ b < a := by omega
+    rcases hlt with hlt | hgt
+    · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha)
+        (by rw [hmap_len]; exact hb) hlt
+      rw [hget_a, hget_b] at this
+      exact absurd hcon this
+    · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb)
+        (by rw [hmap_len]; exact ha) hgt
+      rw [hget_b, hget_a] at this
+      exact absurd hcon.symm this
+  obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective S h_inj v hvns
+  refine ⟨⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩, ?_⟩
+  rw [macroTransition_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
+    (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))
+    (⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩ :
+      Fin (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+        (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity)]
+  exact hrank
+
 /-- **`red = ∅` forces the arity to double:** if no rank disappears in a
     step, every pre-slice rank survives (`slice_length_eq_of_red_empty`), so
     the pruned slice keeps all `2 · arity` entries. -/
