@@ -1844,11 +1844,15 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 set_option maxHeartbeats 800000 in
 /-- **D1 step-part (extracted verbatim from hmono_step — thesis
-    det:1466–1496):** the transition only improves the run's profile at level
-    `k`, given `k ≤ domRank` (no rank `< k` is active) plus the room
-    hypotheses `hpool`/`hfrozen` (to be discharged later from step 3's
-    `mᵢ ≥ k`, per PLAN.md §2 — this lemma is the extraction step of the
-    D1 refactor; the de-crutching follows site by site). -/
+    det:1466–1496), room-free:** the transition only improves the run's
+    profile at level `k`, given `k ≤ domRank` (no rank `< k` is active).
+    All the former `hpool`/`hfrozen` room uses are absorbed: the four
+    `h_classify` callers use B3's disjunction directly, the ≥k seam floors
+    use `ns_rank_ge_k_of_pruned_ge_poolSize` (with `k ≤ arity` from
+    `rank p ≥ k` + poolSize = arity for live components), the rank-p<k
+    LC comparison uses the consolidated → green → `≥ domRank` route, and the
+    LC chain closes via `profileLEk_append_ge`/`profileLEk_append_lt`
+    (`rank u_lc` ≥/`<` k both close the step). -/
 lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -1858,9 +1862,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i : ℕ) (hi1 : 0 < i)
     (hdom : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
-    (hpool : k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen : k ≤ List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
     (p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity)
     (hp_reduced : (acceptingRun nba w haccept) (i + 1)
         ∈ reducedSucc nba (macroStateSeq nba ms0 w htrans i).comp p (w i)) :
@@ -1872,8 +1873,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   let c_i := ms_i.comp
   let poolSize := ms_i.poolSize
   have hdom_i : k ≤ (prune (step nba c_i (w i))).domRank := hdom
-  have hfrozen_i : k ≤ List.length (List.filter (fun e => e.r < k)
-      (prune (step nba c_i (w i))).slice) := hfrozen
   -- the old component's rank names are dense (i >= 1) — feeds the seam helper
   have hsurj : ∀ v : ℕ, v < c_i.arity → ∃ j : Fin c_i.arity, (c_i.rank j : ℕ) = v :=
     macroStateSeq_rank_density nba ms0 w htrans i hi1
@@ -2740,6 +2739,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                   omega
               · -- fresh: the slot's value equals the old name
                 -- c_i.rank z' < poolSize — contradicts hfresh
+                have hfresh' : poolSize ≤ (pr.slice[(ψ z').val]'
+                    (h_ψ_pr_lt z' hz'_lt_k)).r := hfresh
                 omega
             -- (ε) final assembly: both k-cuts decompose at t₀ / ψ t₀; the <k
             -- prefixes correspond (cross-component chain), and the boundary
@@ -3277,54 +3278,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨e_lc, h_lc_surv_mem, h_lc_surv_s, h_lc_surv_le⟩ :=
       nonempty_entry_survives_prune_rank_le ps
         ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-    -- The slice rank of the surviving LC entry is ≥ k
-    have h_lc_rank_ge_k : k ≤ e_lc.r := by
-      by_cases hrk : e_lc.r < k
-      · -- e_lc.r < k ≤ domRank → the LC entry was consolidated → green
-        -- → domRank ≤ e_lc.r < k — contradiction with domRank ≥ k.
-        have h_lt_orig : e_lc.r ≠ poolSize + (p : ℕ) := by
-          have hpool : k ≤ poolSize := hpool
-          omega
-        have hunique : ∀ e' ∈ ps, e'.s = leftChild nba c_i p (w i) →
-            e'.r = poolSize + (p : ℕ) := by
-          intro e' he' hs'
-          have hpw := step_pairwise_disjoint nba c_i (w i)
-          obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
-          obtain ⟨ilc, hilc, hgetlc⟩ := List.mem_iff_getElem.mp h_lc_mem
-          have hget'' : List.get (step nba c_i (w i)) ⟨i', hi'⟩ = e' := by
-            rw [List.get_eq_getElem]; exact hget'
-          have hgetlc' : List.get (step nba c_i (w i)) ⟨ilc, hilc⟩ =
-              ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
-            rw [List.get_eq_getElem]; exact hgetlc
-          have h_idx_eq : i' = ilc := by
-            by_contra hne_idx
-            rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
-            · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨ilc, hilc⟩ hlt
-              rw [hget'', hgetlc'] at h_pair
-              have h2 : Disjoint e'.s (leftChild nba c_i p (w i)) := h_pair
-              have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-              rw [hs', Set.inter_self] at h_inter
-              exact absurd h_inter h_lc_nonempty.ne_empty
-            · have h_pair := List.pairwise_iff_get.mp hpw ⟨ilc, hilc⟩ ⟨i', hi'⟩ hgt
-              rw [hgetlc', hget''] at h_pair
-              have h2 : Disjoint (leftChild nba c_i p (w i)) e'.s := h_pair
-              have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-              rw [hs', Set.inter_self] at h_inter
-              exact absurd h_inter h_lc_nonempty.ne_empty
-          subst h_idx_eq
-          have h := hget'.symm.trans hgetlc
-          rw [h]
-        have h_in_empty : e_lc.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
-          consolidated_lt_original_in_ranksAtEmpty ps
-            ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-            hunique e_lc.r ⟨e_lc, h_lc_surv_mem, h_lc_surv_s, rfl⟩ h_lt_orig
-        have h_r_in_slice : e_lc.r ∈ (prune ps).slice.map (·.r) :=
-          List.mem_map.mpr ⟨e_lc, h_lc_surv_mem, rfl⟩
-        have h_green : e_lc.r ∈ (prune ps).green :=
-          (green_iff_in_slice_and_ranksAtEmpty ps e_lc.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-        have hdom := domRank_le_of_green ps e_lc.r h_green
-        exact absurd (hdom_ps.trans hdom) (Nat.not_le.mpr hrk)
-      · exact Nat.not_lt.mp hrk
     -- Set up the LC position in c_i1
     obtain ⟨u_lc_raw, hu_lc_mem, hu_lc_eq⟩ := List.mem_iff_getElem.mp h_lc_surv_mem
     have hu_lc_s : (pr.slice[u_lc_raw]'hu_lc_mem).s = leftChild nba c_i p (w i) := by
@@ -3337,13 +3290,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hu_lc_ns_r_le : (ns[u_lc_raw]'hu_lc_ns).r ≤ poolSize + (p : ℕ) := by
       have h1 := normalize_dense_rank_le pr.slice u_lc_raw hu_lc_mem h_inj
       exact Nat.le_trans h1 hu_lc_r
-    have hu_lc_ns_r_ge_k : k ≤ (ns[u_lc_raw]'hu_lc_ns).r := by
-      have h_pr_ge_k : k ≤ (pr.slice[u_lc_raw]'hu_lc_mem).r := by
-        rw [hu_lc_eq]; exact h_lc_rank_ge_k
-      -- TODO(LC-seam): the only remaining hfrozen use — needs the <k
-      -- (append_LT) path; k <= c_i.arity is NOT derivable in this branch
-      -- (no h_ge : k <= rank p here), and h_lc_rank_ge_k is regime-false.
-      exact normalize_dense_rank_ge_of_frozen pr.slice k u_lc_raw hu_lc_mem h_pr_ge_k hfrozen_i
     have hu_lc_c_i1 : u_lc_raw < c_i1.comp.arity := by rw [hc_i1_arity]; exact hu_lc_ns
     let u_lc : Fin c_i1.comp.arity := ⟨u_lc_raw, hu_lc_c_i1⟩
     have h_c_i1_sets_lc : c_i1.comp.sets u_lc = leftChild nba c_i p (w i) := by
@@ -3463,11 +3409,55 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           hinj2 idx u_rc_raw hidx hu_rc_mem (hidx_s.trans hu_rc_s.symm)
         subst h_idx_eq
         exact hidx_r
-      have h_pr_lc_r : k ≤ ((prune ps).slice[u_lc_raw]'hu_lc_mem).r := by
-        rw [hu_lc_eq]; exact h_lc_rank_ge_k
+      -- Rank comparison, room-free: if the LC survivor kept its fresh rank,
+      -- rank p < poolSize ≤ fresh; if it was consolidated down, its rank is
+      -- green → ≥ domRank ≥ k > rank p (hp_rank).  No room hypothesis.
       have h_pr_cmp : ((prune ps).slice[u_rc_raw]'hu_rc_mem).r <
           ((prune ps).slice[u_lc_raw]'hu_lc_mem).r := by
-        rw [h_pr_rc_r]; omega
+        rw [h_pr_rc_r, hu_lc_eq]
+        by_cases hcons : e_lc.r = poolSize + (p : ℕ)
+        · rw [hcons]
+          have : (c_i.rank p : ℕ) < poolSize := (c_i.rank p).isLt
+          omega
+        · have hunique : ∀ e' ∈ ps, e'.s = leftChild nba c_i p (w i) →
+              e'.r = poolSize + (p : ℕ) := by
+            intro e' he' hs'
+            have hpw := step_pairwise_disjoint nba c_i (w i)
+            obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
+            obtain ⟨ilc, hilc, hgetlc⟩ := List.mem_iff_getElem.mp h_lc_mem
+            have hget'' : List.get (step nba c_i (w i)) ⟨i', hi'⟩ = e' := by
+              rw [List.get_eq_getElem]; exact hget'
+            have hgetlc' : List.get (step nba c_i (w i)) ⟨ilc, hilc⟩ =
+                ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
+              rw [List.get_eq_getElem]; exact hgetlc
+            have h_idx_eq : i' = ilc := by
+              by_contra hne_idx
+              rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+              · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨ilc, hilc⟩ hlt
+                rw [hget'', hgetlc'] at h_pair
+                have h2 : Disjoint e'.s (leftChild nba c_i p (w i)) := h_pair
+                have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+                rw [hs', Set.inter_self] at h_inter
+                exact absurd h_inter h_lc_nonempty.ne_empty
+              · have h_pair := List.pairwise_iff_get.mp hpw ⟨ilc, hilc⟩ ⟨i', hi'⟩ hgt
+                rw [hgetlc', hget''] at h_pair
+                have h2 : Disjoint (leftChild nba c_i p (w i)) e'.s := h_pair
+                have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+                rw [hs', Set.inter_self] at h_inter
+                exact absurd h_inter h_lc_nonempty.ne_empty
+            subst h_idx_eq
+            have h := hget'.symm.trans hgetlc
+            rw [h]
+          have h_in_empty : e_lc.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+            consolidated_lt_original_in_ranksAtEmpty ps
+              ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
+              hunique e_lc.r ⟨e_lc, h_lc_surv_mem, h_lc_surv_s, rfl⟩ hcons
+          have h_r_in_slice : e_lc.r ∈ (prune ps).slice.map (·.r) :=
+            List.mem_map.mpr ⟨e_lc, h_lc_surv_mem, rfl⟩
+          have h_green : e_lc.r ∈ (prune ps).green :=
+            (green_iff_in_slice_and_ranksAtEmpty ps e_lc.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+          have hdom := domRank_le_of_green ps e_lc.r h_green
+          omega
       -- ns rank comparison (order isomorphism)
       have h_ns_cmp : ((normalize pr.slice)[u_rc_raw]'(normalize_length pr.slice ▸ hu_rc_mem)).r <
           ((normalize pr.slice)[u_lc_raw]'(normalize_length pr.slice ▸ hu_lc_mem)).r :=
@@ -3500,12 +3490,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_rp_eq : rankProfile c_i1.comp u_lc =
           rankProfile c_i1.comp u_rc ++ [(c_i1.comp.rank u_lc : ℕ)] :=
         rankProfile_cons_parent c_i1.comp h_par_eq
-      -- rank u_lc ≥ k (ns rank ≥ k via hfrozen + comp rank = ns rank)
-      have h_rank_lc_ge_k : k ≤ (c_i1.comp.rank u_lc : ℕ) := by
-        rw [h_comp_lc_r]; exact hu_lc_ns_r_ge_k
-      -- append_ge + chain + transitivity
+      -- The appended element: ≥ k keeps the cut (append_ge); < k lengthens
+      -- it (the visit case, append_lt) — no floor hypothesis needed.
       have h_app : profileLEk k (rankProfile c_i1.comp u_rc ++ [(c_i1.comp.rank u_lc : ℕ)])
-          (rankProfile c_i1.comp u_rc) := profileLEk_append_ge h_rank_lc_ge_k
+          (rankProfile c_i1.comp u_rc) := by
+        rcases Nat.lt_or_ge (c_i1.comp.rank u_lc : ℕ) k with hlt_lc | hge_lc
+        · exact profileLEk_append_lt hlt_lc
+        · exact profileLEk_append_ge hge_lc
       rw [h_ψ_to_u_rc] at h_chain
       rw [h_rp_eq]
       exact profileLEk_trans k h_app h_chain
@@ -3682,10 +3673,66 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         have hpr_ulc_le : (pr.slice[u_lc_raw]'hu_lc_mem).r ≤ (c_i.rank p : ℕ) := by
           calc (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := by rw [hw_eq']
             _ ≤ (c_i.rank p : ℕ) := he'r
+        -- The LC survivor absorbed the empty RC(p) entry: its value
+        -- (≤ rank p < poolSize) is not fresh → consolidated → green →
+        -- ≥ domRank ≥ k.  The seam helper (with k ≤ arity from h_ge and the
+        -- live-component poolSize = arity fact) lifts it to the dense rank.
+        have h_ns_u_ge : k ≤ (ns[u_lc_raw]'hu_lc_ns).r := by
+          have h_arity_ge : k ≤ c_i.arity := by
+            have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+            have hlt : (c_i.rank p : ℕ) < c_i.arity := by
+              rw [hpe]; exact (c_i.rank p).isLt
+            omega
+          have h_pr_ge : k ≤ (pr.slice[u_lc_raw]'hu_lc_mem).r := by
+            have h_lt_orig : e'.r ≠ poolSize + (p : ℕ) := by
+              have he'r' : e'.r ≤ (c_i.rank p : ℕ) := he'r
+              have hrlt : (c_i.rank p : ℕ) < poolSize := (c_i.rank p).isLt
+              omega
+            have hunique : ∀ e₀ ∈ ps, e₀.s = leftChild nba c_i p (w i) →
+                e₀.r = poolSize + (p : ℕ) := by
+              intro e₀ he₀ hs₀
+              have hpw := step_pairwise_disjoint nba c_i (w i)
+              obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he₀
+              obtain ⟨ilc, hilc, hgetlc⟩ := List.mem_iff_getElem.mp h_lc_mem
+              have hget'' : List.get (step nba c_i (w i)) ⟨i', hi'⟩ = e₀ := by
+                rw [List.get_eq_getElem]; exact hget'
+              have hgetlc' : List.get (step nba c_i (w i)) ⟨ilc, hilc⟩ =
+                  ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
+                rw [List.get_eq_getElem]; exact hgetlc
+              have h_idx_eq : i' = ilc := by
+                by_contra hne_idx
+                rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+                · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨ilc, hilc⟩ hlt
+                  rw [hget'', hgetlc'] at h_pair
+                  have h2 : Disjoint e₀.s (leftChild nba c_i p (w i)) := h_pair
+                  have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+                  rw [hs₀, Set.inter_self] at h_inter
+                  exact absurd h_inter h_lc_nonempty.ne_empty
+                · have h_pair := List.pairwise_iff_get.mp hpw ⟨ilc, hilc⟩ ⟨i', hi'⟩ hgt
+                  rw [hgetlc', hget''] at h_pair
+                  have h2 : Disjoint (leftChild nba c_i p (w i)) e₀.s := h_pair
+                  have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+                  rw [hs₀, Set.inter_self] at h_inter
+                  exact absurd h_inter h_lc_nonempty.ne_empty
+              subst h_idx_eq
+              have h := hget'.symm.trans hgetlc
+              rw [h]
+            have h_in_empty : e'.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+              consolidated_lt_original_in_ranksAtEmpty ps
+                ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
+                hunique e'.r ⟨e', he'mem, he's, rfl⟩ h_lt_orig
+            have h_r_in_slice : e'.r ∈ (prune ps).slice.map (·.r) :=
+              List.mem_map.mpr ⟨e', he'mem, rfl⟩
+            have h_green : e'.r ∈ (prune ps).green :=
+              (green_iff_in_slice_and_ranksAtEmpty ps e'.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+            have hslice_r : (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := congrArg PreEntry.r hw_eq'
+            exact hslice_r ▸ hdom_ps.trans (domRank_le_of_green ps e'.r h_green)
+          exact ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
+            h_arity_ge hsurj u_lc_raw hu_lc_mem (Or.inl h_pr_ge)
         exact h_gek u_lc (2*(p:ℕ)) h_ge hu_lc_mem h_lc_σ hp2 h_lc_ps_nonempty
           (by omega) (by omega) hpr_ulc_le
           (by rw [h_c1_rank_ns u_lc]; simp only [List.get_eq_getElem];
-              exact hu_lc_ns_r_ge_k)
+              exact h_ns_u_ge)
   · -- Right-child case: ρ(i+1) ∈ rightChild(c_i, p, w_i)
     have h_rc_nonempty : (rightChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_right⟩
     obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
@@ -3823,8 +3870,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         (by omega) (by omega) hu_raw_r h_rank_u_ge
 
 set_option maxHeartbeats 800000 in
-/-- **hmono: per-transition profile monotonicity (det:1454–1496), crutched
-    form.**  Thin wrapper: the position bridge (`run_transition_position`)
+/-- **hmono: per-transition profile monotonicity (det:1454–1496).**
+    Thin wrapper: the position bridge (`run_transition_position`)
     feeds `step_profile_mono`; the position monotonicity `p ≤ pos_i` is
     `profile_monotone`; transitivity closes. -/
 lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
@@ -3835,9 +3882,6 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i : ℕ) (hi1 : 0 < i)
-    (hpool : k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen_i : k ≤ List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
     (hdom_i : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) :
     profileLEk k
       (profileAt nba w haccept ms0 hinit htrans (i + 1))
@@ -3908,7 +3952,7 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_step_mono : profileLEk k
       (profileAt nba w haccept ms0 hinit htrans (i + 1))
       (rankProfile c_i p) :=
-    step_profile_mono nba w haccept ms0 hinit htrans k i hi1 hdom_i hpool hfrozen_i p
+    step_profile_mono nba w haccept ms0 hinit htrans k i hi1 hdom_i p
       hp_reduced
   -- Step 5: Position monotonicity (p ≤ pos_i → profileLEk)
   have h_pos_mono : profileLEk k (rankProfile c_i p) (rankProfile c_i pos_i) := by
@@ -3953,18 +3997,13 @@ lemma hmono_lemma
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ)
-    (hpool_ge_k : ∀ i, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen : ∀ i, k ≤
-      List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
     (hdomrank_ge_k : ∀ i ≥ 1,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) :
     ∀ i ≥ 1, profileLEk k
       (profileAt nba w haccept ms0 hinit htrans (i + 1))
       (profileAt nba w haccept ms0 hinit htrans i) := by
   intro i hi
-  exact hmono_step nba w haccept ms0 hinit htrans k i hi
-    (hpool_ge_k i) (hfrozen i) (hdomrank_ge_k i hi)
+  exact hmono_step nba w haccept ms0 hinit htrans k i hi (hdomrank_ge_k i hi)
 
 /-- **`red = ∅` forces the arity to double:** if no rank disappears in a
     step, every pre-slice rank survives (`slice_length_eq_of_red_empty`), so
@@ -4288,7 +4327,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
         (profileAt nba w haccept ms0 hinit htrans i) := by
     intro i hi
     exact hmono_step nba w haccept ms0 hinit htrans k i (by omega)
-      (hpool_ev i (by omega)) (hfrozen_ev i (by omega)) (hdom_ev i (by omega))
+      (hdom_ev i (by omega))
   -- Discharge hbounded automatically via profileAt_hbounded.
   obtain ⟨bound, hbounded⟩ := profileAt_hbounded nba w haccept ms0 hinit htrans k
   -- Step 2: Profile stabilization → ∃ i₀, profiles k-cut stable for i ≥ i₀.
