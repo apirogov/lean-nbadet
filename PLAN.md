@@ -217,6 +217,36 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
   reverted to keep the build green pending caller 4, see below).  The
   `hpool`-alias at ≈3185 dies with hpool itself.
 
+  **DE-CRUTCH STATUS (Sep 12, final for the session):**
+  - `prune_survivor_rank_ge` de-crutched (hk_arity+hsurj replace hfrozen;
+    final step via `ns_rank_ge_k_of_pruned_ge_poolSize (Or.inl h_pr_ge)`),
+    all three call sites updated — COMMITTED, green.
+  - `kcut_append_lt` + `profileLEk_append_lt` landed in ProfileTheory —
+    COMMITTED, green.  These make the LC-seam's chain-closing
+    room-free: split on `k ≤ rank u_lc` — append_ge when ≥ k (the premise
+    IS the case hypothesis, no floor needed), append_lt when < k (the cut
+    lengthens; the premise from `Nat.not_le` + h_comp_lc_r).  The floor
+    lemma `hu_lc_ns_r_ge_k` (and the helper's hk_arity problem there)
+    becomes UNUSED.
+  - STRUCTURE CLARIFIED: the LC-seam machinery (≈3270–3510) is the
+    `rank p < k` sub-case (`hp_rank : rank p < k` in scope — this is what
+    makes `h_pr_cmp`'s omega sound); the `rank p ≥ k` sub-case (≈3512+)
+    goes through `h_gek` with `h_ge` and is already clean.
+  - REMAINING (the last room-use in step_profile_mono): `h_lc_rank_ge_k`
+    (≈3281, the hpool-assisted green-contradiction) feeds `h_pr_lc_r`
+    (≈3469: `k ≤ pr[u_lc].r`) which feeds `h_pr_cmp` (`rank p < pr[u_lc].r`
+    via hp_rank + h_pr_lc_r) → the parent-correspondence `h_par_eq`
+    (u_lc's parent = u_rc) → `rankProfile_cons_parent` → the chain.
+    In the regime the claim `k ≤ e_lc.r` is FALSE (fresh = poolSize + p can
+    sit below k with no trailing absorption), so h_pr_lc_r cannot survive
+    as stated; the parent-comparison `rank u_rc < rank u_lc` (NS level) must
+    be re-derived room-free — possibly by splitting on the RC(p)
+    survivorship (rc absent ⟹ u_lc absorbs rank p ⟹ rank u_lc ≤ rank u_rc —
+    a DIFFERENT parent structure needing its own chain), or by comparing
+    survivor-counts directly.  This is the focused task for the next
+    session; after it, hpool/hfrozen drop from step_profile_mono's
+    signature and the room-circularity breaks (D2/D3 run crutch-free).
+
   **DE-CRUTCH STATUS (Sep 12, very late):** h_classify + all four callers
   LANDED (committed): the disjunction with no hpool; callers 1-2 omega,
   3 vacuous, 4 via `ns_rank_ge_k_of_pruned_ge_poolSize` with
