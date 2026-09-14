@@ -5,24 +5,24 @@ A Lean 4 formalization of the **NBA → DPA determinization** construction
 thesis *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-**Current state (Sep 11 2026):** `lake build` green, **0 errors, 0 sorries**,
+**Current state (Sep 12 2026):** `lake build` green, **0 errors, 0 sorries**,
 no axioms. The `soundness` theorem (`lem:nba_to_dpa`, det:1423–1537) is
-fully proven — see the milestone entries near the end of this file for the
-`h_res`/`hgreen` closures. Workflow rules in `AGENTS.md`.
+fully proven. Since Sep 11: the D1 per-transition layer
+(`step_profile_mono`/`hmono_step`/`hmono_lemma`) is now **room-free** (no
+more `hpool`/`hfrozen` hypotheses there — the h_classify B3-disjunction
+rework, the seam helper `ns_rank_ge_k_of_pruned_ge_poolSize`, and the
+LC-seam visit-case split via `profileLEk_append_lt`); the eventual
+k-hypotheses live only on the top-level `soundness` (D2/D3 ground). See
+WP-M EXECUTION PLAN below for the merge-parametrization handoff. Workflow
+rules in `AGENTS.md`.
 
 ## What's NOT done — next-step work packages
 
 - **WP-D (hypotheses discharge + thesis-faithful reflow).** See the
   execution plan in the next section.
-- **WP-M (merge-strategy parametrization, before WP-E).** Restate the
-  determinization construction parametrized by an arbitrary merge strategy
-  satisfying the thesis constraints (det:1125–1133: adjacent grouping;
-  (C1) `α̃(l) < k → singleton group`; (C2) `α̃(l) = k → max I = l`), with all
-  three strategies implemented: identity merge (Muller–Schupp, done),
-  Safra-style, maximal allowed. The current code uses only identity merge;
-  the single seam is `msComponentTransition`. The correctness proof must be
-  parametrized by the strategy (both WP-D and WP-E sides), so WP-M feeds
-  into WP-C/WP-E rather than following them.
+- **WP-M (merge-strategy parametrization, before WP-E).** See the granular
+  execution plan **§ WP-M EXECUTION PLAN** below (thesis-faithful merge
+  properties, MergeSpec contract, stepwise milestone chips M0–M5, guardrails).
 - **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
   accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
   substantial proof effort; the König side is available in `Prelim/Konig`.
@@ -32,6 +32,188 @@ fully proven — see the milestone entries near the end of this file for the
 - ~~WP-B (general merge)~~ — superseded by WP-M above.
 
 ---
+
+
+---
+
+# WP-M EXECUTION PLAN — merge-strategy parametrization (granular handoff)
+
+**Status baseline (what a simpler agent starts from; Sep 12 2026):**
+`lake build` is GREEN, 0 errors, 0 sorries, 0 axioms. `soundness` (det:1423)
+is fully proven. The per-transition monotonicity layer (D1:
+`step_profile_mono`/`hmono_step`/`hmono_lemma`) is ROOM-FREE — its only
+step-hypothesis left is `k ≤ domRank` per step. The eventual k-hypotheses
+`hpool_ge_k`/`hfrozen`/`hdomrank_ge_k`/`hk_hits`/`hk_pos` remain ONLY on the
+top-level `soundness` signature (they feed the step-3 engine
+`step3_4_combined`; discharging them is WP-D D2/D3, a separate task).
+
+## M.0 Thesis merge rules — get these EXACTLY right (from determinization.tex)
+
+The pipeline order is `step → prune → merge → normalize` (det:1097–1102).
+- The pruned pre-slice $(\tilde\alpha,\tilde t)$ carries its dominating rank
+  $k$ (= min of active ranks of THIS transition, computed by prune).
+- `merge` returns a pre-slice $(\check\alpha,\check t)$ via a grouping of
+  the tuple indices into NON-OVERLAPPING ADJACENT INTERVALS
+  $I_1,\ldots,I_{n'}$ where $\min I_1 = 1$, $\max I_{n'} = \tilde n$, and
+  $\min I_j = \max I_{j-1} + 1$ (intervals are ordered and contiguous —
+  det:1139–1142).
+- **Constraints on the grouping (det:1145–1150):** for all $j$ and all
+  $l \in I_j$:
+  - (C1) if $\tilde\alpha(l) < k$ then $|I_j| = 1$ — sets with rank < k are
+    NOT merged at all.
+  - (C2) if $\tilde\alpha(l) = k$ then $\max I_j = l$ — the set with rank k
+    is not merged with any set to the RIGHT of it (it may still absorb sets
+    to its left, i.e. be the LAST member of its interval).
+- **Result (det:1151–1155):** $\check S_i := \bigcup_{j \in I_i} \tilde S_j$
+  and $\check\alpha(i) := \min\{\tilde\alpha(j) \mid j \in I_j\}$ — the union
+  of sets and the MINIMUM of ranks within each interval.
+- After merge, `normalize` is applied as before (det:1250–1254).
+- The three strategies (det:1257–1281):
+  1. **Identity / Muller–Schupp**: every index its own interval (finest
+     partition; the current code).
+  2. **Maximal collapse**: the coarsest partition satisfying the constraints.
+  3. **Safra emulation**: intervals that are not singletons span exactly the
+     complete subtree rooted in a GREEN rank; formally the unique smallest
+     intervals such that for all $i, l \in I_i$:
+     $\tilde\alpha(l) \in G \Longrightarrow \lsibling(l)+1 \in I_i$
+     (det:1273–1281); the subtree of $\ell$ spans indices
+     $\lsibling(\ell)+1,\ldots,\ell$ (det:513–515).
+- Correctness-relevant invariants the proofs actually rely on:
+  - (det:1481–1483) merge may NOT modify sets with ranks < $k_i$.
+  - (det:1493–1496) prune/merge cannot make the $k_i$-cut shorter: for prune
+    that would imply a rank < $k_i$ was green; for merge, that it collapses
+    ranks < $k_i$ (forbidden by C1).
+  - (WP-E later) det:1864–1870: the rank-k set is never merged rightward
+    (C2) nor into its left subtree boundary (that has rank < k ⟹ C1).
+
+## M.0.a Merge consequence table (what each downstream proof consumes)
+
+| Property | Needed where | Supplied by |
+|---|---|---|
+| entries' sets stay pairwise disjoint | seam oblig. (hdj) | unions of disjoint sets |
+| entries stay nonempty | seam oblig. (hne) | unions of nonempty sets |
+| `< k` entries: singleton, same set, same rank | B3 disjunction direction 1; ψ-family; `macroStateSeq_rank_density` (hsurj); the `poolSize ≤ value` fresh-classification arguments | C1 |
+| position map `slot : Fin pr.len → Fin mg.len`, `< k` positions shifted by group compaction | slot bridges (WP-M3) | ordering of intervals |
+| `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
+| min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
+
+## M.1 Core definitions (Pipeline.lean, new section after `merge`)
+
+Grainsize: each item = one lemma/def + build + commit gate.
+
+- M1.1 `structure MergeSpec (Q) (k : ℕ) (ps : PreSlice Q)` — fields:
+  `ends : List ℕ` (interval RIGHT-BOUNDARIES, exclusive), `hfirst : ends ≠ []`,
+  `hlast : ends.getLast hfirst = ps.length`,
+  `hsorted : ends.Chain (· < ·)`, and the two constraint fields stated as:
+  for every interval `[prev, end)` and every `l` in it with `ps[l].r < k`,
+  `end = prev + 1`; and with `ps[l].r = k`, `end = l + 1`
+  (i.e. `end - 1 = l` — exclusive-right-boundary convention). Choose ONE
+  boundary convention and keep it; it is the representation a simpler agent
+  owns for the rest of WP-M.
+- M1.2 `def mergeSlice (σ : MergeSpec Q k ps) : PreSlice Q` — over each
+  interval: `sets := ⋃ members .s`, `r := min members .r` (via List minD).
+- M1.3 Proofs on mergeSlice (generic over σ):
+  - `mergeSlice_length : (mergeSlice σ).length = σ.ends.length`
+  - `mergeSlice_s/r : ((mergeSlice σ)[i]).s/r = …` (membership/union/min)
+  - `mergeSlice_keeps_nonempty` (sets in ps nonempty ⟹ union nonempty)
+  - `mergeSlice_pairwise_disjoint` (ps pairwise-disjoint ⟹ groups pairwise-
+    disjoint; unions of disjoint contiguous blocks are pairwise disjoint)
+  - `mergeSlice_singleton_of_rank_lt_k : ps[l].r < k → ∃! j, merged[j].s =
+    ps[l].s ∧ merged[j].r = ps[l].r` (∃! position with unchanged set/rank)
+  - `mergeSlice_rank_eq_min_of_group`, and membership:
+    `∀ e ∈ mergeSlice σ, ∃ group …` (surjectivity of grouping).
+- M1.4 `def identityMergeSpec` (all singletons) + its constraint proofs; and
+  `mergeSlice_identity : mergeSlice identityMergeSpec = ps`.  **Gate:** this
+  must be an `rfl`-free lemma (prove it); it unlocks the seam regression.
+
+## M.2 Seam integration (the ONLY mutation of existing code)
+
+(Verified audit: prior notes said "4 rfl-collapse spots"; there are exactly
+TWO — at Pipeline.lean `msComponentTransition`, lines ≈5610 (`h_norm`) and
+≈5622 (`hmg_pair`). Everything downstream never mentions `merge`.)
+
+- M2.1 In `msComponentTransition` (Pipeline.lean:5598–5636): add parameter
+  `(σ : MergeSpec Q pr.domRank pr.slice)`, replace `let mg := merge pr.slice`
+  by `let mg := mergeSlice σ`, replace the two `rw [show mg = pr.slice from
+  rfl]` collapses with the M1.3 lemmas, and change the RESULT TYPE to
+  `Component Q (normalize (mergeSlice σ)).length`. Keep arity/poolSize wiring
+  exactly as it reads today with `normalize_length` rewriting.
+- M2.2 Introduce `mergeSlice` everywhere the text `(normalize (prune (step
+  …)).slice)` denotes the POST-merge component (the M.3 audit buckets below).
+  **Do NOT blanket-search-replace**: bucket (a) pre-merge `pr.slice` uses
+  (facts about step/prune outputs — LEAVE ALONE), bucket (b) post-merge
+  component positions/ranks (CHANGE to the merged slice). The telling rule:
+  anything describing the NEW component `c_{i+1}` (positions Fin arity,
+  `ns`, the hpsi/ψ family, adjacency of survivors after grouping) is (b);
+  anything about step-entry shape/classification/fresh-vs-original ranks
+  (B3, `leftChild_rank_is_fresh`, `pruned_lt_domRank_origin`, domRank,
+  green) is (a).
+- M2.3 Sweep the 2 remaining occurrence buckets via M.3 audit list; each edit
+  compiles before moving on, or reverts. Regression gate: instantiate
+  σ := identityMergeSpec and require `lake build` green with the CURRENT
+  theorem set intact (old names aliased to the identity case). M1.4's
+  consistency lemma is what makes the regression compile.
+
+## M.3 Bridge surface (post-merge positions) — audit list
+
+Verified occurrence counts (this Sunday's state) an agent works through
+top-to-bottom:
+- `'(normalize (prune (step nba'` — 114 textual occurrences
+  (Pipeline.lean 5, Hpsi.lean 42, Soundness.lean 67). EACH needs bucketing:
+  type-level arity of the new component → merged form; anything indexing
+  positional slots in the NEW component → merged form with slot-bridges.
+- `pr.slice` — 190 occurrences (148 in Soundness): mostly bucket (a); tag
+  and leave. Where it denotes the pre-normalize input (`ns := normalize mg`)
+  switch to `mergeSlice σ`.
+- `hns_len` (15 × Soundness): currently `ns.length = pr.slice.length`;
+  becomes `ns.length = (mergeSlice σ).length`; downstream uses via
+  `▸`/`rw` continue to work.
+- `macroTransition_rank_eq_r` (13×): restate against merged slice.
+- `hc_i1_arity` (12×): arity = merged-normalized length.
+
+## M.4 Position-map migration (the WP-M3 heart, Soundness/Hpsi)
+
+The soundness engine maps old rank-names to NEW component positions. Under
+merge, positions shift by group compaction; define and prove:
+- M4.1 `mergeSlotOf : Fin pr.len → Fin mg.len` (group index of a position),
+  its monotonicity (`StrictMono`), its surjectivity onto group minima.
+- M4.2 `< k` invariance: for j with `ps[j].r < k`,
+  `mg[slotOf j].s = ps[j].s ∧ mg[slotOf j].r = ps[j].r` and slotOf is
+  INJECTIVE on such j.
+- M4.3 Rank-k slot: `mg[slotOf (rank-k position)].r = k` and the k-entry is
+  the rightmost member of its group (C2): ... used only at the end (WP-E),
+  record as `@[simp]`-ready fact.
+- M4.4 Re-express the ψ-family and the slot-σ counts in terms of slotOf;
+  rewrite `hpsi_val`'s downstream uses once, propagation-checked by build.
+
+## M.5 Strategies + packaging
+
+- M5.1 `safraSpec`: groups = complete subtrees of green ranks, using
+  `leftBound` (already exists in MacroState.lean, det:508-direct) and prune's
+  green set. Prove C1/C2 (green ranks are not < k by definition of
+  domRank ⟹ never hit C1; C2 vacuous for subtree-collapses — VERIFY THIS
+  against the figure in the thesis before proving).
+- M5.2 `maxCollapseSpec`: greedy left-to-right maximal intervals satisfying
+  constraints; prove C1/C2 directly from the greedy invariant.
+- M5.3 Instantiate the top-level `soundness` statement parametrized by a
+  strategy σ : ∀ step, MergeSpec of that step's (slice, domRank); specialize
+  to all three; note in docstrings which preprint behavior each yields.
+
+## Guardrails (must hold at every gate)
+
+- Build to `/tmp/build_check.log`, count errors with grep, ~2 min per cycle.
+- Never `lake clean`; commit only green states (pre-commit runs the full
+  build + 0-sorry guard — use `--no-verify` only when the hook would re-run
+  an identical full build).
+- New lemmas live next to the lemmas they generalize; keep the thesis
+  det:line references in docstrings.
+- Do NOT weaken/delete existing theorem statements; the identity-merge
+  regression theorem must remain stated identically (via M1.4 unfolding).
+- omega-atom gotchas that bit this session (record them in the plan):
+  ascribe `have` with the exact let-bound atom form when the goal/hypothesis
+  disagree about `pr.slice` vs expanded `(prune (step …)).slice`; derive
+  `(c.rank j : ℕ) < poolSize` via `(c.rank j).isLt` with a written
+  ascription after rewriting by the `poolSize = arity` bridge.
 
 # WP-D — CURRENT EXECUTION PLAN (Sep 12 2026; supersedes all earlier WP-D notes)
 
@@ -2526,8 +2708,9 @@ string-matches for "sorry" are comments only.
 
 `merge` enters the pipeline at exactly ONE seam: `msComponentTransition`'s
 `let mg := merge pr.slice; let ns := normalize mg` (Pipeline.lean ~5344).
-The identity merge is then collapsed in **4 spots** via
+The identity merge is then collapsed in **2 spots** via
 `rw [show mg = pr.slice from rfl]` (nonemptiness + pairwise-disjointness).
+[Audited Sep 12: only these two spots exist.]
 Everything downstream — `macroStateSeq`, the whole prune/Pipeline fact-base,
 the rank-tree/profile/k-cut theory, the soundness proof — never mentions
 `merge`. **Generalization (WP-B)**: parameterize `merge` by a merge-spec
