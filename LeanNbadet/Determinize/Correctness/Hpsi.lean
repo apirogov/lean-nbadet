@@ -119,8 +119,9 @@ noncomputable def hpsi {poolSize : ℕ}
     *Proof:* the surviving rank is either `e₀.r` (≥ k) or a consolidated rank
     ≠ `e₀.r`; in the latter case `consolidated_lt_original_in_ranksAtEmpty`
     places it in `ranksAtEmpty`, so it is green, hence `≥ domRank ≥ k`.
-    `normalize_dense_rank_ge_of_frozen` (with `hfrozen`) then lifts `k ≤` from
-    the pruned rank to the dense rank. -/
+    `ns_rank_ge_k_of_pruned_ge_poolSize` then lifts `k ≤` from the pruned rank
+    to the dense rank, using the old names' density (`hsurj`, with
+    `k ≤ c.arity`) — no `hfrozen` room hypothesis. -/
 lemma prune_survivor_rank_ge {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)

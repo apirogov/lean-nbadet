@@ -232,20 +232,28 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
     `rank p < k` sub-case (`hp_rank : rank p < k` in scope — this is what
     makes `h_pr_cmp`'s omega sound); the `rank p ≥ k` sub-case (≈3512+)
     goes through `h_gek` with `h_ge` and is already clean.
-  - REMAINING (the last room-use in step_profile_mono): `h_lc_rank_ge_k`
-    (≈3281, the hpool-assisted green-contradiction) feeds `h_pr_lc_r`
-    (≈3469: `k ≤ pr[u_lc].r`) which feeds `h_pr_cmp` (`rank p < pr[u_lc].r`
-    via hp_rank + h_pr_lc_r) → the parent-correspondence `h_par_eq`
-    (u_lc's parent = u_rc) → `rankProfile_cons_parent` → the chain.
-    In the regime the claim `k ≤ e_lc.r` is FALSE (fresh = poolSize + p can
-    sit below k with no trailing absorption), so h_pr_lc_r cannot survive
-    as stated; the parent-comparison `rank u_rc < rank u_lc` (NS level) must
-    be re-derived room-free — possibly by splitting on the RC(p)
-    survivorship (rc absent ⟹ u_lc absorbs rank p ⟹ rank u_lc ≤ rank u_rc —
-    a DIFFERENT parent structure needing its own chain), or by comparing
-    survivor-counts directly.  This is the focused task for the next
-    session; after it, hpool/hfrozen drop from step_profile_mono's
-    signature and the room-circularity breaks (D2/D3 run crutch-free).
+  - RESOLVED (Sep 12, night): the last room-use is GONE.  The rework
+    eliminated h_lc_rank_ge_k/hu_lc_ns_r_ge_k entirely:
+    (a) h_pr_cmp (rank p < pr[u_lc].r) is room-free by case-split on
+        consolidation: e_lc.r = fresh ⟹ rank p < poolSize ≤ fresh;
+        e_lc.r ≠ fresh ⟹ consolidated ⟹ green ⟹ ≥ domRank ≥ k > rank p
+        (hp_rank).  The GREEN route needs no `e_lc.r < k` — the former
+        hpool-based contradiction was unnecessary.
+    (b) the h_app chain-closing splits on rank u_lc vs k directly:
+        `profileLEk_append_ge` (≥ k keeps the cut) vs `profileLEk_append_lt`
+        (< k lengthens the cut — the visit case).  NO floor lemma needed.
+    (c) the ≥k-left RC-absent call's hu_ge (k ≤ ns[u_lc].r): the LC
+        survivor absorbed the empty RC(p) entry (rank p < poolSize), so its
+        value is not fresh ⟹ consolidated ⟹ green ⟹ ≥ domRank (Or.inl) and
+        the seam helper with k ≤ arity := h_ge + poolSize = arity lifts it.
+    Consequence: `hpool`/`hfrozen` are DROPPED from step_profile_mono,
+    hmono_step and hmono_lemma (signatures + call sites + hfrozen_i have).
+    The per-transition monotonicity (D1) is now room-free.  The room
+    hypotheses still exist downstream ONLY in the step3_4 engine
+    (normalize_dense_rank_ge_of_frozen at 669/5210, prune_survivor_rank_ge's
+    remaining user), i.e. inside the D3 machinery where mᵢ ≥ k is
+    legitimately an INPUT — the circularity is broken at the D1 level,
+    which is what the thesis's proof order requires.
 
   **DE-CRUTCH STATUS (Sep 12, very late):** h_classify + all four callers
   LANDED (committed): the disjunction with no hpool; callers 1-2 omega,
