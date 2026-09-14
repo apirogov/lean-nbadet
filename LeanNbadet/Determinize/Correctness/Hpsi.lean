@@ -125,8 +125,8 @@ lemma prune_survivor_rank_ge {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (hfrozen : k ≤
-      ((prune (step nba c x)).slice.filter (fun e => e.r < k)).length)
+    (hk_arity : k ≤ c.arity)
+    (hsurj : ∀ v : ℕ, v < c.arity → ∃ j : Fin c.arity, (c.rank j : ℕ) = v)
     (e₀ : PreEntry Q) (he₀ : e₀ ∈ step nba c x) (hne₀ : e₀.s.Nonempty)
     (hk₀ : k ≤ e₀.r)
     (m : ℕ) (hm : m < (prune (step nba c x)).slice.length)
@@ -175,8 +175,8 @@ lemma prune_survivor_rank_ge {poolSize : ℕ}
         (green_iff_in_slice_and_ranksAtEmpty (step nba c x) _).mpr
           ⟨h_r_in_slice, h_in_empty⟩
       exact hdom.trans (domRank_le_of_green (step nba c x) _ h_green)
-  exact normalize_dense_rank_ge_of_frozen (prune (step nba c x)).slice k m hm
-    h_pr_ge hfrozen
+  exact ns_rank_ge_k_of_pruned_ge_poolSize nba c x k hdom hk_arity hsurj m hm
+    (Or.inl h_pr_ge)
 
 
 /-! ## Basic properties of ψ -/

@@ -3340,6 +3340,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hu_lc_ns_r_ge_k : k ≤ (ns[u_lc_raw]'hu_lc_ns).r := by
       have h_pr_ge_k : k ≤ (pr.slice[u_lc_raw]'hu_lc_mem).r := by
         rw [hu_lc_eq]; exact h_lc_rank_ge_k
+      -- TODO(LC-seam): the only remaining hfrozen use — needs the <k
+      -- (append_LT) path; k <= c_i.arity is NOT derivable in this branch
+      -- (no h_ge : k <= rank p here), and h_lc_rank_ge_k is regime-false.
       exact normalize_dense_rank_ge_of_frozen pr.slice k u_lc_raw hu_lc_mem h_pr_ge_k hfrozen_i
     have hu_lc_c_i1 : u_lc_raw < c_i1.comp.arity := by rw [hc_i1_arity]; exact hu_lc_ns
     let u_lc : Fin c_i1.comp.arity := ⟨u_lc_raw, hu_lc_c_i1⟩
@@ -3567,7 +3570,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               Fin c_i1.comp.arity) : ℕ) = (ns.get ⟨u_rc_raw, hu_rc_ns⟩).r :=
             h_c1_rank_ns ⟨u_rc_raw, hu_rc_fin⟩
           rw [h_rank_def_rc]
-          have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hfrozen_i
+          have h_arity_ge : k ≤ c_i.arity := by
+            have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+            have hlt : (c_i.rank p : ℕ) < c_i.arity := by
+              rw [hpe]; exact (c_i.rank p).isLt
+            omega
+          have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps
+            h_arity_ge hsurj
             ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
             (rightChild_rank_is_original nba c_i p (w i)) hrc_ne h_ge
             u_rc_raw hu_rc_mem hu_rc_s
@@ -3799,7 +3808,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           u_raw hu_raw_mem (hu_raw_s.trans hrc_s.symm)
       have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := by
         rw [h_rank_def]
-        have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hfrozen_i
+        have h_arity_ge : k ≤ c_i.arity := by
+          have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+          have hlt : (c_i.rank p : ℕ) < c_i.arity := by
+            rw [hpe]; exact (c_i.rank p).isLt
+          omega
+        have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps
+          h_arity_ge hsurj
           ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
           u_raw hu_raw_mem hu_raw_s
         simp only [List.get_eq_getElem] at h_ns ⊢
