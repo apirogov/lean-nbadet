@@ -2012,21 +2012,15 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact rc_pos_monotone nba c_i (w i) k hdom_ps j₁ j₂ hj₁ hj₂ hjj
       (ψ j₁).val (h_ψ_pr_lt j₁ hj₁) (h_ψ_s j₁ hj₁)
       (ψ j₂).val (h_ψ_pr_lt j₂ hj₂) (h_ψ_s j₂ hj₂)
+  -- B3's disjunction (no poolSize bound — regime-safe): a pruned rank < k is
+  -- an old right-child rank or a fresh left-child rank (>= poolSize).
   have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
       (pr.slice[z]'hz).r < k →
-      ∃ m : Fin c_i.arity, (c_i.rank m : ℕ) = (pr.slice[z]'hz).r ∧ (c_i.rank m : ℕ) < k := by
+      (∃ m : Fin c_i.arity, (pr.slice[z]'hz).r = (c_i.rank m : ℕ))
+        ∨ (macroStateSeq nba ms0 w htrans i).poolSize ≤ (pr.slice[z]'hz).r := by
     intro z hz hr_z
-    have hr_mem : (pr.slice[z]'hz).r ∈ (prune ps).slice.map (·.r) :=
-      List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩
-    have hr_dom : (pr.slice[z]'hz).r < (prune ps).domRank := hr_z.trans_le hdom_ps
-    obtain ⟨e, he_mem, he_ne, he_r⟩ :=
-      surviving_rank_below_domRank_from_nonempty ps (pr.slice[z]'hz).r hr_mem hr_dom
-    have he_lt_pool : e.r < (macroStateSeq nba ms0 w htrans i).poolSize := by
-      rw [he_r]; exact hr_z.trans_le hpool
-    obtain ⟨m, hm_s, hm_r⟩ := step_rank_lt_poolSize_is_rightChild nba c_i (w i) e he_mem he_lt_pool
-    refine ⟨m, ?_, ?_⟩
-    · exact hm_r.symm.trans he_r
-    · rw [← hm_r, he_r]; exact hr_z
+    exact pruned_lt_domRank_origin nba c_i (w i) k hdom_ps _
+      (List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩) hr_z
   have h_rank_def : ∀ (i' : Fin c_i1.comp.arity),
       (c_i1.comp.rank i' : ℕ) = (ns.get ⟨i'.val, (by rw [← hc_i1_arity]; exact i'.isLt)⟩).r := by
     intro i'
@@ -2100,27 +2094,32 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         h_ψ_r_exact j hjk
       have h_pr_z_lt_k : (pr.slice[z'.val]'hz'_pr).r < k := by
         rw [h_pr_psi_r] at h_pr_z_lt_psi; omega
-      obtain ⟨m, hm_rk, hm_lt_k⟩ := h_classify z'.val hz'_pr h_pr_z_lt_k
-      have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r = (c_i.rank m : ℕ) :=
-        h_ψ_r_exact m hm_lt_k
-      have h_z_eq_psi_m : z'.val = (ψ m).val := by
-        by_contra hne_zm
-        exact h_inj z'.val (ψ m).val hz'_pr (h_ψ_pr_lt m hm_lt_k) hne_zm
-          (by rw [h_psi_m_pr, hm_rk.symm])
-      have h_psi_j_lt_psi_m : (ψ j : ℕ) < (ψ m : ℕ) := by
-        have : (ψ m : ℕ) = z'.val := h_z_eq_psi_m.symm
+      rcases h_classify z'.val hz'_pr h_pr_z_lt_k with ⟨m, hm_rk⟩ | hfresh
+      · have hm_lt_k : (c_i.rank m : ℕ) < k := by rw [← hm_rk]; exact h_pr_z_lt_k
+        have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r = (c_i.rank m : ℕ) :=
+          h_ψ_r_exact m hm_lt_k
+        have h_z_eq_psi_m : z'.val = (ψ m).val := by
+          by_contra hne_zm
+          exact h_inj z'.val (ψ m).val hz'_pr (h_ψ_pr_lt m hm_lt_k) hne_zm
+            (by rw [h_psi_m_pr, hm_rk])
+        have h_psi_j_lt_psi_m : (ψ j : ℕ) < (ψ m : ℕ) := by
+          have : (ψ m : ℕ) = z'.val := h_z_eq_psi_m.symm
+          omega
+        have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+          by_contra hne_jm
+          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+          · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
+          · have : m = j := Fin.ext hmeq; subst this; omega
+        have h_rank_le : c_i.rank j ≤ c_i.rank m :=
+          parent_none_no_smaller c_i hpar h_j_lt_m
+        have h_pr_z_r : (pr.slice[z'.val]'hz'_pr).r = (c_i.rank m : ℕ) := hm_rk
+        rw [h_pr_z_r, h_pr_psi_r] at h_pr_z_lt_psi
+        have : (c_i.rank j : ℕ) ≤ (c_i.rank m : ℕ) := Fin.le_def.mpr h_rank_le
         omega
-      have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-        by_contra hne_jm
-        rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-        · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
-        · have : m = j := Fin.ext hmeq; subst this; omega
-      have h_rank_le : c_i.rank j ≤ c_i.rank m :=
-        parent_none_no_smaller c_i hpar h_j_lt_m
-      have h_pr_z_r : (pr.slice[z'.val]'hz'_pr).r = (c_i.rank m : ℕ) := hm_rk.symm
-      rw [h_pr_z_r, h_pr_psi_r] at h_pr_z_lt_psi
-      have : (c_i.rank j : ℕ) ≤ (c_i.rank m : ℕ) := Fin.le_def.mpr h_rank_le
-      omega
+      · -- fresh left-child rank: >= poolSize > c_i.rank j > the slot's rank
+        have hlt_pool : (c_i.rank j : ℕ)
+            < (macroStateSeq nba ms0 w htrans i).poolSize := (c_i.rank j).isLt
+        omega
     · -- Some case: c_i.parent j = some q
       obtain ⟨q, hq⟩ := Option.ne_none_iff_exists.mp hpar
       have hpar_eq : c_i.parent j = some q := hq.symm
@@ -2146,34 +2145,43 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         intro k' hkj' hkq'
         have hk'_pr : k'.val < pr.slice.length := by rw [← hc_i1_pr]; exact k'.isLt
         by_cases hr_k' : (pr.slice[k'.val]'hk'_pr).r < k
-        · obtain ⟨m, hm_rk, hm_lt_k⟩ := h_classify k'.val hk'_pr hr_k'
-          have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r = (c_i.rank m : ℕ) :=
-            h_ψ_r_exact m hm_lt_k
-          have h_k'_eq_psi_m : k'.val = (ψ m).val := by
-            by_contra hne_km
-            exact h_inj k'.val (ψ m).val hk'_pr (h_ψ_pr_lt m hm_lt_k) hne_km
-              (by rw [h_psi_m_pr, hm_rk.symm])
-          have h_psi_j_lt_m : (ψ j : ℕ) < (ψ m : ℕ) := by
-            have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
-          have h_psi_m_lt_q : (ψ m : ℕ) < (ψ q : ℕ) := by
-            have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
-          have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-            by_contra hne_jm
-            rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-            · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
-            · have : m = j := Fin.ext hmeq; subst this; omega
-          have h_m_lt_q : (m : ℕ) < (q : ℕ) := by
-            by_contra hne_mq
-            rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
-            · have := h_ψ_pos_lt q m hq_lt_k hm_lt_k hqlt; omega
-            · have : q = m := Fin.ext hmeq; subst this; omega
-          have h_rk_j_le_m : c_i.rank j ≤ c_i.rank m :=
-            parent_interval c_i hpar_eq h_j_lt_m h_m_lt_q
-          have h_pr_k'_r : (pr.slice[k'.val]'hk'_pr).r = (c_i.rank m : ℕ) := hm_rk.symm
-          have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
-          have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r ≤ (pr.slice[k'.val]'hk'_pr).r := by
-            rw [h_pr_j_val, h_pr_k'_r]; exact Fin.le_def.mpr h_rk_j_le_m
-          exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
+        · rcases h_classify k'.val hk'_pr hr_k' with ⟨m, hm_rk⟩ | hfresh
+          · have hm_lt_k : (c_i.rank m : ℕ) < k := by rw [← hm_rk]; exact hr_k'
+            have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r
+                = (c_i.rank m : ℕ) := h_ψ_r_exact m hm_lt_k
+            have h_k'_eq_psi_m : k'.val = (ψ m).val := by
+              by_contra hne_km
+              exact h_inj k'.val (ψ m).val hk'_pr (h_ψ_pr_lt m hm_lt_k) hne_km
+                (by rw [h_psi_m_pr, hm_rk])
+            have h_psi_j_lt_m : (ψ j : ℕ) < (ψ m : ℕ) := by
+              have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
+            have h_psi_m_lt_q : (ψ m : ℕ) < (ψ q : ℕ) := by
+              have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
+            have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+              by_contra hne_jm
+              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+              · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
+              · have : m = j := Fin.ext hmeq; subst this; omega
+            have h_m_lt_q : (m : ℕ) < (q : ℕ) := by
+              by_contra hne_mq
+              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
+              · have := h_ψ_pos_lt q m hq_lt_k hm_lt_k hqlt; omega
+              · have : q = m := Fin.ext hmeq; subst this; omega
+            have h_rk_j_le_m : c_i.rank j ≤ c_i.rank m :=
+              parent_interval c_i hpar_eq h_j_lt_m h_m_lt_q
+            have h_pr_k'_r : (pr.slice[k'.val]'hk'_pr).r = (c_i.rank m : ℕ) := hm_rk
+            have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
+            have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r
+                ≤ (pr.slice[k'.val]'hk'_pr).r := by
+              rw [h_pr_j_val, h_pr_k'_r]; exact Fin.le_def.mpr h_rk_j_le_m
+            exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
+          · -- fresh left-child rank: >= poolSize > c_i.rank j = pr[ψ j].r
+            have hlt_pool : (c_i.rank j : ℕ)
+                < (macroStateSeq nba ms0 w htrans i).poolSize := (c_i.rank j).isLt
+            have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
+            have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r
+                ≤ (pr.slice[k'.val]'hk'_pr).r := by omega
+            exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
         · have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
           have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r ≤ (pr.slice[k'.val]'hk'_pr).r := by
             rw [h_pr_j_val]; have : (pr.slice[k'.val]'hk'_pr).r ≥ k := Nat.not_lt.mp hr_k'; omega
@@ -2605,127 +2613,133 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               -- the ψ z' slot's rank is < k (via h_ψ_r_exact)
               have hψz'_pr_lt : (pr.slice[(ψ z').val]'(h_ψ_pr_lt z' hz'_lt_k)).r
                   = (c_i.rank z' : ℕ) := h_ψ_r_exact z' hz'_lt_k
-              obtain ⟨m, hm_rk, hm_lt_k⟩ := h_classify (ψ z').val
+              rcases h_classify (ψ z').val
                 (h_ψ_pr_lt z' hz'_lt_k) (by rw [hψz'_pr_lt]; exact hz'_lt_k)
-              have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r
+                with ⟨m, hm_rk⟩ | hfresh
+              · have hm_lt_k : (c_i.rank m : ℕ) < k := by
+                  rw [← hm_rk, hψz'_pr_lt]; exact hz'_lt_k
+                have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r
                   = (c_i.rank m : ℕ) := h_ψ_r_exact m hm_lt_k
-              have h_psi_m_eq : (ψ m : ℕ) = (ψ z' : ℕ) := by
-                by_contra hne_km
-                exact h_inj (ψ m).val (ψ z').val (h_ψ_pr_lt m hm_lt_k)
-                  (h_ψ_pr_lt z' hz'_lt_k) hne_km
-                  (by rw [h_psi_m_pr, hm_rk, hψz'_pr_lt])
-              -- helper: the RC(m) entry is nonempty (rank m < k ≤ domRank)
-              have hmne : ∀ (hm21 : 2*(m:ℕ)+1 < (step nba c_i (w i)).length),
-                  ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).s.Nonempty := by
-                intro hm21
-                have hrcm_s : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).s
-                    = rightChild nba c_i m (w i) := by
-                  obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
-                    (step_getElem?_rightChild nba c_i (w i) m)
-                  have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21 : PreEntry Q) =
-                      ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound : PreEntry Q) := rfl
-                  rw [hEq, hget]
-                rw [hrcm_s]
-                have hrk_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).r
-                    = (c_i.rank m : ℕ) := by
-                  obtain ⟨hbound2, hget2⟩ := List.getElem?_eq_some_iff.mp
-                    (step_getElem?_rightChild nba c_i (w i) m)
-                  have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21 : PreEntry Q) =
-                      ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound2 : PreEntry Q) := rfl
-                  rw [hEq, hget2]
-                have hmem_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21) ∈ ps :=
-                  List.getElem_mem hm21
-                have hne_m := nonempty_of_rank_lt_domRank ps
-                  ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21) hmem_m
-                  (by rw [hrk_m]; exact hm_lt_k.trans_le hdom_ps)
-                rw [hrcm_s] at hne_m
-                exact hne_m
-              have hψm_sigma : (ψ m).val =
-                  ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length := by
-                obtain ⟨hbound_m, hget_m⟩ := List.getElem?_eq_some_iff.mp
-                  (step_getElem?_rightChild nba c_i (w i) m)
-                have hmrc_s : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s
-                    = rightChild nba c_i m (w i) := by
-                  have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
-                      ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound_m : PreEntry Q) := rfl
-                  rw [hEq, hget_m]
-                have hmne_rc : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s.Nonempty := by
-                  rw [hmrc_s]
-                  have hrk_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).r
+                have h_psi_m_eq : (ψ m : ℕ) = (ψ z' : ℕ) := by
+                  by_contra hne_km
+                  exact h_inj (ψ m).val (ψ z').val (h_ψ_pr_lt m hm_lt_k)
+                    (h_ψ_pr_lt z' hz'_lt_k) hne_km
+                    (by rw [h_psi_m_pr, hm_rk])
+                -- helper: the RC(m) entry is nonempty (rank m < k ≤ domRank)
+                have hmne : ∀ (hm21 : 2*(m:ℕ)+1 < (step nba c_i (w i)).length),
+                    ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).s.Nonempty := by
+                  intro hm21
+                  have hrcm_s : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).s
+                      = rightChild nba c_i m (w i) := by
+                    obtain ⟨hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+                      (step_getElem?_rightChild nba c_i (w i) m)
+                    have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21 : PreEntry Q) =
+                        ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound : PreEntry Q) := rfl
+                    rw [hEq, hget]
+                  rw [hrcm_s]
+                  have hrk_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21).r
                       = (c_i.rank m : ℕ) := by
                     obtain ⟨hbound2, hget2⟩ := List.getElem?_eq_some_iff.mp
                       (step_getElem?_rightChild nba c_i (w i) m)
-                    have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
+                    have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21 : PreEntry Q) =
                         ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound2 : PreEntry Q) := rfl
                     rw [hEq, hget2]
-                  have hmem_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)) ∈ ps :=
-                    List.getElem_mem (by omega)
+                  have hmem_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21) ∈ ps :=
+                    List.getElem_mem hm21
                   have hne_m := nonempty_of_rank_lt_domRank ps
-                    ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)) hmem_m
+                    ((step nba c_i (w i))[2*(m:ℕ)+1]'hm21) hmem_m
                     (by rw [hrk_m]; exact hm_lt_k.trans_le hdom_ps)
-                  rw [hmrc_s] at hne_m
+                  rw [hrcm_s] at hne_m
                   exact hne_m
-                have hch_m := rc_survives_position nba c_i (w i) k m hdom_ps hm_lt_k
-                have hchoose_m : hch_m.choose =
-                    ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length :=
-                  prune_slice_slot_eq_filter_count ps hdisj_ps (2*(m:ℕ)+1)
-                    (by obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
-                          (step_getElem?_rightChild nba c_i (w i) m)
-                        exact hbound) hmne_rc
-                    hch_m.choose hch_m.choose_spec.choose
-                    ((hch_m.choose_spec.choose_spec.1).trans hmrc_s.symm)
-                have hval_m : (ψ m).val = hch_m.choose := by
-                  show (ψ m).val = hch_m.choose
-                  unfold ψ; rw [dif_pos hm_lt_k]
-                rw [hval_m, hchoose_m]
-              have hψm_lt_ψt0 : (ψ m : ℕ) < (ψ t₀ : ℕ) := by rw [h_psi_m_eq]; exact hψz'_lt_ψt0
-              have hu_lt_ψm : u.val < (ψ m : ℕ) := by rw [h_psi_m_eq]; exact huz'_lt
-              -- m < t₀: if m ≥ t₀ then σ(2t₀+1) ≤ σ(2m+1) = ψ m < ψ t₀ — contra
-              have h_m_lt_t0 : (m : ℕ) < (t₀ : ℕ) := by
-                by_contra hge
-                have hm21 : 2*(m:ℕ)+1 < (step nba c_i (w i)).length := by
-                  obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                have hψm_sigma : (ψ m).val =
+                    ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length := by
+                  obtain ⟨hbound_m, hget_m⟩ := List.getElem?_eq_some_iff.mp
                     (step_getElem?_rightChild nba c_i (w i) m)
-                  exact hbound
-                have hσ_mono := hcount_mono (2*(t₀:ℕ)+1) (2*(m:ℕ)+1) (by omega) hm21
-                rw [← hψt0_sigma] at hσ_mono
-                rw [show ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length = (ψ m : ℕ) from
-                    (hψm_sigma : (ψ m).val =
-                      ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length).symm] at hσ_mono
-                omega
-              -- m > p: if m ≤ p then σ(2m+1) ≤ σ(2p+1) = u ≤ ψ z' = ψ m — contra
-              have h_m_gt_p : (p : ℕ) < (m : ℕ) := by
-                by_contra hle
-                rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hle) with hlt | heq
-                · exfalso
-                  have hσ_mono := hcount_mono (2*(m:ℕ)+1) J (by omega) hJ
+                  have hmrc_s : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s
+                      = rightChild nba c_i m (w i) := by
+                    have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
+                        ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound_m : PreEntry Q) := rfl
+                    rw [hEq, hget_m]
+                  have hmne_rc : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s.Nonempty := by
+                    rw [hmrc_s]
+                    have hrk_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).r
+                        = (c_i.rank m : ℕ) := by
+                      obtain ⟨hbound2, hget2⟩ := List.getElem?_eq_some_iff.mp
+                        (step_getElem?_rightChild nba c_i (w i) m)
+                      have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
+                          ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound2 : PreEntry Q) := rfl
+                      rw [hEq, hget2]
+                    have hmem_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)) ∈ ps :=
+                      List.getElem_mem (by omega)
+                    have hne_m := nonempty_of_rank_lt_domRank ps
+                      ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)) hmem_m
+                      (by rw [hrk_m]; exact hm_lt_k.trans_le hdom_ps)
+                    rw [hmrc_s] at hne_m
+                    exact hne_m
+                  have hch_m := rc_survives_position nba c_i (w i) k m hdom_ps hm_lt_k
+                  have hchoose_m : hch_m.choose =
+                      ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length :=
+                    prune_slice_slot_eq_filter_count ps hdisj_ps (2*(m:ℕ)+1)
+                      (by obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                            (step_getElem?_rightChild nba c_i (w i) m)
+                          exact hbound) hmne_rc
+                      hch_m.choose hch_m.choose_spec.choose
+                      ((hch_m.choose_spec.choose_spec.1).trans hmrc_s.symm)
+                  have hval_m : (ψ m).val = hch_m.choose := by
+                    show (ψ m).val = hch_m.choose
+                    unfold ψ; rw [dif_pos hm_lt_k]
+                  rw [hval_m, hchoose_m]
+                have hψm_lt_ψt0 : (ψ m : ℕ) < (ψ t₀ : ℕ) := by rw [h_psi_m_eq]; exact hψz'_lt_ψt0
+                have hu_lt_ψm : u.val < (ψ m : ℕ) := by rw [h_psi_m_eq]; exact huz'_lt
+                -- m < t₀: if m ≥ t₀ then σ(2t₀+1) ≤ σ(2m+1) = ψ m < ψ t₀ — contra
+                have h_m_lt_t0 : (m : ℕ) < (t₀ : ℕ) := by
+                  by_contra hge
+                  have hm21 : 2*(m:ℕ)+1 < (step nba c_i (w i)).length := by
+                    obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                      (step_getElem?_rightChild nba c_i (w i) m)
+                    exact hbound
+                  have hσ_mono := hcount_mono (2*(t₀:ℕ)+1) (2*(m:ℕ)+1) (by omega) hm21
+                  rw [← hψt0_sigma] at hσ_mono
                   rw [show ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length = (ψ m : ℕ) from
                       (hψm_sigma : (ψ m).val =
                         ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length).symm] at hσ_mono
-                  rw [← hu_sigma] at hσ_mono
                   omega
-                · exfalso
-                  have hmp : m = p := Fin.eq_of_val_eq heq
-                  rw [hmp] at hm_lt_k
+                -- m > p: if m ≤ p then σ(2m+1) ≤ σ(2p+1) = u ≤ ψ z' = ψ m — contra
+                have h_m_gt_p : (p : ℕ) < (m : ℕ) := by
+                  by_contra hle
+                  rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hle) with hlt | heq
+                  · exfalso
+                    have hσ_mono := hcount_mono (2*(m:ℕ)+1) J (by omega) hJ
+                    rw [show ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length = (ψ m : ℕ) from
+                        (hψm_sigma : (ψ m).val =
+                          ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length).symm] at hσ_mono
+                    rw [← hu_sigma] at hσ_mono
+                    omega
+                  · exfalso
+                    have hmp : m = p := Fin.eq_of_val_eq heq
+                    rw [hmp] at hm_lt_k
+                    omega
+                -- m ∈ (p, t₀): excluded by hq_k (m = parent_p), parent_interval
+                -- (p < m < parent_p), hexcl_t₀ (parent_p ≤ m < t₀)
+                by_cases hmp : (m : ℕ) = (parent_p : ℕ)
+                · have hme : m = parent_p := Fin.eq_of_val_eq hmp
+                  rw [hme] at hm_lt_k
+                  have hq := hq_k
                   omega
-              -- m ∈ (p, t₀): excluded by hq_k (m = parent_p), parent_interval
-              -- (p < m < parent_p), hexcl_t₀ (parent_p ≤ m < t₀)
-              by_cases hmp : (m : ℕ) = (parent_p : ℕ)
-              · have hme : m = parent_p := Fin.eq_of_val_eq hmp
-                rw [hme] at hm_lt_k
-                have hq := hq_k
-                omega
-              rcases Nat.lt_or_ge (m : ℕ) (parent_p : ℕ) with hmlt | hmge
-              · have h_rk_p_le_m := parent_interval c_i hpar_eq
-                  (k := m) (by omega) (by omega)
-                -- hm_rk is about the ψ z' slot; h_psi_m_pr is about the ψ m
-                -- slot; slot-injection (h_psi_m_eq) identifies them.
-                have hrk_p_le_m : (c_i.rank p : ℕ) ≤ (c_i.rank m : ℕ) :=
-                  h_rk_p_le_m
-                have hpr_m : pr.slice[(ψ m).val].r = (c_i.rank m : ℕ) :=
-                  h_psi_m_pr
-                omega
-              · have hexcl' := hexcl_t₀ m (by omega) (by omega)
+                rcases Nat.lt_or_ge (m : ℕ) (parent_p : ℕ) with hmlt | hmge
+                · have h_rk_p_le_m := parent_interval c_i hpar_eq
+                    (k := m) (by omega) (by omega)
+                  -- hm_rk is about the ψ z' slot; h_psi_m_pr is about the ψ m
+                  -- slot; slot-injection (h_psi_m_eq) identifies them.
+                  have hrk_p_le_m : (c_i.rank p : ℕ) ≤ (c_i.rank m : ℕ) :=
+                    h_rk_p_le_m
+                  have hpr_m : pr.slice[(ψ m).val].r = (c_i.rank m : ℕ) :=
+                    h_psi_m_pr
+                  omega
+                · have hexcl' := hexcl_t₀ m (by omega) (by omega)
+                  omega
+              · -- fresh: the slot's value equals the old name
+                -- c_i.rank z' < poolSize — contradicts hfresh
                 omega
             -- (ε) final assembly: both k-cuts decompose at t₀ / ψ t₀; the <k
             -- prefixes correspond (cross-component chain), and the boundary
@@ -2834,41 +2848,67 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               have hprj'_lt : pr.slice[j'].r < k := by
                 by_contra hge
                 have h₁ : k ≤ pr.slice[j'].r := by omega
-                have h₂ := normalize_dense_rank_ge_of_frozen pr.slice k j'.val hj'len h₁
-                  hfrozen_i
+                -- the seam floor: k <= c_i.arity (h_ge : k <= rank p < arity);
+                -- the old names are dense (hsurj) — replaces the hfrozen count
+                have h_arity_ge : k ≤ c_i.arity := by
+                  have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+                  have hlt : (c_i.rank p : ℕ) < c_i.arity := by
+                    rw [hpe]; exact (c_i.rank p).isLt
+                  omega
+                have h₂ := ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
+                  h_arity_ge hsurj j'.val hj'len (Or.inl h₁)
+                have h₂' : k ≤ ((normalize pr.slice)[j'.val]'
+                    (by rw [normalize_length pr.slice]; exact hj'len)).r := h₂
                 have h₃ : (c_i1.comp.rank j' : ℕ)
                     = ((normalize pr.slice)[j'.val]'(by rw [normalize_length pr.slice]; exact hj'len)).r :=
                   h_c1_rank_ns j'
                 omega
-              obtain ⟨m, hm_rk, hm_lt_k⟩ := h_classify j'.val hj'len hprj'_lt
-              have hj'eq : j'.val = (ψ m : ℕ) := by
-                by_contra hne
-                exact h_inj j'.val (ψ m : ℕ) hj'len (h_ψ_pr_lt m hm_lt_k) hne
-                  (by
-                    have hψr : (pr.slice[(ψ m : ℕ)]'(h_ψ_pr_lt m hm_lt_k)).r
-                        = (c_i.rank m : ℕ) := h_ψ_r_exact m hm_lt_k
-                    rw [hψr, ← hm_rk])
-              have hm21 : 2*(m:ℕ)+1 < ps.length := by
-                obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
-                  (step_getElem?_rightChild nba c_i (w i) m)
-                exact hbound
-              have hp_lt_m : (p:ℕ) < (m:ℕ) := by
-                by_contra hle
-                rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hle) with hlt | heq
-                · exfalso
-                  have hσ := hcount_mono (2*(m:ℕ)+1) J (by omega) hJ
-                  rw [← hu_sigma, ← hψ_sigma m hm_lt_k, ← hj'eq] at hσ
+              rcases h_classify j'.val hj'len hprj'_lt with ⟨m, hm_rk⟩ | hfresh
+              · have hm_lt_k : (c_i.rank m : ℕ) < k := by
+                  rw [← hm_rk]; exact hprj'_lt
+                have hj'eq : j'.val = (ψ m : ℕ) := by
+                  by_contra hne
+                  exact h_inj j'.val (ψ m : ℕ) hj'len (h_ψ_pr_lt m hm_lt_k) hne
+                    (by
+                      have hψr : (pr.slice[(ψ m : ℕ)]'(h_ψ_pr_lt m hm_lt_k)).r
+                          = (c_i.rank m : ℕ) := h_ψ_r_exact m hm_lt_k
+                      rw [hψr, hm_rk])
+                have hm21 : 2*(m:ℕ)+1 < ps.length := by
+                  obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+                    (step_getElem?_rightChild nba c_i (w i) m)
+                  exact hbound
+                have hp_lt_m : (p:ℕ) < (m:ℕ) := by
+                  by_contra hle
+                  rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hle) with hlt | heq
+                  · exfalso
+                    have hσ := hcount_mono (2*(m:ℕ)+1) J (by omega) hJ
+                    rw [← hu_sigma, ← hψ_sigma m hm_lt_k, ← hj'eq] at hσ
+                    omega
+                  · exfalso
+                    have hmp : m = p := Fin.eq_of_val_eq heq
+                    rw [hmp] at hm_lt_k
+                    omega
+                have hm_lt_t0 : (m:ℕ) < (t₀:ℕ) := by
+                  by_contra hge
+                  have hσ := hcount_mono (2*(t₀:ℕ)+1) (2*(m:ℕ)+1) (by omega) hm21
+                  rw [← hψt0_sigma, ← hψ_sigma m hm_lt_k, ← hj'eq] at hσ
                   omega
-                · exfalso
-                  have hmp : m = p := Fin.eq_of_val_eq heq
-                  rw [hmp] at hm_lt_k
+                exact absurd hm_lt_k (hexcl m hp_lt_m hm_lt_t0)
+              · -- fresh: the slot's value >= poolSize; the seam helper gives
+                -- ns[j'].r >= k, contradicting hlt_k
+                have h_arity_ge : k ≤ c_i.arity := by
+                  have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+                  have hlt : (c_i.rank p : ℕ) < c_i.arity := by
+                    rw [hpe]; exact (c_i.rank p).isLt
                   omega
-              have hm_lt_t0 : (m:ℕ) < (t₀:ℕ) := by
-                by_contra hge
-                have hσ := hcount_mono (2*(t₀:ℕ)+1) (2*(m:ℕ)+1) (by omega) hm21
-                rw [← hψt0_sigma, ← hψ_sigma m hm_lt_k, ← hj'eq] at hσ
+                have h₂ := ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
+                  h_arity_ge hsurj j'.val hj'len (Or.inr hfresh)
+                have h₂' : k ≤ ((normalize pr.slice)[j'.val]'
+                    (by rw [normalize_length pr.slice]; exact hj'len)).r := h₂
+                have h₃ : (c_i1.comp.rank j' : ℕ)
+                    = ((normalize pr.slice)[j'.val]'(by rw [normalize_length pr.slice]; exact hj'len)).r :=
+                  h_c1_rank_ns j'
                 omega
-              exact absurd hm_lt_k (hexcl m hp_lt_m hm_lt_t0)
             -- (η) old side: parent_p's chain down to t₀; child lies on the chain
             obtain ⟨tail₀, hsplit₀, htail₀_k⟩ :=
               chain_split_of_bounded_candidate c_i k parent_p t₀ hq_ge ht₀_k ht₀_ge
