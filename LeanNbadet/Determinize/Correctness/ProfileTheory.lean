@@ -931,6 +931,50 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
     | nil => exact absurd h h_drop
     | cons hd tl => simp [h]
 
+/-- Appending an element `r < k` extends the k-cut's `takeWhile` block when
+    the list had no boundary (cut grows by `[r]`) and leaves the cut
+    unchanged otherwise (the scan stops before reaching the appended
+    element). -/
+lemma kcut_append_lt (k : ℕ) (r : ℕ) (p : List ℕ) (hr : r < k) :
+    kcut k (p ++ [r]) =
+      if p.dropWhile (· < k) = [] then kcut k p ++ [r] else kcut k p := by
+  have hr1 : decide (r < k) = true := by simpa using hr
+  induction p with
+  | nil => simp [kcut, hr1]
+  | cons x t ih =>
+    rw [List.cons_append, kcut_cons]
+    have hdw : (x :: t).dropWhile (· < k)
+        = if x < k then t.dropWhile (· < k) else x :: t := by
+      simp only [List.dropWhile_cons, decide_eq_true_eq]
+    by_cases hxt : x < k
+    · rw [if_pos hxt, hdw, if_pos hxt]
+      by_cases htd : t.dropWhile (· < k) = []
+      · rw [if_pos htd, ih, if_pos htd, kcut_cons, if_pos hxt, List.cons_append]
+      · rw [if_neg htd, ih, if_neg htd, kcut_cons, if_pos hxt]
+    · rw [if_neg hxt, kcut_cons, if_neg hxt]
+      have hne : ¬ ((x :: t).dropWhile (· < k) = []) := by
+        simp [hdw, if_neg hxt]
+      rw [if_neg hne]
+
+/-- Appending an element `r < k` never worsens the k-cut: either the cut
+    grows by `[r]` (longer = better on the shared prefix) or the cut is
+    unchanged (the appended element sits past the boundary).  The visit-case
+    counterpart of `profileLEk_append_ge`. -/
+lemma profileLEk_append_lt {k r : ℕ} {p : List ℕ} (hr : r < k) :
+    profileLEk k (p ++ [r]) p := by
+  simp only [profileLEk]
+  rw [kcut_append_lt k r p hr]
+  by_cases hd : p.dropWhile (· < k) = []
+  · left
+    simp only [profileLT]
+    rw [if_pos hd]
+    rw [List.length_append, List.length_singleton, min_eq_right (Nat.le_succ _),
+      List.take_append, Nat.sub_self, List.take_zero, List.append_nil]
+    right
+    exact ⟨rfl, by simp⟩
+  · right
+    simp [hd]
+
 /-! ## Auxiliary: a finite-list measure making `profileLT` well-founded -/
 
 /-- Pad a list to length `maxLen` with `maxVal + 1`, then encode as a natural
