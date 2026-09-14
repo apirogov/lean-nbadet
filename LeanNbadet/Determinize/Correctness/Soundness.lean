@@ -3986,8 +3986,8 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 /-- **hmono: cross-step profile monotonicity (det:1454–1496).**
     For all i ≥ 1, `profileLEk k (profileAt (i+1)) (profileAt i)`.
-    Uses `hpool_ge_k` and `hfrozen` to ensure the k-cut is preserved through
-    the pipeline (step → prune → normalize). -/
+    Room-free: the pipeline's k-cut preservation (`step_profile_mono`) needs
+    only the per-step `domRank ≥ k` fact. -/
 lemma hmono_lemma
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
@@ -4262,7 +4262,9 @@ lemma frozen_of_arity_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
     4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
        red → priority `2k` is the smallest i.o. priority → DPA accepts.
 
-    `hmono` is discharged from `hmono_lemma` using `hpool_ge_k` and `hfrozen`.
+    `hmono` is discharged from `hmono_lemma` (room-free: needs only
+    `hdomrank_ge_k`); `hpool_ge_k`/`hfrozen` feed the step3 engine
+    (`step3_4_combined`) where they are justified by step 3's `mᵢ ≥ k`.
     `hbounded` is discharged automatically by `profileAt_hbounded`.
     Step 4 needs `k` to be the *smallest infinitely-occurring dominating
     rank* (det:1441 — exactly what `exists_domRank_k` provides: the i.o.-hits
