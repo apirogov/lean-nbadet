@@ -217,7 +217,30 @@ hypothesis. Facts (B1)–(B6) in §3 satisfy all four.
   reverted to keep the build green pending caller 4, see below).  The
   `hpool`-alias at ≈3185 dies with hpool itself.
 
-  **CALLER 4 / THE (ζ)-BLOCK — THE OPEN DESIGN POINT (Sep 12, late):**
+  **DE-CRUTCH STATUS (Sep 12, very late):** h_classify + all four callers
+  LANDED (committed): the disjunction with no hpool; callers 1-2 omega,
+  3 vacuous, 4 via `ns_rank_ge_k_of_pruned_ge_poolSize` with
+  `k ≤ c_i.arity :=` (h_ge : k ≤ rank p) + `macroStateSeq_poolSize_eq_arity`
+  (live components have poolSize = arity — the seam insight, now PROVEN
+  usable) + hsurj (macroStateSeq_rank_density).  The ≥k sub-case's hfrozen
+  floor in the (ζ)-block is replaced by the helper (with a pr.slice
+  atom-bridge have).  REMAINING inside step_profile_mono:
+  - ≈3343 the u_lc NS-floor (`normalize_dense_rank_ge_of_frozen … hfrozen_i`):
+    mechanical — replace by the helper with `Or.inl h_pr_ge_k` and the same
+    h_arity_ge/hsurj derivations (h_ge is in scope in the LC-seam).
+  - ≈3570 the `prune_survivor_rank_ge … hfrozen_i` call (the RC-seam's
+    h_rank_u_ge): mechanical — same replacement.
+  - ≈3286 `h_lc_rank_ge_k`'s consolidation-branch uses `hpool` (e_lc.r < k ≤
+    poolSize ⟹ e_lc.r ≠ fresh): THE LAST DESIGN POINT — in the regime the
+    claim k ≤ e_lc.r can legitimately FAIL (the LC's fresh rank poolSize+p
+    can sit below k with no trailing absorption), so the LC-seam needs the
+    ⪯-downgrade path for that sub-case (the visit-with-fresh-rank<k case:
+    the run's new bottom < k lengthens the k-cut — profileLT — the plan's
+    §3 NOTE).  After these three, hpool/hfrozen are unused in
+    step_profile_mono and DROPPABLE from its signature — breaking the
+    room-circularity (D2/D3 then run crutch-free).
+
+  **CALLER 4 / THE (ζ)-BLOCK — RESOLVED (the context has h_ge):**
   helper LANDED as `ns_rank_ge_k_of_pruned_ge_poolSize` (Pipeline, after
   rc_survives_position) with hypothesis `poolSize ≤ pr[z].r`; GENERALIZE it
   to the disjunction `k ≤ pr[z].r ∨ poolSize ≤ pr[z].r` (the proof's omega
