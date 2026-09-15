@@ -1266,6 +1266,63 @@ lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
       exact hq
   rw [hunion, hset, csInf_singleton]
 
+/-- **The admissibility of a group interval `[a, b)`** (the C1/C2 constraints
+    of det:1145–1150, for the group as a whole): a `< k` member forces the
+    singleton; a `= k` member must be the interval's last. -/
+def GroupAdmissible (ps : PreSlice Q) (k : ℕ) (a b : ℕ) : Prop :=
+  (∀ l : Fin ps.length, a ≤ (l : ℕ) → (l : ℕ) < b → (ps[l]'l.isLt).r < k → b = a + 1) ∧
+  (∀ l : Fin ps.length, a ≤ (l : ℕ) → (l : ℕ) < b → (ps[l]'l.isLt).r = k → (l : ℕ) + 1 = b)
+
+/-- The singletons are admissible. -/
+lemma GroupAdmissible_singleton (ps : PreSlice Q) (k : ℕ) (a : ℕ)
+    (ha : a < ps.length) :
+    GroupAdmissible ps k a (a + 1) := by
+  refine ⟨?_, ?_⟩
+  · intro l _ h2 _
+    omega
+  · intro l _ h2 _
+    omega
+
+section MaxCollapse
+open Classical
+
+/-- The end of the greedy maximal group starting at `a` (det:1264–1268
+    "maximal collapse"): the largest `b ≤ ps.length` such that `[a, b)` is
+    admissible. -/
+noncomputable def groupEnd (ps : PreSlice Q) (k : ℕ) (a : ℕ) : ℕ :=
+  Nat.findGreatest (fun b => a ≤ b ∧ GroupAdmissible ps k a b) ps.length
+
+lemma groupEnd_le (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
+    groupEnd ps k a ≤ ps.length := by
+  have h := (Nat.findGreatest_eq_iff (P := fun b => a ≤ b ∧ GroupAdmissible ps k a b)
+    (k := ps.length) (m := groupEnd ps k a)).mp rfl
+  exact h.1
+
+/-- The characterizing spec of the greedy end: it is admissible (when
+    nondegenerate) and maximal. -/
+lemma groupEnd_spec (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
+    (groupEnd ps k a ≠ 0 → a ≤ groupEnd ps k a ∧ GroupAdmissible ps k a (groupEnd ps k a))
+    ∧ ∀ n, groupEnd ps k a < n → n ≤ ps.length → ¬(a ≤ n ∧ GroupAdmissible ps k a n) := by
+  have h := (Nat.findGreatest_eq_iff (P := fun b => a ≤ b ∧ GroupAdmissible ps k a b)
+    (k := ps.length) (m := groupEnd ps k a)).mp rfl
+  exact ⟨h.2.1, h.2.2⟩
+
+/-- The greedy end is at least `a + 1` (the singleton group starting at `a`
+    is admissible) whenever `a` is a valid position. -/
+lemma groupEnd_ge_succ (ps : PreSlice Q) (k : ℕ) (a : ℕ) (ha : a < ps.length) :
+    a + 1 ≤ groupEnd ps k a := by
+  have hpos : 0 < groupEnd ps k a := by
+    show 0 < Nat.findGreatest (fun b => a ≤ b ∧ GroupAdmissible ps k a b) ps.length
+    rw [Nat.findGreatest_pos]
+    exact ⟨a + 1, by omega, by omega, ⟨by omega, GroupAdmissible_singleton ps k a ha⟩⟩
+  obtain ⟨h1, h2⟩ := groupEnd_spec ps k a
+  obtain ⟨ha', _⟩ := h1 (Nat.ne_of_gt hpos)
+  by_contra hcon
+  have hmax := h2 (a + 1) (by omega) (by omega)
+  exact hmax ⟨Nat.le_succ a, GroupAdmissible_singleton ps k a ha⟩
+
+end MaxCollapse
+
 /-- **A merge strategy (det:1128–1133):** `merge` is nondeterministic; a
     strategy fixes one admissible grouping per transition.  The choice may
     depend on the pruned slice, the transition's dominating rank `k`, and
