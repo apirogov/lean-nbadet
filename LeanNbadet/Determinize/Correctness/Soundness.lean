@@ -183,7 +183,9 @@ noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
   | 0 => ms0
   | n + 1 =>
     let prev := macroStateSeq nba ms0 w htrans n
-    macroTransition nba prev (w n) (htrans n prev)
+    -- the Muller–Schupp pipeline: the identity merge strategy (WP-M — the
+    -- σ-general sequence migrates with the engine, M4/M5)
+    macroTransitionMS nba prev (w n) (htrans n prev)
 
 /-- `macroStateSeq (n+1)` is obtained from `macroStateSeq n` via
     `macroTransition`. -/
@@ -194,9 +196,9 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (n : ℕ) :
     macroStateSeq nba ms0 w htrans (n + 1) =
-    macroTransition nba (macroStateSeq nba ms0 w htrans n) (w n)
+    macroTransitionMS nba (macroStateSeq nba ms0 w htrans n) (w n)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
-  simp only [macroStateSeq, macroTransition]
+  simp only [macroStateSeq, macroTransitionMS]
 
 /-- **The rank pool equals the arity from step 1 on** (WP-D): for `i ≥ 1`
     the component is a `normalize`-output — `preSliceToComponent` of the
@@ -210,11 +212,6 @@ lemma macroStateSeq_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
       = (macroStateSeq nba ms0 w htrans i).poolSize := by
   obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
   rw [macroStateSeq_succ nba ms0 w htrans i']
-  show (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
-    (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
-    = (macroTransition nba (macroStateSeq nba ms0 w htrans i') (w i')
-      (htrans i' (macroStateSeq nba ms0 w htrans i'))).poolSize
-  simp only [macroTransition]
   rfl
 
 /-- **The rank pool is bounded by `|Q|` from step 1 on** (WP-D): for `i ≥ 1`
@@ -258,11 +255,11 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
     -- c_{i+1} = macroTransition applied to c_i's macro-state
     rw [macroStateSeq_succ nba ms0 w htrans i]
     set ms_i := macroStateSeq nba ms0 w htrans i with hms_i
-    set ms_i1 := macroTransition nba ms_i (w i) (htrans i ms_i) with hms_i1
+    set ms_i1 := macroTransitionMS nba ms_i (w i) (htrans i ms_i) with hms_i1
     -- arity = normalize slice length
     have h_arity : ms_i1.comp.arity =
         (normalize (prune (step nba ms_i.comp (w i))).slice).length := by
-      show (macroTransition nba ms_i (w i) (htrans i ms_i)).comp.arity = _
+      show (macroTransitionMS nba ms_i (w i) (htrans i ms_i)).comp.arity = _
       rfl
     -- the pruned slice's ranks are pairwise distinct
     have h_ps_nodup : (((step nba ms_i.comp (w i))).map (·.r)).Nodup :=
@@ -309,7 +306,7 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
       rw [h_arity, normalize_length]
       exact hidx_len
     refine ⟨⟨idx, hidx_arity⟩, ?_⟩
-    have hrank := macroTransition_rank_eq_r nba ms_i (w i) (htrans i ms_i)
+    have hrank := macroTransitionMS_rank_eq_r nba ms_i (w i) (htrans i ms_i)
       ⟨idx, hidx_arity⟩
     -- hrank : (ms_i1.comp.rank ⟨idx⟩) = (normalize ...).slice.get ⟨idx, _⟩ |>.r
     -- the get form equals the getElem form; hidx_r closes it
@@ -348,7 +345,7 @@ lemma macroStateSeq_rank_surj_succ (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [macroStateSeq_succ nba ms0 w htrans i']
   rw [macroStateSeq_succ nba ms0 w htrans i'] at hv
   have hps_ne := prune_slice_rank_ne nba (macroStateSeq nba ms0 w htrans i').comp (w i')
-  have haeq : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+  have haeq : (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
       (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
       = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
           (w i'))).slice).length := rfl
@@ -357,11 +354,11 @@ lemma macroStateSeq_rank_surj_succ (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [haeq, normalize_length] at hv; exact hv
   obtain ⟨idx, hidx, hr⟩ := normalize_rank_surjective
     (prune (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))).slice hps_ne v hv'
-  have hidx'' : idx < (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+  have hidx'' : idx < (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
       (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity := by
     rw [haeq, normalize_length]; exact hidx
   refine ⟨⟨idx, hidx''⟩, ?_⟩
-  have hkey := macroTransition_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
+  have hkey := macroTransitionMS_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
     (w i') (htrans i' (macroStateSeq nba ms0 w htrans i')) ⟨idx, hidx''⟩
   simp only [List.get_eq_getElem] at hkey
   rw [hkey]
@@ -441,10 +438,10 @@ theorem run_containment
         ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice, (e : PreEntry Q).s :=
       normalize_preserves_union _ _ h_prune
     have h_succ : macroStateSeq nba ms0 w htrans (i' + 1) =
-        macroTransition nba (c i') (w i') (htrans i' (c i')) :=
+        macroTransitionMS nba (c i') (w i') (htrans i' (c i')) :=
       macroStateSeq_succ _ _ _ _ _
     rw [h_succ]
-    have h_eq_Q_t : (macroTransition nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
+    have h_eq_Q_t : (macroTransitionMS nba (c i') (w i') (htrans i' (c i'))).comp.Q_t =
         ⋃ e ∈ normalize (prune (step nba (c i').comp (w i'))).slice,
           (e : PreEntry Q).s := by
       show (preSliceToComponent_normalize
@@ -557,7 +554,7 @@ lemma profileAt_hbounded
           obtain ⟨m, hm⟩ : ∃ m, i = m + 1 := ⟨i - 1, by omega⟩
           subst hm
           have h_succ : macroStateSeq nba ms0 w htrans (m + 1) =
-            macroTransition nba (macroStateSeq nba ms0 w htrans m) (w m)
+            macroTransitionMS nba (macroStateSeq nba ms0 w htrans m) (w m)
               (htrans m (macroStateSeq nba ms0 w htrans m)) := macroStateSeq_succ _ _ _ _ _
           show (macroStateSeq nba ms0 w htrans (m + 1)).poolSize =
                (macroStateSeq nba ms0 w htrans (m + 1)).comp.arity
@@ -1450,12 +1447,12 @@ lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
       (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ)
       = ((normalize pr.slice)[i.val]'(by
           exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r := by
-    have har : i.val < (macroTransition nba ms x hpos).comp.arity := by
+    have har : i.val < (macroTransitionMS nba ms x hpos).comp.arity := by
       show i.val < List.length (normalize (prune (step nba ms.comp x)).slice)
       exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm
-    have hmt := macroTransition_rank_eq_r nba ms x hpos
+    have hmt := macroTransitionMS_rank_eq_r nba ms x hpos
       (⟨i.val, har⟩ :
-        Fin (macroTransition nba ms x hpos).comp.arity)
+        Fin (macroTransitionMS nba ms x hpos).comp.arity)
     rw [List.get_eq_getElem] at hmt
     exact hmt
   -- Combine: component rank < k, then the k-cut engine.
@@ -1800,10 +1797,10 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
   set S := (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
     (w i'))).slice with hS
   -- the component's arity is the normalized slice's length (rfl)
-  have h_arity : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+  have h_arity : (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
       (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
       = (normalize S).length := by
-    show (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+    show (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
       (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
       = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
         (w i'))).slice).length
@@ -1835,10 +1832,10 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact absurd hcon.symm this
   obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective S h_inj v hvns
   refine ⟨⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩, ?_⟩
-  rw [macroTransition_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
+  rw [macroTransitionMS_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
     (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))
     (⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩ :
-      Fin (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+      Fin (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
         (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity)]
   exact hrank
 
@@ -1912,9 +1909,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Shared machinery (used by both the left- and right-child cases):
   -- the transition component, the position map ψ, and the ANC <k correspondence.
   have hns_len : ns.length = pr.slice.length := normalize_length pr.slice
-  let c_i1 := macroTransition nba ms_i (w i) (htrans i ms_i)
+  let c_i1 := macroTransitionMS nba ms_i (w i) (htrans i ms_i)
   have hc_i1_arity : c_i1.comp.arity = ns.length := by
-    show (macroTransition nba ms_i (w i) (htrans i ms_i)).comp.arity = ns.length
+    show (macroTransitionMS nba ms_i (w i) (htrans i ms_i)).comp.arity = ns.length
     rfl
   have hdom_ps : k ≤ (prune ps).domRank := hdom_i
   have h_parent_stays : ∀ j : Fin c_i.arity, (c_i.rank j : ℕ) < k →
@@ -1942,7 +1939,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         (⟨i'.val, h_len_ns_of i'⟩ :
         Fin (normalize (prune (step nba c_i (w i))).slice).length)).r := by
     intro i'
-    have h_key := macroTransition_rank_eq_r nba ms_i (w i)
+    have h_key := macroTransitionMS_rank_eq_r nba ms_i (w i)
       (htrans i ms_i) i'
     simp only [List.get_eq_getElem] at h_key
     convert h_key using 2 <;> rfl
@@ -1961,7 +1958,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           (⟨i'.val, h_len_ns_of i'⟩ :
           Fin (normalize (prune (step nba c_i (w i))).slice).length)).r := by
       intro i'
-      have h_key := macroTransition_rank_eq_r nba ms_i (w i)
+      have h_key := macroTransitionMS_rank_eq_r nba ms_i (w i)
         (htrans i ms_i) i'
       simp only [List.get_eq_getElem] at h_key
       convert h_key using 2 <;> rfl
@@ -2023,7 +2020,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_rank_def : ∀ (i' : Fin c_i1.comp.arity),
       (c_i1.comp.rank i' : ℕ) = (ns.get ⟨i'.val, (by rw [← hc_i1_arity]; exact i'.isLt)⟩).r := by
     intro i'
-    have := macroTransition_rank_eq_r nba ms_i (w i) h_pos i'
+    have := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos i'
     simp only [List.get_eq_getElem] at this
     convert this using 2 <;> rfl
   have h_norm_lt_iff : ∀ (a b : Fin c_i1.comp.arity),
@@ -2434,7 +2431,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 (ns.get ⟨(k':ℕ), (by rw [← hc_i1_arity]; exact k'.isLt)⟩).r := by
               have hpos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
                 htrans i ms_i
-              have h := macroTransition_rank_eq_r nba ms_i (w i) hpos k'
+              have h := macroTransitionMS_rank_eq_r nba ms_i (w i) hpos k'
               simp only [List.get_eq_getElem] at h
               convert h using 2 <;> rfl
             have hiso := normalize_rank_le_iff pr.slice u.val (k':ℕ) hu_len hk'_len h_inj
@@ -3467,11 +3464,11 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         htrans i ms_i
       have h_comp_rc_r : (c_i1.comp.rank u_rc : ℕ) =
           (ns[u_rc_raw]'(normalize_length pr.slice ▸ hu_rc_mem)).r := by
-        have h := macroTransition_rank_eq_r nba ms_i (w i) h_pos_h u_rc
+        have h := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos_h u_rc
         convert h using 2 <;> rfl
       have h_comp_lc_r : (c_i1.comp.rank u_lc : ℕ) =
           (ns[u_lc_raw]'(normalize_length pr.slice ▸ hu_lc_mem)).r := by
-        have h := macroTransition_rank_eq_r nba ms_i (w i) h_pos_h u_lc
+        have h := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos_h u_lc
         convert h using 2 <;> rfl
       have h_comp_cmp : c_i1.comp.rank u_rc < c_i1.comp.rank u_lc := by
         rw [Fin.lt_def, h_comp_rc_r, h_comp_lc_r]; exact h_ns_cmp
@@ -4800,7 +4797,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_arity : (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity =
           (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
             (w i))).slice).length := by
-        show (macroTransition nba (macroStateSeq nba ms0 w htrans i) (w i)
+        show (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i) (w i)
           (htrans i (macroStateSeq nba ms0 w htrans i))).comp.arity = _
         rfl
       have hlen_n : (pos_i1 : ℕ) < (prune (step nba
@@ -5151,7 +5148,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           obtain ⟨i', hi'⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
           subst hi'
           rw [macroStateSeq_succ nba ms0 w htrans i']
-          have haeq : (macroTransition nba (macroStateSeq nba ms0 w htrans i')
+          have haeq : (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
               (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity
               = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans i').comp
                 (w i'))).slice).length := rfl

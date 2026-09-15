@@ -1266,6 +1266,19 @@ lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
       exact hq
   rw [hunion, hset, csInf_singleton]
 
+/-- **A merge strategy (det:1128–1133):** `merge` is nondeterministic; a
+    strategy fixes one admissible grouping per transition.  The choice may
+    depend on the pruned slice, the transition's dominating rank `k`, and
+    the green set `G` (the Safra-style subtree collapse needs `G`,
+    det:1273–1281). -/
+structure MergeStrategy (Q : Type*) where
+  choose : (ps : PreSlice Q) → (k : ℕ) → (G : Set ℕ) → 0 < ps.length →
+    MergeSpec ps k
+
+/-- The identity (Muller–Schupp) strategy: singleton groups (det:1260–1262). -/
+def identityMergeStrategy (Q : Type*) : MergeStrategy Q where
+  choose ps _ _ hne := identityMergeSpec ps _ hne
+
 /-! ## Tree-preserving `normalize` (det:434–443)
 
 Flat `mergeSort`-then-renumber REORDERS the tuple, which det:434–443 does NOT
@@ -5887,45 +5900,90 @@ lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
         { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty, imgAlphaHat := f.r :: ac.imgAlphaHat }
         hfront'
 
-def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (σ : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
-    Component Q (normalize (prune (step nba c x)).slice).length := by
-  let ps := step nba c x
-  let pr := prune ps
-  let mg := merge pr.slice
-  let ns := normalize mg
-  -- Non-emptiness: prune_keeps_nonempty + normalize_keeps_nonempty.
-  have h_prune : ∀ e ∈ pr.slice, e.s.Nonempty := prune_keeps_nonempty ps
-  have h_norm : ∀ e ∈ ns, e.s.Nonempty := by
-    have : mg = pr.slice := rfl
-    rw [this] at *
-    exact normalize_keeps_nonempty pr.slice h_prune
-  have hne : ∀ i : Fin ns.length, (ns.get i).s.Nonempty := fun i =>
-    h_norm (ns.get i) (List.get_mem ns i)
+    Component Q (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green
+        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).length := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice
+    omega
+  -- Non-emptiness: prune_keeps_nonempty + mergeSlice_keeps_nonempty +
+  -- normalize_keeps_nonempty.
+  have h_prune : ∀ e ∈ (prune (step nba c x)).slice, e.s.Nonempty :=
+    prune_keeps_nonempty (step nba c x)
+  have h_mg_ne : ∀ e ∈ mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne), e.s.Nonempty :=
+    mergeSlice_keeps_nonempty _ h_prune
+  have h_norm : ∀ e ∈ normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne)), e.s.Nonempty :=
+    normalize_keeps_nonempty _ h_mg_ne
+  have hne' : ∀ i : Fin (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne))).length,
+      ((normalize (mergeSlice (prune (step nba c x)).slice
+        (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+          (prune (step nba c x)).green hne))).get i).s.Nonempty := fun i =>
+    h_norm _ (List.get_mem _ i)
   -- Disjointness: step pairwise (extracted) + prune preserves (extracted) +
-  -- normalize preserves (order unchanged → trivial).
-  have hdj : ∀ i j : Fin ns.length, i ≠ j → Disjoint (ns.get i).s (ns.get j).s := by
+  -- mergeSlice pairwise (M1.3) + normalize preserves (order unchanged).
+  have hdj : ∀ i j : Fin (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne))).length, i ≠ j →
+      Disjoint ((normalize (mergeSlice (prune (step nba c x)).slice
+        (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+          (prune (step nba c x)).green hne))).get i).s
+        ((normalize (mergeSlice (prune (step nba c x)).slice
+          (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+            (prune (step nba c x)).green hne))).get j).s := by
     intro i j hij
     have hps_pair := step_pairwise_disjoint nba c x
     have hpr_pair := prune_slice_pairwise_disjoint (step nba c x) hps_pair
-    have hmg_pair : mg.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
-      show mg.Pairwise (fun a b => Disjoint a.s b.s)
-      rw [show mg = pr.slice from rfl]
-      exact hpr_pair
-    have hns_pair : ns.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
-      normalize_preserves_pairwise_s mg hmg_pair
+    have hmg_pair : (mergeSlice (prune (step nba c x)).slice
+        (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+          (prune (step nba c x)).green hne)).Pairwise
+        (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+      mergeSlice_pairwise_disjoint _ hpr_pair
+    have hns_pair : (normalize (mergeSlice (prune (step nba c x)).slice
+        (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+          (prune (step nba c x)).green hne))).Pairwise
+        (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+      normalize_preserves_pairwise_s _ hmg_pair
     by_cases hlt : i < j
-    · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair i j hlt
+    · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair i j hlt
     · have this : j < i := by omega
       exact Disjoint.symm
-        ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) ns).mp hns_pair j i this)
-  show Component Q (normalize (prune (step nba c x)).slice).length
-  have hns_pos : 0 < ns.length := by
-    show 0 < (normalize (prune (step nba c x)).slice).length; exact hpos
-  exact preSliceToComponent_normalize pr.slice hns_pos hne hdj
+        ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair j i this)
+  show Component Q (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green
+        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).length
+  have hns_pos : 0 < (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne))).length := by
+    rw [normalize_length, mergeSlice_length]
+    omega
+  exact preSliceToComponent_normalize (mergeSlice (prune (step nba c x)).slice
+    (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+      (prune (step nba c x)).green hne)) hns_pos hne' hdj
+
+/-- The merged-then-normalized transition slice (the WP-M pipeline tail:
+    `normalize ∘ merge ∘ prune ∘ step`) — the slice the successor component
+    is built from.  Named once so downstream statements stay short. -/
+noncomputable def transSliceM (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol) (σ : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) : PreSlice Q :=
+  normalize (mergeSlice (prune (step nba c x)).slice
+    (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+      (prune (step nba c x)).green
+      (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))
 
 /-! ## Initial state (det:445–446) -/
 

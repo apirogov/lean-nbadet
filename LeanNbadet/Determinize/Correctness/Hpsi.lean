@@ -47,17 +47,19 @@ structure MacroStateAt (Q : Type*) where
   poolSize : ℕ
   comp : Component Q poolSize
 
-/-- Tree-preserving `macroTransition` (R4): wraps `msComponentTransition`
-    (normalize + preSliceToComponent_normalize), producing a `MacroStateAt`
-    whose `comp.rank i = (ns.get i).r` (the slice's `.r` field, NOT `id`).
-    The rank tree is preserved, so `rankProfile` is a multi-element rank-tree
-    path. This is the transition the soundness refactor (R5) uses. -/
+/-- Tree-preserving `macroTransition` (R4, WP-M): wraps `msComponentTransition`
+    (merge + normalize + preSliceToComponent), producing a `MacroStateAt`
+    whose `comp.rank i = (transSliceM …).get i |>.r` (the slice's `.r` field,
+    NOT `id`).  The rank tree is preserved, so `rankProfile` is a
+    multi-element rank-tree path.  Parametrized by the merge strategy `σ`
+    (det:1128–1133); the identity strategy recovers the Muller–Schupp
+    pipeline. -/
 noncomputable def macroTransition (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
+    (ms : MacroStateAt Q) (x : Symbol) (σ : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
     MacroStateAt Q :=
-  ⟨(normalize (prune (step nba ms.comp x)).slice).length,
-   msComponentTransition nba ms.comp x hpos⟩
+  ⟨(transSliceM nba ms.comp x σ hpos).length,
+   msComponentTransition nba ms.comp x σ hpos⟩
 
 /-- **Tree-model rank (R4 core):** for `c' = macroTransition ms x hpos`,
     `(c').comp.rank i = ((normalize (prune (step ms.comp x)).slice).get i).r` —
@@ -67,25 +69,116 @@ noncomputable def macroTransition (nba : NA.Buchi Q Symbol) [Fintype Q]
     is non-trivial and `rankProfile` is a multi-element path. Proven by `rfl`
     (`macroTransition` via `preSliceToComponent_normalize`). -/
 lemma macroTransition_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol) (σ : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (i : Fin (macroTransition nba ms x σ hpos).comp.arity) :
+    ((macroTransition nba ms x σ hpos).comp.rank i : ℕ) =
+      ((transSliceM nba ms.comp x σ hpos).get
+        (i : Fin (transSliceM nba ms.comp x σ hpos).length)).r := by
+  rfl
+
+
+/-! ## The identity-strategy bridges (WP-M regression gate) -/
+
+/-- **The identity-strategy bridge:** the identity strategy's transition
+    slice IS the pruned-normalized slice (`mergeSlice_identity` collapses
+    the merge) — the Muller–Schupp pipeline. -/
+lemma transSliceM_identity (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    transSliceM nba c x (identityMergeStrategy Q) hpos
+      = normalize (prune (step nba c x)).slice := by
+  rw [transSliceM]
+  simp only [identityMergeStrategy]
+  rw [mergeSlice_identity]
+
+/-- The identity-strategy transition's pool is the pruned-normalized
+    length. -/
+lemma macroTransition_id_poolSize (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
+    (macroTransition nba ms x (identityMergeStrategy Q) hpos).poolSize
+      = (normalize (prune (step nba ms.comp x)).slice).length := by
+  simp only [macroTransition, transSliceM_identity]
+
+/-- **The Muller–Schupp transition (the identity strategy, stated directly on
+    the pruned-normalized slice):** the form the current soundness engine
+    consumes — definitionally transparent (the rank is the slice's `.r`).
+    Equals the σ-instantiated `macroTransition` at
+    `σ := identityMergeStrategy` (the merge collapses by
+    `mergeSlice_identity`).  The σ-general engine migration is WP-M M4. -/
+noncomputable def macroTransitionMS (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
+    MacroStateAt Q :=
+  ⟨(normalize (prune (step nba ms.comp x)).slice).length,
+   preSliceToComponent_normalize (prune (step nba ms.comp x)).slice hpos
+     (fun i => by
+        have h_prune : ∀ e ∈ (prune (step nba ms.comp x)).slice, e.s.Nonempty :=
+          prune_keeps_nonempty (step nba ms.comp x)
+        exact normalize_keeps_nonempty _ h_prune _ (List.get_mem _ i))
+     (fun i j hij => by
+        have hps_pair := step_pairwise_disjoint nba ms.comp x
+        have hpr_pair := prune_slice_pairwise_disjoint (step nba ms.comp x) hps_pair
+        have hns_pair : (normalize (prune (step nba ms.comp x)).slice).Pairwise
+            (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+          normalize_preserves_pairwise_s _ hpr_pair
+        by_cases hlt : i < j
+        · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair i j hlt
+        · have hji : j < i := by omega
+          exact Disjoint.symm
+            ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair j i hji))⟩
+
+/-- The Muller–Schupp transition's rank is the pruned-normalized slice's
+    rank (definitionally — the form the engine consumes). -/
+lemma macroTransitionMS_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
-    (i : Fin (macroTransition nba ms x hpos).comp.arity) :
-    ((macroTransition nba ms x hpos).comp.rank i : ℕ) =
+    (i : Fin (macroTransitionMS nba ms x hpos).comp.arity) :
+    ((macroTransitionMS nba ms x hpos).comp.rank i : ℕ) =
       ((normalize (prune (step nba ms.comp x)).slice).get
         (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)).r := by
   rfl
 
+/-- The identity-strategy transition's arity is the pruned-normalized
+    length (the Muller–Schupp bridge for the component's index space). -/
+lemma macroTransition_id_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
+    (macroTransition nba ms x (identityMergeStrategy Q) hpos).comp.arity
+      = (normalize (prune (step nba ms.comp x)).slice).length := by
+  have h1 : (macroTransition nba ms x (identityMergeStrategy Q) hpos).comp.arity
+      = (transSliceM nba ms.comp x (identityMergeStrategy Q) hpos).length := rfl
+  rw [h1, transSliceM_identity]
 
 /-! ## The position map ψ (det:1482–1490) -/
 
 /-- The transition component `c₁` obtained from `c` by consuming symbol `x`
     (the `ms.comp → ms₁.comp` step of the soundness argument). Its type
-    mentions `hpos` in the pool size, following `macroTransition`. -/
+    mentions `hpos` in the pool size, following `macroTransition`.
+    WP-M: the ψ-machinery runs on the IDENTITY pipeline (the current
+    soundness engine); the σ-general slot-mapped variant is M4. -/
 noncomputable def hpsiComponent {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
-    Component Q (normalize (prune (step nba c x)).slice).length :=
-  (msComponentTransition nba c x hpos)
+    Component Q (normalize (prune (step nba c x)).slice).length := by
+  have h_prune : ∀ e ∈ (prune (step nba c x)).slice, e.s.Nonempty :=
+    prune_keeps_nonempty (step nba c x)
+  have h_norm : ∀ e ∈ normalize (prune (step nba c x)).slice, e.s.Nonempty :=
+    normalize_keeps_nonempty _ h_prune
+  have hps_pair := step_pairwise_disjoint nba c x
+  have hpr_pair := prune_slice_pairwise_disjoint (step nba c x) hps_pair
+  have hns_pair : (normalize (prune (step nba c x)).slice).Pairwise
+      (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+    normalize_preserves_pairwise_s _ hpr_pair
+  exact preSliceToComponent_normalize (prune (step nba c x)).slice hpos
+    (fun i => h_norm _ (List.get_mem _ i))
+    (fun i j hij => by
+      by_cases hlt : i < j
+      · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair i j hlt
+      · have hji : j < i := by omega
+        exact Disjoint.symm
+          ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair j i hji))
 
 /-! ## The position map ψ (det:1482–1490) -/
 
@@ -444,17 +537,14 @@ lemma hpsi_parent {poolSize : ℕ}
   have hns_eq : (hpsiComponent nba c x hpos).arity = pr.slice.length := by
     rw [show (hpsiComponent nba c x hpos).arity = ns.length from rfl, normalize_length]
   -- the transition component's rank is the ns rank at the same index
+  -- (hpsiComponent is preSliceToComponent of the pruned-normalized slice —
+  -- its rank IS the slice's rank, definitionally)
   have h_rank_def : ∀ (i' : Fin (hpsiComponent nba c x hpos).arity),
       ((hpsiComponent nba c x hpos).rank i' : ℕ) =
       ((normalize (prune (step nba c x)).slice).get
         (i' : Fin (normalize (prune (step nba c x)).slice).length)).r := by
     intro i'
-    have hkey := macroTransition_rank_eq_r (nba := nba)
-      (ms := (⟨poolSize, c⟩ : MacroStateAt Q)) (x := x) hpos
-      (⟨i'.val, i'.isLt⟩ :
-        Fin (macroTransition nba (⟨poolSize, c⟩ : MacroStateAt Q) x hpos).comp.arity)
-    simp only [List.get_eq_getElem] at hkey
-    convert hkey using 2 <;> rfl
+    rfl
   -- every pruned rank < k is EITHER an old right-child rank OR a fresh
   -- left-child rank (>= poolSize) — bookkeeping fact B3; no poolSize bound,
   -- so this holds in the small-arity regime too.
