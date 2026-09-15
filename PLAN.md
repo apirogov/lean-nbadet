@@ -97,6 +97,53 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
+## M-STATUS (Sep 12, night — M1 + M2 LANDED, committed)
+
+- **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
+  (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
+  with `mono`/`start0`/`noSkip` instead of the boundary-list — contiguous
+  grouping = mono + noSkip; C1 = `lt_k_single`, C2 = `eq_k_right`),
+  `MergeSpec.grpMax`, `grp_surj` (discrete intermediate-value walk over
+  `Finset.max'`), `mergedEntry`/`mergeSlice` (union + `sInf` of ranks),
+  the M1.3 lemma set (`mergeSlice_length/getElem/mem_mergedEntry_s/
+  mergedEntry_rank_mem/keeps_nonempty/pairwise_disjoint/mergedEntry_of_lt_k`),
+  `identityMergeSpec` + `mergeSlice_identity` (proved, NOT rfl — the
+  regression gate).
+- **M2 ✅ LANDED**: `MergeStrategy` (choose : ps → k → G → 0 < ps.length →
+  MergeSpec ps k — G is needed by the Safra variant), `identityMergeStrategy`,
+  `msComponentTransition` takes σ and builds
+  `preSliceToComponent (normalize (mergeSlice …))` with the M1.3 lemmas
+  replacing the two rfl-collapses; `transSliceM` names the merged-normalized
+  tail; `macroTransition` is σ-general.
+- **REGRESSION GATE ✅**: `macroTransitionMS` — the identity pipeline stated
+  DIRECTLY on the pruned-normalized slice (rfl-transparent rank fact
+  `macroTransitionMS_rank_eq_r`); `macroStateSeq` routes through it; the
+  whole soundness engine compiles UNCHANGED on it.  The full project builds
+  green, 0 sorries.
+- **NOT LANDED (the remaining WP-M mass):**
+  - M4 (the engine migration): `step_profile_mono`'s local pipeline still
+    replicates the identity form (`let ns := normalize pr.slice`); the
+    ψ-family (`hpsi`, codomain = the pruned-normalized length) and the
+    slot-σ counts index the NEW component by pr.slice-positions.  Under a
+    real merge these need the slot-map composition (`grp` of the spec):
+    `ψM j := σ.grp (ψ j)` — C1 (`mergedEntry_of_lt_k`) gives the <k
+    preservation; the ≥k seam needs the coalescing case analysis (LC(p) and
+    RC(p) can share a group when both ranks are ≥ k — the adjacency
+    `u_rc = u_lc + 1` becomes `grp u_rc = grp u_lc ∨ = +1`).
+  - M5: the two nontrivial strategies (Safra subtrees via `leftBound` + G;
+    greedy maximal collapse) + the σ-general `macroStateSeq`/`soundness`
+    packaging.
+- **GOTCHAS hit this session (for the M4 agent)**: structure-field
+  `by omega` does NOT see earlier ∀-binder hypotheses (postponed
+  anonymous-constructor elaboration) — bind the hypothesis and reference it
+  (`∀ (i) (h : …), grp ⟨i+1, h⟩ …`); `have`-fvars are OPAQUE to defeq (use
+  the constructor literally when unifying getElem-index proofs);
+  `rw` cannot rewrite under Fin-indices whose TYPE mentions the rewritten
+  term (dependent motives) — either avoid the index-dependence or use
+  `simp only` (which generalizes proof terms); `List.getElem_ofFn` takes the
+  bound-proof explicitly; parameterize getElem-lemmas by their bound-proof
+  so `rw` can match.
+
 ## M.1 Core definitions (Pipeline.lean, new section after `merge`)
 
 Grainsize: each item = one lemma/def + build + commit gate.
