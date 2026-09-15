@@ -968,9 +968,303 @@ lemma prune_survivor_index_lt (ps : PreSlice Q)
 /-! ## `merge` (det:1092–1255) -/
 
 /-- The `merge` operation: identity for the basic Muller–Schupp construction.
-    Phase 6 parameterizes this to produce Safra / maximal-collapse variants
-    (det:1259–1294). -/
+    The general (WP-M) form is `mergeSlice` below, parametrized by a
+    `MergeSpec`; the identity `merge` stays as the Muller–Schupp fallback. -/
 def merge (ps : PreSlice Q) : PreSlice Q := ps
+
+/-! ### The general merge (det:1139–1155, WP-M) -/
+
+/-- **The general merge grouping (det:1139–1151).** A `MergeSpec` for a
+    pre-slice `ps` and the transition's dominating rank `k` partitions the
+    positions into contiguous intervals, represented by a monotone group
+    label `grp : Fin ps.length → ℕ` (position `i` belongs to group `grp i`;
+    contiguity = monotone labels + no skipped labels).
+
+    Constraints (det:1145–1150):
+    * (C1) an entry with rank `< k` is alone in its group (`lt_k_single`);
+    * (C2) an entry with rank `= k` is the RIGHTMOST member of its group
+      (`eq_k_right`) — it may absorb sets to its left, never be merged
+      rightward.
+    The identity (Muller–Schupp) spec is `grp = id`. -/
+structure MergeSpec (ps : PreSlice Q) (k : ℕ) where
+  /-- the pre-slice is nonempty (the pruned slice always is) -/
+  ps_ne : 0 < ps.length
+  /-- the group label of each position -/
+  grp : Fin ps.length → ℕ
+  /-- labels are monotone (contiguous intervals) -/
+  mono : ∀ (i j : Fin ps.length), (i : ℕ) ≤ j → grp i ≤ grp j
+  /-- the first group is 0 -/
+  start0 : grp ⟨0, ps_ne⟩ = 0
+  /-- no label is skipped (each next label increments by ≤ 1) -/
+  noSkip : ∀ (i : Fin ps.length) (h : (i : ℕ) + 1 < ps.length),
+      grp ⟨(i : ℕ) + 1, h⟩ ≤ grp i + 1
+  /-- (C1) rank `< k` ⟹ singleton group (det:1145–1147) -/
+  lt_k_single : ∀ (l : Fin ps.length), (ps[l]'l.isLt).r < k →
+      ∀ i : Fin ps.length, grp i = grp l → (i : ℕ) = (l : ℕ)
+  /-- (C2) rank `= k` ⟹ rightmost member of its group (det:1147–1150) -/
+  eq_k_right : ∀ (l : Fin ps.length), (ps[l]'l.isLt).r = k →
+      ∀ i : Fin ps.length, (l : ℕ) < i → grp i ≠ grp l
+
+/-- The highest group label (`grp` of the last position); the merged slice
+    has `grpMax + 1` entries. -/
+def MergeSpec.grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) : ℕ :=
+  σ.grp ⟨ps.length - 1, by have := σ.ps_ne; omega⟩
+
+/-- Every label `≤ grpMax` is taken (groups are nonempty): from `start0`,
+    `mono` and `noSkip` (a discrete intermediate-value walk). -/
+lemma MergeSpec.grp_surj {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j := by
+  have hps := σ.ps_ne
+  have hLidx : (ps.length - 1 : ℕ) < ps.length := by omega
+  set L : Fin ps.length := ⟨ps.length - 1, hLidx⟩ with hL
+  intro j hj
+  induction j with
+  | zero => exact ⟨⟨0, hps⟩, σ.start0⟩
+  | succ j' ih =>
+    obtain ⟨i, hi⟩ := ih (Nat.le_trans (Nat.le_succ j') hj)
+    by_cases hnext : ∃ i' : Fin ps.length, σ.grp i' = j' + 1
+    · exact hnext
+    · exfalso
+      -- 0 has label 0 < j'+1; L has label ≥ j'+1.  Let p be the largest
+      -- position with label < j'+1; then p < L and noSkip forces
+      -- grp (p+1) = j'+1 — contradicting hnext.
+      set S : Finset (Fin ps.length) :=
+        Finset.univ.filter (fun q : Fin ps.length => σ.grp q < j' + 1) with hS
+      have h0_mem : (⟨0, hps⟩ : Fin ps.length) ∈ S := by
+        rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        rw [σ.start0]; omega
+      have hS_ne : S.Nonempty := ⟨⟨0, hps⟩, h0_mem⟩
+      set p := S.max' hS_ne with hp
+      have hp_mem : p ∈ S := Finset.max'_mem _ _
+      have hp_lt : σ.grp p < j' + 1 := (Finset.mem_filter.mp hp_mem).2
+      have hp_max : ∀ q : Fin ps.length, (p : ℕ) < q → j' + 1 ≤ σ.grp q := by
+        intro q hq
+        by_contra hcon
+        have hq_mem : q ∈ S := by
+          rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
+        have hle : q ≤ p := S.le_max' q hq_mem
+        have : (q : ℕ) ≤ (p : ℕ) := Fin.le_def.mp hle
+        omega
+      have hgm : σ.grpMax = σ.grp L := rfl
+      have hp_le_L : (p : ℕ) ≤ ps.length - 1 := by omega
+      have hp_lt_L : (p : ℕ) < ps.length - 1 := by
+        by_contra hge
+        have hpe : (p : ℕ) = ps.length - 1 := by omega
+        have hgpL : j' + 1 ≤ σ.grp p := by
+          have hpeL : p = L := Fin.ext (by omega)
+          rw [hpeL, ← hgm]
+          exact hj
+        omega
+      have hp1_lt : (p : ℕ) + 1 < ps.length := by omega
+      have hstep := σ.noSkip p hp1_lt
+      have hp1_ge : j' + 1 ≤ σ.grp ⟨(p : ℕ) + 1, hp1_lt⟩ :=
+        hp_max ⟨(p : ℕ) + 1, hp1_lt⟩ (Nat.lt_succ_self (p : ℕ))
+      exact absurd ⟨⟨(p : ℕ) + 1, hp1_lt⟩, by omega⟩ hnext
+
+/-- **One merged group (det:1151–1155):** the union of the member sets and
+    the MINIMUM of the member ranks (`sInf` = the minimum; groups are
+    nonempty by `grp_surj`). -/
+noncomputable def mergedEntry (ps : PreSlice Q) (σ : MergeSpec ps k)
+    (j : Fin (σ.grpMax + 1)) : PreEntry Q :=
+  ⟨⋃ i : Fin ps.length,
+    if σ.grp i = (j : ℕ) then (ps[i]'i.isLt).s else (∅ : Set Q),
+   sInf {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x}⟩
+
+/-- **`mergeSlice` (det:1151–1155):** the grouped pre-slice. -/
+noncomputable def mergeSlice (ps : PreSlice Q) (σ : MergeSpec ps k) : PreSlice Q :=
+  List.ofFn (mergedEntry ps σ)
+
+lemma mergeSlice_eq (ps : PreSlice Q) (σ : MergeSpec ps k) :
+    mergeSlice ps σ = List.ofFn (mergedEntry ps σ) := rfl
+
+lemma mergeSlice_length {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    (mergeSlice ps σ).length = σ.grpMax + 1 := List.length_ofFn
+
+/-- The merged slice's `j`-th entry is the group entry.  Takes the bound
+    proof explicitly so `rw` can match the `getElem` form. -/
+lemma mergeSlice_getElem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin (σ.grpMax + 1)) (hj : (j : ℕ) < (mergeSlice ps σ).length) :
+    (mergeSlice ps σ)[(j : ℕ)]'hj = mergedEntry ps σ j := by
+  have hjo : (j : ℕ) < (List.ofFn (mergedEntry ps σ)).length := hj
+  exact List.getElem_ofFn hjo
+
+/-- Membership in a merged group's set. -/
+lemma mem_mergedEntry_s {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin (σ.grpMax + 1)) (q : Q) :
+    q ∈ (mergedEntry ps σ j).s ↔
+      ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ q ∈ (ps[i]'i.isLt).s := by
+  simp only [mergedEntry, Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    by_cases hmem : σ.grp i = (j : ℕ)
+    · refine ⟨i, hmem, ?_⟩
+      rw [if_pos hmem] at hi
+      exact hi
+    · rw [if_neg hmem] at hi
+      exact absurd hi (by simp)
+  · rintro ⟨i, hmem, hq⟩
+    exact ⟨i, by rw [if_pos hmem]; exact hq⟩
+
+/-- The merged rank of a group is one of the group's ranks (the minimum;
+    groups are nonempty by `grp_surj`). -/
+lemma mergedEntry_rank_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin (σ.grpMax + 1)) :
+    ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (mergedEntry ps σ j).r = (ps[i]'i.isLt).r := by
+  have hne : ({x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} :
+      Set ℕ).Nonempty := by
+    obtain ⟨i, hi⟩ := σ.grp_surj _ (Nat.lt_succ_iff.mp j.isLt)
+    exact ⟨(ps[i]'i.isLt).r, i, hi, rfl⟩
+  have hm : sInf {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x}
+      ∈ {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} :=
+    Nat.sInf_mem hne
+  obtain ⟨i, hi, hr⟩ : ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧
+      (ps[i]'i.isLt).r = sInf {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} := hm
+  exact ⟨i, hi, hr.symm⟩
+
+/-- `mergeSlice` keeps entries nonempty. -/
+lemma mergeSlice_keeps_nonempty {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (hne : ∀ e ∈ ps, e.s.Nonempty) :
+    ∀ e ∈ mergeSlice ps σ, e.s.Nonempty := by
+  intro e he
+  rw [mergeSlice_eq, List.mem_ofFn] at he
+  obtain ⟨j, rfl⟩ := he
+  obtain ⟨i, hi, _⟩ := mergedEntry_rank_mem σ j
+  obtain ⟨q, hq⟩ := hne _ (List.getElem_mem i.isLt)
+  refine ⟨q, ?_⟩
+  rw [mem_mergedEntry_s]
+  exact ⟨i, hi, hq⟩
+
+/-- `mergeSlice` keeps the entries' sets pairwise disjoint (unions of
+    disjoint contiguous groups). -/
+lemma mergeSlice_pairwise_disjoint {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (hd : ps.Pairwise (fun x y => Disjoint x.s y.s)) :
+    (mergeSlice ps σ).Pairwise (fun x y => Disjoint x.s y.s) := by
+  rw [mergeSlice_eq, List.pairwise_ofFn]
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro q hq hq'
+  obtain ⟨im, him⟩ := mem_mergedEntry_s σ i q |>.mp hq
+  obtain ⟨jm, hjm⟩ := mem_mergedEntry_s σ j q |>.mp hq'
+  have hne_pos : (im : ℕ) ≠ (jm : ℕ) := by
+    rintro hcon
+    have him_eq : im = jm := Fin.ext hcon
+    subst him_eq
+    have : (j : ℕ) = (i : ℕ) := hjm.1.symm.trans him.1
+    omega
+  -- the pruned entries at distinct positions are disjoint
+  have hdisj : Disjoint (ps[im]'im.isLt).s (ps[jm]'jm.isLt).s := by
+    rcases Nat.lt_or_gt_of_ne hne_pos with hlt | hgt
+    · exact List.pairwise_iff_get.mp hd ⟨im.val, im.isLt⟩ ⟨jm.val, jm.isLt⟩ hlt
+    · exact Disjoint.symm
+        (List.pairwise_iff_get.mp hd ⟨jm.val, jm.isLt⟩ ⟨im.val, im.isLt⟩ hgt)
+  exact Set.disjoint_left.mp hdisj him.2 hjm.2
+
+/-- (C1 consequence, det:1145–1147) a `< k` entry is alone in its group, so
+    its merged entry is EXACTLY the original entry (same set, same rank). -/
+lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
+    mergedEntry ps σ ⟨σ.grp l, by
+      have hps := σ.ps_ne
+      have hL : (ps.length - 1 : ℕ) < ps.length := by omega
+      have hle : (l : ℕ) ≤ ps.length - 1 := by omega
+      have hmono := σ.mono l ⟨ps.length - 1, hL⟩ hle
+      have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
+      omega⟩ = (ps[l]'l.isLt) := by
+  have hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp l → (i : ℕ) = (l : ℕ) :=
+    σ.lt_k_single l hlt
+  have hunion : ⋃ i : Fin ps.length,
+      (if σ.grp i = σ.grp l then (ps[i]'i.isLt).s else (∅ : Set Q))
+        = (ps[l]'l.isLt).s := by
+    ext q
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨i, hi⟩
+      by_cases him : σ.grp i = σ.grp l
+      · rw [if_pos him] at hi
+        have : i = l := Fin.ext (hsingle i him)
+        subst this
+        exact hi
+      · rw [if_neg him] at hi
+        exact absurd hi (by simp)
+    · intro hq
+      refine ⟨l, ?_⟩
+      rw [if_pos rfl]
+      exact hq
+  have hset : {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x}
+      = {(ps[l]'l.isLt).r} := by
+    ext x
+    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨i, hi, rfl⟩
+      have : i = l := Fin.ext (hsingle i hi)
+      subst this
+      rfl
+    · rintro rfl
+      exact ⟨l, rfl, rfl⟩
+  rw [mergedEntry, hunion, hset, csInf_singleton]
+
+/-! ### the identity spec (M1.4) -/
+
+/-- The identity (Muller–Schupp) merge spec: every position is its own group
+    (the finest admissible grouping — det:1260–1262). -/
+def identityMergeSpec (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length) :
+    MergeSpec ps k where
+  ps_ne := hne
+  grp := fun i => (i : ℕ)
+  mono := fun _ _ h => h
+  start0 := rfl
+  noSkip := fun _ _ => le_rfl
+  lt_k_single := fun _ _ _ h => h
+  eq_k_right := fun l _ i hi hcon => by
+    have : (i : ℕ) = (l : ℕ) := hcon
+    omega
+
+lemma identityMergeSpec_grpMax {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
+    (identityMergeSpec ps k hne).grpMax = ps.length - 1 := by rfl
+
+/-- The identity spec's merged slice IS the original slice (M1.4 — the
+    regression gate for the seam integration). -/
+lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
+    mergeSlice ps (identityMergeSpec ps k hne) = ps := by
+  have hlen : (mergeSlice ps (identityMergeSpec ps k hne)).length = ps.length := by
+    rw [mergeSlice_length, identityMergeSpec_grpMax]; omega
+  refine List.ext_get hlen (fun j hj₁ hj₂ => ?_)
+  simp only [List.get_eq_getElem] at hj₁ hj₂ ⊢
+  have hjlt : (j : ℕ) < ps.length := hj₂
+  rw [mergeSlice_getElem (identityMergeSpec ps k hne) ⟨j, by
+    rw [identityMergeSpec_grpMax]; omega⟩ hj₁]
+  simp only [mergedEntry]
+  have hset : {x | ∃ i : Fin ps.length,
+      (identityMergeSpec ps k hne).grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x}
+      = {(ps[j]'hjlt).r} := by
+    ext x
+    simp only [identityMergeSpec, Set.mem_setOf_eq, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨i, hi, rfl⟩
+      have : i = ⟨j, hjlt⟩ := Fin.ext hi
+      subst this
+      rfl
+    · rintro rfl
+      exact ⟨⟨j, hjlt⟩, rfl, rfl⟩
+  have hunion : ⋃ i : Fin ps.length,
+      (if (identityMergeSpec ps k hne).grp i = (j : ℕ) then (ps[i]'i.isLt).s
+      else (∅ : Set Q)) = (ps[j]'hjlt).s := by
+    ext q
+    simp only [identityMergeSpec, Set.mem_iUnion]
+    constructor
+    · rintro ⟨i, hi⟩
+      by_cases him : (i : ℕ) = j
+      · rw [if_pos him] at hi
+        have : i = ⟨j, hjlt⟩ := Fin.ext him
+        subst this
+        exact hi
+      · rw [if_neg him] at hi
+        exact absurd hi (by simp)
+    · intro hq
+      refine ⟨⟨j, hjlt⟩, ?_⟩
+      rw [if_pos rfl]
+      exact hq
+  rw [hunion, hset, csInf_singleton]
 
 /-! ## Tree-preserving `normalize` (det:434–443)
 
