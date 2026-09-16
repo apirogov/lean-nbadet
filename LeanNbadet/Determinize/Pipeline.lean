@@ -1323,6 +1323,239 @@ lemma groupEnd_ge_succ (ps : PreSlice Q) (k : ℕ) (a : ℕ) (ha : a < ps.length
 
 end MaxCollapse
 
+/-- The greedy ends-sequence: `e₀ = 0`, `e_{j+1} = groupEnd eⱼ` — the
+    maximal-collapse interval boundaries (det:1264–1268). -/
+noncomputable def maxEnds (ps : PreSlice Q) (k : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | j + 1 => groupEnd ps k (maxEnds ps k j)
+
+lemma maxEnds_le {ps : PreSlice Q} {k : ℕ} (j : ℕ) :
+    maxEnds ps k j ≤ ps.length := by
+  induction j with
+  | zero => simp only [maxEnds]; omega
+  | succ j ih =>
+    show groupEnd ps k (maxEnds ps k j) ≤ ps.length
+    exact groupEnd_le ps k _
+
+/-- Once the sequence reaches `ps.length` it stays there. -/
+lemma maxEnds_eq_len {ps : PreSlice Q} {k : ℕ} {j : ℕ}
+    (h : maxEnds ps k j = ps.length) : maxEnds ps k (j + 1) = ps.length := by
+  show groupEnd ps k (maxEnds ps k j) = ps.length
+  rw [h]
+  by_cases h0 : ps.length = 0
+  · have := groupEnd_le ps k ps.length
+    omega
+  · obtain ⟨h1, h2⟩ := groupEnd_spec ps k ps.length
+    have hne0 : groupEnd ps k ps.length ≠ 0 := by
+      intro hcon
+      have hcontra := h2 ps.length (by rw [hcon]; exact Nat.pos_of_ne_zero h0)
+        (Nat.le_refl _)
+        ⟨Nat.le_refl _, by
+          constructor <;> intro l _ h3 _ <;> omega⟩
+      exact hcontra
+    obtain ⟨hge, _⟩ := h1 hne0
+    have hle := groupEnd_le ps k ps.length
+    omega
+
+/-- The ends grow strictly until reaching `ps.length`. -/
+lemma maxEnds_ge {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) (j : ℕ) :
+    min j ps.length ≤ maxEnds ps k j := by
+  induction j with
+  | zero => simp only [maxEnds]; exact min_le_left _ _
+  | succ j ih =>
+    rcases Nat.lt_or_ge (maxEnds ps k j) ps.length with hlt | hge
+    · have h1 := groupEnd_ge_succ ps k (maxEnds ps k j) hlt
+      have hj : j < ps.length := by
+        rcases Nat.lt_or_ge j ps.length with hjlt | hjge
+        · exact hjlt
+        · rw [min_eq_right hjge] at ih
+          omega
+      have hjle : j ≤ maxEnds ps k j := by
+        rw [min_eq_left (Nat.le_of_lt hj)] at ih
+        exact ih
+      have h1' : maxEnds ps k j + 1 ≤ maxEnds ps k (j + 1) := h1
+      rw [min_eq_left (show j + 1 ≤ ps.length from hj)]
+      omega
+    · have hflat := maxEnds_eq_len (Nat.le_antisymm (maxEnds_le j) hge)
+      rw [hflat]
+      exact min_le_right _ _
+
+lemma maxEnds_len_of_ge {ps : PreSlice Q} {k : ℕ} {j : ℕ}
+    (h : ps.length ≤ j) : maxEnds ps k j = ps.length := by
+  rcases Nat.eq_zero_or_pos ps.length with h0 | hpos
+  · rw [h0]
+    have hle : maxEnds ps k j ≤ ps.length := maxEnds_le j
+    omega
+  · have hge : min j ps.length ≤ maxEnds ps k j := maxEnds_ge hpos j
+    rw [min_eq_right h] at hge
+    exact Nat.le_antisymm (maxEnds_le j) hge
+
+/-- Witness for the greedy label's `Nat.find`: the interval past the last
+    end contains every position. -/
+lemma maxEnds_find_witness {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) : ∃ n, (i : ℕ) < maxEnds ps k (n + 1) :=
+  ⟨ps.length, by rw [maxEnds_len_of_ge (Nat.le_succ ps.length)]; exact i.isLt⟩
+
+/-- The greedy group label: the LEAST interval index `j` whose end `e_{j+1}`
+    exceeds `i` — equivalently, the index of the interval containing `i`. -/
+noncomputable def maxGrp (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
+    (i : Fin ps.length) : ℕ :=
+  @Nat.find (fun n => (i : ℕ) < maxEnds ps k (n + 1)) _ (maxEnds_find_witness hne i)
+
+lemma maxGrp_spec_lt {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := by
+  rw [maxGrp]
+  exact Nat.find_spec (maxEnds_find_witness hne i)
+
+lemma maxGrp_spec_ge {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) : maxEnds ps k (maxGrp ps k hne i) ≤ (i : ℕ) := by
+  by_cases h0 : maxGrp ps k hne i = 0
+  · rw [h0]
+    have hz : maxEnds ps k 0 = 0 := rfl
+    omega
+  · have hpos : 0 < maxGrp ps k hne i := by omega
+    have h1le : 1 ≤ maxGrp ps k hne i := by omega
+    have hmgrfl : maxGrp ps k hne i = Nat.find (maxEnds_find_witness hne i) := rfl
+    have hmin := @Nat.find_min (fun n => (i : ℕ) < maxEnds ps k (n + 1)) _
+      (maxEnds_find_witness hne i) (maxGrp ps k hne i - 1) (by omega)
+    rw [Nat.sub_add_cancel h1le] at hmin
+    have hlt : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := maxGrp_spec_lt hne i
+    omega
+
+lemma maxEnds_mono {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) (a : ℕ) :
+    ∀ b : ℕ, a ≤ b → maxEnds ps k a ≤ maxEnds ps k b := by
+  intro b hab
+  induction b with
+  | zero =>
+    rw [Nat.le_zero.mp hab]
+  | succ b ih =>
+    rcases Nat.lt_or_ge (maxEnds ps k b) ps.length with hlt | hge
+    · have h1 : maxEnds ps k b + 1 ≤ maxEnds ps k (b + 1) :=
+        groupEnd_ge_succ ps k (maxEnds ps k b) hlt
+      have hle : maxEnds ps k b ≤ ps.length := maxEnds_le b
+      rcases Nat.lt_or_ge a (b + 1) with hlt2 | heq
+      · have hle2 : maxEnds ps k a ≤ maxEnds ps k b := ih (by omega)
+        omega
+      · rw [Nat.le_antisymm hab heq]
+    · have hflat := maxEnds_eq_len (Nat.le_antisymm (maxEnds_le b) hge)
+      have hle : maxEnds ps k b ≤ ps.length := maxEnds_le b
+      rcases Nat.lt_or_ge a (b + 1) with hlt2 | heq
+      · have hle2 : maxEnds ps k a ≤ maxEnds ps k b := ih (by omega)
+        omega
+      · rw [Nat.le_antisymm hab heq]
+
+lemma maxGrp_le_of {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) (h : (i : ℕ) + 1 < ps.length) (m : ℕ)
+    (hm : (i : ℕ) + 1 < maxEnds ps k (m + 1)) :
+    maxGrp ps k hne ⟨(i : ℕ) + 1, h⟩ ≤ m := by
+  rw [maxGrp, Nat.find_le_iff]
+  exact ⟨m, Nat.le_refl _, hm⟩
+
+/-- The defining characterization: `maxGrp i = j` iff `i` lies in the j-th
+    interval `[e_j, e_{j+1})`. -/
+lemma maxGrp_charac {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) (j : ℕ) :
+    maxGrp ps k hne i = j ↔ maxEnds ps k j ≤ (i : ℕ) ∧ (i : ℕ) < maxEnds ps k (j + 1) := by
+  constructor
+  · intro h
+    subst h
+    refine ⟨?_, maxGrp_spec_lt hne i⟩
+    by_cases h0 : maxGrp ps k hne i = 0
+    · rw [h0]
+      have hz : maxEnds ps k 0 = 0 := rfl
+      omega
+    · have hpos : 0 < maxGrp ps k hne i := by omega
+      have h1le : 1 ≤ maxGrp ps k hne i := by omega
+      have hmgrfl : maxGrp ps k hne i = Nat.find (maxEnds_find_witness hne i) := rfl
+      have hmin := @Nat.find_min (fun n => (i : ℕ) < maxEnds ps k (n + 1)) _
+        (maxEnds_find_witness hne i) (maxGrp ps k hne i - 1) (by omega)
+      rw [Nat.sub_add_cancel h1le] at hmin
+      have hlt : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := maxGrp_spec_lt hne i
+      omega
+  · rintro ⟨h1, h2⟩
+    rw [maxGrp, Nat.find_eq_iff]
+    refine ⟨h2, ?_⟩
+    intro m hm
+    have hme : maxEnds ps k (m + 1) ≤ maxEnds ps k j :=
+      maxEnds_mono hne (m + 1) j (by omega)
+    have hlt : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := maxGrp_spec_lt hne i
+    omega
+
+lemma maxGrp_zero {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+    (i : Fin ps.length) (hi : (i : ℕ) = 0) : maxGrp ps k hne i = 0 := by
+  have hifin : i = ⟨0, hne⟩ := Fin.ext hi
+  rw [hifin]
+  rw [maxGrp, Nat.find_eq_iff]
+  refine ⟨?_, ?_⟩
+  · show (0 : ℕ) < groupEnd ps k 0
+    have hge := groupEnd_ge_succ ps k 0 hne
+    omega
+  · intro m hm
+    omega
+
+/-- **The maximal-collapse `MergeSpec` (det:1264–1268):** the greedy coarsest
+    admissible grouping — each interval extends as far as C1/C2 allow. -/
+noncomputable def maxCollapseSpec (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length) :
+    MergeSpec ps k where
+  ps_ne := hne
+  grp := fun i => maxGrp ps k hne i
+  mono := fun i j hij => by
+    by_contra hcon
+    have h1 : maxEnds ps k (maxGrp ps k hne i) ≤ (i : ℕ) := maxGrp_spec_ge hne i
+    have h2 : (j : ℕ) < maxEnds ps k (maxGrp ps k hne j + 1) := maxGrp_spec_lt hne j
+    have hme : maxEnds ps k (maxGrp ps k hne j + 1)
+        ≤ maxEnds ps k (maxGrp ps k hne i) :=
+      maxEnds_mono hne (maxGrp ps k hne j + 1) (maxGrp ps k hne i) (by omega)
+    omega
+  start0 := maxGrp_zero hne _ rfl
+  noSkip := fun i h => by
+    show maxGrp ps k hne ⟨(i : ℕ) + 1, h⟩ ≤ maxGrp ps k hne i + 1
+    by_cases hlt : (i : ℕ) + 1 < maxEnds ps k (maxGrp ps k hne i + 1)
+    · exact Nat.le_trans (maxGrp_le_of hne i h _ hlt) (Nat.le_succ _)
+    · have hspec : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := maxGrp_spec_lt hne i
+      have hcap : maxEnds ps k (maxGrp ps k hne i + 1) ≤ ps.length :=
+        maxEnds_le (maxGrp ps k hne i + 1)
+      have hi1 : maxEnds ps k (maxGrp ps k hne i + 1) = (i : ℕ) + 1 := by omega
+      have hpos : maxEnds ps k (maxGrp ps k hne i + 1) < ps.length := by
+        rw [hi1]
+        have him := i.isLt
+        omega
+      have hg : maxEnds ps k (maxGrp ps k hne i + 1) + 1
+          ≤ maxEnds ps k (maxGrp ps k hne i + 2) :=
+        groupEnd_ge_succ ps k (maxEnds ps k (maxGrp ps k hne i + 1)) hpos
+      have hg' : maxEnds ps k (maxGrp ps k hne i + 1 + 1)
+          ≥ maxEnds ps k (maxGrp ps k hne i + 1) + 1 := hg
+      exact maxGrp_le_of hne i h _ (by omega)
+  lt_k_single := fun l hlt i hi => by
+    have hne0 : maxEnds ps k (maxGrp ps k hne l + 1) ≠ 0 := by
+      have hlt2 : (l : ℕ) < maxEnds ps k (maxGrp ps k hne l + 1) := maxGrp_spec_lt hne l
+      omega
+    obtain ⟨h1, _⟩ := groupEnd_spec ps k (maxEnds ps k (maxGrp ps k hne l))
+    obtain ⟨hge, hadm⟩ := h1 hne0
+    obtain ⟨hc1, _⟩ := hadm
+    have hsingle : maxEnds ps k (maxGrp ps k hne l + 1)
+        = maxEnds ps k (maxGrp ps k hne l) + 1 :=
+      hc1 l (maxGrp_spec_ge hne l) (maxGrp_spec_lt hne l) hlt
+    obtain ⟨hi1, hi2⟩ := (maxGrp_charac hne i (maxGrp ps k hne l)).mp hi
+    have hl_mem : maxEnds ps k (maxGrp ps k hne l) ≤ (l : ℕ) := maxGrp_spec_ge hne l
+    have hl_lt : (l : ℕ) < maxEnds ps k (maxGrp ps k hne l + 1) := maxGrp_spec_lt hne l
+    have hiA : (i : ℕ) ≤ maxEnds ps k (maxGrp ps k hne l) := by omega
+    have hlA : (l : ℕ) ≤ maxEnds ps k (maxGrp ps k hne l) := by omega
+    omega
+  eq_k_right := fun l hlk i hi => by
+    by_contra hcon
+    have hne0 : maxEnds ps k (maxGrp ps k hne l + 1) ≠ 0 := by
+      have hlt2 : (l : ℕ) < maxEnds ps k (maxGrp ps k hne l + 1) := maxGrp_spec_lt hne l
+      omega
+    obtain ⟨h1, _⟩ := groupEnd_spec ps k (maxEnds ps k (maxGrp ps k hne l))
+    obtain ⟨hge, hadm⟩ := h1 hne0
+    obtain ⟨_, hc2⟩ := hadm
+    have hlast : (l : ℕ) + 1 = maxEnds ps k (maxGrp ps k hne l + 1) :=
+      hc2 l (maxGrp_spec_ge hne l) (maxGrp_spec_lt hne l) hlk
+    obtain ⟨hi1, hi2⟩ := (maxGrp_charac hne i (maxGrp ps k hne l)).mp hcon
+    have hl_mem : maxEnds ps k (maxGrp ps k hne l) ≤ (l : ℕ) := maxGrp_spec_ge hne l
+    omega
+
 /-- **A merge strategy (det:1128–1133):** `merge` is nondeterministic; a
     strategy fixes one admissible grouping per transition.  The choice may
     depend on the pruned slice, the transition's dominating rank `k`, and
@@ -1335,6 +1568,11 @@ structure MergeStrategy (Q : Type*) where
 /-- The identity (Muller–Schupp) strategy: singleton groups (det:1260–1262). -/
 def identityMergeStrategy (Q : Type*) : MergeStrategy Q where
   choose ps _ _ hne := identityMergeSpec ps _ hne
+
+/-- The maximal-collapse strategy (det:1264–1268): the greedy coarsest
+    admissible grouping. -/
+noncomputable def maxCollapseStrategy (Q : Type*) : MergeStrategy Q where
+  choose ps k _ hne := maxCollapseSpec ps k hne
 
 /-! ## Tree-preserving `normalize` (det:434–443)
 
