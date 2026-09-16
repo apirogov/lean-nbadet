@@ -97,7 +97,34 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
-## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 LANDED, commits 64e85f7 / 4797f86)
+## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 + M4.4a LANDED, commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8)
+
+### M4.4a (the σ-general construction-sequence foundation) — LANDED
+- `macroStateSeqσ nba σ ms0 w htrans` (the strategy-parametrized sequence,
+  Soundness.lean after `macroStateSeq_succ`) + `macroStateSeqσ_succ`,
+  `macroStateSeqσ_poolSize_eq_arity`, `macroStateSeqσ_poolSize_le_card`.
+- `macroTransition_Q_t_eq`: the σ-transition's `Q_t` is the merged-normalized
+  slice's union — the merge only groups sets and `mergeSlice_union` keeps
+  their union, so `run_containment`'s carrier argument transports verbatim →
+  `run_containmentσ` + `profileAtσ` (the R5 rank-profile along the
+  σ-general sequence — the form the σ-general soundness theorem consumes).
+- **KEY INSIGHT 1 — density fails under merge; the sInf-bridge replaces it:**
+  the identity engine's rank-density fact ("every `v < arity` is achieved")
+  and its `h_arity_ge hsurj`-count machinery are FALSE σ-generally (merged
+  ranks are group infs; values can vanish).  The σ-general k-cut argument
+  consumes instead: `mergedEntry_rank_le_of_grp'` (sInf ≤ each member) and
+  `mergedEntry_rank_lt_iff_exists_lt` (merged rank `< k` iff some member
+  `< k`) — both in Pipeline.lean next to the M4 block.
+- **KEY INSIGHT 2 — merged ranks are distinct WITHOUT rank-ordering:**
+  distinct groups' infs are infs over disjoint positions, so
+  `mergeSlice_ranks_nodup` / `mergedEntry_rank_ne_of_ne` inherit the pruned
+  ranks' pairwise distinctness — this is the `h_inj` supplier that lets the
+  normalize machinery (`normalize_rank_lt_iff`, `normalize_rank_injective`,
+  the dense-rank facts) apply to the merged slice.
+- Remaining M4.4 mass (the engine rework itself): `step_profile_mono`'s
+  σ-version over `profileAtσ` — the ψ-family transports per the fact-map
+  below; the `hsurj`-count sites are replaced by the sInf-bridge; the 20
+  `(identityMergeStrategy Q)` insertions revert mechanically.
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
