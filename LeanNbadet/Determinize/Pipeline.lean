@@ -1203,6 +1203,124 @@ lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
       exact ⟨l, rfl, rfl⟩
   rw [mergedEntry, hunion, hset, csInf_singleton]
 
+
+/-! ## The slot map (M4.1–M4.3: the position shift under merge) -/
+
+/-- `grp j ≤ grpMax`: every label is bounded by the last position's label. -/
+lemma MergeSpec.grp_le_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin ps.length) : σ.grp j ≤ σ.grpMax := by
+  have hps := σ.ps_ne
+  have hL : (ps.length - 1 : ℕ) < ps.length := by omega
+  have hle : (j : ℕ) ≤ ps.length - 1 := by omega
+  exact σ.mono j ⟨ps.length - 1, hL⟩ hle
+
+/-- **The slot map (M4.1):** each pruned-slice position lands in its group's
+    merged slot — the position shift of det:1482–1490. -/
+noncomputable def mergeSlotOf {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin ps.length) : Fin (mergeSlice ps σ).length :=
+  ⟨σ.grp j, by
+    have hle := σ.grp_le_grpMax j
+    have hlen := mergeSlice_length (ps := ps) (k := k) σ
+    omega⟩
+
+lemma mergeSlotOf_val {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin ps.length) : (mergeSlotOf σ j : ℕ) = σ.grp j := rfl
+
+/-- The slot map is monotone (group labels are). -/
+lemma mergeSlotOf_le {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j j' : Fin ps.length) (hjj : (j : ℕ) ≤ (j' : ℕ)) :
+    (mergeSlotOf σ j : ℕ) ≤ (mergeSlotOf σ j') :=
+  σ.mono j j' hjj
+
+/-- The slot map lands in the mergedEntry index space (the transport bridge:
+    the merged slice's length is `grpMax + 1` but not whnf-reducible). -/
+lemma mergeSlotOf_lt_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin ps.length) : (mergeSlotOf σ j : ℕ) < σ.grpMax + 1 := by
+  have hlen := mergeSlice_length (ps := ps) (k := k) σ
+  have hb := (mergeSlotOf σ j).isLt
+  omega
+
+/-- **M4.2 (`< k` invariance):** a `< k` position's merged slot IS the
+    position itself — C1 forces its group to be the singleton `{l}`. -/
+lemma mergeSlice_get_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
+    (mergeSlice ps σ)[mergeSlotOf σ l] = (ps[l]'l.isLt) := by
+  have hbound : (mergeSlotOf σ l : ℕ) < (mergeSlice ps σ).length :=
+    (mergeSlotOf σ l).isLt
+  have hget := mergeSlice_getElem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩ hbound
+  exact hget.trans (mergedEntry_of_lt_k σ l hlt)
+
+/-- **M4.2 (injectivity on `< k`):** distinct `< k` positions land in distinct
+    slots (their merged entries are the positions themselves, whose sets are
+    pairwise disjoint and nonempty). -/
+lemma mergeSlotOf_inj_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (hpw : ps.Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s))
+    (hne : ∀ e ∈ ps, e.s.Nonempty)
+    (j j' : Fin ps.length) (hj : (ps[j]'j.isLt).r < k)
+    (hj' : (ps[j']'j'.isLt).r < k)
+    (hij : (mergeSlotOf σ j : ℕ) = (mergeSlotOf σ j')) :
+    (j : ℕ) = (j' : ℕ) := by
+  by_contra hne_idx
+  have hget := mergeSlice_get_of_lt_k σ j hj
+  have hget' := mergeSlice_get_of_lt_k σ j' hj'
+  have hentreq : (ps[j]'j.isLt) = (ps[j']'j'.isLt) := by
+    have hcongr : (mergeSlice ps σ).get (mergeSlotOf σ j)
+        = (mergeSlice ps σ).get (mergeSlotOf σ j') :=
+      congrArg ((mergeSlice ps σ).get) (Fin.ext hij)
+    have hg1 : (mergeSlice ps σ).get (mergeSlotOf σ j)
+        = (mergeSlice ps σ)[mergeSlotOf σ j] := rfl
+    have hg2 : (mergeSlice ps σ).get (mergeSlotOf σ j')
+        = (mergeSlice ps σ)[mergeSlotOf σ j'] := rfl
+    rw [← hget, ← hget', ← hg1, ← hg2, hcongr]
+  have hs : (ps[j]'j.isLt).s = (ps[j']'j'.isLt).s := by rw [hentreq]
+  rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+  · have hp := (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hpw
+      ⟨(j : ℕ), j.isLt⟩ ⟨(j' : ℕ), j'.isLt⟩ hlt
+    have hg1 : (List.get ps ⟨(j : ℕ), j.isLt⟩).s = (ps[j]'j.isLt).s := rfl
+    have hg2 : (List.get ps ⟨(j' : ℕ), j'.isLt⟩).s = (ps[j']'j'.isLt).s := rfl
+    rw [hg1, hg2] at hp
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp hp
+    rw [hs, Set.inter_self] at h_inter
+    exact absurd h_inter (hne _ (List.getElem_mem j'.isLt)).ne_empty
+  · have hp := (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hpw
+      ⟨(j' : ℕ), j'.isLt⟩ ⟨(j : ℕ), j.isLt⟩ hgt
+    have hg1 : (List.get ps ⟨(j : ℕ), j.isLt⟩).s = (ps[j]'j.isLt).s := rfl
+    have hg2 : (List.get ps ⟨(j' : ℕ), j'.isLt⟩).s = (ps[j']'j'.isLt).s := rfl
+    rw [hg1, hg2] at hp
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp hp
+    rw [hs, Set.inter_self] at h_inter
+    exact absurd h_inter (hne _ (List.getElem_mem j'.isLt)).ne_empty
+
+/-- **M4.3 (the rank-`k` slot):** the merged rank of the group containing a
+    rank-`k` entry is exactly `k` — every member's rank is `≥ k` (a `< k`
+    member would force the group to be that member's singleton, excluding
+    `l`), and `l` itself contributes rank `k`. -/
+lemma mergedEntry_rank_eq_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (l : Fin ps.length) (hlk : (ps[l]'l.isLt).r = k) :
+    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = k := by
+  have hleB := σ.grp_le_grpMax l
+  have hmem : k ∈ {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} :=
+    ⟨l, rfl, hlk⟩
+  have hle : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r ≤ k := by
+    unfold mergedEntry
+    exact Nat.sInf_le hmem
+  by_contra hcon
+  have hlt : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r < k := by omega
+  have hmin : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r
+      ∈ {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} := by
+    unfold mergedEntry
+    have hne : ({x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} :
+        Set ℕ).Nonempty := ⟨k, hmem⟩
+    exact Nat.sInf_mem hne
+  obtain ⟨i, hi, hr⟩ := hmin
+  have hsingle := σ.lt_k_single i (by omega) l hi.symm
+  have hreq : (ps[l]'l.isLt).r = (ps[i]'i.isLt).r := by
+    have he : ps[l]'l.isLt = ps[i]'i.isLt := by
+      simp only [Fin.ext hsingle]
+    rw [he]
+  omega
+
+
 /-! ### the identity spec (M1.4) -/
 
 /-- The identity (Muller–Schupp) merge spec: every position is its own group
