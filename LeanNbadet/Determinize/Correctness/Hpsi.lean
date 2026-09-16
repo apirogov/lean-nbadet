@@ -284,6 +284,33 @@ lemma pruned_ranks_dense_of_lt_k {poolSize : ℕ}
   exact List.mem_map.mpr ⟨(prune (step nba c x)).slice.get ⟨idx, hidx⟩,
     List.get_mem _ ⟨idx, hidx⟩, hidx_r.trans hj⟩
 
+/-- The pruned rank at the `rc_survives_position` witness is the old rank
+    (the witness and the `rc_survives_position_exact` index are the same
+    position, by set-injectivity). -/
+lemma rc_survivor_rank {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+      = (c.rank j : ℕ) := by
+  obtain ⟨idx, hidx, hidx_s, hidx_r⟩ := rc_survives_position_exact nba c x k j hdom hjk
+  have hinj := prune_slice_set_injective (step nba c x)
+    (step_pairwise_disjoint nba c x)
+  have hsurv_s : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).s
+      = rightChild nba c j x :=
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose_spec.1
+  have hsurv_eq : (rc_survives_position nba c x k j hdom hjk).choose = idx :=
+    hinj _ idx _ hidx (hsurv_s.trans hidx_s.symm)
+  have hfe : (⟨(rc_survives_position nba c x k j hdom hjk).choose,
+      (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ :
+      Fin (prune (step nba c x)).slice.length) = ⟨idx, hidx⟩ := Fin.ext hsurv_eq
+  rw [hfe]; exact hidx_r
+
 /-- **The σ-transition keeps `< k` sets and ranks (M4.4b, engine-facing):**
     at the slot-map image ψσ j of a `< k` position, the merged-normalized
     transition slice carries the right child's set exactly and the same dense
@@ -318,14 +345,11 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
     (rc_survives_position nba c x k j hdom hjk).choose_spec.choose_spec.1
   have hsurv_eq : (rc_survives_position nba c x k j hdom hjk).choose = idx :=
     hinj _ idx _ hidx (hsurv_s.trans hidx_s.symm)
-  -- the pruned rank at the survivor is the old rank < k (same position as idx)
+  -- the pruned rank at the survivor is the old rank < k
   have hpk : (((prune (step nba c x)).slice).get
       ⟨(rc_survives_position nba c x k j hdom hjk).choose,
         (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r < k := by
-    have hfe : (⟨(rc_survives_position nba c x k j hdom hjk).choose,
-        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ :
-        Fin (prune (step nba c x)).slice.length) = ⟨idx, hidx⟩ := Fin.ext hsurv_eq
-    rw [hfe, hidx_r]; exact hjk
+    rw [rc_survivor_rank nba c x k hdom hjk]; exact hjk
   -- the transport lemma applied at the survivor position (its k is the
   -- merge spec's domRank; the survivor's rank < k ≤ domRank)
   have hps_nodup : ((step nba c x).map (·.r)).Nodup := step_ranks_nodup_gen nba c x
@@ -367,6 +391,94 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
     exact hkey.1.trans hsurv_s
   · rw [hdefeq, hts_get]
     exact hkey.2
+
+/-- **Strict monotonicity of ψσ on `< k` positions (det:1482–1490 under
+    merge):** for `< k` positions `j₁ < j₂`, the slot-map images satisfy
+    `ψσ j₁ < ψσ j₂` — the survivors are ordered (`rc_pos_monotone`), the slot
+    map is monotone, and `< k` positions sit in singleton groups so distinct
+    survivors land in distinct slots (`mergeSlotOf_inj_of_lt_k`). -/
+lemma hpsiσ_pos_lt {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (j₁ j₂ : Fin c.arity) (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
+    (hjj : (j₁ : ℕ) < (j₂ : ℕ)) :
+    (hpsiσ nba c x σs hpos k hdom j₁ : ℕ) < (hpsiσ nba c x σs hpos k hdom j₂ : ℕ) := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice; omega
+  have hs₁ := rc_survives_position nba c x k j₁ hdom hj₁
+  have hs₂ := rc_survives_position nba c x k j₂ hdom hj₂
+  -- the slot values of ψσ (hpsiσ_val), in the explicit stepMergeSpec form
+  have hv₁ := hpsiσ_val nba c x σs hpos k hdom hj₁
+  have hv₂ := hpsiσ_val nba c x σs hpos k hdom hj₂
+  -- the survivors are ordered (the identity-pipeline fact)
+  have hset₁ : (((prune (step nba c x)).slice).get
+      ⟨hs₁.choose, hs₁.choose_spec.choose⟩).s = rightChild nba c j₁ x :=
+    hs₁.choose_spec.choose_spec.1
+  have hset₂ : (((prune (step nba c x)).slice).get
+      ⟨hs₂.choose, hs₂.choose_spec.choose⟩).s = rightChild nba c j₂ x :=
+    hs₂.choose_spec.choose_spec.1
+  have hsurv_lt := rc_pos_monotone nba c x k hdom j₁ j₂ hj₁ hj₂ hjj
+    hs₁.choose hs₁.choose_spec.choose hset₁
+    hs₂.choose hs₂.choose_spec.choose hset₂
+  -- the slot map is monotone, and < k positions sit in singleton groups so
+  -- distinct survivors land in distinct slots
+  have hjj' : ((⟨hs₁.choose, hs₁.choose_spec.choose⟩ :
+      Fin (prune (step nba c x)).slice.length) : ℕ) ≤
+      ((⟨hs₂.choose, hs₂.choose_spec.choose⟩ :
+      Fin (prune (step nba c x)).slice.length) : ℕ) := Nat.le_of_lt hsurv_lt
+  have hle : (stepMergeSpec nba c x σs hne).grp
+      ⟨hs₁.choose, hs₁.choose_spec.choose⟩
+      ≤ (stepMergeSpec nba c x σs hne).grp
+      ⟨hs₂.choose, hs₂.choose_spec.choose⟩ :=
+    mergeSlotOf_le (stepMergeSpec nba c x σs hne) ⟨hs₁.choose, hs₁.choose_spec.choose⟩
+      ⟨hs₂.choose, hs₂.choose_spec.choose⟩ hjj'
+  have hpw : ((prune (step nba c x)).slice).Pairwise
+      (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+    prune_slice_pairwise_disjoint (step nba c x) (step_pairwise_disjoint nba c x)
+  have hne_all : ∀ e ∈ (prune (step nba c x)).slice, e.s.Nonempty :=
+    prune_keeps_nonempty (step nba c x)
+  have hr₁ : (((prune (step nba c x)).slice).get
+      ⟨hs₁.choose, hs₁.choose_spec.choose⟩).r < k := by
+    rw [rc_survivor_rank nba c x k hdom hj₁]; exact hj₁
+  have hr₂ : (((prune (step nba c x)).slice).get
+      ⟨hs₂.choose, hs₂.choose_spec.choose⟩).r < k := by
+    rw [rc_survivor_rank nba c x k hdom hj₂]; exact hj₂
+  have hr₁' : ((prune (step nba c x)).slice[
+      (⟨hs₁.choose, hs₁.choose_spec.choose⟩ :
+        Fin (prune (step nba c x)).slice.length)]'hs₁.choose_spec.choose).r
+      < (prune (step nba c x)).domRank := by
+    have h1 : ((prune (step nba c x)).slice[
+        (⟨hs₁.choose, hs₁.choose_spec.choose⟩ :
+          Fin (prune (step nba c x)).slice.length)]'hs₁.choose_spec.choose).r < k := hr₁
+    have h2 := hdom
+    omega
+  have hr₂' : ((prune (step nba c x)).slice[
+      (⟨hs₂.choose, hs₂.choose_spec.choose⟩ :
+        Fin (prune (step nba c x)).slice.length)]'hs₂.choose_spec.choose).r
+      < (prune (step nba c x)).domRank := by
+    have h1 : ((prune (step nba c x)).slice[
+        (⟨hs₂.choose, hs₂.choose_spec.choose⟩ :
+          Fin (prune (step nba c x)).slice.length)]'hs₂.choose_spec.choose).r < k := hr₂
+    have h2 := hdom
+    omega
+  have hne_slots : (stepMergeSpec nba c x σs hne).grp
+      ⟨hs₁.choose, hs₁.choose_spec.choose⟩
+      ≠ (stepMergeSpec nba c x σs hne).grp
+      ⟨hs₂.choose, hs₂.choose_spec.choose⟩ := by
+    intro heq
+    have heq' : (mergeSlotOf (stepMergeSpec nba c x σs hne)
+        ⟨hs₁.choose, hs₁.choose_spec.choose⟩ : ℕ)
+        = (mergeSlotOf (stepMergeSpec nba c x σs hne)
+        ⟨hs₂.choose, hs₂.choose_spec.choose⟩ : ℕ) := heq
+    have hslots := mergeSlotOf_inj_of_lt_k (stepMergeSpec nba c x σs hne) hpw hne_all
+      ⟨hs₁.choose, hs₁.choose_spec.choose⟩ ⟨hs₂.choose, hs₂.choose_spec.choose⟩
+      hr₁' hr₂' heq'
+    have hs₁eq : hs₁.choose = hs₂.choose := hslots
+    omega
+  rw [hv₁, hv₂]
+  omega
 
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
