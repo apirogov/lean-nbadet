@@ -200,6 +200,63 @@ lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeq nba ms0 w htrans n)) := by
   simp only [macroStateSeq, macroTransitionMS]
 
+/-! ## The σ-general construction sequence (WP-M M4.4) -/
+
+/-- **The σ-general macro-state sequence (det:1429–1430):** the construction
+    parametrized by a merge strategy — at each step the pipeline
+    `step → prune → merge (σ) → normalize` produces the next macro-state.
+    The identity strategy recovers the Muller–Schupp sequence
+    `macroStateSeq` (WP-M M4: the engine migrates to this form). -/
+noncomputable def macroStateSeqσ (nba : NA.Buchi Q Symbol)
+    [Fintype Q] (σ : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ℕ → MacroStateAt Q
+  | 0 => ms0
+  | n + 1 =>
+    let prev := macroStateSeqσ nba σ ms0 w htrans n
+    macroTransition nba prev (w n) σ (htrans n prev)
+
+/-- `macroStateSeqσ (n+1)` is obtained from `macroStateSeqσ n` via the
+    σ-general `macroTransition`. -/
+lemma macroStateSeqσ_succ (nba : NA.Buchi Q Symbol)
+    [Fintype Q] (σ : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) :
+    macroStateSeqσ nba σ ms0 w htrans (n + 1) =
+    macroTransition nba (macroStateSeqσ nba σ ms0 w htrans n) (w n) σ
+      (htrans n (macroStateSeqσ nba σ ms0 w htrans n)) := by
+  simp only [macroStateSeqσ]
+
+/-- **The rank pool equals the arity from step 1 on (σ-general):** for
+    `i ≥ 1` the state is a `macroTransition` output whose pool is the
+    transition slice's length. -/
+lemma macroStateSeqσ_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) :
+    (macroStateSeqσ nba σ ms0 w htrans i).comp.arity
+      = (macroStateSeqσ nba σ ms0 w htrans i).poolSize := by
+  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [macroStateSeqσ_succ nba σ ms0 w htrans i']
+  rfl
+
+/-- **The rank pool is bounded by `|Q|` from step 1 on (σ-general):** the
+    merge cannot grow the state space beyond the component bound. -/
+lemma macroStateSeqσ_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) :
+    (macroStateSeqσ nba σ ms0 w htrans i).poolSize ≤ Fintype.card Q := by
+  have harity := macroStateSeqσ_poolSize_eq_arity nba σ ms0 w htrans i hi
+  rw [← harity]
+  exact Component.arity_le_card _
+
 /-- **The rank pool equals the arity from step 1 on** (WP-D): for `i ≥ 1`
     the component is a `normalize`-output — `preSliceToComponent` of the
     normalized slice — whose rank pool and arity are both the slice length. -/
@@ -397,6 +454,56 @@ private lemma preSliceToComponent_normalize_Q_t_eq
     refine ⟨⟨i, hi⟩, ?_⟩
     subst hi_eq
     exact hq
+/-- **The σ-general transition's `Q_t` is the union of the transition
+    slice's sets** (the σ-general form of the identity bridge used by
+    `run_containment`): the merge only groups sets (their union is kept by
+    `mergeSlice_union`), so the successor component's tracked-state carrier
+    is the merged-normalized slice's union. -/
+lemma macroTransition_Q_t_eq (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol) (σ : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
+    (macroTransition nba ms x σ hpos).comp.Q_t
+      = ⋃ e ∈ transSliceM nba ms.comp x σ hpos, (e : PreEntry Q).s := by
+  have hne : 0 < (prune (step nba ms.comp x)).slice.length := by
+    have hlen := normalize_length (prune (step nba ms.comp x)).slice
+    omega
+  have h_prune : ∀ e ∈ (prune (step nba ms.comp x)).slice, e.s.Nonempty :=
+    prune_keeps_nonempty (step nba ms.comp x)
+  have h_mg : ∀ e ∈ mergeSlice (prune (step nba ms.comp x)).slice
+      (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
+        (prune (step nba ms.comp x)).green hne), e.s.Nonempty :=
+    mergeSlice_keeps_nonempty _ h_prune
+  have h_norm : ∀ e ∈ normalize (mergeSlice (prune (step nba ms.comp x)).slice
+      (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
+        (prune (step nba ms.comp x)).green hne)), e.s.Nonempty :=
+    normalize_keeps_nonempty _ h_mg
+  have h_key := preSliceToComponent_normalize_Q_t_eq
+    (mergeSlice (prune (step nba ms.comp x)).slice
+      (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
+        (prune (step nba ms.comp x)).green hne))
+    (by rw [normalize_length, mergeSlice_length]; omega)
+    (fun i => h_norm _ (List.get_mem _ i))
+    (by
+      intro i j hij
+      have hpair : (mergeSlice (prune (step nba ms.comp x)).slice
+          (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
+            (prune (step nba ms.comp x)).green hne)).Pairwise
+          (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+        mergeSlice_pairwise_disjoint _
+          (prune_slice_pairwise_disjoint (step nba ms.comp x)
+            (step_pairwise_disjoint nba ms.comp x))
+      have hnpair : (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
+            (prune (step nba ms.comp x)).green hne))).Pairwise
+          (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+        normalize_preserves_pairwise_s _ hpair
+      by_cases hlt : i < j
+      · exact (@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hnpair i j hlt
+      · have hji : j < i := by omega
+        exact Disjoint.symm
+          ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hnpair j i hji))
+  exact h_key
+
 theorem run_containment
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
@@ -452,6 +559,70 @@ theorem run_containment
     rw [h_eq_Q_t]
     exact h_norm
 
+/-- **The σ-general run containment:** the tracked accepting run stays in the
+    tracked-state set `Q_t` along the σ-general construction — the merge
+    only groups sets (their union is preserved by `mergeSlice_union`), so
+    the identity-pipeline argument transports verbatim. -/
+theorem run_containmentσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∀ i, (acceptingRun nba w haccept) i ∈
+        (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t := by
+  intro i
+  induction i with
+  | zero => exact hinit
+  | succ i' ih =>
+    let ρ := acceptingRun nba w haccept
+    let cσ := macroStateSeqσ nba σs ms0 w htrans
+    have h_tr := acceptingRun_trans nba w haccept i'
+    have h_qt := ih
+    have h_img : ρ (i' + 1) ∈ nba.setImage (cσ i').comp.Q_t (w i') := by
+      rw [LTS.mem_setImage]
+      exact ⟨ρ i', h_qt, h_tr⟩
+    have h_eq : (⋃ j : Fin (cσ i').comp.arity, reducedSucc nba (cσ i').comp j (w i'))
+              = nba.setImage (cσ i').comp.Q_t (w i') :=
+      reducedSucc_union_eq_image nba (cσ i').comp (w i')
+    rw [← h_eq] at h_img
+    simp only [Set.mem_iUnion] at h_img
+    obtain ⟨k, hk_reduced⟩ := h_img
+    have h_step : ρ (i' + 1) ∈ ⋃ e ∈ step nba (cσ i').comp (w i'), (e : PreEntry Q).s := by
+      have h := step_covers_reducedSucc nba (cσ i').comp (w i')
+      have h_in_A : ρ (i' + 1) ∈
+          ⋃ k : Fin (cσ i').comp.arity, reducedSucc nba (cσ i').comp k (w i') := by
+        simp only [Set.mem_iUnion]
+        exact ⟨k, hk_reduced⟩
+      exact h h_in_A
+    have h_prune : ρ (i' + 1) ∈
+        ⋃ e ∈ (prune (step nba (cσ i').comp (w i'))).slice, (e : PreEntry Q).s :=
+      prune_preserves_union (step nba (cσ i').comp (w i')) h_step
+    have hne : 0 < (prune (step nba (cσ i').comp (w i'))).slice.length := by
+      have hlen := normalize_length (prune (step nba (cσ i').comp (w i'))).slice
+      have := htrans i' (cσ i')
+      omega
+    have h_mg : ρ (i' + 1) ∈ ⋃ e ∈ mergeSlice (prune (step nba (cσ i').comp (w i'))).slice
+        (σs.choose (prune (step nba (cσ i').comp (w i'))).slice
+          (prune (step nba (cσ i').comp (w i'))).domRank
+          (prune (step nba (cσ i').comp (w i'))).green hne), (e : PreEntry Q).s :=
+      mergeSlice_union _ _ h_prune
+    have h_norm : ρ (i' + 1) ∈ ⋃ e ∈ normalize (mergeSlice
+        (prune (step nba (cσ i').comp (w i'))).slice
+        (σs.choose (prune (step nba (cσ i').comp (w i'))).slice
+          (prune (step nba (cσ i').comp (w i'))).domRank
+          (prune (step nba (cσ i').comp (w i'))).green hne)), (e : PreEntry Q).s :=
+      normalize_preserves_union _ _ h_mg
+    have h_succ : macroStateSeqσ nba σs ms0 w htrans (i' + 1) =
+        macroTransition nba (cσ i') (w i') σs (htrans i' (cσ i')) :=
+      macroStateSeqσ_succ _ _ _ _ _ _
+    rw [h_succ]
+    rw [macroTransition_Q_t_eq nba (cσ i') (w i') σs (htrans i' (cσ i'))]
+    exact h_norm
+
 /-- **Tree-model `profileAt` (R5):** the rank-profile of the tracked run-state
     at time `n` along the tree-preserving `macroStateSeq`. Uses `rankProfileOf`
     to extract the rank path from root to the tracked state. -/
@@ -467,6 +638,23 @@ noncomputable def profileAt
   rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
     (acceptingRun nba w haccept n)
     (run_containment nba w haccept ms0 hinit htrans n)
+
+/-- **Tree-model `profileAtσ` (R5, σ-general):** the rank-profile of the
+    tracked run-state at time `n` along the σ-general construction — the
+    form the σ-general soundness theorem (WP-M M4.4) consumes. -/
+noncomputable def profileAtσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σ : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (n : ℕ) : List ℕ :=
+  rankProfileOf (macroStateSeqσ nba σ ms0 w htrans n).comp
+    (acceptingRun nba w haccept n)
+    (run_containmentσ nba σ w haccept ms0 hinit htrans n)
 
 /-- **R9: Profile stabilization for `profileAt` (det:1498-1506).**
     Applies `profile_stabilizes` to the `profileAt` sequence, using `hmono`

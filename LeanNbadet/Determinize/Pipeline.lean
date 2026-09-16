@@ -1134,6 +1134,30 @@ lemma mergeSlice_keeps_nonempty {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k
   rw [mem_mergedEntry_s]
   exact ⟨i, hi, hq⟩
 
+/-- `grp j ≤ grpMax`: every label is bounded by the last position's label. -/
+lemma MergeSpec.grp_le_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin ps.length) : σ.grp j ≤ σ.grpMax := by
+  have hps := σ.ps_ne
+  have hL : (ps.length - 1 : ℕ) < ps.length := by omega
+  have hle : (j : ℕ) ≤ ps.length - 1 := by omega
+  exact σ.mono j ⟨ps.length - 1, hL⟩ hle
+
+/-- `mergeSlice` preserves the union of the entries' sets (each group's set
+    is the union of its members' sets; the groups partition the positions —
+    matches the signature used by `run_containment`). -/
+lemma mergeSlice_union {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (q : Q) (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
+    q ∈ ⋃ e ∈ mergeSlice ps σ, (e : PreEntry Q).s := by
+  simp only [Set.mem_iUnion] at hq ⊢
+  obtain ⟨e, he_mem, hq_e⟩ := hq
+  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_mem
+  subst hi_eq
+  refine ⟨mergedEntry ps σ ⟨σ.grp ⟨i, hi⟩,
+    by have h := σ.grp_le_grpMax ⟨i, hi⟩; omega⟩,
+    List.mem_ofFn.mpr ⟨_, rfl⟩, ?_⟩
+  rw [mem_mergedEntry_s]
+  exact ⟨⟨i, hi⟩, rfl, hq_e⟩
+
 /-- `mergeSlice` keeps the entries' sets pairwise disjoint (unions of
     disjoint contiguous groups). -/
 lemma mergeSlice_pairwise_disjoint {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
@@ -1205,14 +1229,6 @@ lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
 
 
 /-! ## The slot map (M4.1–M4.3: the position shift under merge) -/
-
-/-- `grp j ≤ grpMax`: every label is bounded by the last position's label. -/
-lemma MergeSpec.grp_le_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (j : Fin ps.length) : σ.grp j ≤ σ.grpMax := by
-  have hps := σ.ps_ne
-  have hL : (ps.length - 1 : ℕ) < ps.length := by omega
-  have hle : (j : ℕ) ≤ ps.length - 1 := by omega
-  exact σ.mono j ⟨ps.length - 1, hL⟩ hle
 
 /-- **The slot map (M4.1):** each pruned-slice position lands in its group's
     merged slot — the position shift of det:1482–1490. -/
@@ -1319,6 +1335,39 @@ lemma mergedEntry_rank_eq_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
       simp only [Fin.ext hsingle]
     rw [he]
   omega
+
+
+/-- The merged rank of a group is at most each member's rank (the sInf
+    lower bound) — the σ-general replacement for the identity pipeline's
+    dense-rank machinery: under a coarsening merge the component's ranks are
+    group infs, so rank density ("every `v < arity` is achieved") fails, but
+    this monotone bound survives. -/
+lemma mergedEntry_rank_le_of_grp' {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (i : Fin ps.length) (j : Fin (σ.grpMax + 1)) (hij : σ.grp i = (j : ℕ)) :
+    (mergedEntry ps σ j).r ≤ (ps[i]'i.isLt).r :=
+  Nat.sInf_le ⟨i, hij, rfl⟩
+
+lemma mergedEntry_rank_le_of_grp {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (i : Fin ps.length) :
+    (mergedEntry ps σ ⟨σ.grp i, by have h := σ.grp_le_grpMax i; omega⟩).r
+      ≤ (ps[i]'i.isLt).r :=
+  mergedEntry_rank_le_of_grp' σ i _ rfl
+
+/-- **The σ-general rank bridge (replaces the identity pipeline's rank
+    density):** a group's merged rank is `< k` iff some member's rank is
+    `< k`.  Combined with `mergedEntry_rank_le_of_grp` this says the merged
+    rank sits between the group's minimum member rank and each member rank —
+    exactly what the k-cut argument needs without dense rank names. -/
+lemma mergedEntry_rank_lt_iff_exists_lt {ps : PreSlice Q} {k : ℕ}
+    (σ : MergeSpec ps k) (j : Fin (σ.grpMax + 1)) :
+    (mergedEntry ps σ j).r < k ↔
+      ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r < k := by
+  constructor
+  · intro hlt
+    obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ j
+    exact ⟨i, hi, by rw [← hr]; exact hlt⟩
+  · rintro ⟨i, hi, hlt⟩
+    exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi) hlt
 
 
 /-! ### the identity spec (M1.4) -/
