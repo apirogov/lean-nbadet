@@ -1347,15 +1347,9 @@ lemma mergedEntry_rank_le_of_grp' {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps
     (mergedEntry ps σ j).r ≤ (ps[i]'i.isLt).r :=
   Nat.sInf_le ⟨i, hij, rfl⟩
 
-lemma mergedEntry_rank_le_of_grp {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (i : Fin ps.length) :
-    (mergedEntry ps σ ⟨σ.grp i, by have h := σ.grp_le_grpMax i; omega⟩).r
-      ≤ (ps[i]'i.isLt).r :=
-  mergedEntry_rank_le_of_grp' σ i _ rfl
-
 /-- **The σ-general rank bridge (replaces the identity pipeline's rank
     density):** a group's merged rank is `< k` iff some member's rank is
-    `< k`.  Combined with `mergedEntry_rank_le_of_grp` this says the merged
+    `< k`.  Combined with `mergedEntry_rank_le_of_grp'` this says the merged
     rank sits between the group's minimum member rank and each member rank —
     exactly what the k-cut argument needs without dense rank names. -/
 lemma mergedEntry_rank_lt_iff_exists_lt {ps : PreSlice Q} {k : ℕ}
@@ -3543,6 +3537,33 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
       exact List.perm_middle.symm
 
 
+/-- **Generic rank-injectivity from `Nodup` (the shared `h_inj` form):** a
+    slice whose rank-map is `Nodup` carries pairwise-distinct ranks at
+    distinct slots — the hypothesis form the normalize machinery consumes.
+    (Previously re-derived inline at five call sites.) -/
+lemma ranks_injective_of_map_nodup {ps : PreSlice Q}
+    (h : (ps.map (·.r)).Nodup) :
+    ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r := by
+  intro a b ha hb hab hcon
+  have hpw : (ps.map (·.r)).Pairwise (· ≠ ·) := h
+  have hmap_len : (ps.map (·.r)).length = ps.length := by simp
+  have hget_a : (ps.map (·.r))[a]'(by rw [hmap_len]; exact ha) = (ps[a]'ha).r := by
+    simp only [List.getElem_map]
+  have hget_b : (ps.map (·.r))[b]'(by rw [hmap_len]; exact hb) = (ps[b]'hb).r := by
+    simp only [List.getElem_map]
+  by_contra hne
+  have hlt : a < b ∨ b < a := by omega
+  rcases hlt with hlt | hgt
+  · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha)
+      (by rw [hmap_len]; exact hb) hlt
+    rw [hget_a, hget_b] at this
+    exact absurd hcon this
+  · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb)
+      (by rw [hmap_len]; exact ha) hgt
+    rw [hget_b, hget_a] at this
+    exact absurd hcon.symm this
+
 /-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
     ranks, then the pruned slice has distinct ranks. This is the key invariant
     making the surviving slice a valid ranked slice, and it feeds
@@ -3565,27 +3586,9 @@ lemma prune_slice_rank_ne {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
     (hb : b < (prune (step nba c x)).slice.length) (hab : a ≠ b) :
-    ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r := by
-  have hnodup : ((prune (step nba c x)).slice.map (·.r)).Nodup :=
-    prune_ranks_nodup _ (step_ranks_nodup_gen nba c x)
-  have hmaplen : ((prune (step nba c x)).slice.map (·.r)).length
-      = (prune (step nba c x)).slice.length := by simp
-  have hpw : ((prune (step nba c x)).slice.map (·.r)).Pairwise (· ≠ ·) := hnodup
-  have hga : ((prune (step nba c x)).slice.map (·.r))[a]'(by rw [hmaplen]; exact ha)
-      = ((prune (step nba c x)).slice[a]'ha).r := by
-    simp only [List.getElem_map]
-  have hgb : ((prune (step nba c x)).slice.map (·.r))[b]'(by rw [hmaplen]; exact hb)
-      = ((prune (step nba c x)).slice[b]'hb).r := by
-    simp only [List.getElem_map]
-  rcases Nat.lt_or_ge a b with hlt | hge
-  · have h := List.pairwise_iff_getElem.mp hpw a b
-      (by rw [hmaplen]; exact ha) (by rw [hmaplen]; exact hb) hlt
-    rw [hga, hgb] at h
-    exact h
-  · have h := List.pairwise_iff_getElem.mp hpw b a
-      (by rw [hmaplen]; exact hb) (by rw [hmaplen]; exact ha) (Nat.lt_of_le_of_ne hge (fun h => hab h.symm))
-    rw [hgb, hga] at h
-    exact fun hcon => h hcon.symm
+    ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r :=
+  ranks_injective_of_map_nodup
+    (prune_ranks_nodup _ (step_ranks_nodup_gen nba c x)) a b ha hb hab
 
 
 lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}

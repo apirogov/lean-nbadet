@@ -323,33 +323,7 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
       step_ranks_nodup_gen nba ms_i.comp (w i)
     have h_pr_nodup : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).Nodup :=
       prune_ranks_nodup _ h_ps_nodup
-    have h_dist : ∀ (a b : ℕ) (ha : a < (prune (step nba ms_i.comp (w i))).slice.length)
-        (hb : b < (prune (step nba ms_i.comp (w i))).slice.length), a ≠ b →
-        ((prune (step nba ms_i.comp (w i))).slice[a]'ha).r ≠
-        ((prune (step nba ms_i.comp (w i))).slice[b]'hb).r := by
-      intro a b ha hb hab hcon
-      have hpw : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).Pairwise (· ≠ ·) :=
-        h_pr_nodup
-      have hmap_len : ((prune (step nba ms_i.comp (w i))).slice.map (·.r)).length =
-          (prune (step nba ms_i.comp (w i))).slice.length := by simp
-      have hget_a : ((prune (step nba ms_i.comp (w i))).slice.map (·.r))[a]'(by
-          rw [hmap_len]; exact ha) =
-          ((prune (step nba ms_i.comp (w i))).slice[a]'ha).r := by
-        simp only [List.getElem_map]
-      have hget_b : ((prune (step nba ms_i.comp (w i))).slice.map (·.r))[b]'(by
-          rw [hmap_len]; exact hb) =
-          ((prune (step nba ms_i.comp (w i))).slice[b]'hb).r := by
-        simp only [List.getElem_map]
-      have hlt : a < b ∨ b < a := by omega
-      rcases hlt with hlt | hgt
-      · have h := List.pairwise_iff_getElem.mp hpw a b
-          (by rw [hmap_len]; exact ha) (by rw [hmap_len]; exact hb) hlt
-        rw [hget_a, hget_b] at h
-        exact absurd hcon h
-      · have h := List.pairwise_iff_getElem.mp hpw b a
-          (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
-        rw [hget_a, hget_b] at h
-        exact absurd hcon.symm h
+    have h_dist := ranks_injective_of_map_nodup h_pr_nodup
     -- apply normalize_rank_surjective to the pruned slice
     have hv_pr : v < (prune (step nba ms_i.comp (w i))).slice.length := by
       have h1 : v < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
@@ -1604,27 +1578,7 @@ lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hps_nodup : (((step nba ms.comp x)).map (·.r)).Nodup :=
     step_ranks_nodup_gen nba ms.comp x
   have hpr_nodup : ((pr.slice).map (·.r)).Nodup := prune_ranks_nodup _ hps_nodup
-  have h_inj : ∀ (a b : ℕ) (ha : a < pr.slice.length) (hb : b < pr.slice.length),
-      a ≠ b → (pr.slice[a]'ha).r ≠ (pr.slice[b]'hb).r := by
-    intro a b ha hb hab hcon
-    have hpw : (pr.slice.map (·.r)).Pairwise (· ≠ ·) := hpr_nodup
-    have hmap_len : (pr.slice.map (·.r)).length = pr.slice.length := by simp
-    have hget_a : (pr.slice.map (·.r))[a]'(by rw [hmap_len]; exact ha)
-        = (pr.slice[a]'ha).r := by
-      simp only [List.getElem_map]
-    have hget_b : (pr.slice.map (·.r))[b]'(by rw [hmap_len]; exact hb)
-        = (pr.slice[b]'hb).r := by
-      simp only [List.getElem_map]
-    have hlt : a < b ∨ b < a := by omega
-    rcases hlt with hlt | hgt
-    · have h := List.pairwise_iff_getElem.mp hpw a b
-        (by rw [hmap_len]; exact ha) (by rw [hmap_len]; exact hb) hlt
-      rw [hget_a, hget_b] at h
-      exact absurd hcon h
-    · have h := List.pairwise_iff_getElem.mp hpw b a
-        (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
-      rw [hget_a, hget_b] at h
-      exact absurd hcon.symm h
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
   -- Dense rank at slot i.val is ≤ the pruned rank.
   have hdense : ((normalize pr.slice)[i.val]'(by
       exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r
@@ -1996,28 +1950,9 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hvns : v < S.length := by
     rw [← normalize_length]
     exact h_arity ▸ hv
-  have h_inj : ∀ (a b : ℕ) (ha : a < S.length) (hb : b < S.length), a ≠ b →
-      (S[a]'ha).r ≠ (S[b]'hb).r := by
-    intro a b ha hb hab hcon
-    have hpw : (S.map (·.r)).Pairwise (· ≠ ·) :=
-      prune_ranks_nodup (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
-        (step_ranks_nodup_gen nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
-    have hmap_len : (S.map (·.r)).length = S.length := by simp
-    have hget_a : (S.map (·.r))[a]'(by rw [hmap_len]; exact ha) = (S[a]'ha).r := by
-      simp only [List.getElem_map]
-    have hget_b : (S.map (·.r))[b]'(by rw [hmap_len]; exact hb) = (S[b]'hb).r := by
-      simp only [List.getElem_map]
-    by_contra hne
-    have hlt : a < b ∨ b < a := by omega
-    rcases hlt with hlt | hgt
-    · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha)
-        (by rw [hmap_len]; exact hb) hlt
-      rw [hget_a, hget_b] at this
-      exact absurd hcon this
-    · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb)
-        (by rw [hmap_len]; exact ha) hgt
-      rw [hget_b, hget_a] at this
-      exact absurd hcon.symm this
+  have h_inj := ranks_injective_of_map_nodup
+    (prune_ranks_nodup (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
+      (step_ranks_nodup_gen nba (macroStateSeq nba ms0 w htrans i').comp (w i')))
   obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective S h_inj v hvns
   refine ⟨⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩, ?_⟩
   rw [macroTransitionMS_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
@@ -2073,24 +2008,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hps_nodup : (ps.map (·.r)).Nodup := step_ranks_nodup_gen nba c_i (w i)
   have hpr_nodup : ((pr.slice).map (·.r)).Nodup := prune_ranks_nodup ps hps_nodup
   -- Injectivity for normalize lemmas
-  have h_inj : ∀ (a b : ℕ) (ha : a < pr.slice.length) (hb : b < pr.slice.length),
-      a ≠ b → (pr.slice[a]'ha).r ≠ (pr.slice[b]'hb).r := by
-    intro a b ha hb hab hcon
-    have hpw : (pr.slice.map (·.r)).Pairwise (· ≠ ·) := hpr_nodup
-    have hmap_len : (pr.slice.map (·.r)).length = pr.slice.length := by simp
-    have hget_a : (pr.slice.map (·.r))[a]'(by rw [hmap_len]; exact ha) = (pr.slice[a]'ha).r := by
-      simp only [List.getElem_map]
-    have hget_b : (pr.slice.map (·.r))[b]'(by rw [hmap_len]; exact hb) = (pr.slice[b]'hb).r := by
-      simp only [List.getElem_map]
-    by_contra hne
-    have hlt : a < b ∨ b < a := by omega
-    rcases hlt with hlt | hgt
-    · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha) (by rw [hmap_len]; exact hb) hlt
-      rw [hget_a, hget_b] at this
-      exact absurd hcon this
-    · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
-      rw [hget_b, hget_a] at this
-      exact absurd hcon.symm this
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
   -- The step output has the right-child entry of p
   have h_rc_mem : ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ ∈ ps :=
     rightChild_rank_is_original nba c_i p (w i)
