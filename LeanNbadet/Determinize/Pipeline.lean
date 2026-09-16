@@ -1395,6 +1395,12 @@ lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   by_contra hne
   exact absurd hij (mergedEntry_rank_ne_of_ne σ h i j (fun he => hne (Fin.ext he)))
 
+/-- The merged rank of a `< k` position's group is the position's own rank
+    (the C1 singleton's inf). -/
+lemma mergedEntry_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
+    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = (ps[l]'l.isLt).r := by
+  rw [mergedEntry_of_lt_k σ l hlt]
 
 /-! ### the identity spec (M1.4) -/
 
@@ -2318,6 +2324,89 @@ private lemma filter_lt_add_filter_eq_le_of_lt (l : List (PreEntry Q)) (rj rk : 
         · have h6 : (hd :: tl).filter (fun e => e.r < rk) = tl.filter (fun e => e.r < rk) := by
             simp [List.filter_cons, decide_eq_true_iff, h5]
           rw [h3, h4, h6]; omega
+
+open Classical in
+/-- **The σ-general count-equality (M4.4b's bridge):** a `< k` position's
+    dense rank is the same in the merged-normalized and the plain normalize
+    outputs.  All `< k` groups are C1-singletons (so each `< k` rank is its
+    group's inf) and every `≥ k` group-inf stays `≥ k`, so the ranks counted
+    below a `< k` rank coincide.  Consequently the `< k` rank-values — hence
+    the k-cuts — are identical between the identity and σ pipelines. -/
+lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
+    (σ : MergeSpec ps k)
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
+    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (i : ℕ) (hi : i < ps.length) (hik : (ps[i]'hi).r < k) :
+    ((normalize (mergeSlice ps σ))[(σ.grp ⟨i, hi⟩ : ℕ)]'
+      (by
+        rw [normalize_length, mergeSlice_length]
+        exact Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨i, hi⟩))).r
+      = ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r := by
+  have hbm : (σ.grp ⟨i, hi⟩ : ℕ) < (mergeSlice ps σ).length := by
+    rw [mergeSlice_length]
+    exact Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨i, hi⟩)
+  -- the merged slice's rank-injectivity in the ℕ-getElem form
+  have h_inj_m : ∀ (a b : ℕ) (ha : a < (mergeSlice ps σ).length)
+      (hb : b < (mergeSlice ps σ).length), a ≠ b →
+      ((mergeSlice ps σ)[a]'ha).r ≠ ((mergeSlice ps σ)[b]'hb).r := by
+    intro a b ha hb hab hcon
+    have hbg : (mergeSlice ps σ).length = σ.grpMax + 1 := mergeSlice_length σ
+    have hA : a < σ.grpMax + 1 := by rw [hbg] at ha; exact ha
+    have hB : b < σ.grpMax + 1 := by rw [hbg] at hb; exact hb
+    have hfin := mergedEntry_rank_ne_of_ne σ h_inj ⟨a, hA⟩ ⟨b, hB⟩ hab
+    rw [mergeSlice_getElem σ ⟨a, hA⟩ ha, mergeSlice_getElem σ ⟨b, hB⟩ hb] at hcon
+    exact hfin hcon
+  -- every v < k is a merged rank (it is a <k pruned rank, hence its own
+  -- singleton group's inf)
+  have h_val_m : ∀ v : ℕ, v < k → v ∈ (mergeSlice ps σ).map (·.r) := by
+    intro v hv
+    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val v hv)
+    obtain ⟨m, hm, hm_eq⟩ := List.mem_iff_getElem.mp he_mem
+    have hmv : (ps[(⟨m, hm⟩ : Fin ps.length)]'hm).r = v := by
+      rw [← hm_eq] at he_r; exact he_r
+    have hinf := mergedEntry_rank_eq_of_lt_k σ ⟨m, hm⟩ (by rw [hmv]; exact hv)
+    refine List.mem_map.mpr ⟨mergedEntry ps σ ⟨σ.grp ⟨m, hm⟩,
+      mergeSlotOf_lt_grpMax σ ⟨m, hm⟩⟩, ?_, ?_⟩
+    · rw [mergeSlice_eq]; exact List.mem_ofFn.mpr ⟨_, rfl⟩
+    · exact hinf.trans hmv
+  -- hence at least k merged ranks are < k
+  have hfrozen_m : k ≤ ((mergeSlice ps σ).filter (fun e => e.r < k)).length := by
+    have hsub : ((mergeSlice ps σ).filter (fun e => e.r < k)).Sublist (mergeSlice ps σ) :=
+      List.filter_sublist
+    have hnodup : (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).Nodup :=
+      (mergeSlice_ranks_nodup σ h_inj).sublist (List.Sublist.map (·.r) hsub)
+    have hcard : (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).toFinset.card
+        = (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).length :=
+      List.toFinset_card_of_nodup hnodup
+    have hrange : Finset.range k ⊆
+        (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).toFinset := by
+      intro v hv
+      rw [Finset.mem_range] at hv
+      obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val_m v (by omega))
+      rw [List.mem_toFinset, List.mem_map]
+      refine ⟨e, List.mem_filter.mpr ⟨he_mem, ?_⟩, he_r⟩
+      rw [he_r]
+      exact decide_eq_true_iff.mpr hv
+    have hle := Finset.card_le_card hrange
+    rw [hcard, Finset.card_range] at hle
+    rw [List.length_map] at hle
+    exact hle
+  -- the group of i is the singleton {i}, so its merged rank is (ps[i]).r < k
+  have hget_eq_entry : (mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm
+      = mergedEntry ps σ ⟨σ.grp ⟨i, hi⟩, mergeSlotOf_lt_grpMax σ ⟨i, hi⟩⟩ :=
+    mergeSlice_getElem σ ⟨σ.grp ⟨i, hi⟩, mergeSlotOf_lt_grpMax σ ⟨i, hi⟩⟩ hbm
+  have hmg_r : ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r = (ps[i]'hi).r := by
+    rw [hget_eq_entry, mergedEntry_rank_eq_of_lt_k σ ⟨i, hi⟩ hik]
+    rfl
+  have hik_m : ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r < k := by
+    rw [hmg_r]; exact hik
+  have hmerged := normalize_dense_rank_eq_of_lt_k (mergeSlice ps σ) h_inj_m k
+    hfrozen_m h_val_m (σ.grp ⟨i, hi⟩) hbm hik_m
+  have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj k hfrozen h_val i hi hik
+  rw [hmerged, hmg_r, hplain]
+
 
 /-- **`normalize` respects the rank preorder (det:436):** if `ps[j].r < ps[k].r`
     then the new rank of `j` is strictly less than the new rank of `k`.
