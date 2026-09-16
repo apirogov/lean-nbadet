@@ -97,7 +97,7 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
-## M-STATUS (Sep 16 — M5.2 LANDED, committed 64e85f7)
+## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 LANDED, commits 64e85f7 / 4797f86)
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
@@ -136,15 +136,33 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `GroupAdmissible`'s C1 (the interval collapses to `[e_g, e_g + 1)` so both
   i and l equal `e_g`); eq_k_right via C2 + by_contra) + `maxCollapseStrategy`.
 - **NOT LANDED (the remaining WP-M mass):**
-  - M4 (the engine migration): `step_profile_mono`'s local pipeline still
-    replicates the identity form (`let ns := normalize pr.slice`); the
-    ψ-family (`hpsi`, codomain = the pruned-normalized length) and the
-    slot-σ counts index the NEW component by pr.slice-positions.  Under a
-    real merge these need the slot-map composition (`grp` of the spec):
-    `ψM j := σ.grp (ψ j)` — C1 (`mergedEntry_of_lt_k`) gives the <k
-    preservation; the ≥k seam needs the coalescing case analysis (LC(p) and
-    RC(p) can share a group when both ranks are ≥ k — the adjacency
-    `u_rc = u_lc + 1` becomes `grp u_rc = grp u_lc ∨ = +1`).
+  - M4.4 (the engine migration — the remaining M4 mass): the M4.1–M4.3
+    slot-map lemmas are LANDED (committed 4797f86: `mergeSlotOf` into the
+    merged-slice length space, `mergeSlotOf_le`, `mergeSlice_get_of_lt_k`,
+    `mergeSlotOf_inj_of_lt_k`, `mergedEntry_rank_eq_k`).  The engine-side
+    rework of `step_profile_mono` (Soundness.lean:1853) then proceeds fact by
+    fact — the current identity-pipeline facts and their merge-transports:
+    * `h_ψ_s`/`h_ψ_r_exact` (the pruned entry at `ψ j` = rightChild with the
+      old rank): transport VERBATIM through `mergeSlice_get_of_lt_k` — the
+      merged entry at `ψM j := mergeSlotOf σ (ψ j)` IS the pruned entry at
+      `ψ j` (C1 singleton group), so set AND rank are preserved with
+      EQUALITY (stronger than the current ≤).
+    * `h_ψ_rank` (the ≤ rank drop): for `< k` positions this becomes an
+      EQUALITY via the same route; keep the ≤ statement for the shared form.
+    * `h_ψ_pos_lt` (strict position monotonicity): `mergeSlotOf` is only
+      monotone (≤) in general, but `< k` positions sit in SINGLETON groups
+      (C1), so `mergeSlotOf_inj_of_lt_k` + `mergeSlotOf_le` give the strict
+      `<` on the merged slots.
+    * the ≥k seam (the RC/LC adjacency `u_rc = u_lc + 1`): becomes
+      `mergeSlotOf σ u_lc ≤ mergeSlotOf σ u_rc ≤ mergeSlotOf σ u_lc + 1`
+      (mono + noSkip) — the two cases (coalesced `=` vs separate `+1`) —
+      this is where `step_profile_mono`'s k-cut argument needs the new
+      case analysis.
+    * the slot-σ counts (the `hcount_mono`/σ-atom machinery at
+      Soundness.lean:2697): counts aggregate by group under the merge —
+      restate against the merged slots.
+    * the 20 `(identityMergeStrategy Q)` insertions from M2 revert to the
+      σ-threaded forms mechanically once the engine facts transport.
   - M5: the Safra strategy (green-subtree intervals via `leftBound` + G) and
     the σ-general `macroStateSeq`/`soundness` packaging (M5.2 maximal
     collapse is DONE).
