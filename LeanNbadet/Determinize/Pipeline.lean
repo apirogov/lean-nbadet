@@ -2407,6 +2407,44 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
   have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj k hfrozen h_val i hi hik
   rw [hmerged, hmg_r, hplain]
 
+open Classical in
+/-- **The per-step `< k` transport (M4.4b):** a `< k` position's entry
+    survives the merge-normalize pipeline with its set preserved exactly and
+    its dense rank unchanged — the form the engine's position-map transport
+    composes with (the σ-component's `< k` region coincides with the identity
+    pipeline's). -/
+lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
+    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (p : ℕ) (hp : p < ps.length) (hpk : (ps[p]'hp).r < k) :
+    ((normalize (mergeSlice ps σ))[(σ.grp ⟨p, hp⟩ : ℕ)]'
+      (by
+        rw [normalize_length, mergeSlice_length]
+        exact Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨p, hp⟩))).s
+      = (ps[p]'hp).s
+    ∧ ((normalize (mergeSlice ps σ))[(σ.grp ⟨p, hp⟩ : ℕ)]'
+      (by
+        rw [normalize_length, mergeSlice_length]
+        exact Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨p, hp⟩))).r
+      = ((normalize ps)[p]'(by rw [normalize_length ps]; exact hp)).r := by
+  have hbmg : (σ.grp ⟨p, hp⟩ : ℕ) < (mergeSlice ps σ).length := by
+    rw [mergeSlice_length]
+    exact Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨p, hp⟩)
+  have hbm : (σ.grp ⟨p, hp⟩ : ℕ) < (normalize (mergeSlice ps σ)).length := by
+    rw [normalize_length]; exact hbmg
+  refine ⟨?_, ?_⟩
+  · -- the set part: normalize keeps .s positionwise, the merged slot's set is
+    -- the <k position's set (C1 singleton)
+    have h1 := normalize_get_s (mergeSlice ps σ) (σ.grp ⟨p, hp⟩) hbmg
+    have h2 := mergeSlice_getElem σ ⟨σ.grp ⟨p, hp⟩, by
+      rw [mergeSlice_length] at hbmg; exact hbmg⟩ hbmg
+    have h3 := mergedEntry_of_lt_k σ ⟨p, hp⟩ hpk
+    exact h1.trans ((congrArg (fun e => (e : PreEntry Q).s) h2).trans
+      (congrArg (fun e => (e : PreEntry Q).s) h3))
+  · -- the rank part: the count-equality
+    exact mergeSlice_dense_rank_eq_of_lt_k σ h_inj hfrozen h_val p hp hpk
 
 /-- **`normalize` respects the rank preorder (det:436):** if `ps[j].r < ps[k].r`
     then the new rank of `j` is strictly less than the new rank of `k`.
