@@ -147,10 +147,28 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   ranks' pairwise distinctness — this is the `h_inj` supplier that lets the
   normalize machinery (`normalize_rank_lt_iff`, `normalize_rank_injective`,
   the dense-rank facts) apply to the merged slice.
-- Remaining M4.4 mass (the engine rework itself): `step_profile_mono`'s
-  σ-version over `profileAtσ` — the ψ-family transports per the fact-map
-  below; the `hsurj`-count sites are replaced by the sInf-bridge; the 20
-  `(identityMergeStrategy Q)` insertions revert mechanically.
+### M4.4b-3 (the engine-facing σ-general ψ-family) — LANDED
+- `stepMergeSpec` (the strategy's MergeSpec for one step), `hpsiσ` (the
+  slot-map image of the `rc_survives_position` witness), `hpsiσ_val`,
+  `pruned_ranks_dense_of_lt_k`, and **`hpsiσ_trans_lt_k`**: at the slot-map
+  image, the merged-normalized transition slice carries the right child's
+  SET exactly and the same dense RANK as the identity pipeline.  This is the
+  per-position engine fact — the σ-general `step_profile_mono` composes it.
+- Extracted `filter_lt_length_ge_of_dense` (the frozen-count pigeonhole) and
+  stripped the vestigial `hfrozen` hypothesis (it was never used in
+  `normalize_dense_rank_eq_of_lt_k`'s body) from three lemmas.
+- **NEW GOTCHAS (for the engine-rework agent)**: `simp only [hj]` on a
+  getElem-index equation GENERALIZES the dependent bound proofs but inserts
+  `Eq.mpr` casts that BLOCK the subsequent `exact` (transport poison) — the
+  working route is term-level: `rfl`-bridge getElem↔List.get, then
+  `congrArg (l.get) (Fin.ext hj)` to move the Fin index (the Fin's type is
+  constant, so no motive issue), then `rw` the WHOLE PreEntry value via
+  `congrArg (fun e : PreEntry Q => e.s)`.  Also confirmed again: `set`-fvars
+  are OPAQUE to defeq when the goal was stated with explicit forms —
+  instantiate helper lemmas with the EXPLICIT terms, not the set-fvars.
+- Remaining: the ≥k seam facts (the sInf-bridges at the engine level), the
+  strict ψσ monotonicity (rc_pos_monotone + the singleton slots), then the
+  step_profile_mono σ-rework over profileAtσ.
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
