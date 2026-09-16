@@ -97,7 +97,33 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
-## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 + M4.4a LANDED, commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8)
+## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 + M4.4a + M4.4b bridges LANDED, commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8 / a5a3fbe / 5b3a033 / 04f14b9)
+
+### M4.4b-1/2 (the per-step `<k` transport bridges) — LANDED
+- `mergeSlice_dense_rank_eq_of_lt_k` (Pipeline.lean, after
+  `normalize_order_respecting`'s region): a `< k` position's dense rank is
+  IDENTICAL in the merged-normalized and plain normalize outputs — all `< k`
+  groups are C1 singletons so each `< k` rank is its own group's inf, every
+  `≥ k` group-inf stays `≥ k`, hence the counts below a `< k` rank coincide.
+  Proven by applying `normalize_dense_rank_eq_of_lt_k` to BOTH slices with
+  `mergeSlice_ranks_nodup` as the `h_inj` supplier and a pigeonhole
+  (`range k ⊆ merged <k ranks`) for the frozen count.
+- `mergedEntry_rank_eq_of_lt_k`: the `<k` corollary of `mergedEntry_of_lt_k`.
+- `mergeSlice_trans_lt_k_get`: the combined per-step transport — a `< k`
+  position's entry survives merge+normalize with its SET exact and its dense
+  RANK unchanged. Stated at the PURE MergeSpec level (no strategy/step/prune
+  in the signature) — the engine instantiates it with
+  `σs.choose (prune (step …)).slice … ` over the pruned slice and gets the
+  `transSliceM`-form definitionally.
+- **Consequence (the architecture for the remaining engine rework):** the
+  σ-component's `< k` region IS the identity component's `< k` region
+  reindexed by the slot map (same sets, same ranks, same relative order) —
+  so `kcut(profileAtσ i) = kcut(profileAt i)` is the target invariant; the
+  σ-general soundness then reduces to the already-proven identity soundness
+  modulo the slot-map reindexing. The ψM-transport in `step_profile_mono`
+  composes `mergeSlotOf σ'` with the identity ψ and applies
+  `mergeSlice_trans_lt_k_get` for sets+ranks; the `≥ k` seam facts come from
+  `mergedEntry_rank_lt_iff_exists_lt`.
 
 ### M4.4a (the σ-general construction-sequence foundation) — LANDED
 - `macroStateSeqσ nba σ ms0 w htrans` (the strategy-parametrized sequence,
