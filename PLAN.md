@@ -97,7 +97,7 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
-## M-STATUS (Sep 12, night — M1 + M2 LANDED, committed)
+## M-STATUS (Sep 16 — M5.2 LANDED, committed 64e85f7)
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
@@ -120,6 +120,21 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `macroTransitionMS_rank_eq_r`); `macroStateSeq` routes through it; the
   whole soundness engine compiles UNCHANGED on it.  The full project builds
   green, 0 sorries.
+- **M5.2 ✅ LANDED** (maximal collapse, det:1264–1268): `GroupAdmissible`
+  (C1/C2 for an interval `[a,b)`, Fin-indexed) + `GroupAdmissible_singleton`;
+  `groupEnd` = the largest admissible end (`Nat.findGreatest`, `open
+  Classical` scoped in `section MaxCollapse` so the def+lemmas share the
+  instance) with `groupEnd_le`/`groupEnd_spec` (admissible when nondegenerate
+  + maximality)/`groupEnd_ge_succ` (≥ a+1 from the singleton group);
+  `maxEnds` (e₀ = 0, e_{j+1} = groupEnd eⱼ) with `maxEnds_le`/`maxEnds_eq_len`
+  (flat once it reaches `ps.length`)/`maxEnds_ge` (min j length ≤ eⱼ)/
+  `maxEnds_mono`/`maxEnds_len_of_ge`; `maxGrp` = the greedy label (`Nat.find`:
+  the least j with i < e_{j+1}; **takes `i : Fin ps.length`** — the ∃-witness
+  needs `i.isLt`) with `maxGrp_spec_lt/ge` and the charac-iff; and
+  `maxCollapseSpec` (mono by the interval-structure + `maxEnds_mono`; start0
+  via `maxGrp_zero`; noSkip by the two find-witness cases; lt_k_single via
+  `GroupAdmissible`'s C1 (the interval collapses to `[e_g, e_g + 1)` so both
+  i and l equal `e_g`); eq_k_right via C2 + by_contra) + `maxCollapseStrategy`.
 - **NOT LANDED (the remaining WP-M mass):**
   - M4 (the engine migration): `step_profile_mono`'s local pipeline still
     replicates the identity form (`let ns := normalize pr.slice`); the
@@ -130,9 +145,9 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
     preservation; the ≥k seam needs the coalescing case analysis (LC(p) and
     RC(p) can share a group when both ranks are ≥ k — the adjacency
     `u_rc = u_lc + 1` becomes `grp u_rc = grp u_lc ∨ = +1`).
-  - M5: the two nontrivial strategies (Safra subtrees via `leftBound` + G;
-    greedy maximal collapse) + the σ-general `macroStateSeq`/`soundness`
-    packaging.
+  - M5: the Safra strategy (green-subtree intervals via `leftBound` + G) and
+    the σ-general `macroStateSeq`/`soundness` packaging (M5.2 maximal
+    collapse is DONE).
 - **GOTCHAS hit this session (for the M4 agent)**: structure-field
   `by omega` does NOT see earlier ∀-binder hypotheses (postponed
   anonymous-constructor elaboration) — bind the hypothesis and reference it
@@ -143,6 +158,27 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `simp only` (which generalizes proof terms); `List.getElem_ofFn` takes the
   bound-proof explicitly; parameterize getElem-lemmas by their bound-proof
   so `rw` can match.
+- **GOTCHAS from M5.2 (for the M5.1/M4 agents)**: `Nat.find`/`Nat.find_min`
+  take the PREDICATE as an IMPLICIT — a bare `Nat.find (witness-term)` fails
+  to synthesize `DecidablePred p` (the instance elaborates before the
+  witness's type is known) — use the `@Nat.find (fun n => …) _ witness`
+  form or pin the predicate via the expected type; a `have h := lemma …`
+  whose statement's implicit args (e.g. `k`) appear ONLY in the RESULT type
+  fails to infer them — annotate the have's type explicitly; omega does NOT
+  identify `f (m + 1 + 1)` with `f (m + 2)` (no congruence over function
+  arguments) — bridge syntactic forms with a `have`-ascription (`h' : f
+  (m+1+1) … := h` is accepted by DEFEQ); omega does not propagate an
+  index-equality (`a = 0`) into the atom `f a` — rewrite the goal first
+  (`rw [Nat.le_zero.mp hab]`); `induction hab` where `hab : a ≤ b`
+  GENERALIZES a and b and mangles the IH-linkage — induct on the larger
+  index with the smaller fixed, then case-split `a = b+1` vs `a ≤ b`;
+  `rw` auto-closes the refl-goal it produces (drop the redundant
+  `exact le_refl`); structure-instance field goals mention earlier fields
+  via INACCESSIBLE fvars (`ps_ne` is NOT a usable identifier) — pass `_`
+  and let unification instantiate, or state a helper taking the Fin-element
+  explicitly (`maxGrp_zero hne _ rfl`); the same unifier-vs-omega gap means
+  atom-bridging haves (`hmgrfl : maxGrp i = Nat.find … := rfl`) are needed
+  before `Nat.find_min`'s side conditions.
 
 ## M.1 Core definitions (Pipeline.lean, new section after `merge`)
 
