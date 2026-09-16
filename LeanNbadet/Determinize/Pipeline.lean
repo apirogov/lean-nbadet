@@ -1370,6 +1370,38 @@ lemma mergedEntry_rank_lt_iff_exists_lt {ps : PreSlice Q} {k : ℕ}
     exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi) hlt
 
 
+/-- **The merged ranks are pairwise distinct:** distinct groups' infs are
+    ranks of disjoint positions, and the pruned ranks are pairwise distinct.
+    This is the σ-general substitute for `prune_ranks_nodup` — the normalize
+    machinery downstream (`normalize_rank_lt_iff`, `normalize_rank_injective`,
+    the dense-rank facts) consumes it as the `h_inj` hypothesis. -/
+lemma mergedEntry_rank_ne_of_ne {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (h : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (i j : Fin (σ.grpMax + 1)) (hij : (i : ℕ) ≠ (j : ℕ)) :
+    (mergedEntry ps σ i).r ≠ (mergedEntry ps σ j).r := by
+  obtain ⟨m, hm, hr⟩ := mergedEntry_rank_mem σ i
+  obtain ⟨m', hm', hr'⟩ := mergedEntry_rank_mem σ j
+  intro hcon
+  have hgrp : m ≠ m' := by
+    intro heq
+    apply hij
+    rw [← hm, ← hm', heq]
+  have h1 : (ps[m]'m.isLt).r = (mergedEntry ps σ i).r := hr.symm
+  have h2 : (ps[m']'m'.isLt).r = (mergedEntry ps σ j).r := hr'.symm
+  exact h m m' m.isLt m'.isLt (fun he => hgrp (Fin.eq_of_val_eq he))
+    (h1.trans (hcon.trans h2.symm))
+
+lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (h : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    ((mergeSlice ps σ).map (·.r)).Nodup := by
+  rw [mergeSlice_eq, List.map_ofFn, List.nodup_ofFn]
+  intro i j hij
+  by_contra hne
+  exact absurd hij (mergedEntry_rank_ne_of_ne σ h i j (fun he => hne (Fin.ext he)))
+
+
 /-! ### the identity spec (M1.4) -/
 
 /-- The identity (Muller–Schupp) merge spec: every position is its own group
