@@ -2044,8 +2044,7 @@ lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (k : ℕ) (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
-    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (k : ℕ) (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (i : ℕ) (hi : i < ps.length) (hr : (ps[i]'hi).r < k) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r = (ps[i]'hi).r := by
   simp only [normalize, List.getElem_mapIdx]
@@ -2326,6 +2325,34 @@ private lemma filter_lt_add_filter_eq_le_of_lt (l : List (PreEntry Q)) (rj rk : 
           rw [h3, h4, h6]; omega
 
 open Classical in
+/-- **The frozen-count pigeonhole:** if every value `v < k` occurs as a rank
+    and the ranks are pairwise distinct, then at least `k` entries have rank
+    `< k` — the `hfrozen` hypothesis-form the dense-rank lemmas consume. -/
+lemma filter_lt_length_ge_of_dense {ps : PreSlice Q} (k : ℕ)
+    (h_nodup : (ps.map (·.r)).Nodup)
+    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r)) :
+    k ≤ (ps.filter (fun e => e.r < k)).length := by
+  have hsub : (ps.filter (fun e => e.r < k)).Sublist ps := List.filter_sublist
+  have hnodup : ((ps.filter (fun e => e.r < k)).map (·.r)).Nodup :=
+    h_nodup.sublist (List.Sublist.map (·.r) hsub)
+  have hcard : ((ps.filter (fun e => e.r < k)).map (·.r)).toFinset.card
+      = ((ps.filter (fun e => e.r < k)).map (·.r)).length :=
+    List.toFinset_card_of_nodup hnodup
+  have hrange : Finset.range k ⊆
+      ((ps.filter (fun e => e.r < k)).map (·.r)).toFinset := by
+    intro v hv
+    rw [Finset.mem_range] at hv
+    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val v (by omega))
+    rw [List.mem_toFinset, List.mem_map]
+    refine ⟨e, List.mem_filter.mpr ⟨he_mem, ?_⟩, he_r⟩
+    rw [he_r]
+    exact decide_eq_true_iff.mpr (by omega)
+  have hle := Finset.card_le_card hrange
+  rw [hcard, Finset.card_range] at hle
+  rw [List.length_map] at hle
+  exact hle
+
+open Classical in
 /-- **The σ-general count-equality (M4.4b's bridge):** a `< k` position's
     dense rank is the same in the merged-normalized and the plain normalize
     outputs.  All `< k` groups are C1-singletons (so each `< k` rank is its
@@ -2336,7 +2363,6 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
     (σ : MergeSpec ps k)
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
     (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (i : ℕ) (hi : i < ps.length) (hik : (ps[i]'hi).r < k) :
     ((normalize (mergeSlice ps σ))[(σ.grp ⟨i, hi⟩ : ℕ)]'
@@ -2371,28 +2397,6 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
       mergeSlotOf_lt_grpMax σ ⟨m, hm⟩⟩, ?_, ?_⟩
     · rw [mergeSlice_eq]; exact List.mem_ofFn.mpr ⟨_, rfl⟩
     · exact hinf.trans hmv
-  -- hence at least k merged ranks are < k
-  have hfrozen_m : k ≤ ((mergeSlice ps σ).filter (fun e => e.r < k)).length := by
-    have hsub : ((mergeSlice ps σ).filter (fun e => e.r < k)).Sublist (mergeSlice ps σ) :=
-      List.filter_sublist
-    have hnodup : (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).Nodup :=
-      (mergeSlice_ranks_nodup σ h_inj).sublist (List.Sublist.map (·.r) hsub)
-    have hcard : (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).toFinset.card
-        = (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).length :=
-      List.toFinset_card_of_nodup hnodup
-    have hrange : Finset.range k ⊆
-        (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).toFinset := by
-      intro v hv
-      rw [Finset.mem_range] at hv
-      obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val_m v (by omega))
-      rw [List.mem_toFinset, List.mem_map]
-      refine ⟨e, List.mem_filter.mpr ⟨he_mem, ?_⟩, he_r⟩
-      rw [he_r]
-      exact decide_eq_true_iff.mpr hv
-    have hle := Finset.card_le_card hrange
-    rw [hcard, Finset.card_range] at hle
-    rw [List.length_map] at hle
-    exact hle
   -- the group of i is the singleton {i}, so its merged rank is (ps[i]).r < k
   have hget_eq_entry : (mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm
       = mergedEntry ps σ ⟨σ.grp ⟨i, hi⟩, mergeSlotOf_lt_grpMax σ ⟨i, hi⟩⟩ :=
@@ -2403,8 +2407,8 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
   have hik_m : ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r < k := by
     rw [hmg_r]; exact hik
   have hmerged := normalize_dense_rank_eq_of_lt_k (mergeSlice ps σ) h_inj_m k
-    hfrozen_m h_val_m (σ.grp ⟨i, hi⟩) hbm hik_m
-  have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj k hfrozen h_val i hi hik
+    h_val_m (σ.grp ⟨i, hi⟩) hbm hik_m
+  have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj k h_val i hi hik
   rw [hmerged, hmg_r, hplain]
 
 open Classical in
@@ -2416,7 +2420,6 @@ open Classical in
 lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (hfrozen : k ≤ (ps.filter (fun e => e.r < k)).length)
     (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (p : ℕ) (hp : p < ps.length) (hpk : (ps[p]'hp).r < k) :
     ((normalize (mergeSlice ps σ))[(σ.grp ⟨p, hp⟩ : ℕ)]'
@@ -2444,7 +2447,7 @@ lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k
     exact h1.trans ((congrArg (fun e => (e : PreEntry Q).s) h2).trans
       (congrArg (fun e => (e : PreEntry Q).s) h3))
   · -- the rank part: the count-equality
-    exact mergeSlice_dense_rank_eq_of_lt_k σ h_inj hfrozen h_val p hp hpk
+    exact mergeSlice_dense_rank_eq_of_lt_k σ h_inj h_val p hp hpk
 
 /-- **`normalize` respects the rank preorder (det:436):** if `ps[j].r < ps[k].r`
     then the new rank of `j` is strictly less than the new rank of `k`.

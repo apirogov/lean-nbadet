@@ -5321,7 +5321,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
             = ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
               (w i))).slice[(z : ℕ)]'hz_len).r := by
           have hkey := normalize_dense_rank_eq_of_lt_k (prune (step nba
-            (macroStateSeq nba ms0 w htrans i).comp (w i))).slice h_dist k hfz
+            (macroStateSeq nba ms0 w htrans i).comp (w i))).slice h_dist k
             h_val (z : ℕ) hz_len hz_raw_lt
           convert hkey using 2 <;> rfl
         -- (3) provenance: the raw comes from a nonempty step entry e

@@ -203,6 +203,171 @@ noncomputable def hpsi {poolSize : ℕ}
     else ⟨0, hpos⟩
 
 
+/-! ## The σ-general position map ψσ (WP-M M4.4b) -/
+
+/-- The strategy's merge spec for one pipeline step (named once so the
+    σ-general ψ-statements stay short; defeq to the `σs.choose` application
+    inside `transSliceM`/`msComponentTransition`). -/
+noncomputable def stepMergeSpec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hne : 0 < (prune (step nba c x)).slice.length) :
+    MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank :=
+  σs.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+    (prune (step nba c x)).green hne
+
+/-- **The σ-general position map ψσ (det:1482–1490 under merge):** for a
+    `< k` position `j`, ψσ j is the slot-map image of the surviving pruned
+    position of `rightChild c j x` — the σ-component's index of the same
+    state-set (the `< k` groups are C1 singletons, so the slot map is exact
+    there).  Codomain: the merged-normalized slice's index space, the same
+    space as `msComponentTransition`'s pool size. -/
+noncomputable def hpsiσ {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) :
+    Fin c.arity → Fin (normalize (mergeSlice (prune (step nba c x)).slice
+      (stepMergeSpec nba c x σs
+        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).length :=
+  fun j =>
+    if hjk : (c.rank j : ℕ) < k then
+      have h_surv := rc_survives_position nba c x k j hdom hjk
+      have hne : 0 < (prune (step nba c x)).slice.length := by
+        have hlen := normalize_length (prune (step nba c x)).slice; omega
+      have hb : ((stepMergeSpec nba c x σs hne).grp
+          ⟨h_surv.choose, h_surv.choose_spec.choose⟩ : ℕ)
+          < (normalize (mergeSlice (prune (step nba c x)).slice
+              (stepMergeSpec nba c x σs hne))).length := by
+        rw [normalize_length, mergeSlice_length]
+        exact Nat.lt_succ_of_le
+          ((stepMergeSpec nba c x σs hne).grp_le_grpMax
+            ⟨h_surv.choose, h_surv.choose_spec.choose⟩)
+      ⟨(stepMergeSpec nba c x σs hne).grp ⟨h_surv.choose, h_surv.choose_spec.choose⟩, hb⟩
+    else
+      have hne : 0 < (prune (step nba c x)).slice.length := by
+        have hlen := normalize_length (prune (step nba c x)).slice; omega
+      have hb : (0 : ℕ) < (normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne))).length := by
+        rw [normalize_length, mergeSlice_length]; omega
+      ⟨0, hb⟩
+
+/-- ψσ j at a `< k` position is the slot-map image of the
+    `rc_survives_position` witness (the definitional core of the σ-family). -/
+lemma hpsiσ_val {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    (hpsiσ nba c x σs hpos k hdom j).val =
+      (stepMergeSpec nba c x σs
+        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp
+        ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+          (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ := by
+  unfold hpsiσ
+  rw [dif_pos hjk]
+
+/-- Every value `v < k` occurs as a pruned rank: `v` is an old rank (density)
+    whose right child survives (`k ≤ domRank`). -/
+lemma pruned_ranks_dense_of_lt_k {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (hk_arity : k ≤ c.arity)
+    (hsurj : ∀ v : ℕ, v < c.arity → ∃ j : Fin c.arity, (c.rank j : ℕ) = v) :
+    ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r) := by
+  intro v hv
+  have hv' : v < c.arity := by omega
+  obtain ⟨j, hj⟩ := hsurj v hv'
+  have hjk : (c.rank j : ℕ) < k := by rw [hj]; omega
+  obtain ⟨idx, hidx, _, hidx_r⟩ := rc_survives_position_exact nba c x k j hdom hjk
+  exact List.mem_map.mpr ⟨(prune (step nba c x)).slice.get ⟨idx, hidx⟩,
+    List.get_mem _ ⟨idx, hidx⟩, hidx_r.trans hj⟩
+
+/-- **The σ-transition keeps `< k` sets and ranks (M4.4b, engine-facing):**
+    at the slot-map image ψσ j of a `< k` position, the merged-normalized
+    transition slice carries the right child's set exactly and the same dense
+    rank as the identity pipeline — so the σ-component's `< k` region is the
+    identity component's `< k` region, reindexed by the slot map. -/
+lemma hpsiσ_trans_lt_k {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+      (hpsiσ nba c x σs hpos k hdom j).isLt).s = rightChild nba c j x
+    ∧ ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+      (hpsiσ nba c x σs hpos k hdom j).isLt).r
+      = ((normalize (prune (step nba c x)).slice).get
+        ⟨(rc_survives_position nba c x k j hdom hjk).choose, by
+          rw [normalize_length]
+          exact (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice; omega
+  obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
+    rc_survives_position_exact nba c x k j hdom hjk
+  have hinj := prune_slice_set_injective (step nba c x)
+    (step_pairwise_disjoint nba c x)
+  have hsurv_s : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).s
+      = rightChild nba c j x :=
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose_spec.1
+  have hsurv_eq : (rc_survives_position nba c x k j hdom hjk).choose = idx :=
+    hinj _ idx _ hidx (hsurv_s.trans hidx_s.symm)
+  -- the pruned rank at the survivor is the old rank < k (same position as idx)
+  have hpk : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r < k := by
+    have hfe : (⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ :
+        Fin (prune (step nba c x)).slice.length) = ⟨idx, hidx⟩ := Fin.ext hsurv_eq
+    rw [hfe, hidx_r]; exact hjk
+  -- the transport lemma applied at the survivor position (its k is the
+  -- merge spec's domRank; the survivor's rank < k ≤ domRank)
+  have hps_nodup : ((step nba c x).map (·.r)).Nodup := step_ranks_nodup_gen nba c x
+  have hpr_nodup : (((prune (step nba c x)).slice).map (·.r)).Nodup :=
+    prune_ranks_nodup _ hps_nodup
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
+  have hpk_dr : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+      < (prune (step nba c x)).domRank := by
+    have h1 := hpk
+    have h2 := hdom
+    omega
+  have hkey := mergeSlice_trans_lt_k_get (stepMergeSpec nba c x σs hne) h_inj h_val
+    (rc_survives_position nba c x k j hdom hjk).choose
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose hpk_dr
+  -- term-level bridges (no motive issues): the goal's getElem IS the plain
+  -- List.get (rfl), and the ψσ index IS the slot-map image (Fin.ext), so the
+  -- whole getElem value transports by congrArg on the PreEntry
+  have hj := hpsiσ_val nba c x σs hpos k hdom hjk
+  have hdefeq : ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+      (hpsiσ nba c x σs hpos k hdom j).isLt)
+      = (transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j) := rfl
+  have hts_get : (transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j)
+      = (normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne))).get
+        ⟨((stepMergeSpec nba c x σs hne).grp
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ : ℕ),
+          (by
+            rw [normalize_length, mergeSlice_length]
+            exact Nat.lt_succ_of_le ((stepMergeSpec nba c x σs hne).grp_le_grpMax
+              ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+                (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩))⟩ := by
+    refine congrArg (transSliceM nba c x σs hpos).get ?_
+    exact Fin.ext hj
+  refine ⟨?_, ?_⟩
+  · rw [hdefeq, hts_get]
+    exact hkey.1.trans hsurv_s
+  · rw [hdefeq, hts_get]
+    exact hkey.2
+
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
