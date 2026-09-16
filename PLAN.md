@@ -166,9 +166,18 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `congrArg (fun e : PreEntry Q => e.s)`.  Also confirmed again: `set`-fvars
   are OPAQUE to defeq when the goal was stated with explicit forms —
   instantiate helper lemmas with the EXPLICIT terms, not the set-fvars.
-- Remaining: the ≥k seam facts (the sInf-bridges at the engine level), the
-  strict ψσ monotonicity (rc_pos_monotone + the singleton slots), then the
-  step_profile_mono σ-rework over profileAtσ.
+- `hpsiσ_pos_lt` LANDED (0165139): strict ψσ monotonicity on `< k` positions
+  (rc_pos_monotone + mergeSlotOf_le + mergeSlotOf_inj_of_lt_k), plus
+  `rc_survivor_rank` extracted (the survivor's pruned rank is the old rank).
+  The σ-ψ-family is COMPLETE: map, value, set+rank transport, monotonicity.
+- Remaining: the `step_profile_mono` σ-rework over `profileAtσ` — now fully
+  mechanical fact-swapping: the ψ-family facts are `hpsiσ_trans_lt_k` /
+  `hpsiσ_pos_lt`; the ≥k seam facts come from `mergedEntry_rank_lt_iff_exists_lt`
+  (a group with all members ≥ k has merged rank ≥ k) and the general bound
+  `#{merged ranks < v} ≤ #{pruned ranks < v}` (the coalescing drops
+  non-minimal members; equality holds below k by C1 singletons — this is the
+  count-equality lemma).  The 20 `(identityMergeStrategy Q)` insertions revert
+  mechanically.
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
