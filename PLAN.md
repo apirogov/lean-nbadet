@@ -97,6 +97,23 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 | `rank k` slot unchanged, rightmost member of its group | seam helper's ≥k count-up | C2 + min-rank rule |
 | min-of-group rank rule | pruned-value classification (`step_entry_shape` analogue) | definition |
 
+## BUILD HYGIENE (Sep 16 — commit 32940e1)
+- **The whole project builds with 0 warnings, 0 errors, 0 sorries.**  All 222
+  warnings were mechanical and were fixed, none ignored: 144 unused simp
+  arguments removed, 32 unused binders renamed `_`-prefixed (signatures
+  preserved; no named-arg callers existed), 25 `push_neg` → `push Not`,
+  4 `List.take_succ` → `List.take_add_one` (with `List.take_succ_cons` — a
+  distinct non-deprecated lemma — restored after the blanket rename),
+  `Set.inter_union_diff` → `Set.inter_union_sdiff`, 6
+  `convert … <;> rfl` → the sequential `; rfl` form, 2 genuinely dead rfl
+  suffixes and 2 dead `first`-branches deleted, 1 `simpa using h1` →
+  `simp at h1`.
+- **Linter lessons**: the `<;>` lint asks for the SEQUENTIAL `;` form, not
+  deletion — deleting the `rfl` broke 8 proofs where it does work (caught by
+  the build; only the two `rfl` the "never executed" linter flagged were
+  genuinely dead).  A blanket lemma-name rename must not catch longer names
+  with the deprecated one as a prefix (`take_succ` vs `take_succ_cons`).
+
 ## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 + M4.4a + M4.4b bridges LANDED, commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8 / a5a3fbe / 5b3a033 / 04f14b9)
 
 ### M4.4b-1/2 (the per-step `<k` transport bridges) — LANDED
