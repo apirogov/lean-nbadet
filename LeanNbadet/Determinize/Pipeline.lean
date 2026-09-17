@@ -6365,6 +6365,166 @@ lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
   exact prune_slice_rank_ge_between ps hdisj_ps B a b ha hb hab hne_b hB_win j
     hj_gt hj_lt hj hjne m hm (by rw [hjs])
 
+/-! ### M4.4c G-phase helpers (extracted once; consumed by both step proofs) -/
+
+/-- **The last nonempty entry before a target (the absorber idiom, deduped):**
+    with a nonempty entry at `base`, there is a LAST nonempty entry at some
+    `iM ∈ [base, target)`, and everything strictly between `iM` and `target`
+    is empty.  The four absorber sites of the ≥k seam (the two `Nat.find`
+    dances at the boundary cruxes, and the head comparisons) instantiate
+    this. -/
+lemma last_nonempty_before (ps : PreSlice Q)
+    (base target : ℕ) (hbase : base < target) (htgt : target < ps.length)
+    (hb : base < ps.length) (hbs : (ps[base]'hb).s.Nonempty) :
+    ∃ (iM : ℕ) (hiM : iM < ps.length),
+      base ≤ iM ∧ iM < target ∧ (ps[iM]'hiM).s.Nonempty ∧
+      ∀ (i' : ℕ), iM < i' → i' < target → ∀ (x : PreEntry Q),
+      ps[i']? = some x → ¬ x.s.Nonempty := by
+  classical
+  have hP_vac : ∀ i' : ℕ, target ≤ i' → i' < target →
+      ∀ (x : PreEntry Q), ps[i']? = some x → ¬ x.s.Nonempty :=
+    fun i' hn hi' x hx => absurd hi' (by omega)
+  have hex_p : ∃ n : ℕ, ∀ i' : ℕ, n ≤ i' → i' < target →
+      ∀ (x : PreEntry Q), ps[i']? = some x → ¬ x.s.Nonempty :=
+    ⟨target, hP_vac⟩
+  have hfind_spec : ∀ i' : ℕ, Nat.find hex_p ≤ i' → i' < target →
+      ∀ (x : PreEntry Q), ps[i']? = some x → ¬ x.s.Nonempty :=
+    Nat.find_spec hex_p
+  have hfind_le : Nat.find hex_p ≤ target := Nat.find_min' hex_p hP_vac
+  have hfind_gt : base < Nat.find hex_p := by
+    by_contra hle
+    have hle' : Nat.find hex_p ≤ base := by omega
+    have hspec := hfind_spec base hle' hbase
+    exact hspec _ (List.getElem?_eq_getElem hb) hbs
+  let iM := Nat.find hex_p - 1
+  have hiM_N : iM < target := by omega
+  have hiM_ge : base ≤ iM := by omega
+  have hiM_len : iM < ps.length := by omega
+  have hiM_some : ∃ x : PreEntry Q, ps[iM]? = some x ∧ x.s.Nonempty := by
+    by_contra hempty2
+    push Not at hempty2
+    have hpm : ∀ i' : ℕ, iM ≤ i' → i' < target →
+        ∀ (x : PreEntry Q), ps[i']? = some x → ¬ x.s.Nonempty := by
+      intro i' hi1 hi2 x hx
+      rcases Nat.lt_or_ge i' (Nat.find hex_p) with hlt | hge
+      · have hii : i' = iM := by omega
+        subst hii
+        intro hne
+        exact hne.ne_empty (hempty2 x hx)
+      · exact hfind_spec i' hge hi2 x hx
+    have hle' : iM < Nat.find hex_p := by omega
+    have hnot := Nat.find_min hex_p hle' hpm
+    omega
+  obtain ⟨x, hx_some, hxs⟩ := hiM_some
+  have hx_get : ps[iM]'hiM_len = x := by
+    have h1 : ps[iM]? = some (ps[iM]'hiM_len) := List.getElem?_eq_getElem hiM_len
+    rw [h1] at hx_some
+    exact Option.some.inj hx_some
+  have hxs_get : (ps[iM]'hiM_len).s.Nonempty := by rw [hx_get]; exact hxs
+  refine ⟨iM, hiM_len, hiM_ge, hiM_N, hxs_get, ?_⟩
+  intro i' hi1 hi2 x hx
+  exact hfind_spec i' (by omega) hi2 x hx
+
+/-- **The pruned-survivor position of a nonempty step entry (the LC/RC-case
+    opening idiom, deduped):** a nonempty step entry survives the prune at
+    some pruned position with the same set and a rank `≤` the original. -/
+lemma pruned_survivor_of_nonempty (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (E : PreEntry Q) (hE : E ∈ ps) (hE_ne : E.s.Nonempty) :
+    ∃ (u : ℕ) (hu : u < (prune ps).slice.length),
+      ((prune ps).slice[u]'hu).s = E.s ∧ ((prune ps).slice[u]'hu).r ≤ E.r := by
+  obtain ⟨e, hemem, hes, her⟩ := nonempty_entry_survives_prune_rank_le ps E hE hE_ne
+  obtain ⟨u, hu, hu_eq⟩ := List.mem_iff_getElem.mp hemem
+  exact ⟨u, hu, by rw [hu_eq]; exact hes, by rw [hu_eq]; exact her⟩
+
+/-- **The consolidated-into-green floor (deduped):** if the step's `e₀`-set
+    entry has a unique original rank and its pruned image `e₁` has a DIFFERENT
+    rank, then `e₁` was consolidated, its rank is green, hence
+    `≥ (prune ps).domRank` — no room hypothesis. -/
+lemma consolidated_green_floor (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e₀ : PreEntry Q) (he₀ : e₀ ∈ ps) (hne₀ : e₀.s.Nonempty)
+    (huni : ∀ e' ∈ ps, e'.s = e₀.s → e'.r = e₀.r)
+    (e₁ : PreEntry Q) (he₁ : e₁ ∈ (prune ps).slice) (hs₁ : e₁.s = e₀.s)
+    (hdiff : e₁.r ≠ e₀.r) :
+    (prune ps).domRank ≤ e₁.r := by
+  have h_in_empty : e₁.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+    consolidated_lt_original_in_ranksAtEmpty ps e₀ he₀ hne₀ huni e₁.r
+      ⟨e₁, he₁, hs₁, rfl⟩ hdiff
+  have h_r_in_slice : e₁.r ∈ (prune ps).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e₁, he₁, rfl⟩
+  have h_green : e₁.r ∈ (prune ps).green :=
+    (green_iff_in_slice_and_ranksAtEmpty ps e₁.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+  exact domRank_le_of_green ps e₁.r h_green
+
+/-- **LC(p)/RC(p) survivor positions are adjacent (M4.4c G2):** with both
+    children nonempty, their entries' pruned positions differ by one — L(p)
+    sits at step-index `2p`, R(p) at `2p+1`, and L(p)'s nonemptiness steps
+    the filter count. -/
+lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
+    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) (p : Fin c.arity)
+    (h_lc_ne : (leftChild nba c p x).Nonempty) (h_rc_ne : (rightChild nba c p x).Nonempty)
+    (u_lc u_rc : ℕ)
+    (hu_lc_mem : u_lc < (prune (step nba c x)).slice.length)
+    (hu_rc_mem : u_rc < (prune (step nba c x)).slice.length)
+    (hu_lc_s : ((prune (step nba c x)).slice[u_lc]'hu_lc_mem).s = leftChild nba c p x)
+    (hu_rc_s : ((prune (step nba c x)).slice[u_rc]'hu_rc_mem).s = rightChild nba c p x) :
+    u_rc = u_lc + 1 := by
+  let ps := step nba c x
+  have hdisj := step_pairwise_disjoint nba c x
+  have hinj := prune_slice_set_injective ps hdisj
+  have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c x]; omega
+  have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c x]; omega
+  have h_ps_2p : (ps[2*(p:ℕ)]'hp2) = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ := by
+    obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba c x p)
+    exact hget
+  have h_ps_2p1 : (ps[2*(p:ℕ)+1]'hp21) = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ := by
+    obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x p)
+    exact hget
+  have h_lc_ps : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by rw [h_ps_2p]; exact h_lc_ne
+  have h_rc_ps : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by rw [h_ps_2p1]; exact h_rc_ne
+  obtain ⟨a_lc, ha_lc, ha_lc_s, ha_lc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp2 h_lc_ps
+  obtain ⟨a_rc, ha_rc, ha_rc_s, ha_rc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp21 h_rc_ps
+  have ha_lc_s' : ((prune ps).slice[a_lc]'ha_lc).s = leftChild nba c p x := by
+    rw [ha_lc_s, h_ps_2p]
+  have ha_rc_s' : ((prune ps).slice[a_rc]'ha_rc).s = rightChild nba c p x := by
+    rw [ha_rc_s, h_ps_2p1]
+  have h_alc : a_lc = u_lc := hinj a_lc u_lc ha_lc hu_lc_mem (ha_lc_s'.trans hu_lc_s.symm)
+  have h_arc : a_rc = u_rc := hinj a_rc u_rc ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
+  have h_take : ps.take (2*(p:ℕ)+1) = ps.take (2*(p:ℕ)) ++ [ps[2*(p:ℕ)]'hp2] := by
+    rw [List.take_add_one,
+      show (ps[2*(p:ℕ)]? = some (ps[2*(p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
+    simp
+  have h_count : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length =
+      ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
+    have h1 : (ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty) =
+        ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)) ++
+          ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
+      rw [h_take, List.filter_append]
+    rw [h1, List.length_append]
+    have h2 : ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
+      have h_dec : decide ((ps[2*(p:ℕ)]'hp2).s.Nonempty) = true :=
+        decide_eq_true_iff.mpr h_lc_ps
+      simp [h_dec]
+    rw [h2]
+  rw [← h_arc, ← h_alc, ha_rc_eq, ha_lc_eq, h_count]
+
+/-- The Fin/get form of `prune_slice_set_injective` (the pairwise-disjoint
+    pruned slice's sets are unique per position — the ψ-iqueness idiom). -/
+lemma prune_slice_get_set_injective (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hps : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (a b : Fin (prune ps).slice.length)
+    (h : ((prune ps).slice.get a).s = ((prune ps).slice.get b).s) : a = b := by
+  have h1 : ((prune ps).slice.get a).s = ((prune ps).slice[a.val]'a.isLt).s := rfl
+  have h2 : ((prune ps).slice.get b).s = ((prune ps).slice[b.val]'b.isLt).s := rfl
+  exact Fin.ext (prune_slice_set_injective ps hps a.val b.val a.isLt b.isLt
+    (by rw [← h1, ← h2]; exact h))
+
 /-- **Order preservation (`W11`):** the surviving entries' relative order in the
     pruned slice matches their order in the input. -/
 lemma prune_slice_s_order (ps : PreSlice Q)

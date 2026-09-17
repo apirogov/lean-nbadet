@@ -78,6 +78,22 @@ noncomputable def rankProfileOf {poolSize : ℕ} (c : Component Q poolSize)
   | some i => rankProfile c i
   | none => []  -- unreachable since q ∈ Q_t
 
+/-- The profile-of-state equals the profile at its (unique) position — the
+    `idxOf` plumbing idiom (M4.4c G7, deduped: four identical copies lived
+    inside `step_profile_mono`). -/
+lemma rankProfileOf_eq_of_mem {poolSize : ℕ} (c : Component Q poolSize)
+    (q : Q) (hq : q ∈ c.Q_t) (i : Fin c.arity) (hi : q ∈ c.sets i) :
+    rankProfileOf c q hq = rankProfile c i := by
+  have hidx : c.idxOf q = some i := by
+    have h : ∃ j : Fin c.arity, q ∈ c.sets j := ⟨i, hi⟩
+    show (if h : ∃ j : Fin c.arity, q ∈ c.sets j
+          then some (Classical.choose h) else none) = some i
+    rw [dif_pos h]
+    apply congrArg
+    exact c.idxOf_unique (Classical.choose_spec h) hi
+  unfold rankProfileOf
+  rw [hidx]
+
 /-! ### Properties of `parent` and the rank tree (det:494–516) -/
 
 /-- If `parent i = some j`, then `j > i` (parent is to the right). -/

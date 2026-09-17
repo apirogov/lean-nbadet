@@ -283,6 +283,25 @@ identity side instantiates `slotty = id` and the σ side `slotty = grp`.
 | D2 `step_profile_monoσ` | the σ preamble (ψσ-family + h_val via `pruned_ranks_dense_of_lt_k` + S1 floor) + the same dispatch | ~200 |
 | D3 `hmono_stepσ` | thin wrapper mirroring `hmono_step` (the M4.4 endgame target: the σ-general soundness consumes this shape) | 60 |
 
+**File-level organization (the 6k-line monoliths end here).**  Current sizes:
+`Pipeline.lean` 7233 lines, `Soundness.lean` 6066, `ProfileTheory.lean` 2655,
+`RankTree.lean` 2052, `Hpsi.lean` 1557.  The decomposition lands in dedicated
+modules; no block lands in Soundness.lean unless it IS the eventual
+soundness assembly:
+
+| module | content | receives |
+|---|---|---|
+| `Pipeline.lean` | step/prune/normalize/merge machinery (stays; the G-helpers G3a/G4/G5/G6 live here, at the families they extend) | nothing new |
+| `Correctness/StepCtx.lean` (NEW) | the per-transition correspondence bundle + the B/C seam & child blocks | StepCtx, B1–B4, C1–C4 (they consume Pipeline+RankTree+Hpsi+ProfileTheory only) |
+| `Correctness/Hpsi.lean` | the ψ/hψσ families + G1 (window bound; needs Pipeline+RankTree) | the σ seams S1's *spec-level* part lives in Pipeline (mergedEntry floor), the sequence-level S3 in StepCtx |
+| `Correctness/Soundness.lean` | shrinks: keeps the run/sequence layer (macroStateSeq families, run_containment, profileAtσ), the boundaries (stabilization, step3_4 engine), and the two thin compositions D1/D2 + D3 | loses P2/P4 in the shrink-phase, loses B/C in the B-phase; k-by-k the ≈2k-step body dissolves into StepCtx blocks |
+| `Correctness/RankTree.lean` | pure tree/profile: G7 lands here (done) | nothing new |
+
+The B-phase's B-blocks and the δ-phase's `step_profile_monoσ`/`hmono_stepσ`
+all live in `StepCtx.lean`.  Estimated end state: `Soundness.lean` ≈ 3.9k
+lines (the 2k step body moves out), `StepCtx.lean` ≈ 1.6k, and no file gains
+more than one logical layer.
+
 **Migration phases (each ends with a green build + its own commit; nothing is
 broken mid-phase):**
 

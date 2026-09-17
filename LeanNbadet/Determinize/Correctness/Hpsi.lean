@@ -951,6 +951,67 @@ lemma hpsiσ_parent {poolSize : ℕ}
 
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
+/-- **The parent-corridor window bound (M4.4c G1):** every step entry strictly
+    between `J ≥ 2p` and the parent entry `2q+1` has rank `≥ rank p` — the
+    left-child entries in the window carry fresh ranks `poolSize + · > rank p`
+    and the right-child entries carry `rank(j/2)` with `p < j/2 < q`, so
+    `parent_interval` applies. -/
+lemma stepWindow_rank_ge {poolSize : ℕ}
+    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    {p q : Fin c.arity} (hpar : c.parent p = some q) (J : ℕ)
+    (hJp : 2*(p : ℕ) ≤ J) :
+    ∀ (j : ℕ), J < j → j < 2*(q : ℕ)+1 → ∀ (hj : j < (step nba c x).length),
+    (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r := by
+  intro j hJj hjq hj
+  have hpool_p : (c.rank p : ℕ) < poolSize := (c.rank p).isLt
+  rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
+  · -- even: j = 2*(j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
+    have hj2 : j = 2 * (j / 2) := by
+      have hdm := Nat.div_add_mod j 2
+      rw [hmod] at hdm
+      omega
+    have hr_arity : j / 2 < c.arity := by
+      have h1 : j / 2 ≤ (q : ℕ) := by omega
+      exact Nat.lt_of_le_of_lt h1 q.isLt
+    have h1 : (step nba c x)[j]? =
+        some ⟨leftChild nba c (⟨j / 2, hr_arity⟩ : Fin c.arity) x,
+          poolSize + j / 2⟩ := by
+      conv_lhs => rw [hj2]
+      exact step_getElem?_leftChild nba c x ⟨j / 2, hr_arity⟩
+    obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+    have h2 : ((step nba c x)[j]'hj).r = poolSize + j / 2 := by
+      have hEq : ((step nba c x)[j]'hj : PreEntry Q) =
+          ((step nba c x)[j]'h' : PreEntry Q) := rfl
+      rw [hEq, hget']
+    rw [h2]
+    omega
+  · -- odd: j = 2*(j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
+    have hj2 : j = 2 * (j / 2) + 1 := by
+      have hdm := Nat.div_add_mod j 2
+      rw [hmod] at hdm
+      omega
+    have hr_arity : j / 2 < c.arity := by
+      have h1 : j / 2 ≤ (q : ℕ) := by omega
+      exact Nat.lt_of_le_of_lt h1 q.isLt
+    have h1 : (step nba c x)[j]? =
+        some ⟨rightChild nba c (⟨j / 2, hr_arity⟩ : Fin c.arity) x,
+          (c.rank ⟨j / 2, hr_arity⟩ : ℕ)⟩ := by
+      conv_lhs => rw [hj2]
+      exact step_getElem?_rightChild nba c x ⟨j / 2, hr_arity⟩
+    obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+    have h2 : ((step nba c x)[j]'hj).r = (c.rank ⟨j / 2, hr_arity⟩ : ℕ) := by
+      have hEq : ((step nba c x)[j]'hj : PreEntry Q) =
+          ((step nba c x)[j]'h' : PreEntry Q) := rfl
+      rw [hEq, hget']
+    rw [h2]
+    by_cases hkp : j / 2 = p
+    · rw [show (⟨j / 2, hr_arity⟩ : Fin c.arity) = p from Fin.ext (by omega)]
+    · have hpi := parent_interval c hpar
+        (k := ⟨j / 2, hr_arity⟩) (by simp only []; omega)
+        (by simp only []; omega)
+      simpa using hpi
+
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
     `e₀` with nonempty set and rank `≥ k` survives `prune` at slot `m` (same
     set), then its normalized rank is `≥ k`.
