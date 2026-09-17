@@ -687,6 +687,268 @@ lemma hpsiσ_val_count {poolSize : ℕ}
     (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp f) ?_
   exact Fin.ext hsurv_count
 
+/-- **The ψσ-parent correspondence (the identity proof's `h_ψ_parent`
+    under merge):** the σ-parent of a ψσ-image slot is the ψσ-image of the
+    old parent.  None-case: a would-be σ-parent `z'` has smaller σ-rank, hence
+    (dense↔merged-value mirror) smaller merged rank than the `< k` slot of
+    `j`, hence contains a `< k` member (sInf bridge), which is a C1 singleton
+    whose old position `m` then contradicts `parent_none_no_smaller`.
+    Some-case: `parent_eq_some` with the ψσ ordering and the rank mirrors. -/
+lemma hpsiσ_parent {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    (msComponentTransition nba c x σs hpos).parent (hpsiσ nba c x σs hpos k hdom j)
+      = Option.map (hpsiσ nba c x σs hpos k hdom) (c.parent j) := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice; omega
+  have hlej := hpsiσ_rank nba c x σs hpos k hdom h_val hjk
+  -- bound transports: the component arity IS the merged-normalized length
+  -- (defeq chain), stated in both bound forms (the slot space and the list)
+  have hbnd : ∀ (n : ℕ), n < (msComponentTransition nba c x σs hpos).arity →
+      n < (normalize (mergeSlice (prune (step nba c x)).slice
+        (stepMergeSpec nba c x σs hne))).length := by
+    intro n hn; exact hn
+  have hbndg : ∀ (n : ℕ), n < (msComponentTransition nba c x σs hpos).arity →
+      n < (stepMergeSpec nba c x σs hne).grpMax + 1 := by
+    intro n hn
+    have h := hbnd n hn
+    rw [normalize_length, mergeSlice_length] at h
+    exact h
+  -- the C1 singleton: the merged rank at the ψσ j₀ slot is the old rank
+  have hmerged_at : ∀ (j₀ : Fin c.arity) (hj₀ : (c.rank j₀ : ℕ) < k),
+      (mergedEntry (prune (step nba c x)).slice (stepMergeSpec nba c x σs hne)
+        ⟨(hpsiσ nba c x σs hpos k hdom j₀ : ℕ),
+          hbndg _ (hpsiσ nba c x σs hpos k hdom j₀).isLt⟩).r = (c.rank j₀ : ℕ) := by
+    intro j₀ hj₀
+    have hsurv₀ := rc_survives_position nba c x k j₀ hdom hj₀
+    have hpk₀ : (((prune (step nba c x)).slice).get
+        ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩).r
+        < (prune (step nba c x)).domRank := by
+      rw [rc_survivor_rank nba c x k hdom hj₀]
+      exact Nat.lt_of_lt_of_le hj₀ hdom
+    have hkey := mergedEntry_rank_eq_of_lt_k (stepMergeSpec nba c x σs hne)
+      ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩ hpk₀
+    have hfeq : (⟨(hpsiσ nba c x σs hpos k hdom j₀ : ℕ),
+        hbndg _ (hpsiσ nba c x σs hpos k hdom j₀).isLt⟩ :
+        Fin ((stepMergeSpec nba c x σs hne).grpMax + 1))
+        = ⟨(stepMergeSpec nba c x σs hne).grp
+        ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩,
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba c x σs hne)
+          ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩⟩ := by
+      refine Fin.ext ?_
+      exact hpsiσ_val nba c x σs hpos k hdom hj₀
+    rw [hfeq]
+    exact hkey.trans (rc_survivor_rank nba c x k hdom hj₀)
+  -- the C1 transport: a slot's merged value is the pruned rank of any <k
+  -- member of its group
+  have hc1 : ∀ (g : Fin ((stepMergeSpec nba c x σs hne).grpMax + 1))
+      (i : Fin (prune (step nba c x)).slice.length)
+      (hi_grp : (stepMergeSpec nba c x σs hne).grp i = (g : ℕ))
+      (hi_lt : ((prune (step nba c x)).slice[i]'i.isLt).r
+        < (prune (step nba c x)).domRank),
+      (mergedEntry (prune (step nba c x)).slice (stepMergeSpec nba c x σs hne) g).r
+        = ((prune (step nba c x)).slice[i]'i.isLt).r := by
+    intro g i hi_grp hi_lt
+    have hkey := mergedEntry_rank_eq_of_lt_k (stepMergeSpec nba c x σs hne) i hi_lt
+    have hfeq : g = ⟨(stepMergeSpec nba c x σs hne).grp i,
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba c x σs hne) i⟩ := by
+      refine Fin.ext ?_
+      exact hi_grp.symm
+    rw [hfeq]
+    exact hkey
+  -- the slot-map image: a slot whose group has a <k member of old rank
+  -- c.rank m is the ψσ-image of m (merged ranks are distinct)
+  have hslot_image : ∀ (g : Fin ((stepMergeSpec nba c x σs hne).grpMax + 1))
+      (m : Fin c.arity) (hm_lt_k : (c.rank m : ℕ) < k)
+      (hval : (mergedEntry (prune (step nba c x)).slice
+        (stepMergeSpec nba c x σs hne) g).r = (c.rank m : ℕ)),
+      (hpsiσ nba c x σs hpos k hdom m : ℕ) = (g : ℕ) := by
+    intro g m hm_lt_k hval
+    by_contra hneq
+    have hne_ranks := mergedEntry_rank_ne_of_ne (stepMergeSpec nba c x σs hne) h_inj
+      ⟨(hpsiσ nba c x σs hpos k hdom m : ℕ),
+        hbndg _ (hpsiσ nba c x σs hpos k hdom m).isLt⟩ g hneq
+    exact hne_ranks (by rw [hmerged_at m hm_lt_k]; exact hval.symm)
+  by_cases hpar : c.parent j = none
+  · -- None case: no smaller rank to the right of j in c
+    rw [hpar, Option.map_none]
+    by_contra hne_parent
+    obtain ⟨z', hz'⟩ := Option.ne_none_iff_exists.mp hne_parent
+    have hz'_eq : (msComponentTransition nba c x σs hpos).parent
+        (hpsiσ nba c x σs hpos k hdom j) = some z' := hz'.symm
+    have h_psi_lt_z : (hpsiσ nba c x σs hpos k hdom j : ℕ) < z'.val :=
+      parent_right_of (msComponentTransition nba c x σs hpos) hz'_eq
+    have h_rk_z_lt : ((msComponentTransition nba c x σs hpos).rank z' : ℕ)
+        < ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom j) : ℕ) :=
+      Fin.lt_def.mpr (parent_rank_lt (msComponentTransition nba c x σs hpos) hz'_eq)
+    have h_rk_z_lt_k : ((msComponentTransition nba c x σs hpos).rank z' : ℕ) < k := by
+      have h1 := hlej; have h2 := h_rk_z_lt; omega
+    -- the σ-ranks are the dense ranks of the merged-normalized slice
+    have hrank_z : ((msComponentTransition nba c x σs hpos).rank z' : ℕ)
+        = ((normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne)))[(z'.val : ℕ)]'
+        (hbnd z'.val z'.isLt)).r := rfl
+    have hrank_j : ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom j) : ℕ)
+        = ((normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne)))[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+        (hbnd _ (hpsiσ nba c x σs hpos k hdom j).isLt)).r := rfl
+    -- the dense↔merged-value mirror: merged(z') < merged(slot of ψσ j)
+    have hmirror := (normalize_mergeSlice_rank_lt_iff (stepMergeSpec nba c x σs hne) h_inj
+      ⟨z'.val, hbndg z'.val z'.isLt⟩
+      ⟨(hpsiσ nba c x σs hpos k hdom j : ℕ),
+        hbndg _ (hpsiσ nba c x σs hpos k hdom j).isLt⟩).mpr
+      (by rw [← hrank_z, ← hrank_j]; exact h_rk_z_lt)
+    have hmerged_z_lt : (mergedEntry (prune (step nba c x)).slice
+        (stepMergeSpec nba c x σs hne)
+        ⟨z'.val, hbndg z'.val z'.isLt⟩).r
+        < (c.rank j : ℕ) := by rw [← hmerged_at j hjk]; exact hmirror
+    -- the z' group contains a < k member (sInf bridge), which classifies as
+    -- an old rank (fresh ranks are ≥ poolSize > c.rank j > merged(z'))
+    obtain ⟨i, hi_grp, hi_lt⟩ := (mergedEntry_rank_lt_iff_exists_lt
+      (stepMergeSpec nba c x σs hne)
+      ⟨z'.val, hbndg z'.val z'.isLt⟩).mp
+      (by have h1 := hmerged_z_lt; have h2 := hjk; have h3 := hdom; omega)
+    have hz_c1 := hc1 ⟨z'.val, hbndg z'.val z'.isLt⟩ i hi_grp hi_lt
+    have hi_lt_k : ((prune (step nba c x)).slice[i]'i.isLt).r < k := by
+      have h1 := hmerged_z_lt; have h2 := hjk; omega
+    have h_class := pruned_lt_domRank_origin nba c x k hdom
+      ((prune (step nba c x)).slice[i]'i.isLt).r
+      (List.mem_map.mpr ⟨(prune (step nba c x)).slice[i]'i.isLt,
+        List.getElem_mem i.isLt, rfl⟩) hi_lt_k
+    rcases h_class with ⟨m, hm_rk⟩ | hfresh
+    · -- old case: z' is the ψσ-image of m, forcing j < m against the none-parent
+      have hm_lt_k : (c.rank m : ℕ) < k := by rw [← hm_rk]; exact hi_lt_k
+      have hz_is_psim : (hpsiσ nba c x σs hpos k hdom m : ℕ) = z'.val :=
+        hslot_image ⟨z'.val, hbndg z'.val z'.isLt⟩ m hm_lt_k
+          (by rw [hc1 ⟨z'.val, hbndg z'.val z'.isLt⟩ i hi_grp hi_lt]; exact hm_rk)
+      -- ψσ j < ψσ m, hence j < m (trichotomy + strict monotonicity)
+      have h_psi_j_lt_m : (hpsiσ nba c x σs hpos k hdom j : ℕ)
+          < (hpsiσ nba c x σs hpos k hdom m : ℕ) := by
+        rw [hz_is_psim]; exact h_psi_lt_z
+      have h_j_lt_m : (j : ℕ) < m := by
+        by_contra hne_jm
+        rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+        · have := hpsiσ_pos_lt nba c x σs hpos k hdom m j hm_lt_k hjk hmlt
+          omega
+        · have hmj : m = j := Fin.ext hmeq
+          subst hmj
+          omega
+      have hn := Fin.le_def.mp (parent_none_no_smaller c hpar h_j_lt_m)
+      omega
+    · -- fresh: poolSize ≤ merged(z') < c.rank j < poolSize
+      have hlt_pool : (c.rank j : ℕ) < poolSize := (c.rank j).isLt
+      omega
+  · -- Some case: c.parent j = some q
+    obtain ⟨q, hq⟩ := Option.ne_none_iff_exists.mp hpar
+    have hpar_eq : c.parent j = some q := hq.symm
+    rw [hpar_eq, Option.map_some]
+    have hj_lt_q : (j : ℕ) < q := parent_right_of c hpar_eq
+    have hq_rk_lt : c.rank q < c.rank j := parent_rank_lt c hpar_eq
+    have hq_lt_k : (c.rank q : ℕ) < k := by have := hjk; omega
+    have h_psi_lt : (hpsiσ nba c x σs hpos k hdom j : ℕ)
+        < (hpsiσ nba c x σs hpos k hdom q : ℕ) :=
+      hpsiσ_pos_lt nba c x σs hpos k hdom j q hjk hq_lt_k hj_lt_q
+    have hrank_j : ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom j) : ℕ)
+        = ((normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne)))[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+        (hbnd _ (hpsiσ nba c x σs hpos k hdom j).isLt)).r := rfl
+    have hrank_q : ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom q) : ℕ)
+        = ((normalize (mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne)))[(hpsiσ nba c x σs hpos k hdom q : ℕ)]'
+        (hbnd _ (hpsiσ nba c x σs hpos k hdom q).isLt)).r := rfl
+    -- the σ-rank at ψσ q is < the σ-rank at ψσ j (the merged-value mirror)
+    have h_rk_q_lt_j : ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom q) : ℕ)
+        < ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom j) : ℕ) := by
+      have hlt := (normalize_mergeSlice_rank_lt_iff (stepMergeSpec nba c x σs hne) h_inj
+        ⟨(hpsiσ nba c x σs hpos k hdom q : ℕ),
+          hbndg _ (hpsiσ nba c x σs hpos k hdom q).isLt⟩
+        ⟨(hpsiσ nba c x σs hpos k hdom j : ℕ),
+          hbndg _ (hpsiσ nba c x σs hpos k hdom j).isLt⟩).mp
+        (by rw [hmerged_at q hq_lt_k, hmerged_at j hjk]; exact Fin.lt_def.mpr hq_rk_lt)
+      rw [hrank_q, hrank_j]
+      exact hlt
+    -- minimality: every slot strictly between has σ-rank ≥ the σ-rank at ψσ j
+    have hmin : ∀ (k' : Fin ((msComponentTransition nba c x σs hpos).arity)),
+        ((hpsiσ nba c x σs hpos k hdom j : Fin _) : ℕ) < (k' : ℕ) →
+        (k' : ℕ) < ((hpsiσ nba c x σs hpos k hdom q : Fin _) : ℕ) →
+        ((msComponentTransition nba c x σs hpos).rank
+          (hpsiσ nba c x σs hpos k hdom j) : ℕ)
+          ≤ ((msComponentTransition nba c x σs hpos).rank k' : ℕ) := by
+      intro k' hkj' hkq'
+      have hrank_k' : ((msComponentTransition nba c x σs hpos).rank k' : ℕ)
+          = ((normalize (mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne)))[(k' : ℕ)]'
+          (hbnd k'.val k'.isLt)).r := rfl
+      by_contra hcon
+      have hrk' : ((msComponentTransition nba c x σs hpos).rank k' : ℕ)
+          < ((msComponentTransition nba c x σs hpos).rank
+          (hpsiσ nba c x σs hpos k hdom j) : ℕ) := by omega
+      -- the dense mirror gives merged(k') < merged(ψσ j) = c.rank j < k
+      have hlt_dense := (normalize_mergeSlice_rank_lt_iff
+        (stepMergeSpec nba c x σs hne) h_inj
+        ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩
+        ⟨(hpsiσ nba c x σs hpos k hdom j : ℕ),
+          hbndg _ (hpsiσ nba c x σs hpos k hdom j).isLt⟩).mpr
+        (by rw [← hrank_k', ← hrank_j]; exact hrk')
+      rw [hmerged_at j hjk] at hlt_dense
+      have hmerged_k' : (mergedEntry (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne) ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩).r
+          < (prune (step nba c x)).domRank := by
+        have h1 := hlt_dense; have h2 := hjk; have h3 := hdom; omega
+      -- the k' group contains a < k member (sInf bridge), classified
+      obtain ⟨i, hi_grp, hi_lt⟩ := (mergedEntry_rank_lt_iff_exists_lt
+        (stepMergeSpec nba c x σs hne) ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩).mp hmerged_k'
+      have hz_c1 := hc1 ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩ i hi_grp hi_lt
+      have hi_lt_k : ((prune (step nba c x)).slice[i]'i.isLt).r < k := by
+        have h1 := hlt_dense; have h2 := hjk; omega
+      have h_class := pruned_lt_domRank_origin nba c x k hdom
+        ((prune (step nba c x)).slice[i]'i.isLt).r
+        (List.mem_map.mpr ⟨(prune (step nba c x)).slice[i]'i.isLt,
+          List.getElem_mem i.isLt, rfl⟩) hi_lt_k
+      rcases h_class with ⟨m, hm_rk⟩ | hfresh
+      · -- k' is the ψσ-image of m with j < m < q, against parent_interval
+        have hm_lt_k : (c.rank m : ℕ) < k := by rw [← hm_rk]; exact hi_lt_k
+        have hk'_is_psim : (hpsiσ nba c x σs hpos k hdom m : ℕ) = (k' : ℕ) :=
+          hslot_image ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩ m hm_lt_k
+            (by rw [hz_c1]; exact hm_rk)
+        have h_j_lt_m : (j : ℕ) < m := by
+          by_contra hne_jm
+          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+          · have := hpsiσ_pos_lt nba c x σs hpos k hdom m j hm_lt_k hjk hmlt
+            omega
+          · have hmj : m = j := Fin.ext hmeq
+            subst hmj
+            omega
+        have h_m_lt_q : m < q := by
+          by_contra hne_mq
+          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
+          · have := hpsiσ_pos_lt nba c x σs hpos k hdom q m hq_lt_k hm_lt_k hqlt
+            omega
+          · have hqm : q = m := Fin.ext hmeq
+            subst hqm
+            omega
+        have hn := Fin.le_def.mp (parent_interval c hpar_eq h_j_lt_m h_m_lt_q)
+        omega
+      · -- fresh: poolSize ≤ merged(k') < c.rank j < poolSize
+        have hlt_pool : (c.rank j : ℕ) < poolSize := (c.rank j).isLt
+        omega
+    exact parent_eq_some (msComponentTransition nba c x σs hpos) h_psi_lt
+      (Fin.lt_def.mpr h_rk_q_lt_j) hmin
+
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
