@@ -2745,6 +2745,46 @@ lemma normalize_rank_lt_iff (ps : PreSlice Q) (j k : ℕ)
   have h_norm_ge := h_ge_imp h_ge
   omega
 
+/-- **The dense-rank ordering of the merged-normalized slice mirrors the
+    merged rank-value ordering** (the `normalize_rank_lt_iff` instance with
+    the merged ranks' distinctness): a slot's dense rank is smaller than
+    another's iff its MERGED rank is smaller — the value bridge the σ-parent
+    argument consumes (a slot with a smaller dense rank than a `< k` slot has
+    a `< k` merged rank, so its group contains a `< k` member). -/
+lemma normalize_mergeSlice_rank_lt_iff {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (g₁ g₂ : Fin (σ.grpMax + 1)) :
+    (mergedEntry ps σ g₁).r < (mergedEntry ps σ g₂).r ↔
+      ((normalize (mergeSlice ps σ))[(g₁ : ℕ)]'
+        (by rw [normalize_length, mergeSlice_length]; exact g₁.isLt)).r
+      < ((normalize (mergeSlice ps σ))[(g₂ : ℕ)]'
+        (by rw [normalize_length, mergeSlice_length]; exact g₂.isLt)).r := by
+  have h_inj_m : ∀ (a b : ℕ) (ha : a < (mergeSlice ps σ).length)
+      (hb : b < (mergeSlice ps σ).length), a ≠ b →
+      ((mergeSlice ps σ)[a]'ha).r ≠ ((mergeSlice ps σ)[b]'hb).r := by
+    intro a b ha hb hab hcon
+    have hA : a < σ.grpMax + 1 := by rw [mergeSlice_length] at ha; exact ha
+    have hB : b < σ.grpMax + 1 := by rw [mergeSlice_length] at hb; exact hb
+    have hfin := mergedEntry_rank_ne_of_ne σ h_inj ⟨a, hA⟩ ⟨b, hB⟩ hab
+    rw [mergeSlice_getElem σ ⟨a, hA⟩ ha, mergeSlice_getElem σ ⟨b, hB⟩ hb] at hcon
+    exact hfin hcon
+  have hiff := normalize_rank_lt_iff (mergeSlice ps σ) (g₁ : ℕ) (g₂ : ℕ)
+    (by rw [mergeSlice_length]; exact g₁.isLt)
+    (by rw [mergeSlice_length]; exact g₂.isLt) h_inj_m
+  have hkey : ((mergeSlice ps σ)[(g₁ : ℕ)]'
+      (by rw [mergeSlice_length]; exact g₁.isLt)).r
+      < ((mergeSlice ps σ)[(g₂ : ℕ)]'
+      (by rw [mergeSlice_length]; exact g₂.isLt)).r
+      ↔ (mergedEntry ps σ g₁).r < (mergedEntry ps σ g₂).r := by
+    rw [mergeSlice_getElem σ g₁ (by rw [mergeSlice_length]; exact g₁.isLt),
+      mergeSlice_getElem σ g₂ (by rw [mergeSlice_length]; exact g₂.isLt)]
+  constructor
+  · intro h
+    exact hiff.mp (hkey.mpr h)
+  · intro h
+    exact hkey.mp (hiff.mpr h)
+
 /-- **Order isomorphism (≤ version):** with injective ranks,
     `(ps[j]).r ≤ (ps[k]).r ↔ ((normalize ps)[j]).r ≤ ((normalize ps)[k]).r`.
     Contrapositive of `normalize_rank_lt_iff` (with j,k swapped). -/

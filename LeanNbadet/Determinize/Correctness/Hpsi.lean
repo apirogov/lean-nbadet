@@ -642,6 +642,50 @@ lemma hpsiσ_trans_lt_k_rank_le_iff {poolSize : ℕ}
     have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom h_val h_inj
       (j₁ := j₂) (j₂ := j₁) hj₂ hj₁).mp (by omega)
     omega
+/-- **The ψσ count-identity (the slot-map image of the position-count):**
+    the σ-slot of a `< k` position is the slot-map image of the canonical
+    survivor index `#(nonempty in ps.take (2j+1))` — the composition of
+    `hpsiσ_val` with `prune_slice_slot_eq_filter_count`.  This is the
+    σ-version of the engine's `hψ_sigma` count machinery, feeding the
+    `hcount_mono` position-count arguments. -/
+lemma hpsiσ_val_count {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (hm : (((step nba c x).take (2*(j:ℕ)+1)).filter
+      (·.s.Nonempty)).length < (prune (step nba c x)).slice.length) :
+    (hpsiσ nba c x σs hpos k hdom j).val =
+      (stepMergeSpec nba c x σs
+        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp
+        ⟨(((step nba c x).take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length, hm⟩ := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice; omega
+  have hj := hpsiσ_val nba c x σs hpos k hdom hjk
+  have hsurv := rc_survives_position nba c x k j hdom hjk
+  obtain ⟨h2j1, hstep_rc⟩ := List.getElem?_eq_some_iff.mp
+    (step_getElem?_rightChild nba c x j)
+  have hstep_get : (step nba c x)[2*(j:ℕ)+1]'h2j1
+      = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := hstep_rc
+  have hsurv_count := prune_slice_slot_eq_filter_count (step nba c x)
+    (step_pairwise_disjoint nba c x)
+    (2*(j:ℕ)+1) h2j1
+    (by
+      rw [hstep_get]
+      refine nonempty_of_rank_lt_domRank (step nba c x)
+        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ?_ ?_
+      · exact rightChild_rank_is_original nba c j x
+      · simp; exact hjk.trans_le hdom)
+    hsurv.choose hsurv.choose_spec.choose
+    (by rw [hstep_get]; exact (hsurv.choose_spec.choose_spec.1).trans (by simp))
+  -- the ψσ value is the slot-map image of the survivor (hpsiσ_val); the
+  -- survivor is the count; transport through the plain grp function by
+  -- Fin.ext (no motives)
+  rw [hj]
+  refine congrArg (fun f => (stepMergeSpec nba c x σs
+    (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp f) ?_
+  exact Fin.ext hsurv_count
 
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
