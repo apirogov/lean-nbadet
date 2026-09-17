@@ -193,6 +193,11 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   completely**: map (hpsiσ), value (hpsiσ_val), set+rank exact
   (hpsiσ_trans_lt_k), strict monotonicity (hpsiσ_pos_lt), rank bound
   (hpsiσ_rank).
+- `hpsiσ_trans_lt_k_rank_lt_iff` / `_rank_le_iff` LANDED (5b3a033-line /
+  bd1dd7e): the σ-versions of the engine's `h_norm_lt_iff`/`h_norm_le_iff` —
+  for `< k` positions the merged-normalized ranks order exactly as the old
+  ranks (the count-equality chain + `normalize_rank_lt_iff` +
+  `rc_survivor_rank`, bridged through one get-form iff).
 - Remaining: the `step_profile_mono` σ-rework over `profileAtσ`.  The
   ψ-block (~90 lines of local ψ-facts in the identity proof) is replaced
   wholesale by the hpsiσ-family applications.  The rest is mechanical
@@ -201,10 +206,17 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `#{merged ranks < v} ≤ #{pruned ranks < v}` (the coalescing drops
   non-minimal members; equality holds below k by C1 singletons — the
   count-equality lemma).  The 20 `(identityMergeStrategy Q)` insertions
-  revert mechanically.  GOTCHA reminders for that rework: simp-only on index
-  equations casts (use the congrArg/Fin.ext term route); set-fvars are opaque
-  to defeq (instantiate with explicit terms); get↔getElem needs the rfl
-  bridge; strict `<` is not defeq to `≤` (bridge with Nat.le_of_lt).
+  revert mechanically.  STILL-MISSING standalone pieces before the transcription: the ψσ-parent
+  correspondence (the identity proof's `h_ψ_parent`, ~60 lines: the σ-parent
+  of a ψσ-image slot is the ψσ-image of the old parent — via the nearest-
+  smaller-rank characterization + the ordering/rank mirrors) and the ψσ
+  count-identity (the identity proof's `hψ_sigma`/`prune_slice_slot_eq_filter_count`
+  composed with the slot map).  GOTCHA reminders for that rework: simp-only on
+  index equations casts (use the congrArg/Fin.ext term route); set-fvars are
+  opaque to defeq (instantiate with explicit terms); get↔getElem needs the rfl
+  bridge (the elaborator normalizes List.get statements to getElem form —
+  state iff-bridges in ONE form and reuse); strict `<` is not defeq to `≤`
+  (bridge with Nat.le_of_lt).
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
