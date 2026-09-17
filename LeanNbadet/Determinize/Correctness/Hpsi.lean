@@ -523,6 +523,97 @@ lemma hpsiσ_rank {poolSize : ℕ}
             (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r := rfl
     rw [hget2, rc_survivor_rank nba c x k hdom hjk])
 
+/-- **The σ-component's `< k` rank ordering mirrors the old component's**
+    (the engine's `h_norm_lt_iff` under merge): for `< k` positions the
+    merged-normalized ranks order exactly as the old ranks — the σ-ranks at
+    the ψσ-image slots EQUAL the identity pipeline's dense ranks (the count
+    equality), and the identity dense ordering mirrors the pruned rank
+    ordering (`normalize_rank_lt_iff`). -/
+lemma hpsiσ_trans_lt_k_rank_lt_iff {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k) :
+    ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₁)).r
+      < ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₂)).r
+    ↔ (c.rank j₁ : ℕ) < (c.rank j₂ : ℕ) := by
+  have hs₁ := (rc_survives_position nba c x k j₁ hdom hj₁).choose_spec.choose
+  have hs₂ := (rc_survives_position nba c x k j₂ hdom hj₂).choose_spec.choose
+  -- the σ-ranks equal the identity dense ranks at the survivors
+  have hr₁ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hj₁).2
+  have hr₂ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hj₂).2
+  -- the identity dense ordering mirrors the pruned rank ordering
+  have hiff := normalize_rank_lt_iff (prune (step nba c x)).slice
+    (rc_survives_position nba c x k j₁ hdom hj₁).choose
+    (rc_survives_position nba c x k j₂ hdom hj₂).choose hs₁ hs₂ h_inj
+  -- the get/getElem bridges (rfl)
+  have hng1 : ((normalize (prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₁ hdom hj₁).choose,
+        by rw [normalize_length]; exact hs₁⟩).r
+      = ((normalize (prune (step nba c x)).slice)[
+        (rc_survives_position nba c x k j₁ hdom hj₁).choose]'
+        (by rw [normalize_length]; exact hs₁)).r := rfl
+  have hng2 : ((normalize (prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₂ hdom hj₂).choose,
+        by rw [normalize_length]; exact hs₂⟩).r
+      = ((normalize (prune (step nba c x)).slice)[
+        (rc_survives_position nba c x k j₂ hdom hj₂).choose]'
+        (by rw [normalize_length]; exact hs₂)).r := rfl
+  have hpg1 : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₁ hdom hj₁).choose, hs₁⟩).r
+      = ((prune (step nba c x)).slice[
+        (rc_survives_position nba c x k j₁ hdom hj₁).choose]'hs₁).r := rfl
+  have hpg2 : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₂ hdom hj₂).choose, hs₂⟩).r
+      = ((prune (step nba c x)).slice[
+        (rc_survives_position nba c x k j₂ hdom hj₂).choose]'hs₂).r := rfl
+  -- the get ↔ getElem bridges for the σ-rank terms (the elaborated form of
+  -- hpsiσ_trans_lt_k's rank components is the getElem form)
+  have hbr1 : ((transSliceM nba c x σs hpos).get
+      (hpsiσ nba c x σs hpos k hdom j₁)).r
+      = ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j₁ : ℕ)]'
+        (hpsiσ nba c x σs hpos k hdom j₁).isLt).r := rfl
+  have hbr2 : ((transSliceM nba c x σs hpos).get
+      (hpsiσ nba c x σs hpos k hdom j₂)).r
+      = ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j₂ : ℕ)]'
+        (hpsiσ nba c x σs hpos k hdom j₂).isLt).r := rfl
+  -- the identity rank-ordering fact, in the get-form (one iff bridge)
+  have hiffg : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₁ hdom hj₁).choose, hs₁⟩).r
+      < (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₂ hdom hj₂).choose, hs₂⟩).r
+      ↔ ((normalize (prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₁ hdom hj₁).choose,
+        by rw [normalize_length]; exact hs₁⟩).r
+      < ((normalize (prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j₂ hdom hj₂).choose,
+        by rw [normalize_length]; exact hs₂⟩).r := by
+    rw [hpg1, hpg2, hiff, hng1, hng2]
+  constructor
+  · intro hlt
+    rw [hbr1, hbr2, hr₁, hr₂] at hlt
+    have hps := hiffg.mpr hlt
+    rw [rc_survivor_rank nba c x k hdom hj₁,
+      rc_survivor_rank nba c x k hdom hj₂] at hps
+    exact hps
+  · intro hlt
+    have hps : (((prune (step nba c x)).slice).get
+        ⟨(rc_survives_position nba c x k j₁ hdom hj₁).choose, hs₁⟩).r
+        < (((prune (step nba c x)).slice).get
+        ⟨(rc_survives_position nba c x k j₂ hdom hj₂).choose, hs₂⟩).r := by
+      rw [rc_survivor_rank nba c x k hdom hj₁,
+        rc_survivor_rank nba c x k hdom hj₂]
+      exact hlt
+    have hns := hiffg.mp hps
+    rw [hbr1, hr₁, hbr2, hr₂]
+    exact hns
+
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
