@@ -6512,6 +6512,38 @@ lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
     rw [h2]
   rw [← h_arc, ← h_alc, ha_rc_eq, ha_lc_eq, h_count]
 
+/-- **Entry uniqueness by set (M4.4c G8):** in a set-pairwise-disjoint slice,
+    two nonempty-set entries with the same set are the same entry (else their
+    sets would be disjoint yet equal and nonempty).  The `step_profile_mono`
+    sites used three inline copies of this dance. -/
+lemma pairwise_set_entry_eq
+    (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hpw : ps.Pairwise (fun x y => Disjoint x.s y.s))
+    (e₁ e₂ : PreEntry Q) (he₁ : e₁ ∈ ps) (he₂ : e₂ ∈ ps)
+    (hne : e₁.s.Nonempty) (hset : e₁.s = e₂.s) : e₁ = e₂ := by
+  obtain ⟨i₁, hi₁, hget₁⟩ := List.mem_iff_getElem.mp he₁
+  obtain ⟨i₂, hi₂, hget₂⟩ := List.mem_iff_getElem.mp he₂
+  have hget₁' : List.get ps ⟨i₁, hi₁⟩ = e₁ := by rw [List.get_eq_getElem]; exact hget₁
+  have hget₂' : List.get ps ⟨i₂, hi₂⟩ = e₂ := by rw [List.get_eq_getElem]; exact hget₂
+  have h_idx_eq : i₁ = i₂ := by
+    by_contra hne_idx
+    rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩ hlt
+      rw [hget₁', hget₂'] at h_pair
+      have h2 : Disjoint e₁.s e₂.s := h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+      rw [← hset, Set.inter_self] at h_inter
+      exact absurd h_inter hne.ne_empty
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₂, hi₂⟩ ⟨i₁, hi₁⟩ hgt
+      rw [hget₂', hget₁'] at h_pair
+      have h2 : Disjoint e₂.s e₁.s := h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
+      rw [← hset, Set.inter_self] at h_inter
+      exact absurd h_inter hne.ne_empty
+  subst h_idx_eq
+  exact hget₁'.symm.trans hget₂'
+
 /-- The Fin/get form of `prune_slice_set_injective` (the pairwise-disjoint
     pruned slice's sets are unique per position — the ψ-iqueness idiom). -/
 lemma prune_slice_get_set_injective (ps : PreSlice Q)

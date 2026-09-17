@@ -3117,15 +3117,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_lc_mem : ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ ∈ ps :=
       leftChild_rank_is_fresh nba c_i p (w i)
     have h_lc_nonempty : (leftChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_left⟩
-    obtain ⟨e_lc, h_lc_surv_mem, h_lc_surv_s, h_lc_surv_le⟩ :=
-      nonempty_entry_survives_prune_rank_le ps
+    obtain ⟨u_lc_raw, hu_lc_mem, hu_lc_s, hu_lc_r⟩ :=
+      pruned_survivor_of_nonempty ps
         ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-    -- Set up the LC position in c_i1
-    obtain ⟨u_lc_raw, hu_lc_mem, hu_lc_eq⟩ := List.mem_iff_getElem.mp h_lc_surv_mem
-    have hu_lc_s : (pr.slice[u_lc_raw]'hu_lc_mem).s = leftChild nba c_i p (w i) := by
-      rw [hu_lc_eq, h_lc_surv_s]
-    have hu_lc_r : (pr.slice[u_lc_raw]'hu_lc_mem).r ≤ poolSize + (p : ℕ) := by
-      rw [hu_lc_eq]; exact h_lc_surv_le
     have hu_lc_ns : u_lc_raw < ns.length := hns_len ▸ hu_lc_mem
     have hu_lc_ns_s : (ns[u_lc_raw]'hu_lc_ns).s = leftChild nba c_i p (w i) := by
       rw [normalize_get_s pr.slice u_lc_raw hu_lc_mem]; exact hu_lc_s
@@ -3140,20 +3134,12 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       rw [hsets, hu_get, hu_lc_ns_s]
     have h_rho_in_c_i1_lc : ρ (i+1) ∈ c_i1.comp.sets u_lc := by
       rw [h_c_i1_sets_lc]; exact h_left
-    have hidx_i1_lc : c_i1.comp.idxOf (ρ (i+1)) = some u_lc := by
-      have h : ∃ j : Fin c_i1.comp.arity, ρ (i+1) ∈ c_i1.comp.sets j := ⟨u_lc, h_rho_in_c_i1_lc⟩
-      show (if h : ∃ j : Fin c_i1.comp.arity, ρ (i+1) ∈ c_i1.comp.sets j
-            then some (Classical.choose h) else none) = some u_lc
-      rw [dif_pos h]
-      apply congrArg
-      exact c_i1.comp.idxOf_unique (Classical.choose_spec h) h_rho_in_c_i1_lc
     have h_at_i1_lc : profileAt nba w haccept ms0 hinit htrans (i + 1) =
         rankProfile c_i1.comp u_lc := by
       have h_rc_i1 : ρ (i+1) ∈ c_i1.comp.Q_t := by
         rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, h_rho_in_c_i1_lc⟩
       show rankProfileOf c_i1.comp (ρ (i+1)) h_rc_i1 = rankProfile c_i1.comp u_lc
-      unfold rankProfileOf
-      rw [hidx_i1_lc]
+      exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_rc_i1 u_lc h_rho_in_c_i1_lc
     rw [h_at_i1_lc]
     by_cases hp_rank : (c_i.rank p : ℕ) < k
     · -- rank p < k: R(p) is nonempty (rank p < k ≤ domRank), so L(p) and R(p)
@@ -3192,50 +3178,12 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays
           k p hp_rank
       -- Adjacency: u_rc_raw = u_lc_raw + 1 (L(p) at ps-index 2p, R(p) at 2p+1)
-      have hinj' := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
       have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c_i (w i)]; omega
       have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
-      have h_ps_2p : (ps[2*(p:ℕ)]'hp2) = ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
-        obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba c_i (w i) p)
-        exact hget
-      have h_ps_2p1 : (ps[2*(p:ℕ)+1]'hp21) =
-          ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ := by
-        obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c_i (w i) p)
-        exact hget
-      have h_lc_ps_nonempty : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by
-        rw [h_ps_2p]; exact h_lc_nonempty
-      have h_rc_ps_nonempty : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
-        rw [h_ps_2p1]; exact h_rc_entry_nonempty
-      obtain ⟨a_lc, ha_lc, ha_lc_s, ha_lc_eq⟩ :=
-        prune_slice_getElem_of_nonempty ps (2*(p:ℕ)) hp2 h_lc_ps_nonempty
-      obtain ⟨a_rc, ha_rc, ha_rc_s, ha_rc_eq⟩ :=
-        prune_slice_getElem_of_nonempty ps (2*(p:ℕ)+1) hp21 h_rc_ps_nonempty
-      have ha_lc_s' : ((prune ps).slice[a_lc]'ha_lc).s = leftChild nba c_i p (w i) := by
-        rw [ha_lc_s, h_ps_2p]
-      have ha_rc_s' : ((prune ps).slice[a_rc]'ha_rc).s = rightChild nba c_i p (w i) := by
-        rw [ha_rc_s, h_ps_2p1]
-      have h_alc_ulc : a_lc = u_lc_raw :=
-        hinj' a_lc u_lc_raw ha_lc hu_lc_mem (ha_lc_s'.trans hu_lc_s.symm)
-      have h_arc_urc : a_rc = u_rc_raw :=
-        hinj' a_rc u_rc_raw ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
-      have h_take : ps.take (2*(p:ℕ)+1) = ps.take (2*(p:ℕ)) ++ [ps[2*(p:ℕ)]'hp2] := by
-        rw [List.take_add_one,
-          show (ps[2*(p:ℕ)]? = some (ps[2*(p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
-        simp
-      have h_count : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length =
-          ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
-        have h1 : (ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty) =
-            ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)) ++
-              ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
-          rw [h_take, List.filter_append]
-        rw [h1, List.length_append]
-        have h2 : ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
-          have h_dec : decide ((ps[2*(p:ℕ)]'hp2).s.Nonempty) = true :=
-            decide_eq_true_iff.mpr h_lc_ps_nonempty
-          simp [h_dec]
-        rw [h2]
-      have h_positions : u_rc_raw = u_lc_raw + 1 := by
-        rw [← h_arc_urc, ← h_alc_ulc, ha_rc_eq, ha_lc_eq, h_count]
+      have h_positions : u_rc_raw = u_lc_raw + 1 :=
+        lc_rc_survivor_positions_adjacent nba c_i (w i) p
+          h_lc_nonempty h_rc_entry_nonempty u_lc_raw u_rc_raw
+          hu_lc_mem hu_rc_mem hu_lc_s hu_rc_s
       -- u_rc as Fin
       let u_rc : Fin c_i1.comp.arity := ⟨u_rc_raw, hu_rc_fin⟩
       -- Rank comparison in pr.slice: (pr.slice[u_rc]).r = c_i.rank p (exact, via
@@ -3254,49 +3202,18 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       -- green → ≥ domRank ≥ k > rank p (hp_rank).  No room hypothesis.
       have h_pr_cmp : ((prune ps).slice[u_rc_raw]'hu_rc_mem).r <
           ((prune ps).slice[u_lc_raw]'hu_lc_mem).r := by
-        rw [h_pr_rc_r, hu_lc_eq]
-        by_cases hcons : e_lc.r = poolSize + (p : ℕ)
+        rw [h_pr_rc_r]
+        by_cases hcons : ((prune ps).slice[u_lc_raw]'hu_lc_mem).r = poolSize + (p : ℕ)
         · rw [hcons]
           have : (c_i.rank p : ℕ) < poolSize := (c_i.rank p).isLt
           omega
-        · have hunique : ∀ e' ∈ ps, e'.s = leftChild nba c_i p (w i) →
-              e'.r = poolSize + (p : ℕ) := by
-            intro e' he' hs'
-            have hpw := step_pairwise_disjoint nba c_i (w i)
-            obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
-            obtain ⟨ilc, hilc, hgetlc⟩ := List.mem_iff_getElem.mp h_lc_mem
-            have hget'' : List.get (step nba c_i (w i)) ⟨i', hi'⟩ = e' := by
-              rw [List.get_eq_getElem]; exact hget'
-            have hgetlc' : List.get (step nba c_i (w i)) ⟨ilc, hilc⟩ =
-                ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
-              rw [List.get_eq_getElem]; exact hgetlc
-            have h_idx_eq : i' = ilc := by
-              by_contra hne_idx
-              rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
-              · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨ilc, hilc⟩ hlt
-                rw [hget'', hgetlc'] at h_pair
-                have h2 : Disjoint e'.s (leftChild nba c_i p (w i)) := h_pair
-                have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-                rw [hs', Set.inter_self] at h_inter
-                exact absurd h_inter h_lc_nonempty.ne_empty
-              · have h_pair := List.pairwise_iff_get.mp hpw ⟨ilc, hilc⟩ ⟨i', hi'⟩ hgt
-                rw [hgetlc', hget''] at h_pair
-                have h2 : Disjoint (leftChild nba c_i p (w i)) e'.s := h_pair
-                have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-                rw [hs', Set.inter_self] at h_inter
-                exact absurd h_inter h_lc_nonempty.ne_empty
-            subst h_idx_eq
-            have h := hget'.symm.trans hgetlc
-            rw [h]
-          have h_in_empty : e_lc.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
-            consolidated_lt_original_in_ranksAtEmpty ps
-              ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-              hunique e_lc.r ⟨e_lc, h_lc_surv_mem, h_lc_surv_s, rfl⟩ hcons
-          have h_r_in_slice : e_lc.r ∈ (prune ps).slice.map (·.r) :=
-            List.mem_map.mpr ⟨e_lc, h_lc_surv_mem, rfl⟩
-          have h_green : e_lc.r ∈ (prune ps).green :=
-            (green_iff_in_slice_and_ranksAtEmpty ps e_lc.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-          have hdom := domRank_le_of_green ps e_lc.r h_green
+        · have hdom := consolidated_green_floor ps
+            ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
+            (fun e' he' hs' => (congrArg PreEntry.r
+              (pairwise_set_entry_eq ps (step_pairwise_disjoint nba c_i (w i))
+                ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ e' h_lc_mem he'
+                h_lc_nonempty hs'.symm)).symm)
+            ((prune ps).slice[u_lc_raw]'hu_lc_mem) (List.getElem_mem hu_lc_mem) hu_lc_s hcons
           omega
       -- ns rank comparison (order isomorphism)
       have h_ns_cmp : ((normalize pr.slice)[u_rc_raw]'(normalize_length pr.slice ▸ hu_rc_mem)).r <
@@ -3414,39 +3331,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           simp only [List.get_eq_getElem] at h_ns ⊢
           exact h_ns
         -- adjacency: u_rc_raw = u_lc_raw + 1 (L(p) at 2p, R(p) at 2p+1)
-        have hinj' := prune_slice_set_injective ps hdisj_ps
-        obtain ⟨a_lc, ha_lc, ha_lc_s, ha_lc_eq⟩ :=
-          prune_slice_getElem_of_nonempty ps (2*(p:ℕ)) hp2 h_lc_ps_nonempty
-        obtain ⟨a_rc, ha_rc, ha_rc_s, ha_rc_eq⟩ :=
-          prune_slice_getElem_of_nonempty ps (2*(p:ℕ)+1) hp21 h_rc_ps_nonempty
-        have ha_lc_s' : ((prune ps).slice[a_lc]'ha_lc).s
-            = leftChild nba c_i p (w i) := by
-          rw [ha_lc_s, h_ps_2p]
-        have ha_rc_s' : ((prune ps).slice[a_rc]'ha_rc).s
-            = rightChild nba c_i p (w i) := by
-          rw [ha_rc_s, h_ps_2p1]
-        have h_alc_ulc : a_lc = u_lc_raw :=
-          hinj' a_lc u_lc_raw ha_lc hu_lc_mem (ha_lc_s'.trans hu_lc_s.symm)
-        have h_arc_urc : a_rc = u_rc_raw :=
-          hinj' a_rc u_rc_raw ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
-        have h_take : ps.take (2*(p:ℕ)+1) = ps.take (2*(p:ℕ)) ++ [ps[2*(p:ℕ)]'hp2] := by
-          rw [List.take_add_one,
-            show (ps[2*(p:ℕ)]? = some (ps[2*(p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
-          simp
-        have h_count : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length =
-            ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
-          have h1 : (ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty) =
-              ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)) ++
-                ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
-            rw [h_take, List.filter_append]
-          rw [h1, List.length_append]
-          have h2 : ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
-            have h_dec : decide ((ps[2*(p:ℕ)]'hp2).s.Nonempty) = true :=
-              decide_eq_true_iff.mpr h_lc_ps_nonempty
-            simp [h_dec]
-          rw [h2]
-        have h_adj : u_rc_raw = u_lc_raw + 1 := by
-          rw [← h_arc_urc, ← h_alc_ulc, ha_rc_eq, ha_lc_eq, h_count]
+        have h_adj : u_rc_raw = u_lc_raw + 1 :=
+          lc_rc_survivor_positions_adjacent nba c_i (w i) p
+            h_lc_nonempty hrc_ne u_lc_raw u_rc_raw hu_lc_mem hu_rc_mem
+            hu_lc_s hu_rc_s
         -- within-component monotonicity: rp u_lc ⊴ rp u_rc
         have h_qt_lc : ρ (i+1) ∈ c_i1.comp.Q_t := by
           rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, h_rho_in_c_i1_lc⟩
@@ -3468,19 +3356,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         have h_rp_lc : rankProfileOf c_i1.comp (ρ (i+1)) h_qt_lc
             = rankProfile c_i1.comp u_lc := h_at_i1_lc
         have h_rp_rc : rankProfileOf c_i1.comp q_rc h_qt_rc
-            = rankProfile c_i1.comp (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) := by
-          unfold rankProfileOf
-          have hidx : c_i1.comp.idxOf q_rc
-              = some (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) := by
-            have h : ∃ j : Fin c_i1.comp.arity, q_rc ∈ c_i1.comp.sets j :=
-              ⟨⟨u_rc_raw, hu_rc_fin⟩, by rw [h_sets_rc]; exact hq_rc⟩
-            show (if h : ∃ j : Fin c_i1.comp.arity, q_rc ∈ c_i1.comp.sets j
-                  then some (Classical.choose h) else none)
-                = some (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-            rw [dif_pos h]; apply congrArg
-            exact c_i1.comp.idxOf_unique (Classical.choose_spec h)
-              (by rw [h_sets_rc]; exact hq_rc)
-          rw [hidx]
+            = rankProfile c_i1.comp (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) :=
+          rankProfileOf_eq_of_mem c_i1.comp q_rc h_qt_rc (⟨u_rc_raw, hu_rc_fin⟩ :
+            Fin c_i1.comp.arity) (by rw [h_sets_rc]; exact hq_rc)
         rw [h_rp_lc, h_rp_rc] at h_mono
         have h_gek_rc := h_gek (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
           (2*(p:ℕ)+1) h_ge hu_rc_mem hu_rc_σ hp21 h_rc_ps_nonempty
@@ -3528,45 +3406,15 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               have he'r' : e'.r ≤ (c_i.rank p : ℕ) := he'r
               have hrlt : (c_i.rank p : ℕ) < poolSize := (c_i.rank p).isLt
               omega
-            have hunique : ∀ e₀ ∈ ps, e₀.s = leftChild nba c_i p (w i) →
-                e₀.r = poolSize + (p : ℕ) := by
-              intro e₀ he₀ hs₀
-              have hpw := step_pairwise_disjoint nba c_i (w i)
-              obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he₀
-              obtain ⟨ilc, hilc, hgetlc⟩ := List.mem_iff_getElem.mp h_lc_mem
-              have hget'' : List.get (step nba c_i (w i)) ⟨i', hi'⟩ = e₀ := by
-                rw [List.get_eq_getElem]; exact hget'
-              have hgetlc' : List.get (step nba c_i (w i)) ⟨ilc, hilc⟩ =
-                  ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ := by
-                rw [List.get_eq_getElem]; exact hgetlc
-              have h_idx_eq : i' = ilc := by
-                by_contra hne_idx
-                rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
-                · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨ilc, hilc⟩ hlt
-                  rw [hget'', hgetlc'] at h_pair
-                  have h2 : Disjoint e₀.s (leftChild nba c_i p (w i)) := h_pair
-                  have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-                  rw [hs₀, Set.inter_self] at h_inter
-                  exact absurd h_inter h_lc_nonempty.ne_empty
-                · have h_pair := List.pairwise_iff_get.mp hpw ⟨ilc, hilc⟩ ⟨i', hi'⟩ hgt
-                  rw [hgetlc', hget''] at h_pair
-                  have h2 : Disjoint (leftChild nba c_i p (w i)) e₀.s := h_pair
-                  have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-                  rw [hs₀, Set.inter_self] at h_inter
-                  exact absurd h_inter h_lc_nonempty.ne_empty
-              subst h_idx_eq
-              have h := hget'.symm.trans hgetlc
-              rw [h]
-            have h_in_empty : e'.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
-              consolidated_lt_original_in_ranksAtEmpty ps
-                ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-                hunique e'.r ⟨e', he'mem, he's, rfl⟩ h_lt_orig
-            have h_r_in_slice : e'.r ∈ (prune ps).slice.map (·.r) :=
-              List.mem_map.mpr ⟨e', he'mem, rfl⟩
-            have h_green : e'.r ∈ (prune ps).green :=
-              (green_iff_in_slice_and_ranksAtEmpty ps e'.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+            have h_dom := consolidated_green_floor ps
+              ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
+              (fun e₀ he₀ hs₀ => (congrArg PreEntry.r
+                (pairwise_set_entry_eq ps (step_pairwise_disjoint nba c_i (w i))
+                  ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ e₀ h_lc_mem he₀
+                  h_lc_nonempty hs₀.symm)).symm)
+              e' he'mem he's h_lt_orig
             have hslice_r : (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := congrArg PreEntry.r hw_eq'
-            exact hslice_r ▸ hdom_ps.trans (domRank_le_of_green ps e'.r h_green)
+            exact hslice_r ▸ hdom_ps.trans h_dom
           exact ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
             h_arity_ge hsurj u_lc_raw hu_lc_mem (Or.inl h_pr_ge)
         exact h_gek u_lc (2*(p:ℕ)) h_ge hu_lc_mem h_lc_σ hp2 h_lc_ps_nonempty
@@ -3575,14 +3423,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               exact h_ns_u_ge)
   · -- Right-child case: ρ(i+1) ∈ rightChild(c_i, p, w_i)
     have h_rc_nonempty : (rightChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_right⟩
-    obtain ⟨e_surv, h_surv_mem, h_surv_s, h_surv_le⟩ :=
-      nonempty_entry_survives_prune_rank_le ps
+    obtain ⟨u_raw, hu_raw_mem, hu_raw_s, hu_raw_r⟩ :=
+      pruned_survivor_of_nonempty ps
         ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty
-    obtain ⟨u_raw, hu_raw_mem, hu_raw_eq⟩ := List.mem_iff_getElem.mp h_surv_mem
-    have hu_raw_s : (pr.slice[u_raw]'hu_raw_mem).s = rightChild nba c_i p (w i) := by
-      rw [hu_raw_eq, h_surv_s]
-    have hu_raw_r : (pr.slice[u_raw]'hu_raw_mem).r ≤ (c_i.rank p : ℕ) := by
-      rw [hu_raw_eq]; exact h_surv_le
     have hu_ns : u_raw < ns.length := hns_len ▸ hu_raw_mem
     have hu_ns_s : (ns[u_raw]'hu_ns).s = rightChild nba c_i p (w i) := by
       rw [normalize_get_s pr.slice u_raw hu_raw_mem]; exact hu_raw_s
@@ -3598,19 +3441,11 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       rw [hsets, hu_get, hu_ns_s]
     have h_rho_in_c_i1_u : ρ (i+1) ∈ c_i1.comp.sets u := by
       rw [h_c_i1_sets_u]; exact h_right
-    have hidx_i1 : c_i1.comp.idxOf (ρ (i+1)) = some u := by
-      have h : ∃ j : Fin c_i1.comp.arity, ρ (i+1) ∈ c_i1.comp.sets j := ⟨u, h_rho_in_c_i1_u⟩
-      show (if h : ∃ j : Fin c_i1.comp.arity, ρ (i+1) ∈ c_i1.comp.sets j
-            then some (Classical.choose h) else none) = some u
-      rw [dif_pos h]
-      apply congrArg
-      exact c_i1.comp.idxOf_unique (Classical.choose_spec h) h_rho_in_c_i1_u
     have h_at_i1 : profileAt nba w haccept ms0 hinit htrans (i + 1) = rankProfile c_i1.comp u := by
       have h_rc_i1 : ρ (i+1) ∈ c_i1.comp.Q_t := by
         rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u, h_rho_in_c_i1_u⟩
       show rankProfileOf c_i1.comp (ρ (i+1)) h_rc_i1 = rankProfile c_i1.comp u
-      unfold rankProfileOf
-      rw [hidx_i1]
+      exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_rc_i1 u h_rho_in_c_i1_u
     rw [h_at_i1]
     -- Thesis (det:1468-1496): the k-cut can only decrease through the pipeline.
     -- Step: right branch = same rank. Prune: domRank ≥ k → <k part unchanged.
@@ -3635,32 +3470,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             rightChild nba c_i p (w i) := by
           rw [List.get_eq_getElem]; exact hu_raw_s
         have h_disjoint : ∀ (a b : Fin pr.slice.length),
-            (pr.slice.get a).s = (pr.slice.get b).s → a = b := by
-          intro a b h_eq
-          have hpr_pw : (pr.slice).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
-            prune_slice_pairwise_disjoint ps (step_pairwise_disjoint nba c_i (w i))
-          have h_ne_all : ∀ e ∈ pr.slice, e.s.Nonempty := prune_keeps_nonempty ps
-          by_contra h_ne_ab
-          have h_ne_val : (a : ℕ) ≠ (b : ℕ) := by
-            intro hv; exact h_ne_ab (Fin.ext hv)
-          have h_sigma : (a : ℕ) < (b : ℕ) ∨ (b : ℕ) < (a : ℕ) := by omega
-          rcases h_sigma with hab | hba
-          · have h_pair : Disjoint (pr.slice.get a).s (pr.slice.get b).s :=
-              List.pairwise_iff_get.mp hpr_pw a b hab
-            have h_ne_a : (pr.slice.get a).s.Nonempty :=
-              h_ne_all _ (List.get_mem _ _)
-            have h_inter : (pr.slice.get a).s ∩ (pr.slice.get b).s = ∅ :=
-              Set.disjoint_iff_inter_eq_empty.mp h_pair
-            rw [← h_eq, Set.inter_self] at h_inter
-            exact absurd h_inter h_ne_a.ne_empty
-          · have h_pair : Disjoint (pr.slice.get b).s (pr.slice.get a).s :=
-              List.pairwise_iff_get.mp hpr_pw b a hba
-            have h_ne_b : (pr.slice.get b).s.Nonempty :=
-              h_ne_all _ (List.get_mem _ _)
-            have h_inter : (pr.slice.get b).s ∩ (pr.slice.get a).s = ∅ :=
-              Set.disjoint_iff_inter_eq_empty.mp h_pair
-            rw [h_eq, Set.inter_self] at h_inter
-            exact absurd h_inter h_ne_b.ne_empty
+            (pr.slice.get a).s = (pr.slice.get b).s → a = b :=
+          fun a b h_eq => prune_slice_get_set_injective ps
+            (step_pairwise_disjoint nba c_i (w i)) a b h_eq
         have h_same_pos := h_disjoint ⟨h_surv.choose, h_choose_pr⟩ ⟨u_raw, hu_raw_mem⟩
           (by rw [h_choose_s, h_u_s])
         have h_choose_idx : h_surv.choose = u_raw := congrArg Fin.val h_same_pos
@@ -3801,15 +3613,8 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨q_p, hq_p_mem⟩ := Component.nonempty c_i p
     have hq_p_qt : q_p ∈ c_i.Q_t := by
       rw [Component.Q_t, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
-    have hidx_q_p : c_i.idxOf q_p = some p := by
-      have h : ∃ j : Fin c_i.arity, q_p ∈ c_i.sets j := ⟨p, hq_p_mem⟩
-      show (if h : ∃ j : Fin c_i.arity, q_p ∈ c_i.sets j
-            then some (Classical.choose h) else none) = some p
-      rw [dif_pos h]
-      apply congrArg
-      exact c_i.idxOf_unique (Classical.choose_spec h) hq_p_mem
-    have h_at_q_p : rankProfileOf c_i q_p hq_p_qt = rankProfile c_i p := by
-      unfold rankProfileOf; rw [hidx_q_p]
+    have h_at_q_p : rankProfileOf c_i q_p hq_p_qt = rankProfile c_i p :=
+      rankProfileOf_eq_of_mem c_i q_p hq_p_qt p hq_p_mem
     have h_at_rho : rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i := by
       unfold rankProfileOf; rw [hidx_i]
     rw [show profileAt nba w haccept ms0 hinit htrans i = rankProfileOf c_i (ρ i) h_rc_i from rfl]
