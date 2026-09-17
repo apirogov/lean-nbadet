@@ -206,12 +206,18 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   `#{merged ranks < v} ≤ #{pruned ranks < v}` (the coalescing drops
   non-minimal members; equality holds below k by C1 singletons — the
   count-equality lemma).  The 20 `(identityMergeStrategy Q)` insertions
-  revert mechanically.  STILL-MISSING standalone pieces before the transcription: the ψσ-parent
-  correspondence (the identity proof's `h_ψ_parent`, ~60 lines: the σ-parent
-  of a ψσ-image slot is the ψσ-image of the old parent — via the nearest-
-  smaller-rank characterization + the ordering/rank mirrors) and the ψσ
-  count-identity (the identity proof's `hψ_sigma`/`prune_slice_slot_eq_filter_count`
-  composed with the slot map).  GOTCHA reminders for that rework: simp-only on
+  revert mechanically.  `normalize_mergeSlice_rank_lt_iff` + `hpsiσ_val_count` LANDED (928484d):
+  the dense↔merged-value ordering mirror (the value bridge the σ-parent
+  argument's none-case consumes: a slot with a smaller dense rank than a
+  `< k` slot has a `< k` merged rank, hence contains a `< k` member by the
+  sInf bridge) and the ψσ count-identity (the σ-version of the `hψ_sigma`
+  count machinery, the slot-map image of `prune_slice_slot_eq_filter_count`,
+  transported through the plain grp function by Fin.ext).
+  STILL-MISSING: the ψσ-parent correspondence (the identity proof's
+  `h_ψ_parent`, ~60 lines — its none-case now routes through
+  `normalize_mergeSlice_rank_lt_iff`: σ-rank(z') < σ-rank(ψσ j) implies
+  merged(z') < merged(s(j)) < k, so the C1 singleton classify applies; its
+  some-case is `parent_eq_some` with the ψσ ordering + rank mirrors).  GOTCHA reminders for that rework: simp-only on
   index equations casts (use the congrArg/Fin.ext term route); set-fvars are
   opaque to defeq (instantiate with explicit terms); get↔getElem needs the rfl
   bridge (the elaborator normalizes List.get statements to getElem form —
