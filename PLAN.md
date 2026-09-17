@@ -114,7 +114,7 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   genuinely dead).  A blanket lemma-name rename must not catch longer names
   with the deprecated one as a prefix (`take_succ` vs `take_succ_cons`).
 
-## M-STATUS (Sep 16 — M5.2 + M4.1–M4.3 + M4.4a + M4.4b bridges LANDED, commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8 / a5a3fbe / 5b3a033 / 04f14b9)
+## M-STATUS (Sep 16 — M5.2 + M4.1–M4.4b ALL LANDED incl. hpsiσ_parent; commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8 / a5a3fbe / 5b3a033 / 04f14b9 / 8aca825-line / f8e1052)
 
 ### M4.4b-1/2 (the per-step `<k` transport bridges) — LANDED
 - `mergeSlice_dense_rank_eq_of_lt_k` (Pipeline.lean, after
@@ -198,6 +198,28 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   for `< k` positions the merged-normalized ranks order exactly as the old
   ranks (the count-equality chain + `normalize_rank_lt_iff` +
   `rc_survivor_rank`, bridged through one get-form iff).
+- `hpsiσ_parent` LANDED (f8e1052): the identity proof's `h_ψ_parent`
+  transplanted through the merge — the σ-parent of a ψσ-image slot is the
+  ψσ-image of the old parent.  None-case: the would-be σ-parent z' has a
+  smaller σ-rank, hence (the dense-merged-value mirror `normalize_mergeSlice_rank_lt_iff`)
+  a smaller merged rank than the `< k` slot of j, hence its group contains a
+  `< k` member (the sInf bridge `mergedEntry_rank_lt_iff_exists_lt`), which
+  classifies via `pruned_lt_domRank_origin` as an old rank `c.rank m`
+  (fresh ranks are `≥ poolSize > c.rank j`, contradiction); the merged ranks
+  being distinct (`mergedEntry_rank_ne_of_ne`) force `z' = ψσ m`, so
+  `ψσ j < ψσ m` gives `j < m` and `parent_none_no_smaller` contradicts the
+  mirror.  Some-case: `parent_eq_some` with `hpsiσ_pos_lt`, the merged-value
+  ordering mirror, and the same classify-based minimality.  Shared machinery
+  extracted inside the proof: `hbnd`/`hbndg` (the arity transports in both
+  bound forms — the component arity IS the merged-normalized length by rfl),
+  `hmerged_at` (the C1 singleton at ψσ slots), `hc1` (the C1 transport: a
+  slot's merged value is the pruned rank of any `< k` member of its group),
+  `hslot_image` (the slot-map image from the merged-value equality).
+  GOTCHA: the mergedEntry lemmas' `k`-parameter instantiates to the merge
+  spec's domRank (`stepMergeSpec : MergeSpec ps (prune ...).domRank`), so
+  their hypotheses are `< domRank` — `< k` facts convert via
+  `k ≤ domRank` (omega) on the way IN and back via the C1 equation on the
+  way OUT.
 - Remaining: the `step_profile_mono` σ-rework over `profileAtσ`.  The
   ψ-block (~90 lines of local ψ-facts in the identity proof) is replaced
   wholesale by the hpsiσ-family applications.  The rest is mechanical
