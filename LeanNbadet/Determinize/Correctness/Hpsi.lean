@@ -614,6 +614,35 @@ lemma hpsiσ_trans_lt_k_rank_lt_iff {poolSize : ℕ}
     rw [hbr1, hr₁, hbr2, hr₂]
     exact hns
 
+/-- **The σ-component's `< k` rank preorder mirrors the old component's**
+    (the engine's `h_norm_le_iff` under merge): the ≤-companion of
+    `hpsiσ_trans_lt_k_rank_lt_iff`, by trichotomy. -/
+lemma hpsiσ_trans_lt_k_rank_le_iff {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k) :
+    ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₁)).r
+      ≤ ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₂)).r
+    ↔ (c.rank j₁ : ℕ) ≤ (c.rank j₂ : ℕ) := by
+  constructor
+  · intro hle
+    by_contra hcon
+    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom h_val h_inj
+      (j₁ := j₂) (j₂ := j₁) hj₂ hj₁).mpr (by omega)
+    omega
+  · intro hle
+    by_contra hcon
+    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom h_val h_inj
+      (j₁ := j₂) (j₂ := j₁) hj₂ hj₁).mp (by omega)
+    omega
+
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
