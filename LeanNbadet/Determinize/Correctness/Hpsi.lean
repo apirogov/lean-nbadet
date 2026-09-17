@@ -480,6 +480,49 @@ lemma hpsiσ_pos_lt {poolSize : ℕ}
   rw [hv₁, hv₂]
   omega
 
+/-- **The σ-component's rank at ψσ j is at most the old rank (the σ-family's
+    rank bound, mirroring `hpsi_rank`):** the σ-rank equals the identity
+    pipeline's dense rank at the survivor (`hpsiσ_trans_lt_k`), which is at
+    most the survivor's pruned rank (`normalize_dense_rank_le`), which is the
+    old rank (`rc_survivor_rank`). -/
+lemma hpsiσ_rank {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    ((msComponentTransition nba c x σs hpos).rank
+      (hpsiσ nba c x σs hpos k hdom j) : ℕ) ≤ (c.rank j : ℕ) := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice; omega
+  -- the σ-rank equals the identity pipeline's dense rank at the survivor
+  have hset_part := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hjk).2
+  have hrank_def : ((msComponentTransition nba c x σs hpos).rank
+      (hpsiσ nba c x σs hpos k hdom j) : ℕ)
+      = ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j)).r :=
+    macroTransition_rank_eq_r nba ⟨poolSize, c⟩ x σs hpos _
+  have hgetdefeq : ((transSliceM nba c x σs hpos).get
+      (hpsiσ nba c x σs hpos k hdom j))
+      = ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
+        (hpsiσ nba c x σs hpos k hdom j).isLt) := rfl
+  rw [hrank_def, hgetdefeq, hset_part]
+  -- the identity's dense rank at the survivor ≤ the survivor's pruned rank
+  have h_inj := ranks_injective_of_map_nodup
+    (prune_ranks_nodup _ (step_ranks_nodup_gen nba c x))
+  have h_norm_le := normalize_dense_rank_le (prune (step nba c x)).slice
+    (rc_survives_position nba c x k j hdom hjk).choose
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose h_inj
+  exact h_norm_le.trans (by
+    have hget2 : ((prune (step nba c x)).slice[
+        (rc_survives_position nba c x k j hdom hjk).choose]'
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose).r
+        = (((prune (step nba c x)).slice).get
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r := rfl
+    rw [hget2, rc_survivor_rank nba c x k hdom hjk])
+
 /-! ## The ≥k survivor floor (WP-1 foundation) -/
 
 /-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
