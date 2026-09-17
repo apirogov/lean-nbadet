@@ -213,11 +213,13 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   sInf bridge) and the ψσ count-identity (the σ-version of the `hψ_sigma`
   count machinery, the slot-map image of `prune_slice_slot_eq_filter_count`,
   transported through the plain grp function by Fin.ext).
-  STILL-MISSING: the ψσ-parent correspondence (the identity proof's
-  `h_ψ_parent`, ~60 lines — its none-case now routes through
-  `normalize_mergeSlice_rank_lt_iff`: σ-rank(z') < σ-rank(ψσ j) implies
-  merged(z') < merged(s(j)) < k, so the C1 singleton classify applies; its
-  some-case is `parent_eq_some` with the ψσ ordering + rank mirrors).  GOTCHA reminders for that rework: simp-only on
+  ALL-INGREDIENTS-BUT-ONE are proven and committed.  The one missing
+  ingredient is the ψσ-parent correspondence (the identity proof's
+  `h_ψ_parent`, ~60 lines) — the transcription cannot start until it is
+  proven.  Its route is fully specified: the none-case routes through
+  `normalize_mergeSlice_rank_lt_iff` (σ-rank(z') < σ-rank(ψσ j) implies
+  merged(z') < merged(s(j)) < k, so the C1 singleton classify applies); the
+  some-case is `parent_eq_some` with the ψσ ordering + rank mirrors.  GOTCHA reminders for that rework: simp-only on
   index equations casts (use the congrArg/Fin.ext term route); set-fvars are
   opaque to defeq (instantiate with explicit terms); get↔getElem needs the rfl
   bridge (the elaborator normalizes List.get statements to getElem form —
