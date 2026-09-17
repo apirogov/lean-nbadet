@@ -2948,63 +2948,20 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                     have h1 := h_elems_le c_i1.comp u b (by rw [hsplitN]; simp)
                     exact h1
                   omega
-              · classical
-                -- RC(child) is empty: absorbed into the nearest survivor to
-                -- its left (Nat.find absorber, regime (ii) idiom)
-                have hP_vac : ∀ i' : ℕ, 2*(child:ℕ)+1 ≤ i' → i' < 2*(child:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  fun i' hn hi' x hx => absurd hi' (by omega)
-                have hex_p : ∃ n : ℕ, ∀ i' : ℕ, n ≤ i' → i' < 2*(child:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  ⟨2*(child:ℕ)+1, hP_vac⟩
-                have hfind_spec : ∀ i' : ℕ, Nat.find hex_p ≤ i' →
-                    i' < 2*(child:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  Nat.find_spec hex_p
-                have hfind_le : Nat.find hex_p ≤ 2*(child:ℕ)+1 :=
-                  Nat.find_min' hex_p hP_vac
-                have hfind_gt : J < Nat.find hex_p := by
-                  by_contra hle
-                  have hle' : Nat.find hex_p ≤ J := by omega
-                  have hspec :=
-                    hfind_spec J hle' (by omega)
-                  exact hspec _ (List.getElem?_eq_getElem hJ) hJne
-                let iM := Nat.find hex_p - 1
-                have hiM_N : iM < 2*(child:ℕ)+1 := by omega
-                have hiM_ge : J ≤ iM := by omega
-                have hiM_len : iM < ps.length := by omega
-                have hiM_some : ∃ x, ps[iM]? = some x ∧ x.s.Nonempty := by
-                  classical
-                  by_contra hempty2
-                  push Not at hempty2
-                  have hpm : ∀ i' : ℕ, iM ≤ i' → i' < 2*(child:ℕ)+1 →
-                      ∀ x, ps[i']? = some x → ¬ x.s.Nonempty := by
-                    intro i' hi1 hi2 x hx
-                    rcases Nat.lt_or_ge i' (Nat.find hex_p) with hlt | hge
-                    · have hii : i' = iM := by omega
-                      subst hii
-                      intro hne
-                      exact hne.ne_empty (hempty2 x hx)
-                    · exact hfind_spec i' hge hi2 x hx
-                  have hle' : iM < Nat.find hex_p := by omega
-                  have hnot := Nat.find_min hex_p hle' hpm
-                  omega
-                obtain ⟨x, hx_some, hxs⟩ := hiM_some
-                have hx_get : ps[iM]'hiM_len = x := by
-                  have h1 : ps[iM]? = some (ps[iM]'hiM_len) :=
-                    List.getElem?_eq_getElem hiM_len
-                  rw [h1] at hx_some
-                  exact (Option.some.inj hx_some)
-                have hxs_get : (ps[iM]'hiM_len).s.Nonempty := by rw [hx_get]; exact hxs
+              · -- RC(child) is empty: the nearest survivor absorbs it
+                -- (packaged `last_nonempty_before` idiom)
+                obtain ⟨iM, hiM_len, hiM_ge, hiM_N, hxs_get, hwin_empty⟩ :=
+                  last_nonempty_before ps J (2*(child:ℕ)+1)
+                    (by omega) hc21 hJ hJne
                 obtain ⟨e', he'mem, he's, he'r⟩ :=
-                  prune_absorb_empty_rank_le ps iM (2*(child:ℕ)+1) x
+                  prune_absorb_empty_rank_le ps iM (2*(child:ℕ)+1)
+                    (ps[iM]'hiM_len : PreEntry Q)
                     (ps[2*(child:ℕ)+1]'hc21)
-                    (hx_get ▸ List.getElem?_eq_getElem hiM_len)
+                    (List.getElem?_eq_getElem hiM_len)
                     (List.getElem?_eq_getElem hc21)
                     (by omega)
-                    (fun i' hi1 hi2 x' hx' => by
-                      exact hfind_spec i' (by omega) hi2 x' hx')
-                    hxs hne_rcc
+                    hwin_empty
+                    hxs_get hne_rcc
                 -- σ(iM) bounds: u.val ≤ σ(iM) < ψ t₀ (strict step at iM)
                 have hσltM : ((ps.take iM).filter (·.s.Nonempty)).length
                     < (ψ t₀ : ℕ) := by
@@ -3016,7 +2973,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 obtain ⟨z, hzu, hzlt, hzle⟩ := hpin iM hiM_len hxs_get
                   (by rw [hu_sigma]
                       exact hcount_mono J iM (by omega) hiM_len)
-                  (ψ t₀ : ℕ) hσltM e' he'mem (he's.trans (by rw [hx_get]))
+                  (ψ t₀ : ℕ) hσltM e' he'mem he's
                 rcases Nat.lt_or_eq_of_le hzu with hzltu | hzeq
                 · have hbz := hhead_bound z hzu hzlt (hexcl_c1 z hzltu hzlt)
                   omega
@@ -3104,76 +3061,23 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 have hrj0 : ((step nba c_i (w i))[2*(j₀:ℕ)+1]'hj021).r
                     = (c_i.rank j₀ : ℕ) := by rw [hrc_j0]
                 omega
-              · classical
-                -- Predicate: all positions in [n, 2j₀+1) carry empty entries (Option form,
-                -- so no getElem-proof obligations inside statements).
-                have hP_vac : ∀ i' : ℕ, 2*(j₀:ℕ)+1 ≤ i' → i' < 2*(j₀:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  fun i' hn hi' x hx => absurd hi' (by omega)
-                have hex_p : ∃ n : ℕ, ∀ i' : ℕ, n ≤ i' → i' < 2*(j₀:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  ⟨2*(j₀:ℕ)+1, hP_vac⟩
-                have hfind_spec : ∀ i' : ℕ, Nat.find hex_p ≤ i' → i' < 2*(j₀:ℕ)+1 →
-                    ∀ x, ps[i']? = some x → ¬ x.s.Nonempty :=
-                  Nat.find_spec hex_p
-                have hfind_le : Nat.find hex_p ≤ 2*(j₀:ℕ)+1 :=
-                  Nat.find_min' hex_p hP_vac
-                -- J < find: position J (in the window, since J ≤ 2p+1 < 2j₀+1) is nonempty.
-                have hfind_gt : J < Nat.find hex_p := by
-                  by_contra hle
-                  have hle' : Nat.find hex_p ≤ J := by omega
-                  have hspec :=
-                    hfind_spec J hle' (by omega)
-                  exact hspec _ (List.getElem?_eq_getElem hJ) hJne
-                -- iM := find - 1: the nearest survivor left of 2j₀+1 (≥ 2p+1).
-                let iM := Nat.find hex_p - 1
-                have hiM_N : iM < 2*(j₀:ℕ)+1 := by omega
-                have hiM_ge : J ≤ iM := by omega
-                have hiM_len_of : iM < ps.length := by
-                  have h1 : iM < 2*(j₀:ℕ)+1 := hiM_N
-                  have h2 : 2*(j₀:ℕ)+1 < ps.length := hj021
-                  omega
-                -- entry at iM is nonempty; everything in (iM, 2j₀+1) is empty.
-                have hiM_some : ∃ x, ps[iM]? = some x ∧ x.s.Nonempty ∧
-                    (iM < ps.length) := by
-                  classical
-                  by_contra hempty2
-                  push Not at hempty2
-                  have hiM_len : iM < ps.length := by omega
-                  -- p (find-1) holds, contradicting minimality of the find
-                  have hpm : ∀ i' : ℕ, iM ≤ i' → i' < 2*(j₀:ℕ)+1 →
-                      ∀ x, ps[i']? = some x → ¬ x.s.Nonempty := by
-                    intro i' hi1 hi2 x hx
-                    rcases Nat.lt_or_ge i' (Nat.find hex_p) with hlt | hge
-                    · have hii : i' = iM := by omega
-                      subst hii
-                      intro hne
-                      have hbound := hempty2 x hx hne
-                      omega
-                    · exact hfind_spec i' hge hi2 x hx
-                  have hle' : iM < Nat.find hex_p := by omega
-                  have hnot := Nat.find_min hex_p hle' hpm
-                  omega
-                obtain ⟨x, hx_some, hxs, hiM_len⟩ := hiM_some
-                -- the entry at position iM is exactly `x` (getElem form)
-                have hx_get : ps[iM]'hiM_len = x := by
-                  have h1 : ps[iM]? = some (ps[iM]'hiM_len) :=
-                    List.getElem?_eq_getElem hiM_len
-                  rw [h1] at hx_some
-                  exact (Option.some.inj hx_some)
-                have hxs_get : (ps[iM]'hiM_len).s.Nonempty := by rw [hx_get]; exact hxs
+              · -- RC(j₀) empty: the nearest survivor absorbs it
+                -- (packaged `last_nonempty_before` idiom)
+                obtain ⟨iM, hiM_len, hiM_ge, hiM_N, hxs_get, hwin_empty⟩ :=
+                  last_nonempty_before ps J (2*(j₀:ℕ)+1)
+                    (by omega) hj021 hJ hJne
                 obtain ⟨e', he'mem, he's, he'r⟩ :=
-                  prune_absorb_empty_rank_le ps iM (2*(j₀:ℕ)+1) x
+                  prune_absorb_empty_rank_le ps iM (2*(j₀:ℕ)+1)
+                    (ps[iM]'hiM_len : PreEntry Q)
                     ((step nba c_i (w i))[2*(j₀:ℕ)+1]'hj021)
-                    (hx_get ▸ List.getElem?_eq_getElem hiM_len)
+                    (List.getElem?_eq_getElem hiM_len)
                     (List.getElem?_eq_getElem hj021)
                     (by omega)
-                    (fun i' hi1 hi2 x' hx' => by
-                      exact hfind_spec i' (by omega) hi2 x' hx')
-                    hxs hne_j0
-                obtain ⟨z, hzu, hzle⟩ := hpin iM hiM_len (by rw [hx_get]; exact hxs)
+                    hwin_empty
+                    hxs_get hne_j0
+                obtain ⟨z, hzu, hzle⟩ := hpin iM hiM_len hxs_get
                   (by rw [hu_sigma]; exact hcount_mono J iM (by omega) hiM_len)
-                  e' he'mem (he's.trans (by rw [hx_get]))
+                  e' he'mem he's
                 have hb := hbound_new z hzu
                 have hrj0 : ((step nba c_i (w i))[2*(j₀:ℕ)+1]'hj021).r
                     = (c_i.rank j₀ : ℕ) := by rw [hrc_j0]
