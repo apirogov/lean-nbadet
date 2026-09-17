@@ -170,14 +170,24 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
   (rc_pos_monotone + mergeSlotOf_le + mergeSlotOf_inj_of_lt_k), plus
   `rc_survivor_rank` extracted (the survivor's pruned rank is the old rank).
   The σ-ψ-family is COMPLETE: map, value, set+rank transport, monotonicity.
-- Remaining: the `step_profile_mono` σ-rework over `profileAtσ` — now fully
-  mechanical fact-swapping: the ψ-family facts are `hpsiσ_trans_lt_k` /
-  `hpsiσ_pos_lt`; the ≥k seam facts come from `mergedEntry_rank_lt_iff_exists_lt`
+- `hpsiσ_rank` LANDED (c0fc8cf): the σ-family's rank bound (σ-rank at ψσ j ≤
+  the old rank, via hpsiσ_trans_lt_k + normalize_dense_rank_le +
+  rc_survivor_rank).  **The σ-ψ-family now mirrors the identity family
+  completely**: map (hpsiσ), value (hpsiσ_val), set+rank exact
+  (hpsiσ_trans_lt_k), strict monotonicity (hpsiσ_pos_lt), rank bound
+  (hpsiσ_rank).
+- Remaining: the `step_profile_mono` σ-rework over `profileAtσ`.  The
+  ψ-block (~90 lines of local ψ-facts in the identity proof) is replaced
+  wholesale by the hpsiσ-family applications.  The rest is mechanical
+  fact-swapping: the ≥k seam facts come from `mergedEntry_rank_lt_iff_exists_lt`
   (a group with all members ≥ k has merged rank ≥ k) and the general bound
   `#{merged ranks < v} ≤ #{pruned ranks < v}` (the coalescing drops
-  non-minimal members; equality holds below k by C1 singletons — this is the
-  count-equality lemma).  The 20 `(identityMergeStrategy Q)` insertions revert
-  mechanically.
+  non-minimal members; equality holds below k by C1 singletons — the
+  count-equality lemma).  The 20 `(identityMergeStrategy Q)` insertions
+  revert mechanically.  GOTCHA reminders for that rework: simp-only on index
+  equations casts (use the congrArg/Fin.ext term route); set-fvars are opaque
+  to defeq (instantiate with explicit terms); get↔getElem needs the rfl
+  bridge; strict `<` is not defeq to `≤` (bridge with Nat.le_of_lt).
 
 - **M1 ✅ LANDED** (Pipeline.lean, section "The general merge"): `MergeSpec`
   (representation NOTE: monotone group-label function `grp : Fin ps.length → ℕ`
