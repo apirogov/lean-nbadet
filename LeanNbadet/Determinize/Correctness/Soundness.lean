@@ -2023,16 +2023,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_parent_stays : ∀ j : Fin c_i.arity, (c_i.rank j : ℕ) < k →
       ∀ q : Fin c_i.arity, c_i.parent j = some q → (c_i.rank q : ℕ) < k := by
     intro j hjk q hpar; have := parent_rank_lt c_i hpar; omega
-  open Classical in
-  let ψ : Fin c_i.arity → Fin c_i1.comp.arity := fun j =>
-    if hjk : (c_i.rank j : ℕ) < k then
-      have h_surv := rc_survives_position nba c_i (w i) k j hdom_ps hjk
-      have h_idx : h_surv.choose < c_i1.comp.arity := by
-        have h := h_surv.choose_spec.choose
-        have h3 : c_i1.comp.arity = pr.slice.length := hc_i1_arity.trans hns_len
-        exact h.trans_eq h3.symm
-      ⟨h_surv.choose, h_idx⟩
-    else ⟨0, c_i1.comp.arity_pos⟩
+  have h_pos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
+    htrans i ms_i
+  let ψ : Fin c_i.arity → Fin c_i1.comp.arity := hpsi nba c_i (w i) h_pos k hdom_ps
   have h_len_ns_of : ∀ (i' : Fin c_i1.comp.arity),
       i'.val < ((normalize (prune (step nba c_i (w i))).slice).length) := by
     intro i'
@@ -2050,70 +2043,30 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     simp only [List.get_eq_getElem] at h_key
     convert h_key using 2; rfl
   have h_ψ_rank : ∀ j, (c_i.rank j : ℕ) < k →
-      (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) := by
-    intro j hjk
-    have h_val : (ψ j).val =
-        (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose := by
-      unfold ψ
-      rw [dif_pos hjk]
-    -- c_i1.comp = hpsiComponent (same wrapper, rfl), so delegate to the
-    -- general hpsi_rank_gen with the local ψ:
-    have hc1_rank_get : ∀ (i' : Fin c_i1.comp.arity),
-        (c_i1.comp.rank i' : ℕ) =
-        ((normalize (prune (step nba c_i (w i))).slice).get
-          (⟨i'.val, h_len_ns_of i'⟩ :
-          Fin (normalize (prune (step nba c_i (w i))).slice).length)).r := by
-      intro i'
-      have h_key := macroTransitionMS_rank_eq_r nba ms_i (w i)
-        (htrans i ms_i) i'
-      simp only [List.get_eq_getElem] at h_key
-      convert h_key using 2; rfl
-    exact hpsi_rank_gen nba c_i (w i) c_i1.comp (htrans i ms_i) hc_i1_arity
-      hc1_rank_get k hdom_ps h_inj hjk ψ h_val
+      (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) :=
+    fun j hjk => hpsi_rank nba c_i (w i) h_pos k hdom_ps h_inj hjk
 
-  have h_pos : 0 < (normalize (prune (step nba ms_i.comp (w i))).slice).length :=
-    htrans i ms_i
   have hc_i1_pr : c_i1.comp.arity = pr.slice.length := hc_i1_arity.trans hns_len
-  have h_ψ_pr_lt : ∀ j', (c_i.rank j' : ℕ) < k → (ψ j').val < pr.slice.length := by
-    intro j' hjk'; rw [← hc_i1_pr]; exact (ψ j').isLt
+  have h_ψ_pr_lt : ∀ j', (c_i.rank j' : ℕ) < k → (ψ j').val < pr.slice.length :=
+    fun j' hjk' => hpsi_pr_lt nba c_i (w i) h_pos k hdom_ps hjk'
   have h_ψ_val : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
-      (ψ j').val = (rc_survives_position nba c_i (w i) k j' hdom_ps hjk').choose := by
-    intro j' hjk'; unfold ψ; rw [dif_pos hjk']
+      (ψ j').val = (rc_survives_position nba c_i (w i) k j' hdom_ps hjk').choose :=
+    fun j' hjk' => hpsi_val nba c_i (w i) h_pos k hdom_ps hjk'
   have h_ψ_s : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
       (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) := by
     intro j' hjk'
-    have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
-    obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
-      rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
-    have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
-    have h_surv_s : (pr.slice.get ⟨h_surv.choose, h_surv.choose_spec.choose⟩).s =
-        rightChild nba c_i j' (w i) := h_surv.choose_spec.choose_spec.1
-    have h_choose_eq_idx : h_surv.choose = idx :=
-      hinj h_surv.choose idx h_surv.choose_spec.choose hidx (h_surv_s.trans hidx_s.symm)
-    have h_val_eq_idx : (ψ j').val = idx :=
-      (h_ψ_val j' hjk').trans h_choose_eq_idx
-    subst h_val_eq_idx
-    exact hidx_s
+    have h := hpsi_s nba c_i (w i) h_pos k hdom_ps hjk'
+    simp only [List.get_eq_getElem]
+    exact h
   have h_ψ_r_exact : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
       (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r = (c_i.rank j' : ℕ) := by
     intro j' hjk'
-    have h_surv := rc_survives_position nba c_i (w i) k j' hdom_ps hjk'
-    obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
-      rc_survives_position_exact nba c_i (w i) k j' hdom_ps hjk'
-    have h_ψ_s' : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) :=
-      h_ψ_s j' hjk'
-    have hinj := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
-    have h_eq_pos : (ψ j').val = idx :=
-      hinj (ψ j').val idx (h_ψ_pr_lt j' hjk') hidx (h_ψ_s'.trans hidx_s.symm)
-    have : (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r =
-        (pr.slice.get ⟨idx, hidx⟩).r := by subst h_eq_pos; rfl
-    rw [this, hidx_r]
+    have h := hpsi_r_exact nba c_i (w i) h_pos k hdom_ps hjk'
+    simp only [List.get_eq_getElem]
+    exact h
   have h_ψ_pos_lt : ∀ j₁ j₂, (c_i.rank j₁ : ℕ) < k → (c_i.rank j₂ : ℕ) < k →
-      (j₁ : ℕ) < (j₂ : ℕ) → (ψ j₁ : ℕ) < (ψ j₂ : ℕ) := by
-    intro j₁ j₂ hj₁ hj₂ hjj
-    exact rc_pos_monotone nba c_i (w i) k hdom_ps j₁ j₂ hj₁ hj₂ hjj
-      (ψ j₁).val (h_ψ_pr_lt j₁ hj₁) (h_ψ_s j₁ hj₁)
-      (ψ j₂).val (h_ψ_pr_lt j₂ hj₂) (h_ψ_s j₂ hj₂)
+      (j₁ : ℕ) < (j₂ : ℕ) → (ψ j₁ : ℕ) < (ψ j₂ : ℕ) :=
+    fun j₁ j₂ hj₁ hj₂ hjj => hpsi_pos_lt nba c_i (w i) h_pos k hdom_ps hj₁ hj₂ hjj
   -- B3's disjunction (no poolSize bound — regime-safe): a pruned rank < k is
   -- an old right-child rank or a fresh left-child rank (>= poolSize).
   have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
@@ -2169,126 +2122,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mpr h
 
   have h_ψ_parent : ∀ j, (c_i.rank j : ℕ) < k →
-      c_i1.comp.parent (ψ j) = Option.map ψ (c_i.parent j) := by
-    intro j hjk
-    -- Main case split on c_i.parent j
-    by_cases hpar : c_i.parent j = none
-    · -- None case: no smaller rank to the right of j in c_i
-      rw [hpar, Option.map_none]
-      by_contra hne
-      obtain ⟨z', hz'⟩ := Option.ne_none_iff_exists.mp hne
-      have hz'_eq : c_i1.comp.parent (ψ j) = some z' := hz'.symm
-      have h_psi_lt_z : (ψ j : ℕ) < z' := parent_right_of c_i1.comp hz'_eq
-      have h_rk_z_lt : c_i1.comp.rank z' < c_i1.comp.rank (ψ j) :=
-        parent_rank_lt c_i1.comp hz'_eq
-      have h_rk_psi_le : (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) :=
-        h_ψ_rank j hjk
-      have h_rk_z_lt_k : (c_i1.comp.rank z' : ℕ) < k := by
-        have : (c_i1.comp.rank z' : ℕ) < (c_i1.comp.rank (ψ j) : ℕ) :=
-          Fin.lt_def.mpr h_rk_z_lt
-        omega
-      have hz'_pr : z'.val < pr.slice.length := by
-        rw [← hc_i1_pr]; exact z'.isLt
-      have h_psi_pr : (ψ j).val < pr.slice.length := h_ψ_pr_lt j hjk
-      have h_pr_z_lt_psi : (pr.slice[z'.val]'hz'_pr).r < (pr.slice[(ψ j).val]'h_psi_pr).r :=
-        h_norm_lt_iff z' (ψ j) |>.mpr (Fin.lt_def.mpr h_rk_z_lt)
-      have h_pr_psi_r : (pr.slice[(ψ j).val]'h_psi_pr).r = (c_i.rank j : ℕ) :=
-        h_ψ_r_exact j hjk
-      have h_pr_z_lt_k : (pr.slice[z'.val]'hz'_pr).r < k := by
-        rw [h_pr_psi_r] at h_pr_z_lt_psi; omega
-      rcases h_classify z'.val hz'_pr h_pr_z_lt_k with ⟨m, hm_rk⟩ | hfresh
-      · have hm_lt_k : (c_i.rank m : ℕ) < k := by rw [← hm_rk]; exact h_pr_z_lt_k
-        have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r = (c_i.rank m : ℕ) :=
-          h_ψ_r_exact m hm_lt_k
-        have h_z_eq_psi_m : z'.val = (ψ m).val := by
-          by_contra hne_zm
-          exact h_inj z'.val (ψ m).val hz'_pr (h_ψ_pr_lt m hm_lt_k) hne_zm
-            (by rw [h_psi_m_pr, hm_rk])
-        have h_psi_j_lt_psi_m : (ψ j : ℕ) < (ψ m : ℕ) := by
-          have : (ψ m : ℕ) = z'.val := h_z_eq_psi_m.symm
-          omega
-        have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-          by_contra hne_jm
-          rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-          · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
-          · have : m = j := Fin.ext hmeq; subst this; omega
-        have h_rank_le : c_i.rank j ≤ c_i.rank m :=
-          parent_none_no_smaller c_i hpar h_j_lt_m
-        have h_pr_z_r : (pr.slice[z'.val]'hz'_pr).r = (c_i.rank m : ℕ) := hm_rk
-        rw [h_pr_z_r, h_pr_psi_r] at h_pr_z_lt_psi
-        have : (c_i.rank j : ℕ) ≤ (c_i.rank m : ℕ) := Fin.le_def.mpr h_rank_le
-        omega
-      · -- fresh left-child rank: >= poolSize > c_i.rank j > the slot's rank
-        have hlt_pool : (c_i.rank j : ℕ)
-            < (macroStateSeq nba ms0 w htrans i).poolSize := (c_i.rank j).isLt
-        omega
-    · -- Some case: c_i.parent j = some q
-      obtain ⟨q, hq⟩ := Option.ne_none_iff_exists.mp hpar
-      have hpar_eq : c_i.parent j = some q := hq.symm
-      rw [hpar_eq, Option.map_some]
-      have hj_lt_q : (j : ℕ) < q := parent_right_of c_i hpar_eq
-      have hq_rk_lt : c_i.rank q < c_i.rank j := parent_rank_lt c_i hpar_eq
-      have hq_lt_k : (c_i.rank q : ℕ) < k := h_parent_stays j hjk q hpar_eq
-      have h_psi_lt : (ψ j : ℕ) < (ψ q : ℕ) :=
-        h_ψ_pos_lt j q hjk hq_lt_k hj_lt_q
-      have h_psi_pr_j : (ψ j).val < pr.slice.length := h_ψ_pr_lt j hjk
-      have h_psi_pr_q : (ψ q).val < pr.slice.length := h_ψ_pr_lt q hq_lt_k
-      have h_pr_q_r : (pr.slice[(ψ q).val]'h_psi_pr_q).r = (c_i.rank q : ℕ) :=
-        h_ψ_r_exact q hq_lt_k
-      have h_pr_j_r : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) :=
-        h_ψ_r_exact j hjk
-      have h_pr_q_lt_j : (pr.slice[(ψ q).val]'h_psi_pr_q).r < (pr.slice[(ψ j).val]'h_psi_pr_j).r := by
-        rw [h_pr_q_r, h_pr_j_r]; exact Fin.lt_def.mpr hq_rk_lt
-      have h_rk_q_lt_j : (c_i1.comp.rank (ψ q) : ℕ) < (c_i1.comp.rank (ψ j) : ℕ) :=
-        h_norm_lt_iff (ψ q) (ψ j) |>.mp h_pr_q_lt_j
-      have hmin : ∀ (k' : Fin c_i1.comp.arity),
-          (ψ j : ℕ) < k' → (k' : ℕ) < (ψ q : ℕ) →
-          c_i1.comp.rank (ψ j) ≤ c_i1.comp.rank k' := by
-        intro k' hkj' hkq'
-        have hk'_pr : k'.val < pr.slice.length := by rw [← hc_i1_pr]; exact k'.isLt
-        by_cases hr_k' : (pr.slice[k'.val]'hk'_pr).r < k
-        · rcases h_classify k'.val hk'_pr hr_k' with ⟨m, hm_rk⟩ | hfresh
-          · have hm_lt_k : (c_i.rank m : ℕ) < k := by rw [← hm_rk]; exact hr_k'
-            have h_psi_m_pr : (pr.slice[(ψ m).val]'(h_ψ_pr_lt m hm_lt_k)).r
-                = (c_i.rank m : ℕ) := h_ψ_r_exact m hm_lt_k
-            have h_k'_eq_psi_m : k'.val = (ψ m).val := by
-              by_contra hne_km
-              exact h_inj k'.val (ψ m).val hk'_pr (h_ψ_pr_lt m hm_lt_k) hne_km
-                (by rw [h_psi_m_pr, hm_rk])
-            have h_psi_j_lt_m : (ψ j : ℕ) < (ψ m : ℕ) := by
-              have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
-            have h_psi_m_lt_q : (ψ m : ℕ) < (ψ q : ℕ) := by
-              have : (ψ m : ℕ) = k'.val := h_k'_eq_psi_m.symm; omega
-            have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-              by_contra hne_jm
-              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-              · have := h_ψ_pos_lt m j hm_lt_k hjk hmlt; omega
-              · have : m = j := Fin.ext hmeq; subst this; omega
-            have h_m_lt_q : (m : ℕ) < (q : ℕ) := by
-              by_contra hne_mq
-              rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_mq) with hqlt | hmeq
-              · have := h_ψ_pos_lt q m hq_lt_k hm_lt_k hqlt; omega
-              · have : q = m := Fin.ext hmeq; subst this; omega
-            have h_rk_j_le_m : c_i.rank j ≤ c_i.rank m :=
-              parent_interval c_i hpar_eq h_j_lt_m h_m_lt_q
-            have h_pr_k'_r : (pr.slice[k'.val]'hk'_pr).r = (c_i.rank m : ℕ) := hm_rk
-            have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
-            have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r
-                ≤ (pr.slice[k'.val]'hk'_pr).r := by
-              rw [h_pr_j_val, h_pr_k'_r]; exact Fin.le_def.mpr h_rk_j_le_m
-            exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
-          · -- fresh left-child rank: >= poolSize > c_i.rank j = pr[ψ j].r
-            have hlt_pool : (c_i.rank j : ℕ)
-                < (macroStateSeq nba ms0 w htrans i).poolSize := (c_i.rank j).isLt
-            have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
-            have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r
-                ≤ (pr.slice[k'.val]'hk'_pr).r := by omega
-            exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
-        · have h_pr_j_val : (pr.slice[(ψ j).val]'h_psi_pr_j).r = (c_i.rank j : ℕ) := h_pr_j_r
-          have h_le_pr : (pr.slice[(ψ j).val]'h_psi_pr_j).r ≤ (pr.slice[k'.val]'hk'_pr).r := by
-            rw [h_pr_j_val]; have : (pr.slice[k'.val]'hk'_pr).r ≥ k := Nat.not_lt.mp hr_k'; omega
-          exact h_norm_le_iff (ψ j) k' |>.mp h_le_pr
-      exact parent_eq_some c_i1.comp h_psi_lt (Fin.lt_def.mpr h_rk_q_lt_j) hmin
+      c_i1.comp.parent (ψ j) = Option.map ψ (c_i.parent j) :=
+    fun j hjk => hpsi_parent nba c_i (w i) h_pos k hdom_ps h_inj hjk
 
   -- WP-1, the ≥k survivor lemma (the RC ≥k core, generalized over the
   -- surviving slot): if `u` is a surviving slot whose step-entry sits at
@@ -2450,7 +2285,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               ((ps.take (2*(parent_p:ℕ)+1)).filter (·.s.Nonempty)).length := by
             have hval : (ψ parent_p).val =
                 (rc_survives_position nba c_i (w i) k parent_p hdom_ps hq_k).choose := by
-              unfold ψ; rw [dif_pos hq_k]
+              exact h_ψ_val parent_p hq_k
             have hch := rc_survives_position nba c_i (w i) k parent_p hdom_ps hq_k
             have hchoose_eq : hch.choose =
                 ((ps.take (2*(parent_p:ℕ)+1)).filter (·.s.Nonempty)).length :=
@@ -2623,7 +2458,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 ((ps.take (2*(t₀:ℕ)+1)).filter (·.s.Nonempty)).length := by
               have hval : (ψ t₀).val =
                   (rc_survives_position nba c_i (w i) k t₀ hdom_ps ht₀_k).choose := by
-                unfold ψ; rw [dif_pos ht₀_k]
+                exact h_ψ_val t₀ ht₀_k
               have hch := rc_survives_position nba c_i (w i) k t₀ hdom_ps ht₀_k
               have hchoose_eq : hch.choose =
                   ((ps.take (2*(t₀:ℕ)+1)).filter (·.s.Nonempty)).length :=
@@ -2682,7 +2517,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                   ((ps.take (2*(z':ℕ)+1)).filter (·.s.Nonempty)).length := by
                 have hval : (ψ z').val =
                     (rc_survives_position nba c_i (w i) k z' hdom_ps hz'_lt_k).choose := by
-                  unfold ψ; rw [dif_pos hz'_lt_k]
+                  exact h_ψ_val z' hz'_lt_k
                 have hch := rc_survives_position nba c_i (w i) k z' hdom_ps hz'_lt_k
                 have hchoose_eq : hch.choose =
                     ((ps.take (2*(z':ℕ)+1)).filter (·.s.Nonempty)).length :=
@@ -2789,7 +2624,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                       ((hch_m.choose_spec.choose_spec.1).trans hmrc_s.symm)
                   have hval_m : (ψ m).val = hch_m.choose := by
                     show (ψ m).val = hch_m.choose
-                    unfold ψ; rw [dif_pos hm_lt_k]
+                    exact h_ψ_val m hm_lt_k
                   rw [hval_m, hchoose_m]
                 have hψm_lt_ψt0 : (ψ m : ℕ) < (ψ t₀ : ℕ) := by rw [h_psi_m_eq]; exact hψz'_lt_ψt0
                 have hu_lt_ψm : u.val < (ψ m : ℕ) := by rw [h_psi_m_eq]; exact huz'_lt
@@ -2898,7 +2733,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                   (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose := by
                 show (ψ j).val =
                   (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose
-                unfold ψ; rw [dif_pos hjk]
+                exact h_ψ_val j hjk
               have hch := rc_survives_position nba c_i (w i) k j hdom_ps hjk
               have hchoose_eq : hch.choose =
                   ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length :=
@@ -3438,8 +3273,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         rw [hc_i1_arity, hns_len]; exact hu_rc_mem
       -- ψ p = u_rc (set uniqueness; both positions carry the rightChild set)
       have h_ψ_to_u_rc : ψ p = ⟨u_rc_raw, hu_rc_fin⟩ := by
-        unfold ψ
-        rw [dif_pos hp_rank]
         have h_surv := rc_survives_position nba c_i (w i) k p hdom_ps hp_rank
         have h_choose_pr : h_surv.choose < pr.slice.length := h_surv.choose_spec.choose
         have h_ch_elem : ((prune ps).slice[h_surv.choose]'h_choose_pr).s =
@@ -3448,7 +3281,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             rightChild nba c_i p (w i) := hu_rc_s
         have h_same := prune_slice_set_injective ps (step_pairwise_disjoint nba c_i (w i))
           h_surv.choose u_rc_raw h_choose_pr hu_rc_mem (h_ch_elem.trans h_rc_elem.symm)
-        exact Fin.ext h_same
+        exact Fin.ext ((h_ψ_val p hp_rank).trans h_same)
       -- The ANC chain: rp c_i1 (ψ p) ≤ rp c_i p (helpers now in shared scope)
       have h_chain : profileLEk k (rankProfile c_i1.comp (ψ p)) (rankProfile c_i p) :=
         cross_component_profileLEk_chain c_i c_i1.comp ψ
@@ -3890,8 +3723,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         -- are positions in pr.slice with .s = rightChild c_i p (w i).
         -- Pairwise disjointness + nonemptiness of pr.slice sets force the
         -- position to be unique → ψ p = u.
-        unfold ψ
-        rw [dif_pos hp_rank]
         have h_surv := rc_survives_position nba c_i (w i) k p hdom_ps hp_rank
         have h_choose_pr : h_surv.choose < pr.slice.length := h_surv.choose_spec.choose
         have h_choose_s : (pr.slice.get ⟨h_surv.choose, h_choose_pr⟩).s =
@@ -3929,7 +3760,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         have h_same_pos := h_disjoint ⟨h_surv.choose, h_choose_pr⟩ ⟨u_raw, hu_raw_mem⟩
           (by rw [h_choose_s, h_u_s])
         have h_choose_idx : h_surv.choose = u_raw := congrArg Fin.val h_same_pos
-        exact Fin.ext h_choose_idx
+        exact Fin.ext ((h_ψ_val p hp_rank).trans h_choose_idx)
       rw [← h_ψ_p]
       exact cross_component_profileLEk_chain c_i c_i1.comp ψ
         (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays
