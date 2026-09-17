@@ -116,6 +116,213 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
 
 ## M-STATUS (Sep 16 — M5.2 + M4.1–M4.4b ALL LANDED incl. hpsiσ_parent; commits 64e85f7 / 4797f86 / 8aca825 / 1006ad8 / a5a3fbe / 5b3a033 / 04f14b9 / 8aca825-line / f8e1052)
 
+### M4.4c DECOMPOSITION PLAN — `step_profile_mono` (design freeze; no code
+changes until this plan is reviewed)
+
+**The problem.** `step_profile_mono` (Soundness.lean:1976–3977, ≈2000 lines,
+one proof) mixes four logical layers and contains ≈250 lines of duplicated
+machinery. The σ-rework must not re-clone this monolith. The plan below
+decomposes it into standalone lemmas — each proved ONCE, used by BOTH the
+identity version (ψ = `hpsi`-family) and the σ version (ψ = `hψσ`-family).
+
+**Current block map** (line ranges are pre-refactor):
+
+| # | Block | Lines | Content |
+|---|-------|-------|---------|
+| P1 | preamble | 1992–2029 (38) | locals, density, rank bridge |
+| P2 | ψ-def + facts | 2030–2124 (95) | hψ_val/pr_lt/s/r_exact/pos_lt — ALL duplicated by the standalone `hpsi`-family (Hpsi.lean) |
+| P3 | h_classify + rank-def + norm-iff | 2125–2173 (49) | B3 disjunction (standalone already: `pruned_lt_domRank_origin`), bridge one-offs |
+| P4 | h_ψ_parent | 2174–2291 (118) | ALREADY standalone: `hpsi_parent` / `hpsiσ_parent` |
+| P5 | h_gek (the ≥k seam) | 2293–3372 (1080) | see B-subtree |
+| P6 | left-child case | 3373–3838 (466) | see C-subtree |
+| P7 | right-child case | 3839–3977 (139) | see C-subtree |
+
+**The B-subtree (the seam, 1080 lines):**
+- B0 opening + rank-u bound (2310–2349, 40 lines)
+- B1 root case (2350–2413, 64 lines)
+- B2 Case A, parent q with rank q < k (2414–2594, 181 lines):
+  boundary-step machinery (αβγδ, 40) → window bound (ε, 50) → minimality (ζ, 31)
+  → boundary-parent fact + chain assembly (θ, 45+15)
+- B3 Case B, parent q with rank q ≥ k (2595–3372, 778 lines): chain_descent_lt_split into
+  - regime (i), first <k node t₀ on the chain (2600–3105, 506 lines):
+    survivor machinery at t₀ (41) → the (δ) exclusion that no z' ∈ (p,t₀) has
+    rank < k (206!) → the (ε) final assembly (257): generic helpers h_elems_le /
+    hcount_mono / hψ_sigma (56), hpin the witness-slot extractor (33), the (ζ)
+    c₁-side floor exclusion (61, strategy-specific), (η)/(θ) chain splits (50),
+    the boundary crux via RC(child) witness or absorber (40), final (λ) (10)
+  - regime (ii), the chain all ≥ k (3106–3372, 267 lines): two
+    rankProfile_head_le decompositions → the head comparison h₁ ≤ r₀ via
+    hpin/absorber (75, duplicating the absorber idiom a THIRD time) →
+    singleton-kcut comparison (40)
+
+**The C-subtree (the LC/RC cases, 605 lines):**
+- C0 shared survivor-position setup (3415–3425, 3840–3872; ~40 lines duplicated 2×)
+- C1 RC-case rank p < k: ψ p = u by set-uniqueness (57 lines; the disjointness
+  idiom duplicated at 3434–3449!) + one chain call
+- C2 RC-case rank p ≥ k: floor + h_gek call at u (36 lines)
+- C3 LC-case rank p < k: adjacency u_rc = u_lc+1 (50, duplicated at 3633–3672),
+  pr-rc-r exactness via set-uniqueness (20, THIRD dup), the fresh/consolidated
+  rank split (40, the green-floor idiom duplicated at 3762–3800), parent_eq_some
+  with the trivial minimality + append machinery (30)
+- C4 LC-case rank p ≥ k: RC(p) nonempty: within-component monotone + h_gek at
+  u_rc (150); RC(p) empty: absorber idiom (FOURTH dup, 70) + h_gek at u_lc (20)
+- The idxOf/profileAt plumbing: 4 copies (~20 lines each) of the same
+  `idxOf_unique`-based `rankProfileOf = rankProfile` derivation.
+
+### Design
+
+**Reuse, don't redo (existing standalone infra — all verified present):**
+`cross_component_profileLEk_chain` (RankTree:1692, takes c_orig c_norm ψ P
+h_rank_le h_parent h_parent_stays — FULLY generic); `chain_descent_lt_split`;
+the `parent_*` family; the `rankProfile_*` family; the `kcut` family;
+`pruned_lt_domRank_origin` (B3, generic); the Pipeline shape lemmas;
+`prune_slice_rank_ge_between_slots`; `prune_slice_slot_eq_filter_count` /
+`filter_nonempty_position_lt`; `prune_slice_getElem_of_nonempty` /
+`prune_slice_set_injective`; `nonempty_entry_survives_prune_rank_le` /
+`prune_absorb_empty_rank_le`; `consolidated_lt_original_in_ranksAtEmpty` /
+`green_iff_in_slice_and_ranksAtEmpty` / `domRank_le_of_green`;
+`ranks_injective_of_map_nodup`; the `hψ`-family (Hpsi 968+) and
+`hψσ`-family (Hpsi 211–838) — IDENTICAL fact-shapes on both sides;
+`pruned_ranks_dense_of_lt_k` (the h_val supplier for the σ side);
+the `mergeSlice`/`mergedEntry`/`normalize_mergeSlice_rank_lt_iff` family;
+`macroStateSeqσ` + `run_containmentσ` + `profileAtσ`.
+
+**The seam-context bundle** — the single source of strategy-dependence.
+The B/C-blocks only ever consume eleven things from the outer scope:
+the rank bridge (`c₁.rank i' = the dense-normalized rank at i'`),
+the ψ-package (val/pr_lt/s/r_exact/pos_lt/rank_le/parent), the classify
+(B3 — *defaultable* via `pruned_lt_domRank_origin`), the arity identity
+(hc₁_arity), and the ≥k seam floor. Package them as ONE structure:
+
+```lean
+structure StepCtx (nba : NA.Buchi Q Symbol) [Fintype Q] (k : ℕ) where
+  poolSize poolSize₁ : ℕ
+  c  : Component Q poolSize
+  c₁ : Component Q poolSize₁
+  x  : Symbol
+  hpos : 0 < (normalize (prune (step nba c x)).slice).length
+  hdom : k ≤ (prune (step nba c x)).domRank
+  hpr_nodup : ((prune (step nba c x)).slice.map (·.r)).Nodup
+  h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length   -- c₁-side form varies
+  hrank : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) = ...                    -- the rank bridge
+  ψ      : Fin c.arity → Fin c₁.arity
+  hψ_rank / hψ_parent / hψ_pos_lt / hψ_r_exact / hψ_pr_lt                -- the <k package
+  hfloor : ∀ (e₀ : PreEntry Q), e₀ ∈ step nba c x → e₀.s.Nonempty → k ≤ e₀.r →
+      ∀ u, u < (prune (step nba c x)).slice.length →
+      ((prune (step nba c x)).slice[u]'…).s = e₀.s →
+      k ≤ (c₁.rank ⟨u, …⟩ : ℕ)                                            -- the ≥k seam floor
+```
+
+**KEY DESIGN QUESTION for the σ side — h_arity.** In the identity case
+`c₁.arity = (normalize (prune …).slice).length`; in the σ case
+`c₁.arity = (normalize (mergeSlice (prune …).slice spec)).length`. All
+B/C blocks must therefore be written in terms of `c₁`-rank/`c₁`-parent and
+the bridge fields ONLY, never in terms of pruned positions directly.
+Wherever the identity proof compares *pruned positions* (the σ-count forms
+`u.val = #(filter nonempty (take J))`, the adjacency `u_rc = u_lc + 1`, the
+window minimalities over pruned slots), the σ version translates via the
+slot map per the pattern in G8 below — those few sites are isolated in
+per-side glue lemmas (see S-side deltas), and the shared blocks take the
+translated facts as hypotheses. Where a fact is stated as a *pruned-position*
+quantification INSIDE a block, it becomes a hypothesis of that block.
+
+BUT if this per-site translation approach still leaves too much glue in the
+B/C bodies, the fallback (45-minute evaluate-then-decide step, phase γ
+entry) is: state the B/C blocks ONCE against an ABSTRACT second component
+`c₁` with a generic "position map" interface (an order-embedding
+`slotty : ℕ → ℕ` with monotone + image-of-window properties), where the
+identity side instantiates `slotty = id` and the σ side `slotty = grp`.
+
+**New lemma inventory** (names final at implementation time; `est.` = target lines ≤ 200):
+
+*Generic (Pipeline/RankTree/ProfileTheory placement; no strategy content):*
+
+| name | content | est. | dedupes / source |
+|---|---|---|---|
+| G1 `stepWindow_rank_ge` | parent window: entries at (2p+1, 2q+1) have rank ≥ rank p | 55 | from B2-ε |
+| G2 `survivor_slots_adjacent` | LC(p), RC(p) both nonempty ⟹ pruned positions differ by 1 | 50 | 2 sites (C3, C4) |
+| G3 `absorber_last_nonempty_rank_le` | the Nat.find absorber idiom packaged | 70 | 4 sites (B3i-crux, B3ii-heads, C4) |
+| G4 `consolidated_green_floor` | consolidated ⟹ green ⟹ ≥ domRank | 40 | 3 sites (C3, C4, B2-fresh) |
+| G5 `unique_shared_set_slot` | pairwise-disjoint pruned slice ⟹ set-eq ⟹ position-eq | 35 | 3+ sites (C1, C3) |
+| G6 `survivor_slot_of_mem` | the C0 packaging (survivor entry → position + set + rank-le + c₁-lift) | 40 | 2 sites (LC, RC openings) |
+| G7 `rankProfileOf_eq_of_mem` | the idxOf plumbing | 20 | 4 sites |
+
+*σ-side seams (new):*
+
+| name | content | est. |
+|---|---|---|
+| S1 `merged_normalize_rank_ge_k` | the σ seam floor: merged value ≥ k + distinctness + k distinct quiet pruned values ⟹ dense rank ≥ k | 80 |
+| S3 `macroStateSeqσ_rank_density` | mirror of `macroStateSeq_rank_density` via `normalize_rank_surjective` + `macroTransition_rank_eq_r` | 40 |
+| M1 `grp_slot_of_window_member` | a slot with a member in a position window has its merged value ≥ the window's rank bound (the σ side of B2-ζ-style minimalities) | 40 |
+
+*The seam blocks (shared proofs, written ONCE against the bundle):*
+
+| name | content | est. |
+|---|---|---|
+| B1 `gek_seam_root` | the root-seam singleton-kcut compare | 70 |
+| B2 `gek_seam_parent_lt_k` | the boundary-parent case (uses G1/G5 + the chain) | 140 |
+| B3a `gek_no_lt_k_in_gap` | the (δ) exclusion: no z' ∈ (p,t₀) with rank < k | 150 |
+| B3b `gek_regime_gap` | regime (i) assembly (uses G3 + floor + B3a) | 170 |
+| B3c `gek_regime_all_ge` | regime (ii) (uses G3 for the head compare) | 120 |
+| B4 `gek_seam_profileLEk` | the master: parent-none/some + q-k split; the former h_gek ∀-statement verbatim | 40 |
+
+*The C blocks (also against the bundle):*
+
+| name | content | est. |
+|---|---|---|
+| C1 `right_child_lt_k_step` | ψ p = u + one chain call | 60 |
+| C2 `right_child_ge_k_step` | floor + B4 | 50 |
+| C3 `left_child_lt_k_step` | adjacency + freshness split + parent assembly | 120 |
+| C4 `left_child_ge_k_step` | within-component monotone or absorber + B4 | 100 |
+
+*The compositions:*
+
+| name | content | est. |
+|---|---|---|
+| D1 `step_profile_mono` (identity, refactored) | preamble (~40: build the bundle from the existing hψ-family + floors) + thin LC/RC dispatch | ~200 |
+| D2 `step_profile_monoσ` | the σ preamble (ψσ-family + h_val via `pruned_ranks_dense_of_lt_k` + S1 floor) + the same dispatch | ~200 |
+| D3 `hmono_stepσ` | thin wrapper mirroring `hmono_step` (the M4.4 endgame target: the σ-general soundness consumes this shape) | 60 |
+
+**Migration phases (each ends with a green build + its own commit; nothing is
+broken mid-phase):**
+
+1. **G-phase** — land G1–G7 as standalone lemmas (pure additions; change
+   nothing else). Verify green, commit.
+2. **Shrink-phase (identity)** — refactor `step_profile_mono` to consume
+   G1–G7 + the EXISTING hψ-family (`hpsi,hpsi_val,hpsi_pr_lt,hpsi_s,
+   hpsi_r_exact,hpsi_pos_lt,hpsi_rank,hpsi_parent`): the local ψ-block
+   (P2, P4) collapses to applications; P2's h_classify replaced by
+   calls to `pruned_lt_domRank_origin` (wrapped as a 1-liner);
+   `h_norm_lt_iff`/`h_norm_le_iff` rebuilt from the existing normalize-iff
+   lemmas (they ARE already the standalone ones — drop the local reinstantiations).
+   The proof shrinks ≈500 lines BEFORE any extraction starts, validating
+   every interface against the identity context. Green, commit.
+3. **B-phase** — define the `StepCtx` structure; instantiate it identity-side
+   in `step_profile_mono`; move B1..B4 blocks out as standalone lemmas
+   against the bundle (verbatim bodies, rewired names), refactor `h_gek`
+   into the master call. Per-block green commits (B1, then B2, then B3a,
+   then B3b, then B3c, then B4).
+4. **δ-phase** — S1 + S3 + M1; the σ-`StepCtx` instantiation;
+   the per-side glue for the slot-vs-position sites; D2 (`step_profile_monoσ`)
+   + D3 (`hmono_stepσ`). Green, commit.
+5. **ζ-phase** — cleanup: delete dead locals, dedupe leftovers, 0 warnings,
+   PLAN status update.
+
+**Guardrails (from the session gotchas):**
+- No `set` of fvars needed downstream; bound-transports via explicit
+  `hbnd`-style helpers in BOTH forms (`grpMax+1` for Fin args,
+  normalize-length for getElem bounds).
+- `mergedEntry`'s `k`-parameter instantiates to the SPEC's domRank —
+  conversions via omega at the edges only.
+- get↔getElem: keep ONE form per lemma statement.
+- No blanket renames; one lemma at a time; build after each.
+- The bundle structure: FLAT fields only (no default-fields that need tactic
+  proofs inline); derived facts (h_norm_lt_iff etc.) rebuilt INSIDE the
+  consuming lemma from bundle fields (≤10 lines each).
+- The `est.` column is a hard budget: if a block's first draft exceeds ~200
+  lines, split it further along its own greek-letter seams, don't push it with
+  `maxHeartbeats` band-aids.
+
 ### M4.4b-1/2 (the per-step `<k` transport bridges) — LANDED
 - `mergeSlice_dense_rank_eq_of_lt_k` (Pipeline.lean, after
   `normalize_order_respecting`'s region): a `< k` position's dense rank is
