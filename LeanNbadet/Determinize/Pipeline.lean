@@ -682,20 +682,20 @@ lemma pruneWalk_sets_spec (rest : PreSlice Q) (held : Option (PreEntry Q))
           { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
         simp only [pruneWalk, hne, if_true, ← hacc']
         rw [ih (some e) [] acc']
-        simp [List.filter_cons, hne, List.map_cons, hacc']
+        simp [ hne, List.map_cons, hacc']
       | some h =>
         set acc' : PruneWalkResult Q :=
           { acc with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: acc.sliceRev,
                      imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
         simp only [pruneWalk, hne, if_true, ← hacc']
         rw [ih (some e) [] acc']
-        simp [List.filter_cons, hne, List.map_cons, List.reverse_cons, hacc']
+        simp [ hne, List.map_cons, List.reverse_cons, hacc']
     · set acc' : PruneWalkResult Q :=
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                    imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
       simp only [pruneWalk, hne, if_false, ← hacc']
       rw [ih held (e.r :: tr) acc']
-      simp [List.filter_cons, hne, hacc']
+      simp [ hne, hacc']
 
 /-- Membership in a `take` decays to a bounded index. -/
 private lemma mem_take_idx {α : Type*} {l : List α} {x : α} {t : ℕ} (h : x ∈ l.take t) :
@@ -707,7 +707,7 @@ private lemma mem_take_idx {α : Type*} {l : List α} {x : α} {t : ℕ} (h : x 
     | zero => simp at h
     | succ t' =>
       have htake : (a :: l).take (t' + 1) = a :: l.take t' := by
-        simp [List.take_cons]
+        simp []
       rw [htake] at h
       rcases List.mem_cons.mp h with rfl | hm
       · exact ⟨0, by omega, by simp⟩
@@ -917,7 +917,7 @@ lemma prune_survivor_index_lt (ps : PreSlice Q)
         [(ps[t₁]'ht₁).s] ++
         ((ps.drop (t₁ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[c₁]? =
         some (ps[t₁]'ht₁).s := by
-      simp [List.getElem?_append, hc₁]
+      simp [ hc₁]
     have hS₁c? : ((prune ps).slice.map (·.s))[c₁]? = some (ps[t₁]'ht₁).s := by
       rw [hsp₁]
       exact hmid₁?
@@ -955,7 +955,7 @@ lemma prune_survivor_index_lt (ps : PreSlice Q)
           [(ps[t₂]'ht₂).s] ++
           ((ps.drop (t₂ + 1)).filter (fun e => e.s.Nonempty)).map (·.s))[c₂]? =
           some (ps[t₂]'ht₂).s := by
-        simp [List.getElem?_append, hc₂]
+        simp [ hc₂]
       have hS₂c? : ((prune ps).slice.map (·.s))[c₂]? = some (ps[t₂]'ht₂).s := by
         rw [hsp₂]
         exact hmid₂?
@@ -1474,7 +1474,7 @@ def GroupAdmissible (ps : PreSlice Q) (k : ℕ) (a b : ℕ) : Prop :=
 
 /-- The singletons are admissible. -/
 lemma GroupAdmissible_singleton (ps : PreSlice Q) (k : ℕ) (a : ℕ)
-    (ha : a < ps.length) :
+    (_ha : a < ps.length) :
     GroupAdmissible ps k a (a + 1) := by
   refine ⟨?_, ?_⟩
   · intro l _ h2 _
@@ -1557,7 +1557,7 @@ lemma maxEnds_eq_len {ps : PreSlice Q} {k : ℕ} {j : ℕ}
     omega
 
 /-- The ends grow strictly until reaching `ps.length`. -/
-lemma maxEnds_ge {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) (j : ℕ) :
+lemma maxEnds_ge {ps : PreSlice Q} {k : ℕ} (_hne : 0 < ps.length) (j : ℕ) :
     min j ps.length ≤ maxEnds ps k j := by
   induction j with
   | zero => simp only [maxEnds]; exact min_le_left _ _
@@ -1591,7 +1591,7 @@ lemma maxEnds_len_of_ge {ps : PreSlice Q} {k : ℕ} {j : ℕ}
 
 /-- Witness for the greedy label's `Nat.find`: the interval past the last
     end contains every position. -/
-lemma maxEnds_find_witness {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
+lemma maxEnds_find_witness {ps : PreSlice Q} {k : ℕ} (_hne : 0 < ps.length)
     (i : Fin ps.length) : ∃ n, (i : ℕ) < maxEnds ps k (n + 1) :=
   ⟨ps.length, by rw [maxEnds_len_of_ge (Nat.le_succ ps.length)]; exact i.isLt⟩
 
@@ -1621,7 +1621,7 @@ lemma maxGrp_spec_ge {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
     have hlt : (i : ℕ) < maxEnds ps k (maxGrp ps k hne i + 1) := maxGrp_spec_lt hne i
     omega
 
-lemma maxEnds_mono {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) (a : ℕ) :
+lemma maxEnds_mono {ps : PreSlice Q} {k : ℕ} (_hne : 0 < ps.length) (a : ℕ) :
     ∀ b : ℕ, a ≤ b → maxEnds ps k a ≤ maxEnds ps k b := by
   intro b hab
   induction b with
@@ -1862,22 +1862,22 @@ private lemma filter_lt_add_filter_eq_le (l : List (PreEntry Q)) (r : ℕ) :
     by_cases hlt : hd.r < r
     · have heq : ¬ hd.r = r := by omega
       have h1 : (hd :: tl).filter (fun e => e.r < r) = hd :: tl.filter (fun e => e.r < r) := by
-        simp [List.filter_cons, decide_eq_true_iff, hlt]
+        simp [  hlt]
       have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
-        simp [List.filter_cons, decide_eq_true_iff, heq]
+        simp [  heq]
       rw [h1, h2, List.length_cons, List.length_cons]
       omega
     · by_cases heq : hd.r = r
       · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
-          simp [List.filter_cons, decide_eq_true_iff, hlt]
+          simp [  hlt]
         have h2 : (hd :: tl).filter (fun e => e.r = r) = hd :: tl.filter (fun e => e.r = r) := by
-          simp [List.filter_cons, decide_eq_true_iff, heq]
+          simp [  heq]
         rw [h1, h2, List.length_cons, List.length_cons]
         omega
       · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
-          simp [List.filter_cons, decide_eq_true_iff, hlt]
+          simp [  hlt]
         have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
-          simp [List.filter_cons, decide_eq_true_iff, heq]
+          simp [  heq]
         rw [h1, h2, List.length_cons]
         omega
 
@@ -2041,7 +2041,7 @@ lemma normalize_dense_rank_ge_of_frozen (ps : PreSlice Q) (k : ℕ) (i : ℕ) (h
     exactly r: all of 0..r-1 present by surjectivity, distinctness bars
     anything else below r; the tie term is 0.) -/
 lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (k : ℕ) (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
@@ -2295,33 +2295,33 @@ private lemma filter_lt_add_filter_eq_le_of_lt (l : List (PreEntry Q)) (rj rk : 
   | cons hd tl ih =>
     by_cases h1 : hd.r < rj
     · have h2 : (hd :: tl).filter (fun e => e.r < rj) = hd :: tl.filter (fun e => e.r < rj) := by
-        simp [List.filter_cons, decide_eq_true_iff, h1]
+        simp [  h1]
       have h_in : hd.r < rk := by omega
       have h3 : (hd :: tl).filter (fun e => e.r < rk) = hd :: tl.filter (fun e => e.r < rk) := by
-        simp [List.filter_cons, decide_eq_true_iff, h_in]
+        simp [  h_in]
       have hne : ¬ hd.r = rj := by omega
       have h4 : (hd :: tl).filter (fun e => e.r = rj) = tl.filter (fun e => e.r = rj) := by
-        simp [List.filter_cons, decide_eq_true_iff, hne]
+        simp [  hne]
       rw [h2, h3, h4, List.length_cons, List.length_cons]; omega
     · by_cases h2 : hd.r = rj
       · have h_in : hd.r < rk := by omega
         have h3 : (hd :: tl).filter (fun e => e.r < rj) = tl.filter (fun e => e.r < rj) := by
-          simp [List.filter_cons, decide_eq_true_iff, h1]
+          simp [  h1]
         have h4 : (hd :: tl).filter (fun e => e.r = rj) = hd :: tl.filter (fun e => e.r = rj) := by
-          simp [List.filter_cons, decide_eq_true_iff, h2]
+          simp [  h2]
         have h5 : (hd :: tl).filter (fun e => e.r < rk) = hd :: tl.filter (fun e => e.r < rk) := by
-          simp [List.filter_cons, decide_eq_true_iff, h_in]
+          simp [  h_in]
         rw [h3, h4, h5, List.length_cons, List.length_cons]; omega
       · have h3 : (hd :: tl).filter (fun e => e.r < rj) = tl.filter (fun e => e.r < rj) := by
-          simp [List.filter_cons, decide_eq_true_iff, h1]
+          simp [  h1]
         have h4 : (hd :: tl).filter (fun e => e.r = rj) = tl.filter (fun e => e.r = rj) := by
-          simp [List.filter_cons, decide_eq_true_iff, h2]
+          simp [  h2]
         by_cases h5 : hd.r < rk
         · have h6 : (hd :: tl).filter (fun e => e.r < rk) = hd :: tl.filter (fun e => e.r < rk) := by
-            simp [List.filter_cons, decide_eq_true_iff, h5]
+            simp [  h5]
           rw [h3, h4, h6, List.length_cons]; omega
         · have h6 : (hd :: tl).filter (fun e => e.r < rk) = tl.filter (fun e => e.r < rk) := by
-            simp [List.filter_cons, decide_eq_true_iff, h5]
+            simp [  h5]
           rw [h3, h4, h6]; omega
 
 open Classical in
@@ -2498,7 +2498,7 @@ private lemma take_filter_eq_strict (ps : PreSlice Q) (r : ℕ) (i j : ℕ)
   have h_take_succ : ps.take (i + 1) = ps.take i ++ [ps[i]'hi] := by
     rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
   have h_filter_cons : [ps[i]'hi].filter (fun e' => e'.r = r) = [ps[i]'hi] := by
-    simp [List.filter_cons, decide_eq_true_iff, hir]
+    simp [  hir]
   have h_len_succ : ((ps.take (i + 1)).filter (fun e' => e'.r = r)).length =
       ((ps.take i).filter (fun e' => e'.r = r)).length + 1 := by
     rw [h_take_succ, List.filter_append, h_filter_cons, List.length_append, List.length_singleton]
@@ -2558,7 +2558,7 @@ lemma normalize_rank_injective (ps : PreSlice Q) (i j : ℕ)
     dense ranks are COUNTS, so a missing value below r (e.g. the red rank
     k < r) directly decreases the count below r. -/
 lemma normalize_dense_rank_eq_count (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (i : ℕ) (hi : i < ps.length) :
@@ -2674,8 +2674,8 @@ lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
     `Fin length` — hence every value below `length` is achieved.  This makes
     `poolSize = arity` components' ranks a BIJECTION onto `[0, arity)`. -/
 lemma normalize_rank_surjective (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (_h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (r : ℕ) (hr : r < ps.length) :
     ∃ i : ℕ, ∃ _hi : i < ps.length,
@@ -3187,7 +3187,7 @@ lemma exists_first_nonempty_after (ps : PreSlice Q)
 lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     (h : PreEntry Q) (trailing : List ℕ) (acc : PruneWalkResult Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hne : h.s.Nonempty) (r₀ : ℕ) (hr₀ : r₀ ∈ trailing) :
+    (_hne : h.s.Nonempty) (r₀ : ℕ) (hr₀ : r₀ ∈ trailing) :
     ∃ e' ∈ (pruneWalk ps (some h) trailing acc).sliceRev,
       e'.s = h.s ∧ e'.r ≤ r₀ := by
   -- Membership preservation: entries already in acc.sliceRev stay in the result.
@@ -3475,11 +3475,11 @@ lemma pruneWalk_survives_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
     simp only [List.nil_append, pruneWalk, ↓if_pos hne]
     cases held with
     | none =>
-      simp only [pruneWalk, ↓if_neg hempty]
+      simp only [ ↓if_neg hempty]
       refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
         (List.mem_cons_self)
     | some h =>
-      simp only [pruneWalk, ↓if_neg hempty]
+      simp only [ ↓if_neg hempty]
       refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
         (List.mem_cons_self)
   | cons hd l₁' ih =>
@@ -3501,7 +3501,7 @@ lemma pruneWalk_survives_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
 lemma step_ranks_nodup {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (hpool : c.arity ≤ poolSize) :
+    (_hpool : c.arity ≤ poolSize) :
     ((step nba c x).map (·.r)).Nodup := by
   rw [step, List.map_flatMap, List.nodup_flatMap]
   constructor
@@ -3532,7 +3532,7 @@ lemma step_ranks_nodup {poolSize : ℕ}
     rw [hri, hrj]
     -- goal: `List.Disjoint [poolSize + i, i] [poolSize + j, j]`
     intro v hv1 hv2
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv1 hv2
+    simp only [List.mem_cons,  List.not_mem_nil, or_false] at hv1 hv2
     rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
 
 /-- **Step ranks are distinct (general version):** the step output of ANY
@@ -3568,7 +3568,7 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
       have hind := c.rank_injective hfin
       exact (Nat.ne_of_lt hij) (congrArg Fin.val hind)
     intro v hv1 hv2
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv1 hv2
+    simp only [List.mem_cons,  List.not_mem_nil, or_false] at hv1 hv2
     have hlt_i := (c.rank ⟨i, hi_lt⟩).isLt
     have hlt_j := (c.rank ⟨j, hj_lt⟩).isLt
     rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
@@ -3590,14 +3590,13 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
     cases held with
     | none =>
       -- pruneWalk [] none trailing acc = acc.
-      simp only [Option.toList_none, List.map_nil, List.nil_append, List.append_nil,
-                 List.append_assoc] at h
+      simp only [Option.toList_none, List.map_nil, List.nil_append, List.append_nil ] at h
       -- h : (acc.sliceRev.map (·.r) ++ trailing).Nodup
       exact h.of_append_left
     | some e =>
       -- pruneWalk [] (some e) trailing acc emits ⟨e.s, minD⟩.
-      simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
-                 List.append_nil, List.singleton_append, List.append_assoc] at h
+      simp only [Option.toList_some, List.map_cons, List.map_nil, 
+                 List.append_nil, List.singleton_append] at h
       -- h : (acc.sliceRev.map (·.r) ++ e.r :: trailing).Nodup
       have hA : (acc.sliceRev.map (·.r)).Nodup := h.of_append_left
       have hdisj := List.disjoint_of_nodup_append h
@@ -3610,8 +3609,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
       | none =>
         simp only [pruneWalk, ↓if_pos hne]
         apply ih
-        simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons,
-                   List.append_assoc] at h
+        simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
         show (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
         exact h.sublist (List.Sublist.append_left
@@ -3619,9 +3617,8 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
       | some hd =>
         simp only [pruneWalk, ↓if_pos hne]
         apply ih
-        simp only [Option.toList_some, List.map_cons, List.map_nil, List.nil_append,
-                   List.append_nil, List.singleton_append, List.map_cons,
-                   List.append_assoc] at h
+        simp only [Option.toList_some, List.map_cons, List.map_nil, 
+                    List.singleton_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
         show ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
               e.r :: rest.map (·.r)).Nodup
@@ -3657,7 +3654,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
     · -- Empty entry: accumulate into trailing.
       simp only [pruneWalk, ↓if_neg hne]
       apply ih
-      simp only [List.map_cons, List.append_assoc] at h
+      simp only [List.map_cons] at h
       -- h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
       --      (trailing ++ e.r :: rest.map))).Nodup  (right-nested)
       -- goal : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
@@ -3726,7 +3723,7 @@ lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
     (i : Fin c.arity) (x : Symbol) :
     reducedSucc nba c i x = leftChild nba c i x ∪ rightChild nba c i x := by
   rw [leftChild, rightChild]
-  exact (Set.inter_union_diff _ _).symm
+  exact (Set.inter_union_sdiff _ _).symm
 
 
 /-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
@@ -3756,7 +3753,7 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     r ∈ (prune ps).green ↔
       r ∈ (prune ps).slice.map (·.r) ∧
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
-  simp only [prune, PruneResult.green]
+  simp only [prune]
   constructor
   · intro h
     simp only [Set.mem_setOf_eq] at h
@@ -3855,7 +3852,7 @@ lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     | zero => simp [List.range_zero, List.flatMap_nil]
     | succ n ih =>
       simp only [List.range_succ, List.flatMap_append,
-        List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+        List.flatMap_cons, List.flatMap_nil, List.append_nil]
       by_cases hn : n < c.arity
       · rw [show (if h : n < c.arity then
             [(⟨leftChild nba c ⟨n,h⟩ x, poolSize + n⟩ : PreEntry Q),
@@ -3943,11 +3940,11 @@ lemma step_covers_reducedSucc {poolSize : ℕ}
   have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
   rcases hk with h_left | h_right
   · refine ⟨⟨leftChild nba c k x, poolSize + (k : ℕ)⟩, ?_, h_left⟩
-    simp only [step, List.mem_flatMap, if_pos hk_val]
+    simp only [step, List.mem_flatMap]
     refine ⟨k, hk_mem, ?_⟩
     simp
   · refine ⟨⟨rightChild nba c k x, c.rank k⟩, ?_, h_right⟩
-    simp only [step, List.mem_flatMap, if_pos hk_val]
+    simp only [step, List.mem_flatMap]
     refine ⟨k, hk_mem, ?_⟩
     simp
 
@@ -4015,7 +4012,7 @@ lemma leftChild_rank_is_fresh {poolSize : ℕ}
     ⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ ∈ step nba c x := by
   have hk_val : (k : ℕ) < c.arity := k.2
   have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
-  simp only [step, List.mem_flatMap, if_pos hk_val]
+  simp only [step, List.mem_flatMap]
   refine ⟨k, hk_mem, ?_⟩
   simp
 
@@ -4035,7 +4032,7 @@ lemma rightChild_rank_is_original {poolSize : ℕ}
     ⟨rightChild nba c k x, (c.rank k : ℕ)⟩ ∈ step nba c x := by
   have hk_val : (k : ℕ) < c.arity := k.2
   have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
-  simp only [step, List.mem_flatMap, if_pos hk_val]
+  simp only [step, List.mem_flatMap]
   refine ⟨k, hk_mem, ?_⟩
   simp
 
@@ -4634,7 +4631,7 @@ lemma red_iff (ps : PreSlice Q)
     r ∈ (prune ps).red ↔
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat ∧
       r ∉ (prune ps).slice.map (·.r) := by
-  simp only [prune, PruneResult.red]
+  simp only [prune]
   constructor
   · intro h
     simp only [Set.mem_setOf_eq] at h
@@ -4890,7 +4887,7 @@ lemma consolidated_rank_tracking (ps : PreSlice Q)
       simp only [pruneWalk] at hx
       cases held with
       | none =>
-        simp only [pruneWalk] at hx
+        simp only [] at hx
         -- pruneWalk [] none tr ac = ac, so hx : x ∈ ac.sliceRev.map(·.r)
         -- ranksAtEmpty unchanged, so use hac
         rcases hac x hx with h | hne
@@ -5054,7 +5051,7 @@ lemma pruned_lt_domRank_origin {poolSize : ℕ}
 lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (e : PreEntry Q) (he : e ∈ ps) (hne : e.s.Nonempty)
+    (e : PreEntry Q) (_he : e ∈ ps) (_hne : e.s.Nonempty)
     (hunique : ∀ e' ∈ ps, e'.s = e.s → e'.r = e.r)
     (r : ℕ) (hr : ∃ e' ∈ (prune ps).slice, e'.s = e.s ∧ e'.r = r) (hr_ne : r ≠ e.r) :
     r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
@@ -5102,7 +5099,7 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
       intro e' he' hs'
       simp only [pruneWalk] at he' ⊢
       by_cases hhd : hd.s.Nonempty
-      · simp only [pruneWalk, ↓if_pos hhd] at he' ⊢
+      · simp only [ ↓if_pos hhd] at he' ⊢
         cases held with
         | none =>
           -- hd non-empty, held = none: hold hd, recurse
@@ -5141,7 +5138,7 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
             { ac with sliceRev := ⟨h.s, new_rank⟩ :: ac.sliceRev,
                        imgAlphaHat := hd.r :: ac.imgAlphaHat }
             hac' hheldE htr' (fun e' he' => hsub e' (List.mem_cons_of_mem _ he')) e' he' hs'
-      · simp only [pruneWalk, ↓if_neg hhd] at he' ⊢
+      · simp only [ ↓if_neg hhd] at he' ⊢
         -- hd empty: add to trailing and ranksAtEmpty
         have htr' : ∀ (x : ℕ), x ∈ (hd.r :: tr) → x ∈ (hd.r :: ac.ranksAtEmpty) := by
           intro x hx
@@ -5459,7 +5456,7 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
   have h_in_empty : e'.r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
     consolidated_lt_original_in_ranksAtEmpty ps e he hne hunique e'.r hr_witness heq
   have hr_slice : e'.r ∈ (prune ps).slice.map (·.r) := by
-    simp only [List.mem_map, exists_prop]
+    simp only [List.mem_map]
     exact ⟨e', he'_mem, rfl⟩
   have h_green : e'.r ∈ (prune ps).green :=
     (green_iff_in_slice_and_ranksAtEmpty ps e'.r).mpr ⟨hr_slice, h_in_empty⟩
@@ -5952,7 +5949,7 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s))
-    (B : ℕ) (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
+    (B : ℕ) (a b : ℕ) (_ha : a < ps.length) (hb : b < ps.length) (_hab : a < b)
     (hne_b : (ps[b]'hb).s.Nonempty)
     (hB_win : ∀ (j : ℕ), a < j → j < b → ∀ hj : j < ps.length, B ≤ (ps[j]'hj).r)
     (i₀ : ℕ) (hi₀_lo : a < i₀) (hi₀_hi : i₀ < b)
@@ -5970,14 +5967,14 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
   -- list splits
   have hsplit1 : ps = ps.take i₀ ++ [ps[i₀]'hi₀] ++ ps.drop (i₀+1) := by
     have h1 : ps.take (i₀+1) = ps.take i₀ ++ [ps[i₀]'hi₀] := by
-      rw [List.take_succ]; simp [hi₀]
+      rw [List.take_add_one]; simp [hi₀]
     have h2 : ps.take (i₀+1) ++ ps.drop (i₀+1) = ps := List.take_append_drop (i₀+1) ps
     conv_lhs => rw [← h2, h1]
   have hsplit2 : ps.drop (i₀+1) =
       (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) := by
     have h4 : ps.drop jstar = [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) := by
       have h1b : ps.take (jstar+1) ++ ps.drop (jstar+1) = ps := List.take_append_drop (jstar+1) ps
-      rw [List.take_succ] at h1b
+      rw [List.take_add_one] at h1b
       rw [show ps[jstar]? = some (ps[jstar]'hjstar_len) from by simp [hjstar_len],
         Option.toList_some] at h1b
       rw [List.append_assoc] at h1b
@@ -6196,7 +6193,7 @@ lemma filter_getElem?_of_nonempty (l : PreSlice Q)
     the position of `l[j]`. -/
 lemma filter_nonempty_position_lt (l : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (i j : ℕ) (hi : i < l.length) (hj : j < l.length) (hij : i < j)
+    (i j : ℕ) (hi : i < l.length) (_hj : j < l.length) (hij : i < j)
     (hne_i : (l[i]'hi).s.Nonempty) :
     ((l.take i).filter (·.s.Nonempty)).length < ((l.take j).filter (·.s.Nonempty)).length := by
   -- take (i+1) = take i ++ [l[i]], so filter length grows by 1; take (i+1) <+ take j.
@@ -6240,7 +6237,7 @@ lemma prune_slice_getElem_of_nonempty (ps : PreSlice Q)
   -- numeric bound
   have h_lt : ((ps.take i).filter (·.s.Nonempty)).length < (prune ps).slice.length := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hlm : ((prune ps).slice.map (·.s)).length = (prune ps).slice.length := by simp
     have hnone : ((prune ps).slice.map (·.s))[((ps.take i).filter (·.s.Nonempty)).length]?
         = none := by
@@ -6280,7 +6277,7 @@ lemma prune_slice_mem_s_of_nonempty (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (m : ℕ) (hm : m < (prune ps).slice.length)
-    (hne : ((prune ps).slice[m]'hm).s.Nonempty) :
+    (_hne : ((prune ps).slice[m]'hm).s.Nonempty) :
     ∃ (j : ℕ) (hj : j < ps.length),
       (ps[j]'hj).s = ((prune ps).slice[m]'hm).s ∧ (ps[j]'hj).s.Nonempty := by
   have hmap := prune_slice_map_s_eq_filter_nonempty ps
@@ -6317,12 +6314,12 @@ lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
     prune_slice_slot_eq_filter_count ps hdisj_ps j hj hjne m hm hjs.symm
   have hj_gt : a < j := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hmono := filter_nonempty_position_mono ps j a (Nat.le_of_lt_succ (by omega))
     omega
   have hj_lt : j < b := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hmono := filter_nonempty_position_mono ps b j hcon
     omega
   exact prune_slice_rank_ge_between ps hdisj_ps B a b ha hb hab hne_b hB_win j
@@ -6683,7 +6680,7 @@ lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
       rw [hk1, hG_nil]
       simp
     rw [hAe]
-    simp only [hAe, ↓reduceIte, Set.mem_setOf_eq]
+    simp only [ ↓reduceIte, Set.mem_setOf_eq]
     refine ⟨fun heven => absurd heven h_odd_big, fun h => absurd h hkG⟩
   · rw [if_neg hAe]
     by_cases hg : k ∈ G
@@ -6851,7 +6848,7 @@ lemma mem_step_rank_lt {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_lt : n < c.arity := List.mem_range.mp hn_mem
   rw [dif_pos hn_lt] at hn_in
-  simp only [List.mem_cons, List.mem_singleton] at hn_in
+  simp only [List.mem_cons] at hn_in
   rcases hn_in with rfl | h
   · show poolSize + n < poolSize + c.arity
     omega

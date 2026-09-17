@@ -25,10 +25,10 @@ private lemma finite_max (A : Set α) (hAfin : A.Finite) (f : α → ℕ) :
     **Why a bundled structure?** The four conditions (head, last, step, inS) are
     packed into one predicate so that negation stays *atomic*: `¬IsPrefix` is
     one clean statement, not a cascade of implications. This matters in the
-    proof-by-contradiction below (`extendable_exists`), where `push_neg` pushes
+    proof-by-contradiction below (`extendable_exists`), where `push Not` pushes
     a negation through quantifiers — if the inner formula were a flat `∧`-chain,
-    `push_neg` would decompose it into a tangle of implications that's hard to
-    use. Bundling into `IsPrefix` makes `push_neg` stop cleanly. -/
+    `push Not` would decompose it into a tangle of implications that's hard to
+    use. Bundling into `IsPrefix` makes `push Not` stop cleanly. -/
 structure IsPrefix (S : ℕ → Set α) (R : ℕ → α → α → Prop) (p : ℕ → α) (i j : ℕ) :
     Prop where
   head : p i ∈ S i
@@ -129,14 +129,14 @@ private theorem extendable_exists {α : Type*} (S : ℕ → Set α) (R : ℕ →
     (hS : ∀ i, (S i).Nonempty) (hSfin : ∀ i, (S i).Finite) (i : ℕ) :
     ∃ q, Extendable S R i q := by
   by_contra h
-  push_neg at h
+  push Not at h
   classical
   have hbad : ∀ q, q ∈ S i →
       ∃ j, i ≤ j ∧ ∀ (p : ℕ → α), p i = q → ¬ IsPrefix S R p i j := by
     intro q hqS
     have hne : ¬ Extendable S R i q := h q
     simp only [Extendable, not_and] at hne
-    have hne2 := hne hqS; push_neg at hne2; exact hne2
+    have hne2 := hne hqS; push Not at hne2; exact hne2
   obtain ⟨J, hJ⟩ := finite_max (S i) (hSfin i)
     (fun q => if h : q ∈ S i then (hbad q h).choose else 0)
   obtain ⟨qJ, hqJ⟩ := hS J
@@ -162,13 +162,13 @@ private theorem extendable_exists {α : Type*} (S : ℕ → Set α) (R : ℕ →
     passes through some child → the child has a descendant beyond its bad level
     → contradiction. -/
 private theorem extendable_step {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α → Prop)
-    (hR : ∀ i q', q' ∈ S (i + 1) → ∃ q ∈ S i, R i q q')
-    (hS : ∀ i, (S i).Nonempty) (hSfin : ∀ i, (S i).Finite)
+    (_hR : ∀ i q', q' ∈ S (i + 1) → ∃ q ∈ S i, R i q q')
+    (_hS : ∀ i, (S i).Nonempty) (hSfin : ∀ i, (S i).Finite)
     {i : ℕ} {q : α} (hext : Extendable S R i q) :
     ∃ q', q' ∈ S (i + 1) ∧ R i q q' ∧ Extendable S R (i + 1) q' := by
   obtain ⟨hqS, hall⟩ := hext
   by_contra hc
-  push_neg at hc
+  push Not at hc
   classical
   let C : Set α := {q' ∈ S (i + 1) | R i q q'}
   have hCfin : C.Finite := (hSfin (i + 1)).subset fun _ h => h.1
@@ -178,7 +178,7 @@ private theorem extendable_step {α : Type*} (S : ℕ → Set α) (R : ℕ → �
     obtain ⟨hqS', hRq'⟩ := hqC
     have hne : ¬ Extendable S R (i + 1) q' := hc q' hqS' hRq'
     simp only [Extendable, not_and] at hne
-    have hne2 := hne hqS'; push_neg at hne2; exact hne2
+    have hne2 := hne hqS'; push Not at hne2; exact hne2
   obtain ⟨J, hJ⟩ := finite_max C hCfin
     (fun q' => if h : q' ∈ C then (hbad q' h).choose else 0)
   obtain ⟨p1, hp1i, hp1IP⟩ := hall (i + 1) (by omega : i ≤ i + 1)

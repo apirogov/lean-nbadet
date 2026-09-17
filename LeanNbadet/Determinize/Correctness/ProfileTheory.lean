@@ -59,14 +59,14 @@ lemma kcut_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
         simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
           decide_eq_true_iff.mpr hak]
         cases hd : p.dropWhile (· < k) with
-        | nil => simp [hd, kcut]
-        | cons b t => simp [hd, kcut]
+        | nil => simp []
+        | cons b t => simp []
       have h2 : kcut k' (a :: p) = a :: kcut k' p := by
         simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
           decide_eq_true_iff.mpr hak']
         cases hd : p.dropWhile (· < k') with
-        | nil => simp [hd, kcut]
-        | cons b t => simp [hd, kcut]
+        | nil => simp []
+        | cons b t => simp []
       rw [h1, h2]
       obtain ⟨t, ht⟩ := ih
       exact ⟨t, by simp [ht, List.cons_append]⟩
@@ -81,8 +81,8 @@ lemma kcut_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
           simp only [kcut, List.takeWhile_cons, List.dropWhile_cons,
             decide_eq_true_iff.mpr hak']
           cases hd : p.dropWhile (· < k') with
-          | nil => simp [hd, kcut]
-          | cons b t => simp [hd, kcut]
+          | nil => simp []
+          | cons b t => simp []
         rw [h1, h2]
         exact ⟨kcut k' p, rfl⟩
       · -- k' ≤ a: both cuts stop at a
@@ -225,7 +225,7 @@ lemma kcutLast_singleton (k x : ℕ) : kcutLast k [x] = x := by
 /-- `profileLT [a] [b] ↔ a < b` (lex order on singletons is just `<`). -/
 lemma profileLT_singleton {a b : ℕ} : profileLT [a] [b] ↔ a < b := by
   unfold profileLT
-  simp only [List.length_singleton, Nat.min_self, List.take_cons, List.take_nil]
+  simp only [List.length_singleton, Nat.min_self]
   constructor
   · rintro (hlt | ⟨heq, hlen⟩)
     · exact (List.lex_singleton_iff _ _).mp hlt
@@ -267,13 +267,13 @@ lemma kcut_head {k : ℕ} {A : List ℕ} (hA : A ≠ []) :
     show (kcut k (a :: rest)).head? = some a
     unfold kcut
     by_cases hk : decide (a < k) = true
-    · simp only [List.takeWhile_cons, hk, List.dropWhile_cons, hk]
+    · simp only [List.takeWhile_cons,  List.dropWhile_cons, hk]
       cases hdw : rest.dropWhile (· < k) with
       | nil => simp
       | cons b t => simp
     · have hnot : ¬ decide (a < k) := by omega
       have hd : decide (a < k) = false := by simp [hnot]
-      simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+      simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
       simp
 
 /-- The k-cut of a nonempty list is nonempty. -/
@@ -309,7 +309,7 @@ lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
     kcut k (x :: l) = [x] := by
   simp only [kcut, List.takeWhile_cons, List.dropWhile_cons]
   have hxk : decide (x < k) = false := decide_eq_false (Nat.not_lt.mpr hx)
-  simp only [hxk, if_false, List.nil_append]
+  simp only [hxk]
   cases h : l.dropWhile (fun z => decide (z < k)) with
   | nil => rfl
   | cons h' t => rfl
@@ -784,7 +784,7 @@ lemma kcut_eq_self_of_kcutLast_lt {k : ℕ} {p : List ℕ}
     rw [hlast] at h
     omega
   · -- No element ≥ k: all elements < k, so takeWhile = p, dropWhile = [], kcut = p
-    push_neg at hex
+    push Not at hex
     have hdrop : p.dropWhile (· < k) = [] := by
       rw [List.dropWhile_eq_nil_iff]
       intro x hx; exact decide_eq_true_iff.mpr (hex x hx)
@@ -906,7 +906,7 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
     rw [hkcut_app, hkcut_p]
     show profileLT (p ++ [r]) p
     unfold profileLT
-    simp [List.length_append, List.take_append_of_le_length, List.take_length]
+    simp [List.length_append,  List.take_length]
   · -- Case 2: p has element ≥ k, so kcut k (p ++ [r]) = kcut k p.
     right
     have h_p_eq : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
@@ -923,13 +923,13 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
       rw [List.dropWhile_append]
       cases h : p.dropWhile (· < k) with
       | nil => exact absurd h h_drop
-      | cons hd tl => simp [h]
+      | cons hd tl => simp []
     show kcut k (p ++ [r]) = kcut k p
     unfold kcut
     rw [h_take_app, h_drop_app]
     cases h : p.dropWhile (· < k) with
     | nil => exact absurd h h_drop
-    | cons hd tl => simp [h]
+    | cons hd tl => simp []
 
 /-- Appending an element `r < k` extends the k-cut's `takeWhile` block when
     the list had no boundary (cut grows by `[r]`) and leaves the cut
@@ -1315,7 +1315,7 @@ lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
         omega
       rw [h1, h2]
     else
-      push_neg at h_hit
+      push Not at h_hit
       have hlo' : ∀ i, lo + 1 ≤ f i := fun i => by
         have := hlo i
         have := h_hit i
@@ -1653,7 +1653,7 @@ lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT 
     | none => simp [List.max?_eq_none_iff.mp h] at hx
     | some m =>
       have hm := (List.max?_eq_some_iff.mp h)
-      simp [h]; exact hm.2 x hx
+      simp []; exact hm.2 x hx
   set maxLen := max (max a.length b.length) c.length
   set maxVal := max (max (a.max?.getD 0) (b.max?.getD 0)) (c.max?.getD 0)
   have ha_len : a.length ≤ maxLen := by simp [maxLen]
@@ -2132,7 +2132,7 @@ private lemma profileLEk_of_lex_aux (k : ℕ) :
           rw [show min (a₀ :: kcut k la).length ([b₀]).length = 1 from by simp [List.length]]
           exact List.Lex.rel hlt
       · have ha_ge : k ≤ a₀ := by
-          by_contra h'; push_neg at h'; exact hpa (by simpa)
+          by_contra h'; push Not at h'; exact hpa (by simpa)
         have hpb : ¬ decide (b₀ < k) = true := by
           intro hbk; apply hpa
           have hb_lt : b₀ < k := by simpa using hbk
@@ -2182,7 +2182,7 @@ lemma profileLEk_of_profileLT {k : ℕ} {a b : List ℕ}
       rw [ha_suffix]
       exact kcut_append_eq_of_boundary k b _ hb_ge
     · -- No boundary in b → kcut k b = b, kcut k a = b ++ middle (middle ≠ [])
-      push_neg at hb_ge
+      push Not at hb_ge
       left
       rw [ha_suffix]
       obtain ⟨middle, hmid_ne, hkcut_a⟩ := kcut_append_extends_of_no_boundary k b _ hb_ge hsuf_ne
@@ -2431,10 +2431,10 @@ lemma kcut_cons_head {k h : ℕ} (t : List ℕ) :
   unfold kcut
   by_cases hh : h < k
   · have hd : decide (h < k) = true := by simp [hh]
-    simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+    simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
     exact ⟨_, rfl⟩
   · have hd : decide (h < k) = false := by simp; omega
-    simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+    simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
     exact ⟨[], by simp⟩
 
 /-- The k-cut of a list whose head is `≥ k` is the singleton of that head. -/
@@ -2442,7 +2442,7 @@ lemma kcut_cons_ge {k h : ℕ} (t : List ℕ) (hk : k ≤ h) :
     kcut k (h :: t) = [h] := by
   have hd : decide (h < k) = false := by simp; omega
   unfold kcut
-  simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+  simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
   simp
 
 /-- Same length + Lex implies `profileLT`. -/
@@ -2492,14 +2492,14 @@ private lemma take_all_of_ge {l : List ℕ} {n : ℕ} (h : l.length ≤ n) : l.t
 private lemma take_succ_get {l : List ℕ} {m : ℕ} (h : m < l.length) :
     l.take (m + 1) = l.take m ++ [l[m]] := by
   have h1 : l[m]? = some (l[m]'h) := List.getElem?_eq_getElem h
-  rw [List.take_succ, h1, Option.toList_some]
+  rw [List.take_add_one, h1, Option.toList_some]
 
 /-- **Boundary-append comparison:** if `X` and `Y` are all-`<k` lists, `r₁, r₂ ≥ k`,
     the chain comparison is `profileLT X Y ∨ X = Y`, and `r₁ ≤ r₂`, then
     `profileLT (X ++ [r₁]) (Y ++ [r₂]) ∨ (X ++ [r₁]) = (Y ++ [r₂])`. -/
 lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
-    (hX : ∀ x ∈ X, x < k) (hY : ∀ y ∈ Y, y < k)
-    (hr₁ : k ≤ r₁) (hr₂ : k ≤ r₂)
+    (hX : ∀ x ∈ X, x < k) (_hY : ∀ y ∈ Y, y < k)
+    (_hr₁ : k ≤ r₁) (hr₂ : k ≤ r₂)
     (hchain : profileLT X Y ∨ X = Y)
     (hr₁r₂ : r₁ ≤ r₂) :
     profileLT (X ++ [r₁]) (Y ++ [r₂]) ∨ (X ++ [r₁]) = (Y ++ [r₂]) := by

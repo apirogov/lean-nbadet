@@ -73,7 +73,7 @@ noncomputable def rankProfile {poolSize : ℕ} (c : Component Q poolSize)
 
 /-- The rank-profile of a state `q` (requires `q ∈ Q_t`). -/
 noncomputable def rankProfileOf {poolSize : ℕ} (c : Component Q poolSize)
-    (q : Q) (hq : q ∈ c.Q_t) : List ℕ :=
+    (q : Q) (_hq : q ∈ c.Q_t) : List ℕ :=
   match c.idxOf q with
   | some i => rankProfile c i
   | none => []  -- unreachable since q ∈ Q_t
@@ -173,7 +173,7 @@ lemma parent_none_no_smaller {poolSize : ℕ} (c : Component Q poolSize)
       intro d' hd' w hw_eq hiw hrw
       by_cases h3 : ∀ k : Fin c.arity, (i : ℕ) < k → (k : ℕ) < w → c.rank i ≤ c.rank k
       · exact ⟨w, hiw, hrw, h3⟩
-      · push_neg at h3
+      · push Not at h3
         obtain ⟨k, hki, hkw, hklt⟩ := h3
         exact hd' ((k : ℕ) - i) (by omega) k (by rfl) hki hklt
     -- The existential holds for j, contradicting h✝.
@@ -188,7 +188,7 @@ lemma parent_strict_rank {poolSize : ℕ} (c : Component Q poolSize)
     (c.rank i : ℕ) < c.rank j := by
   have hle : (c.rank i : ℕ) ≤ c.rank j := parent_none_no_smaller c hpi hij
   by_contra hcontr
-  push_neg at hcontr
+  push Not at hcontr
   have heq : (c.rank i : ℕ) = (c.rank j : ℕ) := Nat.le_antisymm hle hcontr
   have hfin_eq : c.rank i = c.rank j := Fin.eq_of_val_eq heq
   have hij' : i = j := c.rank_injective hfin_eq
@@ -204,7 +204,7 @@ lemma parent_interval_strict {poolSize : ℕ} (c : Component Q poolSize)
     (c.rank i : ℕ) < c.rank k := by
   have hle : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
   by_contra hcontr
-  push_neg at hcontr
+  push Not at hcontr
   have heq : (c.rank i : ℕ) = (c.rank k : ℕ) := Nat.le_antisymm hle hcontr
   have hfin_eq : c.rank i = c.rank k := Fin.eq_of_val_eq heq
   have : i = k := c.rank_injective hfin_eq
@@ -218,7 +218,7 @@ lemma rankProfile_nonempty {poolSize : ℕ} (c : Component Q poolSize)
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
   · omega
-  · simp [walkUp, rankProfile, List.length_reverse, h]
+  · simp [walkUp,  List.length_reverse]
 
 /-- Helper: the LAST element of `rankProfile c i` is `c.rank i`.
     Since `rankProfile = walkUp.reverse`, this is `walkUp.head? = some (c.rank i)`,
@@ -230,7 +230,7 @@ lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
   · omega
-  · simp [walkUp, h]
+  · simp [walkUp]
 
 /-- If `c.rank i ≥ k`, then `kcutLast k (rankProfile c i) ≥ k`
     (the rank is the last element of the profile, so the profile has an
@@ -292,7 +292,7 @@ lemma walkUp_stable {poolSize : ℕ} (c : Component Q poolSize) :
     cases hpar : c.parent j with
     | none => simp
     | some p =>
-      simp only [hpar]
+      simp only []
       by_cases hjp : (j : ℕ) < (p : ℕ)
       · rw [if_pos hjp, if_pos hjp]
         have hpp : (j : ℕ) < (p : ℕ) := hjp
@@ -490,7 +490,7 @@ lemma walkUp_landing {poolSize : ℕ} (c : Component Q poolSize) (v : Fin c.arit
         rw [walkUp_succ]
         simp
       · -- recursion case: the parent still has rank above `rank v`
-        push_neg at hrp
+        push Not at hrp
         have hpv_lt : (p : ℕ) < (v : ℕ) := by
           rcases Nat.lt_or_ge (p : ℕ) (v : ℕ) with h | h
           · exact h
@@ -533,7 +533,7 @@ lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSiz
         · obtain ⟨p, hpar⟩ := Option.ne_none_iff_exists.mp hpar
           rw [hpar.symm] at hy_tail
           have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c (hpar.symm)
-          simp only [hpar.symm, if_pos hjp] at hy_tail
+          simp only [ if_pos hjp] at hy_tail
           exact ih p y hy_tail
   exact aux c.arity i x hx
 
@@ -745,7 +745,7 @@ lemma parent_in_interval {poolSize : ℕ} (c : Component Q poolSize)
     intro d' hd' w hw_eq hjw hrw
     by_cases h3 : ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < w → c.rank j ≤ c.rank k
     · exact ⟨w, hjw, hrw, h3⟩
-    · push_neg at h3
+    · push Not at h3
       obtain ⟨k, hkj, hkw, hklt⟩ := h3
       exact hd' ((k : ℕ) - j) (by omega) k (by rfl) hkj hklt
   obtain ⟨r, hrj, hrr_lt, hr_interval⟩ :=
@@ -999,7 +999,7 @@ lemma rankProfile_root {poolSize : ℕ} (c : Component Q poolSize)
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
   · omega
-  · simp [walkUp, h, hpar, List.reverse_singleton]
+  · simp [walkUp,  hpar]
 
 /-- The head of the rank profile of `u` (the chain root's rank) is at most the
     rank of every slot at or after `u`: the chain root is the suffix minimum of
@@ -1184,7 +1184,6 @@ lemma rankProfile_elements_bound {poolSize : ℕ} (c : Component Q poolSize)
           have hkp : (k : ℕ) < (p : ℕ) := parent_right_of c hpar'
           first
           | (obtain ⟨_, hy_in_p⟩ := hy_tail; exact ih p (by omega) y hy_in_p)
-          | exact ih p (by omega) y hy_tail
   exact aux c.arity m him x hx
 
 /-- Strengthened: if `parent i = none` and `i < m`, then every element `x` of
@@ -1227,7 +1226,6 @@ lemma rankProfile_elements_strict_bound {poolSize : ℕ} (c : Component Q poolSi
           have hkp : (k : ℕ) < (p : ℕ) := parent_right_of c hpar'
           first
           | (obtain ⟨_, hy_in_p⟩ := hy_tail; exact ih p (by omega) y hy_in_p)
-          | exact ih p (by omega) y hy_tail
   -- Contradiction: x ≤ rank i and rank i < x is fine, but if x = rank i,
   -- we need rank i < rank i which is false.
   -- Actually, use the helper directly which gives strict inequality.
@@ -1485,7 +1483,7 @@ lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
   · -- Backward: profileLT (rp p) (rp q) → p < q
     intro hprof
     by_contra hnpq
-    push_neg at hnpq
+    push Not at hnpq
     -- hnpq : q ≤ p
     by_cases hp_eq : (p : ℕ) = (q : ℕ)
     · -- p = q: profileLT (rp p) (rp p) contradicts irreflexivity

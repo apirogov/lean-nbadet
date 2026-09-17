@@ -85,7 +85,7 @@ private theorem dedupLeft_go_pairwise (seen : Set Q) : ∀ (L : List (Set Q)),
     (dedupLeft.go seen L).Pairwise Disjoint := by
   intro L
   induction L generalizing seen with
-  | nil => simp [dedupLeft.go, List.Pairwise]
+  | nil => simp [dedupLeft.go]
   | cons P Ps ih =>
     rw [dedupLeft.go, List.pairwise_cons]
     refine ⟨?_, ih (seen ∪ P)⟩

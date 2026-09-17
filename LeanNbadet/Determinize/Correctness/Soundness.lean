@@ -297,9 +297,9 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+    (_h_inj0 : ∀ (a b : Fin ms0.comp.arity),
       a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
-    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+    (_hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
       ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
     : ∀ (i : ℕ) (v : ℕ),
       0 < i → v < (macroStateSeq nba ms0 w htrans i).comp.arity →
@@ -801,7 +801,7 @@ private lemma step3_4_r_ge_k_contradiction
     (ms0 : MacroStateAt Q) (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k i₀ j : ℕ) (hj_i₀ : i₀ ≤ j) (i : ℕ) (hi_ge : i₀ ≤ i) (hij : i ≤ j)
+    (k i₀ j : ℕ) (hj_i₀ : i₀ ≤ j) (i : ℕ) (_hi_ge : i₀ ≤ i) (hij : i ≤ j)
     (hfrozen : ∀ i ≥ i₀, k ≤
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
@@ -893,10 +893,10 @@ lemma step3_4_combined
     (hstable : ∀ i ≥ i₀,
       profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
                   (profileAt nba w haccept ms0 hinit htrans (i + 1)))
-    (hmono : ∀ i ≥ i₀,
+    (_hmono : ∀ i ≥ i₀,
       profileLEk k (profileAt nba w haccept ms0 hinit htrans (i + 1))
                    (profileAt nba w haccept ms0 hinit htrans i))
-    (hi₀_pos : 1 ≤ i₀)
+    (_hi₀_pos : 1 ≤ i₀)
     (hdomrank_ge_k : ∀ i ≥ i₀,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
     (hpool_ge_k : ∀ i ≥ i₀,
@@ -954,7 +954,7 @@ lemma step3_4_combined
       h_step_mem h_leftChild_nonempty
   obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
   have h_r_in_slice : e_surv.r ∈ prune_j.slice.map (·.r) := by
-    simp only [List.mem_map, exists_prop]
+    simp only [List.mem_map]
     exact ⟨e_surv, h_surv_mem, rfl⟩
   have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
     rw [h_surv_s]; exact hm
@@ -986,7 +986,7 @@ lemma step3_4_combined
         obtain ⟨n, hn_mem, hn_in⟩ := h_mem
         have hn_val : n < (macroStateSeq nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
         rw [dif_pos hn_val] at hn_in
-        simp only [List.mem_cons, List.mem_singleton] at hn_in
+        simp only [List.mem_cons] at hn_in
         rcases hn_in with heq1 | heq2
         · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
           have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
@@ -1088,13 +1088,13 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
       rw [List.dropWhile_append]
       cases h : l.dropWhile (· < k) with
       | nil => exact absurd h h_drop
-      | cons hd tl => simp [h]
+      | cons hd tl => simp []
     show kcut k (l ++ [x]) = kcut k l
     unfold kcut
     rw [h_take_app, h_drop_app]
     cases h : l.dropWhile (· < k) with
     | nil => exact absurd h h_drop
-    | cons hd tl => simp [h]
+    | cons hd tl => simp []
 
 lemma kcut_append_singleton_pos {k : ℕ} {l : List ℕ} {x : ℕ}
     (h : l.dropWhile (· < k) = []) : kcut k (l ++ [x]) = l ++ [x] := by
@@ -1150,7 +1150,7 @@ lemma dropWhile_head_ge {k : ℕ} {l : List ℕ} {h : ℕ} {tl : List ℕ}
 
 lemma profileLT_snoc_of_ascending (A B : List ℕ) (an bo : ℕ)
     (hLT : profileLT A B)
-    (hA : ∀ a ∈ A, a ≤ an) (hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
+    (hA : ∀ a ∈ A, a ≤ an) (_hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
     profileLT (A ++ [an]) (B ++ [bo]) := by
   -- m' = min (A.length+1) (B.length+1) = min A.length B.length + 1
   have h_m_eq : min (A ++ [an]).length (B ++ [bo]).length = min A.length B.length + 1 := by
@@ -1257,7 +1257,7 @@ lemma profileLT_snoc_of_ascending (A B : List ℕ) (an bo : ℕ)
         · rw [heq_ab]
         · simp only [List.length_append, List.length_singleton]; omega
 
-lemma profileLT_append_right_of_lex {A B : List ℕ} (h : profileLT A B)
+lemma profileLT_append_right_of_lex {A B : List ℕ} (_h : profileLT A B)
     (hlex : ∃ t < min A.length B.length, A.take (t+1) < B.take (t+1)) :
     profileLT A (B ++ [bo]) := by
   obtain ⟨t, ht_min, ht_lex⟩ := hlex
@@ -1304,7 +1304,7 @@ private lemma lex_take_exists_pos {a b : List ℕ} {m : ℕ}
     (hlex : List.Lex (· < ·) (a.take m) (b.take m)) :
     ∃ t < m, a.take (t + 1) < b.take (t + 1) := by
   induction m generalizing a b with
-  | zero => exact absurd hlex (by simp [List.Lex])
+  | zero => exact absurd hlex (by simp [])
   | succ n ih =>
     have h_a_pos : 0 < a.length := by omega
     have h_b_pos : 0 < b.length := by omega
@@ -1448,7 +1448,7 @@ lemma profileLEk_snoc_of_ascending (k : ℕ) (A B : List ℕ) (an bo : ℕ)
           -- |kcutA| ≥ |B|+1, so m' = |B|+1. Compare B ++ [kcutA[|B|]] vs B ++ [bo].
           set tw := A.takeWhile (· < k)
           have h_kA_len : (kcut k A).length = tw.length + 1 := by
-            rw [hkcut_A]; simp [List.length_append, List.length_singleton]
+            rw [hkcut_A]; simp [List.length_append]
           -- |B| ≤ |tw| (from hgtr : |kcutA| > |B| = |tw|+1 > |B|)
           have h_B_le_tw : B.length ≤ tw.length := by omega
           -- Convert heq to the clean form: (kcut k A).take B.length = B.
@@ -1479,7 +1479,7 @@ lemma profileLEk_snoc_of_ascending (k : ℕ) (A B : List ℕ) (an bo : ℕ)
             exact min_eq_right h_kA_ge
           -- (B++[bo]).take (|B|+1) = B ++ [bo]
           have h_take_B_bo : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
-            List.take_of_length_le (by simp [List.length_append, List.length_singleton])
+            List.take_of_length_le (by simp [List.length_append])
           -- kcutA.take (|B|+1) = B ++ [kcutA[|B|]]
           have h_take_kA : (kcut k A).take (B.length + 1) = B ++ [(kcut k A).get ⟨B.length, h_B_lt_kA⟩] := by
             have h1 : (kcut k A).take (B.length + 1) =
@@ -2048,7 +2048,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_key := macroTransitionMS_rank_eq_r nba ms_i (w i)
       (htrans i ms_i) i'
     simp only [List.get_eq_getElem] at h_key
-    convert h_key using 2 <;> rfl
+    convert h_key using 2; rfl
   have h_ψ_rank : ∀ j, (c_i.rank j : ℕ) < k →
       (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) := by
     intro j hjk
@@ -2067,7 +2067,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_key := macroTransitionMS_rank_eq_r nba ms_i (w i)
         (htrans i ms_i) i'
       simp only [List.get_eq_getElem] at h_key
-      convert h_key using 2 <;> rfl
+      convert h_key using 2; rfl
     exact hpsi_rank_gen nba c_i (w i) c_i1.comp (htrans i ms_i) hc_i1_arity
       hc1_rank_get k hdom_ps h_inj hjk ψ h_val
 
@@ -2128,7 +2128,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     intro i'
     have := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos i'
     simp only [List.get_eq_getElem] at this
-    convert this using 2 <;> rfl
+    convert this using 2; rfl
   have h_norm_lt_iff : ∀ (a b : Fin c_i1.comp.arity),
       (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r <
       (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
@@ -2370,7 +2370,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           have h1 := rankProfile_nonempty c_i1.comp u
           intro h0
           rw [h0] at h1
-          simpa using h1
+          simp at h1
         obtain ⟨a_head, A_rest, hA_cons⟩ := List.exists_cons_of_ne_nil h_A_ne
         have h_head_le : a_head ≤ (c_i1.comp.rank u : ℕ) :=
           h_elems a_head (by rw [hA_cons]; simp)
@@ -2403,7 +2403,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           have h_kc : kcut k (a_head :: A_rest) = [a_head] := by
             unfold kcut
             have hd : decide (a_head < k) = false := by simp; omega
-            simp only [List.takeWhile_cons, hd, List.dropWhile_cons, hd]
+            simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
             simp
           show profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c_i.rank p)]) ∨
                kcut k (a_head :: A_rest) = kcut k [↑(c_i.rank p)]
@@ -2514,8 +2514,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               · rw [show (⟨j / 2, hr_arity⟩ : Fin c_i.arity) = p from
                   Fin.ext (by omega)]
               · have hpi := parent_interval c_i hpar_eq
-                  (k := ⟨j / 2, hr_arity⟩) (by simp only [Fin.val_mk]; omega)
-                  (by simp only [Fin.val_mk]; omega)
+                  (k := ⟨j / 2, hr_arity⟩) (by simp only []; omega)
+                  (by simp only []; omega)
                 simpa using hpi
           -- (ζ) minimality: every slot strictly between u and ψ q has rank ≥ rank p
           have hmin : ∀ (k' : Fin c_i1.comp.arity), (u:ℕ) < k' → (k':ℕ) < (ψ parent_p).val →
@@ -2539,7 +2539,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 htrans i ms_i
               have h := macroTransitionMS_rank_eq_r nba ms_i (w i) hpos k'
               simp only [List.get_eq_getElem] at h
-              convert h using 2 <;> rfl
+              convert h using 2; rfl
             have hiso := normalize_rank_le_iff pr.slice u.val (k':ℕ) hu_len hk'_len h_inj
             rw [hcomp_u, hcomp_k']
             exact hiso.mp hpr_le
@@ -3141,7 +3141,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 have hiM_some : ∃ x, ps[iM]? = some x ∧ x.s.Nonempty := by
                   classical
                   by_contra hempty2
-                  push_neg at hempty2
+                  push Not at hempty2
                   have hpm : ∀ i' : ℕ, iM ≤ i' → i' < 2*(child:ℕ)+1 →
                       ∀ x, ps[i']? = some x → ¬ x.s.Nonempty := by
                     intro i' hi1 hi2 x hx
@@ -3303,7 +3303,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                     (iM < ps.length) := by
                   classical
                   by_contra hempty2
-                  push_neg at hempty2
+                  push Not at hempty2
                   have hiM_len : iM < ps.length := by omega
                   -- p (find-1) holds, contradicting minimality of the find
                   have hpm : ∀ i' : ℕ, iM ≤ i' → i' < 2*(j₀:ℕ)+1 →
@@ -3482,7 +3482,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_arc_urc : a_rc = u_rc_raw :=
         hinj' a_rc u_rc_raw ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
       have h_take : ps.take (2*(p:ℕ)+1) = ps.take (2*(p:ℕ)) ++ [ps[2*(p:ℕ)]'hp2] := by
-        rw [List.take_succ,
+        rw [List.take_add_one,
           show (ps[2*(p:ℕ)]? = some (ps[2*(p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
         simp
       have h_count : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length =
@@ -3571,11 +3571,11 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_comp_rc_r : (c_i1.comp.rank u_rc : ℕ) =
           (ns[u_rc_raw]'(normalize_length pr.slice ▸ hu_rc_mem)).r := by
         have h := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos_h u_rc
-        convert h using 2 <;> rfl
+        convert h using 2; rfl
       have h_comp_lc_r : (c_i1.comp.rank u_lc : ℕ) =
           (ns[u_lc_raw]'(normalize_length pr.slice ▸ hu_lc_mem)).r := by
         have h := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos_h u_lc
-        convert h using 2 <;> rfl
+        convert h using 2; rfl
       have h_comp_cmp : c_i1.comp.rank u_rc < c_i1.comp.rank u_lc := by
         rw [Fin.lt_def, h_comp_rc_r, h_comp_lc_r]; exact h_ns_cmp
       -- Minimality is trivial: no position strictly between u_lc and u_lc+1
@@ -4115,7 +4115,7 @@ lemma arity_doubles_of_red_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ)
@@ -4148,7 +4148,7 @@ lemma red_ne_empty_io (nba : NA.Buchi Q Symbol) [Fintype Q]
       (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red ≠ ∅ := by
   intro d
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hdoub : ∀ i ≥ d, (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity =
       2 * (macroStateSeq nba ms0 w htrans i).comp.arity := by
     intro i hi
@@ -4242,7 +4242,7 @@ lemma exists_domRank_k (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∃ k, (∃ N, ∀ i ≥ N,
@@ -4278,7 +4278,7 @@ lemma active_below_k_finite (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (N : ℕ)
@@ -4641,9 +4641,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
                 (⟨n, hn_arr⟩ : Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity)
                 = ((normalize (prune (step nba
                     (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)[n]'hn_arr).s := by
-              simp only [macroStateSeq, macroTransition, msComponentTransition,
-                preSliceToComponent_normalize, preSliceToComponent, List.get_eq_getElem,
-                Fin.val_mk]
+              simp only [macroStateSeq,  
+                  
+]
               rfl
             rw [h2,
               normalize_get_s (prune (step nba
@@ -4804,7 +4804,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           · exact Or.inl hj0p
           · right
             by_contra hcon
-            push_neg at hcon
+            push Not at hcon
             have hstarE : ((step nba (macroStateSeq nba ms0 w htrans i).comp
                 (w i))[2 * (p : ℕ)]'(by
                 rw [hlen_step]; have := p.isLt; omega)).s.Nonempty := by
@@ -4852,7 +4852,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           · -- j₀ > p: the absorber contradicts h_gt
             right
             by_contra hcon
-            push_neg at hcon
+            push Not at hcon
             exact (h_absorb (2 * (p : ℕ) + 1) (2 * (j₀ : ℕ) + 1)
               (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
               hslotE hslotK
@@ -4921,9 +4921,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
             have h1 := pos_i1.isLt
             have h2 := h_arity
             omega)).s := by
-        simp only [macroStateSeq, macroTransition, msComponentTransition,
-          preSliceToComponent_normalize, preSliceToComponent,
-          List.get_eq_getElem, Fin.val_mk]
+        simp only [macroStateSeq,  
+           
+]
         rfl
       have h_rho_pruned : (acceptingRun nba w haccept (i + 1)) ∈
           ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
@@ -5089,7 +5089,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           omega
         refine ⟨z, hmem_prof, hz_le, ?_⟩
         by_contra hge
-        push_neg at hge
+        push Not at hge
         have hlt_k := rankProfile_lt_kcutLast_lt_k
           (macroStateSeq nba ms0 w htrans (i + 1)).comp pos_i1 k
           ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank z : ℕ)
@@ -5145,9 +5145,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hrank_c : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ)
           = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
               (w i))).slice)[(pos_i1 : ℕ)]'hn_n).r := by
-        simp only [macroStateSeq, macroTransition, msComponentTransition,
-          preSliceToComponent_normalize, preSliceToComponent,
-          List.get_eq_getElem, Fin.val_mk]
+        simp only [macroStateSeq,  
+           
+]
         rfl
       -- Case 2 (rank-provenance): the mᵢ-entry empty ∧ all entries
       -- strictly between e*'s slot and 2B+1 empty ⟹ α̃ ≤ mᵢ ⟹ contra.
@@ -5302,9 +5302,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
         have hrank_z : ((macroStateSeq nba ms0 w htrans (i + 1)).comp.rank z : ℕ)
             = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
                 (w i))).slice)[(z : ℕ)]'hz_nlen).r := by
-          simp only [macroStateSeq, macroTransition, msComponentTransition,
-            preSliceToComponent_normalize, preSliceToComponent,
-            List.get_eq_getElem, Fin.val_mk]
+          simp only [macroStateSeq,  
+             
+]
           rfl
         -- (2) z's consolidated raw is < k and EQUALS the dense rank
         have hz_raw_lt : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
@@ -5323,7 +5323,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           have hkey := normalize_dense_rank_eq_of_lt_k (prune (step nba
             (macroStateSeq nba ms0 w htrans i).comp (w i))).slice h_dist k
             h_val (z : ℕ) hz_len hz_raw_lt
-          convert hkey using 2 <;> rfl
+          convert hkey using 2
         -- (3) provenance: the raw comes from a nonempty step entry e
         have hz_r_mem : ((prune (step nba (macroStateSeq nba ms0 w htrans i).comp
             (w i))).slice[(z : ℕ)]'hz_len).r
@@ -5654,9 +5654,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
             = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
                 (w i))).slice)[v'']'hv''_n).r := by
-          simp only [macroStateSeq, macroTransition, msComponentTransition,
-            preSliceToComponent_normalize, preSliceToComponent,
-            List.get_eq_getElem, Fin.val_mk]
+          simp only [macroStateSeq,  
+             
+]
           rfl
         have hs_rle' : s.r ≤ kcutLast k (profileAt nba w haccept ms0 hinit
             htrans i) := by
@@ -5735,9 +5735,9 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
               Fin (macroStateSeq nba ms0 w htrans (i + 1)).comp.arity) : ℕ)
             = ((normalize (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
                 (w i))).slice)[v'']'hv''_n).r := by
-          simp only [macroStateSeq, macroTransition, msComponentTransition,
-            preSliceToComponent_normalize, preSliceToComponent,
-            List.get_eq_getElem, Fin.val_mk]
+          simp only [macroStateSeq,  
+             
+]
           rfl
         have he_v_rle' : e_v.r ≤ kcutLast k (profileAt nba w haccept ms0 hinit
             htrans i) := by
@@ -5911,7 +5911,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
           -- nonempty, contradicting hRCB)
           have hpb : (p : ℕ) < (B : ℕ) := by
             by_contra hcon
-            push_neg at hcon
+            push Not at hcon
             have hpeq : (B : ℕ) = (p : ℕ) := by
               have h1 := hp_le
               have h2 := hB_ge

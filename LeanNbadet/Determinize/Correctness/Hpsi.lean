@@ -742,7 +742,7 @@ lemma hpsi_rank {poolSize : ℕ}
         (hpsi nba c x hpos k hdom j).val]'(hpsi_pr_lt nba c x hpos k hdom hjk)).r := by
     have h1 := normalize_dense_rank_le (prune (step nba c x)).slice
       (hpsi nba c x hpos k hdom j).val (hpsi_pr_lt nba c x hpos k hdom hjk) h_inj
-    convert h1 using 1 <;> rfl
+    convert h1 using 1; rfl
   -- pr-rank ≤ c.rank j (transport via hpsi_slot_eq):
   have h_pr_le : ((prune (step nba c x)).slice[
         (hpsi nba c x hpos k hdom j).val]'(hpsi_pr_lt nba c x hpos k hdom hjk)).r
@@ -761,7 +761,7 @@ lemma hpsi_rank_gen {poolSize poolSize₁ : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     (c₁ : Component Q poolSize₁)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (_hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (hc1_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
     (hc1_rank_get : ∀ (i : Fin c₁.arity),
       (c₁.rank i : ℕ) =
@@ -789,7 +789,7 @@ lemma hpsi_rank_gen {poolSize poolSize₁ : ℕ}
       ((prune (step nba c x)).slice[h_surv.choose]'h_surv.choose_spec.choose).r := by
     have h1 := normalize_dense_rank_le (prune (step nba c x)).slice
       h_surv.choose h_surv.choose_spec.choose h_inj
-    convert h1 using 1 <;> rfl
+    convert h1 using 1
   have h_pr_le : ((prune (step nba c x)).slice[h_surv.choose]'
       h_surv.choose_spec.choose).r ≤ (c.rank j : ℕ) :=
     h_surv.choose_spec.choose_spec.2
@@ -818,7 +818,7 @@ lemma hpsi_rank_gen {poolSize poolSize₁ : ℕ}
       ((prune (step nba c x)).slice[h_surv.choose]'h_surv.choose_spec.choose).r := by
     have h1 := normalize_dense_rank_le (prune (step nba c x)).slice
       h_surv.choose h_surv.choose_spec.choose h_inj
-    convert h1 using 1 <;> rfl
+    convert h1 using 1; rfl
   -- pr-rank ≤ c.rank j (survival bound):
   have h_pr_le : ((prune (step nba c x)).slice[h_surv.choose]'
       h_surv.choose_spec.choose).r ≤ (c.rank j : ℕ) :=
