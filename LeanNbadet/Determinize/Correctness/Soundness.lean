@@ -1961,6 +1961,29 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
       Fin (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
         (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity)]
   exact hrank
+/-- **The quiet-values supplier (the hardened seam floor's only support):**
+    at time `i ≥ 1`, if a position of the component carries rank `≥ k`, then
+    every `v < k` occurs as a pruned rank of this step's pruned slice.  (The
+    σ-side bundle supplies the same fact from the σ-component's own
+    normalize-density — the floor itself assumes nothing about the old side.) -/
+lemma macroStateSeq_quiet_of_rank_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi1 : 1 ≤ i) (k : ℕ)
+    (hdom : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+    (p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity)
+    (hp : k ≤ ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ)) :
+    ∀ v : ℕ, v < k → v ∈ (prune (step nba
+        (macroStateSeq nba ms0 w htrans i).comp (w i))).slice.map (·.r) := by
+  have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
+  have hk_arity : k ≤ (macroStateSeq nba ms0 w htrans i).comp.arity := by
+    have hlt : ((macroStateSeq nba ms0 w htrans i).comp.rank p : ℕ)
+        < (macroStateSeq nba ms0 w htrans i).poolSize := by
+      exact (macroStateSeq nba ms0 w htrans i).comp.rank p |>.isLt
+    omega
+  exact pruned_ranks_dense_of_lt_k nba (macroStateSeq nba ms0 w htrans i).comp (w i)
+    k hdom hk_arity (macroStateSeq_rank_density nba ms0 w htrans i hi1)
 
 set_option maxHeartbeats 800000 in
 /-- **D1 step-part (extracted verbatim from hmono_step — thesis
@@ -2072,7 +2095,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
       (pr.slice[z]'hz).r < k →
       (∃ m : Fin c_i.arity, (pr.slice[z]'hz).r = (c_i.rank m : ℕ))
-        ∨ (macroStateSeq nba ms0 w htrans i).poolSize ≤ (pr.slice[z]'hz).r := by
+        ∨ poolSize ≤ (pr.slice[z]'hz).r := by
     intro z hz hr_z
     exact pruned_lt_domRank_origin nba c_i (w i) k hdom_ps _
       (List.mem_map.mpr ⟨pr.slice[z]'hz, List.getElem_mem hz, rfl⟩) hr_z
@@ -2143,6 +2166,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       (hu_ge : k ≤ (c_i1.comp.rank u : ℕ)) →
     profileLEk k (rankProfile c_i1.comp u) (rankProfile c_i p) := by
       intro u J h_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r hu_ge
+      have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
+        hdom_ps p h_ge
       -- Facts bound by the ∀-statement: h_ge (k ≤ rank p), hu_raw_mem,
       -- hu_sigma (u.val = σ(J)), hJ/hJne (the nonempty step-entry at
       -- J ∈ [2p, 2p+1]), hJp₁/hJp₂, hu_raw_r (pr[u].r ≤ rank p) and the
@@ -2789,13 +2814,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 have h₁ : k ≤ pr.slice[j'].r := by omega
                 -- the seam floor: k <= c_i.arity (h_ge : k <= rank p < arity);
                 -- the old names are dense (hsurj) — replaces the hfrozen count
-                have h_arity_ge : k ≤ c_i.arity := by
-                  have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
-                  have hlt : (c_i.rank p : ℕ) < c_i.arity := by
-                    rw [hpe]; exact (c_i.rank p).isLt
-                  omega
-                have h₂ := ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
-                  h_arity_ge hsurj j'.val hj'len (Or.inl h₁)
+                have h₂ := normalize_rank_ge_of_quiet
+                  (prune (step nba c_i (w i))).slice h_inj k j'.val hj'len hquiet h₁
                 have h₂' : k ≤ ((normalize pr.slice)[j'.val]'
                     (by rw [normalize_length pr.slice]; exact hj'len)).r := h₂
                 have h₃ : (c_i1.comp.rank j' : ℕ)
@@ -2833,15 +2853,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                   rw [← hψt0_sigma, ← hψ_sigma m hm_lt_k, ← hj'eq] at hσ
                   omega
                 exact absurd hm_lt_k (hexcl m hp_lt_m hm_lt_t0)
-              · -- fresh: the slot's value >= poolSize; the seam helper gives
-                -- ns[j'].r >= k, contradicting hlt_k
-                have h_arity_ge : k ≤ c_i.arity := by
-                  have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
-                  have hlt : (c_i.rank p : ℕ) < c_i.arity := by
-                    rw [hpe]; exact (c_i.rank p).isLt
-                  omega
-                have h₂ := ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
-                  h_arity_ge hsurj j'.val hj'len (Or.inr hfresh)
+              · -- fresh: the slot's value >= poolSize >= k (rank p >= k);
+                -- the hardened floor gives ns[j'].r >= k, contradicting hlt_k
+                have h1f : k ≤ pr.slice[j'].r :=
+                  Nat.lt_of_le_of_lt h_ge
+                    (Nat.lt_of_lt_of_le (c_i.rank p).isLt hfresh) |>.le
+                have h₂ := normalize_rank_ge_of_quiet
+                  (prune (step nba c_i (w i))).slice h_inj k j'.val hj'len hquiet h1f
                 have h₂' : k ≤ ((normalize pr.slice)[j'.val]'
                     (by rw [normalize_length pr.slice]; exact hj'len)).r := h₂
                 have h₃ : (c_i1.comp.rank j' : ℕ)
@@ -3266,6 +3284,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_ge : k ≤ (c_i.rank p : ℕ) := Nat.not_lt.mp hp_rank
       have hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s) :=
         step_pairwise_disjoint nba c_i (w i)
+      have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
+        hdom_ps p h_ge
       have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c_i (w i)]; omega
       have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
       have h_ps_2p : (ps[2*(p:ℕ)]'hp2)
@@ -3318,13 +3338,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               Fin c_i1.comp.arity) : ℕ) = (ns.get ⟨u_rc_raw, hu_rc_ns⟩).r :=
             h_c1_rank_ns ⟨u_rc_raw, hu_rc_fin⟩
           rw [h_rank_def_rc]
-          have h_arity_ge : k ≤ c_i.arity := by
-            have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
-            have hlt : (c_i.rank p : ℕ) < c_i.arity := by
-              rw [hpe]; exact (c_i.rank p).isLt
-            omega
-          have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps
-            h_arity_ge hsurj
+          have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hquiet
             ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
             (rightChild_rank_is_original nba c_i p (w i)) hrc_ne h_ge
             u_rc_raw hu_rc_mem hu_rc_s
@@ -3415,8 +3429,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               e' he'mem he's h_lt_orig
             have hslice_r : (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := congrArg PreEntry.r hw_eq'
             exact hslice_r ▸ hdom_ps.trans h_dom
-          exact ns_rank_ge_k_of_pruned_ge_poolSize nba c_i (w i) k hdom_ps
-            h_arity_ge hsurj u_lc_raw hu_lc_mem (Or.inl h_pr_ge)
+          exact normalize_rank_ge_of_quiet (prune (step nba c_i (w i))).slice
+            h_inj k u_lc_raw hu_lc_mem hquiet h_pr_ge
         exact h_gek u_lc (2*(p:ℕ)) h_ge hu_lc_mem h_lc_σ hp2 h_lc_ps_nonempty
           (by omega) (by omega) hpr_ulc_le
           (by rw [h_c1_rank_ns u_lc]; simp only [List.get_eq_getElem];
@@ -3484,6 +3498,8 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     · -- ≥k seam: c_i.rank p ≥ k — the generalized ≥k survivor lemma at
       -- u := the RC(p) survivor (step-entry at 2p+1, set = rightChild).
       have h_ge : k ≤ (c_i.rank p : ℕ) := Nat.not_lt.mp hp_rank
+      have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
+        hdom_ps p h_ge
       have h_rank_def : (c_i1.comp.rank u : ℕ) = (ns.get ⟨u_raw, hu_ns⟩).r :=
         h_c1_rank_ns u
       have hdisj_ps : ps.Pairwise (fun x y => Disjoint x.s y.s) :=
@@ -3505,13 +3521,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           u_raw hu_raw_mem (hu_raw_s.trans hrc_s.symm)
       have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := by
         rw [h_rank_def]
-        have h_arity_ge : k ≤ c_i.arity := by
-          have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
-          have hlt : (c_i.rank p : ℕ) < c_i.arity := by
-            rw [hpe]; exact (c_i.rank p).isLt
-          omega
-        have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps
-          h_arity_ge hsurj
+        have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hquiet
           ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
           u_raw hu_raw_mem hu_raw_s
         simp only [List.get_eq_getElem] at h_ns ⊢

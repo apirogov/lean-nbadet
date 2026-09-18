@@ -1012,22 +1012,19 @@ lemma stepWindow_rank_ge {poolSize : ℕ}
         (by simp only []; omega)
       simpa using hpi
 
-/-- **Survivor rank floor (det:1476–1478 "no < k red/green"):** if a step entry
-    `e₀` with nonempty set and rank `≥ k` survives `prune` at slot `m` (same
-    set), then its normalized rank is `≥ k`.
-
-    *Proof:* the surviving rank is either `e₀.r` (≥ k) or a consolidated rank
-    ≠ `e₀.r`; in the latter case `consolidated_lt_original_in_ranksAtEmpty`
-    places it in `ranksAtEmpty`, so it is green, hence `≥ domRank ≥ k`.
-    `ns_rank_ge_k_of_pruned_ge_poolSize` then lifts `k ≤` from the pruned rank
-    to the dense rank, using the old names' density (`hsurj`, with
-    `k ≤ c.arity`) — no `hfrozen` room hypothesis. -/
+/-- **Survivor rank floor (det:1476–1478 "no < k red/green"), hardened
+    (M4.4c):** if a step entry `e₀` with nonempty set and rank `≥ k` survives
+    `prune` at slot `m` (same set), then its normalized rank is `≥ k`.
+    NO old-component density assumption: the ≥k lift consumes the
+    quiet-values fact about the pruned slice directly
+    (`normalize_rank_ge_of_quiet`).  *Proof:* the surviving rank is either
+    `e₀.r` (≥ k) or a consolidated rank ≠ `e₀.r` — the latter is green, hence
+    `≥ domRank ≥ k` (`consolidated_green_floor`). -/
 lemma prune_survivor_rank_ge {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (hk_arity : k ≤ c.arity)
-    (hsurj : ∀ v : ℕ, v < c.arity → ∃ j : Fin c.arity, (c.rank j : ℕ) = v)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
     (e₀ : PreEntry Q) (he₀ : e₀ ∈ step nba c x) (hne₀ : e₀.s.Nonempty)
     (hk₀ : k ≤ e₀.r)
     (m : ℕ) (hm : m < (prune (step nba c x)).slice.length)
@@ -1037,48 +1034,20 @@ lemma prune_survivor_rank_ge {poolSize : ℕ}
   -- Step-level uniqueness: entries of `step` with equal nonempty sets are equal.
   have hunique : ∀ e' ∈ step nba c x, e'.s = e₀.s → e'.r = e₀.r := by
     intro e' he' hs'
-    have hpw := step_pairwise_disjoint nba c x
-    obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
-    obtain ⟨i₀, hi₀, hget₀⟩ := List.mem_iff_getElem.mp he₀
-    have hget'' : List.get (step nba c x) ⟨i', hi'⟩ = e' := by
-      rw [List.get_eq_getElem]; exact hget'
-    have hget₀' : List.get (step nba c x) ⟨i₀, hi₀⟩ = e₀ := by
-      rw [List.get_eq_getElem]; exact hget₀
-    have h_idx_eq : i' = i₀ := by
-      by_contra hne_idx
-      rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
-      · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨i₀, hi₀⟩ hlt
-        rw [hget'', hget₀'] at h_pair
-        rw [hs'] at h_pair
-        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
-        rw [Set.inter_self] at h_inter
-        exact absurd h_inter hne₀.ne_empty
-      · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₀, hi₀⟩ ⟨i', hi'⟩ hgt
-        rw [hget₀', hget''] at h_pair
-        rw [hs'] at h_pair
-        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
-        rw [Set.inter_self] at h_inter
-        exact absurd h_inter hne₀.ne_empty
-    subst h_idx_eq
-    exact congrArg PreEntry.r (hget''.symm.trans hget₀')
+    exact (congrArg PreEntry.r (pairwise_set_entry_eq (step nba c x)
+      (step_pairwise_disjoint nba c x) e₀ e' he₀ he' hne₀ hs'.symm)).symm
   -- The pruned rank is e₀.r or green (≥ domRank).
   have h_pr_ge : k ≤ ((prune (step nba c x)).slice[m]'hm).r := by
     by_cases hr_eq : ((prune (step nba c x)).slice[m]'hm).r = e₀.r
     · rw [hr_eq]; exact hk₀
-    · have h_in_empty : ((prune (step nba c x)).slice[m]'hm).r
-        ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
-        consolidated_lt_original_in_ranksAtEmpty (step nba c x) e₀ he₀ hne₀ hunique _
-          ⟨(prune (step nba c x)).slice[m]'hm, List.getElem_mem hm, hm_s, rfl⟩ hr_eq
-      have h_r_in_slice : ((prune (step nba c x)).slice[m]'hm).r
-          ∈ (prune (step nba c x)).slice.map (·.r) :=
-        List.mem_map.mpr ⟨(prune (step nba c x)).slice[m]'hm, List.getElem_mem hm, rfl⟩
-      have h_green : ((prune (step nba c x)).slice[m]'hm).r ∈ (prune (step nba c x)).green :=
-        (green_iff_in_slice_and_ranksAtEmpty (step nba c x) _).mpr
-          ⟨h_r_in_slice, h_in_empty⟩
-      exact hdom.trans (domRank_le_of_green (step nba c x) _ h_green)
-  exact ns_rank_ge_k_of_pruned_ge_poolSize nba c x k hdom hk_arity hsurj m hm
-    (Or.inl h_pr_ge)
-
+    · exact hdom.trans (consolidated_green_floor (step nba c x) e₀ he₀ hne₀ hunique
+        ((prune (step nba c x)).slice[m]'hm) (List.getElem_mem hm) hm_s hr_eq)
+  -- the ≥k lift via the quiet values (the hardened, density-free core)
+  have hps_nodup : ((step nba c x).map (·.r)).Nodup := step_ranks_nodup_gen nba c x
+  have hpr_nodup : (((prune (step nba c x)).slice).map (·.r)).Nodup :=
+    prune_ranks_nodup (step nba c x) hps_nodup
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
+  exact normalize_rank_ge_of_quiet (prune (step nba c x)).slice h_inj k m hm hquiet h_pr_ge
 
 /-! ## Basic properties of ψ -/
 
