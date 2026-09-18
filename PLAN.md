@@ -302,6 +302,16 @@ all live in `StepCtx.lean`.  Estimated end state: `Soundness.lean` ≈ 3.9k
 lines (the 2k step body moves out), `StepCtx.lean` ≈ 1.6k, and no file gains
 more than one logical layer.
 
+**B-phase LANDED (62be5a9):** the boundary-parent case (B2, the verbatim
+(α)-(θ) machinery: step-index bounds, the RC(q) survivor slot, the position
+order, the window bound, the slot minimality, the boundary-parent fact, the
+chain assembly) extracted as the toplevel
+`profileLEk_boundary_of_parent_lt_k` in `Correctness/StepCtx.lean`. The lemma
+is FULLY HYPOTHESIS-BASED (the survivor packaging, the classify-default, the
+σ-count facts, the window bounds arrive as hypotheses), so the σ side can
+instantiate it with slot-map-translated facts. B1 (the root case) landed as
+`profileLEk_root_of_rank_le`. Soundness: −250 net lines so far in the B-phase.
+
 **PHASE PROGRESS (live):**
 - G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
   (the absorber idiom, 4 sites), `pruned_survivor_of_nonempty` (2 sites),
