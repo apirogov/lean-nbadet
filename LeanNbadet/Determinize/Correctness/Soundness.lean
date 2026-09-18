@@ -2270,44 +2270,16 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             intro j hj₁ hj₂ hj
             rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
             · -- even: j = 2*(j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
-              have hj2 : j = 2 * (j / 2) := by
-                have := Nat.div_add_mod j 2
-                rw [hmod] at this
-                omega
               have hr_arity : j / 2 < c_i.arity := by
                 have h1 : j / 2 ≤ (parent_p:ℕ) := by omega
                 exact Nat.lt_of_le_of_lt h1 parent_p.isLt
-              have h1 : (step nba c_i (w i))[j]? =
-                  some ⟨leftChild nba c_i (⟨j / 2, hr_arity⟩ : Fin c_i.arity) (w i),
-                    poolSize + j / 2⟩ := by
-                conv_lhs => rw [hj2]
-                exact step_getElem?_leftChild nba c_i (w i) ⟨j / 2, hr_arity⟩
-              obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
-              have h2 : ((step nba c_i (w i))[j]'hj).r = poolSize + j / 2 := by
-                have hEq : ((step nba c_i (w i))[j]'hj : PreEntry Q) =
-                    ((step nba c_i (w i))[j]'h' : PreEntry Q) := rfl
-                rw [hEq, hget']
-              rw [h2]
+              rw [step_getElem_rank_leftChild nba c_i (w i) j hj hmod hr_arity]
               omega
             · -- odd: j = 2*(j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
-              have hj2 : j = 2 * (j / 2) + 1 := by
-                have := Nat.div_add_mod j 2
-                rw [hmod] at this
-                omega
               have hr_arity : j / 2 < c_i.arity := by
                 have h1 : j / 2 ≤ (parent_p:ℕ) := by omega
                 exact Nat.lt_of_le_of_lt h1 parent_p.isLt
-              have h1 : (step nba c_i (w i))[j]? =
-                  some ⟨rightChild nba c_i (⟨j / 2, hr_arity⟩ : Fin c_i.arity) (w i),
-                    (c_i.rank ⟨j / 2, hr_arity⟩ : ℕ)⟩ := by
-                conv_lhs => rw [hj2]
-                exact step_getElem?_rightChild nba c_i (w i) ⟨j / 2, hr_arity⟩
-              obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
-              have h2 : ((step nba c_i (w i))[j]'hj).r = (c_i.rank ⟨j / 2, hr_arity⟩ : ℕ) := by
-                have hEq : ((step nba c_i (w i))[j]'hj : PreEntry Q) =
-                    ((step nba c_i (w i))[j]'h' : PreEntry Q) := rfl
-                rw [hEq, hget']
-              rw [h2]
+              rw [step_getElem_rank_rightChild nba c_i (w i) j hj hmod hr_arity]
               by_cases hkp : j / 2 = p
               · rw [show (⟨j / 2, hr_arity⟩ : Fin c_i.arity) = p from
                   Fin.ext (by omega)]
@@ -2513,24 +2485,19 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                     (by rw [hrk_m]; exact hm_lt_k.trans_le hdom_ps)
                   rw [hrcm_s] at hne_m
                   exact hne_m
+                have hbound_m : 2*(m:ℕ)+1 < (step nba c_i (w i)).length :=
+                  (List.getElem?_eq_some_iff.mp
+                    (step_getElem?_rightChild nba c_i (w i) m)).choose
                 have hψm_sigma : (ψ m).val =
                     ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length := by
-                  obtain ⟨hbound_m, hget_m⟩ := List.getElem?_eq_some_iff.mp
-                    (step_getElem?_rightChild nba c_i (w i) m)
                   have hmrc_s : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s
-                      = rightChild nba c_i m (w i) := by
-                    have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
-                        ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound_m : PreEntry Q) := rfl
-                    rw [hEq, hget_m]
+                      = rightChild nba c_i m (w i) :=
+                    congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) m hbound_m)
                   have hmne_rc : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).s.Nonempty := by
                     rw [hmrc_s]
                     have hrk_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)).r
-                        = (c_i.rank m : ℕ) := by
-                      obtain ⟨hbound2, hget2⟩ := List.getElem?_eq_some_iff.mp
-                        (step_getElem?_rightChild nba c_i (w i) m)
-                      have hEq : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega) : PreEntry Q) =
-                          ((step nba c_i (w i))[2*(m:ℕ)+1]'hbound2 : PreEntry Q) := rfl
-                      rw [hEq, hget2]
+                        = (c_i.rank m : ℕ) :=
+                      congrArg PreEntry.r (step_entry_rightChild nba c_i (w i) m hbound_m)
                     have hmem_m : ((step nba c_i (w i))[2*(m:ℕ)+1]'(by omega)) ∈ ps :=
                       List.getElem_mem (by omega)
                     have hne_m := nonempty_of_rank_lt_domRank ps

@@ -4216,6 +4216,43 @@ lemma step_entry_rightChild {poolSize : ℕ}
     (step_getElem?_rightChild nba c x j)
   exact hget
 
+/-- **The rank of the step entry at an even index `j = 2m` is `poolSize + m`
+    (the LC(m) entry's rank; M4.4c, was two inline window-bound dances in
+    `step_profile_mono`).** -/
+lemma step_getElem_rank_leftChild {poolSize : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 0)
+    (hm : j / 2 < c.arity) :
+    ((step nba c x)[j]'hj).r = poolSize + j / 2 := by
+  have hj2 : j = 2 * (j / 2) := by omega
+  have h1 : (step nba c x)[j]? =
+      some ⟨leftChild nba c (⟨j / 2, hm⟩ : Fin c.arity) x, poolSize + j / 2⟩ := by
+    conv_lhs => rw [hj2]
+    exact step_getElem?_leftChild nba c x ⟨j / 2, hm⟩
+  obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+  have hEq : ((step nba c x)[j]'hj : PreEntry Q) =
+      ((step nba c x)[j]'h' : PreEntry Q) := rfl
+  rw [hEq, hget']
+
+/-- **The rank of the step entry at an odd index `j = 2m+1` is `c.rank m`
+    (the RC(m) entry's rank; M4.4c, was two inline window-bound dances in
+    `step_profile_mono`).** -/
+lemma step_getElem_rank_rightChild {poolSize : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 1)
+    (hm : j / 2 < c.arity) :
+    ((step nba c x)[j]'hj).r = (c.rank ⟨j / 2, hm⟩ : ℕ) := by
+  have hj2 : j = 2 * (j / 2) + 1 := by omega
+  have h1 : (step nba c x)[j]? =
+      some ⟨rightChild nba c (⟨j / 2, hm⟩ : Fin c.arity) x,
+        (c.rank ⟨j / 2, hm⟩ : ℕ)⟩ := by
+    conv_lhs => rw [hj2]
+    exact step_getElem?_rightChild nba c x ⟨j / 2, hm⟩
+  obtain ⟨h', hget'⟩ := List.getElem?_eq_some_iff.mp h1
+  have hEq : ((step nba c x)[j]'hj : PreEntry Q) =
+      ((step nba c x)[j]'h' : PreEntry Q) := rfl
+  rw [hEq, hget']
+
 /-- **The nonempty-filter count is monotone in the take-bound (M4.4c, was 3
     inline copies inside `step_profile_mono`).** -/
 lemma filter_count_mono (ps : PreSlice Q)
