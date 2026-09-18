@@ -302,6 +302,35 @@ all live in `StepCtx.lean`.  Estimated end state: `Soundness.lean` ≈ 3.9k
 lines (the 2k step body moves out), `StepCtx.lean` ≈ 1.6k, and no file gains
 more than one logical layer.
 
+**PHASE PROGRESS (live):**
+- G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
+  (the absorber idiom, 4 sites), `pruned_survivor_of_nonempty` (2 sites),
+  `consolidated_green_floor` (5 sites), `prune_slice_get_set_injective`,
+  `lc_rc_survivor_positions_adjacent` (2 sites), `stepWindow_rank_ge`,
+  `rankProfileOf_eq_of_mem` (4 sites), `pairwise_set_entry_eq` (5 sites).
+- Shrink-phase LANDED (f66bbd0, 37e5b6d, 76c61e1): `step_profile_mono` consumes
+  the standalone `hpsi`-family (the 260-line local ψ-block collapsed), the
+  absorber dances, the adjacency blocks, the green floors, the idxOf plumbing.
+  The monolith: 2000 -> ~1550 lines, and −500 of duplicated idioms.
+- Hardening LANDED (8f57c6e): the seam floor is DENSITY-FREE at the lemma
+  level — `normalize_rank_ge_of_quiet` (the slice-level core: value ≥ k +
+  the quiet-values occurrence + rank distinctness ⟹ dense rank ≥ k, k distinct
+  witnesses strictly below) replaced `ns_rank_ge_k_of_pruned_ge_poolSize`
+  (deleted); `prune_survivor_rank_ge`'s interface is the quiet-values fact
+  (`hquiet`), its body collapsed to `pairwise_set_entry_eq` +
+  `consolidated_green_floor` + the core; `macroStateSeq_quiet_of_rank_ge`
+  packages the identity-side quiet-supplier (the ONLY place the old names'
+  density is consumed — in the σ rework the bundle supplies the same fact from
+  the σ-component's own normalize-density, so the floor assumes nothing about
+  the old side); `h_classify`'s poolSize atom normalized to the component
+  parameter (the omegas see one atom).
+- NEXT (the B-phase): the `StepCtx` bundle in the new
+  `Correctness/StepCtx.lean` (the flat fields: the rank bridge, the ψ-package,
+  the classify-default, the arity identity, the quiet-fact), the identity
+  instantiation, the B1–B4 verbatim-block moves against the bundle, then the
+  σ instantiation (S1's spec-level part is the bundle's quiet-fact at the
+  mergedEntry level + S3's σ-density) and `step_profile_monoσ`/`hmono_stepσ`.
+
 **Migration phases (each ends with a green build + its own commit; nothing is
 broken mid-phase):**
 
