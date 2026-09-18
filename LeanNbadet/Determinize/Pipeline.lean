@@ -4194,6 +4194,43 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
   rw [dif_pos m.2]; rfl
 
+/-- **The `2m`-th step entry IS position `m`'s left-child entry (M4.4c, was 7
+    inline unpack dances in `step_profile_mono`).** -/
+lemma step_entry_leftChild {poolSize : ℕ}
+    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
+    (hj : 2*(j:ℕ) < (step nba c x).length) :
+    ((step nba c x)[2*(j:ℕ)]'hj) = ⟨leftChild nba c j x, poolSize + (j : ℕ)⟩ := by
+  obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+    (step_getElem?_leftChild nba c x j)
+  exact hget
+
+/-- **The `2m+1`-th step entry IS position `m`'s right-child entry (M4.4c, was
+    7 inline unpack dances in `step_profile_mono`).** -/
+lemma step_entry_rightChild {poolSize : ℕ}
+    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
+    (hj : 2*(j:ℕ)+1 < (step nba c x).length) :
+    ((step nba c x)[2*(j:ℕ)+1]'hj) = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
+  obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
+    (step_getElem?_rightChild nba c x j)
+  exact hget
+
+/-- **The nonempty-filter count is monotone in the take-bound (M4.4c, was 3
+    inline copies inside `step_profile_mono`).** -/
+lemma filter_count_mono (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (j₁ j₂ : ℕ) (hle : j₁ ≤ j₂) (_hlen₂ : j₂ < ps.length) :
+    ((ps.take j₁).filter (·.s.Nonempty)).length
+      ≤ ((ps.take j₂).filter (·.s.Nonempty)).length := by
+  have htake : ps.take j₁ = (ps.take j₂).take j₁ := by
+    rw [List.take_take, Nat.min_eq_left hle]
+  calc ((ps.take j₁).filter (·.s.Nonempty)).length
+      = (((ps.take j₂).take j₁).filter (·.s.Nonempty)).length := by rw [htake]
+    _ ≤ ((ps.take j₂).filter (·.s.Nonempty)).length :=
+      List.Sublist.length_le (List.Sublist.filter _
+        (List.take_sublist j₁ (ps.take j₂)))
+
 /-! ## Pre-slice → Component (closing the loop) + pipeline invariants -/
 
 /-! ### Pipeline invariants: non-emptiness (used by `preSliceToComponent`) -/
