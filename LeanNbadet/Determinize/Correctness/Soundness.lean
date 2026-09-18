@@ -2352,15 +2352,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             cross_component_profileLEk_chain c_i c_i1.comp ψ
               (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays
               k parent_p hq_k
-          -- every element of a rank profile is ≤ its last element
-          have h_elems_le : ∀ {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity),
-              ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
-            intro _ps c i x hx
-            have hpair := rankProfile_strictly_increasing c i
-            have hlast := rankProfile_last c i
-            have hxl := pairwise_lt_le_getLast hpair x hx
-            rw [hlast] at hxl
-            simpa using hxl
+          have h_elems_le := @rankProfile_elems_le Q
           -- both chains are all-<k
           have hψq_rank_le : (c_i1.comp.rank (ψ parent_p) : ℕ) ≤ (c_i.rank parent_p : ℕ) :=
             h_ψ_rank parent_p hq_k
@@ -2613,14 +2605,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             -- prefixes correspond (cross-component chain), and the boundary
             -- crux b ≤ rank child comes from the RC(child)-slot witness (its
             -- survivor, or the absorber of its empty entry).
-            have h_elems_le : ∀ {poolSize : ℕ} (c : Component Q poolSize)
-                (i : Fin c.arity), ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
-              intro _ps c i x hx
-              have hpair := rankProfile_strictly_increasing c i
-              have hlast := rankProfile_last c i
-              have hxl := pairwise_lt_le_getLast hpair x hx
-              rw [hlast] at hxl
-              simpa using hxl
+            have h_elems_le := @rankProfile_elems_le Q
             have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < ps.length →
                 ((ps.take j₁).filter (·.s.Nonempty)).length ≤
                   ((ps.take j₂).filter (·.s.Nonempty)).length :=

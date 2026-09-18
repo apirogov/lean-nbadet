@@ -606,6 +606,17 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
         · rw [if_neg hjp]; simp
   exact aux c.arity i
 
+/-- Every element of `rankProfile c i` is at most its last element `c.rank i`
+    (M4.4c, was two inline copies inside `step_profile_mono`). -/
+lemma rankProfile_elems_le {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) : ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
+  have hpair := rankProfile_strictly_increasing c i
+  have hlast := rankProfile_last c i
+  intro x hx
+  have hxl := pairwise_lt_le_getLast hpair x hx
+  rw [hlast] at hxl
+  simpa using hxl
+
 /-- Converse of `rankProfile_kcutLast_ge_of_rank_ge` (WP-2 k-never-red death
     engine): if `c.rank i < k`, then every profile element is `≤ c.rank i < k`
     (the profile is strictly increasing with last element `c.rank i`), so the
