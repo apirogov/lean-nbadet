@@ -2675,8 +2675,6 @@ lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
     `poolSize = arity` components' ranks a BIJECTION onto `[0, arity)`. -/
 lemma normalize_rank_surjective (ps : PreSlice Q)
     [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (_h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (r : ℕ) (hr : r < ps.length) :
     ∃ i : ℕ, ∃ _hi : i < ps.length,
       ((normalize ps)[i]'(by rw [normalize_length ps]; exact _hi)).r = r := by
@@ -2712,6 +2710,18 @@ lemma normalize_rank_surjective (ps : PreSlice Q)
     exact hr
   rcases Finset.mem_image.mp h_mem with ⟨i, _, hir⟩
   exact ⟨i.val, i.isLt, hir⟩
+
+/-- Dense-rank surjectivity for any slice that IS a `normalize` image (the
+    σ-general form; normalize's tie-breaker makes the output ranks distinct
+    unconditionally, so no injectivity hypothesis is needed). -/
+lemma normalize_rank_surjective_of_eq {ps qn : PreSlice Q}
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hqn : qn = normalize ps) (r : ℕ) (hr : r < qn.length) :
+    ∃ i : ℕ, ∃ hi : i < qn.length, (qn[i]'hi).r = r := by
+  subst hqn
+  have hr' : r < ps.length := by rw [← normalize_length ps]; exact hr
+  obtain ⟨i, hi, hir⟩ := normalize_rank_surjective ps r hr'
+  exact ⟨i, by rw [normalize_length]; exact hi, hir⟩
 
 /-- **Order isomorphism (hmono building block):** with injective ranks,
     `(ps[j]).r < (ps[k]).r ↔ ((normalize ps)[j]).r < ((normalize ps)[k]).r`.

@@ -332,7 +332,7 @@ lemma macroStateSeq_rank_surjective (nba : NA.Buchi Q Symbol) [Fintype Q]
       rw [normalize_length] at h1
       exact h1
     obtain ⟨idx, hidx_len, hidx_r⟩ :=
-      normalize_rank_surjective (prune (step nba ms_i.comp (w i))).slice h_dist v hv_pr
+      normalize_rank_surjective (prune (step nba ms_i.comp (w i))).slice v hv_pr
     -- convert the slice index to a component position
     have hidx_arity : idx < ms_i1.comp.arity := by
       rw [h_arity, normalize_length]
@@ -385,7 +385,7 @@ lemma macroStateSeq_rank_surj_succ (nba : NA.Buchi Q Symbol) [Fintype Q]
       (w i'))).slice.length := by
     rw [haeq, normalize_length] at hv; exact hv
   obtain ⟨idx, hidx, hr⟩ := normalize_rank_surjective
-    (prune (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))).slice hps_ne v hv'
+    (prune (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))).slice v hv'
   have hidx'' : idx < (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
       (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity := by
     rw [haeq, normalize_length]; exact hidx
@@ -1954,7 +1954,7 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_inj := ranks_injective_of_map_nodup
     (prune_ranks_nodup (step nba (macroStateSeq nba ms0 w htrans i').comp (w i'))
       (step_ranks_nodup_gen nba (macroStateSeq nba ms0 w htrans i').comp (w i')))
-  obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective S h_inj v hvns
+  obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective S v hvns
   refine ⟨⟨i₀, by rw [h_arity, normalize_length]; exact hi₀⟩, ?_⟩
   rw [macroTransitionMS_rank_eq_r nba (macroStateSeq nba ms0 w htrans i')
     (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))
@@ -1962,6 +1962,39 @@ lemma macroStateSeq_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
       Fin (macroTransitionMS nba (macroStateSeq nba ms0 w htrans i')
         (w i') (htrans i' (macroStateSeq nba ms0 w htrans i'))).comp.arity)]
   exact hrank
+/-- **The σ-general rank density (M4.4c δ-phase S3, the mirror of
+    `macroStateSeq_rank_density`):** for `i ≥ 1` the σ-transition component's
+    rank names are dense — every `v < arity` is achieved.  The transition
+    slice is a `normalize` image, so its dense ranks cover `[0, length)`
+    unconditionally (normalize's tie-breaker makes duplicates distinct), and
+    `macroTransition_rank_eq_r` identifies the component rank with the
+    transition slice's rank. -/
+lemma macroStateSeqσ_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi : 1 ≤ i) (v : ℕ)
+    (hv : v < (macroStateSeqσ nba σ ms0 w htrans i).comp.arity) :
+    ∃ j : Fin (macroStateSeqσ nba σ ms0 w htrans i).comp.arity,
+      ((macroStateSeqσ nba σ ms0 w htrans i).comp.rank j : ℕ) = v := by
+  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
+  rw [macroStateSeqσ_succ nba σ ms0 w htrans i'] at hv ⊢
+  -- the component's arity is the transition slice's length (rfl)
+  have h_arity : (macroTransition nba (macroStateSeqσ nba σ ms0 w htrans i')
+      (w i') σ (htrans i' (macroStateSeqσ nba σ ms0 w htrans i'))).comp.arity
+      = (transSliceM nba (macroStateSeqσ nba σ ms0 w htrans i').comp
+        (w i') σ (htrans i' (macroStateSeqσ nba σ ms0 w htrans i'))).length := rfl
+  obtain ⟨i₀, hi₀, hrank⟩ := normalize_rank_surjective_of_eq (rfl) v
+    (h_arity ▸ hv)
+  refine ⟨⟨i₀, by rw [h_arity]; exact hi₀⟩, ?_⟩
+  rw [macroTransition_rank_eq_r nba (macroStateSeqσ nba σ ms0 w htrans i')
+    (w i') σ (htrans i' (macroStateSeqσ nba σ ms0 w htrans i'))
+    (⟨i₀, by rw [h_arity]; exact hi₀⟩ :
+      Fin (macroTransition nba (macroStateSeqσ nba σ ms0 w htrans i')
+        (w i') σ (htrans i' (macroStateSeqσ nba σ ms0 w htrans i'))).comp.arity)]
+  simp only [List.get_eq_getElem]
+  exact hrank
+
 /-- **The quiet-values supplier (the hardened seam floor's only support):**
     at time `i ≥ 1`, if a position of the component carries rank `≥ k`, then
     every `v < k` occurs as a pruned rank of this step's pruned slice.  (The
