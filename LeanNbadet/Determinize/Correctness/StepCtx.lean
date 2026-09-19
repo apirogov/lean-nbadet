@@ -3,6 +3,7 @@ import LeanNbadet.Determinize.MacroState
 import LeanNbadet.Determinize.Pipeline
 import LeanNbadet.Determinize.Correctness.ProfileTheory
 import LeanNbadet.Determinize.Correctness.RankTree
+import LeanNbadet.Determinize.Correctness.Hpsi
 
 /-!
 # The seam-context bundle (M4.4c B-phase)
@@ -1086,5 +1087,51 @@ lemma psi_eq_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q]
     (step_pairwise_disjoint nba c x)
     h_surv.choose u_raw h_choose_pr hu_mem (h_choose_s.trans hu_s.symm)
   exact Fin.ext ((hψ_val p hp_rank).trans h_same)
+
+/-- **The survivor floor lifted to the dense rank (M4.4c C-phase, was three
+    inline floor dances in `step_profile_mono`'s LC/RC ≥k branches).**  A
+    step entry `e₀` with nonempty set and rank ≥ k whose survivor slot is
+    `u` has `k ≤ c₁.rank u` — `prune_survivor_rank_ge` gives the normalized
+    rank, the rank bridge lifts it to the component rank. -/
+lemma survivor_floor_dense {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (prune (step nba c x)).slice).get
+        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (e₀ : PreEntry Q) (he₀_mem : e₀ ∈ step nba c x) (hne₀ : e₀.s.Nonempty)
+    (hge₀ : k ≤ e₀.r)
+    (u : Fin c₁.arity)
+    (hu_mem : u.val < (prune (step nba c x)).slice.length)
+    (hu_s : ((prune (step nba c x)).slice[u.val]'hu_mem).s = e₀.s) :
+    k ≤ (c₁.rank u : ℕ) := by
+  have h_ns := prune_survivor_rank_ge nba c x k hdom hquiet e₀ he₀_mem hne₀ hge₀
+    u.val hu_mem hu_s
+  rw [hc1_rank_ns u]
+  have h := h_ns
+  simp only [List.get_eq_getElem] at h ⊢
+  exact h
+
+/-- **The survivor slot carries the entry's set (M4.4c C-phase, was the inline
+    sets-identification dance in `step_profile_mono`'s LC/RC openings).**  The
+    sets-to-normalized-slice bridge arrives as a hypothesis (for the
+    `macroTransitionMS` components it is `rfl`). -/
+lemma survivor_slot_sets {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol)
+    (e₀ : PreEntry Q)
+    (u : Fin c₁.arity)
+    (hu_mem : u.val < (prune (step nba c x)).slice.length)
+    (hu_s : ((prune (step nba c x)).slice[u.val]'hu_mem).s = e₀.s)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_sets : ∀ i' : Fin c₁.arity, c₁.sets i' =
+      ((normalize (prune (step nba c x)).slice)[i'.val]'
+        (by rw [← h_arity]; exact i'.isLt)).s) :
+    c₁.sets u = e₀.s := by
+  rw [hc1_sets u, normalize_get_s (prune (step nba c x)).slice u.val hu_mem]
+  exact hu_s
 
 end LeanNbadet.Determinize.Soundness

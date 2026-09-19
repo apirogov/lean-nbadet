@@ -2067,6 +2067,17 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       (htrans i ms_i) i'
     simp only [List.get_eq_getElem] at h_key
     convert h_key using 2; rfl
+  -- Component sets = NS set at the same index (the survivor_slot_sets bridge;
+  -- definitional for the macroTransitionMS components).
+  have h_c1_sets_ns : ∀ (i' : Fin c_i1.comp.arity),
+      c_i1.comp.sets i' =
+      ((normalize (prune (step nba c_i (w i))).slice)[i'.val]'
+        (by rw [← hc_i1_arity]; exact i'.isLt)).s := by
+    intro i'
+    have hsets : c_i1.comp.sets i' = (ns.get i').s := rfl
+    have hu_get : (ns.get i').s
+        = (ns[i'.val]'(by rw [← hc_i1_arity]; exact i'.isLt)).s := rfl
+    rw [hsets, hu_get]
   have h_ψ_rank : ∀ j, (c_i.rank j : ℕ) < k →
       (c_i1.comp.rank (ψ j) : ℕ) ≤ (c_i.rank j : ℕ) :=
     fun j hjk => hpsi_rank nba c_i (w i) h_pos k hdom_ps h_inj hjk
@@ -2198,10 +2209,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact Nat.le_trans h1 hu_lc_r
     have hu_lc_c_i1 : u_lc_raw < c_i1.comp.arity := by rw [hc_i1_arity]; exact hu_lc_ns
     let u_lc : Fin c_i1.comp.arity := ⟨u_lc_raw, hu_lc_c_i1⟩
-    have h_c_i1_sets_lc : c_i1.comp.sets u_lc = leftChild nba c_i p (w i) := by
-      have hsets : c_i1.comp.sets u_lc = (ns.get u_lc).s := rfl
-      have hu_get : (ns.get u_lc).s = (ns[u_lc_raw]'hu_lc_ns).s := rfl
-      rw [hsets, hu_get, hu_lc_ns_s]
+    have h_c_i1_sets_lc : c_i1.comp.sets u_lc = leftChild nba c_i p (w i) :=
+      survivor_slot_sets nba c_i c_i1.comp (w i)
+        ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ u_lc hu_lc_mem hu_lc_s
+        hc_i1_arity h_c1_sets_ns
     have h_rho_in_c_i1_lc : ρ (i+1) ∈ c_i1.comp.sets u_lc := by
       rw [h_c_i1_sets_lc]; exact h_left
     have h_at_i1_lc : profileAt nba w haccept ms0 hinit htrans (i + 1) =
@@ -2368,18 +2379,11 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
             h_rc_ps_nonempty u_rc_raw hu_rc_mem (hu_rc_s.trans hrc_s.symm)
         have hu_rc_r : (pr.slice[u_rc_raw]'hu_rc_mem).r ≤ (c_i.rank p : ℕ) := by
           rw [hu_rc_eq]; exact h_rc_surv_le
-        have h_rank_u_rc_ge : k ≤ (c_i1.comp.rank (⟨u_rc_raw, hu_rc_fin⟩ :
-            Fin c_i1.comp.arity) : ℕ) := by
-          have h_rank_def_rc : (c_i1.comp.rank (⟨u_rc_raw, hu_rc_fin⟩ :
-              Fin c_i1.comp.arity) : ℕ) = (ns.get ⟨u_rc_raw, hu_rc_ns⟩).r :=
-            h_c1_rank_ns ⟨u_rc_raw, hu_rc_fin⟩
-          rw [h_rank_def_rc]
-          have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hquiet
-            ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
-            (rightChild_rank_is_original nba c_i p (w i)) hrc_ne h_ge
-            u_rc_raw hu_rc_mem hu_rc_s
-          simp only [List.get_eq_getElem] at h_ns ⊢
-          exact h_ns
+        have h_rank_u_rc_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
+          hdom_ps hc_i1_arity h_c1_rank_ns hquiet
+          ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
+          (rightChild_rank_is_original nba c_i p (w i)) hrc_ne h_ge
+          (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) hu_rc_mem hu_rc_s
         -- adjacency: u_rc_raw = u_lc_raw + 1 (L(p) at 2p, R(p) at 2p+1)
         have h_adj : u_rc_raw = u_lc_raw + 1 :=
           lc_rc_survivor_positions_adjacent nba c_i (w i) p
@@ -2390,12 +2394,11 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
           rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, h_rho_in_c_i1_lc⟩
         obtain ⟨q_rc, hq_rc⟩ := hrc_ne
         have h_sets_rc : c_i1.comp.sets (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-            = rightChild nba c_i p (w i) := by
-          have hsets : c_i1.comp.sets (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-              = (ns.get (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)).s := rfl
-          have hu_get : (ns.get (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)).s
-              = (ns[u_rc_raw]'hu_rc_ns).s := rfl
-          rw [hsets, hu_get, normalize_get_s pr.slice u_rc_raw hu_rc_mem]; exact hu_rc_s
+            = rightChild nba c_i p (w i) :=
+          survivor_slot_sets nba c_i c_i1.comp (w i)
+            ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
+            (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) hu_rc_mem hu_rc_s
+            hc_i1_arity h_c1_sets_ns
         have h_qt_rc : q_rc ∈ c_i1.comp.Q_t := by
           rw [Component.Q_t, Set.mem_iUnion]
           exact ⟨⟨u_rc_raw, hu_rc_fin⟩, by rw [h_sets_rc]; exact hq_rc⟩
@@ -2441,36 +2444,24 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         have hpr_ulc_le : (pr.slice[u_lc_raw]'hu_lc_mem).r ≤ (c_i.rank p : ℕ) := by
           calc (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := by rw [hw_eq']
             _ ≤ (c_i.rank p : ℕ) := he'r
-        -- The LC survivor absorbed the empty RC(p) entry: its value
-        -- (≤ rank p < poolSize) is not fresh → consolidated → green →
-        -- ≥ domRank ≥ k.  The seam helper (with k ≤ arity from h_ge and the
-        -- live-component poolSize = arity fact) lifts it to the dense rank.
-        have h_ns_u_ge : k ≤ (ns[u_lc_raw]'hu_lc_ns).r := by
-          have h_arity_ge : k ≤ c_i.arity := by
-            have hpe := macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1
-            have hlt : (c_i.rank p : ℕ) < c_i.arity := by
-              rw [hpe]; exact (c_i.rank p).isLt
-            omega
-          have h_pr_ge : k ≤ (pr.slice[u_lc_raw]'hu_lc_mem).r := by
-            have h_lt_orig : e'.r ≠ poolSize + (p : ℕ) := by
-              have he'r' : e'.r ≤ (c_i.rank p : ℕ) := he'r
-              have hrlt : (c_i.rank p : ℕ) < poolSize := (c_i.rank p).isLt
-              omega
-            have h_dom := consolidated_green_floor ps
-              ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-              (fun e₀ he₀ hs₀ => (congrArg PreEntry.r
-                (pairwise_set_entry_eq ps hdisj_ps
-                  ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ e₀ h_lc_mem he₀
-                  h_lc_nonempty hs₀.symm)).symm)
-              e' he'mem he's h_lt_orig
-            have hslice_r : (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := congrArg PreEntry.r hw_eq'
-            exact hslice_r ▸ hdom_ps.trans h_dom
-          exact normalize_rank_ge_of_quiet (prune (step nba c_i (w i))).slice
-            h_inj k u_lc_raw hu_lc_mem hquiet h_pr_ge
+        -- The LC survivor absorbed the empty RC(p) entry; the LC entry's
+        -- original rank poolSize + p is ≥ k (rank p < poolSize), so the
+        -- hardened survivor floor gives the dense rank directly.
+        have h_ns_u_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
+          hdom_ps hc_i1_arity h_c1_rank_ns hquiet
+          ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
+          (by
+            have hlt : (c_i.rank p : ℕ) <
+                (macroStateSeq nba ms0 w htrans i).poolSize :=
+              (c_i.rank p).isLt
+            show k ≤ (macroStateSeq nba ms0 w htrans i).poolSize + (p : ℕ)
+            omega)
+          u_lc hu_lc_mem hu_lc_s
+        have hge₁_lc : k ≤ (c_i1.comp.rank u_lc : ℕ) := by
+          rw [h_c1_rank_ns u_lc]; simp only [List.get_eq_getElem]
+          exact h_ns_u_ge
         exact h_gek u_lc (2*(p:ℕ)) h_ge hu_lc_mem h_lc_σ hp2 h_lc_ps_nonempty
-          (by omega) (by omega) hpr_ulc_le
-          (by rw [h_c1_rank_ns u_lc]; simp only [List.get_eq_getElem];
-              exact h_ns_u_ge)
+          (by omega) (by omega) hpr_ulc_le hge₁_lc
   · -- Right-child case: ρ(i+1) ∈ rightChild(c_i, p, w_i)
     have h_rc_nonempty : (rightChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_right⟩
     obtain ⟨u_raw, hu_raw_mem, hu_raw_s, hu_raw_r⟩ :=
@@ -2485,10 +2476,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact Nat.le_trans h1 h2
     have hu_c_i1 : u_raw < c_i1.comp.arity := by rw [hc_i1_arity]; exact hu_ns
     let u : Fin c_i1.comp.arity := ⟨u_raw, hu_c_i1⟩
-    have h_c_i1_sets_u : c_i1.comp.sets u = rightChild nba c_i p (w i) := by
-      have hsets : c_i1.comp.sets u = (ns.get u).s := rfl
-      have hu_get : (ns.get u).s = (ns[u_raw]'hu_ns).s := rfl
-      rw [hsets, hu_get, hu_ns_s]
+    have h_c_i1_sets_u : c_i1.comp.sets u = rightChild nba c_i p (w i) :=
+      survivor_slot_sets nba c_i c_i1.comp (w i)
+        ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ u hu_raw_mem hu_raw_s
+        hc_i1_arity h_c1_sets_ns
     have h_rho_in_c_i1_u : ρ (i+1) ∈ c_i1.comp.sets u := by
       rw [h_c_i1_sets_u]; exact h_right
     have h_at_i1 : profileAt nba w haccept ms0 hinit htrans (i + 1) = rankProfile c_i1.comp u := by
@@ -2531,13 +2522,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hu_sigma : u_raw = ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
         prune_slice_slot_eq_filter_count ps hdisj_ps (2*(p:ℕ)+1) hp21 hne_rcp
           u_raw hu_raw_mem (hu_raw_s.trans hrc_s.symm)
-      have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := by
-        rw [h_rank_def]
-        have h_ns := prune_survivor_rank_ge nba c_i (w i) k hdom_ps hquiet
-          ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
-          u_raw hu_raw_mem hu_raw_s
-        simp only [List.get_eq_getElem] at h_ns ⊢
-        exact h_ns
+      have h_rank_u_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
+        hdom_ps hc_i1_arity h_c1_rank_ns hquiet
+        ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
+        u hu_raw_mem hu_raw_s
       exact h_gek u (2*(p:ℕ)+1) h_ge hu_raw_mem hu_sigma hp21 hne_rcp
         (by omega) (by omega) hu_raw_r h_rank_u_ge
 
