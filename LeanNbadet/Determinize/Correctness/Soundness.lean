@@ -2291,39 +2291,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 (ψ j : ℕ) = ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length :=
               fun j hjk => psi_sigma_of_lt_k nba c_i c_i1.comp (w i) k hdom_ps ψ
                 (fun j' hjk' => h_ψ_val j' hjk') j hjk
-            -- witness-slot extractor (as in regime (ii)): a surviving pr-entry
-            -- with the set of a nonempty entry at index i, with σ(i) ∈ [u.val, W),
-            -- yields a slot z with u ≤ z < W and rank z ≤ e'.r
-            have hpin : ∀ (i : ℕ) (hi : i < ps.length) (hne_i : (ps[i]'hi).s.Nonempty)
-                (hu_le : u.val ≤ ((ps.take i).filter (·.s.Nonempty)).length)
-                (W : ℕ) (hW : ((ps.take i).filter (·.s.Nonempty)).length < W)
-                (e' : PreEntry Q), e' ∈ (prune ps).slice → e'.s = (ps[i]'hi).s →
-                ∃ z : Fin c_i1.comp.arity, (u:ℕ) ≤ (z:ℕ) ∧ (z:ℕ) < W ∧
-                  (c_i1.comp.rank z : ℕ) ≤ e'.r := by
-              intro i hi hne_i hu_le W hW e' he'mem he's
-              obtain ⟨a, ha, ha_s, ha_count⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
-              obtain ⟨m, hm, hme'⟩ := List.mem_iff_getElem.mp he'mem
-              have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
-                rw [hme', he's, ha_s]
-              have hma : m = a := prune_slice_set_injective ps hdisj_ps m a hm ha hsame
-              subst hma
-              have hme'2 : ((prune ps).slice[m]'ha) = e' := hme'
-              have hNS : ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
-                  ≤ ((prune ps).slice[m]'ha).r := normalize_dense_rank_le pr.slice m ha
-                    h_inj
-              have hz_arity : m < c_i1.comp.arity := by rw [hc_i1_pr]; exact ha
-              have hrk : (c_i1.comp.rank (⟨m, hz_arity⟩ : Fin c_i1.comp.arity) : ℕ)
-                  = ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r :=
-                h_c1_rank_ns (⟨m, hz_arity⟩ : Fin c_i1.comp.arity)
-              refine ⟨⟨m, hz_arity⟩, ?_, ?_, ?_⟩
-              · show u.val ≤ m
-                rw [ha_count]; exact hu_le
-              · show m < W
-                rw [ha_count]; exact hW
-              · rw [hrk]
-                calc ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
-                    ≤ ((prune ps).slice[m]'ha).r := hNS
-                  _ = e'.r := by rw [hme'2]
             -- (ζ) c₁-side exclusion: every slot in (u, ψ t₀) has rank ≥ k
             have hexcl_c1 : ∀ j' : Fin c_i1.comp.arity, (u:ℕ) < (j':ℕ) →
                 (j':ℕ) < (ψ t₀ : ℕ) → k ≤ (c_i1.comp.rank j' : ℕ) := by
@@ -2465,10 +2432,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                   rw [hψt0_sigma]
                   exact filter_nonempty_position_lt ps (2*(child:ℕ)+1) (2*(t₀:ℕ)+1)
                     hc21 hq21 (by omega) hne_rcc
-                obtain ⟨z, hzu, hzlt, hzle⟩ := hpin (2*(child:ℕ)+1) hc21 hne_rcc
+                obtain ⟨z, hzu, hzcnt, hzle⟩ := survivor_slot_witness nba c_i
+                  c_i1.comp (w i) u (2*(child:ℕ)+1) h_inj hc_i1_arity h_c1_rank_ns
+                  hc21 hne_rcc
                   (by rw [hu_sigma]
                       exact hcount_mono J (2*(child:ℕ)+1) (by omega) hc21)
-                  (ψ t₀ : ℕ) hσlt e' he'mem he's
+                  e' he'mem he's
+                have hzlt : (z:ℕ) < (ψ t₀ : ℕ) := by rw [hzcnt]; exact hσlt
                 rcases Nat.lt_or_eq_of_le hzu with hzltu | hzeq
                 · have hbz := hhead_bound z hzu hzlt (hexcl_c1 z hzltu hzlt)
                   omega
@@ -2501,10 +2471,13 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                     (by omega) (by omega) hxs_get
                   have h2 := hcount_mono (iM+1) (2*(t₀:ℕ)+1) (by omega) hq21
                   omega
-                obtain ⟨z, hzu, hzlt, hzle⟩ := hpin iM hiM_len hxs_get
+                obtain ⟨z, hzu, hzcnt, hzle⟩ := survivor_slot_witness nba c_i
+                  c_i1.comp (w i) u iM h_inj hc_i1_arity h_c1_rank_ns
+                  hiM_len hxs_get
                   (by rw [hu_sigma]
                       exact hcount_mono J iM (by omega) hiM_len)
-                  (ψ t₀ : ℕ) hσltM e' he'mem he's
+                  e' he'mem he's
+                have hzlt : (z:ℕ) < (ψ t₀ : ℕ) := by rw [hzcnt]; exact hσltM
                 rcases Nat.lt_or_eq_of_le hzu with hzltu | hzeq
                 · have hbz := hhead_bound z hzu hzlt (hexcl_c1 z hzltu hzlt)
                   omega
@@ -2531,33 +2504,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 ((ps.take j₁).filter (·.s.Nonempty)).length ≤
                   ((ps.take j₂).filter (·.s.Nonempty)).length :=
               filter_count_mono (step nba c_i (w i))
-            have hpin : ∀ (i : ℕ) (hi : i < ps.length) (hne_i : (ps[i]'hi).s.Nonempty)
-                (hu_le : u.val ≤ ((ps.take i).filter (·.s.Nonempty)).length)
-                (e' : PreEntry Q), e' ∈ (prune ps).slice → e'.s = (ps[i]'hi).s →
-                ∃ z : Fin c_i1.comp.arity, (u : ℕ) ≤ (z : ℕ) ∧
-                  (c_i1.comp.rank z : ℕ) ≤ e'.r := by
-              intro i hi hne_i hu_le e' he'mem he's
-              obtain ⟨a, ha, ha_s, ha_count⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
-              obtain ⟨m, hm, hme'⟩ := List.mem_iff_getElem.mp he'mem
-              have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
-                rw [hme', he's, ha_s]
-              have hma : m = a := prune_slice_set_injective ps hdisj_ps m a hm ha hsame
-              subst hma
-              have hme'2 : ((prune ps).slice[m]'ha) = e' := hme'
-              have hNS : ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
-                  ≤ ((prune ps).slice[m]'ha).r := normalize_dense_rank_le pr.slice m ha h_inj
-              have hz_arity : m < c_i1.comp.arity := by rw [hc_i1_pr]; exact ha
-              have hrk : (c_i1.comp.rank (⟨m, hz_arity⟩ : Fin c_i1.comp.arity) : ℕ)
-                  = ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r :=
-                h_c1_rank_ns (⟨m, hz_arity⟩ : Fin c_i1.comp.arity)
-              refine ⟨⟨m, hz_arity⟩, ?_, ?_⟩
-              · show u.val ≤ m
-                rw [ha_count]
-                exact hu_le
-              · rw [hrk]
-                calc ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
-                    ≤ ((prune ps).slice[m]'ha).r := hNS
-                  _ = e'.r := by rw [hme'2]
             have hj021 : 2*(j₀:ℕ)+1 < (step nba c_i (w i)).length := by
               rw [step_length nba c_i (w i)]; omega
             have hrc_j0 : ((step nba c_i (w i))[2*(j₀:ℕ)+1]'hj021)
@@ -2573,7 +2519,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                 -- restate he's in the ps-entry form via hrc_j0
                 have he's' : e'.s = (ps[2*(j₀:ℕ)+1]'hj021).s := by
                   rw [he's, hrc_j0]
-                obtain ⟨z, hzu, hzle⟩ := hpin (2*(j₀:ℕ)+1) hj021 hne_j0
+                obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c_i
+                  c_i1.comp (w i) u (2*(j₀:ℕ)+1) h_inj hc_i1_arity h_c1_rank_ns
+                  hj021 hne_j0
                   (by rw [hu_sigma]; exact hcount_mono J (2*(j₀:ℕ)+1) (by omega) hj021)
                   e' he'mem he's'
                 have hb := hbound_new z hzu
@@ -2594,7 +2542,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
                     (by omega)
                     hwin_empty
                     hxs_get hne_j0
-                obtain ⟨z, hzu, hzle⟩ := hpin iM hiM_len hxs_get
+                obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c_i
+                  c_i1.comp (w i) u iM h_inj hc_i1_arity h_c1_rank_ns
+                  hiM_len hxs_get
                   (by rw [hu_sigma]; exact hcount_mono J iM (by omega) hiM_len)
                   e' he'mem he's
                 have hb := hbound_new z hzu

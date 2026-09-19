@@ -498,4 +498,57 @@ lemma gek_no_lt_k_in_gap {poolSize poolSize₁ : ℕ} [Fintype Q]
         (hψ_pr_lt z' hz'_lt_k)).r := hfresh
     omega
 
+/-- **The witness-slot extractor (M4.4c, was two inline `hpin` copies inside
+    `h_gek`'s regimes (i)/(ii)).**  A surviving pr-entry carrying the set of a
+    nonempty step entry at index `i` yields a slot `z` with `u ≤ z`, `z` at
+    the σ-id `σ(i)` of the entry, and `c₁.rank z ≤ e'.r` (the dense rank only
+    shrinks). -/
+lemma survivor_slot_witness {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol)
+    (u : Fin c₁.arity) (i : ℕ)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (prune (step nba c x)).slice).get
+        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (hi : i < (step nba c x).length)
+    (hne_i : ((step nba c x)[i]'hi).s.Nonempty)
+    (hu_le : u.val ≤ (((step nba c x).take i).filter (·.s.Nonempty)).length)
+    (e' : PreEntry Q)
+    (he'mem : e' ∈ (prune (step nba c x)).slice)
+    (he's : e'.s = ((step nba c x)[i]'hi).s) :
+    ∃ z : Fin c₁.arity, u.val ≤ z.val ∧
+      z.val = (((step nba c x).take i).filter (·.s.Nonempty)).length ∧
+      (c₁.rank z : ℕ) ≤ e'.r := by
+  let ps := step nba c x
+  let pr := prune ps
+  have hdisj_ps := step_pairwise_disjoint nba c x
+  have hc1_pr : c₁.arity = pr.slice.length := h_arity.trans (normalize_length pr.slice)
+  obtain ⟨a, ha, ha_s, ha_count⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
+  obtain ⟨m, hm, hme'⟩ := List.mem_iff_getElem.mp he'mem
+  have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
+    rw [hme', he's, ha_s]
+  have hma : m = a := prune_slice_set_injective ps hdisj_ps m a hm ha hsame
+  subst hma
+  have hme'2 : ((prune ps).slice[m]'ha) = e' := hme'
+  have hNS : ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
+      ≤ ((prune ps).slice[m]'ha).r := normalize_dense_rank_le pr.slice m ha
+        h_inj
+  have hz_arity : m < c₁.arity := by rw [hc1_pr]; exact ha
+  have hrk : (c₁.rank (⟨m, hz_arity⟩ : Fin c₁.arity) : ℕ)
+      = ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r :=
+    hc1_rank_ns (⟨m, hz_arity⟩ : Fin c₁.arity)
+  refine ⟨⟨m, hz_arity⟩, ?_, ?_, ?_⟩
+  · show u.val ≤ m
+    rw [ha_count]; exact hu_le
+  · show (⟨m, hz_arity⟩ : Fin c₁.arity).val = _
+    exact ha_count
+  · rw [hrk]
+    calc ((normalize pr.slice)[m]'(by rw [normalize_length pr.slice]; exact ha)).r
+        ≤ ((prune ps).slice[m]'ha).r := hNS
+      _ = e'.r := by rw [hme'2]
+
 end LeanNbadet.Determinize.Soundness
