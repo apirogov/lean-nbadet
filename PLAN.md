@@ -312,6 +312,18 @@ is FULLY HYPOTHESIS-BASED (the survivor packaging, the classify-default, the
 instantiate it with slot-map-translated facts. B1 (the root case) landed as
 `profileLEk_root_of_rank_le`. Soundness: −250 net lines so far in the B-phase.
 
+**C-phase COMPLETE (2e9e2a1):** the LC/RC cases are now six toplevel
+hypothesis-based lemmas in `Correctness/StepCtx.lean` —
+`psi_eq_survivor_slot` (set uniqueness, 2 sites), `right_child_lt_k_step`,
+`right_child_ge_k_step`, `left_child_lt_k_step` (adjacency + parent assembly +
+ANC chain), `left_child_ge_k_step` (monotonicity-or-absorber + the seam) —
+plus two shared generalizations: `survivor_floor_dense` (the ≥k survivor floor
+lifted to the dense rank; 3 sites, the LC-absorber's consolidated-green-floor
+dance subsumed) and `survivor_slot_sets` (the sets-identification bridge as a
+hypothesis; rfl for the macroTransitionMS components).  The run-state witness
+arrives as an abstract `q` with `q ∈ c₁.sets u` — the ρ-coupling stays
+caller-side.  Soundness: 4650 → 4379 in the C-phase.
+
 **B-phase COMPLETE (a285869):** the whole ≥k seam (the former 1080-line
 B-subtree of `step_profile_mono`) is now five toplevel hypothesis-based lemmas
 in `Correctness/StepCtx.lean` — B1 `profileLEk_root_of_rank_le`,
