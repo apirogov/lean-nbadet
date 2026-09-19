@@ -2044,8 +2044,8 @@ lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
     [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (k : ℕ) (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
-    (i : ℕ) (hi : i < ps.length) (hr : (ps[i]'hi).r < k) :
+    (i : ℕ) (hi : i < ps.length)
+    (h_val : ∀ v : ℕ, v < (ps[i]'hi).r → v ∈ ps.map (·.r)) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r = (ps[i]'hi).r := by
   simp only [normalize, List.getElem_mapIdx]
   set r := (ps[i]'hi).r with hr_def
@@ -2363,8 +2363,9 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
     (σ : MergeSpec ps k)
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
-    (i : ℕ) (hi : i < ps.length) (hik : (ps[i]'hi).r < k) :
+    (i : ℕ) (hi : i < ps.length)
+    (h_val : ∀ v : ℕ, v < (ps[i]'hi).r → v ∈ ps.map (·.r))
+    (hik : (ps[i]'hi).r < k) :
     ((normalize (mergeSlice ps σ))[(σ.grp ⟨i, hi⟩ : ℕ)]'
       (by
         rw [normalize_length, mergeSlice_length]
@@ -2384,15 +2385,16 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
     have hfin := mergedEntry_rank_ne_of_ne σ h_inj ⟨a, hA⟩ ⟨b, hB⟩ hab
     rw [mergeSlice_getElem σ ⟨a, hA⟩ ha, mergeSlice_getElem σ ⟨b, hB⟩ hb] at hcon
     exact hfin hcon
-  -- every v < k is a merged rank (it is a <k pruned rank, hence its own
-  -- singleton group's inf)
-  have h_val_m : ∀ v : ℕ, v < k → v ∈ (mergeSlice ps σ).map (·.r) := by
+  -- every value below the slot's rank is a merged rank (it is a <k pruned
+  -- rank — below r < k — hence its own singleton group's inf)
+  have h_val_m : ∀ v : ℕ, v < (ps[i]'hi).r → v ∈ (mergeSlice ps σ).map (·.r) := by
     intro v hv
     obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val v hv)
     obtain ⟨m, hm, hm_eq⟩ := List.mem_iff_getElem.mp he_mem
     have hmv : (ps[(⟨m, hm⟩ : Fin ps.length)]'hm).r = v := by
       rw [← hm_eq] at he_r; exact he_r
-    have hinf := mergedEntry_rank_eq_of_lt_k σ ⟨m, hm⟩ (by rw [hmv]; exact hv)
+    have hinf := mergedEntry_rank_eq_of_lt_k σ ⟨m, hm⟩
+      (by rw [hmv]; omega)
     refine List.mem_map.mpr ⟨mergedEntry ps σ ⟨σ.grp ⟨m, hm⟩,
       mergeSlotOf_lt_grpMax σ ⟨m, hm⟩⟩, ?_, ?_⟩
     · rw [mergeSlice_eq]; exact List.mem_ofFn.mpr ⟨_, rfl⟩
@@ -2404,11 +2406,13 @@ lemma mergeSlice_dense_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ}
   have hmg_r : ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r = (ps[i]'hi).r := by
     rw [hget_eq_entry, mergedEntry_rank_eq_of_lt_k σ ⟨i, hi⟩ hik]
     rfl
-  have hik_m : ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r < k := by
-    rw [hmg_r]; exact hik
-  have hmerged := normalize_dense_rank_eq_of_lt_k (mergeSlice ps σ) h_inj_m k
-    h_val_m (σ.grp ⟨i, hi⟩) hbm hik_m
-  have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj k h_val i hi hik
+  have h_val_m' : ∀ v : ℕ,
+      v < ((mergeSlice ps σ)[(σ.grp ⟨i, hi⟩ : ℕ)]'hbm).r →
+      v ∈ (mergeSlice ps σ).map (·.r) := by
+    rw [hmg_r]; exact h_val_m
+  have hmerged := normalize_dense_rank_eq_of_lt_k (mergeSlice ps σ) h_inj_m
+    (σ.grp ⟨i, hi⟩) hbm h_val_m'
+  have hplain := normalize_dense_rank_eq_of_lt_k ps h_inj i hi h_val
   rw [hmerged, hmg_r, hplain]
 
 open Classical in
@@ -2420,8 +2424,8 @@ open Classical in
 lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
-    (p : ℕ) (hp : p < ps.length) (hpk : (ps[p]'hp).r < k) :
+    (p : ℕ) (hp : p < ps.length) (hpk : (ps[p]'hp).r < k)
+    (h_val : ∀ v : ℕ, v < (ps[p]'hp).r → v ∈ ps.map (·.r)) :
     ((normalize (mergeSlice ps σ))[(σ.grp ⟨p, hp⟩ : ℕ)]'
       (by
         rw [normalize_length, mergeSlice_length]
@@ -2447,7 +2451,7 @@ lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k
     exact h1.trans ((congrArg (fun e => (e : PreEntry Q).s) h2).trans
       (congrArg (fun e => (e : PreEntry Q).s) h3))
   · -- the rank part: the count-equality
-    exact mergeSlice_dense_rank_eq_of_lt_k σ h_inj h_val p hp hpk
+    exact mergeSlice_dense_rank_eq_of_lt_k σ h_inj p hp h_val hpk
 
 /-- **`normalize` respects the rank preorder (det:436):** if `ps[j].r < ps[k].r`
     then the new rank of `j` is strictly less than the new rank of `k`.

@@ -321,7 +321,7 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+    (h_val : ∀ v : ℕ, v < k →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
     ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
@@ -363,9 +363,24 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
     have h1 := hpk
     have h2 := hdom
     omega
-  have hkey := mergeSlice_trans_lt_k_get (stepMergeSpec nba c x σs hne) h_inj h_val
+  -- the survivor's pruned value is the old rank < k (rc_survivor_rank), so
+  -- the below-value quiet fact follows from the below-k quiet fact
+  have hkey := mergeSlice_trans_lt_k_get (stepMergeSpec nba c x σs hne) h_inj
     (rc_survives_position nba c x k j hdom hjk).choose
     (rc_survives_position nba c x k j hdom hjk).choose_spec.choose hpk_dr
+    (by
+      intro v hv
+      have h1 : (((prune (step nba c x)).slice).get
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+          = (c.rank j : ℕ) := rc_survivor_rank nba c x k hdom hjk
+      have h2 : (((prune (step nba c x)).slice).get
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+          = ((prune (step nba c x)).slice[
+            (rc_survives_position nba c x k j hdom hjk).choose]'
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose).r := rfl
+      exact h_val v (by omega))
   -- term-level bridges (no motive issues): the goal's getElem IS the plain
   -- List.get (rfl), and the ψσ index IS the slot-map image (Fin.ext), so the
   -- whole getElem value transports by congrArg on the PreEntry
@@ -490,7 +505,7 @@ lemma hpsiσ_rank {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+    (h_val : ∀ v : ℕ, v < k →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
     ((msComponentTransition nba c x σs hpos).rank
@@ -534,7 +549,7 @@ lemma hpsiσ_trans_lt_k_rank_lt_iff {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+    (h_val : ∀ v : ℕ, v < k →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
@@ -622,7 +637,7 @@ lemma hpsiσ_trans_lt_k_rank_le_iff {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+    (h_val : ∀ v : ℕ, v < k →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
@@ -699,7 +714,7 @@ lemma hpsiσ_parent {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < (prune (step nba c x)).domRank →
+    (h_val : ∀ v : ℕ, v < k →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
