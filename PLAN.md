@@ -312,6 +312,21 @@ is FULLY HYPOTHESIS-BASED (the survivor packaging, the classify-default, the
 instantiate it with slot-map-translated facts. B1 (the root case) landed as
 `profileLEk_root_of_rank_le`. Soundness: −250 net lines so far in the B-phase.
 
+**δ-phase seams LANDED (4f0bc6f, e8b6843, 8c087ae):** the σ-side floors and
+bridges are in place — S3 `macroStateSeqσ_rank_density` (the σ rank names are
+dense; normalize's surjectivity is unconditional), the σ quiet-supplier
+`macroStateSeqσ_quiet_of_rank_ge` (supplied from the σ-component's own
+density), S1 `merged_normalize_rank_ge_k` (the σ seam floor at the mergedEntry
+level: quiet values + merged value ≥ k ⟹ dense rank ≥ k, via C1-singletons
+and the duplicate-tolerant `normalize_rank_ge_count`), M1
+`mergedEntry_ge_of_members_ge` (merged value ≥ B when every member is ≥ B)
+and `normalize_dense_le_of_le` (the dense-order mirror for the σ-side
+ζ-minimalities).  Supporting: `filter_below_length_ge_of_quiet`,
+`normalize_rank_ge_count`, `filter_length_le_of_imp`, `filter_or_length`,
+`normalize_rank_surjective_of_eq`; `normalize_rank_surjective` generalized
+(no injectivity needed).  NEXT: `step_profile_monoσ` (assemble the StepCtx
+blocks with the σ facts) + `hmono_stepσ`.
+
 **C-phase COMPLETE (2e9e2a1):** the LC/RC cases are now six toplevel
 hypothesis-based lemmas in `Correctness/StepCtx.lean` —
 `psi_eq_survivor_slot` (set uniqueness, 2 sites), `right_child_lt_k_step`,
