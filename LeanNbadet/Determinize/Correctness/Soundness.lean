@@ -2256,17 +2256,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               exact prune_keeps_nonempty ps _
                 (List.get_mem _ _)
             have hψt0_sigma : (ψ t₀).val =
-                ((ps.take (2*(t₀:ℕ)+1)).filter (·.s.Nonempty)).length := by
-              have hval : (ψ t₀).val =
-                  (rc_survives_position nba c_i (w i) k t₀ hdom_ps ht₀_k).choose := by
-                exact h_ψ_val t₀ ht₀_k
-              have hch := rc_survives_position nba c_i (w i) k t₀ hdom_ps ht₀_k
-              have hchoose_eq : hch.choose =
-                  ((ps.take (2*(t₀:ℕ)+1)).filter (·.s.Nonempty)).length :=
-                prune_slice_slot_eq_filter_count ps hdisj_ps (2*(t₀:ℕ)+1) hq21 hne_rct0
-                  hch.choose hch.choose_spec.choose
-                  ((hch.choose_spec.choose_spec.1).trans hrct0_s.symm)
-              rw [hval, hchoose_eq]
+                ((ps.take (2*(t₀:ℕ)+1)).filter (·.s.Nonempty)).length :=
+              psi_sigma_of_lt_k nba c_i c_i1.comp (w i) k hdom_ps ψ
+                (fun j' hjk' => h_ψ_val j' hjk') t₀ ht₀_k
             -- (γ) position order: u < ψ t₀ (strict, since p < t₀)
             have h_p_lt_t0 : (p:ℕ) < (t₀:ℕ) :=
               Nat.lt_of_lt_of_le (parent_right_of c_i hpar_eq) ht₀_ge
@@ -2296,32 +2288,9 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
               filter_count_mono ps
             -- ψ j (for rank j < k) is the σ-position of the RC(j) survivor
             have hψ_sigma : ∀ j : Fin c_i.arity, (c_i.rank j : ℕ) < k →
-                (ψ j : ℕ) = ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length := by
-              intro j hjk
-              have hj21 : 2*(j:ℕ)+1 < ps.length := by
-                rw [step_length nba c_i (w i)]; omega
-              have hrcj_s : (ps[2*(j:ℕ)+1]'hj21).s = rightChild nba c_i j (w i) :=
-                congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) j hj21)
-              have hne_rcj : (ps[2*(j:ℕ)+1]'hj21).s.Nonempty := by
-                have hmem_j : (ps[2*(j:ℕ)+1]'hj21) ∈ ps := List.getElem_mem hj21
-                have hrj_r : (ps[2*(j:ℕ)+1]'hj21).r = (c_i.rank j : ℕ) :=
-                  congrArg PreEntry.r (step_entry_rightChild nba c_i (w i) j hj21)
-                have hne' := nonempty_of_rank_lt_domRank ps
-                  (ps[2*(j:ℕ)+1]'hj21) hmem_j
-                  (by rw [hrj_r]; exact hjk.trans_le hdom_ps)
-                exact hne'
-              have hval : (ψ j).val =
-                  (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose := by
-                show (ψ j).val =
-                  (rc_survives_position nba c_i (w i) k j hdom_ps hjk).choose
-                exact h_ψ_val j hjk
-              have hch := rc_survives_position nba c_i (w i) k j hdom_ps hjk
-              have hchoose_eq : hch.choose =
-                  ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length :=
-                prune_slice_slot_eq_filter_count ps hdisj_ps (2*(j:ℕ)+1) hj21 hne_rcj
-                  hch.choose hch.choose_spec.choose
-                  ((hch.choose_spec.choose_spec.1).trans hrcj_s.symm)
-              rw [hval, hchoose_eq]
+                (ψ j : ℕ) = ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length :=
+              fun j hjk => psi_sigma_of_lt_k nba c_i c_i1.comp (w i) k hdom_ps ψ
+                (fun j' hjk' => h_ψ_val j' hjk') j hjk
             -- witness-slot extractor (as in regime (ii)): a surviving pr-entry
             -- with the set of a nonempty entry at index i, with σ(i) ∈ [u.val, W),
             -- yields a slot z with u ≤ z < W and rank z ≤ e'.r

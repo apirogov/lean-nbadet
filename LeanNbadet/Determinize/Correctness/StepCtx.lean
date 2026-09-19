@@ -267,6 +267,46 @@ lemma profileLEk_boundary_of_parent_lt_k {poolSize poolSize₁ : ℕ} [Fintype Q
     kcut_append_boundary hY_all_lt hge]
   exact profileLT_append_boundaries hX_all_lt hY_all_lt hge₁ hge
     hkc_chain hle₁
+/-- **The ψ-position fact (M4.4c, was a 25-line ∀-block inside `h_gek`'s (ε)
+    plus four single-position unpack dances elsewhere).**  For a rank-<k
+    position `j`, the ψ-slot's σ-id equals the nonempty-filter count of the
+    step-prefix up to `2j+1` (the RC(j) survivor slot). -/
+lemma psi_sigma_of_lt_k {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_val : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (rc_survives_position nba c x k j' hdom hjk').choose)
+    (j : Fin c.arity) (hjk : (c.rank j : ℕ) < k) :
+    (ψ j : ℕ) = (((step nba c x).take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length := by
+  let ps := step nba c x
+  have hdisj_ps := step_pairwise_disjoint nba c x
+  have hj21 : 2*(j:ℕ)+1 < ps.length := by
+    rw [step_length nba c x]; omega
+  have hrcj_s : (ps[2*(j:ℕ)+1]'hj21).s = rightChild nba c j x :=
+    congrArg PreEntry.s (step_entry_rightChild nba c x j hj21)
+  have hne_rcj : (ps[2*(j:ℕ)+1]'hj21).s.Nonempty := by
+    have hmem_j : (ps[2*(j:ℕ)+1]'hj21) ∈ ps := List.getElem_mem hj21
+    have hrj_r : (ps[2*(j:ℕ)+1]'hj21).r = (c.rank j : ℕ) :=
+      congrArg PreEntry.r (step_entry_rightChild nba c x j hj21)
+    have hne' := nonempty_of_rank_lt_domRank ps
+      (ps[2*(j:ℕ)+1]'hj21) hmem_j
+      (by rw [hrj_r]; exact hjk.trans_le hdom)
+    exact hne'
+  have hval : (ψ j).val =
+      (rc_survives_position nba c x k j hdom hjk).choose := by
+    show (ψ j).val =
+      (rc_survives_position nba c x k j hdom hjk).choose
+    exact hψ_val j hjk
+  have hch := rc_survives_position nba c x k j hdom hjk
+  have hchoose_eq : hch.choose =
+      ((ps.take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj_ps (2*(j:ℕ)+1) hj21 hne_rcj
+      hch.choose hch.choose_spec.choose
+      ((hch.choose_spec.choose_spec.1).trans hrcj_s.symm)
+  rw [hval, hchoose_eq]
+
 /-- **The (δ)-exclusion (M4.4c B3a, was the 169-line `hexcl` inside `h_gek`'s
     regime (i)).**  No position strictly between `p` and `t₀` has rank < k.
     Such a position's RC-entry survives at the ψ-slot with σ-id = its filter
@@ -403,33 +443,8 @@ lemma gek_no_lt_k_in_gap {poolSize poolSize₁ : ℕ} [Fintype Q]
       (List.getElem?_eq_some_iff.mp
         (step_getElem?_rightChild nba c x m)).choose
     have hψm_sigma : (ψ m).val =
-        ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length := by
-      have hmrc_s : ((step nba c x)[2*(m:ℕ)+1]'(by omega)).s
-          = rightChild nba c m x :=
-        congrArg PreEntry.s (step_entry_rightChild nba c x m hbound_m)
-      have hmne_rc : ((step nba c x)[2*(m:ℕ)+1]'(by omega)).s.Nonempty := by
-        rw [hmrc_s]
-        have hrk_m : ((step nba c x)[2*(m:ℕ)+1]'(by omega)).r
-            = (c.rank m : ℕ) :=
-          congrArg PreEntry.r (step_entry_rightChild nba c x m hbound_m)
-        have hmem_m : ((step nba c x)[2*(m:ℕ)+1]'(by omega)) ∈ ps :=
-          List.getElem_mem (by omega)
-        have hne_m := nonempty_of_rank_lt_domRank ps
-          ((step nba c x)[2*(m:ℕ)+1]'(by omega)) hmem_m
-          (by rw [hrk_m]; exact hm_lt_k.trans_le hdom)
-        rw [hmrc_s] at hne_m
-        exact hne_m
-      have hch_m := rc_survives_position nba c x k m hdom hm_lt_k
-      have hchoose_m : hch_m.choose =
-          ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length :=
-        prune_slice_slot_eq_filter_count ps hdisj_ps (2*(m:ℕ)+1)
-          (by rw [step_length nba c x]; omega) hmne_rc
-          hch_m.choose hch_m.choose_spec.choose
-          ((hch_m.choose_spec.choose_spec.1).trans hmrc_s.symm)
-      have hval_m : (ψ m).val = hch_m.choose := by
-        show (ψ m).val = hch_m.choose
-        exact hψ_val m hm_lt_k
-      rw [hval_m, hchoose_m]
+        ((ps.take (2*(m:ℕ)+1)).filter (·.s.Nonempty)).length :=
+      psi_sigma_of_lt_k nba c c₁ x k hdom ψ hψ_val m hm_lt_k
     have hψm_lt_ψt0 : (ψ m : ℕ) < (ψ t₀ : ℕ) := by rw [h_psi_m_eq]; exact hψz'_lt_ψt0
     have hu_lt_ψm : u.val < (ψ m : ℕ) := by rw [h_psi_m_eq]; exact huz'_lt
     -- m < t₀: if m ≥ t₀ then σ(2t₀+1) ≤ σ(2m+1) = ψ m < ψ t₀ — contra
@@ -482,4 +497,5 @@ lemma gek_no_lt_k_in_gap {poolSize poolSize₁ : ℕ} [Fintype Q]
     have hfresh' : poolSize ≤ (pr.slice[(ψ z').val]'
         (hψ_pr_lt z' hz'_lt_k)).r := hfresh
     omega
+
 end LeanNbadet.Determinize.Soundness
