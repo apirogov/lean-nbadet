@@ -971,4 +971,92 @@ lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
       have hk0 : k ≤ r₀ := hall_p r₀ (by rw [hL_old]; exact List.mem_cons_self)
       omega)]
     rw [heq]
+/-- **The ≥k seam master (M4.4c B4, was `h_gek`'s ∀-statement plus its
+    root/parent dispatch).**  If `u` is a surviving slot whose step-entry sits
+    at step-index `J ∈ [2p, 2p+1]` (nonempty), with the survivor floor
+    `k ≤ c₁.rank u` and the rank bound `pr[u].r ≤ c.rank p`, then
+    `profileLEk k (rp c₁ u) (rp c p)`.  Dispatch: `p` a root → B1
+    (`profileLEk_root_of_rank_le`); `p` with parent `parent_p` of rank < k →
+    B2 (`profileLEk_boundary_of_parent_lt_k`); `parent_p` of rank ≥ k →
+    `chain_descent_lt_split` into regime (i) (B3b `gek_regime_gap`) or
+    regime (ii) (B3c `gek_regime_all_ge`).  The dense-rank bridge
+    `c₁.rank u ≤ c.rank p` is derived here from the survivor floor and the
+    rank bound. -/
+lemma gek_seam_profileLEk {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (p : Fin c.arity) (u : Fin c₁.arity) (J : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (prune (step nba c x)).slice).get
+        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_val : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (rc_survives_position nba c x k j' hdom hjk').choose)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hψ_pr_lt : ∀ j' : Fin c.arity, (c.rank j' : ℕ) < k →
+      (ψ j').val < (prune (step nba c x)).slice.length)
+    (hψ_r_exact : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      ((prune (step nba c x)).slice.get
+        ⟨(ψ j').val, hψ_pr_lt j' hjk'⟩).r = (c.rank j' : ℕ))
+    (hclassify : ∀ (z : ℕ) (hz : z < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice[z]'hz).r < k →
+      (∃ m : Fin c.arity, ((prune (step nba c x)).slice[z]'hz).r = (c.rank m : ℕ))
+        ∨ poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (hge : k ≤ (c.rank p : ℕ))
+    (hge₁ : k ≤ (c₁.rank u : ℕ))
+    (hu_mem : u.val < (prune (step nba c x)).slice.length)
+    (hu_sigma : u.val = (((step nba c x).take J).filter (·.s.Nonempty)).length)
+    (hJ : J < (step nba c x).length)
+    (hJne : ((step nba c x)[J]'hJ).s.Nonempty)
+    (hJp₁ : 2*(p:ℕ) ≤ J)
+    (hJp₂ : J ≤ 2*(p:ℕ)+1)
+    (hu_raw_r : ((prune (step nba c x)).slice[u.val]'hu_mem).r ≤ (c.rank p : ℕ)) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  let ps := step nba c x
+  let pr := prune ps
+  let ns := normalize pr.slice
+  have hns_len : ns.length = pr.slice.length := normalize_length pr.slice
+  have hu_ns : u.val < ns.length := hns_len ▸ hu_mem
+  have h_rank_u_le : (c₁.rank u : ℕ) ≤ (c.rank p : ℕ) := by
+    have h_rank_def : (c₁.rank u : ℕ) = (ns.get ⟨u.val, hu_ns⟩).r := hc1_rank_ns u
+    have h_norm_le : (ns.get ⟨u.val, hu_ns⟩).r
+        ≤ (pr.slice.get ⟨u.val, hu_mem⟩).r := by
+      have h1 := normalize_dense_rank_le pr.slice u.val hu_mem h_inj
+      convert h1 using 1 <;> rfl
+    rw [h_rank_def]; exact Nat.le_trans h_norm_le hu_raw_r
+  by_cases hpar_p : c.parent p = none
+  · exact profileLEk_root_of_rank_le c c₁ k p u hpar_p hge h_rank_u_le
+  · obtain ⟨parent_p, hpar_eq⟩ := Option.ne_none_iff_exists.mp hpar_p
+    have hpar_p : c.parent p = some parent_p := hpar_eq.symm
+    rw [rankProfile_cons_parent c hpar_p]
+    by_cases hq_k : (c.rank parent_p : ℕ) < k
+    · exact profileLEk_boundary_of_parent_lt_k nba c c₁ x k p parent_p u J
+        hdom h_inj h_arity hc1_rank_ns ψ hψ_val hψ_rank hψ_parent h_parent_stays
+        hpar_p hq_k hge hge₁ h_rank_u_le
+        hu_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r
+    · have hq_ge : k ≤ (c.rank parent_p : ℕ) := by omega
+      rcases chain_descent_lt_split c k parent_p hq_ge with
+          ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par,
+            hchild_k, hchild_chain⟩ | hall_ge
+      · exact gek_regime_gap nba c c₁ x k p parent_p t₀ child u J
+          hdom h_inj h_arity hc1_rank_ns ψ hψ_val hψ_rank hψ_parent
+          h_parent_stays hψ_pr_lt hψ_r_exact hclassify
+          hpar_p hq_ge ht₀_ge ht₀_k hexcl_t₀
+          hchild_ge hchild_lt hchild_par hchild_k hchild_chain
+          hquiet hge hge₁
+          hu_sigma hJ hJne hJp₁ hJp₂
+      · exact gek_regime_all_ge nba c c₁ x k p parent_p u J
+          h_inj h_arity hc1_rank_ns hpar_p hall_ge hge
+          hu_sigma hJ hJne hJp₁ hJp₂
+
 end LeanNbadet.Determinize.Soundness

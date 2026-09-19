@@ -2167,94 +2167,15 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       (hu_raw_r : pr.slice[u.val].r ≤ (c_i.rank p : ℕ)) →
       (hu_ge : k ≤ (c_i1.comp.rank u : ℕ)) →
     profileLEk k (rankProfile c_i1.comp u) (rankProfile c_i p) := by
-      intro u J h_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r hu_ge
-      have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
-        hdom_ps p h_ge
-      -- Facts bound by the ∀-statement: h_ge (k ≤ rank p), hu_raw_mem,
-      -- hu_sigma (u.val = σ(J)), hJ/hJne (the nonempty step-entry at
-      -- J ∈ [2p, 2p+1]), hJp₁/hJp₂, hu_raw_r (pr[u].r ≤ rank p) and the
-      -- survivor floor h_rank_u_ge.  Derived here: the dense-rank bridge.
-      have hu_ns : u.val < ns.length := hns_len ▸ hu_raw_mem
-      have h_rank_def : (c_i1.comp.rank u : ℕ) = (ns.get ⟨u.val, hu_ns⟩).r :=
-        h_c1_rank_ns u
-      have h_norm_le : (ns.get ⟨u.val, hu_ns⟩).r ≤ (pr.slice.get ⟨u.val, hu_raw_mem⟩).r := by
-        have h1 := normalize_dense_rank_le pr.slice u.val hu_raw_mem h_inj
-        convert h1 using 1 <;> rfl
-      have h_rank_u_le : (c_i1.comp.rank u : ℕ) ≤ (c_i.rank p : ℕ) := by
-        rw [h_rank_def]; exact Nat.le_trans h_norm_le hu_raw_r
-      -- Use profileLEk_append_ge + profileLEk_refl + profileLEk_trans
-      -- rp c_i p = rp c_i (parent p) ++ [c_i.rank p] (if parent exists)
-      -- profileLEk k (rp c_i (parent p)) (rp c_i p) since kcut same (rank p ≥ k dropped)
-      -- Need: profileLEk k (rp c_i1 u) (rp c_i (parent p))
-      -- If parent p has rank < k: this is cross_component_profileLEk_chain (but ψ not in scope)
-      -- Direct: profileLEk k (rp c_i1 u) (rp c_i p) by showing kcut ≤
-      -- Since rank p ≥ k: kcut(rp c_i p) = kcut of <k prefix of p's ancestors
-      -- Since rank u ≤ rank p: either rank u ≥ k (kcut same) or rank u < k (kcut longer)
-      -- In both cases profileLEk holds
-      -- Use: profileLEk_append_ge gives profileLEk k (rp c_i p) (prefix) where prefix = rp without [rank p]
-      -- And profileLEk_refl + profileLEk_trans
-      -- Actually: profileLEk k (prefix ++ [r]) prefix (profileLEk_append_ge, r ≥ k)
-      -- And profileLEk k (rp c_i1 u) prefix is what we need — but prefix is rp c_i (parent p)
-      -- Without ψ, use the rank bound directly:
-      -- If c_i1.comp.rank u ≥ k: kcut(rp c_i1 u) = kcut of u's <k ancestors = kcut of p's <k ancestors = kcut(rp c_i p)
-      -- If c_i1.comp.rank u < k: kcut(rp c_i1 u) = kcut of u's <k ancestors ++ [rank u] = kcut(rp c_i p) ++ [rank u]
-      --   → profileLT (longer) → profileLEk
-      -- This requires the ANC correspondence which needs ψ... but ψ is in the <k branch.
-      -- However, the ANC correspondence is a GENERAL fact: <k ranks are exactly preserved through
-      -- the pipeline (prune_preserves_low_rank_nonempty + normalize_dense_rank).
-      -- The <k prefix of rp c_i1 u = the <k ancestors' ranks in c_i1 = the same ranks as in c_i
-      --   (by exact rank preservation for <k entries).
-      -- And the <k prefix of rp c_i p = the <k ancestors' ranks in c_i.
-      -- So the k-cuts are equal or left is longer.
-      -- For a direct proof, use profileLEk_refl when rank u ≥ k, and profileLT when rank u < k.
-      -- But we need to know the parent chains correspond... which is the ANC machinery.
-      -- Since we can't access ψ here, let's just use the rank bound + profileLEk_append_ge:
-      by_cases hpar_p : c_i.parent p = none
-      · -- p is root: rp c_i p = [c_i.rank p]; its kcut is [c_i.rank p]
-        -- (rank p ≥ k, kcut_singleton), and every element of rp c₁ u is
-        -- ≤ c₁.rank u ≤ rank p (survivor floor + dense-rank bound), so the
-        -- k-cut comparison is a first-element comparison.
-        exact profileLEk_root_of_rank_le c_i c_i1.comp k p u hpar_p h_ge h_rank_u_le
-      · -- p has parent
-        obtain ⟨parent_p, hpar_eq⟩ := Option.ne_none_iff_exists.mp hpar_p
-        have hpar_eq : c_i.parent p = some parent_p := hpar_eq.symm
-        rw [rankProfile_cons_parent c_i hpar_eq]
-        -- goal: profileLEk k (rp c_i1 u) (rp c_i parent_p ++ [c_i.rank p])
-        -- kcut(rp c_i parent_p ++ [c_i.rank p]) = kcut(rp c_i parent_p) (since rank p ≥ k)
-        -- So profileLEk k (rp c_i1 u) (rp c_i parent_p) → profileLEk k (rp c_i1 u) (rp c_i parent_p ++ [rank p])
-        -- via profileLEk_refl on the kcut level (same kcut)
-        -- Need: profileLEk k (rp c_i1 u) (rp c_i parent_p)
-        -- Survivor floor: k ≤ c₁.rank u (the RC(p) entry's rank is rank p ≥ k)
-        have h_rank_u_ge : k ≤ (c_i1.comp.rank u : ℕ) := hu_ge
-        by_cases hq_k : (c_i.rank parent_p : ℕ) < k
-        · -- Case A: rank q < k — the boundary-parent fact c₁.parent u = ψ parent_p
-          exact profileLEk_boundary_of_parent_lt_k nba c_i c_i1.comp (w i) k
-            p parent_p u J hdom_ps h_inj hc_i1_arity h_c1_rank_ns ψ
-            (fun j' hjk' => h_ψ_val j' hjk') (fun j => h_ψ_rank j)
-            (fun j => h_ψ_parent j) h_parent_stays
-            hpar_eq hq_k h_ge hu_ge h_rank_u_le
-            hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r
-        · -- Case B: rank q ≥ k
-          have hq_ge : k ≤ (c_i.rank parent_p : ℕ) := by omega
-          rcases chain_descent_lt_split c_i k parent_p hq_ge with
-              ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par,
-                hchild_k, hchild_chain⟩ | hall_ge
-          · -- Regime (i): the first <k node t₀ on parent_p's chain
-            exact gek_regime_gap nba c_i c_i1.comp (w i) k
-              p parent_p t₀ child u J hdom_ps h_inj hc_i1_arity h_c1_rank_ns ψ
-              (fun j' hjk' => h_ψ_val j' hjk') (fun j => h_ψ_rank j)
-              (fun j => h_ψ_parent j) h_parent_stays
-              (fun j' hjk' => h_ψ_pr_lt j' hjk')
-              (fun j' hjk' => h_ψ_r_exact j' hjk') h_classify
-              hpar_eq hq_ge ht₀_ge ht₀_k hexcl_t₀
-              hchild_ge hchild_lt hchild_par hchild_k hchild_chain
-              hquiet h_ge hu_ge
-              hu_sigma hJ hJne hJp₁ hJp₂
-          · -- Regime (ii): parent_p's chain is all ≥ k — the old k-cut is a singleton
-            exact gek_regime_all_ge nba c_i c_i1.comp (w i) k
-              p parent_p u J h_inj hc_i1_arity h_c1_rank_ns
-              hpar_eq hall_ge h_ge
-              hu_sigma hJ hJne hJp₁ hJp₂
+    intro u J h_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r hu_ge
+    have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
+      hdom_ps p h_ge
+    exact gek_seam_profileLEk nba c_i c_i1.comp (w i) k p u J hdom_ps h_inj
+      hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
+      (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
+      (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
+      h_classify hquiet h_ge hu_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂
+      hu_raw_r
   rw [reducedSucc_eq_leftChild_union_rightChild] at hp_reduced
   rw [Set.mem_union] at hp_reduced
   rcases hp_reduced with h_left | h_right
