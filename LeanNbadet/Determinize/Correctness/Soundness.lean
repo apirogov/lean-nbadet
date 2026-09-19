@@ -2231,136 +2231,18 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
         hp_rank u_lc hu_lc_mem hu_lc_s h_lc_nonempty
-    · -- rank p ≥ k (left-child seam): reduce to the generalized ≥k survivor
-      -- lemma h_gek.  If RC(p) is nonempty, u_lc sits just left of the
-      -- RC(p) survivor u_rc, so within-component monotonicity gives
-      -- rp u_lc ⊴ rp u_rc and the lemma at u_rc finishes.  If RC(p) is
-      -- empty, the LC survivor absorbs the empty RC(p) entry (rank p), so
-      -- pr[u_lc].r ≤ rank p and the lemma applies to u_lc at J = 2p.
+    · -- rank p ≥ k (left-child seam): within-component monotonicity to the
+      -- RC(p) survivor (or the absorber bound when RC(p) is empty), then the
+      -- ≥k seam.
       have h_ge : k ≤ (c_i.rank p : ℕ) := Nat.not_lt.mp hp_rank
       have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
         hdom_ps p h_ge
-      have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c_i (w i)]; omega
-      have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
-      have h_ps_2p : (ps[2*(p:ℕ)]'hp2)
-          = ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ :=
-        step_entry_leftChild nba c_i (w i) p hp2
-      have h_ps_2p1 : (ps[2*(p:ℕ)+1]'hp21)
-          = ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ :=
-        step_entry_rightChild nba c_i (w i) p hp21
-      have hl_s : (ps[2*(p:ℕ)]'hp2).s = leftChild nba c_i p (w i) := by
-        rw [h_ps_2p]
-      have h_lc_ps_nonempty : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by
-        rw [h_ps_2p]; exact h_lc_nonempty
-      have h_lc_σ : u_lc_raw = ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length :=
-        prune_slice_slot_eq_filter_count ps hdisj_ps (2*(p:ℕ)) hp2 h_lc_ps_nonempty
-          u_lc_raw hu_lc_mem (hu_lc_s.trans hl_s.symm)
-      by_cases hrc_ne : (rightChild nba c_i p (w i)).Nonempty
-      · -- RC(p) nonempty: rp u_lc ⊴ rp u_rc (within-component monotonicity)
-        -- and the ≥k lemma at the RC(p) survivor u_rc.
-        have h_rc_ps_nonempty : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
-          rw [h_ps_2p1]; exact hrc_ne
-        have hrc_s : (ps[2*(p:ℕ)+1]'hp21).s = rightChild nba c_i p (w i) :=
-          congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) p hp21)
-        obtain ⟨e_rc, h_rc_surv_mem, h_rc_surv_s, h_rc_surv_le⟩ :=
-          nonempty_entry_survives_prune_rank_le ps
-            ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
-            (rightChild_rank_is_original nba c_i p (w i)) hrc_ne
-        obtain ⟨u_rc_raw, hu_rc_mem, hu_rc_eq⟩ := List.mem_iff_getElem.mp h_rc_surv_mem
-        have hu_rc_s : (pr.slice[u_rc_raw]'hu_rc_mem).s
-            = rightChild nba c_i p (w i) := by
-          rw [hu_rc_eq, h_rc_surv_s]
-        have hu_rc_ns : u_rc_raw < ns.length := hns_len ▸ hu_rc_mem
-        have hu_rc_fin : u_rc_raw < c_i1.comp.arity := by
-          rw [hc_i1_arity, hns_len]; exact hu_rc_mem
-        have hu_rc_σ : u_rc_raw = ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
-          prune_slice_slot_eq_filter_count ps hdisj_ps (2*(p:ℕ)+1) hp21
-            h_rc_ps_nonempty u_rc_raw hu_rc_mem (hu_rc_s.trans hrc_s.symm)
-        have hu_rc_r : (pr.slice[u_rc_raw]'hu_rc_mem).r ≤ (c_i.rank p : ℕ) := by
-          rw [hu_rc_eq]; exact h_rc_surv_le
-        have h_rank_u_rc_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
-          hdom_ps hc_i1_arity h_c1_rank_ns hquiet
-          ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
-          (rightChild_rank_is_original nba c_i p (w i)) hrc_ne h_ge
-          (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) hu_rc_mem hu_rc_s
-        -- adjacency: u_rc_raw = u_lc_raw + 1 (L(p) at 2p, R(p) at 2p+1)
-        have h_adj : u_rc_raw = u_lc_raw + 1 :=
-          lc_rc_survivor_positions_adjacent nba c_i (w i) p
-            h_lc_nonempty hrc_ne u_lc_raw u_rc_raw hu_lc_mem hu_rc_mem
-            hu_lc_s hu_rc_s
-        -- within-component monotonicity: rp u_lc ⊴ rp u_rc
-        have h_qt_lc : ρ (i+1) ∈ c_i1.comp.Q_t := by
-          rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, h_rho_in_c_i1_lc⟩
-        obtain ⟨q_rc, hq_rc⟩ := hrc_ne
-        have h_sets_rc : c_i1.comp.sets (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-            = rightChild nba c_i p (w i) :=
-          survivor_slot_sets nba c_i c_i1.comp (w i)
-            ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
-            (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) hu_rc_mem hu_rc_s
-            hc_i1_arity h_c1_sets_ns
-        have h_qt_rc : q_rc ∈ c_i1.comp.Q_t := by
-          rw [Component.Q_t, Set.mem_iUnion]
-          exact ⟨⟨u_rc_raw, hu_rc_fin⟩, by rw [h_sets_rc]; exact hq_rc⟩
-        have h_mono := profile_monotone c_i1.comp k h_qt_rc h_qt_lc
-          (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-          (by rw [h_sets_rc]; exact hq_rc)
-          u_lc h_rho_in_c_i1_lc (by show u_lc_raw ≤ u_rc_raw; omega)
-        have h_rp_lc : rankProfileOf c_i1.comp (ρ (i+1)) h_qt_lc
-            = rankProfile c_i1.comp u_lc := h_at_i1_lc
-        have h_rp_rc : rankProfileOf c_i1.comp q_rc h_qt_rc
-            = rankProfile c_i1.comp (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity) :=
-          rankProfileOf_eq_of_mem c_i1.comp q_rc h_qt_rc (⟨u_rc_raw, hu_rc_fin⟩ :
-            Fin c_i1.comp.arity) (by rw [h_sets_rc]; exact hq_rc)
-        rw [h_rp_lc, h_rp_rc] at h_mono
-        have h_gek_rc := h_gek (⟨u_rc_raw, hu_rc_fin⟩ : Fin c_i1.comp.arity)
-          (2*(p:ℕ)+1) h_ge hu_rc_mem hu_rc_σ hp21 h_rc_ps_nonempty
-          (by omega) (by omega) hu_rc_r h_rank_u_rc_ge
-        exact profileLEk_trans k h_mono h_gek_rc
-      · -- RC(p) empty: the LC survivor absorbs the empty RC(p) entry
-        -- (rank p), so pr[u_lc].r ≤ rank p and the ≥k lemma applies to
-        -- u_lc directly at J = 2p.
-        have he_empty : ¬ (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
-          rw [h_ps_2p1]; exact hrc_ne
-        obtain ⟨e', he'mem, he's, he'r⟩ :=
-          prune_absorb_empty_rank_le ps (2*(p:ℕ)) (2*(p:ℕ)+1)
-            ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩
-            ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩
-            (h_ps_2p ▸ List.getElem?_eq_getElem hp2)
-            (h_ps_2p1 ▸ List.getElem?_eq_getElem hp21)
-            (by omega)
-            (fun i' hi1 hi2 x hx => absurd hi2 (by omega))
-            (by rw [← h_ps_2p]; exact h_lc_ps_nonempty)
-            (by rw [← h_ps_2p1]; exact he_empty)
-        obtain ⟨w', hw, hw_eq⟩ := List.mem_iff_getElem.mp he'mem
-        have hws : ((prune ps).slice[w']'hw).s = leftChild nba c_i p (w i) := by
-          rw [hw_eq, he's]
-        have hww : w' = u_lc_raw :=
-          prune_slice_set_injective ps hdisj_ps w' u_lc_raw hw hu_lc_mem
-            (hws.trans hu_lc_s.symm)
-        have hw_eq' : ((prune ps).slice[u_lc_raw]'hu_lc_mem) = e' := by
-          subst hww
-          exact hw_eq
-        have hpr_ulc_le : (pr.slice[u_lc_raw]'hu_lc_mem).r ≤ (c_i.rank p : ℕ) := by
-          calc (pr.slice[u_lc_raw]'hu_lc_mem).r = e'.r := by rw [hw_eq']
-            _ ≤ (c_i.rank p : ℕ) := he'r
-        -- The LC survivor absorbed the empty RC(p) entry; the LC entry's
-        -- original rank poolSize + p is ≥ k (rank p < poolSize), so the
-        -- hardened survivor floor gives the dense rank directly.
-        have h_ns_u_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
-          hdom_ps hc_i1_arity h_c1_rank_ns hquiet
-          ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-          (by
-            have hlt : (c_i.rank p : ℕ) <
-                (macroStateSeq nba ms0 w htrans i).poolSize :=
-              (c_i.rank p).isLt
-            show k ≤ (macroStateSeq nba ms0 w htrans i).poolSize + (p : ℕ)
-            omega)
-          u_lc hu_lc_mem hu_lc_s
-        have hge₁_lc : k ≤ (c_i1.comp.rank u_lc : ℕ) := by
-          rw [h_c1_rank_ns u_lc]; simp only [List.get_eq_getElem]
-          exact h_ns_u_ge
-        exact h_gek u_lc (2*(p:ℕ)) h_ge hu_lc_mem h_lc_σ hp2 h_lc_ps_nonempty
-          (by omega) (by omega) hpr_ulc_le hge₁_lc
+      exact left_child_ge_k_step nba c_i c_i1.comp (w i) k p u_lc
+        (ρ (i+1)) h_rho_in_c_i1_lc hdom_ps h_inj hc_i1_arity h_c1_rank_ns
+        h_c1_sets_ns ψ (fun j' hjk' => h_ψ_val j' hjk') (fun j => h_ψ_rank j)
+        (fun j => h_ψ_parent j) h_parent_stays
+        (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
+        h_classify hquiet h_lc_nonempty hu_lc_mem hu_lc_s h_ge
   · -- Right-child case: ρ(i+1) ∈ rightChild(c_i, p, w_i)
     have h_rc_nonempty : (rightChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_right⟩
     obtain ⟨u_raw, hu_raw_mem, hu_raw_s, hu_raw_r⟩ :=
