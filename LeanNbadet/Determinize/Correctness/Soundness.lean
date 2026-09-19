@@ -2018,8 +2018,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   let poolSize := ms_i.poolSize
   have hdom_i : k ≤ (prune (step nba c_i (w i))).domRank := hdom
   -- the old component's rank names are dense (i >= 1) — feeds the seam helper
-  have hsurj : ∀ v : ℕ, v < c_i.arity → ∃ j : Fin c_i.arity, (c_i.rank j : ℕ) = v :=
-    macroStateSeq_rank_density nba ms0 w htrans i hi1
   have h_rc_i1 := run_containment nba w haccept ms0 hinit htrans (i + 1)
   -- p's type atom vs the body's let-atom: re-derive the Fin bound against
   -- `c_i.arity` so omega sees ONE atom (the statement's expanded
@@ -2088,23 +2086,12 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_ψ_val : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
       (ψ j').val = (rc_survives_position nba c_i (w i) k j' hdom_ps hjk').choose :=
     fun j' hjk' => hpsi_val nba c_i (w i) h_pos k hdom_ps hjk'
-  have h_ψ_s : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
-      (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).s = rightChild nba c_i j' (w i) := by
-    intro j' hjk'
-    have h := hpsi_s nba c_i (w i) h_pos k hdom_ps hjk'
-    simp only [List.get_eq_getElem]
-    exact h
   have h_ψ_r_exact : ∀ j' (hjk' : (c_i.rank j' : ℕ) < k),
       (pr.slice.get ⟨(ψ j').val, h_ψ_pr_lt j' hjk'⟩).r = (c_i.rank j' : ℕ) := by
     intro j' hjk'
     have h := hpsi_r_exact nba c_i (w i) h_pos k hdom_ps hjk'
     simp only [List.get_eq_getElem]
     exact h
-  have h_ψ_pos_lt : ∀ j₁ j₂, (c_i.rank j₁ : ℕ) < k → (c_i.rank j₂ : ℕ) < k →
-      (j₁ : ℕ) < (j₂ : ℕ) → (ψ j₁ : ℕ) < (ψ j₂ : ℕ) :=
-    fun j₁ j₂ hj₁ hj₂ hjj => hpsi_pos_lt nba c_i (w i) h_pos k hdom_ps hj₁ hj₂ hjj
-  -- B3's disjunction (no poolSize bound — regime-safe): a pruned rank < k is
-  -- an old right-child rank or a fresh left-child rank (>= poolSize).
   have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
       (pr.slice[z]'hz).r < k →
       (∃ m : Fin c_i.arity, (pr.slice[z]'hz).r = (c_i.rank m : ℕ))
@@ -2118,45 +2105,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     have := macroTransitionMS_rank_eq_r nba ms_i (w i) h_pos i'
     simp only [List.get_eq_getElem] at this
     convert this using 2; rfl
-  have h_norm_lt_iff : ∀ (a b : Fin c_i1.comp.arity),
-      (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r <
-      (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
-      (c_i1.comp.rank a : ℕ) < (c_i1.comp.rank b : ℕ) := by
-    intro a b
-    have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
-    have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
-    have hns_a : a.val < ns.length := hns_len ▸ ha
-    have hns_b : b.val < ns.length := hns_len ▸ hb
-    have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
-    have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
-    constructor
-    · intro hlt
-      have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r :=
-        (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mp hlt
-      omega
-    · intro hlt
-      have h : (ns.get ⟨a.val, hns_a⟩).r < (ns.get ⟨b.val, hns_b⟩).r := by omega
-      exact (normalize_rank_lt_iff pr.slice a.val b.val ha hb h_inj).mpr h
-  have h_norm_le_iff : ∀ (a b : Fin c_i1.comp.arity),
-      (pr.slice[a]'(by rw [← hc_i1_pr]; exact a.isLt)).r ≤
-      (pr.slice[b]'(by rw [← hc_i1_pr]; exact b.isLt)).r ↔
-      (c_i1.comp.rank a : ℕ) ≤ (c_i1.comp.rank b : ℕ) := by
-    intro a b
-    have ha : a.val < pr.slice.length := by rw [← hc_i1_pr]; exact a.isLt
-    have hb : b.val < pr.slice.length := by rw [← hc_i1_pr]; exact b.isLt
-    have hns_a : a.val < ns.length := hns_len ▸ ha
-    have hns_b : b.val < ns.length := hns_len ▸ hb
-    have ha_rk : (c_i1.comp.rank a : ℕ) = (ns.get ⟨a.val, hns_a⟩).r := h_rank_def a
-    have hb_rk : (c_i1.comp.rank b : ℕ) = (ns.get ⟨b.val, hns_b⟩).r := h_rank_def b
-    constructor
-    · intro hle
-      have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r :=
-        (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mp hle
-      omega
-    · intro hle
-      have h : (ns.get ⟨a.val, hns_a⟩).r ≤ (ns.get ⟨b.val, hns_b⟩).r := by omega
-      exact (normalize_rank_le_iff pr.slice a.val b.val ha hb h_inj).mpr h
-
   have h_ψ_parent : ∀ j, (c_i.rank j : ℕ) < k →
       c_i1.comp.parent (ψ j) = Option.map ψ (c_i.parent j) :=
     fun j hjk => hpsi_parent nba c_i (w i) h_pos k hdom_ps h_inj hjk
