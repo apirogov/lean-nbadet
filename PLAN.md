@@ -312,6 +312,18 @@ is FULLY HYPOTHESIS-BASED (the survivor packaging, the classify-default, the
 instantiate it with slot-map-translated facts. B1 (the root case) landed as
 `profileLEk_root_of_rank_le`. Soundness: −250 net lines so far in the B-phase.
 
+**B-phase COMPLETE (a285869):** the whole ≥k seam (the former 1080-line
+B-subtree of `step_profile_mono`) is now five toplevel hypothesis-based lemmas
+in `Correctness/StepCtx.lean` — B1 `profileLEk_root_of_rank_le`,
+B2 `profileLEk_boundary_of_parent_lt_k`, B3a `gek_no_lt_k_in_gap`,
+B3b `gek_regime_gap`, B3c `gek_regime_all_ge`, composed by the master B4
+`gek_seam_profileLEk` (the former `h_gek` ∀-statement).  Two shared
+generalizations landed along the way: `psi_sigma_of_lt_k` (the ψ-position
+fact, 5 sites) and `survivor_slot_witness` (the `hpin` witness-slot extractor,
+2 defs + 4 call sites).  `step_profile_mono`'s seam is now a 13-line adapter.
+Soundness: 6066 → 4650 in the B-phase+dedup rounds.  Next: the C-subtree
+(LC/RC cases, ~600 lines) with the same pattern, then the δ-phase (σ rework).
+
 **PHASE PROGRESS (live):**
 - G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
   (the absorber idiom, 4 sites), `pruned_survivor_of_nonempty` (2 sites),
