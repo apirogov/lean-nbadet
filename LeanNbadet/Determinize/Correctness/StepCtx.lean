@@ -862,4 +862,113 @@ lemma gek_regime_gap {poolSize poolSize₁ : ℕ} [Fintype Q]
     hcrux
 
 
+/-- **The regime-(ii) seam profileLEk (M4.4c B3c, was the 80-line assembly
+    inside `h_gek`'s Case B).**  `parent_p`'s chain is all ≥ k, so the old
+    k-cut is the singleton `[r₀]` (the chain head); the new k-cut keeps `h₁`
+    (the head of `rp c₁ u`) followed by its ≥k tail.  The head comparison
+    `h₁ ≤ r₀` comes from the RC(j₀)-slot witness (the old head position's
+    survivor, or the nearest absorber to its left). -/
+lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (p : Fin c.arity) (parent_p : Fin c.arity) (u : Fin c₁.arity) (J : ℕ)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (prune (step nba c x)).slice).get
+        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (hpar_p : c.parent p = some parent_p)
+    (hall_ge : ∀ x ∈ rankProfile c parent_p, k ≤ x)
+    (hge : k ≤ (c.rank p : ℕ))
+    (hu_sigma : u.val = (((step nba c x).take J).filter (·.s.Nonempty)).length)
+    (hJ : J < (step nba c x).length)
+    (hJne : ((step nba c x)[J]'hJ).s.Nonempty)
+    (hJp₁ : 2*(p:ℕ) ≤ J)
+    (hJp₂ : J ≤ 2*(p:ℕ)+1) :
+    profileLEk k (rankProfile c₁ u)
+      (rankProfile c parent_p ++ [(c.rank p : ℕ)]) := by
+  let ps := step nba c x
+  have hdisj_ps := step_pairwise_disjoint nba c x
+  have hp_lt_q : (p:ℕ) < (parent_p:ℕ) := parent_right_of c hpar_p
+  obtain ⟨r₀, tR, j₀, hrp_old, hj₀_ge, hr₀_eq, hbound_old⟩ :=
+    rankProfile_head_le c parent_p
+  obtain ⟨h₁, tN, j₁N, hrp_new, hj₁N, hj₁N_eq, hbound_new⟩ :=
+    rankProfile_head_le c₁ u
+  have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < (step nba c x).length →
+      ((ps.take j₁).filter (·.s.Nonempty)).length ≤
+        ((ps.take j₂).filter (·.s.Nonempty)).length :=
+    filter_count_mono (step nba c x)
+  have hj021 : 2*(j₀:ℕ)+1 < (step nba c x).length := by
+    rw [step_length nba c x]; omega
+  have hrc_j0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021)
+      = ⟨rightChild nba c j₀ x, (c.rank j₀ : ℕ)⟩ :=
+    step_entry_rightChild nba c x j₀ hj021
+  have h₁_le : h₁ ≤ r₀ := by
+    by_cases hne_j0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021).s.Nonempty
+    · have hmem_j0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021) ∈ ps := by
+        rw [hrc_j0]; exact rightChild_rank_is_original nba c j₀ x
+      obtain ⟨e', he'mem, he's, he'r⟩ :=
+        nonempty_entry_survives_prune_rank_le ps
+          ((step nba c x)[2*(j₀:ℕ)+1]'hj021) hmem_j0 hne_j0
+      -- restate he's in the ps-entry form via hrc_j0
+      have he's' : e'.s = (ps[2*(j₀:ℕ)+1]'hj021).s := by
+        rw [he's, hrc_j0]
+      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c
+        c₁ x u (2*(j₀:ℕ)+1) h_inj h_arity hc1_rank_ns
+        hj021 hne_j0
+        (by rw [hu_sigma]; exact hcount_mono J (2*(j₀:ℕ)+1) (by omega) hj021)
+        e' he'mem he's'
+      have hb := hbound_new z hzu
+      have hrj0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021).r
+          = (c.rank j₀ : ℕ) := by rw [hrc_j0]
+      omega
+    · -- RC(j₀) empty: the nearest survivor absorbs it
+      -- (packaged `last_nonempty_before` idiom)
+      obtain ⟨iM, hiM_len, hiM_ge, hiM_N, hxs_get, hwin_empty⟩ :=
+        last_nonempty_before ps J (2*(j₀:ℕ)+1)
+          (by omega) hj021 hJ hJne
+      obtain ⟨e', he'mem, he's, he'r⟩ :=
+        prune_absorb_empty_rank_le ps iM (2*(j₀:ℕ)+1)
+          (ps[iM]'hiM_len : PreEntry Q)
+          ((step nba c x)[2*(j₀:ℕ)+1]'hj021)
+          (List.getElem?_eq_getElem hiM_len)
+          (List.getElem?_eq_getElem hj021)
+          (by omega)
+          hwin_empty
+          hxs_get hne_j0
+      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c
+        c₁ x u iM h_inj h_arity hc1_rank_ns
+        hiM_len hxs_get
+        (by rw [hu_sigma]; exact hcount_mono J iM (by omega) hiM_len)
+        e' he'mem he's
+      have hb := hbound_new z hzu
+      have hrj0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021).r
+          = (c.rank j₀ : ℕ) := by rw [hrc_j0]
+      omega
+  have hall_p : ∀ x ∈ (rankProfile c parent_p ++ [(c.rank p : ℕ)]), k ≤ x := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact hall_ge x hx
+    · rw [List.mem_singleton] at hx
+      subst hx
+      exact hge
+  have hL_old : (rankProfile c parent_p ++ [(c.rank p : ℕ)])
+      = r₀ :: (tR ++ [(c.rank p : ℕ)]) := by rw [hrp_old, List.cons_append]
+  have hcut_old : kcut k (rankProfile c parent_p ++ [(c.rank p : ℕ)]) = [r₀] := by
+    rw [hL_old]
+    exact kcut_cons_ge _ (hall_p r₀ (by rw [hL_old]; exact List.mem_cons_self))
+  obtain ⟨t₁, hcut_new⟩ := kcut_cons_head (k := k) (h := h₁) tN
+  simp only [profileLEk]
+  rcases Nat.lt_or_eq_of_le h₁_le with hlt | heq
+  · refine Or.inl ?_
+    rw [hrp_new, hcut_new, hcut_old]
+    exact profileLT_cons_singleton t₁ hlt
+  · refine Or.inr ?_
+    rw [hcut_old, hrp_new]
+    rw [kcut_cons_ge tN (by
+      have hk0 : k ≤ r₀ := hall_p r₀ (by rw [hL_old]; exact List.mem_cons_self)
+      omega)]
+    rw [heq]
 end LeanNbadet.Determinize.Soundness
