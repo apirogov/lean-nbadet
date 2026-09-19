@@ -2232,16 +2232,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hu_rc_fin : u_rc_raw < c_i1.comp.arity := by
         rw [hc_i1_arity, hns_len]; exact hu_rc_mem
       -- ψ p = u_rc (set uniqueness; both positions carry the rightChild set)
-      have h_ψ_to_u_rc : ψ p = ⟨u_rc_raw, hu_rc_fin⟩ := by
-        have h_surv := rc_survives_position nba c_i (w i) k p hdom_ps hp_rank
-        have h_choose_pr : h_surv.choose < pr.slice.length := h_surv.choose_spec.choose
-        have h_ch_elem : ((prune ps).slice[h_surv.choose]'h_choose_pr).s =
-            rightChild nba c_i p (w i) := h_surv.choose_spec.choose_spec.1
-        have h_rc_elem : ((prune ps).slice[u_rc_raw]'hu_rc_mem).s =
-            rightChild nba c_i p (w i) := hu_rc_s
-        have h_same := prune_slice_set_injective ps hdisj_ps
-          h_surv.choose u_rc_raw h_choose_pr hu_rc_mem (h_ch_elem.trans h_rc_elem.symm)
-        exact Fin.ext ((h_ψ_val p hp_rank).trans h_same)
+      have h_ψ_to_u_rc : ψ p = ⟨u_rc_raw, hu_rc_fin⟩ :=
+        psi_eq_survivor_slot nba c_i c_i1.comp (w i) k hdom_ps ψ
+          (fun j' hjk' => h_ψ_val j' hjk') p hp_rank u_rc_raw hu_rc_fin
+          hu_rc_mem hu_rc_s
       -- The ANC chain: rp c_i1 (ψ p) ≤ rp c_i p (helpers now in shared scope)
       have h_chain : profileLEk k (rankProfile c_i1.comp (ψ p)) (rankProfile c_i p) :=
         cross_component_profileLEk_chain c_i c_i1.comp ψ
@@ -2513,26 +2507,10 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     -- For c_i.rank p ≥ k: <k prefix unchanged, boundary ≤.
     by_cases hp_rank : (c_i.rank p : ℕ) < k
     · -- ANC <k case: apply cross_component_profileLEk_chain with P j := c_i.rank j < k.
-      have h_ψ_p : ψ p = u := by
-        -- Both ψ p (via rc_survives_position's choose) and u (explicit survival)
-        -- are positions in pr.slice with .s = rightChild c_i p (w i).
-        -- Pairwise disjointness + nonemptiness of pr.slice sets force the
-        -- position to be unique → ψ p = u.
-        have h_surv := rc_survives_position nba c_i (w i) k p hdom_ps hp_rank
-        have h_choose_pr : h_surv.choose < pr.slice.length := h_surv.choose_spec.choose
-        have h_choose_s : (pr.slice.get ⟨h_surv.choose, h_choose_pr⟩).s =
-            rightChild nba c_i p (w i) := h_surv.choose_spec.choose_spec.1
-        have h_u_s : (pr.slice.get ⟨u_raw, hu_raw_mem⟩).s =
-            rightChild nba c_i p (w i) := by
-          rw [List.get_eq_getElem]; exact hu_raw_s
-        have h_disjoint : ∀ (a b : Fin pr.slice.length),
-            (pr.slice.get a).s = (pr.slice.get b).s → a = b :=
-          fun a b h_eq => prune_slice_get_set_injective ps
-            hdisj_ps a b h_eq
-        have h_same_pos := h_disjoint ⟨h_surv.choose, h_choose_pr⟩ ⟨u_raw, hu_raw_mem⟩
-          (by rw [h_choose_s, h_u_s])
-        have h_choose_idx : h_surv.choose = u_raw := congrArg Fin.val h_same_pos
-        exact Fin.ext ((h_ψ_val p hp_rank).trans h_choose_idx)
+      have h_ψ_p : ψ p = u :=
+        psi_eq_survivor_slot nba c_i c_i1.comp (w i) k hdom_ps ψ
+          (fun j' hjk' => h_ψ_val j' hjk') p hp_rank u_raw hu_c_i1
+          hu_raw_mem hu_raw_s
       rw [← h_ψ_p]
       exact cross_component_profileLEk_chain c_i c_i1.comp ψ
         (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays

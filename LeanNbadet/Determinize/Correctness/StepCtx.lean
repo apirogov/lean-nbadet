@@ -1059,4 +1059,32 @@ lemma gek_seam_profileLEk {poolSize poolSize₁ : ℕ} [Fintype Q]
           h_inj h_arity hc1_rank_ns hpar_p hall_ge hge
           hu_sigma hJ hJne hJp₁ hJp₂
 
+/-- **ψ p is the survivor slot of the RC(p) entry (M4.4c, was two inline
+    set-uniqueness dances in `step_profile_mono`'s RC- and LC-<k cases).**
+    Both `ψ p` (the `rc_survives_position` choose) and the surviving slot
+    `u_raw` carry the rightChild set; pairwise disjointness of the step slice
+    forces the pruned position to be unique. -/
+lemma psi_eq_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_val : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (rc_survives_position nba c x k j' hdom hjk').choose)
+    (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
+    (u_raw : ℕ) (hu₁ : u_raw < c₁.arity)
+    (hu_mem : u_raw < (prune (step nba c x)).slice.length)
+    (hu_s : ((prune (step nba c x)).slice[u_raw]'hu_mem).s = rightChild nba c p x) :
+    ψ p = ⟨u_raw, hu₁⟩ := by
+  have h_surv := rc_survives_position nba c x k p hdom hp_rank
+  have h_choose_pr : h_surv.choose < (prune (step nba c x)).slice.length :=
+    h_surv.choose_spec.choose
+  have h_choose_s : ((prune (step nba c x)).slice.get
+      ⟨h_surv.choose, h_choose_pr⟩).s = rightChild nba c p x :=
+    h_surv.choose_spec.choose_spec.1
+  have h_same := prune_slice_set_injective (step nba c x)
+    (step_pairwise_disjoint nba c x)
+    h_surv.choose u_raw h_choose_pr hu_mem (h_choose_s.trans hu_s.symm)
+  exact Fin.ext ((hψ_val p hp_rank).trans h_same)
+
 end LeanNbadet.Determinize.Soundness
