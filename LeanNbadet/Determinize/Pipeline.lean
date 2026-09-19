@@ -5587,20 +5587,17 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
   have hdom := domRank_le_of_green ps e'.r h_green
   omega
 
-/-- **The dense-rank floor from the quiet names (M4.4c, the hardened seam-floor
-    core — no old-component density anywhere):** in a pre-slice with
-    pairwise-distinct ranks, if the value at position `z` is `≥ k` and every
-    value `v < k` occurs somewhere in the slice, then the dense-normalized
-    rank at `z` is `≥ k` — there are `k` distinct values strictly below. -/
-lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
+/-- **The quiet-values pigeonhole (M4.4c δ-phase, extracted from
+    `normalize_rank_ge_of_quiet`):** if every value `v < k` occurs somewhere
+    in the slice and the value at `z` is `≥ k`, then at least `k` entries
+    have rank strictly below the value at `z`. -/
+lemma filter_below_length_ge_of_quiet (s : PreSlice Q)
     [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h_inj : ∀ (a b : ℕ) (ha : a < s.length) (hb : b < s.length), a ≠ b →
-      (s[a]'ha).r ≠ (s[b]'hb).r)
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (k : ℕ) (z : ℕ) (hz : z < s.length)
     (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
     (hval : k ≤ (s[z]'hz).r) :
-    k ≤ ((normalize s)[z]'(by rw [normalize_length]; exact hz)).r := by
+    k ≤ (s.filter (fun e => e.r < (s[z]'hz).r)).length := by
   -- the k quiet values sit strictly below the slice value at z
   have h_sub : ∀ v ∈ Finset.range k,
       v ∈ (s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r) := by
@@ -5611,22 +5608,87 @@ lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
     refine List.mem_filter.mpr ⟨he'_mem, ?_⟩
     have hltv : e'.r < (s[z]'hz).r := by omega
     rw [decide_eq_true_iff.mpr hltv]
-  have h_len : k ≤ (s.filter (fun e => e.r < (s[z]'hz).r)).length := by
-    have hrange : (Finset.range k).card = k := Finset.card_range k
-    have hcard : (Finset.range k).card ≤
-        ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card := by
-      refine Finset.card_le_card ?_
-      intro v hv
-      exact List.mem_toFinset.mpr (h_sub v hv)
-    have hcard2 : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card
-        ≤ ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length :=
-      List.toFinset_card_le _
-    have hmaplen : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length
-        = (s.filter (fun e => e.r < (s[z]'hz).r)).length := by simp
-    omega
+  have hrange : (Finset.range k).card = k := Finset.card_range k
+  have hcard : (Finset.range k).card ≤
+      ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card := by
+    refine Finset.card_le_card ?_
+    intro v hv
+    exact List.mem_toFinset.mpr (h_sub v hv)
+  have hcard2 : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card
+      ≤ ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length :=
+    List.toFinset_card_le _
+  have hmaplen : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length
+      = (s.filter (fun e => e.r < (s[z]'hz).r)).length := by simp
+  omega
+
+/-- **The dense-rank floor from the quiet names (M4.4c, the hardened seam-floor
+    core — no old-component density anywhere):** in a pre-slice with
+    pairwise-distinct ranks, if the value at position `z` is `≥ k` and every
+    value `v < k` occurs somewhere in the slice, then the dense-normalized
+    rank at `z` is `≥ k` — there are `k` distinct values strictly below. -/
+lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
+    [Fintype Q]
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h_inj : ∀ (a b : ℕ) (ha : a < s.length) (hb : b < s.length), a ≠ b →
+      (s[a]'ha).r ≠ (s[b]'hb).r)
+    (k : ℕ) (z : ℕ) (hz : z < s.length)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
+    (hval : k ≤ (s[z]'hz).r) :
+    k ≤ ((normalize s)[z]'(by rw [normalize_length]; exact hz)).r := by
+  have h_len := filter_below_length_ge_of_quiet s k z hz hquiet hval
   have h_count := normalize_dense_rank_eq_count s h_inj z hz
   rw [h_count]
   exact h_len
+
+/-- **The dense-rank lower bound by the below-count (M4.4c δ-phase, the
+    duplicate-tolerant form of `normalize_dense_rank_eq_count`):** the dense
+    rank at `i` is at least the number of entries with strictly smaller rank
+    (the tie term only adds).  Holds unconditionally — no injectivity. -/
+lemma normalize_rank_ge_count (ps : PreSlice Q)
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i : ℕ) (hi : i < ps.length) :
+    (ps.filter (fun e' => e'.r < (ps[i]'hi).r)).length ≤
+      ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r := by
+  simp only [normalize, List.getElem_mapIdx]
+  omega
+
+/-- **The σ seam floor (M4.4c δ-phase S1):** if every value `v < k` occurs
+    as a pruned rank (the quiet-values fact) and the merged entry at group
+    `j'` has value `≥ k`, then the dense rank of the merged-normalized slice
+    at `j'` is `≥ k` — the `< k` positions sit in singleton groups (C1), so
+    their values survive the merge as `k` distinct merged values strictly
+    below the slot's value; the tie term of the dense reranking only adds
+    (`normalize_rank_ge_count`, duplicate-tolerant). -/
+lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k : ℕ} [Fintype Q]
+    (σ : MergeSpec ps k)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (j' : Fin (σ.grpMax + 1))
+    (hval : k ≤ (mergedEntry ps σ j').r) :
+    k ≤ ((normalize (mergeSlice ps σ))[(j' : ℕ)]'
+      (by rw [normalize_length, mergeSlice_length]; exact j'.isLt)).r := by
+  -- (1) every v < k occurs as a merged rank: its pruned position l has
+  -- rank v < k, so l's group is a singleton (C1) whose merged value is v.
+  have hquietM : ∀ v : ℕ, v < k → v ∈ (mergeSlice ps σ).map (·.r) := by
+    intro v hv
+    obtain ⟨e', he'_mem, he'_r⟩ := List.mem_map.mp (hquiet v hv)
+    obtain ⟨l, hl_len, hl_eq⟩ := List.mem_iff_getElem.mp he'_mem
+    have hlt : (ps[l]'hl_len).r < k := by rw [hl_eq]; omega
+    have hget := mergeSlice_get_of_lt_k σ (⟨l, hl_len⟩ : Fin ps.length) hlt
+    refine List.mem_map.mpr ⟨(mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩]'
+      (mergeSlotOf σ ⟨l, hl_len⟩).isLt, List.getElem_mem _, ?_⟩
+    · rw [hget]
+      show (ps[l]'hl_len).r = v
+      rw [hl_eq, he'_r]
+  -- (2) the value at j' in the merged slice is the merged entry's value.
+  have hz : (j' : ℕ) < (mergeSlice ps σ).length := by
+    rw [mergeSlice_length]; exact j'.isLt
+  have hval' : k ≤ ((mergeSlice ps σ)[(j' : ℕ)]'hz).r := by
+    rw [mergeSlice_getElem σ j' hz]; exact hval
+  -- (3) the pigeonhole at the merged slice + the ≥-count bound.
+  have h_len := filter_below_length_ge_of_quiet (mergeSlice ps σ) k j'.val hz
+    hquietM hval'
+  have h_ge := normalize_rank_ge_count (mergeSlice ps σ) j'.val hz
+  exact Nat.le_trans h_len h_ge
 
 lemma rc_survives_position {poolSize : ℕ}
     [Fintype Q]
