@@ -2020,6 +2020,32 @@ lemma macroStateSeq_quiet_of_rank_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
     k hdom hk_arity (macroStateSeq_rank_density nba ms0 w htrans i hi1)
 
 set_option maxHeartbeats 800000 in
+/-- **The σ-general quiet-values supplier (the mirror of
+    `macroStateSeq_quiet_of_rank_ge`):** at time `i ≥ 1`, if a position of
+    the σ-transition component carries rank `≥ k`, then every `v < k` occurs
+    as a pruned rank of this step's pruned slice — the σ-side bundle's
+    `hquiet`, supplied from the σ-component's own density (S3). -/
+lemma macroStateSeqσ_quiet_of_rank_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi1 : 1 ≤ i) (k : ℕ)
+    (hdom : k ≤ (prune (step nba (macroStateSeqσ nba σ ms0 w htrans i).comp
+      (w i))).domRank)
+    (p : Fin (macroStateSeqσ nba σ ms0 w htrans i).comp.arity)
+    (hp : k ≤ ((macroStateSeqσ nba σ ms0 w htrans i).comp.rank p : ℕ)) :
+    ∀ v : ℕ, v < k → v ∈ (prune (step nba
+        (macroStateSeqσ nba σ ms0 w htrans i).comp (w i))).slice.map (·.r) := by
+  have hpe := macroStateSeqσ_poolSize_eq_arity nba σ ms0 w htrans i hi1
+  have hk_arity : k ≤ (macroStateSeqσ nba σ ms0 w htrans i).comp.arity := by
+    have hlt : ((macroStateSeqσ nba σ ms0 w htrans i).comp.rank p : ℕ)
+        < (macroStateSeqσ nba σ ms0 w htrans i).poolSize := by
+      exact (macroStateSeqσ nba σ ms0 w htrans i).comp.rank p |>.isLt
+    omega
+  exact pruned_ranks_dense_of_lt_k nba (macroStateSeqσ nba σ ms0 w htrans i).comp
+    (w i) k hdom hk_arity (macroStateSeqσ_rank_density nba σ ms0 w htrans i hi1)
+
+
 /-- **D1 step-part (extracted verbatim from hmono_step — thesis
     det:1466–1496), room-free:** the transition only improves the run's
     profile at level `k`, given `k ≤ domRank` (no rank `< k` is active).
