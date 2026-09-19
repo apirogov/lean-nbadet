@@ -5797,6 +5797,77 @@ lemma normalize_dense_le_of_le {ps : PreSlice Q}
     simp only [normalize, List.getElem_mapIdx]
     omega
 
+/-- **The slot map (M4.4c δ-phase, the thesis's position-shift abstraction):**
+    a map from pruned positions to component slots that never goes backwards
+    and never skips a `< k` entry — everything the seam proofs consume about
+    the identity count (ω = id) and the merge slot map (ω = grp). -/
+structure SlotMap (ps : PreSlice Q) (k : ℕ) where
+  /-- the map itself -/
+  ω : ℕ → ℕ
+  /-- monotone: never goes backwards -/
+  mono : ∀ a b : ℕ, a ≤ b → ω a ≤ ω b
+  /-- no-skip: a `< k` entry's slot is not passed over by a later position's
+      slot -/
+  noskip : ∀ (b : Fin ps.length) (c : ℕ), (b : ℕ) < c → c < ps.length →
+    ((ps[b]'b.isLt).r < k) → ω b < ω c
+
+/-- The identity slot map (the Muller–Schupp pipeline): every position maps
+    to itself. -/
+def idSlotMap (ps : PreSlice Q) (k : ℕ) : SlotMap ps k where
+  ω := fun a => a
+  mono := fun _ _ h => h
+  noskip := by
+    intro b c hbc _ _; exact hbc
+
+/-- **The merge slot map IS a slot map (M4.4c δ-phase, the σ instantiation):**
+    `grp` is monotone (`MergeSpec.mono`) and never skips a `< k` entry — the
+    entry sits in its C1 singleton group, so any later position's group label
+    is strictly larger.  The map is totalized by saturating at `grpMax` for
+    out-of-range arguments (never consumed — the seam proofs only apply `ω`
+    to in-range positions). -/
+noncomputable def mergeSlotMapω {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (a : ℕ) : ℕ :=
+  if h : a < ps.length then σ.grp ⟨a, h⟩ else σ.grpMax
+
+noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    SlotMap ps k where
+  ω := mergeSlotMapω σ
+  mono := by
+    intro a b hab
+    unfold mergeSlotMapω
+    by_cases hA : a < ps.length
+    · by_cases hB : b < ps.length
+      · have hAB : a < ps.length := Nat.lt_of_le_of_lt hab hB
+        rw [dif_pos hA, dif_pos hB]
+        exact σ.mono ⟨a, hA⟩ ⟨b, hB⟩ hab
+      · rw [dif_pos hA, dif_neg hB]
+        have hle := σ.grp_le_grpMax ⟨a, hA⟩
+        omega
+    · by_cases hB : b < ps.length
+      · rw [dif_neg hA, dif_pos hB]
+        omega
+      · rw [dif_neg hA, dif_neg hB]
+  noskip := by
+    intro b c hbc hcl hlt
+    unfold mergeSlotMapω
+    have hB : (b : ℕ) < ps.length := b.isLt
+    have hC : (c : ℕ) < ps.length := hcl
+    rw [dif_pos hB, dif_pos hC]
+    have hlt' : (ps[b]'b.isLt).r < k := hlt
+    -- b's group is a singleton: any position with the same label is b itself
+    have hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp b → (i : ℕ) = (b : ℕ) :=
+      σ.lt_k_single b hlt'
+    by_contra hge
+    have hle : σ.grp ⟨c, hC⟩ ≤ σ.grp b := Nat.not_lt.mp hge
+    have hmono : σ.grp b ≤ σ.grp ⟨c, hC⟩ := by
+      have hbc' : (b : ℕ) ≤ ((⟨c, hC⟩ : Fin ps.length) : ℕ) :=
+        Nat.le_of_lt hbc
+      exact σ.mono b ⟨c, hC⟩ hbc'
+    have heq : σ.grp ⟨c, hC⟩ = σ.grp b := Nat.le_antisymm hle hmono
+    have hcb : (⟨c, hC⟩ : Fin ps.length) = b := Fin.ext (hsingle ⟨c, hC⟩ heq)
+    have : (c : ℕ) = (b : ℕ) := congrArg Fin.val hcb
+    omega
+
 /-- **The σ seam floor (M4.4c δ-phase S1):** if every value `v < k` occurs
     as a pruned rank (the quiet-values fact) and the merged entry at group
     `j'` has value `≥ k`, then the dense rank of the merged-normalized slice
