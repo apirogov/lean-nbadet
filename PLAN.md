@@ -351,6 +351,37 @@ fact, 5 sites) and `survivor_slot_witness` (the `hpin` witness-slot extractor,
 Soundness: 6066 → 4650 in the B-phase+dedup rounds.  Next: the C-subtree
 (LC/RC cases, ~600 lines) with the same pattern, then the δ-phase (σ rework).
 
+**THE SLOT-MAP REFACTOR (the δ-phase execution design; thesis-aligned,
+no duplication).**  The B/C blocks' statements speak the identity pipeline's
+counting language: "the surviving entry's position = #live entries before it"
+(`u.val = count(2p+1)`, `ψ j = count(2j+1)`).  Under σ the survivor's slot is
+`grp(count)` (hψσ_val), not the count — so the statements, not the proofs,
+need the abstraction.  Everything the proofs actually consume about the map
+from pruned positions to component slots is:
+
+1. monotonicity: `a ≤ b ⟹ ω a ≤ ω b`  (identity: x ↦ x; σ: `MergeSpec.mono`);
+2. no-skip: `ω b < ω c` whenever `b < c` and the entry at `b` has rank `< k`
+   (identity: trivial; σ: the `< k` entry sits in its C1 singleton group, so
+   no later group can absorb its slot).
+
+The refactor states the eight count-form StepCtx lemmas once more with the
+count replaced by an abstract `ω : ℕ → ℕ` satisfying 1+2 (hypothesis-form:
+`hω_mono`, `hω_noskip`, plus `ψ`-image compatibility `hψ_img : (ψ j).val =
+ω (survivor j)`), proves them against the abstraction (the bodies are
+UNCHANGED — the count-form derivations move into two per-side glue lemmas),
+and instantiates twice:
+
+- identity: `ω = id`, glue from `hpsi_val`/`prune_slice_slot_eq_filter_count`
+  (already toplevel) — `step_profile_mono` keeps its one-line block calls;
+- σ: `ω = grp`, glue from `hpsiσ_val`/`hpsiσ_val_count` (already toplevel) —
+  `step_profile_monoσ` is the same dispatch with σ preamble.
+
+The σ-side ζ-minimality (window exclusion) follows from the interval
+argument: members of an earlier group lie in `[count J, count(2t₀+1))`,
+excluded by B3a; M1 (`mergedEntry_ge_of_members_ge`) converts member bounds
+to merged-value bounds.  No second 2000-line proof: the σ rework is glue +
+dispatch, per the plan's γ-entry fallback (now the main line).
+
 **PHASE PROGRESS (live):**
 - G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
   (the absorber idiom, 4 sites), `pruned_survivor_of_nonempty` (2 sites),
