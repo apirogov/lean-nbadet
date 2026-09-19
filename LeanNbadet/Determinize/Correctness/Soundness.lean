@@ -2497,38 +2497,20 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     -- For c_i.rank p < k: entire profile <k, same length, pointwise ≤.
     -- For c_i.rank p ≥ k: <k prefix unchanged, boundary ≤.
     by_cases hp_rank : (c_i.rank p : ℕ) < k
-    · -- ANC <k case: apply cross_component_profileLEk_chain with P j := c_i.rank j < k.
-      have h_ψ_p : ψ p = u :=
-        psi_eq_survivor_slot nba c_i c_i1.comp (w i) k hdom_ps ψ
-          (fun j' hjk' => h_ψ_val j' hjk') p hp_rank u_raw hu_c_i1
-          hu_raw_mem hu_raw_s
-      rw [← h_ψ_p]
-      exact cross_component_profileLEk_chain c_i c_i1.comp ψ
-        (fun j => (c_i.rank j : ℕ) < k) h_ψ_rank h_ψ_parent h_parent_stays
-        k p hp_rank
-    · -- ≥k seam: c_i.rank p ≥ k — the generalized ≥k survivor lemma at
-      -- u := the RC(p) survivor (step-entry at 2p+1, set = rightChild).
+    · -- ANC <k case: the RC(p) survivor slot IS ψ p; the chain finishes.
+      exact right_child_lt_k_step nba c_i c_i1.comp (w i) k hdom_ps ψ
+        (fun j' hjk' => h_ψ_val j' hjk') (fun j => h_ψ_rank j)
+        (fun j => h_ψ_parent j) h_parent_stays p hp_rank u hu_raw_mem hu_raw_s
+    · -- ≥k seam: the survivor floor + the seam master at J = 2p+1.
       have h_ge : k ≤ (c_i.rank p : ℕ) := Nat.not_lt.mp hp_rank
       have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
         hdom_ps p h_ge
-      have h_rank_def : (c_i1.comp.rank u : ℕ) = (ns.get ⟨u_raw, hu_ns⟩).r :=
-        h_c1_rank_ns u
-      have hp21 : 2*(p:ℕ)+1 < ps.length := by
-        rw [step_length nba c_i (w i)]; omega
-      have hrc_s : (ps[2*(p:ℕ)+1]'hp21).s = rightChild nba c_i p (w i) :=
-        congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) p hp21)
-      have hne_rcp : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
-        rw [hrc_s]; exact h_rc_nonempty
-      have hu_sigma : u_raw = ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
-        prune_slice_slot_eq_filter_count ps hdisj_ps (2*(p:ℕ)+1) hp21 hne_rcp
-          u_raw hu_raw_mem (hu_raw_s.trans hrc_s.symm)
-      have h_rank_u_ge := survivor_floor_dense nba c_i c_i1.comp (w i) k
-        hdom_ps hc_i1_arity h_c1_rank_ns hquiet
-        ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty h_ge
-        u hu_raw_mem hu_raw_s
-      exact h_gek u (2*(p:ℕ)+1) h_ge hu_raw_mem hu_sigma hp21 hne_rcp
-        (by omega) (by omega) hu_raw_r h_rank_u_ge
-
+      exact right_child_ge_k_step nba c_i c_i1.comp (w i) k p u hdom_ps h_inj
+        hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
+        (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
+        (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
+        h_classify hquiet h_rc_mem h_rc_nonempty h_ge
+        hu_raw_mem hu_raw_s hu_raw_r
 set_option maxHeartbeats 800000 in
 /-- **hmono: per-transition profile monotonicity (det:1454–1496).**
     Thin wrapper: the position bridge (`run_transition_position`)

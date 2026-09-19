@@ -1134,4 +1134,90 @@ lemma survivor_slot_sets {poolSize poolSize₁ : ℕ} [Fintype Q]
   rw [hc1_sets u, normalize_get_s (prune (step nba c x)).slice u.val hu_mem]
   exact hu_s
 
+/-- **The right-child <k step (M4.4c C1', was the ANC case of `step_profile_mono`'s
+    right-child branch).**  The RC(p) survivor slot IS `ψ p` (set uniqueness), so
+    the cross-component chain gives `profileLEk k (rp c₁ u) (rp c p)`. -/
+lemma right_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_val : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (rc_survives_position nba c x k j' hdom hjk').choose)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
+    (u : Fin c₁.arity)
+    (hu_mem : u.val < (prune (step nba c x)).slice.length)
+    (hu_s : ((prune (step nba c x)).slice[u.val]'hu_mem).s = rightChild nba c p x) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  have hψp : ψ p = u :=
+    psi_eq_survivor_slot nba c c₁ x k hdom ψ hψ_val p hp_rank u.val u.isLt
+      hu_mem hu_s
+  rw [← hψp]
+  exact cross_component_profileLEk_chain c c₁ ψ
+    (fun j => (c.rank j : ℕ) < k) hψ_rank hψ_parent h_parent_stays k p hp_rank
+
+/-- **The right-child ≥k step (M4.4c C2', was the ≥k seam case of
+    `step_profile_mono`'s right-child branch).**  The RC(p) survivor slot's
+    step-entry sits at `2p+1` (nonempty), its σ-id and survivor floor are
+    derived here, and the ≥k seam master finishes. -/
+lemma right_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (p : Fin c.arity) (u : Fin c₁.arity)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
+    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (prune (step nba c x)).slice).get
+        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_val : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (rc_survives_position nba c x k j' hdom hjk').choose)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hψ_pr_lt : ∀ j' : Fin c.arity, (c.rank j' : ℕ) < k →
+      (ψ j').val < (prune (step nba c x)).slice.length)
+    (hψ_r_exact : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      ((prune (step nba c x)).slice.get
+        ⟨(ψ j').val, hψ_pr_lt j' hjk'⟩).r = (c.rank j' : ℕ))
+    (hclassify : ∀ (z : ℕ) (hz : z < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice[z]'hz).r < k →
+      (∃ m : Fin c.arity, ((prune (step nba c x)).slice[z]'hz).r = (c.rank m : ℕ))
+        ∨ poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (h_rc_mem : ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ ∈ step nba c x)
+    (h_rc_nonempty : (rightChild nba c p x).Nonempty)
+    (hge : k ≤ (c.rank p : ℕ))
+    (hu_mem : u.val < (prune (step nba c x)).slice.length)
+    (hu_s : ((prune (step nba c x)).slice[u.val]'hu_mem).s = rightChild nba c p x)
+    (hu_r : ((prune (step nba c x)).slice[u.val]'hu_mem).r ≤ (c.rank p : ℕ)) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  have hp21 : 2*(p:ℕ)+1 < (step nba c x).length := by
+    rw [step_length nba c x]; omega
+  have hrc_s : ((step nba c x)[2*(p:ℕ)+1]'hp21).s = rightChild nba c p x :=
+    congrArg PreEntry.s (step_entry_rightChild nba c x p hp21)
+  have hJne : ((step nba c x)[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+    rw [hrc_s]; exact h_rc_nonempty
+  have hu_sigma : u.val =
+      (((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count (step nba c x)
+      (step_pairwise_disjoint nba c x)
+      (2*(p:ℕ)+1) hp21 hJne u.val hu_mem (hu_s.trans hrc_s.symm)
+  have hge₁ := survivor_floor_dense nba c c₁ x k hdom h_arity hc1_rank_ns hquiet
+    ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty hge
+    u hu_mem hu_s
+  exact gek_seam_profileLEk nba c c₁ x k p u (2*(p:ℕ)+1) hdom h_inj h_arity
+    hc1_rank_ns ψ hψ_val hψ_rank hψ_parent h_parent_stays hψ_pr_lt hψ_r_exact
+    hclassify hquiet hge hge₁ hu_mem hu_sigma hp21 hJne (by omega) (by omega) hu_r
+
 end LeanNbadet.Determinize.Soundness
