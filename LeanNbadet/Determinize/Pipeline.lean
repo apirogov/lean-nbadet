@@ -5652,6 +5652,147 @@ lemma normalize_rank_ge_count (ps : PreSlice Q)
   simp only [normalize, List.getElem_mapIdx]
   omega
 
+/-- **Filter-length monotonicity under a pointwise implication** (the
+    counting primitive for the dense-order mirror). -/
+private lemma filter_length_le_of_imp {α : Type*} (p q : α → Bool)
+    (h : ∀ x, p x = true → q x = true) (l : List α) :
+    (l.filter p).length ≤ (l.filter q).length := by
+  induction l with
+  | nil => simp
+  | cons a as ih =>
+    by_cases hp : p a = true
+    · have hq : q a = true := h a hp
+      simp [hp, hq]
+      exact ih
+    · by_cases hq : q a = true
+      · simp [hp, hq]
+        omega
+      · simp [hp, hq]
+        exact ih
+
+/-- **Filter-length additivity for disjoint predicates** (the counting
+    primitive for the dense-order mirror's strict case). -/
+private lemma filter_or_length {α : Type*} (p q : α → Bool)
+    (hdisj : ∀ x, ¬ (p x = true ∧ q x = true)) (l : List α) :
+    (l.filter (fun x => p x || q x)).length
+      = (l.filter p).length + (l.filter q).length := by
+  induction l with
+  | nil => simp
+  | cons a as ih =>
+    cases hpa : p a with
+    | true =>
+      cases hqa : q a with
+      | true => exact absurd ⟨hpa, hqa⟩ (hdisj a)
+      | false =>
+        have hor : (p a || q a) = true := by simp [hpa]
+        have hnq : ¬ (q a = true) := by rw [hqa]; simp
+        rw [List.filter_cons, if_pos hor, List.filter_cons, if_pos hpa,
+          List.filter_cons, if_neg hnq]
+        simp only [List.length_cons]
+        rw [ih]
+        omega
+    | false =>
+      cases hqa : q a with
+      | true =>
+        have hor : (p a || q a) = true := by simp [hqa]
+        have hnp : ¬ (p a = true) := by rw [hpa]; simp
+        rw [List.filter_cons, if_pos hor, List.filter_cons, if_neg hnp,
+          List.filter_cons, if_pos hqa]
+        simp only [List.length_cons]
+        rw [ih]
+        omega
+      | false =>
+        have hor : ¬ ((p a || q a) = true) := by simp [hpa, hqa]
+        have hnp : ¬ (p a = true) := by rw [hpa]; simp
+        have hnq : ¬ (q a = true) := by rw [hqa]; simp
+        rw [List.filter_cons, if_neg hor, List.filter_cons, if_neg hnp,
+          List.filter_cons, if_neg hnq, ih]
+
+/-- **The merged-value bound by the member ranks (M4.4c δ-phase M1, the
+    strategy-free core):** if every member of group `j'` has rank `≥ B`, then
+    the merged value (the sInf of the member ranks) is `≥ B`. -/
+lemma mergedEntry_ge_of_members_ge {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j' : Fin (σ.grpMax + 1)) (B : ℕ)
+    (h : ∀ i : Fin ps.length, σ.grp i = (j' : ℕ) → B ≤ (ps[i]'i.isLt).r) :
+    B ≤ (mergedEntry ps σ j').r := by
+  unfold mergedEntry
+  have hmem : ∀ x ∈ {x | ∃ i : Fin ps.length, σ.grp i = (j' : ℕ) ∧
+      (ps[i]'i.isLt).r = x}, B ≤ x := by
+    intro x hx
+    obtain ⟨i, hi, hx⟩ := hx
+    rw [← hx]; exact h i hi
+  have hne : {x | ∃ i : Fin ps.length, σ.grp i = (j' : ℕ) ∧
+      (ps[i]'i.isLt).r = x}.Nonempty := by
+    obtain ⟨i, hi⟩ := MergeSpec.grp_surj σ (j' : ℕ) (Nat.lt_succ_iff.mp j'.isLt)
+    exact ⟨(ps[i]'i.isLt).r, i, hi, rfl⟩
+  exact le_csInf hne hmem
+
+/-- **The dense-order mirror (M4.4c δ-phase, the σ-side ζ-minimality core):**
+    in any slice, an earlier position with a smaller-or-equal value has a
+    smaller-or-equal dense rank (the tie term is position-monotone). -/
+lemma normalize_dense_le_of_le {ps : PreSlice Q}
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (i j : ℕ) (hi : i < ps.length) (hj : j < ps.length) (hij : i ≤ j)
+    (hv : (ps[i]'hi).r ≤ (ps[j]'hj).r) :
+    ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r ≤
+      ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r := by
+  -- the below-count grows with the threshold
+  have hbelow : (ps.filter (fun e => e.r < (ps[i]'hi).r)).length ≤
+      (ps.filter (fun e => e.r < (ps[j]'hj).r)).length := by
+    refine filter_length_le_of_imp _ _ (fun e he => ?_) ps
+    have h1 : e.r < (ps[i]'hi).r := by simpa using he
+    simpa using Nat.lt_of_lt_of_le h1 hv
+  -- the tie term is position-monotone (take i ⊆ take j)
+  have htake : (ps.take i).Sublist (ps.take j) := by
+    have h1 : ps.take i = (ps.take j).take i := by
+      rw [List.take_take, Nat.min_eq_left hij]
+    rw [h1]
+    exact List.take_sublist _ _
+  by_cases heq : (ps[i]'hi).r = (ps[j]'hj).r
+  · -- equal values: the tie term is position-monotone (take i ⊆ take j)
+    have htake : ps.take i = (ps.take j).take i := by
+      rw [List.take_take, Nat.min_eq_left hij]
+    have hsub : (ps.take i).Sublist (ps.take j) := by
+      rw [htake]; exact List.take_sublist i (ps.take j)
+    have htie : ((ps.take i).filter (fun e => e.r = (ps[i]'hi).r)).length ≤
+        ((ps.take j).filter (fun e => e.r = (ps[i]'hi).r)).length :=
+      List.Sublist.length_le (List.Sublist.filter _ hsub)
+    have hD : ((ps.take j).filter (fun e => e.r = (ps[j]'hj).r)).length
+        = ((ps.take j).filter (fun e => e.r = (ps[i]'hi).r)).length := by
+      rw [heq]
+    simp only [normalize, List.getElem_mapIdx]
+    omega
+  · -- strictly smaller: the below-vj class contains the below-vi class
+    -- and all rank-=(vi) entries, in particular the tie entries of i
+    have hvlt : (ps[i]'hi).r < (ps[j]'hj).r := Nat.lt_of_le_of_ne hv heq
+    have hkey : (ps.filter (fun e => e.r < (ps[i]'hi).r)).length
+        + (ps.filter (fun e => e.r = (ps[i]'hi).r)).length ≤
+        (ps.filter (fun e => e.r < (ps[j]'hj).r)).length := by
+      have hsplit : (ps.filter (fun e => decide (e.r < (ps[i]'hi).r)
+            || decide (e.r = (ps[i]'hi).r))).length
+          = (ps.filter (fun e => decide (e.r < (ps[i]'hi).r))).length
+            + (ps.filter (fun e => decide (e.r = (ps[i]'hi).r))).length :=
+        filter_or_length (fun e => decide (e.r < (ps[i]'hi).r))
+          (fun e => decide (e.r = (ps[i]'hi).r))
+          (fun e h => by
+            simp at h
+            omega) ps
+      have himp : (ps.filter (fun e => decide (e.r < (ps[i]'hi).r)
+            || decide (e.r = (ps[i]'hi).r))).length ≤
+          (ps.filter (fun e => decide (e.r < (ps[j]'hj).r))).length :=
+        filter_length_le_of_imp
+          (fun e => decide (e.r < (ps[i]'hi).r) || decide (e.r = (ps[i]'hi).r))
+          (fun e => decide (e.r < (ps[j]'hj).r))
+          (fun e he => by
+            simp only [Bool.or_eq_true, decide_eq_true_iff] at he ⊢
+            omega) ps
+      omega
+    have hB : ((ps.take i).filter (fun e => e.r = (ps[i]'hi).r)).length ≤
+        (ps.filter (fun e => e.r = (ps[i]'hi).r)).length :=
+      List.Sublist.length_le (List.Sublist.filter _ (List.take_sublist i ps))
+    simp only [normalize, List.getElem_mapIdx]
+    omega
+
 /-- **The σ seam floor (M4.4c δ-phase S1):** if every value `v < k` occurs
     as a pruned rank (the quiet-values fact) and the merged entry at group
     `j'` has value `≥ k`, then the dense rank of the merged-normalized slice
