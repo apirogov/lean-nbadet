@@ -6776,6 +6776,29 @@ lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
     rw [h2]
   rw [← h_arc, ← h_alc, ha_rc_eq, ha_lc_eq, h_count]
 
+/-- **Position uniqueness by set (M4.4c G8'):** in a set-pairwise-disjoint
+    slice with nonempty entries, two positions carrying the same set coincide
+    (their entries would otherwise be disjoint yet equal and nonempty).  The
+    position-level form the σ C-cases consume on the merged-normalized
+    slice. -/
+lemma slice_set_injective (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun x y => Disjoint x.s y.s))
+    (hne : ∀ (i : ℕ) (hi : i < ps.length), (ps[i]'hi).s.Nonempty)
+    (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length)
+    (h : (ps[a]'ha).s = (ps[b]'hb).s) : a = b := by
+  by_contra hne_ab
+  rcases Nat.lt_or_gt_of_ne hne_ab with hlt | hgt
+  · have h_pair := List.pairwise_iff_get.mp hpw ⟨a, ha⟩ ⟨b, hb⟩ hlt
+    simp only [List.get_eq_getElem] at h_pair
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+    rw [h, Set.inter_self] at h_inter
+    exact absurd h_inter (hne b hb).ne_empty
+  · have h_pair := List.pairwise_iff_get.mp hpw ⟨b, hb⟩ ⟨a, ha⟩ hgt
+    simp only [List.get_eq_getElem] at h_pair
+    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+    rw [← h, Set.inter_self] at h_inter
+    exact absurd h_inter (hne a ha).ne_empty
+
 /-- **Entry uniqueness by set (M4.4c G8):** in a set-pairwise-disjoint slice,
     two nonempty-set entries with the same set are the same entry (else their
     sets would be disjoint yet equal and nonempty).  The `step_profile_mono`
