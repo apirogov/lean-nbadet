@@ -2188,7 +2188,7 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     intro u J h_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂ hu_raw_r hu_ge
     have hquiet := macroStateSeq_quiet_of_rank_ge nba ms0 w htrans i hi1 k
       hdom_ps p h_ge
-    exact gek_seam_profileLEk nba c_i c_i1.comp (w i) k p u J hdom_ps h_inj
+    exact gek_seam_profileLEk_id nba c_i c_i1.comp (w i) k p u J hdom_ps h_inj
       hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
       (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
       h_classify hquiet h_ge hu_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂
