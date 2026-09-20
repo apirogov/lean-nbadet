@@ -565,6 +565,59 @@ lemma survivor_slot_witness {poolSize poolSize₁ : ℕ} [Fintype Q]
         ≤ ((prune ps).slice[m]'ha).r := hNS
       _ = e'.r := by rw [hme'2]
 
+/-- **The witness-slot extractor, ω-form (M4.4c, the slot-map instantiation of
+    `survivor_slot_witness`).**  A surviving pr-entry carrying the set of a
+    nonempty step entry at index `i` yields a slot `z` with `u ≤ z`, `z` at
+    the slot-map image `ω σ(i)` of the entry's survivor position, and
+    `c₁.rank z ≤ e'.r`.  The rank step goes through the display slice `D`
+    (identity: the dense-normalized pruned slice; merge: the merged slice),
+    supplied as the `hrk`/`hD_le` bridge pair, so the lemma serves both
+    pipelines. -/
+lemma survivor_slot_witness_ω {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (u : Fin c₁.arity) (i : ℕ)
+    (ωs : SlotMap (prune (step nba c x)).slice k)
+    (hω_lt : ∀ m : ℕ, m < (prune (step nba c x)).slice.length → ωs.ω m < c₁.arity)
+    (D : PreSlice Q) (hD_len : c₁.arity = D.length)
+    (hrk : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      (D.get ⟨i'.val, (by rw [← hD_len]; exact i'.isLt)⟩).r)
+    (hD_le : ∀ (m : ℕ) (hm : m < (prune (step nba c x)).slice.length),
+      (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hω_lt m hm)⟩).r
+        ≤ ((prune (step nba c x)).slice[m]'hm).r)
+    (hi : i < (step nba c x).length)
+    (hne_i : ((step nba c x)[i]'hi).s.Nonempty)
+    (hu_le : u.val ≤ ωs.ω (((step nba c x).take i).filter (·.s.Nonempty)).length)
+    (e' : PreEntry Q)
+    (he'mem : e' ∈ (prune (step nba c x)).slice)
+    (he's : e'.s = ((step nba c x)[i]'hi).s) :
+    ∃ z : Fin c₁.arity, u.val ≤ z.val ∧
+      z.val = ωs.ω (((step nba c x).take i).filter (·.s.Nonempty)).length ∧
+      (c₁.rank z : ℕ) ≤ e'.r := by
+  let ps := step nba c x
+  let pr := prune ps
+  obtain ⟨a, ha, ha_s, ha_count⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
+  obtain ⟨m, hm, hme'⟩ := List.mem_iff_getElem.mp he'mem
+  have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
+    rw [hme', he's, ha_s]
+  have hma : m = a := prune_slice_set_injective ps
+    (step_pairwise_disjoint nba c x) m a hm ha hsame
+  subst hma
+  have hz_len : ωs.ω m < c₁.arity := hω_lt m ha
+  refine ⟨⟨ωs.ω m, hz_len⟩, ?_, ?_, ?_⟩
+  · show u.val ≤ ωs.ω m
+    rw [ha_count]
+    exact hu_le
+  · exact congrArg ωs.ω ha_count
+  · have hzr : (c₁.rank (⟨ωs.ω m, hz_len⟩ : Fin c₁.arity) : ℕ)
+        = (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hz_len)⟩).r := hrk _
+    have hD := hD_le m ha
+    have hme'2 : ((prune ps).slice[m]'ha) = e' := hme'
+    calc (c₁.rank (⟨ωs.ω m, hz_len⟩ : Fin c₁.arity) : ℕ)
+        = (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hz_len)⟩).r := hzr
+      _ ≤ ((prune ps).slice[m]'ha).r := hD
+      _ = e'.r := by rw [hme'2]
+
 /-- **The regime-(i) seam profileLEk (M4.4c B3b, was the 250-line assembly inside
     `h_gek`'s Case B).**  `parent_p`'s chain descends to a first <k node `t₀`
     (with the boundary child `child`): the old k-cut decomposes as
@@ -886,17 +939,18 @@ lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
     (p : Fin c.arity) (parent_p : Fin c.arity) (u : Fin c₁.arity) (J : ℕ)
-    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
-      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    (h_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
-    (hc1_rank_ns : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
-      ((normalize (prune (step nba c x)).slice).get
-        ⟨i'.val, (by rw [← h_arity]; exact i'.isLt)⟩).r)
+    (ωs : SlotMap (prune (step nba c x)).slice k)
+    (hω_lt : ∀ m : ℕ, m < (prune (step nba c x)).slice.length → ωs.ω m < c₁.arity)
+    (D : PreSlice Q) (hD_len : c₁.arity = D.length)
+    (hrk : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      (D.get ⟨i'.val, (by rw [← hD_len]; exact i'.isLt)⟩).r)
+    (hD_le : ∀ (m : ℕ) (hm : m < (prune (step nba c x)).slice.length),
+      (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hω_lt m hm)⟩).r
+        ≤ ((prune (step nba c x)).slice[m]'hm).r)
     (hpar_p : c.parent p = some parent_p)
     (hall_ge : ∀ x ∈ rankProfile c parent_p, k ≤ x)
     (hge : k ≤ (c.rank p : ℕ))
-    (hu_sigma : u.val = (((step nba c x).take J).filter (·.s.Nonempty)).length)
+    (hslot_ω : u.val = ωs.ω (((step nba c x).take J).filter (·.s.Nonempty)).length)
     (hJ : J < (step nba c x).length)
     (hJne : ((step nba c x)[J]'hJ).s.Nonempty)
     (hJp₁ : 2*(p:ℕ) ≤ J)
@@ -929,10 +983,12 @@ lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
       -- restate he's in the ps-entry form via hrc_j0
       have he's' : e'.s = (ps[2*(j₀:ℕ)+1]'hj021).s := by
         rw [he's, hrc_j0]
-      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c
-        c₁ x u (2*(j₀:ℕ)+1) h_inj h_arity hc1_rank_ns
+      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness_ω nba c c₁ x k
+        u (2*(j₀:ℕ)+1) ωs hω_lt D hD_len hrk hD_le
         hj021 hne_j0
-        (by rw [hu_sigma]; exact hcount_mono J (2*(j₀:ℕ)+1) (by omega) hj021)
+        (by rw [hslot_ω]
+            exact ωs.mono _ _
+              (hcount_mono J (2*(j₀:ℕ)+1) (by omega) hj021))
         e' he'mem he's'
       have hb := hbound_new z hzu
       have hrj0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021).r
@@ -952,10 +1008,11 @@ lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
           (by omega)
           hwin_empty
           hxs_get hne_j0
-      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness nba c
-        c₁ x u iM h_inj h_arity hc1_rank_ns
+      obtain ⟨z, hzu, -, hzle⟩ := survivor_slot_witness_ω nba c c₁ x k
+        u iM ωs hω_lt D hD_len hrk hD_le
         hiM_len hxs_get
-        (by rw [hu_sigma]; exact hcount_mono J iM (by omega) hiM_len)
+        (by rw [hslot_ω]
+            exact ωs.mono _ _ (hcount_mono J iM (by omega) hiM_len))
         e' he'mem he's
       have hb := hbound_new z hzu
       have hrj0 : ((step nba c x)[2*(j₀:ℕ)+1]'hj021).r
@@ -1073,8 +1130,18 @@ lemma gek_seam_profileLEk {poolSize poolSize₁ : ℕ} [Fintype Q]
           hquiet hge hge₁
           hu_sigma hJ hJne hJp₁ hJp₂
       · exact gek_regime_all_ge nba c c₁ x k p parent_p u J
-          h_inj h_arity hc1_rank_ns hpar_p hall_ge hge
-          hu_sigma hJ hJne hJp₁ hJp₂
+          (idSlotMap (prune (step nba c x)).slice k)
+          (fun m hm => by
+            show m < c₁.arity
+            have h1 := h_arity.trans (normalize_length (prune (step nba c x)).slice)
+            omega)
+          (normalize (prune (step nba c x)).slice) h_arity hc1_rank_ns
+          (fun m hm => by
+            have h1 := normalize_dense_rank_le (prune (step nba c x)).slice m hm h_inj
+            convert h1 using 1
+            rfl)
+          hpar_p hall_ge hge
+          (by exact hu_sigma.trans rfl) hJ hJne hJp₁ hJp₂
 
 /-- **ψ p is the survivor slot of the RC(p) entry (M4.4c, was two inline
     set-uniqueness dances in `step_profile_mono`'s RC- and LC-<k cases).**
