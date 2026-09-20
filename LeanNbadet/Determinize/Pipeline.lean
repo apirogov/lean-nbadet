@@ -5810,6 +5810,10 @@ structure SlotMap (ps : PreSlice Q) (k : ℕ) where
       slot -/
   noskip : ∀ (b : Fin ps.length) (c : ℕ), (b : ℕ) < c → c < ps.length →
     ((ps[b]'b.isLt).r < k) → ω b < ω c
+  /-- right-anchored strictness: no earlier slot reaches a `< k` entry's slot
+      (monotone + the C1 singleton at the `< k` entry) -/
+  noskip_at : ∀ (b : Fin ps.length) (c : Fin ps.length), (b : ℕ) < (c : ℕ) →
+    ((ps[c]'c.isLt).r < k) → ω b < ω c
 
 /-- The identity slot map (the Muller–Schupp pipeline): every position maps
     to itself. -/
@@ -5818,6 +5822,8 @@ def idSlotMap (ps : PreSlice Q) (k : ℕ) : SlotMap ps k where
   mono := fun _ _ h => h
   noskip := by
     intro b c hbc _ _; exact hbc
+  noskip_at := by
+    intro b c hbc _; exact hbc
 
 /-- **The merge slot map IS a slot map (M4.4c δ-phase, the σ instantiation):**
     `grp` is monotone (`MergeSpec.mono`) and never skips a `< k` entry — the
@@ -5866,6 +5872,18 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     have heq : σ.grp ⟨c, hC⟩ = σ.grp b := Nat.le_antisymm hle hmono
     have hcb : (⟨c, hC⟩ : Fin ps.length) = b := Fin.ext (hsingle ⟨c, hC⟩ heq)
     have : (c : ℕ) = (b : ℕ) := congrArg Fin.val hcb
+    omega
+  noskip_at := by
+    intro b c hbc hlt
+    unfold mergeSlotMapω
+    rw [dif_pos b.isLt, dif_pos c.isLt]
+    have hle : σ.grp ⟨(b : ℕ), b.isLt⟩ ≤ σ.grp ⟨(c : ℕ), c.isLt⟩ :=
+      σ.mono ⟨(b : ℕ), b.isLt⟩ ⟨(c : ℕ), c.isLt⟩ (Nat.le_of_lt hbc)
+    by_contra hge
+    have heq : σ.grp ⟨(b : ℕ), b.isLt⟩ = σ.grp ⟨(c : ℕ), c.isLt⟩ :=
+      Nat.le_antisymm hle (Nat.not_lt.mp hge)
+    have hEq : (↑b : ℕ) = (↑c : ℕ) :=
+      σ.lt_k_single ⟨(c : ℕ), c.isLt⟩ hlt ⟨(b : ℕ), b.isLt⟩ heq
     omega
 
 /-- **The σ seam floor (M4.4c δ-phase S1):** if every value `v < k` occurs
