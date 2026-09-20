@@ -1185,8 +1185,8 @@ lemma mergeSlice_pairwise_disjoint {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec p
 
 /-- (C1 consequence, det:1145–1147) a `< k` entry is alone in its group, so
     its merged entry is EXACTLY the original entry (same set, same rank). -/
-lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
+lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
+    (hle : k ≤ K) (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
     mergedEntry ps σ ⟨σ.grp l, by
       have hps := σ.ps_ne
       have hL : (ps.length - 1 : ℕ) < ps.length := by omega
@@ -1195,7 +1195,7 @@ lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
       have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
       omega⟩ = (ps[l]'l.isLt) := by
   have hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp l → (i : ℕ) = (l : ℕ) :=
-    σ.lt_k_single l hlt
+    σ.lt_k_single l (Nat.lt_of_lt_of_le hlt hle)
   have hunion : ⋃ i : Fin ps.length,
       (if σ.grp i = σ.grp l then (ps[i]'i.isLt).s else (∅ : Set Q))
         = (ps[l]'l.isLt).s := by
@@ -1258,13 +1258,13 @@ lemma mergeSlotOf_lt_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
 
 /-- **M4.2 (`< k` invariance):** a `< k` position's merged slot IS the
     position itself — C1 forces its group to be the singleton `{l}`. -/
-lemma mergeSlice_get_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
+lemma mergeSlice_get_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
+    (hle : k ≤ K) (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
     (mergeSlice ps σ)[mergeSlotOf σ l] = (ps[l]'l.isLt) := by
   have hbound : (mergeSlotOf σ l : ℕ) < (mergeSlice ps σ).length :=
     (mergeSlotOf σ l).isLt
   have hget := mergeSlice_getElem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩ hbound
-  exact hget.trans (mergedEntry_of_lt_k σ l hlt)
+  exact hget.trans (mergedEntry_of_lt_k σ hle l hlt)
 
 /-- **M4.2 (injectivity on `< k`):** distinct `< k` positions land in distinct
     slots (their merged entries are the positions themselves, whose sets are
@@ -1277,8 +1277,8 @@ lemma mergeSlotOf_inj_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (hij : (mergeSlotOf σ j : ℕ) = (mergeSlotOf σ j')) :
     (j : ℕ) = (j' : ℕ) := by
   by_contra hne_idx
-  have hget := mergeSlice_get_of_lt_k σ j hj
-  have hget' := mergeSlice_get_of_lt_k σ j' hj'
+  have hget := mergeSlice_get_of_lt_k σ le_rfl j hj
+  have hget' := mergeSlice_get_of_lt_k σ le_rfl j' hj'
   have hentreq : (ps[j]'j.isLt) = (ps[j']'j'.isLt) := by
     have hcongr : (mergeSlice ps σ).get (mergeSlotOf σ j)
         = (mergeSlice ps σ).get (mergeSlotOf σ j') :=
@@ -1400,7 +1400,7 @@ lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
 lemma mergedEntry_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
     (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = (ps[l]'l.isLt).r := by
-  rw [mergedEntry_of_lt_k σ l hlt]
+  rw [mergedEntry_of_lt_k σ le_rfl l hlt]
 
 /-! ### the identity spec (M1.4) -/
 
@@ -2447,7 +2447,7 @@ lemma mergeSlice_trans_lt_k_get {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k
     have h1 := normalize_get_s (mergeSlice ps σ) (σ.grp ⟨p, hp⟩) hbmg
     have h2 := mergeSlice_getElem σ ⟨σ.grp ⟨p, hp⟩, by
       rw [mergeSlice_length] at hbmg; exact hbmg⟩ hbmg
-    have h3 := mergedEntry_of_lt_k σ ⟨p, hp⟩ hpk
+    have h3 := mergedEntry_of_lt_k σ le_rfl ⟨p, hp⟩ hpk
     exact h1.trans ((congrArg (fun e => (e : PreEntry Q).s) h2).trans
       (congrArg (fun e => (e : PreEntry Q).s) h3))
   · -- the rank part: the count-equality
@@ -5835,8 +5835,8 @@ noncomputable def mergeSlotMapω {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps 
     (a : ℕ) : ℕ :=
   if h : a < ps.length then σ.grp ⟨a, h⟩ else σ.grpMax
 
-noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
-    SlotMap ps k where
+noncomputable def mergeSlotMap {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
+    (hle : k ≤ K) : SlotMap ps k where
   ω := mergeSlotMapω σ
   mono := by
     intro a b hab
@@ -5862,7 +5862,7 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     have hlt' : (ps[b]'b.isLt).r < k := hlt
     -- b's group is a singleton: any position with the same label is b itself
     have hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp b → (i : ℕ) = (b : ℕ) :=
-      σ.lt_k_single b hlt'
+      σ.lt_k_single b (Nat.lt_of_lt_of_le hlt' hle)
     by_contra hge
     have hle : σ.grp ⟨c, hC⟩ ≤ σ.grp b := Nat.not_lt.mp hge
     have hmono : σ.grp b ≤ σ.grp ⟨c, hC⟩ := by
@@ -5877,13 +5877,14 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     intro b c hbc hlt
     unfold mergeSlotMapω
     rw [dif_pos b.isLt, dif_pos c.isLt]
-    have hle : σ.grp ⟨(b : ℕ), b.isLt⟩ ≤ σ.grp ⟨(c : ℕ), c.isLt⟩ :=
+    have hmonoL : σ.grp ⟨(b : ℕ), b.isLt⟩ ≤ σ.grp ⟨(c : ℕ), c.isLt⟩ :=
       σ.mono ⟨(b : ℕ), b.isLt⟩ ⟨(c : ℕ), c.isLt⟩ (Nat.le_of_lt hbc)
     by_contra hge
     have heq : σ.grp ⟨(b : ℕ), b.isLt⟩ = σ.grp ⟨(c : ℕ), c.isLt⟩ :=
-      Nat.le_antisymm hle (Nat.not_lt.mp hge)
+      Nat.le_antisymm hmonoL (Nat.not_lt.mp hge)
     have hEq : (↑b : ℕ) = (↑c : ℕ) :=
-      σ.lt_k_single ⟨(c : ℕ), c.isLt⟩ hlt ⟨(b : ℕ), b.isLt⟩ heq
+      σ.lt_k_single ⟨(c : ℕ), c.isLt⟩ (Nat.lt_of_lt_of_le hlt hle)
+        ⟨(b : ℕ), b.isLt⟩ heq
     omega
 
 /-- **The σ seam floor (M4.4c δ-phase S1):** if every value `v < k` occurs
@@ -5893,8 +5894,8 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     their values survive the merge as `k` distinct merged values strictly
     below the slot's value; the tie term of the dense reranking only adds
     (`normalize_rank_ge_count`, duplicate-tolerant). -/
-lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k : ℕ} [Fintype Q]
-    (σ : MergeSpec ps k)
+lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k K : ℕ} [Fintype Q]
+    (σ : MergeSpec ps K) (hle : k ≤ K)
     (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (j' : Fin (σ.grpMax + 1))
     (hval : k ≤ (mergedEntry ps σ j').r) :
@@ -5907,7 +5908,7 @@ lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k : ℕ} [Fintype Q]
     obtain ⟨e', he'_mem, he'_r⟩ := List.mem_map.mp (hquiet v hv)
     obtain ⟨l, hl_len, hl_eq⟩ := List.mem_iff_getElem.mp he'_mem
     have hlt : (ps[l]'hl_len).r < k := by rw [hl_eq]; omega
-    have hget := mergeSlice_get_of_lt_k σ (⟨l, hl_len⟩ : Fin ps.length) hlt
+    have hget := mergeSlice_get_of_lt_k σ hle (⟨l, hl_len⟩ : Fin ps.length) hlt
     refine List.mem_map.mpr ⟨(mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩]'
       (mergeSlotOf σ ⟨l, hl_len⟩).isLt, List.getElem_mem _, ?_⟩
     · rw [hget]
