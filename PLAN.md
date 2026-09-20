@@ -382,6 +382,46 @@ excluded by B3a; M1 (`mergedEntry_ge_of_members_ge`) converts member bounds
 to merged-value bounds.  No second 2000-line proof: the σ rework is glue +
 dispatch, per the plan's γ-entry fallback (now the main line).
 
+**OMEGA-RESTATEMENT LANDED (ffd72f5..8564a05):** the whole B-phase now
+speaks the slot-map language, exactly per the design note above, with two
+refinements discovered in execution:
+- the abstraction gained a THIRD strictness: right-anchored no-skip
+  (`noskip_at`: `b < c` and the entry at `c` has rank `< k` ⟹ `ω b < ω c`)
+  — monotonicity gives ≤ and the C1 singleton at the `< k` entry forbids
+  equality.  This is what lifts the geometric count-orders (e.g.
+  `count(2*child+1) < count(2t₀+1)`) to slot-orders anchored at a `< k`
+  survivor — the hσlt window steps of the old B3b;
+- the bundle is a STRUCTURE (`SlotMap ps k` with `ω`, `mono`, `noskip`,
+  `noskip_at`; instantiations `idSlotMap` and `mergeSlotMap` — the latter's
+  fields cite the standalone `mergeSlotMapω` facts), and the lemmas take the
+  bundle plus a display-slice bridge pair (`D`, `hD_len`, `hrk`, `hD_le`) —
+  identity: `D = normalize pr.slice`; σ: `D = mergeSlice` — so the witness
+  rank steps are the only pipeline-specific rank content.
+
+The landed shape: B2 `profileLEk_boundary_of_parent_lt_k` is PURE component
+level (hu_lt + hmin_window hypotheses; even p's parenthood dropped); its old
+(α)-(ζ) opening is the identity-glue `boundary_facts_of_survivor_slot` (∀-parent
+form).  B3b `gek_regime_gap` derives its window steps from `noskip_at` at the
+new geometric anchor `prune_survivor_rank_at_count` (the survivor's exact rank
+at its σ-position), and its c₁-side exclusion from the pipeline prelude
+`hpre_lt_k` (a <k slot has a <k pruned position in ω's image) plus the SHARED
+classify/pinning core — which subsumed B3a `gek_no_lt_k_in_gap` (DELETED,
+−190 lines).  B3c and the witness extractor (`survivor_slot_witness_ω`,
+conclusion `z.val = ω σ(i)`) are bundle-form.  B4 `gek_seam_profileLEk` is a
+thin dispatch over the bundle with the per-parent boundary-fact hypotheses;
+the identity side instantiates it ONCE as `gek_seam_profileLEk_id` (the
+C-lemmas and `step_profile_mono`'s h_gek consume this form, arguments
+unchanged).  StepCtx: 1534 → 1563 lines with B3a gone.
+
+REMAINING for the δ-phase: (1) the σ glue — the bundle instantiation
+`mergeSlotMap σ`, the bridge pair via `mergedEntry_rank_le_of_grp'`-family,
+`hpre_lt_k` via the C1 singleton + the σ rank bridge, `hslot_ω`/`hψ_img` via
+`hpsiσ_val`/`hpsiσ_val_count`, and `hu_lt_ψ`/`hmin_window` σ-side (the
+window minimality at the merged level — M1 + the C1-strictness); (2) the
+C-lemma σ counterparts or their ω-restatement (the <k adjacency cases are
+set-geometric — check how much is slot-identity-laden); (3) `step_profile_monoσ`
++ `hmono_stepσ`.
+
 **PHASE PROGRESS (live):**
 - G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
   (the absorber idiom, 4 sites), `pruned_survivor_of_nonempty` (2 sites),
