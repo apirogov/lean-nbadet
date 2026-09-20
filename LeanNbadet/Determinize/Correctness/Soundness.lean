@@ -2191,7 +2191,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact gek_seam_profileLEk nba c_i c_i1.comp (w i) k p u J hdom_ps h_inj
       hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
       (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
-      (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
       h_classify hquiet h_ge hu_ge hu_raw_mem hu_sigma hJ hJne hJp₁ hJp₂
       hu_raw_r
   rw [reducedSucc_eq_leftChild_union_rightChild] at hp_reduced
@@ -2248,7 +2247,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
         (ρ (i+1)) h_rho_in_c_i1_lc hdom_ps h_inj hc_i1_arity h_c1_rank_ns
         h_c1_sets_ns ψ (fun j' hjk' => h_ψ_val j' hjk') (fun j => h_ψ_rank j)
         (fun j => h_ψ_parent j) h_parent_stays
-        (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
         h_classify hquiet h_lc_nonempty hu_lc_mem hu_lc_s h_ge
   · -- Right-child case: ρ(i+1) ∈ rightChild(c_i, p, w_i)
     have h_rc_nonempty : (rightChild nba c_i p (w i)).Nonempty := ⟨ρ (i+1), h_right⟩
@@ -2296,7 +2294,6 @@ lemma step_profile_mono (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact right_child_ge_k_step nba c_i c_i1.comp (w i) k p u hdom_ps h_inj
         hc_i1_arity h_c1_rank_ns ψ (fun j' hjk' => h_ψ_val j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
-        (fun j' hjk' => h_ψ_pr_lt j' hjk') (fun j' hjk' => h_ψ_r_exact j' hjk')
         h_classify hquiet h_rc_mem h_rc_nonempty h_ge
         hu_raw_mem hu_raw_s hu_raw_r
 set_option maxHeartbeats 800000 in
