@@ -321,9 +321,9 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < k →
-      v ∈ (prune (step nba c x)).slice.map (·.r))
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r)) :
     ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
       (hpsiσ nba c x σs hpos k hdom j).isLt).s = rightChild nba c j x
     ∧ ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom j : ℕ)]'
@@ -505,15 +505,15 @@ lemma hpsiσ_rank {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < k →
-      v ∈ (prune (step nba c x)).slice.map (·.r))
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r)) :
     ((msComponentTransition nba c x σs hpos).rank
       (hpsiσ nba c x σs hpos k hdom j) : ℕ) ≤ (c.rank j : ℕ) := by
   have hne : 0 < (prune (step nba c x)).slice.length := by
     have hlen := normalize_length (prune (step nba c x)).slice; omega
   -- the σ-rank equals the identity pipeline's dense rank at the survivor
-  have hset_part := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hjk).2
+  have hset_part := (hpsiσ_trans_lt_k nba c x σs hpos k hdom hjk h_val).2
   have hrank_def : ((msComponentTransition nba c x σs hpos).rank
       (hpsiσ nba c x σs hpos k hdom j) : ℕ)
       = ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j)).r :=
@@ -549,20 +549,24 @@ lemma hpsiσ_trans_lt_k_rank_lt_iff {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < k →
+    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j₁ : ℕ) ∨ v < (c.rank j₂ : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k) :
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
     ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₁)).r
       < ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₂)).r
     ↔ (c.rank j₁ : ℕ) < (c.rank j₂ : ℕ) := by
   have hs₁ := (rc_survives_position nba c x k j₁ hdom hj₁).choose_spec.choose
   have hs₂ := (rc_survives_position nba c x k j₂ hdom hj₂).choose_spec.choose
   -- the σ-ranks equal the identity dense ranks at the survivors
-  have hr₁ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hj₁).2
-  have hr₂ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom h_val hj₂).2
+  have hq₁ : ∀ v : ℕ, v < (c.rank j₁ : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r) := fun v hv => h_val v (Or.inl hv)
+  have hq₂ : ∀ v : ℕ, v < (c.rank j₂ : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r) := fun v hv => h_val v (Or.inr hv)
+  have hr₁ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom hj₁ hq₁).2
+  have hr₂ := (hpsiσ_trans_lt_k nba c x σs hpos k hdom hj₂ hq₂).2
   -- the identity dense ordering mirrors the pruned rank ordering
   have hiff := normalize_rank_lt_iff (prune (step nba c x)).slice
     (rc_survives_position nba c x k j₁ hdom hj₁).choose
@@ -637,25 +641,25 @@ lemma hpsiσ_trans_lt_k_rank_le_iff {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < k →
+    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j₁ : ℕ) ∨ v < (c.rank j₂ : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    {j₁ j₂ : Fin c.arity} (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k) :
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
     ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₁)).r
       ≤ ((transSliceM nba c x σs hpos).get (hpsiσ nba c x σs hpos k hdom j₂)).r
     ↔ (c.rank j₁ : ℕ) ≤ (c.rank j₂ : ℕ) := by
   constructor
   · intro hle
     by_contra hcon
-    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom h_val h_inj
-      (j₁ := j₂) (j₂ := j₁) hj₂ hj₁).mpr (by omega)
+    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom hj₂ hj₁
+      (fun v hv => h_val v (Or.symm hv)) h_inj).mpr (by omega)
     omega
   · intro hle
     by_contra hcon
-    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom h_val h_inj
-      (j₁ := j₂) (j₂ := j₁) hj₂ hj₁).mp (by omega)
+    have hlt := (hpsiσ_trans_lt_k_rank_lt_iff nba c x σs hpos k hdom hj₂ hj₁
+      (fun v hv => h_val v (Or.symm hv)) h_inj).mp (by omega)
     omega
 /-- **The ψσ count-identity (the slot-map image of the position-count):**
     the σ-slot of a `< k` position is the slot-map image of the canonical
@@ -714,17 +718,17 @@ lemma hpsiσ_parent {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_val : ∀ v : ℕ, v < k →
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r))
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
     (msComponentTransition nba c x σs hpos).parent (hpsiσ nba c x σs hpos k hdom j)
       = Option.map (hpsiσ nba c x σs hpos k hdom) (c.parent j) := by
   have hne : 0 < (prune (step nba c x)).slice.length := by
     have hlen := normalize_length (prune (step nba c x)).slice; omega
-  have hlej := hpsiσ_rank nba c x σs hpos k hdom h_val hjk
+  have hlej := hpsiσ_rank nba c x σs hpos k hdom hjk h_val
   -- bound transports: the component arity IS the merged-normalized length
   -- (defeq chain), stated in both bound forms (the slot space and the list)
   have hbnd : ∀ (n : ℕ), n < (msComponentTransition nba c x σs hpos).arity →
