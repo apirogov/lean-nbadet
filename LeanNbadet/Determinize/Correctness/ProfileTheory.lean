@@ -2652,4 +2652,30 @@ lemma profileLT_congr {a b a' b' : List ℕ} (h1 : a = a') (h2 : b = b')
     (h : profileLT a b) : profileLT a' b' := by
   rw [← h1, ← h2]; exact h
 
+/-! ## The level-passing lemma (route (b), WP-D crutch analysis) -/
+
+/-- **The takeWhile block is the take of its own length:** `p.take n` with
+    `n := (p.takeWhile (· < k)).length` equals the takeWhile block. -/
+lemma takeWhile_eq_take_self (k : ℕ) (p : List ℕ) :
+    p.takeWhile (· < k) = p.take ((p.takeWhile (· < k)).length) := by
+  induction p with
+  | nil => rfl
+  | cons x p ih =>
+    by_cases hx : x < k
+    · have h1 : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
+        simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
+        exact if_pos trivial
+      have h2 : ((x :: p).takeWhile (· < k)).length
+          = (p.takeWhile (· < k)).length + 1 := by
+        rw [h1]; rfl
+      rw [h2, h1]
+      show x :: p.takeWhile (· < k)
+          = x :: p.take ((p.takeWhile (· < k)).length)
+      exact congrArg (fun l => x :: l) ih
+    · have h1 : (x :: p).takeWhile (· < k) = [] := by
+        simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx]
+        exact if_neg Bool.false_ne_true
+      rw [h1]
+      rfl
+
 end LeanNbadet.Determinize.Soundness
