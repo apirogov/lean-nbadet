@@ -3746,6 +3746,42 @@ The unconditional endgame wrapper `soundness'` needs, from `exists_domRank_k`:
    or special-case the wrapper (m = 0 needs 0 ∈ G i.o. — from 0 ∈ A i.o. and
    the k=0-kill degenerating).
 
+## Route (b) opener — the level-passing lemma decomposition (Sep 21, scoped)
+`profileLEk_mono_level : k <= k' -> Pairwise (<) a -> Pairwise (<) b ->
+profileLEk k' a b -> profileLEk k a b` (ProfileTheory, pure List-N).  The
+committed `kcut_prefix_of_le` (line 51) gives the cut-prefix relation; the
+implementation decomposes into THREE self-contained lemmas, then the
+three-case assembly:
+
+- **Lemma A — takeWhile agreement transport**: `a.take j = b.take j` with
+  `(a.takeWhile (< k)).length < j` implies the takeWhile blocks are EQUAL.
+  Proof (fully specified): the block `a.takeWhile (< k)` is
+  `a.take nka` (nka := its length; every entry of the block sits at an
+  index < nka < j, so the block sits inside the agreement prefix), hence
+  equals `b.take nka` (prefix-of-b of length nka, determined by b);
+  `b`'s boundary value at nka (>= k, carried by the agreement) pins nkb <=
+  nka (b's takeWhile cannot extend past a >= k value at nka); dually, if
+  nkb < nka then b[nkb] >= k sits INSIDE b.take nka = a's block,
+  contradicting a's takeWhile semantics; so nka = nkb and the blocks are
+  equal.  (Helper first: `takeWhile_eq_take_self` — the take-own-length
+  characterization; a prefix of p of length n whose every entry is < k is
+  p.takeWhile.)
+- **Lemma B — dual transport**: same statement with the roles of a/b
+  swapped (or `a.takeWhile.length >= j` handled symmetrically).
+- **Main assembly — three cases** on `profileLEk k' a b` (the PLAN case
+  work at 3704-3773, verbatim): equal-cuts (both k-boundaries sit <= the
+  k'-boundary, inside the agreement prefix — Lemma A/B give A = B),
+  lex-at-j (both boundaries < j: A = B by Lemma A/B; both >= j: A[j] =
+  a[j] = A'[j] < B'[j] = b[j] = B[j] with agreement below j — carried),
+  equal-takes-and-longer (A and B are both prefixes of A' inside the
+  agreement prefix; A = B or A longer with equal takes — profileLT).
+
+API notes from the probes: `List.takeWhile_append_dropWhile` (With the
+While, `fun x => decide (x < k)` spelling), `List.takeWhile_eq_self_iff`,
+`List.dropWhile_eq_nil_iff`, `List.mem_of_mem_take`? (verify),
+`List.take_sublist`, `List.takeWhile_imp` = `List.mem_takeWhile_imp`.
+The cons-case idiom is the module's own (`kcut_prefix_of_le` at 51-99).
+
 ## Landed: the hfrozen reduction (frozen_of_arity_ge)
 `k ≤ arity_i ∧ k ≤ domRank_i ⟹ k ≤ #{slice entries with r < k}` — via rank
 surjectivity + `rc_survives_position_exact` + nodup counting (no (ACT) needed).
