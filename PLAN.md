@@ -413,14 +413,36 @@ the identity side instantiates it ONCE as `gek_seam_profileLEk_id` (the
 C-lemmas and `step_profile_mono`'s h_gek consume this form, arguments
 unchanged).  StepCtx: 1534 → 1563 lines with B3a gone.
 
-REMAINING for the δ-phase: (1) the σ glue — the bundle instantiation
-`mergeSlotMap σ`, the bridge pair via `mergedEntry_rank_le_of_grp'`-family,
-`hpre_lt_k` via the C1 singleton + the σ rank bridge, `hslot_ω`/`hψ_img` via
-`hpsiσ_val`/`hpsiσ_val_count`, and `hu_lt_ψ`/`hmin_window` σ-side (the
-window minimality at the merged level — M1 + the C1-strictness); (2) the
-C-lemma σ counterparts or their ω-restatement (the <k adjacency cases are
-set-geometric — check how much is slot-identity-laden); (3) `step_profile_monoσ`
-+ `hmono_stepσ`.
+REMAINING for the δ-phase (as of the σ-glue landing):
+(1) the σ glue is LANDED: k-vs-K generalizations (mergedEntry_of_lt_k,
+    mergeSlice_get_of_lt_k, mergeSlotMap, S1), the σ boundary glue
+    (boundary_facts_σ_of_survivor_slot: M1 + S1 + noSkip_at at the anchor),
+    the σ prelude (merged_prelude_of_lt_k: grp_surj + C1 + M1 + S1), and the
+    σ seam adapter (gek_seam_profileLEk_σ, mirror of the _id form).  The σ
+    floor helper is merged_normalize_rank_ge_k_of_group_ge (members ≥ k ->
+    M1 -> merged value >= k -> S1 -> dense rank >= k; the only non-m member
+    of the group is <k-unfree by C1, and the dichotomy at the anchor position
+    is fresh-or-green = rank p or >= domRank).
+(2) the σ C-cases are half-landed: survivor_slot_eq_grp_of_rightChild_sigma
+    (the set-uniqueness of mergedSet slots: the <k survivor's group is a C1
+    singleton, so the merged entry IS the pruned entry; the merged-normalized
+    slice is disjoint + nonempty forces uniqueness), right_child_lt_k_step_sigma
+    (the chain plumbing), right_child_ge_k_step_sigma (floor + the adapter),
+    and left_child_lt_k_step_sigma (adjacency: u_lc = grp(count(2p)), ψ p =
+    grp(count(2p+1)); the rank compare c1.rank(ψ p) < c1.rank u_lc is
+    VALUE-based via normalize_rank_lt_iff on the merged slice: value(ψ p) =
+    rank p exactly (C1 singleton), value(u_lc) > rank p (members all > rank p:
+    singleton-forced ≥ k or fresh-or-green at the anchor), M1 gives ≥ rank p+1).
+    DIFFERENT from the identity: the merged sets are UNIONS, so the adjacency
+    argument uses the mgn-disjoint carry (posing uniqueness) rather than the
+    slot-set equality directly.
+(3) NEXT: left_child_ge_k_step_sigma (the RC-nonempty branch: monotone +
+    the RC-seam; the RC-empty branch: absorber + the floor + the σ adapter
+    at J = 2p; the floor uses merged_normalize_rank_ge_k_of_group_ge at the
+    LC survivor's group), then step profileMono sigma (the assembly over
+    the four σ C-lemmas + the σ preamble plumbing the run-state coupling)
+    and hmono_step_sigma (the thin wrapper mirroring hmono_step).
+
 
 **PHASE PROGRESS (live):**
 - G-phase LANDED (ebb4794, 76c61e1): the generic helpers — `last_nonempty_before`
