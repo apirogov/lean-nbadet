@@ -2838,6 +2838,113 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [← h_at_i] at h_pos_mono
   exact profileLEk_trans k h_step_mono h_pos_mono
 
+set_option maxHeartbeats 800000 in
+/-- **hmonoσ: per-transition profile monotonicity along the σ-general
+    sequence (the σ mirror of `hmono_step`, WP-M M4.4).**  Thin wrapper:
+    the run-state successor entry feeds `step_profile_monoσ`; the position
+    monotonicity `p ≤ pos_i` is `profile_monotone`; transitivity closes. -/
+lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (i : ℕ) (hi1 : 0 < i)
+    (hdom_i : k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).domRank) :
+    profileLEk k
+      (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+      (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+  let ρ := acceptingRun nba w haccept
+  let ms_i := macroStateSeqσ nba σs ms0 w htrans i
+  let c_i := ms_i.comp
+  have h_rc_i := run_containmentσ nba σs w haccept ms0 hinit htrans i
+  have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- Step 1: ρ(i) is at position pos_i in c_i
+  have h_pos_i : ∃ pos_i : Fin c_i.arity,
+      c_i.idxOf (ρ i) = some pos_i ∧ ρ i ∈ c_i.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact c_i.idxOf_unique (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- profileAtσ i = rankProfile c_i pos_i
+  have h_at_i : profileAtσ nba σs w haccept ms0 hinit htrans i
+      = rankProfile c_i pos_i := by
+    unfold profileAtσ rankProfileOf
+    rw [hidx_i]
+  -- Step 2: ρ(i+1) ∈ setImage(c_i.sets pos_i, w i)
+  have h_img_pos : ρ (i+1) ∈ nba.setImage (c_i.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rho_in_pos_i, h_tr⟩
+  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i
+  have h_img_qt : ρ (i+1) ∈ nba.setImage c_i.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin c_i.arity, reducedSucc nba c_i j (w i))
+      = nba.setImage c_i.Q_t (w i) :=
+    reducedSucc_union_eq_image nba c_i (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  -- Key: p ≤ pos_i (if p > pos_i, then S_{pos_i} ⊆ leftUnion p,
+  -- so setImage(S_{pos_i}) ⊆ setImage(leftUnion p), contradicting reducedSucc)
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : c_i.sets pos_i ⊆ leftUnion c_i p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage (c_i.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion c_i p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : ρ (i+1) ∈ nba.setImage (leftUnion c_i p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  -- Step 4: the σ step monotonicity (the pipeline correspondence)
+  have h_step_mono : profileLEk k
+      (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+      (rankProfile c_i p) :=
+    step_profile_monoσ nba σs w haccept ms0 hinit htrans k i hi1 hdom_i p
+      hp_reduced
+  -- Step 5: Position monotonicity (p ≤ pos_i → profileLEk)
+  have h_pos_mono : profileLEk k (rankProfile c_i p) (rankProfile c_i pos_i) := by
+    have h_at_i' : profileAtσ nba σs w haccept ms0 hinit htrans i
+        = rankProfile c_i pos_i := h_at_i
+    rw [← h_at_i']
+    -- Need: profileLEk k (rankProfile c_i p) (profileAtσ i)
+    -- profileAtσ i = rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i
+    obtain ⟨q_p, hq_p_mem⟩ := Component.nonempty c_i p
+    have hq_p_qt : q_p ∈ c_i.Q_t := by
+      rw [Component.Q_t, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
+    have h_at_q_p : rankProfileOf c_i q_p hq_p_qt = rankProfile c_i p :=
+      rankProfileOf_eq_of_mem c_i q_p hq_p_qt p hq_p_mem
+    have h_at_rho : rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i := by
+      unfold rankProfileOf; rw [hidx_i]
+    rw [show profileAtσ nba σs w haccept ms0 hinit htrans i
+        = rankProfileOf c_i (ρ i) h_rc_i from rfl]
+    rw [h_at_rho]
+    have h_mono := profile_monotone c_i k h_rc_i hq_p_qt
+      pos_i h_rho_in_pos_i p hq_p_mem hp_le
+    rw [h_at_rho, h_at_q_p] at h_mono
+    exact h_mono
+  -- Step 6: Transitivity
+  rw [← h_at_i] at h_pos_mono
+  exact profileLEk_trans k h_step_mono h_pos_mono
+
 /-- **hmono: cross-step profile monotonicity (det:1454–1496).**
     For all i ≥ 1, `profileLEk k (profileAt (i+1)) (profileAt i)`.
     Room-free: the pipeline's k-cut preservation (`step_profile_mono`) needs
