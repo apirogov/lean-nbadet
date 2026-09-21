@@ -436,12 +436,22 @@ REMAINING for the δ-phase (as of the σ-glue landing):
     DIFFERENT from the identity: the merged sets are UNIONS, so the adjacency
     argument uses the mgn-disjoint carry (posing uniqueness) rather than the
     slot-set equality directly.
-(3) NEXT: left_child_ge_k_step_sigma (the RC-nonempty branch: monotone +
-    the RC-seam; the RC-empty branch: absorber + the floor + the σ adapter
-    at J = 2p; the floor uses merged_normalize_rank_ge_k_of_group_ge at the
-    LC survivor's group), then step profileMono sigma (the assembly over
-    the four σ C-lemmas + the σ preamble plumbing the run-state coupling)
-    and hmono_step_sigma (the thin wrapper mirroring hmono_step).
+(3) LANDED: `left_child_ge_k_stepσ` (dcf31ec).  All four σ C-lemmas now exist
+    (`right_child_lt_k_stepσ`/`right_child_ge_k_stepσ` at 6f27233,
+    `left_child_lt_k_stepσ` at 08ac674, `left_child_ge_k_stepσ` at dcf31ec).
+    The C4-σ RC-nonempty branch does the monotone-adjacency dance + the σ
+    right-child ≥k step at u_rc := ⟨grp aR⟩ (the ρ-coupling q_rc ∈ c₁.sets u_rc
+    via mem_mergedEntry_s — the merged set is the UNION of the group members'
+    sets, so the RC survivor's set-containment gives the ρ side directly);
+    the RC-empty branch does the absorber (`prune_absorb_empty_rank_le`) + the
+    fresh/green dichotomy at aL + the group floor helper + the σ adapter at
+    J = 2p.
+(4) NEXT: step_profile_monoσ (the σ assembly over the four σ C-lemmas +
+    the σ preamble plumbing the run-state coupling: hc1_setsσ/hc1_rank_nsσ from
+    the `macroStateSeqσ` transition family at Soundness:211+; the ψσ-package
+    from the hψσ-family; the ρ-coupling from run_containmentσ/profileAtσ),
+    hmono_stepσ (the thin wrapper mirroring hmono_step), and then the
+    ζ-phase zombie-cleanup (the identity copies can potentially retire).
 
 
 **PHASE PROGRESS (live):**
