@@ -2736,4 +2736,136 @@ lemma takeWhile_stop (k : ℕ) (p : List ℕ)
         rw [hxv]
         exact hvlt)
 
+/-- **The takeWhile agreement transport (Lemma A of the level-passing
+    decomposition):** if `a` and `b` agree on their first `j` entries and
+    `a`'s k-block ends strictly before `j`, then the k-blocks of `a` and `b`
+    are equal.  `a`'s block sits inside the agreement prefix (so it equals
+    `b.take nka`); `b`'s boundary value (≥ k, carried by the agreement)
+    pins `b`'s block to the same length. -/
+lemma takeWhile_eq_of_agree_of_lt (k j : ℕ) (a b : List ℕ)
+    (hagree : a.take j = b.take j)
+    (hna : (a.takeWhile (· < k)).length < j) :
+    a.takeWhile (· < k) = b.takeWhile (· < k) := by
+  have hna' : (a.takeWhile (· < k)).length ≤ j := Nat.le_of_lt hna
+  have htw_a : a.takeWhile (· < k) = a.take ((a.takeWhile (· < k)).length) :=
+    takeWhile_eq_take_self k a
+  have htw_b : b.takeWhile (· < k) = b.take ((b.takeWhile (· < k)).length) :=
+    takeWhile_eq_take_self k b
+  have hlena : (a.takeWhile (· < k)).length ≤ a.length := by
+    have h1 := congrArg List.length htw_a
+    have h2 := List.length_take (i := (a.takeWhile (· < k)).length) (l := a)
+    omega
+  have hlenb : (b.takeWhile (· < k)).length ≤ b.length := by
+    have h1 := congrArg List.length htw_b
+    have h2 := List.length_take (i := (b.takeWhile (· < k)).length) (l := b)
+    omega
+  -- the transport: a's block = b.take nka
+  have hmin1 : (a.take j).take ((a.takeWhile (· < k)).length)
+      = a.take ((a.takeWhile (· < k)).length) := by
+    rw [List.take_take, Nat.min_eq_left hna']
+  have hmin2 : (b.take j).take ((a.takeWhile (· < k)).length)
+      = b.take ((a.takeWhile (· < k)).length) := by
+    rw [List.take_take, Nat.min_eq_left hna']
+  have hstep3 : a.takeWhile (· < k) = b.take ((a.takeWhile (· < k)).length) := by
+    calc a.takeWhile (· < k) = a.take ((a.takeWhile (· < k)).length) := htw_a
+      _ = (a.take j).take ((a.takeWhile (· < k)).length) := hmin1.symm
+      _ = (b.take j).take ((a.takeWhile (· < k)).length) := by rw [hagree]
+      _ = b.take ((a.takeWhile (· < k)).length) := hmin2
+  rcases Nat.lt_trichotomy ((b.takeWhile (· < k)).length)
+      ((a.takeWhile (· < k)).length) with hlt | heq | hgt
+  · -- nkb < nka
+    rcases Nat.lt_or_ge b.length ((a.takeWhile (· < k)).length) with hbl | hble
+    · -- nka > b.length: b's block is all of b, hence equals a's block
+      have hclamp : b.take ((a.takeWhile (· < k)).length) = b := by
+        have h1 := List.length_take (i := (a.takeWhile (· < k)).length) (l := b)
+        have h2 : (b.take ((a.takeWhile (· < k)).length)).take b.length
+            = b.take (min b.length ((a.takeWhile (· < k)).length)) := List.take_take
+        rw [Nat.min_eq_left (Nat.le_of_lt hbl)] at h2
+        rw [List.take_length] at h2
+        have h3 : b.length = (b.take ((a.takeWhile (· < k)).length)).length := by
+          rw [h1]; omega
+        rw [h3] at h2
+        rw [List.take_length] at h2
+        exact h2
+      have haw : a.takeWhile (· < k) = b := hstep3.trans hclamp
+      have hall : ∀ x ∈ b, decide (x < k) = true := by
+        intro x hx
+        rw [← haw] at hx
+        exact List.mem_takeWhile_imp (p := fun z => decide (z < k)) hx
+      have hbw : b.takeWhile (· < k) = b := List.takeWhile_eq_self_iff.mpr hall
+      rw [hbw]
+      exact haw
+    · -- nka ≤ b.length: b's boundary at nkb sits inside a's block — contra
+      have hb_lt : (b.takeWhile (· < k)).length < b.length := by omega
+      have hstop := takeWhile_stop k b hb_lt
+      have hbound : (b.takeWhile (· < k)).length
+          < (b.take ((a.takeWhile (· < k)).length)).length := by
+        have h1 := List.length_take (i := (a.takeWhile (· < k)).length) (l := b)
+        omega
+      have hbmem : b[(b.takeWhile (· < k)).length] < k := by
+        have hmem : b[(b.takeWhile (· < k)).length] ∈ a.takeWhile (· < k) := by
+          rw [hstep3]
+          have h1 : b[(b.takeWhile (· < k)).length]
+              = (b.take ((a.takeWhile (· < k)).length))[(b.takeWhile (· < k)).length] := by
+            rw [List.getElem_take]
+          rw [h1]
+          exact List.getElem_mem hbound
+        exact absurd (decide_eq_true_iff.mp
+          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) hmem)) hstop
+      exact absurd hbmem hstop
+  · -- nka = nkb
+    rw [htw_b, heq]
+    exact hstep3
+  · -- nka < nkb
+    rcases Nat.lt_or_ge ((a.takeWhile (· < k)).length) a.length with hlt_a | hge_a
+    · -- a's boundary at nka
+      have hstop := takeWhile_stop k a hlt_a
+      have hblen : (a.takeWhile (· < k)).length < b.length := by omega
+      have hlen_atj : (a.takeWhile (· < k)).length < (a.take j).length := by
+        have h1 := List.length_take (i := j) (l := a)
+        omega
+      have hlen_btj : (a.takeWhile (· < k)).length < (b.take j).length := by
+        have h1 := List.length_take (i := j) (l := b)
+        omega
+      -- a[nka] = b[nka] via the agreement (?-form: the lists differ under the getElem)
+      have hq : (a.take j)[(a.takeWhile (· < k)).length]?
+          = (b.take j)[(a.takeWhile (· < k)).length]? := by rw [hagree]
+      have h1 : (a.take j)[(a.takeWhile (· < k)).length]?
+          = some ((a.take j)[(a.takeWhile (· < k)).length]) :=
+        List.getElem?_eq_getElem hlen_atj
+      have h2 : (b.take j)[(a.takeWhile (· < k)).length]?
+          = some ((b.take j)[(a.takeWhile (· < k)).length]) :=
+        List.getElem?_eq_getElem hlen_btj
+      rw [h1, h2] at hq
+      have hab : a[(a.takeWhile (· < k)).length]
+          = b[(a.takeWhile (· < k)).length] := by
+        have h3 : (a.take j)[(a.takeWhile (· < k)).length]
+            = a[(a.takeWhile (· < k)).length] := by rw [List.getElem_take]
+        have h4 : (b.take j)[(a.takeWhile (· < k)).length]
+            = b[(a.takeWhile (· < k)).length] := by rw [List.getElem_take]
+        rw [← h3, ← h4]
+        rw [Option.some.injEq] at hq
+        exact hq
+      -- b[nka] < k: inside b's block
+      have hbbound : (a.takeWhile (· < k)).length
+          < (b.take ((b.takeWhile (· < k)).length)).length := by
+        have h1 := List.length_take (i := (b.takeWhile (· < k)).length) (l := b)
+        omega
+      have hbmem : b[(a.takeWhile (· < k)).length] < k := by
+        have hmem : b[(a.takeWhile (· < k)).length] ∈ b.takeWhile (· < k) := by
+          rw [htw_b]
+          have h1 : b[(a.takeWhile (· < k)).length]
+              = (b.take ((b.takeWhile (· < k)).length))[(a.takeWhile (· < k)).length] := by
+            rw [List.getElem_take]
+          rw [h1]
+          exact List.getElem_mem hbbound
+        exact decide_eq_true_iff.mp
+          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) hmem)
+      exact absurd (by rw [hab]; exact hbmem) hstop
+    · -- nka = a.length: the takes' lengths contradict hagree
+      have h1 := congrArg List.length hagree
+      have h2 := List.length_take (i := j) (l := a)
+      have h3 := List.length_take (i := j) (l := b)
+      omega
+
 end LeanNbadet.Determinize.Soundness
