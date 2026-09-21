@@ -2900,4 +2900,26 @@ lemma takeWhile_length_le_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
     (p.takeWhile (· < k)).length ≤ (p.takeWhile (· < k')).length :=
   List.IsPrefix.length_le (takeWhile_prefix_of_le k k' p h)
 
+/-- **The k-cut is a prefix of the profile:** `kcut k p <+: p`.  The cut is
+    the below-k block plus (when it exists) the first ≥ k entry —
+    exactly the profile's own prefix up to that entry.  This makes every
+    entry-identification `kcut k p [i] = p[i]` (for `i < |kcut k p|`)
+    immediate. -/
+lemma kcut_prefix_of_self (k : ℕ) (p : List ℕ) : kcut k p <+: p := by
+  unfold kcut
+  by_cases hd : p.dropWhile (· < k) = []
+  · rw [hd, List.append_nil]
+    have hall : ∀ x ∈ p, decide (x < k) = true :=
+      List.dropWhile_eq_nil_iff.mp hd
+    rw [List.takeWhile_eq_self_iff.mpr hall]
+  · obtain ⟨h, t, hd'⟩ := List.exists_cons_of_ne_nil hd
+    have hmatch : (match p.dropWhile (· < k) with
+        | [] => [] | h' :: _ => [h']) = [h] := by rw [hd']
+    rw [hmatch]
+    have hsplit : p.takeWhile (· < k) ++ h :: t = p := by
+      rw [← hd', List.takeWhile_append_dropWhile]
+    refine ⟨t, ?_⟩
+    rw [List.append_assoc, List.singleton_append]
+    exact hsplit
+
 end LeanNbadet.Determinize.Soundness
