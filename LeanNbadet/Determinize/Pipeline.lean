@@ -5925,6 +5925,40 @@ lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k K : ℕ} [Fintype Q]
   have h_ge := normalize_rank_ge_count (mergeSlice ps σ) j'.val hz
   exact Nat.le_trans h_len h_ge
 
+/-- **The group floor lifts (M4.4c δ-phase):** if the position `m` has rank
+    `≥ k`, then the merged-normalized rank at its group is `≥ k` — every
+    other member has rank `≥ k` (a `< k` member would be a C1 singleton,
+    forcing it to be `m`), so M1 gives the merged value `≥ k` and S1 gives
+    the dense rank.  This is the per-site glue for the σ survivor floor. -/
+lemma merged_normalize_rank_ge_k_of_group_ge {ps : PreSlice Q} {k K : ℕ}
+    [Fintype Q]
+    (σ : MergeSpec ps K) (hle : k ≤ K)
+    (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
+    (m : ℕ) (hm : m < ps.length)
+    (hr_m : k ≤ (ps[m]'hm).r)
+    (hG : σ.grp ⟨m, hm⟩ < σ.grpMax + 1) :
+    k ≤ ((normalize (mergeSlice ps σ))[σ.grp ⟨m, hm⟩]'(by
+      rw [normalize_length, mergeSlice_length]; exact hG)).r := by
+  have hmem : ∀ i : Fin ps.length, σ.grp i = σ.grp ⟨m, hm⟩ →
+      k ≤ (ps[i]'i.isLt).r := by
+    intro i hi
+    by_cases heq : (i : ℕ) = m
+    · -- i = m: the assumed floor
+      have hientry : (ps[i]'i.isLt).r = (ps[m]'hm).r := by
+        have hFe : (⟨m, hm⟩ : Fin ps.length) = i := Fin.ext heq.symm
+        subst hFe
+        rfl
+      rw [hientry]
+      exact hr_m
+    · -- i ≠ m: rank < k → singleton → i = m — contra
+      by_contra hfin
+      have hlt : (ps[i]'i.isLt).r < k := by omega
+      have hsingle := σ.lt_k_single i (Nat.lt_of_lt_of_le hlt hle) ⟨m, hm⟩ hi.symm
+      have heq' : (i : ℕ) = m := hsingle.symm
+      omega
+  have hM1 := mergedEntry_ge_of_members_ge σ ⟨σ.grp ⟨m, hm⟩, hG⟩ k hmem
+  exact merged_normalize_rank_ge_k σ hle hquiet ⟨σ.grp ⟨m, hm⟩, hG⟩ hM1
+
 lemma rc_survives_position {poolSize : ℕ}
     [Fintype Q]
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
