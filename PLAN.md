@@ -481,11 +481,26 @@ REMAINING for the δ-phase (as of the σ-glue landing):
     rank' form is false in the A = ∅ regime (domRank defaults to 2|Q|+1), but
     the family only ever instantiates it at v < c.rank j, which is
     unconditionally derivable.  No external callers existed.
-(5) NEXT: ζ-phase — migrate the main soundness engine (the WP-D/WP-B layers
-    that consume step_profile_mono/hmono_step/profileAt) to the σ-general
-    sequence (step_profile_monoσ/hmono_stepσ/profileAtσ), then the
-    zombie-cleanup of the identity copies (step_profile_mono, hmono_step, the
-    identity C-lemmas, macroTransitionMS).
+(5) REVISED ζ-ORDER (Sep 21 2026 — migration does NOT come first).
+    Discovery: the main `soundness` theorem (Soundness:3240) still carries the
+    three crutch hypotheses (hpool_ge_k/hfrozen/hk_pos at 3245–254), and the
+    crutch discharge (the all-RC-nonempty regime kill / route (b) — the
+    WP-D tail items 2–3) is still OPEN at the identity engine.  No
+    unconditional `soundness'` wrapper exists yet.  Migrating now would
+    migrate a conditional whose hardest obligations are still open, and the
+    σ-general WP-D restatements would be wasted if route (b) changes their
+    shapes.  The order:
+    (5a) the crutch discharge at the identity engine (regime kill / route
+    (b)) — the LAST mathematical piece.  Note: route (b) works for ANY
+    admissible engine (the per-transition layer matches at both engines and
+    is strategy-parametrized), so it is engine-independent in statement;
+    (5b) then the migration is mechanical: the σ per-transition layer is
+    complete and room-free; the engine-specific facts need σ-general
+    restatements of ~5 lemmas (macroStateSeqσ-forms of the
+    exists_domRank_k consumers, the priority parity, the green-i.o.);
+    (5c) the zombie-cleanup of the identity copies only after (5b) (the
+    identity engine is the WP-C packaging target — a DPA construction
+    needs a definable engine, e.g. max-collapse or the identity instance).
 
 
 **PHASE PROGRESS (live):**
