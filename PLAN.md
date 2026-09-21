@@ -446,12 +446,24 @@ REMAINING for the δ-phase (as of the σ-glue landing):
     the RC-empty branch does the absorber (`prune_absorb_empty_rank_le`) + the
     fresh/green dichotomy at aL + the group floor helper + the σ adapter at
     J = 2p.
-(4) NEXT: step_profile_monoσ (the σ assembly over the four σ C-lemmas +
-    the σ preamble plumbing the run-state coupling: hc1_setsσ/hc1_rank_nsσ from
-    the `macroStateSeqσ` transition family at Soundness:211+; the ψσ-package
-    from the hψσ-family; the ρ-coupling from run_containmentσ/profileAtσ),
-    hmono_stepσ (the thin wrapper mirroring hmono_step), and then the
-    ζ-phase zombie-cleanup (the identity copies can potentially retire).
+(4) LANDED: step_profile_monoσ (6b7a892) — the σ D1 step-part over
+    macroStateSeqσ/profileAtσ: merged-normalized bridges (definitional
+    through macroTransition/transSliceM/stepMergeSpec), the ψσ-package, the
+    per-position below-rank quiet (v < c.rank j is an old rank by the σ rank
+    density whose RC survives since v < k ≤ domRank), the ρ-coupling via the
+    union-form merged-set transport, dispatch over the four σ C-lemmas.
+    hmono_stepσ (f278b3d) — the thin wrapper (the reducedSucc-leftUnion
+    position-monotonicity argument is strategy-independent).
+    NOTE: the hψσ-family's h_val hypothesis was WEAKENED to the per-position
+    below-rank quiet (v < c.rank j); the full 'every v < k occurs as a pruned
+    rank' form is false in the A = ∅ regime (domRank defaults to 2|Q|+1), but
+    the family only ever instantiates it at v < c.rank j, which is
+    unconditionally derivable.  No external callers existed.
+(5) NEXT: ζ-phase — migrate the main soundness engine (the WP-D/WP-B layers
+    that consume step_profile_mono/hmono_step/profileAt) to the σ-general
+    sequence (step_profile_monoσ/hmono_stepσ/profileAtσ), then the
+    zombie-cleanup of the identity copies (step_profile_mono, hmono_step, the
+    identity C-lemmas, macroTransitionMS).
 
 
 **PHASE PROGRESS (live):**
