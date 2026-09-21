@@ -3782,6 +3782,56 @@ While, `fun x => decide (x < k)` spelling), `List.takeWhile_eq_self_iff`,
 `List.take_sublist`, `List.takeWhile_imp` = `List.mem_takeWhile_imp`.
 The cons-case idiom is the module's own (`kcut_prefix_of_le` at 51-99).
 
+## Route (b): the level-passing lemma — FOUR helpers + Lemma A LANDED (Sep 21)
+All in ProfileTheory.lean, each committed green (0 sorry):
+- `takeWhile_eq_take_self` (5a8e8a9): the takeWhile block is the take of its
+  own length (induction).
+- `takeWhile_stop` (5eb6407): the entry at the block's length is not < k
+  (the boundary that stopped the block); getElem transports via the
+  proof-free ?-form with the value bound as an opaque variable.
+- **Lemma A** `takeWhile_eq_of_agree_of_lt` (e6bea3b): a.take j = b.take j
+  with nka < j implies the k-blocks are EQUAL (a's block sits inside the
+  agreement prefix; b's boundary value pins b's block; three cases —
+  nkb < nka splits on the clamp (nka > b.length: b's block is all of b, so
+  b.takeWhile = b by takeWhile_eq_self) vs the boundary-in-block
+  contradiction; nka < nkb splits on a's boundary vs the take-length
+  contra).
+- `takeWhile_prefix_of_le` + `takeWhile_length_le_of_le` (5bce9d0): the
+  blocks are prefix-monotone in the level.
+- `kcut_prefix_of_self` (582da58): **the k-cut is always a prefix of the
+  profile** — the below-k block plus the first ≥k entry is exactly the
+  profile's own prefix up to that entry; every cut-entry identification
+  `kcut k p [i] = p[i]` (i < |cut|) is now immediate (prefix →
+  `l₁ = l₂.take |l₁|` via List.take_left + getElem_take).
+
+**The main assembly `profileLEk_mono_level` is now fully de-risked** — the
+three cases with ALL pieces in hand:
+- Case 1 (kcut k' a = kcut k' b =: C): nka = nkb via Lemma A at j := |C|
+  (both orientations; the nka = |C| corner: nk'a = |C| forces tailA' absent
+  → the sum gives a.length = nka, symmetric for b).  The k-cuts: takes equal
+  via take_take through C; tails both-present (n < |C|: the boundary values
+  agree via C's entries) or both-absent (n = |C|: nk' = n = |C| → the sums)
+  → A = B.
+- Case 2a (lex at j < m): a.take j = b.take j via the prefix-take fact
+  (A'.take j = a.take j since A' ⊴ a and j ≤ |A'|); a[j] < b[j] via
+  `list_lt_diverge` (module:436) + the prefix-entry identifications; then
+  **`kcut_mono_of_common_prefix_lt` (module:479) finishes directly** — the
+  agree-below-t/differ-at-t machinery ALREADY EXISTS at the kcut level.
+  The degenerate corners (j = nka with the k-tail absent) are excluded by
+  j < m ≤ |A'| (A' = a would force |A'| = j, contradicting j < m).
+- Case 2b (equal takes, |A'| > |B'|): B' = A'.take |B'|; A and B are both
+  prefixes of A', hence comparable; the bad ordering (A ⊊ B) is excluded
+  by the length arithmetic (n = a.length with b's k-tail present forces
+  |B| = n + 1 > |B'| ≥ |A'| = n — contra).
+API notes: `List.take_left : take l₁.length (l₁ ++ l₂) = l₁` (the
+prefix-take fact is a 3-line inline: prefix → l₂ = l₁ ++ t → take via
+take_append); `List.nil_prefix` takes NO explicit argument;
+`List.mem_takeWhile_imp` needs `(p := fun z => decide (z < k))` explicitly
+(the higher-order unification picks a wrong constant otherwise); whole-
+application getElem rewrites are motive-safe (proof-irrelevance), but a
+takeWhile-rewrite inside a goal whose OTHER side's take-length mentions it
+needs the rewrite ORDERED FIRST (or conv_rhs).
+
 ## Landed: the hfrozen reduction (frozen_of_arity_ge)
 `k ≤ arity_i ∧ k ≤ domRank_i ⟹ k ≤ #{slice entries with r < k}` — via rank
 surjectivity + `rc_survives_position_exact` + nodup counting (no (ACT) needed).
