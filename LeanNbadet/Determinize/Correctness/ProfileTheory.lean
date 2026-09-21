@@ -2868,4 +2868,36 @@ lemma takeWhile_eq_of_agree_of_lt (k j : ℕ) (a b : List ℕ)
       have h3 := List.length_take (i := j) (l := b)
       omega
 
+/-- **The takeWhile blocks are prefix-monotone in the cut level:** for
+    `k ≤ k'`, the k-block of `p` is a prefix of the k'-block (the k'-block
+    only extends further right). -/
+lemma takeWhile_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
+    p.takeWhile (· < k) <+: p.takeWhile (· < k') := by
+  induction p with
+  | nil => exact List.nil_prefix
+  | cons x p ih =>
+    rcases Nat.lt_or_ge x k with hx | hx
+    · have hxk' : x < k' := Nat.lt_of_lt_of_le hx h
+      have h1 : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
+        simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
+        exact if_pos trivial
+      have h2 : (x :: p).takeWhile (· < k') = x :: p.takeWhile (· < k') := by
+        simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hxk']
+        exact if_pos trivial
+      rw [h1, h2]
+      obtain ⟨t, ht⟩ := ih
+      exact ⟨t, congrArg (fun l => x :: l) ht⟩
+    · have h1 : (x :: p).takeWhile (· < k) = [] := by
+        simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr
+          (Nat.not_lt.mpr hx)]
+        exact if_neg Bool.false_ne_true
+      rw [h1]
+      exact List.nil_prefix
+
+/-- **The cut positions are monotone in the cut level** (the length form of
+    `takeWhile_prefix_of_le`). -/
+lemma takeWhile_length_le_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
+    (p.takeWhile (· < k)).length ≤ (p.takeWhile (· < k')).length :=
+  List.IsPrefix.length_le (takeWhile_prefix_of_le k k' p h)
+
 end LeanNbadet.Determinize.Soundness
