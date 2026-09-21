@@ -78,6 +78,28 @@ The pipeline order is `step → prune → merge → normalize` (det:1097–1102)
      $\tilde\alpha(l) \in G \Longrightarrow \lsibling(l)+1 \in I_i$
      (det:1273–1281); the subtree of $\ell$ spans indices
      $\lsibling(\ell)+1,\ldots,\ell$ (det:513–515).
+- **Nondeterminism in general (det:1107, 1129–1133, 2403).**  Merge is a
+  LOCAL choice, not a fixed function: the grouping is "not uniquely determined
+  in general" — only the C1/C2 pair constrains it.  The successor "can [be
+  chosen] dynamically, depending on the input or already computed information"
+  (det:2403) — e.g. the check-if-state-already-constructed policy.  The
+  three listed strategies (identity, maximal collapse, Safra emulation) are
+  DETERMINISTIC LOCAL-DATA instances.  The current `MergeStrategy` model
+  (`choose : (ps, k, G) → MergeSpec ps k`) misses both axes.  The
+  general model: (a) `MergeStrategyRel` = admissibility predicate
+  `(ps, k, G, spec) → Prop`; (b) inhabitedness = the identity grouping is
+  always admissible (C1/C2 trivial for singletons), so the relation is total;
+  (c) `macroStateSeqσRel` = inductive relation where `ms(n+1)` is a
+  transition via ANY admitted spec, with `run_containmentσ_rel`/
+  `hmono_lemma_rel` ∀-quantified over admissible sequences; (d) the
+  history-dependent policy = prefix-dependent admission (the relation carries
+  the constructed-so-far space).  The per-transition layer (the σ C-suite,
+  `step_profile_monoσ`, `hmono_stepσ`) SURVIVES UNCHANGED — it is
+  hypothesis-driven and never asks where the spec came from; determinism is
+  baked in only at `macroStateSeqσ` (functional def) and the two preambles'
+  `σs.choose` sites.  (A second benign axis, det:2376: the rank-assignment
+  permutation when closing gaps — "structurally the same tree in any
+  case"; the current code fixes `normalize`'s mapIdx rerank.)
 - Correctness-relevant invariants the proofs actually rely on:
   - (det:1481–1483) merge may NOT modify sets with ranks < $k_i$.
   - (det:1493–1496) prune/merge cannot make the $k_i$-cut shorter: for prune
