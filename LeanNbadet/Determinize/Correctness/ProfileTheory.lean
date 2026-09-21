@@ -2678,4 +2678,62 @@ lemma takeWhile_eq_take_self (k : ℕ) (p : List ℕ) :
       rw [h1]
       rfl
 
+/-- **The takeWhile stops at its length:** if the k-block of `p` is shorter
+    than `p` itself, then the entry of `p` at the block's length is NOT
+    `< k` (it is the first ≥ k entry — the boundary that stopped the
+    block). -/
+lemma takeWhile_stop (k : ℕ) (p : List ℕ)
+    (hlen : (p.takeWhile (· < k)).length < p.length) :
+    ¬ (p[(p.takeWhile (· < k)).length] < k) := by
+  induction p with
+  | nil => simp at hlen
+  | cons x p ih =>
+    by_cases hx : x < k
+    · intro hcon
+      have htw : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
+        simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
+        exact if_pos trivial
+      have hidx : ((x :: p).takeWhile (· < k)).length
+          = (p.takeWhile (· < k)).length + 1 := by
+        rw [htw]; rfl
+      have hmem_lt : (p.takeWhile (· < k)).length < p.length := by
+        have h2 := hlen
+        rw [hidx] at h2
+        have h3 : (x :: p).length = p.length + 1 := rfl
+        omega
+      -- hcon's value, abstracted through the proof-free ?-form
+      obtain ⟨v, hv, hvlt⟩ : ∃ v : ℕ,
+          (x :: p)[((x :: p).takeWhile (· < k)).length]? = some v ∧ v < k :=
+        ⟨(x :: p)[((x :: p).takeWhile (· < k)).length],
+          List.getElem?_eq_getElem hlen, hcon⟩
+      have hv2 : p[(p.takeWhile (· < k)).length]? = some v := by
+        have h1 : (x :: p)[((x :: p).takeWhile (· < k)).length]?
+            = (x :: p)[(p.takeWhile (· < k)).length + 1]? := by rw [hidx]
+        rw [h1, List.getElem?_cons_succ] at hv
+        exact hv
+      have hp : p[(p.takeWhile (· < k)).length] < k := by
+        have h := List.getElem?_eq_getElem (i := (p.takeWhile (· < k)).length)
+          (h := hmem_lt)
+        rw [hv2] at h
+        have heq : v = p[(p.takeWhile (· < k)).length] := by
+          rw [Option.some.injEq] at h
+          exact h
+        exact heq ▸ hvlt
+      exact ih hmem_lt hp
+    · intro hcon
+      have htw : (x :: p).takeWhile (· < k) = [] := by
+        simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx]
+        exact if_neg Bool.false_ne_true
+      have hidx0 : ((x :: p).takeWhile (· < k)).length = 0 := by
+        rw [htw]; rfl
+      obtain ⟨v, hv, hvlt⟩ : ∃ v : ℕ,
+          (x :: p)[((x :: p).takeWhile (· < k)).length]? = some v ∧ v < k :=
+        ⟨(x :: p)[((x :: p).takeWhile (· < k)).length],
+          List.getElem?_eq_getElem hlen, hcon⟩
+      rw [hidx0, List.getElem?_cons_zero] at hv
+      exact hx (by
+        have hxv : x = v := by rw [Option.some.injEq] at hv; exact hv
+        rw [hxv]
+        exact hvlt)
+
 end LeanNbadet.Determinize.Soundness
