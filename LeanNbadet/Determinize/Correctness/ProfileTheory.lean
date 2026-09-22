@@ -2982,4 +2982,43 @@ lemma append_inj_of_length_eq {X Y Z W : List ℕ}
     rw [List.drop_append_eq, hlen, List.drop_append_eq] at h1
     exact h1
 
+/-- **The match-term length bound:** the tail-piece of the k-cut structure
+    (the `match ... with | [] => [] | h :: _ => [h]` term) has length
+    ≤ 1. -/
+lemma match_length_le_one (n : ℕ) (p : List ℕ) :
+    (match p.drop n with
+    | [] => [] | h :: _ => [h]).length ≤ 1 := by
+  cases hd : p.drop n with
+  | nil => simp
+  | cons h t => simp
+
+/-- **The match-term's emptiness characterization:** the tail-piece is
+    empty iff `n ≥ |p|` (the drop is empty exactly then). -/
+lemma match_nil_iff (n : ℕ) (p : List ℕ) :
+    (match p.drop n with
+    | [] => [] | h :: _ => [h]) = [] ↔ p.drop n = [] := by
+  constructor
+  · intro h
+    by_cases hcon : p.drop n = []
+    · exact hcon
+    · obtain ⟨c, t, hd'⟩ := List.exists_cons_of_ne_nil hcon
+      rw [hd'] at h
+      simp at h
+  · intro h
+    rw [h]
+
+/-- **The drop-emptiness bound:** `p.drop n = []` iff `n ≥ |p|`. -/
+lemma drop_nil_iff_le (n : ℕ) (p : List ℕ) :
+    p.drop n = [] ↔ n ≥ p.length := by
+  constructor
+  · intro h
+    rcases Nat.lt_or_ge n p.length with hlt | hge
+    · have h1 : (p.drop n).length = p.length - n := by rw [List.length_drop]
+      have h2 : (p.drop n).length = 0 := by rw [h]; rfl
+      have h3 : 0 < p.length - n := by omega
+      omega
+    · exact hge
+  · intro h
+    exact List.drop_eq_nil_of_le h
+
 end LeanNbadet.Determinize.Soundness
