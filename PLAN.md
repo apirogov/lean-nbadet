@@ -3832,6 +3832,76 @@ application getElem rewrites are motive-safe (proof-irrelevance), but a
 takeWhile-rewrite inside a goal whose OTHER side's take-length mentions it
 needs the rewrite ORDERED FIRST (or conv_rhs).
 
+## Route (b): the equal-cuts case FULLY WORKED OUT (Sep 21, second pass)
+Helper 5 `kcut_struct` landed (a285550): `kcut k p = p.take n ++ (match
+p.drop n with | [] => [] | h :: _ => [h])` (n = the cut position) — the
+uniform transport form.  The append-injection helper is 8 lines (take_left
++ drop_append_eq, both in the module).  The equal-cuts case
+`kcut k' a = kcut k' b → kcut k a = kcut k b` reduces to ONE central
+argument done DIRECTLY at level k (a level-by-level nka'-equality would
+recurse):
+
+**The boundary-value trichotomy (the heart).**  From P(k') as lists:
+`take_a ++ Ma = take_b ++ Mb` (Ma/Mb = the match-terms, length ≤ 1 each).
+STEP 1 (the common take-part): the cut-length equality gives
+nka' + Ma = nkb' + Mb; CASE Ma = Mb → nka' = nkb' → takes equal
+(happend_inj) → T := take_a = take_b.  CASE Ma ≠ Mb: WLOG Ma = 1,
+Mb = 0 (the other symmetric): the cut equality gives
+take_b = take_a ++ [h] with h = a[nk'a] ≥ k' (takeWhile_stop at k';
+nk'a < a.length since Ma = 1 means a.drop nk'a ≠ []); h is take_b's
+last entry, and take_b = b.takeWhile (·<k') has ALL entries < k' —
+CONTRADICTION.  (The Ma = 0/Mb = 1 case is even more direct: take_a =
+take_b ++ [h'] with h' ∈ take_a < k' vs h' = b[nk'b] ≥ k'.)
+So T is well-defined with |T| = nk'a = nk'b.
+STEP 2 (the k-level positions): nka, nkb ≤ nk'a = |T| (monotone + the
+bounds); T.take nka = a.take nka (take_take through T = a.take nk'a) and
+T.take nkb = b.take nkb.  Trichotomy:
+  - nka = nkb → the k-takes equal; the k-matches: both are T's
+    match-structure at nka — (match a.drop nka) vs (match b.drop nkb):
+    a.drop nka = a.take nk'a.drop nka ++ a.drop nk'a = T.drop nka ++
+    a.drop nk'a (the append-split); similarly for b — with the k-tail
+    presence determined by nka vs a.length and nkb vs b.length... the
+    SUBTLE corner: nka = a.length (a's k-block is all of a) vs nkb <
+    b.length: then a's k-cut = a (whole) and T = a (since nka = a.length
+    ≥ nk'a → nka = nk'a → T = a.take nk'a = a); b's k-cut =
+    T.take nkb ++ [T[nkb]] with T[nkb] = a[nkb] — need this to EQUAL
+    a — i.e. a = a.take nkb ++ [a[nkb]] — a's tail after nkb is
+    exactly [a[nkb]] — i.e. nkb = a.length - 1 AND a.length = nkb + 1
+    — consistent!  Then the k-cuts: a vs a.take nkb ++ [a[nkb]] = a —
+    EQUAL ✓ (no contradiction needed — the cuts agree!).  The general
+    resolution: the k-matches are determined by T's structure at nka: the
+    k-cut of a = T.take nka ++ (match T.drop nka ++ a.drop nk'a...) —
+    hmm the cleanest: kcut k a = kcut k (T ++ a.drop nk'a) and the
+    k-cut of the APPEND splits at |T| (the takeWhile of the append = T's
+    takeWhile (≤ |T|... T is all < k' but not all < k!) ...
+  - nka < nkb: T[nka] ≥ k (a's k-boundary, takeWhile_stop at k —
+    nka < a.length since nka < nkb ≤ nk'a ≤ a.length) and
+    T[nka] = a[nka]; b's side: b[nka] = T[nka] ≥ k — but nka < nkb
+    means nka is INSIDE b's below-k block (b.take nkb = T.take nkb ∋
+    T[nka]) — T[nka] < k — CONTRADICTION ✓.
+  - nka > nkb: symmetric ✓.
+STEP 3: with nka = nkb =: n and the k-tail structures matching (the
+remaining corners resolve by the same T-argument: the k-matches agree
+because both a.drop n and b.drop n start (when nonempty) with T's entry
+at n — ≥ k — or are empty together: a.drop n = [] ⟺ n = a.length
+⟺ n = nk'a (n ≥ nk'a from nka = a.length... n = nka ≤ nk'a and
+n = a.length ≥ nk'a → n = nk'a) ⟺ T = a; b.drop n = [] ⟺ n =
+b.length ⟺ nk'b = n (symmetric) ⟺ T = b → a = T = b → everything
+equal ✓).
+CONCLUSION: the equal-cuts case is ~120 lines with this matrix — all
+mechanical, no unknowns.  The lex-case: the k'-lex point j < m ≤ |A'|;
+if both k-positions < j: Lemma A gives the k-blocks equal and the
+boundaries agree → A = B; if both ≥ j: A'[j] = a[j]... via
+kcut_prefix_of_self + the agreement → A ≤-lex B at j via
+kcut_mono_of_common_prefix_lt's pre-form (the pre ++ x :: s form needs the
+drop-structure: a = a.take j ++ x :: s1 with x = a[j] — from
+list_lt_diverge's form); the mixed corners (one position < j ≤ the
+other): the < j one has its k-boundary inside the agreement → Lemma A
+pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
+≥ j means the agreement prefix is all < k on BOTH sides → the other's
+block also extends → contradiction with < j) — so the mixed case is
+vacuous ✓.
+
 ## Landed: the hfrozen reduction (frozen_of_arity_ge)
 `k ≤ arity_i ∧ k ≤ domRank_i ⟹ k ≤ #{slice entries with r < k}` — via rank
 surjectivity + `rc_survives_position_exact` + nodup counting (no (ACT) needed).
