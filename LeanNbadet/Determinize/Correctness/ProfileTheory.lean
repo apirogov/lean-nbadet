@@ -3021,4 +3021,208 @@ lemma drop_nil_iff_le (n : ℕ) (p : List ℕ) :
   · intro h
     exact List.drop_eq_nil_of_le h
 
+/-- **STEP 1a of the equal-cuts case (the cut positions agree):** if the
+    k'-cuts of `a` and `b` are equal (as lists), the k'-cut positions agree.
+
+    The heart: if `nka' < nkb'`, the cut-length arithmetic forces
+    `|Ma| = 1, |Mb| = 0`; the common cut-entry at `nka'` decodes to
+    `a[nka'] ≥ k'` (a's boundary) on `a`'s side and `b[nka'] < k'`
+    (inside `b`'s below-k' block) on `b`'s side — contradiction. -/
+lemma cut_pos_eq_of_cut_eq (k' : ℕ) (a b : List ℕ) :
+    kcut k' a = kcut k' b →
+    (a.takeWhile (· < k')).length = (b.takeWhile (· < k')).length := by
+  intro heq
+  set nka' := (a.takeWhile (· < k')).length with hnka'
+  set nkb' := (b.takeWhile (· < k')).length with hnkb'
+  -- the cut structures restated at the set-atoms
+  have hsk_a : kcut k' a = a.take nka'
+      ++ (match a.drop nka' with
+        | [] => [] | h :: _ => [h]) := by
+    rw [hnka']
+    exact kcut_struct k' a
+  have hsk_b : kcut k' b = b.take nkb'
+      ++ (match b.drop nkb' with
+        | [] => [] | h :: _ => [h]) := by
+    rw [hnkb']
+    exact kcut_struct k' b
+  -- the length arithmetic
+  have hclen : (kcut k' a).length = (kcut k' b).length :=
+    congrArg List.length heq
+  have hMa_len : (match a.drop nka' with
+      | [] => [] | h :: _ => [h]).length ≤ 1 := match_length_le_one nka' a
+  have hMb_len : (match b.drop nkb' with
+      | [] => [] | h :: _ => [h]).length ≤ 1 := match_length_le_one nkb' b
+  have hMa_nil : (match a.drop nka' with
+      | [] => [] | h :: _ => [h]).length = 0 ↔ nka' ≥ a.length := by
+    rw [List.length_eq_zero_iff, match_nil_iff, drop_nil_iff_le]
+  have hMb_nil : (match b.drop nkb' with
+      | [] => [] | h :: _ => [h]).length = 0 ↔ nkb' ≥ b.length := by
+    rw [List.length_eq_zero_iff, match_nil_iff, drop_nil_iff_le]
+  have hsplit_a : nka' + (match a.drop nka' with
+      | [] => [] | h :: _ => [h]).length = (kcut k' a).length := by
+    rw [hsk_a, List.length_append, List.length_take,
+      Nat.min_eq_left (List.Sublist.length_le
+        (List.takeWhile_sublist (fun x => decide (x < k'))))]
+  have hsplit_b : nkb' + (match b.drop nkb' with
+      | [] => [] | h :: _ => [h]).length = (kcut k' b).length := by
+    rw [hsk_b, List.length_append, List.length_take,
+      Nat.min_eq_left (List.Sublist.length_le
+        (List.takeWhile_sublist (fun x => decide (x < k'))))]
+  have hsum : nka' + (match a.drop nka' with
+      | [] => [] | h :: _ => [h]).length
+      = nkb' + (match b.drop nkb' with
+      | [] => [] | h :: _ => [h]).length := by
+    rw [hsplit_a, hsplit_b, hclen]
+  have hle_a : nka' ≤ a.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
+  have hle_b : nkb' ≤ b.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
+  by_contra hcon
+  push Not at hcon
+  have hne : nka' ≠ nkb' := hcon
+  rcases Nat.lt_or_ge nka' nkb' with hlt | hge
+  · -- nka' < nkb'
+    have hMa1 : (match a.drop nka' with
+        | [] => [] | h :: _ => [h]).length = 1 := by
+      rcases Nat.eq_zero_or_pos (match a.drop nka' with
+        | [] => [] | h :: _ => [h]).length with h0 | hp
+      · rw [h0] at hsum; omega
+      · omega
+    have hMb0 : (match b.drop nkb' with
+        | [] => [] | h :: _ => [h]).length = 0 := by omega
+    rw [hMb_nil] at hMb0
+    have hnka_lt : nka' < a.length := by omega
+    have hstop := takeWhile_stop k' a hnka_lt
+    have hcent : (kcut k' a)[nka']? = (kcut k' b)[nka']? := by
+      rw [heq]
+    have hLlen : nka' < (kcut k' a).length := by omega
+    have hRlen : nka' < (kcut k' b).length := by omega
+    -- LHS decodes to a[nka']
+    have hLdec : (kcut k' a)[nka']? = some (a[nka']) := by
+      rcases hdropA : a.drop nka' with _ | ⟨c, t⟩
+      · rw [hdropA] at hMa1; simp at hMa1
+      · have hMa1' : (match a.drop nka' with
+          | [] => [] | h :: _ => [h]) = [c] := by rw [hdropA]
+        have h1 : (kcut k' a)[nka']? = (a.take nka' ++ [c])[nka']? := by
+          rw [hsk_a, hMa1']
+        rw [h1, List.getElem?_append, List.length_take,
+          Nat.min_eq_left (List.Sublist.length_le
+            (List.takeWhile_sublist (fun x => decide (x < k')))),
+          if_neg (by omega : ¬ (nka' < nka'))]
+        rw [Nat.sub_self, List.getElem?_cons_zero]
+        -- the cons-head is c; c = a[nka'] by the drop-entry transport
+        have h5 : (a.drop nka')[0]? = a[nka']? := by
+          rw [List.getElem?_drop, Nat.add_zero]
+        rw [hdropA, List.getElem?_cons_zero] at h5
+        have h6 : c = a[nka'] := by
+          rw [List.getElem?_eq_getElem hnka_lt] at h5
+          rw [Option.some.injEq] at h5
+          exact h5
+        rw [h6]
+    -- RHS decodes to b[nka']
+    have hRdec : (kcut k' b)[nka']? = some (b[nka']) := by
+      have h1 : (kcut k' b)[nka']? = (b.take nkb'
+          ++ (match b.drop nkb' with
+            | [] => [] | h :: _ => [h]))[nka']? := by rw [hsk_b]
+      have htk : nka' < (b.take nkb').length := by
+        rw [List.length_take]
+        have h1 := hle_b
+        omega
+      rw [h1, List.getElem?_append, if_pos htk,
+        List.getElem?_eq_getElem htk]
+      congr 1
+      exact List.getElem_take
+    have hRlt : b[nka'] < k' := by
+      have htw_b : b.take nkb' = b.takeWhile (· < k') := by
+        rw [hnkb']
+        exact (takeWhile_eq_take_self k' b).symm
+      have htk2 : nka' < (b.take nkb').length := by
+        rw [List.length_take]
+        have h1 := hle_b
+        omega
+      have hmem : b[nka'] ∈ b.takeWhile (· < k') := by
+        rw [← htw_b]
+        exact (List.getElem_take (xs := b) (j := nkb') (i := nka')).symm ▸
+          (List.getElem_mem htk2)
+      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
+        (p := fun z => decide (z < k')) hmem)
+    rw [hLdec, hRdec] at hcent
+    have haeq : a[nka'] = b[nka'] := by
+      rw [Option.some.injEq] at hcent
+      exact hcent
+    exact hstop (haeq ▸ hRlt)
+  · -- nka' > nkb': the symmetric argument (roles of a/b swapped)
+    have hMb1 : (match b.drop nkb' with
+        | [] => [] | h :: _ => [h]).length = 1 := by
+      rcases Nat.eq_zero_or_pos (match b.drop nkb' with
+        | [] => [] | h :: _ => [h]).length with h0 | hp
+      · rw [h0] at hsum; omega
+      · omega
+    have hMa0 : (match a.drop nka' with
+        | [] => [] | h :: _ => [h]).length = 0 := by omega
+    rw [hMa_nil] at hMa0
+    have hnkb_lt : nkb' < b.length := by omega
+    have hstop_b := takeWhile_stop k' b hnkb_lt
+    have hcent : (kcut k' a)[nkb']? = (kcut k' b)[nkb']? := by
+      rw [heq]
+    have hLlen : nkb' < (kcut k' a).length := by omega
+    have hRlen : nkb' < (kcut k' b).length := by omega
+    -- RHS decodes to b[nkb'] (the boundary)
+    have hRdec : (kcut k' b)[nkb']? = some (b[nkb']) := by
+      rcases hdropB : b.drop nkb' with _ | ⟨c, t⟩
+      · rw [hdropB] at hMb1; simp at hMb1
+      · have hMb1' : (match b.drop nkb' with
+          | [] => [] | h :: _ => [h]) = [c] := by rw [hdropB]
+        have h1 : (kcut k' b)[nkb']? = (b.take nkb' ++ [c])[nkb']? := by
+          rw [hsk_b, hMb1']
+        rw [h1, List.getElem?_append, List.length_take,
+          Nat.min_eq_left (List.Sublist.length_le
+            (List.takeWhile_sublist (fun x => decide (x < k')))),
+          if_neg (by omega : ¬ (nkb' < nkb')),
+          Nat.sub_self, List.getElem?_cons_zero]
+        -- the cons-head is c; c = b[nkb'] by the drop-entry transport
+        have h5 : (b.drop nkb')[0]? = b[nkb']? := by
+          rw [List.getElem?_drop, Nat.add_zero]
+        rw [hdropB, List.getElem?_cons_zero] at h5
+        have h6 : c = b[nkb'] := by
+          rw [List.getElem?_eq_getElem hnkb_lt] at h5
+          rw [Option.some.injEq] at h5
+          exact h5
+        rw [h6]
+    -- LHS decodes to a[nkb'] < k'
+    have hLdec : (kcut k' a)[nkb']? = some (a[nkb']) := by
+      have h1 : (kcut k' a)[nkb']? = (a.take nka'
+          ++ (match a.drop nka' with
+            | [] => [] | h :: _ => [h]))[nkb']? := by rw [hsk_a]
+      rw [show (match a.drop nka' with
+        | [] => [] | h :: _ => [h]) = [] from by
+        rw [match_nil_iff, drop_nil_iff_le]
+        exact hMa0, List.append_nil] at h1
+      have htkA : nkb' < (a.take nka').length := by
+        rw [List.length_take]
+        have hlea := hle_a
+        omega
+      rw [h1, List.getElem?_eq_getElem htkA]
+      congr 1
+      exact List.getElem_take
+    have hLlt : a[nkb'] < k' := by
+      have htw_a : a.take nka' = a.takeWhile (· < k') := by
+        rw [hnka']
+        exact (takeWhile_eq_take_self k' a).symm
+      have htkA2 : nkb' < (a.take nka').length := by
+        rw [List.length_take]
+        have hlea := hle_a
+        omega
+      have hmem : a[nkb'] ∈ a.takeWhile (· < k') := by
+        rw [← htw_a]
+        exact (List.getElem_take (xs := a) (j := nka') (i := nkb')).symm ▸
+          (List.getElem_mem htkA2)
+      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
+        (p := fun z => decide (z < k')) hmem)
+    rw [hLdec, hRdec] at hcent
+    have hbeq : a[nkb'] = b[nkb'] := by
+      rw [Option.some.injEq] at hcent
+      exact hcent
+    exact hstop_b (hbeq ▸ hLlt)
+
 end LeanNbadet.Determinize.Soundness
