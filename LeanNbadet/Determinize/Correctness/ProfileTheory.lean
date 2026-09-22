@@ -2968,4 +2968,18 @@ lemma kcut_struct (k : ℕ) (p : List ℕ) :
   rw [hdropn]
   conv_lhs => rw [takeWhile_eq_take_self]
 
+/-- **The append-injection helper:** if `X ++ Z = Y ++ W` and
+    `|X| = |Y|`, then `X = Y` and `Z = W`.  (`take_left` splits the take
+    part, `drop_append_eq` the tail.) -/
+lemma append_inj_of_length_eq {X Y Z W : List ℕ}
+    (hApp : X ++ Z = Y ++ W) (hlen : X.length = Y.length) :
+    X = Y ∧ Z = W := by
+  refine ⟨?_, ?_⟩
+  · have h1 : (X ++ Z).take X.length = (Y ++ W).take X.length := by rw [hApp]
+    rw [List.take_left, hlen, List.take_left] at h1
+    exact h1
+  · have h1 : (X ++ Z).drop X.length = (Y ++ W).drop X.length := by rw [hApp]
+    rw [List.drop_append_eq, hlen, List.drop_append_eq] at h1
+    exact h1
+
 end LeanNbadet.Determinize.Soundness
