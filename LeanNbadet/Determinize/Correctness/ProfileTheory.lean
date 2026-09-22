@@ -2922,4 +2922,50 @@ lemma kcut_prefix_of_self (k : ℕ) (p : List ℕ) : kcut k p <+: p := by
     rw [List.append_assoc, List.singleton_append]
     exact hsplit
 
+/-- **The cut-structure fact (the assembly's uniform transport):** the k-cut
+    of `p` is `p.take n ++ [p[n]]` where `n := (p.takeWhile (· < k)).length`
+    (when `n < |p|`), and `kcut k p = p` (when `n = |p|`; all entries < k).
+    The cut position n is the first ≥ k index, and the boundary value is
+    `p[n]` itself — carried from `takeWhile_stop`. -/
+lemma kcut_struct (k : ℕ) (p : List ℕ) :
+    kcut k p = p.take ((p.takeWhile (· < k)).length)
+      ++ (match p.drop ((p.takeWhile (· < k)).length) with
+          | [] => [] | h :: _ => [h]) := by
+  have key : ∀ q : List ℕ, q.drop ((q.takeWhile (fun x => decide (x < k))).length)
+      = q.dropWhile (fun x => decide (x < k)) := by
+    intro q
+    induction q with
+    | nil => simp [List.dropWhile]
+    | cons x q ih =>
+      by_cases hx : x < k
+      · have htw : (x :: q).takeWhile (fun z => decide (z < k))
+            = x :: q.takeWhile (fun z => decide (z < k)) := by
+          simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
+          exact if_pos trivial
+        have hlen : ((x :: q).takeWhile (fun z => decide (z < k))).length
+            = (q.takeWhile (fun z => decide (z < k))).length + 1 := by
+          rw [htw]; rfl
+        have hdw : (x :: q).dropWhile (fun z => decide (z < k))
+            = q.dropWhile (fun z => decide (z < k)) := by
+          simp only [List.dropWhile_cons, decide_eq_true_iff.mpr hx]
+          exact if_pos trivial
+        rw [hlen, hdw]
+        show q.drop ((q.takeWhile (fun z => decide (z < k))).length)
+            = q.dropWhile (fun z => decide (z < k))
+        exact ih
+      · have htw : (x :: q).takeWhile (fun z => decide (z < k)) = [] := by
+          simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx,
+            if_neg Bool.false_ne_true]
+        have hlen : ((x :: q).takeWhile (fun z => decide (z < k))).length = 0 := by
+          rw [htw]; rfl
+        have hdw : (x :: q).dropWhile (fun z => decide (z < k)) = x :: q := by
+          simp only [List.dropWhile_cons, decide_eq_false_iff_not.mpr hx,
+            if_neg Bool.false_ne_true]
+        rw [hlen, hdw]
+        rfl
+  have hdropn := key p
+  unfold kcut
+  rw [hdropn]
+  conv_lhs => rw [takeWhile_eq_take_self]
+
 end LeanNbadet.Determinize.Soundness
