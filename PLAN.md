@@ -3902,6 +3902,55 @@ pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
 block also extends → contradiction with < j) — so the mixed case is
 vacuous ✓.
 
+## Route (b) step 4+5 in-flight state (Sep 21, reverted to c991268 — next session's opener)
+`kcut_eq_of_le_of_eq` (STEP 2: kcut k' a = kcut k' b → kcut k a = kcut k b)
+is ~90% assembled.  GREEN pieces (in the reverted drafts, re-derivable):
+- hpos (STEP 1's conclusion) + the set-atoms + the cut-structures (the
+  `rw [hnka']; exact kcut_struct k' a`-idiom).
+- hlenA/hlenB (the take-lengths = the cut positions) + hinj (the
+  append-injection via `rw [hlenA, hlenB, hpos']`) + hT (the common
+  take-part) + hle1/hle2/hle_a/hle_b/hle_a'/hle_b' (the six bounds) +
+  hks_a/hks_b (the k-cut structures).
+- The hlt branch (nka < nkb) FULLY GREEN: hTval via the ?-level transport
+  (`congrArg (fun l => l[nka]?) hT` + the some-decode — the getElem-notation
+  inside congrArg's motive CANNOT be elaborated (l is a metavar); the
+  ?-level transport avoids all index-proofs) + hblt via the htwb-bridge +
+  hstop.  The hgt branch mirrors it (also green in the drafts).
+- htake (the nka=nkb branch) GREEN: the 3-step calc (hstep1: take_take +
+  min_eq_left hle1; middle: `congrArg (fun l => l.take nka) hT` — no
+  index-proofs; hstep3: heqk + take_take + min_eq_left hle2).  CALC STEPS
+  MUST NOT have `by`-blocks spanning lines (the := by + next-line rw
+  parse-breaks); pre-build each step as a named have.
+- hdropA/hdropB GREEN via the standalone `drop_split_at` helper (a.drop n =
+  (a.take m).drop n ++ a.drop m for n ≤ m ≤ |a|; proof: `conv_lhs => rw
+  [hsplit]; exact h1` with h1 : `(X ++ Y).drop n = X.drop n ++ Y` via
+  `List.drop_append` + the length-clamp have + `List.drop_zero` — NOT
+  drop_append_eq (that's take-length-only)).
+- hinj2 (the k'-tails agree) + hemptyA (the k'-drops' emptiness agrees —
+  else hinj2 is [] = [h] — false).
+- The nka=nkb branch's hheads (the k-drop heads agree): ~90% done.  The
+  structure: by_cases hTlt : nka < nk'a — (a) both heads are T's entry at
+  nka (the hcent3-transport: `congrArg (fun l => l[nka]?) hT` + decode via
+  getElem?_eq_getElem + hlenA'/hlenB' + the some-inj — then the
+  getElem_take-symm closes); (b) nka = nk'a — the T-tails are empty
+  (hTdropA/B via drop_eq_nil_of_le + the min-clamps; the b-side needs
+  heqk INSIDE the min-clamp's omega-context: `rw [List.length_take,
+  Nat.min_eq_left hle_b']; omega` with heqk in scope) — then the heads
+  are a.drop nk'a's and b.drop nk'b's — agreeing by hinj2's
+  singleton-heads (the hcA'/hcB'-rw + some-inj).
+- The hmatch assembly: the match-terms agree (the heads + the emptiness)
+  → `rw [hmatch]` closes.
+THE REMAINING GAP: the hheads-block's rw-chain keeps slipping — the
+`rw [hdropA, hdropB, getElem?_append, getElem?_append]`-chain produces
+cascades (the hdropA-rw hits the a-side, the hdropB-rw the b-side, then
+the append-rws — but the error-contexts showed cross-side take-atoms).
+NEXT SESSION: write hheads as a 2-step calc with hstep-haves (each
+`rw [hdropX]` in its OWN have, pre-built), then the if_pos/if_neg
+branches INSIDE each step's by-block (never across the calc's :=), then
+hmatch, then `rw [hmatch]`.  After kcut_eq_of_le_of_eq lands:
+profileLEk_mono_level = the disjunction (the equal-cuts half + the
+lex-half via kcut_mono_of_common_prefix_lt — both fully specified).
+
 ## Landed: the hfrozen reduction (frozen_of_arity_ge)
 `k ≤ arity_i ∧ k ≤ domRank_i ⟹ k ≤ #{slice entries with r < k}` — via rank
 surjectivity + `rc_survives_position_exact` + nodup counting (no (ACT) needed).
