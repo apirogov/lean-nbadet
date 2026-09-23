@@ -3225,4 +3225,314 @@ lemma cut_pos_eq_of_cut_eq (k' : ℕ) (a b : List ℕ) :
       exact hcent
     exact hstop_b (hbeq ▸ hLlt)
 
+/-- **The drop-split helper:** `a.drop n = (a.take m).drop n ++ a.drop m`
+    for `n ≤ m ≤ |a|` (the append-split through the intermediate take). -/
+lemma drop_split_at (a : List ℕ) (n m : ℕ) (h1 : n ≤ m) (h2 : m ≤ a.length) :
+    a.drop n = (a.take m).drop n ++ a.drop m := by
+  have h1' : (a.take m ++ a.drop m).drop n
+      = (a.take m).drop n ++ a.drop m := by
+    have hlen : n - (a.take m).length = 0 := by
+      rw [List.length_take]
+      omega
+    rw [List.drop_append, hlen, List.drop_zero]
+  have hsplit : a = a.take m ++ a.drop m := (List.take_append_drop m a).symm
+  conv_lhs => rw [hsplit]
+  exact h1'
+
+/-- **STEP 2 of the equal-cuts case (the k-cuts agree):** if the k'-cuts of
+    `a` and `b` are equal (`k ≤ k'`), the k-cuts are equal.  With the
+    cut positions agreed (STEP 1), the take-parts agree (append-injection;
+    the take lengths are the cut positions themselves), and the k-structures
+    unfold identically: the k-boundary values are the common take-part's
+    entries at the k-positions, and the trichotomy on the k-positions is
+    killed by the boundary-value contradiction. -/
+lemma kcut_eq_of_le_of_eq (k k' : ℕ) (a b : List ℕ) (h : k ≤ k')
+    (heq : kcut k' a = kcut k' b) :
+    kcut k a = kcut k b := by
+  -- the cut positions agree (STEP 1)
+  have hpos := cut_pos_eq_of_cut_eq k' a b heq
+  set nka := (a.takeWhile (· < k)).length with hnka
+  set nkb := (b.takeWhile (· < k)).length with hnkb
+  set nk'a := (a.takeWhile (· < k')).length with hnka'
+  set nk'b := (b.takeWhile (· < k')).length with hnkb'
+  have hpos' : nk'a = nk'b := hpos
+  -- the cut structures at the set-atoms
+  have hsk_a : kcut k' a = a.take nk'a
+      ++ (match a.drop nk'a with
+        | [] => [] | hh :: _ => [hh]) := by
+    rw [hnka']; exact kcut_struct k' a
+  have hsk_b : kcut k' b = b.take nk'b
+      ++ (match b.drop nk'b with
+        | [] => [] | hh :: _ => [hh]) := by
+    rw [hnkb']; exact kcut_struct k' b
+  rw [hsk_a, hsk_b] at heq
+  -- the take lengths are the cut positions
+  have hlenA : (a.take nk'a).length = nk'a := by
+    rw [List.length_take, Nat.min_eq_left (List.Sublist.length_le
+      (List.takeWhile_sublist (fun x => decide (x < k'))))]
+  have hlenB : (b.take nk'b).length = nk'b := by
+    rw [List.length_take, Nat.min_eq_left (List.Sublist.length_le
+      (List.takeWhile_sublist (fun x => decide (x < k'))))]
+  -- the append-injection gives the common take-part and the tails
+  have hinj := append_inj_of_length_eq heq (by rw [hlenA, hlenB, hpos'])
+  have hT : a.take nk'a = b.take nk'b := hinj.1
+  have hinj2 : (match a.drop nk'a with
+      | [] => [] | hh :: _ => [hh])
+      = (match b.drop nk'b with
+      | [] => [] | hh :: _ => [hh]) := hinj.2
+  -- the k-level facts
+  have hle1 : nka ≤ nk'a := takeWhile_length_le_of_le k k' a h
+  have hle2 : nkb ≤ nk'b := takeWhile_length_le_of_le k k' b h
+  have hle_a : nka ≤ a.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k)))
+  have hle_b : nkb ≤ b.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k)))
+  have hle_a' : nk'a ≤ a.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
+  have hle_b' : nk'b ≤ b.length :=
+    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
+  have hlenA' : (a.take nk'a).length = nk'a := hlenA
+  have hlenB' : (b.take nk'b).length = nk'b := hlenB
+  -- the k'-drops' emptiness agrees (else hinj2 is [] = [h] — false)
+  have hemptyA : a.drop nk'a = [] ↔ b.drop nk'b = [] := by
+    constructor
+    · intro hE
+      rw [hE] at hinj2
+      by_contra hcon
+      obtain ⟨c, t, hc⟩ := List.exists_cons_of_ne_nil hcon
+      rw [show (match b.drop nk'b with
+        | [] => [] | hh :: _ => [hh]) = [c] from by rw [hc]] at hinj2
+      simp at hinj2
+    · intro hE
+      rw [hE] at hinj2
+      by_contra hcon
+      obtain ⟨c, t, hc⟩ := List.exists_cons_of_ne_nil hcon
+      rw [show (match a.drop nk'a with
+        | [] => [] | hh :: _ => [hh]) = [c] from by rw [hc]] at hinj2
+      simp at hinj2
+  -- the k-cut structures
+  have hks_a : kcut k a = a.take nka
+      ++ (match a.drop nka with
+        | [] => [] | hh :: _ => [hh]) := by
+    rw [hnka]; exact kcut_struct k a
+  have hks_b : kcut k b = b.take nkb
+      ++ (match b.drop nkb with
+        | [] => [] | hh :: _ => [hh]) := by
+    rw [hnkb]; exact kcut_struct k b
+  -- the trichotomy on the k-positions
+  rcases Nat.lt_trichotomy nka nkb with hlt | heqk | hgt
+  · -- nka < nkb: T[nka] ≥ k (a's boundary) vs < k (inside b's block) — contra
+    exfalso
+    have hnka_lt : nka < a.length := by omega
+    have hstop := takeWhile_stop k a hnka_lt
+    -- the entry transport at the ?-level (no index-proofs), then decode
+    have hcent2 : (a.take nk'a)[nka]? = (b.take nk'b)[nka]? :=
+      congrArg (fun l : List ℕ => l[nka]?) hT
+    rw [List.getElem?_eq_getElem (by rw [hlenA]; omega),
+      List.getElem?_eq_getElem (by rw [hlenB]; omega)] at hcent2
+    rw [Option.some.injEq] at hcent2
+    have h1 : a[nka] = (a.take nk'a)[nka] :=
+      (List.getElem_take (xs := a) (j := nk'a) (i := nka)).symm
+    have h2 : b[nka] = (b.take nk'b)[nka] :=
+      (List.getElem_take (xs := b) (j := nk'b) (i := nka)).symm
+    have hTval : a[nka] = b[nka] := by
+      calc a[nka] = (a.take nk'a)[nka] := h1
+        _ = (b.take nk'b)[nka] := hcent2
+        _ = b[nka] := h2.symm
+    have htwb : b.take nkb = b.takeWhile (· < k) := by
+      rw [hnkb]; exact (takeWhile_eq_take_self k b).symm
+    have hblt : b[nka] < k := by
+      have hmem : b[nka] ∈ b.take nkb := by
+        rw [← List.getElem_take (xs := b) (j := nkb) (i := nka)
+          (h := by rw [List.length_take]; omega)]
+        exact List.getElem_mem (by
+          rw [List.length_take]
+          have h3 := hle_b
+          omega)
+      have hmem' : b[nka] ∈ b.takeWhile (· < k) := by
+        rw [← htwb]
+        exact hmem
+      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
+        (p := fun z => decide (z < k)) hmem')
+    exact hstop (hTval ▸ hblt)
+  · -- nka = nkb: the structures unfold identically
+    have htake : a.take nka = b.take nkb := by
+      have hstep1 : a.take nka = (a.take nk'a).take nka := by
+        rw [List.take_take, Nat.min_eq_left hle1]
+      have hstep3 : (b.take nk'b).take nka = b.take nkb := by
+        rw [heqk, List.take_take, Nat.min_eq_left hle2]
+      calc a.take nka = (a.take nk'a).take nka := hstep1
+        _ = (b.take nk'b).take nka :=
+          congrArg (fun l : List ℕ => l.take nka) hT
+        _ = b.take nkb := hstep3
+    have hdropA : a.drop nka
+        = (a.take nk'a).drop nka ++ a.drop nk'a :=
+      drop_split_at a nka nk'a (by omega) (by omega)
+    have hdropB : b.drop nkb
+        = (b.take nk'b).drop nkb ++ b.drop nk'b :=
+      drop_split_at b nkb nk'b (by omega) (by omega)
+    -- the heads of the k-drops agree (as ?-entries)
+    have hheads : (a.drop nka)[0]? = (b.drop nkb)[0]? := by
+      by_cases hTlt : nka < nk'a
+      · -- nka < |T|: both heads are T's entry at nka
+        have htk : nka < (a.take nk'a).length := by
+          rw [hlenA']; omega
+        have htk' : nka < (b.take nk'b).length := by
+          rw [hlenB']; omega
+        have hstep1 : (a.drop nka)[0]?
+            = ((a.take nk'a).drop nka ++ a.drop nk'a)[0]? := by rw [hdropA]
+        have hstep3 : ((b.take nk'b).drop nkb ++ b.drop nk'b)[0]?
+            = (b.drop nkb)[0]? := by rw [hdropB]
+        -- the T-tail heads agree (the common take-part's tails)
+        have hTdrop : (a.take nk'a).drop nka = (b.take nk'b).drop nkb := by
+          calc (a.take nk'a).drop nka = (b.take nk'b).drop nka :=
+              congrArg (fun l : List ℕ => l.drop nka) hT
+            _ = (b.take nk'b).drop nkb := by rw [heqk]
+        -- the T-tails are nonempty (nka < |T|)
+        have hTne : 0 < ((a.take nk'a).drop nka).length := by
+          have hL : (a.take nk'a).length = nk'a := by
+            rw [List.length_take]; exact Nat.min_eq_left hle_a'
+          have hD : (a.take nk'a).drop nka ≠ [] := by
+            intro hE
+            have h1 : nka ≥ (a.take nk'a).length := by
+              have h9 : ((a.take nk'a).drop nka).length
+                  = (a.take nk'a).length - nka := by
+                rw [List.length_drop]
+              rw [hE] at h9
+              simp at h9
+              omega
+            omega
+          have h2 : ((a.take nk'a).drop nka).length ≠ 0 := by
+            intro h0
+            rw [List.length_eq_zero_iff] at h0
+            exact hD h0
+          omega
+        have hTne' : 0 < ((b.take nk'b).drop nkb).length := by
+          rw [← hTdrop]
+          exact hTne
+        have hheadA : ((a.take nk'a).drop nka ++ a.drop nk'a)[0]?
+            = ((a.take nk'a).drop nka)[0]? := by
+          rw [List.getElem?_append, if_pos hTne]
+        have hheadB : ((b.take nk'b).drop nkb ++ b.drop nk'b)[0]?
+            = ((b.take nk'b).drop nkb)[0]? := by
+          rw [List.getElem?_append, if_pos hTne']
+        have hstep2 : ((a.take nk'a).drop nka ++ a.drop nk'a)[0]?
+            = ((b.take nk'b).drop nkb ++ b.drop nk'b)[0]? := by
+          rw [hheadA, hheadB, hTdrop]
+        calc (a.drop nka)[0]?
+            = ((a.take nk'a).drop nka ++ a.drop nk'a)[0]? := hstep1
+          _ = ((b.take nk'b).drop nkb ++ b.drop nk'b)[0]? := hstep2
+          _ = (b.drop nkb)[0]? := hstep3
+      · -- nka = nk'a: the T-tails are empty — the heads are the k'-drops'
+        -- heads — agreeing by hinj2
+        have hTdropA : (a.take nk'a).drop nka = [] := by
+          have hL : nka ≥ (a.take nk'a).length := by
+            rw [List.length_take, Nat.min_eq_left hle_a']
+            omega
+          exact List.drop_eq_nil_of_le hL
+        have hTdropB : (b.take nk'b).drop nkb = [] := by
+          have hL : nkb ≥ (b.take nk'b).length := by
+            rw [List.length_take, Nat.min_eq_left hle_b']
+            omega
+          exact List.drop_eq_nil_of_le hL
+        have hstep1 : (a.drop nka)[0]?
+            = ((a.take nk'a).drop nka ++ a.drop nk'a)[0]? := by rw [hdropA]
+        have hstep3 : ((b.take nk'b).drop nkb ++ b.drop nk'b)[0]?
+            = (b.drop nkb)[0]? := by rw [hdropB]
+        rw [hstep1]
+        rw [← hstep3]
+        rw [hTdropA, hTdropB, List.nil_append, List.nil_append]
+        by_cases hEA : a.drop nk'a = []
+        · rw [hEA]
+          rw [show b.drop nk'b = [] from hemptyA.mp hEA]
+        · obtain ⟨c, t, hcA⟩ := List.exists_cons_of_ne_nil hEA
+          obtain ⟨d, s, hcB⟩ := List.exists_cons_of_ne_nil
+            (fun hE => hEA (by rw [hemptyA]; exact hE))
+          rw [hcA, hcB, List.getElem?_cons_zero, List.getElem?_cons_zero]
+          -- the heads c and d agree (hinj2's singleton-heads)
+          have hcd : c = d := by
+            have hcA' : (match a.drop nk'a with
+              | [] => [] | hh :: _ => [hh]) = [c] := by rw [hcA]
+            have hcB' : (match b.drop nk'b with
+              | [] => [] | hh :: _ => [hh]) = [d] := by rw [hcB]
+            rw [hcA', hcB'] at hinj2
+            simp at hinj2
+            exact hinj2
+          rw [hcd]
+    -- the match-terms agree (the heads agree and the emptiness agrees)
+    have hmatchA : a.drop nka = [] ↔ b.drop nkb = [] := by
+      constructor
+      · intro hE
+        rw [hE] at hheads
+        simp only [List.getElem?_nil] at hheads
+        by_contra hcon
+        obtain ⟨c, t, hc⟩ := List.exists_cons_of_ne_nil hcon
+        rw [hc, List.getElem?_cons_zero] at hheads
+        simp at hheads
+      · intro hE
+        rw [hE] at hheads
+        simp only [List.getElem?_nil] at hheads
+        by_contra hcon
+        obtain ⟨c, t, hc⟩ := List.exists_cons_of_ne_nil hcon
+        rw [hc, List.getElem?_cons_zero] at hheads
+        simp at hheads
+    have hmatch' : (match a.drop nkb with
+        | [] => [] | hh :: _ => [hh])
+        = (match b.drop nkb with
+        | [] => [] | hh :: _ => [hh]) := by
+      by_cases hEA : a.drop nkb = []
+      · have hEA' : a.drop nka = [] := by
+          have h9 : a.drop nkb = [] := hEA
+          rw [← congrArg (fun n => a.drop n) heqk] at h9
+          exact h9
+        rw [hEA, hmatchA.mp hEA']
+      · obtain ⟨c, t, hcA⟩ := List.exists_cons_of_ne_nil hEA
+        have hEB : b.drop nkb ≠ [] := by
+          intro hE
+          rw [← congrArg (fun n => a.drop n) heqk] at hEA
+          exact hEA (hmatchA.mpr hE)
+        obtain ⟨d, s, hcB⟩ := List.exists_cons_of_ne_nil hEB
+        have hcent4 : (a.drop nkb)[0]? = (b.drop nkb)[0]? := by
+          rw [← congrArg (fun n => a.drop n) heqk]
+          exact hheads
+        rw [hcA, hcB, List.getElem?_cons_zero, List.getElem?_cons_zero] at hcent4
+        rw [Option.some.injEq] at hcent4
+        rw [hcA, hcB]
+        rw [hcent4]
+    rw [hks_a, hks_b, htake, heqk, hmatch']
+  · -- nka > nkb: symmetric
+    exfalso
+    have hnkb_lt : nkb < b.length := by omega
+    have hstop := takeWhile_stop k b hnkb_lt
+    -- the entry transport at the ?-level (no index-proofs), then decode
+    have hcent2 : (b.take nk'b)[nkb]? = (a.take nk'a)[nkb]? :=
+      congrArg (fun l : List ℕ => l[nkb]?) hT.symm
+    rw [List.getElem?_eq_getElem (by rw [hlenB]; omega),
+      List.getElem?_eq_getElem (by rw [hlenA]; omega)] at hcent2
+    rw [Option.some.injEq] at hcent2
+    have h1 : b[nkb] = (b.take nk'b)[nkb] :=
+      (List.getElem_take (xs := b) (j := nk'b) (i := nkb)).symm
+    have h2 : a[nkb] = (a.take nk'a)[nkb] :=
+      (List.getElem_take (xs := a) (j := nk'a) (i := nkb)).symm
+    have hTval : b[nkb] = a[nkb] := by
+      calc b[nkb] = (b.take nk'b)[nkb] := h1
+        _ = (a.take nk'a)[nkb] := hcent2
+        _ = a[nkb] := h2.symm
+    have htwa : a.take nka = a.takeWhile (· < k) := by
+      rw [hnka]; exact (takeWhile_eq_take_self k a).symm
+    have hblt : a[nkb] < k := by
+      have hmem : a[nkb] ∈ a.take nka := by
+        rw [← List.getElem_take (xs := a) (j := nka) (i := nkb)
+          (h := by rw [List.length_take]; omega)]
+        exact List.getElem_mem (by
+          rw [List.length_take]
+          have h3 := hle_a
+          omega)
+      have hmem' : a[nkb] ∈ a.takeWhile (· < k) := by
+        rw [← htwa]
+        exact hmem
+      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
+        (p := fun z => decide (z < k)) hmem')
+    exact hstop (hTval ▸ hblt)
+
 end LeanNbadet.Determinize.Soundness
