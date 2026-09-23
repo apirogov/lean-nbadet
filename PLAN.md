@@ -3902,6 +3902,65 @@ pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
 block also extends → contradiction with < j) — so the mixed case is
 vacuous ✓.
 
+## Route (b) step 6 LANDED + step 7 (the lex-case) state (Sep 22)
+STEP 4+5 DONE: `kcut_eq_of_le_of_eq` committed (a8dd758) — the equal-cuts
+case complete.  The pieces that landed: drop_split_at, the hlt/hgt
+branches (the ?-level congrArg transports + takeWhile_stop), htake (the
+take_take + min_eq_left calc), hdropA/hdropB, hinj2, hemptyA, the
+hheads' both branches (the nka<nk'a one via the if_pos-form hTne +
+hcentA/hcentB/hstep2; the nka=nk'a one via hTdropA/hTdropB + nil_append
++ hinj2's singleton-heads via simp), hmatchA (the none-vs-some
+contradictions via simp), the final rw (htake BEFORE heqk — the order
+matters; the hmatch'-have with the POST-heqk form).
+
+STEP 7 (the lex-case) drafted ~200 lines, NOT landed (reverted — the
+index-proof friction).  The draft (/tmp/step6.txt, all pieces
+probe-verified individually):
+- `takeOfPrefix (p a) (j) (h : p <+: a) (hj : j ≤ |p|) : a.take j =
+  p.take j` — the IsPrefix-obtain gives `p ++ s = a` (FLIPPED!) so the
+  rw is `← hs` not `hs`.
+- `drop_cons_getElem (a) (i) (h : i < |a|) : a.drop i = a[i] :: a.drop
+  (i+1)` — the hne-have FIRST, then `List.exists_cons_of_ne_nil hne`
+  (NOT a by-block — the ?m-metavar disease); the hq-route via
+  `List.getElem?_drop` (PROOF-FREE: `(a.drop i)[j]? = a[i+j]?`) +
+  `congrArg (fun n => a[n]?) (i+0=i)` + `getElem?_eq_getElem (i < |a|)`
+  — NOT getElem_drop (its h is implicit; the h6-rewrite at hget causes
+  motive disease); the h3 (s = a.drop (i+1)) via `rw [List.drop_drop,
+  hc]; simp`.
+- `kcut_mono_at_divergence (k) (a b) (j) (hjA : j < |a|) (hjB : j < |b|)
+  (hstructA : a = a.take j ++ a[j] :: a.drop (j+1)) (hstructB : b =
+  a.take j ++ b[j] :: b.drop (j+1)) (hlt : a[j] < b[j])` — the
+  hstructB's pre is the A-side's take (SHARED — else the ← hstructB
+  rw misses); the hres-construction needs the entries as explicit haves
+  (`a[j]'hjA`) and the rw's SEPARATE (`rw [← hstructA] at hres; rw
+  [← hstructB] at hres`).
+- `profileLEk_of_profileLT_lex` — the rcases hplt FIRST (the Or's
+  .1-projection fails on the let-form), then list_lt_diverge (the
+  hlen-omega), hlenA/hlenB (omega after length_take — min_eq_right's
+  arg-order: the length_take's min is `min n l.length`), hjm, the
+  hTA/hTB/hDA/hDB/hDA'/hDB' (drop_split_at), hagree (the takeOfPrefix
+  chain — the prefix-arg is `kcut_prefix_of_self k' a`, NOT
+  kcut_prefix_of_le which gives `kcut k a <+: kcut k' a`), the
+  hxA/hyB-entries via hposA/hposB (the `0 < ((kcut k' a).take m).drop
+  j).length` — the hlenA in the omega's context) + hcentA/hcentB (the
+  FORWARD hDA + getElem?_append + if_pos hposA), the hpentA/hpentB
+  (the getElem_take's h is IMPLICIT: `@List.getElem_take ℕ (kcut k'
+  a) (j+1) j (by rw [List.length_take]; omega)`; the hlen-haves give
+  `j < |kcut k' a|`), hltAB (the `Nat.lt_of_lt_of_eq
+  (Nat.lt_of_eq_of_lt hxA.symm hlt) hyB` after the ← hpentA/←
+  hpentB-rewrites), hstructA/hstructB (the calc's hdropA-transport +
+  hDA'/hDB').
+REMAINING FRICTION: the getElem-index-proofs' omega-needs (`j < |kcut
+k' a|` must be IN the omega's context via the hlen-haves BEFORE the
+@-applications); the takeOfPrefix's hj (j+1 ≤ |kcut k' a| — the
+hlen-have in scope).  NEXT SESSION: re-apply the draft + fix the
+remaining index-proofs (~2-3 build-cycles), then the both-≥-j case is
+DONE (kcut_mono_at_divergence finishes directly); the both-< case
+(nka,nkb < j): the k-blocks equal via Lemma A + the boundary-values
+agree (a[nka] = b[nka] via the agreement-takes) → the cuts equal; the
+mixed corners: vacuous (the agreement prefix all-<k forces both
+takeWhile blocks past j).
+
 ## Route (b) step 4+5 in-flight state (Sep 21, reverted to c991268 — next session's opener)
 `kcut_eq_of_le_of_eq` (STEP 2: kcut k' a = kcut k' b → kcut k a = kcut k b)
 is ~90% assembled.  GREEN pieces (in the reverted drafts, re-derivable):
