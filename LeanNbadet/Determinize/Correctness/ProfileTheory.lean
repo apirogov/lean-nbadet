@@ -3535,4 +3535,291 @@ lemma kcut_eq_of_le_of_eq (k k' : ℕ) (a b : List ℕ) (h : k ≤ k')
         (p := fun z => decide (z < k)) hmem')
     exact hstop (hTval ▸ hblt)
 
+
+/-- **The prefix-take transport:** if `p` is a prefix of `a`, the first `j`
+    entries of `a` (for `j ≤ |p|`) are exactly `p.take j`. -/
+lemma takeOfPrefix (p a : List ℕ) (j : ℕ) (h : p <+: a) (hj : j ≤ p.length) :
+    a.take j = p.take j := by
+  obtain ⟨s, hs⟩ := h
+  rw [← hs, List.take_append]
+  have h1 : j - p.length = 0 := by omega
+  rw [h1, List.take_zero, List.append_nil]
+
+/-- **The drop-cons structure:** for `i < |a|`, the drop at `i` starts with
+    the `i`-th entry and continues with the drop at `i+1`. -/
+lemma drop_cons_getElem (a : List ℕ) (i : ℕ) (h : i < a.length) :
+    a.drop i = a[i] :: a.drop (i+1) := by
+  have hne : (a.drop i).length ≠ 0 := by
+    have h1 : (a.drop i).length = a.length - i := by rw [List.length_drop]
+    omega
+  have hne' : a.drop i ≠ [] := by
+    intro hE
+    have h2 : (a.drop i).length = 0 := by rw [hE]; rfl
+    rw [h2] at hne
+    omega
+  obtain ⟨x, s, hc⟩ := List.exists_cons_of_ne_nil hne'
+  rw [hc]
+  have hq1 : (a.drop i)[0]? = some x := by rw [hc, List.getElem?_cons_zero]
+  have hq2 : (a.drop i)[0]? = some a[i] := by
+    rw [List.getElem?_drop]
+    rw [congrArg (fun n : ℕ => a[n]?) (show i + 0 = i by omega)]
+    rw [List.getElem?_eq_getElem h]
+  rw [hq2] at hq1
+  rw [Option.some.injEq] at hq1
+  rw [← hq1]
+  have h3 : a.drop (i+1) = s := by
+    have h4 : a.drop (i+1) = (a.drop i).drop 1 := by
+      rw [List.drop_drop, Nat.add_comm]
+    rw [h4, hc]
+    simp
+  rw [h3]
+
+/-- **The k-cut monotonicity at a divergence point:** if `a` and `b` agree on
+    their first `j` entries and `a[j] < b[j]` (with the cons-structures at
+    `j`, sharing the agreement prefix), the k-cuts are profileLE-comparable
+    (the shared-prefix cons-structure feeds
+    `kcut_mono_of_common_prefix_lt` directly). -/
+lemma kcut_mono_at_divergence (k : ℕ) (a b : List ℕ) (j : ℕ)
+    (hjA : j < a.length) (hjB : j < b.length)
+    (hstructA : a = a.take j ++ a[j] :: a.drop (j+1))
+    (hstructB : b = a.take j ++ b[j] :: b.drop (j+1)) (hlt : a[j] < b[j]) :
+    kcut k a = kcut k b ∨ profileLT (kcut k a) (kcut k b) := by
+  have hres := kcut_mono_of_common_prefix_lt k (a.take j) a[j] b[j]
+    (a.drop (j+1)) (b.drop (j+1)) hlt
+  rw [← hstructA] at hres
+  rw [← hstructB] at hres
+  exact hres
+
+/-- **STEP 3a of the level-passing lemma (the strict-lex half):** if the
+    k'-cuts of `a` and `b` diverge lex-strictly at a point inside their
+    common length (`(kcut k' a).take m < (kcut k' b).take m` at
+    `m = min |kcut k' a| |kcut k' b|`), then the k-cuts are
+    profileLE-comparable.  The divergence point `j` gives the agreement
+    prefix `a.take j = b.take j` (both cuts are prefixes of the profiles)
+    and the diverging entries `a[j] < b[j]` (the cut-entries are the
+    profile-entries at `j`), and `kcut_mono_at_divergence` finishes. -/
+lemma profileLEk_of_lex (k k' : ℕ) (a b : List ℕ) (h : k ≤ k')
+    (hlex : (kcut k' a).take (min (kcut k' a).length (kcut k' b).length)
+        < (kcut k' b).take (min (kcut k' a).length (kcut k' b).length)) :
+    profileLEk k a b := by
+  obtain ⟨j, x, y, hj, htakes, hlt, hdropA, hdropB⟩ :=
+    list_lt_diverge hlex (by
+      have h1 : ((kcut k' a).take (min (kcut k' a).length
+          (kcut k' b).length)).length
+          = min (kcut k' a).length (kcut k' b).length := by
+        rw [List.length_take]; omega
+      rw [h1]
+      have h2 : ((kcut k' b).take (min (kcut k' a).length
+          (kcut k' b).length)).length
+          = min (kcut k' a).length (kcut k' b).length := by
+        rw [List.length_take]; omega
+      rw [h2])
+  -- the min-atoms and the j-bounds
+  have hminA : min (kcut k' a).length (kcut k' b).length
+      ≤ (kcut k' a).length := Nat.min_le_left _ _
+  have hminB : min (kcut k' a).length (kcut k' b).length
+      ≤ (kcut k' b).length := Nat.min_le_right _ _
+  have hlenA : ((kcut k' a).take (min (kcut k' a).length
+      (kcut k' b).length)).length = min (kcut k' a).length (kcut k' b).length := by
+    rw [List.length_take]; omega
+  have hjm : j < min (kcut k' a).length (kcut k' b).length := by omega
+  -- the take/drop simplifications
+  have hTA : ((kcut k' a).take (min (kcut k' a).length (kcut k' b).length)).take j
+      = (kcut k' a).take j := by
+    rw [List.take_take, Nat.min_eq_left (by omega)]
+  have hTB : ((kcut k' b).take (min (kcut k' a).length (kcut k' b).length)).take j
+      = (kcut k' b).take j := by
+    rw [List.take_take, Nat.min_eq_left (by omega)]
+  have hDA : (kcut k' a).drop j
+      = ((kcut k' a).take (min (kcut k' a).length (kcut k' b).length)).drop j
+        ++ (kcut k' a).drop (min (kcut k' a).length (kcut k' b).length) :=
+    drop_split_at (kcut k' a) j (min (kcut k' a).length (kcut k' b).length)
+      (by omega) hminA
+  have hDB : (kcut k' b).drop j
+      = ((kcut k' b).take (min (kcut k' a).length (kcut k' b).length)).drop j
+        ++ (kcut k' b).drop (min (kcut k' a).length (kcut k' b).length) :=
+    drop_split_at (kcut k' b) j (min (kcut k' a).length (kcut k' b).length)
+      (by omega) hminB
+  have hDA' : (kcut k' a).drop (j+1)
+      = ((kcut k' a).take (min (kcut k' a).length (kcut k' b).length)).drop (j+1)
+        ++ (kcut k' a).drop (min (kcut k' a).length (kcut k' b).length) :=
+    drop_split_at (kcut k' a) (j+1) (min (kcut k' a).length (kcut k' b).length)
+      (by omega) hminA
+  have hDB' : (kcut k' b).drop (j+1)
+      = ((kcut k' b).take (min (kcut k' a).length (kcut k' b).length)).drop (j+1)
+        ++ (kcut k' b).drop (min (kcut k' a).length (kcut k' b).length) :=
+    drop_split_at (kcut k' b) (j+1) (min (kcut k' a).length (kcut k' b).length)
+      (by omega) hminB
+  -- the agreement at j (both cuts are prefixes of the profiles)
+  have hagree : a.take j = b.take j := by
+    have h1 : a.take j = (kcut k' a).take j := takeOfPrefix _ _ _
+      (kcut_prefix_of_self k' a) (by omega)
+    have h2 : b.take j = (kcut k' b).take j := takeOfPrefix _ _ _
+      (kcut_prefix_of_self k' b) (by omega)
+    calc a.take j = (kcut k' a).take j := h1
+      _ = ((kcut k' a).take (min (kcut k' a).length
+            (kcut k' b).length)).take j := by rw [hTA]
+      _ = ((kcut k' b).take (min (kcut k' a).length
+            (kcut k' b).length)).take j := htakes
+      _ = (kcut k' b).take j := by rw [hTB]
+      _ = b.take j := by rw [h2]
+  -- the entries: x = ((kcut k' a).drop j)[0], y = ((kcut k' b).drop j)[0]
+  have hposA : 0 < (((kcut k' a).take (min (kcut k' a).length
+      (kcut k' b).length)).drop j).length := by
+    have h1 : (((kcut k' a).take (min (kcut k' a).length
+        (kcut k' b).length)).drop j).length
+        = ((kcut k' a).take (min (kcut k' a).length
+        (kcut k' b).length)).length - j := by rw [List.length_drop]
+    rw [hlenA] at h1
+    omega
+  have hposB : 0 < (((kcut k' b).take (min (kcut k' a).length
+      (kcut k' b).length)).drop j).length := by
+    have h1 : (((kcut k' b).take (min (kcut k' a).length
+        (kcut k' b).length)).drop j).length
+        = ((kcut k' b).take (min (kcut k' a).length
+        (kcut k' b).length)).length - j := by rw [List.length_drop]
+    have hlenB : ((kcut k' b).take (min (kcut k' a).length
+        (kcut k' b).length)).length = min (kcut k' a).length
+        (kcut k' b).length := by rw [List.length_take]; omega
+    rw [hlenB] at h1
+    omega
+  have hdropjA : 0 < ((kcut k' a).drop j).length := by
+    have h1 : ((kcut k' a).drop j).length
+        = (((kcut k' a).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j).length
+          + ((kcut k' a).drop (min (kcut k' a).length
+          (kcut k' b).length)).length := by
+      rw [hDA, List.length_append]
+    omega
+  have hdropjB : 0 < ((kcut k' b).drop j).length := by
+    have h1 : ((kcut k' b).drop j).length
+        = (((kcut k' b).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j).length
+          + ((kcut k' b).drop (min (kcut k' a).length
+          (kcut k' b).length)).length := by
+      rw [hDB, List.length_append]
+    omega
+  have hxA : x = ((kcut k' a).drop j)[0] := by
+    have hq : some x = ((kcut k' a).drop j)[0]? := by
+      have hx1 : some x = (((kcut k' a).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j)[0]? := by
+        rw [hdropA, List.getElem?_cons_zero]
+      have hx2 : ((kcut k' a).drop j)[0]?
+          = (((kcut k' a).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j)[0]? := by
+        rw [hDA, List.getElem?_append, if_pos hposA]
+      rw [← hx2] at hx1
+      exact hx1
+    rw [List.getElem?_eq_getElem hdropjA] at hq
+    rw [Option.some.injEq] at hq
+    exact hq
+  have hyB : y = ((kcut k' b).drop j)[0] := by
+    have hq : some y = ((kcut k' b).drop j)[0]? := by
+      have hy1 : some y = (((kcut k' b).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j)[0]? := by
+        rw [hdropB, List.getElem?_cons_zero]
+      have hy2 : ((kcut k' b).drop j)[0]?
+          = (((kcut k' b).take (min (kcut k' a).length
+          (kcut k' b).length)).drop j)[0]? := by
+        rw [hDB, List.getElem?_append, if_pos hposB]
+      rw [← hy2] at hy1
+      exact hy1
+    rw [List.getElem?_eq_getElem hdropjB] at hq
+    rw [Option.some.injEq] at hq
+    exact hq
+  -- the cut lengths are bounded by the profile lengths
+  have hcutlenA : (kcut k' a).length ≤ a.length := by
+    obtain ⟨t, ht⟩ := kcut_prefix_of_self k' a
+    have h1 := congrArg List.length ht
+    rw [List.length_append] at h1
+    omega
+  have hcutlenB : (kcut k' b).length ≤ b.length := by
+    obtain ⟨t, ht⟩ := kcut_prefix_of_self k' b
+    have h1 := congrArg List.length ht
+    rw [List.length_append] at h1
+    omega
+  -- the prefix-entries: (kcut k' a)[j] = a[j], (kcut k' b)[j] = b[j]
+  -- the drop-head identifications: the cut's drop at j starts with the
+  -- cut's entry at j
+  have hdropheadA : ((kcut k' a).drop j)[0] = (kcut k' a)[j] :=
+    @List.getElem_drop ℕ (kcut k' a) j 0 hdropjA
+  have hdropheadB : ((kcut k' b).drop j)[0] = (kcut k' b)[j] :=
+    @List.getElem_drop ℕ (kcut k' b) j 0 hdropjB
+  -- the drop-transport through the cut-prefix: a.drop n decomposes through
+  -- the cut (the cut is a's prefix of length |cut|)
+  have hcutA : a.take (kcut k' a).length = kcut k' a := by
+    rw [takeOfPrefix (kcut k' a) a (kcut k' a).length
+      (kcut_prefix_of_self k' a) (by omega), List.take_length]
+  have hcutB : b.take (kcut k' b).length = kcut k' b := by
+    rw [takeOfPrefix (kcut k' b) b (kcut k' b).length
+      (kcut_prefix_of_self k' b) (by omega), List.take_length]
+  have hadjA : a.drop j = (kcut k' a).drop j ++ a.drop (kcut k' a).length := by
+    have h1 := drop_split_at a j (kcut k' a).length (by omega) hcutlenA
+    rw [hcutA] at h1
+    exact h1
+  have hadjA' : a.drop (j+1)
+      = (kcut k' a).drop (j+1) ++ a.drop (kcut k' a).length := by
+    have h1 := drop_split_at a (j+1) (kcut k' a).length (by omega) hcutlenA
+    rw [hcutA] at h1
+    exact h1
+  have hadjB : b.drop j = (kcut k' b).drop j ++ b.drop (kcut k' b).length := by
+    have h1 := drop_split_at b j (kcut k' b).length (by omega) hcutlenB
+    rw [hcutB] at h1
+    exact h1
+  have hadjB' : b.drop (j+1)
+      = (kcut k' b).drop (j+1) ++ b.drop (kcut k' b).length := by
+    have h1 := drop_split_at b (j+1) (kcut k' b).length (by omega) hcutlenB
+    rw [hcutB] at h1
+    exact h1
+  -- the prefix-entries: (kcut k' a)[j] = a[j], (kcut k' b)[j] = b[j]
+  -- (the heads of the drops agree: a.drop j continues the cut's drop)
+  have hheadA' : 0 < (a.drop j).length := by
+    have h1 : (a.drop j).length = a.length - j := by rw [List.length_drop]
+    omega
+  have hheadB' : 0 < (b.drop j).length := by
+    have h1 : (b.drop j).length = b.length - j := by rw [List.length_drop]
+    omega
+  have hpentA : (kcut k' a)[j] = a[j] := by
+    have h3 : (a.drop j)[0]? = ((kcut k' a).drop j)[0]? := by
+      rw [hadjA, List.getElem?_append, if_pos hdropjA]
+    rw [List.getElem?_eq_getElem hheadA', List.getElem?_eq_getElem hdropjA] at h3
+    rw [Option.some.injEq] at h3
+    have h4 : (a.drop j)[0] = a[j] := @List.getElem_drop ℕ a j 0 hheadA'
+    exact hdropheadA.symm.trans (h3.symm.trans h4)
+  have hpentB : (kcut k' b)[j] = b[j] := by
+    have h3 : (b.drop j)[0]? = ((kcut k' b).drop j)[0]? := by
+      rw [hadjB, List.getElem?_append, if_pos hdropjB]
+    rw [List.getElem?_eq_getElem hheadB', List.getElem?_eq_getElem hdropjB] at h3
+    rw [Option.some.injEq] at h3
+    have h4 : (b.drop j)[0] = b[j] := @List.getElem_drop ℕ b j 0 hheadB'
+    exact hdropheadB.symm.trans (h3.symm.trans h4)
+  -- the divergence: a[j] < b[j]
+  have hltAB : a[j] < b[j] := by
+    rw [← hpentA, ← hpentB]
+    calc (kcut k' a)[j] = ((kcut k' a).drop j)[0] := hdropheadA.symm
+      _ = x := hxA.symm
+      _ < y := hlt
+      _ = ((kcut k' b).drop j)[0] := hyB
+      _ = (kcut k' b)[j] := hdropheadB
+  -- the cons-structures at j
+  have hstructA : a = a.take j ++ a[j] :: a.drop (j+1) := by
+    have h1 : a.drop j = x :: a.drop (j+1) := by
+      rw [hadjA, hDA, hdropA, List.cons_append, List.cons_append,
+        ← hDA', hadjA']
+    have h2 : a.take j ++ a.drop j = a := List.take_append_drop j a
+    calc a = a.take j ++ a.drop j := h2.symm
+      _ = a.take j ++ (x :: a.drop (j+1)) := by rw [h1]
+      _ = a.take j ++ a[j] :: a.drop (j+1) := by rw [hxA, hdropheadA, hpentA]
+  have hstructB : b = a.take j ++ b[j] :: b.drop (j+1) := by
+    have h1 : b.drop j = y :: b.drop (j+1) := by
+      rw [hadjB, hDB, hdropB, List.cons_append, List.cons_append,
+        ← hDB', hadjB']
+    have h2 : b.take j ++ b.drop j = b := List.take_append_drop j b
+    calc b = b.take j ++ b.drop j := h2.symm
+      _ = b.take j ++ (y :: b.drop (j+1)) := by rw [h1]
+      _ = b.take j ++ b[j] :: b.drop (j+1) := by rw [hyB, hdropheadB, hpentB]
+      _ = a.take j ++ b[j] :: b.drop (j+1) := by rw [hagree]
+  exact Or.symm (kcut_mono_at_divergence k a b j (by omega) (by omega)
+    hstructA hstructB hltAB)
+
 end LeanNbadet.Determinize.Soundness
