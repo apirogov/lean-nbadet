@@ -2966,6 +2966,30 @@ lemma hmono_lemma
   intro i hi
   exact hmono_step nba w haccept ms0 hinit htrans k i hi (hdomrank_ge_k i hi)
 
+
+/-- **hmonoσ (the σ-general D3 ground):** per-transition profile
+    monotonicity along the σ-general sequence, for every `i ≥ 1`, from the
+    eventual domination `k ≤ domRank`.  The σ mirror of `hmono_lemma` —
+    the thin wrapper over `hmono_stepσ`. -/
+lemma hmono_lemmaσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ)
+    (hdomrank_ge_k : ∀ i ≥ 1,
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).domRank) :
+    ∀ i ≥ 1, profileLEk k
+      (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+      (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+  intro i hi
+  exact hmono_stepσ nba σs w haccept ms0 hinit htrans k i hi (hdomrank_ge_k i hi)
+
 /-- **`red = ∅` forces the arity to double:** if no rank disappears in a
     step, every pre-slice rank survives (`slice_length_eq_of_red_empty`), so
     the pruned slice keeps all `2 · arity` entries. -/
@@ -3123,6 +3147,51 @@ lemma exists_domRank_k (nba : NA.Buchi Q Symbol) [Fintype Q]
           (macroStateSeq nba ms0 w htrans i).comp (w i) with h | h
       · have hpc := macroStateSeq_poolSize_le_card nba ms0 w htrans i hi
         have har := Component.arity_le_card (macroStateSeq nba ms0 w htrans i).comp
+        omega
+      · omega
+  exact exists_smallest_io_of_bounded _ _ hB
+
+
+/-- **The k-extraction (σ-general):** from the bounded dominating-rank
+    sequence along the σ-general construction, extract the smallest
+    infinitely-occurring value `k` together with (E1) the eventual
+    domination and (E2) the infinite hits.  The σ mirror of
+    `exists_domRank_k` — the bound is engine-agnostic (`domRank` is bounded
+    by `poolSize + arity` on any component, and the σ-pool is bounded by
+    `|Q|` from step 1 on). -/
+lemma exists_domRank_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∃ k, (∃ N, ∀ i ≥ N,
+        k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).domRank) ∧
+      (∀ d, ∃ i ≥ d,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).domRank = k) := by
+  classical
+  have hB : ∀ i,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).domRank < ms0.poolSize + 2 * Fintype.card Q + 2 := by
+    intro i
+    rcases Nat.eq_zero_or_pos i with rfl | hi
+    · rcases domRank_le_poolSize_plus_arity nba
+          (macroStateSeqσ nba σs ms0 w htrans 0).comp (w 0) with h | h
+      · have hP0 : (macroStateSeqσ nba σs ms0 w htrans 0).poolSize
+            = ms0.poolSize := rfl
+        have har := Component.arity_le_card
+          (macroStateSeqσ nba σs ms0 w htrans 0).comp
+        omega
+      · omega
+    · rcases domRank_le_poolSize_plus_arity nba
+          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) with h | h
+      · have hpc := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i hi
+        have har := Component.arity_le_card
+          (macroStateSeqσ nba σs ms0 w htrans i).comp
         omega
       · omega
   exact exists_smallest_io_of_bounded _ _ hB
