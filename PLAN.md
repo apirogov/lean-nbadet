@@ -3934,6 +3934,13 @@ Assessment:
   `cut_pos_eq_of_cut_eq`.  (≈500 lines.)  DECISION PENDING — the user
   may prefer keeping the structural proofs as the more declarative route;
   the induction-proof is shorter and canonical.
+- **EXECUTED (Sep 23, commit following): the redundant structural route is
+  DELETED** (834 lines: kcut_eq_of_le_of_eq, profileLEk_of_lex,
+  profileLEk_of_tie, drop_split_at, kcut_mono_at_divergence,
+  cut_pos_eq_of_cut_eq; build green).  KEPT (the toolkit, consumer-free but
+  regime-kill candidates): takeOfPrefix, drop_cons_getElem, the takeWhile
+  family, kcut_struct, kcut_prefix_of_self, append_inj_of_length_eq, the
+  match/drop-nil family, Lemma A (takeWhile_eq_of_agree_of_lt).
 - THE ACTUAL remaining mathematical piece (what route (b) SHOULD have
   targeted): the all-RC-nonempty regime kill via the thesis step-3 mechanism
   (the C1 left-visit growth: at a late left visit with RC nonempty the LC's
