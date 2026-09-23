@@ -3911,6 +3911,35 @@ pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
 block also extends → contradiction with < j) — so the mixed case is
 vacuous ✓.
 
+## DISCOVERY (Sep 23): the level-passing lemma ALREADY EXISTED — route (b) was re-deriving it
+`profileLEk_mono_level` was landed on **Sep 12** (161b8b3, 92 lines,
+UNCONDITIONAL, pure list algebra by induction on `a`) — 132 commits before
+the route-(b) push started.  The Sep-21 route-(b) opener (the "Formal
+target" note) stated the SAME statement without checking the module.  The
+structural route (the takeWhile family + Lemma A + `cut_pos_eq_of_cut_eq` +
+`kcut_eq_of_le_of_eq` + `profileLEk_of_lex` + `profileLEk_of_tie`, ~700
+lines over ~12 commits) is therefore a SECOND proof of an existing lemma.
+Assessment:
+- NO code-consumers outside the route itself (verified by grep) — the
+  existing induction-proof (2010) is self-contained and green.
+- The structural pieces with INDEPENDENT value (keep): `takeOfPrefix`,
+  `drop_cons_getElem`, `kcut_struct`, `kcut_prefix_of_self`,
+  `takeWhile_stop`, `takeWhile_eq_take_self`, `takeWhile_prefix_of_le`,
+  `takeWhile_length_le_of_le` — the profile-structure toolkit; the
+  regime kill's step-3 mechanism will likely consume several of them.
+- The redundant second proof (the ζ-cleanup deletion candidates):
+  `kcut_eq_of_le_of_eq`, `profileLEk_of_lex`, `profileLEk_of_tie`,
+  `drop_split_at`, `kcut_mono_at_divergence`, the Lemma-A
+  `takeWhile_eq_of_agree_of_lt` IF nothing else consumes it, and
+  `cut_pos_eq_of_cut_eq`.  (≈500 lines.)  DECISION PENDING — the user
+  may prefer keeping the structural proofs as the more declarative route;
+  the induction-proof is shorter and canonical.
+- THE ACTUAL remaining mathematical piece (what route (b) SHOULD have
+  targeted): the all-RC-nonempty regime kill via the thesis step-3 mechanism
+  (the C1 left-visit growth: at a late left visit with RC nonempty the LC's
+  dense rank enters the k-cut, contradicting the k-cut stability) — the
+  2010-level-passing lemma is ALREADY the step-2 ingredient it needs.
+
 ## σ-MIGRATION: the mechanical half LANDED (Sep 22, 4 commits)
 The six engine-fact σ-restatements are IN — the k-selection layer, the
 stabilization layer and the per-transition layer are now fully

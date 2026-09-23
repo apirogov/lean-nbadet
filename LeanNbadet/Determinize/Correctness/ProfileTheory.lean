@@ -4058,4 +4058,5 @@ lemma profileLEk_of_tie (k k' : ℕ) (a b : List ℕ) (h : k ≤ k')
       rw [hmin, h1.symm, List.take_length]
     · exact hBA
 
+
 end LeanNbadet.Determinize.Soundness
