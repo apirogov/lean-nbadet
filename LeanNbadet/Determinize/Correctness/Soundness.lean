@@ -730,6 +730,101 @@ lemma profileAt_hbounded
   have h_len : (kcut k (profileAt nba w haccept ms0 hinit htrans i)).length ≤ bound := by
     rw [h_profile]; exact (kcut_length_le_of_pairwise_lt h_pw).trans (Nat.le_max_left _ _)
   exact ⟨h_len, h_elem⟩
+/-- **hbounded is provable (σ-general):** the k-cut of `profileAtσ n` has
+    length ≤ `k + 1` (strictly increasing profile) and all elements
+    ≤ `max ms0.poolSize |Q|` (profile elements < poolSize; for n = 0 the
+    pool is `ms0.poolSize`, for n ≥ 1 it is the arity ≤ |Q| via
+    `macroStateSeqσ_poolSize_le_card`).  The σ mirror of
+    `profileAt_hbounded` — the plumbing through `idxOf`/`rankProfileOf` is
+    engine-agnostic; the run-state position comes from
+    `run_containmentσ`. -/
+lemma profileAt_hboundedσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) :
+    ∃ bound : ℕ, ∀ i, (kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i), r ≤ bound + k := by
+  -- For n ≥ 1: poolSize = arity ≤ |Q| (macroStateSeqσ_poolSize_le_card)
+  -- For n = 0: poolSize = ms0.poolSize (might be larger, use as bound)
+  -- Length: always ≤ k+1 (strictly increasing profile)
+  set card := Fintype.card Q
+  set bound := max (k + 1) (max ms0.poolSize card)
+  refine ⟨bound, ?_⟩
+  intro i
+  let c := (macroStateSeqσ nba σs ms0 w htrans i).comp
+  let pool := (macroStateSeqσ nba σs ms0 w htrans i).poolSize
+  let ρ := acceptingRun nba w haccept
+  have h_rc : ρ i ∈ c.Q_t := run_containmentσ nba σs w haccept ms0 hinit htrans i
+  have h_pos : ∃ pos : Fin c.arity, c.idxOf (ρ i) = some pos ∧ ρ i ∈ c.sets pos := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc
+    obtain ⟨pos, hpos⟩ := h_rc
+    refine ⟨pos, ?_, hpos⟩
+    have h_ex : ∃ j : Fin c.arity, ρ i ∈ c.sets j := ⟨pos, hpos⟩
+    have h_choose_eq : Classical.choose h_ex = pos := by
+      apply c.idxOf_unique
+      · exact Classical.choose_spec h_ex
+      · exact hpos
+    rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+  obtain ⟨pos, h_idxOf, h_pos_mem⟩ := h_pos
+  have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans i = rankProfile c pos := by
+    show rankProfileOf c (ρ i) h_rc = rankProfile c pos
+    rw [rankProfileOf, h_idxOf]
+  -- Element bound
+  have h_elem : ∀ r ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i), r ≤ bound + k := by
+    intro r hr
+    have h_mem : r ∈ rankProfile c pos := by
+      rw [← h_profile]; exact kcut_elements_mem r hr
+    have h_lt : r < pool := rankProfile_elements_lt_poolSize c pos r h_mem
+    -- pool ≤ max ms0.poolSize card: for n=0, pool=ms0.poolSize; for n≥1, pool=arity≤card
+    have h_pool_le : pool ≤ max ms0.poolSize card := by
+      by_cases hi : i = 0
+      · -- n = 0: pool = ms0.poolSize
+        show (macroStateSeqσ nba σs ms0 w htrans i).poolSize ≤ max ms0.poolSize card
+        rw [hi]
+        show (macroStateSeqσ nba σs ms0 w htrans 0).poolSize ≤ max ms0.poolSize card
+        rw [show macroStateSeqσ nba σs ms0 w htrans 0 = ms0 from rfl]
+        omega
+      · -- n ≥ 1: pool = arity ≤ card
+        have har := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i (by omega)
+        omega
+    omega
+  -- Length bound
+  have h_pw := rankProfile_strictly_increasing c pos
+  have h_len : (kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i)).length ≤ bound := by
+    rw [h_profile]; exact (kcut_length_le_of_pairwise_lt h_pw).trans (Nat.le_max_left _ _)
+  exact ⟨h_len, h_elem⟩
+
+/-- **R9σ: Profile stabilization for `profileAtσ` (det:1498-1506).**
+    Applies the abstract `profile_stabilizes` to the `profileAtσ` sequence,
+    using `hmonoσ` and `hboundedσ` as hypotheses.  The σ mirror of
+    `profileAt_stabilizes`. -/
+lemma profileAt_stabilizesσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k bound : ℕ)
+    (hmono : ∀ i, profileLEk k
+      (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+      (profileAtσ nba σs w haccept ms0 hinit htrans i))
+    (hbounded : ∀ i, (kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i), r ≤ bound + k) :
+    ∃ i₀, ∀ i ≥ i₀,
+      profileEqk k (profileAtσ nba σs w haccept ms0 hinit htrans i)
+                  (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)) := by
+  exact profile_stabilizes
+    (fun n => profileAtσ nba σs w haccept ms0 hinit htrans n) k bound hmono hbounded
+
 lemma soundness_conclusion
     (priority : ℕ → ℕ)  -- priority sequence of the DPA run
     (k : ℕ)
