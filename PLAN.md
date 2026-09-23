@@ -3911,6 +3911,55 @@ pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
 block also extends → contradiction with < j) — so the mixed case is
 vacuous ✓.
 
+## σ-MIGRATION: the mechanical half LANDED (Sep 22, 4 commits)
+The six engine-fact σ-restatements are IN — the k-selection layer, the
+stabilization layer and the per-transition layer are now fully
+σ-general (all first-build green):
+1. `hmono_lemmaσ` — the thin wrapper over `hmono_stepσ` (D3 ground).
+2. `exists_domRank_kσ` — the k-extraction over `macroStateSeqσ`; the bound
+   is engine-agnostic (`domRank_le_poolSize_plus_arity` +
+   `macroStateSeqσ_poolSize_le_card`).
+3. `active_below_k_finiteσ` — engine-agnostic verbatim transport (only
+   `domRank_le_of_green/red` + the eventual domination).
+4. `frozen_of_arity_geσ` — substitutes `macroStateSeqσ_rank_density` for
+   the identity rank-surjectivity; the survivor extraction
+   (`rc_survives_position_exact`) and the nodup counting are engine-agnostic.
+5. `profileAt_hboundedσ` — swaps `run_containmentσ` in and consumes
+   `macroStateSeqσ_poolSize_le_card` directly (SIMPLER than the identity's
+   succ-rfl dance).
+6. `profileAt_stabilizesσ` — the thin wrapper over the abstract
+   `profile_stabilizes` (which was already sequence-parametric).
+Also reusable at σ with NO restatement: `soundness_conclusion` (abstract in
+the priority sequence), `profile_stabilizes`, `kcut_*`, `profileLT/LEk`.
+
+THE DEEP HALF (NOT mechanical — the remaining migration mass):
+- `step3_4_combinedσ` (the mᵢ ≥ k + k-never-red engines over the
+  σ-sequence): the ingredients are now all σ-available ((ACT)σ = 3,
+  the stability σ = 1+6, the ψ-package = the hψσ-family), but the assembly
+  is real proof work (the identity body is the ~2k-step engine).
+- **`red_ne_empty_ioσ` is FALSE by the identity's route**: the proof kills
+  the red-∅-eventually scenario via arity DOUBLING (no deaths ⟹ all
+  2·arity entries survive the prune).  At σ a coalescing merge SHRINKS the
+  arity even with red = ∅ — the doubling route is dead.  Whether red ≠ ∅
+  i.o. holds at σ at all is open (the merge may absorb dying slots without
+  a red entry surviving).
+- Consequence for `hk_le_card` (k ≤ 2|Q|, used to exclude the default
+  2|Q|+1 at the hits): the identity route (a red≠∅ step gives a real
+  domRank ≤ 2|Q|) has NO σ-form yet.  Alternatives to scope: (i) at a hit
+  with a REAL domRank, k ≤ poolSize + arity ≤ 2|Q| directly — the problem
+  is only all-hits-default (k = 2|Q|+1, A = ∅ at every hit); (ii) whether
+  all-hits-default is σ-possible needs the σ-dynamics analysis (the run
+  state is always alive — `run_containmentσ` — but its slot need not be
+  green/red); (iii) worst case: take `k ≤ 2|Q|` (or the non-default regime)
+  as an explicit σ-soundness hypothesis, discharged per-engine (the
+  identity discharges it via red_ne_empty_io; max-collapse needs its own).
+- This DISCOVERY STRENGTHENS the ζ-order's (5a)-first rationale: the
+  regime analysis shapes the σ-soundness's hypothesis set, so finishing
+  route (b) (the level-passing lemma + the regime kill at the identity
+  engine) BEFORE `soundnessσ`'s assembly remains the right order.  The six
+  landed restatements are hypothesis-shape-stable (they only restate the
+  k-selection/stabilization inputs), so nothing is wasted.
+
 ## Route (b) steps 4+5 LANDED + step 7 (the lex-case) state (Sep 22)
 STEP 4+5 DONE: `kcut_eq_of_le_of_eq` committed (a8dd758) — the equal-cuts
 case complete.  The pieces that landed: drop_split_at, the hlt/hgt
