@@ -5,9 +5,14 @@ A Lean 4 formalization of the **NBA → DPA determinization** construction
 thesis *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-**Current state (Sep 12 2026):** `lake build` green, **0 errors, 0 sorries**,
+**Current state (Sep 22 2026):** `lake build` green, **0 errors, 0 sorries**,
 no axioms. The `soundness` theorem (`lem:nba_to_dpa`, det:1423–1537) is
-fully proven. Since Sep 11: the D1 per-transition layer
+fully proven (still under its eventual-k hypotheses). The σ per-transition
+layer is COMPLETE (the four σ C-lemmas + `step_profile_monoσ` +
+`hmono_stepσ`); route (b) — the level-passing lemma — has its equal-cuts
+half landed (`kcut_eq_of_le_of_eq`, a8dd758) and its lex-case half drafted
+(see the Sep 22 route-(b) notes below); the remaining crutch discharge is
+the last mathematical piece before the unconditional `soundness'` wrapper. Since Sep 11: the D1 per-transition layer
 (`step_profile_mono`/`hmono_step`/`hmono_lemma`) is now **room-free** (no
 more `hpool`/`hfrozen` hypotheses there — the h_classify B3-disjunction
 rework, the seam helper `ns_rank_ge_k_of_pruned_ge_poolSize`, and the
@@ -525,12 +530,16 @@ REMAINING for the δ-phase (as of the σ-glue landing):
   the σ-component's own normalize-density, so the floor assumes nothing about
   the old side); `h_classify`'s poolSize atom normalized to the component
   parameter (the omegas see one atom).
-- NEXT (the B-phase): the `StepCtx` bundle in the new
-  `Correctness/StepCtx.lean` (the flat fields: the rank bridge, the ψ-package,
-  the classify-default, the arity identity, the quiet-fact), the identity
-  instantiation, the B1–B4 verbatim-block moves against the bundle, then the
-  σ instantiation (S1's spec-level part is the bundle's quiet-fact at the
-  mergedEntry level + S3's σ-density) and `step_profile_monoσ`/`hmono_stepσ`.
+- B-phase + δ-phase + σ C-suite LANDED (see the WP-M section's phase notes
+  above and the Sep 16–21 notes): the `StepCtx` bundle (B1–B4 verbatim moves),
+  the ω-restatement (ffd72f5..8564a05), the σ glue + all four σ C-lemmas
+  (6f27233/08ac674/dcf31ec), D2 `step_profile_monoσ` (6b7a892), D3
+  `hmono_stepσ` (f278b3d).
+- NEXT (the WP-D tail): route (b) step 7 — the lex-case of the level-passing
+  lemma (drafted, see the Sep 22 route-(b) notes below); then step 8 (the
+  `profileLEk_mono_level` assembly), the regime kill, the unconditional
+  `soundness'` wrapper; THEN the ζ-phase cleanup and the σ-migration of the
+  ~5 engine-specific facts per the revised ζ-order (Sep 21).
 
 **Migration phases (each ends with a green build + its own commit; nothing is
 broken mid-phase):**
@@ -921,9 +930,9 @@ merge, positions shift by group compaction; define and prove:
   `(c.rank j : ℕ) < poolSize` via `(c.rank j).isLt` with a written
   ascription after rewriting by the `poolSize = arity` bridge.
 
-# WP-D — CURRENT EXECUTION PLAN (Sep 12 2026; supersedes all earlier WP-D notes)
+# WP-D — CURRENT EXECUTION PLAN (Sep 12 2026; supersedes all earlier WP-D notes; the route-(b) state is carried by the Sep 21/22 notes near the end of this file)
 
-This section is authoritative. Everything below `# ARCHIVE` is history.
+This section is authoritative for the WP-D structure; the LIVE route-(b) workstream state is in the Sep 21/22 notes near the end of this file. Everything below `# ARCHIVE` is history.
 Build/test discipline per `AGENTS.md`: one lemma at a time, build after every
 edit (pipe to `/tmp/build_check.log`, grep counts), never `lake clean`, commit
 green states.
@@ -3902,7 +3911,7 @@ pins BOTH (the ≥ j one's block extends the agreement... its takeWhile
 block also extends → contradiction with < j) — so the mixed case is
 vacuous ✓.
 
-## Route (b) step 6 LANDED + step 7 (the lex-case) state (Sep 22)
+## Route (b) steps 4+5 LANDED + step 7 (the lex-case) state (Sep 22)
 STEP 4+5 DONE: `kcut_eq_of_le_of_eq` committed (a8dd758) — the equal-cuts
 case complete.  The pieces that landed: drop_split_at, the hlt/hgt
 branches (the ?-level congrArg transports + takeWhile_stop), htake (the
@@ -3961,7 +3970,7 @@ agree (a[nka] = b[nka] via the agreement-takes) → the cuts equal; the
 mixed corners: vacuous (the agreement prefix all-<k forces both
 takeWhile blocks past j).
 
-## Route (b) step 4+5 in-flight state (Sep 21, reverted to c991268 — next session's opener)
+## [SUPERSEDED — landed in a8dd758; kept as the idiom/branch-structure record] Route (b) step 4+5 in-flight state (Sep 21, reverted to c991268 — next session's opener)
 `kcut_eq_of_le_of_eq` (STEP 2: kcut k' a = kcut k' b → kcut k a = kcut k b)
 is ~90% assembled.  GREEN pieces (in the reverted drafts, re-derivable):
 - hpos (STEP 1's conclusion) + the set-atoms + the cut-structures (the
