@@ -3941,6 +3941,36 @@ Assessment:
   regime-kill candidates): takeOfPrefix, drop_cons_getElem, the takeWhile
   family, kcut_struct, kcut_prefix_of_self, append_inj_of_length_eq, the
   match/drop-nil family, Lemma A (takeWhile_eq_of_agree_of_lt).
+- REGIME-KILL SCOPING (Sep 23, against the actual machinery): the crutch
+  consumers are exactly `step3_4_combined` (hpool + hfrozen at its r ≥ k
+  branch via `normalize_dense_rank_ge_of_frozen`) and the k-never-red
+  engine's poolSize = k disjunct.  The regime kill must show: poolSize ≥ k
+  eventually (then hfrozen follows from `frozen_of_arity_ge`).  The
+  step-3 growth argument has a MIXED-REGIME SUBTLETY the PLAN's earlier
+  notes missed: left-child visits are i.o. and poolSize < k steps are i.o.,
+  but they need not COINCIDE.  At a visit step j with poolSize_{j+1} ≥ k,
+  the new bottom's dense rank (= arity_{j+1} - 1) may be ≥ k, so the k-cut
+  of the longer profile need not strictly grow — no contradiction there.
+  The argument that DOES work: in the regime, at every poolSize < k step j,
+  kcutLast k (profileAt j) < k (`rankProfile_kcutLast_lt_of_rank_lt` — the
+  run slot's rank < arity ≤ poolSize < k), so by stability the FULL profile
+  equals the constant k-cut C at those steps; the C1 visit at a late
+  poolSize<k step j (visits i.o. AND poolSize<k i.o. — pick the visit at
+  such a step, both are infinite but must be made to intersect: take the
+  visit sequence and the poolSize<k sequence, intersect via... OPEN — the
+  candidate fix: the profile is NON-DECREASING in full length along the
+  run (chain only grows at left visits, preserved at right visits/merges),
+  so once full-length stabilizes at a poolSize<k step, every LATER step has
+  the same full length; a later left visit strictly grows it — and the
+  grown bottom's dense rank < k needs poolSize_{j+1} ≤ k — STILL OPEN at
+  mixed steps; fallback: prove poolSize < k i.o. ∧ poolSize ≥ k i.o. is
+  impossible (the arity is non-increasing?? — NO, prune can only shrink,
+  merge can only shrink or keep: arity_{i+1} ≤ arity_i + arity_i = 2·arity_i
+  — arity can GROW at left-child steps).  NEXT SESSION: decide between
+  (i) the full-length monotonicity route, (ii) an explicit
+  'poolSize < k eventually' case-split hypothesis on soundness' (weak,
+  discharges per-engine), (iii) re-read thesis det:1513–1522 for how the
+  mixed regime is actually excluded there.
 - THE ACTUAL remaining mathematical piece (what route (b) SHOULD have
   targeted): the all-RC-nonempty regime kill via the thesis step-3 mechanism
   (the C1 left-visit growth: at a late left visit with RC nonempty the LC's
