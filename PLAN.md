@@ -3941,7 +3941,47 @@ Assessment:
   regime-kill candidates): takeOfPrefix, drop_cons_getElem, the takeWhile
   family, kcut_struct, kcut_prefix_of_self, append_inj_of_length_eq, the
   match/drop-nil family, Lemma A (takeWhile_eq_of_agree_of_lt).
-- REGIME-KILL SCOPING (Sep 23, against the actual machinery): the crutch
+- REGIME-KILL SOLVED ON PAPER (Sep 23, thesis det:1513–1522 read directly —
+  supersedes the mixed-regime worry below, which was based on misreading the
+  dichotomy as rank-vs-k; the ACTUAL dichotomy is on RC_p's EMPTINESS):
+  THE KEY LEMMA (unlocks everything): if poolSize < k i.o., then — by
+  stability the k-cut is a constant C, and at every poolSize<k step the
+  k-cut = the whole profile, so kcutLast C < k, hence m_i < k at EVERY late
+  step (not just poolSize<k ones).  Now take any late C1 left visit j
+  (ρ(j+1) ∈ LC_p, p = the run's position at j; m_j < k ⟹ the ENTIRE old
+  chain is < k, in particular r_p < k).  Dichotomy on RC_p at step j:
+  (a) RC_p EMPTY: LC_p absorbs RC_p's rank r_p (the prune consolidation
+      — RC_p sits immediately right of LC_p in the pre-slice), so the
+      surviving LC entry's consolidated rank r' ≤ r_p < fresh_p ⟹ r' is an
+      absorbed EMPTY's rank ⟹ r' ∈ ranksAtEmpty ⟹ GREEN (this is exactly
+      the already-proven `consolidated_lt_original_in_ranksAtEmpty` route;
+      the identity code's hpool use only ruled OUT this branch) ⟹ domRank
+      ≤ r' < k ⟹ contra E1.  ROOM-FREE.
+  (b) RC_p NONEMPTY: LC_p absorbs nothing ⟹ its consolidated rank = fresh_p
+      exactly.  Sub-dichotomy on RC_p's OWN consolidation:
+      (b1) RC_p's consolidated rank r'' < r_p (absorbed a smaller empty)
+           ⟹ r'' = that empty's rank ⟹ GREEN, r'' ≤ r_p < k ⟹ contra E1.
+      (b2) r'' = r_p exactly: hpsi_parent applies (rank r_p < k — and the
+           whole chain is < k) ⟹ parent is preserved through the transition
+           ⟹ RC_p's new chain = [r_p] ++ ψ(p's old parent-chain) = the old
+           profile C (ranks < k are preserved identically by normalize) ⟹
+           the new profile = D :: C with D := dense(fresh_p) the new head
+           ⟹ the new k-cut = D :: C ≠ C (D < k: takeWhile keeps it; D ≥ k:
+           kcutLast = D ≥ k ≠ kcutLast C < k) ⟹ contra stability.  ROOM-FREE.
+  THE FORMAL PIECES ALL EXIST: `consolidated_lt_original_in_ranksAtEmpty`
+  (the (a)/(b1) green route), `hpsi_parent` (the (b2) chain transport),
+  `rankProfile_kcutLast_lt_of_rank_lt` (m_i < k from the slot rank),
+  `profile_stabilizes` (the constant C), `domRank_le_of_green` (E1 contra).
+  TO BUILD: the walkUp-tail transport lemma (RC_p's new walkUp = r_p ::
+  ψ-walkUp(parent p), by induction on hpsi_parent — moderate), the
+  consolidation-dichotomy at RC_p (r'' < r_p ∨ r'' = r_p — from the
+  pruneWalk min-spec), and the assembly (~300-500 lines est.).
+  CONSEQUENCE: after the regime kill, hpool_ge_k is a THEOREM (contrapositive)
+  and hfrozen follows via frozen_of_arity_ge ⟹ `soundness'` is unconditional.
+
+- REGIME-KILL SCOPING (Sep 23, against the actual machinery): [SUPERSEDED by
+  the solved-on-paper note above — the mixed-regime subtlety was an artifact
+  of misreading the dichotomy; kept for the record] the crutch
   consumers are exactly `step3_4_combined` (hpool + hfrozen at its r ≥ k
   branch via `normalize_dense_rank_ge_of_frozen`) and the k-never-red
   engine's poolSize = k disjunct.  The regime kill must show: poolSize ≥ k
