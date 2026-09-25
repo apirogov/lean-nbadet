@@ -1542,4 +1542,135 @@ lemma hpsi_parent {poolSize : ℕ}
         exact (h_norm_le_iff _ k').mp hle
     exact parent_eq_some _ h_psi_lt (Fin.lt_def.mpr h_rk_q_lt_j) hmin
 
+private lemma walkUp_self_mem {poolSize : ℕ} (c : Component Q poolSize)
+    (p : Fin c.arity) : ∀ fuel : ℕ, 0 < fuel → (c.rank p : ℕ) ∈ walkUp c fuel p := by
+  intro fuel hfuel
+  obtain ⟨n, hn⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
+  rw [hn, walkUp_succ]
+  exact List.mem_cons_self
+
+/-- The chain-transport engine for the regime kill (thesis det:1513-1522):
+    at a position whose whole parent-chain has rank `< k`, the transition
+    component's rank profile at the psi-image slot EQUALS the old profile:
+    the head rank is preserved identically (normalize's density), and the
+    parent maps to the psi-image of the old parent (`hpsi_parent`), so the
+    chain reproduces value by value.  Fuel induction peels the chain one
+    step at a time via `rankProfile_cons_parent`; the density hypothesis
+    is stated at every position (`h_val`) so the induction can descend to
+    the parents. -/
+lemma hpsi_rankProfile_eq {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ (l : Fin c.arity), (c.rank l : ℕ) < k →
+      ∀ v : ℕ, v < (c.rank l : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    (hchain : ∀ v ∈ walkUp c c.arity j, v < k) :
+    rankProfile (hpsiComponent nba c x hpos) (hpsi nba c x hpos k hdom j)
+      = rankProfile c j := by
+  -- the rank-preservation at an ARBITRARY position below k (the density
+  -- equality); stated universally so the induction can use it at j'
+  have hrk : ∀ l : Fin c.arity, (c.rank l : ℕ) < k →
+      ((hpsiComponent nba c x hpos).rank (hpsi nba c x hpos k hdom l) : ℕ)
+        = (c.rank l : ℕ) := by
+    intro l hl
+    have hplt : (hpsi nba c x hpos k hdom l).val <
+        (prune (step nba c x)).slice.length :=
+      hpsi_pr_lt nba c x hpos k hdom hl
+    have hre : ((prune (step nba c x)).slice[(hpsi nba c x hpos k hdom l).val]'hplt).r
+        = (c.rank l : ℕ) := hpsi_r_exact nba c x hpos k hdom hl
+    have hlen := normalize_length (prune (step nba c x)).slice
+    have hdense : ((normalize (prune (step nba c x)).slice)[
+        (hpsi nba c x hpos k hdom l).val]'(by omega)).r
+        = ((prune (step nba c x)).slice[(hpsi nba c x hpos k hdom l).val]'hplt).r := by
+      apply normalize_dense_rank_eq_of_lt_k (prune (step nba c x)).slice h_inj
+        (hpsi nba c x hpos k hdom l).val hplt
+      intro v hv
+      exact h_val l hl v (by omega)
+    exact hdense.trans hre
+  -- the induction on the chain: peel one parent step at a time
+  have main : ∀ (fuel : ℕ) (j' : Fin c.arity), c.arity ≤ (j' : ℕ) + fuel →
+      (c.rank j' : ℕ) < k →
+      (∀ v ∈ walkUp c c.arity j', v < k) →
+      rankProfile (hpsiComponent nba c x hpos)
+        (hpsi nba c x hpos k hdom j') = rankProfile c j' := by
+    intro fuel
+    induction fuel with
+    | zero =>
+      intro j' hle hjk' hch
+      exfalso
+      have hjlt : (j' : ℕ) < c.arity := j'.isLt
+      omega
+    | succ fuel ih =>
+      intro j' hle hjk' hch
+      by_cases hpar : c.parent j' = none
+      · -- singleton: the psi-parent is none too, both profiles are [rank]
+        have hpar_new := hpsi_parent nba c x hpos k hdom h_inj hjk'
+        rw [hpar, Option.map_none] at hpar_new
+        have h_old : rankProfile c j' = [(c.rank j' : ℕ)] := by
+          show (walkUp c c.arity j').reverse = _
+          have h1 : 0 < c.arity := c.arity_pos
+          obtain ⟨n, hn⟩ : ∃ n, c.arity = n + 1 := ⟨c.arity - 1, by omega⟩
+          rw [hn, walkUp_cons_none c n j' hpar]
+          rfl
+        have h_new : rankProfile (hpsiComponent nba c x hpos)
+            (hpsi nba c x hpos k hdom j') =
+            [((hpsiComponent nba c x hpos).rank (hpsi nba c x hpos k hdom j') : ℕ)] := by
+          show (walkUp (hpsiComponent nba c x hpos)
+            ((hpsiComponent nba c x hpos).arity)
+            (hpsi nba c x hpos k hdom j')).reverse = _
+          have h1 : 0 < (hpsiComponent nba c x hpos).arity :=
+            (hpsiComponent nba c x hpos).arity_pos
+          obtain ⟨n, hn⟩ : ∃ n, (hpsiComponent nba c x hpos).arity = n + 1 :=
+            ⟨(hpsiComponent nba c x hpos).arity - 1, by omega⟩
+          rw [hn, walkUp_cons_none (hpsiComponent nba c x hpos) n
+            (hpsi nba c x hpos k hdom j') hpar_new]
+          rfl
+        rw [h_old, h_new, hrk j' hjk']
+      · -- parent case: the chain of j' is rank j' :: (chain of p)
+        obtain ⟨p, hp⟩ := Option.ne_none_iff_exists.mp hpar
+        have hpar_eq : c.parent j' = some p := hp.symm
+        have hpar_new := hpsi_parent nba c x hpos k hdom h_inj hjk'
+        rw [hpar_eq] at hpar_new
+        rw [Option.map_some] at hpar_new
+        have hjp : (j' : ℕ) < (p : ℕ) := parent_right_of c hpar_eq
+        have hjlt : (j' : ℕ) < c.arity := j'.isLt
+        have hplt2 : (p : ℕ) < c.arity := p.isLt
+        have hmem_p : (c.rank p : ℕ) ∈ walkUp c c.arity j' := by
+          rw [show c.arity = (c.arity - 1) + 1 from by omega]
+          rw [walkUp_succ, hpar_eq]
+          simp only [if_pos hjp]
+          exact List.mem_cons_of_mem _
+            (walkUp_self_mem c p (c.arity - 1) (by omega))
+        have hpk : (c.rank p : ℕ) < k := hch _ hmem_p
+        have hchain_p : ∀ v ∈ walkUp c c.arity p, v < k := by
+          intro v hv
+          have hv_j : v ∈ walkUp c c.arity j' := by
+            rw [show c.arity = (c.arity - 1) + 1 from by omega]
+            rw [walkUp_succ, hpar_eq]
+            simp only [if_pos hjp]
+            refine List.mem_cons_of_mem _ ?_
+            have hd : c.arity ≤ (p : ℕ) + (c.arity - 1) := by omega
+            have hstep := walkUp_stable_ge c hd 1
+            rw [show (c.arity - 1) + 1 = c.arity from by omega] at hstep
+            rw [hstep]
+            exact hv
+          exact hch _ hv_j
+        have hle_p : c.arity ≤ (p : ℕ) + fuel := by omega
+        have ih_p := ih p hle_p hpk hchain_p
+        have h_old : rankProfile c j' = rankProfile c p ++ [(c.rank j' : ℕ)] :=
+          rankProfile_cons_parent c hpar_eq
+        have h_new : rankProfile (hpsiComponent nba c x hpos)
+            (hpsi nba c x hpos k hdom j')
+            = rankProfile (hpsiComponent nba c x hpos) (hpsi nba c x hpos k hdom p)
+              ++ [((hpsiComponent nba c x hpos).rank (hpsi nba c x hpos k hdom j') : ℕ)] :=
+          rankProfile_cons_parent (hpsiComponent nba c x hpos) hpar_new
+        rw [h_old, h_new, ih_p, hrk j' hjk']
+  have hj_le : c.arity ≤ (j : ℕ) + c.arity := by omega
+  exact main c.arity j hj_le hjk hchain
 end LeanNbadet.Determinize.Soundness
