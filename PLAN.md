@@ -535,11 +535,19 @@ REMAINING for the δ-phase (as of the σ-glue landing):
   the ω-restatement (ffd72f5..8564a05), the σ glue + all four σ C-lemmas
   (6f27233/08ac674/dcf31ec), D2 `step_profile_monoσ` (6b7a892), D3
   `hmono_stepσ` (f278b3d).
-- NEXT (the WP-D tail): route (b) step 7 — the lex-case of the level-passing
-  lemma (drafted, see the Sep 22 route-(b) notes below); then step 8 (the
-  `profileLEk_mono_level` assembly), the regime kill, the unconditional
-  `soundness'` wrapper; THEN the ζ-phase cleanup and the σ-migration of the
-  ~5 engine-specific facts per the revised ζ-order (Sep 21).
+- NEXT (the WP-D tail): ~~route (b) step 7 — the lex-case of the level-passing
+  lemma~~ (SUPERSEDED — the route-(b) structural half was deleted as redundant
+  at 7ea0727; `profileLEk_mono_level` from 161b8b3 is canonical)~~, the regime
+  kill, the unconditional `soundness'` wrapper~~ — **ALL DONE (Sep 25):**
+  `hpsi_rankProfile_eq` (1d6a503), the regime kill `poolSize_ge_k_eventually`
+  (07da6a9), and the unconditional `soundness'` (bd87de9).  The crutch
+  discharge is COMPLETE at the identity engine — the last mathematical piece
+  of the WP-D tail.  REMAINING (per the revised ζ-order, Sep 21): the
+  σ-migration deep half (step3_4_combinedσ / the hk_le_card route — NOTE:
+  red_ne_empty_io's arity-doubling route is FALSE at σ, coalescing merges
+  shrink arity with red = ∅), the congruence bridge (macroStateSeqσ at the
+  identity strategy = macroStateSeq), then the ζ-phase zombie cleanup of the
+  identity copies.
 
 **Migration phases (each ends with a green build + its own commit; nothing is
 broken mid-phase):**
