@@ -5179,4 +5179,490 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     ⟨i₀', fun i hi => (hpre i hi).2⟩
   exact soundness_conclusion priority k hgreen_io hgreen
 
+/-- **Regime-kill supplier (the `h_val` density at a late step):** at a step
+    `j ≥ 1` with `k ≤ domRank` (E1), every value below any `< k` component
+    rank occurs as a pruned-slice rank.  Mechanism: `v < c.rank l < poolSize
+    = arity` (pool equals arity from step 1), `macroStateSeq_rank_surjective`
+    exhibits the position `n` with `c.rank n = v`, and the `RC(n)` step entry
+    (rank `v < k ≤ domRank`) survives `prune` with EXACT rank `v`
+    (`rc_survives_position_exact`).  This is the density hypothesis consumed
+    by the `hpsi` transport. -/
+private lemma regkill_hval (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
+    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
+    (k j : ℕ) (hj1 : 0 < j)
+    (hdom : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+      (w j))).domRank)
+    (l : Fin (macroStateSeq nba ms0 w htrans j).comp.arity)
+    (hlk : ((macroStateSeq nba ms0 w htrans j).comp.rank l : ℕ) < k)
+    (v : ℕ) (hv : v < ((macroStateSeq nba ms0 w htrans j).comp.rank l : ℕ)) :
+    v ∈ (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+      (w j))).slice.map (·.r) := by
+  -- v < poolSize (the rank l is a Fin poolSize value)
+  have hv_pool : v < (macroStateSeq nba ms0 w htrans j).poolSize :=
+    hv.trans (Fin.isLt ((macroStateSeq nba ms0 w htrans j).comp.rank l))
+  -- poolSize = arity at j ≥ 1, so v < arity
+  have hpar : (macroStateSeq nba ms0 w htrans j).comp.arity
+      = (macroStateSeq nba ms0 w htrans j).poolSize :=
+    macroStateSeq_poolSize_eq_arity nba ms0 w htrans j hj1
+  have hv_arity : v < (macroStateSeq nba ms0 w htrans j).comp.arity := by
+    rw [hpar]; exact hv_pool
+  -- surjectivity: some position n has rank v
+  obtain ⟨n, hn⟩ := macroStateSeq_rank_surjective nba ms0 w htrans h_inj0 hsurj0
+    j v hj1 hv_arity
+  -- the RC(n) step entry has rank v < k ≤ domRank, so it survives with
+  -- EXACT rank v
+  have hvk : ((macroStateSeq nba ms0 w htrans j).comp.rank n : ℕ) < k := by
+    rw [hn]; exact hv.trans hlk
+  obtain ⟨idx, hidx_len, _hset, hrk⟩ :=
+    rc_survives_position_exact nba (macroStateSeq nba ms0 w htrans j).comp
+      (w j) k n hdom hvk
+  exact List.mem_map.mpr
+    ⟨(prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))).slice.get ⟨idx, hidx_len⟩,
+      List.get_mem _ ⟨idx, hidx_len⟩, hrk.trans hn⟩
+
+/-- **Regime-kill key lemma (mᵢ < k at EVERY late step):** if `poolSize < k`
+    holds at ONE step `j₀` after the stabilization threshold `i₀`, then the
+    k-cut of the run's profile is `< k`-terminated at EVERY step `≥ i₀` (not
+    just at `poolSize < k` steps — this is what dissolves the
+    visits-i.o.-vs-poolSize-i.o. intersection worry).  Mechanism: at `j₀` the
+    run's slot rank is `< poolSize < k` (`Fin.isLt`), so
+    `rankProfile_kcutLast_lt_of_rank_lt` gives `kcutLast k (profileAt j₀) < k`;
+    the k-cut is CONSTANT for `i ≥ i₀` (`hstable` is literally k-cut equality,
+    chained in both directions along the tail), and
+    `kcutLast_eq_of_profileEqk` transports the bound. -/
+private lemma regkill_m_lt_k (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i₀ : ℕ)
+    (_hdomrank : ∀ i ≥ i₀, k ≤ (prune (step nba
+      (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+    (hstable : ∀ i ≥ i₀, profileEqk k
+      (profileAt nba w haccept ms0 hinit htrans i)
+      (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+    (j₀ : ℕ) (hj₀i₀ : i₀ ≤ j₀)
+    (hj₀pool : (macroStateSeq nba ms0 w htrans j₀).poolSize < k) :
+    ∀ i ≥ i₀, kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by
+  -- the k-cut is constant along the stabilized tail (both directions)
+  have h_step : ∀ i, i₀ ≤ i →
+      kcut k (profileAt nba w haccept ms0 hinit htrans i)
+        = kcut k (profileAt nba w haccept ms0 hinit htrans (i + 1)) :=
+    fun i hi => hstable i hi
+  have h_const : ∀ (d : ℕ) (i : ℕ), i₀ ≤ i →
+      kcut k (profileAt nba w haccept ms0 hinit htrans i)
+        = kcut k (profileAt nba w haccept ms0 hinit htrans (i + d)) := by
+    intro d
+    induction d with
+    | zero => intro i _hi; rfl
+    | succ d ih =>
+      intro i hi
+      rw [Nat.add_succ, h_step i hi]
+      rw [ih (i + 1) (by omega)]
+      rw [show (i + 1) + d = i + d + 1 from by omega]
+  have h_to_j₀ : ∀ i ≥ i₀,
+      kcut k (profileAt nba w haccept ms0 hinit htrans i)
+        = kcut k (profileAt nba w haccept ms0 hinit htrans j₀) := by
+    intro i hi
+    rcases Nat.lt_or_ge i j₀ with hlt | hge
+    · rw [h_const (j₀ - i) i hi, show i + (j₀ - i) = j₀ from by omega]
+    · rw [h_const (i - j₀) j₀ hj₀i₀, show j₀ + (i - j₀) = i from by omega]
+  -- at j₀: the run's slot rank is < poolSize < k, so the k-cut last is < k
+  have h_rc := run_containment nba w haccept ms0 hinit htrans j₀
+  obtain ⟨pos, hidx, hmem⟩ :
+      ∃ pos : Fin (macroStateSeq nba ms0 w htrans j₀).comp.arity,
+        (macroStateSeq nba ms0 w htrans j₀).comp.idxOf
+            (acceptingRun nba w haccept j₀) = some pos ∧
+        acceptingRun nba w haccept j₀
+          ∈ (macroStateSeq nba ms0 w htrans j₀).comp.sets pos := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc
+    obtain ⟨pos, hpos⟩ := h_rc
+    refine ⟨pos, ?_, hpos⟩
+    have h : ∃ j : Fin (macroStateSeq nba ms0 w htrans j₀).comp.arity,
+        acceptingRun nba w haccept j₀
+          ∈ (macroStateSeq nba ms0 w htrans j₀).comp.sets j :=
+      ⟨pos, hpos⟩
+    show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans j₀).comp.arity,
+          acceptingRun nba w haccept j₀
+            ∈ (macroStateSeq nba ms0 w htrans j₀).comp.sets j
+          then some (Classical.choose h) else none) = some pos
+    rw [dif_pos h]
+    apply congrArg
+    exact (macroStateSeq nba ms0 w htrans j₀).comp.idxOf_unique
+      (Classical.choose_spec h) hpos
+  have h_at : profileAt nba w haccept ms0 hinit htrans j₀
+      = rankProfile (macroStateSeq nba ms0 w htrans j₀).comp pos := by
+    unfold profileAt rankProfileOf
+    rw [hidx]
+  have hrank_lt : ((macroStateSeq nba ms0 w htrans j₀).comp.rank pos : ℕ) < k := by
+    have h1 := Fin.isLt ((macroStateSeq nba ms0 w htrans j₀).comp.rank pos)
+    omega
+  have h_lt₀ : kcutLast k (profileAt nba w haccept ms0 hinit htrans j₀) < k := by
+    rw [h_at]
+    exact rankProfile_kcutLast_lt_of_rank_lt pos hrank_lt
+  intro i hi
+  rw [kcutLast_eq_of_profileEqk (h_to_j₀ i hi)]
+  exact h_lt₀
+
+/-- **The regime kill (thesis step 3, det:1508–1516 — the last mathematical
+    piece of the crutch discharge):** the rank pool is eventually `≥ k`.
+
+    *Proof:* By contraposition, `poolSize < k` holds infinitely often.  The
+    profile tail stabilizes (room-free: `hmono_step` needs only the eventual
+    `domRank ≥ k`, plus the automatic boundedness), so by the key lemma
+    (`regkill_m_lt_k`) `kcutLast k (profileAt i) < k` at EVERY late step —
+    the run's whole old chain is `< k` at every late step.  Now take any late
+    step `j` where the run's successor `ρ (j+1)` is accepting (infinitely
+    often), and let `p ≤ pos_j` claim it (`run_succ_in_step_entry`; the
+    right-child case is excluded by acceptance).  Dichotomy on the RUN'S OWN
+    position's right child `RC(pos_j)`, whose step-entry rank
+    `r* = c_j.rank pos_j` is a member of the all-`< k` old profile, hence
+    `< k`:
+    (a) `RC(pos_j) = ∅`: the step entry has rank `r* < k ≤ domRank` (E1 at
+        the late step), so `nonempty_of_rank_lt_domRank` is an immediate
+        contradiction.
+    (b) `RC(pos_j) ≠ ∅`: it survives with EXACT rank `r*`
+        (`rc_survives_position_exact`) at slot `u_rc = ψ(pos_j)`; the run's
+        new slot is the `LC(p)`-survivor `u_lc`, and `u_lc < u_rc` (the
+        pruned-index filter-count is monotone in the step index, and the two
+        slots are distinct since their disjoint sets differ at `ρ (j+1)`).
+        `rp_idx` in the next component gives
+        `profileLT (profileAt (j+1)) (rankProfile comp_{j+1} ⟨u_rc⟩)`, and
+        the u_rc-profile equals the OLD profile by the `hpsi_rankProfile_eq`
+        transport at `pos_j` (whose hypotheses — the all-`< k` chain, the
+        density `h_val` from `regkill_hval`, the pruned-rank injectivity —
+        all hold at the late step).  So
+        `profileLT (profileAt (j+1)) (profileAt j)`, while stability at `j`
+        plus `kcutLast k (profileAt j) < k` force
+        `profileAt j = profileAt (j+1)`
+        (`profile_eq_of_profileEqk_of_kcutLast_lt`) — contradicting
+        `profileLT_irrefl`. -/
+theorem poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
+    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
+    (k : ℕ)
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+        (w i))).domRank) :
+    ∃ N, ∀ i ≥ N, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize := by
+  by_contra hcontra
+  -- poolSize < k infinitely often
+  have hpool_io : ∀ N, ∃ i, N ≤ i ∧
+      (macroStateSeq nba ms0 w htrans i).poolSize < k := by
+    intro N
+    by_contra h
+    push Not at h
+    exact hcontra ⟨N, h⟩
+  obtain ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
+  -- the stabilization threshold (room-free)
+  obtain ⟨M, hM_N₁, hM_one⟩ : ∃ M, N₁ ≤ M ∧ 1 ≤ M :=
+    ⟨max N₁ 1, Nat.le_max_left _ _, Nat.le_max_right _ _⟩
+  have hmono_ev : ∀ i, profileLEk k
+      (profileAt nba w haccept ms0 hinit htrans (M + i + 1))
+      (profileAt nba w haccept ms0 hinit htrans (M + i)) := by
+    intro i
+    exact hmono_step nba w haccept ms0 hinit htrans k (M + i) (by omega)
+      (hdom_ev (M + i) (by omega))
+  obtain ⟨bound, hbounded⟩ := profileAt_hbounded nba w haccept ms0 hinit htrans k
+  obtain ⟨i₀_shift, hstable_shift⟩ :=
+    profile_stabilizes (fun i => profileAt nba w haccept ms0 hinit htrans (M + i))
+      k bound hmono_ev (fun i => hbounded (M + i))
+  obtain ⟨i₀, hi₀_stab, hi₀_one⟩ : ∃ i₀, M + i₀_shift ≤ i₀ ∧ 1 ≤ i₀ :=
+    ⟨max (M + i₀_shift) 1, Nat.le_max_left _ _, Nat.le_max_right _ _⟩
+  have hstable : ∀ i ≥ i₀, profileEqk k
+      (profileAt nba w haccept ms0 hinit htrans i)
+      (profileAt nba w haccept ms0 hinit htrans (i + 1)) := by
+    intro i hi
+    have hge : M + i₀_shift ≤ i := by omega
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hge
+    have h := hstable_shift (i₀_shift + t) (by omega)
+    rw [show M + i₀_shift + t = M + (i₀_shift + t) from by omega]
+    exact h
+  have hdom_ev' : ∀ i ≥ i₀, k ≤ (prune (step nba
+      (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank :=
+    fun i hi => hdom_ev i (by omega)
+  -- the key lemma: m_i < k at EVERY late step
+  obtain ⟨j₀, hj₀i₀, hj₀pool⟩ := hpool_io i₀
+  have hm := regkill_m_lt_k nba w haccept ms0 hinit htrans k i₀ hdom_ev' hstable
+    j₀ hj₀i₀ hj₀pool
+  -- a late accepting-successor step
+  have h_acc_freq := acceptingRun_inf_accept nba w haccept
+  have h_acc_succ : ∃ᶠ i in Filter.atTop,
+      (acceptingRun nba w haccept) (i + 1) ∈ nba.accept := by
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨t, ht_ge, ht_acc⟩ := (Filter.frequently_atTop.mp h_acc_freq) (N + 1)
+    refine ⟨t - 1, ?_, ?_⟩
+    · omega
+    · have ht1 : t - 1 + 1 = t := Nat.sub_add_cancel (by omega)
+      rw [ht1]; exact ht_acc
+  obtain ⟨j, hj_ge, hj_acc⟩ :=
+    (Filter.frequently_atTop.mp h_acc_succ) (max i₀ N₁)
+  have hj_i₀ : i₀ ≤ j := by omega
+  have hj_one : 0 < j := by omega
+  -- the run's transition position at j: pos_j, claimer p ≤ pos_j
+  obtain ⟨pos_j, p, hidx_pos, h_rho_in_pos, hp_le, hp_lr⟩ :=
+    run_succ_in_step_entry nba w haccept ms0 hinit htrans j
+  have h_lc : (acceptingRun nba w haccept) (j + 1)
+      ∈ leftChild nba (macroStateSeq nba ms0 w htrans j).comp p (w j) := by
+    rcases hp_lr with h | h
+    · exact h
+    · exfalso
+      rw [rightChild, Set.mem_sdiff] at h
+      exact h.2 hj_acc
+  -- the old profile at j is all-< k
+  have hm_j := hm j hj_i₀
+  have hall_j : ∀ v ∈ profileAt nba w haccept ms0 hinit htrans j, v < k := by
+    intro v hv
+    by_contra hvk
+    have hdrop_ne : (profileAt nba w haccept ms0 hinit htrans j).dropWhile
+        (· < k) ≠ [] := by
+      intro hnil
+      rw [List.dropWhile_eq_nil_iff] at hnil
+      have := hnil v hv
+      rw [decide_eq_true_iff] at this
+      omega
+    obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop_ne
+    have hhd_ge : k ≤ hd := by
+      have hnot := head_dropWhile_not_lt hdrop_eq
+      omega
+    have hkcut : kcut k (profileAt nba w haccept ms0 hinit htrans j)
+        = (profileAt nba w haccept ms0 hinit htrans j).takeWhile (· < k) ++ [hd] := by
+      rw [kcut, hdrop_eq]
+    have hlast : kcutLast k (profileAt nba w haccept ms0 hinit htrans j) = hd := by
+      rw [kcutLast, hkcut, List.getLast?_append]
+      simp
+    rw [hlast] at hm_j
+    omega
+  -- the run's rank r* at j is < k (it sits in the all-< k old profile)
+  have h_at_j : profileAt nba w haccept ms0 hinit htrans j
+      = rankProfile (macroStateSeq nba ms0 w htrans j).comp pos_j := by
+    unfold profileAt rankProfileOf
+    rw [hidx_pos]
+  have hr_star_lt : ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ) < k := by
+    have hmem : ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)
+        ∈ profileAt nba w haccept ms0 hinit htrans j := by
+      rw [h_at_j]
+      have hlast := rankProfile_last (macroStateSeq nba ms0 w htrans j).comp pos_j
+      obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hlast
+      rw [hys]
+      exact List.mem_append_right _ (List.mem_singleton_self _)
+    exact hall_j _ hmem
+  have hchain : ∀ v ∈ walkUp (macroStateSeq nba ms0 w htrans j).comp
+      (macroStateSeq nba ms0 w htrans j).comp.arity pos_j, v < k := by
+    intro v hv
+    have hrv : v ∈ rankProfile (macroStateSeq nba ms0 w htrans j).comp pos_j :=
+      List.mem_reverse.mpr hv
+    rw [← h_at_j] at hrv
+    exact hall_j v hrv
+  -- the ψ machinery at the late step j
+  have hpos_j := htrans j (macroStateSeq nba ms0 w htrans j)
+  have hdom_j := hdom_ev' j hj_i₀
+  have hps_nodup : ((step nba (macroStateSeq nba ms0 w htrans j).comp
+      (w j)).map (·.r)).Nodup :=
+    step_ranks_nodup_gen nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+  have h_inj := ranks_injective_of_map_nodup (prune_ranks_nodup _ hps_nodup)
+  have hval := regkill_hval nba ms0 w htrans h_inj0 hsurj0 k j hj_one hdom_j
+  -- the dichotomy on RC(pos_j)
+  by_cases h_rc_ne : (rightChild nba (macroStateSeq nba ms0 w htrans j).comp
+      pos_j (w j)).Nonempty
+  · -- (b) RC(pos_j) nonempty: transport + rp_idx contradiction
+    exfalso
+    -- the surviving RC(pos_j) slot with EXACT rank r*
+    obtain ⟨u_rc, hu_rc_len, hset_rc, hrk_rc⟩ :=
+      rc_survives_position_exact nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j) k pos_j hdom_j hr_star_lt
+    have hset_rc' : ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))).slice[u_rc]'hu_rc_len).s
+        = rightChild nba (macroStateSeq nba ms0 w htrans j).comp pos_j (w j) := by
+      rw [List.get_eq_getElem] at hset_rc
+      exact hset_rc
+    -- ψ(pos_j) = u_rc (both slots carry RC(pos_j); the STEP slice is the
+    -- disjointness carrier for prune_slice_set_injective)
+    have hpsi_val_eq : (hpsi nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+        hpos_j k hdom_j pos_j).val = u_rc := by
+      have h1 := hpsi_s nba (macroStateSeq nba ms0 w htrans j).comp (w j) hpos_j
+        k hdom_j (j := pos_j) hr_star_lt
+      exact prune_slice_set_injective (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) (step_pairwise_disjoint nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) _ _ (hpsi_pr_lt nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j) hpos_j k hdom_j hr_star_lt) hu_rc_len (by rw [h1, hset_rc'])
+    -- the chain transport at pos_j
+    have hprof := hpsi_rankProfile_eq nba (macroStateSeq nba ms0 w htrans j).comp
+      (w j) hpos_j k hdom_j h_inj hr_star_lt hval hchain
+    have hu_rc_hpsi : u_rc < (hpsiComponent nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j) hpos_j).arity := by
+      have h1 : (hpsiComponent nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j) hpos_j).arity
+          = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+            (w j))).slice).length := rfl
+      rw [h1, normalize_length]; exact hu_rc_len
+    have hpsi_fin : hpsi nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+        hpos_j k hdom_j pos_j = ⟨u_rc, hu_rc_hpsi⟩ := Fin.ext hpsi_val_eq
+    rw [hpsi_fin] at hprof
+    -- the next component's index space is the same
+    have h_arity1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity
+        = (normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j))).slice).length := rfl
+    have hu_rc_ar1 : u_rc < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity := by
+      rw [h_arity1, normalize_length]; exact hu_rc_len
+    have hprof1 : rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp
+        ⟨u_rc, hu_rc_ar1⟩ = rankProfile (macroStateSeq nba ms0 w htrans j).comp
+        pos_j := hprof
+    -- the LC(p) step entry (index 2p) is nonempty and survives at u_lc
+    have hlen_step : (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)).length = 2 * (macroStateSeq nba ms0 w htrans j).comp.arity :=
+      step_length nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+    have h2p : 2 * (p : ℕ) < (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)).length := by rw [hlen_step]; have := p.isLt; omega
+    have h_lc_step : (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))[2 * (p : ℕ)]'h2p
+        = ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp p (w j),
+          (macroStateSeq nba ms0 w htrans j).poolSize + (p : ℕ)⟩ := by
+      obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp
+        (step_getElem?_leftChild nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j) p)
+      exact hget
+    have h_lc_ne : ((step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))[2 * (p : ℕ)]'h2p).s.Nonempty := by
+      rw [h_lc_step]; exact ⟨_, h_lc⟩
+    obtain ⟨u_lc, hu_lc_len, hu_lc_s, hu_lc_cnt⟩ :=
+      prune_slice_getElem_of_nonempty (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) (2 * (p : ℕ)) h2p h_lc_ne
+    -- the RC(pos_j) step entry (index 2·pos_j+1) is nonempty (case b)
+    have h2p1 : 2 * (pos_j : ℕ) + 1 < (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)).length := by rw [hlen_step]; have := pos_j.isLt; omega
+    have h_rc_step : (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))[2 * (pos_j : ℕ) + 1]'h2p1
+        = ⟨rightChild nba (macroStateSeq nba ms0 w htrans j).comp pos_j (w j),
+          ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)⟩ := by
+      obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp
+        (step_getElem?_rightChild nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j) pos_j)
+      exact hget
+    have h_rc_ps_ne : ((step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))[2 * (pos_j : ℕ) + 1]'h2p1).s.Nonempty := by
+      rw [h_rc_step]; exact h_rc_ne
+    obtain ⟨u_rc', hu_rc'_len, hu_rc'_s, hu_rc'_cnt⟩ :=
+      prune_slice_getElem_of_nonempty (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) (2 * (pos_j : ℕ) + 1) h2p1 h_rc_ps_ne
+    have hu_rc_eq : u_rc' = u_rc :=
+      prune_slice_set_injective (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) (step_pairwise_disjoint nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j)) u_rc' u_rc hu_rc'_len hu_rc_len (by
+        rw [hu_rc'_s, h_rc_step, hset_rc'])
+    -- u_lc ≤ u_rc (the filter-count is monotone in the step index)
+    have hsplit : (step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+        (2 * (pos_j : ℕ) + 1)
+        = (step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take (2 * (p : ℕ))
+          ++ ((step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+            (2 * (pos_j : ℕ) + 1)).drop (2 * (p : ℕ)) := by
+      have h1 : (step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+          (2 * (pos_j : ℕ) + 1)
+          = ((step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+            (2 * (pos_j : ℕ) + 1)).take (2 * (p : ℕ))
+            ++ ((step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+              (2 * (pos_j : ℕ) + 1)).drop (2 * (p : ℕ)) :=
+        (List.take_append_drop (2 * (p : ℕ))
+          ((step nba (macroStateSeq nba ms0 w htrans j).comp (w j)).take
+            (2 * (pos_j : ℕ) + 1))).symm
+      rw [List.take_take, Nat.min_eq_left (by omega)] at h1
+      exact h1
+    have hfilter := congrArg
+      (fun l : PreSlice Q => (l.filter (fun e : PreEntry Q => e.s.Nonempty)).length)
+      hsplit
+    rw [List.filter_append, List.length_append] at hfilter
+    have hle : u_lc ≤ u_rc := by omega
+    -- the slots are distinct: their disjoint sets differ at ρ(j+1)
+    have hne : u_lc ≠ u_rc := by
+      intro heq
+      have hfin : (⟨u_lc, hu_lc_len⟩ : Fin (List.length
+          (prune (step nba (macroStateSeq nba ms0 w htrans j).comp (w j))).slice))
+          = ⟨u_rc, hu_rc_len⟩ := Fin.ext heq
+      have h1 : ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j))).slice.get ⟨u_lc, hu_lc_len⟩).s
+          = leftChild nba (macroStateSeq nba ms0 w htrans j).comp p (w j) := by
+        rw [List.get_eq_getElem]; exact hu_lc_s.trans (by rw [h_lc_step])
+      have h3 : ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j))).slice.get ⟨u_lc, hu_lc_len⟩).s
+          = ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j))).slice.get ⟨u_rc, hu_rc_len⟩).s := by rw [hfin]
+      have hlc_in : (acceptingRun nba w haccept) (j + 1)
+          ∈ ((prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+            (w j))).slice.get ⟨u_rc, hu_rc_len⟩).s := by
+        rw [← h3, h1]; exact h_lc
+      rw [hset_rc, rightChild, Set.mem_sdiff] at hlc_in
+      exact hlc_in.2 hj_acc
+    have hult : u_lc < u_rc := by omega
+    -- the run's new slot is u_lc
+    have hulp : u_lc < (macroStateSeq nba ms0 w htrans (j + 1)).comp.arity := by
+      rw [h_arity1, normalize_length]; exact hu_lc_len
+    have hsets_lc : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨u_lc, hulp⟩
+        = leftChild nba (macroStateSeq nba ms0 w htrans j).comp p (w j) := by
+      have h1 : (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets ⟨u_lc, hulp⟩
+          = (List.get (normalize (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+            (w j))).slice) ⟨u_lc, hulp⟩).s := rfl
+      rw [h1, List.get_eq_getElem]
+      have h2 := normalize_get_s (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+        (w j))).slice u_lc hu_lc_len
+      rw [h2, hu_lc_s, h_lc_step]
+    have hidx_lc : (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf
+        (acceptingRun nba w haccept (j + 1)) = some ⟨u_lc, hulp⟩ := by
+      have h_ex : ∃ i, (acceptingRun nba w haccept) (j + 1)
+          ∈ (macroStateSeq nba ms0 w htrans (j + 1)).comp.sets i :=
+        ⟨⟨u_lc, hulp⟩, by rw [hsets_lc]; exact h_lc⟩
+      have h_choose : Classical.choose h_ex = ⟨u_lc, hulp⟩ :=
+        (macroStateSeq nba ms0 w htrans (j + 1)).comp.idxOf_unique
+          (Classical.choose_spec h_ex) (by rw [hsets_lc]; exact h_lc)
+      rw [Component.idxOf, dif_pos h_ex, h_choose]
+    have h_at_j1 : profileAt nba w haccept ms0 hinit htrans (j + 1)
+        = rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp ⟨u_lc, hulp⟩ := by
+      unfold profileAt rankProfileOf
+      rw [hidx_lc]
+    -- rp_idx in the next component + the transport = the strict decrease
+    have hrp := rp_idx (macroStateSeq nba ms0 w htrans (j + 1)).comp
+      (p := ⟨u_lc, hulp⟩) (q := ⟨u_rc, hu_rc_ar1⟩)
+    have hstep : profileLT (rankProfile (macroStateSeq nba ms0 w htrans (j + 1)).comp
+        ⟨u_lc, hulp⟩) (rankProfile (macroStateSeq nba ms0 w htrans j).comp pos_j) := by
+      have hmem := hrp.mp hult
+      rw [hprof1] at hmem
+      exact hmem
+    have hprof_eq : profileAt nba w haccept ms0 hinit htrans j
+        = profileAt nba w haccept ms0 hinit htrans (j + 1) :=
+      profile_eq_of_profileEqk_of_kcutLast_lt (hstable j hj_i₀) hm_j
+    rw [← h_at_j1, ← h_at_j] at hstep
+    rw [hprof_eq] at hstep
+    exact profileLT_irrefl _ hstep
+  · -- (a) RC(pos_j) empty: the step entry has rank r* < k ≤ domRank
+    exfalso
+    have h_rc_mem : (⟨rightChild nba (macroStateSeq nba ms0 w htrans j).comp
+        pos_j (w j), ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)⟩ :
+        PreEntry Q) ∈ step nba (macroStateSeq nba ms0 w htrans j).comp (w j) :=
+      rightChild_rank_is_original nba (macroStateSeq nba ms0 w htrans j).comp
+        pos_j (w j)
+    have hr_lt_dom : ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)
+        < (prune (step nba (macroStateSeq nba ms0 w htrans j).comp
+          (w j))).domRank := by omega
+    exact h_rc_ne (nonempty_of_rank_lt_domRank _ ⟨rightChild nba
+      (macroStateSeq nba ms0 w htrans j).comp pos_j (w j),
+      ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)⟩ h_rc_mem
+      hr_lt_dom)
+
 end LeanNbadet.Determinize.Soundness

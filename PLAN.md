@@ -4016,6 +4016,44 @@ Assessment:
   (the C1 left-visit growth: at a late left visit with RC nonempty the LC's
   dense rank enters the k-cut, contradicting the k-cut stability) — the
   2010-level-passing lemma is ALREADY the step-2 ingredient it needs.
+- REGIME-KILL IMPLEMENTATION ROUTE RESOLVED (Sep 25, post hpsi_rankProfile_eq
+  1d6a503).  The claimer subtlety from the scoping note DISSOLVES: the C1
+  visit position is only the leftmost CLAIMER p ≤ pos_j (run_succ_in_step_entry),
+  but the dichotomy runs on RC(pos_j) — the RUN'S OWN position's right child —
+  whose rank r* = c_j.rank pos_j is < k UNCONDITIONALLY at a late visit
+  (m_j < k ⟹ the whole old chain < k, and r* is its last element):
+  (a) RC(pos_j) EMPTY: the step entry ⟨RC(pos_j), r*⟩ has rank r* < k ≤ domRank
+      (E1 at the late step) — `nonempty_of_rank_lt_domRank` is IMMEDIATE
+      contradiction.  One line.  (This absorbs the old case (a) AND the
+      claimer-left case's green route — no ranksAtEmpty dance needed.)
+  (b) RC(pos_j) NONEMPTY: `rc_survives_position_exact` gives the surviving
+      slot u_rc with EXACT pruned rank r*; ψ(pos_j) = u_rc (set-uniqueness);
+      the run's new slot is the LC(p)-survivor u_lc (p ≤ pos_j the claimer;
+      ρ(j+1) ∈ LC(p) since the RC case is excluded by acceptance); then
+      u_lc ≤ u_rc by `prune_slice_slot_eq_filter_count` (the filter-count is
+      monotone in the step index: 2p ≤ 2·pos_j + 1) and u_lc ≠ u_rc (slot
+      sets disjoint at ρ(j+1): LC(p) ∋ ρ(j+1), RC(pos_j) ∌ ρ(j+1)) — so
+      u_lc < u_rc; `rp_idx` in comp_{j+1} gives
+      profileLT (profileAt (j+1)) (rankProfile comp_{j+1} u_rc); the u_rc
+      profile = profileAt j by `hpsi_rankProfile_eq` AT pos_j (the
+      just-landed transport: hchain from m_j < k via mem_reverse, h_val from
+      `macroStateSeq_rank_surjective` + `rc_survives_position_exact`, h_inj
+      from the hmono_step nodup pattern); stability at j + both profiles
+      all-< k (kcut_eq_self_of_kcutLast_lt on BOTH sides) force
+      profileAt (j+1) = profileAt j — profileLT_irrefl CONTRA.
+  KEY LEMMA (m_i < k at EVERY late step, no claimer needed): pick j₀ ≥ i₀
+  with poolSize_{j₀} < k (i.o. by contraposition); the run's slot rank at j₀
+  < poolSize_{j₀} < k (Fin.isLt) gives kcutLast k (profileAt j₀) < k via
+  `rankProfile_kcutLast_lt_of_rank_lt`; the k-cut is CONSTANT for i ≥ i₀
+  (hstable i : profileEqk = kcut-equality, chained both directions);
+  `kcutLast_eq_of_profileEqk` transports the < k to every late step.
+  LANDING PLAN (3 green commits): (1) private `regkill_hval` (the h_val
+  supplier: surjectivity at j ≥ 1 + rc_survives_position_exact + mem_map);
+  (2) private `regkill_m_lt_k` (the key lemma, taking hstable + hdomrank);
+  (3) `poolSize_ge_k_eventually` (by_contra + the dichotomy; hypotheses:
+  haccept/hinit/htrans + the ms0 bijection pair h_inj0/hsurj0 + eventual
+  hdomrank_ge_k).  Then hfrozen via `frozen_of_arity_ge`, then the
+  unconditional `soundness'` wrapper.
 
 ## σ-MIGRATION: the mechanical half LANDED (Sep 22, 4 commits)
 The six engine-fact σ-restatements are IN — the k-selection layer, the
