@@ -5665,4 +5665,60 @@ theorem poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) [Fintype Q]
       ((macroStateSeq nba ms0 w htrans j).comp.rank pos_j : ℕ)⟩ h_rc_mem
       hr_lt_dom)
 
+/-- **The unconditional soundness theorem (the crutch discharge complete).**
+    `soundness` with the two room crutches (`hpool_ge_k`, `hfrozen`) removed:
+    `hpool_ge_k` is now the THEOREM `poolSize_ge_k_eventually` (the regime
+    kill, thesis step 3), and `hfrozen` follows from it via
+    `frozen_of_arity_ge` (the frozen-count reduction: `k ≤ poolSize = arity`
+    from step 1 on makes the `k` ranks `0..k-1` survive at exact ranks).
+    The remaining hypotheses are exactly the thesis's: the accepting NBA run,
+    the eventual `domRank ≥ k`, the positivity of `k`, and `k` being the
+    smallest infinitely-occurring dominating rank (det:1441) — plus the
+    initial bijection pair `h_inj0`/`hsurj0` (the construction's obligation:
+    `s₀`'s rank map is a bijection onto `[0, arity)`, paid at construction). -/
+theorem soundness' (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
+    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
+    (k : ℕ)
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+        (w i))).domRank)
+    (hk_pos : 1 ≤ k)
+    (hk_hits : ∀ d, ∃ i ≥ d,
+      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+        (w i))).domRank = k) :
+    ∃ m, (∀ j, ∃ i ≥ j,
+      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+        (w i))).priority = m) ∧
+      Even m ∧
+      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+          (w i))).priority ≠ m' := by
+  have ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
+  -- the regime kill: poolSize ≥ k eventually
+  have hpool := poolSize_ge_k_eventually nba w haccept ms0 hinit htrans
+    h_inj0 hsurj0 k hdomrank_ge_k
+  have ⟨Np, hpool_ev⟩ := hpool
+  -- the frozen count from the pool bound (frozen_of_arity_ge)
+  have hfrozen : ∃ N, ∀ i ≥ N, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
+          (w i))).slice) := by
+    refine ⟨max (max Np 1) N₁, fun i hi => ?_⟩
+    have hi1 : 1 ≤ i := by omega
+    have har : k ≤ (macroStateSeq nba ms0 w htrans i).comp.arity := by
+      rw [macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1]
+      exact hpool_ev i (by omega)
+    exact frozen_of_arity_ge nba ms0 w htrans k i hi1 (hdom_ev i (by omega)) har
+  exact soundness nba w haccept ms0 hinit htrans k hdomrank_ge_k hpool hfrozen
+    hk_pos hk_hits
+
 end LeanNbadet.Determinize.Soundness
