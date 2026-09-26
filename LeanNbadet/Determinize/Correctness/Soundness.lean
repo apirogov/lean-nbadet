@@ -3740,6 +3740,66 @@ lemma red_ne_empty_io (nba : NA.Buchi Q Symbol) [Fintype Q]
       ≤ Fintype.card Q := Component.arity_le_card _
   omega
 
+/-- **Some rank disappears infinitely often (σ-general):** mirror of
+    `red_ne_empty_io` — otherwise `red = ∅` from some point on, the σ-arity
+    doubles each step (`arity_doubles_of_red_emptyσ`, from `max d 1` on — the
+    σ-doubling needs `1 ≤ i` for the pool bound), contradicting the global
+    bound `arity ≤ |Q|`. -/
+lemma red_ne_empty_ioσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∀ d, ∃ i ≥ d,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).red ≠ ∅ := by
+  intro d
+  by_contra hcon
+  push Not at hcon
+  -- the doubling from max d 1 on
+  have hdoub : ∀ i ≥ max d 1,
+      (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity
+        = 2 * (macroStateSeqσ nba σs ms0 w htrans i).comp.arity := by
+    intro i hi
+    exact arity_doubles_of_red_emptyσ nba σs w haccept ms0 hinit htrans i
+      (by omega) (hcon i (by omega))
+  have hgrow : ∀ t,
+      2 ^ t ≤ (macroStateSeqσ nba σs ms0 w htrans (max d 1 + t)).comp.arity := by
+    intro t
+    induction t with
+    | zero =>
+      show 1 ≤ (macroStateSeqσ nba σs ms0 w htrans (max d 1 + 0)).comp.arity
+      rw [Nat.add_zero]
+      exact (macroStateSeqσ nba σs ms0 w htrans (max d 1)).comp.arity_pos
+    | succ t ih =>
+      have h1 : 2 ^ (t + 1) = 2 ^ t * 2 := pow_succ 2 t
+      rw [h1]
+      calc 2 ^ t * 2
+          ≤ (macroStateSeqσ nba σs ms0 w htrans (max d 1 + t)).comp.arity * 2 :=
+            Nat.mul_le_mul ih (Nat.le_refl 2)
+        _ = 2 * (macroStateSeqσ nba σs ms0 w htrans (max d 1 + t)).comp.arity := by
+            rw [mul_comm]
+        _ = (macroStateSeqσ nba σs ms0 w htrans ((max d 1 + t) + 1)).comp.arity :=
+            (hdoub (max d 1 + t) (by omega)).symm
+        _ = (macroStateSeqσ nba σs ms0 w htrans (max d 1 + (t + 1))).comp.arity := by
+            rw [show max d 1 + (t + 1) = (max d 1 + t) + 1 from by omega]
+  -- Contradiction: arity cannot exceed |Q|, but 2^t eventually does.
+  have hpow : Fintype.card Q < 2 ^ (Fintype.card Q) := by
+    induction (Fintype.card Q) with
+    | zero => decide
+    | succ n ih =>
+      have h2n : 2 ^ (n + 1) = 2 ^ n * 2 := pow_succ 2 n
+      rw [h2n]
+      omega
+  have hbound := hgrow (Fintype.card Q)
+  have hcard : (macroStateSeqσ nba σs ms0 w htrans
+      (max d 1 + Fintype.card Q)).comp.arity ≤ Fintype.card Q :=
+    Component.arity_le_card _
+  omega
+
 /-- **Smallest infinitely-occurring value of a bounded sequence** (thesis
     det:1441: `k` is the smallest dominating rank appearing infinitely
     often). From `f i < B ∀i`: pigeonhole gives one value occurring i.o.;
