@@ -888,6 +888,44 @@ lemma accepting_run_visits_leftChild_inf_tree
   exact accepting_successor_in_some_leftChild nba (c i).comp (w i)
     (ρ (i + 1)) hi_accept h_img
 
+/-- **C1 (tree-model, σ-general):** the accepting run visits left children
+    infinitely often along the σ-general sequence.  Mirror of
+    `accepting_run_visits_leftChild_inf_tree` with `macroStateSeqσ` and
+    `run_containmentσ`. -/
+lemma accepting_run_visits_leftChild_inf_treeσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∃ᶠ i in Filter.atTop,
+      ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+        (acceptingRun nba w haccept) (i + 1) ∈
+          leftChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j (w i) := by
+  let ρ := acceptingRun nba w haccept
+  let c := macroStateSeqσ nba σs ms0 w htrans
+  have h_inf_accept := acceptingRun_inf_accept nba w haccept
+  have h_inf_accept_succ : ∃ᶠ i in Filter.atTop, ρ (i + 1) ∈ nba.accept := by
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨k, hk_ge, hk_acc⟩ := (Filter.frequently_atTop.mp h_inf_accept) (N + 1)
+    refine ⟨k - 1, ?_, ?_⟩
+    · omega
+    · have hk1 : k - 1 + 1 = k := Nat.sub_add_cancel (by omega)
+      rw [hk1]; exact hk_acc
+  have h_rc := run_containmentσ nba σs w haccept ms0 hinit htrans
+  refine h_inf_accept_succ.mono ?_
+  intro i hi_accept
+  have h_tr := acceptingRun_trans nba w haccept i
+  have h_img : ρ (i + 1) ∈ nba.setImage (c i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨ρ i, h_rc i, h_tr⟩
+  exact accepting_successor_in_some_leftChild nba (c i).comp (w i)
+    (ρ (i + 1)) hi_accept h_img
+
 /-- Helper for `step3_4_combined`: if `e_surv.r ≥ k` and `hfrozen` holds, then
     the run-state's position in `c_{j+1}` has rank `≥ k`, giving
     `kcutLast k (profileAt (j+1)) ≥ k`, contradicting constancy. -/
@@ -1940,6 +1978,246 @@ lemma run_succ_in_step_entry (nba : NA.Buchi Q Symbol) [Fintype Q]
   rcases hp_reduced with h | h
   · exact Or.inl h
   · exact Or.inr h
+
+/-- **σ-general run-transition entry (mirror of `run_succ_in_step_entry`):**
+    the run's position `pos_i` in `c_i`, a claimer `p ≤ pos_i` whose reduced
+    successor set contains `ρ (i+1)`, and the LC/RC disjunction with the
+    step-entry witness.  Engine-agnostic except for the sequence
+    (`macroStateSeqσ`) and the containment (`run_containmentσ`). -/
+lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) :
+    ∃ pos_i p : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i ∧
+      (p : ℕ) ≤ (pos_i : ℕ) ∧
+      (acceptingRun nba w haccept (i + 1)
+          ∈ leftChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
+        ∨ acceptingRun nba w haccept (i + 1)
+          ∈ rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)) := by
+  have h_rc_i := run_containmentσ nba σs w haccept ms0 hinit htrans i
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- Step 1: ρ(i) is at position pos_i in c_i.
+  have h_pos_i : ∃ pos_i : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+        acceptingRun nba w haccept i
+          ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j :=
+      ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+          acceptingRun nba w haccept i
+            ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf_unique
+      (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
+  have h_img_pos : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
+  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
+  have h_img_qt : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans i).comp j (w i))
+      = nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) :=
+    reducedSucc_union_eq_image nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i
+        ⊆ leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage
+        ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : acceptingRun nba w haccept (i + 1)
+        ∈ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  -- Step 4: reducedSucc = leftChild ∪ rightChild.
+  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
+    (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
+  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
+  rw [h_union] at hp_reduced
+  rcases hp_reduced with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
+/-- **σ-general helper for `step3_4_combinedσ`:** if `e_surv.r ≥ k` and
+    `hfrozen` holds, then the run-state's position in `c_{j+1}` has rank
+    `≥ k`, giving `kcutLast k (profileAtσ (j+1)) ≥ k`, contradicting
+    constancy.  Mirror of `step3_4_r_ge_k_contradiction` with the merged
+    slot: the surviving `≥ k` entry's group has all members `≥ k` (C1 makes
+    every `< domRank` entry a singleton), so the merged rank stays `≥ k`
+    (`mergedEntry_ge_of_members_ge`); the merged `< k` count is preserved
+    (`merged_frozen_of_pruned`), so the normalize density gives the next
+    component's rank `≥ k` at the run's merged slot. -/
+private lemma step3_4_r_ge_k_contradictionσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q) (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i₀ j : ℕ) (hj_i₀ : i₀ ≤ j) (i : ℕ) (_hi_ge : i₀ ≤ i) (hij : i ≤ j)
+    (hdom : k ≤ (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans j).comp (w j))).domRank)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice))
+    (h_const : ∀ j' ≥ i,
+      profileAtσ nba σs w haccept ms0 hinit htrans j' =
+      profileAtσ nba σs w haccept ms0 hinit htrans i)
+    (h_lt : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) < k)
+    (prune_j : PruneResult Q)
+    (e_surv : PreEntry Q) (h_surv_mem : e_surv ∈ prune_j.slice)
+    (h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s)
+    (h_er_ge_k : k ≤ e_surv.r)
+    (h_prune_eq : prune_j = prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans j).comp (w j))) :
+    False := by
+  subst h_prune_eq
+  have ht_j := htrans j (macroStateSeqσ nba σs ms0 w htrans j)
+  set pr := prune (step nba (macroStateSeqσ nba σs ms0 w htrans j).comp (w j)) with hpr
+  set ms_j := macroStateSeqσ nba σs ms0 w htrans j with hms_j
+  set ms_j1 := macroStateSeqσ nba σs ms0 w htrans (j + 1) with hms_j1
+  -- the merged spec and slice
+  have hne : 0 < pr.slice.length := by
+    have hlen := normalize_length pr.slice
+    omega
+  set SPEC := σs.choose pr.slice pr.domRank pr.green hne with hSPEC
+  set M := mergeSlice pr.slice SPEC with hM
+  -- the surviving entry's slot (canonical Fin form)
+  obtain ⟨ifin, hifin_eq⟩ : ∃ i : Fin pr.slice.length, pr.slice[i]'i.isLt = e_surv := by
+    obtain ⟨idx, hidx_len, hidx_eq⟩ := List.mem_iff_getElem.mp h_surv_mem
+    exact ⟨⟨idx, hidx_len⟩, hidx_eq⟩
+  -- the merged slot u = grp ifin
+  have hbnd : (mergeSlotOf SPEC ifin : ℕ) < M.length :=
+    (mergeSlotOf SPEC ifin).isLt
+  rw [hM] at hbnd
+  -- every member of the group has rank ≥ k (C1: < domRank entries are singletons)
+  have hgrp_all_ge : ∀ i' : Fin pr.slice.length,
+      SPEC.grp i' = SPEC.grp ifin → k ≤ (pr.slice[i']'i'.isLt).r := by
+    intro i' hig
+    by_contra hlt_i
+    have hlt_i' : (pr.slice[i']'i'.isLt).r < k := Nat.not_le.mp hlt_i
+    have hsingle := SPEC.lt_k_single i' (Nat.lt_of_lt_of_le hlt_i' hdom) ifin hig.symm
+    have hii : ifin = i' := Fin.ext hsingle
+    subst hii
+    rw [hifin_eq] at hlt_i'
+    omega
+  -- the merged rank at u is ≥ k
+  have hmerged_ge : k ≤ (mergedEntry pr.slice SPEC
+      ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩).r :=
+    mergedEntry_ge_of_members_ge SPEC
+      ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩ k hgrp_all_ge
+  -- the merged entry's set contains ρ(j+1)
+  have hrho_merged : (acceptingRun nba w haccept) (j + 1)
+      ∈ (mergedEntry pr.slice SPEC
+        ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩).s := by
+    rw [mem_mergedEntry_s]
+    refine ⟨ifin, rfl, ?_⟩
+    rw [hifin_eq]; exact h_rho_in_es
+  -- the merged slice keeps ≥ k entries with rank < k
+  have hfrozen_j : k ≤ (pr.slice.filter (fun e => e.r < k)).length := hfrozen j hj_i₀
+  have hpr_nodup : ((pr.slice).map (·.r)).Nodup := by
+    refine prune_ranks_nodup (step nba ms_j.comp (w j)) ?_
+    exact step_ranks_nodup_gen nba ms_j.comp (w j)
+  have hM_frozen : k ≤ (M.filter (fun e => e.r < k)).length :=
+    merged_frozen_of_pruned k pr.domRank SPEC hdom hpr_nodup hfrozen_j
+  -- the normalize density at the merged slot
+  have hMent : (M[(mergeSlotOf SPEC ifin : ℕ)]'hbnd)
+      = mergedEntry pr.slice SPEC
+        ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩ := by
+    have h := mergeSlice_getElem SPEC
+      ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩ hbnd
+    exact h
+  have hu_norm : (mergeSlotOf SPEC ifin : ℕ) < (normalize M).length := by
+    rw [normalize_length]; exact hbnd
+  have hns : ((normalize M)[(mergeSlotOf SPEC ifin : ℕ)]'hu_norm).s
+      = (M[(mergeSlotOf SPEC ifin : ℕ)]'hbnd).s := by
+    exact normalize_get_s M (mergeSlotOf SPEC ifin) hbnd
+  have h_dense_ge : k ≤ ((normalize M)[(mergeSlotOf SPEC ifin : ℕ)]'hu_norm).r := by
+    refine normalize_dense_rank_ge_of_frozen M k (mergeSlotOf SPEC ifin) hbnd ?_ hM_frozen
+    rw [hMent]; exact hmerged_ge
+  -- the next component's rank and sets at the merged slot
+  have huar : (mergeSlotOf SPEC ifin : ℕ) < ms_j1.comp.arity := by
+    have h1 : ms_j1.comp.arity = (normalize M).length := rfl
+    rw [h1]; exact hu_norm
+  have h_rank_ge : k ≤ (ms_j1.comp.rank ⟨mergeSlotOf SPEC ifin, huar⟩ : ℕ) := by
+    have h1 : (ms_j1.comp.rank ⟨mergeSlotOf SPEC ifin, huar⟩ : ℕ)
+        = ((normalize M).get ⟨mergeSlotOf SPEC ifin, huar⟩).r := rfl
+    rw [h1, List.get_eq_getElem]
+    exact h_dense_ge
+  have hrho_sets : (acceptingRun nba w haccept) (j + 1)
+      ∈ ms_j1.comp.sets ⟨mergeSlotOf SPEC ifin, huar⟩ := by
+    have h1 : ms_j1.comp.sets ⟨mergeSlotOf SPEC ifin, huar⟩
+        = (List.get (normalize M) ⟨mergeSlotOf SPEC ifin, huar⟩).s := rfl
+    rw [h1]
+    have h2 : (List.get (normalize M) ⟨mergeSlotOf SPEC ifin, huar⟩).s
+        = (mergedEntry pr.slice SPEC
+          ⟨SPEC.grp ifin, mergeSlotOf_lt_grpMax SPEC ifin⟩).s := by
+      have hidx : (⟨mergeSlotOf SPEC ifin, huar⟩ : Fin (normalize M).length)
+          = ⟨mergeSlotOf SPEC ifin, hu_norm⟩ := Fin.ext rfl
+      have hget : List.get (normalize M) ⟨mergeSlotOf SPEC ifin, huar⟩
+          = List.get (normalize M) ⟨mergeSlotOf SPEC ifin, hu_norm⟩ :=
+        congrArg (List.get (normalize M)) hidx
+      have hget3 : (List.get (normalize M) ⟨mergeSlotOf SPEC ifin, hu_norm⟩).s
+          = ((normalize M)[(mergeSlotOf SPEC ifin : ℕ)]'hu_norm).s := rfl
+      rw [hget, hget3, hns, hMent]
+    rw [h2]
+    exact hrho_merged
+  -- the run's new position is the merged slot
+  have h_idxOf : ms_j1.comp.idxOf (acceptingRun nba w haccept (j + 1))
+      = some ⟨mergeSlotOf SPEC ifin, huar⟩ := by
+    have h_ex : ∃ i', (acceptingRun nba w haccept) (j + 1) ∈ ms_j1.comp.sets i' :=
+      ⟨⟨mergeSlotOf SPEC ifin, huar⟩, hrho_sets⟩
+    have h_choose : Classical.choose h_ex
+        = ⟨mergeSlotOf SPEC ifin, huar⟩ :=
+      ms_j1.comp.idxOf_unique (Classical.choose_spec h_ex) hrho_sets
+    rw [Component.idxOf, dif_pos h_ex, h_choose]
+  have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)
+      = rankProfile ms_j1.comp ⟨mergeSlotOf SPEC ifin, huar⟩ := by
+    have hrc := run_containmentσ nba σs w haccept ms0 hinit htrans (j + 1)
+    show rankProfileOf ms_j1.comp (acceptingRun nba w haccept (j + 1)) hrc = _
+    exact rankProfileOf_eq_of_mem ms_j1.comp (acceptingRun nba w haccept (j + 1)) hrc
+      ⟨mergeSlotOf SPEC ifin, huar⟩ hrho_sets
+  have h_kcutLast_ge : k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)) := by
+    rw [h_profile]
+    exact rankProfile_kcutLast_ge_of_rank_ge ⟨mergeSlotOf SPEC ifin, huar⟩ h_rank_ge
+  have h_const_j1 := h_const (j + 1) (by omega : i ≤ j + 1)
+  rw [h_const_j1] at h_kcutLast_ge
+  exact absurd h_kcutLast_ge (Nat.not_le_of_lt h_lt)
 
 /-- **D1 prelude (extracted from the hmono_step preamble — thesis
     det:1466–1477's case-split input):** the run's position bridge across one

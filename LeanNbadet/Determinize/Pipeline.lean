@@ -3819,6 +3819,60 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     rw [List.mem_filter]
     exact ⟨h1, by simp; exact h2⟩
 
+/-- **M4.2 frozen-count bridge (C1 singletons survive the merge):** if the
+    pruned slice has `≥ k` entries with rank `< k`, so does the merged slice
+    (for any admissible spec with `k ≤ K`).  Mechanism: each `< k` pruned
+    entry IS its group's merged entry (`mergeSlice_get_of_lt_k`), so its rank
+    occurs in the merged `< k` filter; the merged ranks are pairwise distinct
+    (`mergeSlice_ranks_nodup`), so the occurrence set only grows and the
+    `toFinset`-card counting transfers the bound. -/
+lemma merged_frozen_of_pruned {ps : PreSlice Q} [Fintype Q]
+    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (k K : ℕ) (σ : MergeSpec ps K) (hkK : k ≤ K)
+    (hr_nodup : (ps.map (·.r)).Nodup)
+    (hf : k ≤ (ps.filter (fun e => e.r < k)).length) :
+    k ≤ ((mergeSlice ps σ).filter (fun e => e.r < k)).length := by
+  classical
+  -- every pruned <k entry's rank occurs in the merged <k filter
+  have hsub : ∀ v ∈ (ps.filter (fun e => e.r < k)).map (·.r),
+      v ∈ ((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r) := by
+    intro v hv
+    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp hv
+    have he_lt : e.r < k := decide_eq_true_iff.mp (List.mem_filter.mp he_mem).2
+    obtain ⟨l, hl_len, hl_get⟩ := List.mem_iff_getElem.mp
+      (List.mem_filter.mp he_mem).1
+    have hlt : (ps[l]'hl_len).r < k := by
+      rw [hl_get]; exact he_lt
+    have hget : (mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩] = ps[l]'hl_len :=
+      mergeSlice_get_of_lt_k σ hkK ⟨l, hl_len⟩ hlt
+    have hbnd : (mergeSlotOf σ ⟨l, hl_len⟩ : ℕ) < (mergeSlice ps σ).length :=
+      (mergeSlotOf σ ⟨l, hl_len⟩).isLt
+    have hent : ((mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩]
+        : PreEntry Q) ∈ (mergeSlice ps σ).filter (fun e => e.r < k) := by
+      refine List.mem_filter.mpr ⟨List.getElem_mem hbnd, ?_⟩
+      rw [hget, hl_get]
+      exact decide_eq_true_iff.mpr he_lt
+    exact List.mem_map.mpr
+      ⟨(mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩], hent, by
+        rw [hget, hl_get]; exact he_r⟩
+  -- both rank lists are Nodup
+  have hA_nodup : ((ps.filter (fun e => e.r < k)).map (·.r)).Nodup :=
+    hr_nodup.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
+      List.filter_sublist)
+  have hB_nodup : (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).Nodup :=
+    (mergeSlice_ranks_nodup σ (ranks_injective_of_map_nodup hr_nodup)).sublist
+      (List.Sublist.map (fun x : PreEntry Q => x.r) List.filter_sublist)
+  -- the counting
+  have hcard : ((ps.filter (fun e => e.r < k)).map (·.r)).toFinset.card
+      ≤ (((mergeSlice ps σ).filter (fun e => e.r < k)).map (·.r)).toFinset.card := by
+    apply Finset.card_le_card
+    intro v hv
+    rw [List.mem_toFinset]
+    exact hsub v (List.mem_toFinset.mp hv)
+  rw [List.toFinset_card_of_nodup hA_nodup, List.toFinset_card_of_nodup hB_nodup,
+    List.length_map, List.length_map] at hcard
+  exact hf.trans hcard
+
 /-- **Dominating rank is at most any green rank:** If `r` is green
     (i.e. `r ∈ G`), then `domRank = minD (2|Q|+1) (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
     and the minimum is at most every element. -/
