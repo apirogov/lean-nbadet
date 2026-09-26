@@ -1002,1077 +1002,6 @@ private lemma step3_4_r_ge_k_contradiction
   rw [h_const_j1] at h_kcutLast_ge
   exact absurd h_kcutLast_ge (Nat.not_le_of_lt h_lt)
 
-/-- **Step 3+4 combined (tree-model): after stabilization, mᵢ ≥ k (det:1508–1532).**
-
-    Tree-preserving version: uses `profileAt` (multi-element profiles) and
-    `normalize` (order-preserving rerank). Takes `hmono` (step monotonicity)
-    as a hypothesis.
-
-    *Proof:* Assume `kcutLast k (profileAt i) < k`. By `kcut_eq_self_of_kcutLast_lt`
-    + `profile_eq_of_profileEqk_of_kcutLast_lt` + stability: profile is constant.
-    C1 gives a left-child visit at `j ≥ i`. The left child's fresh rank `≥ k`.
-    After normalize (dense rank), the component's rank at the run-state's position
-    is `≥ k` (from `normalize_dense_rank_ge_of_frozen` + `hfrozen`).
-    By `rankProfile_kcutLast_ge_of_rank_ge`: `kcutLast k (profileAt (j+1)) ≥ k`,
-    contradicting constancy. The `r < k` sub-cases use the green/domRank argument. -/
-lemma step3_4_combined
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k : ℕ) (i₀ : ℕ)
-    (hstable : ∀ i ≥ i₀,
-      profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
-                  (profileAt nba w haccept ms0 hinit htrans (i + 1)))
-    (_hmono : ∀ i ≥ i₀,
-      profileLEk k (profileAt nba w haccept ms0 hinit htrans (i + 1))
-                   (profileAt nba w haccept ms0 hinit htrans i))
-    (_hi₀_pos : 1 ≤ i₀)
-    (hdomrank_ge_k : ∀ i ≥ i₀,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
-    (hpool_ge_k : ∀ i ≥ i₀,
-      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen : ∀ i ≥ i₀, k ≤
-      List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)) :
-    ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
-  -- C1: accepting run visits left children infinitely often.
-  have h_c1 := accepting_run_visits_leftChild_inf_tree nba w haccept ms0 hinit htrans
-  intro i hi_ge
-  by_contra hcontra
-  have h_lt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by omega
-  -- Constancy: profileAt j = profileAt i for all j ≥ i
-  -- (stability + kcutLast < k → profile_eq_of_profileEqk_of_kcutLast_lt)
-  have h_const : ∀ j ≥ i,
-      profileAt nba w haccept ms0 hinit htrans j =
-      profileAt nba w haccept ms0 hinit htrans i := by
-    intro j hj
-    induction hj with
-    | refl => rfl
-    | @step j' hj' ih =>
-      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hi_ge hj'
-      have hstab := hstable j' hj'_i₀
-      have h_lt_j' : kcutLast k (profileAt nba w haccept ms0 hinit htrans j') < k :=
-        ih.symm ▸ h_lt
-      have := profile_eq_of_profileEqk_of_kcutLast_lt hstab h_lt_j'
-      rw [← this, ih]
-  -- C1: get a left-child visit at j ≥ i
-  have h_visits_inf : ∃ᶠ j in Filter.atTop, j ≥ i ∧
-      ∃ m : Fin (macroStateSeq nba ms0 w htrans j).comp.arity,
-        (acceptingRun nba w haccept) (j + 1) ∈
-          leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
-    have := h_c1
-    rw [Filter.frequently_atTop]
-    intro N
-    obtain ⟨j, hj_ge, hj_visit⟩ := (Filter.frequently_atTop.mp this) (max N i)
-    exact ⟨j, by omega, (by omega : i ≤ j), hj_visit⟩
-  obtain ⟨j, hj_ge_i, hj_ge_N, hj_visit⟩ :=
-    (Filter.frequently_atTop.mp h_visits_inf) i
-  obtain ⟨m, hm⟩ := hj_visit
-  let step_j := step nba (macroStateSeq nba ms0 w htrans j).comp (w j)
-  let prune_j := prune step_j
-  have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
-  have h_leftChild_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
-    ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
-  have h_step_mem : ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-                     (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
-    leftChild_rank_is_fresh nba (macroStateSeq nba ms0 w htrans j).comp m (w j)
-  have h_survives : ∃ e' ∈ prune_j.slice,
-      e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) :=
-    nonempty_entry_survives_prune step_j
-      ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-       (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
-      h_step_mem h_leftChild_nonempty
-  obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
-  have h_r_in_slice : e_surv.r ∈ prune_j.slice.map (·.r) := by
-    simp only [List.mem_map]
-    exact ⟨e_surv, h_surv_mem, rfl⟩
-  have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
-    rw [h_surv_s]; exact hm
-  have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
-  rcases h_tracking with h_in_empty | h_from_nonempty
-  · -- Case A: r ∈ ranksAtEmpty
-    have h_green : e_surv.r ∈ prune_j.green :=
-      (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-    by_cases hrk : e_surv.r < k
-    · -- r < k and green → domRank ≤ r < k, contradicting domRank ≥ k
-      have hdom := domRank_le_of_green step_j e_surv.r h_green
-      have hk := hdomrank_ge_k j hj_i₀
-      have hk' : k ≤ (prune step_j).domRank := hk
-      omega
-    · -- r ≥ k: dense rank ≥ k → kcutLast ≥ k → contradiction with constancy
-      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
-        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
-  · -- Case B: ∃ non-empty entry with rank r
-    by_cases hrk : e_surv.r < k
-    · -- r < k: consolidated → ranksAtEmpty → green → domRank ≤ r < k → contradiction
-      have hpool := hpool_ge_k j hj_i₀
-      have h_lt_orig : e_surv.r ≠ (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by omega
-      have hunique : ∀ e' ∈ step_j,
-          e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) →
-          e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
-        intro e' he' hs'
-        have h_mem : e' ∈ step nba (macroStateSeq nba ms0 w htrans j).comp (w j) := he'
-        simp only [step, List.mem_flatMap] at h_mem
-        obtain ⟨n, hn_mem, hn_in⟩ := h_mem
-        have hn_val : n < (macroStateSeq nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
-        rw [dif_pos hn_val] at hn_in
-        simp only [List.mem_cons] at hn_in
-        rcases hn_in with heq1 | heq2
-        · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
-          have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
-              leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
-            have : e'.s = _ := hs'; rw [heq1] at this; exact this
-          by_cases hnm : (n : ℕ) = (m : ℕ)
-          · have : e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + n := by rw [heq1]
-            omega
-          · exfalso
-            have hne : n_fin ≠ m := by
-              intro h; apply hnm; have := Fin.val_inj.mpr h; exact this
-            have h_disj : Disjoint
-                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
-                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) := by
-              have hrs : Disjoint
-                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
-                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) :=
-                reducedSucc_disjoint nba (macroStateSeq nba ms0 w htrans j).comp n_fin m (w j) hne
-              exact Set.disjoint_of_subset
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) nba.accept)
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) nba.accept)
-                hrs
-            have h_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
-              h_leftChild_nonempty
-            rw [← hs_eq] at h_nonempty
-            exact absurd h_nonempty (by
-              have h_inter : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) ∩
-                     (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) = ∅ :=
-                Set.disjoint_iff_inter_eq_empty.mp h_disj
-              rw [← hs_eq, Set.inter_self] at h_inter
-              exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
-        · rcases heq2 with heq2' | hempty
-          · exfalso
-            have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
-              rw [heq2']; intro q hq; exact hq.2
-            have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
-              rw [hs']; intro q hq; exact hq.2
-            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
-            obtain ⟨q, hq⟩ := h_ne
-            exact absurd (h_lc_subset hq) (h_rc_subset hq)
-          · exact absurd hempty (by simp)
-      have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
-        ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
-         (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
-        h_step_mem h_leftChild_nonempty hunique e_surv.r
-        ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩ h_lt_orig
-      have h_green : e_surv.r ∈ prune_j.green :=
-        (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
-      have hdom := domRank_le_of_green step_j e_surv.r h_green
-      have hk := hdomrank_ge_k j hj_i₀
-      have hk' : k ≤ (prune step_j).domRank := hk
-      omega
-    · -- r ≥ k: same dense rank argument
-      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
-        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
-
-/-! ## hmono: cross-step profile monotonicity (det:1454–1496) -/
-
-/-- `kcut k (l ++ [x])` = `l ++ [x]` when `l` has no element `≥ k`
-    (`l.dropWhile (· < k) = []`), and = `kcut k l` when `l` has an element
-    `≥ k` (the cut is determined by `l` alone, since the `≥k` element already
-    occurs in `l` and `takeWhile`/`dropWhile` stop there). -/
-lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
-    kcut k (l ++ [x]) = if l.dropWhile (· < k) = [] then l ++ [x] else kcut k l := by
-  by_cases h_drop : l.dropWhile (· < k) = []
-  · rw [if_pos h_drop]
-    have h_all := List.dropWhile_eq_nil_iff.mp h_drop
-    have h_take_l : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
-    have h_take_app : (l ++ [x]).takeWhile (· < k) = l ++ [x].takeWhile (· < k) :=
-      List.takeWhile_append_of_pos h_all
-    have h_drop_app : (l ++ [x]).dropWhile (· < k) = [x].dropWhile (· < k) :=
-      List.dropWhile_append_of_pos h_all
-    show kcut k (l ++ [x]) = l ++ [x]
-    unfold kcut
-    rw [h_take_app, h_drop_app]
-    by_cases hxk : decide (x < k) = true
-    · have hxd : [x].dropWhile (· < k) = [] := by
-        rw [List.dropWhile_cons, if_pos hxk, List.dropWhile_nil]
-      have hxt : [x].takeWhile (· < k) = [x] := by
-        rw [List.takeWhile_cons, if_pos hxk, List.takeWhile_nil]
-      rw [hxd, hxt]; simp
-    · have hxd : [x].dropWhile (· < k) = [x] := by
-        rw [List.dropWhile_cons, if_neg hxk]
-      have hxt : [x].takeWhile (· < k) = [] := by
-        rw [List.takeWhile_cons, if_neg hxk]
-      rw [hxd, hxt]; simp
-  · rw [if_neg h_drop]
-    have h_p_eq : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-    have h_tw_neg : ¬ (l.takeWhile (· < k)).length = l.length := by
-      intro h
-      have h_sum : (l.takeWhile (· < k)).length + (l.dropWhile (· < k)).length = l.length := by
-        rw [← List.length_append, h_p_eq]
-      rw [h] at h_sum
-      have h_dw : (l.dropWhile (· < k)).length = 0 := by omega
-      exact h_drop (List.length_eq_zero_iff.mp h_dw)
-    have h_take_app : (l ++ [x]).takeWhile (· < k) = l.takeWhile (· < k) := by
-      rw [List.takeWhile_append, if_neg h_tw_neg]
-    have h_drop_app : (l ++ [x]).dropWhile (· < k) = l.dropWhile (· < k) ++ [x] := by
-      rw [List.dropWhile_append]
-      cases h : l.dropWhile (· < k) with
-      | nil => exact absurd h h_drop
-      | cons hd tl => simp []
-    show kcut k (l ++ [x]) = kcut k l
-    unfold kcut
-    rw [h_take_app, h_drop_app]
-    cases h : l.dropWhile (· < k) with
-    | nil => exact absurd h h_drop
-    | cons hd tl => simp []
-
-lemma kcut_append_singleton_pos {k : ℕ} {l : List ℕ} {x : ℕ}
-    (h : l.dropWhile (· < k) = []) : kcut k (l ++ [x]) = l ++ [x] := by
-  rw [kcut_append_singleton, if_pos h]
-
-lemma kcut_append_singleton_neg {k : ℕ} {l : List ℕ} {x : ℕ}
-    (h : l.dropWhile (· < k) ≠ []) : kcut k (l ++ [x]) = kcut k l := by
-  rw [kcut_append_singleton, if_neg h]
-
-/-- `kcut k l = l` iff `l.dropWhile (· < k) = []` (all `< k`) or
-    `l.dropWhile (· < k) = [h]` (a single `≥ k` element at the end). -/
-lemma kcut_eq_self_iff {k : ℕ} {l : List ℕ} :
-    kcut k l = l ↔
-      l.dropWhile (· < k) = [] ∨
-      ∃ h, l.dropWhile (· < k) = [h] := by
-  constructor
-  · intro heq
-    by_cases h_drop : l.dropWhile (· < k) = []
-    · exact Or.inl h_drop
-    · right
-      obtain ⟨hd, tl, h_drop_cons⟩ := List.exists_cons_of_ne_nil h_drop
-      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-      have h_kcut : kcut k l = l.takeWhile (· < k) ++ [hd] := by
-        unfold kcut; rw [h_drop_cons]
-      rw [h_drop_cons] at h_split
-      rw [h_kcut] at heq
-      -- heq: l.takeWhile (·<k) ++ [hd] = l; h_split: l.takeWhile (·<k) ++ hd :: tl = l
-      have h_eq : l.takeWhile (· < k) ++ [hd] = l.takeWhile (· < k) ++ hd :: tl :=
-        heq.trans h_split.symm
-      have h_tl_nil : tl = [] := by
-        have h_len : (l.takeWhile (· < k) ++ [hd]).length =
-                     (l.takeWhile (· < k) ++ hd :: tl).length := by rw [h_eq]
-        simp only [List.length_append, List.length_cons, List.length_nil] at h_len
-        have : tl.length = 0 := by omega
-        exact List.length_eq_zero_iff.mp this
-      refine ⟨hd, ?_⟩
-      rw [h_drop_cons, h_tl_nil]
-  · rintro (h | ⟨h, hd_drop⟩)
-    · -- all < k
-      have h_all := List.dropWhile_eq_nil_iff.mp h
-      have h_take : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
-      unfold kcut; rw [h, h_take]; simp
-    · unfold kcut; rw [hd_drop]
-      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-      rw [hd_drop] at h_split
-      exact h_split
-
-/-- If `l.dropWhile (· < k) = h :: _` then `¬ (h < k)` (head of dropWhile
-    fails the predicate). -/
-lemma dropWhile_head_ge {k : ℕ} {l : List ℕ} {h : ℕ} {tl : List ℕ}
-    (h_drop : l.dropWhile (· < k) = h :: tl) : ¬ (h < k) :=
-  head_dropWhile_not_lt h_drop
-
-lemma profileLT_snoc_of_ascending (A B : List ℕ) (an bo : ℕ)
-    (hLT : profileLT A B)
-    (hA : ∀ a ∈ A, a ≤ an) (_hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
-    profileLT (A ++ [an]) (B ++ [bo]) := by
-  -- m' = min (A.length+1) (B.length+1) = min A.length B.length + 1
-  have h_m_eq : min (A ++ [an]).length (B ++ [bo]).length = min A.length B.length + 1 := by
-    simp only [List.length_append, List.length_singleton, Nat.add_min_add_right]
-  have h_take_A_full : (A ++ [an]).take (A.length + 1) = A ++ [an] :=
-    List.take_of_length_le (by simp [List.length_append])
-  have h_take_B_full : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
-    List.take_of_length_le (by simp [List.length_append])
-  -- Helper: take (i+1) l = take i l ++ [l.get ⟨i, h⟩] (when i < l.length)
-  have h_take_A_len : A.take A.length = A := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-  have h_take_B_len : B.take B.length = B := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-  unfold profileLT at hLT
-  rcases Nat.lt_trichotomy A.length B.length with hlt | heq_len | hgt
-  · -- A.length < B.length: m = A.length, profileLT A B must be lex (A.take A.length = A < B.take A.length)
-    rw [min_eq_left (Nat.le_of_lt hlt)] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · -- hlex : A < B.take A.length (lex)
-      unfold profileLT
-      rw [h_m_eq, min_eq_left (by omega)]
-      left
-      rw [h_take_A_full]
-      have h_take_B : (B ++ [bo]).take (A.length + 1) = B.take (A.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      rw [h_take_B]
-      -- B.take (A.length+1) = B.take A.length ++ [B.get ⟨A.length, hlt⟩]
-      have h_B_split : B.take (A.length + 1) = B.take A.length ++ [B[A.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hlt, Option.toList_some]
-      rw [h_B_split]
-      have hlex_lex : List.Lex (· < ·) A (B.take A.length) := by
-        have : A.take A.length < B.take A.length := hlex
-        rw [h_take_A_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
-      have hlen_eq : A.length = (B.take A.length).length := by simp [List.length_take, min_eq_left (Nat.le_of_lt hlt)]
-      -- B[A.length] = B.get ⟨A.length, hlt⟩; use the [] form consistently
-      have h_B_get : B[A.length] = B.get ⟨A.length, hlt⟩ := rfl
-      rw [h_B_get]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · exfalso; omega
-  · -- A.length = B.length: m = A.length, profileLT A B must be lex (A < B)
-    rw [heq_len, min_self] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · unfold profileLT
-      rw [h_m_eq, ← heq_len, min_self]
-      left
-      rw [h_take_A_full]
-      have h_take_B_eq : (B ++ [bo]).take (A.length + 1) = B ++ [bo] := by
-        rw [heq_len]; exact h_take_B_full
-      rw [h_take_B_eq]
-      have hlex_lex : List.Lex (· < ·) A B := by
-        have hlex' : A < B := by
-          have hAA : A.take B.length = A := by rw [← heq_len]; exact h_take_A_len
-          have hBB : B.take B.length = B := h_take_B_len
-          have := hlex; rw [hAA, hBB] at this; exact this
-        exact (List.lt_iff_lex_lt _ _).mp hlex'
-      have hlen_eq : A.length = B.length := heq_len
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · exfalso; omega
-  · -- A.length > B.length: m = B.length, profileLT A B: lex OR equal-prefix+longer
-    rw [min_eq_right (Nat.le_of_lt hgt)] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · -- hlex : A.take B.length < B (lex)
-      unfold profileLT
-      rw [h_m_eq, min_eq_right (by omega)]
-      left
-      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
-      rw [h_take_A, h_A_split, h_take_B_full]
-      have hlex_lex : List.Lex (· < ·) (A.take B.length) B := by
-        have : A.take B.length < B.take B.length := hlex
-        rw [h_take_B_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
-      have hlen_eq : (A.take B.length).length = B.length := by
-        rw [List.length_take, min_eq_left (Nat.le_of_lt hgt)]
-      have h_A_get : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-      rw [h_A_get]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · -- heq : A.take B.length = B, hgt2 : A.length > B.length
-      -- (A++[an]).take (B.length+1) = A.take B.length ++ [A.get B.length] = B ++ [A.get B.length]
-      -- (B++[bo]).take (B.length+1) = B ++ [bo]
-      -- A.get B.length ∈ A, so ≤ an ≤ bo.
-      have h_A_get : A[B.length] ≤ bo := by
-        have h_mem : A.get ⟨B.length, hgt⟩ ∈ A := A.get_mem ⟨B.length, hgt⟩
-        have h_le_an : A.get ⟨B.length, hgt⟩ ≤ an := hA _ h_mem
-        have h_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-        rw [h_eq]; omega
-      unfold profileLT
-      rw [h_m_eq, min_eq_right (Nat.le_of_lt hgt)]
-      show List.take (B.length + 1) (A ++ [an]) < List.take (B.length + 1) (B ++ [bo]) ∨
-           (List.take (B.length + 1) (A ++ [an]) = List.take (B.length + 1) (B ++ [bo]) ∧
-            (A ++ [an]).length > (B ++ [bo]).length)
-      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
-      rw [h_take_A, h_A_split, heq, h_take_B_len, h_take_B_full]
-      have h_A_get_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-      rw [h_A_get_eq]
-      have h_A_get_le : A.get ⟨B.length, hgt⟩ ≤ bo := by rw [← h_A_get_eq]; exact h_A_get
-      rcases Nat.lt_or_eq_of_le h_A_get_le with hlt_ab | heq_ab
-      · left
-        exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last B hlt_ab)
-      · right
-        constructor
-        · rw [heq_ab]
-        · simp only [List.length_append, List.length_singleton]; omega
-
-lemma profileLT_append_right_of_lex {A B : List ℕ} (_h : profileLT A B)
-    (hlex : ∃ t < min A.length B.length, A.take (t+1) < B.take (t+1)) :
-    profileLT A (B ++ [bo]) := by
-  obtain ⟨t, ht_min, ht_lex⟩ := hlex
-  have ht_A : t < A.length := ht_min.trans_le (Nat.min_le_left _ _)
-  have ht_B : t < B.length := ht_min.trans_le (Nat.min_le_right _ _)
-  have h_take_B_bo : (B ++ [bo]).take (t + 1) = B.take (t + 1) :=
-    List.take_append_of_le_length (by omega)
-  have hlex_lex : List.Lex (· < ·) (A.take (t + 1)) ((B ++ [bo]).take (t + 1)) := by
-    rw [h_take_B_bo]; exact (List.lt_iff_lex_lt _ _).mp ht_lex
-  have hlen_eq : (A.take (t + 1)).length = ((B ++ [bo]).take (t + 1)).length := by
-    rw [h_take_B_bo]
-    simp only [List.length_take]
-    rw [Nat.min_eq_left (by omega), Nat.min_eq_left (by omega)]
-  have h_A_split : A = A.take (t + 1) ++ A.drop (t + 1) := (List.take_append_drop _ _).symm
-  have h_B_split : B ++ [bo] = (B ++ [bo]).take (t + 1) ++ (B ++ [bo]).drop (t + 1) :=
-    (List.take_append_drop _ _).symm
-  -- profileLT A (B++[bo]): lex case. The lex-decrease is at t < t+1 ≤ min A.length (B++[bo]).length.
-  unfold profileLT
-  left
-  have h_m_le : t + 1 ≤ min A.length (B ++ [bo]).length := by
-    simp only [List.length_append, List.length_singleton]
-    exact Nat.le_min.mpr ⟨by omega, by omega⟩
-  let m := min A.length (B ++ [bo]).length
-  have h_take_m_A : A.take m =
-      A.take (t + 1) ++ (A.drop (t + 1)).take (m - (t + 1)) := by
-    have h_tw_len : (A.take (t + 1)).length = t + 1 := by
-      rw [List.length_take, Nat.min_eq_left (by omega)]
-    conv_lhs => rw [h_A_split]
-    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
-  have h_take_m_B : (B ++ [bo]).take m =
-      (B ++ [bo]).take (t + 1) ++ ((B ++ [bo]).drop (t + 1)).take (m - (t + 1)) := by
-    have h_tw_len : ((B ++ [bo]).take (t + 1)).length = t + 1 := by
-      rw [List.length_take, List.length_append, List.length_singleton, Nat.min_eq_left (by omega)]
-    conv_lhs => rw [h_B_split]
-    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
-  rw [h_take_m_A, h_take_m_B]
-  exact (List.lt_iff_lex_lt _ _).mpr
-    (List.Lex.append_both hlex_lex hlen_eq _ _)
-
-/-- If `List.Lex (· < ·) (a.take m) (b.take m)` with `m ≤ a.length, b.length`,
-    then there exists `t < m` with `a.take (t+1) < b.take (t+1)`. -/
-private lemma lex_take_exists_pos {a b : List ℕ} {m : ℕ}
-    (hm : m ≤ a.length) (hm' : m ≤ b.length)
-    (hlex : List.Lex (· < ·) (a.take m) (b.take m)) :
-    ∃ t < m, a.take (t + 1) < b.take (t + 1) := by
-  induction m generalizing a b with
-  | zero => exact absurd hlex (by simp [])
-  | succ n ih =>
-    have h_a_pos : 0 < a.length := by omega
-    have h_b_pos : 0 < b.length := by omega
-    obtain ⟨hd_a, tl_a, rfl⟩ : ∃ hd tl, a = hd :: tl := by
-      match a with
-      | [] => simp at h_a_pos
-      | h :: t => exact ⟨h, t, rfl⟩
-    obtain ⟨hd_b, tl_b, rfl⟩ : ∃ hd tl, b = hd :: tl := by
-      match b with
-      | [] => simp at h_b_pos
-      | h :: t => exact ⟨h, t, rfl⟩
-    -- After subst, hm : n + 1 ≤ (hd_a :: tl_a).length, etc.
-    have h_take_a : (hd_a :: tl_a).take (n + 1) = hd_a :: tl_a.take n := List.take_succ_cons
-    have h_take_b : (hd_b :: tl_b).take (n + 1) = hd_b :: tl_b.take n := List.take_succ_cons
-    rw [h_take_a, h_take_b] at hlex
-    by_cases h_head : hd_a < hd_b
-    · refine ⟨0, by omega, ?_⟩
-      have ha1 : (hd_a :: tl_a).take 1 = [hd_a] := by rw [List.take_succ_cons, List.take_zero]
-      have hb1 : (hd_b :: tl_b).take 1 = [hd_b] := by rw [List.take_succ_cons, List.take_zero]
-      rw [ha1, hb1]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.rel h_head)
-    · have h_tl_a_len : n ≤ tl_a.length := by
-        have h_len : (hd_a :: tl_a).length = tl_a.length + 1 := by simp
-        omega
-      have h_tl_b_len : n ≤ tl_b.length := by
-        have h_len : (hd_b :: tl_b).length = tl_b.length + 1 := by simp
-        omega
-      cases hlex with
-      | rel hrel => exact absurd hrel h_head
-      | cons htail =>
-        obtain ⟨t, ht, htlex⟩ := ih h_tl_a_len h_tl_b_len htail
-        refine ⟨t + 1, by omega, ?_⟩
-        have ha2 : (hd_a :: tl_a).take (t + 1 + 1) = hd_a :: tl_a.take (t + 1) :=
-          List.take_succ_cons
-        have hb2 : (hd_a :: tl_b).take (t + 1 + 1) = hd_a :: tl_b.take (t + 1) :=
-          List.take_succ_cons
-        rw [Nat.add_assoc, ha2, hb2]
-        exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.cons ((List.lt_iff_lex_lt _ _).mp htlex))
-
-/-- **Snoc-ascending profileLEk:** if `profileLEk k A B`, all elements of `A`
-    are `≤ an`, all elements of `B` are `≤ bo`, and `an ≤ bo`, then
-    `profileLEk k (A ++ [an]) (B ++ [bo])`. -/
-lemma profileLEk_snoc_of_ascending (k : ℕ) (A B : List ℕ) (an bo : ℕ)
-    (hAB : profileLEk k A B)
-    (hA : ∀ a ∈ A, a ≤ an) (hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
-    profileLEk k (A ++ [an]) (B ++ [bo]) := by
-  unfold profileLEk at hAB
-  show profileLT (kcut k (A ++ [an])) (kcut k (B ++ [bo])) ∨
-       kcut k (A ++ [an]) = kcut k (B ++ [bo])
-  by_cases hA_drop : A.dropWhile (· < k) = []
-  · rw [kcut_append_singleton_pos hA_drop]
-    by_cases hB_drop : B.dropWhile (· < k) = []
-    · rw [kcut_append_singleton_pos hB_drop]
-      rw [show kcut k A = A from (kcut_eq_self_iff.mpr (Or.inl hA_drop))] at hAB
-      rw [show kcut k B = B from (kcut_eq_self_iff.mpr (Or.inl hB_drop))] at hAB
-      rcases hAB with hLT | hEQ
-      · left; exact profileLT_snoc_of_ascending A B an bo hLT hA hB hle
-      · by_cases heq_ab : an = bo
-        · right; rw [heq_ab]; exact congrArg (· ++ [bo]) hEQ
-        · left
-          have hlt_ab : an < bo := by omega
-          rw [← hEQ]
-          exact profileLT_append_last hlt_ab
-    · rw [kcut_append_singleton_neg hB_drop]
-      rw [show kcut k A = A from (kcut_eq_self_iff.mpr (Or.inl hA_drop))] at hAB
-      rcases hAB with hLT | hEQ
-      · left; exact profileLT_append_left (suffix := [an]) hLT
-      · exfalso
-        -- A = kcut k B. A has all < k; kcut k B has element ≥ k (head of B.dropWhile).
-        have h_all_A : ∀ a ∈ A, a < k := by
-          intro a ha
-          have h_take : A.takeWhile (· < k) = A := List.takeWhile_eq_self_iff.mpr
-            (List.dropWhile_eq_nil_iff.mp hA_drop)
-          have := List.takeWhile_eq_self_iff.mp h_take a ha
-          exact decide_eq_true_iff.mp this
-        obtain ⟨hB, hB_rest, hB_drop_cons⟩ : ∃ hB hB_rest, B.dropWhile (· < k) = hB :: hB_rest := by
-          rcases List.exists_cons_of_ne_nil hB_drop with ⟨hd, tl, h_eq⟩
-          exact ⟨hd, tl, h_eq⟩
-        have h_kB_has_ge : ∃ b ∈ kcut k B, k ≤ b := by
-          have hkcut_B : kcut k B = B.takeWhile (· < k) ++ [hB] := by
-            unfold kcut; rw [hB_drop_cons]
-          refine ⟨hB, ?_, ?_⟩
-          · rw [hkcut_B]; exact List.mem_append_right _ (List.mem_cons_self)
-          · have : ¬ (hB < k) := dropWhile_head_ge hB_drop_cons
-            omega
-        obtain ⟨b, hb_mem, hb_ge⟩ := h_kB_has_ge
-        exact absurd (h_all_A b (by rw [hEQ]; exact hb_mem)) (by omega)
-  · rw [kcut_append_singleton_neg hA_drop]
-    by_cases hB_drop : B.dropWhile (· < k) = []
-    · rw [kcut_append_singleton_pos hB_drop]
-      rw [show kcut k B = B from (kcut_eq_self_iff.mpr (Or.inl hB_drop))] at hAB
-      have h_B_all_lt : ∀ b ∈ B, b < k := by
-        intro b hb
-        have h_take : B.takeWhile (· < k) = B := List.takeWhile_eq_self_iff.mpr
-          (List.dropWhile_eq_nil_iff.mp hB_drop)
-        have := List.takeWhile_eq_self_iff.mp h_take b hb
-        exact decide_eq_true_iff.mp this
-      obtain ⟨hA_hd, hA_rest, hA_drop_cons⟩ : ∃ hA hA_rest, A.dropWhile (· < k) = hA :: hA_rest := by
-        rcases List.exists_cons_of_ne_nil hA_drop with ⟨hd, tl, h_eq⟩
-        exact ⟨hd, tl, h_eq⟩
-      have hkcut_A : kcut k A = A.takeWhile (· < k) ++ [hA_hd] := by
-        unfold kcut; rw [hA_drop_cons]
-      have h_kA_has_ge : ∃ a ∈ kcut k A, k ≤ a := by
-        refine ⟨hA_hd, ?_, ?_⟩
-        · rw [hkcut_A]; exact List.mem_append_right _ (List.mem_cons_self)
-        · have : ¬ (hA_hd < k) := dropWhile_head_ge hA_drop_cons
-          omega
-      -- Every element of kcut k A is ≤ bo (kcut = A.takeWhile ++ [hA_hd], all from A, ≤ an ≤ bo).
-      have h_kA_all_le_bo : ∀ x ∈ kcut k A, x ≤ bo := by
-        intro x hx
-        rw [hkcut_A] at hx
-        rcases List.mem_append.mp hx with h_tw | h_last
-        · -- x ∈ A.takeWhile (· < k) ⊆ A
-          have h_in_A : x ∈ A := by
-            have h_split : A.takeWhile (· < k) ++ A.dropWhile (· < k) = A := by simp
-            rw [← h_split]; exact List.mem_append_left _ h_tw
-          exact Nat.le_trans (hA x h_in_A) hle
-        · -- x = hA_hd, hA_hd ∈ A
-          simp only [List.mem_singleton] at h_last
-          have h_in_A : hA_hd ∈ A := by
-            have h_split : A.takeWhile (· < k) ++ A.dropWhile (· < k) = A := by simp
-            rw [← h_split, hA_drop_cons]; exact List.mem_append_right _ (List.mem_cons_self)
-          rw [h_last]
-          exact Nat.le_trans (hA hA_hd h_in_A) hle
-      rcases hAB with hLT | hEQ
-      · -- hLT : profileLT (kcut k A) B. Two sub-cases: lex or equal-prefix+longer.
-        unfold profileLT at hLT
-        rcases hLT with hlex | ⟨heq, hgtr⟩
-        · -- lex: extract t, use profileLT_append_right_of_lex.
-          left
-          have hlex' : ∃ t < min (kcut k A).length B.length,
-              (kcut k A).take (t + 1) < B.take (t + 1) := by
-            have hlex_lex : List.Lex (· < ·) ((kcut k A).take (min (kcut k A).length B.length))
-                (B.take (min (kcut k A).length B.length)) :=
-              (List.lt_iff_lex_lt _ _).mp hlex
-            exact lex_take_exists_pos (Nat.min_le_left _ _) (Nat.min_le_right _ _) hlex_lex
-          exact profileLT_append_right_of_lex (Or.inl hlex) hlex'
-        · -- equal-prefix+longer: (kcut k A).take |B| = B, |kcut k A| > |B|.
-          -- kcut k A = tw ++ [hA_hd], |tw| + 1 > |B| → |B| ≤ |tw|.
-          -- B = tw.take |B|. kcutA[|B|] ≤ bo (all kcutA elements ≤ bo).
-          -- |kcutA| ≥ |B|+1, so m' = |B|+1. Compare B ++ [kcutA[|B|]] vs B ++ [bo].
-          set tw := A.takeWhile (· < k)
-          have h_kA_len : (kcut k A).length = tw.length + 1 := by
-            rw [hkcut_A]; simp [List.length_append]
-          -- |B| ≤ |tw| (from hgtr : |kcutA| > |B| = |tw|+1 > |B|)
-          have h_B_le_tw : B.length ≤ tw.length := by omega
-          -- Convert heq to the clean form: (kcut k A).take B.length = B.
-          -- heq : take (min |kcutA| |B|) kcutA = take (min |kcutA| |B|) B.
-          -- min |kcutA| |B| = |B| (since |kcutA| > |B|). take |B| B = B.
-          have h_heq_clean : (kcut k A).take B.length = B := by
-            have h_min : min (kcut k A).length B.length = B.length := min_eq_right (Nat.le_of_lt hgtr)
-            rw [h_min] at heq
-            have h_take_B : B.take B.length = B := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-            rw [h_take_B] at heq; exact heq
-          -- B = tw.take |B|
-          have h_B_eq : B = tw.take B.length := by
-            rw [hkcut_A] at h_heq_clean
-            have h_take_split : (tw ++ [hA_hd]).take B.length = tw.take B.length := by
-              rw [List.take_append_of_le_length h_B_le_tw]
-            rw [h_take_split] at h_heq_clean; exact h_heq_clean.symm
-          -- |B| < |kcutA| (from hgtr)
-          have h_B_lt_kA : B.length < (kcut k A).length := hgtr
-          -- kcutA[|B|] ≤ bo
-          have h_kA_get_le_bo : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ ≤ bo := by
-            apply h_kA_all_le_bo
-            exact List.get_mem _ _
-          -- |kcutA| ≥ |B|+1
-          have h_kA_ge : (kcut k A).length ≥ B.length + 1 := by omega
-          -- m' = |B|+1
-          have h_m' : min (kcut k A).length (B ++ [bo]).length = B.length + 1 := by
-            simp only [List.length_append, List.length_singleton]
-            exact min_eq_right h_kA_ge
-          -- (B++[bo]).take (|B|+1) = B ++ [bo]
-          have h_take_B_bo : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
-            List.take_of_length_le (by simp [List.length_append])
-          -- kcutA.take (|B|+1) = B ++ [kcutA[|B|]]
-          have h_take_kA : (kcut k A).take (B.length + 1) = B ++ [(kcut k A).get ⟨B.length, h_B_lt_kA⟩] := by
-            have h1 : (kcut k A).take (B.length + 1) =
-                (kcut k A).take B.length ++ [(kcut k A).get ⟨B.length, h_B_lt_kA⟩] := by
-              rw [List.take_add_one, List.getElem?_eq_getElem h_B_lt_kA, Option.toList_some]
-              rfl
-            rw [h1, h_heq_clean]
-          -- Now compare B ++ [kcutA[|B|]] vs B ++ [bo].
-          by_cases h_cmp : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ < bo
-          · left
-            unfold profileLT
-            rw [h_m']
-            show List.take (B.length + 1) (kcut k A) < List.take (B.length + 1) (B ++ [bo]) ∨
-                 (List.take (B.length + 1) (kcut k A) = List.take (B.length + 1) (B ++ [bo]) ∧
-                  (kcut k A).length > (B ++ [bo]).length)
-            rw [h_take_kA, h_take_B_bo]
-            left
-            exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last B h_cmp)
-          · have h_cmp_eq : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ = bo := by omega
-            by_cases h_kA_longer : (kcut k A).length > B.length + 1
-            · left
-              unfold profileLT
-              rw [h_m']
-              show List.take (B.length + 1) (kcut k A) < List.take (B.length + 1) (B ++ [bo]) ∨
-                   (List.take (B.length + 1) (kcut k A) = List.take (B.length + 1) (B ++ [bo]) ∧
-                    (kcut k A).length > (B ++ [bo]).length)
-              rw [h_take_kA, h_take_B_bo, h_cmp_eq]
-              right
-              constructor
-              · rfl
-              · simp only [List.length_append, List.length_singleton]; exact h_kA_longer
-            · right
-              have h_kA_eq : (kcut k A).length = B.length + 1 := by omega
-              have h_take_all : (kcut k A).take (kcut k A).length = kcut k A :=
-                (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-              -- kcut k A = kcutA.take (|kcutA|) = kcutA.take (|B|+1) = B ++ [kcutA[|B|]] = B ++ [bo]
-              show kcut k A = B ++ [bo]
-              rw [← h_take_all, h_kA_eq, h_take_kA, h_cmp_eq]
-      · exfalso
-        obtain ⟨a, ha_mem, ha_ge⟩ := h_kA_has_ge
-        exact absurd (h_B_all_lt a (by rw [← hEQ]; exact ha_mem)) (by omega)
-    · rw [kcut_append_singleton_neg hB_drop]
-      exact hAB
-
-
-/-! ## hmono: cross-step profile monotonicity (det:1454–1496)
-
-**Step monotonicity (hmono core, det:1468–1477):** The profile of ρ(i+1) in
-c_{i+1} is `profileLEk k` the rankProfile of position `p` in c_i, where p
-is the position whose child contains ρ(i+1).
-
-This is the pipeline correspondence: step → prune → normalize preserves
-the k-cut structure because:
-- With `hfrozen`: all entries with rank < k survive prune (at most k exist,
-  at least k survive → all survive).
-- `normalize` preserves rank ordering (`normalize_rank_lt_iff`).
-- Right children have ranks < poolSize, left children ≥ poolSize, so left
-  children can't be parents of right children → parent chain among right
-  children is self-contained and mirrors c_i's.
-- Dense ranks ≤ original ranks (`normalize_dense_rank_le`) → pointwise ≤.
-- Left children's dense rank ≥ k (`normalize_dense_rank_ge_of_frozen`).
-
-**This is the hardest part of hmono** — it requires proving the rank-tree
-path correspondence between the step output and c_i. The proof outline:
-- Right-child case: k-cut in c_{i+1} has same length as c_i's k-cut
-  (boundary preserved by hfrozen), each element ≤ (dense ≤ original) →
-  `profileLEk_of_pointwise_le`.
-- Left-child case: k-cut in c_{i+1} is either same length and pointwise ≤
-  (if some ancestor has rank ≥ k), or extended by a rank ≥ k (if all
-  ancestors have rank < k) → `profileLEk_append_ge` or
-  `profileLEk_of_pointwise_le`.
-- In both cases, `profileLEk_trans` with `profile_monotone` (p ≤ pos_i)
-  gives the final result. -/
-/-- **WP-2 death lemma (slot form):** if the pruned-slice entry at slot `i` has
-    pruned rank `< k`, then the transition component's position `i` has rank
-    `< k` (dense rank ≤ pruned rank, by rank distinctness of the pruned slice),
-    hence `kcutLast k` of its rank profile is `< k`
-    (`rankProfile_kcutLast_lt_of_rank_lt`).  Kills the "α̃* < k" branch of the
-    k-never-red argument: combined with `step3_4_combined` (`kcutLast ≥ k`
-    after stabilization) the run state's survivor always has pruned rank ≥ k. -/
-lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
-    (k : ℕ)
-    (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)
-    (hr_lt : ((prune (step nba ms.comp x)).slice[i.val]'(by
-      exact Nat.lt_of_lt_of_eq i.isLt
-        (normalize_length (prune (step nba ms.comp x)).slice))).r < k) :
-    kcutLast k (rankProfile (hpsiComponent nba ms.comp x hpos)
-      (⟨i.val, i.isLt⟩ :
-        Fin (hpsiComponent nba ms.comp x hpos).arity)) < k := by
-  let pr := prune (step nba ms.comp x)
-  have hlen : i.val < pr.slice.length :=
-    Nat.lt_of_lt_of_eq i.isLt (normalize_length pr.slice)
-  -- Rank distinctness of the pruned slice (hmono_step's h_inj pattern).
-  have hps_nodup : (((step nba ms.comp x)).map (·.r)).Nodup :=
-    step_ranks_nodup_gen nba ms.comp x
-  have hpr_nodup : ((pr.slice).map (·.r)).Nodup := prune_ranks_nodup _ hps_nodup
-  have h_inj := ranks_injective_of_map_nodup hpr_nodup
-  -- Dense rank at slot i.val is ≤ the pruned rank.
-  have hdense : ((normalize pr.slice)[i.val]'(by
-      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r
-      ≤ (pr.slice[i.val]'hlen).r :=
-    normalize_dense_rank_le pr.slice i.val hlen h_inj
-  -- The transition component's rank at position i.val equals the dense rank.
-  have hrank : ((hpsiComponent nba ms.comp x hpos).rank
-      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ)
-      = ((normalize pr.slice)[i.val]'(by
-          exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r := by
-    have har : i.val < (macroTransitionMS nba ms x hpos).comp.arity := by
-      show i.val < List.length (normalize (prune (step nba ms.comp x)).slice)
-      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm
-    have hmt := macroTransitionMS_rank_eq_r nba ms x hpos
-      (⟨i.val, har⟩ :
-        Fin (macroTransitionMS nba ms x hpos).comp.arity)
-    rw [List.get_eq_getElem] at hmt
-    exact hmt
-  -- Combine: component rank < k, then the k-cut engine.
-  have hrank_lt : ((hpsiComponent nba ms.comp x hpos).rank
-      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ) < k := by
-    rw [hrank]
-    exact lt_of_le_of_lt hdense hr_lt
-  exact rankProfile_kcutLast_lt_of_rank_lt _ hrank_lt
-
-/-- **WP-2, the rank-`k` step entry is empty (det:1523–1525):** under
-    `domRank = k` with `k` red, a nonempty rank-`k` step entry would survive
-    the prune with rank `= k` — contradicting `k ∈ red` (red ranks are absent
-    from the pruned slice) — or with a consolidated rank `< k`, which is green
-    (it lies in `ranksAtEmpty` and the pruned slice), forcing `domRank < k`. -/
-lemma rank_k_step_entry_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ)
-    (hdom_eq : (prune (step nba c x)).domRank = k)
-    (hk_red : k ∈ (prune (step nba c x)).red) :
-    ∀ e ∈ step nba c x, e.r = k → ¬ e.s.Nonempty := by
-  intro e he hrk hne
-  -- A nonempty entry survives the prune with rank ≤ its own.
-  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
-    nonempty_entry_survives_prune_rank_le (step nba c x) e he hne
-  have hle : e'.r ≤ k := he'r_le.trans hrk.le
-  have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
-    List.mem_map.mpr ⟨e', he'mem, rfl⟩
-  by_cases hr_eq : e'.r = k
-  · -- k survives → contradicts k ∈ red (red ranks are absent from the slice)
-    rw [hr_eq] at h_r_map
-    obtain ⟨_, h2⟩ := (red_iff (step nba c x) k).mp hk_red
-    exact h2 h_r_map
-  · -- Consolidated rank < k: green, forcing domRank < k
-    have hlt : e'.r < k := by omega
-    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
-      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
-    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
-      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
-        ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
-    have h_green : e'.r ∈ (prune (step nba c x)).green :=
-      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
-    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
-    rw [hdom_eq] at h_dom_le
-    omega
-
-/-- **WP-2, k is red (or the A = ∅ edge):** from `domRank = k` and
-    `k ∉ green`, either `k ∈ red`, or the active-rank list `A = G ++ R` is
-    empty (which forces `k = 2|Q|+1`, the `minD` default — the degenerate
-    edge case handled separately). -/
-lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (k : ℕ)
-    (hdom : (prune ps).domRank = k) (hng : k ∉ (prune ps).green) :
-    k ∈ (prune ps).red ∨
-      ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧
-        k = 2 * Fintype.card Q + 1) := by
-  simp only [prune, Set.mem_setOf_eq] at hdom ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set imgAlphaTilde := w.sliceRev.reverse.map (·.r) with himg
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
-  by_cases hA : G ++ R = []
-  · right
-    refine ⟨?_, ?_, ?_⟩
-    · rw [Set.eq_empty_iff_forall_notMem]
-      intro n hn
-      exact absurd (List.mem_append.mpr (Or.inl hn) : n ∈ G ++ R) (by rw [hA]; simp)
-    · rw [Set.eq_empty_iff_forall_notMem]
-      intro n hn
-      exact absurd (List.mem_append.mpr (Or.inr hn) : n ∈ G ++ R) (by rw [hA]; simp)
-    · have h1 : List.minD (2 * Fintype.card Q + 1) (G ++ R)
-          = 2 * Fintype.card Q + 1 := by rw [hA]; rfl
-      omega
-  · left
-    obtain ⟨a, as, hAcons⟩ := List.exists_cons_of_ne_nil hA
-    rw [hAcons] at hdom
-    have hkA : k ∈ a :: as := by
-      rw [← hdom]
-      exact List.minD_mem as
-    rw [← hAcons] at hkA
-    rcases List.mem_append.mp hkA with hg | hr
-    · exact absurd hg hng
-    · exact hr
-
-/-- **Survivor rank dichotomy (k-red regime):** under `domRank = k`, a
-    nonempty step entry's survivor either keeps the entry's own rank, or has
-    rank `≥ k` (a lowered rank is consolidated from an empty set's rank, hence
-    lies in `ranksAtEmpty` and the pruned slice — green — hence ≥
-    `domRank = k`).  Feeds both the death branch and the live case of the
-    k-never-red argument. -/
-lemma survivor_rank_eq_or_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ)
-    (hdom_eq : (prune (step nba c x)).domRank = k)
-    (e : PreEntry Q) (he : e ∈ step nba c x) (hne : e.s.Nonempty)
-    (e' : PreEntry Q) (he'mem : e' ∈ (prune (step nba c x)).slice)
-    (hs : e'.s = e.s) :
-    e'.r = e.r ∨ k ≤ e'.r := by
-  by_cases h : e'.r = e.r
-  · exact Or.inl h
-  · right
-    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
-      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
-    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
-      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
-        ⟨e', he'mem, hs, rfl⟩ h
-    have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
-      List.mem_map.mpr ⟨e', he'mem, rfl⟩
-    have h_green : e'.r ∈ (prune (step nba c x)).green :=
-      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
-    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
-    rw [hdom_eq] at h_dom_le
-    exact h_dom_le
-
-/-- **The ψ-exactness counting lemma** (k-never-red endgame engine): for a
-    position `j` with old rank `< k`, its RC entry survives the prune with
-    pruned rank EXACTLY the old rank `r = c.rank j` (consolidation only
-    lowers toward absorbed ≥ k ranks — `survivor_rank_eq_or_ge` — and
-    absorbed ranks are ≥ k because empty entries carry rank ≥ k
-    (`nonempty_of_rank_lt_domRank`)). -/
-lemma psi_survivor_rank_exact {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ) (hdom_eq : (prune (step nba c x)).domRank = k)
-    (j : Fin c.arity) (hjk : (c.rank j : ℕ) < k) :
-    ∃ s : Fin (prune (step nba c x)).slice.length,
-      ((prune (step nba c x)).slice.get s).s = rightChild nba c j x ∧
-      ((prune (step nba c x)).slice.get s).r = (c.rank j : ℕ) := by
-  obtain ⟨idx, hidx, hs, hle⟩ := rc_survives_position nba c x k j
-    (by rw [hdom_eq]) hjk
-  refine ⟨⟨idx, hidx⟩, hs, ?_⟩
-  -- the slice slot as an entry + membership in the pruned slice
-  set e' := (prune (step nba c x)).slice.get ⟨idx, hidx⟩ with he'_def
-  have he'_mem : e' ∈ (prune (step nba c x)).slice := by
-    rw [he'_def]
-    exact List.getElem_mem hidx
-  -- e' survives the RC entry: same set, nonempty (the RC entry is nonempty
-  -- since its rank < k = domRank)
-  have h_rc_ne : (rightChild nba c j x).Nonempty := by
-    have h_mem : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈
-        step nba c x := rightChild_rank_is_original nba c j x
-    have h_lt : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r
-        < (prune (step nba c x)).domRank := by
-      show (c.rank j : ℕ) < _
-      omega
-    exact nonempty_of_rank_lt_domRank (step nba c x)
-      (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) h_mem h_lt
-  have hdom : k ≤ (prune (step nba c x)).domRank := by rw [hdom_eq]
-  -- dichotomy: e'.r = own rank OR ≥ k; combined with ≤ own rank < k → =
-  have h_dich := survivor_rank_eq_or_ge nba c x k hdom_eq
-    (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q)
-    (rightChild_rank_is_original nba c j x) h_rc_ne
-    e' he'_mem hs
-  have h_lt_own : (c.rank j : ℕ) < k := hjk
-  rcases h_dich with h_eq | h_ge
-  · exact h_eq
-  · omega
-
-/-- **Run-state successor entry (hmono_step Steps 1–3, extracted for the
-    k-never-red argument):** the run's state ρ(i+1) lies in the step entry at
-    the reducedSucc position `p ≤ pos_i` — i.e. in the left child (accepting
-    successors) or the right child (non-accepting) of `p`'s set. -/
-lemma run_succ_in_step_entry (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (i : ℕ) :
-    ∃ pos_i p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
-      (macroStateSeq nba ms0 w htrans i).comp.idxOf
-          (acceptingRun nba w haccept i) = some pos_i ∧
-      acceptingRun nba w haccept i
-        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i ∧
-      (p : ℕ) ≤ (pos_i : ℕ) ∧
-      (acceptingRun nba w haccept (i + 1)
-          ∈ leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)
-        ∨ acceptingRun nba w haccept (i + 1)
-          ∈ rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)) := by
-  have h_rc_i := run_containment nba w haccept ms0 hinit htrans i
-  have h_tr := acceptingRun_trans nba w haccept i
-  -- Step 1: ρ(i) is at position pos_i in c_i.
-  have h_pos_i : ∃ pos_i : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
-      (macroStateSeq nba ms0 w htrans i).comp.idxOf
-          (acceptingRun nba w haccept i) = some pos_i ∧
-      acceptingRun nba w haccept i
-        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
-    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
-    refine ⟨pos_i, ?_, hpos_i⟩
-    have h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
-        acceptingRun nba w haccept i
-          ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j := ⟨pos_i, hpos_i⟩
-    show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
-          acceptingRun nba w haccept i
-            ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j
-          then some (Classical.choose h) else none) = some pos_i
-    rw [dif_pos h]
-    apply congrArg
-    exact (macroStateSeq nba ms0 w htrans i).comp.idxOf_unique
-      (Classical.choose_spec h) hpos_i
-  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
-  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
-  have h_img_pos : acceptingRun nba w haccept (i + 1)
-      ∈ nba.setImage ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i) := by
-    rw [LTS.mem_setImage]
-    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
-  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
-  have h_img_qt : acceptingRun nba w haccept (i + 1)
-      ∈ nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) := by
-    rw [LTS.mem_setImage]
-    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
-  have h_eq_union : (⋃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
-      reducedSucc nba (macroStateSeq nba ms0 w htrans i).comp j (w i))
-      = nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) :=
-    reducedSucc_union_eq_image nba (macroStateSeq nba ms0 w htrans i).comp (w i)
-  rw [← h_eq_union] at h_img_qt
-  simp only [Set.mem_iUnion] at h_img_qt
-  obtain ⟨p, hp_reduced⟩ := h_img_qt
-  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
-    by_contra h_not_le
-    have hp_gt : (pos_i : ℕ) < p := by omega
-    have h_subset : (macroStateSeq nba ms0 w htrans i).comp.sets pos_i
-        ⊆ leftUnion (macroStateSeq nba ms0 w htrans i).comp p := by
-      intro q hq
-      simp only [leftUnion, Set.mem_iUnion]
-      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
-    have h_img_subset : nba.setImage
-        ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i)
-        ⊆ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) := by
-      intro q' hq'
-      rw [LTS.mem_setImage] at hq' ⊢
-      obtain ⟨s, hs, htr⟩ := hq'
-      exact ⟨s, h_subset hs, htr⟩
-    have h_in_left : acceptingRun nba w haccept (i + 1)
-        ∈ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) :=
-      h_img_subset h_img_pos
-    rw [reducedSucc] at hp_reduced
-    exact absurd h_in_left hp_reduced.2
-  -- Step 4: reducedSucc = leftChild ∪ rightChild.
-  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
-    (macroStateSeq nba ms0 w htrans i).comp p (w i)
-  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
-  rw [h_union] at hp_reduced
-  rcases hp_reduced with h | h
-  · exact Or.inl h
-  · exact Or.inr h
-
-/-- **σ-general run-transition entry (mirror of `run_succ_in_step_entry`):**
-    the run's position `pos_i` in `c_i`, a claimer `p ≤ pos_i` whose reduced
-    successor set contains `ρ (i+1)`, and the LC/RC disjunction with the
-    step-entry witness.  Engine-agnostic except for the sequence
-    (`macroStateSeqσ`) and the containment (`run_containmentσ`). -/
-lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (σs : MergeStrategy Q)
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (i : ℕ) :
-    ∃ pos_i p : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
-      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
-          (acceptingRun nba w haccept i) = some pos_i ∧
-      acceptingRun nba w haccept i
-        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i ∧
-      (p : ℕ) ≤ (pos_i : ℕ) ∧
-      (acceptingRun nba w haccept (i + 1)
-          ∈ leftChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
-        ∨ acceptingRun nba w haccept (i + 1)
-          ∈ rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)) := by
-  have h_rc_i := run_containmentσ nba σs w haccept ms0 hinit htrans i
-  have h_tr := acceptingRun_trans nba w haccept i
-  -- Step 1: ρ(i) is at position pos_i in c_i.
-  have h_pos_i : ∃ pos_i : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
-      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
-          (acceptingRun nba w haccept i) = some pos_i ∧
-      acceptingRun nba w haccept i
-        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
-    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
-    refine ⟨pos_i, ?_, hpos_i⟩
-    have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
-        acceptingRun nba w haccept i
-          ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j :=
-      ⟨pos_i, hpos_i⟩
-    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
-          acceptingRun nba w haccept i
-            ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
-          then some (Classical.choose h) else none) = some pos_i
-    rw [dif_pos h]
-    apply congrArg
-    exact (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf_unique
-      (Classical.choose_spec h) hpos_i
-  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
-  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
-  have h_img_pos : acceptingRun nba w haccept (i + 1)
-      ∈ nba.setImage ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i) := by
-    rw [LTS.mem_setImage]
-    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
-  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
-  have h_img_qt : acceptingRun nba w haccept (i + 1)
-      ∈ nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) := by
-    rw [LTS.mem_setImage]
-    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
-  have h_eq_union : (⋃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
-      reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans i).comp j (w i))
-      = nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) :=
-    reducedSucc_union_eq_image nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
-  rw [← h_eq_union] at h_img_qt
-  simp only [Set.mem_iUnion] at h_img_qt
-  obtain ⟨p, hp_reduced⟩ := h_img_qt
-  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
-    by_contra h_not_le
-    have hp_gt : (pos_i : ℕ) < p := by omega
-    have h_subset : (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i
-        ⊆ leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p := by
-      intro q hq
-      simp only [leftUnion, Set.mem_iUnion]
-      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
-    have h_img_subset : nba.setImage
-        ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i)
-        ⊆ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) := by
-      intro q' hq'
-      rw [LTS.mem_setImage] at hq' ⊢
-      obtain ⟨s, hs, htr⟩ := hq'
-      exact ⟨s, h_subset hs, htr⟩
-    have h_in_left : acceptingRun nba w haccept (i + 1)
-        ∈ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) :=
-      h_img_subset h_img_pos
-    rw [reducedSucc] at hp_reduced
-    exact absurd h_in_left hp_reduced.2
-  -- Step 4: reducedSucc = leftChild ∪ rightChild.
-  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
-    (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
-  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
-  rw [h_union] at hp_reduced
-  rcases hp_reduced with h | h
-  · exact Or.inl h
-  · exact Or.inr h
-
 /-- **σ-general helper for `step3_4_combinedσ`:** if `e_surv.r ≥ k` and
     `hfrozen` holds, then the run-state's position in `c_{j+1}` has rank
     `≥ k`, giving `kcutLast k (profileAtσ (j+1)) ≥ k`, contradicting
@@ -3212,6 +2141,1240 @@ lemma hmono_step (nba : NA.Buchi Q Symbol) [Fintype Q]
   exact profileLEk_trans k h_step_mono h_pos_mono
 
 set_option maxHeartbeats 800000 in
+/-- **Step 3+4 combined (tree-model): after stabilization, mᵢ ≥ k (det:1508–1532).**
+
+    Tree-preserving version: uses `profileAt` (multi-element profiles) and
+    `normalize` (order-preserving rerank). Takes `hmono` (step monotonicity)
+    as a hypothesis.
+
+    *Proof:* Assume `kcutLast k (profileAt i) < k`. By `kcut_eq_self_of_kcutLast_lt`
+    + `profile_eq_of_profileEqk_of_kcutLast_lt` + stability: profile is constant.
+    C1 gives a left-child visit at `j ≥ i`. The left child's fresh rank `≥ k`.
+    After normalize (dense rank), the component's rank at the run-state's position
+    is `≥ k` (from `normalize_dense_rank_ge_of_frozen` + `hfrozen`).
+    By `rankProfile_kcutLast_ge_of_rank_ge`: `kcutLast k (profileAt (j+1)) ≥ k`,
+    contradicting constancy. The `r < k` sub-cases use the green/domRank argument. -/
+lemma step3_4_combined
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (i₀ : ℕ)
+    (hstable : ∀ i ≥ i₀,
+      profileEqk k (profileAt nba w haccept ms0 hinit htrans i)
+                  (profileAt nba w haccept ms0 hinit htrans (i + 1)))
+    (_hmono : ∀ i ≥ i₀,
+      profileLEk k (profileAt nba w haccept ms0 hinit htrans (i + 1))
+                   (profileAt nba w haccept ms0 hinit htrans i))
+    (_hi₀_pos : 1 ≤ i₀)
+    (hdomrank_ge_k : ∀ i ≥ i₀,
+      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
+    (hpool_ge_k : ∀ i ≥ i₀,
+      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice)) :
+    ∀ i ≥ i₀, k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i) := by
+  -- C1: accepting run visits left children infinitely often.
+  have h_c1 := accepting_run_visits_leftChild_inf_tree nba w haccept ms0 hinit htrans
+  intro i hi_ge
+  by_contra hcontra
+  have h_lt : kcutLast k (profileAt nba w haccept ms0 hinit htrans i) < k := by omega
+  -- Constancy: profileAt j = profileAt i for all j ≥ i
+  -- (stability + kcutLast < k → profile_eq_of_profileEqk_of_kcutLast_lt)
+  have h_const : ∀ j ≥ i,
+      profileAt nba w haccept ms0 hinit htrans j =
+      profileAt nba w haccept ms0 hinit htrans i := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hi_ge hj'
+      have hstab := hstable j' hj'_i₀
+      have h_lt_j' : kcutLast k (profileAt nba w haccept ms0 hinit htrans j') < k :=
+        ih.symm ▸ h_lt
+      have := profile_eq_of_profileEqk_of_kcutLast_lt hstab h_lt_j'
+      rw [← this, ih]
+  -- C1: get a left-child visit at j ≥ i
+  have h_visits_inf : ∃ᶠ j in Filter.atTop, j ≥ i ∧
+      ∃ m : Fin (macroStateSeq nba ms0 w htrans j).comp.arity,
+        (acceptingRun nba w haccept) (j + 1) ∈
+          leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+    have := h_c1
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨j, hj_ge, hj_visit⟩ := (Filter.frequently_atTop.mp this) (max N i)
+    exact ⟨j, by omega, (by omega : i ≤ j), hj_visit⟩
+  obtain ⟨j, hj_ge_i, hj_ge_N, hj_visit⟩ :=
+    (Filter.frequently_atTop.mp h_visits_inf) i
+  obtain ⟨m, hm⟩ := hj_visit
+  let step_j := step nba (macroStateSeq nba ms0 w htrans j).comp (w j)
+  let prune_j := prune step_j
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+  have h_leftChild_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+    ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
+  have h_step_mem : ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+                     (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
+    leftChild_rank_is_fresh nba (macroStateSeq nba ms0 w htrans j).comp m (w j)
+  have h_survives : ∃ e' ∈ prune_j.slice,
+      e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) :=
+    nonempty_entry_survives_prune step_j
+      ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+       (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+      h_step_mem h_leftChild_nonempty
+  obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
+  have h_r_in_slice : e_surv.r ∈ prune_j.slice.map (·.r) := by
+    simp only [List.mem_map]
+    exact ⟨e_surv, h_surv_mem, rfl⟩
+  have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
+    rw [h_surv_s]; exact hm
+  have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
+  rcases h_tracking with h_in_empty | h_from_nonempty
+  · -- Case A: r ∈ ranksAtEmpty
+    have h_green : e_surv.r ∈ prune_j.green :=
+      (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+    by_cases hrk : e_surv.r < k
+    · -- r < k and green → domRank ≤ r < k, contradicting domRank ≥ k
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: dense rank ≥ k → kcutLast ≥ k → contradiction with constancy
+      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+  · -- Case B: ∃ non-empty entry with rank r
+    by_cases hrk : e_surv.r < k
+    · -- r < k: consolidated → ranksAtEmpty → green → domRank ≤ r < k → contradiction
+      have hpool := hpool_ge_k j hj_i₀
+      have h_lt_orig : e_surv.r ≠ (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by omega
+      have hunique : ∀ e' ∈ step_j,
+          e'.s = leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) →
+          e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ) := by
+        intro e' he' hs'
+        have h_mem : e' ∈ step nba (macroStateSeq nba ms0 w htrans j).comp (w j) := he'
+        simp only [step, List.mem_flatMap] at h_mem
+        obtain ⟨n, hn_mem, hn_in⟩ := h_mem
+        have hn_val : n < (macroStateSeq nba ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
+        rw [dif_pos hn_val] at hn_in
+        simp only [List.mem_cons] at hn_in
+        rcases hn_in with heq1 | heq2
+        · let n_fin : Fin (macroStateSeq nba ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
+          have hs_eq : leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j) =
+              leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j) := by
+            have : e'.s = _ := hs'; rw [heq1] at this; exact this
+          by_cases hnm : (n : ℕ) = (m : ℕ)
+          · have : e'.r = (macroStateSeq nba ms0 w htrans j).poolSize + n := by rw [heq1]
+            omega
+          · exfalso
+            have hne : n_fin ≠ m := by
+              intro h; apply hnm; have := Fin.val_inj.mpr h; exact this
+            have h_disj : Disjoint
+                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
+                (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) := by
+              have hrs : Disjoint
+                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j))
+                  (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) :=
+                reducedSucc_disjoint nba (macroStateSeq nba ms0 w htrans j).comp n_fin m (w j) hne
+              exact Set.disjoint_of_subset
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) nba.accept)
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) nba.accept)
+                hrs
+            have h_nonempty : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)).Nonempty :=
+              h_leftChild_nonempty
+            rw [← hs_eq] at h_nonempty
+            exact absurd h_nonempty (by
+              have h_inter : (leftChild nba (macroStateSeq nba ms0 w htrans j).comp n_fin (w j)) ∩
+                     (leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j)) = ∅ :=
+                Set.disjoint_iff_inter_eq_empty.mp h_disj
+              rw [← hs_eq, Set.inter_self] at h_inter
+              exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
+        · rcases heq2 with heq2' | hempty
+          · exfalso
+            have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
+              rw [heq2']; intro q hq; exact hq.2
+            have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
+              rw [hs']; intro q hq; exact hq.2
+            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
+            obtain ⟨q, hq⟩ := h_ne
+            exact absurd (h_lc_subset hq) (h_rc_subset hq)
+          · exact absurd hempty (by simp)
+      have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
+        ⟨leftChild nba (macroStateSeq nba ms0 w htrans j).comp m (w j),
+         (macroStateSeq nba ms0 w htrans j).poolSize + (m : ℕ)⟩
+        h_step_mem h_leftChild_nonempty hunique e_surv.r
+        ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩ h_lt_orig
+      have h_green : e_surv.r ∈ prune_j.green :=
+        (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: same dense rank argument
+      exact step3_4_r_ge_k_contradiction nba w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+
+lemma step3_4_combinedσ
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ) (i₀ : ℕ)
+    (hstable : ∀ i ≥ i₀,
+      profileEqk k (profileAtσ nba σs w haccept ms0 hinit htrans i)
+                  (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)))
+    (_hmono : ∀ i ≥ i₀,
+      profileLEk k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+                   (profileAtσ nba σs w haccept ms0 hinit htrans i))
+    (_hi₀_pos : 1 ≤ i₀)
+    (hdomrank_ge_k : ∀ i ≥ i₀,
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank)
+    (hpool_ge_k : ∀ i ≥ i₀,
+      k ≤ (macroStateSeqσ nba σs ms0 w htrans i).poolSize)
+    (hfrozen : ∀ i ≥ i₀, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice)) :
+    ∀ i ≥ i₀, k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+  -- C1: accepting run visits left children infinitely often.
+  have h_c1 := accepting_run_visits_leftChild_inf_treeσ nba σs w haccept ms0 hinit htrans
+  intro i hi_ge
+  by_contra hcontra
+  have h_lt : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) < k := by omega
+  -- Constancy: profileAt j = profileAt i for all j ≥ i
+  -- (stability + kcutLast < k → profile_eq_of_profileEqk_of_kcutLast_lt)
+  have h_const : ∀ j ≥ i,
+      profileAtσ nba σs w haccept ms0 hinit htrans j =
+      profileAtσ nba σs w haccept ms0 hinit htrans i := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hi_ge hj'
+      have hstab := hstable j' hj'_i₀
+      have h_lt_j' : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans j') < k :=
+        ih.symm ▸ h_lt
+      have := profile_eq_of_profileEqk_of_kcutLast_lt hstab h_lt_j'
+      rw [← this, ih]
+  -- C1: get a left-child visit at j ≥ i
+  have h_visits_inf : ∃ᶠ j in Filter.atTop, j ≥ i ∧
+      ∃ m : Fin (macroStateSeqσ nba σs ms0 w htrans j).comp.arity,
+        (acceptingRun nba w haccept) (j + 1) ∈
+          leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) := by
+    have := h_c1
+    rw [Filter.frequently_atTop]
+    intro N
+    obtain ⟨j, hj_ge, hj_visit⟩ := (Filter.frequently_atTop.mp this) (max N i)
+    exact ⟨j, by omega, (by omega : i ≤ j), hj_visit⟩
+  obtain ⟨j, hj_ge_i, hj_ge_N, hj_visit⟩ :=
+    (Filter.frequently_atTop.mp h_visits_inf) i
+  obtain ⟨m, hm⟩ := hj_visit
+  let step_j := step nba (macroStateSeqσ nba σs ms0 w htrans j).comp (w j)
+  let prune_j := prune step_j
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
+  have h_leftChild_nonempty : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)).Nonempty :=
+    ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
+  have h_step_mem : ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
+                     (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
+    leftChild_rank_is_fresh nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)
+  have h_survives : ∃ e' ∈ prune_j.slice,
+      e'.s = leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) :=
+    nonempty_entry_survives_prune step_j
+      ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
+       (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩
+      h_step_mem h_leftChild_nonempty
+  obtain ⟨e_surv, h_surv_mem, h_surv_s⟩ := h_survives
+  have h_r_in_slice : e_surv.r ∈ prune_j.slice.map (·.r) := by
+    simp only [List.mem_map]
+    exact ⟨e_surv, h_surv_mem, rfl⟩
+  have h_rho_in_es : (acceptingRun nba w haccept) (j + 1) ∈ e_surv.s := by
+    rw [h_surv_s]; exact hm
+  have h_tracking := consolidated_rank_tracking step_j e_surv.r h_r_in_slice
+  rcases h_tracking with h_in_empty | h_from_nonempty
+  · -- Case A: r ∈ ranksAtEmpty
+    have h_green : e_surv.r ∈ prune_j.green :=
+      (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+    by_cases hrk : e_surv.r < k
+    · -- r < k and green → domRank ≤ r < k, contradicting domRank ≥ k
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: dense rank ≥ k → kcutLast ≥ k → contradiction with constancy
+      exact step3_4_r_ge_k_contradictionσ nba σs w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+  · -- Case B: ∃ non-empty entry with rank r
+    by_cases hrk : e_surv.r < k
+    · -- r < k: consolidated → ranksAtEmpty → green → domRank ≤ r < k → contradiction
+      have hpool := hpool_ge_k j hj_i₀
+      have h_lt_orig : e_surv.r ≠ (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by omega
+      have hunique : ∀ e' ∈ step_j,
+          e'.s = leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) →
+          e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by
+        intro e' he' hs'
+        have h_mem : e' ∈ step nba (macroStateSeqσ nba σs ms0 w htrans j).comp (w j) := he'
+        simp only [step, List.mem_flatMap] at h_mem
+        obtain ⟨n, hn_mem, hn_in⟩ := h_mem
+        have hn_val : n < (macroStateSeqσ nba σs ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
+        rw [dif_pos hn_val] at hn_in
+        simp only [List.mem_cons] at hn_in
+        rcases hn_in with heq1 | heq2
+        · let n_fin : Fin (macroStateSeqσ nba σs ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
+          have hs_eq : leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j) =
+              leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) := by
+            have : e'.s = _ := hs'; rw [heq1] at this; exact this
+          by_cases hnm : (n : ℕ) = (m : ℕ)
+          · have : e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + n := by rw [heq1]
+            omega
+          · exfalso
+            have hne : n_fin ≠ m := by
+              intro h; apply hnm; have := Fin.val_inj.mpr h; exact this
+            have h_disj : Disjoint
+                (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j))
+                (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) := by
+              have hrs : Disjoint
+                  (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j))
+                  (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) :=
+                reducedSucc_disjoint nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin m (w j) hne
+              exact Set.disjoint_of_subset
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j)) nba.accept)
+                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) nba.accept)
+                hrs
+            have h_nonempty : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)).Nonempty :=
+              h_leftChild_nonempty
+            rw [← hs_eq] at h_nonempty
+            exact absurd h_nonempty (by
+              have h_inter : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j)) ∩
+                     (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) = ∅ :=
+                Set.disjoint_iff_inter_eq_empty.mp h_disj
+              rw [← hs_eq, Set.inter_self] at h_inter
+              exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
+        · rcases heq2 with heq2' | hempty
+          · exfalso
+            have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
+              rw [heq2']; intro q hq; exact hq.2
+            have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
+              rw [hs']; intro q hq; exact hq.2
+            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
+            obtain ⟨q, hq⟩ := h_ne
+            exact absurd (h_lc_subset hq) (h_rc_subset hq)
+          · exact absurd hempty (by simp)
+      have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
+        ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
+         (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩
+        h_step_mem h_leftChild_nonempty hunique e_surv.r
+        ⟨e_surv, h_surv_mem, h_surv_s, rfl⟩ h_lt_orig
+      have h_green : e_surv.r ∈ prune_j.green :=
+        (green_iff_in_slice_and_ranksAtEmpty step_j e_surv.r).mpr ⟨h_r_in_slice, h_in_empty⟩
+      have hdom := domRank_le_of_green step_j e_surv.r h_green
+      have hk := hdomrank_ge_k j hj_i₀
+      have hk' : k ≤ (prune step_j).domRank := hk
+      omega
+    · -- r ≥ k: same dense rank argument
+      exact step3_4_r_ge_k_contradictionσ nba σs w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
+        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+
+/-! ## hmono: cross-step profile monotonicity (det:1454–1496) -/
+
+/-- `kcut k (l ++ [x])` = `l ++ [x]` when `l` has no element `≥ k`
+    (`l.dropWhile (· < k) = []`), and = `kcut k l` when `l` has an element
+    `≥ k` (the cut is determined by `l` alone, since the `≥k` element already
+    occurs in `l` and `takeWhile`/`dropWhile` stop there). -/
+lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
+    kcut k (l ++ [x]) = if l.dropWhile (· < k) = [] then l ++ [x] else kcut k l := by
+  by_cases h_drop : l.dropWhile (· < k) = []
+  · rw [if_pos h_drop]
+    have h_all := List.dropWhile_eq_nil_iff.mp h_drop
+    have h_take_l : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
+    have h_take_app : (l ++ [x]).takeWhile (· < k) = l ++ [x].takeWhile (· < k) :=
+      List.takeWhile_append_of_pos h_all
+    have h_drop_app : (l ++ [x]).dropWhile (· < k) = [x].dropWhile (· < k) :=
+      List.dropWhile_append_of_pos h_all
+    show kcut k (l ++ [x]) = l ++ [x]
+    unfold kcut
+    rw [h_take_app, h_drop_app]
+    by_cases hxk : decide (x < k) = true
+    · have hxd : [x].dropWhile (· < k) = [] := by
+        rw [List.dropWhile_cons, if_pos hxk, List.dropWhile_nil]
+      have hxt : [x].takeWhile (· < k) = [x] := by
+        rw [List.takeWhile_cons, if_pos hxk, List.takeWhile_nil]
+      rw [hxd, hxt]; simp
+    · have hxd : [x].dropWhile (· < k) = [x] := by
+        rw [List.dropWhile_cons, if_neg hxk]
+      have hxt : [x].takeWhile (· < k) = [] := by
+        rw [List.takeWhile_cons, if_neg hxk]
+      rw [hxd, hxt]; simp
+  · rw [if_neg h_drop]
+    have h_p_eq : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
+    have h_tw_neg : ¬ (l.takeWhile (· < k)).length = l.length := by
+      intro h
+      have h_sum : (l.takeWhile (· < k)).length + (l.dropWhile (· < k)).length = l.length := by
+        rw [← List.length_append, h_p_eq]
+      rw [h] at h_sum
+      have h_dw : (l.dropWhile (· < k)).length = 0 := by omega
+      exact h_drop (List.length_eq_zero_iff.mp h_dw)
+    have h_take_app : (l ++ [x]).takeWhile (· < k) = l.takeWhile (· < k) := by
+      rw [List.takeWhile_append, if_neg h_tw_neg]
+    have h_drop_app : (l ++ [x]).dropWhile (· < k) = l.dropWhile (· < k) ++ [x] := by
+      rw [List.dropWhile_append]
+      cases h : l.dropWhile (· < k) with
+      | nil => exact absurd h h_drop
+      | cons hd tl => simp []
+    show kcut k (l ++ [x]) = kcut k l
+    unfold kcut
+    rw [h_take_app, h_drop_app]
+    cases h : l.dropWhile (· < k) with
+    | nil => exact absurd h h_drop
+    | cons hd tl => simp []
+
+lemma kcut_append_singleton_pos {k : ℕ} {l : List ℕ} {x : ℕ}
+    (h : l.dropWhile (· < k) = []) : kcut k (l ++ [x]) = l ++ [x] := by
+  rw [kcut_append_singleton, if_pos h]
+
+lemma kcut_append_singleton_neg {k : ℕ} {l : List ℕ} {x : ℕ}
+    (h : l.dropWhile (· < k) ≠ []) : kcut k (l ++ [x]) = kcut k l := by
+  rw [kcut_append_singleton, if_neg h]
+
+/-- `kcut k l = l` iff `l.dropWhile (· < k) = []` (all `< k`) or
+    `l.dropWhile (· < k) = [h]` (a single `≥ k` element at the end). -/
+lemma kcut_eq_self_iff {k : ℕ} {l : List ℕ} :
+    kcut k l = l ↔
+      l.dropWhile (· < k) = [] ∨
+      ∃ h, l.dropWhile (· < k) = [h] := by
+  constructor
+  · intro heq
+    by_cases h_drop : l.dropWhile (· < k) = []
+    · exact Or.inl h_drop
+    · right
+      obtain ⟨hd, tl, h_drop_cons⟩ := List.exists_cons_of_ne_nil h_drop
+      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
+      have h_kcut : kcut k l = l.takeWhile (· < k) ++ [hd] := by
+        unfold kcut; rw [h_drop_cons]
+      rw [h_drop_cons] at h_split
+      rw [h_kcut] at heq
+      -- heq: l.takeWhile (·<k) ++ [hd] = l; h_split: l.takeWhile (·<k) ++ hd :: tl = l
+      have h_eq : l.takeWhile (· < k) ++ [hd] = l.takeWhile (· < k) ++ hd :: tl :=
+        heq.trans h_split.symm
+      have h_tl_nil : tl = [] := by
+        have h_len : (l.takeWhile (· < k) ++ [hd]).length =
+                     (l.takeWhile (· < k) ++ hd :: tl).length := by rw [h_eq]
+        simp only [List.length_append, List.length_cons, List.length_nil] at h_len
+        have : tl.length = 0 := by omega
+        exact List.length_eq_zero_iff.mp this
+      refine ⟨hd, ?_⟩
+      rw [h_drop_cons, h_tl_nil]
+  · rintro (h | ⟨h, hd_drop⟩)
+    · -- all < k
+      have h_all := List.dropWhile_eq_nil_iff.mp h
+      have h_take : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
+      unfold kcut; rw [h, h_take]; simp
+    · unfold kcut; rw [hd_drop]
+      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
+      rw [hd_drop] at h_split
+      exact h_split
+
+/-- If `l.dropWhile (· < k) = h :: _` then `¬ (h < k)` (head of dropWhile
+    fails the predicate). -/
+lemma dropWhile_head_ge {k : ℕ} {l : List ℕ} {h : ℕ} {tl : List ℕ}
+    (h_drop : l.dropWhile (· < k) = h :: tl) : ¬ (h < k) :=
+  head_dropWhile_not_lt h_drop
+
+lemma profileLT_snoc_of_ascending (A B : List ℕ) (an bo : ℕ)
+    (hLT : profileLT A B)
+    (hA : ∀ a ∈ A, a ≤ an) (_hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
+    profileLT (A ++ [an]) (B ++ [bo]) := by
+  -- m' = min (A.length+1) (B.length+1) = min A.length B.length + 1
+  have h_m_eq : min (A ++ [an]).length (B ++ [bo]).length = min A.length B.length + 1 := by
+    simp only [List.length_append, List.length_singleton, Nat.add_min_add_right]
+  have h_take_A_full : (A ++ [an]).take (A.length + 1) = A ++ [an] :=
+    List.take_of_length_le (by simp [List.length_append])
+  have h_take_B_full : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
+    List.take_of_length_le (by simp [List.length_append])
+  -- Helper: take (i+1) l = take i l ++ [l.get ⟨i, h⟩] (when i < l.length)
+  have h_take_A_len : A.take A.length = A := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+  have h_take_B_len : B.take B.length = B := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+  unfold profileLT at hLT
+  rcases Nat.lt_trichotomy A.length B.length with hlt | heq_len | hgt
+  · -- A.length < B.length: m = A.length, profileLT A B must be lex (A.take A.length = A < B.take A.length)
+    rw [min_eq_left (Nat.le_of_lt hlt)] at hLT
+    rcases hLT with hlex | ⟨heq, hgt2⟩
+    · -- hlex : A < B.take A.length (lex)
+      unfold profileLT
+      rw [h_m_eq, min_eq_left (by omega)]
+      left
+      rw [h_take_A_full]
+      have h_take_B : (B ++ [bo]).take (A.length + 1) = B.take (A.length + 1) := by
+        rw [List.take_append_of_le_length (by omega)]
+      rw [h_take_B]
+      -- B.take (A.length+1) = B.take A.length ++ [B.get ⟨A.length, hlt⟩]
+      have h_B_split : B.take (A.length + 1) = B.take A.length ++ [B[A.length]] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem hlt, Option.toList_some]
+      rw [h_B_split]
+      have hlex_lex : List.Lex (· < ·) A (B.take A.length) := by
+        have : A.take A.length < B.take A.length := hlex
+        rw [h_take_A_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
+      have hlen_eq : A.length = (B.take A.length).length := by simp [List.length_take, min_eq_left (Nat.le_of_lt hlt)]
+      -- B[A.length] = B.get ⟨A.length, hlt⟩; use the [] form consistently
+      have h_B_get : B[A.length] = B.get ⟨A.length, hlt⟩ := rfl
+      rw [h_B_get]
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
+    · exfalso; omega
+  · -- A.length = B.length: m = A.length, profileLT A B must be lex (A < B)
+    rw [heq_len, min_self] at hLT
+    rcases hLT with hlex | ⟨heq, hgt2⟩
+    · unfold profileLT
+      rw [h_m_eq, ← heq_len, min_self]
+      left
+      rw [h_take_A_full]
+      have h_take_B_eq : (B ++ [bo]).take (A.length + 1) = B ++ [bo] := by
+        rw [heq_len]; exact h_take_B_full
+      rw [h_take_B_eq]
+      have hlex_lex : List.Lex (· < ·) A B := by
+        have hlex' : A < B := by
+          have hAA : A.take B.length = A := by rw [← heq_len]; exact h_take_A_len
+          have hBB : B.take B.length = B := h_take_B_len
+          have := hlex; rw [hAA, hBB] at this; exact this
+        exact (List.lt_iff_lex_lt _ _).mp hlex'
+      have hlen_eq : A.length = B.length := heq_len
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
+    · exfalso; omega
+  · -- A.length > B.length: m = B.length, profileLT A B: lex OR equal-prefix+longer
+    rw [min_eq_right (Nat.le_of_lt hgt)] at hLT
+    rcases hLT with hlex | ⟨heq, hgt2⟩
+    · -- hlex : A.take B.length < B (lex)
+      unfold profileLT
+      rw [h_m_eq, min_eq_right (by omega)]
+      left
+      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
+        rw [List.take_append_of_le_length (by omega)]
+      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
+      rw [h_take_A, h_A_split, h_take_B_full]
+      have hlex_lex : List.Lex (· < ·) (A.take B.length) B := by
+        have : A.take B.length < B.take B.length := hlex
+        rw [h_take_B_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
+      have hlen_eq : (A.take B.length).length = B.length := by
+        rw [List.length_take, min_eq_left (Nat.le_of_lt hgt)]
+      have h_A_get : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
+      rw [h_A_get]
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
+    · -- heq : A.take B.length = B, hgt2 : A.length > B.length
+      -- (A++[an]).take (B.length+1) = A.take B.length ++ [A.get B.length] = B ++ [A.get B.length]
+      -- (B++[bo]).take (B.length+1) = B ++ [bo]
+      -- A.get B.length ∈ A, so ≤ an ≤ bo.
+      have h_A_get : A[B.length] ≤ bo := by
+        have h_mem : A.get ⟨B.length, hgt⟩ ∈ A := A.get_mem ⟨B.length, hgt⟩
+        have h_le_an : A.get ⟨B.length, hgt⟩ ≤ an := hA _ h_mem
+        have h_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
+        rw [h_eq]; omega
+      unfold profileLT
+      rw [h_m_eq, min_eq_right (Nat.le_of_lt hgt)]
+      show List.take (B.length + 1) (A ++ [an]) < List.take (B.length + 1) (B ++ [bo]) ∨
+           (List.take (B.length + 1) (A ++ [an]) = List.take (B.length + 1) (B ++ [bo]) ∧
+            (A ++ [an]).length > (B ++ [bo]).length)
+      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
+        rw [List.take_append_of_le_length (by omega)]
+      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
+      rw [h_take_A, h_A_split, heq, h_take_B_len, h_take_B_full]
+      have h_A_get_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
+      rw [h_A_get_eq]
+      have h_A_get_le : A.get ⟨B.length, hgt⟩ ≤ bo := by rw [← h_A_get_eq]; exact h_A_get
+      rcases Nat.lt_or_eq_of_le h_A_get_le with hlt_ab | heq_ab
+      · left
+        exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last B hlt_ab)
+      · right
+        constructor
+        · rw [heq_ab]
+        · simp only [List.length_append, List.length_singleton]; omega
+
+lemma profileLT_append_right_of_lex {A B : List ℕ} (_h : profileLT A B)
+    (hlex : ∃ t < min A.length B.length, A.take (t+1) < B.take (t+1)) :
+    profileLT A (B ++ [bo]) := by
+  obtain ⟨t, ht_min, ht_lex⟩ := hlex
+  have ht_A : t < A.length := ht_min.trans_le (Nat.min_le_left _ _)
+  have ht_B : t < B.length := ht_min.trans_le (Nat.min_le_right _ _)
+  have h_take_B_bo : (B ++ [bo]).take (t + 1) = B.take (t + 1) :=
+    List.take_append_of_le_length (by omega)
+  have hlex_lex : List.Lex (· < ·) (A.take (t + 1)) ((B ++ [bo]).take (t + 1)) := by
+    rw [h_take_B_bo]; exact (List.lt_iff_lex_lt _ _).mp ht_lex
+  have hlen_eq : (A.take (t + 1)).length = ((B ++ [bo]).take (t + 1)).length := by
+    rw [h_take_B_bo]
+    simp only [List.length_take]
+    rw [Nat.min_eq_left (by omega), Nat.min_eq_left (by omega)]
+  have h_A_split : A = A.take (t + 1) ++ A.drop (t + 1) := (List.take_append_drop _ _).symm
+  have h_B_split : B ++ [bo] = (B ++ [bo]).take (t + 1) ++ (B ++ [bo]).drop (t + 1) :=
+    (List.take_append_drop _ _).symm
+  -- profileLT A (B++[bo]): lex case. The lex-decrease is at t < t+1 ≤ min A.length (B++[bo]).length.
+  unfold profileLT
+  left
+  have h_m_le : t + 1 ≤ min A.length (B ++ [bo]).length := by
+    simp only [List.length_append, List.length_singleton]
+    exact Nat.le_min.mpr ⟨by omega, by omega⟩
+  let m := min A.length (B ++ [bo]).length
+  have h_take_m_A : A.take m =
+      A.take (t + 1) ++ (A.drop (t + 1)).take (m - (t + 1)) := by
+    have h_tw_len : (A.take (t + 1)).length = t + 1 := by
+      rw [List.length_take, Nat.min_eq_left (by omega)]
+    conv_lhs => rw [h_A_split]
+    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
+  have h_take_m_B : (B ++ [bo]).take m =
+      (B ++ [bo]).take (t + 1) ++ ((B ++ [bo]).drop (t + 1)).take (m - (t + 1)) := by
+    have h_tw_len : ((B ++ [bo]).take (t + 1)).length = t + 1 := by
+      rw [List.length_take, List.length_append, List.length_singleton, Nat.min_eq_left (by omega)]
+    conv_lhs => rw [h_B_split]
+    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
+  rw [h_take_m_A, h_take_m_B]
+  exact (List.lt_iff_lex_lt _ _).mpr
+    (List.Lex.append_both hlex_lex hlen_eq _ _)
+
+/-- If `List.Lex (· < ·) (a.take m) (b.take m)` with `m ≤ a.length, b.length`,
+    then there exists `t < m` with `a.take (t+1) < b.take (t+1)`. -/
+private lemma lex_take_exists_pos {a b : List ℕ} {m : ℕ}
+    (hm : m ≤ a.length) (hm' : m ≤ b.length)
+    (hlex : List.Lex (· < ·) (a.take m) (b.take m)) :
+    ∃ t < m, a.take (t + 1) < b.take (t + 1) := by
+  induction m generalizing a b with
+  | zero => exact absurd hlex (by simp [])
+  | succ n ih =>
+    have h_a_pos : 0 < a.length := by omega
+    have h_b_pos : 0 < b.length := by omega
+    obtain ⟨hd_a, tl_a, rfl⟩ : ∃ hd tl, a = hd :: tl := by
+      match a with
+      | [] => simp at h_a_pos
+      | h :: t => exact ⟨h, t, rfl⟩
+    obtain ⟨hd_b, tl_b, rfl⟩ : ∃ hd tl, b = hd :: tl := by
+      match b with
+      | [] => simp at h_b_pos
+      | h :: t => exact ⟨h, t, rfl⟩
+    -- After subst, hm : n + 1 ≤ (hd_a :: tl_a).length, etc.
+    have h_take_a : (hd_a :: tl_a).take (n + 1) = hd_a :: tl_a.take n := List.take_succ_cons
+    have h_take_b : (hd_b :: tl_b).take (n + 1) = hd_b :: tl_b.take n := List.take_succ_cons
+    rw [h_take_a, h_take_b] at hlex
+    by_cases h_head : hd_a < hd_b
+    · refine ⟨0, by omega, ?_⟩
+      have ha1 : (hd_a :: tl_a).take 1 = [hd_a] := by rw [List.take_succ_cons, List.take_zero]
+      have hb1 : (hd_b :: tl_b).take 1 = [hd_b] := by rw [List.take_succ_cons, List.take_zero]
+      rw [ha1, hb1]
+      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.rel h_head)
+    · have h_tl_a_len : n ≤ tl_a.length := by
+        have h_len : (hd_a :: tl_a).length = tl_a.length + 1 := by simp
+        omega
+      have h_tl_b_len : n ≤ tl_b.length := by
+        have h_len : (hd_b :: tl_b).length = tl_b.length + 1 := by simp
+        omega
+      cases hlex with
+      | rel hrel => exact absurd hrel h_head
+      | cons htail =>
+        obtain ⟨t, ht, htlex⟩ := ih h_tl_a_len h_tl_b_len htail
+        refine ⟨t + 1, by omega, ?_⟩
+        have ha2 : (hd_a :: tl_a).take (t + 1 + 1) = hd_a :: tl_a.take (t + 1) :=
+          List.take_succ_cons
+        have hb2 : (hd_a :: tl_b).take (t + 1 + 1) = hd_a :: tl_b.take (t + 1) :=
+          List.take_succ_cons
+        rw [Nat.add_assoc, ha2, hb2]
+        exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.cons ((List.lt_iff_lex_lt _ _).mp htlex))
+
+/-- **Snoc-ascending profileLEk:** if `profileLEk k A B`, all elements of `A`
+    are `≤ an`, all elements of `B` are `≤ bo`, and `an ≤ bo`, then
+    `profileLEk k (A ++ [an]) (B ++ [bo])`. -/
+lemma profileLEk_snoc_of_ascending (k : ℕ) (A B : List ℕ) (an bo : ℕ)
+    (hAB : profileLEk k A B)
+    (hA : ∀ a ∈ A, a ≤ an) (hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
+    profileLEk k (A ++ [an]) (B ++ [bo]) := by
+  unfold profileLEk at hAB
+  show profileLT (kcut k (A ++ [an])) (kcut k (B ++ [bo])) ∨
+       kcut k (A ++ [an]) = kcut k (B ++ [bo])
+  by_cases hA_drop : A.dropWhile (· < k) = []
+  · rw [kcut_append_singleton_pos hA_drop]
+    by_cases hB_drop : B.dropWhile (· < k) = []
+    · rw [kcut_append_singleton_pos hB_drop]
+      rw [show kcut k A = A from (kcut_eq_self_iff.mpr (Or.inl hA_drop))] at hAB
+      rw [show kcut k B = B from (kcut_eq_self_iff.mpr (Or.inl hB_drop))] at hAB
+      rcases hAB with hLT | hEQ
+      · left; exact profileLT_snoc_of_ascending A B an bo hLT hA hB hle
+      · by_cases heq_ab : an = bo
+        · right; rw [heq_ab]; exact congrArg (· ++ [bo]) hEQ
+        · left
+          have hlt_ab : an < bo := by omega
+          rw [← hEQ]
+          exact profileLT_append_last hlt_ab
+    · rw [kcut_append_singleton_neg hB_drop]
+      rw [show kcut k A = A from (kcut_eq_self_iff.mpr (Or.inl hA_drop))] at hAB
+      rcases hAB with hLT | hEQ
+      · left; exact profileLT_append_left (suffix := [an]) hLT
+      · exfalso
+        -- A = kcut k B. A has all < k; kcut k B has element ≥ k (head of B.dropWhile).
+        have h_all_A : ∀ a ∈ A, a < k := by
+          intro a ha
+          have h_take : A.takeWhile (· < k) = A := List.takeWhile_eq_self_iff.mpr
+            (List.dropWhile_eq_nil_iff.mp hA_drop)
+          have := List.takeWhile_eq_self_iff.mp h_take a ha
+          exact decide_eq_true_iff.mp this
+        obtain ⟨hB, hB_rest, hB_drop_cons⟩ : ∃ hB hB_rest, B.dropWhile (· < k) = hB :: hB_rest := by
+          rcases List.exists_cons_of_ne_nil hB_drop with ⟨hd, tl, h_eq⟩
+          exact ⟨hd, tl, h_eq⟩
+        have h_kB_has_ge : ∃ b ∈ kcut k B, k ≤ b := by
+          have hkcut_B : kcut k B = B.takeWhile (· < k) ++ [hB] := by
+            unfold kcut; rw [hB_drop_cons]
+          refine ⟨hB, ?_, ?_⟩
+          · rw [hkcut_B]; exact List.mem_append_right _ (List.mem_cons_self)
+          · have : ¬ (hB < k) := dropWhile_head_ge hB_drop_cons
+            omega
+        obtain ⟨b, hb_mem, hb_ge⟩ := h_kB_has_ge
+        exact absurd (h_all_A b (by rw [hEQ]; exact hb_mem)) (by omega)
+  · rw [kcut_append_singleton_neg hA_drop]
+    by_cases hB_drop : B.dropWhile (· < k) = []
+    · rw [kcut_append_singleton_pos hB_drop]
+      rw [show kcut k B = B from (kcut_eq_self_iff.mpr (Or.inl hB_drop))] at hAB
+      have h_B_all_lt : ∀ b ∈ B, b < k := by
+        intro b hb
+        have h_take : B.takeWhile (· < k) = B := List.takeWhile_eq_self_iff.mpr
+          (List.dropWhile_eq_nil_iff.mp hB_drop)
+        have := List.takeWhile_eq_self_iff.mp h_take b hb
+        exact decide_eq_true_iff.mp this
+      obtain ⟨hA_hd, hA_rest, hA_drop_cons⟩ : ∃ hA hA_rest, A.dropWhile (· < k) = hA :: hA_rest := by
+        rcases List.exists_cons_of_ne_nil hA_drop with ⟨hd, tl, h_eq⟩
+        exact ⟨hd, tl, h_eq⟩
+      have hkcut_A : kcut k A = A.takeWhile (· < k) ++ [hA_hd] := by
+        unfold kcut; rw [hA_drop_cons]
+      have h_kA_has_ge : ∃ a ∈ kcut k A, k ≤ a := by
+        refine ⟨hA_hd, ?_, ?_⟩
+        · rw [hkcut_A]; exact List.mem_append_right _ (List.mem_cons_self)
+        · have : ¬ (hA_hd < k) := dropWhile_head_ge hA_drop_cons
+          omega
+      -- Every element of kcut k A is ≤ bo (kcut = A.takeWhile ++ [hA_hd], all from A, ≤ an ≤ bo).
+      have h_kA_all_le_bo : ∀ x ∈ kcut k A, x ≤ bo := by
+        intro x hx
+        rw [hkcut_A] at hx
+        rcases List.mem_append.mp hx with h_tw | h_last
+        · -- x ∈ A.takeWhile (· < k) ⊆ A
+          have h_in_A : x ∈ A := by
+            have h_split : A.takeWhile (· < k) ++ A.dropWhile (· < k) = A := by simp
+            rw [← h_split]; exact List.mem_append_left _ h_tw
+          exact Nat.le_trans (hA x h_in_A) hle
+        · -- x = hA_hd, hA_hd ∈ A
+          simp only [List.mem_singleton] at h_last
+          have h_in_A : hA_hd ∈ A := by
+            have h_split : A.takeWhile (· < k) ++ A.dropWhile (· < k) = A := by simp
+            rw [← h_split, hA_drop_cons]; exact List.mem_append_right _ (List.mem_cons_self)
+          rw [h_last]
+          exact Nat.le_trans (hA hA_hd h_in_A) hle
+      rcases hAB with hLT | hEQ
+      · -- hLT : profileLT (kcut k A) B. Two sub-cases: lex or equal-prefix+longer.
+        unfold profileLT at hLT
+        rcases hLT with hlex | ⟨heq, hgtr⟩
+        · -- lex: extract t, use profileLT_append_right_of_lex.
+          left
+          have hlex' : ∃ t < min (kcut k A).length B.length,
+              (kcut k A).take (t + 1) < B.take (t + 1) := by
+            have hlex_lex : List.Lex (· < ·) ((kcut k A).take (min (kcut k A).length B.length))
+                (B.take (min (kcut k A).length B.length)) :=
+              (List.lt_iff_lex_lt _ _).mp hlex
+            exact lex_take_exists_pos (Nat.min_le_left _ _) (Nat.min_le_right _ _) hlex_lex
+          exact profileLT_append_right_of_lex (Or.inl hlex) hlex'
+        · -- equal-prefix+longer: (kcut k A).take |B| = B, |kcut k A| > |B|.
+          -- kcut k A = tw ++ [hA_hd], |tw| + 1 > |B| → |B| ≤ |tw|.
+          -- B = tw.take |B|. kcutA[|B|] ≤ bo (all kcutA elements ≤ bo).
+          -- |kcutA| ≥ |B|+1, so m' = |B|+1. Compare B ++ [kcutA[|B|]] vs B ++ [bo].
+          set tw := A.takeWhile (· < k)
+          have h_kA_len : (kcut k A).length = tw.length + 1 := by
+            rw [hkcut_A]; simp [List.length_append]
+          -- |B| ≤ |tw| (from hgtr : |kcutA| > |B| = |tw|+1 > |B|)
+          have h_B_le_tw : B.length ≤ tw.length := by omega
+          -- Convert heq to the clean form: (kcut k A).take B.length = B.
+          -- heq : take (min |kcutA| |B|) kcutA = take (min |kcutA| |B|) B.
+          -- min |kcutA| |B| = |B| (since |kcutA| > |B|). take |B| B = B.
+          have h_heq_clean : (kcut k A).take B.length = B := by
+            have h_min : min (kcut k A).length B.length = B.length := min_eq_right (Nat.le_of_lt hgtr)
+            rw [h_min] at heq
+            have h_take_B : B.take B.length = B := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+            rw [h_take_B] at heq; exact heq
+          -- B = tw.take |B|
+          have h_B_eq : B = tw.take B.length := by
+            rw [hkcut_A] at h_heq_clean
+            have h_take_split : (tw ++ [hA_hd]).take B.length = tw.take B.length := by
+              rw [List.take_append_of_le_length h_B_le_tw]
+            rw [h_take_split] at h_heq_clean; exact h_heq_clean.symm
+          -- |B| < |kcutA| (from hgtr)
+          have h_B_lt_kA : B.length < (kcut k A).length := hgtr
+          -- kcutA[|B|] ≤ bo
+          have h_kA_get_le_bo : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ ≤ bo := by
+            apply h_kA_all_le_bo
+            exact List.get_mem _ _
+          -- |kcutA| ≥ |B|+1
+          have h_kA_ge : (kcut k A).length ≥ B.length + 1 := by omega
+          -- m' = |B|+1
+          have h_m' : min (kcut k A).length (B ++ [bo]).length = B.length + 1 := by
+            simp only [List.length_append, List.length_singleton]
+            exact min_eq_right h_kA_ge
+          -- (B++[bo]).take (|B|+1) = B ++ [bo]
+          have h_take_B_bo : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
+            List.take_of_length_le (by simp [List.length_append])
+          -- kcutA.take (|B|+1) = B ++ [kcutA[|B|]]
+          have h_take_kA : (kcut k A).take (B.length + 1) = B ++ [(kcut k A).get ⟨B.length, h_B_lt_kA⟩] := by
+            have h1 : (kcut k A).take (B.length + 1) =
+                (kcut k A).take B.length ++ [(kcut k A).get ⟨B.length, h_B_lt_kA⟩] := by
+              rw [List.take_add_one, List.getElem?_eq_getElem h_B_lt_kA, Option.toList_some]
+              rfl
+            rw [h1, h_heq_clean]
+          -- Now compare B ++ [kcutA[|B|]] vs B ++ [bo].
+          by_cases h_cmp : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ < bo
+          · left
+            unfold profileLT
+            rw [h_m']
+            show List.take (B.length + 1) (kcut k A) < List.take (B.length + 1) (B ++ [bo]) ∨
+                 (List.take (B.length + 1) (kcut k A) = List.take (B.length + 1) (B ++ [bo]) ∧
+                  (kcut k A).length > (B ++ [bo]).length)
+            rw [h_take_kA, h_take_B_bo]
+            left
+            exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last B h_cmp)
+          · have h_cmp_eq : (kcut k A).get ⟨B.length, h_B_lt_kA⟩ = bo := by omega
+            by_cases h_kA_longer : (kcut k A).length > B.length + 1
+            · left
+              unfold profileLT
+              rw [h_m']
+              show List.take (B.length + 1) (kcut k A) < List.take (B.length + 1) (B ++ [bo]) ∨
+                   (List.take (B.length + 1) (kcut k A) = List.take (B.length + 1) (B ++ [bo]) ∧
+                    (kcut k A).length > (B ++ [bo]).length)
+              rw [h_take_kA, h_take_B_bo, h_cmp_eq]
+              right
+              constructor
+              · rfl
+              · simp only [List.length_append, List.length_singleton]; exact h_kA_longer
+            · right
+              have h_kA_eq : (kcut k A).length = B.length + 1 := by omega
+              have h_take_all : (kcut k A).take (kcut k A).length = kcut k A :=
+                (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+              -- kcut k A = kcutA.take (|kcutA|) = kcutA.take (|B|+1) = B ++ [kcutA[|B|]] = B ++ [bo]
+              show kcut k A = B ++ [bo]
+              rw [← h_take_all, h_kA_eq, h_take_kA, h_cmp_eq]
+      · exfalso
+        obtain ⟨a, ha_mem, ha_ge⟩ := h_kA_has_ge
+        exact absurd (h_B_all_lt a (by rw [← hEQ]; exact ha_mem)) (by omega)
+    · rw [kcut_append_singleton_neg hB_drop]
+      exact hAB
+
+
+/-! ## hmono: cross-step profile monotonicity (det:1454–1496)
+
+**Step monotonicity (hmono core, det:1468–1477):** The profile of ρ(i+1) in
+c_{i+1} is `profileLEk k` the rankProfile of position `p` in c_i, where p
+is the position whose child contains ρ(i+1).
+
+This is the pipeline correspondence: step → prune → normalize preserves
+the k-cut structure because:
+- With `hfrozen`: all entries with rank < k survive prune (at most k exist,
+  at least k survive → all survive).
+- `normalize` preserves rank ordering (`normalize_rank_lt_iff`).
+- Right children have ranks < poolSize, left children ≥ poolSize, so left
+  children can't be parents of right children → parent chain among right
+  children is self-contained and mirrors c_i's.
+- Dense ranks ≤ original ranks (`normalize_dense_rank_le`) → pointwise ≤.
+- Left children's dense rank ≥ k (`normalize_dense_rank_ge_of_frozen`).
+
+**This is the hardest part of hmono** — it requires proving the rank-tree
+path correspondence between the step output and c_i. The proof outline:
+- Right-child case: k-cut in c_{i+1} has same length as c_i's k-cut
+  (boundary preserved by hfrozen), each element ≤ (dense ≤ original) →
+  `profileLEk_of_pointwise_le`.
+- Left-child case: k-cut in c_{i+1} is either same length and pointwise ≤
+  (if some ancestor has rank ≥ k), or extended by a rank ≥ k (if all
+  ancestors have rank < k) → `profileLEk_append_ge` or
+  `profileLEk_of_pointwise_le`.
+- In both cases, `profileLEk_trans` with `profile_monotone` (p ≤ pos_i)
+  gives the final result. -/
+/-- **WP-2 death lemma (slot form):** if the pruned-slice entry at slot `i` has
+    pruned rank `< k`, then the transition component's position `i` has rank
+    `< k` (dense rank ≤ pruned rank, by rank distinctness of the pruned slice),
+    hence `kcutLast k` of its rank profile is `< k`
+    (`rankProfile_kcutLast_lt_of_rank_lt`).  Kills the "α̃* < k" branch of the
+    k-never-red argument: combined with `step3_4_combined` (`kcutLast ≥ k`
+    after stabilization) the run state's survivor always has pruned rank ≥ k. -/
+lemma kcutLast_lt_of_survivor_rank_lt (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (k : ℕ)
+    (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)
+    (hr_lt : ((prune (step nba ms.comp x)).slice[i.val]'(by
+      exact Nat.lt_of_lt_of_eq i.isLt
+        (normalize_length (prune (step nba ms.comp x)).slice))).r < k) :
+    kcutLast k (rankProfile (hpsiComponent nba ms.comp x hpos)
+      (⟨i.val, i.isLt⟩ :
+        Fin (hpsiComponent nba ms.comp x hpos).arity)) < k := by
+  let pr := prune (step nba ms.comp x)
+  have hlen : i.val < pr.slice.length :=
+    Nat.lt_of_lt_of_eq i.isLt (normalize_length pr.slice)
+  -- Rank distinctness of the pruned slice (hmono_step's h_inj pattern).
+  have hps_nodup : (((step nba ms.comp x)).map (·.r)).Nodup :=
+    step_ranks_nodup_gen nba ms.comp x
+  have hpr_nodup : ((pr.slice).map (·.r)).Nodup := prune_ranks_nodup _ hps_nodup
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
+  -- Dense rank at slot i.val is ≤ the pruned rank.
+  have hdense : ((normalize pr.slice)[i.val]'(by
+      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r
+      ≤ (pr.slice[i.val]'hlen).r :=
+    normalize_dense_rank_le pr.slice i.val hlen h_inj
+  -- The transition component's rank at position i.val equals the dense rank.
+  have hrank : ((hpsiComponent nba ms.comp x hpos).rank
+      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ)
+      = ((normalize pr.slice)[i.val]'(by
+          exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm)).r := by
+    have har : i.val < (macroTransitionMS nba ms x hpos).comp.arity := by
+      show i.val < List.length (normalize (prune (step nba ms.comp x)).slice)
+      exact Nat.lt_of_lt_of_eq hlen (normalize_length pr.slice).symm
+    have hmt := macroTransitionMS_rank_eq_r nba ms x hpos
+      (⟨i.val, har⟩ :
+        Fin (macroTransitionMS nba ms x hpos).comp.arity)
+    rw [List.get_eq_getElem] at hmt
+    exact hmt
+  -- Combine: component rank < k, then the k-cut engine.
+  have hrank_lt : ((hpsiComponent nba ms.comp x hpos).rank
+      (⟨i.val, i.isLt⟩ : Fin (hpsiComponent nba ms.comp x hpos).arity) : ℕ) < k := by
+    rw [hrank]
+    exact lt_of_le_of_lt hdense hr_lt
+  exact rankProfile_kcutLast_lt_of_rank_lt _ hrank_lt
+
+/-- **WP-2, the rank-`k` step entry is empty (det:1523–1525):** under
+    `domRank = k` with `k` red, a nonempty rank-`k` step entry would survive
+    the prune with rank `= k` — contradicting `k ∈ red` (red ranks are absent
+    from the pruned slice) — or with a consolidated rank `< k`, which is green
+    (it lies in `ranksAtEmpty` and the pruned slice), forcing `domRank < k`. -/
+lemma rank_k_step_entry_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ)
+    (hdom_eq : (prune (step nba c x)).domRank = k)
+    (hk_red : k ∈ (prune (step nba c x)).red) :
+    ∀ e ∈ step nba c x, e.r = k → ¬ e.s.Nonempty := by
+  intro e he hrk hne
+  -- A nonempty entry survives the prune with rank ≤ its own.
+  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
+    nonempty_entry_survives_prune_rank_le (step nba c x) e he hne
+  have hle : e'.r ≤ k := he'r_le.trans hrk.le
+  have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e', he'mem, rfl⟩
+  by_cases hr_eq : e'.r = k
+  · -- k survives → contradicts k ∈ red (red ranks are absent from the slice)
+    rw [hr_eq] at h_r_map
+    obtain ⟨_, h2⟩ := (red_iff (step nba c x) k).mp hk_red
+    exact h2 h_r_map
+  · -- Consolidated rank < k: green, forcing domRank < k
+    have hlt : e'.r < k := by omega
+    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
+      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
+    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
+        ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
+    have h_green : e'.r ∈ (prune (step nba c x)).green :=
+      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    omega
+
+/-- **WP-2, k is red (or the A = ∅ edge):** from `domRank = k` and
+    `k ∉ green`, either `k ∈ red`, or the active-rank list `A = G ++ R` is
+    empty (which forces `k = 2|Q|+1`, the `minD` default — the degenerate
+    edge case handled separately). -/
+lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (k : ℕ)
+    (hdom : (prune ps).domRank = k) (hng : k ∉ (prune ps).green) :
+    k ∈ (prune ps).red ∨
+      ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧
+        k = 2 * Fintype.card Q + 1) := by
+  simp only [prune, Set.mem_setOf_eq] at hdom ⊢
+  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
+  set imgAlphaTilde := w.sliceRev.reverse.map (·.r) with himg
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
+  by_cases hA : G ++ R = []
+  · right
+    refine ⟨?_, ?_, ?_⟩
+    · rw [Set.eq_empty_iff_forall_notMem]
+      intro n hn
+      exact absurd (List.mem_append.mpr (Or.inl hn) : n ∈ G ++ R) (by rw [hA]; simp)
+    · rw [Set.eq_empty_iff_forall_notMem]
+      intro n hn
+      exact absurd (List.mem_append.mpr (Or.inr hn) : n ∈ G ++ R) (by rw [hA]; simp)
+    · have h1 : List.minD (2 * Fintype.card Q + 1) (G ++ R)
+          = 2 * Fintype.card Q + 1 := by rw [hA]; rfl
+      omega
+  · left
+    obtain ⟨a, as, hAcons⟩ := List.exists_cons_of_ne_nil hA
+    rw [hAcons] at hdom
+    have hkA : k ∈ a :: as := by
+      rw [← hdom]
+      exact List.minD_mem as
+    rw [← hAcons] at hkA
+    rcases List.mem_append.mp hkA with hg | hr
+    · exact absurd hg hng
+    · exact hr
+
+/-- **Survivor rank dichotomy (k-red regime):** under `domRank = k`, a
+    nonempty step entry's survivor either keeps the entry's own rank, or has
+    rank `≥ k` (a lowered rank is consolidated from an empty set's rank, hence
+    lies in `ranksAtEmpty` and the pruned slice — green — hence ≥
+    `domRank = k`).  Feeds both the death branch and the live case of the
+    k-never-red argument. -/
+lemma survivor_rank_eq_or_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ)
+    (hdom_eq : (prune (step nba c x)).domRank = k)
+    (e : PreEntry Q) (he : e ∈ step nba c x) (hne : e.s.Nonempty)
+    (e' : PreEntry Q) (he'mem : e' ∈ (prune (step nba c x)).slice)
+    (hs : e'.s = e.s) :
+    e'.r = e.r ∨ k ≤ e'.r := by
+  by_cases h : e'.r = e.r
+  · exact Or.inl h
+  · right
+    have h_uniq : ∀ e'' ∈ step nba c x, e''.s = e.s → e''.r = e.r := fun e'' he'' hs'' =>
+      step_rank_eq_of_set_eq nba c x e e'' he he'' hs'' hne
+    have h_rae : e'.r ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty (step nba c x) e he hne h_uniq e'.r
+        ⟨e', he'mem, hs, rfl⟩ h
+    have h_r_map : e'.r ∈ (prune (step nba c x)).slice.map (·.r) :=
+      List.mem_map.mpr ⟨e', he'mem, rfl⟩
+    have h_green : e'.r ∈ (prune (step nba c x)).green :=
+      (green_iff_in_slice_and_ranksAtEmpty (step nba c x) e'.r).mpr ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green (step nba c x) e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    exact h_dom_le
+
+/-- **The ψ-exactness counting lemma** (k-never-red endgame engine): for a
+    position `j` with old rank `< k`, its RC entry survives the prune with
+    pruned rank EXACTLY the old rank `r = c.rank j` (consolidation only
+    lowers toward absorbed ≥ k ranks — `survivor_rank_eq_or_ge` — and
+    absorbed ranks are ≥ k because empty entries carry rank ≥ k
+    (`nonempty_of_rank_lt_domRank`)). -/
+lemma psi_survivor_rank_exact {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom_eq : (prune (step nba c x)).domRank = k)
+    (j : Fin c.arity) (hjk : (c.rank j : ℕ) < k) :
+    ∃ s : Fin (prune (step nba c x)).slice.length,
+      ((prune (step nba c x)).slice.get s).s = rightChild nba c j x ∧
+      ((prune (step nba c x)).slice.get s).r = (c.rank j : ℕ) := by
+  obtain ⟨idx, hidx, hs, hle⟩ := rc_survives_position nba c x k j
+    (by rw [hdom_eq]) hjk
+  refine ⟨⟨idx, hidx⟩, hs, ?_⟩
+  -- the slice slot as an entry + membership in the pruned slice
+  set e' := (prune (step nba c x)).slice.get ⟨idx, hidx⟩ with he'_def
+  have he'_mem : e' ∈ (prune (step nba c x)).slice := by
+    rw [he'_def]
+    exact List.getElem_mem hidx
+  -- e' survives the RC entry: same set, nonempty (the RC entry is nonempty
+  -- since its rank < k = domRank)
+  have h_rc_ne : (rightChild nba c j x).Nonempty := by
+    have h_mem : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈
+        step nba c x := rightChild_rank_is_original nba c j x
+    have h_lt : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r
+        < (prune (step nba c x)).domRank := by
+      show (c.rank j : ℕ) < _
+      omega
+    exact nonempty_of_rank_lt_domRank (step nba c x)
+      (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) h_mem h_lt
+  have hdom : k ≤ (prune (step nba c x)).domRank := by rw [hdom_eq]
+  -- dichotomy: e'.r = own rank OR ≥ k; combined with ≤ own rank < k → =
+  have h_dich := survivor_rank_eq_or_ge nba c x k hdom_eq
+    (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q)
+    (rightChild_rank_is_original nba c j x) h_rc_ne
+    e' he'_mem hs
+  have h_lt_own : (c.rank j : ℕ) < k := hjk
+  rcases h_dich with h_eq | h_ge
+  · exact h_eq
+  · omega
+
+/-- **Run-state successor entry (hmono_step Steps 1–3, extracted for the
+    k-never-red argument):** the run's state ρ(i+1) lies in the step entry at
+    the reducedSucc position `p ≤ pos_i` — i.e. in the left child (accepting
+    successors) or the right child (non-accepting) of `p`'s set. -/
+lemma run_succ_in_step_entry (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) :
+    ∃ pos_i p : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      (macroStateSeq nba ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i ∧
+      (p : ℕ) ≤ (pos_i : ℕ) ∧
+      (acceptingRun nba w haccept (i + 1)
+          ∈ leftChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)
+        ∨ acceptingRun nba w haccept (i + 1)
+          ∈ rightChild nba (macroStateSeq nba ms0 w htrans i).comp p (w i)) := by
+  have h_rc_i := run_containment nba w haccept ms0 hinit htrans i
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- Step 1: ρ(i) is at position pos_i in c_i.
+  have h_pos_i : ∃ pos_i : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      (macroStateSeq nba ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeq nba ms0 w htrans i).comp.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+        acceptingRun nba w haccept i
+          ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j := ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+          acceptingRun nba w haccept i
+            ∈ (macroStateSeq nba ms0 w htrans i).comp.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact (macroStateSeq nba ms0 w htrans i).comp.idxOf_unique
+      (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
+  have h_img_pos : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
+  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
+  have h_img_qt : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin (macroStateSeq nba ms0 w htrans i).comp.arity,
+      reducedSucc nba (macroStateSeq nba ms0 w htrans i).comp j (w i))
+      = nba.setImage (macroStateSeq nba ms0 w htrans i).comp.Q_t (w i) :=
+    reducedSucc_union_eq_image nba (macroStateSeq nba ms0 w htrans i).comp (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : (macroStateSeq nba ms0 w htrans i).comp.sets pos_i
+        ⊆ leftUnion (macroStateSeq nba ms0 w htrans i).comp p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage
+        ((macroStateSeq nba ms0 w htrans i).comp.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : acceptingRun nba w haccept (i + 1)
+        ∈ nba.setImage (leftUnion (macroStateSeq nba ms0 w htrans i).comp p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  -- Step 4: reducedSucc = leftChild ∪ rightChild.
+  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
+    (macroStateSeq nba ms0 w htrans i).comp p (w i)
+  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
+  rw [h_union] at hp_reduced
+  rcases hp_reduced with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
+/-- **σ-general run-transition entry (mirror of `run_succ_in_step_entry`):**
+    the run's position `pos_i` in `c_i`, a claimer `p ≤ pos_i` whose reduced
+    successor set contains `ρ (i+1)`, and the LC/RC disjunction with the
+    step-entry witness.  Engine-agnostic except for the sequence
+    (`macroStateSeqσ`) and the containment (`run_containmentσ`). -/
+lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) :
+    ∃ pos_i p : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i ∧
+      (p : ℕ) ≤ (pos_i : ℕ) ∧
+      (acceptingRun nba w haccept (i + 1)
+          ∈ leftChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
+        ∨ acceptingRun nba w haccept (i + 1)
+          ∈ rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)) := by
+  have h_rc_i := run_containmentσ nba σs w haccept ms0 hinit htrans i
+  have h_tr := acceptingRun_trans nba w haccept i
+  -- Step 1: ρ(i) is at position pos_i in c_i.
+  have h_pos_i : ∃ pos_i : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf
+          (acceptingRun nba w haccept i) = some pos_i ∧
+      acceptingRun nba w haccept i
+        ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    obtain ⟨pos_i, hpos_i⟩ := h_rc_i
+    refine ⟨pos_i, ?_, hpos_i⟩
+    have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+        acceptingRun nba w haccept i
+          ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j :=
+      ⟨pos_i, hpos_i⟩
+    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+          acceptingRun nba w haccept i
+            ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
+          then some (Classical.choose h) else none) = some pos_i
+    rw [dif_pos h]
+    apply congrArg
+    exact (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf_unique
+      (Classical.choose_spec h) hpos_i
+  obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i
+  -- Step 2: ρ(i+1) ∈ setImage(sets pos_i, w i).
+  have h_img_pos : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
+  -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
+  have h_img_qt : acceptingRun nba w haccept (i + 1)
+      ∈ nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) := by
+    rw [LTS.mem_setImage]
+    exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
+  have h_eq_union : (⋃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+      reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans i).comp j (w i))
+      = nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) :=
+    reducedSucc_union_eq_image nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+  rw [← h_eq_union] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos_i : ℕ) := by
+    by_contra h_not_le
+    have hp_gt : (pos_i : ℕ) < p := by omega
+    have h_subset : (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i
+        ⊆ leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p := by
+      intro q hq
+      simp only [leftUnion, Set.mem_iUnion]
+      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage
+        ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i)
+        ⊆ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    have h_in_left : acceptingRun nba w haccept (i + 1)
+        ∈ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) :=
+      h_img_subset h_img_pos
+    rw [reducedSucc] at hp_reduced
+    exact absurd h_in_left hp_reduced.2
+  -- Step 4: reducedSucc = leftChild ∪ rightChild.
+  have h_union := reducedSucc_eq_leftChild_union_rightChild nba
+    (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i)
+  refine ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, ?_⟩
+  rw [h_union] at hp_reduced
+  rcases hp_reduced with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
 /-- **hmonoσ: per-transition profile monotonicity along the σ-general
     sequence (the σ mirror of `hmono_step`, WP-M M4.4).**  Thin wrapper:
     the run-state successor entry feeds `step_profile_monoσ`; the position
