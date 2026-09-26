@@ -4146,6 +4146,19 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
   called as lt_k_single i' hlt' ⟨n_s, hn_s⟩ hig.symm with hsingle :
   ↑⟨n_s⟩ = ↑i' so the Fin-eq is Fin.ext hsingle : ⟨n_s⟩ = i' — subst THAT
   direction.  EST: ~30 remaining touch points (all downstream-of-Fact-2σ).
+  FINAL EXECUTION ROUND (Sep 26, latest): the full mirror + death branch +
+  Fact-2σ block assembled and driven down to ~4 error clusters before the
+  session budget ran out; the residual fixes are exactly the two recorded
+  gotchas PLUS: mergeSlice_getElem's Fin bound is grpMax+1-shaped (pass
+  ⟨idx, by rw [mergeSlice_length]; omega⟩ — the mem_iff_getElem index on the
+  MAP needs List.length_map first), hMk's hne_k needs the rw-at-hmem' form
+  (rw [h] at hmem'; exact h_hat_not hmem' — h_hat_not : k ∉ img takes the
+  RANK=k membership), h_rho_pruned_ns closes with h_rho_star (the rw chain
+  lands on e_star.s), and the Fact-2σ prelude needs the e_s obtain +
+  h_rho_e_s + the pos_i1 obtain RESTORED (the factblock replacement ate
+  them — keep them above the n_s hoist).  NEXT SESSION: re-run the mirror
+  pipeline (mirror_killred.py + unfolds + branch_new + factblock_new + the
+  fix stack above), then the ~30 downstream touch points, then soundnessσ.
   Then `soundnessσ` = the scripted mirror of
   `soundness` (its body now calls k_never_red → k_never_redσ; the crutch
   derivation at σ: hpool via poolSize_ge_k_eventuallyσ — WHICH ALSO NEEDS
