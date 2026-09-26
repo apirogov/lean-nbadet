@@ -4126,9 +4126,26 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
       ranks are member ranks) gives dense(M)[u_s] ≤ M[u_s].r − 1 ≤ e_s.r − 1.
     - h_at_i1/h_idx_i1/h_fact3/h_meq are UNCHANGED (pos_i1 at the comp level
       is correct at σ; h_at_i1's rw + rfl already green in the mirror).
-  The remaining mirror sites (5 `simp only [macroStateSeq]` rfl-blocks =
-  hrank_c/hrank_z/hrank_v×2/1 more + 1 rw + the h_arity show) all dissolve
-  under this rule.  EST: ~40 touch points over ~700 lines, mechanical.
+  EXECUTION NOTES (Sep 26, from the in-session mirror attempt): the Fact-(2σ)
+  replacement block is DRAFTED (/tmp/opencode/factblock_new.txt — group-inf
+  hgrp_gt + hk_lt_merged + the comp_sets/comp_rank transports + hMk + hMdrop
+  + h_dropσ) and survives its own gauntlet down to the DOWNSTREAM consumers:
+  after the block, the old code still references h_arity / hlen_n / h_drop /
+  h_rho_pruned / h_alpha_gt / hsets_i1 / hsame (the ~6676+ sites) — those
+  consumers need the SAME pos_i1 → n_s rewrite (their pruned-level sites take
+  n_s directly: hn_s/hn_s_eq give the set/rank identifications for free), and
+  the comp-level rank sites take h_dropσ.  The 5 `simp only [macroStateSeq]`
+  rfl-blocks (hrank_c/hrank_z/hrank_v×2 + 1) dissolve via the same
+  comp-rank-at-the-merged-slot rfl-chain (macroTransition_rank_eq_r + the
+  transSliceM-get rfl) — OR via comp_rank_le_of_pruned_slotσ when only ≤ is
+  consumed.  GOTCHAS hit in-session: the merged-Fin literals must NOT carry
+  an outer `: ℕ` ascription (⟨u, hib⟩) — the rank application's domain
+  infers it; normalize_dense_rank_le_of_missing's hi is the MERGED-slice
+  bound (mergeSlotOf .isLt), not the normalize-length; lt_k_single's
+  threshold is domRank (hlt'.trans (Nat.lt_of_lt_of_eq ... hdom_eq.symm)),
+  called as lt_k_single i' hlt' ⟨n_s, hn_s⟩ hig.symm with hsingle :
+  ↑⟨n_s⟩ = ↑i' so the Fin-eq is Fin.ext hsingle : ⟨n_s⟩ = i' — subst THAT
+  direction.  EST: ~30 remaining touch points (all downstream-of-Fact-2σ).
   Then `soundnessσ` = the scripted mirror of
   `soundness` (its body now calls k_never_red → k_never_redσ; the crutch
   derivation at σ: hpool via poolSize_ge_k_eventuallyσ — WHICH ALSO NEEDS
