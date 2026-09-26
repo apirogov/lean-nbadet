@@ -4100,7 +4100,36 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
   on the merged slice.  The k<poolSize case's positional machinery
   (j₀ < p / the absorber / the ψ-transport at the merged slot) mirrors
   step3_4_r_ge_k_contradictionσ's pattern.
-  EST: 300-500 lines.  Then `soundnessσ` = the scripted mirror of
+  PROGRESS (Sep 26, later): the σ death-lemma
+  `kcutLast_lt_of_merged_survivor_rank_ltσ` (95c5aa0) and the two transport
+  helpers `comp_sets_of_pruned_slotσ` / `comp_rank_le_of_pruned_slotσ`
+  (eced002) are LANDED.  The mirror re-run with them: the α̃<k death-lemma
+  branch is DONE (idxOf_unique Fin-eq + ▸-transport + rfl-close), leaving
+  9 sites ALL in the k<poolSize case's positional machinery.
+  THE TRANSFORMATION RULE for that case (the next session's job): the
+  identity proof treats pos_i1 as a PRUNED-slice index throughout (h_arity
+  definitional, hsame n_s = pos_i1, h_alpha rfl, h_drop's missing-k at the
+  pruned slice); at σ pos_i1 is a MERGED slot.  Rule: keep the pruned-level
+  analysis VERBATIM but with pos_i1 → n_s (the pruned slot of e_s, the
+  survivor of e*'s set — canonical because e_s ∋ ρ(i+1) and e_s.s = e_star.s);
+  hsame/h_alpha DISAPPEAR (n_s is already the pruned slot); the comp-level
+  facts translate via the helpers:
+    - comp_{i+1}.rank pos_i1 ≤ pruned[n_s].r  (comp_rank_le_of_pruned_slotσ
+      at n_s + the idxOf_unique Fin-eq transport),
+    - the −1 fact: comp rank ≤ pruned[n_s].r − 1 needs k < M[u_s].r — the
+      GROUP-INF argument: every member of e_s's group has rank > k (members
+      with rank < k are C1 singletons hence equal n_s whose rank > k; rank-k
+      members don't exist since k ∈ red ⟹ k ∉ img(α̂)), and the merged rank
+      is the group inf = some member's rank (mergedEntry_rank_mem) ⟹ > k;
+      then normalize_dense_rank_le_of_missing on the MERGED slice M (with
+      hM_inj from mergeSlice_ranks_nodup and k ∉ M.map ·.r since merged
+      ranks are member ranks) gives dense(M)[u_s] ≤ M[u_s].r − 1 ≤ e_s.r − 1.
+    - h_at_i1/h_idx_i1/h_fact3/h_meq are UNCHANGED (pos_i1 at the comp level
+      is correct at σ; h_at_i1's rw + rfl already green in the mirror).
+  The remaining mirror sites (5 `simp only [macroStateSeq]` rfl-blocks =
+  hrank_c/hrank_z/hrank_v×2/1 more + 1 rw + the h_arity show) all dissolve
+  under this rule.  EST: ~40 touch points over ~700 lines, mechanical.
+  Then `soundnessσ` = the scripted mirror of
   `soundness` (its body now calls k_never_red → k_never_redσ; the crutch
   derivation at σ: hpool via poolSize_ge_k_eventuallyσ — WHICH ALSO NEEDS
   mirror: regkill_hvalσ/regkill_m_lt_kσ/poolSize_ge_k_eventuallyσ, same
