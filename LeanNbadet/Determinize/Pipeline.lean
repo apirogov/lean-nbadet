@@ -1421,6 +1421,50 @@ def identityMergeSpec (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length) :
 lemma identityMergeSpec_grpMax {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
     (identityMergeSpec ps k hne).grpMax = ps.length - 1 := by rfl
 
+/-- **The singleton-spec arity (the σ doubling route's merge side):** if the
+    spec's group map is injective (every group a singleton — forced at
+    `A = ∅`, where `domRank` is the default `2|Q|+1` and every entry's rank
+    is below it), the merged slice has exactly `ps.length` entries: `grp i ≤ i`
+    (from `start0` + `noSkip` by induction) bounds `grpMax + 1 ≤ ps.length`,
+    and the injectivity gives `ps.length` distinct labels in `[0, grpMax]`,
+    i.e. `ps.length ≤ grpMax + 1`. -/
+lemma MergeSpec.grpMax_eq_of_injective {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (hinj : ∀ i j : Fin ps.length, σ.grp i = σ.grp j → i = j) :
+    σ.grpMax + 1 = ps.length := by
+  classical
+  -- grp i ≤ i for every i (start0 + noSkip induction; the index-Fin's proof
+  -- components are canonically rebound by defeq so omega sees one atom)
+  have hle : ∀ (n : ℕ) (h : n < ps.length), σ.grp ⟨n, h⟩ ≤ n := by
+    intro n
+    induction n with
+    | zero =>
+      intro h
+      have h0' : σ.grp ⟨0, h⟩ = 0 := σ.start0
+      omega
+    | succ m ih =>
+      intro h
+      have hm : m < ps.length := by omega
+      have hskip' : σ.grp ⟨m + 1, h⟩ ≤ σ.grp ⟨m, hm⟩ + 1 := σ.noSkip ⟨m, hm⟩ h
+      have hprev := ih hm
+      omega
+  -- upper bound: grpMax + 1 ≤ ps.length
+  have hL : (ps.length - 1 : ℕ) < ps.length := by have := σ.ps_ne; omega
+  have hup : σ.grpMax + 1 ≤ ps.length := by
+    have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
+    have hleL := hle (ps.length - 1) hL
+    omega
+  -- lower bound: the labels give an injection Fin ps.length → Fin (grpMax+1)
+  have hinjF : Function.Injective
+      (fun (i : Fin ps.length) =>
+        (⟨σ.grp i, Nat.lt_succ_of_le (σ.grp_le_grpMax i)⟩ :
+          Fin (σ.grpMax + 1))) := by
+    intro i j hij
+    have hval := congrArg Fin.val hij
+    exact hinj i j hval
+  have hcard := Fintype.card_le_of_injective (β := Fin (σ.grpMax + 1)) _ hinjF
+  rw [Fintype.card_fin, Fintype.card_fin] at hcard
+  omega
+
 /-- The identity spec's merged slice IS the original slice (M1.4 — the
     regression gate for the seam integration). -/
 lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :

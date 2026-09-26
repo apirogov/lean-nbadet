@@ -3550,6 +3550,144 @@ lemma arity_doubles_of_red_empty (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [normalize_length]
   exact h
 
+/-- **The σ arity-doubling under `red = ∅` (the σ mirror of
+    `arity_doubles_of_red_empty`, valid DESPITE the coalescing merge):**
+    with every step-rank surviving (`red = ∅`) and the step ranks pairwise
+    distinct, the rank counting forces every step entry to be non-empty and
+    unconsolidated, so no rank is recorded at an empty — `A = ∅` and
+    `domRank` is the default `2|Q|+1`.  Every pruned rank is a step rank,
+    hence `< poolSize + arity ≤ 2|Q| < 2|Q|+1 = domRank`, so the merge spec's
+    C1 makes every group a singleton and the merge is trivial:
+    `arity_{i+1} = grpMax + 1 = |prune.slice| = 2·arity_i`. -/
+lemma arity_doubles_of_red_emptyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (i : ℕ) (hi1 : 1 ≤ i)
+    (hred : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).red = ∅) :
+    (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity =
+      2 * (macroStateSeqσ nba σs ms0 w htrans i).comp.arity := by
+  classical
+  set ms_i := macroStateSeqσ nba σs ms0 w htrans i with hms_i
+  set ps := step nba ms_i.comp (w i) with hps
+  -- the rank counting: every step rank survives, so |prune.slice| = |ps|
+  have hnodup : (ps.map (·.r)).Nodup := step_ranks_nodup_gen nba ms_i.comp (w i)
+  have h_len0 : (prune ps).slice.length = ps.length :=
+    slice_length_eq_of_red_empty ps hnodup hred
+  have h_len : (prune ps).slice.length = 2 * ms_i.comp.arity := by
+    rw [h_len0]; exact step_length nba ms_i.comp (w i)
+  -- every step entry is non-empty (the filter keeps everything)
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have h1 : ((ps.filter (fun e : PreEntry Q => e.s.Nonempty)).map (·.s)).length
+      = ps.length := by
+    rw [← hmap, List.length_map]
+    exact h_len0
+  have h2 : (ps.filter (fun e : PreEntry Q => e.s.Nonempty)).length = ps.length := by
+    have h2a : ((ps.filter (fun e : PreEntry Q => e.s.Nonempty)).map
+        (fun e : PreEntry Q => e.s)).length
+        = (ps.filter (fun e : PreEntry Q => e.s.Nonempty)).length := by
+      simp
+    omega
+  have hsub : (ps.filter (fun e : PreEntry Q => e.s.Nonempty)).Sublist ps :=
+    List.filter_sublist
+  have hfilteq : ps.filter (fun e : PreEntry Q => e.s.Nonempty) = ps :=
+    List.Sublist.eq_of_length hsub h2
+  have hall : ∀ e ∈ ps, e.s.Nonempty := by
+    intro e he
+    rw [← hfilteq] at he
+    exact decide_eq_true_iff.mp (List.mem_filter.mp he).2
+  -- the walk records nothing at an empty (there are none)
+  have hwalk : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (acc : PruneWalkResult Q), (∀ e ∈ l, e.s.Nonempty) →
+      (pruneWalk l held tr acc).ranksAtEmpty = acc.ranksAtEmpty := by
+    intro l
+    induction l with
+    | nil =>
+      intro held tr acc _
+      simp only [pruneWalk]
+      cases held with
+      | none => rfl
+      | some e => rfl
+    | cons hd tl ih =>
+      intro held tr acc h
+      have hhd : hd.s.Nonempty := h hd List.mem_cons_self
+      simp only [pruneWalk, if_pos hhd]
+      cases held with
+      | none =>
+        exact ih (some hd) []
+          { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat }
+          (fun e he => h e (List.mem_cons_of_mem _ he))
+      | some h0 =>
+        exact ih (some hd) []
+          { acc with sliceRev := ⟨h0.s, (h0.r :: tr).minD h0.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
+          (fun e he => h e (List.mem_cons_of_mem _ he))
+  have hrae : (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty = [] :=
+    hwalk ps none [] ⟨[], [], []⟩ hall
+  -- A = ∅ and domRank is the default
+  have hne : 0 < (prune ps).slice.length := by
+    rw [h_len]
+    have := ms_i.comp.arity_pos
+    omega
+  have hdom : (prune ps).domRank = 2 * Fintype.card Q + 1 := by
+    simp only [prune]
+    set w0 := pruneWalk ps none [] ⟨[], [], []⟩ with hw0
+    have hG : (w0.sliceRev.reverse.map (·.r)).filter (· ∈ w0.ranksAtEmpty) = [] := by
+      rw [hrae]
+      simp
+    have hR : w0.imgAlphaHat.filter
+        (· ∉ (w0.sliceRev.reverse.map (·.r))) = [] := by
+      by_contra hneR
+      obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil
+        (w0.imgAlphaHat.filter (· ∉ (w0.sliceRev.reverse.map (·.r)))) hneR
+      have hpair := List.mem_filter.mp hr
+      have he1 := hpair.1
+      have he2 : r ∉ (prune ps).slice.map (·.r) := decide_eq_true_iff.mp hpair.2
+      have hred'' : r ∈ (prune ps).red := (red_iff ps r).mpr ⟨he1, he2⟩
+      rw [hred] at hred''
+      exact absurd hred'' (Set.notMem_empty _)
+    rw [hG, hR]
+    rfl
+  -- every pruned rank is a step rank < poolSize + arity ≤ 2|Q| < domRank
+  have hpool_le : ms_i.poolSize ≤ Fintype.card Q :=
+    macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i hi1
+  have har_le : ms_i.comp.arity ≤ Fintype.card Q := Component.arity_le_card _
+  have hlt_dom : ∀ (i' : Fin (prune ps).slice.length),
+      ((prune ps).slice[i']'i'.isLt).r < (prune ps).domRank := by
+    intro i'
+    have hmem : ((prune ps).slice[i']'i'.isLt).r ∈ (prune ps).slice.map (·.r) :=
+      List.mem_map.mpr ⟨(prune ps).slice[i']'i'.isLt, List.getElem_mem i'.isLt, rfl⟩
+    have htrack := consolidated_rank_tracking ps _ hmem
+    rcases htrack with h_rae | ⟨e, he, _, he_r⟩
+    · rw [hrae] at h_rae
+      exact absurd h_rae List.not_mem_nil
+    · have hstep := mem_step_rank_lt nba ms_i.comp (w i) e he
+      have h1 : e.r < ms_i.poolSize + ms_i.comp.arity := hstep
+      rw [← he_r, hdom]
+      omega
+  -- the merge spec's groups are all singletons → the merge is trivial
+  set SPEC := σs.choose (prune ps).slice (prune ps).domRank (prune ps).green hne with hSPEC
+  have hinj : ∀ (a b : Fin (prune ps).slice.length), SPEC.grp a = SPEC.grp b → a = b := by
+    intro a b hab
+    by_contra hne_ab
+    have hsingle := SPEC.lt_k_single a (hlt_dom a) b (by rw [← hab])
+    exact hne_ab (Fin.ext hsingle).symm
+  have hgm : SPEC.grpMax + 1 = (prune ps).slice.length :=
+    SPEC.grpMax_eq_of_injective hinj
+  -- the σ-arity is the merged-normalized length
+  rw [macroStateSeqσ_succ nba σs ms0 w htrans i]
+  show (normalize (mergeSlice (prune (step nba ms_i.comp (w i))).slice
+    (σs.choose (prune (step nba ms_i.comp (w i))).slice
+      (prune (step nba ms_i.comp (w i))).domRank
+      (prune (step nba ms_i.comp (w i))).green hne))).length
+    = 2 * ms_i.comp.arity
+  rw [normalize_length, mergeSlice_length, hgm, h_len]
+
 /-- **Some rank disappears infinitely often** (`red ≠ ∅` i.o.): otherwise the
     arity doubles each step (`arity_doubles_of_red_empty`), contradicting the
     global bound `arity ≤ |Q|` (`Component.arity_le_card`). This excludes the
