@@ -3488,6 +3488,178 @@ lemma kcutLast_lt_of_merged_survivor_rank_ltσ (nba : NA.Buchi Q Symbol) [Fintyp
     omega
   exact rankProfile_kcutLast_lt_of_rank_lt _ hlt
 
+/-- **The merged-slot transport, sets (the k_never_redσ workhorse):** a state
+    in a pruned slot's set is in the transition component's set at the
+    pruned slot's MERGED slot (the group the pruned slot lands in).
+    Mechanism: the component's set at the merged slot IS the group's union. -/
+lemma comp_sets_of_pruned_slotσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (n : ℕ) (hn : n < (prune (step nba ms.comp x)).slice.length)
+    (q : Q) (hq : q ∈ ((prune (step nba ms.comp x)).slice[n]'hn).s) :
+    q ∈ (msComponentTransition nba ms.comp x σs hpos).sets
+      (⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs
+          (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)) ⟨n, hn⟩ : ℕ),
+        by
+          have h1 : (msComponentTransition nba ms.comp x σs hpos).arity
+              = (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+                (stepMergeSpec nba ms.comp x σs
+                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))).length := rfl
+          rw [h1]
+          have h2 := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
+            (stepMergeSpec nba ms.comp x σs
+              (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))
+          have hb := (mergeSlotOf (stepMergeSpec nba ms.comp x σs
+            (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega))
+            ⟨n, hn⟩).isLt
+          rw [h2]; exact hb⟩) := by
+  classical
+  have hne : 0 < (prune (step nba ms.comp x)).slice.length := by
+    have hlen := normalize_length (prune (step nba ms.comp x)).slice
+    omega
+  have hubnd : (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)
+      < (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne)).length :=
+    (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩).isLt
+  have hnormbnd : (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)
+      < (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne))).length := by
+    have h := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne))
+    omega
+  -- the component's set at the merged slot is the merged-normalized set
+  have h1 : (msComponentTransition nba ms.comp x σs hpos).sets
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩
+      = (List.get (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne)))
+        ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩).s := rfl
+  have h2 : (List.get (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne)))
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩).s
+      = ((mergeSlice (prune (step nba ms.comp x)).slice
+        (stepMergeSpec nba ms.comp x σs hne))[
+        (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hubnd).s := by
+    have h3 := normalize_get_s (mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne))
+      (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩) hubnd
+    rw [List.get_eq_getElem]
+    exact h3
+  have hMent := mergeSlice_getElem (stepMergeSpec nba ms.comp x σs hne)
+    ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ),
+      mergeSlotOf_lt_grpMax (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩⟩ hubnd
+  rw [h1, h2, hMent, mem_mergedEntry_s]
+  exact ⟨⟨n, hn⟩, mergeSlotOf_val (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩, hq⟩
+
+/-- **The merged-slot transport, ranks (the k_never_redσ workhorse):** the
+    transition component's rank at a pruned slot's MERGED slot is `≤` the
+    pruned slot's raw rank.  Mechanism: the component's rank IS the dense
+    rank of the merged-normalized slice (`macroTransition_rank_eq_r`), the
+    density only lowers (`normalize_dense_rank_le` on the pairwise-distinct
+    merged ranks), the merged rank is the group's inf
+    (`mergedEntry_rank_le_of_grp'`), and the inf is `≤` every member's rank. -/
+lemma comp_rank_le_of_pruned_slotσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (ms : MacroStateAt Q) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
+    (n : ℕ) (hn : n < (prune (step nba ms.comp x)).slice.length) :
+    ((msComponentTransition nba ms.comp x σs hpos).rank
+      (⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs
+          (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)) ⟨n, hn⟩ : ℕ),
+        by
+          have h1 : (msComponentTransition nba ms.comp x σs hpos).arity
+              = (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+                (stepMergeSpec nba ms.comp x σs
+                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))).length := rfl
+          rw [h1]
+          have h2 := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
+            (stepMergeSpec nba ms.comp x σs
+              (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))
+          have hb := (mergeSlotOf (stepMergeSpec nba ms.comp x σs
+            (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega))
+            ⟨n, hn⟩).isLt
+          rw [h2]; exact hb⟩) : ℕ)
+      ≤ ((prune (step nba ms.comp x)).slice[n]'hn).r := by
+  classical
+  have hne : 0 < (prune (step nba ms.comp x)).slice.length := by
+    have hlen := normalize_length (prune (step nba ms.comp x)).slice
+    omega
+  have hubnd : (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)
+      < (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne)).length :=
+    (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩).isLt
+  have hnormbnd : (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)
+      < (normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne))).length := by
+    have h := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne))
+    omega
+  -- the component's rank IS the dense rank (macroTransition_rank_eq_r)
+  have h1 := macroTransition_rank_eq_r nba ms x σs hpos
+    ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩
+  have h2 : ((msComponentTransition nba ms.comp x σs hpos).rank
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩ : ℕ)
+      = ((macroTransition nba ms x σs hpos).comp.rank
+        ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩ : ℕ) := rfl
+  have h3 : ((transSliceM nba ms.comp x σs hpos).get
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩).r
+      = ((normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne)))[
+        (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hnormbnd).r := rfl
+  -- the dense rank is ≤ the merged raw rank
+  have hpr_nodup : (((prune (step nba ms.comp x)).slice).map (·.r)).Nodup := by
+    refine prune_ranks_nodup (step nba ms.comp x) ?_
+    exact step_ranks_nodup_gen nba ms.comp x
+  have hM_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup
+    (stepMergeSpec nba ms.comp x σs hne)
+    (ranks_injective_of_map_nodup hpr_nodup))
+  have hdense := normalize_dense_rank_le (mergeSlice (prune (step nba ms.comp x)).slice
+    (stepMergeSpec nba ms.comp x σs hne))
+    (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩) hubnd hM_inj
+  -- the merged rank is the group's inf ≤ the member's rank
+  have hMent := mergeSlice_getElem (stepMergeSpec nba ms.comp x σs hne)
+    ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ),
+      mergeSlotOf_lt_grpMax (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩⟩ hubnd
+  have hmerged_le := mergedEntry_rank_le_of_grp' (stepMergeSpec nba ms.comp x σs hne)
+    ⟨n, hn⟩
+    ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ),
+      mergeSlotOf_lt_grpMax (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩⟩
+    (mergeSlotOf_val (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩).symm
+  have hchain : ((msComponentTransition nba ms.comp x σs hpos).rank
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ), hnormbnd⟩ : ℕ)
+      = ((normalize (mergeSlice (prune (step nba ms.comp x)).slice
+          (stepMergeSpec nba ms.comp x σs hne)))[
+        (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hnormbnd).r :=
+    h2.trans (h1.trans h3)
+  rw [hchain]
+  -- the atom-unifying defeq-haves (Fin-form ↔ raw-form)
+  have hMent_r_raw : ((mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne))[
+      (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hubnd).r
+      = (mergedEntry (prune (step nba ms.comp x)).slice
+        (stepMergeSpec nba ms.comp x σs hne)
+        ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ),
+          mergeSlotOf_lt_grpMax (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩⟩).r :=
+    congrArg PreEntry.r hMent
+  have hmerged_le_raw : (mergedEntry (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne)
+      ⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩⟩).r
+      ≤ ((prune (step nba ms.comp x)).slice[n]'hn).r := hmerged_le
+  have h4 : ((normalize (mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne)))[
+      (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hnormbnd).r
+      ≤ ((mergeSlice (prune (step nba ms.comp x)).slice
+        (stepMergeSpec nba ms.comp x σs hne))[
+        (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hubnd).r := hdense
+  have h5 : ((mergeSlice (prune (step nba ms.comp x)).slice
+      (stepMergeSpec nba ms.comp x σs hne))[
+      (mergeSlotOf (stepMergeSpec nba ms.comp x σs hne) ⟨n, hn⟩ : ℕ)]'hubnd).r
+      ≤ ((prune (step nba ms.comp x)).slice[n]'hn).r := by
+    rw [hMent_r_raw]
+    exact hmerged_le_raw
+  exact h4.trans h5
+
 /-- **hmonoσ: per-transition profile monotonicity along the σ-general
     sequence (the σ mirror of `hmono_step`, WP-M M4.4).**  Thin wrapper:
     the run-state successor entry feeds `step_profile_monoσ`; the position
