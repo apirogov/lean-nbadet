@@ -4064,6 +4064,50 @@ Assessment:
   unconditional `soundness'` wrapper.
 
 ## σ-MIGRATION: the mechanical half LANDED (Sep 22, 4 commits)
+### σ-DEEP-HALF PROGRESS (Sep 25-26) — k_never_redσ is the LAST big piece
+Landed this stretch (all green, in commit order): `merged_frozen_of_pruned`
+(M4.2, dc376b1), `run_succ_in_step_entryσ` +
+`accepting_run_visits_leftChild_inf_treeσ` (dc376b1),
+`step3_4_r_ge_k_contradictionσ` (the merged-slot crux, dc376b1),
+`step3_4_combinedσ` (69c5d05), `MergeSpec.grpMax_eq_of_injective` +
+`arity_doubles_of_red_emptyσ` (cc9a176 — the PLAN's arity-doubling worry
+RESOLVED: under red=∅ the merge is forced trivial, C1 singletons only),
+`red_ne_empty_ioσ` (a9dd3c1), and the identity-side extraction
+`k_never_red` (015010e — the 1453-line h_kill_red_gen have-block is now a
+standalone lemma with explicit hypotheses: hstable/hdom_ev/hpool_ev at i₀,
+hfrozen_ev at i₀-1 (the N₃+1≤i₀ trick), hi₀_pos, hk0).
+THE REMAINING JOB: `k_never_redσ` — the scripted mirror of `k_never_red`
+(macroStateSeq→σ, profileAt→σ, run_containment→σ, run_succ_in_step_entry→σ,
+macroStateSeq_rank_surj_succ→macroStateSeqσ_rank_density) is DRAFTED but
+RED at 11 sites (the mirror was reverted to keep the tree green; re-run
+/tmp-style mirror script from the committed k_never_red).  Site map:
+- 2 mechanical: the deep-indented `unfold profileAt rankProfileOf` (10/12-space
+  variants) → `unfold profileAtσ rankProfileOf`.
+- 9 GENUINE merged-slot-transport sites — the identity engine's
+  "pruned slot = next component slot" definitional identity
+  (arity_{i+1} = |normalize (prune ...)| by rfl) breaks at σ
+  (arity = |normalize (mergeSlice ...)|): the α̃<k death-lemma block
+  (⟨n, hn_arr⟩ reinterpretation + the `simp only [macroStateSeq]` rfl-dance),
+  the `show profileAtσ ... = rankProfile ...` pattern sites, and the
+  ρ(i+1)-slot set-transport simp blocks.  FIX PATTERN (per the crux):
+  reinterpret the pruned slot n as the MERGED slot
+  `⟨mergeSlotOf SPEC ⟨n, hn⟩, _⟩`, transport the set via
+  `mem_mergedEntry_s` (ρ(i+1) ∈ the group's union since the pruned entry is
+  in the group), the rank via `mergedEntry_rank_mem`/`mergedEntry_ge_of_members_ge`
+  (e*'s rank > k forces the whole group > k? NO — only e*'s own entry; the
+  group inf could be smaller — the death lemma needs the group's rank ≤ e*'s:
+  `mergedEntry_rank_le` via the inf), and re-run `kcutLast_lt_of_survivor_rank_lt`
+  on the merged slice.  The k<poolSize case's positional machinery
+  (j₀ < p / the absorber / the ψ-transport at the merged slot) mirrors
+  step3_4_r_ge_k_contradictionσ's pattern.
+  EST: 300-500 lines.  Then `soundnessσ` = the scripted mirror of
+  `soundness` (its body now calls k_never_red → k_never_redσ; the crutch
+  derivation at σ: hpool via poolSize_ge_k_eventuallyσ — WHICH ALSO NEEDS
+  mirror: regkill_hvalσ/regkill_m_lt_kσ/poolSize_ge_k_eventuallyσ, same
+  merged-slot pattern at the (b)-case — plus hfrozen via frozen_of_arity_geσ
+  + macroStateSeqσ_poolSize_eq_arity).
+
+## σ-MIGRATION: the mechanical half LANDED (Sep 22, 4 commits)
 The six engine-fact σ-restatements are IN — the k-selection layer, the
 stabilization layer and the per-transition layer are now fully
 σ-general (all first-build green):
