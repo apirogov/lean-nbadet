@@ -4146,6 +4146,29 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
   called as lt_k_single i' hlt' ⟨n_s, hn_s⟩ hig.symm with hsingle :
   ↑⟨n_s⟩ = ↑i' so the Fin-eq is Fin.ext hsingle : ⟨n_s⟩ = i' — subst THAT
   direction.  EST: ~30 remaining touch points (all downstream-of-Fact-2σ).
+  SESSION Sep 27 (2nd): the FULL σ assembly is BUILT and 90% GREEN in the
+  working tree: mirror + 5 unfolds + death branch(+rfl) + the patched
+  Fact-2σ block (ALL its fixes landed: trans-chains not rw across the
+  Fin-type-arg wall — hB needs BOTH sides : ℕ-ascribed; hMdrop's hi :=
+  (mergeSlotOf ...).isLt and hr := hME_r; mergedEntry_rank_mem's equation
+  is (mergedEntry j).r = ps[i].r; h_hat_not consumes k ∈ PRUNED.map via
+  rw [← hkey]) + the downstream rewrite (hn_n merged-form, h_drop' DELETED,
+  hrank_c = the hnormbnd/h1c/h2c/h3c rfl-chain, h_case2 at n_s with the
+  NEW hPpos-positivity-have — the identity's positivity came from
+  h_alpha_gt living in context!, h_res → h_resσ (hres1/hres2: the
+  merged-slot z-analysis: merged-frozen bridge for (2σ), the C1-singleton
+  merged-rank-survival for (3σ), the group-member provenance (4σ), and
+  the (8σ) kill = mono + C1-strict on grp), h_res3-tail + case-1 with
+  hrle''/hv''_ord + h_resσ-calls.  GOTCHA THAT COST A RECOVERY: find()-
+  anchors without σ-names on line 1 hit the IDENTITY block first —
+  always offset from 'lemma k_never_redσ'; the identity was corrupted
+  once and rebuilt from git-HEAD (pre + HEAD-identity + σ + tail).
+  RESIDUAL ~6 clusters, ALL Fin-form details in h_resσ — the complete
+  fix-list is in /tmp/opencode/RESIDUAL.md (KEY: have-bound Fin fvars
+  are OPAQUE — never bridge through them; omega-atom merges via
+  type-ascribed restatements; the hkey hget needs the Fin-index
+  annotation).  NEXT: re-run the /tmp pipeline + RESIDUAL fixes, then
+  poolSize_ge_k_eventuallyσ + soundnessσ.
   FINAL EXECUTION ROUND (Sep 26, latest): the full mirror + death branch +
   Fact-2σ block assembled and driven down to ~4 error clusters before the
   session budget ran out; the residual fixes are exactly the two recorded
