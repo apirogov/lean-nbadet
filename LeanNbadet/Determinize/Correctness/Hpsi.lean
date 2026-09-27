@@ -1673,4 +1673,254 @@ lemma hpsi_rankProfile_eq {poolSize : ℕ}
         rw [h_old, h_new, ih_p, hrk j' hjk']
   have hj_le : c.arity ≤ (j : ℕ) + c.arity := by omega
   exact main c.arity j hj_le hjk hchain
+
+/-- The σ-chain-transport engine (the mirror of `hpsi_rankProfile_eq`): at a
+    position whose whole parent-chain has rank `< k`, the MERGED transition
+    component's rank profile at the ψσ-image slot EQUALS the old profile.
+    Mechanism: the head rank is preserved identically — the survivor's group
+    is a C1-singleton, so the merged entry carries the survivor's own rank,
+    and the merged density below `k` holds — and the parent maps to the
+    ψσ-image of the old parent (`hpsiσ_parent`), so the chain reproduces
+    value by value.  The fuel induction peels one parent step at a time via
+    `rankProfile_cons_parent`. -/
+lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ (l : Fin c.arity), (c.rank l : ℕ) < k →
+      ∀ v : ℕ, v < (c.rank l : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r))
+    (hchain : ∀ v ∈ walkUp c c.arity j, v < k) :
+    rankProfile (msComponentTransition nba c x σs hpos)
+      (hpsiσ nba c x σs hpos k hdom j) = rankProfile c j := by
+  have hlen := normalize_length (prune (step nba c x)).slice
+  have hne : 0 < (prune (step nba c x)).slice.length := by omega
+  -- the merged ranks are pairwise distinct (the dense-rank bridge)
+  have hpr_nodup : (((prune (step nba c x)).slice).map (·.r)).Nodup := by
+    refine prune_ranks_nodup (step nba c x) ?_
+    exact step_ranks_nodup_gen nba c x
+  have hM_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup
+    (stepMergeSpec nba c x σs hne) (ranks_injective_of_map_nodup hpr_nodup))
+  -- the merged density below k: every pruned rank `< k` occurs in the
+  -- merged map (the C1-singleton survival: the `< k` entry IS its group's
+  -- merged entry)
+  have hMval : ∀ (l : Fin c.arity), (c.rank l : ℕ) < k →
+      ∀ v : ℕ, v < (c.rank l : ℕ) →
+      v ∈ (mergeSlice (prune (step nba c x)).slice
+        (stepMergeSpec nba c x σs hne)).map (·.r) := by
+    intro l hl v hv
+    obtain ⟨e₀, he₀_mem, he₀_r⟩ := List.mem_map.mp (h_val l hl v hv)
+    obtain ⟨m, hm, hmeq⟩ := List.mem_iff_getElem.mp he₀_mem
+    have hmr : ((prune (step nba c x)).slice[m]'hm).r = v := by
+      rw [hmeq]; exact he₀_r
+    have hvk : ((prune (step nba c x)).slice[m]'hm).r < k := by omega
+    have hget := mergeSlice_get_of_lt_k (stepMergeSpec nba c x σs hne) hdom
+      ⟨m, hm⟩ hvk
+    have hbndm : (mergeSlotOf (stepMergeSpec nba c x σs hne) ⟨m, hm⟩ : ℕ)
+        < (mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne)).length :=
+      (mergeSlotOf (stepMergeSpec nba c x σs hne) ⟨m, hm⟩).isLt
+    have hget4m : ((mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne))[
+          (mergeSlotOf (stepMergeSpec nba c x σs hne) ⟨m, hm⟩ : ℕ)]'hbndm).r
+        = ((prune (step nba c x)).slice[m]'hm).r := congrArg PreEntry.r hget
+    exact List.mem_map.mpr
+      ⟨(mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne))[
+          (mergeSlotOf (stepMergeSpec nba c x σs hne) ⟨m, hm⟩ : ℕ)]'hbndm,
+      List.getElem_mem hbndm, by
+        rw [hget4m, hmr]⟩
+  -- the rank-preservation at an ARBITRARY position below k: the dense rank
+  -- at the merged slot equals the survivor's raw rank (= the old rank)
+  have hrk : ∀ l : Fin c.arity, (c.rank l : ℕ) < k →
+      ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom l) : ℕ) = (c.rank l : ℕ) := by
+    intro l hl
+    have hs := rc_survives_position nba c x k l hdom hl
+    -- hψσ l IS the merged slot of the survivor's group (definitional)
+    have hbnd : (stepMergeSpec nba c x σs hne).grp
+        ⟨hs.choose, hs.choose_spec.choose⟩
+        < (normalize (mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne))).length := by
+      rw [normalize_length, mergeSlice_length]
+      exact Nat.lt_succ_of_le
+        ((stepMergeSpec nba c x σs hne).grp_le_grpMax
+          ⟨hs.choose, hs.choose_spec.choose⟩)
+    have hbnd2 : (stepMergeSpec nba c x σs hne).grp
+        ⟨hs.choose, hs.choose_spec.choose⟩
+        < (mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne)).length := by
+      have h := mergeSlice_length (stepMergeSpec nba c x σs hne)
+      have h2 := (stepMergeSpec nba c x σs hne).grp_le_grpMax
+        ⟨hs.choose, hs.choose_spec.choose⟩
+      omega
+    have hlit : hpsiσ nba c x σs hpos k hdom l
+        = ⟨(stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩, hbnd⟩ := by
+      unfold hpsiσ
+      rw [dif_pos hl]
+    have hrank_def : ((msComponentTransition nba c x σs hpos).rank
+        (hpsiσ nba c x σs hpos k hdom l) : ℕ)
+        = ((transSliceM nba c x σs hpos).get
+          (hpsiσ nba c x σs hpos k hdom l)).r :=
+      macroTransition_rank_eq_r nba ⟨poolSize, c⟩ x σs hpos _
+    -- the merged raw rank at the slot = the survivor's raw = the old rank
+    have hraw2 : ((mergeSlice (prune (step nba c x)).slice
+          (stepMergeSpec nba c x σs hne))[
+          (stepMergeSpec nba c x σs hne).grp
+          ⟨hs.choose, hs.choose_spec.choose⟩]'hbnd2).r
+        = (c.rank l : ℕ) := by
+      have he3 : ((mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne))[
+            (stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩]'hbnd2).r
+          = (mergedEntry (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne)
+            ⟨(stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩,
+            mergeSlotOf_lt_grpMax (stepMergeSpec nba c x σs hne)
+              ⟨hs.choose, hs.choose_spec.choose⟩⟩).r :=
+        congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba c x σs hne)
+          ⟨(stepMergeSpec nba c x σs hne).grp
+          ⟨hs.choose, hs.choose_spec.choose⟩,
+          mergeSlotOf_lt_grpMax (stepMergeSpec nba c x σs hne)
+            ⟨hs.choose, hs.choose_spec.choose⟩⟩ hbnd2)
+      have hget6 : ((prune (step nba c x)).slice[hs.choose]'
+          hs.choose_spec.choose).r
+          = (((prune (step nba c x)).slice).get
+            ⟨hs.choose, hs.choose_spec.choose⟩).r := rfl
+      have he4 : (mergedEntry (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne)
+            ⟨(stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩,
+            mergeSlotOf_lt_grpMax (stepMergeSpec nba c x σs hne)
+              ⟨hs.choose, hs.choose_spec.choose⟩⟩).r
+          = ((prune (step nba c x)).slice[hs.choose]'
+            hs.choose_spec.choose).r := by
+        have hb : ((prune (step nba c x)).slice[
+            (⟨hs.choose, hs.choose_spec.choose⟩ :
+              Fin (List.length (prune (step nba c x)).slice))]).r
+            = ((prune (step nba c x)).slice[hs.choose]'hs.choose_spec.choose).r := rfl
+        have hme := mergedEntry_of_lt_k (stepMergeSpec nba c x σs hne) hdom
+          ⟨hs.choose, hs.choose_spec.choose⟩
+          (by
+            rw [hb, hget6, rc_survivor_rank nba c x k hdom hl]
+            exact hl)
+        exact congrArg PreEntry.r hme
+      rw [he3, he4]
+      exact hget6.trans (rc_survivor_rank nba c x k hdom hl)
+    -- the dense rank at the merged slot = the merged raw rank there
+    have hdense : ((transSliceM nba c x σs hpos).get
+        ⟨(stepMergeSpec nba c x σs hne).grp
+          ⟨hs.choose, hs.choose_spec.choose⟩, hbnd⟩).r
+        = ((mergeSlice (prune (step nba c x)).slice
+            (stepMergeSpec nba c x σs hne))[
+            (stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩]'hbnd2).r := by
+      have hgetform : ((transSliceM nba c x σs hpos).get
+          ⟨(stepMergeSpec nba c x σs hne).grp
+            ⟨hs.choose, hs.choose_spec.choose⟩, hbnd⟩)
+          = ((normalize (mergeSlice (prune (step nba c x)).slice
+              (stepMergeSpec nba c x σs hne)))[
+              (stepMergeSpec nba c x σs hne).grp
+              ⟨hs.choose, hs.choose_spec.choose⟩]'hbnd) := rfl
+      rw [hgetform]
+      apply normalize_dense_rank_eq_of_lt_k (mergeSlice (prune (step nba c x)).slice
+        (stepMergeSpec nba c x σs hne)) hM_inj
+        ((stepMergeSpec nba c x σs hne).grp ⟨hs.choose, hs.choose_spec.choose⟩) hbnd2
+      intro v hv
+      have hv2 : v < (c.rank l : ℕ) := by omega
+      exact hMval l hl v hv2
+    rw [hrank_def, hlit]
+    exact hdense.trans hraw2
+  -- the induction on the chain: peel one parent step at a time
+  have main : ∀ (fuel : ℕ) (j' : Fin c.arity), c.arity ≤ (j' : ℕ) + fuel →
+      (c.rank j' : ℕ) < k →
+      (∀ v ∈ walkUp c c.arity j', v < k) →
+      rankProfile (msComponentTransition nba c x σs hpos)
+        (hpsiσ nba c x σs hpos k hdom j') = rankProfile c j' := by
+    intro fuel
+    induction fuel with
+    | zero =>
+      intro j' hle hjk' hch
+      exfalso
+      have hjlt : (j' : ℕ) < c.arity := j'.isLt
+      omega
+    | succ fuel ih =>
+      intro j' hle hjk' hch
+      by_cases hpar : c.parent j' = none
+      · -- singleton: the ψσ-parent is none too, both profiles are [rank]
+        have hpar_new := hpsiσ_parent nba c x σs hpos k hdom hjk'
+          (h_val j' hjk') h_inj
+        rw [hpar, Option.map_none] at hpar_new
+        have h_old : rankProfile c j' = [(c.rank j' : ℕ)] := by
+          show (walkUp c c.arity j').reverse = _
+          have h1 : 0 < c.arity := c.arity_pos
+          obtain ⟨n, hn⟩ : ∃ n, c.arity = n + 1 := ⟨c.arity - 1, by omega⟩
+          rw [hn, walkUp_cons_none c n j' hpar]
+          rfl
+        have h_new : rankProfile (msComponentTransition nba c x σs hpos)
+            (hpsiσ nba c x σs hpos k hdom j') =
+            [((msComponentTransition nba c x σs hpos).rank
+              (hpsiσ nba c x σs hpos k hdom j') : ℕ)] := by
+          show (walkUp (msComponentTransition nba c x σs hpos)
+            ((msComponentTransition nba c x σs hpos).arity)
+            (hpsiσ nba c x σs hpos k hdom j')).reverse = _
+          have h1 : 0 < (msComponentTransition nba c x σs hpos).arity :=
+            (msComponentTransition nba c x σs hpos).arity_pos
+          obtain ⟨n, hn⟩ : ∃ n, (msComponentTransition nba c x σs hpos).arity = n + 1 :=
+            ⟨(msComponentTransition nba c x σs hpos).arity - 1, by omega⟩
+          rw [hn, walkUp_cons_none (msComponentTransition nba c x σs hpos) n
+            (hpsiσ nba c x σs hpos k hdom j') hpar_new]
+          rfl
+        rw [h_old, h_new, hrk j' hjk']
+      · -- parent case: the chain of j' is rank j' :: (chain of p)
+        obtain ⟨p, hp⟩ := Option.ne_none_iff_exists.mp hpar
+        have hpar_eq : c.parent j' = some p := hp.symm
+        have hpar_new := hpsiσ_parent nba c x σs hpos k hdom hjk'
+          (h_val j' hjk') h_inj
+        rw [hpar_eq] at hpar_new
+        rw [Option.map_some] at hpar_new
+        have hjp : (j' : ℕ) < (p : ℕ) := parent_right_of c hpar_eq
+        have hjlt : (j' : ℕ) < c.arity := j'.isLt
+        have hplt2 : (p : ℕ) < c.arity := p.isLt
+        have hmem_p : (c.rank p : ℕ) ∈ walkUp c c.arity j' := by
+          rw [show c.arity = (c.arity - 1) + 1 from by omega]
+          rw [walkUp_succ, hpar_eq]
+          simp only [if_pos hjp]
+          exact List.mem_cons_of_mem _
+            (walkUp_self_mem c p (c.arity - 1) (by omega))
+        have hpk : (c.rank p : ℕ) < k := hch _ hmem_p
+        have hchain_p : ∀ v ∈ walkUp c c.arity p, v < k := by
+          intro v hv
+          have hv_j : v ∈ walkUp c c.arity j' := by
+            rw [show c.arity = (c.arity - 1) + 1 from by omega]
+            rw [walkUp_succ, hpar_eq]
+            simp only [if_pos hjp]
+            refine List.mem_cons_of_mem _ ?_
+            have hd : c.arity ≤ (p : ℕ) + (c.arity - 1) := by omega
+            have hstep := walkUp_stable_ge c hd 1
+            rw [show (c.arity - 1) + 1 = c.arity from by omega] at hstep
+            rw [hstep]
+            exact hv
+          exact hch _ hv_j
+        have hle_p : c.arity ≤ (p : ℕ) + fuel := by omega
+        have ih_p := ih p hle_p hpk hchain_p
+        have h_old : rankProfile c j' = rankProfile c p ++ [(c.rank j' : ℕ)] :=
+          rankProfile_cons_parent c hpar_eq
+        have h_new : rankProfile (msComponentTransition nba c x σs hpos)
+            (hpsiσ nba c x σs hpos k hdom j')
+            = rankProfile (msComponentTransition nba c x σs hpos)
+                (hpsiσ nba c x σs hpos k hdom p)
+              ++ [((msComponentTransition nba c x σs hpos).rank
+                (hpsiσ nba c x σs hpos k hdom j') : ℕ)] :=
+          rankProfile_cons_parent (msComponentTransition nba c x σs hpos) hpar_new
+        rw [h_old, h_new, ih_p, hrk j' hjk']
+  have hj_le : c.arity ≤ (j : ℕ) + c.arity := by omega
+  exact main c.arity j hj_le hjk hchain
 end LeanNbadet.Determinize.Soundness
