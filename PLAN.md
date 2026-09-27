@@ -4183,11 +4183,23 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
   ascribed restatement (have hsing2 : (n_v:ℕ) = (n':ℕ) := hsing) for
   omega; the h_res-residue (the identity's (1)-(8) body) was DEAD
   TEXT after the σ-(8σ)-kill — deleted down to the case-3 comment.
-  NEXT: poolSize_ge_k_eventuallyσ (regkill_hvalσ via
-  macroStateSeqσ_rank_density + rc_survives_position_exact;
-  regkill_m_lt_kσ; the (b)-case needs the merged-slot pattern) then
-  soundnessσ (scripted mirror of soundness minus the crutch), then
-  the ζ-phase zombie cleanup.
+  poolSize_ge_k_eventuallyσ: the scripted mirror is DRAFTED (regkill_hvalσ
+  + regkill_m_lt_kσ + the theorem, ~480 lines — the rename-map landed with
+  only 3+2 residual sites) and REVERTED to keep the tree green at be5ff47.
+  The mirror is ~90% mechanical; the ONLY genuine remaining piece is the
+  (b)-case's RC-transport: at σ the next component's index space is the
+  MERGED slice, so u_lc/u_rc (pruned slots) must map to their merged slots
+  (mergeSlotOf), and the hpsi_rankProfile_eq transport does NOT survive
+  verbatim — it needs a NEW σ-lemma hpsi_rankProfile_eqσ (the <k-chain
+  members are C1-singletons, hence their merged-slot ranks equal their own
+  ranks, so the chain transport holds at σ) plus the merged-slot order
+  u_lcσ < u_rcσ (mono + C1-singleton of u_rc, the (8σ) pattern) and the
+  σ-arity bridges (h_arity1/hne_j: rfl + normalize_length-omega; the
+  hpos_j gives the NORMALIZED positivity, the MergeSpec needs the PRUNED
+  one).  After that: soundnessσ (the scripted mirror of soundness' minus
+  the crutch derivation — hpool_ge_kσ := poolSize_ge_k_eventuallyσ,
+  hfrozenσ := frozen_of_arity_ge at σ), then the ζ-phase zombie cleanup
+  (delete the identity copies once the σ-theorems are the consumed ones).
   FINAL EXECUTION ROUND (Sep 26, latest): the full mirror + death branch +
   Fact-2σ block assembled and driven down to ~4 error clusters before the
   session budget ran out; the residual fixes are exactly the two recorded
