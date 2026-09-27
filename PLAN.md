@@ -4167,8 +4167,27 @@ RED at 11 sites (the mirror was reverted to keep the tree green; re-run
   fix-list is in /tmp/opencode/RESIDUAL.md (KEY: have-bound Fin fvars
   are OPAQUE — never bridge through them; omega-atom merges via
   type-ascribed restatements; the hkey hget needs the Fin-index
-  annotation).  NEXT: re-run the /tmp pipeline + RESIDUAL fixes, then
-  poolSize_ge_k_eventuallyσ + soundnessσ.
+  annotation).  k_never_redσ is GREEN (committed): the residual Fin-form fixes that
+  landed — hkey direction-flip (rw [← hi''r] chain) + h_hat_not via
+  rw [hkey] at hk_mem; hchain via the hB explicit-(↑…:ℕ)-RHS (the coe
+  is a REAL term from macroTransition_rank_eq_r's ascribed conclusion,
+  not an ascription); hMdrop's bound := (mergeSlotOf …).isLt; h_case2
+  needs the σ-h_alpha_gt := hgrp_gt ⟨n_s, hn_s⟩ rfl (the identity had
+  it ambient!); h_arity_ge via macroStateSeqσ_poolSize_eq_arity (the
+  hdom_ev i'-instantiation was INVALID — only i'+1 ≥ i₀ holds);
+  mergedEntry_rank_mem's obtain dies on dependent-elim (the
+  mergedEntry-unfold) — inline the lemma's own sInf-proof with a ℕ-
+  friendly set (watch the binder-shadowing the time-index i!); the
+  (4σ)-jZ/hMeq have-block-subst trick; lt_k_single's threshold is the
+  DOMRANK (Nat.lt_of_lt_of_le … hdom_i) and its conclusion needs an
+  ascribed restatement (have hsing2 : (n_v:ℕ) = (n':ℕ) := hsing) for
+  omega; the h_res-residue (the identity's (1)-(8) body) was DEAD
+  TEXT after the σ-(8σ)-kill — deleted down to the case-3 comment.
+  NEXT: poolSize_ge_k_eventuallyσ (regkill_hvalσ via
+  macroStateSeqσ_rank_density + rc_survives_position_exact;
+  regkill_m_lt_kσ; the (b)-case needs the merged-slot pattern) then
+  soundnessσ (scripted mirror of soundness minus the crutch), then
+  the ζ-phase zombie cleanup.
   FINAL EXECUTION ROUND (Sep 26, latest): the full mirror + death branch +
   Fact-2σ block assembled and driven down to ~4 error clusters before the
   session budget ran out; the residual fixes are exactly the two recorded
