@@ -9164,4 +9164,311 @@ theorem poolSize_ge_k_eventuallyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       ((macroStateSeqσ nba σs ms0 w htrans j).comp.rank pos_j : ℕ)⟩ h_rc_mem
       hr_lt_dom)
 
+
+set_option maxHeartbeats 1000000 in
+/-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
+
+    This theorem assembles the four proof steps:
+    1. Profile monotonicity (`hmono`): profiles get lex-smaller at each step.
+    2. Profile stabilization (`profileAt_stabilizes`): k-cuts stabilize after `i₀`.
+    3. Last rank ≥ k (`step3_4_combined`): after stabilization, the last rank
+       in the k-cut is ≥ k (the rank is "active").
+    4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
+       red → priority `2k` is the smallest i.o. priority → DPA accepts.
+
+    `hmono` is discharged from `hmono_lemma` (room-free: needs only
+    `hdomrank_ge_k`); `hpool_ge_k`/`hfrozen` feed the step3 engine
+    (`step3_4_combined`) where they are justified by step 3's `mᵢ ≥ k`.
+    `hbounded` is discharged automatically by `profileAt_hbounded`.
+    Step 4 needs `k` to be the *smallest infinitely-occurring dominating
+    rank* (det:1441 — exactly what `exists_domRank_k` provides: the i.o.-hits
+    hypothesis here, plus `hdomrank_ge_k` for the eventual domination) and
+    positive (`hk_pos`, matching the thesis's 1-based ranks); the
+    `domRank ≥ k` hypothesis bounds below ranks before stabilization.
+    The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
+    would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
+    `i ≥ 1` bounds `k ≤ 2|Q|`), so `k = min A ∈ A`; `k ∈ red` is killed by
+    the k-never-red engine; hence `k ∈ green` and priority `2k`.
+    The theorem is fully proven (0 errors, 0 `sorry`s). -/
+theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ)
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank)
+    (hpool_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (macroStateSeqσ nba σs ms0 w htrans i).poolSize)
+    (hfrozen : ∃ N, ∀ i ≥ N, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice))
+    -- The stabilized dominating rank is ≥ 1 (thesis: ranks are 1-based; our
+    -- 0-based model mirrors this via the `minD 1` / `max 1` defaults).
+    (hk_pos : 1 ≤ k)
+    -- k is the smallest infinitely-occurring dominating rank (thesis
+    -- det:1441): it occurs as the dominating rank infinitely often.
+    (hk_hits : ∀ d, ∃ i ≥ d,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k) :
+    -- The smallest infinitely-often priority is even.
+    ∃ m, (∀ j, ∃ i ≥ j,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority = m) ∧
+      Even m ∧
+      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority ≠ m' := by
+  -- The three hypotheses are eventual (thesis det:1441's k only dominates the
+  -- dominating-rank sequence from some point on). Unpack the thresholds and
+  -- run the machinery on the tail: per-step monotonicity from M on, then
+  -- profile stabilization along `fun i => profileAt (M + i)`.
+  obtain ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
+  obtain ⟨N₂, hpool_ev⟩ := hpool_ge_k
+  obtain ⟨N₃, hfrozen_ev⟩ := hfrozen
+  -- A tail threshold dominating all three thresholds.  Introduced as a plain
+  -- fvar with linear facts (`max` appears only in the witness term; `omega`
+  -- cannot see through `max` atoms).
+  obtain ⟨M, hM_dom, hM_pool, hM_frz, hM_pos⟩ :
+      ∃ M, N₁ ≤ M ∧ N₂ ≤ M ∧ N₃ ≤ M ∧ 1 ≤ M :=
+    ⟨max (max N₁ N₂) (max N₃ 1),
+      Nat.le_trans (Nat.le_max_left N₁ N₂) (Nat.le_max_left _ _),
+      Nat.le_trans (Nat.le_max_right N₁ N₂) (Nat.le_max_left _ _),
+      Nat.le_trans (Nat.le_max_left N₃ 1) (Nat.le_max_right _ _),
+      Nat.le_trans (Nat.le_max_right N₃ 1) (Nat.le_max_right _ _)⟩
+  -- Per-step monotonicity (hmono_step) at every step i ≥ M: the eventual
+  -- hypotheses fire since M bounds all three thresholds.
+  have hmono_ev : ∀ i ≥ M,
+      profileLEk k
+        (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+        (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+    intro i hi
+    exact hmono_stepσ nba σs w haccept ms0 hinit htrans k i (by omega)
+      (hdom_ev i (by omega))
+  -- Discharge hbounded automatically via profileAt_hbounded.
+  obtain ⟨bound, hbounded⟩ := profileAt_hboundedσ nba σs w haccept ms0 hinit htrans k
+  -- Step 2: Profile stabilization → ∃ i₀, profiles k-cut stable for i ≥ i₀.
+  -- Apply `profile_stabilizes` to the tail sequence `fun i => profileAt (M + i)`:
+  -- monotonicity for the tail is `hmono_ev (M + i)`, which holds since
+  -- `M + i ≥ M`.
+  obtain ⟨i₀_shift, hstable_shift⟩ :=
+    profile_stabilizes (fun i => profileAtσ nba σs w haccept ms0 hinit htrans (M + i))
+      k bound (fun i => hmono_ev (M + i) (by omega))
+      (fun i => hbounded (M + i))
+  -- Shift back: stability from `M + i₀_shift` onward.  The extra `N₃ + 1`
+  -- bound below ensures `hfrozen` fires at `i - 1` too (used by the
+  -- arity-≥k derivation inside the k-never-red engine).
+  obtain ⟨i₀, hi₀_stab, hi₀_frz'⟩ : ∃ i₀, M + i₀_shift ≤ i₀ ∧ N₃ + 1 ≤ i₀ :=
+    ⟨max (M + i₀_shift) (N₃ + 1), Nat.le_max_left _ _, Nat.le_max_right _ _⟩
+  have hi₀_pos : 1 ≤ i₀ := by omega
+  have hi₀_dom : N₁ ≤ i₀ := by omega
+  have hi₀_pool : N₂ ≤ i₀ := by omega
+  have hi₀_frz : N₃ ≤ i₀ := by omega
+  have hi₀_M : M ≤ i₀ := by omega
+  have hstable : ∀ i ≥ i₀,
+      profileEqk k (profileAtσ nba σs w haccept ms0 hinit htrans i)
+                 (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)) := by
+    intro i hi
+    have hi_ge : M + i₀_shift ≤ i := by omega
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi_ge
+    have h := hstable_shift (i₀_shift + j) (by omega)
+    rw [show M + i₀_shift + j = M + (i₀_shift + j) from by omega]
+    exact h
+  -- Step 3+4: After stabilization, kcutLast k (profileAt i) ≥ k for i ≥ i₀.
+  have h_step3_4 := step3_4_combinedσ nba σs w haccept ms0 hinit htrans k i₀
+    hstable (fun i hi => hmono_ev i (by omega)) hi₀_pos
+    (fun i hi => hdom_ev i (by omega))
+    (fun i hi => hpool_ev i (by omega))
+    (fun i hi => hfrozen_ev i (by omega))
+  -- Step 4 (green i.o.): rank k is active i.o. → priority 2k i.o.
+  -- From h_step3_4: kcutLast ≥ k → k is active.
+  -- From C1 + accepting run: k is visited i.o. → priority 2k appears i.o.
+  -- Bridge: hgreen_io (no priority < 2k after i₀) + hgreen (priority 2k i.o.)
+  -- → soundness_conclusion.
+
+  -- The priority sequence.
+  let priority := fun i => (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority
+
+  -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k,
+  -- and (2) if priority ≠ 2k then priority > 2k.
+  have hk0 : ¬ k = 0 := by omega
+  -- The k-never-red core (det:1518–1532), GENERALIZED over i so that the
+  -- i.o.-hit witnesses below can invoke it at arbitrary late steps.
+  have h_kill_red_gen := k_never_redσ nba σs w haccept ms0 hinit htrans k i₀ hi₀_pos
+    hstable (fun i hi => hdom_ev i (by omega))
+      (fun i hi => hpool_ev i (by omega))
+      (fun i hi => hfrozen_ev i (by omega)) hk0 h_step3_4
+  have hgreen_pre : ∃ i₀', ∀ i ≥ i₀',
+      ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red ≠ ∅ →
+        priority i = 2 * k) ∧
+      (priority i ≠ 2 * k → priority i > 2 * k) := by
+    refine ⟨i₀, fun i hi => ?_⟩
+    let ps_i := step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+    have hdom : k ≤ (prune ps_i).domRank := hdom_ev i (by omega)
+    have h_kill_red := h_kill_red_gen i hi
+    refine ⟨?_, ?_⟩
+    · -- GOAL 1: domRank = k with some active rank (red ≠ ∅) → priority = 2k.
+      intro hdomeq hredne
+      by_cases hgreen : (prune ps_i).domRank ∈ (prune ps_i).green
+      · unfold priority
+        rw [priority_eq_2_domRank_of_green ps_i hgreen, hdomeq]
+      · rcases red_or_A_empty_of_domRank_eq ps_i k hdomeq
+            (by rw [← hdomeq]; exact hgreen) with hk_red | hAempty
+        · exact (h_kill_red hdomeq hk_red).elim
+        · obtain ⟨hgE, hrE, hk1⟩ := hAempty
+          exact absurd hrE hredne
+    · -- GOAL 2: after i₀, if priority ≠ 2k then priority > 2k.
+      intro hne
+      rw [show priority i = (prune ps_i).priority from rfl] at hne ⊢
+      -- The A = ∅ case first: there domRank is the default 2|Q|+1, and the
+      -- A = ∅ priority branch 2·(max img(α̂)+1)+1 exceeds 2·poolSize ≥ 2k
+      -- (hpool_ev, since i ≥ i₀ ≥ N₂).
+      by_cases hAe : (prune ps_i).green = ∅ ∧ (prune ps_i).red = ∅
+      · have hprio_gt : 2 * (macroStateSeqσ nba σs ms0 w htrans i).poolSize
+            < (prune ps_i).priority :=
+          priority_gt_double_poolSize_of_A_empty nba
+            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) hAe.1 hAe.2
+        have hpool := hpool_ev i (by omega)
+        omega
+      · -- A ≠ ∅: the dominating rank is an active rank (min A ∈ A), hence a
+        -- step rank < poolSize + arity ≤ 2|Q| — off the default.
+        have hD : (prune ps_i).domRank < 2 * Fintype.card Q + 1 := by
+          by_cases hG0 : (prune ps_i).green = ∅
+          · -- green empty: red must be nonempty (else hAe is contradicted)
+            have hRne : (prune ps_i).red.Nonempty := by
+              by_contra hR0
+              exact hAe ⟨hG0, Set.not_nonempty_iff_eq_empty.mp hR0⟩
+            obtain ⟨v, hv⟩ := hRne
+            have hvlt := active_rank_lt_step nba
+              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) v (Or.inr hv)
+            have hle := domRank_le_of_red ps_i v hv
+            have hpc := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i (by omega)
+            have har := Component.arity_le_card
+              (macroStateSeqσ nba σs ms0 w htrans i).comp
+            omega
+          · obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hG0
+            have hvlt := active_rank_lt_step nba
+              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) v (Or.inl hv)
+            have hle := domRank_le_of_green ps_i v hv
+            have hpc := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i (by omega)
+            have har := Component.arity_le_card
+              (macroStateSeqσ nba σs ms0 w htrans i).comp
+            omega
+        by_cases hdom_eq : (prune ps_i).domRank = k
+        · -- domRank = k. If green: priority = 2*k (contradicts hne). If red: h_kill_red.
+          by_cases hgreen : (prune ps_i).domRank ∈ (prune ps_i).green
+          · -- Green: priority = 2*k, contradicting hne
+            exfalso
+            have hprio : priority i = 2 * k := by
+              unfold priority
+              rw [priority_eq_2_domRank_of_green ps_i hgreen, hdom_eq]
+            exact hne hprio
+          · -- Red: k = 0 trivial; else h_kill_red or the A-∅ edge (k = 2|Q|+1,
+            -- contradicting hD since domRank = k there).
+            by_cases hkz : k = 0
+            · have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
+                priority_ge_2_domRank_minus_1 ps_i hD
+              omega
+            · rcases red_or_A_empty_of_domRank_eq ps_i k hdom_eq
+                  (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
+              · exact (h_kill_red hdom_eq hk_red).elim
+              · -- A = ∅ edge: k = 2|Q|+1 contradicts hD (domRank = k there).
+                obtain ⟨hgE, hrE, hk1⟩ := hAempty
+                omega
+        · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2*(k+1) - 1 = 2*k + 1 > 2*k
+          have hdom_gt : k < (prune ps_i).domRank := by omega
+          have hprio_lb : 2 * (prune ps_i).domRank - 1 ≤ (prune ps_i).priority :=
+            priority_ge_2_domRank_minus_1 ps_i hD
+          omega
+
+  obtain ⟨i₀', hpre⟩ := hgreen_pre
+  -- hgreen: priority 2k appears infinitely often — at a late HIT
+  -- (domRank = k): A = ∅ would force the default dominating rank 2|Q|+1,
+  -- but a hit at i ≥ 1 bounds k ≤ poolSize + arity ≤ 2|Q| — so A ≠ ∅,
+  -- k = min A ∈ A; k ∈ red is impossible (h_kill_red); hence k ∈ green
+  -- and priority = 2k (GOAL 1's first clause).
+  -- k ≤ 2|Q|: at a red ≠ ∅ step i ≥ max(N₁, 1), the eventual domination
+  -- gives k ≤ domRank_i, and a red rank is an active rank < poolSize + arity
+  -- ≤ 2|Q| (the default-disjunct is excluded by red ≠ ∅).
+  have hA_io := red_ne_empty_ioσ nba σs w haccept ms0 hinit htrans
+  have hk_le_card : k ≤ 2 * Fintype.card Q := by
+    obtain ⟨i, hi_ge, hredne⟩ := hA_io (max N₁ 1)
+    have hi1 : 1 ≤ i := by omega
+    have hdom := hdom_ev i (by omega)
+    have hle := domRank_le_poolSize_plus_arity_of_red_ne nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) hredne
+    have hpc := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i hi1
+    have har := Component.arity_le_card (macroStateSeqσ nba σs ms0 w htrans i).comp
+    omega
+  have hgreen : ∀ j, ∃ i ≥ j, priority i = 2 * k := by
+    intro j
+    obtain ⟨i, hi_ge, hdom_eq⟩ := hk_hits (max (max j i₀) i₀')
+    refine ⟨i, Nat.le_trans (Nat.le_max_left j i₀)
+      (Nat.le_trans (Nat.le_max_left (max j i₀) i₀') hi_ge), ?_⟩
+    set psi := step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) with hpsi
+    by_cases hgreen : (prune psi).domRank ∈ (prune psi).green
+    · unfold priority
+      rw [priority_eq_2_domRank_of_green psi hgreen, hdom_eq]
+    · rcases red_or_A_empty_of_domRank_eq psi k hdom_eq
+          (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
+      · exact absurd (h_kill_red_gen i (by omega) hdom_eq hk_red)
+          (by intro h; exact h.elim)
+      · -- A = ∅ edge: k = 2|Q|+1 contradicts k ≤ 2|Q|
+        obtain ⟨hgE, hrE, hkD⟩ := hAempty
+        omega
+  have hgreen_io : ∃ i₀', ∀ i ≥ i₀', priority i ≠ 2 * k → priority i > 2 * k :=
+    ⟨i₀', fun i hi => (hpre i hi).2⟩
+  exact soundness_conclusion priority k hgreen_io hgreen
+
+
+/-- **The unconditional σ-general soundness theorem (the crutch discharge
+    complete at σ).**  `soundnessσ` with the two room crutches removed:
+    `hpool_ge_k` is the THEOREM `poolSize_ge_k_eventuallyσ` (the regime kill
+    at σ — no initial-bijection pair needed: the σ-density supersedes it),
+    and `hfrozen` follows via `frozen_of_arity_geσ`.  The remaining
+    hypotheses are exactly the thesis's. -/
+theorem soundnessσ' (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ)
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).domRank)
+    (hk_pos : 1 ≤ k)
+    (hk_hits : ∀ d, ∃ i ≥ d,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).domRank = k) :
+    ∃ m, (∀ j, ∃ i ≥ j,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).priority = m) ∧
+      Even m ∧
+      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).priority ≠ m' := by
+  have ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
+  -- the regime kill: poolSize ≥ k eventually
+  have hpool := poolSize_ge_k_eventuallyσ nba σs w haccept ms0 hinit htrans
+    k hdomrank_ge_k
+  have ⟨Np, hpool_ev⟩ := hpool
+  -- the frozen count from the pool bound (frozen_of_arity_geσ)
+  have hfrozen : ∃ N, ∀ i ≥ N, k ≤
+      List.length (List.filter (fun e => e.r < k)
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice) := by
+    refine ⟨max (max Np 1) N₁, fun i hi => ?_⟩
+    have hi1 : 1 ≤ i := by omega
+    have har : k ≤ (macroStateSeqσ nba σs ms0 w htrans i).comp.arity := by
+      rw [macroStateSeqσ_poolSize_eq_arity nba σs ms0 w htrans i hi1]
+      exact hpool_ev i (by omega)
+    exact frozen_of_arity_geσ nba σs ms0 w htrans k i hi1
+      (hdom_ev i (by omega)) har
+  exact soundnessσ nba σs w haccept ms0 hinit htrans k hdomrank_ge_k hpool
+    hfrozen hk_pos hk_hits
+
 end LeanNbadet.Determinize.Soundness

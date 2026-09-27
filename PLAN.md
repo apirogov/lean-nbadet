@@ -4457,3 +4457,21 @@ the ⟨⟩-literal-index needs the Fin-ascription; Nat.le_antisymm (not
 Le.antisym).  NEXT: soundnessσ (the scripted mirror of soundness' minus
 the crutch derivation — hpool_ge_kσ := poolSize_ge_k_eventuallyσ, hfrozenσ
 := frozen_of_arity_ge at σ), then the ζ-phase zombie cleanup.
+
+## LANDED: soundnessσ + soundnessσ' — the σ-migration deep half COMPLETE (Sep 27)
+The scripted mirror of the identity `soundness` (the full priority-analysis,
+~250 lines) landed with only THREE fix-ups beyond the rename-map:
+step3_4_combinedσ, red_ne_empty_ioσ, and a `set_option maxHeartbeats
+1000000 in` (the whnf-timeout on the big elaboration).  The final assembly
+`soundnessσ'` (the crutch discharge at σ) compiled GREEN FIRST TRY:
+hpool_ge_kσ := poolSize_ge_k_eventuallyσ (NO h_inj0/hsurj0 — the σ-density
+supersedes the initial bijection), hfrozenσ := frozen_of_arity_geσ (already
+landed), then `exact soundnessσ …`.  THE σ-GENERAL PIPELINE IS NOW FULLY
+PROVEN: profile monotonicity (hmono_stepσ) → stabilization → step3+4
+(step3_4_combinedσ) → the regime kill (poolSize_ge_k_eventuallyσ) → the
+k-never-red engine (k_never_redσ) → the priority analysis (soundnessσ) →
+the unconditional theorem (soundnessσ').  REMAINING: the ζ-phase zombie
+cleanup (delete/skip the identity copies once the consumers are re-pointed,
+dedupe, 0 warnings) and the congruence bridge (macroStateSeqσ at the
+identity strategy = macroStateSeq) if the identity theorems are to be
+DERIVED rather than deleted.
