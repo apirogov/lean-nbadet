@@ -4434,3 +4434,26 @@ whole profile (dominating rank > every profile rank).
   visits.  Formalizing "0 ∈ G i.o. or the k=0 regime is impossible" is the
   remaining k=0 work; the engine's `hk0`-usages (kcutLast_eq_mem) need a k=0
   variant or the case must be discharged before entering the engine.
+
+## Landed: poolSize_ge_k_eventuallyσ + hpsiσ_rankProfile_eq (Sep 27, bb1bc4d)
+The regime kill at σ is GREEN.  The (b)-case RC-transport went through the
+ψσ-FAMILY, not hand-rolled mergeSlotOf-bridges: the NEW chain-transport
+lemma `hpsiσ_rankProfile_eq` (Hpsi.lean — the fuel-induction mirror of
+`hpsi_rankProfile_eq` with `hpsiσ_parent` + the hrkσ-rank-preservation via
+`mergeSlice_get_of_lt_k`'s C1-singleton entry-identity + the merged-density
+`hMval` from the pruned h_val-supplier).  The (b)-case pattern: `hcanon`
+(the canonical rc_survives_position-witness = the obtained u_rc slot, via
+prune_slice_set_injective), `hprof1 := hpsiσ_rankProfile_eq … hval hchain`
+(regkill_hvalσ's curried supplier matches the lemma's h_val-shape),
+`hultσ` := the merged-slot order (hψσ_val-rewrite + mono + the C1-singleton
+lt_k_single at the DOMRANK-threshold + Nat.le_antisymm + the have-ascription
+`hsingle' : (u_lc:ℕ) = hsurv.choose := hsingle` for omega's coe-of-literal
+vs raw-atom wall), `hmem_lc` (mem_mergedEntry_s + the Fin-literal↔ℕ
+getElem rfl-bridge), hidx_lc/h_at_j1 in the merged-slot forms, then
+rp_idx + profileLT_irrefl.  GOTCHAS: lt_k_single's threshold is the domRank
+(Nat.lt_of_lt_of_le … hdom_j); mergeSlice_getElem's hj needs the
+MERGED-length bound (mergeSlice_length-omega), NOT mergeSlotOf_lt_grpMax;
+the ⟨⟩-literal-index needs the Fin-ascription; Nat.le_antisymm (not
+Le.antisym).  NEXT: soundnessσ (the scripted mirror of soundness' minus
+the crutch derivation — hpool_ge_kσ := poolSize_ge_k_eventuallyσ, hfrozenσ
+:= frozen_of_arity_ge at σ), then the ζ-phase zombie cleanup.
