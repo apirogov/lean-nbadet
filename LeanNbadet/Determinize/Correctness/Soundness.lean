@@ -5680,16 +5680,16 @@ theorem poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
+    (_h_inj0 : ∀ (a b : Fin ms0.comp.arity),
       a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
-    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
+    (_hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
       ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
     (k : ℕ)
     (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
         (w i))).domRank) :
-    ∃ N, ∀ i ≥ N, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize := by
-  exact poolSize_ge_k_eventuallyσ nba (identityMergeStrategy Q) w haccept ms0
+    ∃ N, ∀ i ≥ N, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize :=
+  poolSize_ge_k_eventuallyσ nba (identityMergeStrategy Q) w haccept ms0
     hinit htrans k hdomrank_ge_k
 
 /-- **The unconditional soundness theorem (the crutch discharge complete).**

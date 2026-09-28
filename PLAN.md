@@ -4499,3 +4499,21 @@ macroStateSeq_succ/acceptingRun_start (API), the k=0-staging facts
 (active_below_k_finite/σ, exists_domRank_k/σ — the remaining k=0 work's
 machinery).  Soundness.lean: 8573 → ~5750 lines (−2800 net this phase).
 REMAINING (the true tail): the Examples.lean sorries (2) and the k=0 case.
+
+## The k=0 case — the precise remaining obligation (Sep 27, scoped)
+`soundnessσ'/soundnessσ` take `hk_pos : 1 ≤ k`; the deliverable-level
+assembly (take k := the smallest i.o. dominating rank) needs the k=0 branch.
+At k=0 the machinery DEGENERATES rather than breaks: kcut 0 = ∅ for every
+profile (so profileEqk is vacuous — stabilization is free), hfrozen/hpool
+hold trivially, and the engine's "all-< k chain" is EMPTY (regkill's premise
+fails — the k=0 case is structurally different, not an engine instance).
+The obligation: at infinitely many domRank=0 hits, priority = 0 i.o., i.e.
+0 ∈ green at i.o.-many hits (then m=0: Even 0 ✓, no m' < 0 ✓).  Mechanism
+sketch: at a hit, domRank = 0 = min(img α̂) — the rank-0 position is ACTIVE;
+its group/set must be shown green i.o. (the rank-0 position is on every
+maximal parent-chain or is a root — the C1 left-child visits + the run's
+containment should force the rank-0 slot's set to absorb the run's state
+i.o.).  The staging facts exist (active_below_k_finite/σ, exists_domRank_k/σ,
+both currently unreferenced).  The engine's hk0-restriction stays (kcutLast
+_eq_mem needs 0 < k); the k=0 branch is discharged BEFORE entering the
+engine, as its own ~80-line lemma.
