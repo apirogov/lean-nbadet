@@ -1,5 +1,9 @@
 import Cslib.Computability.Automata.NA.Basic
 import LeanNbadet.Determinize.Pipeline
+import LeanNbadet.Determinize.MergeTheory
+import LeanNbadet.Determinize.Normalize
+import LeanNbadet.Determinize.PruneFacts
+import LeanNbadet.Determinize.ComponentOf
 
 /-!
 # Thesis example: concrete transition trace (concrete_example_det.tex)

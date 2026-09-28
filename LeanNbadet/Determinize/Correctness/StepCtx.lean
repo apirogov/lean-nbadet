@@ -1,6 +1,10 @@
 import Cslib.Computability.Automata.NA.Basic
 import LeanNbadet.Determinize.MacroState
 import LeanNbadet.Determinize.Pipeline
+import LeanNbadet.Determinize.MergeTheory
+import LeanNbadet.Determinize.Normalize
+import LeanNbadet.Determinize.PruneFacts
+import LeanNbadet.Determinize.ComponentOf
 import LeanNbadet.Determinize.Correctness.ProfileTheory
 import LeanNbadet.Determinize.Correctness.RankTree
 import LeanNbadet.Determinize.Correctness.Hpsi

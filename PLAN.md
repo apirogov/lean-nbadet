@@ -41,6 +41,28 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
 
 ## What's NOT done — next-step work packages
 
+- **WP-R (refactor, IN PROGRESS).** Two hygiene tasks before building more:
+  1. **Split Pipeline.lean (7683 lines) — DONE.** Now five modules (no
+     statement changes, pure moves; 242 decls in, 242 decls out, 0 warnings):
+     `Pipeline.lean` (969: minD, PreEntry/PreSlice, reducedSucc, step,
+     prune/pruneWalk), `MergeTheory.lean` (869: MergeSpec/mergedEntry/
+     mergeSlice/slot map/identity/max-collapse), `Normalize.lean` (2582:
+     normalize + dense-rank theory + the σ-seam rank/count bridges),
+     `PruneFacts.lean` (2737: prune survival/absorption, non-emptiness,
+     order, G-phase helpers, seam floors + the relocated
+     `prune_slice_pairwise_disjoint`/`prune_slice_set_injective`),
+     `ComponentOf.lean` (606: preSliceToComponent/msComponentTransition/
+     transSliceM/initial state/priority parity).  Downstream files
+     (Hpsi/Soundness/StepCtx/Examples/root) import all five.
+  2. **Decompose `k_never_redσ` (1927 lines, 339 haves, 58 bullets, depth
+     22!)** into hypothesis-based blocks in StepCtx.lean, mirroring the
+     M4.4c pattern: (1) k=poolSize case; (2) e_k/e* setup + `h_gt`;
+     (3) the absorber contradiction + positional split; (4) Fact (2σ) the
+     merged-rank drop; (5) Fact (3) + mᵢ = mᵢ₊₁; (6) the landing engine
+     (≥k exclusion); (7) the rank-provenance endgame + residual kills;
+     (8) the mᵢ-entry case split. One block per build/commit cycle.
+  Also: the 4 `maxHeartbeats` pragmas (elaboration cost only) — revisit
+  after the extraction.
 - **WP-EX (executable construction).** Make the transition computable and
   package `determinize : NBA → DPA` — see § WP-EX below (the analysis is
   done; the work is decidable-instance plumbing + the packaging).
@@ -348,12 +370,16 @@ lean-nbadet/
         ├── MacroState.lean            # Component (line 44), parent (87), idxOf (111) —
         │                              #   proof-side specs (noncomputable, not on the
         │                              #   transition's critical path)
-        ├── Pipeline.lean              # step/prune(pruneWalk)/mergeSlice(MergeSpec)/
-        │                              #   normalize, preSliceToComponent,
-        │                              #   msComponentTransition/transSliceM (σ-general),
-        │                              #   identityMergeStrategy + maxCollapseSpec (M5.2),
-        │                              #   the mergedEntry/MergeSpec lemma families,
-        │                              #   rc_survives_position*, prune_slice_* families
+        ├── Pipeline.lean              # CORE: minD/PreSlice/PreEntry, reducedSucc/leftUnion,
+        │                              #   step, prune/pruneWalk (969 lines)
+        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice, the slot map,
+        │                              #   identity spec + maxCollapseStrategy (869)
+        ├── Normalize.lean             # tree-preserving normalize + dense-rank theory
+        │                              #   + the σ-seam rank/count bridges (2582)
+        ├── PruneFacts.lean            # prune survival/absorption/non-emptiness/order,
+        │                              #   G-phase helpers, seam floors (2737)
+        ├── ComponentOf.lean           # preSliceToComponent/msComponentTransition/
+        │                              #   transSliceM/initialComponent/priority parity (606)
         ├── Examples.lean              # thesis running example (0 sorries; the
         │                              #   thesisPruned = expectedPruned bridge awaits WP-EX)
         └── Correctness/
