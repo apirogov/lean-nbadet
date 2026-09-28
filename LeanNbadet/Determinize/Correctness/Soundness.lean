@@ -4630,8 +4630,8 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             exact (h_case2 (2*(p:ℕ)+1) h2p1 (by omega) hE hbet2 hRCB).elim
 
 
-/-- **The regime kill (thesis step 3, det:1508–1516 — the last mathematical
-    piece of the crutch discharge):** the rank pool is eventually `≥ k`.
+/-- **The regime kill (thesis step 3, det:1508–1516):** the rank pool is
+    eventually `≥ k` — the bound the step-4 engine consumes.
 
     *Proof:* By contraposition, `poolSize < k` holds infinitely often.  The
     profile tail stabilizes (room-free: `hmono_step` needs only the eventual
@@ -5104,9 +5104,10 @@ set_option maxHeartbeats 1000000 in
        red → priority `2k` is the smallest i.o. priority → DPA accepts.
 
     `hmono` is discharged from `hmono_lemma` (room-free: needs only
-    `hdomrank_ge_k`); the room crutches are DISCHARGED inside (thesis step 3:
-    `poolSize_ge_k_eventuallyσ` — the regime kill — supplies the pool bound,
-    and `frozen_of_arity_geσ` converts it to the frozen count), so the
+    `hdomrank_ge_k`); the two room bounds are supplied INSIDE (thesis step 3:
+    `poolSize_ge_k_eventuallyσ` — the regime kill — derives the pool bound
+    from the eventual domination, and `frozen_of_arity_geσ` converts it to
+    the frozen count), so the
     remaining hypotheses are exactly the thesis's: the eventual
     `domRank ≥ k` and `k` being the *smallest infinitely-occurring dominating
     rank* (det:1441).  No positivity hypothesis on `k` is needed — the engine

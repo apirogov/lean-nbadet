@@ -2660,7 +2660,7 @@ lemma profileLT_congr {a b a' b' : List ℕ} (h1 : a = a') (h2 : b = b')
     (h : profileLT a b) : profileLT a' b' := by
   rw [← h1, ← h2]; exact h
 
-/-! ## The level-passing lemma (route (b), WP-D crutch analysis) -/
+/-! ## The level-passing lemma (route (b), WP-D room-bound analysis) -/
 
 /-- **The takeWhile block is the take of its own length:** `p.take n` with
     `n := (p.takeWhile (· < k)).length` equals the takeWhile block. -/
