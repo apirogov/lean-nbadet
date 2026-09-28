@@ -4475,3 +4475,27 @@ cleanup (delete/skip the identity copies once the consumers are re-pointed,
 dedupe, 0 warnings) and the congruence bridge (macroStateSeqσ at the
 identity strategy = macroStateSeq) if the identity theorems are to be
 DERIVED rather than deleted.
+
+## ζ-PHASE LANDED (Sep 27): the congruence-by-redefinition + the zombie cleanup
+THE ARCHITECTURAL ENDGAME: `macroStateSeq` and the four identity theorems are
+now DERIVED, not duplicated.  `macroStateSeq := macroStateSeqσ` at
+`identityMergeStrategy` (the redefinition IS the WP-M M4 congruence bridge —
+no dependent-type equality proofs needed; every transport is defeq), and
+`k_never_red`/`poolSize_ge_k_eventually`/`soundness` are ONE-LINE
+instantiations of their σ-twins at the identity strategy (`exact
+k_never_redσ nba (identityMergeStrategy Q) …`); `soundness'` keeps its
+short frozen-derivation body re-pointed at the σ-lemmas.  The identity-suite
+zombies are DELETED (~2400 lines of duplicated proofs + ~350 of dead
+helpers): the hpsi-family, step_profile_mono, hmono_step/_lemma,
+step3_4_combined, red_ne_empty_io, regkill_hval/_m_lt_k, the rank-surj
+suite, profileAt_hbounded/stabilizes, run_succ_in_step_entry,
+arity_doubles_of_red_empty, step3_4_r_ge_k_contradiction,
+kcutLast_lt_of_survivor_rank_lt, comp_rank_le_of_pruned_slotσ,
+profileLEk_snoc_of_ascending, run_transition_position, macroStateSeq_quiet
+_of_rank_ge.  The two reproved-via-σ survivors: run_containment,
+frozen_of_arity_ge (+ macroStateSeq_poolSize_eq_arity/le_card as one-liners).
+KEPT: the four identity theorems (the WP-C packaging deliverables),
+macroStateSeq_succ/acceptingRun_start (API), the k=0-staging facts
+(active_below_k_finite/σ, exists_domRank_k/σ — the remaining k=0 work's
+machinery).  Soundness.lean: 8573 → ~5750 lines (−2800 net this phase).
+REMAINING (the true tail): the Examples.lean sorries (2) and the k=0 case.
