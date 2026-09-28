@@ -2727,6 +2727,211 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [kcutLast_eq_of_profileEqk (h_to_j₀ i hi)]
   exact h_lt₀
 
+/-- **The RC-case rank constraint** (k-never-red engine, det:1518–1532): if
+    the run's successor entry `e_star` is the right child of `p`, then
+    `rank p > k`.  `rank p < k` would give, by the ψ-exact survivor floor
+    (`psi_survivor_rank_exact`), a pruned survivor of `e_star`'s set with
+    rank `= rank p < k`, contradicting `h_gt`; `rank p = k` forces
+    `p = j₀` (rank injectivity) and hence `e_star.s = e_k.s` empty,
+    contradicting `hne_star`. -/
+private lemma k_never_red_rc_rank
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i : ℕ)
+    (hdom_eq : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).domRank = k)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (h_gt : ∀ e' ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice, e'.s = e_star.s → k < e'.r)
+    (e_k : PreEntry Q) (h_empty : ¬ e_k.s.Nonempty)
+    (j₀ : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
+    (hj₀s : e_k.s = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j₀ (w i))
+    (hj₀r : e_k.r = ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j₀ : ℕ))
+    (hr_k : e_k.r = k)
+    (p : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity) :
+    e_star.s = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i) →
+    k < ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) := by
+  intro hq
+  by_contra hge
+  rcases Nat.lt_or_ge ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) k
+    with hlt | heq
+  · -- rank p < k: the ψ-exact survivor of e*'s set has rank < k
+    obtain ⟨s, hs_set, hs_rank⟩ := psi_survivor_rank_exact nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k hdom_eq p hlt
+    have hs_set' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.get s).s = e_star.s := by
+      rw [hs_set, hq]
+    have h_gt_s := h_gt _ (List.getElem_mem s.isLt) hs_set'
+    have hbridge : ((prune (step nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[s.val]'s.isLt).r =
+        ((prune (step nba
+          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.get s).r := rfl
+    omega
+  · -- rank p = k: p = j₀ by rank injectivity, so e*'s set =
+    -- e_k's set, which is empty — contradicting hne_star
+    have hrp : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) = k :=
+      by omega
+    have hp_j0 : p = j₀ :=
+      (macroStateSeqσ nba σs ms0 w htrans i).comp.rank_injective
+        (Fin.ext (by rw [hrp]; exact (hj₀r.symm.trans hr_k).symm))
+    rw [hp_j0] at hq
+    have h_star_empty : e_star.s = e_k.s := by rw [hq, hj₀s]
+    rw [h_star_empty] at hne_star
+    exact h_empty hne_star
+
+/-- **The absorber contradiction** (k-never-red positional engine, det:1518–1532):
+    if the run's successor entry `e_star` (at slot `nE`) precedes the empty
+    rank-`k` entry `e_k` (at slot `nK`) and every entry strictly between is
+    empty, then the prune walk emits a survivor of `e_star`'s set with rank
+    `≤ k` (`prune_survivor_le_of_empty_between`), contradicting the survivor
+    floor `h_gt`. -/
+private lemma k_never_red_absorb
+    {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (k : ℕ)
+    (e_star e_k : PreEntry Q)
+    (hne_star : e_star.s.Nonempty) (h_empty : ¬ e_k.s.Nonempty) (hr_k : e_k.r = k)
+    (h_gt : ∀ e' ∈ (prune (step nba c x)).slice, e'.s = e_star.s → k < e'.r) :
+    ∀ (nE nK : ℕ),
+      (hnE : nE < (step nba c x).length) →
+      (hnK : nK < (step nba c x).length) →
+      (hlt : nE < nK) →
+      ((step nba c x)[nE]'hnE = e_star) →
+      ((step nba c x)[nK]'hnK = e_k) →
+      (∀ m, nE < m → m < nK →
+        ∀ hm : m < (step nba c x).length,
+          ¬ (((step nba c x)[m]'hm).s.Nonempty)) →
+      False := by
+  intro nE nK hnE hnK hlt hgetE hgetK hbetween
+  obtain ⟨s, hs_mem, hs_set, hs_r⟩ :=
+    prune_survivor_le_of_empty_between
+      (step nba c x) nE nK
+      hnE hnK hlt (by rw [hgetE]; exact hne_star)
+      (by rw [hgetK]; exact h_empty) hbetween
+  have h_slice : (prune (step nba
+      c x)).slice =
+      (pruneWalk (step nba c x) none []
+        (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    simp only [prune]
+  have hs_prune : s ∈ (prune (step nba
+      c x)).slice := by
+    rw [h_slice]
+    exact List.mem_reverse.mpr hs_mem
+  have hs_set' : s.s = e_star.s := by rw [hs_set, hgetE]
+  have hgt := h_gt s hs_prune hs_set'
+  have hrk : s.r ≤ k := by
+    rw [hgetK, hr_k] at hs_r
+    exact hs_r
+  omega
+
+/-- **The positional split** (k-never-red engine, det:1518–1532,
+    absorber-backed): either the rank-`k` position `j₀` is left of `p`, or a
+    nonempty entry sits strictly between `e_star`'s slot and `e_k`'s slot
+    (else the absorber produces a survivor of `e_star`'s set with rank `≤ k`,
+    contradicting the survivor floor `h_gt`). -/
+private lemma k_never_red_pos_split
+    {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (k : ℕ)
+    (e_star e_k : PreEntry Q) (j₀ p : Fin c.arity) (rho : Q)
+    (hne_star : e_star.s.Nonempty) (h_empty : ¬ e_k.s.Nonempty) (hr_k : e_k.r = k)
+    (hj₀s : e_k.s = rightChild nba c j₀ x)
+    (hj₀r : e_k.r = ((c.rank j₀ : ℕ)))
+    (h_gt : ∀ e' ∈ (prune (step nba c x)).slice, e'.s = e_star.s → k < e'.r)
+    (h_rho_star : rho ∈ e_star.s)
+    (h_or : rho ∈ leftChild nba c p x ∨ rho ∈ rightChild nba c p x)
+    (hp2 : 2 * (p : ℕ) < (step nba c x).length)
+    (hp21 : 2 * (p : ℕ) + 1 < (step nba c x).length)
+    (h_slot : (step nba c x)[2 * (p : ℕ)]'hp2 = e_star
+            ∨ (step nba c x)[2 * (p : ℕ) + 1]'hp21 = e_star) :
+    (j₀ : ℕ) < (p : ℕ) ∨ ∃ m, 2 * (p : ℕ) < m ∧ m < 2 * (j₀ : ℕ) + 1 ∧
+      ∃ (hm : m < (step nba c x).length),
+        ((step nba c x)[m]'hm).s.Nonempty := by
+  have hlen_step : (step nba c x).length
+      = 2 * c.arity :=
+    step_length nba c x
+  have hj0lt : 2 * (j₀ : ℕ) + 1 < (step nba c x).length := by
+    rw [hlen_step]; have := j₀.isLt; omega
+  have hslotK : (step nba c x)[2 * (j₀ : ℕ) + 1]'hj0lt = e_k := by
+    cases e_k with
+    | mk s r =>
+      rw [(List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₀)).2, ← hj₀s, ← hj₀r]
+  have hlcrc : ∀ q ∈ leftChild nba
+      c p x,
+      q ∉ rightChild nba c p x := by
+    intro q hq hr
+    exact ((Set.mem_sdiff q).mp hr).2 hq.2
+  rcases h_or with hLc | hRc
+  · -- e* = the LC(p) entry (slot 2p): the disjointness rules
+    -- out the RC slot (the run state would be in both children).
+    have hslotE : (step nba c x)[2 * (p : ℕ)]'(by
+        rw [hlen_step]; have := p.isLt; omega) = e_star := by
+      rcases h_slot with h | h
+      · exact h
+      · exfalso
+        have hsetRC : rightChild nba
+            c p x = e_star.s := by
+          rw [← congrArg PreEntry.s h,
+            (List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x p)).2]
+        exact hlcrc _ hLc (by rw [hsetRC]; exact h_rho_star)
+    by_cases hj0p : j₀ < p
+    · exact Or.inl hj0p
+    · right
+      by_contra hcon
+      push Not at hcon
+      have hstarE : ((step nba c x)[2 * (p : ℕ)]'(by
+          rw [hlen_step]; have := p.isLt; omega)).s.Nonempty := by
+        rw [hslotE]; exact hne_star
+      have hkemptyE : ¬ ((step nba c x)[2 * (j₀ : ℕ) + 1]'hj0lt).s.Nonempty := by
+        rw [hslotK]; exact h_empty
+      have hbetweenE : ∀ m, 2 * (p : ℕ) < m → m < 2 * (j₀ : ℕ) + 1 →
+          ∀ (hm : m < (step nba c x).length),
+            ¬ ((step nba c x)[m]'hm).s.Nonempty := by
+        intro m hm1 hm2 hmlen
+        exact Set.not_nonempty_iff_eq_empty.mpr (hcon m hm1 hm2 hmlen)
+      exact (k_never_red_absorb nba c x k e_star e_k hne_star h_empty hr_k h_gt (2 * (p : ℕ)) (2 * (j₀ : ℕ) + 1)
+        (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
+        hslotE hslotK
+        (by
+          intro m hm1 hm2 hmlen
+          exact Set.not_nonempty_iff_eq_empty.mpr
+            (hcon m hm1 hm2 hmlen))).elim
+  · -- e* = the RC(p) entry (slot 2p+1)
+    have hslotE : (step nba c x)[2 * (p : ℕ) + 1]'(by
+        rw [hlen_step]; have := p.isLt; omega) = e_star := by
+      rcases h_slot with h | h
+      · exfalso
+        have hsetLC : leftChild nba
+            c p x = e_star.s := by
+          rw [← congrArg PreEntry.s h,
+            (List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba c x p)).2]
+        exact hlcrc _ (by rw [hsetLC]; exact h_rho_star) hRc
+      · exact h
+    rcases Nat.lt_trichotomy (j₀ : ℕ) (p : ℕ) with hj0p | hj0p | hj0p
+    · exact Or.inl hj0p
+    · -- j₀ = p: the slots coincide, so e_k = e* — contra
+      -- nonempty/empty.
+      exfalso
+      have hfin : j₀ = p := Fin.ext hj0p
+      subst hfin
+      have hke : e_k = e_star := hslotK.symm.trans hslotE
+      rw [hke] at h_empty
+      exact h_empty hne_star
+    · -- j₀ > p: the absorber contradicts h_gt
+      right
+      by_contra hcon
+      push Not at hcon
+      exact (k_never_red_absorb nba c x k e_star e_k hne_star h_empty hr_k h_gt (2 * (p : ℕ) + 1) (2 * (j₀ : ℕ) + 1)
+        (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
+        hslotE hslotK
+        (by
+          intro m hm1 hm2 hmlen
+          exact Set.not_nonempty_iff_eq_empty.mpr
+            (hcon m (by omega) hm2 hmlen))).elim
+
+
 /-- **The survivor floor of the run's successor entry (the `h_gt` fact of
     the k-never-red engine, det:1518–1532):** if `k` is red (so
     `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
@@ -2983,35 +3188,12 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       -- The RC-case rank constraint: if e* = RC(p) then rank p > k
       -- (else psi_survivor_rank_exact exhibits a survivor of e*'s set
       -- with pruned rank = rank p < k, contradicting h_gt).
+      -- The RC-case rank constraint: e* = RC(p) → rank p > k.
       have h_rc_rank : e_star.s = rightChild nba
           (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i) →
-          k < ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) := by
-        intro hq
-        by_contra hge
-        rcases Nat.lt_or_ge ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) k
-          with hlt | heq
-        · -- rank p < k: the ψ-exact survivor of e*'s set has rank < k
-          obtain ⟨s, hs_set, hs_rank⟩ := psi_survivor_rank_exact nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k hdom_eq p hlt
-          have hs_set' : ((prune ps_i).slice.get s).s = e_star.s := by
-            rw [hs_set, hq]
-          have h_gt_s := h_gt _ (List.getElem_mem s.isLt) hs_set'
-          have hbridge : ((prune (step nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[s.val]'s.isLt).r =
-              ((prune (step nba
-                (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.get s).r := rfl
-          omega
-        · -- rank p = k: p = j₀ by rank injectivity, so e*'s set =
-          -- e_k's set, which is empty — contradicting hne_star
-          have hrp : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) = k :=
-            by omega
-          have hp_j0 : p = j₀ :=
-            (macroStateSeqσ nba σs ms0 w htrans i).comp.rank_injective
-              (Fin.ext (by rw [hrp]; exact (hj₀r.symm.trans hr_k).symm))
-          rw [hp_j0] at hq
-          have h_star_empty : e_star.s = e_k.s := by rw [hq, hj₀s]
-          rw [h_star_empty] at hne_star
-          exact h_empty hne_star
+          k < ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank p : ℕ) :=
+        k_never_red_rc_rank nba σs w haccept ms0 hinit htrans k i hdom_eq
+          e_star hne_star h_gt e_k h_empty j₀ hj₀s hj₀r hr_k p
       -- The absorber contradiction (k-never-red positional engine): if
       -- e_k's index exceeds e*'s index and every entry strictly between
       -- them is empty, then a survivor of e*'s set has pruned rank ≤ k
@@ -3029,28 +3211,9 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           (∀ m, nE < m → m < nK →
             ∀ hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length,
               ¬ (((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))[m]'hm).s.Nonempty)) →
-          False := by
-        intro nE nK hnE hnK hlt hgetE hgetK hbetween
-        obtain ⟨s, hs_mem, hs_set, hs_r⟩ :=
-          prune_survivor_le_of_empty_between
-            (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) nE nK
-            hnE hnK hlt (by rw [hgetE]; exact hne_star)
-            (by rw [hgetK]; exact h_empty) hbetween
-        have h_slice : (prune (step nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice =
-            (pruneWalk (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) none []
-              (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
-          simp only [prune]
-        have hs_prune : s ∈ (prune (step nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice := by
-          rw [h_slice]
-          exact List.mem_reverse.mpr hs_mem
-        have hs_set' : s.s = e_star.s := by rw [hs_set, hgetE]
-        have hgt := h_gt s hs_prune hs_set'
-        have hrk : s.r ≤ k := by
-          rw [hgetK, hr_k] at hs_r
-          exact hs_r
-        omega
+          False :=
+        k_never_red_absorb nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+          k e_star e_k hne_star h_empty hr_k h_gt
       -- The positional split (absorber-backed): either the rank-k
       -- position is left of p, or a nonempty entry sits strictly
       -- between e*'s slot and e_k's slot (else the absorber gives a
@@ -3058,99 +3221,17 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hlen_step : (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length
           = 2 * (macroStateSeqσ nba σs ms0 w htrans i).comp.arity :=
         step_length nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
-      have hj0lt : 2 * (j₀ : ℕ) + 1 < (step nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length := by
-        rw [hlen_step]; have := j₀.isLt; omega
-      have hslotK : (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))[2 * (j₀ : ℕ) + 1]'hj0lt = e_k := by
-        cases e_k with
-        | mk s r =>
-          rw [(List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) j₀)).2, ← hj₀s, ← hj₀r]
-      have hlcrc : ∀ q ∈ leftChild nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i),
-          q ∉ rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i) := by
-        intro q hq hr
-        exact ((Set.mem_sdiff q).mp hr).2 hq.2
+      -- The positional split (absorber-backed): either the rank-k
+      -- position is left of p, or a nonempty entry sits strictly
+      -- between e*'s slot and e_k's slot (else the absorber gives a
+      -- survivor of e*'s set with pruned rank ≤ k, contradicting h_gt).
       have h_pos : j₀ < p ∨ ∃ m, 2 * (p : ℕ) < m ∧ m < 2 * (j₀ : ℕ) + 1 ∧
           ∃ (hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i)).length),
-            ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))[m]'hm).s.Nonempty := by
-        rcases h_or with hLc | hRc
-        · -- e* = the LC(p) entry (slot 2p): the disjointness rules
-          -- out the RC slot (the run state would be in both children).
-          have hslotE : (step nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))[2 * (p : ℕ)]'(by
-              rw [hlen_step]; have := p.isLt; omega) = e_star := by
-            rcases h_slot with h | h
-            · exact h
-            · exfalso
-              have hsetRC : rightChild nba
-                  (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i) = e_star.s := by
-                rw [← congrArg PreEntry.s h,
-                  (List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
-                    (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) p)).2]
-              exact hlcrc _ hLc (by rw [hsetRC]; exact h_rho_star)
-          by_cases hj0p : j₀ < p
-          · exact Or.inl hj0p
-          · right
-            by_contra hcon
-            push Not at hcon
-            have hstarE : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i))[2 * (p : ℕ)]'(by
-                rw [hlen_step]; have := p.isLt; omega)).s.Nonempty := by
-              rw [hslotE]; exact hne_star
-            have hkemptyE : ¬ ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i))[2 * (j₀ : ℕ) + 1]'hj0lt).s.Nonempty := by
-              rw [hslotK]; exact h_empty
-            have hbetweenE : ∀ m, 2 * (p : ℕ) < m → m < 2 * (j₀ : ℕ) + 1 →
-                ∀ (hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i)).length),
-                  ¬ ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                    (w i))[m]'hm).s.Nonempty := by
-              intro m hm1 hm2 hmlen
-              exact Set.not_nonempty_iff_eq_empty.mpr (hcon m hm1 hm2 hmlen)
-            exact (h_absorb (2 * (p : ℕ)) (2 * (j₀ : ℕ) + 1)
-              (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
-              hslotE hslotK
-              (by
-                intro m hm1 hm2 hmlen
-                exact Set.not_nonempty_iff_eq_empty.mpr
-                  (hcon m hm1 hm2 hmlen))).elim
-        · -- e* = the RC(p) entry (slot 2p+1)
-          have hslotE : (step nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))[2 * (p : ℕ) + 1]'(by
-              rw [hlen_step]; have := p.isLt; omega) = e_star := by
-            rcases h_slot with h | h
-            · exfalso
-              have hsetLC : leftChild nba
-                  (macroStateSeqσ nba σs ms0 w htrans i).comp p (w i) = e_star.s := by
-                rw [← congrArg PreEntry.s h,
-                  (List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba
-                    (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) p)).2]
-              exact hlcrc _ (by rw [hsetLC]; exact h_rho_star) hRc
-            · exact h
-          rcases Nat.lt_trichotomy (j₀ : ℕ) (p : ℕ) with hj0p | hj0p | hj0p
-          · exact Or.inl hj0p
-          · -- j₀ = p: the slots coincide, so e_k = e* — contra
-            -- nonempty/empty.
-            exfalso
-            have hfin : j₀ = p := Fin.ext hj0p
-            subst hfin
-            have hke : e_k = e_star := hslotK.symm.trans hslotE
-            rw [hke] at h_empty
-            exact h_empty hne_star
-          · -- j₀ > p: the absorber contradicts h_gt
-            right
-            by_contra hcon
-            push Not at hcon
-            exact (h_absorb (2 * (p : ℕ) + 1) (2 * (j₀ : ℕ) + 1)
-              (by rw [hlen_step]; have := p.isLt; omega) hj0lt (by omega)
-              hslotE hslotK
-              (by
-                intro m hm1 hm2 hmlen
-                exact Set.not_nonempty_iff_eq_empty.mpr
-                  (hcon m (by omega) hm2 hmlen))).elim
+            ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))[m]'hm).s.Nonempty :=
+        k_never_red_pos_split nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+          k e_star e_k j₀ p (acceptingRun nba w haccept (i + 1))
+          hne_star h_empty hr_k hj₀s hj₀r h_gt h_rho_star h_or h2p h2p1 h_slot
       -- The positional fact mᵢ > k (case I): j₀ < p puts the rank-k
       -- position left of pos_i, hence off pos_i's rightward chain, so
       -- the k-cut's boundary rank is not k.
