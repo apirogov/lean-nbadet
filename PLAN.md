@@ -4517,3 +4517,45 @@ i.o.).  The staging facts exist (active_below_k_finite/σ, exists_domRank_k/σ,
 both currently unreferenced).  The engine's hk0-restriction stays (kcutLast
 _eq_mem needs 0 < k); the k=0 branch is discharged BEFORE entering the
 engine, as its own ~80-line lemma.
+
+## The k=0 case — CORRECTED ANALYSIS (Sep 27, final session; the old sketch was WRONG)
+The old sketch ("0 = min A ∈ A, hence 0 ∈ green i.o.") is FALSE: 0 ∈ A can
+hold via 0 ∈ R (red) with 0 ∉ green.  The corrected structural map (all
+verified against the defs):
+STRUCTURE: left children carry FRESH ranks `poolSize + n` (step's D6), right
+children INHERIT `c.rank n`; poolSize ≥ 1 ⟹ fresh ranks ≥ 1 ⟹ the step
+slice's ONLY rank-0 entry is R(j₀) (index 2j₀+1), the right child of the
+rank-0 position j₀ (which exists: component ranks are distinct in [0, arity)).
+Consolidation mechanics (pruneWalk): a nonempty entry is held and emitted
+with rank min(own :: trailing); empty entries' ranks join `trailing` AND
+`ranksAtEmpty` AND `imgAlphaHat`; the trailing accumulated BEFORE the FIRST
+nonempty entry is DISCARDED (reset at the hold).  Hence:
+- 0 ∈ imgAlphaHat ALWAYS (R(j₀)'s rank is recorded either way);
+- 0 ∈ imgAlphaTilde ⟺ some nonempty entry exists at index ≤ 2j₀+1;
+- 0 ∈ ranksAtEmpty ⟺ R(j₀) is empty;
+- 0 ∈ green ⟺ both.
+HIT DECOMPOSITION (domRank = 0 at i ≥ 1; A ≠ ∅ automatic since 0 ≠ default):
+- Case A: R(j₀) empty ∧ some nonempty at index ≤ 2j₀+1 → 0 ∈ green →
+  priority = 2·0 = 0 (EVEN — the m = 0 witness).  ✓
+- Case B: R(j₀) nonempty → 0 ∈ imgAlphaTilde ∧ 0 ∉ ranksAtEmpty → 0 ∉ A →
+  domRank ≥ 1: NOT a hit.  ✓
+- Case C (THE BAD CASE): R(j₀) empty ∧ ALL entries at indices ≤ 2j₀+1 empty
+  ⟺ L(j), R(j) = ∅ for every j ≤ j₀ (positions 0..j₀ all DEAD — no
+  successors) → 0 ∈ red, 0 ∉ green → priority = 2·max 1 0 − 1 = 1 (odd).
+At a case-C step the run's position satisfies pos_i > j₀ (positions ≤ j₀
+have no successors, but ρ(i) must have ρ(i+1)); S_j ≠ ∅ for all j (component
+sets nonempty) yet all of 0..j₀ die at i+1.
+THE REMAINING OBLIGATION (exact): case C cannot hold at ALL i.o.-many hits
+(if it did, priority = 1 i.o. with no even-0 witness — the DPA would reject,
+contradicting the theorem; so the kill exists).  Kill candidates, in order
+of promise: (1) the dead-position dynamics — at case C the survivors are
+children of positions > j₀ only, ALL consolidated ranks are ≥ 1 (children of
+>j₀: inherited ≥ 1, fresh ≥ poolSize ≥ 1; the leading trailing is discarded),
+so the next rank-0 position j₀' is a >j₀-derived survivor — iterate toward an
+arity/position-descent contra; (2) the C1 left-visit structure (the
+accepting visits land in L(q), q > j₀, fresh ranks) + the profile transport;
+(3) the rank-0 position's provenance (j₀ = a right-child-derived
+min-consolidated survivor at i−1, via the fresh>inherited rank split) plus
+the case-C deadness as a two-step contra.  The formal scaffolding to build
+first: the case-A/C lemma (domRank = 0 → 0 ∈ green ∨ (L/R empty on 0..j₀))
+from the pruneWalk mechanics (~100 lines), then the kill.
