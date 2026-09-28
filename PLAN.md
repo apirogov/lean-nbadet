@@ -4607,13 +4607,17 @@ every remaining textual occurrence is a docstring mention or σ-side).
 THE ARCHITECTURE NOW: exactly ONE soundness suite, stated over an ARBITRARY
 `σs : MergeStrategy Q` — `macroStateSeqσ` (def) → `run_containmentσ` →
 `profileAtσ` → `hmono_stepσ` → `step3_4_combinedσ` → `k_never_redσ` →
-`poolSize_ge_k_eventuallyσ` → `soundnessσ` → `soundnessσ'` (unconditional
-in k, no room crutches, no initial-bijection pair).  The three strategies are
-pluggable by type: `identityMergeStrategy` (Muller–Schupp, Pipeline) and
-`maxCollapseStrategy` (M5.2) instantiate `soundnessσ'` as-is; the Safra
-strategy (M5.1, not yet landed) will too.  The old identity names are
-recoverable as ONE-LINERS when WP-C wants them
-(`soundnessσ' nba (identityMergeStrategy Q) …`).  REMAINING: the k-free
-deliverable wrapper (compose `exists_domRank_kσ` + `soundnessσ'`, ~15
-lines), the Examples.lean bridge gap (2, noncomputability — cosmetic), then
-WP-E (completeness, the last substantial mathematics) and WP-C packaging.
+`poolSize_ge_k_eventuallyσ` → `soundnessσ` → `nba_to_dpaσ`.  The prime is
+GONE: the crutched-`soundnessσ`/unconditional-`soundnessσ'` split collapsed
+into one `soundnessσ` (crutches discharged inside: the regime kill supplies
+the pool bound, `frozen_of_arity_geσ` converts it) with hypotheses exactly
+the thesis's (k, eventual domRank ≥ k, i.o.-hits), and the k-free deliverable
+wrapper `nba_to_dpaσ` (det:1441's `exists_domRank_kσ` extraction + `soundnessσ`
+— the caller supplies ONLY nba/σs/w/haccept/ms0/hinit/htrans) is LANDED.
+The three strategies are pluggable by type: `identityMergeStrategy`
+(Muller–Schupp, Pipeline) and `maxCollapseStrategy` (M5.2) instantiate
+`nba_to_dpaσ`/`soundnessσ` as-is; the Safra strategy (M5.1, not yet landed)
+will too.  SOUNDNESS IS DONE — the engine-level lem:nba_to_dpa content is
+unconditional.  REMAINING: the Examples.lean bridge gap (2, noncomputability
+— cosmetic), then WP-E (completeness, the last substantial mathematics) and
+WP-C packaging.
