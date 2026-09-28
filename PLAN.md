@@ -4559,3 +4559,35 @@ min-consolidated survivor at i−1, via the fresh>inherited rank split) plus
 the case-C deadness as a two-step contra.  The formal scaffolding to build
 first: the case-A/C lemma (domRank = 0 → 0 ∈ green ∨ (L/R empty on 0..j₀))
 from the pruneWalk mechanics (~100 lines), then the kill.
+
+## LANDED: the k=0 case DISSOLVED — hk_pos/hk0 were artifacts; the engine is uniform in k (Sep 28)
+The planned ~80-line case-A/C lemma (with the dead-position descent kill) is
+NOT needed.  Discovery: our k=0 IS the thesis's k=1 (0-based vs 1-based
+ranks; the shift preserves every comparison, cut, green/red, and parity), and
+the thesis handles k=1 with NO special case — its step-4 engine is uniform.
+The Sep-27 verdict "structurally different, not an engine instance" rested on
+a misreading: it claimed "kcut 0 = ∅ for every profile", but the actual
+`kcut` def gives `kcut 0 p = [head p]` for nonempty p (takeWhile (· < 0) = [],
+first-≥0 element = head) — profileEqk at k=0 is head-equality, NOT vacuous,
+and the engine's argument goes through.  Audit: `hmono_stepσ`,
+`profile_stabilizes`, `step3_4_combinedσ`, `poolSize_ge_k_eventuallyσ` were
+ALREADY proven for all k (no k ≥ 1 premises); the only blockers were
+`k_never_redσ`'s `hk0 : ¬ k = 0` (2 internal sites) and the `hk_pos : 1 ≤ k`
+hypotheses on the four soundness theorems — pure artifacts of porting the
+thesis's definitional k ≥ 1 into hypotheses.  Both hk0 sites were the SAME
+artifact: `kcutLast k [] = 0` (the empty-profile edge) — but the profiles
+here (`rankProfile` of a run-state position) are never empty
+(`rankProfile_nonempty`, RankTree).  Repairs landed (full build green, 0
+errors, 0 sorries):
+- `kcutLast_eq_mem` (ProfileTheory): `hk : k ≠ 0` → `hp : p ≠ []` — TRUE for
+  ALL k (stronger, thesis-uniform); sole caller updated.
+- `k_never_redσ`/`k_never_red`: `hk0` DROPPED; site 1 uses the repaired
+  `kcutLast_eq_mem` with `rankProfile_nonempty`; site 2 (the k-cut's
+  getLast?-none case) uses `kcut_ne_nil_of_ne_nil` (already existed).
+- `soundnessσ`/`soundnessσ'`/`soundness`/`soundness'`: `hk_pos` DROPPED from
+  all four signatures (the internal `hk0 := by omega` deleted; the k=0
+  omega-branches in the priority analysis close from `hne` alone).
+CONSEQUENCE: `soundnessσ'`/`soundness'` are unconditional in `k` — the
+deliverable-level assembly (take k := the smallest i.o. dominating rank via
+`exists_domRank_kσ`) needs NO k=0 case split.  The remaining tail is only the
+Examples.lean sorries (2).

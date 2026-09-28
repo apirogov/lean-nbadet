@@ -126,8 +126,14 @@ lemma kcutLast_le_of_forall_le {k : ℕ} {p : List ℕ} (r : ℕ)
     exact hr x (kcut_subset_self k p x (List.mem_of_getLast? hgl))
 
 /-- The k-cut's boundary rank, when it equals `k`, is an element of the
-    profile (k-never-red engine: the boundary node of the chain has rank `k`). -/
-lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hk : k ≠ 0)
+    profile (k-never-red engine: the boundary node of the chain has rank `k`).
+
+    The hypothesis is the profile's NONEMPTINESS, not `k ≠ 0`: the only failing
+    edge is the empty profile, where `kcutLast k [] = 0` spuriously equals `k`.
+    With `p ≠ []` the statement holds for EVERY `k` — including `k = 0` (the
+    0-based model's minimum dominating rank; the thesis's 1-based ranks get
+    `k ≥ 1` definitionally, and its step-4 engine runs uniformly at `k = 1`). -/
+lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hp : p ≠ [])
     (h : kcutLast k p = k) : k ∈ p := by
   by_cases hdrop : p.dropWhile (· < k) = []
   · -- no element ≥ k: the k-cut is the whole profile, so k is its last
@@ -140,7 +146,9 @@ lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hk : k ≠ 0)
       unfold kcutLast; rw [hkcut]
     rw [hlast] at h
     cases hgl : p.getLast? with
-    | none => rw [hgl] at h; simp at h; exact absurd h.symm hk
+    | none =>
+      rw [List.getLast?_eq_none_iff] at hgl
+      exact absurd hgl hp
     | some x =>
       rw [hgl] at h
       simp only [Option.getD_some] at h

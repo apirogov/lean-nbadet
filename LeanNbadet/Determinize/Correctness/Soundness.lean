@@ -2920,7 +2920,6 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))).slice))
-    (hk0 : ¬ k = 0)
     (h_step3_4 : ∀ i ≥ i₀,
       k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) :
     ∀ i ≥ i₀,
@@ -3300,7 +3299,14 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
                 = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i from by
               unfold profileAtσ rankProfileOf
               rw [hidx_i]] at heq
-            exact kcutLast_eq_mem hk0 heq
+            have hprne : (rankProfile
+                (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i) ≠ [] := by
+              have h := rankProfile_nonempty
+                (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i
+              intro hcon
+              rw [hcon] at h
+              simp at h
+            exact kcutLast_eq_mem hprne heq
           obtain ⟨u, hu_rank, hu_ge⟩ :=
             rankProfile_mem_pos (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i k hmem
           have huj : u = j₀ :=
@@ -3701,13 +3707,21 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       have h_mi_mem : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)
           ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
         rw [kcutLast]
+        have hprne : profileAtσ nba σs w haccept ms0 hinit htrans i ≠ [] := by
+          have h := rankProfile_nonempty
+            (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i
+          have hid : profileAtσ nba σs w haccept ms0 hinit htrans i
+              = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i := by
+            unfold profileAtσ rankProfileOf
+            rw [hidx_i]
+          rw [hid]
+          intro hcon
+          rw [hcon] at h
+          simp at h
+        have hcne : kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) ≠ [] :=
+          kcut_ne_nil_of_ne_nil hprne
         cases hgl : (kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i)).getLast? with
-        | none =>
-          exfalso
-          have hge := h_step3_4 i hi
-          rw [kcutLast, hgl] at hge
-          simp at hge
-          exact hk0 (by omega)
+        | none => exact (hcne (List.getLast?_eq_none_iff.mp hgl)).elim
         | some x =>
           exact List.mem_of_getLast? hgl
       have h_mi_prof : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)
@@ -5259,8 +5273,10 @@ set_option maxHeartbeats 1000000 in
     `hbounded` is discharged automatically by `profileAt_hbounded`.
     Step 4 needs `k` to be the *smallest infinitely-occurring dominating
     rank* (det:1441 — exactly what `exists_domRank_k` provides: the i.o.-hits
-    hypothesis here, plus `hdomrank_ge_k` for the eventual domination) and
-    positive (`hk_pos`, matching the thesis's 1-based ranks); the
+    hypothesis here, plus `hdomrank_ge_k` for the eventual domination); no
+    positivity hypothesis on `k` is needed — the engine is uniform in `k`
+    (the thesis's 1-based ranks make `k ≥ 1` definitional there; our 0-based
+    model covers `k = 0` through the same machinery), and the
     `domRank ≥ k` hypothesis bounds below ranks before stabilization.
     The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
     would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
@@ -5283,9 +5299,6 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hfrozen : ∃ N, ∀ i ≥ N, k ≤
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice))
-    -- The stabilized dominating rank is ≥ 1 (thesis: ranks are 1-based; our
-    -- 0-based model mirrors this via the `minD 1` / `max 1` defaults).
-    (hk_pos : 1 ≤ k)
     -- k is the smallest infinitely-occurring dominating rank (thesis
     -- det:1441): it occurs as the dominating rank infinitely often.
     (hk_hits : ∀ d, ∃ i ≥ d,
@@ -5368,13 +5381,12 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
 
   -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k,
   -- and (2) if priority ≠ 2k then priority > 2k.
-  have hk0 : ¬ k = 0 := by omega
   -- The k-never-red core (det:1518–1532), GENERALIZED over i so that the
   -- i.o.-hit witnesses below can invoke it at arbitrary late steps.
   have h_kill_red_gen := k_never_redσ nba σs w haccept ms0 hinit htrans k i₀ hi₀_pos
     hstable (fun i hi => hdom_ev i (by omega))
       (fun i hi => hpool_ev i (by omega))
-      (fun i hi => hfrozen_ev i (by omega)) hk0 h_step3_4
+      (fun i hi => hfrozen_ev i (by omega)) h_step3_4
   have hgreen_pre : ∃ i₀', ∀ i ≥ i₀',
       ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
         (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red ≠ ∅ →
@@ -5517,7 +5529,6 @@ theorem soundnessσ' (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
       k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).domRank)
-    (hk_pos : 1 ≤ k)
     (hk_hits : ∀ d, ∃ i ≥ d,
       (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).domRank = k) :
@@ -5546,7 +5557,7 @@ theorem soundnessσ' (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact frozen_of_arity_geσ nba σs ms0 w htrans k i hi1
       (hdom_ev i (by omega)) har
   exact soundnessσ nba σs w haccept ms0 hinit htrans k hdomrank_ge_k hpool
-    hfrozen hk_pos hk_hits
+    hfrozen hk_hits
 
 
 /-- **The k-never-red engine (thesis step 4, det:1518–1532), extracted from
@@ -5576,7 +5587,6 @@ lemma k_never_red (nba : NA.Buchi Q Symbol) [Fintype Q]
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
           (w i))).slice))
-    (hk0 : ¬ k = 0)
     (h_step3_4 : ∀ i ≥ i₀,
       k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) :
     ∀ i ≥ i₀,
@@ -5584,7 +5594,7 @@ lemma k_never_red (nba : NA.Buchi Q Symbol) [Fintype Q]
       k ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red →
       False := by
   exact k_never_redσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans
-    k i₀ hi₀_pos hstable hdom_ev hpool_ev hfrozen_ev hk0 h_step3_4
+    k i₀ hi₀_pos hstable hdom_ev hpool_ev hfrozen_ev h_step3_4
 
 /-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
 
@@ -5602,8 +5612,10 @@ lemma k_never_red (nba : NA.Buchi Q Symbol) [Fintype Q]
     `hbounded` is discharged automatically by `profileAt_hbounded`.
     Step 4 needs `k` to be the *smallest infinitely-occurring dominating
     rank* (det:1441 — exactly what `exists_domRank_k` provides: the i.o.-hits
-    hypothesis here, plus `hdomrank_ge_k` for the eventual domination) and
-    positive (`hk_pos`, matching the thesis's 1-based ranks); the
+    hypothesis here, plus `hdomrank_ge_k` for the eventual domination); no
+    positivity hypothesis on `k` is needed — the engine is uniform in `k`
+    (the thesis's 1-based ranks make `k ≥ 1` definitional there; our 0-based
+    model covers `k = 0` through the same machinery), and the
     `domRank ≥ k` hypothesis bounds below ranks before stabilization.
     The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
     would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
@@ -5625,9 +5637,6 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hfrozen : ∃ N, ∀ i ≥ N, k ≤
       List.length (List.filter (fun e => e.r < k)
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
-    -- The stabilized dominating rank is ≥ 1 (thesis: ranks are 1-based; our
-    -- 0-based model mirrors this via the `minD 1` / `max 1` defaults).
-    (hk_pos : 1 ≤ k)
     -- k is the smallest infinitely-occurring dominating rank (thesis
     -- det:1441): it occurs as the dominating rank infinitely often.
     (hk_hits : ∀ d, ∃ i ≥ d,
@@ -5639,7 +5648,7 @@ theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
       ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
         (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority ≠ m' := by
   exact soundnessσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans k
-    hdomrank_ge_k hpool_ge_k hfrozen hk_pos hk_hits
+    hdomrank_ge_k hpool_ge_k hfrozen hk_hits
 /-- **The regime kill (thesis step 3, det:1508–1516 — the last mathematical
     piece of the crutch discharge):** the rank pool is eventually `≥ k`.
 
@@ -5699,10 +5708,13 @@ theorem poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) [Fintype Q]
     `frozen_of_arity_ge` (the frozen-count reduction: `k ≤ poolSize = arity`
     from step 1 on makes the `k` ranks `0..k-1` survive at exact ranks).
     The remaining hypotheses are exactly the thesis's: the accepting NBA run,
-    the eventual `domRank ≥ k`, the positivity of `k`, and `k` being the
-    smallest infinitely-occurring dominating rank (det:1441) — plus the
+    the eventual `domRank ≥ k`, and `k` being the smallest
+    infinitely-occurring dominating rank (det:1441) — plus the
     initial bijection pair `h_inj0`/`hsurj0` (the construction's obligation:
-    `s₀`'s rank map is a bijection onto `[0, arity)`, paid at construction). -/
+    `s₀`'s rank map is a bijection onto `[0, arity)`, paid at construction).
+    No positivity hypothesis on `k` is needed (the engine is uniform in `k`;
+    the thesis's 1-based ranks make `k ≥ 1` definitional there, and our
+    0-based model covers `k = 0` through the same machinery). -/
 theorem soundness' (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -5718,7 +5730,6 @@ theorem soundness' (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
       k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
         (w i))).domRank)
-    (hk_pos : 1 ≤ k)
     (hk_hits : ∀ d, ∃ i ≥ d,
       (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
         (w i))).domRank = k) :
@@ -5746,7 +5757,7 @@ theorem soundness' (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact hpool_ev i (by omega)
     exact frozen_of_arity_ge nba ms0 w htrans k i hi1 (hdom_ev i (by omega)) har
   exact soundness nba w haccept ms0 hinit htrans k hdomrank_ge_k hpool hfrozen
-    hk_pos hk_hits
+    hk_hits
 
 
 end LeanNbadet.Determinize.Soundness
