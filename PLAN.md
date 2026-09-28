@@ -54,13 +54,30 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      `ComponentOf.lean` (606: preSliceToComponent/msComponentTransition/
      transSliceM/initial state/priority parity).  Downstream files
      (Hpsi/Soundness/StepCtx/Examples/root) import all five.
-  2. **Decompose `k_never_redσ` (1927 lines, 339 haves, 58 bullets, depth
-     22!)** into hypothesis-based blocks in StepCtx.lean, mirroring the
-     M4.4c pattern: (1) k=poolSize case; (2) e_k/e* setup + `h_gt`;
-     (3) the absorber contradiction + positional split; (4) Fact (2σ) the
-     merged-rank drop; (5) Fact (3) + mᵢ = mᵢ₊₁; (6) the landing engine
-     (≥k exclusion); (7) the rank-provenance endgame + residual kills;
-     (8) the mᵢ-entry case split. One block per build/commit cycle.
+  2. **Decompose `k_never_redσ` (was 1927 lines; now 1856 after block 1).**
+     Hypothesis-based blocks, mirroring the M4.4c pattern.  **Block 1 DONE:**
+     the survivor-floor `h_gt` extracted as `k_never_red_survivor_gt`
+     (private, before the engine; hypotheses: `h34 : k ≤ kcutLast k
+     (profileAtσ (i+1))`, `h_not_mem : k ∉ img(α̃)`, `e_star`, its
+     `ρ(i+1)`-membership; output: `∀ e' ∈ prune-slice, e'.s = e_star.s →
+     k < e'.r`; 78-line body → 7-line call).  REMAINING blocks (current
+     line numbers; extract in order):
+     (2) the RC-case rank constraint (`e_star.s = RC(p) → k < rank p`,
+     ~2985–3015; deps: h_gt, e_k/j₀/h_empty, hdom_eq);
+     (3) the absorber contradiction + positional split (`j₀ < p ∨ ∃
+     nonempty strictly between`, ~3016–3155; deps: h_gt, e_k slot, h_slot);
+     (4) Fact (2σ) the merged-rank drop (`new-rank ≤ α̃ − 1` at pos_i1,
+     ~3200–3480; deps: e_s/n_s, the merge spec, h_gt, k-red; heaviest
+     context: ~15 fvars);
+     (5) Fact (3) + `mᵢ = mᵢ₊₁` (~3490–3520);
+     (6) the landing engine ≥k exclusion (~3520–3580);
+     (7) the rank-provenance endgame + the residual kill `h_res`
+     (~3610–4460, the big one: `h_res`'s explicit ∀-statement is the
+     extraction boundary; ~30 enclosing fvars need packaging);
+     (8) the mᵢ-entry case split (the final `by_cases hRCB`, ~4460–4660).
+     One block per build/commit cycle; each block's enclosing fvars are
+     discovered statically (collect `have`/`obtain`/`set` bindings before
+     the block and grep the body for them).
   Also: the 4 `maxHeartbeats` pragmas (elaboration cost only) — revisit
   after the extraction.
 - **WP-EX (executable construction).** Make the transition computable and

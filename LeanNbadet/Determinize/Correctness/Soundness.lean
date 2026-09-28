@@ -2727,6 +2727,103 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [kcutLast_eq_of_profileEqk (h_to_j₀ i hi)]
   exact h_lt₀
 
+/-- **The survivor floor of the run's successor entry (the `h_gt` fact of
+    the k-never-red engine, det:1518–1532):** if `k` is red (so
+    `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
+    holds, then every pruned survivor of the run's successor entry `e_star`
+    carries rank `> k`.  A survivor with rank `< k` would exhibit a rank-`< k`
+    MERGED survivor carrying `ρ(i+1)`, making the successor profile's `k`-cut
+    boundary drop below `k` (`kcutLast_lt_of_merged_survivor_rank_ltσ`),
+    contradicting step 3; rank `= k` is impossible since `k` is red. -/
+private lemma k_never_red_survivor_gt
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i : ℕ)
+    (h34 : k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)))
+    (h_not_mem : k ∉ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice.map (·.r))
+    (e_star : PreEntry Q)
+    (h_rho_star : acceptingRun nba w haccept (i + 1) ∈ e_star.s) :
+    ∀ e' ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice, e'.s = e_star.s → k < e'.r := by
+  have h_ne_k : ∀ e' ∈ (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice,
+      e'.s = e_star.s → e'.r ≠ k := by
+    intro e' he' hs' hr_eq
+    exact h_not_mem (List.mem_map.mpr ⟨e', he', hr_eq⟩)
+  intro e' he' hs'
+  have hne : e'.r ≠ k := h_ne_k e' he' hs'
+  rcases Nat.lt_or_ge e'.r k with hlt | hge
+  · -- α̃ < k: the σ death lemma + h_step3_4 at i+1
+    exfalso
+    have h0 := List.mem_iff_getElem?.mp he'
+    obtain ⟨n, hn_get⟩ := h0
+    obtain ⟨hn, hn_get⟩ := List.getElem?_eq_some_iff.mp hn_get
+    -- hn_get : (prune ...).slice[n]'hn = e'
+    -- ρ(i+1) is in the pruned slot n's set
+    have h_rho_pruned : (acceptingRun nba w haccept (i + 1))
+        ∈ ((prune (step nba
+          (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice[n]'hn).s := by
+      rw [hn_get, hs']
+      exact h_rho_star
+    -- the σ death lemma at the merged slot
+    have hdeath := kcutLast_lt_of_merged_survivor_rank_ltσ nba σs
+      (macroStateSeqσ nba σs ms0 w htrans i) (w i)
+      (htrans i (macroStateSeqσ nba σs ms0 w htrans i)) k n hn (by
+        have hrlt : ((prune (step nba
+            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[n]'hn).r < k := by
+          rw [hn_get]
+          exact hlt
+        exact hrlt)
+    -- ρ(i+1) is in the transition component's set at the merged slot
+    have h_rho_merged := comp_sets_of_pruned_slotσ nba σs
+      (macroStateSeqσ nba σs ms0 w htrans i) (w i)
+      (htrans i (macroStateSeqσ nba σs ms0 w htrans i)) n hn
+      (acceptingRun nba w haccept (i + 1)) h_rho_pruned
+    -- pos_{i+1} and its idxOf form
+    have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
+    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
+    obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
+    have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
+        (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
+      show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
+          acceptingRun nba w haccept (i + 1)
+            ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j
+          then some (Classical.choose h) else none) = some pos_i1
+      have hwit : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
+          acceptingRun nba w haccept (i + 1)
+            ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j :=
+        ⟨pos_i1, h_rho_i1⟩
+      rw [dif_pos hwit]
+      apply congrArg
+      exact (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
+        (Classical.choose_spec hwit) h_rho_i1
+    -- pos_i1 IS the merged slot's position (both hold ρ(i+1))
+    have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
+      h_rho_merged h_rho_i1
+    -- profileAtσ (i+1) = the profile at pos_i1
+    have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
+        = rankProfile (msComponentTransition nba
+            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
+            (htrans i (macroStateSeqσ nba σs ms0 w htrans i))) pos_i1 := by
+      unfold profileAtσ rankProfileOf
+      rw [h_idx_i1]
+      rfl
+    -- the death lemma transports to pos_i1
+    have hdeath2 : kcutLast k (rankProfile (msComponentTransition nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
+        (htrans i (macroStateSeqσ nba σs ms0 w htrans i))) pos_i1) < k :=
+      hfin_eq ▸ hdeath
+    rw [h_at_i1] at h34
+    omega
+  · omega
+
 /-- **The k-never-red engine (thesis step 4, det:1518–1532), σ-general:**
     the σ mirror of `k_never_red` — the prune-level analysis is
     engine-agnostic; the run-side plumbing runs on `macroStateSeqσ`,
@@ -2738,6 +2835,7 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     with pruned rank `> k`, and the positional analysis (`j₀ < p`, or the
     between-slots absorber, or the ψ-slot transport) forces `mᵢ > k`, whose
     boundary rank then contradicts the k-cut stability. -/
+
 
 
 lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
@@ -2874,84 +2972,13 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             Or.inr (List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba
               (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) p)).2⟩
       obtain ⟨h_or, ⟨e_star, he_star, hne_star, h_rho_star, h_slot⟩⟩ := h_lc_or_rc
-      -- A survivor of e*'s set cannot have pruned rank k (k ∈ red).
-      have h_ne_k : ∀ e' ∈ (prune (step nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice,
-          e'.s = e_star.s → e'.r ≠ k := by
-        intro e' he' hs' hr_eq
-        exact h_hat_not (List.mem_map.mpr ⟨e', he', hr_eq⟩)
-      -- A survivor of e*'s set has pruned rank > k.
+      -- The survivor floor of the run's successor entry (h_gt): every
+      -- pruned survivor of e*'s set carries rank > k.
       have h_gt : ∀ e' ∈ (prune (step nba
           (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice,
-          e'.s = e_star.s → k < e'.r := by
-        intro e' he' hs'
-        have hne : e'.r ≠ k := h_ne_k e' he' hs'
-        rcases Nat.lt_or_ge e'.r k with hlt | hge
-        · -- α̃ < k: the σ death lemma + h_step3_4 at i+1
-          exfalso
-          have h0 := List.mem_iff_getElem?.mp he'
-          obtain ⟨n, hn_get⟩ := h0
-          obtain ⟨hn, hn_get⟩ := List.getElem?_eq_some_iff.mp hn_get
-          -- hn_get : (prune ...).slice[n]'hn = e'
-          -- ρ(i+1) is in the pruned slot n's set
-          have h_rho_pruned : (acceptingRun nba w haccept (i + 1))
-              ∈ ((prune (step nba
-                (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i))).slice[n]'hn).s := by
-            rw [hn_get, hs']
-            exact h_rho_star
-          -- the σ death lemma at the merged slot
-          have hdeath := kcutLast_lt_of_merged_survivor_rank_ltσ nba σs
-            (macroStateSeqσ nba σs ms0 w htrans i) (w i)
-            (htrans i (macroStateSeqσ nba σs ms0 w htrans i)) k n hn (by
-              have hrlt : ((prune (step nba
-                  (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[n]'hn).r < k := by
-                rw [hn_get]
-                exact hlt
-              exact hrlt)
-          -- ρ(i+1) is in the transition component's set at the merged slot
-          have h_rho_merged := comp_sets_of_pruned_slotσ nba σs
-            (macroStateSeqσ nba σs ms0 w htrans i) (w i)
-            (htrans i (macroStateSeqσ nba σs ms0 w htrans i)) n hn
-            (acceptingRun nba w haccept (i + 1)) h_rho_pruned
-          -- pos_{i+1} and its idxOf form
-          have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
-          rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
-          obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
-          have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
-              (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
-            show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-                acceptingRun nba w haccept (i + 1)
-                  ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j
-                then some (Classical.choose h) else none) = some pos_i1
-            have hwit : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-                acceptingRun nba w haccept (i + 1)
-                  ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j :=
-              ⟨pos_i1, h_rho_i1⟩
-            rw [dif_pos hwit]
-            apply congrArg
-            exact (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
-              (Classical.choose_spec hwit) h_rho_i1
-          -- pos_i1 IS the merged slot's position (both hold ρ(i+1))
-          have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
-            h_rho_merged h_rho_i1
-          -- profileAtσ (i+1) = the profile at pos_i1
-          have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
-              = rankProfile (msComponentTransition nba
-                  (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
-                  (htrans i (macroStateSeqσ nba σs ms0 w htrans i))) pos_i1 := by
-            unfold profileAtσ rankProfileOf
-            rw [h_idx_i1]
-            rfl
-          -- the death lemma transports to pos_i1
-          have hdeath2 : kcutLast k (rankProfile (msComponentTransition nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
-              (htrans i (macroStateSeqσ nba σs ms0 w htrans i))) pos_i1) < k :=
-            hfin_eq ▸ hdeath
-          have h34 := h_step3_4 (i + 1) (by omega)
-          rw [h_at_i1] at h34
-          omega
-        · omega
+          e'.s = e_star.s → k < e'.r :=
+        k_never_red_survivor_gt nba σs w haccept ms0 hinit htrans k i
+          (h_step3_4 (i + 1) (by omega)) h_hat_not e_star h_rho_star
 
       -- The RC-case rank constraint: if e* = RC(p) then rank p > k
       -- (else psi_survivor_rank_exact exhibits a survivor of e*'s set
