@@ -4591,3 +4591,29 @@ CONSEQUENCE: `soundnessσ'`/`soundness'` are unconditional in `k` — the
 deliverable-level assembly (take k := the smallest i.o. dominating rank via
 `exists_domRank_kσ`) needs NO k=0 case split.  The remaining tail is only the
 Examples.lean sorries (2).
+
+## LANDED: THE TWIN PURGE — one general form, strategies pluggable (Sep 28)
+The identity twins (one-line `identityMergeStrategy` instantiations of the
+σ-theorems, kept in ζ-phase as "WP-C packaging deliverables") are DELETED —
+WP-C's packaging will instantiate the σ-theorems at ITS chosen strategy
+directly; a pre-built identity wrapper adds nothing (−364 lines;
+Soundness.lean 5763 → 5399).  Deleted: `macroStateSeq` (def) +
+`macroStateSeq_succ` + `macroStateSeq_poolSize_eq_arity`/`_le_card` +
+`run_containment` + `profileAt` (def) + `exists_domRank_k` +
+`active_below_k_finite` + `frozen_of_arity_ge` + `k_never_red` + `soundness`
++ `poolSize_ge_k_eventually` + `soundness'` — ALL were one-line
+σ-instantiations consumed only by each other (verified by consumer audit:
+every remaining textual occurrence is a docstring mention or σ-side).
+THE ARCHITECTURE NOW: exactly ONE soundness suite, stated over an ARBITRARY
+`σs : MergeStrategy Q` — `macroStateSeqσ` (def) → `run_containmentσ` →
+`profileAtσ` → `hmono_stepσ` → `step3_4_combinedσ` → `k_never_redσ` →
+`poolSize_ge_k_eventuallyσ` → `soundnessσ` → `soundnessσ'` (unconditional
+in k, no room crutches, no initial-bijection pair).  The three strategies are
+pluggable by type: `identityMergeStrategy` (Muller–Schupp, Pipeline) and
+`maxCollapseStrategy` (M5.2) instantiate `soundnessσ'` as-is; the Safra
+strategy (M5.1, not yet landed) will too.  The old identity names are
+recoverable as ONE-LINERS when WP-C wants them
+(`soundnessσ' nba (identityMergeStrategy Q) …`).  REMAINING: the k-free
+deliverable wrapper (compose `exists_domRank_kσ` + `soundnessσ'`, ~15
+lines), the Examples.lean bridge gap (2, noncomputability — cosmetic), then
+WP-E (completeness, the last substantial mathematics) and WP-C packaging.

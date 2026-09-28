@@ -206,32 +206,6 @@ lemma macroStateSeqσ_succ (nba : NA.Buchi Q Symbol)
       (htrans n (macroStateSeqσ nba σ ms0 w htrans n)) := by
   simp only [macroStateSeqσ]
 
-noncomputable def macroStateSeq (nba : NA.Buchi Q Symbol)
-    [Fintype Q]
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
-    ℕ → MacroStateAt Q :=
-  -- the Muller–Schupp pipeline IS the σ-general construction at the identity
-  -- merge strategy (WP-M M4 discharged by construction: one sequence
-  -- definition, the identity engine as a strategy instance)
-  macroStateSeqσ nba (identityMergeStrategy Q) ms0 w htrans
-
-/-- `macroStateSeq (n+1)` is obtained from `macroStateSeq n` via the
-    σ-transition at the identity strategy (the Muller–Schupp transition). -/
-lemma macroStateSeq_succ (nba : NA.Buchi Q Symbol)
-    [Fintype Q]
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (n : ℕ) :
-    macroStateSeq nba ms0 w htrans (n + 1) =
-    macroTransition nba (macroStateSeq nba ms0 w htrans n) (w n)
-      (identityMergeStrategy Q)
-      (htrans n (macroStateSeq nba ms0 w htrans n)) := by
-  unfold macroStateSeq
-  rw [macroStateSeqσ_succ]
-
 
 /-- **The rank pool equals the arity from step 1 on (σ-general):** for
     `i ≥ 1` the state is a `macroTransition` output whose pool is the
@@ -258,29 +232,6 @@ lemma macroStateSeqσ_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
   have harity := macroStateSeqσ_poolSize_eq_arity nba σ ms0 w htrans i hi
   rw [← harity]
   exact Component.arity_le_card _
-
-/-- **The rank pool equals the arity from step 1 on** (WP-D): for `i ≥ 1`
-    the component is a `normalize`-output — `preSliceToComponent` of the
-    normalized slice — whose rank pool and arity are both the slice length. -/
-lemma macroStateSeq_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (i : ℕ) (hi : 1 ≤ i) :
-    (macroStateSeq nba ms0 w htrans i).comp.arity
-      = (macroStateSeq nba ms0 w htrans i).poolSize :=
-  macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q) ms0 w htrans i hi
-
-/-- **The rank pool is bounded by `|Q|` from step 1 on** (WP-D): for `i ≥ 1`
-    the component is a `normalize`-output, so `poolSize = arity ≤ |Q|`
-    (`Component.arity_le_card`). -/
-lemma macroStateSeq_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (i : ℕ) (hi : 1 ≤ i) :
-    (macroStateSeq nba ms0 w htrans i).poolSize ≤ Fintype.card Q :=
-  macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q) ms0 w htrans i hi
 
 /-! ## Run-containment invariant (det:1432–1433)
 
@@ -444,34 +395,6 @@ theorem run_containmentσ
     rw [macroTransition_Q_t_eq nba (cσ i') (w i') σs (htrans i' (cσ i'))]
     exact h_norm
 
-
-theorem run_containment
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
-    ∀ i, (acceptingRun nba w haccept) i ∈
-        (macroStateSeq nba ms0 w htrans i).comp.Q_t := by
-  exact run_containmentσ nba (identityMergeStrategy Q) w haccept ms0 hinit
-    htrans
-/-- **Tree-model `profileAt` (R5):** the rank-profile of the tracked run-state
-    at time `n` along the tree-preserving `macroStateSeq`. Uses `rankProfileOf`
-    to extract the rank path from root to the tracked state. -/
-noncomputable def profileAt
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (n : ℕ) : List ℕ :=
-  rankProfileOf (macroStateSeq nba ms0 w htrans n).comp
-    (acceptingRun nba w haccept n)
-    (run_containment nba w haccept ms0 hinit htrans n)
 
 /-- **Tree-model `profileAtσ` (R5, σ-general):** the rank-profile of the
     tracked run-state at time `n` along the σ-general construction — the
@@ -2531,43 +2454,6 @@ lemma exists_smallest_io_of_bounded (f : ℕ → ℕ) (B : ℕ) (hB : ∀ i, f i
     obtain ⟨i, hi_mem, hi_gt⟩ := hk_mem.exists_gt d
     exact ⟨i, Nat.le_of_lt hi_gt, hi_mem⟩
 
-/-- **WP-D extraction (thesis det:1441):** the dominating-rank sequence takes
-    finitely many values (each is `< poolSize + arity ≤ 2|Q|` from step 1 on,
-    and `< ms0.poolSize + 2|Q| + 2` at step 0), so there is a smallest
-    infinitely-occurring dominating rank `k`: eventually `k ≤ domRank_i`,
-    and `domRank_i = k` infinitely often. -/
-lemma exists_domRank_k (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
-    ∃ k, (∃ N, ∀ i ≥ N,
-        k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) ∧
-      (∀ d, ∃ i ≥ d,
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k) := by
-  classical
-  have hB : ∀ i, (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank
-      < ms0.poolSize + 2 * Fintype.card Q + 2 := by
-    intro i
-    rcases Nat.eq_zero_or_pos i with rfl | hi
-    · rcases domRank_le_poolSize_plus_arity nba
-          (macroStateSeq nba ms0 w htrans 0).comp (w 0) with h | h
-      · have hP0 : (macroStateSeq nba ms0 w htrans 0).poolSize = ms0.poolSize := rfl
-        have har := Component.arity_le_card
-          (macroStateSeq nba ms0 w htrans 0).comp
-        omega
-      · omega
-    · rcases domRank_le_poolSize_plus_arity nba
-          (macroStateSeq nba ms0 w htrans i).comp (w i) with h | h
-      · have hpc := macroStateSeq_poolSize_le_card nba ms0 w htrans i hi
-        have har := Component.arity_le_card (macroStateSeq nba ms0 w htrans i).comp
-        omega
-      · omega
-  exact exists_smallest_io_of_bounded _ _ hB
-
-
 /-- **The k-extraction (σ-general):** from the bounded dominating-rank
     sequence along the σ-general construction, extract the smallest
     infinitely-occurring value `k` together with (E1) the eventual
@@ -2611,37 +2497,6 @@ lemma exists_domRank_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         omega
       · omega
   exact exists_smallest_io_of_bounded _ _ hB
-
-/-- **WP-D activity form (thesis det:1482–1490):** below the extracted `k`,
-    no rank is active eventually: an active rank `v < k` would force
-    `domRank ≤ v < k`, contradicting the eventual domination `k ≤ domRank`.
-    Vacuous on `A = ∅` steps (where the dominating rank is the `2|Q|+1`
-    default). -/
-lemma active_below_k_finite (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k : ℕ) (N : ℕ)
-    (hN : ∀ i ≥ N,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank) :
-    ∀ i ≥ N, ∀ v < k,
-      v ∉ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).green ∧
-      v ∉ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red := by
-  intro i hi v hv
-  constructor
-  · intro hmem
-    have hle := domRank_le_of_green
-      (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) v hmem
-    have hdom := hN i hi
-    omega
-  · intro hmem
-    have hle := domRank_le_of_red
-      (step nba (macroStateSeq nba ms0 w htrans i).comp (w i)) v hmem
-    have hdom := hN i hi
-    omega
 
 
 /-- **WP-D activity form (σ-general):** below the extracted `k`, no rank is
@@ -2736,25 +2591,6 @@ lemma frozen_of_arity_geσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   omega
 
 
-/-- **WP-D frozen-count reduction:** if `k ≤ domRank` and `k ≤ arity` at a
-    transition (i ≥ 1), then at least `k` entries of the pruned slice have
-    rank `< k`.  For every `v < k`: `v` occurs as a component rank
-    (`macroStateSeq_rank_surj_succ`), and its right-child entry survives the
-    prune at EXACTLY rank `v` (`rc_survives_position_exact`); the surviving
-    ranks are pairwise distinct, so the `k` values `0..k-1` are `k` distinct
-    filter entries. -/
-lemma frozen_of_arity_ge (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k : ℕ) (i : ℕ) (hi : 1 ≤ i)
-    (hdom : k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-      (w i))).domRank)
-    (har : k ≤ (macroStateSeq nba ms0 w htrans i).comp.arity) :
-    k ≤ List.length (List.filter (fun e => e.r < k)
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice) := by
-  exact frozen_of_arity_geσ nba (identityMergeStrategy Q) ms0 w htrans k i hi
-    hdom har
 /-- **Regime-kill supplier (the `h_val` density at a late step):** at a step
     `j ≥ 1` with `k ≤ domRank` (E1), every value below any `< k` component
     rank occurs as a pruned-slice rank.  Mechanism: `v < c.rank l < poolSize
@@ -5558,206 +5394,6 @@ theorem soundnessσ' (nba : NA.Buchi Q Symbol) [Fintype Q]
       (hdom_ev i (by omega)) har
   exact soundnessσ nba σs w haccept ms0 hinit htrans k hdomrank_ge_k hpool
     hfrozen hk_hits
-
-
-/-- **The k-never-red engine (thesis step 4, det:1518–1532), extracted from
-    `soundness`:** after stabilization, `k` can never be red.  (a) `k =
-    poolSize` dies: every profile rank is `< poolSize = k`, so `kcutLast < k`,
-    contradicting `h_step3_4`.  (b) `k < poolSize`: the rank-k entry `e_k =
-    RC(j₀)` exists and is empty; the run state's successor entry `e*` survives
-    with pruned rank `> k`, and the positional analysis (`j₀ < p`, or the
-    between-slots absorber, or the ψ-slot transport) forces `mᵢ > k`, whose
-    boundary rank then contradicts the k-cut stability. -/
-lemma k_never_red (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k i₀ : ℕ) (hi₀_pos : 1 ≤ i₀)
-    (hstable : ∀ i ≥ i₀, profileEqk k
-      (profileAt nba w haccept ms0 hinit htrans i)
-      (profileAt nba w haccept ms0 hinit htrans (i + 1)))
-    (hdom_ev : ∀ i ≥ i₀,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-        (w i))).domRank)
-    (hpool_ev : ∀ i ≥ i₀, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen_ev : ∀ i ≥ i₀ - 1, k ≤
-      List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-          (w i))).slice))
-    (h_step3_4 : ∀ i ≥ i₀,
-      k ≤ kcutLast k (profileAt nba w haccept ms0 hinit htrans i)) :
-    ∀ i ≥ i₀,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k →
-      k ∈ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).red →
-      False := by
-  exact k_never_redσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans
-    k i₀ hi₀_pos hstable hdom_ev hpool_ev hfrozen_ev h_step3_4
-
-/-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
-
-    This theorem assembles the four proof steps:
-    1. Profile monotonicity (`hmono`): profiles get lex-smaller at each step.
-    2. Profile stabilization (`profileAt_stabilizes`): k-cuts stabilize after `i₀`.
-    3. Last rank ≥ k (`step3_4_combined`): after stabilization, the last rank
-       in the k-cut is ≥ k (the rank is "active").
-    4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
-       red → priority `2k` is the smallest i.o. priority → DPA accepts.
-
-    `hmono` is discharged from `hmono_lemma` (room-free: needs only
-    `hdomrank_ge_k`); `hpool_ge_k`/`hfrozen` feed the step3 engine
-    (`step3_4_combined`) where they are justified by step 3's `mᵢ ≥ k`.
-    `hbounded` is discharged automatically by `profileAt_hbounded`.
-    Step 4 needs `k` to be the *smallest infinitely-occurring dominating
-    rank* (det:1441 — exactly what `exists_domRank_k` provides: the i.o.-hits
-    hypothesis here, plus `hdomrank_ge_k` for the eventual domination); no
-    positivity hypothesis on `k` is needed — the engine is uniform in `k`
-    (the thesis's 1-based ranks make `k ≥ 1` definitional there; our 0-based
-    model covers `k = 0` through the same machinery), and the
-    `domRank ≥ k` hypothesis bounds below ranks before stabilization.
-    The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
-    would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
-    `i ≥ 1` bounds `k ≤ 2|Q|`), so `k = min A ∈ A`; `k ∈ red` is killed by
-    the k-never-red engine; hence `k ∈ green` and priority `2k`.
-    The theorem is fully proven (0 errors, 0 `sorry`s). -/
-theorem soundness (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (k : ℕ)
-    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank)
-    (hpool_ge_k : ∃ N, ∀ i ≥ N,
-      k ≤ (macroStateSeq nba ms0 w htrans i).poolSize)
-    (hfrozen : ∃ N, ∀ i ≥ N, k ≤
-      List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).slice))
-    -- k is the smallest infinitely-occurring dominating rank (thesis
-    -- det:1441): it occurs as the dominating rank infinitely often.
-    (hk_hits : ∀ d, ∃ i ≥ d,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).domRank = k) :
-    -- The smallest infinitely-often priority is even.
-    ∃ m, (∀ j, ∃ i ≥ j,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority = m) ∧
-      Even m ∧
-      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp (w i))).priority ≠ m' := by
-  exact soundnessσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans k
-    hdomrank_ge_k hpool_ge_k hfrozen hk_hits
-/-- **The regime kill (thesis step 3, det:1508–1516 — the last mathematical
-    piece of the crutch discharge):** the rank pool is eventually `≥ k`.
-
-    *Proof:* By contraposition, `poolSize < k` holds infinitely often.  The
-    profile tail stabilizes (room-free: `hmono_step` needs only the eventual
-    `domRank ≥ k`, plus the automatic boundedness), so by the key lemma
-    (`regkill_m_lt_k`) `kcutLast k (profileAt i) < k` at EVERY late step —
-    the run's whole old chain is `< k` at every late step.  Now take any late
-    step `j` where the run's successor `ρ (j+1)` is accepting (infinitely
-    often), and let `p ≤ pos_j` claim it (`run_succ_in_step_entry`; the
-    right-child case is excluded by acceptance).  Dichotomy on the RUN'S OWN
-    position's right child `RC(pos_j)`, whose step-entry rank
-    `r* = c_j.rank pos_j` is a member of the all-`< k` old profile, hence
-    `< k`:
-    (a) `RC(pos_j) = ∅`: the step entry has rank `r* < k ≤ domRank` (E1 at
-        the late step), so `nonempty_of_rank_lt_domRank` is an immediate
-        contradiction.
-    (b) `RC(pos_j) ≠ ∅`: it survives with EXACT rank `r*`
-        (`rc_survives_position_exact`) at slot `u_rc = ψ(pos_j)`; the run's
-        new slot is the `LC(p)`-survivor `u_lc`, and `u_lc < u_rc` (the
-        pruned-index filter-count is monotone in the step index, and the two
-        slots are distinct since their disjoint sets differ at `ρ (j+1)`).
-        `rp_idx` in the next component gives
-        `profileLT (profileAt (j+1)) (rankProfile comp_{j+1} ⟨u_rc⟩)`, and
-        the u_rc-profile equals the OLD profile by the `hpsi_rankProfile_eq`
-        transport at `pos_j` (whose hypotheses — the all-`< k` chain, the
-        density `h_val` from `regkill_hval`, the pruned-rank injectivity —
-        all hold at the late step).  So
-        `profileLT (profileAt (j+1)) (profileAt j)`, while stability at `j`
-        plus `kcutLast k (profileAt j) < k` force
-        `profileAt j = profileAt (j+1)`
-        (`profile_eq_of_profileEqk_of_kcutLast_lt`) — contradicting
-        `profileLT_irrefl`. -/
-theorem poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (_h_inj0 : ∀ (a b : Fin ms0.comp.arity),
-      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
-    (_hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
-      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
-    (k : ℕ)
-    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-        (w i))).domRank) :
-    ∃ N, ∀ i ≥ N, k ≤ (macroStateSeq nba ms0 w htrans i).poolSize :=
-  poolSize_ge_k_eventuallyσ nba (identityMergeStrategy Q) w haccept ms0
-    hinit htrans k hdomrank_ge_k
-
-/-- **The unconditional soundness theorem (the crutch discharge complete).**
-    `soundness` with the two room crutches (`hpool_ge_k`, `hfrozen`) removed:
-    `hpool_ge_k` is now the THEOREM `poolSize_ge_k_eventually` (the regime
-    kill, thesis step 3), and `hfrozen` follows from it via
-    `frozen_of_arity_ge` (the frozen-count reduction: `k ≤ poolSize = arity`
-    from step 1 on makes the `k` ranks `0..k-1` survive at exact ranks).
-    The remaining hypotheses are exactly the thesis's: the accepting NBA run,
-    the eventual `domRank ≥ k`, and `k` being the smallest
-    infinitely-occurring dominating rank (det:1441) — plus the
-    initial bijection pair `h_inj0`/`hsurj0` (the construction's obligation:
-    `s₀`'s rank map is a bijection onto `[0, arity)`, paid at construction).
-    No positivity hypothesis on `k` is needed (the engine is uniform in `k`;
-    the thesis's 1-based ranks make `k ≥ 1` definitional there, and our
-    0-based model covers `k = 0` through the same machinery). -/
-theorem soundness' (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
-    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
-      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
-    (h_inj0 : ∀ (a b : Fin ms0.comp.arity),
-      a ≠ b → (ms0.comp.rank a : ℕ) ≠ (ms0.comp.rank b : ℕ))
-    (hsurj0 : ∀ v : ℕ, v < ms0.comp.arity →
-      ∃ j : Fin ms0.comp.arity, (ms0.comp.rank j : ℕ) = v)
-    (k : ℕ)
-    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
-      k ≤ (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-        (w i))).domRank)
-    (hk_hits : ∀ d, ∃ i ≥ d,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-        (w i))).domRank = k) :
-    ∃ m, (∀ j, ∃ i ≥ j,
-      (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-        (w i))).priority = m) ∧
-      Even m ∧
-      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-          (w i))).priority ≠ m' := by
-  have ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
-  -- the regime kill: poolSize ≥ k eventually
-  have hpool := poolSize_ge_k_eventually nba w haccept ms0 hinit htrans
-    h_inj0 hsurj0 k hdomrank_ge_k
-  have ⟨Np, hpool_ev⟩ := hpool
-  -- the frozen count from the pool bound (frozen_of_arity_ge)
-  have hfrozen : ∃ N, ∀ i ≥ N, k ≤
-      List.length (List.filter (fun e => e.r < k)
-        (prune (step nba (macroStateSeq nba ms0 w htrans i).comp
-          (w i))).slice) := by
-    refine ⟨max (max Np 1) N₁, fun i hi => ?_⟩
-    have hi1 : 1 ≤ i := by omega
-    have har : k ≤ (macroStateSeq nba ms0 w htrans i).comp.arity := by
-      rw [macroStateSeq_poolSize_eq_arity nba ms0 w htrans i hi1]
-      exact hpool_ev i (by omega)
-    exact frozen_of_arity_ge nba ms0 w htrans k i hi1 (hdom_ev i (by omega)) har
-  exact soundness nba w haccept ms0 hinit htrans k hdomrank_ge_k hpool hfrozen
-    hk_hits
 
 
 end LeanNbadet.Determinize.Soundness
