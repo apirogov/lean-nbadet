@@ -3929,19 +3929,11 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           omega
         have h_val : ∀ v : ℕ, v < k →
             v ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice.map (·.r) := by
-          intro v hv
-          obtain ⟨j, hj⟩ := macroStateSeqσ_rank_density nba σs ms0 w htrans i
-            (by omega : 1 ≤ i) v
-            (by have h1 := h_arity_ge; omega)
-          obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
-            rc_survives_position_exact nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k j hdom_i
-              (by rw [hj]; exact hv)
-          exact List.mem_map.mpr
-            ⟨(prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[idx]'hidx, List.getElem_mem hidx,
-            hidx_r.trans hj⟩
+              (w i))).slice.map (·.r) :=
+          pruned_ranks_dense_of_lt_k nba
+            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k hdom_i
+            h_arity_ge
+            (macroStateSeqσ_rank_density nba σs ms0 w htrans i (by omega))
         -- the merged slot of n_v and the canonical bounds
         have huv_bnd : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i) σs hne).grp ⟨n_v, hnv⟩
