@@ -188,19 +188,34 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
 
 ---
 
-# WP-EX — the executable construction (analysis done Sep 28)
+# WP-EX — the executable construction (milestone 1 landed Sep 28)
 
 **Goal:** given a concrete NBA and a merge strategy, produce the DPA — with
-`nba_to_dpaσ` witnessing correctness of the produced automaton (the proof
-and the construction are the SAME definitions, so there is no
-proof/implementation gap).
+`nba_to_dpaσ` witnessing correctness of the produced automaton.
 
-**What is already computable:** `step`, `reducedSucc`, `leftChild`,
-`rightChild` (definitional set ops); `pruneWalk`/`prune` carry an explicit
-`[dec : ∀ (s : Set Q), Decidable s.Nonempty]` parameter — computable GIVEN
-that instance; `normalize` (pure list arithmetic); `List.minD` machinery.
+**THE DESIGN (settled Sep 28 — the W1–W4 retrofit below is SUPERSEDED):**
+the abstract pipeline is stated over `Set Q`, and **finiteness of Q does
+NOT make `Set Q` decidable**: `Set Q` is `Q → Prop`, a decision procedure
+for an arbitrary predicate is data that no function of the interface type
+`∀ s : Set Q, Decidable s.Nonempty` can supply computably (that interface
+is inhabited only by `Classical.propDecidable`).  `prune`'s `[dec]`
+parameter, `mergedEntry`'s `sInf`, and the Classical searches in
+max-collapse are all symptoms of the same representation choice.  The fix
+is a **Finset-based executable refinement** (`Exec.lean`, LANDED): the
+algorithm mirrored over `Finset Q` where every operation is structural; the
+rank bookkeeping (walk consolidation, green/red, domRank, priority, dense
+rerank) copies verbatim.  The proofs stay about the `Set`-based defs,
+linked by staged bridge theorems.  The old W1–W4 plan (retrofit
+computability into the Set defs) is superseded: W1's "supply the dec
+instance" is IMPOSSIBLE as stated, and W2/W3 would have changed the
+definitions the proofs are about.
 
-**What blocks it (4 items, in dependency order):**
+**Executable, for the record:** the `normalize` body (pure list
+arithmetic) and the rank-signal arithmetic of `prune` (already `List.minD`)
+port to the mirror verbatim; only the set operations need the Finset
+representation.
+
+**Historical W1–W4 analysis (superseded; kept for the record):**
 
 1. **W1 — the `Set.Nonempty` decidability instance (~20 lines).** For
    `Q` a Fintype with decidable `Tr` (a concrete NBA: `Tr` is a decidable
