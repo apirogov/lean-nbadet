@@ -2971,6 +2971,73 @@ private lemma k_never_red_dropσ
   rw [hrank_pos, hchain]
   exact hMdrop.trans (Nat.pred_le_pred hmerged_le)
 
+/-- **The landing engine** (k-never-red persistence route): any node `v'`
+    strictly right of the new σ-node `pos_i1` with rank below the OLD
+    boundary `mᵢ` forces a chain node `z ≤ v'` on the new σ-path whose rank
+    is `< k`: the landing (`walkUp_landing`) produces `z`; a `≥ k` rank
+    would, via `rankProfile_lt_kcutLast_lt_k`, contradict the boundary
+    equality `mᵢ = mᵢ₊₁` and Fact (3). -/
+private lemma k_never_red_landing
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
+    (_haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (_hinit : (acceptingRun nba w _haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i : ℕ)
+    (pos_i1 : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity)
+    (h_at_i1 : profileAtσ nba σs w _haccept ms0 _hinit htrans (i + 1)
+      = rankProfile (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1)
+    (h_fact3 : kcutLast k (profileAtσ nba σs w _haccept ms0 _hinit htrans (i + 1))
+      ≤ ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ))
+    (h_meq : kcutLast k (profileAtσ nba σs w _haccept ms0 _hinit htrans i)
+      = kcutLast k (profileAtσ nba σs w _haccept ms0 _hinit htrans (i + 1))) :
+    ∀ v' : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
+      ((pos_i1 : ℕ) < (v' : ℕ)) →
+      ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank v' : ℕ)
+        < kcutLast k (profileAtσ nba σs w _haccept ms0 _hinit htrans i) →
+      ∃ z : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
+        ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+          ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 ∧
+        ((z : ℕ) ≤ (v' : ℕ)) ∧
+        ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ) < k := by
+  intro v' hv'_lt hv'_le
+  have harity_pos : 1 ≤ (macroStateSeqσ nba σs ms0 w htrans
+      (i + 1)).comp.arity := by
+    have := pos_i1.isLt; omega
+  have hfuel : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity - 1 + 1
+      = (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity := by omega
+  -- the landing: the chain from the new σ-node reaches w ≤ v'
+  obtain ⟨z, hz_mem, hz_le, hz_rank⟩ :=
+    walkUp_landing (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp v'
+      ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity - 1) pos_i1
+      hv'_lt (by
+        have h3 := h_fact3
+        have hme := h_meq
+        omega)
+      (by have := v'.isLt; omega)
+  rw [hfuel] at hz_mem
+  have hmem_prof : ((macroStateSeqσ nba σs ms0 w htrans
+      (i + 1)).comp.rank z : ℕ) ∈ rankProfile
+      (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 := by
+    rw [rankProfile, List.mem_reverse]
+    exact hz_mem
+  -- the ≥k case contradicts the boundary engine
+  have hlt_cut : ((macroStateSeqσ nba σs ms0 w htrans
+      (i + 1)).comp.rank z : ℕ)
+      < kcutLast k (profileAtσ nba σs w _haccept ms0 _hinit htrans (i + 1)) := by
+    rw [← h_meq]
+    omega
+  refine ⟨z, hmem_prof, hz_le, ?_⟩
+  by_contra hge
+  push Not at hge
+  have hlt_k := rankProfile_lt_kcutLast_lt_k
+    (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 k
+    ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+    hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
+  omega
+
 /-- **The RC-case rank constraint** (k-never-red engine, det:1518–1532): if
     the run's successor entry `e_star` is the right child of `p`, then
     `rank p > k`.  `rank p < k` would give, by the ψ-exact survivor floor
@@ -3649,15 +3716,8 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
           ≤ ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ) := by
         rw [h_at_i1]
-        refine kcutLast_le_of_forall_le _ ?_
-        intro x hx
-        have hinc := rankProfile_strictly_increasing
-          (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1
-        have hlast := rankProfile_last
-          (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1
-        have hx_le := pairwise_lt_le_getLast hinc x hx
-        rw [hlast] at hx_le
-        simpa using hx_le
+        exact kcutLast_le_of_forall_le _
+          (rankProfile_elems_le (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1)
       -- The k-cut stability transfers to the boundary ranks: mᵢ = mᵢ₊₁.
       have h_meq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)
           = kcutLast k
@@ -3680,42 +3740,9 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
               ∈ rankProfile
                 (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 ∧
             ((z : ℕ) ≤ (v' : ℕ)) ∧
-            ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ) < k := by
-        intro v' hv'_lt hv'_le
-        have harity_pos : 1 ≤ (macroStateSeqσ nba σs ms0 w htrans
-            (i + 1)).comp.arity := by
-          have := pos_i1.isLt; omega
-        have hfuel : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity - 1 + 1
-            = (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity := by omega
-        -- the landing: the chain from the new σ-node reaches w ≤ v'
-        obtain ⟨z, hz_mem, hz_le, hz_rank⟩ :=
-          walkUp_landing (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp v'
-            ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity - 1) pos_i1
-            hv'_lt (by
-              have h3 := h_fact3
-              have hme := h_meq
-              omega)
-            (by have := v'.isLt; omega)
-        rw [hfuel] at hz_mem
-        have hmem_prof : ((macroStateSeqσ nba σs ms0 w htrans
-            (i + 1)).comp.rank z : ℕ) ∈ rankProfile
-            (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 := by
-          rw [rankProfile, List.mem_reverse]
-          exact hz_mem
-        -- the ≥k case contradicts the boundary engine
-        have hlt_cut : ((macroStateSeqσ nba σs ms0 w htrans
-            (i + 1)).comp.rank z : ℕ)
-            < kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)) := by
-          rw [← h_meq]
-          omega
-        refine ⟨z, hmem_prof, hz_le, ?_⟩
-        by_contra hge
-        push Not at hge
-        have hlt_k := rankProfile_lt_kcutLast_lt_k
-          (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 k
-          ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
-          hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
-        omega
+            ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ) < k :=
+        k_never_red_landing nba σs w haccept ms0 hinit htrans k i pos_i1
+          h_at_i1 h_fact3 h_meq
       -- The rank-provenance endgame: B carries the boundary rank mᵢ;
       -- its pre-slice entry is RC(B) at slot 2B+1 with rank mᵢ.
       -- mᵢ lies on the old profile (the k-cut's last element).

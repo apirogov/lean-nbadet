@@ -262,7 +262,6 @@ lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : Component Q poo
     rw [hl]; simp
   exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
-
 /-- Every rank on the `walkUp` chain from `i` comes from a node at position
     `≥ i` (the chain walks strictly rightward by `parent_right_of`). -/
 lemma walkUp_mem_rank_pos {poolSize : ℕ} (c : Component Q poolSize) :
