@@ -145,9 +145,29 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      sufficed).
   Also: the 4 `maxHeartbeats` pragmas (elaboration cost only) — revisit
   after the extraction.
-- **WP-EX (executable construction).** Make the transition computable and
-  package `determinize : NBA → DPA` — see § WP-EX below (the analysis is
-  done; the work is decidable-instance plumbing + the packaging).
+- **WP-EX (executable construction).** **MILESTONE 1 LANDED (Sep 28):**
+  `LeanNbadet/Determinize/Exec.lean` — the executable refinement over
+  `Finset Q`: `EEntry/ESlice/EComponent`, `imageE/leftUnionE/reducedSuccE/
+  leftChildE/rightChildE/stepE/pruneWalkE/pruneE/normalizeE/mergeSliceE/
+  transitionE`, with the rank bookkeeping copied verbatim from the abstract
+  defs.  `#eval` runs the thesis example through the whole transition, and
+  three `decide`-proved theorems (`ex_step`, `ex_prune`, `ex_transition`)
+  validate it against the hand-trace: SET sequence verbatim, consolidated
+  ranks = thesis minus 1 (0-based), normalized component (sets AND dense
+  ranks) verbatim, priority `2 = 2·1` (thesis `4 = 2·2`).  KEY DESIGN
+  FINDING (why a mirror, not a retrofit): `Set Q` is an opaque predicate;
+  `prune`'s `[dec : ∀ s : Set Q, Decidable s.Nonempty]` interface has NO
+  computable inhabitant (finiteness of Q does not make arbitrary predicates
+  decidable) — the data must carry its decidability, hence the Finset layer.
+  REMAINING: (a) the general `MergeSpec`/max-collapse mirror; (b) the bridge
+  theorems `stepE`/`pruneE`/… = the abstract defs (staged per step, via
+  `toFinset`/`setOf` round-trips); (c) the concrete-NBA wrapper
+  (`δ`/`F` from `nba.Tr`/`nba.accept` + decidable instances) and the
+  totality lemma; (d) package `determinize : NBA → DPA` (shared with WP-C).
+  OPTIONAL: differential testing vs an external reference implementation
+  (a C++ transcription of det:389–429/1139–1155/434–443), as a second
+  oracle AFTER the bridge — the thesis example remains the primary check;
+  an implementation that deviates from the thesis literals would mislead.
 - **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
   accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
   substantial proof effort; the König side is available in `Prelim/Konig`.

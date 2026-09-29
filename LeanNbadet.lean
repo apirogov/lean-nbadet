@@ -10,6 +10,7 @@ import LeanNbadet.Determinize.MergeTheory
 import LeanNbadet.Determinize.Normalize
 import LeanNbadet.Determinize.PruneFacts
 import LeanNbadet.Determinize.ComponentOf
+import LeanNbadet.Determinize.Exec
 import LeanNbadet.Determinize.Examples
 import LeanNbadet.Determinize.Correctness.Hpsi
 import LeanNbadet.Determinize.Correctness.Soundness
