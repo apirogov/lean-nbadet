@@ -54,7 +54,7 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      `ComponentOf.lean` (606: preSliceToComponent/msComponentTransition/
      transSliceM/initial state/priority parity).  Downstream files
      (Hpsi/Soundness/StepCtx/Examples/root) import all five.
-  2. **Decompose `k_never_redσ` (was 1927 lines; now 1669 after blocks 1–4).**
+  2. **Decompose `k_never_redσ` (was 1927 lines; now 1555 after blocks 1–4c).**
      Hypothesis-based blocks, mirroring the M4.4c pattern.  **DONE:**
      - block 1: the survivor floor `h_gt` → `k_never_red_survivor_gt`
        (`h34`, `h_not_mem`, `e_star`, `h_rho_star` → `∀ e' ∈ prune-slice,
@@ -70,19 +70,23 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
        `> k`, via C1 `lt_k_single` + the survivor floor);
      - block 4b: `k_never_red_merged_missing` (component-level:
        `k ∉ img(mergeSlice)`, via `mergedEntry_rank_mem`).
+     - block 4c: Fact (2σ) the dense-rerank drop → `k_never_red_dropσ`
+       (sequence-level, 172 lines incl. statement; bundle: `hne`,
+       `n_s`/`hn_s`, `hu_s_lt`, `hu_s_val`, `hk_lt_merged`, `hM_inj`
+       (the ℕ-indexed injectivity form, NOT Function.Injective on Fin),
+       `hMk`, `pos_i1`, `hfin_eq` (orientation: `⟨merged-slot, hu_s_lt⟩ =
+       pos_i1`); conclusion `rank pos_i1 ≤ pr[n_s].r − 1`).
      GOTCHAS hit: extracted lemmas need their stack order fixed
      (absorb before pos_split); `getElem`-hypothesis lemmas must take the
      bound proofs as explicit params (`hp2`/`hp21`); in-proof replacements
      must keep 6-space indent; docstrings must stay adjacent to their decls;
      a lemma mentioning a binder in its type needs that binder first
-     (`e_star` before `h_gt`); block-4's `h_gt` is the *e_star* floor.
+     (`e_star` before `h_gt`); block-4's `h_gt` is the *e_star* floor;
+     `_hinit`'s type references the accepting-run hypothesis — keep the
+     `_haccept`/`_hinit` names consistent inside the type; check whether a
+     carried hypothesis is the Fin-form or the ℕ-indexed form
+     (`ranks_injective_of_map_nodup` is ℕ-indexed).
      REMAINING blocks (extract in order):
-     (4c) `h_dropσ` (`rank pos_i1 ≤ α̃ − 1`, ~130 lines): the body is
-     self-contained given the bundle {`hu_s_lt` (merged-slot bound),
-     `hfin_eq` (pos_i1 = merged slot, a Fin equality mentioning hu_s_lt),
-     `hu_s_val`, `hk_lt_merged`, `hM_inj`, `hMk`, `h_arityσ`, `n_s`/`hn_s`};
-     the Fin-equality in the signature is the friction — pass the
-     components' rank facts in `msComponentTransition` form;
      (5) Fact (3) + `mᵢ = mᵢ₊₁`;
      (6) the landing engine ≥k exclusion;
      (7) the rank-provenance endgame + the residual kill `h_res`
