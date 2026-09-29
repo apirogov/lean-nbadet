@@ -54,7 +54,7 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      `ComponentOf.lean` (606: preSliceToComponent/msComponentTransition/
      transSliceM/initial state/priority parity).  Downstream files
      (Hpsi/Soundness/StepCtx/Examples/root) import all five.
-  2. **Decompose `k_never_redσ` (was 1927 lines; now 1555 after blocks 1–4c).**
+  2. **Decompose `k_never_redσ` (was 1927 lines; now 1515 after blocks 1–6).**
      Hypothesis-based blocks, mirroring the M4.4c pattern.  **DONE:**
      - block 1: the survivor floor `h_gt` → `k_never_red_survivor_gt`
        (`h34`, `h_not_mem`, `e_star`, `h_rho_star` → `∀ e' ∈ prune-slice,
@@ -86,16 +86,27 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      `_haccept`/`_hinit` names consistent inside the type; check whether a
      carried hypothesis is the Fin-form or the ℕ-indexed form
      (`ranks_injective_of_map_nodup` is ℕ-indexed).
+     - block 5: `h_fact3` simplified to `kcutLast_le_of_forall_le` +
+       the EXISTING `rankProfile_elems_le` (no new RankTree lemma needed —
+       check for existing generic lemmas before adding!); `h_meq` stays
+       inline (2 lines);
+     - block 6: the landing engine → `k_never_red_landing` (68 lines;
+       bundle `h_at_i1`/`h_fact3`/`h_meq`/`pos_i1`; conclusion: any node
+       right of `pos_i1` with rank `< mᵢ` lands a `< k` chain node
+       `z ≤ v'`).
      REMAINING blocks (extract in order):
-     (5) Fact (3) + `mᵢ = mᵢ₊₁`;
-     (6) the landing engine ≥k exclusion;
      (7) the rank-provenance endgame + the residual kill `h_res`
      (the big one: `h_res`'s explicit ∀-statement is the extraction
-     boundary; ~30 enclosing fvars);
-     (8) the mᵢ-entry case split (the final `by_cases hRCB`).
+     boundary; ~30 enclosing fvars: n_s/hn_s, hB_*, h_dropσ, h_fact3,
+     h_meq, h_land_lt_k, h_at_i1, h_grp_gt, hM_inj/hMk, hpsiσ machinery,
+     hstable/hdom_ev/hfrozen_ev — discover statically);
+     (8) the mᵢ-entry case split (the final `by_cases hRCB`; consumes
+     h_res + h_dropσ).
      One block per build/commit cycle; enclosing fvars discovered
      statically (collect `have`/`obtain`/`set` bindings before the block
-     and grep the body).
+     and grep the body).  GOTCHA: extracted lemmas whose types mention the
+     accepting-run/init binders must reference the UNDERSCORED names
+     (`profileAtσ nba σs w _haccept ms0 _hinit htrans`) consistently.
   Also: the 4 `maxHeartbeats` pragmas (elaboration cost only) — revisit
   after the extraction.
 - **WP-EX (executable construction).** Make the transition computable and
