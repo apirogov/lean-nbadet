@@ -3243,6 +3243,48 @@ private lemma k_never_red_pos_split
             (hcon m (by omega) hm2 hmlen))).elim
 
 
+/-- **The maximal nonempty slot below a bound** (generic slice fact, the
+    k-never-red case-3 descent): if some nonempty position lies strictly
+    between `lo` and `k₀` (exclusive) in `L`, then there is a MAXIMAL such
+    position.  Proof: descending induction on `k₀`. -/
+private lemma exists_max_nonempty_le (L : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (lo k₀ : ℕ)
+    (h : ∃ m, lo < m ∧ m ≤ k₀ ∧
+      ∃ hm : m < L.length, (L[m]'hm).s.Nonempty) :
+    ∃ m, lo < m ∧ m ≤ k₀ ∧
+      (∃ hm : m < L.length, (L[m]'hm).s.Nonempty) ∧
+      (∀ m', m < m' → m' ≤ k₀ →
+        ∀ hm' : m' < L.length, ¬((L[m']'hm').s.Nonempty)) := by
+  revert h
+  induction k₀ with
+  | zero =>
+    intro hex
+    obtain ⟨m, hm1, hm2, _, _⟩ := hex
+    omega
+  | succ k₁ ih =>
+    intro hex
+    by_cases htop : ∃ hm : k₁ + 1 < L.length, (L[k₁+1]'hm).s.Nonempty
+    · refine ⟨k₁+1, ?_, by omega, htop, ?_⟩
+      · obtain ⟨mm, hmm1, hmm2, _, _⟩ := hex; omega
+      · intro m' hm'1 hm'2 hm'len hcon
+        omega
+    · obtain ⟨mm, hmm1, hmm2, hmm3⟩ := hex
+      have hmm2' : mm ≤ k₁ := by
+        rcases Nat.lt_or_ge mm (k₁+1) with hlt' | hge'
+        · omega
+        · have heq'' : mm = k₁ + 1 := by omega
+          subst heq''
+          exact absurd hmm3 htop
+      obtain ⟨m'', hm1'', hm2'', hm3'', hm4''⟩ := ih ⟨mm, hmm1, hmm2', hmm3⟩
+      refine ⟨m'', hm1'', by omega, hm3'', ?_⟩
+      intro m' hm'1 hm'2 hm'len hcon
+      rcases Nat.lt_or_ge m' (k₁+1) with hlt' | hge'
+      · exact hm4'' m' hm'1 (by omega) hm'len hcon
+      · have heq' : m' = k₁ + 1 := by omega
+        subst heq'
+        exact htop ⟨hm'len, hcon⟩
+
 /-- **The survivor floor of the run's successor entry (the `h_gt` fact of
     the k-never-red engine, det:1518–1532):** if `k` is red (so
     `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
@@ -4582,40 +4624,9 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
                   (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
                     (w i)).length,
                 ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i))[m']'hm').s.Nonempty)) := by
-          intro k₀
-          induction k₀ with
-          | zero => intro _ hex; obtain ⟨m, hm1, hm2, _, _⟩ := hex; omega
-          | succ k₁ ih =>
-            intro hk₁ hex
-            have hk1L : k₁ + 1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i)).length := by
-              rw [hlen_step]; have := B.isLt; omega
-            by_cases htop : ∃ hm : k₁ + 1 <
-                (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i)).length,
-              ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i))[k₁+1]'hm).s.Nonempty
-            · refine ⟨k₁+1, ?_, by omega, htop, ?_⟩
-              · obtain ⟨mm, hmm1, hmm2, _, _⟩ := hex; omega
-              · intro m' hm'1 hm'2 hm'len hcon
-                omega
-            · obtain ⟨mm, hmm1, hmm2, hmm3⟩ := hex
-              have hmm2' : mm ≤ k₁ := by
-                rcases Nat.lt_or_ge mm (k₁+1) with hlt' | hge'
-                · omega
-                · have heq'' : mm = k₁ + 1 := by omega
-                  subst heq''
-                  exact absurd hmm3 htop
-              obtain ⟨m'', hm1'', hm2'', hm3'', hm4''⟩ := ih (by omega)
-                ⟨mm, hmm1, hmm2', hmm3⟩
-              refine ⟨m'', hm1'', by omega, hm3'', ?_⟩
-              intro m' hm'1 hm'2 hm'len hcon
-              rcases Nat.lt_or_ge m' (k₁+1) with hlt' | hge'
-              · exact hm4'' m' hm'1 (by omega) hm'len hcon
-              · have heq' : m' = k₁ + 1 := by omega
-                subst heq'
-                exact htop ⟨hm'len, hcon⟩
+                    (w i))[m']'hm').s.Nonempty)) :=
+          fun k₀ _ hk => exists_max_nonempty_le (step nba
+            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) lo k₀ hk
         obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2*(B:ℕ)) (by omega)
           (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
               exact ⟨m₀, hm01, by omega, hm03⟩)
