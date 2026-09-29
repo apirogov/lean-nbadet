@@ -390,4 +390,208 @@ lemma coe_reducedSuccE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
       (by have har := h.arity_eq; have := i.isLt; omega) i.isLt]
   all_goals rfl
 
+/-- `leftChildE` computes `leftChild` (under the accept-set correspondence
+    `↑F = nba.accept`). -/
+lemma coe_leftChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(leftChildE δ F cE i x) = leftChild nba c (Fin.cast h.arity_eq.symm i) x := by
+  unfold leftChildE leftChild
+  rw [Finset.coe_inter, coe_reducedSuccE δ hδ c cE h i x, hF]
+
+/-- `rightChildE` computes `rightChild`. -/
+lemma coe_rightChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(rightChildE δ F cE i x) = rightChild nba c (Fin.cast h.arity_eq.symm i) x := by
+  unfold rightChildE rightChild
+  rw [Finset.coe_sdiff, coe_reducedSuccE δ hδ c cE h i x, hF]
+
+/-- **Bridge (stage 2, `step`): `stepE` computes `step`.**  The flatMap over
+    the arity ranges corresponds pointwise: the left/right children transport
+    by `coe_leftChildE`/`coe_rightChildE`, the fresh ranks agree
+    syntactically, the inherited ranks by `ComponentCorr.rank_eq`. -/
+theorem step_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (x : Symbol) :
+    (stepE δ F cE x).map toPre = step nba c x := by
+  unfold stepE step
+  rw [List.map_flatMap, show List.range cE.arity = List.range c.arity from by rw [h.arity_eq]]
+  refine List.flatMap_congr (fun n hn => ?_)
+  have hnC : n < c.arity := List.mem_range.mp hn
+  have hnE : n < cE.arity := by have har := h.arity_eq; omega
+  rw [dif_pos hnE, dif_pos hnC]
+  simp only [List.map_cons, List.map_nil]
+  have e1 : toPre ⟨leftChildE δ F cE ⟨n, hnE⟩ x, poolSize + n⟩ =
+      (⟨leftChild nba c ⟨n, hnC⟩ x, poolSize + n⟩ : PreEntry Q) := by
+    apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+    · exact coe_leftChildE δ hδ F hF c cE h ⟨n, hnE⟩ x
+    · rfl
+  have e2 : toPre ⟨rightChildE δ F cE ⟨n, hnE⟩ x,
+      (cE.rank ⟨n, hnE⟩ : ℕ)⟩ =
+      (⟨rightChild nba c ⟨n, hnC⟩ x, (c.rank ⟨n, hnC⟩ : ℕ)⟩ : PreEntry Q) := by
+    apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+    · exact coe_rightChildE δ hδ F hF c cE h ⟨n, hnE⟩ x
+    · exact h.rank_eq n hnC hnE
+  rw [e1, e2]
+
+/-! ## Bridge (stage 3): the prune walk and prune
+
+The decision-case-split: the abstract walk tests `Set.Nonempty` on a
+coerced set, the executable walk tests `Finset.Nonempty`; they agree by
+`Finset.coe_nonempty`. -/
+
+/-- Coercion of the walk accumulator. -/
+def toResult (acc : PruneWalkResultE Q) : PruneWalkResult Q :=
+  { sliceRev := acc.sliceRev.map toPre
+  , ranksAtEmpty := acc.ranksAtEmpty
+  , imgAlphaHat := acc.imgAlphaHat }
+
+/-- **Bridge (stage 3, walk): `pruneWalkE` computes `pruneWalk`**, for ANY
+    abstract decidability instance (every `Decidable` value decides its
+    proposition correctly, so the branch choices agree). -/
+theorem pruneWalk_bridge (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    ∀ (ps : ESlice Q) (held : Option (EEntry Q)) (trailing : List ℕ)
+      (acc : PruneWalkResultE Q),
+    toResult (pruneWalkE ps held trailing acc) =
+      pruneWalk (ps.map toPre) (held.map toPre) trailing (toResult acc)
+        (dec := dec) := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro held trailing acc
+    cases held with
+    | none => rfl
+    | some e => rfl
+  | cons e rest ih =>
+    intro held trailing acc
+    rw [pruneWalkE.eq_def, pruneWalk.eq_def]
+    simp only [List.map_cons]
+    cases held with
+    | none =>
+      by_cases hne : e.s.Nonempty
+      · have hne' : (toPre e).s.Nonempty := Finset.coe_nonempty.mpr hne
+        rw [if_pos hne, if_pos hne']
+        exact ih (some e) [] _
+      · have hne' : ¬ (toPre e).s.Nonempty := fun h => hne (Finset.coe_nonempty.mp h)
+        rw [if_neg hne, if_neg hne']
+        exact ih none (e.r :: trailing) _
+    | some h =>
+      by_cases hne : e.s.Nonempty
+      · have hne' : (toPre e).s.Nonempty := Finset.coe_nonempty.mpr hne
+        rw [if_pos hne, if_pos hne']
+        exact ih (some e) [] _
+      · have hne' : ¬ (toPre e).s.Nonempty := fun h => hne (Finset.coe_nonempty.mp h)
+        rw [if_neg hne, if_neg hne']
+        exact ih (some h) (e.r :: trailing) _
+
+/-- Coercion of the prune result. -/
+def toPruneResult (r : PruneResultE Q) : PruneResult Q :=
+  { slice := r.slice.map toPre, green := {n : ℕ | n ∈ r.green}
+  , red := {n : ℕ | n ∈ r.red}
+  , domRank := r.domRank, priority := r.priority }
+
+/-- Mapping `toPre` preserves the rank list. -/
+lemma map_toPre_r (l : ESlice Q) : (l.map toPre).map (·.r) = l.map (·.r) := by
+  induction l with
+  | nil => rfl
+  | cons a t ih => simp only [List.map_cons, List.cons.injEq, ih, and_true]; rfl
+
+/-- **Bridge (stage 3, prune): `pruneE` computes `prune`.**  The walk
+    bridge transfers to the walk-result projections; the signal arithmetic
+    (green/red/`minD`/priority) is representation-independent. -/
+theorem prune_bridge [Fintype Q]
+    (dec : ∀ s : Set Q, Decidable s.Nonempty) (ps : ESlice Q) :
+    toPruneResult (pruneE ps) = prune (ps.map toPre) (dec := dec) := by
+  have hw := pruneWalk_bridge dec ps none [] ⟨[], [], []⟩
+  have h1 : (pruneWalkE ps none [] (⟨[], [], []⟩ : PruneWalkResultE Q)).sliceRev.map toPre
+      = (pruneWalk (ps.map toPre) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+          (dec := dec)).sliceRev := by
+    have := congrArg PruneWalkResult.sliceRev hw
+    simpa only [toResult, Option.map_none, List.map_nil] using this
+  have h2 : (pruneWalkE ps none [] (⟨[], [], []⟩ : PruneWalkResultE Q)).ranksAtEmpty
+      = (pruneWalk (ps.map toPre) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+          (dec := dec)).ranksAtEmpty := by
+    have := congrArg PruneWalkResult.ranksAtEmpty hw
+    simpa only [toResult, Option.map_none, List.map_nil] using this
+  have h3 : (pruneWalkE ps none [] (⟨[], [], []⟩ : PruneWalkResultE Q)).imgAlphaHat
+      = (pruneWalk (ps.map toPre) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+          (dec := dec)).imgAlphaHat := by
+    have := congrArg PruneWalkResult.imgAlphaHat hw
+    simpa only [toResult, Option.map_none, List.map_nil] using this
+  have h4 : (pruneWalkE ps none [] (⟨[], [], []⟩ : PruneWalkResultE Q)).sliceRev.reverse.map (·.r)
+      = (pruneWalk (ps.map toPre) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+          (dec := dec)).sliceRev.reverse.map (·.r) := by
+    have h := congrArg (fun (l : List (PreEntry Q)) => l.map (·.r))
+      (congrArg List.reverse h1)
+    rw [List.map_reverse, map_toPre_r, ← List.map_reverse] at h
+    exact h
+  unfold pruneE prune toPruneResult
+  dsimp only
+  rw [List.map_reverse, h1, h4, h2, h3]
+
+/-! ## Bridge (stage 4): merge (identity) and the full transition -/
+
+/-- **Bridge (stage 4, merge): the identity mergeE computes the identity
+    `mergeSlice`** (`mergeSlice_identity`). -/
+theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
+    (mergeSliceE ps).map toPre =
+      mergeSlice (ps.map toPre)
+        (identityMergeSpec (ps.map toPre) k (by rw [List.length_map]; exact hne)) := by
+  rw [mergeSliceE]
+  exact (mergeSlice_identity _).symm
+
+/-- **Bridge (stage 4, transition): the full executable transition computes
+    `step → prune → merge (identity) → normalize`**, with the emitted priority
+    equal to the abstract `prune`'s priority.  `hpos` is the transition
+    hypothesis (the pruned slice is nonempty — the same role as `htrans`). -/
+theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (x : Symbol)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty)
+    (hpos : 0 < (prune (step nba c x) (dec := dec)).slice.length) :
+    (transitionE δ F cE x).1.map toPre
+      = normalize (mergeSlice (prune (step nba c x) (dec := dec)).slice
+          (identityMergeSpec (prune (step nba c x) (dec := dec)).slice
+            (prune (step nba c x) (dec := dec)).domRank hpos)) ∧
+    (transitionE δ F cE x).2 = (prune (step nba c x) (dec := dec)).priority := by
+  have hs := step_bridge δ hδ F hF c cE h x
+  have hp := prune_bridge dec (stepE δ F cE x)
+  rw [hs] at hp
+  have hslice : (pruneE (stepE δ F cE x)).slice.map toPre
+      = (prune (step nba c x) (dec := dec)).slice :=
+    congrArg PruneResult.slice hp
+  have hprio : (pruneE (stepE δ F cE x)).priority
+      = (prune (step nba c x) (dec := dec)).priority :=
+    congrArg PruneResult.priority hp
+  have hneE : 0 < (pruneE (stepE δ F cE x)).slice.length := by
+    by_contra h0
+    rw [not_lt, Nat.le_zero] at h0
+    have := congrArg List.length hslice
+    simp only [List.length_map] at this
+    rw [h0] at this
+    omega
+  have hm := mergeSlice_bridge (pruneE (stepE δ F cE x)).slice
+    (prune (step nba c x) (dec := dec)).domRank hneE
+  have hn := normalize_bridge (mergeSliceE (pruneE (stepE δ F cE x)).slice)
+  constructor
+  · rw [transitionE]
+    dsimp only
+    rw [hn, hm, mergeSlice_identity, hslice, mergeSlice_identity hpos]
+  · rw [transitionE]
+    dsimp only
+    exact hprio
+
 end LeanNbadet.Determinize.Exec

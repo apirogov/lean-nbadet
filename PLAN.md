@@ -168,15 +168,31 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     correspondence `q' ∈ δ q x ↔ nba.Tr q x q'`), the
     `ComponentCorr` bundle (arity/sets/ranks), `coe_leftUnionE`,
     `coe_reducedSuccE`.
-  REMAINING: (a2) `leftChildE`/`rightChildE` bridges (need
-  `↑F = nba.accept`) and the `stepE` bridge (the flatMap/arity-cast
-  correspondence — fiddliest part of stage 2); (b2) the `pruneWalkE`/
-  `pruneE` bridge (stage 3: the branch test `Set.Nonempty (↑fs) ↔
-  Finset.Nonempty fs`, case-split against the abstract `if`); (c) the
-  merge bridge (identity first, then the `MergeSpec`/max-collapse
-  mirror); (d) the concrete-NBA wrapper (`δ`/`F` from `nba.Tr`/
-  `nba.accept` + decidable instances) and the totality lemma; (e) package
-  `determinize : NBA → DPA` (shared with WP-C).
+  - stage 2 DONE: `coe_leftChildE`/`coe_rightChildE` (under
+    `↑F = nba.accept`) and **`step_bridge`** (the flatMap/arity-cast
+    correspondence: `List.map_flatMap` + `List.flatMap_congr` + `dif_pos`
+    + the per-entry `congrArg₂` transport).
+  - stage 3 DONE: **`pruneWalk_bridge`** (for ANY abstract decidability
+    instance — every `Decidable` decides its proposition correctly, so the
+    branch choices agree; the tests link by `Finset.coe_nonempty`; the
+    unfolding needs `rw [.eq_def]` + `dsimp only` for the match iota, and
+    `Option.map toPre held` cased first) and **`prune_bridge`** (projected
+    walk equalities + the representation-independent signal arithmetic;
+    abstract `green`/`red` are `Set ℕ` — the coercion is a set
+    comprehension).
+  - stage 4 DONE: `mergeSlice_bridge` (identity merge via
+    `mergeSlice_identity`) and **`transition_bridge`** — the full
+    executable transition computes
+    `normalize (mergeSlice (prune (step …)))` with the same priority;
+    the dependent-spec rewrite needed `mergeSlice_identity` on both
+    sides BEFORE the slice rewrite (non-dependent position).
+  THE WP-EX CORE IS COMPLETE: the Finset mirror provably computes the
+  abstract pipeline end-to-end for one transition.
+  REMAINING: (d) the concrete-NBA wrapper (`δ`/`F` from `nba.Tr`/
+  `nba.accept` + decidable instances) and the totality lemma;
+  (e) multi-step `runE` + iterating the bridge; (f) package
+  `determinize : NBA → DPA` (shared with WP-C); (g) optional: the general
+  `MergeSpec`/max-collapse mirror (the identity bridge is done).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;
