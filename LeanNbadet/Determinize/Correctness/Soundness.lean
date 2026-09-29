@@ -3285,6 +3285,128 @@ private lemma exists_max_nonempty_le (L : PreSlice Q)
         subst heq'
         exact htop ⟨hm'len, hcon⟩
 
+/-- **The case-3 residual of the k-never-red endgame** (`h_res3`): if the
+    rank-`mᵢ` entry `2B+1` is empty, and all entries strictly between a
+    `e_star`-slot `lo < 2B+1` and `2B+1` include a nonempty one, then the
+    maximal such nonempty entry's survivor is a witness `v''` for the
+    (recursive) residual kill `h_res` — re-invoked at the smaller slot. -/
+private lemma k_never_red_res3
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i : ℕ)
+    (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
+    (hB_slot_lt : 2*(B:ℕ)+1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length)
+    (n_s : ℕ)
+    (h_res : ∀ (t : ℕ), (ht : t < (step nba
+    (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length) →
+    (htle : t ≤ 2*(B:ℕ)+1) →
+    (htne : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))[t]'ht).s.Nonempty) →
+    ∀ n_v : ℕ, (hnv : n_v < (prune (step nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice.length) →
+    (hnslt : n_s < n_v) →
+    (hrle : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_v]'hnv).r
+      ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) →
+    (hset : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_v]'hnv).s =
+      ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))[t]'ht).s) →
+    False)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (e_s : PreEntry Q) (he_s_s : e_s.s = e_star.s)
+    (hn_s : n_s < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length)
+    (hn_s_eq : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[n_s]'hn_s) = e_s)
+    (hB_r : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))[2*(B:ℕ)+1]'hB_slot_lt).r
+        = kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) :
+    ∀ lo : ℕ, lo < 2*(B:ℕ)+1 →
+  (∃ hlo' : lo < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i)).length,
+    ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[lo]'hlo') = e_star) →
+  ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
+  (∃ m, lo < m ∧ m < 2*(B:ℕ)+1 ∧ ∃ hm : m <
+    (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i)).length,
+    ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[m]'hm).s.Nonempty) → False := by
+  intro lo hlo hlo_star hj_empty hbet
+  -- the largest nonempty slot strictly between lo and 2B+1:
+  -- descend from 2B; the first nonempty from the top is the max.
+  have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2*(B:ℕ) →
+      (∃ m, lo < m ∧ m ≤ k₀ ∧ ∃ hm : m <
+          (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i)).length,
+        ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))[m]'hm).s.Nonempty) →
+      ∃ m, lo < m ∧ m ≤ k₀ ∧
+        (∃ hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i)).length,
+          ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))[m]'hm).s.Nonempty) ∧
+        (∀ m', m < m' → m' ≤ k₀ → ∀ hm' : m' <
+            (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+              (w i)).length,
+          ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+              (w i))[m']'hm').s.Nonempty)) :=
+    fun k₀ _ hk => exists_max_nonempty_le (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) lo k₀ hk
+  obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2*(B:ℕ)) (by omega)
+    (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
+        exact ⟨m₀, hm01, by omega, hm03⟩)
+  -- the absorber: the m-entry's survivor has rank ≤ mᵢ
+  obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
+    prune_survivor_le_of_empty_between
+      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) m
+      (2*(B:ℕ)+1) hm hB_slot_lt (by omega) hmne hj_empty
+      (by intro m'' hm''1 hm''2 hm''len hcon
+          exact hmaxi m'' hm''1 (by omega) hm''len hcon)
+  have h_slice : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice =
+      (pruneWalk (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) none []
+        (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    simp only [prune]
+  have hs_prune : s ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice := by
+    rw [h_slice]; exact List.mem_reverse.mpr hs_mem
+  obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp hs_prune
+  have hv''_ord : n_s < v'' := by
+    have hstep_disj := step_pairwise_disjoint nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+    have hps_star : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_s]'hn_s).s = e_star.s :=
+      (congrArg PreEntry.s hn_s_eq).trans he_s_s
+    obtain ⟨hlo'', hlo_get⟩ := hlo_star
+    have hv''_set : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[v'']'hv''_lt).s =
+      ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))[m]'hm).s := by
+      rw [hv''_eq]; exact hs_set
+    exact prune_survivor_index_lt
+      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hstep_disj
+      hlo'' hm (by omega) (by rw [hlo_get]; exact hne_star) hmne
+      hn_s hv''_lt (by rw [hps_star, hlo_get]) hv''_set
+  have hrle'' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[v'']'hv''_lt).r
+      ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+    have h1 := hs_rle
+    have h2 := hB_r
+    have h3 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[v'']'hv''_lt).r = s.r := by
+      rw [hv''_eq]
+    omega
+  exact (h_res m hm (by omega) hmne v'' hv''_lt hv''_ord hrle''
+  (by rw [hv''_eq]; exact hs_set)).elim
+
+
 /-- **The survivor floor of the run's successor entry (the `h_gt` fact of
     the k-never-red engine, det:1518–1532):** if `k` is red (so
     `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
@@ -4605,74 +4727,9 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i)).length,
             ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))[m]'hm).s.Nonempty) → False := by
-        intro lo hlo hlo_star hj_empty hbet
-        -- the largest nonempty slot strictly between lo and 2B+1:
-        -- descend from 2B; the first nonempty from the top is the max.
-        have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2*(B:ℕ) →
-            (∃ m, lo < m ∧ m ≤ k₀ ∧ ∃ hm : m <
-                (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i)).length,
-              ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i))[m]'hm).s.Nonempty) →
-            ∃ m, lo < m ∧ m ≤ k₀ ∧
-              (∃ hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i)).length,
-                ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i))[m]'hm).s.Nonempty) ∧
-              (∀ m', m < m' → m' ≤ k₀ → ∀ hm' : m' <
-                  (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                    (w i)).length,
-                ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                    (w i))[m']'hm').s.Nonempty)) :=
-          fun k₀ _ hk => exists_max_nonempty_le (step nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) lo k₀ hk
-        obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2*(B:ℕ)) (by omega)
-          (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
-              exact ⟨m₀, hm01, by omega, hm03⟩)
-        -- the absorber: the m-entry's survivor has rank ≤ mᵢ
-        obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
-          prune_survivor_le_of_empty_between
-            (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) m
-            (2*(B:ℕ)+1) hm hB_slot_lt (by omega) hmne hj_empty
-            (by intro m'' hm''1 hm''2 hm''len hcon
-                exact hmaxi m'' hm''1 (by omega) hm''len hcon)
-        have h_slice : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice =
-            (pruneWalk (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) none []
-              (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
-          simp only [prune]
-        have hs_prune : s ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice := by
-          rw [h_slice]; exact List.mem_reverse.mpr hs_mem
-        obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp hs_prune
-        have hv''_ord : n_s < v'' := by
-          have hstep_disj := step_pairwise_disjoint nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
-          have hps_star : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[n_s]'hn_s).s = e_star.s :=
-            (congrArg PreEntry.s hn_s_eq).trans he_s_s
-          obtain ⟨hlo'', hlo_get⟩ := hlo_star
-          have hv''_set : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[v'']'hv''_lt).s =
-            ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))[m]'hm).s := by
-            rw [hv''_eq]; exact hs_set
-          exact prune_survivor_index_lt
-            (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hstep_disj
-            hlo'' hm (by omega) (by rw [hlo_get]; exact hne_star) hmne
-            hn_s hv''_lt (by rw [hps_star, hlo_get]) hv''_set
-        have hrle'' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[v'']'hv''_lt).r
-            ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
-          have h1 := hs_rle
-          have h2 := hB_r
-          have h3 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[v'']'hv''_lt).r = s.r := by
-            rw [hv''_eq]
-          omega
-        exact (h_res m hm (by omega) hmne v'' hv''_lt hv''_ord hrle''
-        (by rw [hv''_eq]; exact hs_set)).elim
+              (w i))[m]'hm).s.Nonempty) → False :=
+        k_never_red_res3 nba σs w haccept ms0 hinit htrans k i B hB_slot_lt n_s
+          h_res e_star hne_star e_s he_s_s hn_s hn_s_eq hB_r
       -- The mᵢ-rank's holder case split (rank-provenance):
       by_cases hRCB : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty
