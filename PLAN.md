@@ -94,6 +94,15 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
        bundle `h_at_i1`/`h_fact3`/`h_meq`/`pos_i1`; conclusion: any node
        right of `pos_i1` with rank `< mᵢ` lands a `< k` chain node
        `z ≤ v'`).
+     - block 7-partial: the case-3 descend helper extracted as the GENERIC
+       slice lemma `exists_max_nonempty_le` (a nonempty slot strictly
+       between `lo` and `k₀` admits a maximal one; descending induction);
+       `h_res`'s inline frozen-surjectivity replaced by the existing
+       `pruned_ranks_dense_of_lt_k`.  Also identified: `h_res3`'s bundle
+       is {B, n_s, e_star, hne_star, hn_s, e_s, hn_s_eq, he_s_s,
+       hB_slot_lt, hB_r, h_res (the recursive 17-line type)} — extractable
+       but net-zero in lines (isolation value only; the body recursively
+       invokes h_res at the smaller witness).
      REMAINING blocks (extract in order):
      (7) the rank-provenance endgame + the residual kill `h_res`
      (the big one, 763-line body; its explicit ∀-statement is the
