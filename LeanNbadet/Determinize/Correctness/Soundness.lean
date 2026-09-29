@@ -2727,6 +2727,80 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [kcutLast_eq_of_profileEqk (h_to_j₀ i hi)]
   exact h_lt₀
 
+/-- **The merged-group floor** (k-never-red Fact 2σ, part 1): under the
+    survivor floor `h_gt` and `k ∉ img(α̃)`, every member of the pruned slot
+    `n_s`'s C1/merge group carries rank `> k` (a member with rank `< k`
+    would be a C1 singleton, hence `n_s` itself, whose survivor rank is
+    `> k` by `h_gt`; a member with rank `k` would put `k` back in the
+    pruned image). -/
+private lemma k_never_red_grp_gt
+    {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (k : ℕ) (σs : MergeStrategy Q)
+    (hne : 0 < (prune (step nba c x)).slice.length)
+    (hdom_eq : (prune (step nba c x)).domRank = k)
+    (h_not_mem : k ∉ (prune (step nba c x)).slice.map (·.r))
+    (e_star : PreEntry Q)
+    (h_gt : ∀ e' ∈ (prune (step nba c x)).slice, e'.s = e_star.s → k < e'.r)
+    (n_s : ℕ) (hn_s : n_s < (prune (step nba c x)).slice.length)
+    (hs_set : ((prune (step nba c x)).slice[n_s]'hn_s).s = e_star.s) :
+    ∀ i' : Fin ((prune (step nba c x)).slice.length),
+      (stepMergeSpec nba c x σs hne).grp i' = (stepMergeSpec nba c x σs hne).grp ⟨n_s, hn_s⟩ →
+      k < ((prune (step nba c x)).slice[i']'i'.isLt).r := by
+  intro i' hig
+  by_contra hle
+  have hmem' : ((prune (step nba c x)).slice[i']'i'.isLt).r ∈
+      (prune (step nba c x)).slice.map (·.r) :=
+    List.mem_map.mpr ⟨((prune (step nba c x)).slice[i']'i'.isLt), List.getElem_mem i'.isLt, rfl⟩
+  have hne_k : ((prune (step nba c x)).slice[i']'i'.isLt).r ≠ k := by
+    intro h
+    rw [h] at hmem'
+    exact h_not_mem hmem'
+  rcases Nat.lt_or_ge ((prune (step nba c x)).slice[i']'i'.isLt).r k with hlt' | hge'
+  · -- rank < k: C1 singleton, so i' = n_s, whose rank is > k
+    have hsingle := (stepMergeSpec nba c x σs hne).lt_k_single i' (Nat.lt_of_lt_of_eq hlt' hdom_eq.symm)
+      ⟨n_s, hn_s⟩ hig.symm
+    have hfin : (⟨n_s, hn_s⟩ : Fin ((prune (step nba c x)).slice.length)) = i' := Fin.ext hsingle
+    subst hfin
+    exact hle (h_gt _ (List.getElem_mem hn_s)
+      hs_set)
+  · -- rank ≥ k with r ≤ k gives r = k, contradicting k ∉ the image
+    omega
+
+/-- **The merged-image misses `k`** (k-never-red Fact 2σ, part 2): a merged
+    rank equal to `k` would come from a group member of rank `k`
+    (`mergedEntry_rank_mem`), contradicting `k ∉ img(α̃)`. -/
+private lemma k_never_red_merged_missing
+    {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) (k : ℕ) (σs : MergeStrategy Q)
+    (hne : 0 < (prune (step nba c x)).slice.length)
+    (h_not_mem : k ∉ (prune (step nba c x)).slice.map (·.r)) :
+    k ∉ (mergeSlice (prune (step nba c x)).slice
+      (stepMergeSpec nba c x σs hne)).map (·.r) := by
+  intro hmem
+  obtain ⟨idx, hidx, hidx_r⟩ := List.mem_iff_getElem.mp hmem
+  have hidx_len : (idx : ℕ) < (mergeSlice (prune (step nba c x)).slice (stepMergeSpec nba c x σs hne)).length := by
+    rw [List.length_map] at hidx
+    exact hidx
+  have hidx_grp : (idx : ℕ) < (stepMergeSpec nba c x σs hne).grpMax + 1 := by
+    rw [← mergeSlice_length]
+    exact hidx_len
+  have hMent := mergeSlice_getElem (stepMergeSpec nba c x σs hne)
+    ⟨(idx : ℕ), hidx_grp⟩ hidx_len
+  have hmap_idx : ((mergeSlice (prune (step nba c x)).slice (stepMergeSpec nba c x σs hne)).map (·.r))[idx]'hidx
+      = ((mergeSlice (prune (step nba c x)).slice (stepMergeSpec nba c x σs hne))[idx]'hidx_len).r := by
+    simp only [List.getElem_map]
+  obtain ⟨i'', hi''grp, hi''r⟩ := mergedEntry_rank_mem
+    (stepMergeSpec nba c x σs hne)
+    ⟨(idx : ℕ), hidx_grp⟩
+  have hk_mem : ((prune (step nba c x)).slice[i'']'i''.isLt).r
+      ∈ (prune (step nba c x)).slice.map (·.r) :=
+    List.mem_map.mpr ⟨((prune (step nba c x)).slice[i'']'i''.isLt), List.getElem_mem i''.isLt, rfl⟩
+  have hkey : ((prune (step nba c x)).slice[i'']'i''.isLt).r = k := by
+    rw [← hi''r, ← congrArg PreEntry.r hMent, ← hmap_idx]
+    exact hidx_r
+  rw [hkey] at hk_mem
+  exact h_not_mem hk_mem
+
 /-- **The RC-case rank constraint** (k-never-red engine, det:1518–1532): if
     the run's successor entry `e_star` is the right child of `p`, then
     `rank p > k`.  `rank p < k` would give, by the ψ-exact survivor floor
@@ -3298,40 +3372,10 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hM_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup
         (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
         (ranks_injective_of_map_nodup h_pr_nodup))
-      -- every member of e_s's group has rank > k
-      have hgrp_gt : ∀ i' : Fin ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice.length),
-          (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne).grp i'
-            = (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne).grp ⟨n_s, hn_s⟩ →
-          k < ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i']'i'.isLt).r := by
-        intro i' hig
-        by_contra hle
-        have hmem' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i']'i'.isLt).r ∈
-            (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice.map (·.r) :=
-          List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i']'i'.isLt), List.getElem_mem i'.isLt, rfl⟩
-        have hne_k : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i']'i'.isLt).r ≠ k := by
-          intro h
-          rw [h] at hmem'
-          exact h_hat_not hmem'
-        rcases Nat.lt_or_ge ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i']'i'.isLt).r k with hlt' | hge'
-        · -- rank < k: C1 singleton, so i' = n_s, whose rank is > k
-          have hsingle := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).lt_k_single i' (Nat.lt_of_lt_of_eq hlt' hdom_eq.symm)
-            ⟨n_s, hn_s⟩ hig.symm
-          have hfin : (⟨n_s, hn_s⟩ : Fin ((prune (step nba
-              (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice.length)) = i' := Fin.ext hsingle
-          subst hfin
-          exact hle (h_gt _ (List.getElem_mem hn_s)
-            ((congrArg PreEntry.s hn_s_eq).trans he_s_s))
-        · -- rank ≥ k with r ≤ k gives r = k, contradicting k ∉ the image
-          omega
+      -- every member of e_star's group has rank > k
+      have hgrp_gt := k_never_red_grp_gt nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) k σs hne hdom_eq h_hat_not e_star h_gt n_s hn_s
+        ((congrArg PreEntry.s hn_s_eq).trans he_s_s)
       -- the merged rank of e_s's group is > k (it is a member's rank)
       have hu_s_val : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i) σs hne) ⟨n_s, hn_s⟩ : ℕ)
@@ -3374,45 +3418,12 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
         h_rho_merged h_rho_i1
       -- the new rank at pos_i1 ≤ α̃ − 1 (α̃ := e_s's pruned rank)
+      -- The merged-image misses k (Fact 2σ, part 2).
       have hMk : k ∉ (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)).map (·.r) := by
-        intro hmem
-        obtain ⟨idx, hidx, hidx_r⟩ := List.mem_iff_getElem.mp hmem
-        have hidx_len : (idx : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne)).length := by
-          rw [List.length_map] at hidx
-          exact hidx
-        have hidx_grp : (idx : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).grpMax + 1 := by
-          rw [← mergeSlice_length]
-          exact hidx_len
-        have hMent := mergeSlice_getElem (stepMergeSpec nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-          ⟨(idx : ℕ), hidx_grp⟩ hidx_len
-        have hmap_idx : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne)).map (·.r))[idx]'hidx
-            = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne))[idx]'hidx_len).r := by
-          simp only [List.getElem_map]
-        obtain ⟨i'', hi''grp, hi''r⟩ := mergedEntry_rank_mem
-          (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-          ⟨(idx : ℕ), hidx_grp⟩
-        have hk_mem : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i'']'i''.isLt).r
-            ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice.map (·.r) :=
-          List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i'']'i''.isLt), List.getElem_mem i''.isLt, rfl⟩
-        have hkey : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[i'']'i''.isLt).r = k := by
-          rw [← hi''r, ← congrArg PreEntry.r hMent, ← hmap_idx]
-          exact hidx_r
-        rw [hkey] at hk_mem
-        exact h_hat_not hk_mem
+          (w i) σs hne)).map (·.r) :=
+        k_never_red_merged_missing nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) k σs hne h_hat_not
       have h_dropσ : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ)
           ≤ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i))).slice[n_s]'hn_s).r - 1 := by
