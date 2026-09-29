@@ -111,21 +111,28 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      hlen_step, h_pr_nodup, hne, h_arityσ, hM_inj, hu_s_val, hfin_eq, hMk,
      h_dist, h_at, h_at_i1, h_fact3, h_meq, h_land_lt_k, h_mi_prof, B,
      hB_rank, hB_slot_lt, hB_r, hn_n, hrank_c, hpool_le, hklt, h_gt?).
-     **The `extract_goal` technique (tried Sep 28):** Mathlib's
-     `extract_goal` tactic (Mathlib.Tactic.ExtractGoal) prints the goal
-     with the FULL local context as a telescope and generates a
-     sorry-bodied declaration using the local names — the intended route
-     for this bundle.  CAVEAT discovered: the printed statement elides
-     deep subterms (`⋯`) — 6 spots remain with
-     `set_option pp.maxSteps 10000000 / pp.deepTerms true`, 17 with
-     `pp.all true` — so the ~6 elided hypotheses (the merge-spec ones:
-     hgrp_gt/hk_lt_merged/hu_s_val/hfin_eq forms) must be patched by hand
-     from the source where those fvars were introduced, then the real
-     lemma written with the original body verbatim and called with the
-     fvars in printed order.  Alternative if the patching proves
-     fiddly: split the residual along its internal seams (the numbered
-     sub-facts (0)/(1)/(2σ)/(3σ)/(4σ)/(5σ)/(6σ)/(7)/(7')/(8σ) + h_res3/
-     hdesc, each with an explicit 1–10-line statement).
+     **The `extract_goal` technique (tried TWICE, Sep 28 — two blocking
+     caveats):** Mathlib's `extract_goal` prints the goal with the FULL
+     local context as a telescope using local names.  (1) The printed
+     statement elides deep subterms (`⋯`): 6 spots with
+     `pp.maxSteps 10000000 / pp.deepTerms true`, 17 with `pp.all true`
+     (the elided spots are proof terms only — patchable from the source).
+     (2) WORSE: delaboration can CHANGE SEMANTICS — a coercion-heavy
+     hypothesis (`hrank_c`-style: `↑rank = (normalize …)[…].r`, whose
+     true type is a `Fin poolSize` equality) is printed in a
+     not-equivalent coerced form (the tactic's documented caveat), and
+     the `⟨…, hu_s_lt⟩` ascriptions FAIL because `macroStateSeqσ (i+1)`
+     does not reduce definitionally (`i + 1` is not `Nat.succ i`), so
+     the arity-form bound ≠ the normalize-length-form bound without an
+     explicit `rw [h_arityσ]`.  The full 60-hyp transcription was
+     attempted and REVERTED (2 statement type errors, 12K-char line).
+     CONCLUSION: transcribe the statement from the SOURCE (not from
+     extract_goal output), using the source's own type ascriptions;
+     or split the residual along its internal numbered seams
+     ((0)/(1)/(2σ)/(3σ)/(4σ)/(5σ)/(6σ)/(7)/(7')/(8σ)), each with an
+     explicit 1–10-line statement.  (h_res3 and hdesc are already
+     extracted; the remaining tail is the hRCB split + the residual
+     core.)
      (8) the mᵢ-entry case split (the final `by_cases hRCB`; consumes
      h_res + h_dropσ).
      One block per build/commit cycle; enclosing fvars discovered
