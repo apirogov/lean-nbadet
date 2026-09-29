@@ -1,5 +1,5 @@
 import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.Pipeline
+import LeanNbadet.Determinize.Normalize
 
 /-!
 # Executable mirror of the construction pipeline (WP-EX)
@@ -249,5 +249,145 @@ theorem ex_transition :
       [({2}, 5), ({1}, 2), ({3}, 1), ({5}, 4), ({4}, 3), ({0}, 0)] ∧
     (transitionE exδ exF exInit ()).2 = 2 := by
   decide
+
+/-! ## The bridge to the abstract pipeline (WP-EX, staged)
+
+We prove, stage by stage, that the executable mirror computes the same
+object as the abstract `Set`-based definitions.  The connector is the
+entry coercion `toPre : EEntry Q → PreEntry Q` (the set as a `Set` via
+`Finset` coercion, rank unchanged). -/
+
+/-- Entry coercion: an executable entry is the abstract entry with its
+    `Finset` coerced to a `Set`. -/
+def toPre (e : EEntry Q) : PreEntry Q := ⟨↑e.s, e.r⟩
+
+/-- The rank filter counts are preserved by the coercion. -/
+lemma filter_lt_length_map_toPre (l : ESlice Q) (r : ℕ) :
+    ((l.map toPre).filter (fun e : PreEntry Q => e.r < r)).length
+      = (l.filter (fun e : EEntry Q => e.r < r)).length := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    have h1 : decide ((toPre a).r < r) = decide (a.r < r) := rfl
+    simp only [List.map_cons, List.filter_cons, h1]
+    by_cases h : a.r < r <;> simp [h, ih]
+
+/-- The tie-break filter counts are preserved by the coercion. -/
+lemma filter_eq_length_map_toPre (l : ESlice Q) (r : ℕ) :
+    ((l.map toPre).filter (fun e : PreEntry Q => e.r = r)).length
+      = (l.filter (fun e : EEntry Q => e.r = r)).length := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    have h1 : decide ((toPre a).r = r) = decide (a.r = r) := rfl
+    simp only [List.map_cons, List.filter_cons, h1]
+    by_cases h : a.r = r <;> simp [h, ih]
+
+/-- `mapIdx` commutes with the entry coercion (for arbitrary index-shifted
+    rank functions satisfying the coercion compatibility). -/
+lemma mapIdx_map_toPre : ∀ (l : ESlice Q)
+    (fE : ℕ → EEntry Q → EEntry Q) (f : ℕ → PreEntry Q → PreEntry Q),
+    (∀ i e, toPre (fE i e) = f i (toPre e)) →
+    (l.mapIdx fE).map toPre = (l.map toPre).mapIdx f := by
+  intro l
+  induction l with
+  | nil => intro _ _ _; rfl
+  | cons a t ih =>
+    intro fE f h
+    simp only [List.mapIdx_cons, List.map_cons]
+    rw [ih (fun i e => fE (i + 1) e) (fun i e => f (i + 1) e)
+      (fun i e => h (i + 1) e), h 0 a]
+
+/-- **Bridge (stage 1): `normalizeE` computes `normalize`.**  The dense
+    rerank is pure rank arithmetic, so the mirror is exact. -/
+theorem normalize_bridge (ps : ESlice Q) :
+    (normalizeE ps).map toPre = normalize (ps.map toPre) := by
+  have h := mapIdx_map_toPre ps
+    (fun i (e : EEntry Q) => ⟨e.s, (ps.filter (fun e' : EEntry Q => e'.r < e.r)).length
+      + ((ps.take i).filter (fun e' : EEntry Q => e'.r = e.r)).length⟩)
+    (fun i (e : PreEntry Q) => ⟨e.s, ((ps.map toPre).filter (fun e' : PreEntry Q => e'.r < e.r)).length
+      + (((ps.map toPre).take i).filter (fun e' : PreEntry Q => e'.r = e.r)).length⟩)
+    (by
+      intro i e
+      apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+      · rfl
+      · show (ps.filter (fun e' : EEntry Q => e'.r < e.r)).length
+            + ((ps.take i).filter (fun e' : EEntry Q => e'.r = e.r)).length
+          = ((ps.map toPre).filter (fun e' : PreEntry Q => e'.r < e.r)).length
+            + (((ps.map toPre).take i).filter (fun e' : PreEntry Q => e'.r = e.r)).length
+        rw [← List.map_take, filter_lt_length_map_toPre ps e.r,
+          filter_eq_length_map_toPre (ps.take i) e.r])
+  simpa only [normalizeE, normalize] using h
+
+/-! ## Bridge (stage 2, part 1): the successor image
+
+The transition-image correspondence: if `δ` implements the NBA's relation
+(`q' ∈ δ q x ↔ nba.Tr q x q'`), then `imageE` implements `setImage`. -/
+
+/-- `imageE` computes the abstract successor image under the relation
+    correspondence. -/
+lemma coe_imageE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (S : Finset Q) (x : Symbol) :
+    ↑(imageE δ S x) = nba.setImage (↑S) x := by
+  ext q'
+  simp only [imageE, Finset.mem_coe, Finset.mem_biUnion, LTS.mem_setImage]
+  exact ⟨fun ⟨q, hq, hq'⟩ => ⟨q, hq, (hδ q x q').mp hq'⟩,
+         fun ⟨q, hq, hq'⟩ => ⟨q, hq, (hδ q x q').mpr hq'⟩⟩
+
+/-! ## Bridge (stage 2, part 2): left-union and reduced successors -/
+
+/-- **Component correspondence** packaging: same arity (as a hypothesis),
+    position-wise set correspondence, and position-wise rank agreement. -/
+structure ComponentCorr {poolSize : ℕ} (c : Component Q poolSize)
+    (cE : EComponent Q poolSize) : Prop where
+  arity_eq : c.arity = cE.arity
+  sets_eq : ∀ (j : ℕ) (hj : j < c.arity) (hjE : j < cE.arity),
+    ↑(cE.sets ⟨j, hjE⟩) = c.sets ⟨j, hj⟩
+  rank_eq : ∀ (j : ℕ) (hj : j < c.arity) (hjE : j < cE.arity),
+    ((cE.rank ⟨j, hjE⟩ : ℕ) = (c.rank ⟨j, hj⟩ : ℕ))
+
+/-- `leftUnionE` computes `leftUnion` (the Finset-filter biUnion is the
+    finite enumeration of the abstract subtype-indexed iUnion). -/
+lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
+    (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (i : Fin cE.arity) :
+    ↑(leftUnionE cE i) = leftUnion c (Fin.cast h.arity_eq.symm i) := by
+  ext q
+  simp only [leftUnionE, leftUnion, Finset.mem_coe, Finset.mem_biUnion,
+    Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_iUnion]
+  constructor
+  · rintro ⟨j, hjlt, hq⟩
+    refine ⟨⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_⟩, ?_⟩
+    · show (j : ℕ) < (Fin.cast h.arity_eq.symm i : ℕ)
+      rw [Fin.val_cast]; exact hjlt
+    · have hcoe := h.sets_eq (j : ℕ)
+        (by have har := h.arity_eq; have := j.isLt; omega) j.isLt
+      rw [← hcoe]; exact hq
+  · rintro ⟨⟨j, hjlt⟩, hq⟩
+    refine ⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_, ?_⟩
+    · show (j : ℕ) < (i : ℕ)
+      have := hjlt
+      rw [Fin.val_cast] at this
+      exact this
+    · have hcoe := h.sets_eq (j : ℕ) j.isLt
+        (by have har := h.arity_eq; have := j.isLt; omega)
+      rw [← Finset.mem_coe, hcoe]; exact hq
+
+/-- `reducedSuccE` computes `reducedSucc` (image of the set minus image of
+    the left union, both transported). -/
+lemma coe_reducedSuccE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(reducedSuccE δ cE i x) = reducedSucc nba c (Fin.cast h.arity_eq.symm i) x := by
+  unfold reducedSuccE reducedSucc
+  rw [Finset.coe_sdiff, coe_imageE δ hδ (cE.sets i) x,
+    coe_imageE δ hδ (leftUnionE cE i) x, coe_leftUnionE c cE h i,
+    h.sets_eq (i : ℕ)
+      (by have har := h.arity_eq; have := i.isLt; omega) i.isLt]
+  all_goals rfl
 
 end LeanNbadet.Determinize.Exec

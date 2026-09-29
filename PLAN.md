@@ -159,11 +159,24 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   `prune`'s `[dec : ∀ s : Set Q, Decidable s.Nonempty]` interface has NO
   computable inhabitant (finiteness of Q does not make arbitrary predicates
   decidable) — the data must carry its decidability, hence the Finset layer.
-  REMAINING: (a) the general `MergeSpec`/max-collapse mirror; (b) the bridge
-  theorems `stepE`/`pruneE`/… = the abstract defs (staged per step, via
-  `toFinset`/`setOf` round-trips); (c) the concrete-NBA wrapper
-  (`δ`/`F` from `nba.Tr`/`nba.accept` + decidable instances) and the
-  totality lemma; (d) package `determinize : NBA → DPA` (shared with WP-C).
+  **BRIDGE PROGRESS (staged, Exec.lean):** the connector is
+  `toPre : EEntry Q → PreEntry Q` (Finset coe, rank unchanged).
+  - stage 1 DONE: `normalize_bridge : (normalizeE ps).map toPre =
+    normalize (ps.map toPre)` (via `mapIdx_map_toPre` + the
+    filter-length-preservation lemmas; no decidability involvement).
+  - stage 2 set-op bridges DONE: `coe_imageE` (under the relation
+    correspondence `q' ∈ δ q x ↔ nba.Tr q x q'`), the
+    `ComponentCorr` bundle (arity/sets/ranks), `coe_leftUnionE`,
+    `coe_reducedSuccE`.
+  REMAINING: (a2) `leftChildE`/`rightChildE` bridges (need
+  `↑F = nba.accept`) and the `stepE` bridge (the flatMap/arity-cast
+  correspondence — fiddliest part of stage 2); (b2) the `pruneWalkE`/
+  `pruneE` bridge (stage 3: the branch test `Set.Nonempty (↑fs) ↔
+  Finset.Nonempty fs`, case-split against the abstract `if`); (c) the
+  merge bridge (identity first, then the `MergeSpec`/max-collapse
+  mirror); (d) the concrete-NBA wrapper (`δ`/`F` from `nba.Tr`/
+  `nba.accept` + decidable instances) and the totality lemma; (e) package
+  `determinize : NBA → DPA` (shared with WP-C).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;
