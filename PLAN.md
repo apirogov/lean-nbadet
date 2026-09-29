@@ -96,10 +96,27 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
        `z ≤ v'`).
      REMAINING blocks (extract in order):
      (7) the rank-provenance endgame + the residual kill `h_res`
-     (the big one: `h_res`'s explicit ∀-statement is the extraction
-     boundary; ~30 enclosing fvars: n_s/hn_s, hB_*, h_dropσ, h_fact3,
-     h_meq, h_land_lt_k, h_at_i1, h_grp_gt, hM_inj/hMk, hpsiσ machinery,
-     hstable/hdom_ev/hfrozen_ev — discover statically);
+     (the big one, 763-line body; its explicit ∀-statement is the
+     extraction boundary; 33 enclosing fvars used, statically identified:
+     pos_i, pos_i1, n_s/hn_s/hn_s_eq, he_s_s, hne_star, h_hat_not,
+     hlen_step, h_pr_nodup, hne, h_arityσ, hM_inj, hu_s_val, hfin_eq, hMk,
+     h_dist, h_at, h_at_i1, h_fact3, h_meq, h_land_lt_k, h_mi_prof, B,
+     hB_rank, hB_slot_lt, hB_r, hn_n, hrank_c, hpool_le, hklt, h_gt?).
+     **The `extract_goal` technique (tried Sep 28):** Mathlib's
+     `extract_goal` tactic (Mathlib.Tactic.ExtractGoal) prints the goal
+     with the FULL local context as a telescope and generates a
+     sorry-bodied declaration using the local names — the intended route
+     for this bundle.  CAVEAT discovered: the printed statement elides
+     deep subterms (`⋯`) — 6 spots remain with
+     `set_option pp.maxSteps 10000000 / pp.deepTerms true`, 17 with
+     `pp.all true` — so the ~6 elided hypotheses (the merge-spec ones:
+     hgrp_gt/hk_lt_merged/hu_s_val/hfin_eq forms) must be patched by hand
+     from the source where those fvars were introduced, then the real
+     lemma written with the original body verbatim and called with the
+     fvars in printed order.  Alternative if the patching proves
+     fiddly: split the residual along its internal seams (the numbered
+     sub-facts (0)/(1)/(2σ)/(3σ)/(4σ)/(5σ)/(6σ)/(7)/(7')/(8σ) + h_res3/
+     hdesc, each with an explicit 1–10-line statement).
      (8) the mᵢ-entry case split (the final `by_cases hRCB`; consumes
      h_res + h_dropσ).
      One block per build/commit cycle; enclosing fvars discovered
@@ -107,6 +124,9 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
      and grep the body).  GOTCHA: extracted lemmas whose types mention the
      accepting-run/init binders must reference the UNDERSCORED names
      (`profileAtσ nba σs w _haccept ms0 _hinit htrans`) consistently.
+     GOTCHA: check for EXISTING generic lemmas before adding (h_fact3
+     needed none — `rankProfile_elems_le` + `kcutLast_le_of_forall_le`
+     sufficed).
   Also: the 4 `maxHeartbeats` pragmas (elaboration cost only) — revisit
   after the extraction.
 - **WP-EX (executable construction).** Make the transition computable and
