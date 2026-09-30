@@ -227,12 +227,14 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
 - **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
   accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
   substantial proof effort; the König side is available in `Prelim/Konig`.
-- **WP-C (automaton-level packaging).** Construct `determinize : NBA → DPA`
-  and state the iff `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)` from `nba_to_dpaσ`
-  (⟸ half) + WP-E (⟹ half). The acceptance-clause rewording (the `∃ m,
-  ∀ j, ∃ i ≥ j …` form of `soundnessσ` vs `ωAcceptor`'s `∃ᶠ in atTop`
-  min-even form) is a ~30-line logic bridge. See WP-EX for the shared
-  construction.
+- **WP-C (automaton-level packaging).** The CONSTRUCTION half is DONE
+  (`determinizeE`, WP-EX stage 6).  REMAINING: the iff
+  `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)` from `nba_to_dpaσ` (⟸ half) + WP-E
+  (⟹ half).  The acceptance-clause rewording (the `∃ m, ∀ j, ∃ i ≥ j …`
+  form of `soundnessσ` vs `ωAcceptor`'s `∃ᶠ in atTop` min-even form) is a
+  ~30-line logic bridge connecting `determinizeE`'s priority sequence to
+  `DPA.Accepts`; it also needs the `determinize_spec` totality
+  (WP-EX (d)) and the multi-step correspondence (WP-EX (f)).
 - **M5.1 (Safra strategy).** The third merge strategy (green-subtree
   intervals via `leftBound` + prune's green set, det:1273–1281). `leftBound`
   exists in MacroState.lean; C1/C2 to prove (C1 vacuous: green ranks are
