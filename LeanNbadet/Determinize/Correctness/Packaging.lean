@@ -90,4 +90,77 @@ lemma componentCorr_transSliceM_identity [Fintype Q] {nba : NA.Buchi Q Symbol}
     rw [List.get_eq_getElem, List.get_eq_getElem]
     simp only [List.getElem_map, toPre]
 
+/-- **The run-state correspondence.**  The executable DPA's run-states
+    correspond to the abstract identity-strategy macro-state sequence at
+    every step, carrying the pool-alignment invariant the bridges need.
+    Induction with `componentCorr_transSliceM_identity` as the step, fed
+    by `transition_bridge`. -/
+lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
+    (ms0 : MacroStateAt Q)
+    (hp0 : ms0.poolSize = startSlice.length)
+    (hc0 : ComponentCorr ms0.comp (componentOfE startSlice hstart))
+    (w : Cslib.ωSequence Symbol) :
+    ∀ n,
+      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+        (htrans_of_total nba htotal w)) n).poolSize
+        = ((determinizeE nba startSlice hstart).run' w n).1.length
+      ∧ ComponentCorr
+          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+            (htrans_of_total nba htotal w)) n).comp
+          (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
+            ((determinizeE nba startSlice hstart).run' w n).2) := by
+  intro n
+  induction n with
+  | zero => exact ⟨hp0, hc0⟩
+  | succ n ih =>
+    obtain ⟨hpoolN, hcorrN⟩ := ih
+    rw [macroStateSeqσ_succ nba (identityMergeStrategy Q) ms0 w
+      (htrans_of_total nba htotal w) n]
+    have hposN : 0 < (prune (step nba
+        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+          (htrans_of_total nba htotal w)) n).comp (w n))).slice.length :=
+      prune_step_slice_nonempty nba htotal _ (w n)
+        (fun s => Classical.propDecidable s.Nonempty)
+    have hposNorm : 0 < (normalize (prune (step nba
+        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+          (htrans_of_total nba htotal w)) n).comp (w n))).slice).length := by
+      rw [normalize_length]
+      exact hposN
+    obtain ⟨hb1, _⟩ := transition_bridge (succImage nba) (mem_succImage nba)
+      (acceptE nba) (coe_acceptE nba)
+      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+        (htrans_of_total nba htotal w)) n).comp
+      (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
+        ((determinizeE nba startSlice hstart).run' w n).2)
+      hcorrN hpoolN (w n) (fun s => Classical.propDecidable s.Nonempty) hposN
+    refine ⟨?_, ?_⟩
+    · change (transSliceM nba
+          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+            (htrans_of_total nba htotal w)) n).comp (w n)
+          (identityMergeStrategy Q) hposNorm).length
+        = ((determinizeE nba startSlice hstart).run' w (n + 1)).1.length
+      rw [show ((determinizeE nba startSlice hstart).run' w (n + 1)).1
+          = (transitionE (succImage nba) (acceptE nba)
+              (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
+                ((determinizeE nba startSlice hstart).run' w n).2) (w n)).1
+          from rfl,
+        ← List.length_map (f := toPre)
+          (as := (transitionE (succImage nba) (acceptE nba)
+              (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
+                ((determinizeE nba startSlice hstart).run' w n).2) (w n)).1),
+        congrArg List.length hb1,
+        mergeSlice_identity, normalize_length,
+        transSliceM_identity, normalize_length]
+    · rw [mergeSlice_identity] at hb1
+      exact componentCorr_transSliceM_identity
+        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+          (htrans_of_total nba htotal w)) n).comp (w n) hposNorm
+        ((determinizeE nba startSlice hstart).run' w (n + 1)).1
+        ((determinizeE nba startSlice hstart).run' w (n + 1)).2
+        (hb1.trans (transSliceM_identity nba _ (w n) hposNorm).symm)
 end LeanNbadet.Determinize.Packaging

@@ -355,7 +355,7 @@ structure ComponentCorr {poolSize poolSizeE : ℕ} (c : Component Q poolSize)
 /-- `leftUnionE` computes `leftUnion` (the Finset-filter biUnion is the
     finite enumeration of the abstract subtype-indexed iUnion). -/
 lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
-    (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    {poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
     (h : ComponentCorr c cE) (i : Fin cE.arity) :
     ↑(leftUnionE cE i) = leftUnion c (Fin.cast h.arity_eq.symm i) := by
   ext q
@@ -384,7 +384,7 @@ lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
 lemma coe_reducedSuccE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
     (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
     ↑(reducedSuccE δ cE i x) = reducedSucc nba c (Fin.cast h.arity_eq.symm i) x := by
   unfold reducedSuccE reducedSucc
@@ -400,7 +400,7 @@ lemma coe_leftChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
-    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
     (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
     ↑(leftChildE δ F cE i x) = leftChild nba c (Fin.cast h.arity_eq.symm i) x := by
   unfold leftChildE leftChild
@@ -411,7 +411,7 @@ lemma coe_rightChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
-    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
     (h : ComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
     ↑(rightChildE δ F cE i x) = rightChild nba c (Fin.cast h.arity_eq.symm i) x := by
   unfold rightChildE rightChild
@@ -425,8 +425,8 @@ theorem step_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
-    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
-    (h : ComponentCorr c cE) (x : Symbol) :
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol) :
     (stepE δ F cE x).map toPre = step nba c x := by
   unfold stepE step
   rw [List.map_flatMap, show List.range cE.arity = List.range c.arity from by rw [h.arity_eq]]
@@ -435,11 +435,11 @@ theorem step_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
   have hnE : n < cE.arity := by have har := h.arity_eq; omega
   rw [dif_pos hnE, dif_pos hnC]
   simp only [List.map_cons, List.map_nil]
-  have e1 : toPre ⟨leftChildE δ F cE ⟨n, hnE⟩ x, poolSize + n⟩ =
+  have e1 : toPre ⟨leftChildE δ F cE ⟨n, hnE⟩ x, poolSizeE + n⟩ =
       (⟨leftChild nba c ⟨n, hnC⟩ x, poolSize + n⟩ : PreEntry Q) := by
     apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
     · exact coe_leftChildE δ hδ F hF c cE h ⟨n, hnE⟩ x
-    · rfl
+    · rw [hpool]
   have e2 : toPre ⟨rightChildE δ F cE ⟨n, hnE⟩ x,
       (cE.rank ⟨n, hnE⟩ : ℕ)⟩ =
       (⟨rightChild nba c ⟨n, hnC⟩ x, (c.rank ⟨n, hnC⟩ : ℕ)⟩ : PreEntry Q) := by
@@ -562,8 +562,8 @@ theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
-    {poolSize : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSize)
-    (h : ComponentCorr c cE) (x : Symbol)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol)
     (dec : ∀ s : Set Q, Decidable s.Nonempty)
     (hpos : 0 < (prune (step nba c x) (dec := dec)).slice.length) :
     (transitionE δ F cE x).1.map toPre
@@ -571,7 +571,7 @@ theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
           (identityMergeSpec (prune (step nba c x) (dec := dec)).slice
             (prune (step nba c x) (dec := dec)).domRank hpos)) ∧
     (transitionE δ F cE x).2 = (prune (step nba c x) (dec := dec)).priority := by
-  have hs := step_bridge δ hδ F hF c cE h x
+  have hs := step_bridge δ hδ F hF c cE h hpool x
   have hp := prune_bridge dec (stepE δ F cE x)
   rw [hs] at hp
   have hslice : (pruneE (stepE δ F cE x)).slice.map toPre
@@ -883,7 +883,7 @@ theorem determinize_spec [Fintype Q] [DecidableEq Q]
                 (prune_step_slice_nonempty nba htotal cAbs x dec))) := by
   have hpos := prune_step_slice_nonempty nba htotal cAbs x dec
   have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
-    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc x dec hpos
+    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc rfl x dec hpos
   exact ⟨hb.2, hb.1⟩
 
 /-! ### The thesis example as an NBA, determinized
