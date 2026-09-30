@@ -56,9 +56,22 @@ lemma reducedSucc_zero_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ s : Set Q, Decidable s.Nonempty]
-    (h0 : ∃ p : Fin c.arity, (c.rank p : ℕ) = 0)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     0 ∉ (prune (step nba c x)).red := by
+  by_cases h0 : ∃ p : Fin c.arity, (c.rank p : ℕ) = 0
+  swap
+  · -- no rank-0 parent: rank 0 does not appear in the pre-slice at all
+    intro hred
+    simp only [prune, Set.mem_setOf_eq] at hred
+    have hmem : (0 : ℕ) ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat :=
+      (List.mem_filter.mp hred).1
+    obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry (step nba c x) 0 hmem
+    rcases step_entry_shape nba c x e he with ⟨p, rfl⟩ | ⟨p, rfl⟩
+    · have hpool : 0 < poolSize + (p : ℕ) := by
+        have := (c.rank ⟨0, c.arity_pos⟩).isLt
+        omega
+      exact hpool.ne' her
+    · exact h0 ⟨p, her⟩
   obtain ⟨k₀, hk₀⟩ := h0
   have hb : 2 * (k₀ : ℕ) + 1 < (step nba c x).length := by
     rw [step_length]
