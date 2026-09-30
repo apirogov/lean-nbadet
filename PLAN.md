@@ -292,13 +292,16 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     slice lengths change over time — keep `Fin arity` bounds in the
     definitions; the merge/prune POSITION maps (MergeSpec `grp` +
     `noSkip`/`start0`, prune's slot bookkeeping) are what E2(b,d) consume.
-    **STATUS (Sep 30): the definitions LANDED** — `S`, `dagPiece`,
-    `dagEdge`, `dagMarked`, `BadPath` in Completeness.lean (per-piece
-    edge reading matching fig:rundag: a source may have several edges;
-    marked ⇔ piece ⊆ F), plus `exists_nacc_of_not_marked`.  REMAINING
-    for E1: the successor-coverage lemma (`q ∈ Δ(S_{i,j}) → ∃ j'`, `q ∈
-    S_{i+1,j'}` — from `step_covers_reducedSucc` through the
-    prune/merge/normalize union lemmas) so non-terminated paths extend.
+    ~~E1~~ — **DONE (Sep 30).**  `S`, `dagPiece`, `dagEdge`, `dagMarked`,
+    `BadPath` (per-piece edge reading matching fig:rundag), plus
+    `exists_nacc_of_not_marked` (an unmarked edge carries a
+    non-accepting reduced successor) and **`successor_coverage`**
+    (`q ∈ Δ(S_{i,j}) → ∃ j'`, `q ∈ S_{i+1,j'}`: step children →
+    prune/merge/normalize union preservation → transported to
+    `transSliceM` by BARE list equalities, sidestepping the internal
+    merge-spec proof).  Remaining for E2's path arguments: the path-level
+    extension corollary (nonempty Δ ⇒ an outgoing edge exists) is now a
+    direct consequence (coverage + piece nonemptiness).
   - **E2 — `good(i)` + `lem:goodpieces` (det:1691–1913).**  `r_i` = the
     index whose rank is `k` (exists for all `i ≥ i₀`: `k` never red ⟹
     never removed; normalized ranks dense — `normalize_rank_lt_length` +
