@@ -254,7 +254,17 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   König finale is free (`Prelim/Konig.konig_finite`); the Kahler form
   `ReducedSplitTree.accepts_iff_leftPath` (proved) is NOT used (alternate
   oracle).  MILESTONES, in order:
-  - **E0 — witness extraction (det:1691–1705).**  From `DPA.Accepts`,
+  - ~~E0 — witness extraction (det:1691–1705)~~ — **DONE (Sep 30).**
+    `exists_rank_witness` in Completeness.lean: from `DPA.Accepts` (via
+    the extracted `prioSeq_eq_pipeline`) get `k` with (i.o.
+    `domRank = k ∧ k ∈ green`), (eventually no rank `< k` active),
+    (`k = 0 →` never red, via the unconditional `zero_not_red`),
+    (`0 < k →` finitely often red, via the odd-priority `2k−1`
+    contradiction and the pigeonhole `eventually_ge_of_no_iio`).  New
+    ComponentOf lemmas: `priority_le_two_domRank_add_one_of_active`,
+    `not_mem_red_of_mem_green`, `not_mem_green_of_mem_red`,
+    `priority_eq_of_domRank_red`, `domRank_mem_green_or_red_of_red`.
+    (Original plan, kept for reference:) From `DPA.Accepts`,
     via the Packaging `prioSeq` bridge (`determinize_spec` +
     `dpRun_corr`), get: `e` even with `∃ᶠ n, prioSeq w n = e` and no
     smaller priority i.o.  Set `k := e / 2` and derive the
@@ -282,6 +292,13 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     slice lengths change over time — keep `Fin arity` bounds in the
     definitions; the merge/prune POSITION maps (MergeSpec `grp` +
     `noSkip`/`start0`, prune's slot bookkeeping) are what E2(b,d) consume.
+    **STATUS (Sep 30): the definitions LANDED** — `S`, `dagPiece`,
+    `dagEdge`, `dagMarked`, `BadPath` in Completeness.lean (per-piece
+    edge reading matching fig:rundag: a source may have several edges;
+    marked ⇔ piece ⊆ F), plus `exists_nacc_of_not_marked`.  REMAINING
+    for E1: the successor-coverage lemma (`q ∈ Δ(S_{i,j}) → ∃ j'`, `q ∈
+    S_{i+1,j'}` — from `step_covers_reducedSucc` through the
+    prune/merge/normalize union lemmas) so non-terminated paths extend.
   - **E2 — `good(i)` + `lem:goodpieces` (det:1691–1913).**  `r_i` = the
     index whose rank is `k` (exists for all `i ≥ i₀`: `k` never red ⟹
     never removed; normalized ranks dense — `normalize_rank_lt_length` +
