@@ -163,4 +163,86 @@ lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
         ((determinizeE nba startSlice hstart).run' w (n + 1)).1
         ((determinizeE nba startSlice hstart).run' w (n + 1)).2
         (hb1.trans (transSliceM_identity nba _ (w n) hposNorm).symm)
+/-- The canonical start slice: one entry holding the NBA's start states
+    with the fresh rank `0`. -/
+noncomputable def startSlice [Fintype Q] (nba : NA.Buchi Q Symbol) : ESlice Q := [⟨nba.start.toFinset, 0⟩]
+
+lemma startSlice_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    ∀ i : Fin (startSlice nba).length, ((startSlice nba).get i).r < (startSlice nba).length := by
+  intro i
+  have h0 : (i : ℕ) = 0 := by
+    have hi := i.isLt
+    simp only [startSlice, List.length_cons, List.length_nil] at hi
+    omega
+  have hi_eq : i = ⟨0, by simp [startSlice]⟩ := Fin.ext h0
+  rw [hi_eq]
+  simp [startSlice]
+
+lemma startSlice_get [Fintype Q] (nba : NA.Buchi Q Symbol) (i : Fin (startSlice nba).length) :
+    (startSlice nba).get i = ⟨nba.start.toFinset, 0⟩ := by
+  have h0 : (i : ℕ) = 0 := by
+    have hi := i.isLt
+    simp only [startSlice, List.length_cons, List.length_nil] at hi
+    omega
+  have hi_eq : i = ⟨0, by simp [startSlice]⟩ := Fin.ext h0
+  rw [hi_eq]
+  rfl
+
+/-- **WP-EX (f): the executable DPA accepts the NBA's language.**  For a
+    total NBA, `determinizeE` started at the canonical start slice is
+    language-equivalent to the NBA — the capstone of the executable
+    packaging: the run-state induction `dpRun_corr` transports the σ-suite's
+    `nba_to_dpaσ` priority statement into `DPA.Accepts`. -/
+theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
+  let ms0 : MacroStateAt Q :=
+    ⟨1, { arity := 1
+        , arity_pos := Nat.one_pos
+        , sets := fun _ => nba.start
+        , rank := fun _ => 0
+        , rank_injective := fun i j _ => Subsingleton.elim i j
+        , disjoint := fun i j hij => absurd (Subsingleton.elim i j) hij
+        , nonempty := fun _ =>
+            ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩ }⟩
+  have hp0 : ms0.poolSize = (startSlice nba).length := rfl
+  have hc0 : ComponentCorr ms0.comp
+      (componentOfE (startSlice nba) (startSlice_rank_lt nba)) :=
+    { arity_eq := rfl
+    , sets_eq := fun j _ hjE => by
+        show (↑(((startSlice nba).get ⟨j, hjE⟩).s)) = nba.start
+        rw [startSlice_get]
+        exact Set.coe_toFinset nba.start
+    , rank_eq := fun j _ hjE => by
+        show (((startSlice nba).get ⟨j, hjE⟩).r) = 0
+        rw [startSlice_get] }
+  have hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t :=
+    Set.mem_iUnion.mpr ⟨⟨0, by simp [ms0]⟩, acceptingRun_start nba w haccept⟩
+  have htrans := htrans_of_total nba htotal w
+  obtain ⟨m, hio, heven, hno⟩ :=
+    nba_to_dpaσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans
+  have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba) ms0 hp0 hc0 w
+  have hprio : ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
+      = (prune (step nba ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w htrans) n).comp
+          (w n))).priority := by
+    intro n
+    exact (determinize_spec nba (startSlice nba) (startSlice_rank_lt nba)
+      ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n)
+      (fun s => Classical.propDecidable s.Nonempty)
+      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w htrans) n).comp
+      (hcorr n).1 (hcorr n).2 (w n) htotal).1
+  refine ⟨m, heven, ?_, ?_⟩
+  · rw [Filter.frequently_atTop]
+    intro j
+    obtain ⟨i, hi, hpi⟩ := hio j
+    exact ⟨i, hi, by rw [hprio i]; exact hpi⟩
+  · intro p hp hfreq
+    obtain ⟨i₀, hi₀⟩ := hno p hp
+    obtain ⟨i, hi, hpi⟩ := (Filter.frequently_atTop.mp hfreq) i₀
+    exact hi₀ i hi (by rw [← hprio i]; exact hpi)
+
 end LeanNbadet.Determinize.Packaging

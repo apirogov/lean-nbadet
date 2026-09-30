@@ -870,10 +870,10 @@ theorem determinize_spec [Fintype Q] [DecidableEq Q]
     (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
     (c : DState Q)
     (dec : ∀ s : Set Q, Decidable s.Nonempty)
-    (cAbs : Component Q c.1.length)
+    {nAbs : ℕ} (cAbs : Component Q nAbs)
+    (hpool : nAbs = c.1.length)
     (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     (determinizeE nba startSlice hstart).prio c x
         = (prune (step nba cAbs x) (dec := dec)).priority ∧
       ((determinizeE nba startSlice hstart).tr c x).1.map toPre
@@ -883,7 +883,7 @@ theorem determinize_spec [Fintype Q] [DecidableEq Q]
                 (prune_step_slice_nonempty nba htotal cAbs x dec))) := by
   have hpos := prune_step_slice_nonempty nba htotal cAbs x dec
   have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
-    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc rfl x dec hpos
+    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc hpool x dec hpos
   exact ⟨hb.2, hb.1⟩
 
 /-! ### The thesis example as an NBA, determinized

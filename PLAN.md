@@ -224,17 +224,34 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;
   an implementation that deviates from the thesis literals would mislead.
+- ~~WP-EX (d), (f)~~ — **DONE (Sep 30), in `Correctness/Packaging.lean`:**
+  - (d) `prune_step_slice_nonempty`: for a total NBA the pruned step slice
+    is nonempty (a component state's successor lands in a reduced-successor
+    set, which survives `prune`); hence `htrans_of_total` supplies the
+    σ-suite's `htrans` for free.  `determinize_spec` now takes `htotal`
+    instead of `hpos`, plus a pool-alignment hypothesis `nAbs = c.1.length`
+    (the abstract pool is state-dependent).
+  - (f) **`determinizeE_accepts`**: for a total NBA,
+    `ωAcceptor.Accepts (determinizeE nba (startSlice nba) …) w` whenever
+    `ωAcceptor.Accepts nba w`.  Proof route: `dpRun_corr` — the executable
+    DPA's run-states correspond to the abstract identity-strategy
+    macro-state sequence at every step (induction; `ComponentCorr`
+    generalized to two pool sizes; the step fed by `transition_bridge` and
+    the carry `componentCorr_transSliceM_identity`, whose dependent-spec
+    rewrites are handled by `List.get_of_eq` + matching the internal def
+    proof term; `step_bridge`/`transition_bridge` carry an explicit
+    `hpool : poolSize = poolSizeE` for the rank arithmetic); then
+    `determinize_spec` turns the run correspondence into the `prioSeq`
+    equality, and `nba_to_dpaσ`'s `∃ m, ∀ j, ∃ i ≥ j` statement rewords
+    via `Filter.frequently_atTop` into `DPA.Accepts`.
 - **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
   accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
   substantial proof effort; the König side is available in `Prelim/Konig`.
+  This is now the ONLY remaining mathematical obligation.
 - **WP-C (automaton-level packaging).** The CONSTRUCTION half is DONE
-  (`determinizeE`, WP-EX stage 6).  REMAINING: the iff
-  `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)` from `nba_to_dpaσ` (⟸ half) + WP-E
-  (⟹ half).  The acceptance-clause rewording (the `∃ m, ∀ j, ∃ i ≥ j …`
-  form of `soundnessσ` vs `ωAcceptor`'s `∃ᶠ in atTop` min-even form) is a
-  ~30-line logic bridge connecting `determinizeE`'s priority sequence to
-  `DPA.Accepts`; it also needs the `determinize_spec` totality
-  (WP-EX (d)) and the multi-step correspondence (WP-EX (f)).
+  (`determinizeE`, WP-EX stage 6) and the (⟸) half of the iff is DONE
+  (`determinizeE_accepts`, Sep 30).  REMAINING: WP-E (⟹ half) to state the
+  full `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)`.
 - ~~M5.1 (Safra strategy)~~ — **DONE (Sep 29).** `safraSpec`/`safraStrategy`
   in MergeTheory.lean (after maxCollapseStrategy): the grouping = the
   intervals spanned by GREEN ranks' complete subtrees
