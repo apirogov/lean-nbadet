@@ -349,6 +349,83 @@ lemma not_mem_red_of_mem_green (ps : PreSlice Q)
   have hmem : r ∈ imgAlphaTilde := List.mem_of_mem_filter hr
   exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
 
+/-- **Red ranks are never green** (mirror of `not_mem_red_of_mem_green`). -/
+lemma not_mem_green_of_mem_red (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {r : ℕ} (hred : r ∈ (prune ps).red) :
+    r ∉ (prune ps).green := by
+  simp only [prune] at hred ⊢
+  rw [Set.mem_setOf_eq] at hred
+  rw [Set.mem_setOf_eq]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  intro hgreen
+  have hmem : r ∈ imgAlphaTilde := List.mem_of_mem_filter hgreen
+  exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
+
+/-- **The dominating rank is active when any rank is red:** if `r ∈ red`
+    then `A = G ++ R ≠ ∅`, so `domRank = minD A ∈ A = green ∪ red`. -/
+lemma domRank_mem_green_or_red_of_red (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {r : ℕ} (hred : r ∈ (prune ps).red) :
+    (prune ps).domRank ∈ (prune ps).green ∪ (prune ps).red := by
+  simp only [prune] at hred ⊢
+  rw [Set.mem_setOf_eq] at hred
+  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  set k := A.minD (2 * Fintype.card Q + 1)
+  have hAne : A ≠ [] := by
+    intro hnil
+    have hmem : r ∈ A := List.mem_append_right _ hred
+    rw [hnil] at hmem
+    simp at hmem
+  cases hA : A with
+  | nil => exact absurd hA hAne
+  | cons x xs =>
+    have hmem : List.minD (2 * Fintype.card Q + 1) A ∈ A := by
+      rw [hA]
+      exact List.minD_mem (d := 2 * Fintype.card Q + 1) (x := x) xs
+    rcases List.mem_append.mp hmem with hG | hR
+    · exact Or.inl hG
+    · exact Or.inr hR
+
+/-- **Priority in the red case:** if the dominating rank is red, then
+    `priority = 2 * max 1 domRank - 1` (odd).  The membership excludes the
+    `A = ∅` default and the green branch. -/
+lemma priority_eq_of_domRank_red (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hred : (prune ps).domRank ∈ (prune ps).red) :
+    (prune ps).priority = 2 * max 1 (prune ps).domRank - 1 := by
+  simp only [prune] at hred ⊢
+  rw [Set.mem_setOf_eq] at hred
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  set k := A.minD (2 * Fintype.card Q + 1)
+  have hAne : ¬ (A = []) := by
+    intro hnil
+    have hmem : k ∈ A := List.mem_append_right _ hred
+    rw [hnil] at hmem
+    simp at hmem
+  have hkG : k ∉ G := by
+    intro hg
+    have hmem : k ∈ imgAlphaTilde := List.mem_of_mem_filter hg
+    exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
+  rw [if_neg hAne]
+  simp only [hkG, ↓reduceIte]
+
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     [Fintype Q]

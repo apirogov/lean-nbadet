@@ -14,6 +14,7 @@ namespace LeanNbadet.Determinize.Completeness
 
 open LeanNbadet.Determinize.Exec
 open LeanNbadet.Determinize.Soundness
+open LeanNbadet.Determinize.Packaging
 
 variable {Q Symbol : Type*}
 
@@ -180,5 +181,40 @@ lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     rintro hred
     simp only [prune, Set.mem_setOf_eq] at hred
     exact (of_decide_eq_true (List.mem_filter.mp hred).2) hmem0
+
+/-- **The identity-strategy macro-state sequence from the canonical
+    initial state** (the abstract run the DPA's states correspond to). -/
+noncomputable def pipeSeq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) : ℕ → MacroStateAt Q :=
+  macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
+    (htrans_of_total nba htotal w)
+
+/-- The prune of the `n`-th pipeline transition (the object whose
+    `domRank`/`green`/`red`/`priority` drive acceptance). -/
+noncomputable def pipePrune [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (n : ℕ) : PruneResult Q :=
+  prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))
+
+/-- **Pigeonhole:** if no fixed value `p < e` occurs infinitely often, then
+    eventually the sequence is `≥ e`. -/
+lemma eventually_ge_of_no_iio (f : ℕ → ℕ) (e : ℕ)
+    (h : ∀ p < e, ¬ ∃ᶠ n in atTop, f n = p) :
+    ∀ᶠ n in atTop, e ≤ f n := by
+  have key : ∀ m, (∀ p < m, ¬ ∃ᶠ n in atTop, f n = p) →
+      ∀ᶠ n in atTop, m ≤ f n := by
+    intro m
+    induction m with
+    | zero => intro _; exact Filter.Eventually.of_forall (fun n => Nat.zero_le _)
+    | succ m ih =>
+      intro hm
+      have hprev := ih (fun p hp => hm p (Nat.lt_succ_of_lt hp))
+      have hm' : ∀ᶠ n in atTop, f n ≠ m :=
+        Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+      exact (hprev.and hm').mono (fun n hn => by omega)
+  exact key e h
 
 end LeanNbadet.Determinize.Completeness
