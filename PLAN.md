@@ -235,10 +235,20 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   ~30-line logic bridge connecting `determinizeE`'s priority sequence to
   `DPA.Accepts`; it also needs the `determinize_spec` totality
   (WP-EX (d)) and the multi-step correspondence (WP-EX (f)).
-- **M5.1 (Safra strategy).** The third merge strategy (green-subtree
-  intervals via `leftBound` + prune's green set, det:1273–1281). `leftBound`
-  exists in MacroState.lean; C1/C2 to prove (C1 vacuous: green ranks are
-  ≥ domRank > k … verify against the thesis figure before proving).
+- ~~M5.1 (Safra strategy)~~ — **DONE (Sep 29).** `safraSpec`/`safraStrategy`
+  in MergeTheory.lean (after maxCollapseStrategy): the grouping = the
+  intervals spanned by GREEN ranks' complete subtrees
+  (`safraStart` = lsibling+1 via the nearest left `≤`-rank; `safraCut` =
+  boundaries no green subtree spans; the label by the boundary-increment
+  recursion `safraGrpFun`), with all `MergeSpec` fields proved
+  (`safraGrpFun_mono`, the counting/no-cut squeeze
+  `safraGrpFun_no_cut`, and the rank facts `safraStart_le_rank_lt` /
+  `k_le_rank_of_not_cut_self` / `k_lt_rank_of_not_cut_succ`).  DESIGN
+  NOTE: the coverage is guarded by `k ≤ rank` (`safraGreen`) — vacuous at
+  the real call sites (G = prune's green ⟹ `domRank_le_of_green`), but
+  needed to prove C1/C2 for arbitrary (k, G) inputs (the `MergeStrategy`
+  interface is total).  ALL THREE STRATEGIES now exist (identity,
+  max-collapse, Safra) and plug into the σ-suite by type.
 - ~~WP-D~~ — DONE (the crutch discharge + k=0 dissolved; see the header).
 - ~~WP-M~~ — DONE (M1–M5.2 + the σ-migration + the zombie cleanup; only
   M5.1/Safra remains, listed above).

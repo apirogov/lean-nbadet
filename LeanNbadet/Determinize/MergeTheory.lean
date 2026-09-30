@@ -616,6 +616,7 @@ lemma groupEnd_ge_succ (ps : PreSlice Q) (k : ℕ) (a : ℕ) (ha : a < ps.length
 
 end MaxCollapse
 
+
 /-- The greedy ends-sequence: `e₀ = 0`, `e_{j+1} = groupEnd eⱼ` — the
     maximal-collapse interval boundaries (det:1264–1268). -/
 noncomputable def maxEnds (ps : PreSlice Q) (k : ℕ) : ℕ → ℕ
@@ -866,4 +867,240 @@ def identityMergeStrategy (Q : Type*) : MergeStrategy Q where
     admissible grouping. -/
 noncomputable def maxCollapseStrategy (Q : Type*) : MergeStrategy Q where
   choose ps k _ hne := maxCollapseSpec ps k hne
+
+section Safra
+open Classical
+
+/-- The start of the subtree interval of a slice position: one past the
+    nearest position to the LEFT with rank `≤` its rank (`0` when none) —
+    the thesis's `lsibling(l) + 1`, the left boundary of `l`'s subtree
+    (det:513–515). -/
+noncomputable def safraStart (ps : PreSlice Q) (l : Fin ps.length) : ℕ :=
+  let js : List ℕ :=
+    (((List.range (l : ℕ)).attach).filter
+      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
+        ≤ (ps[l]'l.isLt).r)).map (·.1)
+  if js = [] then 0 else js.foldr max 0 + 1
+
+/-- A green rank usable by the Safra grouping: in `G` and at least `k`.
+    At the real call sites `G` is `prune`'s green set and `k` its dominating
+    rank, so this guard is vacuous there (`domRank_le_of_green`); it makes
+    the constraint proofs available for arbitrary `(k, G)` inputs. -/
+def safraGreen (k : ℕ) (G : Set ℕ) (r : ℕ) : Prop := r ∈ G ∧ k ≤ r
+
+/-- The Safra subtree coverage: position `i` lies in the subtree interval
+    of a green rank (det:1273–1281). -/
+noncomputable def safraCovered (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (i : ℕ) : Prop :=
+  ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
+    ∧ safraStart ps l ≤ i ∧ i ≤ (l : ℕ)
+
+/-- A boundary `(b-1 | b)` is cut when no green subtree spans it — the
+    interval boundaries of the Safra grouping. -/
+noncomputable def safraCut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (b : ℕ) : Prop :=
+  ¬ ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
+    ∧ safraStart ps l ≤ b - 1 ∧ b ≤ (l : ℕ)
+
+/-- The Safra group label, by the boundary-increment recursion:
+    `grp i = #{cut boundaries in [1, i]}`. -/
+noncomputable def safraGrpFun (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => safraGrpFun ps k G n + (if safraCut ps k G (n + 1) then 1 else 0)
+
+/-- The Safra group label of a slice position. -/
+noncomputable def safraGrp (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
+    (i : Fin ps.length) : ℕ :=
+  safraGrpFun ps k G (i : ℕ)
+
+@[simp] lemma safraGrpFun_zero (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) :
+    safraGrpFun ps k G 0 = 0 := rfl
+
+@[simp] lemma safraGrpFun_succ (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (n : ℕ) :
+    safraGrpFun ps k G (n + 1)
+      = safraGrpFun ps k G n + (if safraCut ps k G (n + 1) then 1 else 0) := rfl
+
+/-- `foldr max` bounds each member. -/
+private lemma le_foldr_max {js : List ℕ} {j : ℕ} (hj : j ∈ js) :
+    j ≤ js.foldr max 0 := by
+  induction js with
+  | nil => exact absurd hj (by simp)
+  | cons a t ih =>
+    rw [List.foldr_cons]
+    rcases List.mem_cons.mp hj with rfl | h
+    · exact le_max_left _ _
+    · exact (ih h).trans (le_max_right _ _)
+
+/-- **The subtree minimality:** a position `i` at or after the subtree start
+    of `l` and strictly left of `l` has rank strictly larger than `l`'s. -/
+lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
+    (hi : safraStart ps l ≤ i) (hil : i < (l : ℕ)) :
+    (ps[l]'l.isLt).r < (ps[i]'(by omega)).r := by
+  by_contra hcon
+  push Not at hcon
+  have hmem : (⟨i, List.mem_range.mpr hil⟩ : {x // x ∈ List.range (l : ℕ)})
+      ∈ ((List.range (l : ℕ)).attach).filter
+      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
+        ≤ (ps[l]'l.isLt).r) := by
+    rw [List.mem_filter]
+    exact ⟨List.mem_attach _ _, by simpa using hcon⟩
+  have hmap : i ∈ ((((List.range (l : ℕ)).attach).filter
+      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
+        ≤ (ps[l]'l.isLt).r)).map (·.1)) :=
+    List.mem_map.mpr ⟨_, hmem, rfl⟩
+  have hstart : safraStart ps l
+      = ((((List.range (l : ℕ)).attach).filter
+          (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
+            ≤ (ps[l]'l.isLt).r)).map (·.1)).foldr max 0 + 1 := by
+    dsimp only [safraStart]
+    rw [if_neg (List.ne_nil_of_mem hmap)]
+  rw [hstart] at hi
+  have := le_foldr_max hmap
+  omega
+
+/-- A not-cut boundary exposes a green subtree spanning it. -/
+lemma safraCovered_of_not_cut {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {m : ℕ}
+    (h : ¬ safraCut ps k G m) : safraCovered ps k G m := by
+  have he : ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
+      ∧ safraStart ps l ≤ m - 1 ∧ m ≤ (l : ℕ) := Classical.not_not.mp (by
+    simpa only [safraCut] using h)
+  obtain ⟨l, hg, hs, hl⟩ := he
+  exact ⟨l, hg, by omega, hl⟩
+
+/-- If the boundary at `b` is not cut, the position `b` itself has rank
+    `> k` (it is covered strictly inside a green subtree, unless it *is*
+    the green position). -/
+lemma k_le_rank_of_not_cut_self {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {b : ℕ}
+    (hb : b < ps.length) (h : ¬ safraCut ps k G b) :
+    k ≤ (ps[b]'hb).r := by
+  have he : ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
+      ∧ safraStart ps l ≤ b - 1 ∧ b ≤ (l : ℕ) := Classical.not_not.mp (by
+    simpa only [safraCut] using h)
+  obtain ⟨l, hg, hs, hl⟩ := he
+  rcases Nat.lt_or_ge b (l : ℕ) with hlt | hge
+  · have hgt := safraStart_le_rank_lt (ps := ps) (l := l) (i := b) (by omega) hlt
+    have hkg : k ≤ (ps[l]'l.isLt).r := hg.2
+    have hbridge : ((ps[b]'(by omega)).r) = ((ps[b]'hb).r) := rfl
+    omega
+  · have hlb : (l : ℕ) = b := by omega
+    have hfin : l = ⟨b, hb⟩ := Fin.ext hlb
+    subst hfin
+    exact hg.2
+
+/-- If the boundary just right of `b` is not cut, the position `b` has rank
+    `> k` (it sits strictly inside a green subtree). -/
+lemma k_lt_rank_of_not_cut_succ {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {b : ℕ}
+    (hb : b < ps.length) (h : ¬ safraCut ps k G (b + 1)) :
+    k < (ps[b]'hb).r := by
+  have he : ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
+      ∧ safraStart ps l ≤ (b + 1) - 1 ∧ b + 1 ≤ (l : ℕ) := Classical.not_not.mp (by
+    simpa only [safraCut] using h)
+  obtain ⟨l, hg, hs, hl⟩ := he
+  have hlt : b < (l : ℕ) := by omega
+  have hgt := safraStart_le_rank_lt (ps := ps) (l := l) (i := b) (by omega) hlt
+  have hkg : k ≤ (ps[l]'l.isLt).r := hg.2
+  have hbridge : ((ps[b]'(by omega)).r) = ((ps[b]'hb).r) := rfl
+  omega
+
+/-- The group label is monotone in the position. -/
+lemma safraGrpFun_mono (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) :
+    ∀ n m : ℕ, n ≤ m → safraGrpFun ps k G n ≤ safraGrpFun ps k G m := by
+  intro n m h
+  induction m with
+  | zero =>
+    have hn0 : n = 0 := by omega
+    subst hn0
+    rfl
+  | succ m ih =>
+    rcases Nat.lt_or_ge n (m + 1) with hlt | hge
+    · have hnm : n ≤ m := by omega
+      have hstep : safraGrpFun ps k G m ≤ safraGrpFun ps k G (m + 1) := by
+        rw [safraGrpFun_succ]
+        split <;> omega
+      omega
+    · have hnm1 : n = m + 1 := by omega
+      subst hnm1
+      rfl
+
+/-- **Equal group labels expose no cut boundary in between** (the key
+    counting fact of the increment recursion). -/
+lemma safraGrpFun_no_cut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) {b : ℕ} :
+    ∀ n : ℕ, b ≤ n → safraGrpFun ps k G b = safraGrpFun ps k G n →
+      ∀ m : ℕ, b < m → m ≤ n → ¬ safraCut ps k G m := by
+  intro n
+  induction n with
+  | zero => intro _ _ m hbm hmn; omega
+  | succ n ih =>
+    intro hbn hb m hbm hmn
+    rcases Nat.lt_or_ge m (n + 1) with hlt | hge
+    · have hmn' : m ≤ n := by omega
+      have hgn : safraGrpFun ps k G b = safraGrpFun ps k G n := by
+        have h1 : safraGrpFun ps k G b ≤ safraGrpFun ps k G n :=
+          safraGrpFun_mono ps k G b n (by omega)
+        have h2 : safraGrpFun ps k G n ≤ safraGrpFun ps k G b := by
+          rw [hb]
+          exact safraGrpFun_mono ps k G n (n + 1) (Nat.le_succ n)
+        exact le_antisymm h1 h2
+      exact ih (by omega) hgn m hbm hmn'
+    · have hm : m = n + 1 := by omega
+      subst hm
+      rcases Nat.lt_or_ge b (n + 1) with hblt | hbge
+      · have hgn : safraGrpFun ps k G b = safraGrpFun ps k G n := by
+          have h1 : safraGrpFun ps k G b ≤ safraGrpFun ps k G n :=
+            safraGrpFun_mono ps k G b n (by omega)
+          have h2 : safraGrpFun ps k G n ≤ safraGrpFun ps k G b := by
+            rw [hb]
+            exact safraGrpFun_mono ps k G n (n + 1) (Nat.le_succ n)
+          exact le_antisymm h1 h2
+        by_contra hc
+        rw [safraGrpFun_succ, hgn, if_pos hc] at hb
+        omega
+      · omega
+
+/-- **The Safra emulation merge spec (det:1273–1281):** groups are the
+    intervals spanned by green ranks' complete subtrees; positions outside
+    every green subtree are singletons.  Equivalently, the boundaries are
+    the positions not spanned by a green subtree (`safraCut`). -/
+noncomputable def safraSpec (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
+    (hne : 0 < ps.length) : MergeSpec ps k where
+  ps_ne := hne
+  grp := safraGrp ps k G
+  mono := fun i j hij => by
+    show safraGrpFun ps k G (i : ℕ) ≤ safraGrpFun ps k G (j : ℕ)
+    exact safraGrpFun_mono ps k G (i : ℕ) (j : ℕ) hij
+  start0 := rfl
+  noSkip := fun i _ => by
+    show safraGrpFun ps k G ((i : ℕ) + 1) ≤ safraGrpFun ps k G (i : ℕ) + 1
+    rw [safraGrpFun_succ]
+    split <;> omega
+  lt_k_single := fun l hlk i hig => by
+    by_cases hil : (i : ℕ) = (l : ℕ)
+    · exact hil
+    rcases Nat.lt_or_ge (i : ℕ) (l : ℕ) with hlt | hge
+    · -- i < l: the boundary at l is not cut (equal labels), so `l` has rank ≥ k
+      have hnc : ¬ safraCut ps k G (l : ℕ) :=
+        safraGrpFun_no_cut (ps := ps) (k := k) (G := G) (b := (i : ℕ)) (l : ℕ)
+          (by omega) (by simpa only [safraGrp] using hig) (l : ℕ)
+          (by omega) (by omega)
+      have hkr := k_le_rank_of_not_cut_self (ps := ps) (k := k) (G := G) l.isLt hnc
+      have hlk' : (ps[(l : ℕ)]'l.isLt).r < k := hlk
+      omega
+    · -- l < i: the boundary at l+1 is not cut, so `l` has rank > k
+      have hnc : ¬ safraCut ps k G ((l : ℕ) + 1) :=
+        safraGrpFun_no_cut (ps := ps) (k := k) (G := G) (b := (l : ℕ)) (i : ℕ)
+          (by omega) (by simpa only [safraGrp] using hig.symm) ((l : ℕ) + 1)
+          (by omega) (by omega)
+      have hkr := k_lt_rank_of_not_cut_succ (ps := ps) (k := k) (G := G) l.isLt hnc
+      have hlk' : (ps[(l : ℕ)]'l.isLt).r < k := hlk
+      omega
+  eq_k_right := fun l hlk i hli hig => by
+    have hnc : ¬ safraCut ps k G ((l : ℕ) + 1) :=
+      safraGrpFun_no_cut (ps := ps) (k := k) (G := G) (b := (l : ℕ)) (i : ℕ)
+        (by omega) (by simpa only [safraGrp] using hig.symm) ((l : ℕ) + 1)
+        (by omega) (by omega)
+    have hkr := k_lt_rank_of_not_cut_succ (ps := ps) (k := k) (G := G) l.isLt hnc
+    have hlk' : (ps[(l : ℕ)]'l.isLt).r = k := hlk
+    omega
+
+/-- The Safra strategy (det:1273–1281), pluggable into the σ-general suite. -/
+noncomputable def safraStrategy (Q : Type*) : MergeStrategy Q where
+  choose ps k G hne := safraSpec ps k G hne
 
