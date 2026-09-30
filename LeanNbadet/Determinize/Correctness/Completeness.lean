@@ -432,4 +432,94 @@ lemma exists_nacc_of_not_marked [Fintype Q] (nba : NA.Buchi Q Symbol)
   push_neg at h
   exact hnm fun q' hq' => h q' hq'
 
+/-- **Successor coverage:** every reduced successor of a level-`i` node
+    lands in some level-`(i+1)` node — `prune`/`merge`/`normalize` only
+    remove empty entries and union sets, so the successor must reappear. -/
+lemma successor_coverage [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity)
+    {q : Q} (hq : q ∈ reducedSucc nba (pipeSeq nba hne htotal w i).comp j (w i)) :
+    ∃ j' : Fin (pipeSeq nba hne htotal w (i + 1)).comp.arity,
+      q ∈ (pipeSeq nba hne htotal w (i + 1)).comp.sets j' := by
+  have hposN : 0 < (normalize (prune (step nba
+      ((pipeSeq nba hne htotal w i).comp) (w i))).slice).length :=
+    htrans_of_total nba htotal w i ((pipeSeq nba hne htotal w i))
+  -- 1. q lies in a step entry (left or right child of node j)
+  have hunion := reducedSucc_eq_leftChild_union_rightChild nba
+    ((pipeSeq nba hne htotal w i).comp) j (w i)
+  have hstep : q ∈ ⋃ e ∈ step nba ((pipeSeq nba hne htotal w i).comp) (w i), e.s := by
+    simp only [Set.mem_iUnion]
+    have hdisj : q ∈ leftChild nba ((pipeSeq nba hne htotal w i).comp) j (w i)
+        ∨ q ∈ rightChild nba ((pipeSeq nba hne htotal w i).comp) j (w i) := by
+      have hq2 := hq
+      rw [hunion] at hq2
+      exact hq2
+    rcases hdisj with h | h
+    · refine ⟨⟨leftChild nba ((pipeSeq nba hne htotal w i).comp) j (w i),
+        ((pipeSeq nba hne htotal w i).poolSize + (j : ℕ))⟩, ?_, h⟩
+      simp only [step, List.mem_flatMap, List.mem_range]
+      refine ⟨(j : ℕ), j.isLt, ?_⟩
+      rw [dif_pos j.isLt]
+      simp
+    · refine ⟨⟨rightChild nba ((pipeSeq nba hne htotal w i).comp) j (w i),
+        (((pipeSeq nba hne htotal w i).comp.rank j : ℕ))⟩, ?_, h⟩
+      simp only [step, List.mem_flatMap, List.mem_range]
+      refine ⟨(j : ℕ), j.isLt, ?_⟩
+      rw [dif_pos j.isLt]
+      simp
+  -- 2-4. prune/merge/normalize preserve the union
+  have hprune := prune_preserves_union (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) hstep
+  have hmg := mergeSlice_union
+    (identityMergeSpec (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+      (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank
+      (by have hlen := normalize_length
+            (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+          omega))
+    q hprune
+  have hnorm := normalize_preserves_union _ q hmg
+  -- 5. transport to the transition slice (bare list equality via the identities)
+  have heq : normalize (mergeSlice (prune (step nba
+        ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+        (identityMergeSpec (prune (step nba
+          ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+          (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank
+          (by have hlen := normalize_length
+                (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+              omega)))
+      = transSliceM nba ((pipeSeq nba hne htotal w i).comp) (w i)
+          (identityMergeStrategy Q) hposN := by
+    rw [transSliceM_identity]
+    rw [show normalize (mergeSlice (prune (step nba
+          ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+          (identityMergeSpec (prune (step nba
+            ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+            (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank
+            (by have hlen := normalize_length
+                  (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+                omega)))
+          = normalize (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+      from by rw [mergeSlice_identity]]
+  have hnorm' : q ∈ ⋃ e ∈ transSliceM nba ((pipeSeq nba hne htotal w i).comp) (w i)
+      (identityMergeStrategy Q) hposN, e.s := by
+    rw [← heq]
+    exact hnorm
+  -- 6. extract the target node
+  rw [Set.mem_iUnion] at hnorm'
+  obtain ⟨e, hqe⟩ := hnorm'
+  rw [Set.mem_iUnion] at hqe
+  obtain ⟨he, hqe⟩ := hqe
+  have heL : e ∈ (transSliceM nba ((pipeSeq nba hne htotal w i).comp) (w i)
+      (identityMergeStrategy Q) hposN) := he
+  obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp heL
+  refine ⟨⟨k, ?_⟩, ?_⟩
+  · change k < (transSliceM nba ((pipeSeq nba hne htotal w i).comp) (w i)
+      (identityMergeStrategy Q) hposN).length
+    exact hk
+  · change q ∈ ((transSliceM nba ((pipeSeq nba hne htotal w i).comp) (w i)
+      (identityMergeStrategy Q) hposN).get ⟨k, hk⟩).s
+    rw [List.get_eq_getElem, hget]
+    exact hqe
+
 end LeanNbadet.Determinize.Completeness
