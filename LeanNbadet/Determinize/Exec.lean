@@ -1,6 +1,8 @@
 import Cslib.Computability.Automata.NA.Basic
 import LeanNbadet.Automata.Dpa
 import LeanNbadet.Determinize.Normalize
+import LeanNbadet.Determinize.PruneFacts
+import LeanNbadet.Determinize.ComponentOf
 
 /-!
 # Executable mirror of the construction pipeline (WP-EX)
@@ -342,8 +344,8 @@ lemma coe_imageE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
 
 /-- **Component correspondence** packaging: same arity (as a hypothesis),
     position-wise set correspondence, and position-wise rank agreement. -/
-structure ComponentCorr {poolSize : ℕ} (c : Component Q poolSize)
-    (cE : EComponent Q poolSize) : Prop where
+structure ComponentCorr {poolSize poolSizeE : ℕ} (c : Component Q poolSize)
+    (cE : EComponent Q poolSizeE) : Prop where
   arity_eq : c.arity = cE.arity
   sets_eq : ∀ (j : ℕ) (hj : j < c.arity) (hjE : j < cE.arity),
     ↑(cE.sets ⟨j, hjE⟩) = c.sets ⟨j, hj⟩
@@ -871,5 +873,71 @@ def exNBA : NA.Buchi (Fin 6) Unit where
 theorem ex_reach_card :
     (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
   native_decide
+
+/-! ## Totality: the transition hypothesis is free for total NBAs
+
+For a total NBA (every state has a successor on every letter) the pruned
+slice is never empty — so `determinize_spec`'s `hpos` can be discharged. -/
+
+/-- **The pruned step slice is nonempty for a total NBA.**  A state of the
+    component has a successor, which lands in some reduced-successor set,
+    hence in a nonempty step entry, which survives `prune`. -/
+theorem prune_step_slice_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    0 < (prune (step nba c x) (dec := dec)).slice.length := by
+  -- a state of the component
+  have hQt : c.Q_t.Nonempty :=
+    ⟨(c.nonempty ⟨0, c.arity_pos⟩).choose,
+      Set.mem_iUnion.mpr ⟨⟨0, c.arity_pos⟩, (c.nonempty ⟨0, c.arity_pos⟩).choose_spec⟩⟩
+  obtain ⟨q, hq⟩ := hQt
+  obtain ⟨q', hq'⟩ := htotal q x
+  have hq'img : q' ∈ nba.setImage c.Q_t x := by
+    rw [LTS.mem_setImage]
+    exact ⟨q, hq, hq'⟩
+  have hq'union : q' ∈ ⋃ j : Fin c.arity, reducedSucc nba c j x := by
+    rw [reducedSucc_union_eq_image]
+    exact hq'img
+  rw [Set.mem_iUnion] at hq'union
+  obtain ⟨k, hk⟩ := hq'union
+  rw [reducedSucc_eq_leftChild_union_rightChild] at hk
+  rcases hk with hk | hk
+  · -- the left child of k is nonempty
+    obtain ⟨e', he'mem, _⟩ := nonempty_entry_survives_prune (step nba c x)
+      ⟨leftChild nba c k x, poolSize + (k : ℕ)⟩
+      (leftChild_rank_is_fresh nba c k x) ⟨q', hk⟩ (dec := dec)
+    exact List.length_pos_iff.mpr (List.ne_nil_of_mem he'mem)
+  · -- the right child of k is nonempty
+    obtain ⟨e', he'mem, _⟩ := nonempty_entry_survives_prune (step nba c x)
+      ⟨rightChild nba c k x, ((c.rank k : ℕ))⟩
+      (rightChild_rank_is_original nba c k x) ⟨q', hk⟩ (dec := dec)
+    exact List.length_pos_iff.mpr (List.ne_nil_of_mem he'mem)
+
+/-- **The component-of-slice bridge:** the abstract `preSliceToComponent` of
+    the coerced slice corresponds to the executable `componentOfE` of the
+    slice — the piece that carries the multi-step induction. -/
+theorem componentCorr_preSliceToComponent_mapToPre (ps : ESlice Q)
+    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (hpos : 0 < (ps.map toPre).length)
+    (hne : ∀ i : Fin (ps.map toPre).length, ((ps.map toPre).get i).s.Nonempty)
+    (hdj : ∀ i j : Fin (ps.map toPre).length, i ≠ j →
+      Disjoint ((ps.map toPre).get i).s ((ps.map toPre).get j).s)
+    (h_inj : ∀ i j : Fin (ps.map toPre).length, i ≠ j →
+      ((ps.map toPre).get i).r ≠ ((ps.map toPre).get j).r)
+    (h_lt : ∀ i : Fin (ps.map toPre).length,
+      ((ps.map toPre).get i).r < (ps.map toPre).length) :
+    ComponentCorr
+      (preSliceToComponent (ps.map toPre) hpos hne hdj h_inj h_lt)
+      (componentOfE ps h) where
+  arity_eq := by simp only [preSliceToComponent, componentOfE, List.length_map]
+  sets_eq := fun j hj hjE => by
+    change (↑(((ps.get ⟨j, hjE⟩)).s) : Set Q) = (((ps.map toPre).get ⟨j, hj⟩).s)
+    rw [List.get_eq_getElem, List.get_eq_getElem]
+    simp only [List.getElem_map, toPre]
+  rank_eq := fun j hj hjE => by
+    change ((ps.get ⟨j, hjE⟩).r : ℕ) = ((((ps.map toPre).get ⟨j, hj⟩).r : ℕ))
+    rw [List.get_eq_getElem, List.get_eq_getElem]
+    simp only [List.getElem_map, toPre]
 
 end LeanNbadet.Determinize.Exec
