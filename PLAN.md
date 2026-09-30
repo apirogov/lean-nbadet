@@ -188,11 +188,20 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     sides BEFORE the slice rewrite (non-dependent position).
   THE WP-EX CORE IS COMPLETE: the Finset mirror provably computes the
   abstract pipeline end-to-end for one transition.
+  - stage 5 DONE: the WORD RUNNER — `normalizeE_rank_lt_length(_fin)` (the
+    rank-in-range invariant), `componentOfE` (mirror of
+    `preSliceToComponent`), `nextSliceE` (carrying the invariant as a
+    subtype value — no defeq games), and **`runE`**.  Demo: the thesis
+    example runs 4 steps, reaching its fixed point after step 1 with
+    priority 2 each step; **`ex_run : (runE …) = [2,2,2,2]` proved by
+    `decide`** (and hand-verified: the fixed point's domRank = 1,
+    priority = 2·1, even i.o.).
   REMAINING: (d) the concrete-NBA wrapper (`δ`/`F` from `nba.Tr`/
   `nba.accept` + decidable instances) and the totality lemma;
-  (e) multi-step `runE` + iterating the bridge; (f) package
-  `determinize : NBA → DPA` (shared with WP-C); (g) optional: the general
-  `MergeSpec`/max-collapse mirror (the identity bridge is done).
+  (f) reachable-state exploration (a BFS over `EComponent`s gives the full
+  DPA state space) + package `determinize : NBA → DPA` (shared with WP-C);
+  (g) optional: the general `MergeSpec`/max-collapse mirror (the identity
+  bridge is done).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;

@@ -594,4 +594,136 @@ theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     dsimp only
     exact hprio
 
+/-! ## Multi-step execution (a word runner)
+
+`transitionE` is one step; wrapping the normalized output back into a
+component (the mirror of `preSliceToComponent`) and folding over the word
+runs the DPA.  The rank-in-range invariant of normalized slices (mirror of
+`normalize_rank_lt_length`) is what lets the recursion carry the `Fin`
+ranks. -/
+
+/-- Rank-counting helper (the ESlice mirror of
+    `filter_lt_add_filter_eq_le`; same list arithmetic). -/
+private lemma filter_lt_add_filter_eq_le_E (l : ESlice Q) (r : ℕ) :
+    (l.filter (fun e => e.r < r)).length + (l.filter (fun e => e.r = r)).length
+      ≤ l.length := by
+  induction l with
+  | nil => rfl
+  | cons hd tl ih =>
+    by_cases hlt : hd.r < r
+    · have heq : ¬ hd.r = r := by omega
+      have h1 : (hd :: tl).filter (fun e => e.r < r) = hd :: tl.filter (fun e => e.r < r) := by
+        simp [hlt]
+      have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
+        simp [heq]
+      rw [h1, h2, List.length_cons, List.length_cons]
+      omega
+    · by_cases heq : hd.r = r
+      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
+          simp [hlt]
+        have h2 : (hd :: tl).filter (fun e => e.r = r) = hd :: tl.filter (fun e => e.r = r) := by
+          simp [heq]
+        rw [h1, h2, List.length_cons, List.length_cons]
+        omega
+      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
+          simp [hlt]
+        have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
+          simp [heq]
+        rw [h1, h2, List.length_cons]
+        omega
+
+/-- `normalizeE`'s ranks are in range (mirror of
+    `normalize_rank_lt_length`). -/
+lemma normalizeE_rank_lt_length (ps : ESlice Q) (i : ℕ) (h : i < ps.length) :
+    ((normalizeE ps)[i]'(by rw [show (normalizeE ps).length = ps.length from List.length_mapIdx]; exact h)).r < ps.length := by
+  have hlen : (normalizeE ps).length = ps.length := List.length_mapIdx
+  have hi' : i < (normalizeE ps).length := hlen.symm ▸ h
+  simp only [normalizeE, List.getElem_mapIdx]
+  set r := (ps[i]'h).r
+  set a := (ps.filter (fun e' => e'.r < r)).length
+  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
+  have h_filter_app : ps.filter (fun e' => e'.r = r) =
+      (ps.take i).filter (fun e' => e'.r = r) ++ (ps.drop i).filter (fun e' => e'.r = r) := by
+    rw [← List.filter_append, List.take_append_drop]
+  have h_i_in_drop : ps[i]'h ∈ (ps.drop i).filter (fun e' => e'.r = r) := by
+    have h_drop_len : (ps.drop i).length = ps.length - i := by exact List.length_drop
+    have h_drop_pos : 0 < (ps.drop i).length := by rw [h_drop_len]; omega
+    have h0 : (ps.drop i)[0]'h_drop_pos = ps[i]'h := by
+      simp only [List.getElem_drop, add_zero]
+    rw [List.mem_filter]
+    refine ⟨?_, decide_eq_true_iff.mpr rfl⟩
+    rw [← h0]
+    exact List.getElem_mem h_drop_pos
+  have h_drop_ne : (ps.drop i).filter (fun e' => e'.r = r) ≠ [] := List.ne_nil_of_mem h_i_in_drop
+  have h_drop_len : 1 ≤ ((ps.drop i).filter (fun e' => e'.r = r)).length := by
+    by_contra hgt; rw [not_le] at hgt
+    have hzero : ((ps.drop i).filter (fun e' => e'.r = r)).length = 0 := by omega
+    rw [← List.eq_nil_iff_length_eq_zero] at hzero
+    exact h_drop_ne hzero
+  have h_partition := filter_lt_add_filter_eq_le_E ps r
+  rw [h_filter_app, List.length_append] at h_partition
+  omega
+
+/-- Wrap a (normalized) slice as a component: the executable mirror of
+    `preSliceToComponent` (sets from the entries, ranks as `Fin`s). -/
+def componentOfE (ps : ESlice Q)
+    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    EComponent Q ps.length :=
+  { arity := ps.length
+  , sets := fun i => (ps.get i).s
+  , rank := fun i => ⟨(ps.get i).r, h i⟩ }
+
+/-- Fin-indexed form of `normalizeE_rank_lt_length` (the invariant the
+    runner carries between steps). -/
+lemma normalizeE_rank_lt_length_fin (ps : ESlice Q) :
+    ∀ i : Fin (normalizeE ps).length,
+      ((normalizeE ps).get i).r < (normalizeE ps).length := by
+  intro i
+  have hb : i.val < ps.length := by
+    have := i.isLt
+    simp only [normalizeE, List.length_mapIdx] at this
+    exact this
+  have hh := normalizeE_rank_lt_length ps i.val hb
+  calc ((normalizeE ps).get i).r
+      = ((normalizeE ps)[i.val]'(by simp only [normalizeE, List.length_mapIdx]; exact hb)).r := by
+        rw [List.get_eq_getElem]
+    _ < ps.length := hh
+    _ = (normalizeE ps).length := (List.length_mapIdx).symm
+
+/-- One slice-to-slice executable transition, carrying the rank-in-range
+    invariant of its output (so runs can be iterated without defeq games). -/
+def nextSliceE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (ps : ESlice Q)
+    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (x : Symbol) :
+    { ps' : ESlice Q // ∀ i : Fin ps'.length, (ps'.get i).r < ps'.length } × ℕ :=
+  ⟨⟨normalizeE (mergeSliceE (pruneE (stepE δ F (componentOfE ps h) x)).slice),
+    normalizeE_rank_lt_length_fin _⟩,
+   (pruneE (stepE δ F (componentOfE ps h) x)).priority⟩
+
+/-- **Run the executable DPA over a finite word:** each element of the result
+    is the normalized macro-state slice after one transition, paired with the
+    emitted priority.  (Each step is justified by `transition_bridge` — the
+    mirror provably computes the abstract pipeline.) -/
+def runE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (ps : ESlice Q) (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    List Symbol → List (ESlice Q × ℕ)
+  | [] => []
+  | x :: w =>
+    let r := nextSliceE δ F ps h x
+    (r.1.1, r.2) :: runE δ F r.1.1 r.1.2 w
+
+/-- The example's starting macro-state as a slice (ranks 0-based). -/
+def exInitSlice : ESlice (Fin 6) :=
+  [⟨{2}, 2⟩, ⟨{3}, 4⟩, ⟨{1}, 1⟩, ⟨{5}, 5⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩]
+
+-- Run the example four transitions deep (word `x x x x`).
+#eval (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map
+  (fun r => (r.1.map (fun e => (e.s, e.r)), r.2))
+
+/-- The priority sequence of the example over four `x`-steps. -/
+theorem ex_run :
+    (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map (·.2)
+      = [2, 2, 2, 2] := by
+  decide
+
 end LeanNbadet.Determinize.Exec
