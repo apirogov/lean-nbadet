@@ -244,10 +244,84 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     `determinize_spec` turns the run correspondence into the `prioSeq`
     equality, and `nba_to_dpaσ`'s `∃ m, ∀ j, ∃ i ≥ j` statement rewords
     via `Filter.frequently_atTop` into `DPA.Accepts`.
-- **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): DPA accepts ⟹ NBA
-  accepts, via the run-DAG, `good(i)` sets, and König's lemma. New
-  substantial proof effort; the König side is available in `Prelim/Konig`.
-  This is now the ONLY remaining mathematical obligation.
+- **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): `DPA.Accepts
+  (determinizeE …) w ⟹ ωAcceptor.Accepts nba w`.  **ROUTE CHOSEN (Sep 30):
+  thesis-literal** — run-DAG + bad paths + `good(i)` + `lem:goodpieces` +
+  the checkpoint DAG + König (det:1536–1953, read from
+  `/home/user/phd-thesis/determinization.tex`).  New module
+  `Correctness/Completeness.lean` (imports `Packaging`).  The thesis's
+  run-DAG IS the macro-state sequence with edges by `reducedSucc`; the
+  König finale is free (`Prelim/Konig.konig_finite`); the Kahler form
+  `ReducedSplitTree.accepts_iff_leftPath` (proved) is NOT used (alternate
+  oracle).  MILESTONES, in order:
+  - **E0 — witness extraction (det:1691–1705).**  From `DPA.Accepts`,
+    via the Packaging `prioSeq` bridge (`determinize_spec` +
+    `dpRun_corr`), get: `e` even with `∃ᶠ n, prioSeq w n = e` and no
+    smaller priority i.o.  Set `k := e / 2` and derive the
+    `def:dpanbadefs` hypotheses DIRECTLY from the min-even condition
+    (they are the CONVERSES of soundness steps 3–4 — do NOT try to reuse
+    `k_never_redσ` itself; its accepting-NBA-run hypotheses are absent):
+    (1) `e = 2k`; at the i.o. times `domRank = k` and `k ∈ green`
+        (priority = `2·domRank` iff domRank green; the encoding is `2k`
+        vs `2·max 1 k − 1` — `priority_even_iff_green`);
+    (2) no rank `< k` is i.o. ACTIVE: if `r < k` were active i.o. then
+        `domRank ≤ r` at those times and the emitted priority (`2r` or
+        `2r+1`) is `< 2k` i.o. — contradiction; hence after some `i'`
+        no rank `< k` is active;
+    (3) `k` is only finitely often RED: after `i'`, whenever `k` is
+        active it IS the domRank, so `k ∈ red` at i.o. times would emit
+        the odd `2·max 1 k − 1 ≤ 2k − 1 < 2k` i.o. — contradiction;
+    pick `i₀ ≥ 1` after which no rank `< k` is active and `k` is never
+    red (`Filter.eventually` of the finitely-often conditions).
+  - **E1 — run-DAG + bad paths (det:1557–1568).**  `S_{i,j} :=
+    (macroStateSeqσ nba σs ms0 w htrans i).comp.sets ⟨j, …⟩`; edge
+    `(i,j) → (i+1,j')` iff `∅ ≠ reducedSucc nba (σ-seq i).comp ⟨j,…⟩
+    (w i) ⊆ S_{i+1,j'}`; MARKED iff `reducedSucc … ∩ nba.accept ⊆
+    S_{i+1,j'}`; `BadPath p` := consecutive unmarked edges (p : ℕ →
+    Σ j, j < arity, or with an explicit bound hypothesis).  INDEX NOTE:
+    slice lengths change over time — keep `Fin arity` bounds in the
+    definitions; the merge/prune POSITION maps (MergeSpec `grp` +
+    `noSkip`/`start0`, prune's slot bookkeeping) are what E2(b,d) consume.
+  - **E2 — `good(i)` + `lem:goodpieces` (det:1691–1913).**  `r_i` = the
+    index whose rank is `k` (exists for all `i ≥ i₀`: `k` never red ⟹
+    never removed; normalized ranks dense — `normalize_rank_lt_length` +
+    density); `l_i` = the maximal bad-path starting index `< r_i`, else
+    `0` (constructive: descending search bounded by `r_i`; or a max over
+    the ∅-if-empty qualifying set — the search bound is `r_i ≤ arity ≤
+    |Q|`); `good(i) := ⋃_{j ∈ (l_i, r_i]} S_{i,j}` (a set-union — as a
+    `Set Q`).  Sub-arguments, ONE LEMMA PER BUILD CYCLE:
+    (a) `good(i) ≠ ∅` (contains `S_{i,r_i}`);
+    (b) `S_{i,r_i}` is never merged rightward (C2 `eq_k_right`) nor
+        into its left subtree boundary (that set has rank `< k` ⟹ C1
+        `lt_k_single`); the boundary set has rank `< k` ⟹ after i₀ it is
+        never red/green ⟹ in `step` it always keeps a non-accepting
+        successor inheriting its rank ⟹ it starts a bad path ⟹
+        `l_i ≥ lsibling`;
+    (c) a bad path cannot contain `S_{i,r_i}` (a bad path's states keep
+        producing non-accepting successors ⟹ rank `k` never becomes
+        green — this mirrors soundness's bad-path/red argument; the
+        reusable pieces are the `k_never_red_*` decomposition lemmas,
+        NOT `k_never_redσ`);
+    (d) no run-DAG edge enters `(l_i, r_i]` from outside (left entry ⟹
+        bad path (c); right entry ⟹ rank-`k` set merged rightward (b));
+        — fig:intervallschlauch: paths can LEAVE but not ENTER;
+    (e) every path starting in `good(i)` either terminates or crosses a
+        marked edge by some `i' > i` (an unmarked-forever path is a bad
+        path, excluded by (c); finitely many choices ⟹ pick `i'`);
+    (f) conclude: `∀ q ∈ good(i')`, `∃ p ∈ good(i)` with a run-DAG path
+        `p →* q` crossing a marked edge — marked `⟹ Δ ∩ S' ⊆ F` ⟹ the
+        NBA segment visits an accepting state.
+  - **E3 — checkpoint DAG + König finale (det:1916–1951).**  Iterate E2:
+    `i₀ < i₁ < …` with the pieces; nodes: level 0 = `nba.start`, level
+    `j+1` = `good(i_j)`; edges = NBA run segments (level 0: any segment
+    from a start state; beyond: segments that VISIT an accept state —
+    (f) gives every level-`j+1` node a predecessor); `konig_finite` (S :=
+    the level sets, finite by `Set.toFinite`) gives an infinite chain;
+    concatenate the segments into an `ωSequence Q` run of the NBA;
+    transitions/starts by construction; accept i.o. since every segment
+    past level 0 visits accept — package as `ωAcceptor.Accepts nba w`.
+  - TIME NOTE: E2 is the thesis's hardest lemma; budget it as the bulk
+    (several sessions).  E0/E1/E3 are mechanical by comparison.
 - **WP-C (automaton-level packaging).** The CONSTRUCTION half is DONE
   (`determinizeE`, WP-EX stage 6) and the (⟸) half of the iff is DONE
   (`determinizeE_accepts`, Sep 30).  REMAINING: WP-E (⟹ half) to state the
@@ -657,5 +731,7 @@ lean-nbadet/
 
 ---
 
-*Living document. Updated Sep 28 2026. Soundness complete; next: WP-EX,
-WP-E, WP-C (M5.1 Safra optional).*
+*Living document. Updated Sep 30 2026. Soundness complete; WP-EX
+complete (Sep 30: totality + `determinizeE_accepts`); M5.1 Safra landed
+(Sep 29); WP-E running (thesis-literal route, E0–E3 above); WP-C then
+needs only the E3 finale wired into the iff.*
