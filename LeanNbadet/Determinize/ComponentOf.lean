@@ -296,6 +296,59 @@ lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
   · simp only [hg, ↓reduceIte]; omega
   · simp only [hg, ↓reduceIte]; omega
 
+/-- **Priority upper bound (off the default):** if some rank is active
+    (`green` or `red`), then `priority ≤ 2 * domRank + 1`.  From the formula:
+    if green, `priority = 2*domRank ≤ 2*domRank + 1`; if red,
+    `priority = 2*max 1 domRank - 1 ≤ 2*domRank + 1` (the `+ 1` covers the
+    `domRank = 0` red case, where `2*max 1 0 - 1 = 1`).  The activity
+    hypothesis excludes the `A = ∅` default branch. -/
+lemma priority_le_two_domRank_add_one_of_active (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {r : ℕ} (hr : r ∈ (prune ps).green ∪ (prune ps).red) :
+    (prune ps).priority ≤ 2 * (prune ps).domRank + 1 := by
+  simp only [prune] at hr ⊢
+  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq] at hr
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  set k := A.minD (2 * Fintype.card Q + 1)
+  have hAne : ¬ (A = []) := by
+    intro hnil
+    rcases hr with hr | hr
+    · have hmem : r ∈ A := List.mem_append_left _ hr
+      rw [hnil] at hmem
+      simp at hmem
+    · have hmem : r ∈ A := List.mem_append_right _ hr
+      rw [hnil] at hmem
+      simp at hmem
+  rw [if_neg hAne]
+  by_cases hg : k ∈ G
+  · simp only [hg, ↓reduceIte]
+    exact le_trans (le_refl (2 * k)) (Nat.le_succ _)
+  · simp only [hg, ↓reduceIte]
+    omega
+
+/-- **Green ranks are never red** (`G` and `R` are disjoint by construction:
+    green ranks are in `img(α̃)`, red ranks are not). -/
+lemma not_mem_red_of_mem_green (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {r : ℕ} (hr : r ∈ (prune ps).green) :
+    r ∉ (prune ps).red := by
+  simp only [prune] at hr ⊢
+  rw [Set.mem_setOf_eq] at hr
+  rw [Set.mem_setOf_eq]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  intro hred
+  have hmem : r ∈ imgAlphaTilde := List.mem_of_mem_filter hr
+  exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
+
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     [Fintype Q]

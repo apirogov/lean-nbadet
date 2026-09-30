@@ -188,6 +188,63 @@ lemma startSlice_get [Fintype Q] (nba : NA.Buchi Q Symbol) (i : Fin (startSlice 
   rw [hi_eq]
   rfl
 
+/-- The canonical initial macro-state: one set holding the NBA's start
+    states with the fresh rank `0` (the abstract mirror of `startSlice`). -/
+noncomputable def initialMacroState [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty) : MacroStateAt Q :=
+  ⟨1, { arity := 1
+      , arity_pos := Nat.one_pos
+      , sets := fun _ => nba.start
+      , rank := fun _ => 0
+      , rank_injective := fun i j _ => Subsingleton.elim i j
+      , disjoint := fun i j hij => absurd (Subsingleton.elim i j) hij
+      , nonempty := fun _ => hne }⟩
+
+lemma initialMacroState_poolSize [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty) :
+    (initialMacroState nba hne).poolSize = (startSlice nba).length := rfl
+
+lemma initialMacroState_corr [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty) :
+    ComponentCorr (initialMacroState nba hne).comp
+      (componentOfE (startSlice nba) (startSlice_rank_lt nba)) :=
+  { arity_eq := rfl
+  , sets_eq := fun j _ hjE => by
+      show (↑(((startSlice nba).get ⟨j, hjE⟩).s)) = nba.start
+      rw [startSlice_get]
+      exact Set.coe_toFinset nba.start
+  , rank_eq := fun j _ hjE => by
+      show (((startSlice nba).get ⟨j, hjE⟩).r) = 0
+      rw [startSlice_get] }
+
+lemma initialMacroState_hinit [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty) {q : Q} (hq : q ∈ nba.start) :
+    q ∈ (initialMacroState nba hne).comp.Q_t :=
+  Set.mem_iUnion.mpr ⟨⟨0, by simp [initialMacroState]⟩, hq⟩
+
+/-- **The DPA's priority sequence is the pipeline's priority sequence** (the
+    identity-strategy macro-state sequence): the run-state correspondence
+    `dpRun_corr` plus `determinize_spec` at every step. -/
+lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hne : nba.start.Nonempty) (w : Cslib.ωSequence Symbol) :
+    ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
+      = (prune (step nba
+          ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
+            (htrans_of_total nba htotal w)) n).comp (w n))).priority := by
+  intro n
+  have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
+    (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
+    (initialMacroState_corr nba hne) w
+  exact (determinize_spec nba (startSlice nba) (startSlice_rank_lt nba)
+    ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n)
+    (fun s => Classical.propDecidable s.Nonempty)
+    ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
+      (htrans_of_total nba htotal w)) n).comp
+    (hcorr n).1 (hcorr n).2 (w n) htotal).1
+
 /-- **WP-EX (f): the executable DPA accepts the NBA's language.**  For a
     total NBA, `determinizeE` started at the canonical start slice is
     language-equivalent to the NBA — the capstone of the executable
@@ -200,41 +257,13 @@ theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbo
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
-  let ms0 : MacroStateAt Q :=
-    ⟨1, { arity := 1
-        , arity_pos := Nat.one_pos
-        , sets := fun _ => nba.start
-        , rank := fun _ => 0
-        , rank_injective := fun i j _ => Subsingleton.elim i j
-        , disjoint := fun i j hij => absurd (Subsingleton.elim i j) hij
-        , nonempty := fun _ =>
-            ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩ }⟩
-  have hp0 : ms0.poolSize = (startSlice nba).length := rfl
-  have hc0 : ComponentCorr ms0.comp
-      (componentOfE (startSlice nba) (startSlice_rank_lt nba)) :=
-    { arity_eq := rfl
-    , sets_eq := fun j _ hjE => by
-        show (↑(((startSlice nba).get ⟨j, hjE⟩).s)) = nba.start
-        rw [startSlice_get]
-        exact Set.coe_toFinset nba.start
-    , rank_eq := fun j _ hjE => by
-        show (((startSlice nba).get ⟨j, hjE⟩).r) = 0
-        rw [startSlice_get] }
-  have hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t :=
-    Set.mem_iUnion.mpr ⟨⟨0, by simp [ms0]⟩, acceptingRun_start nba w haccept⟩
-  have htrans := htrans_of_total nba htotal w
+  have hne : nba.start.Nonempty :=
+    ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩
   obtain ⟨m, hio, heven, hno⟩ :=
-    nba_to_dpaσ nba (identityMergeStrategy Q) w haccept ms0 hinit htrans
-  have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba) ms0 hp0 hc0 w
-  have hprio : ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      = (prune (step nba ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w htrans) n).comp
-          (w n))).priority := by
-    intro n
-    exact (determinize_spec nba (startSlice nba) (startSlice_rank_lt nba)
-      ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n)
-      (fun s => Classical.propDecidable s.Nonempty)
-      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w htrans) n).comp
-      (hcorr n).1 (hcorr n).2 (w n) htotal).1
+    nba_to_dpaσ nba (identityMergeStrategy Q) w haccept (initialMacroState nba hne)
+      (initialMacroState_hinit nba hne (acceptingRun_start nba w haccept))
+      (htrans_of_total nba htotal w)
+  have hprio := prioSeq_eq_pipeline nba htotal hne w
   refine ⟨m, heven, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro j
