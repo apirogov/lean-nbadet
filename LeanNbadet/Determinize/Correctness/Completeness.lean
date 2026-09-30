@@ -1122,4 +1122,53 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
   obtain ⟨x, hx, hxr⟩ := hmem
   exact hkey x hx hxr
 
+/-- **If the rank-`k` pre-position is empty, some earlier entry is
+    nonempty** (the rank would otherwise be dropped as a leading empty). -/
+lemma exists_nonempty_before_of_rank_k_empty [Fintype Q] {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    {k : ℕ} {p : ℕ} (hp : p < (step nba c x).length)
+    (hpr : ((step nba c x)[p]'hp).r = k)
+    (hne : ¬ ((step nba c x)[p]'hp).s.Nonempty)
+    (hsurv : k ∈ ((prune (step nba c x)).slice.map (·.r))) :
+    ∃ h, h < p ∧ ∃ hh : h < (step nba c x).length,
+      ((step nba c x)[h]'hh).s.Nonempty := by
+  by_contra hcon
+  set ps := step nba c x with hps
+  -- all entries before `p` are empty
+  have hfront : ∀ y ∈ ps.take p, ¬ y.s.Nonempty := by
+    intro y hy
+    rw [List.mem_take_iff_getElem] at hy
+    obtain ⟨j, hj, hje⟩ := hy
+    rw [← hje]
+    intro hne'
+    exact hcon ⟨j, by omega, (by omega : j < ps.length), hne'⟩
+  -- no later entry carries rank `k` (step ranks are nodup)
+  have hpair0 := List.pairwise_iff_getElem.mp
+    (show (ps.map (·.r)).Pairwise (· ≠ ·) from step_ranks_nodup_gen nba c x)
+  have hpair : ∀ i j (hi : i < ps.length) (hj : j < ps.length), i < j →
+      (ps[i]'hi).r ≠ (ps[j]'hj).r := by
+    intro i j hi hj hij
+    have hlen : (ps.map (·.r)).length = ps.length := List.length_map ..
+    have := hpair0 i j (hlen ▸ hi) (hlen ▸ hj) hij
+    rwa [List.getElem_map, List.getElem_map] at this
+  have hback : ∀ y ∈ ps.drop (p + 1), y.r ≠ k := by
+    intro y hy
+    obtain ⟨j, hmj, hje⟩ := List.mem_drop_iff_getElem.mp hy
+    rw [← hje]
+    intro heq
+    have hjlen : p + 1 + j < ps.length := by omega
+    rcases Nat.lt_or_gt_of_ne (by omega : p ≠ p + 1 + j) with hlt | hgt
+    · exact hpair p (p + 1 + j) hp hjlen hlt (by rw [hpr, heq])
+    · exact hpair (p + 1 + j) p hjlen hp hgt (by rw [heq, hpr])
+  -- decompose and apply the leading-drops lemma
+  have hdec : ps = ps.take p ++ ps[p]'hp :: ps.drop (p + 1) := by
+    conv_lhs => rw [← List.take_append_drop p ps]
+    rw [List.drop_eq_getElem_cons hp]
+  have hlead := pruneWalk_leading_rank_not_mem (ps.take p) (ps.drop (p + 1))
+    (ps[p]'hp) hfront hne (fun y hy => by rw [hpr]; exact hback y hy)
+  rw [← hdec] at hlead
+  refine hlead (by
+    rw [hpr]
+    simpa only [prune, List.map_reverse, List.mem_reverse] using hsurv)
+
 end LeanNbadet.Determinize.Completeness
