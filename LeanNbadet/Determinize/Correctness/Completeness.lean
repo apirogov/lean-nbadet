@@ -990,4 +990,136 @@ lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dif_neg h] at hj
     simp at hj
 
+/-- **Leading empties are dropped:** if every entry before `e_b` is empty,
+    `e_b` itself is empty, and no later entry carries `e_b`'s rank, then
+    `e_b`'s rank is not the rank of any surviving entry. -/
+lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (e_b : PreEntry Q)
+    (hfront : ∀ x ∈ front, ¬ x.s.Nonempty)
+    (hne_b : ¬ e_b.s.Nonempty)
+    (hback : ∀ e ∈ back, e.r ≠ e_b.r) :
+    e_b.r ∉ (pruneWalk (front ++ e_b :: back) none [] ⟨[], [], []⟩).sliceRev.map (·.r) := by
+  -- phase 1: fold the leading empties into the trailing
+  have hfold : ∀ (front : PreSlice Q) (tr0 : List ℕ) (ac0 : PruneWalkResult Q),
+      (∀ x ∈ front, ¬ x.s.Nonempty) →
+      pruneWalk (front ++ e_b :: back) none tr0 ac0
+        = pruneWalk (e_b :: back) none ((front.map (·.r)).reverse ++ tr0)
+            { ac0 with
+              ranksAtEmpty := (front.map (·.r)).reverse ++ ac0.ranksAtEmpty,
+              imgAlphaHat := (front.map (·.r)).reverse ++ ac0.imgAlphaHat } := by
+    intro front
+    induction front with
+    | nil => intro tr0 ac0 _; rfl
+    | cons f rest ih =>
+      intro tr0 ac0 hf
+      have hf' : ∀ x ∈ rest, ¬ x.s.Nonempty :=
+        fun x hx => hf x (List.mem_cons_of_mem _ hx)
+      have hf0 : ¬ f.s.Nonempty := hf f List.mem_cons_self
+      simp only [List.cons_append, pruneWalk, if_neg hf0]
+      rw [ih (f.r :: tr0) { ac0 with ranksAtEmpty := f.r :: ac0.ranksAtEmpty, imgAlphaHat := f.r :: ac0.imgAlphaHat } hf']
+      simp only [List.map_cons, List.reverse_cons, List.cons_append, List.nil_append,
+        List.append_assoc]
+      rfl
+  rw [hfold front [] ⟨[], [], []⟩ hfront]
+  simp only [pruneWalk, if_neg hne_b]
+  -- phase 2: the walk over `back` never emits `e_b.r`
+  have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      (∀ x ∈ ac.sliceRev, x.r ≠ e_b.r) →
+      (∀ h, held = some h → h.r ≠ e_b.r) →
+      (∀ h, held = some h → e_b.r ∉ tr) →
+      (∀ e ∈ l, e.r ≠ e_b.r) →
+      ∀ x ∈ (pruneWalk l held tr ac).sliceRev, x.r ≠ e_b.r := by
+    intro l
+    induction l with
+    | nil =>
+      intro held tr ac hacc hhr htr hl x hx
+      cases held with
+      | none =>
+        simp only [pruneWalk] at hx
+        exact hacc x hx
+      | some h =>
+        simp only [pruneWalk] at hx
+        rcases List.mem_cons.mp hx with hx | hx
+        · rw [hx]
+          show List.minD h.r (h.r :: tr) ≠ e_b.r
+          intro heq
+          have hmem : e_b.r ∈ h.r :: tr := by
+            have hminor := List.minD_mem (d := h.r) (x := h.r) tr
+            rwa [heq] at hminor
+          rcases List.mem_cons.mp hmem with heq' | htr'
+          · exact hhr h rfl heq'.symm
+          · exact htr h rfl htr'
+        · exact hacc x hx
+    | cons e rest ih =>
+      intro held tr ac hacc hhr htr hl x hx
+      have hne_e : e.r ≠ e_b.r := hl e List.mem_cons_self
+      have hl' : ∀ e' ∈ rest, e'.r ≠ e_b.r :=
+        fun e' he' => hl e' (List.mem_cons_of_mem _ he')
+      by_cases hes : e.s.Nonempty
+      · cases held with
+        | none =>
+          simp only [pruneWalk, if_pos hes] at hx
+          exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat } hacc
+            (fun h hh => by
+              have heq : h = e := by
+                injection hh with h1
+                exact h1.symm
+              rw [heq]; exact hne_e)
+            (fun h _ => List.not_mem_nil) hl' x hx
+        | some h₀ =>
+          simp only [pruneWalk, if_pos hes] at hx
+          refine ih (some e) []
+            { ac with sliceRev := ⟨h₀.s, List.minD h₀.r (h₀.r :: tr)⟩ :: ac.sliceRev,
+                      imgAlphaHat := e.r :: ac.imgAlphaHat } ?_ ?_
+            (fun h _ => List.not_mem_nil) hl' x hx
+          · intro y hy
+            rcases List.mem_cons.mp hy with hy | hy
+            · rw [hy]
+              show List.minD h₀.r (h₀.r :: tr) ≠ e_b.r
+              intro heq
+              have hmem : e_b.r ∈ h₀.r :: tr := by
+                have hminor := List.minD_mem (d := h₀.r) (x := h₀.r) tr
+                rwa [heq] at hminor
+              rcases List.mem_cons.mp hmem with heq' | htr'
+              · exact hhr h₀ rfl heq'.symm
+              · exact htr h₀ rfl htr'
+            · exact hacc y hy
+          · intro h hh
+            have heq : h = e := by
+              injection hh with h1
+              exact h1.symm
+            rw [heq]; exact hne_e
+      · cases held with
+        | none =>
+          simp only [pruneWalk, if_neg hes] at hx
+          exact ih none (e.r :: tr)
+            { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
+                      imgAlphaHat := e.r :: ac.imgAlphaHat } hacc
+            (fun h hh => nomatch hh) (fun h hh => nomatch hh) hl' x hx
+        | some h₀ =>
+          simp only [pruneWalk, if_neg hes] at hx
+          refine ih (some h₀) (e.r :: tr)
+            { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
+                      imgAlphaHat := e.r :: ac.imgAlphaHat } hacc ?_ ?_ hl' x hx
+          · intro h hh
+            have heq : h = h₀ := by
+              injection hh with h1
+              exact h1.symm
+            rw [heq]; exact hhr h₀ rfl
+          · intro h hh
+            intro hmem
+            rcases List.mem_cons.mp hmem with heq' | ht
+            · exact hne_e heq'.symm
+            · exact htr h₀ rfl ht
+  have hkey := key back none (e_b.r :: ((front.map (·.r)).reverse ++ []))
+    { sliceRev := [], ranksAtEmpty := e_b.r :: ((front.map (·.r)).reverse ++ []),
+      imgAlphaHat := e_b.r :: ((front.map (·.r)).reverse ++ []) }
+    (by simp) (fun h hh => nomatch hh) (fun h hh => nomatch hh) hback
+  intro hmem
+  rw [List.mem_map] at hmem
+  obtain ⟨x, hx, hxr⟩ := hmem
+  exact hkey x hx hxr
+
 end LeanNbadet.Determinize.Completeness
