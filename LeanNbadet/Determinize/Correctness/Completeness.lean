@@ -948,4 +948,46 @@ lemma kSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
       (kSlot nba hne htotal w hi hklt hnred)).r = k :=
   Classical.choose_spec (kSlot_exists nba hne htotal w hi hklt hnred)
 
+/-- **The left subtree boundary of the rank-`k` set has rank `< k`** (the
+    thesis's `lsibling` fact, det:1880–1885): positions strictly left of the
+    k-set can only share the boundary if their rank is `≤ k`, and ranks are
+    distinct. -/
+lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
+    (hj : (pipeSeq nba hne htotal w i).comp.leftBound
+      (rankIdx nba hne htotal w k i hi hklt) = some j) :
+    ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) < k := by
+  unfold Component.leftBound at hj
+  by_cases h : ∃ j' : Fin (pipeSeq nba hne htotal w i).comp.arity,
+      (j' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
+      (pipeSeq nba hne htotal w i).comp.rank j' ≤
+        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
+      ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
+        (j' : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
+        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
+          (pipeSeq nba hne htotal w i).comp.rank k'
+  · rw [dif_pos h] at hj
+    rw [Option.some.injEq] at hj
+    obtain hspec := h.choose_spec
+    rw [show h.choose = j from hj] at hspec
+    have hle : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ)
+        ≤ ((pipeSeq nba hne htotal w i).comp.rank
+            (rankIdx nba hne htotal w k i hi hklt) : ℕ) :=
+      Fin.le_def.mp hspec.2.1
+    rw [rankIdx_spec nba hne htotal w k i hi hklt] at hle
+    by_contra hcon
+    push_neg at hcon
+    have hval : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
+      le_antisymm hle hcon
+    have hjeq : j = rankIdx nba hne htotal w k i hi hklt :=
+      ((pipeSeq nba hne htotal w i).comp).rank_injective
+        (Fin.ext (hval.trans (rankIdx_spec nba hne htotal w k i hi hklt).symm))
+    exact absurd hjeq (ne_of_lt hspec.1)
+  · rw [dif_neg h] at hj
+    simp at hj
+
 end LeanNbadet.Determinize.Completeness
