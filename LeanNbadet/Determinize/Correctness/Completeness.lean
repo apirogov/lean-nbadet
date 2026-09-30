@@ -853,4 +853,99 @@ lemma MergeSpec.grp_lt_of_right {ps : PreSlice Q} {k' : ℕ} (σ : MergeSpec ps 
   have hmono := σ.mono p j (le_of_lt hpj)
   omega
 
+/-- **The rank-`k` right child is in the step pre-slice** (the k-set's
+    lineage marker). -/
+lemma rightChild_k_mem_step [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity) :
+    (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
+        (rankIdx nba hne htotal w k i hi hklt) (w i), k⟩ : PreEntry Q)
+      ∈ step nba ((pipeSeq nba hne htotal w i).comp) (w i) := by
+  have hb : 2 * ((rankIdx nba hne htotal w k i hi hklt : Fin _) : ℕ) + 1
+      < (step nba ((pipeSeq nba hne htotal w i).comp) (w i)).length := by
+    rw [step_length]
+    have := (rankIdx nba hne htotal w k i hi hklt).isLt
+    omega
+  have hentry : (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
+        (rankIdx nba hne htotal w k i hi hklt) (w i), k⟩ : PreEntry Q)
+      = (step nba ((pipeSeq nba hne htotal w i).comp) (w i))[
+          2 * ((rankIdx nba hne htotal w k i hi hklt : Fin _) : ℕ) + 1]'hb := by
+    rw [step_entry_rightChild nba ((pipeSeq nba hne htotal w i).comp) (w i)
+      (rankIdx nba hne htotal w k i hi hklt) hb]
+    exact congrArg (fun r => (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
+      (rankIdx nba hne htotal w k i hi hklt) (w i), r⟩ : PreEntry Q))
+      (rankIdx_spec nba hne htotal w k i hi hklt).symm
+  rw [hentry]
+  exact List.getElem_mem hb
+
+/-- `k` occurs among the step's ranks. -/
+lemma k_mem_imgAlphaHat [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity) :
+    k ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
+      none [] ⟨[], [], []⟩).imgAlphaHat :=
+  imgAlphaHat_mem_of_mem _ _ (rightChild_k_mem_step nba hne htotal w hi hklt)
+
+/-- `k` survives the prune whenever it is not red. -/
+lemma k_mem_pruned [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
+    ∃ e ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice, e.r = k := by
+  by_contra hcon
+  apply hnred
+  simp only [prune] at hcon ⊢
+  rw [Set.mem_setOf_eq, List.mem_filter]
+  refine ⟨k_mem_imgAlphaHat nba hne htotal w hi hklt, ?_⟩
+  rw [decide_eq_true_iff]
+  intro hmemT
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hmemT
+  exact hcon (by
+    have : e ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
+        none [] ⟨[], [], []⟩).sliceRev.reverse := he
+    exact ⟨e, this, her⟩)
+
+/-- The pruned position of the rank-`k` entry exists (whenever `k` is not
+    red). -/
+lemma kSlot_exists [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
+    ∃ p : Fin ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice).length,
+      ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get p).r = k := by
+  obtain ⟨e, he, her⟩ := k_mem_pruned nba hne htotal w hi hklt hnred
+  obtain ⟨p, hp, hpe⟩ := List.mem_iff_getElem.mp he
+  refine ⟨⟨p, hp⟩, ?_⟩
+  rw [List.get_eq_getElem, hpe]
+  exact her
+
+/-- The pruned position of the rank-`k` set (the slot that carries the
+    lineage through `prune`). -/
+noncomputable def kSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
+    Fin ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice).length :=
+  Classical.choose (kSlot_exists nba hne htotal w hi hklt hnred)
+
+lemma kSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
+    ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get
+      (kSlot nba hne htotal w hi hklt hnred)).r = k :=
+  Classical.choose_spec (kSlot_exists nba hne htotal w hi hklt hnred)
+
 end LeanNbadet.Determinize.Completeness
