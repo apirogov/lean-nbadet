@@ -738,4 +738,119 @@ lemma goodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   intro l hl
   exact goodLeft_lt nba hne htotal w k i hi hk hl
 
+/-! ## E2 — the transition regime (after `i₀`)
+
+The hypotheses extracted in E0, bundled: the rank-`k` set exists from `i₀`
+on, no rank `< k` is ever active again, and `k` is never red. -/
+
+structure Regime [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (k i₀ : ℕ) : Prop where
+  /-- `i₀` is positive (the macro-state structure lemma needs `i ≥ 1`). -/
+  hi₀ : 1 ≤ i₀
+  /-- the rank-`k` set exists at every time `i ≥ i₀`. -/
+  hlt : ∀ i ≥ i₀, k < (pipeSeq nba hne htotal w i).comp.arity
+  /-- a fixed bound on `k`. -/
+  hk_card : k < Fintype.card Q
+  /-- no rank `< k` is active at any transition `i ≥ i₀`. -/
+  hno_small : ∀ i ≥ i₀, ∀ r, r < k →
+    r ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green
+      ∪ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red
+  /-- `k` is never red at any transition `i ≥ i₀`. -/
+  hk_nred : ∀ i ≥ i₀,
+    k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red
+
+/-- **The dominating rank is active if any rank is** (from a disjunction
+    witness). -/
+lemma domRank_mem_green_or_red_of_nonempty (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : ∃ r, r ∈ (prune ps).green ∪ (prune ps).red) :
+    (prune ps).domRank ∈ (prune ps).green ∪ (prune ps).red := by
+  simp only [prune] at h ⊢
+  rcases h with ⟨r, hr⟩
+  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq] at hr
+  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq]
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  have hAne : A ≠ [] := by
+    intro hnil
+    rcases hr with hr | hr
+    · have hmem : r ∈ A := List.mem_append_left _ hr
+      rw [hnil] at hmem
+      simp at hmem
+    · have hmem : r ∈ A := List.mem_append_right _ hr
+      rw [hnil] at hmem
+      simp at hmem
+  have hmem : List.minD (2 * Fintype.card Q + 1) A ∈ A := by
+    cases hA : A with
+    | nil => exact absurd hA hAne
+    | cons x xs =>
+      exact List.minD_mem (d := 2 * Fintype.card Q + 1) (x := x) xs
+  rcases List.mem_append.mp hmem with hG | hR
+  · exact Or.inl hG
+  · exact Or.inr hR
+
+/-- With no active rank at all, the dominating rank is the `A = ∅` default. -/
+lemma domRank_eq_default_of_no_active (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : ∀ r, r ∉ (prune ps).green ∪ (prune ps).red) :
+    (prune ps).domRank = 2 * Fintype.card Q + 1 := by
+  simp only [prune, Set.mem_union, Set.mem_setOf_eq, not_or] at h ⊢
+  set w := pruneWalk ps none [] ⟨[], [], []⟩
+  set slice := w.sliceRev.reverse
+  set imgAlphaTilde := slice.map (·.r)
+  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
+  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
+  set A := G ++ R
+  have hAe : A = [] := by
+    by_contra hne
+    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ hne
+    rcases List.mem_append.mp hr with hG | hR
+    · exact (h r).1 hG
+    · exact (h r).2 hR
+  show List.minD (2 * Fintype.card Q + 1) A = 2 * Fintype.card Q + 1
+  rw [hAe]
+  simp [List.minD]
+
+/-- **The dominating rank is at least `k`** when no rank `< k` is active. -/
+lemma le_domRank_of_not_active_below (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {k : ℕ} (hno : ∀ r, r < k → r ∉ (prune ps).green ∪ (prune ps).red)
+    (hdef : k < 2 * Fintype.card Q + 1) :
+    k ≤ (prune ps).domRank := by
+  by_cases h : ∃ r, r ∈ (prune ps).green ∪ (prune ps).red
+  · by_contra hlt
+    exact hno _ (lt_of_not_ge hlt) (domRank_mem_green_or_red_of_nonempty ps h)
+  · rw [domRank_eq_default_of_no_active ps (fun r => by
+      by_contra hr
+      exact h ⟨r, hr⟩)]
+    omega
+
+/-- **The rank-`k` set is never merged rightward** (det:1866–1870): at a
+    transition with dominating rank `k' ≥ k` and no rank `< k` active, the
+    merged group of the rank-`k` entry has no member at a larger position. -/
+lemma MergeSpec.grp_lt_of_right {ps : PreSlice Q} {k' : ℕ} (σ : MergeSpec ps k')
+    {k : ℕ} (hk_le : k ≤ k') {p : Fin ps.length}
+    (hp : (ps[p]'p.isLt).r = k) :
+    ∀ j : Fin ps.length, (p : ℕ) < (j : ℕ) → σ.grp p < σ.grp j := by
+  intro j hpj
+  have hne : σ.grp j ≠ σ.grp p := by
+    by_cases hkk : k = k'
+    · subst hkk
+      exact σ.eq_k_right p hp j hpj
+    · have hlt : k < k' := lt_of_le_of_ne hk_le hkk
+      intro heq
+      have hsingle := σ.lt_k_single p (by rw [hp]; exact hlt) j heq
+      omega
+  have hmono := σ.mono p j (le_of_lt hpj)
+  omega
+
 end LeanNbadet.Determinize.Completeness
