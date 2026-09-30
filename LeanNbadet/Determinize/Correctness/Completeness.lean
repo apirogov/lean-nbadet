@@ -365,4 +365,71 @@ theorem exists_rank_witness [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
       rw [hformula, hdomle]
     exact hno' (2 * max 1 k - 1) (by omega) hodd
 
+/-! ## E1 — the run-DAG (det:1557–1568)
+
+Level `i` has the sets of the `i`-th macro state as nodes; an edge
+`S_{i,j} → S_{i+1,j'}` exists when the reduced successors of `S_{i,j}`
+land in `S_{i+1,j'}`; the edge is MARKED when all of them are accepting;
+a BAD PATH is an infinite path of unmarked edges. -/
+
+/-- The `j`-th set of the `i`-th macro state — a node of the run-DAG. -/
+def S [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity) : Set Q :=
+  (pipeSeq nba hne htotal w i).comp.sets j
+
+/-- The piece of reduced successors of `S_{i,j}` that lands in
+    `S_{i+1,j'}`. -/
+def dagPiece [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity)
+    (j' : Fin (pipeSeq nba hne htotal w (i + 1)).comp.arity) : Set Q :=
+  reducedSucc nba (pipeSeq nba hne htotal w i).comp j (w i)
+    ∩ S nba hne htotal w (i + 1) j'
+
+/-- A run-DAG edge: the piece is nonempty (det:1557–1563). -/
+def dagEdge [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity)
+    (j' : Fin (pipeSeq nba hne htotal w (i + 1)).comp.arity) : Prop :=
+  (dagPiece nba hne htotal w i j j').Nonempty
+
+/-- A marked edge: only accepting reduced successors of the source set
+    land in the target set (det:1564–1567). -/
+def dagMarked [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity)
+    (j' : Fin (pipeSeq nba hne htotal w (i + 1)).comp.arity) : Prop :=
+  dagPiece nba hne htotal w i j j' ⊆ nba.accept
+
+/-- A bad path of the run-DAG: every edge along it is unmarked
+    (det:1568). -/
+def BadPath [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) : Prop :=
+  ∃ (p : ℕ → ℕ) (hp : ∀ i, p i < (pipeSeq nba hne htotal w i).comp.arity),
+    (∀ i, dagEdge nba hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
+    ∧ (∀ i, ¬ dagMarked nba hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
+
+/-- **The key content of an unmarked edge:** it carries a non-accepting
+    reduced successor into the target. -/
+lemma exists_nacc_of_not_marked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i : ℕ)
+    (j : Fin (pipeSeq nba hne htotal w i).comp.arity)
+    (j' : Fin (pipeSeq nba hne htotal w (i + 1)).comp.arity)
+    (hedge : dagEdge nba hne htotal w i j j')
+    (hnm : ¬ dagMarked nba hne htotal w i j j') :
+    ∃ q ∈ dagPiece nba hne htotal w i j j', q ∉ nba.accept := by
+  obtain ⟨q, hq⟩ := hedge
+  rw [dagMarked] at hnm
+  by_contra h
+  push_neg at h
+  exact hnm fun q' hq' => h q' hq'
+
 end LeanNbadet.Determinize.Completeness
