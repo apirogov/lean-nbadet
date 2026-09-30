@@ -817,63 +817,6 @@ def reach [Fintype Q] [DecidableEq Q] [Fintype Symbol]
     let R := reach δ F c n
     R ∪ R.biUnion (fun c' => Finset.univ.image (fun x => dtr δ F c' x))
 
-/-- **Correctness of the packaged DPA against the abstract pipeline:** for
-    any abstract component matching a DPA state (`ComponentCorr`), the DPA's
-    transition computes `normalize (mergeSlice (prune (step …)))` on the
-    slice, and its priority computes the abstract `prune`'s priority —
-    by `transition_bridge`. -/
-theorem determinize_spec [Fintype Q] [DecidableEq Q]
-    (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (startSlice : ESlice Q)
-    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
-    (c : DState Q)
-    (dec : ∀ s : Set Q, Decidable s.Nonempty)
-    (cAbs : Component Q c.1.length)
-    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
-    (hpos : 0 < (prune (step nba cAbs x) (dec := dec)).slice.length) :
-    (determinizeE nba startSlice hstart).prio c x
-        = (prune (step nba cAbs x) (dec := dec)).priority ∧
-      ((determinizeE nba startSlice hstart).tr c x).1.map toPre
-        = normalize (mergeSlice (prune (step nba cAbs x) (dec := dec)).slice
-            (identityMergeSpec (prune (step nba cAbs x) (dec := dec)).slice
-              (prune (step nba cAbs x) (dec := dec)).domRank hpos)) := by
-  have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
-    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc x dec hpos
-  exact ⟨hb.2, hb.1⟩
-
-/-! ### The thesis example as an NBA, determinized
-
-The example's transition relation as a concrete `NA.Buchi`: graph
-`q₀↦q₀, q₁↦q₁, q₂↦{q₁,q₂}, q₃↦q₃, q₄↦q₄, q₅↦q₅`, accepting
-`{q₂, q₃, q₅}`. -/
-
-/-- The example's transition graph. -/
-def exGraph : Finset (Fin 6 × Fin 6) :=
-  {(0, 0), (1, 1), (2, 1), (2, 2), (3, 3), (4, 4), (5, 5)}
-
-/-- The example NBA. -/
-def exNBA : NA.Buchi (Fin 6) Unit where
-  Tr q _ q' := (q, q') ∈ exGraph
-  start := {0}
-  accept := {2, 3, 5}
-
--- The example's DPA transition and priority agree with the executable mirror.
-#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
-    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
-    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
-    ⟨exInitSlice, by decide⟩ ())
-
--- Reachable states of the example after `n` steps (it stabilizes at 2).
-#eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
-
-/-- The example's DPA reaches exactly two states (the start and the fixed
-    point), from which it never escapes. -/
-theorem ex_reach_card :
-    (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
-  native_decide
-
 /-! ## Totality: the transition hypothesis is free for total NBAs
 
 For a total NBA (every state has a successor on every letter) the pruned
@@ -913,6 +856,66 @@ theorem prune_step_slice_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
       ⟨rightChild nba c k x, ((c.rank k : ℕ))⟩
       (rightChild_rank_is_original nba c k x) ⟨q', hk⟩ (dec := dec)
     exact List.length_pos_iff.mpr (List.ne_nil_of_mem he'mem)
+
+/-- **Correctness of the packaged DPA against the abstract pipeline:** for
+    any abstract component matching a DPA state (`ComponentCorr`), the DPA's
+    transition computes `normalize (mergeSlice (prune (step …)))` on the
+    slice, and its priority computes the abstract `prune`'s priority —
+    by `transition_bridge`. -/
+theorem determinize_spec [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
+    (c : DState Q)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty)
+    (cAbs : Component Q c.1.length)
+    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    (determinizeE nba startSlice hstart).prio c x
+        = (prune (step nba cAbs x) (dec := dec)).priority ∧
+      ((determinizeE nba startSlice hstart).tr c x).1.map toPre
+        = normalize (mergeSlice (prune (step nba cAbs x) (dec := dec)).slice
+            (identityMergeSpec (prune (step nba cAbs x) (dec := dec)).slice
+              (prune (step nba cAbs x) (dec := dec)).domRank
+                (prune_step_slice_nonempty nba htotal cAbs x dec))) := by
+  have hpos := prune_step_slice_nonempty nba htotal cAbs x dec
+  have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
+    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc x dec hpos
+  exact ⟨hb.2, hb.1⟩
+
+/-! ### The thesis example as an NBA, determinized
+
+The example's transition relation as a concrete `NA.Buchi`: graph
+`q₀↦q₀, q₁↦q₁, q₂↦{q₁,q₂}, q₃↦q₃, q₄↦q₄, q₅↦q₅`, accepting
+`{q₂, q₃, q₅}`. -/
+
+/-- The example's transition graph. -/
+def exGraph : Finset (Fin 6 × Fin 6) :=
+  {(0, 0), (1, 1), (2, 1), (2, 2), (3, 3), (4, 4), (5, 5)}
+
+/-- The example NBA. -/
+def exNBA : NA.Buchi (Fin 6) Unit where
+  Tr q _ q' := (q, q') ∈ exGraph
+  start := {0}
+  accept := {2, 3, 5}
+
+-- The example's DPA transition and priority agree with the executable mirror.
+#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
+    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
+    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
+    ⟨exInitSlice, by decide⟩ ())
+
+-- Reachable states of the example after `n` steps (it stabilizes at 2).
+#eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
+
+/-- The example's DPA reaches exactly two states (the start and the fixed
+    point), from which it never escapes. -/
+theorem ex_reach_card :
+    (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
+  native_decide
 
 /-- **The component-of-slice bridge:** the abstract `preSliceToComponent` of
     the coerced slice corresponds to the executable `componentOfE` of the

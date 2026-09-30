@@ -14,3 +14,4 @@ import LeanNbadet.Determinize.Exec
 import LeanNbadet.Determinize.Examples
 import LeanNbadet.Determinize.Correctness.Hpsi
 import LeanNbadet.Determinize.Correctness.Soundness
+import LeanNbadet.Determinize.Correctness.Packaging
