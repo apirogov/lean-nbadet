@@ -217,4 +217,152 @@ lemma eventually_ge_of_no_iio (f : ℕ → ℕ) (e : ℕ)
       exact (hprev.and hm').mono (fun n hn => by omega)
   exact key e h
 
+/-- **E0 — witness extraction (det:1691–1705).**  From DPA acceptance, extract
+    the rank `k` witnessing acceptance: `k` is infinitely often the dominating
+    rank and green; no rank `< k` is infinitely often active; and `k` is
+    finitely often red — for `k = 0` even never red (`zero_not_red`). -/
+theorem exists_rank_witness [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (hacc : ωAcceptor.Accepts
+      (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w) :
+    ∃ k : ℕ,
+      (∃ᶠ n in atTop, (pipePrune nba hne htotal w n).domRank = k
+        ∧ k ∈ (pipePrune nba hne htotal w n).green)
+      ∧ (∀ᶠ n in atTop, ∀ r, r ∈ (pipePrune nba hne htotal w n).green
+            ∪ (pipePrune nba hne htotal w n).red → k ≤ r)
+      ∧ (k = 0 → ∀ n, k ∉ (pipePrune nba hne htotal w n).red)
+      ∧ (0 < k → ∀ᶠ n in atTop, k ∉ (pipePrune nba hne htotal w n).red) := by
+  obtain ⟨e, heven, hio, hno⟩ := hacc
+  obtain ⟨k, hk2⟩ : ∃ k, e = 2 * k := by
+    obtain ⟨k, hk⟩ := heven
+    exact ⟨k, by omega⟩
+  have hprio := prioSeq_eq_pipeline nba htotal hne w
+  have hio' : ∃ᶠ n in atTop, (pipePrune nba hne htotal w n).priority = e :=
+    hio.mono (fun n hn => by rw [hprio n] at hn; exact hn)
+  have hno' : ∀ p < e, ¬ ∃ᶠ n in atTop, (pipePrune nba hne htotal w n).priority = p := by
+    intro p hp hf
+    exact hno p hp (hf.mono (fun n hn => by rw [hprio n]; exact hn))
+  -- (1) infinitely often: domRank = k and k green
+  have hio_green : ∃ᶠ n in atTop, (pipePrune nba hne htotal w n).domRank = k
+      ∧ k ∈ (pipePrune nba hne htotal w n).green := by
+    refine hio'.mono ?_
+    intro n hn
+    have hn' : (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).priority
+        = e := by
+      simpa only [pipePrune] using hn
+    have hEven : Even
+        (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).priority := by
+      rw [hn']
+      exact heven
+    have hgr := (priority_even_iff_green
+      (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).mp hEven
+    have h2 := priority_eq_2_domRank_of_green
+      (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) hgr
+    have hdom : (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).domRank
+        = k := by
+      omega
+    exact ⟨by simpa only [pipePrune] using hdom,
+      by simpa only [pipePrune] using (hdom ▸ hgr)⟩
+  -- (2) no rank below k is infinitely often active
+  have hno_small : ∀ r < k, ¬ ∃ᶠ n in atTop,
+      r ∈ (pipePrune nba hne htotal w n).green
+        ∪ (pipePrune nba hne htotal w n).red := by
+    intro r hrk hf
+    have hf' : ∃ᶠ n in atTop,
+        r ∈ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).green
+          ∪ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).red := by
+      refine hf.mono ?_
+      intro n hn
+      simpa only [pipePrune] using hn
+    have hsmall : ∃ᶠ n in atTop,
+        (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).priority < e := by
+      refine hf'.mono ?_
+      intro n hn
+      have hle := priority_le_two_domRank_add_one_of_active
+        (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) hn
+      have hdisj : r ∈ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).green
+          ∨ r ∈ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).red := by
+        simpa only [Set.mem_union] using hn
+      have hdom := hdisj.elim
+        (domRank_le_of_green (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) r)
+        (domRank_le_of_red (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) r)
+      omega
+    have hshort : ∃ᶠ n in atTop, (pipePrune nba hne htotal w n).priority < e := by
+      refine hsmall.mono ?_
+      intro n hn
+      simpa only [pipePrune] using hn
+    have hge := eventually_ge_of_no_iio
+      (fun n => (pipePrune nba hne htotal w n).priority) e hno'
+    obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
+    omega
+  -- (3) eventually no rank below k is active
+  have hno_active : ∀ᶠ n in atTop, ∀ r, r ∈ (pipePrune nba hne htotal w n).green
+      ∪ (pipePrune nba hne htotal w n).red → k ≤ r := by
+    have key : ∀ m, (∀ r < m, ¬ ∃ᶠ n in atTop,
+          r ∈ (pipePrune nba hne htotal w n).green
+            ∪ (pipePrune nba hne htotal w n).red) →
+        ∀ᶠ n in atTop, ∀ r < m, r ∉ (pipePrune nba hne htotal w n).green
+          ∪ (pipePrune nba hne htotal w n).red := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        exact Filter.Eventually.of_forall (fun n r hr => absurd hr (Nat.not_lt_zero r))
+      | succ m ih =>
+        intro hm
+        have h1 := ih (fun r hr => hm r (Nat.lt_succ_of_lt hr))
+        have h2 : ∀ᶠ n in atTop, m ∉ (pipePrune nba hne htotal w n).green
+            ∪ (pipePrune nba hne htotal w n).red :=
+          Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+        exact (h1.and h2).mono (fun n hn r hr =>
+          match Nat.lt_succ_iff_lt_or_eq.mp hr with
+          | Or.inl hlt => hn.1 r hlt
+          | Or.inr heq => heq ▸ hn.2)
+    exact (key k hno_small).mono (fun n hn r hr =>
+      le_of_not_gt (fun hlt => hn r hlt hr))
+  refine ⟨k, hio_green, hno_active, ?_, ?_⟩
+  · -- k = 0: never red
+    intro hk0 n
+    rw [hk0]
+    exact zero_not_red nba ((pipeSeq nba hne htotal w) n).comp (w n) htotal
+  · -- 0 < k: k only finitely often red (else the odd priority 2k-1 i.o.)
+    intro hkpos
+    by_contra h
+    have hfreq : ∃ᶠ n in atTop, k ∈ (pipePrune nba hne htotal w n).red :=
+      (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
+    have hodd : ∃ᶠ n in atTop,
+        (pipePrune nba hne htotal w n).priority = 2 * max 1 k - 1 := by
+      refine (hfreq.and_eventually hno_active).mono ?_
+      intro n hn
+      obtain ⟨hred, hna⟩ := hn
+      have hred' : k ∈ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).red := by
+        simpa only [pipePrune] using hred
+      have hkG : k ∉ (prune (step nba ((pipeSeq nba hne htotal w) n).comp (w n))).green :=
+        not_mem_green_of_mem_red _ hred'
+      have hdomle : (pipePrune nba hne htotal w n).domRank = k := by
+        refine le_antisymm ?_ ?_
+        · have := domRank_le_of_red
+            (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) k hred'
+          simpa only [pipePrune] using this
+        · by_contra hlt
+          have hlt' : (pipePrune nba hne htotal w n).domRank < k := lt_of_not_ge hlt
+          have hmemA := domRank_mem_green_or_red_of_red
+            (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) hred'
+          have hmemA' : (pipePrune nba hne htotal w n).domRank
+              ∈ (pipePrune nba hne htotal w n).green
+                ∪ (pipePrune nba hne htotal w n).red := by
+            simpa only [pipePrune] using hmemA
+          exact (not_le_of_gt hlt') (hna _ hmemA')
+      have hformula : (pipePrune nba hne htotal w n).priority
+          = 2 * max 1 (pipePrune nba hne htotal w n).domRank - 1 := by
+        have := priority_eq_of_domRank_red
+          (step nba ((pipeSeq nba hne htotal w) n).comp (w n)) (hdomle.symm ▸ hred')
+        simpa only [pipePrune] using this
+      rw [hformula, hdomle]
+    exact hno' (2 * max 1 k - 1) (by omega) hodd
+
 end LeanNbadet.Determinize.Completeness
