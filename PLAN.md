@@ -196,12 +196,30 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     priority 2 each step; **`ex_run : (runE …) = [2,2,2,2]` proved by
     `decide`** (and hand-verified: the fixed point's domRank = 1,
     priority = 2·1, even i.o.).
-  REMAINING: (d) the concrete-NBA wrapper (`δ`/`F` from `nba.Tr`/
-  `nba.accept` + decidable instances) and the totality lemma;
-  (f) reachable-state exploration (a BFS over `EComponent`s gives the full
-  DPA state space) + package `determinize : NBA → DPA` (shared with WP-C);
-  (g) optional: the general `MergeSpec`/max-collapse mirror (the identity
-  bridge is done).
+  - stage 6 DONE: **the NBA→DPA packaging.** `succImage`/`acceptE` (the
+    relation and accepting set as finite data, with `mem_succImage`/
+    `coe_acceptE`), the state space `DState` (normalized slices with the
+    density invariant; DecidableEq), `dtr`/`dprio`,
+    **`determinizeE : (nba) → DPA (DState Q) Symbol** (tr/prio computable,
+    start slice explicit), `initialSlice`, the BFS driver **`reach`**, and
+    **`determinize_spec`** (the DPA's priority = the abstract `prune`'s
+    priority and its slice = `normalize (mergeSlice (prune (step …)))`,
+    by `transition_bridge`).  Demo: the example as a real `NA.Buchi`
+    (`exGraph`/`exNBA` + explicit decidable instances) — `determinizeE`
+    emits priority 2, `reach … 4` has card 2 (machine-checked
+    `ex_reach_card`).  GOTCHAS: `nba.Tr` is ternary — the instance binder
+    must be `∀ q x q', Decidable (nba.Tr q x q')` (not `DecidableRel`);
+    opaque projections block instance search — pass `decAcc`/`decTr`
+    explicitly at call sites or use `by unfold exNBA; infer_instance`;
+    kernel `decide` gets stuck on `Finset` (Quot) — use `native_decide`
+    for Finset computations; `decide` refuses goals with free variables
+    (use explicit proofs).
+  REMAINING: (d) the totality lemma (`hpos` — derive the transition
+  hypothesis from NBA totality, so `determinize_spec` needs no `hpos`);
+  (f) the acceptance bridge (`DPA.Accepts (determinizeE …) w` from
+  `nba_to_dpaσ` — the ∃ᶠ rewording) and multi-step `runE` correctness
+  against `macroStateSeq`; (g) optional: the general
+  `MergeSpec`/max-collapse mirror (the identity bridge is done).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;

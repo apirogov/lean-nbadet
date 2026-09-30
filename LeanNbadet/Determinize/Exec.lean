@@ -1,4 +1,5 @@
 import Cslib.Computability.Automata.NA.Basic
+import LeanNbadet.Automata.Dpa
 import LeanNbadet.Determinize.Normalize
 
 /-!
@@ -36,6 +37,7 @@ variable {Q : Type*} {Symbol : Type*}
 structure EEntry (Q : Type*) where
   s : Finset Q
   r : ℕ
+deriving DecidableEq
 
 /-- Executable pre-slice. -/
 abbrev ESlice (Q : Type*) := List (EEntry Q)
@@ -725,5 +727,149 @@ theorem ex_run :
     (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map (·.2)
       = [2, 2, 2, 2] := by
   decide
+
+/-! ## From an NBA to a DPA (the packaging)
+
+`succImage`/`acceptE` realize the NBA's relation and accepting set as finite
+data; `DState` is the DPA's state space (normalized macro-state slices with
+the rank-in-range invariant); `determinizeE` assembles the DPA; `reach` is
+the reachable-state driver.  `determinize_spec` connects the DPA's
+transition and priority to the abstract pipeline through
+`transition_bridge`. -/
+
+/-- The successor image of a state under a letter, as finite data. -/
+def succImage [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    (q : Q) (x : Symbol) : Finset Q :=
+  Finset.univ.filter (fun q' => nba.Tr q x q')
+
+/-- The accepting set as finite data. -/
+def acceptE [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)] :
+    Finset Q :=
+  Finset.univ.filter (fun q => q ∈ nba.accept)
+
+lemma mem_succImage [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    (q : Q) (x : Symbol) (q' : Q) :
+    q' ∈ succImage nba q x ↔ nba.Tr q x q' := by
+  simp [succImage]
+
+lemma coe_acceptE [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)] :
+    ↑(acceptE nba) = nba.accept := by
+  ext q
+  simp [acceptE]
+
+/-- The DPA's state space: normalized macro-state slices whose ranks are in
+    range (the invariant `normalize`'s density provides). -/
+abbrev DState (Q : Type*) :=
+  { ps : ESlice Q // ∀ i : Fin ps.length, (ps.get i).r < ps.length }
+
+instance [DecidableEq Q] : DecidableEq (DState Q) :=
+  fun a b => decidable_of_iff (a.1 = b.1)
+    ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
+
+/-- The transition function of the executable DPA (slice-to-slice). -/
+def dtr [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (c : DState Q) (x : Symbol) : DState Q :=
+  (nextSliceE δ F c.1 c.2 x).1
+
+/-- The priority function of the executable DPA. -/
+def dprio [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (c : DState Q) (x : Symbol) : ℕ :=
+  (nextSliceE δ F c.1 c.2 x).2
+
+/-- **`determinizeE`: the executable DPA built from an NBA** (its relation
+    and accepting set) and a start macro-state slice. -/
+def determinizeE [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length) :
+    DPA (DState Q) Symbol where
+  tr c x := dtr (succImage nba) (acceptE nba) c x
+  start := ⟨startSlice, hstart⟩
+  prio c x := dprio (succImage nba) (acceptE nba) c x
+
+/-- The standard start macro-state: one set holding the NBA's start states,
+    with the fresh rank `0` (trivially in range). -/
+def initialSlice (s : Finset Q) : DState Q :=
+  ⟨[⟨s, 0⟩], by
+    intro i
+    have his := i.isLt
+    simp only [List.length_cons, List.length_nil] at his
+    have h0 : (i : ℕ) = 0 := by omega
+    have hi : i = ⟨0, by simp⟩ := Fin.ext h0
+    rw [hi]
+    simp⟩
+
+/-- **Reachable-state driver:** `reach δ F c n` is the set of states
+    reachable from `c` within `n` transitions (the DPA state space grows
+    toward its fixed point as `n` covers the word length). -/
+def reach [Fintype Q] [DecidableEq Q] [Fintype Symbol]
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (c : DState Q) : ℕ → Finset (DState Q)
+  | 0 => {c}
+  | n + 1 =>
+    let R := reach δ F c n
+    R ∪ R.biUnion (fun c' => Finset.univ.image (fun x => dtr δ F c' x))
+
+/-- **Correctness of the packaged DPA against the abstract pipeline:** for
+    any abstract component matching a DPA state (`ComponentCorr`), the DPA's
+    transition computes `normalize (mergeSlice (prune (step …)))` on the
+    slice, and its priority computes the abstract `prune`'s priority —
+    by `transition_bridge`. -/
+theorem determinize_spec [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
+    (c : DState Q)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty)
+    (cAbs : Component Q c.1.length)
+    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
+    (hpos : 0 < (prune (step nba cAbs x) (dec := dec)).slice.length) :
+    (determinizeE nba startSlice hstart).prio c x
+        = (prune (step nba cAbs x) (dec := dec)).priority ∧
+      ((determinizeE nba startSlice hstart).tr c x).1.map toPre
+        = normalize (mergeSlice (prune (step nba cAbs x) (dec := dec)).slice
+            (identityMergeSpec (prune (step nba cAbs x) (dec := dec)).slice
+              (prune (step nba cAbs x) (dec := dec)).domRank hpos)) := by
+  have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
+    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc x dec hpos
+  exact ⟨hb.2, hb.1⟩
+
+/-! ### The thesis example as an NBA, determinized
+
+The example's transition relation as a concrete `NA.Buchi`: graph
+`q₀↦q₀, q₁↦q₁, q₂↦{q₁,q₂}, q₃↦q₃, q₄↦q₄, q₅↦q₅`, accepting
+`{q₂, q₃, q₅}`. -/
+
+/-- The example's transition graph. -/
+def exGraph : Finset (Fin 6 × Fin 6) :=
+  {(0, 0), (1, 1), (2, 1), (2, 2), (3, 3), (4, 4), (5, 5)}
+
+/-- The example NBA. -/
+def exNBA : NA.Buchi (Fin 6) Unit where
+  Tr q _ q' := (q, q') ∈ exGraph
+  start := {0}
+  accept := {2, 3, 5}
+
+-- The example's DPA transition and priority agree with the executable mirror.
+#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
+    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
+    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
+    ⟨exInitSlice, by decide⟩ ())
+
+-- Reachable states of the example after `n` steps (it stabilizes at 2).
+#eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
+
+/-- The example's DPA reaches exactly two states (the start and the fixed
+    point), from which it never escapes. -/
+theorem ex_reach_card :
+    (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
+  native_decide
 
 end LeanNbadet.Determinize.Exec
