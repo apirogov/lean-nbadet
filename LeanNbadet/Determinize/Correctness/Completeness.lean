@@ -1682,4 +1682,74 @@ lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   rw [Set.mem_iUnion]
   exact ⟨l, by rw [if_pos rfl]; exact hq⟩
 
+/-! ## The transition spec and the next-component connections
+
+A named spec for the identity transition's merge (the `σ.choose` argument of
+`msComponentTransition`/`transSliceM`), plus the two rfl-connections between
+a component's projections and the transition slice.  This avoids the
+internal-argument plumbing entirely. -/
+
+/-- The merge spec of the identity transition at `(c, x)`. -/
+noncomputable def pipeSpec [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank :=
+  (identityMergeStrategy Q).choose (prune (step nba c x)).slice
+    (prune (step nba c x)).domRank (prune (step nba c x)).green
+    (by have hlen := normalize_length (prune (step nba c x)).slice; omega)
+
+/-- The transition slice of the identity transition (the `transSliceM` mirror
+    of `msComponentTransition`'s slice). -/
+lemma transSliceM_eq_mergeSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    transSliceM nba c x (identityMergeStrategy Q) hpos
+      = normalize (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)) := rfl
+
+/-- The arity of the next component is the merged slice's length. -/
+lemma msComponentTransition_arity_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity
+      = (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)).length := by
+  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
+  change (normalize (mergeSlice (prune (step nba c x)).slice _)).length
+    = (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)).length
+  rw [normalize_length, mergeSlice_length, mergeSlice_length]
+  rfl
+
+/-- **A merged group's state lies in the next component's set** — the
+    membership half of the component connection. -/
+lemma nextComp_sets_mem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (j : Fin ((pipeSpec nba c x hpos).grpMax + 1))
+    (hj : (j : ℕ) < (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity)
+    {q : Q}
+    (hq : q ∈ (mergedEntry (prune (step nba c x)).slice (pipeSpec nba c x hpos) j).s) :
+    q ∈ (msComponentTransition nba c x (identityMergeStrategy Q) hpos).sets ⟨j, hj⟩ := by
+  have hj' : (j : ℕ)
+      < (normalize (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos))).length := by
+    rw [normalize_length, ← msComponentTransition_arity_eq nba c x hpos]
+    exact hj
+  have h1 : q ∈ ((normalize (mergeSlice (prune (step nba c x)).slice
+      (pipeSpec nba c x hpos))).get ⟨(j : ℕ), hj'⟩).s := by
+    simp only [normalize]
+    rw [List.get_eq_getElem, List.getElem_mapIdx, mergeSlice_getElem]
+    exact hq
+  exact h1
+
+/-- **The next component's rank is the merged rank** — the rank half of the
+    component connection. -/
+lemma nextComp_rank_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
+    (j : Fin ((pipeSpec nba c x hpos).grpMax + 1))
+    (hj : (j : ℕ) < (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity) :
+    (((msComponentTransition nba c x (identityMergeStrategy Q) hpos).rank ⟨j, hj⟩ : Fin _) : ℕ)
+      = ((normalize (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos))).get
+          ⟨(j : ℕ), by
+            rw [normalize_length, ← msComponentTransition_arity_eq nba c x hpos]
+            exact hj⟩).r := rfl
+
 end LeanNbadet.Determinize.Completeness
