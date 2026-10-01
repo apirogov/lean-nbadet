@@ -3943,4 +3943,165 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
     show (run a : Q) ∈ nba.accept
     rw [show run a = sg (segIdx a) a from rfl, hidx1]
     exact hacc
+/-- **The k-lineage keeps `k` a component rank:** if at time `i ≥ 1` no rank
+    `< k` is active and `k` is not red, then `k < arity i` persists to
+    `i + 1`.  Mechanism: `k` survives the prune (not red + in `img(α̂)`), the
+    frozen zone has `≥ k` entries with ranks `< k`, so the filter is strictly
+    shorter than the slice; the next arity is the slice length. -/
+lemma arity_succ_gt_of [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi1 : 1 ≤ i)
+    (hno : ∀ r, r < k → r ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green
+      ∪ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red)
+    (hk_nred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red)
+    (hk_lt : k < (pipeSeq nba hne htotal w i).comp.arity) :
+    k < (pipeSeq nba hne htotal w (i + 1)).comp.arity := by
+  have hk_bound : k < 2 * Fintype.card Q + 1 := by
+    have := Component.arity_le_card (pipeSeq nba hne htotal w i).comp
+    omega
+  have hdom : k ≤ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank :=
+    le_domRank_of_not_active_below _ hno hk_bound
+  have hfrozen := frozen_of_arity_geσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
+    (htrans_of_total nba htotal w) k i hi1 hdom (le_of_lt hk_lt)
+  have hfrozen' : k ≤ ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.filter
+      (fun e : PreEntry Q => e.r < k)).length := by
+    simpa only [pipeSeq] using hfrozen
+  -- k ∈ img(α̂) (the rank-k right child is a step entry)
+  obtain ⟨j, hj⟩ := macroStateSeqσ_rank_density nba (identityMergeStrategy Q) (initialMacroState nba hne)
+    w (htrans_of_total nba htotal w) i hi1 k hk_lt
+  have hk_hat : k ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
+      none [] ⟨[], [], []⟩).imgAlphaHat := by
+    have hentry := rightChild_rank_is_original nba ((pipeSeq nba hne htotal w i).comp) j (w i)
+    have hmem := imgAlphaHat_mem_of_mem (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) _ hentry
+    rw [show ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) = k from hj] at hmem
+    exact hmem
+  -- k survives (not red)
+  have hk_slice : k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.map (·.r) := by
+    by_contra hcon
+    exact hk_nred ((red_iff (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) k).mpr ⟨hk_hat, hcon⟩)
+  -- the filter is strictly shorter (the rank-k entry is dropped)
+  have hfilter_lt : ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.filter
+      (fun e : PreEntry Q => e.r < k)).length
+      < (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.length := by
+    by_contra hcon
+    push Not at hcon
+    have heq : ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.filter
+        (fun e : PreEntry Q => e.r < k)).length
+        = (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.length := by
+      have hle := List.length_filter_le (fun e : PreEntry Q => e.r < k)
+        ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice)
+      omega
+    rw [List.length_filter_eq_length_iff] at heq
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hk_slice
+    have h1 := heq e he
+    rw [decide_eq_true_iff] at h1
+    omega
+  -- the next arity is the pruned length
+  have har_succ : (pipeSeq nba hne htotal w (i + 1)).comp.arity
+      = (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.length := by
+    rw [pipeSeq_comp_succ]
+    rw [msComponentTransition_arity_eq]
+    simp only [pipeSpec, identityMergeStrategy, mergeSlice_identity]
+  omega
+
+/-- **The Regime from the DPA-acceptance witness** (the E0 → E2/E3 bridge):
+    the smallest i.o.-green/finitely-red rank `k` of
+    `exists_rank_witness`, taken at a GREEN time `i₀`, is a component rank
+    (`green_lt_poolSize`), and it persists by the `arity_succ_gt_of`
+    induction. -/
+theorem regime_of_witness [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k : ℕ}
+    (hgreen_io : ∃ᶠ n in atTop, (pipePrune nba hne htotal w n).domRank = k
+      ∧ k ∈ (pipePrune nba hne htotal w n).green)
+    (hno_ev : ∀ᶠ n in atTop, ∀ r, r ∈ (pipePrune nba hne htotal w n).green
+      ∪ (pipePrune nba hne htotal w n).red → k ≤ r)
+    (hred0 : k = 0 → ∀ n, k ∉ (pipePrune nba hne htotal w n).red)
+    (hred_ev : 0 < k → ∀ᶠ n in atTop, k ∉ (pipePrune nba hne htotal w n).red) :
+    ∃ i₀, Regime nba hne htotal w k i₀ := by
+  obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.mp hno_ev
+  obtain ⟨N₄, hN₄⟩ : ∃ N, ∀ n ≥ N, k ∉ (pipePrune nba hne htotal w n).red := by
+    by_cases hk0 : k = 0
+    · exact ⟨0, fun n _ => hred0 hk0 n⟩
+    · exact Filter.eventually_atTop.mp (hred_ev (Nat.pos_of_ne_zero hk0))
+  have hfreq : ∃ᶠ n in atTop, ((pipePrune nba hne htotal w n).domRank = k
+      ∧ k ∈ (pipePrune nba hne htotal w n).green) ∧ max (max N₂ N₄) 1 ≤ n :=
+    hgreen_io.and_eventually (Filter.eventually_atTop.mpr ⟨max (max N₂ N₄) 1, fun n hn => hn⟩)
+  obtain ⟨i₀, ⟨hdom0, hgreen0⟩, hi₀_ge⟩ := hfreq.exists
+  have hi₀ : 1 ≤ i₀ := le_trans (Nat.le_max_right (max N₂ N₄) 1) hi₀_ge
+  have hi₀N₂ : N₂ ≤ i₀ :=
+    le_trans (le_trans (Nat.le_max_left N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
+  have hi₀N₄ : N₄ ≤ i₀ :=
+    le_trans (le_trans (Nat.le_max_right N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
+  have hk_pool : k < (pipeSeq nba hne htotal w i₀).poolSize :=
+    green_lt_poolSize nba ((pipeSeq nba hne htotal w i₀).comp) (w i₀)
+      (by simpa only [pipePrune] using hgreen0)
+  have hk_card : k < Fintype.card Q := by
+    have hpar : (pipeSeq nba hne htotal w i₀).comp.arity
+        = (pipeSeq nba hne htotal w i₀).poolSize := by
+      simpa only [pipeSeq] using macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
+    have hle := Component.arity_le_card (pipeSeq nba hne htotal w i₀).comp
+    omega
+  have hlt0 : k < (pipeSeq nba hne htotal w i₀).comp.arity := by
+    have hpar : (pipeSeq nba hne htotal w i₀).comp.arity
+        = (pipeSeq nba hne htotal w i₀).poolSize := by
+      simpa only [pipeSeq] using macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
+    omega
+  have hlt : ∀ i ≥ i₀, k < (pipeSeq nba hne htotal w i).comp.arity := by
+    intro i hi
+    obtain ⟨d, rfl⟩ : ∃ d, i = i₀ + d := ⟨i - i₀, by omega⟩
+    induction d with
+    | zero => simpa using hlt0
+    | succ d ih =>
+      have hno : ∀ r, r < k → r ∉ (pipePrune nba hne htotal w (i₀ + d)).green
+          ∪ (pipePrune nba hne htotal w (i₀ + d)).red := by
+        intro r hr hmem
+        have := hN₂ (i₀ + d) (by omega) r (by simpa only [pipePrune] using hmem)
+        omega
+      have hk_nred : k ∉ (pipePrune nba hne htotal w (i₀ + d)).red :=
+        hN₄ (i₀ + d) (by omega)
+      have hstep := arity_succ_gt_of nba hne htotal w (k := k) (i := i₀ + d) (by omega)
+        (by simpa only [pipePrune] using hno) (by simpa only [pipePrune] using hk_nred)
+        (ih (by omega))
+      simpa only [Nat.add_succ] using hstep
+  exact ⟨i₀,
+    { hi₀ := hi₀
+    , hlt := hlt
+    , hk_card := hk_card
+    , hno_small := fun i hi r hr hmem => by
+        have := hN₂ i (by omega) r (by simpa only [pipePrune] using hmem)
+        omega
+    , hk_nred := fun i hi => hN₄ i (by omega)
+    , hgreen := hgreen_io.mono (fun n hn => by simpa only [pipePrune] using hn.2) }⟩
+
+/-- **`lem:dpa_to_nba`** (det:1916): every word accepted by the determinized
+    DPA is accepted by the NBA. -/
+theorem determinizeE_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (hacc : ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w) :
+    ωAcceptor.Accepts nba w := by
+  obtain ⟨k, h1, h2, h3, h4⟩ := exists_rank_witness nba hne htotal w hacc
+  obtain ⟨i₀, R⟩ := regime_of_witness nba hne htotal w h1 h2 h3 h4
+  exact exists_accepting_run nba hne htotal w R
+
+/-- **The determinization correctness (automaton level):** for a total NBA with
+    nonempty start, the DPA `determinizeE` accepts exactly the NBA's words. -/
+theorem determinizeE_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) :
+    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w
+      ↔ ωAcceptor.Accepts nba w :=
+  ⟨determinizeE_complete nba hne htotal w, fun h => determinizeE_accepts nba htotal w h⟩
+
 end LeanNbadet.Determinize.Completeness

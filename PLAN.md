@@ -939,13 +939,25 @@ functions, and the `segIdx`-indexed glue produce `∃ ss, nba.Run w ss ∧
 ∃ᶠ n, ss n ∈ nba.accept`.  See the E2-log note above for the trap list
 (the glue works and the pitfalls are recorded).
 
-REMAINING for WP-C (`lem:dpa_to_nba` + the iff): turn E0's
-`exists_rank_witness` into a `Regime`.  Most fields are immediate from the
-witness: `hno_small` / `hk_nred` from the two `∀ᶠ` clauses (thresholds),
-`hgreen` from the i.o. clause, `hi₀` by choosing `i₀` = the max of the
-thresholds and a green time.  The two hard fields are `hk_card : k <
-Fintype.card Q` and `hlt : ∀ i ≥ i₀, k < arity i` (equivalently
-`k < poolSize i`, since `poolSize = arity` from step 1).
+**WP-C — DONE (Oct 1).**  The E0 → Regime bridge and the iff are landed:
+- `green_lt_poolSize` (fresh D6 ranks are never green),
+- `arity_succ_gt_of` (the k-persistence step: `k` survives since not red
+  and in `img(α̂)`; the frozen count gives `≥ k` ranks `< k`, so the filter
+  is strictly shorter than the pruned slice; the next arity is the slice
+  length),
+- `regime_of_witness` (choose `i₀` a green time past both thresholds;
+  `hk_card` and the `hlt` base from `green_lt_poolSize`, `hlt` by the
+  `arity_succ_gt_of` induction),
+- **`determinizeE_complete`** (`exists_rank_witness` + `regime_of_witness`
+  + `exists_accepting_run`) and **`determinizeE_accepts_iff`** (with
+  `determinizeE_accepts`).
+
+THE COMPLETENESS DIRECTION (`lem:dpa_to_nba`) AND THE AUTOMATON-LEVEL IFF
+ARE COMPLETE.  Historical note (the analysis that found the shape): most
+Regime fields are immediate from the witness (`hno_small`/`hk_nred` from
+the `∀ᶠ` clauses, `hgreen` from the i.o. clause, `hi₀` from the
+thresholds); the two hard fields were `hk_card : k < Fintype.card Q` and
+`hlt : ∀ i ≥ i₀, k < arity i`.
 
 ANALYSIS (Oct 1, second pass) — the key fact that makes the bridge work
 with the D6 *distinct* fresh ranks (not the thesis's all-`n+1` dummy):
