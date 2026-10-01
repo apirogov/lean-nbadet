@@ -1,4 +1,5 @@
 import LeanNbadet.Determinize.Correctness.Packaging
+import LeanNbadet.Prelim.Konig
 
 /-!
 # WP-E — completeness (`lem:dpa_to_nba`, thesis det:1536–1953)
@@ -2183,6 +2184,15 @@ def BadRel [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
     dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
     ∧ ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
 
+lemma BadReach.eq_of_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k t j₀ j : ℕ}
+    (h : BadReach nba hne htotal w k t j₀ 0 j) :
+    j = j₀ := by
+  cases h with
+  | zero hb hr => rfl
+
 lemma BadReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -2219,5 +2229,45 @@ lemma badReach_steps [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨j'.1,
     .step h hb hr j'.2 hr' hedge hnm,
     ⟨hb, j'.2, hedge, hnm⟩⟩
+
+/-- **The boundary set lies on a bad path** (thesis det:1880–1885): a set
+    with dense rank below `k` starts an infinite unmarked run-DAG path.  The
+    path is extracted with König's lemma from the reachable-prefix sets. -/
+lemma badFrom_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    (j₀ : Fin (pipeSeq nba hne htotal w t).comp.arity)
+    (hj₀ : ((pipeSeq nba hne htotal w t).comp.rank j₀ : ℕ) < k) :
+    BadFrom nba hne htotal w t j₀.1 := by
+  have hS : ∀ s, ({(j : ℕ) | BadReach nba hne htotal w k t j₀.1 s j}).Nonempty := by
+    intro s
+    induction s with
+    | zero => exact ⟨j₀.1, .zero j₀.2 hj₀⟩
+    | succ s ih =>
+      obtain ⟨j, hj⟩ := ih
+      obtain ⟨j', hj', -⟩ := badReach_steps nba hne htotal w R ht hj
+      exact ⟨j', hj'⟩
+  have hSfin : ∀ s, ({(j : ℕ) | BadReach nba hne htotal w k t j₀.1 s j}).Finite := fun s =>
+    Set.Finite.subset
+      (Finset.finite_toSet
+        (Finset.range ((pipeSeq nba hne htotal w (t + s)).comp.arity + 1)))
+      (fun j hj => by
+        rw [Finset.mem_coe, Finset.mem_range]
+        exact Nat.lt_succ_of_le (Nat.le_of_lt (hj.bound nba hne htotal w)))
+  have hR : ∀ s j', j' ∈ {(j : ℕ) | BadReach nba hne htotal w k t j₀.1 (s + 1) j} →
+      ∃ j ∈ {(j : ℕ) | BadReach nba hne htotal w k t j₀.1 s j},
+        BadRel nba hne htotal w t s j j' := by
+    intro s j' hj'
+    cases hj' with
+    | step h hb hr hb' hr' hedge hnm => exact ⟨_, h, hb, hb', hedge, hnm⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite _ (BadRel nba hne htotal w t) hS hSfin hR
+  refine ⟨f, fun s => (hfS s).bound nba hne htotal w, ?_, ?_, ?_⟩
+  · exact (hfS 0).eq_of_zero nba hne htotal w
+  · intro s
+    exact (hfR s).2.2.1
+  · intro s
+    exact (hfR s).2.2.2
 
 end LeanNbadet.Determinize.Completeness
