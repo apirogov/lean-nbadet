@@ -1674,4 +1674,12 @@ lemma frozen_all_below [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [List.get_eq_getElem, hle]
     exact her
 
+/-- A member's state lies in its merged group's set. -/
+lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    {l : Fin ps.length} {q : Q} (hq : q ∈ (ps[l]'l.isLt).s) :
+    q ∈ (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).s := by
+  show q ∈ ⋃ i : Fin ps.length, if σ.grp i = (σ.grp l) then (ps[i]'i.isLt).s else ∅
+  rw [Set.mem_iUnion]
+  exact ⟨l, by rw [if_pos rfl]; exact hq⟩
+
 end LeanNbadet.Determinize.Completeness
