@@ -1752,4 +1752,254 @@ lemma nextComp_rank_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
             rw [normalize_length, ← msComponentTransition_arity_eq nba c x hpos]
             exact hj⟩).r := rfl
 
+/-- **The core of the right-side no-entry:** a state in a pre-entry strictly
+    right of the rank-`k` child, surviving strictly right of the k-slot,
+    reaches a next-level position strictly right of the rank-`k` set.  The
+    argument: its group is strictly right of the k-group (C2 / C1), the
+    k-group is the rank-`k` set at the next level, and target sets are
+    disjoint. -/
+lemma right_core [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    {pE : ℕ} (hpE : pE < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length)
+    {q : Q} (hqE : q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[pE]'hpE).s)
+    (hlt_count : (kSlot nba hne htotal w (le_trans R.hi₀ ht) (R.hlt t ht)
+        (R.hk_nred t ht) : Fin _)
+      < (((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).take pE).filter
+          (fun e : PreEntry Q => e.s.Nonempty)).length)
+    (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j') :
+    (rankIdx nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  -- the surviving member at the take-count of `pE`
+  obtain ⟨u, hu, huset, hucount⟩ :=
+    prune_slice_getElem_of_nonempty (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
+      pE hpE ⟨q, hqE⟩
+  have hkSl_lt : (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _)
+      < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length :=
+    (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _).isLt
+  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩).r = k :=
+    kSlot_spec nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
+  have hklt_u : (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _) < u :=
+    hucount ▸ hlt_count
+  -- the transition spec
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  have hk_le : k ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank :=
+    le_domRank_of_not_active_below _
+      (R.hno_small t ht) (by have := R.hk_card; omega)
+  have hgrp := MergeSpec.grp_lt_of_right sp hk_le
+    (p := ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩) hslot
+    ⟨u, hu⟩ hklt_u
+  -- q lies in the merged group of `u`
+  have hqmem : q ∈ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨u, hu⟩).s := by
+    rw [List.get_eq_getElem, huset]
+    exact hqE
+  have hq_merged : q ∈ (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp ⟨u, hu⟩, mergeSlotOf_lt_grpMax sp ⟨u, hu⟩⟩).s :=
+    mem_mergedEntry_of_mem sp hqmem
+  -- the next component's connections (via `pipeSeq_comp_succ`, defeq)
+  have hgE_lt : (sp.grp ⟨u, hu⟩)
+      < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+          (identityMergeStrategy Q) hposN).arity := by
+    rw [msComponentTransition_arity_eq, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨u, hu⟩)
+  have hq_compM : q ∈ (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+      (identityMergeStrategy Q) hposN).sets ⟨sp.grp ⟨u, hu⟩, hgE_lt⟩ :=
+    nextComp_sets_mem nba _ (w t) hposN ⟨sp.grp ⟨u, hu⟩, mergeSlotOf_lt_grpMax sp ⟨u, hu⟩⟩
+      hgE_lt hq_merged
+  have hq_comp : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets
+      (⟨sp.grp ⟨u, hu⟩, hgE_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
+    hq_compM
+  have hj'_eq : j' = ⟨sp.grp ⟨u, hu⟩, hgE_lt⟩ := by
+    by_contra hne'
+    exact (Set.disjoint_left.mp
+      (((pipeSeq nba hne htotal w (t + 1)).comp).disjoint j' _ hne') hqj') hq_comp
+  -- the rank-`k` position at the next level is the k-group
+  have hdist : ∀ (a b : ℕ)
+      (ha : a < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length)
+      (hb : b < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      a ≠ b →
+      (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[a]'ha).r
+        ≠ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[b]'hb).r :=
+    prune_slice_rank_ne nba _ (w t)
+  have h_all : ∀ v, v < k → ∃ (l : ℕ)
+      (hl : l < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r
+        = v :=
+    fun v hv => frozen_all_below nba hne htotal w R ht hv
+  have hgk_rank : (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).r = k :=
+    mergedEntry_rank_eq_of_member sp hk_le _ hslot
+  have hcount_eq : ((mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
+        (fun e : PreEntry Q => e.r < k)).length = k :=
+    merged_lt_k_count_eq sp hk_le hdist h_all
+  have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
+        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
+      (hb : b < (mergeSlice
+        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
+      a ≠ b →
+      (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+        sp))[a]'ha).r
+        ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+        sp))[b]'hb).r := by
+    intro a b ha hb hab
+    have hpair := List.pairwise_iff_getElem.mp
+      (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
+    rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
+    · have := hpair a b (by rw [List.length_map]; exact ha)
+        (by rw [List.length_map]; exact hb) hlt
+      rwa [List.getElem_map, List.getElem_map] at this
+    · have := hpair b a (by rw [List.length_map]; exact hb)
+        (by rw [List.length_map]; exact ha) hgt
+      rw [List.getElem_map, List.getElem_map] at this
+      exact fun hc => this hc.symm
+  have hgK_lt : (sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩)
+      < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+          (identityMergeStrategy Q) hposN).arity := by
+    rw [msComponentTransition_arity_eq, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax _)
+  have hcomp_rankM : (((msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+      (identityMergeStrategy Q) hposN).rank
+      ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+        hgK_lt⟩ : Fin _) : ℕ) = k := by
+    refine (nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+      ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩ hgK_lt).trans ?_
+    rw [List.get_eq_getElem]
+    rw [normalize_dense_rank_eq_count (mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp) h_inj
+      (sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩) (by
+          rw [mergeSlice_length]
+          exact Nat.lt_succ_of_le (sp.grp_le_grpMax _))]
+    rw [mergeSlice_getElem
+      (j := ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩) (hj := _)]
+    rw [hgk_rank]
+    exact hcount_eq
+  have hcomp_rank : (((pipeSeq nba hne htotal w (t + 1)).comp.rank
+      (⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+        hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)) : ℕ) = k :=
+    hcomp_rankM
+  have hri_eq : (rankIdx nba hne htotal w k (t + 1) (by omega)
+      (R.hlt (t + 1) (by omega)) : Fin _)
+      = (⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+          hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
+    (((pipeSeq nba hne htotal w (t + 1)).comp).rank_injective
+      (Fin.ext ((rankIdx_spec nba hne htotal w k (t + 1) (by omega)
+        (R.hlt (t + 1) (by omega))).trans hcomp_rank.symm)))
+  rw [hri_eq, hj'_eq]
+  exact Fin.lt_def.mpr (by simpa only [Fin.val_mk] using hgrp)
+
+/-- **Right side no-entry** (thesis det:1895–1898): a state reached from a
+    node strictly right of the rank-`k` set lands strictly right of the
+    rank-`k` set at the next level. -/
+theorem right_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    (j : Fin (pipeSeq nba hne htotal w t).comp.arity)
+    (hj : (rankIdx nba hne htotal w k t (le_trans R.hi₀ ht) (R.hlt t ht) : Fin _) < j)
+    {q : Q} (hq : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t))
+    (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j') :
+    (rankIdx nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  -- the rank-k child position
+  have hp_k : 2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1
+      < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+    rw [step_length]
+    have := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    omega
+  have hrank_k : ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[
+      2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1]'hp_k).r = k := by
+    rw [step_entry_rightChild nba _ (w t) _ hp_k]
+    exact rankIdx_spec nba hne htotal w k t hi1 (R.hlt t ht)
+  have huniq : ∀ (a b : ℕ)
+      (ha : a < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length)
+      (hb : b < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+      ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[a]'ha).r
+        = ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[b]'hb).r → a = b := by
+    intro a b ha hb hab
+    have hpair := List.pairwise_iff_getElem.mp
+      (show ((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).map (·.r)).Pairwise (· ≠ ·)
+        from step_ranks_nodup_gen nba _ (w t))
+    by_contra hne'
+    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+    · exact hpair a b (by rw [List.length_map]; exact ha)
+        (by rw [List.length_map]; exact hb) hlt (by
+          rw [List.getElem_map, List.getElem_map]; exact hab)
+    · exact hpair b a (by rw [List.length_map]; exact hb)
+        (by rw [List.length_map]; exact ha) hgt (by
+          rw [List.getElem_map, List.getElem_map]; exact hab.symm)
+  have hkSl_lt : (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _)
+      < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length :=
+    (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _).isLt
+  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩).r = k :=
+    kSlot_spec nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
+  have hq' : q ∈ leftChild nba ((pipeSeq nba hne htotal w t).comp) j (w t)
+      ∨ q ∈ rightChild nba ((pipeSeq nba hne htotal w t).comp) j (w t) := by
+    have hqq := hq
+    rw [reducedSucc_eq_leftChild_union_rightChild] at hqq
+    exact hqq
+  have hgtL : 2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1
+      < 2 * (j : ℕ) := by
+    have := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    have := j.isLt
+    have := hj
+    omega
+  have hgtR : 2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1
+      < 2 * (j : ℕ) + 1 := by
+    have := j.isLt
+    have := hj
+    omega
+  -- the child entry's pre-position and its state
+  have hchild : (∃ (hpE : 2 * (j : ℕ)
+        < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+      q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * (j : ℕ)]'hpE).s)
+    ∨ (∃ (hpE : 2 * (j : ℕ) + 1
+        < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+      q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * (j : ℕ) + 1]'hpE).s) := by
+    rcases hq' with hL | hR
+    · have hpE : 2 * (j : ℕ)
+          < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+        rw [step_length]; have := j.isLt; omega
+      refine Or.inl ⟨hpE, ?_⟩
+      rw [step_entry_leftChild nba _ (w t) j hpE]; exact hL
+    · have hpE : 2 * (j : ℕ) + 1
+          < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+        rw [step_length]; have := j.isLt; omega
+      refine Or.inr ⟨hpE, ?_⟩
+      rw [step_entry_rightChild nba _ (w t) j hpE]; exact hR
+  rcases hchild with ⟨hpE, hqE⟩ | ⟨hpE, hqE⟩
+  · exact right_core nba hne htotal w R ht hpE hqE
+      (kSlot_lt_count_of_right (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
+        (step_pairwise_disjoint nba _ (w t))
+        (2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1) hp_k hrank_k
+        huniq (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hkSl_lt hslot
+        hpE ⟨q, hqE⟩ hgtL)
+      j' hqj'
+  · exact right_core nba hne htotal w R ht hpE hqE
+      (kSlot_lt_count_of_right (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
+        (step_pairwise_disjoint nba _ (w t))
+        (2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1) hp_k hrank_k
+        huniq (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hkSl_lt hslot
+        hpE ⟨q, hqE⟩ hgtR)
+      j' hqj'
+
 end LeanNbadet.Determinize.Completeness
