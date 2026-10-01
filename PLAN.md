@@ -770,3 +770,30 @@ lean-nbadet/
 complete (Sep 30: totality + `determinizeE_accepts`); M5.1 Safra landed
 (Sep 29); WP-E running (thesis-literal route, E0–E3 above); WP-C then
 needs only the E3 finale wired into the iff.*
+
+### WP-E E2 detailed progress log (Sep 30, later)
+
+Landed and committed (Completeness.lean unless noted):
+- E0: `exists_rank_witness`, `zero_not_red`, `prioSeq_eq_pipeline` (Packaging),
+  the priority/red encodings (ComponentOf).
+- E1: `S`/`dagPiece`/`dagEdge`/`dagMarked`/`BadPath`,
+  `exists_nacc_of_not_marked`, `successor_coverage`.
+- E2 definitions: `rank_exists`, `rankIdx`, `BadFrom`, `goodLeft(Cand)`,
+  `goodSet`, `goodSet_nonempty` (a), `Regime`.
+- E2 structure: `MergeSpec.grp_lt_of_right`, `rightChild_k_mem_step`,
+  `k_mem_imgAlphaHat`, `k_mem_pruned`, `kSlot`+spec, `leftBound_rank_lt`.
+- E2 walk machinery: `pruneWalk_leading_rank_not_mem`,
+  `exists_nonempty_before_of_rank_k_empty`, `pruneWalk_held_emission`,
+  `pruneWalk_append_cons_nonempty`, `mem_takeWhile_eq_true`.
+- E2 source/count: `exists_source_of_filter_getElem`, `slice_source_count`,
+  `slice_rank_source` (the rank is the source's own or a following empty's).
+- E2 prune-level no-entry: `kSlot_source_le`, `kSlot_lt_count_of_right`.
+- E2 merge-level: `mergedEntry_rank_eq_of_member`, `mergeSlice_ranks_nodup`,
+  `merged_lt_k_count_eq`, `frozen_all_below`.
+- Uniqueness tools: `prune_slice_pos_eq_of_set_eq`, `prune_step_pos_eq_of_rank_eq`.
+
+REMAINING for the right-side no-entry (`right_no_entry`): the final assembly —
+q's child's pruned position = count(pE); grp comparison; the next comp's rank at
+g_k = k via `normalize_dense_rank_eq_count` + `mergedEntry_rank_eq_of_member` +
+`merged_lt_k_count_eq`; q's target position j' = g_E by component disjointness;
+then r_{t+1} = g_k < g_E = j'.  All pieces are available.
