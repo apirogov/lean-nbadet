@@ -1171,4 +1171,51 @@ lemma exists_nonempty_before_of_rank_k_empty [Fintype Q] {poolSize : ℕ}
     rw [hpr]
     simpa only [prune, List.map_reverse, List.mem_reverse] using hsurv)
 
+/-- **Slice set-uniqueness:** two positions in the pruned slice whose
+    (nonempty) sets agree are the same position (disjointness). -/
+lemma prune_slice_pos_eq_of_set_eq (ps : PreSlice Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    {p₁ p₂ : ℕ} (h₁ : p₁ < (prune ps).slice.length)
+    (h₂ : p₂ < (prune ps).slice.length)
+    (hset : ((prune ps).slice[p₁]'h₁).s = ((prune ps).slice[p₂]'h₂).s) :
+    p₁ = p₂ := by
+  by_contra hne
+  have hpair := prune_slice_pairwise_disjoint ps hpw
+  have hget1 : (List.get (prune ps).slice ⟨p₁, h₁⟩).s = ((prune ps).slice[p₁]'h₁).s := by
+    rw [List.get_eq_getElem]
+  have hget2 : (List.get (prune ps).slice ⟨p₂, h₂⟩).s = ((prune ps).slice[p₂]'h₂).s := by
+    rw [List.get_eq_getElem]
+  have hne1 : (((prune ps).slice[p₁]'h₁).s).Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem h₁)
+  have hne2 : (((prune ps).slice[p₂]'h₂).s).Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem h₂)
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+  · have hdisj : Disjoint (((prune ps).slice[p₁]'h₁).s) (((prune ps).slice[p₂]'h₂).s) := by
+      have hd := List.pairwise_iff_get.mp hpair ⟨p₁, h₁⟩ ⟨p₂, h₂⟩ hlt
+      rwa [hget1, hget2] at hd
+    rw [hset] at hdisj
+    obtain ⟨q, hq⟩ := hne1
+    exact Set.disjoint_left.mp hdisj (hset ▸ hq) (hset ▸ hq)
+  · have hdisj : Disjoint (((prune ps).slice[p₂]'h₂).s) (((prune ps).slice[p₁]'h₁).s) := by
+      have hd := List.pairwise_iff_get.mp hpair ⟨p₂, h₂⟩ ⟨p₁, h₁⟩ hgt
+      rwa [hget2, hget1] at hd
+    rw [← hset] at hdisj
+    obtain ⟨q, hq⟩ := hne2
+    exact Set.disjoint_left.mp hdisj (hset.symm ▸ hq) (hset.symm ▸ hq)
+
+/-- **Slice rank-uniqueness:** two positions in the pruned step-slice with the
+    same rank are the same position (surviving ranks are distinct). -/
+lemma prune_step_pos_eq_of_rank_eq [Fintype Q] {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    {p₁ p₂ : ℕ} (h₁ : p₁ < (prune (step nba c x)).slice.length)
+    (h₂ : p₂ < (prune (step nba c x)).slice.length)
+    (hrank : ((prune (step nba c x)).slice[p₁]'h₁).r
+      = ((prune (step nba c x)).slice[p₂]'h₂).r) :
+    p₁ = p₂ := by
+  by_contra hne
+  exact prune_slice_rank_ne nba c x p₁ p₂ h₁ h₂ hne hrank
+
 end LeanNbadet.Determinize.Completeness
