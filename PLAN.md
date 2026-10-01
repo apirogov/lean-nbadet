@@ -797,3 +797,35 @@ q's child's pruned position = count(pE); grp comparison; the next comp's rank at
 g_k = k via `normalize_dense_rank_eq_count` + `mergedEntry_rank_eq_of_member` +
 `merged_lt_k_count_eq`; q's target position j' = g_E by component disjointness;
 then r_{t+1} = g_k < g_E = j'.  All pieces are available.
+
+### WP-E E2 left-side no-entry — settled design (to implement)
+
+Goal: `q ∈ Δ(S_{t,j})`, `j ≤ l_t`, `q ∈ good(t+1)` is impossible.
+
+Chain (all pieces identified):
+1. `goodLeft_ge_leftBound` (done): `l_t ≥ lsibling_t`, and `l_t` (or its
+   sentinel region) starts a bad path when `> 0`.
+2. **Left-source image bound**: for `j ≤ l_t`, `q ∈ Δ(S_{t,j})`:
+   `q`'s target position `grp(count(pE_q)) ≤ wp`, where `wp` is the
+   bad path's node at `t+1` from `l_t`.
+   - `pE_q ∈ {2j, 2j+1} ≤ 2l_t+1`; the bad path's node comes from
+     `bad_step`, which uses the **right child** `2l_t+1` (non-accepting),
+     so `count(pE_q) ≤ count(2l_t+1)` (filter monotonicity) and
+     `grp` monotonicity gives the bound.
+3. **The bad path's node `wp` is a bad-start and lies left of `r_{t+1}`**:
+   - bad-start: `wp` is the tail of the bad path (`BadFrom` tail);
+   - `wp < r_{t+1}`: either via the strict right-side comparison
+     (`grp(count(2l_t+1)) < grp(kSlot)` — strict unless `2l_t+1` is
+     absorbed into the k-group), or, in the absorption case, the k-set
+     itself would be on a bad path;
+   - **k-set not on a bad path** (thesis (c)): a bad path through the
+     rank-k set stays on the k-lineage (the right child inherits label
+     `k`, `k` never red ⟹ survives; C1/C2 keep the group's rank `k`;
+     the normalized dense rank is `k` by the near-side count) ⟹ `k` is
+     not green at any later step ⟹ contradicts `∃ᶠ green` in `Regime`.
+   - Formally: `BadFrom t j → ¬ (j is the rank-k index)`, by the same
+     `bad_step` machinery specialized to the k-lineage.
+4. Conclude: `j' ≤ wp ≤ l_{t+1} < j'` contradiction ⟹ `j' ∉ good(t+1)`.
+
+Then (e): pick `i'` with no unmarked path from `good(i)` reaching level `i'`
+(König on the unmarked-prefix tree, reuse the `BadReach` shape); (f): assembly.
