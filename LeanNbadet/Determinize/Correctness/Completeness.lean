@@ -2270,4 +2270,63 @@ lemma badFrom_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   · intro s
     exact (hfR s).2.2.2
 
+/-- The left subtree boundary lies strictly left of the rank-`k` position. -/
+lemma leftBound_lt_rankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
+    (hj : (pipeSeq nba hne htotal w i).comp.leftBound
+      (rankIdx nba hne htotal w k i hi hklt) = some j) :
+    (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) := by
+  unfold Component.leftBound at hj
+  by_cases h : ∃ j' : Fin (pipeSeq nba hne htotal w i).comp.arity,
+      (j' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
+      (pipeSeq nba hne htotal w i).comp.rank j' ≤
+        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
+      ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
+        (j' : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
+        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
+          (pipeSeq nba hne htotal w i).comp.rank k'
+  · rw [dif_pos h] at hj
+    rw [Option.some.injEq] at hj
+    obtain hspec := h.choose_spec
+    rw [show h.choose = j from hj] at hspec
+    exact hspec.1
+  · rw [dif_neg h] at hj
+    simp at hj
+
+/-- **The bad left neighbour is at least the left subtree boundary**
+    (thesis det:1880–1885): the boundary set's rank is `< k`, so it starts a
+    bad path, and `goodLeft` is the maximal such index. -/
+lemma goodLeft_ge_leftBound [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ i : ℕ}
+    (R : Regime nba hne htotal w k i₀) (hi : i₀ ≤ i) (hi1 : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    {lb : Fin (pipeSeq nba hne htotal w i).comp.arity}
+    (hlb : (pipeSeq nba hne htotal w i).comp.leftBound
+      (rankIdx nba hne htotal w k i hi1 hklt) = some lb) :
+    ∃ l, goodLeft nba hne htotal w k i hi1 hklt = some l ∧ (lb : ℕ) ≤ l := by
+  have hrank : ((pipeSeq nba hne htotal w i).comp.rank lb : ℕ) < k :=
+    leftBound_rank_lt nba hne htotal w hi1 hklt hlb
+  have hbad : BadFrom nba hne htotal w i lb.1 :=
+    badFrom_of_rank_lt nba hne htotal w R hi lb hrank
+  have hlbr : (lb : ℕ) < (rankIdx nba hne htotal w k i hi1 hklt : Fin _) :=
+    leftBound_lt_rankIdx nba hne htotal w hi1 hklt hlb
+  have hmem : (lb : ℕ) ∈ goodLeftCand nba hne htotal w k i hi1 hklt := by
+    rw [goodLeftCand, Finset.mem_filter, Finset.mem_range]
+    exact ⟨hlbr, hbad⟩
+  obtain ⟨l, hl⟩ : ∃ l, goodLeft nba hne htotal w k i hi1 hklt = some l := by
+    cases hgl : goodLeft nba hne htotal w k i hi1 hklt with
+    | none =>
+      exact absurd hmem (by
+        rw [goodLeft_none_iff nba hne htotal w k i hi1 hklt] at hgl
+        rw [hgl]
+        simp)
+    | some l => exact ⟨l, rfl⟩
+  exact ⟨l, hl, goodLeft_mem_bounds nba hne htotal w k i hi1 hklt hl hmem⟩
+
 end LeanNbadet.Determinize.Completeness
