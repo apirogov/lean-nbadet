@@ -1313,4 +1313,29 @@ lemma slice_source_count [Fintype Q] (ps : PreSlice Q)
   rw [hentry]
   exact hget.symm
 
+/-- **The emission of a held entry:** walking a block of empties followed by
+    a trigger, the held entry is emitted with rank
+    `minD h.r (h.r :: block-ranks)` and its set. -/
+lemma pruneWalk_held_emission (block rest : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : PreEntry Q) (ac : PruneWalkResult Q)
+    (hblock : ∀ e ∈ block, ¬ e.s.Nonempty)
+    (hrest : rest = [] ∨ ∃ (e : PreEntry Q) (rest' : PreSlice Q),
+      rest = e :: rest' ∧ e.s.Nonempty) :
+    ∃ (e_out : PreEntry Q),
+      e_out ∈ (pruneWalk (block ++ rest) (some h) [] ac).sliceRev.reverse
+      ∧ e_out.s = h.s
+      ∧ e_out.r = List.minD h.r (h.r :: (block.map (·.r)).reverse) := by
+  have hfold := pruneWalk_empties_fold h block rest [] ac hblock
+  rw [hfold]
+  rcases hrest with rfl | ⟨e, rest', rfl, hne⟩
+  · -- end of list: the emission closes the walk
+    refine ⟨⟨h.s, List.minD h.r (h.r :: (block.map (·.r)).reverse)⟩, ?_, rfl, rfl⟩
+    simp only [pruneWalk, List.append_nil]
+    exact List.mem_reverse.mpr List.mem_cons_self
+  · -- the trigger emits the held, then holds the trigger
+    refine ⟨⟨h.s, List.minD h.r (h.r :: (block.map (·.r)).reverse)⟩, ?_, rfl, rfl⟩
+    simp only [pruneWalk, if_pos hne, List.append_nil]
+    exact List.mem_reverse.mpr (sliceRev_subset_pruneWalk _ _ _ _ List.mem_cons_self)
+
 end LeanNbadet.Determinize.Completeness
