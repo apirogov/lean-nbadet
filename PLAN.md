@@ -829,3 +829,35 @@ Chain (all pieces identified):
 
 Then (e): pick `i'` with no unmarked path from `good(i)` reaching level `i'`
 (König on the unmarked-prefix tree, reuse the `BadReach` shape); (f): assembly.
+
+### WP-E E2 status (Sep 30, end of session) — precise resume point
+
+DONE and committed: Regime.hgreen; exists_empty_of_mem_ranksAtEmpty;
+k_not_green_of_rightChild_nonempty; everything in the "settled design"
+section above except the items below.
+
+NEXT (k_lineage_step — attempted, reverted for green; pieces all exist):
+Statement: `dagEdge` + `¬ dagMarked` off the rank-k set ⟹
+`rank(j') = k ∧ k ∉ green`.
+- `k ∉ green` half: DONE as `k_not_green_of_rightChild_nonempty`
+  (feed it `q ∈ rightChild` from `exists_nacc_of_not_marked`).
+- `rank(j') = k` half: assemble exactly like `right_core`, with:
+  * the kSlot's entry's set = rightChild (so q is in the k-group):
+    via `nonempty_entry_survives_prune_rank_le` at the rc-entry + the
+    rank-exactness from `consolidated_green_floor` — NOTE its signature:
+    `(ps : PreSlice)` is the PRE-slice; `he₀ : e₀ ∈ ps`; `huni` is
+    "∀ e' ∈ ps, e'.s = e₀.s → e'.r = e₀.r" (proved via
+    `step_pairwise_disjoint` + nonemptiness); `e₁` is the pruned
+    survivor.  My last attempt passed `(prune …).slice` as `ps` — wrong.
+  * rank-uniqueness `e₁ = kSlot-entry` via `prune_step_pos_eq_of_rank_eq`.
+  * then `mem_mergedEntry_of_mem sp (hset_k hqR)`,
+    `nextComp_sets_mem`, disjointness ⟹ `j' = k-group position`,
+    `nextComp_rank_eq` + `normalize_dense_rank_eq_count` +
+    `merged_lt_k_count_eq` + `frozen_all_below` ⟹ rank = k.
+  GOTCHA confirmed: for the `pipeSeq`-vs-`msComponentTransition` bridge use
+  a direct `exact` (delta-defeq), NOT `rw [show …]` (dependent bound).
+Then `not_badFrom_of_rank_eq_k` by iterating `k_lineage_step` along a
+`BadFrom` path: every node keeps rank k, green is false at every step,
+contradicting `Regime.hgreen` (i.o.) — note the path starts at `t ≥ i₀`,
+so combine `hgreen` with `∀ᶠ i ≥ t, ¬green` via
+`Filter.Frequently.and_eventually`.
