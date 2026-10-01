@@ -860,12 +860,29 @@ monotonicity; `p 1 ≤ r_{t+1}` via `rankIdx_succ_eq_grp_kSlot`; then either
 or `p 1 = r_{t+1}` (⇒ rank-`k` set on a bad path, contradicting
 `not_badFrom_of_rank_eq_k`).
 
-NEXT: (e) the uniform crossing time `i'` — no bad path starts in
-`(l_i, r_i]` (goodLeft maximality + `not_badFrom_of_rank_eq_k`), so no
-infinite unmarked path starts there; König on the unmarked-prefix forest
-(goodSet is a finite union of positions) gives a depth `S` with no
-unmarked path of length `S`, i.e. every run-DAG path of length `S` from
-`good(i)` terminates or crosses a marked edge.  Then (f): trace back any
-`q ∈ good(i')` to level `i` using `left_no_entry`/`right_no_entry`
-one step at a time (predecessors stay in the interval), and the unmarked
-prefix would contradict the crossing bound.  Then E3.
+**DONE (Oct 1): (e) + (f) + `lem:goodpieces`.**  Supporting chain
+(all landed, Completeness.lean):
+- `left_no_entry` returns `∃ l', goodLeft (t+1) = some l' ∧ j' ≤ l'`
+  (strengthened — no need to supply the next level's neighbour);
+- `UReach`/`URel`/`UnmarkedRun` + **`unmarked_length_bound`**: König
+  (`konig_finite`) over the finitely many starting positions of the good
+  interval — an infinite unmarked path from `(l_i, r_i]` would be a
+  `BadFrom`, excluded by goodLeft maximality / `not_badFrom_of_rank_eq_k`;
+- `pred_of_mem_nextComp`: every state of a level-`(t+1)` set lies in a
+  reduced-successor set of some level-`t` set (pipeline reverse through
+  `normalize_get_s` + `mergeSlice_getElem` + `mem_mergedEntry_s` +
+  `slice_source_count` + `step_entry_shape`);
+- `goodLeft_succ_some` (from the strengthen left_no_entry);
+- `good_pred`: every `q ∈ good(i+1)` has `p ∈ good(i)`, `Tr p (w i) q`,
+  and `q ∈ reducedSucc` of the position of `p` (interval preservation via
+  left/right no-entry);
+- **`good_reach`**: `ancestor` (König.lean, now public) over the good-set
+  chain + the `UnmarkedRun` contradiction on the reconstructed position
+  path gives the run segment crossing an accepting visit;
+- **`goodpieces`**: `∃ S, 0 < S ∧ ∀ q ∈ good(i+S), ∃ p ∈ good(i)` with a
+  run segment of length `S` visiting an accepting state.
+
+NEXT: E3 — the checkpoint DAG (`i₀ < i₁ < …` via `goodpieces`), nodes =
+levels 0/`nba.start` then `good(i_j)`, edges = the run segments, and the
+`konig_finite` finale concatenating them into an accepting `ωSequence Q`
+run of the NBA; then WP-C's iff.

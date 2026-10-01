@@ -2907,10 +2907,9 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (pipeSeq nba hne htotal w t).comp.arity) (hjle : (j : ℕ) ≤ l)
     {q : Q} (hq : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t))
     (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
-    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j')
-    {l' : ℕ}
-    (hl' : goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) = some l') :
-    (j' : ℕ) ≤ l' := by
+    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j') :
+    ∃ l', goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) = some l'
+      ∧ (j' : ℕ) ≤ l' := by
   have hi1 : 1 ≤ t := le_trans R.hi₀ ht
   have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
       (w t))).slice).length :=
@@ -3026,6 +3025,13 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
         (R.hlt (t + 1) (by omega)) := by
       rw [goodLeftCand, Finset.mem_filter, Finset.mem_range]
       exact ⟨hp1_lt_r, htail⟩
+    obtain ⟨l', hl'⟩ : ∃ l', goodLeft nba hne htotal w k (t + 1) (by omega)
+        (R.hlt (t + 1) (by omega)) = some l' := by
+      cases hgl : goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) with
+      | none =>
+        rw [goodLeft_none_iff nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))] at hgl
+        exact absurd hp1_cand (by rw [hgl]; simp)
+      | some l' => exact ⟨l', rfl⟩
     have hp1_le_l' := goodLeft_mem_bounds nba hne htotal w k (t + 1) (by omega)
       (R.hlt (t + 1) (by omega)) hl' hp1_cand
     -- q's child and its target identification
@@ -3060,7 +3066,7 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hj'_le : (j' : ℕ) ≤ (p 1 : ℕ) := by
         rw [hj'_eq, hp1_eq']
         exact sp.mono ⟨u_q, hu_q⟩ ⟨u_l, hu_l⟩ huq_le
-      omega
+      exact ⟨l', hl', by omega⟩
     · obtain ⟨u_q, hu_q, hcount_q, hj'_eq⟩ :=
         target_pos_eq_grp_count nba hne htotal w hpE hqE j' hqj'
       have huq_le : u_q ≤ u_l := by
@@ -3071,7 +3077,7 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hj'_le : (j' : ℕ) ≤ (p 1 : ℕ) := by
         rw [hj'_eq, hp1_eq']
         exact sp.mono ⟨u_q, hu_q⟩ ⟨u_l, hu_l⟩ huq_le
-      omega
+      exact ⟨l', hl', by omega⟩
   · -- p 1 = r_{t+1}: the rank-k set lies on the bad path — contradiction
     exfalso
     have hp1_rank : (((pipeSeq nba hne htotal w (t + 1)).comp).rank
@@ -3216,5 +3222,270 @@ theorem unmarked_length_bound [Fintype Q] (nba : NA.Buchi Q Symbol)
   · -- the interval's right bound
     rw [hf0] at hgt
     exact absurd hj₀r (not_le.mpr hgt)
+
+/-- **A state of the next component has a predecessor in a reduced-successor
+    set of the previous component:** the pipeline only filters empty entries
+    and unions sets, so every element of a level-`(t+1)` set lies in a
+    left/right child of some level-`t` set (reduced successors). -/
+lemma pred_of_mem_nextComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {t : ℕ}
+    (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) {q : Q}
+    (hq : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j') :
+    ∃ (j : Fin (pipeSeq nba hne htotal w t).comp.arity) (p : Q),
+      p ∈ (pipeSeq nba hne htotal w t).comp.sets j
+      ∧ nba.Tr p (w t) q
+      ∧ q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t) := by
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  have hj'_lt : (j' : ℕ) < (normalize (mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp)).length := by
+    rw [normalize_length, ← msComponentTransition_arity_eq nba _ (w t) hposN]
+    exact j'.isLt
+  -- the normalized set is the merged entry's set
+  have hj'' : (j' : ℕ) < (mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length := by
+    rw [← normalize_length]
+    exact hj'_lt
+  have hmerged : q ∈ (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨(j' : ℕ), by rw [← mergeSlice_length]; exact hj''⟩).s := by
+    have h1 : q ∈ ((mergeSlice (prune (step nba
+        ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp)[(j' : ℕ)]'hj'').s := by
+      have h2 : ((normalize (mergeSlice (prune (step nba
+          ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp))[(j' : ℕ)]'
+            (by rw [normalize_length]; exact hj'')).s
+          = ((mergeSlice (prune (step nba
+            ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp)[(j' : ℕ)]'hj'').s :=
+        normalize_get_s _ _ hj''
+      rw [← h2]
+      exact hq
+    rw [mergeSlice_getElem sp ⟨(j' : ℕ), by rw [← mergeSlice_length]; exact hj''⟩ hj''] at h1
+    exact h1
+  obtain ⟨u, -, hqu⟩ := (mem_mergedEntry_s sp
+    ⟨(j' : ℕ), by rw [← mergeSlice_length]; exact hj''⟩ q).mp hmerged
+  -- the pruned entry has a nonempty step source
+  obtain ⟨pE, hpE, -, hsets, -⟩ :=
+    slice_source_count (step nba ((pipeSeq nba hne htotal w t).comp) (w t)) (u : ℕ) u.isLt
+  have hqstep : q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).get
+      ⟨pE, hpE⟩).s := by
+    rw [hsets, List.get_eq_getElem]
+    exact hqu
+  -- the step source is a left/right child of some parent
+  rcases step_entry_shape nba ((pipeSeq nba hne htotal w t).comp) (w t)
+      ((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).get ⟨pE, hpE⟩)
+      (List.get_mem _ _) with ⟨m, heq⟩ | ⟨m, heq⟩
+  · have hqred : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) m (w t) := by
+      have hmem : q ∈ leftChild nba ((pipeSeq nba hne htotal w t).comp) m (w t) := by
+        rw [heq] at hqstep
+        exact hqstep
+      exact hmem.1
+    have himg : q ∈ nba.setImage ((pipeSeq nba hne htotal w t).comp.sets m) (w t) := hqred.1
+    rw [LTS.mem_setImage] at himg
+    obtain ⟨p₀, hp₀, htr₀⟩ := himg
+    exact ⟨m, p₀, hp₀, htr₀, hqred⟩
+  · have hqred : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) m (w t) := by
+      have hmem : q ∈ rightChild nba ((pipeSeq nba hne htotal w t).comp) m (w t) := by
+        rw [heq] at hqstep
+        exact hqstep
+      exact hmem.1
+    have himg : q ∈ nba.setImage ((pipeSeq nba hne htotal w t).comp.sets m) (w t) := hqred.1
+    rw [LTS.mem_setImage] at himg
+    obtain ⟨p₀, hp₀, htr₀⟩ := himg
+    exact ⟨m, p₀, hp₀, htr₀, hqred⟩
+
+/-- The next level has a bad left neighbour whenever the current one does. -/
+lemma goodLeft_succ_some [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    {l : ℕ} (hl : goodLeft nba hne htotal w k t (le_trans R.hi₀ ht) (R.hlt t ht) = some l) :
+    ∃ l', goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) = some l' := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  obtain ⟨p, hp, hp0, hedge, hnm⟩ := goodLeft_bad nba hne htotal w k t hi1 (R.hlt t ht) hl
+  have hl_lt : l < (pipeSeq nba hne htotal w t).comp.arity := by
+    have h := goodLeft_lt nba hne htotal w k t hi1 (R.hlt t ht) hl
+    have h2 := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    omega
+  have hpl : (⟨p 0, hp 0⟩ : Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity)
+      = (⟨l, by rw [show t + 0 = t from rfl]; exact hl_lt⟩ :
+          Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity) := Fin.ext hp0
+  have hedge0 : dagEdge nba hne htotal w (t + 0) ⟨l, hl_lt⟩ ⟨p 1, hp 1⟩ := by
+    rw [← hpl]
+    exact hedge 0
+  obtain ⟨q, hqpiece⟩ := hedge0
+  obtain ⟨l', hl', -⟩ :=
+    left_no_entry nba hne htotal w R ht hl ⟨l, hl_lt⟩ le_rfl hqpiece.1 ⟨p 1, hp 1⟩ hqpiece.2
+  exact ⟨l', hl'⟩
+
+/-- **The good-set predecessor:** every state in `good(t+1)` has a predecessor
+    in `good(t)` whose successor-set edge stays inside the interval. -/
+lemma good_pred [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    {q : Q}
+    (hq : q ∈ goodSet nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))) :
+    ∃ (j : Fin (pipeSeq nba hne htotal w t).comp.arity) (p : Q),
+      p ∈ (pipeSeq nba hne htotal w t).comp.sets j
+      ∧ p ∈ goodSet nba hne htotal w k t (le_trans R.hi₀ ht) (R.hlt t ht)
+      ∧ nba.Tr p (w t) q
+      ∧ q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t) := by
+  obtain ⟨j', hcond', hj'r, hqj'⟩ := hq
+  obtain ⟨j, p, hpj, htr, hqred⟩ := pred_of_mem_nextComp nba hne htotal w j' hqj'
+  refine ⟨j, p, hpj, ⟨j, ?_, ?_, hpj⟩, htr, hqred⟩
+  · intro l hl
+    by_contra hle
+    push Not at hle
+    obtain ⟨l', hl', hle'⟩ := left_no_entry nba hne htotal w R ht hl j hle hqred j' hqj'
+    exact absurd (hcond' l' hl') (not_lt.mpr hle')
+  · by_contra hcon
+    push Not at hcon
+    exact absurd (right_no_entry nba hne htotal w R ht j hcon hqred j' hqj')
+      (not_lt.mpr hj'r)
+
+
+/-- **The path half of `lem:goodpieces`** (thesis det:1900–1913): with a length
+    `S` witnessing `unmarked_length_bound`, every state of `good(i + S)` is
+    reached from some state of `good(i)` by a run segment of length `S` that
+    visits an accepting state. -/
+theorem good_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {i : ℕ} (hi : i₀ ≤ i) (hi1 : 1 ≤ i)
+    {S : ℕ}
+    (hS : ∀ (p : ℕ → ℕ),
+      p 0 ≤ ((rankIdx nba hne htotal w k i hi1 (R.hlt i hi) : Fin _) : ℕ) →
+      (∀ l, goodLeft nba hne htotal w k i hi1 (R.hlt i hi) = some l → l < p 0) →
+      ¬ UnmarkedRun nba hne htotal w i S p)
+    {q : Q}
+    (hq : q ∈ goodSet nba hne htotal w k (i + S) (by omega) (R.hlt (i + S) (by omega))) :
+    ∃ (p : Q), p ∈ goodSet nba hne htotal w k i hi1 (R.hlt i hi) ∧
+      ∃ (qs : ℕ → Q), qs 0 = p ∧ qs S = q ∧
+        (∀ r < S, nba.Tr (qs r) (w (i + r)) (qs (r + 1))) ∧
+        ∃ r < S, qs (r + 1) ∈ nba.accept := by
+  let G : ℕ → Set Q := fun r =>
+    goodSet nba hne htotal w k (i + r) (by omega) (R.hlt (i + r) (by omega))
+  let RR : ℕ → Q → Q → Prop := fun r p q' =>
+    ∃ j : Fin (pipeSeq nba hne htotal w (i + r)).comp.arity,
+      p ∈ (pipeSeq nba hne htotal w (i + r)).comp.sets j
+      ∧ q' ∈ reducedSucc nba ((pipeSeq nba hne htotal w (i + r)).comp) j (w (i + r))
+      ∧ nba.Tr p (w (i + r)) q'
+  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
+    intro r q' hq'
+    obtain ⟨j, p, hpS, hpG, htr, hred⟩ :=
+      good_pred nba hne htotal w R (t := i + r) (by omega) (q := q') hq'
+    exact ⟨p, hpG, j, hpS, hred, htr⟩
+  obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
+    ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
+  -- the position of each chain state
+  have hspec : ∀ r, r ≤ S → ∃ j : Fin (pipeSeq nba hne htotal w (i + r)).comp.arity,
+      (∀ l, goodLeft nba hne htotal w k (i + r) (by omega) (R.hlt (i + r) (by omega)) = some l
+        → l < (j : ℕ))
+      ∧ (j : ℕ) ≤ ((rankIdx nba hne htotal w k (i + r) (by omega)
+          (R.hlt (i + r) (by omega)) : Fin _) : ℕ)
+      ∧ pf r ∈ (pipeSeq nba hne htotal w (i + r)).comp.sets j := by
+    intro r hr
+    exact hpfIP.inS r (by omega) hr
+  choose pos hpos using hspec
+  let Qpos : ℕ → ℕ := fun r => if hr : r ≤ S then (pos r hr : ℕ) else 0
+  have hQpos : ∀ r (hr : r ≤ S), Qpos r = (pos r hr : ℕ) := by
+    intro r hr
+    simp only [Qpos]
+    rw [dif_pos hr]
+  refine ⟨pf 0, hpf0, pf, rfl, hpfS, ?_, ?_⟩
+  · intro r hr
+    exact (hpfIP.step r (by omega) hr).choose_spec.2.2
+  · by_contra hnoacc
+    push Not at hnoacc
+    have hbound : ∀ r ≤ S, Qpos r < (pipeSeq nba hne htotal w (i + r)).comp.arity := by
+      intro r hr
+      rw [hQpos r hr]
+      exact (pos r hr).isLt
+    have hpath : UnmarkedRun nba hne htotal w i S Qpos := by
+      refine ⟨hbound, ?_, ?_⟩
+      · intro r hr
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((pipeSeq nba hne htotal w (i + r)).comp).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        have hQR : (⟨Qpos r, hbound r (Nat.le_of_lt hr)⟩ :
+            Fin (pipeSeq nba hne htotal w (i + r)).comp.arity) = pos r (by omega) :=
+          Fin.ext (hQpos r (by omega))
+        have hQT : (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+            Fin (pipeSeq nba hne htotal w (i + (r + 1))).comp.arity) = pos (r + 1) (by omega) :=
+          Fin.ext (hQpos (r + 1) (by omega))
+        rw [hQR, hQT]
+        refine ⟨pf (r + 1), ?_, ?_⟩
+        · rw [huniq]
+          exact (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · exact (hpos (r + 1) (by omega)).2.2
+      · intro r hr hmarked
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((pipeSeq nba hne htotal w (i + r)).comp).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        have hQR : (⟨Qpos r, hbound r (Nat.le_of_lt hr)⟩ :
+            Fin (pipeSeq nba hne htotal w (i + r)).comp.arity) = pos r (by omega) :=
+          Fin.ext (hQpos r (by omega))
+        have hQT : (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+            Fin (pipeSeq nba hne htotal w (i + (r + 1))).comp.arity) = pos (r + 1) (by omega) :=
+          Fin.ext (hQpos (r + 1) (by omega))
+        rw [hQR, hQT] at hmarked
+        refine hnoacc r hr (hmarked ?_)
+        refine ⟨?_, ?_⟩
+        · rw [huniq]
+          exact (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · exact (hpos (r + 1) (by omega)).2.2
+    refine hS Qpos ?_ ?_ hpath
+    · rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).2.1
+    · intro l hl
+      rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).1 l hl
+
+/-- **`lem:goodpieces`** (thesis det:1849–1913): for every time `i ≥ i₀` there
+    is a strictly positive length `S` such that every state of `good(i + S)`
+    is reached from a state of `good(i)` by a run segment of length `S` that
+    visits an accepting state. -/
+theorem goodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {i : ℕ} (hi : i₀ ≤ i) (hi1 : 1 ≤ i) :
+    ∃ S, 0 < S ∧
+      ∀ q ∈ goodSet nba hne htotal w k (i + S) (by omega) (R.hlt (i + S) (by omega)),
+        ∃ (p : Q), p ∈ goodSet nba hne htotal w k i hi1 (R.hlt i hi) ∧
+          ∃ (qs : ℕ → Q), qs 0 = p ∧ qs S = q ∧
+            (∀ r < S, nba.Tr (qs r) (w (i + r)) (qs (r + 1))) ∧
+            ∃ r < S, qs (r + 1) ∈ nba.accept := by
+  obtain ⟨S, hS⟩ := unmarked_length_bound nba hne htotal w R hi hi1
+  have hSpos : 0 < S := by
+    by_contra hcon
+    push Not at hcon
+    have hzero : S = 0 := by omega
+    subst hzero
+    refine hS (fun _ => ((rankIdx nba hne htotal w k i hi1 (R.hlt i hi) : Fin _) : ℕ))
+      le_rfl (fun l hl => goodLeft_lt nba hne htotal w k i hi1 (R.hlt i hi) hl) ?_
+    refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · have : r = 0 := by omega
+      subst this
+      exact (rankIdx nba hne htotal w k i hi1 (R.hlt i hi)).isLt
+    · intro r hr
+      omega
+    · intro r hr
+      omega
+  exact ⟨S, hSpos, fun q hq => good_reach nba hne htotal w R hi hi1 hS hq⟩
+
 
 end LeanNbadet.Determinize.Completeness

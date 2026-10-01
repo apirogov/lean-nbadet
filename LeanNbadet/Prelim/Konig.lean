@@ -49,7 +49,7 @@ theorem IsPrefix.tail {S : ℕ → Set α} {R : ℕ → α → α → Prop} {p :
    fun n hkn hnj => h.inS n (le_trans hik hkn) hnj⟩
 
 /-- Any `qj ∈ S j` has, for each `i ≤ j`, a prefix from level `i` to `qj`. -/
-private theorem ancestor {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α → Prop)
+theorem ancestor {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α → Prop)
     (hR : ∀ i q', q' ∈ S (i + 1) → ∃ q ∈ S i, R i q q') :
     ∀ (j : ℕ) (qj : α), qj ∈ S j → ∀ i, i ≤ j →
       ∃ p : ℕ → α, p i ∈ S i ∧ p j = qj ∧ IsPrefix S R p i j := by
