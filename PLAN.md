@@ -861,3 +861,26 @@ Then `not_badFrom_of_rank_eq_k` by iterating `k_lineage_step` along a
 contradicting `Regime.hgreen` (i.o.) — note the path starts at `t ≥ i₀`,
 so combine `hgreen` with `∀ᶠ i ≥ t, ¬green` via
 `Filter.Frequently.and_eventually`.
+
+### WP-E E2 left-closure — final recipe (post-not_badFrom_of_rank_eq_k)
+
+For `goodLeft t = some l`, `j ≤ l`, `q ∈ Δ(S_j)`, `q ∈ S_{t+1,j'}`:
+1. `BadFrom t l` (goodLeft_bad) with path p; `BadFrom (t+1) (p 1)` by the
+   path TAIL (rebuild the structure with shifted indices + omega).
+2. q's target: `j' = grp(count(pE_q))`, `pE_q ∈ {2j,2j+1} ≤ 2l+1`
+   (as in right_core's target identification).
+3. p's node: `p 1 = grp(count(2l+1))` — the path's edge is unmarked
+   ⟹ a non-accepting element in the l-right-child ⟹ its target group is
+   the (2l+1)-survivor's group (same identification at l).
+4. `count(2l+1) ≤ kSlot`: via `kSlot_source_le`'s witness h (count h =
+   kSlot) + the SPAN-EMPTINESS: the k-emission's span (h, trigger) contains
+   only empty positions; `2l+1 < trigger` and `2l+1` nonempty ⟹ 2l+1 ≤ h
+   ⟹ count-monotonicity.
+5. `wp := p 1 ≤ r_{t+1}`: grp(count(2l+1)) ≤ grp(kSlot) (step 4) and the
+   k-group's position IS r_{t+1} (k_lineage_step's rank fact).
+6. wp is a bad-start ≤ r_{t+1}: if < r_{t+1} then wp ≤ l_{t+1}
+   (maximality of goodLeft(t+1)) and j' ≤ wp ⟹ j' ≤ l_{t+1} < j'
+   (j' ∈ good ⟹ j' > l_{t+1}) contradiction; if = r_{t+1} then
+   `not_badFrom_of_rank_eq_k` contradiction.  (The goodLeft(t+1) = none
+   case is vacuous on the left: good = all j ≤ r_t.)
+This completes (d). Then (e)/(f)/E3 per the earlier sections.
