@@ -6,46 +6,60 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Sep 11 2026)
+## Status (Oct 1 2026)
 
 Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
-**0 errors, 0 sorries, no axioms** (also no `native_decide`/unsafe/axiom
-shortcuts anywhere; the pre-commit hook guards the sorry count at 0).
+**0 errors, 0 sorries, no axioms** (also no `unsafe` shortcuts; the
+pre-commit hook guards the sorry count at 0).
 
 **Proven:**
 
-- The pipeline (`step → prune → merge → normalize`), macro-state data
+- The pipeline (`step → prune → merge → normalize`), the macro-state data
   structures, the reduced split-tree/rank-tree theory, and the profile
   (k-cut) order theory — all sorry-free.
-- **`soundness`** (`Correctness/Soundness.lean`): if the NBA accepts `w`,
-  then the smallest priority occurring infinitely often along the
-  macro-state run is even (`lem:nba_to_dpa`, det:1423–1537). The full
-  four-step argument is formalized: profile k-cut monotonicity (`hmono`),
-  k-cut stabilization, kcutLast ≥ k, and k-never-red (the `h_kill_red`
-  apparatus), ending with the priority bridge. The theorem takes the
-  dominating rank `k` with five hypotheses; `hk_const` (`domRank`
-  stabilizes to `k`) and `hk_pos` (`1 ≤ k`) currently model the thesis's
-  det:1441 choice of `k` as the stabilized dominating rank (1-based
-  convention) — see PLAN.md for the discharge plan.
-- `Examples.lean`: four `decide`-proven example theorems against the
-  hand-computed prune of the thesis's running example.
+- **`nba_to_dpaσ`** (`Correctness/Soundness.lean`, det:1423–1537): if the
+  NBA accepts `w`, the smallest priority occurring infinitely often along
+  the macro-state run is even.  Stated over an ARBITRARY
+  `σs : MergeStrategy Q`; the dominating rank `k` is extracted internally
+  (`exists_domRank_kσ`) and the room bounds are derived via the regime
+  kill (thesis step 3) — no free parameters.
+- **`determinizeE_complete`** (`Correctness/Completeness.lean`,
+  `lem:dpa_to_nba`, det:1916): if the determinized DPA accepts `w`, then
+  the NBA accepts `w`.  Route: E0 witness extraction
+  (`exists_rank_witness`) → `regime_of_witness` (the `green_lt_poolSize` +
+  `arity_succ_gt_of` bridge) → the run-DAG (`E1`) → `goodpieces` (`E2`:
+  `left_no_entry`/`right_no_entry`, `unmarked_length_bound`,
+  `good_reach`) → the checkpoint DAG + König finale (`E3`,
+  `exists_accepting_run`).
+- **`determinizeE_accepts_iff`** (`Correctness/Completeness.lean`): the
+  automaton-level correctness of the executable construction
+  `determinizeE : NBA → DPA` —
+  `L(determinizeE nba) = L(nba)` (with `determinizeE_accepts` from
+  `Correctness/Packaging.lean` for the (⟸) half).
+- The executable refinement (`Exec.lean`): a `Finset`-based mirror of the
+  whole pipeline, proven to compute the abstract construction
+  (`transition_bridge`), with a machine-checked run of the thesis's
+  running example (`ex_step`, `ex_prune`, `ex_transition`, `ex_run`) and
+  `determinizeE` packaged at the automaton level.
+- Merge strategies: identity (Muller–Schupp), maximal collapse, and the
+  Safra emulation (`safraStrategy`) all instantiate the `MergeStrategy`
+  interface and plug into the σ-general soundness suite by type.
 
-**Known gaps (not formalized):**
+**Known gaps (optional, not needed for the theorem):**
 
-- **Completeness** (`lem:dpa_to_nba`, det:1916): the reverse direction
-  (DPA accepts ⟹ NBA accepts) via run-DAG + König — not started.
-- **Automaton-level packaging**: no `determinize : NBA → DPA` constructor
-  appears yet at the automaton level; `soundness` is about the
-  macro-state *run's* priority sequence of a word, not about a DPA object.
-- **Merge degrees of freedom**: the thesis's general `merge`
-  (det:1092–1255) may collapse groups of adjacent non-empty sets in
-  several legitimate ways; we fix the identity merge (the basic
-  Muller–Schupp construction). The optimization chapter's merge variants
-  are out of scope for now.
-- **Hypotheses discharge** for `soundness`'s free parameters (produce the
-  stabilized dominating rank `k` from the run and derive the five
-  properties — the thesis's step-0).
+- **Hygiene (WP-R):** the 1515-line `k_never_redσ` proof still contains two
+  un-extracted internal blocks (7)/(8); pure refactoring, no statement
+  changes.
+- **Exec mirror generality:** the bridge is proved for the identity
+  strategy; the general `MergeSpec`/max-collapse mirror is optional.
+- **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
+  (`Set.Nonempty` needs classical choice), so `thesisPruned =
+  expectedPruned` is not a `decide` theorem — the computable `Exec.lean`
+  mirror is the machine-checked oracle instead (the abstract equality is
+  verified by the hand-trace in the module).
+- **Differential testing** against an external reference implementation is
+  optional; the thesis example remains the primary check.
 
 See **[`PLAN.md`](./PLAN.md)** for the status log and the next-step
 roadmap (WP-C packaging, WP-D hypotheses discharge, WP-E completeness,

@@ -252,7 +252,7 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     `determinize_spec` turns the run correspondence into the `prioSeq`
     equality, and `nba_to_dpaσ`'s `∃ m, ∀ j, ∃ i ≥ j` statement rewords
     via `Filter.frequently_atTop` into `DPA.Accepts`.
-- ~~**WP-E (completeness).**~~ **DONE (Oct 1)** — see `determinizeE_complete`/`determinizeE_accepts_iff` in Complete-ness.lean.  Historical plan: `lem:dpa_to_nba` (det:1916): `DPA.Accepts
+- ~~**WP-E (completeness).**~~ **DONE (Oct 1)** — see `determinizeE_complete`/`determinizeE_accepts_iff` in Completeness.lean.  Historical plan: `lem:dpa_to_nba` (det:1916): `DPA.Accepts
   (determinizeE …) w ⟹ ωAcceptor.Accepts nba w`.  **ROUTE CHOSEN (Sep 30):
   thesis-literal** — run-DAG + bad paths + `good(i)` + `lem:goodpieces` +
   the checkpoint DAG + König (det:1536–1953, read from
