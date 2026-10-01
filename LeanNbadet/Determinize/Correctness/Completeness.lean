@@ -1475,4 +1475,46 @@ lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
         exact congrArg (fun e => e.r) h1
       rw [hget, hebr, ← hrankq]
 
+/-- **The k-slot's source sits at or before the rank-`k` pre-position**, and
+    the k-slot position is that source's take-count. -/
+lemma kSlot_source_le [Fintype Q] (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    {k : ℕ} (p_k : ℕ) (hp_k : p_k < ps.length)
+    (hrank_k : (ps.get ⟨p_k, hp_k⟩).r = k)
+    (huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
+      (ps.get ⟨a, ha⟩).r = (ps.get ⟨b, hb⟩).r → a = b)
+    (kSlot : ℕ) (hq : kSlot < (prune ps).slice.length)
+    (hslot : ((prune ps).slice.get ⟨kSlot, hq⟩).r = k) :
+    ∃ (i : ℕ) (hi : i < ps.length),
+      (ps.get ⟨i, hi⟩).s.Nonempty
+      ∧ i ≤ p_k
+      ∧ kSlot = ((ps.take i).filter (·.s.Nonempty)).length := by
+  obtain ⟨i, hi, hne_i, hsets, hcount⟩ := slice_source_count ps kSlot hq
+  have hsrc := slice_rank_source ps hpw i hi hne_i kSlot hq hcount hsets.symm
+  rcases hsrc with hrr | ⟨j, hj, hij, _, hrj⟩
+  · have hri : (ps.get ⟨i, hi⟩).r = k := hrr.symm.trans hslot
+    have hik : i = p_k := huniq i p_k hi hp_k (by rw [hri, hrank_k])
+    exact ⟨i, hi, hne_i, by omega, hcount.symm⟩
+  · have hjk : j = p_k := huniq j p_k hj hp_k (by rw [hrj, hslot, hrank_k])
+    exact ⟨i, hi, hne_i, by omega, hcount.symm⟩
+
+/-- **The prune-level no-entry (right side):** a nonempty entry strictly right
+    of the rank-`k` pre-position survives the prune strictly right of the
+    k-slot. -/
+lemma kSlot_lt_count_of_right [Fintype Q] (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    {k : ℕ} (p_k : ℕ) (hp_k : p_k < ps.length)
+    (hrank_k : (ps.get ⟨p_k, hp_k⟩).r = k)
+    (huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
+      (ps.get ⟨a, ha⟩).r = (ps.get ⟨b, hb⟩).r → a = b)
+    (kSlot : ℕ) (hq : kSlot < (prune ps).slice.length)
+    (hslot : ((prune ps).slice.get ⟨kSlot, hq⟩).r = k)
+    {pE : ℕ} (hpE : pE < ps.length) (hneE : (ps.get ⟨pE, hpE⟩).s.Nonempty)
+    (hgt : p_k < pE) :
+    kSlot < ((ps.take pE).filter (·.s.Nonempty)).length := by
+  obtain ⟨i, hi, hne_i, hile, hcount⟩ :=
+    kSlot_source_le ps hpw p_k hp_k hrank_k huniq kSlot hq hslot
+  have hlt := filter_nonempty_position_lt ps i pE hi hpE (by omega) hne_i
+  omega
+
 end LeanNbadet.Determinize.Completeness
