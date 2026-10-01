@@ -1338,4 +1338,35 @@ lemma pruneWalk_held_emission (block rest : PreSlice Q)
     simp only [pruneWalk, if_pos hne, List.append_nil]
     exact List.mem_reverse.mpr (sliceRev_subset_pruneWalk _ _ _ _ List.mem_cons_self)
 
+/-- **A prefix ending in a nonempty leaves that entry held with empty
+    trailing** (the state before the suffix is reached). -/
+lemma pruneWalk_append_cons_nonempty (front : PreSlice Q) (e : PreEntry Q)
+    (rest : PreSlice Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q)
+    (hne : e.s.Nonempty) :
+    ∃ acc', pruneWalk (front ++ e :: rest) held tr ac
+      = pruneWalk rest (some e) [] acc' := by
+  induction front generalizing held tr ac with
+  | nil =>
+    simp only [List.nil_append, pruneWalk]
+    rw [if_pos hne]
+    cases held with
+    | none => exact ⟨_, rfl⟩
+    | some h => exact ⟨_, rfl⟩
+  | cons f front' ih =>
+    simp only [List.cons_append, pruneWalk]
+    by_cases hf : f.s.Nonempty
+    · rw [if_pos hf]
+      cases held with
+      | none =>
+        exact ih (some f) [] { ac with imgAlphaHat := f.r :: ac.imgAlphaHat }
+      | some h =>
+        exact ih (some f) []
+          { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                    imgAlphaHat := f.r :: ac.imgAlphaHat }
+    · rw [if_neg hf]
+      exact ih held (f.r :: tr)
+        { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty,
+                  imgAlphaHat := f.r :: ac.imgAlphaHat }
+
 end LeanNbadet.Determinize.Completeness
