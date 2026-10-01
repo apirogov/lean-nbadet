@@ -340,6 +340,8 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     (d) no run-DAG edge enters `(l_i, r_i]` from outside (left entry ⟹
         bad path (c); right entry ⟹ rank-`k` set merged rightward (b));
         — fig:intervallschlauch: paths can LEAVE but not ENTER;
+        **DONE (Oct 1)**: right side `right_no_entry` (Sep 30) + left side
+        `left_no_entry` (below);
     (e) every path starting in `good(i)` either terminates or crosses a
         marked edge by some `i' > i` (an unmarked-forever path is a bad
         path, excluded by (c); finitely many choices ⟹ pick `i'`);
@@ -830,57 +832,40 @@ Chain (all pieces identified):
 Then (e): pick `i'` with no unmarked path from `good(i)` reaching level `i'`
 (König on the unmarked-prefix tree, reuse the `BadReach` shape); (f): assembly.
 
-### WP-E E2 status (Sep 30, end of session) — precise resume point
+### WP-E E2 left-closure — DONE (Oct 1)
 
-DONE and committed: Regime.hgreen; exists_empty_of_mem_ranksAtEmpty;
-k_not_green_of_rightChild_nonempty; everything in the "settled design"
-section above except the items below.
+`left_no_entry` landed: for `goodLeft t = some l`, `j ≤ l`,
+`q ∈ Δ(S_{t,j})`, `q ∈ S_{t+1,j'}` and `goodLeft (t+1) = some l'`:
+`(j' : ℕ) ≤ l'`.  Supporting lemmas (all landed):
 
-NEXT (k_lineage_step — attempted, reverted for green; pieces all exist):
-Statement: `dagEdge` + `¬ dagMarked` off the rank-k set ⟹
-`rank(j') = k ∧ k ∉ green`.
-- `k ∉ green` half: DONE as `k_not_green_of_rightChild_nonempty`
-  (feed it `q ∈ rightChild` from `exists_nacc_of_not_marked`).
-- `rank(j') = k` half: assemble exactly like `right_core`, with:
-  * the kSlot's entry's set = rightChild (so q is in the k-group):
-    via `nonempty_entry_survives_prune_rank_le` at the rc-entry + the
-    rank-exactness from `consolidated_green_floor` — NOTE its signature:
-    `(ps : PreSlice)` is the PRE-slice; `he₀ : e₀ ∈ ps`; `huni` is
-    "∀ e' ∈ ps, e'.s = e₀.s → e'.r = e₀.r" (proved via
-    `step_pairwise_disjoint` + nonemptiness); `e₁` is the pruned
-    survivor.  My last attempt passed `(prune …).slice` as `ps` — wrong.
-  * rank-uniqueness `e₁ = kSlot-entry` via `prune_step_pos_eq_of_rank_eq`.
-  * then `mem_mergedEntry_of_mem sp (hset_k hqR)`,
-    `nextComp_sets_mem`, disjointness ⟹ `j' = k-group position`,
-    `nextComp_rank_eq` + `normalize_dense_rank_eq_count` +
-    `merged_lt_k_count_eq` + `frozen_all_below` ⟹ rank = k.
-  GOTCHA confirmed: for the `pipeSeq`-vs-`msComponentTransition` bridge use
-  a direct `exact` (delta-defeq), NOT `rw [show …]` (dependent bound).
-Then `not_badFrom_of_rank_eq_k` by iterating `k_lineage_step` along a
-`BadFrom` path: every node keeps rank k, green is false at every step,
-contradicting `Regime.hgreen` (i.o.) — note the path starts at `t ≥ i₀`,
-so combine `hgreen` with `∀ᶠ i ≥ t, ¬green` via
-`Filter.Frequently.and_eventually`.
+- `takeWhile_getElem_drop` (generic: `(takeWhile p l)[n] = l[n]`);
+- `slice_rank_source_span` — the strengthening of `slice_rank_source`
+  (now a 3-line corollary): a slice-rank from an empty entry comes from the
+  CONTIGUOUS empty block after the source (`∀ m` strictly between ⇒ empty);
+- `count_le_kSlot_of_nonempty_lt` — any nonempty `g < p_k` has
+  `count g ≤ kSlot` (span case analysis; the key span-emptiness);
+- `target_pos_eq_grp_count` — a successor's target position is
+  `grp (count pE)` for any step-position carrying it (extracted from
+  right_core; piece 2 of the recipe);
+- `rankIdx_succ_eq_grp_kSlot` — the next level's rank-`k` position IS the
+  k-slot's merged group (extracted from right_core's counting; replaces
+  step 5's "k_lineage_step's rank fact" with the position identity);
+- `dagEdge_reindex` / `not_dagMarked_reindex` — time-index transports
+  `(t + (s+1)) ↔ ((t+1) + s)` for the tail path (the `rw at h` route fails
+  on the dependent Fin proofs; `convert` times out on the huge types).
 
-### WP-E E2 left-closure — final recipe (post-not_badFrom_of_rank_eq_k)
+The final assembly follows the recipe (5)/(6): `j' ≤ p 1` via grp
+monotonicity; `p 1 ≤ r_{t+1}` via `rankIdx_succ_eq_grp_kSlot`; then either
+`p 1 < r_{t+1}` (⇒ `p 1 ∈ goodLeftCand(t+1)` ⇒ `p 1 ≤ l'` by maximality)
+or `p 1 = r_{t+1}` (⇒ rank-`k` set on a bad path, contradicting
+`not_badFrom_of_rank_eq_k`).
 
-For `goodLeft t = some l`, `j ≤ l`, `q ∈ Δ(S_j)`, `q ∈ S_{t+1,j'}`:
-1. `BadFrom t l` (goodLeft_bad) with path p; `BadFrom (t+1) (p 1)` by the
-   path TAIL (rebuild the structure with shifted indices + omega).
-2. q's target: `j' = grp(count(pE_q))`, `pE_q ∈ {2j,2j+1} ≤ 2l+1`
-   (as in right_core's target identification).
-3. p's node: `p 1 = grp(count(2l+1))` — the path's edge is unmarked
-   ⟹ a non-accepting element in the l-right-child ⟹ its target group is
-   the (2l+1)-survivor's group (same identification at l).
-4. `count(2l+1) ≤ kSlot`: via `kSlot_source_le`'s witness h (count h =
-   kSlot) + the SPAN-EMPTINESS: the k-emission's span (h, trigger) contains
-   only empty positions; `2l+1 < trigger` and `2l+1` nonempty ⟹ 2l+1 ≤ h
-   ⟹ count-monotonicity.
-5. `wp := p 1 ≤ r_{t+1}`: grp(count(2l+1)) ≤ grp(kSlot) (step 4) and the
-   k-group's position IS r_{t+1} (k_lineage_step's rank fact).
-6. wp is a bad-start ≤ r_{t+1}: if < r_{t+1} then wp ≤ l_{t+1}
-   (maximality of goodLeft(t+1)) and j' ≤ wp ⟹ j' ≤ l_{t+1} < j'
-   (j' ∈ good ⟹ j' > l_{t+1}) contradiction; if = r_{t+1} then
-   `not_badFrom_of_rank_eq_k` contradiction.  (The goodLeft(t+1) = none
-   case is vacuous on the left: good = all j ≤ r_t.)
-This completes (d). Then (e)/(f)/E3 per the earlier sections.
+NEXT: (e) the uniform crossing time `i'` — no bad path starts in
+`(l_i, r_i]` (goodLeft maximality + `not_badFrom_of_rank_eq_k`), so no
+infinite unmarked path starts there; König on the unmarked-prefix forest
+(goodSet is a finite union of positions) gives a depth `S` with no
+unmarked path of length `S`, i.e. every run-DAG path of length `S` from
+`good(i)` terminates or crosses a marked edge.  Then (f): trace back any
+`q ∈ good(i')` to level `i` using `left_no_entry`/`right_no_entry`
+one step at a time (predecessors stay in the interval), and the unmarked
+prefix would contradict the crossing bound.  Then E3.

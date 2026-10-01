@@ -416,6 +416,35 @@ def BadPath [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
     (∀ i, dagEdge nba hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
     ∧ (∀ i, ¬ dagMarked nba hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
 
+/-- Transport a run-DAG edge across a propositionally equal time index. -/
+lemma dagEdge_reindex [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {a b : ℕ} (h : a = b) {p₁ p₂ : ℕ}
+    (ha1 : p₁ < (pipeSeq nba hne htotal w a).comp.arity)
+    (ha2 : p₂ < (pipeSeq nba hne htotal w (a + 1)).comp.arity)
+    (hb1 : p₁ < (pipeSeq nba hne htotal w b).comp.arity)
+    (hb2 : p₂ < (pipeSeq nba hne htotal w (b + 1)).comp.arity)
+    (hedge : dagEdge nba hne htotal w a ⟨p₁, ha1⟩ ⟨p₂, ha2⟩) :
+    dagEdge nba hne htotal w b ⟨p₁, hb1⟩ ⟨p₂, hb2⟩ := by
+  subst h
+  exact hedge
+
+/-- Transport an unmarkedness witness across a propositionally equal time
+    index. -/
+lemma not_dagMarked_reindex [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {a b : ℕ} (h : a = b) {p₁ p₂ : ℕ}
+    (ha1 : p₁ < (pipeSeq nba hne htotal w a).comp.arity)
+    (ha2 : p₂ < (pipeSeq nba hne htotal w (a + 1)).comp.arity)
+    (hb1 : p₁ < (pipeSeq nba hne htotal w b).comp.arity)
+    (hb2 : p₂ < (pipeSeq nba hne htotal w (b + 1)).comp.arity)
+    (hnm : ¬ dagMarked nba hne htotal w a ⟨p₁, ha1⟩ ⟨p₂, ha2⟩) :
+    ¬ dagMarked nba hne htotal w b ⟨p₁, hb1⟩ ⟨p₂, hb2⟩ := by
+  subst h
+  exact hnm
+
 /-- **The key content of an unmarked edge:** it carries a non-accepting
     reduced successor into the target. -/
 lemma exists_nacc_of_not_marked [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1387,10 +1416,25 @@ lemma mem_takeWhile_eq_true {α : Type*} {l : List α} {p : α → Bool} {x : α
       · exact ih hx'
     · exact absurd hx (by simp)
 
-/-- **Rank sources:** the pruned entry at the take-count of a nonempty
-    `ps[i]` has rank either `ps[i].r` itself or the rank of an EMPTY entry
-    strictly after `i` (consolidated from the following empty block). -/
-lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
+/-- The `n`-th element of `takeWhile p l` is the `n`-th element of `l`. -/
+lemma takeWhile_getElem_drop {α : Type*} {l : List α} {p : α → Bool} {n : ℕ}
+    (hn : n < (l.takeWhile p).length) :
+    (l.takeWhile p)[n]'hn
+      = l[n]'(Nat.lt_of_lt_of_le hn (List.takeWhile_sublist p).length_le) := by
+  have hlen : (l.takeWhile p).length = (l.take (l.findIdx (fun a => !p a))).length := by
+    rw [List.takeWhile_eq_take_findIdx_not]
+  calc (l.takeWhile p)[n]'hn
+      = (l.take (l.findIdx (fun a => !p a)))[n]'(hlen ▸ hn) :=
+        List.getElem_of_eq List.takeWhile_eq_take_findIdx_not hn
+    _ = l[n]'(Nat.lt_of_lt_of_le (hlen ▸ hn) (by simp)) :=
+        List.getElem_take
+
+/-- **The rank-emission span is an all-empty block:** if the pruned entry at
+    the take-count of a nonempty `ps[i]` has rank different from `ps[i].r`,
+    then the rank comes from an empty entry `ps[j]` (`i < j`), and every
+    position strictly between `i` and `j` is empty (the emission consolidates
+    exactly the contiguous empty block after the source). -/
+lemma slice_rank_source_span [Fintype Q] (ps : PreSlice Q)
     (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
     (i : ℕ) (hi : i < ps.length)
     (hne : (ps.get ⟨i, hi⟩).s.Nonempty)
@@ -1398,8 +1442,11 @@ lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
     (hcount : ((ps.take i).filter (·.s.Nonempty)).length = q)
     (hsets : ((prune ps).slice.get ⟨q, hq⟩).s = (ps.get ⟨i, hi⟩).s) :
     ((prune ps).slice.get ⟨q, hq⟩).r = (ps.get ⟨i, hi⟩).r
-    ∨ ∃ (j : ℕ) (hj : j < ps.length), i < j ∧ ¬ (ps.get ⟨j, hj⟩).s.Nonempty
-        ∧ (ps.get ⟨j, hj⟩).r = ((prune ps).slice.get ⟨q, hq⟩).r := by
+    ∨ ∃ (j : ℕ) (hj : j < ps.length),
+        i < j ∧ ¬ (ps.get ⟨j, hj⟩).s.Nonempty
+        ∧ (ps.get ⟨j, hj⟩).r = ((prune ps).slice.get ⟨q, hq⟩).r
+        ∧ ∀ (m : ℕ) (hm : m < ps.length), i < m → m < j →
+            ¬ (ps.get ⟨m, hm⟩).s.Nonempty := by
   -- the prefix ending at `i` leaves `ps[i]` held
   have hdec : ps = ps.take i ++ (ps.get ⟨i, hi⟩ :: ps.drop (i + 1)) := by
     conv_lhs => rw [← List.take_append_drop (i + 1) ps]
@@ -1460,24 +1507,61 @@ lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
   · exact Or.inl (by rw [hrankq, heq])
   · rw [List.mem_reverse] at hmemr
     obtain ⟨eb, heb, hebr⟩ := List.mem_map.mp hmemr
-    -- the block entry is an empty entry of `ps` after `i`
-    have heb' : eb ∈ ps.drop (i + 1) := (List.takeWhile_sublist _).subset heb
-    obtain ⟨j', hj', hje⟩ := List.mem_drop_iff_getElem.mp heb'
-    have hj : i + 1 + j' < ps.length := by omega
-    refine Or.inr ⟨i + 1 + j', hj, by omega, ?_, ?_⟩
-    · -- empty
-      have hget : (ps.get ⟨i + 1 + j', hj⟩).s = eb.s := by
-        have h1 : ps[(i + 1) + j']'hj = eb := hje
-        rw [List.get_eq_getElem]
-        exact congrArg (fun e => e.s) h1
-      rw [hget]
+    -- `eb` sits in the block; find its index
+    obtain ⟨n, hn, hnget⟩ := List.mem_iff_getElem.mp heb
+    have hblen : ((ps.drop (i + 1)).takeWhile p).length ≤ (ps.drop (i + 1)).length :=
+      (List.takeWhile_sublist p).length_le
+    have hnlen : n < (ps.drop (i + 1)).length := lt_of_lt_of_le hn hblen
+    have hdropn : (ps.drop (i + 1))[n]'hnlen = eb :=
+      (takeWhile_getElem_drop (l := ps.drop (i + 1)) (p := p) hn).symm.trans hnget
+    have hjlen : i + 1 + n < ps.length := by
+      rw [List.length_drop] at hnlen
+      omega
+    have hpsn : ps.get ⟨i + 1 + n, hjlen⟩ = eb := by
+      rw [List.get_eq_getElem]
+      change ps[(i + 1) + n] = eb
+      rw [List.getElem_drop']
+      exact hdropn
+    refine Or.inr ⟨i + 1 + n, hjlen, by omega, ?_, ?_, ?_⟩
+    · -- the entry is empty
+      rw [hpsn]
       exact hblock eb heb
-    · -- rank = the minD = slice rank
-      have hget : (ps.get ⟨i + 1 + j', hj⟩).r = eb.r := by
-        have h1 : ps[(i + 1) + j']'hj = eb := hje
-        rw [List.get_eq_getElem]
-        exact congrArg (fun e => e.r) h1
-      rw [hget, hebr, ← hrankq]
+    · -- its rank is the slice rank
+      rw [hpsn]
+      exact hebr.trans hrankq.symm
+    · -- every position in between is empty
+      intro m hm hmlt hmltj
+      obtain ⟨m', rfl⟩ : ∃ m', m = i + 1 + m' := ⟨m - (i + 1), by omega⟩
+      have hm'lt : m' < n := by omega
+      have hm'block : m' < ((ps.drop (i + 1)).takeWhile p).length := lt_trans hm'lt hn
+      have hdropm' : (ps.drop (i + 1))[m']'(lt_of_lt_of_le hm'block hblen)
+          = ((ps.drop (i + 1)).takeWhile p)[m']'hm'block :=
+        (takeWhile_getElem_drop (l := ps.drop (i + 1)) (p := p) hm'block).symm
+      have hpsm : ps[i + 1 + m']'hm
+          = (ps.drop (i + 1))[m']'(lt_of_lt_of_le hm'block hblen) := by
+        rw [List.getElem_drop']
+      rw [List.get_eq_getElem]
+      change ¬ (ps[(i + 1) + m']'hm).s.Nonempty
+      rw [hpsm, hdropm']
+      exact hblock _ (List.getElem_mem hm'block)
+
+/-- **Rank sources:** the pruned entry at the take-count of a nonempty
+    `ps[i]` has rank either `ps[i].r` itself or the rank of an EMPTY entry
+    strictly after `i` (consolidated from the following empty block). -/
+lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (i : ℕ) (hi : i < ps.length)
+    (hne : (ps.get ⟨i, hi⟩).s.Nonempty)
+    (q : ℕ) (hq : q < (prune ps).slice.length)
+    (hcount : ((ps.take i).filter (·.s.Nonempty)).length = q)
+    (hsets : ((prune ps).slice.get ⟨q, hq⟩).s = (ps.get ⟨i, hi⟩).s) :
+    ((prune ps).slice.get ⟨q, hq⟩).r = (ps.get ⟨i, hi⟩).r
+    ∨ ∃ (j : ℕ) (hj : j < ps.length), i < j ∧ ¬ (ps.get ⟨j, hj⟩).s.Nonempty
+        ∧ (ps.get ⟨j, hj⟩).r = ((prune ps).slice.get ⟨q, hq⟩).r := by
+  rcases slice_rank_source_span ps hpw i hi hne q hq hcount hsets with
+    h | ⟨j, hj, hij, he, hr, -⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨j, hj, hij, he, hr⟩
 
 /-- **The k-slot's source sits at or before the rank-`k` pre-position**, and
     the k-slot position is that source's take-count. -/
@@ -1520,6 +1604,37 @@ lemma kSlot_lt_count_of_right [Fintype Q] (ps : PreSlice Q)
     kSlot_source_le ps hpw p_k hp_k hrank_k huniq kSlot hq hslot
   have hlt := filter_nonempty_position_lt ps i pE hi hpE (by omega) hne_i
   omega
+
+/-- **The k-slot is at least the prune-position of any nonempty entry left of
+    the rank-`k` pre-position:** no nonempty entry between the k-emission's
+    source and `p_k` exists, and the emission's source is nonempty. -/
+lemma count_le_kSlot_of_nonempty_lt [Fintype Q] (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    {k : ℕ} (p_k : ℕ) (hp_k : p_k < ps.length)
+    (hrank_k : (ps.get ⟨p_k, hp_k⟩).r = k)
+    (huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
+      (ps.get ⟨a, ha⟩).r = (ps.get ⟨b, hb⟩).r → a = b)
+    (kSlot : ℕ) (hq : kSlot < (prune ps).slice.length)
+    (hslot : ((prune ps).slice.get ⟨kSlot, hq⟩).r = k)
+    {g : ℕ} (hg : g < ps.length) (hne_g : (ps.get ⟨g, hg⟩).s.Nonempty)
+    (hgp : g < p_k) :
+    ((ps.take g).filter (·.s.Nonempty)).length ≤ kSlot := by
+  obtain ⟨i, hi, hne_i, hsets, hcount⟩ := slice_source_count ps kSlot hq
+  have hspan := slice_rank_source_span ps hpw i hi hne_i kSlot hq hcount hsets.symm
+  have hgi : g ≤ i := by
+    by_contra hcon
+    push Not at hcon
+    rcases hspan with h | ⟨j, hj, hij, hemp, hrj, hbetween⟩
+    · have hik : (ps.get ⟨i, hi⟩).r = k := by rw [← h, hslot]
+      have : i = p_k := huniq i p_k hi hp_k (hik.trans hrank_k.symm)
+      omega
+    · have hjk : j = p_k := huniq j p_k hj hp_k (hrj.trans (hslot.trans hrank_k.symm))
+      exact hbetween g hg hcon (by omega) hne_g
+  rcases lt_or_eq_of_le hgi with hlt | heq
+  · have hlt' := filter_nonempty_position_lt ps g i hg hi hlt hne_g
+    rw [hcount] at hlt'
+    exact le_of_lt hlt'
+  · rw [heq, hcount]
 
 /-- **The merged rank of a rank-`k` member's group is `k`** (for a threshold
     `≥ k`): no group member has a smaller rank (C1 singletons). -/
@@ -1755,6 +1870,146 @@ lemma nextComp_rank_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
           ⟨(j : ℕ), by
             rw [normalize_length, ← msComponentTransition_arity_eq nba c x hpos]
             exact hj⟩).r := rfl
+
+/-- **A successor's target position is the merged group of its step-position's
+    survivor** (the identity transition): any step pre-entry position carrying
+    `q` determines the level-`(t+1)` position of `q`. -/
+lemma target_pos_eq_grp_count [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {t : ℕ}
+    {pE : ℕ} (hpE : pE < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length)
+    {q : Q} (hqE : q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[pE]'hpE).s)
+    (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j') :
+    ∃ (u : ℕ) (hu : u < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      u = (((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).take pE).filter
+            (fun e : PreEntry Q => e.s.Nonempty)).length
+      ∧ (j' : ℕ) = ((pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t)
+            (htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t)))).grp ⟨u, hu⟩ : ℕ) := by
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  obtain ⟨u, hu, huset, hucount⟩ :=
+    prune_slice_getElem_of_nonempty (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
+      pE hpE ⟨q, hqE⟩
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  have hqmem : q ∈ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨u, hu⟩).s := by
+    rw [List.get_eq_getElem, huset]
+    exact hqE
+  have hq_merged : q ∈ (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp ⟨u, hu⟩, mergeSlotOf_lt_grpMax sp ⟨u, hu⟩⟩).s :=
+    mem_mergedEntry_of_mem sp hqmem
+  have hgE_lt : (sp.grp ⟨u, hu⟩)
+      < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+          (identityMergeStrategy Q) hposN).arity := by
+    rw [msComponentTransition_arity_eq, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨u, hu⟩)
+  have hq_comp : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets
+      (⟨sp.grp ⟨u, hu⟩, hgE_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
+    nextComp_sets_mem nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+      ⟨sp.grp ⟨u, hu⟩, mergeSlotOf_lt_grpMax sp ⟨u, hu⟩⟩ hgE_lt hq_merged
+  have hj'_eq : j' = (⟨sp.grp ⟨u, hu⟩, hgE_lt⟩ :
+      Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) := by
+    by_contra hne'
+    exact (Set.disjoint_left.mp
+      (((pipeSeq nba hne htotal w (t + 1)).comp).disjoint j' _ hne') hqj') hq_comp
+  exact ⟨u, hu, hucount, by rw [hj'_eq]⟩
+
+/-- **The next level's rank-`k` position is the k-slot's merged group**: the
+    dense normalized rank of the k-group is `k` (the frozen count), and ranks
+    are injective. -/
+lemma rankIdx_succ_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t) :
+    ((rankIdx nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) : ℕ)
+      = ((pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t)
+            (htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t)))).grp
+          (kSlot nba hne htotal w (le_trans R.hi₀ ht) (R.hlt t ht) (R.hk_nred t ht)) : ℕ) := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  set kS : Fin ((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).length :=
+    kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) with hkS
+  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get kS).r = k :=
+    kSlot_spec nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
+  have hk_le : k ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank :=
+    le_domRank_of_not_active_below _
+      (R.hno_small t ht) (by have := R.hk_card; omega)
+  have hdist : ∀ (a b : ℕ)
+      (ha : a < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length)
+      (hb : b < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      a ≠ b →
+      (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[a]'ha).r
+        ≠ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[b]'hb).r :=
+    prune_slice_rank_ne nba _ (w t)
+  have h_all : ∀ v, v < k → ∃ (l : ℕ)
+      (hl : l < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r = v :=
+    fun v hv => frozen_all_below nba hne htotal w R ht hv
+  have hgk_rank : (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp kS, mergeSlotOf_lt_grpMax sp kS⟩).r = k :=
+    mergedEntry_rank_eq_of_member sp hk_le kS hslot
+  have hcount_eq : ((mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
+        (fun e : PreEntry Q => e.r < k)).length = k :=
+    merged_lt_k_count_eq sp hk_le hdist h_all
+  have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
+        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
+      (hb : b < (mergeSlice
+        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
+      a ≠ b →
+      (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+        sp))[a]'ha).r
+        ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+        sp))[b]'hb).r := by
+    intro a b ha hb hab
+    have hpair := List.pairwise_iff_getElem.mp
+      (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
+    rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
+    · have := hpair a b (by rw [List.length_map]; exact ha)
+        (by rw [List.length_map]; exact hb) hlt
+      rwa [List.getElem_map, List.getElem_map] at this
+    · have := hpair b a (by rw [List.length_map]; exact hb)
+        (by rw [List.length_map]; exact ha) hgt
+      rw [List.getElem_map, List.getElem_map] at this
+      exact fun hc => this hc.symm
+  have hgK_lt : (sp.grp kS)
+      < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+          (identityMergeStrategy Q) hposN).arity := by
+    rw [msComponentTransition_arity_eq, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax kS)
+  have hcomp_rankM : (((msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+      (identityMergeStrategy Q) hposN).rank
+      ⟨sp.grp kS, hgK_lt⟩ : Fin _) : ℕ) = k := by
+    refine (nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+      ⟨sp.grp kS, mergeSlotOf_lt_grpMax sp kS⟩ hgK_lt).trans ?_
+    rw [List.get_eq_getElem]
+    rw [normalize_dense_rank_eq_count (mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp) h_inj
+      (sp.grp kS) (by
+          rw [mergeSlice_length]
+          exact Nat.lt_succ_of_le (sp.grp_le_grpMax kS))]
+    rw [mergeSlice_getElem (j := ⟨sp.grp kS, mergeSlotOf_lt_grpMax sp kS⟩) (hj := _)]
+    rw [hgk_rank]
+    exact hcount_eq
+  have hcomp_rank : (((pipeSeq nba hne htotal w (t + 1)).comp.rank
+      (⟨sp.grp kS, hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)) : ℕ) = k :=
+    hcomp_rankM
+  have hri_eq : (rankIdx nba hne htotal w k (t + 1) (by omega)
+      (R.hlt (t + 1) (by omega)) : Fin _)
+      = (⟨sp.grp kS, hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
+    (((pipeSeq nba hne htotal w (t + 1)).comp).rank_injective
+      (Fin.ext ((rankIdx_spec nba hne htotal w k (t + 1) (by omega)
+        (R.hlt (t + 1) (by omega))).trans hcomp_rank.symm)))
+  exact congrArg Fin.val hri_eq
 
 /-- **The core of the right-side no-entry:** a state in a pre-entry strictly
     right of the rank-`k` child, surviving strictly right of the k-slot,
@@ -2639,5 +2894,193 @@ lemma not_badFrom_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hcontra := hng (i - t)
   rw [show t + (i - t) = i from by omega] at hcontra
   exact hcontra hgi
+
+/-- **Left-side no-entry** (thesis det:1878–1898): a state of a set at or left
+    of the bad left neighbour lands at or left of the next bad left
+    neighbour. -/
+theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    {l : ℕ} (hl : goodLeft nba hne htotal w k t (le_trans R.hi₀ ht) (R.hlt t ht) = some l)
+    (j : Fin (pipeSeq nba hne htotal w t).comp.arity) (hjle : (j : ℕ) ≤ l)
+    {q : Q} (hq : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t))
+    (j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+    (hqj' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets j')
+    {l' : ℕ}
+    (hl' : goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) = some l') :
+    (j' : ℕ) ≤ l' := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  -- the bad path and its tail
+  obtain ⟨p, hp, hp0, hedge, hnm⟩ := goodLeft_bad nba hne htotal w k t hi1 (R.hlt t ht) hl
+  have htail : BadFrom nba hne htotal w (t + 1) (p 1) := by
+    refine ⟨fun s => p (s + 1), ?_, rfl, ?_, ?_⟩
+    · intro s
+      have h1 : t + (s + 1) = (t + 1) + s := by omega
+      rw [← h1]
+      exact hp (s + 1)
+    · intro s
+      have h1 : t + (s + 1) = (t + 1) + s := by omega
+      have hb1 : p (s + 1) < (pipeSeq nba hne htotal w ((t + 1) + s)).comp.arity := by
+        rw [← h1]; exact hp (s + 1)
+      have hb2 : p (s + 1 + 1) < (pipeSeq nba hne htotal w ((t + 1) + (s + 1))).comp.arity := by
+        rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
+        exact hp (s + 1 + 1)
+      exact dagEdge_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hedge (s + 1))
+    · intro s
+      have h1 : t + (s + 1) = (t + 1) + s := by omega
+      have hb1 : p (s + 1) < (pipeSeq nba hne htotal w ((t + 1) + s)).comp.arity := by
+        rw [← h1]; exact hp (s + 1)
+      have hb2 : p (s + 1 + 1) < (pipeSeq nba hne htotal w ((t + 1) + (s + 1))).comp.arity := by
+        rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
+        exact hp (s + 1 + 1)
+      exact not_dagMarked_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hnm (s + 1))
+  have hl_r : l < (rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) :=
+    goodLeft_lt nba hne htotal w k t hi1 (R.hlt t ht) hl
+  have hl_lt : l < (pipeSeq nba hne htotal w t).comp.arity := by
+    have h2 := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    omega
+  -- the rank-`k` child position and the k-slot
+  have hp_k : 2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1
+      < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+    rw [step_length]
+    have := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    omega
+  have hrank_k : ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[
+      2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1]'hp_k).r = k := by
+    rw [step_entry_rightChild nba _ (w t) _ hp_k]
+    exact rankIdx_spec nba hne htotal w k t hi1 (R.hlt t ht)
+  have huniq : ∀ (a b : ℕ)
+      (ha : a < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length)
+      (hb : b < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+      ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[a]'ha).r
+        = ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[b]'hb).r → a = b := by
+    intro a b ha hb hab
+    have hpair := List.pairwise_iff_getElem.mp
+      (show ((step nba ((pipeSeq nba hne htotal w t).comp) (w t)).map (·.r)).Pairwise (· ≠ ·)
+        from step_ranks_nodup_gen nba _ (w t))
+    by_contra hne'
+    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+    · exact hpair a b (by rw [List.length_map]; exact ha)
+        (by rw [List.length_map]; exact hb) hlt (by
+          rw [List.getElem_map, List.getElem_map]; exact hab)
+    · exact hpair b a (by rw [List.length_map]; exact hb)
+        (by rw [List.length_map]; exact ha) hgt (by
+          rw [List.getElem_map, List.getElem_map]; exact hab.symm)
+  have hkSl_lt : (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _)
+      < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length :=
+    (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _).isLt
+  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩).r = k :=
+    kSlot_spec nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
+  -- the nonaccepting successor of the bad left neighbour
+  have hpl : (⟨p 0, hp 0⟩ : Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity)
+      = (⟨l, by rw [show t + 0 = t from rfl]; exact hl_lt⟩ :
+          Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity) := Fin.ext hp0
+  have hedge0 : dagEdge nba hne htotal w (t + 0) ⟨l, hl_lt⟩ ⟨p 1, hp 1⟩ := by
+    rw [← hpl]
+    exact hedge 0
+  have hnm0 : ¬ dagMarked nba hne htotal w (t + 0) ⟨l, hl_lt⟩ ⟨p 1, hp 1⟩ := by
+    rw [← hpl]
+    exact hnm 0
+  obtain ⟨q_l, hq_l_piece, hq_l_F⟩ :=
+    exists_nacc_of_not_marked nba hne htotal w (t + 0) ⟨l, hl_lt⟩ ⟨p 1, hp 1⟩ hedge0 hnm0
+  have hq_l_rc : q_l ∈ rightChild nba ((pipeSeq nba hne htotal w t).comp) ⟨l, hl_lt⟩ (w t) :=
+    ⟨hq_l_piece.1, hq_l_F⟩
+  -- the (2l+1)-th step entry carries q_l
+  have hpEl : 2 * l + 1 < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+    rw [step_length]
+    have := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
+    omega
+  have hqE_l : q_l ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s := by
+    rw [step_entry_rightChild nba _ (w t) ⟨l, hl_lt⟩ hpEl]
+    exact hq_l_rc
+  have hne_l : ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s.Nonempty :=
+    ⟨q_l, hqE_l⟩
+  -- p 1 is the group of the (2l+1)-survivor
+  obtain ⟨u_l, hu_l, hcount_l, hp1_eq⟩ :=
+    target_pos_eq_grp_count nba hne htotal w hpEl hqE_l ⟨p 1, hp 1⟩ hq_l_piece.2
+  have hp1_eq' : p 1 = ((sp.grp ⟨u_l, hu_l⟩ : ℕ)) := hp1_eq
+  -- the count comparison: count(2l+1) ≤ kSlot
+  have hu_l_le : u_l ≤ (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) : Fin _) := by
+    rw [hcount_l]
+    exact count_le_kSlot_of_nonempty_lt (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
+      (step_pairwise_disjoint nba _ (w t))
+      (2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1) hp_k hrank_k
+      huniq (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hkSl_lt hslot
+      hpEl hne_l (by have := hl_r; omega)
+  -- p 1 ≤ r_{t+1}
+  have hp1_le_r : (p 1 : ℕ) ≤ (rankIdx nba hne htotal w k (t + 1) (by omega)
+      (R.hlt (t + 1) (by omega)) : Fin _) := by
+    rw [hp1_eq', rankIdx_succ_eq_grp_kSlot nba hne htotal w R ht]
+    exact sp.mono ⟨u_l, hu_l⟩
+      (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hu_l_le
+  rcases lt_or_eq_of_le hp1_le_r with hp1_lt_r | hp1_eq_r
+  · -- p 1 below r_{t+1}: it is a candidate bad-start, so ≤ l'
+    have hp1_cand : (p 1) ∈ goodLeftCand nba hne htotal w k (t + 1) (by omega)
+        (R.hlt (t + 1) (by omega)) := by
+      rw [goodLeftCand, Finset.mem_filter, Finset.mem_range]
+      exact ⟨hp1_lt_r, htail⟩
+    have hp1_le_l' := goodLeft_mem_bounds nba hne htotal w k (t + 1) (by omega)
+      (R.hlt (t + 1) (by omega)) hl' hp1_cand
+    -- q's child and its target identification
+    have hq' : q ∈ leftChild nba ((pipeSeq nba hne htotal w t).comp) j (w t)
+        ∨ q ∈ rightChild nba ((pipeSeq nba hne htotal w t).comp) j (w t) := by
+      have hqq := hq
+      rw [reducedSucc_eq_leftChild_union_rightChild] at hqq
+      exact hqq
+    have hchild : (∃ (hpE : 2 * (j : ℕ)
+          < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+        q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * (j : ℕ)]'hpE).s)
+      ∨ (∃ (hpE : 2 * (j : ℕ) + 1
+          < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length),
+        q ∈ ((step nba ((pipeSeq nba hne htotal w t).comp) (w t))[2 * (j : ℕ) + 1]'hpE).s) := by
+      rcases hq' with hL | hR
+      · have hpE : 2 * (j : ℕ)
+            < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+          rw [step_length]; have := j.isLt; omega
+        exact Or.inl ⟨hpE, by rw [step_entry_leftChild nba _ (w t) j hpE]; exact hL⟩
+      · have hpE : 2 * (j : ℕ) + 1
+            < (step nba ((pipeSeq nba hne htotal w t).comp) (w t)).length := by
+          rw [step_length]; have := j.isLt; omega
+        exact Or.inr ⟨hpE, by rw [step_entry_rightChild nba _ (w t) j hpE]; exact hR⟩
+    rcases hchild with ⟨hpE, hqE⟩ | ⟨hpE, hqE⟩
+    · obtain ⟨u_q, hu_q, hcount_q, hj'_eq⟩ :=
+        target_pos_eq_grp_count nba hne htotal w hpE hqE j' hqj'
+      have huq_le : u_q ≤ u_l := by
+        rw [hcount_q, hcount_l]
+        rcases lt_or_eq_of_le (by omega : 2 * (j : ℕ) ≤ 2 * l + 1) with hlt | heq
+        · exact le_of_lt (filter_nonempty_position_lt _ _ _ hpE hpEl hlt ⟨q, hqE⟩)
+        · rw [heq]
+      have hj'_le : (j' : ℕ) ≤ (p 1 : ℕ) := by
+        rw [hj'_eq, hp1_eq']
+        exact sp.mono ⟨u_q, hu_q⟩ ⟨u_l, hu_l⟩ huq_le
+      omega
+    · obtain ⟨u_q, hu_q, hcount_q, hj'_eq⟩ :=
+        target_pos_eq_grp_count nba hne htotal w hpE hqE j' hqj'
+      have huq_le : u_q ≤ u_l := by
+        rw [hcount_q, hcount_l]
+        rcases lt_or_eq_of_le (by omega : 2 * (j : ℕ) + 1 ≤ 2 * l + 1) with hlt | heq
+        · exact le_of_lt (filter_nonempty_position_lt _ _ _ hpE hpEl hlt ⟨q, hqE⟩)
+        · rw [heq]
+      have hj'_le : (j' : ℕ) ≤ (p 1 : ℕ) := by
+        rw [hj'_eq, hp1_eq']
+        exact sp.mono ⟨u_q, hu_q⟩ ⟨u_l, hu_l⟩ huq_le
+      omega
+  · -- p 1 = r_{t+1}: the rank-k set lies on the bad path — contradiction
+    exfalso
+    have hp1_rank : (((pipeSeq nba hne htotal w (t + 1)).comp).rank
+        (⟨p 1, hp 1⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) : ℕ) = k := by
+      rw [show (⟨p 1, hp 1⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+          = (rankIdx nba hne htotal w k (t + 1) (by omega)
+              (R.hlt (t + 1) (by omega)) : Fin _) from Fin.ext hp1_eq_r]
+      exact rankIdx_spec nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))
+    exact not_badFrom_of_rank_eq_k nba hne htotal w R (by omega)
+      (⟨p 1, hp 1⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) hp1_rank htail
 
 end LeanNbadet.Determinize.Completeness
