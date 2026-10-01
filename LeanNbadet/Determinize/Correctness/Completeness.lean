@@ -2608,4 +2608,36 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hj'_eq]
   exact hcomp_rank
 
+/-- **The rank-`k` set never lies on a bad path** (thesis det:1871–1875): an
+    unmarked path through it would stay on the k-lineage forever and keep `k`
+    non-green — contradicting `∃ᶠ green`. -/
+lemma not_badFrom_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    (j : Fin (pipeSeq nba hne htotal w t).comp.arity)
+    (hj : ((pipeSeq nba hne htotal w t).comp.rank j : ℕ) = k) :
+    ¬ BadFrom nba hne htotal w t j.1 := by
+  rintro ⟨p, hp, hp0, hedge, hnm⟩
+  have hrank : ∀ s, ((pipeSeq nba hne htotal w (t + s)).comp.rank ⟨p s, hp s⟩ : ℕ) = k := by
+    intro s
+    induction s with
+    | zero => simpa only [hp0, Nat.add_zero] using hj
+    | succ s ih =>
+      exact (k_lineage_step nba hne htotal w R (by omega) ⟨p s, hp s⟩ ih
+        ⟨p (s + 1), hp (s + 1)⟩ (hedge s) (hnm s)).1
+  have hng : ∀ s, k ∉ (prune (step nba ((pipeSeq nba hne htotal w (t + s)).comp)
+      (w (t + s)))).green := by
+    intro s
+    exact (k_lineage_step nba hne htotal w R (by omega) ⟨p s, hp s⟩ (hrank s)
+      ⟨p (s + 1), hp (s + 1)⟩ (hedge s) (hnm s)).2
+  have hfreq : ∃ᶠ i in atTop,
+      k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green ∧ i ≥ t :=
+    R.hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t, fun i hi => hi⟩)
+  obtain ⟨i, hgi, hit⟩ := hfreq.exists
+  have hcontra := hng (i - t)
+  rw [show t + (i - t) = i from by omega] at hcontra
+  exact hcontra hgi
+
 end LeanNbadet.Determinize.Completeness
