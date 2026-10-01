@@ -5,18 +5,26 @@ A Lean 4 formalization of the **NBA → DPA determinization** construction
 thesis *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-**Current state (Sep 28 2026):** `lake build` green, **0 errors, 0 sorries**,
-no axioms. **SOUNDNESS IS DONE.** `nba_to_dpaσ` (`lem:nba_to_dpa`,
-det:1423–1537, k-free) is the deliverable-level theorem: the caller supplies
-only `nba / σs / w / haccept / ms0 / hinit / htrans` — the dominating rank
-`k` is extracted internally (`exists_domRank_kσ`, det:1441), the two room
-bounds (`poolSize ≥ k`, the frozen count) are derived inside via the regime
-kill (thesis step 3), and there is no positivity hypothesis on `k` (the k=0
-case was an artifact; the engine is uniform in `k`). The whole suite is
-stated over an ARBITRARY `σs : MergeStrategy Q` — identity, max-collapse,
-and (when built) Safra plug in by type; the identity twins are DELETED
-(7ee47db), the crutched/unconditional split collapsed (351f7d5). Workflow
-rules in `AGENTS.md`.
+**Current state (Oct 1 2026):** `lake build` green, **0 errors, 0 sorries**,
+no axioms. **SOUNDNESS AND COMPLETENESS ARE BOTH DONE — the full
+determinization theorem holds:**
+
+- `nba_to_dpaσ` (`lem:nba_to_dpa`, det:1423–1537, k-free): NBA acceptance
+  ⟹ DPA acceptance (the caller supplies only
+  `nba / σs / w / haccept / ms0 / hinit / htrans`; `k` is extracted
+  internally and the room bounds come from the regime kill).
+- `determinizeE_complete` (`lem:dpa_to_nba`, det:1916): DPA acceptance ⟹
+  NBA acceptance, via E0 `exists_rank_witness` → `regime_of_witness`
+  (`green_lt_poolSize` + `arity_succ_gt_of` + the frozen count) → E3
+  `exists_accepting_run` (checkpoint DAG + König).
+- `determinizeE_accepts_iff`: the automaton-level equivalence
+  `L(determinizeE nba) = L(nba)` (with `determinizeE_accepts`).
+- E1/E2: the run-DAG, `goodpieces` (the interval/checkpoint argument),
+  `unmarked_length_bound`, `left_no_entry`/`right_no_entry`.
+
+The whole soundness suite is stated over an ARBITRARY `σs : MergeStrategy Q`
+— identity, max-collapse and Safra plug in by type. Workflow rules in
+`AGENTS.md`.
 
 ## The soundness suite (what exists, one general form)
 
@@ -244,7 +252,7 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     `determinize_spec` turns the run correspondence into the `prioSeq`
     equality, and `nba_to_dpaσ`'s `∃ m, ∀ j, ∃ i ≥ j` statement rewords
     via `Filter.frequently_atTop` into `DPA.Accepts`.
-- **WP-E (completeness).** `lem:dpa_to_nba` (det:1916): `DPA.Accepts
+- ~~**WP-E (completeness).**~~ **DONE (Oct 1)** — see `determinizeE_complete`/`determinizeE_accepts_iff` in Complete-ness.lean.  Historical plan: `lem:dpa_to_nba` (det:1916): `DPA.Accepts
   (determinizeE …) w ⟹ ωAcceptor.Accepts nba w`.  **ROUTE CHOSEN (Sep 30):
   thesis-literal** — run-DAG + bad paths + `good(i)` + `lem:goodpieces` +
   the checkpoint DAG + König (det:1536–1953, read from
@@ -359,10 +367,10 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     past level 0 visits accept — package as `ωAcceptor.Accepts nba w`.
   - TIME NOTE: E2 is the thesis's hardest lemma; budget it as the bulk
     (several sessions).  E0/E1/E3 are mechanical by comparison.
-- **WP-C (automaton-level packaging).** The CONSTRUCTION half is DONE
-  (`determinizeE`, WP-EX stage 6) and the (⟸) half of the iff is DONE
-  (`determinizeE_accepts`, Sep 30).  REMAINING: WP-E (⟹ half) to state the
-  full `w ∈ L(NBA) ↔ w ∈ L(DPA NBA)`.
+- ~~**WP-C (automaton-level packaging).**~~ **DONE (Oct 1):**
+  `determinizeE` (WP-EX stage 6), `determinizeE_accepts` (Sep 30,
+  NBA ⟹ DPA), `determinizeE_complete` (Oct 1, DPA ⟹ NBA) and the full
+  `determinizeE_accepts_iff : w ∈ L(DPA NBA) ↔ w ∈ L(NBA)`.
 - ~~M5.1 (Safra strategy)~~ — **DONE (Sep 29).** `safraSpec`/`safraStrategy`
   in MergeTheory.lean (after maxCollapseStrategy): the grouping = the
   intervals spanned by GREEN ranks' complete subtrees
