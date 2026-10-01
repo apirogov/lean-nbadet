@@ -2157,4 +2157,67 @@ lemma bad_step [Fintype Q] (nba : NA.Buchi Q Symbol)
             (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
       exact ⟨hqΔ, hqj''⟩))
 
+/-- Reachability along unmarked run-DAG edges with dense ranks below `k`
+    (the bad path's prefixes). -/
+inductive BadReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (k t j₀ : ℕ) : ℕ → ℕ → Prop
+  | zero (hb : j₀ < (pipeSeq nba hne htotal w t).comp.arity)
+      (hr : ((pipeSeq nba hne htotal w t).comp.rank ⟨j₀, hb⟩ : ℕ) < k) :
+      BadReach nba hne htotal w k t j₀ 0 j₀
+  | step {s j j'} (h : BadReach nba hne htotal w k t j₀ s j)
+      (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
+      (hr : ((pipeSeq nba hne htotal w (t + s)).comp.rank ⟨j, hb⟩ : ℕ) < k)
+      (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity)
+      (hr' : ((pipeSeq nba hne htotal w (t + (s + 1))).comp.rank ⟨j', hb'⟩ : ℕ) < k)
+      (hedge : dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩)
+      (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
+      BadReach nba hne htotal w k t j₀ (s + 1) j'
+
+/-- The bad-path relation between consecutive reachable positions. -/
+def BadRel [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (t : ℕ) (s j j' : ℕ) : Prop :=
+  ∃ (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
+    (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity),
+    dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
+    ∧ ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
+
+lemma BadReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k t j₀ : ℕ} {s j : ℕ}
+    (h : BadReach nba hne htotal w k t j₀ s j) :
+    j < (pipeSeq nba hne htotal w (t + s)).comp.arity := by
+  induction h with
+  | zero hb hr => exact hb
+  | step h hb hr hb' hr' hedge hnm ih => exact hb'
+
+lemma BadReach.rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k t j₀ : ℕ} {s j : ℕ}
+    (h : BadReach nba hne htotal w k t j₀ s j) :
+    ((pipeSeq nba hne htotal w (t + s)).comp.rank ⟨j, h.bound nba hne htotal w⟩ : ℕ) < k := by
+  induction h with
+  | zero hb hr => exact hr
+  | step h hb hr hb' hr' hedge hnm ih => exact hr'
+
+/-- One unmarked extension of a reachable prefix. -/
+lemma badReach_steps [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    {j₀ : ℕ} {s j : ℕ} (h : BadReach nba hne htotal w k t j₀ s j) :
+    ∃ j', BadReach nba hne htotal w k t j₀ (s + 1) j'
+      ∧ BadRel nba hne htotal w t s j j' := by
+  have hb := h.bound nba hne htotal w
+  have hr := h.rank_lt nba hne htotal w
+  obtain ⟨j', hr', hedge, hnm⟩ :=
+    bad_step nba hne htotal w R (by omega : i₀ ≤ t + s) ⟨j, hb⟩ hr
+  exact ⟨j'.1,
+    .step h hb hr j'.2 hr' hedge hnm,
+    ⟨hb, j'.2, hedge, hnm⟩⟩
+
 end LeanNbadet.Determinize.Completeness
