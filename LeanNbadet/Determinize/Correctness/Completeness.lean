@@ -2002,4 +2002,159 @@ theorem right_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
         hpE ⟨q, hqE⟩ hgtR)
       j' hqj'
 
+/-- The number of merged ranks below `d` is at most `d` (distinct values in
+    `{0, …, d-1}`). -/
+lemma merged_rank_below_count_le {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {d : ℕ}
+    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    ((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).length ≤ d := by
+  have hnod := mergeSlice_ranks_nodup σ h_dist
+  have hnodf : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map (·.r)).Nodup :=
+    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
+      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < d)) (l := _)))
+  have hcard : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
+      (·.r)).toFinset.card ≤ d := by
+    have hsub : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
+        (·.r)).toFinset ⊆ Finset.range d := by
+      intro x hx
+      rw [Finset.mem_range]
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
+      rw [List.mem_filter] at he
+      exact decide_eq_true_iff.mp he.2
+    have h1 := Finset.card_le_card hsub
+    rwa [Finset.card_range] at h1
+  rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
+  exact hcard
+
+/-- **The lineage step** (thesis det:1878–1885): a set with dense rank below
+    `k` always has a non-accepting reduced successor whose lineage keeps a
+    dense rank below `k` — the rank can never go red or green, so the set
+    lies on a bad path. -/
+lemma bad_step [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
+    (j : Fin (pipeSeq nba hne htotal w t).comp.arity)
+    (hj : ((pipeSeq nba hne htotal w t).comp.rank j : ℕ) < k) :
+    ∃ j' : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity,
+      ((pipeSeq nba hne htotal w (t + 1)).comp.rank j' : ℕ) < k
+      ∧ dagEdge nba hne htotal w t j j'
+      ∧ ¬ dagMarked nba hne htotal w t j j' := by
+  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
+  have hposN : 0 < (normalize (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+      (w t))).slice).length :=
+    htrans_of_total nba htotal w t ((pipeSeq nba hne htotal w t))
+  have hdist : ∀ (a b : ℕ)
+      (ha : a < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length)
+      (hb : b < (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice.length),
+      a ≠ b →
+      (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[a]'ha).r
+        ≠ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice)[b]'hb).r :=
+    prune_slice_rank_ne nba _ (w t)
+  have hdom : k ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank :=
+    le_domRank_of_not_active_below _
+      (R.hno_small t ht) (by have := R.hk_card; omega)
+  -- the right child's surviving entry, with its exact rank
+  obtain ⟨idx, hidx, hset, hrank⟩ :=
+    rc_survives_position_exact nba ((pipeSeq nba hne htotal w t).comp) (w t) k j hdom hj
+  -- a non-accepting successor
+  have hne_rc : (rightChild nba ((pipeSeq nba hne htotal w t).comp) j (w t)).Nonempty := by
+    have hmem_rc : (⟨rightChild nba ((pipeSeq nba hne htotal w t).comp) j (w t),
+        (((pipeSeq nba hne htotal w t).comp).rank j : ℕ)⟩ : PreEntry Q)
+        ∈ step nba ((pipeSeq nba hne htotal w t).comp) (w t) :=
+      rightChild_rank_is_original nba _ j (w t)
+    exact nonempty_of_rank_lt_domRank _ _
+      hmem_rc (by simpa only [Fin.val_eq_val] using lt_of_lt_of_le hj hdom)
+  obtain ⟨q, hqR⟩ := hne_rc
+  have hqΔ : q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t) := hqR.1
+  have hqF : q ∉ nba.accept := hqR.2
+  -- the target position: the merged group of `idx`, normalized
+  let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+  have hk_le : k ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank := hdom
+  have hidx_m : idx < ((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).length :=
+    hidx
+  have hqmem : q ∈ (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get
+      ⟨idx, hidx⟩).s := by
+    rw [hset]
+    exact ⟨hqR.1, hqR.2⟩
+  have hq_merged : q ∈ (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩).s :=
+    mem_mergedEntry_of_mem sp hqmem
+  have hgrp_rank : (mergedEntry
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
+      ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩).r
+      = (((pipeSeq nba hne htotal w t).comp).rank j : ℕ) :=
+    mergedEntry_rank_eq_of_member sp (by omega : (((pipeSeq nba hne htotal w t).comp).rank j : ℕ)
+      ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank) ⟨idx, hidx⟩ hrank
+  have hgrp_lt : (sp.grp ⟨idx, hidx⟩)
+      < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
+          (identityMergeStrategy Q) hposN).arity := by
+    rw [msComponentTransition_arity_eq, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨idx, hidx⟩)
+  have hqj'' : q ∈ (pipeSeq nba hne htotal w (t + 1)).comp.sets
+      (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
+    nextComp_sets_mem nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+      ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩ hgrp_lt hq_merged
+  refine ⟨(⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity),
+    ?_, ?_, ?_⟩
+  · -- the target's dense rank stays below `k`
+    have hcomp_rank : (((pipeSeq nba hne htotal w (t + 1)).comp.rank
+        (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)) : ℕ)
+        = ((normalize (mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp)
+            (w t))).slice sp)).get
+            ⟨sp.grp ⟨idx, hidx⟩, by
+              rw [normalize_length, mergeSlice_length]
+              exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨idx, hidx⟩)⟩).r :=
+      nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
+        ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩ hgrp_lt
+    rw [hcomp_rank]
+    have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
+          (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
+        (hb : b < (mergeSlice
+          (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
+        a ≠ b →
+        (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+          sp))[a]'ha).r
+          ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
+          sp))[b]'hb).r := by
+      intro a b ha hb hab
+      have hpair := List.pairwise_iff_getElem.mp
+        (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
+      rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
+      · have := hpair a b (by rw [List.length_map]; exact ha)
+          (by rw [List.length_map]; exact hb) hlt
+        rwa [List.getElem_map, List.getElem_map] at this
+      · have := hpair b a (by rw [List.length_map]; exact hb)
+          (by rw [List.length_map]; exact ha) hgt
+        rw [List.getElem_map, List.getElem_map] at this
+        exact fun hc => this hc.symm
+    rw [List.get_eq_getElem]
+    rw [normalize_dense_rank_eq_count (mergeSlice
+      (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp) h_inj
+      (sp.grp ⟨idx, hidx⟩) (by
+        rw [mergeSlice_length]
+        exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨idx, hidx⟩))]
+    rw [mergeSlice_getElem (j := ⟨sp.grp ⟨idx, hidx⟩,
+      mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩) (hj := _)]
+    rw [hgrp_rank]
+    have := merged_rank_below_count_le sp hdist
+      (d := (((pipeSeq nba hne htotal w t).comp).rank j : ℕ))
+    omega
+  · -- the edge exists
+    refine ⟨q, ?_⟩
+    show q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t)
+      ∩ (pipeSeq nba hne htotal w (t + 1)).comp.sets
+          (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+    exact ⟨hqΔ, hqj''⟩
+  · -- the edge is unmarked
+    intro hmarked
+    exact hqF (hmarked (by
+      show q ∈ reducedSucc nba ((pipeSeq nba hne htotal w t).comp) j (w t)
+        ∩ (pipeSeq nba hne htotal w (t + 1)).comp.sets
+            (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
+      exact ⟨hqΔ, hqj''⟩))
+
 end LeanNbadet.Determinize.Completeness
