@@ -940,9 +940,36 @@ functions, and the `segIdx`-indexed glue produce `∃ ss, nba.Run w ss ∧
 (the glue works and the pitfalls are recorded).
 
 REMAINING for WP-C (`lem:dpa_to_nba` + the iff): turn E0's
-`exists_rank_witness` into a `Regime` — i.e. derive `hk_card : k <
-Fintype.card Q` and `hlt : ∀ i ≥ i₀, k < arity i` from the witness data
-(green membership + the pool/arity facts), then feed it to
-`exists_accepting_run`; and assemble `DPA.Accepts (determinizeE …) w →
-ωAcceptor.Accepts nba w` into the iff with the existing
-`determinizeE_accepts`.
+`exists_rank_witness` into a `Regime`.  Most fields are immediate from the
+witness: `hno_small` / `hk_nred` from the two `∀ᶠ` clauses (thresholds),
+`hgreen` from the i.o. clause, `hi₀` by choosing `i₀` = the max of the
+thresholds and a green time.  The two hard fields are `hk_card : k <
+Fintype.card Q` and `hlt : ∀ i ≥ i₀, k < arity i` (equivalently
+`k < poolSize i`, since `poolSize = arity` from step 1).
+
+ANALYSIS (Oct 1, second pass) — the key fact that makes the bridge work
+with the D6 *distinct* fresh ranks (not the thesis's all-`n+1` dummy):
+**a fresh (left-child) rank is never green.**  A fresh rank `poolSize+j`
+occurs at exactly one pre-slice position (`2j+1`, by `step_entry_leftChild`
++ `step_ranks_nodup_gen`); for it to be in `green = img(α̃) ∩ ranksAtEmpty`
+it would have to be both the min of a consolidation interval containing
+`2j+1` and the rank of an empty entry; but the interval is contiguous and
+`x_l < 2j+1` (the survivor is nonempty and cannot BE `2j+1`), so it
+contains an even position of rank `< poolSize ≤ poolSize+j` (or an earlier
+odd position with a smaller fresh rank) — the min is strictly smaller.
+Hence `k ∈ green ⟹ k < poolSize_i = arity_i` AT GREEN TIMES, giving
+`hk_card` (`poolSize ≤ |Q|` via `macroStateSeqσ_poolSize_le_card`).
+`hlt` then persists past `i₀` by the k-lineage induction: with no rank
+`< k` active and `k ∉ red`, every component rank `v < k` has its
+right-child entry of rank `v ∈ img(α̂)`, so `v ∈ red` unless `v ∈ img(α̃)`
+— all `0..k-1` survive; `normalize_dense_rank_eq_count` +
+`merged_lt_k_count_eq` + `frozen_all_below`-style counting then give the
+k-entry the dense rank exactly `k` in the next component, so `k < arity`
+carries over.  Choose `i₀` to BE a green time to land the base case.
+
+TO BUILD (one lemma per cycle): (1) `green_lt_poolSize` (fresh never green;
+self-contained pre-slice/interval argument); (2) a non-circular
+`frozen_count_of_no_active_below` (no `Regime` needed: `le_domRank_of_not_
+active_below` + `frozen_of_arity_geσ` already has the right shape); (3) the
+`hlt` persistence induction; (4) assemble `regime_of_witness` and the final
+theorem `determinizeE_complete` / the iff with `determinizeE_accepts`.
