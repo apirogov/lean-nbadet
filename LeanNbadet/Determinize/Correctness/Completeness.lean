@@ -1218,4 +1218,63 @@ lemma prune_step_pos_eq_of_rank_eq [Fintype Q] {poolSize : ℕ}
   by_contra hne
   exact prune_slice_rank_ne nba c x p₁ p₂ h₁ h₂ hne hrank
 
+/-- **The `q`-th filtered nonempty entry and its original position:** if `q`
+    ranges over the nonempty entries, there is an original position `i`
+    carrying exactly `q` nonempty entries before it, and `ps[i]` is that
+    filtered entry. -/
+lemma exists_source_of_filter_getElem [Fintype Q]
+    (ps : PreSlice Q) :
+    ∀ (q : ℕ) (hq : q < (ps.filter (·.s.Nonempty)).length),
+      ∃ (i : ℕ) (hi : i < ps.length),
+        ((ps.take i).filter (·.s.Nonempty)).length = q
+        ∧ (ps.get ⟨i, hi⟩).s.Nonempty
+        ∧ ps.get ⟨i, hi⟩ = (ps.filter (·.s.Nonempty)).get ⟨q, hq⟩ := by
+  induction ps with
+  | nil => intro q hq; simp at hq
+  | cons e rest ih =>
+    intro q hq
+    by_cases he : e.s.Nonempty
+    · have hfil : (e :: rest).filter (·.s.Nonempty)
+          = e :: (rest.filter (·.s.Nonempty)) := by
+        simp only [List.filter_cons, decide_eq_true_iff.mpr he, if_pos]
+      cases q with
+      | zero =>
+        refine ⟨0, by simp, by simp, he, ?_⟩
+        exact (List.get_of_eq hfil ⟨0, hq⟩).symm
+      | succ q' =>
+        have hq0 : q' + 1 < ((e :: rest).filter (·.s.Nonempty)).length := hq
+        rw [hfil, List.length_cons] at hq
+        have hq' : q' < (rest.filter (·.s.Nonempty)).length := by omega
+        obtain ⟨i, hi, hcount, hnes, hentry⟩ := ih q' hq'
+        refine ⟨i + 1, by simp; omega, ?_, hnes, ?_⟩
+        · rw [List.take_succ_cons, List.filter_cons_of_pos
+            (p := fun x => decide x.s.Nonempty) (a := e) (l := List.take i rest)
+            (decide_eq_true_iff.mpr he), List.length_cons]
+          omega
+        · show (e :: rest).get ⟨i + 1, _⟩
+            = ((e :: rest).filter (·.s.Nonempty)).get ⟨q' + 1, hq0⟩
+          rw [List.get_of_eq hfil ⟨q' + 1, hq0⟩]
+          simp only [List.get_cons_succ]
+          exact hentry
+    · have hfil : (e :: rest).filter (·.s.Nonempty)
+          = rest.filter (·.s.Nonempty) := by
+        simp only [List.filter_cons, decide_eq_false_iff_not.mpr he, if_neg,
+          Bool.false_eq_true, if_false]
+      have hq0 : q < ((e :: rest).filter (·.s.Nonempty)).length := hq
+      rw [hfil] at hq
+      obtain ⟨i, hi, hcount, hnes, hentry⟩ := ih q hq
+      refine ⟨i + 1, by simp; omega, ?_, hnes, ?_⟩
+      · rw [List.take_succ_cons, List.filter_cons_of_neg
+          (p := fun x => decide x.s.Nonempty) (a := e) (l := List.take i rest)
+          (by
+            intro hc
+            rw [decide_eq_false_iff_not.mpr he] at hc
+            exact Bool.false_ne_true hc)]
+        omega
+      · show (e :: rest).get ⟨i + 1, _⟩
+          = ((e :: rest).filter (·.s.Nonempty)).get ⟨q, hq0⟩
+        rw [List.get_of_eq hfil ⟨q, hq0⟩]
+        simp only [List.get_cons_succ]
+        exact hentry
+
 end LeanNbadet.Determinize.Completeness
