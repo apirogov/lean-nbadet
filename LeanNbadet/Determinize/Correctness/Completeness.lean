@@ -3083,4 +3083,138 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact not_badFrom_of_rank_eq_k nba hne htotal w R (by omega)
       (⟨p 1, hp 1⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) hp1_rank htail
 
+/-- Reachability along unmarked run-DAG edges (no rank condition — the
+    prefix tree of an unmarked run-DAG path). -/
+inductive UReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (t j₀ : ℕ) : ℕ → ℕ → Prop
+  | zero (hb : j₀ < (pipeSeq nba hne htotal w t).comp.arity) :
+      UReach nba hne htotal w t j₀ 0 j₀
+  | step {s j j'} (h : UReach nba hne htotal w t j₀ s j)
+      (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
+      (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity)
+      (hedge : dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩)
+      (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
+      UReach nba hne htotal w t j₀ (s + 1) j'
+
+/-- The relation between consecutive positions of an unmarked path. -/
+def URel [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (t : ℕ) (s j j' : ℕ) : Prop :=
+  ∃ (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
+    (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity),
+    dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
+    ∧ ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
+
+lemma UReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {t j₀ : ℕ} {s j : ℕ}
+    (h : UReach nba hne htotal w t j₀ s j) :
+    j < (pipeSeq nba hne htotal w (t + s)).comp.arity := by
+  induction h with
+  | zero hb => exact hb
+  | step h hb hb' hedge hnm ih => exact hb'
+
+lemma UReach.start [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {t j₀ j : ℕ}
+    (h : UReach nba hne htotal w t j₀ 0 j) :
+    j = j₀ := by
+  cases h with
+  | zero hb => rfl
+
+/-- A finite unmarked run-DAG path of length `S` from level `i`. -/
+def UnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (i S : ℕ) (p : ℕ → ℕ) : Prop :=
+  ∃ (hp : ∀ r ≤ S, p r < (pipeSeq nba hne htotal w (i + r)).comp.arity),
+    (∀ r (hr : r < S), dagEdge nba hne htotal w (i + r) ⟨p r, hp r (Nat.le_of_lt hr)⟩
+      ⟨p (r + 1), hp (r + 1) (by omega)⟩)
+    ∧ (∀ r (hr : r < S), ¬ dagMarked nba hne htotal w (i + r) ⟨p r, hp r (Nat.le_of_lt hr)⟩
+      ⟨p (r + 1), hp (r + 1) (by omega)⟩)
+
+/-- **The uniform unmarked bound** (thesis det:1888–1898, the `i'` of
+    `lem:goodpieces`): for any time `i ≥ i₀`, there is a length `S` such that
+    no unmarked run-DAG path of length `S` starts in `good(i)` (the interval
+    `(l_i, r_i]`).  König over the finitely many starting positions. -/
+theorem unmarked_length_bound [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) {i : ℕ} (hi : i₀ ≤ i) (hi1 : 1 ≤ i) :
+    ∃ S, ∀ (p : ℕ → ℕ),
+      p 0 ≤ ((rankIdx nba hne htotal w k i hi1 (R.hlt i hi) : Fin _) : ℕ) →
+      (∀ l, goodLeft nba hne htotal w k i hi1 (R.hlt i hi) = some l → l < p 0) →
+      ¬ UnmarkedRun nba hne htotal w i S p := by
+  by_contra hcon
+  push Not at hcon
+  -- König over the unmarked-path prefix tree
+  set S : ℕ → Set ℕ := fun s => {j | ∃ j₀ : ℕ, j₀ ≤ ((rankIdx nba hne htotal w k i hi1
+      (R.hlt i hi) : Fin _) : ℕ) ∧ (∀ l, goodLeft nba hne htotal w k i hi1
+        (R.hlt i hi) = some l → l < j₀) ∧ UReach nba hne htotal w i j₀ s j} with hSdef
+  have hS : ∀ s, (S s).Nonempty := by
+    intro s
+    obtain ⟨p, hp0r, hp0l, hunm⟩ := hcon s
+    obtain ⟨hp, heds, hnms⟩ := hunm
+    have hbuild : ∀ s' ≤ s, UReach nba hne htotal w i (p 0) s' (p s') := by
+      intro s'
+      induction s' with
+      | zero => intro _; exact .zero (hp 0 (by omega))
+      | succ s' ih =>
+        intro hs'
+        exact .step (ih (by omega)) (hp s' (by omega)) (hp (s' + 1) (by omega))
+          (heds s' (by omega)) (hnms s' (by omega))
+    exact ⟨p s, p 0, hp0r, hp0l, hbuild s le_rfl⟩
+  have hSfin : ∀ s, (S s).Finite := by
+    intro s
+    refine Set.Finite.subset (Finset.finite_toSet
+      (Finset.range ((pipeSeq nba hne htotal w (i + s)).comp.arity + 1))) ?_
+    rintro j ⟨j₀, -, -, h⟩
+    rw [Finset.mem_coe, Finset.mem_range]
+    exact Nat.lt_succ_of_le (Nat.le_of_lt (h.bound nba hne htotal w))
+  have hR : ∀ s j', j' ∈ S (s + 1) → ∃ j ∈ S s, URel nba hne htotal w i s j j' := by
+    rintro s j' ⟨j₀, hj₀r, hj₀l, hreach⟩
+    cases hreach with
+    | step h hb hb' hedge hnm =>
+      exact ⟨_, ⟨j₀, hj₀r, hj₀l, h⟩, hb, hb', hedge, hnm⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite S (URel nba hne htotal w i) hS hSfin hR
+  -- the chain is an infinite unmarked path starting in the interval
+  obtain ⟨j₀, hj₀r, hj₀l, h0⟩ := hfS 0
+  have hf0 : f 0 = j₀ := h0.start nba hne htotal w
+  have hbad : BadFrom nba hne htotal w i (f 0) := by
+    refine ⟨f, ?_, rfl, ?_, ?_⟩
+    · intro s
+      cases s with
+      | zero => exact h0.bound nba hne htotal w
+      | succ s' => exact (hfR s').choose_spec.choose
+    · intro s
+      exact (hfR s).choose_spec.choose_spec.1
+    · intro s
+      exact (hfR s).choose_spec.choose_spec.2
+  rcases lt_trichotomy (f 0) ((rankIdx nba hne htotal w k i hi1 (R.hlt i hi) : Fin _) : ℕ) with
+    hlt | heq | hgt
+  · -- a bad path from below `r_i`: `goodLeft` maximality
+    have hmem : f 0 ∈ goodLeftCand nba hne htotal w k i hi1 (R.hlt i hi) := by
+      rw [goodLeftCand, Finset.mem_filter, Finset.mem_range]
+      exact ⟨hlt, hbad⟩
+    obtain ⟨l, hl⟩ : ∃ l, goodLeft nba hne htotal w k i hi1 (R.hlt i hi) = some l := by
+      cases hgl : goodLeft nba hne htotal w k i hi1 (R.hlt i hi) with
+      | none =>
+        rw [goodLeft_none_iff nba hne htotal w k i hi1 (R.hlt i hi)] at hgl
+        exact absurd hmem (by rw [hgl]; simp)
+      | some l => exact ⟨l, rfl⟩
+    have hle := goodLeft_mem_bounds nba hne htotal w k i hi1 (R.hlt i hi) hl hmem
+    rw [hf0] at hle
+    exact absurd hle (not_le.mpr (hj₀l l hl))
+  · -- the rank-`k` set on a bad path
+    rw [heq] at hbad
+    exact not_badFrom_of_rank_eq_k nba hne htotal w R hi
+      (rankIdx nba hne htotal w k i hi1 (R.hlt i hi))
+      (rankIdx_spec nba hne htotal w k i hi1 (R.hlt i hi)) hbad
+  · -- the interval's right bound
+    rw [hf0] at hgt
+    exact absurd hj₀r (not_le.mpr hgt)
+
 end LeanNbadet.Determinize.Completeness
