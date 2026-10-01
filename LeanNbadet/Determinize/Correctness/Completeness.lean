@@ -1517,4 +1517,81 @@ lemma kSlot_lt_count_of_right [Fintype Q] (ps : PreSlice Q)
   have hlt := filter_nonempty_position_lt ps i pE hi hpE (by omega) hne_i
   omega
 
+/-- **The merged rank of a rank-`k` member's group is `k`** (for a threshold
+    `≥ k`): no group member has a smaller rank (C1 singletons). -/
+lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {v : ℕ} (hvK : v ≤ K) (l : Fin ps.length) (hl : (ps[l]'l.isLt).r = v) :
+    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = v := by
+  refine le_antisymm (Nat.sInf_le ⟨l, rfl, hl⟩) ?_
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩
+  have hsingle := σ.lt_k_single i (by rw [← hr]; exact lt_of_lt_of_le hcon hvK) l hi.symm
+  have heq : (ps[i]'i.isLt).r = v := by
+    have hfi : (⟨i, i.isLt⟩ : Fin ps.length) = ⟨l, l.isLt⟩ := Fin.ext hsingle.symm
+    have he : ps.get ⟨i, i.isLt⟩ = ps.get ⟨l, l.isLt⟩ :=
+      congrArg (fun f => ps.get f) hfi
+    change (ps.get ⟨i, i.isLt⟩).r = v
+    rw [he]
+    exact hl
+  omega
+
+/-- The merged ranks are nodup (distinct pruned ranks). -/
+lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    ((mergeSlice ps σ).map (·.r)).Nodup := by
+  rw [mergeSlice_eq, List.map_ofFn, List.nodup_iff_pairwise_ne, List.pairwise_ofFn]
+  intro i j hij hcon
+  exact mergedEntry_rank_ne_of_ne σ h_dist i j (by omega) hcon
+
+/-- **The count of merged ranks below `k` equals `k`** when every value below
+    `k` occurs in the (distinct-rank) pre-slice and the threshold is `≥ k`. -/
+lemma merged_lt_k_count_eq {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {k : ℕ} (hK : k ≤ K)
+    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (h_all : ∀ v, v < k → ∃ (l : ℕ) (hl : l < ps.length), (ps[l]'hl).r = v) :
+    ((mergeSlice ps σ).filter (·.r < k)).length = k := by
+  have hnod := mergeSlice_ranks_nodup σ h_dist
+  have hnodf : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).Nodup :=
+    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
+      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < k))
+        (l := mergeSlice ps σ)))
+  have hmapval : ∀ x ∈ ((mergeSlice ps σ).filter (·.r < k)).map (·.r), x < k := by
+    intro x hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    rw [List.mem_filter] at he
+    exact decide_eq_true_iff.mp he.2
+  refine le_antisymm ?_ ?_
+  · -- upper: distinct values strictly below `k`
+    have hcard : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset.card ≤ k := by
+      have hsub : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset
+          ⊆ Finset.range k := by
+        intro x hx
+        rw [Finset.mem_range]
+        exact hmapval x (List.mem_toFinset.mp hx)
+      have h1 := Finset.card_le_card hsub
+      rwa [Finset.card_range] at h1
+    rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
+    exact hcard
+  · -- lower: every value below `k` occurs as a merged rank
+    have hsub : Finset.range k ⊆ (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset := by
+      intro v hv
+      rw [Finset.mem_range] at hv
+      obtain ⟨l, hl, hlr⟩ := h_all v hv
+      -- the group of `l` has merged rank `v`
+      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨mergedEntry ps σ
+        ⟨σ.grp ⟨l, hl⟩, mergeSlotOf_lt_grpMax σ ⟨l, hl⟩⟩, ?_, ?_⟩)
+      · rw [List.mem_filter]
+        refine ⟨?_, ?_⟩
+        · rw [mergeSlice_eq]
+          exact List.mem_ofFn.mpr ⟨⟨σ.grp ⟨l, hl⟩, mergeSlotOf_lt_grpMax σ ⟨l, hl⟩⟩, rfl⟩
+        · rw [decide_eq_true_iff, mergedEntry_rank_eq_of_member σ (by omega : v ≤ K) ⟨l, hl⟩ hlr]
+          exact hv
+      · exact mergedEntry_rank_eq_of_member σ (by omega : v ≤ K) ⟨l, hl⟩ hlr
+    have h1 := Finset.card_le_card hsub
+    rw [Finset.card_range, List.toFinset_card_of_nodup hnodf, List.length_map] at h1
+    exact h1
+
 end LeanNbadet.Determinize.Completeness
