@@ -761,6 +761,9 @@ structure Regime [Fintype Q] (nba : NA.Buchi Q Symbol)
   /-- `k` is never red at any transition `i ≥ i₀`. -/
   hk_nred : ∀ i ≥ i₀,
     k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red
+  /-- `k` is infinitely often green (the acceptance witness). -/
+  hgreen : ∃ᶠ i in atTop,
+    k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green
 
 /-- **The dominating rank is active if any rank is** (from a disjunction
     witness). -/
