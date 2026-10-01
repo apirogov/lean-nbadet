@@ -10,8 +10,12 @@ Automata"* (RWTH Aachen, 2020).
 
 Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
-**0 errors, 0 sorries, no axioms** (also no `unsafe` shortcuts; the
-pre-commit hook guards the sorry count at 0).
+**0 errors, 0 sorries, no project-specific axioms** (the pre-commit hook
+guards the sorry count at 0).  The main theorems depend only on the three
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`); the
+one exception is the demo theorem `ex_reach_card` in `Exec.lean`, which
+uses `native_decide` (the compiler-trusted `Lean.ofReduceBool`) because
+the kernel `decide` is stuck on `Finset` (Quot) computation.
 
 **Proven:**
 

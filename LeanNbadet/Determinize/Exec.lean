@@ -912,7 +912,12 @@ def exNBA : NA.Buchi (Fin 6) Unit where
 #eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
 
 /-- The example's DPA reaches exactly two states (the start and the fixed
-    point), from which it never escapes. -/
+    point), from which it never escapes.
+
+    Uses `native_decide`: the kernel `decide` is stuck on `Finset` (Quot)
+    computation (it times out; see the WP-EX notes).  This is the ONLY
+    `native_decide` in the project — the deliverable theorems do not depend
+    on it. -/
 theorem ex_reach_card :
     (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
   native_decide
