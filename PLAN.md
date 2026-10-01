@@ -933,5 +933,16 @@ ts 0 < ts (0+1) := hts_mono 0`) or rewrite first. `convert … using 2` is
 usable on the `sg` goals but `convert` on the huge DAG types can time out.
 `subst` fails on `segIdx n = 0` (not a variable) — use `rw`.
 
-After E3: WP-C's iff (E0 witness + `exists_accepting_run` + the DPA
-acceptance bridge).
+E3 — DONE (Oct 1): `exists_accepting_run` in Completeness.lean — the
+checkpoint DAG with `konig_finite`, the `sg` absolute-time segment
+functions, and the `segIdx`-indexed glue produce `∃ ss, nba.Run w ss ∧
+∃ᶠ n, ss n ∈ nba.accept`.  See the E2-log note above for the trap list
+(the glue works and the pitfalls are recorded).
+
+REMAINING for WP-C (`lem:dpa_to_nba` + the iff): turn E0's
+`exists_rank_witness` into a `Regime` — i.e. derive `hk_card : k <
+Fintype.card Q` and `hlt : ∀ i ≥ i₀, k < arity i` from the witness data
+(green membership + the pool/arity facts), then feed it to
+`exists_accepting_run`; and assemble `DPA.Accepts (determinizeE …) w →
+ωAcceptor.Accepts nba w` into the iff with the existing
+`determinizeE_accepts`.

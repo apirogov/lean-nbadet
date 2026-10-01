@@ -3593,4 +3593,244 @@ lemma ckTimes_le_add (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
 
 end Ck
 
+/-- **The checkpoint-DAG König construction** (thesis det:1916–1951): with the
+    `goodpieces` checkpoint times, König's lemma over the run segments yields
+    an accepting run of the NBA. -/
+theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
+    (R : Regime nba hne htotal w k i₀) :
+    ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
+  let ts : ℕ → ℕ := ckTimes nba hne htotal w R i₀ le_rfl R.hi₀
+  have hts0 : ts 0 = i₀ := ckTimes_zero nba hne htotal w R i₀ le_rfl R.hi₀
+  have hts_ge : ∀ j, i₀ ≤ ts j := fun j => ckTimes_ge nba hne htotal w R i₀ le_rfl R.hi₀ j
+  have hts_one : ∀ j, 1 ≤ ts j := fun j => ckTimes_one_le nba hne htotal w R i₀ le_rfl R.hi₀ j
+  have hts_succ : ∀ j, ts (j + 1) = ts j + ckLen nba hne htotal w R (ts j)
+      (hts_ge j) (hts_one j) := fun j => ckTimes_succ nba hne htotal w R i₀ le_rfl R.hi₀ j
+  have hts_mono : ∀ j, ts j < ts (j + 1) :=
+    fun j => ckTimes_mono nba hne htotal w R i₀ le_rfl R.hi₀ j
+  have hts_le : ∀ j, j ≤ ts j := fun j => ckTimes_le_add nba hne htotal w R i₀ le_rfl R.hi₀ j
+  -- the checkpoint levels (level 0 = start, level j+1 = good(ts j))
+  let G : ℕ → Set Q := fun j => if j = 0 then nba.start
+    else goodSet nba hne htotal w k (ts (j - 1)) (hts_one (j - 1)) (R.hlt (ts (j - 1)) (hts_ge (j - 1)))
+  -- the checkpoint relation
+  let RR : ℕ → Q → Q → Prop := fun j p q => if j = 0
+    then RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start
+    else RunSegAcc nba w (ts (j - 1)) (ckLen nba hne htotal w R (ts (j - 1))
+      (hts_ge (j - 1)) (hts_one (j - 1))) p q
+  have hG0 : G 0 = nba.start := by dsimp only [G]; rw [if_pos rfl]
+  have hGsucc : ∀ j, G (j + 1) = goodSet nba hne htotal w k (ts j)
+      (hts_one j) (R.hlt (ts j) (hts_ge j)) := by
+    intro j
+    have hjm : (j + 1) - 1 = j := by omega
+    dsimp only [G]
+    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+  have hRR0 : ∀ p q, RR 0 p q ↔ RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start := by
+    intro p q; dsimp only [RR]; rw [if_pos rfl]
+  have hRRsucc : ∀ j p q, RR (j + 1) p q ↔ RunSegAcc nba w (ts j)
+      (ckLen nba hne htotal w R (ts j) (hts_ge j) (hts_one j)) p q := by
+    intro j p q
+    have hjm : (j + 1) - 1 = j := by omega
+    dsimp only [RR]
+    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+  have hS : ∀ j, (G j).Nonempty := by
+    intro j
+    rcases j with _ | j'
+    · rw [hG0]; exact hne
+    · rw [hGsucc j']
+      exact goodSet_nonempty nba hne htotal w k _ (hts_one j') (R.hlt _ (hts_ge j'))
+  haveI : Finite Q := Finite.of_fintype Q
+  have hSfin : ∀ j, (G j).Finite := fun j => (G j).toFinite
+  have hR : ∀ j q', q' ∈ G (j + 1) → ∃ p ∈ G j, RR j p q' := by
+    intro j q' hq'
+    rw [hGsucc j] at hq'
+    rcases j with _ | j'
+    · obtain ⟨jp, hcond', hb', hmem'⟩ := hq'
+      obtain ⟨p, hpstart, hrun⟩ := reach_from_start nba hne htotal w i₀ hmem'
+      exact ⟨p, by rw [hG0]; exact hpstart, (hRR0 p q').mpr ⟨hrun, hpstart⟩⟩
+    · obtain ⟨p, hpG, hrun⟩ := ckLen_spec nba hne htotal w R (ts j')
+        (hts_ge j') (hts_one j') hq' 
+      exact ⟨p, by rw [hGsucc j']; exact hpG, (hRRsucc j' p q').mpr hrun⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite G RR hS hSfin hR
+  -- the first segment (start to `f 1`)
+  obtain ⟨⟨segFun0, hseg0_0, hseg0_len, hseg0_exec⟩, hseg0_start⟩ :=
+    (hRR0 (f 0) (f 1)).mp (hfR 0)
+  -- the checkpoint segments
+  have hfR' : ∀ j, RunSegAcc nba w (ts j) (ckLen nba hne htotal w R (ts j)
+      (hts_ge j) (hts_one j)) (f (j + 1)) (f (j + 2)) :=
+    fun j => (hRRsucc j (f (j + 1)) (f (j + 2))).mp (hfR (j + 1))
+  choose segFun hsegFun_0 hsegFun_len hsegFun_exec hsegFun_acc using hfR'
+  -- absolute-time segment functions
+  let sg : ℕ → ℕ → Q := fun j m => if j = 0 then segFun0 m else segFun (j - 1) (m - ts (j - 1))
+  have sg_zero : ∀ m, sg 0 m = segFun0 m := by intro m; dsimp only [sg]; rw [if_pos rfl]
+  have sg_succ : ∀ j m, sg (j + 1) m = segFun j (m - ts j) := by
+    intro j m
+    have hjm : (j + 1) - 1 = j := by omega
+    dsimp only [sg]
+    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+  have sg_exec0 : ∀ m < i₀, nba.Tr (sg 0 m) (w m) (sg 0 (m + 1)) := by
+    intro m hm
+    simpa only [sg_zero, Nat.zero_add] using hseg0_exec m hm
+  have sg_exec : ∀ j m, ts j ≤ m → m < ts (j + 1) →
+      nba.Tr (sg (j + 1) m) (w m) (sg (j + 1) (m + 1)) := by
+    intro j m hbase htop
+    have hlt : m - ts j < ckLen nba hne htotal w R (ts j) (hts_ge j) (hts_one j) := by
+      have := hts_succ j; omega
+    have hex := hsegFun_exec j (m - ts j) hlt
+    rw [sg_succ j m, sg_succ j (m + 1)]
+    rw [show ts j + (m - ts j) = m from by omega] at hex
+    rw [show m - ts j + 1 = m + 1 - ts j from by omega] at hex
+    exact hex
+  have sg_bdry0 : sg 0 (ts 0) = sg 1 (ts 0) := by
+    rw [sg_zero, sg_succ 0 (ts 0), show ts 0 - ts 0 = 0 from by omega, hsegFun_0 0, hts0,
+      hseg0_len]
+  have sg_bdry : ∀ j, sg (j + 1) (ts (j + 1)) = sg (j + 2) (ts (j + 1)) := by
+    intro j
+    rw [sg_succ j (ts (j + 1)), sg_succ (j + 1) (ts (j + 1))]
+    rw [show ts (j + 1) - ts j = ckLen nba hne htotal w R (ts j) (hts_ge j) (hts_one j) from by
+      have := hts_succ j; omega]
+    rw [hsegFun_len j, show ts (j + 1) - ts (j + 1) = 0 from by omega, hsegFun_0 (j + 1)]
+  have hts_mono_le : ∀ i j, i ≤ j → ts i ≤ ts j := by
+    intro i j hij
+    induction hij with
+    | refl => exact le_rfl
+    | step _ ih => exact le_trans ih (le_of_lt (hts_mono _))
+  -- the run
+  have hts_unbdd : ∀ n, ∃ j, n ≤ ts j := fun n => ⟨n, hts_le n⟩
+  let segIdx : ℕ → ℕ := fun n => Nat.find (hts_unbdd n)
+  have hidx_spec : ∀ n, n ≤ ts (segIdx n) := fun n => Nat.find_spec (hts_unbdd n)
+  have hidx_le : ∀ n j, n ≤ ts j → segIdx n ≤ j := fun n j hj => Nat.find_min' (hts_unbdd n) hj
+  -- the segment index of `n`
+  have segIdx_eq : ∀ n j, segIdx n = j ↔ n ≤ ts j ∧ (j = 0 ∨ ts (j - 1) < n) := by
+    intro n j
+    constructor
+    · intro h
+      refine ⟨by rw [← h]; exact hidx_spec n, ?_⟩
+      rcases j with _ | j'
+      · exact Or.inl rfl
+      · refine Or.inr ?_
+        by_contra hcon
+        push Not at hcon
+        have hle : segIdx n ≤ j' := hidx_le n j' hcon
+        have hspec := hidx_spec n
+        have hmono := hts_mono_le (segIdx n) j' hle
+        rw [h] at hmono
+        omega
+    · rintro ⟨hj, rfl | hjlt⟩
+      · apply Nat.le_zero.mp
+        exact hidx_le n 0 hj
+      · apply le_antisymm
+        · exact hidx_le n j hj
+        · by_contra hcon
+          push Not at hcon
+          have hle : segIdx n ≤ j - 1 := by omega
+          have hspec := hidx_spec n
+          have hmono := hts_mono_le (segIdx n) (j - 1) hle
+          omega
+  -- boundary: the current segment ends where the next begins
+  have sg_bdry_at : ∀ j, 1 ≤ j → sg j (ts j) = sg (j + 1) (ts j) := by
+    intro j hj
+    rcases j with _ | j'
+    · omega
+    · rw [sg_succ j' (ts (j' + 1)), sg_succ (j' + 1) (ts (j' + 1))]
+      rw [show ts (j' + 1) - ts j' = ckLen nba hne htotal w R (ts j') (hts_ge j') (hts_one j')
+        from by have := hts_succ j'; omega]
+      rw [hsegFun_len j', show ts (j' + 1) - ts (j' + 1) = 0 from by omega, hsegFun_0 (j' + 1)]
+  have sg_bdry_at0 : sg 0 (ts 0) = sg 1 (ts 0) := by
+    rw [sg_zero, sg_succ 0 (ts 0), show ts 0 - ts 0 = 0 from by omega, hsegFun_0 0, hts0,
+      hseg0_len]
+  let run : ℕ → Q := fun n => sg (segIdx n) n
+  have hrun0 : run 0 = segFun0 0 := by
+    have hidx0 : segIdx 0 = 0 := by
+      apply Nat.le_zero.mp
+      exact hidx_le 0 0 (by rw [hts0]; exact Nat.zero_le _)
+    rw [show run 0 = sg (segIdx 0) 0 from rfl, hidx0, sg_zero]
+  have hrun_trans : ∀ n, nba.Tr (run n) (w n) (run (n + 1)) := by
+    intro n
+    set m := segIdx n with hm
+    obtain ⟨hnj, hcase⟩ := (segIdx_eq n m).mp hm.symm
+    by_cases hnext : n + 1 ≤ ts m
+    · have hidx1 : segIdx (n + 1) = m := by
+        refine (segIdx_eq (n + 1) m).mpr ⟨hnext, ?_⟩
+        rcases hcase with h | h
+        · exact Or.inl h
+        · exact Or.inr (by omega)
+      rcases hcase with h0 | hlt
+      · rw [h0] at hnj hnext hidx1
+        have hnlt : n < i₀ := by rw [hts0] at hnj hnext; omega
+        rw [show run n = sg (segIdx n) n from rfl, ← hm, h0,
+          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1]
+        exact sg_exec0 n hnlt
+      · have hpos : 1 ≤ m := by
+          by_contra hcon
+          push Not at hcon
+          have hsp := hidx_spec n
+          rw [← hm] at hsp
+          rw [show m = 0 from by omega] at hsp hlt
+          rw [show (0 : ℕ) - 1 = 0 from rfl] at hlt
+          omega
+        have hbase : ts (m - 1) ≤ n := le_of_lt hlt
+        have hjj : m - 1 + 1 = m := by omega
+        have htop : n < ts (m - 1 + 1) := by
+          rw [hjj]
+          exact lt_of_lt_of_le (Nat.lt_succ_self n) hnext
+        have hs := sg_exec (m - 1) n hbase htop
+        rw [hjj] at hs
+        rw [show run n = sg (segIdx n) n from rfl, ← hm,
+          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1]
+        exact hs
+    · push Not at hnext
+      have hjeq : n = ts m := by omega
+      have hidx1 : segIdx (n + 1) = m + 1 := by
+        refine (segIdx_eq (n + 1) (m + 1)).mpr ⟨?_, Or.inr ?_⟩
+        · have := hts_mono m; omega
+        · have hjj : m + 1 - 1 = m := by omega
+          rw [hjj]; omega
+      rcases hcase with h0 | hlt
+      · rw [h0] at hjeq hidx1
+        have hs := sg_exec 0 (ts 0) le_rfl (hts_mono 0)
+        rw [show run n = sg (segIdx n) n from rfl, ← hm, h0,
+          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq, sg_bdry_at0]
+        exact hs
+      · have hpos : 1 ≤ m := by
+          by_contra hcon
+          push Not at hcon
+          have hsp := hidx_spec n
+          rw [← hm] at hsp
+          rw [show m = 0 from by omega] at hsp hlt
+          rw [show (0 : ℕ) - 1 = 0 from rfl] at hlt
+          omega
+        have hs := sg_exec m (ts m) le_rfl (hts_mono m)
+        rw [show run n = sg (segIdx n) n from rfl, ← hm,
+          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq,
+          sg_bdry_at m hpos]
+        exact hs
+  -- accepting visits are frequent
+  have hfreq : ∀ j, ∃ a, ts j < a ∧ a ≤ ts (j + 1) ∧ sg (j + 1) a ∈ nba.accept := by
+    intro j
+    obtain ⟨r, hr, hacc⟩ := hsegFun_acc j
+    refine ⟨ts j + (r + 1), by omega, ?_, ?_⟩
+    · have := hts_succ j; omega
+    · rw [sg_succ j (ts j + (r + 1)),
+        show ts j + (r + 1) - ts j = r + 1 from by omega]
+      exact hacc
+  refine ⟨run, ⟨?_, ?_⟩, ?_⟩
+  · show (run 0 : Q) ∈ nba.start
+    rw [hrun0, hseg0_0]
+    exact hseg0_start
+  · intro n
+    exact hrun_trans n
+  · change ∃ᶠ n in atTop, run n ∈ nba.accept
+    rw [frequently_atTop]
+    intro N
+    obtain ⟨a, hgt, hle, hacc⟩ := hfreq N
+    refine ⟨a, by have := hts_le N; omega, ?_⟩
+    have hidx1 : segIdx a = N + 1 := by
+      refine (segIdx_eq a (N + 1)).mpr ⟨hle, Or.inr ?_⟩
+      have hnm : N + 1 - 1 = N := by omega
+      rw [hnm]; omega
+    show (run a : Q) ∈ nba.accept
+    rw [show run a = sg (segIdx a) a from rfl, hidx1]
+    exact hacc
 end LeanNbadet.Determinize.Completeness
