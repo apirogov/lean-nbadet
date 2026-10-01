@@ -967,9 +967,24 @@ right-child entry of rank `v ∈ img(α̂)`, so `v ∈ red` unless `v ∈ img(α
 k-entry the dense rank exactly `k` in the next component, so `k < arity`
 carries over.  Choose `i₀` to BE a green time to land the base case.
 
-TO BUILD (one lemma per cycle): (1) `green_lt_poolSize` (fresh never green;
-self-contained pre-slice/interval argument); (2) a non-circular
-`frozen_count_of_no_active_below` (no `Regime` needed: `le_domRank_of_not_
-active_below` + `frozen_of_arity_geσ` already has the right shape); (3) the
-`hlt` persistence induction; (4) assemble `regime_of_witness` and the final
-theorem `determinizeE_complete` / the iff with `determinizeE_accepts`.
+TO BUILD (one lemma per cycle): (1) **DONE Oct 1** — `green_lt_poolSize`
+in Completeness.lean: `r ∈ (prune (step nba c x)).green → r < poolSize`.
+Proof: an empty rank-r step entry with r ≥ poolSize is a left child at
+position `2p` with r = poolSize+p; the rank `r` occurs uniquely at `2p`
+(`step_ranks_nodup_gen` + `step_entry_leftChild`); the pruned rank-r entry
+has a nonempty source i whose emission rank ≤ source rank
+(`nonempty_entry_survives_prune_rank_le` + `prune_slice_set_injective` +
+the get/getElem bridge); `slice_rank_source_span` forces i < 2p, and the
+source (left child then, rank poolSize+q ≥ r ⟹ q ≥ p ⟹ i = 2q ≥ 2p, or
+right child, rank < poolSize < r) contradicts.  Uses the D6 distinct fresh
+ranks — this is also where the formalization's choice pays off.
+(2) a non-circular `frozen_all_below_of` (parameter-based: no-active +
+`k < 2|Q|+1` + `k < arity i`; `frozen_of_arity_geσ` already has the right
+shape — `frozen_all_below` itself only uses `hno_small`/`hk_card`/`hlt`,
+not `hk_nred`/`hgreen`); (3) the `hlt` persistence induction: if `k <
+arity i` then every component rank `v < k` survives (`v ∈ img(α̂)` via the
+right child; `v ∉ red` forces `v ∈ img(α̃)`), the count of surviving ranks
+`< k` is exactly `k`, and `normalize_dense_rank_eq_count` + the identity
+`mergeSlice` give the k-entry dense rank `k` at level i+1; base case at a
+green time; (4) assemble `regime_of_witness` and the final theorem
+`determinizeE_complete` / the iff with `determinizeE_accepts`.
