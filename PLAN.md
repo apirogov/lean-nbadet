@@ -302,7 +302,22 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
     merge-spec proof).  Remaining for E2's path arguments: the path-level
     extension corollary (nonempty Δ ⇒ an outgoing edge exists) is now a
     direct consequence (coverage + piece nonemptiness).
-  - **E2 — `good(i)` + `lem:goodpieces` (det:1691–1913).**  `r_i` = the
+  - **E2 — `good(i)` + `lem:goodpieces` (det:1691–1913).**  **PROGRESS
+    (Sep 30, later):** `rank_exists`/`rankIdx`, `BadFrom`, `goodLeft`,
+    `goodSet` + nonemptiness (a); `Regime`; `domRank`-facts;
+    `MergeSpec.grp_lt_of_right` (the k-group has nothing to its right);
+    `rightChild_k_mem_step`, `k_mem_pruned`, `kSlot` + spec (the
+    lineage slot); `leftBound_rank_lt`; `pruneWalk_leading_rank_not_mem`
+    (the leading-empty drop); `exists_nonempty_before_of_rank_k_empty`;
+    `prune_slice_pos_eq_of_set_eq` / `prune_step_pos_eq_of_rank_eq`
+    (uniqueness).  REMAINING (the crux): the **source lemma** — every
+    pruned-slice entry has a source nonempty pre-entry at position `h`
+    with `count(h) = its slice index` and `h ≤ p` for the unique rank
+    position `p` of its rank (the `min`-realization: the emission's rank
+    comes from the held or the trailing, both at positions ≥ the held)
+    ⟹ the right-side no-entry `kSlot < count(p_E)` via
+    `filter_nonempty_position_lt`; then the left-side (leftBound bad-path
+    induction + `l_i ≥ lsibling`), then (b)–(f).  `r_i` = the
     index whose rank is `k` (exists for all `i ≥ i₀`: `k` never red ⟹
     never removed; normalized ranks dense — `normalize_rank_lt_length` +
     density); `l_i` = the maximal bad-path starting index `< r_i`, else
