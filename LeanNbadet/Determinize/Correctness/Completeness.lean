@@ -3488,4 +3488,109 @@ theorem goodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨S, hSpos, fun q hq => good_reach nba hne htotal w R hi hi1 hS hq⟩
 
 
+/-- A finite NBA run segment from `p` to `q` over the levels
+    `base, …, base + len - 1`. -/
+def RunSeg [Fintype Q] (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+    (base len : ℕ) (p q : Q) : Prop :=
+  ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
+    ∧ ∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1))
+
+/-- A finite NBA run segment that VISITS an accepting state. -/
+def RunSegAcc [Fintype Q] (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+    (base len : ℕ) (p q : Q) : Prop :=
+  ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
+    ∧ (∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1)))
+    ∧ ∃ r < len, qs (r + 1) ∈ nba.accept
+
+/-- **Every state of the macro-state at time `t` is reachable from a start
+    state** by a run segment over the first `t` letters (the DAG reverse
+    induction through `pred_of_mem_nextComp`). -/
+lemma reach_from_start [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (t : ℕ)
+    {q : Q} {j : Fin (pipeSeq nba hne htotal w t).comp.arity}
+    (hq : q ∈ (pipeSeq nba hne htotal w t).comp.sets j) :
+    ∃ p ∈ nba.start, RunSeg nba w 0 t p q := by
+  let G : ℕ → Set Q := fun r => {q | ∃ j, q ∈ (pipeSeq nba hne htotal w r).comp.sets j}
+  let RR : ℕ → Q → Q → Prop := fun r p q' => nba.Tr p (w r) q'
+  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
+    intro r q' hq'
+    obtain ⟨j', hj'⟩ := hq'
+    obtain ⟨j, p, hp, htr, -⟩ := pred_of_mem_nextComp nba hne htotal w j' hj'
+    exact ⟨p, ⟨j, hp⟩, htr⟩
+  obtain ⟨pf, hpf0, hpft, hpfIP⟩ := ancestor G RR hR t q ⟨j, hq⟩ 0 (by omega)
+  refine ⟨pf 0, ?_, pf, rfl, hpft, ?_⟩
+  · obtain ⟨j0, hj0⟩ := hpf0
+    exact hj0
+  · intro r hr
+    simpa only [Nat.zero_add] using hpfIP.step r (by omega) hr
+
+section Ck
+
+variable [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+  (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+  (w : Cslib.ωSequence Symbol) {k i₀ : ℕ} (R : Regime nba hne htotal w k i₀)
+
+/-- The `goodpieces` length at a time `(i, hi, hi1)`. -/
+noncomputable def ckLen (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) : ℕ :=
+  (goodpieces nba hne htotal w R hi hi1).choose
+
+lemma ckLen_pos (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) : 0 < ckLen nba hne htotal w R i hi hi1 :=
+  (Classical.choose_spec (goodpieces nba hne htotal w R hi hi1)).1
+
+lemma ckLen_spec (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) {q : Q}
+    (hq : q ∈ goodSet nba hne htotal w k (i + ckLen nba hne htotal w R i hi hi1)
+      (by omega) (R.hlt (i + ckLen nba hne htotal w R i hi hi1) (by omega))) :
+    ∃ p ∈ goodSet nba hne htotal w k i hi1 (R.hlt i hi),
+      RunSegAcc nba w i (ckLen nba hne htotal w R i hi hi1) p q :=
+  (Classical.choose_spec (goodpieces nba hne htotal w R hi hi1)).2 q hq
+
+/-- The checkpoint-time carrier: a time together with its regime proofs. -/
+noncomputable def ckTimesAux (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) :
+    ℕ → {t : ℕ // i₀ ≤ t ∧ 1 ≤ t} :=
+  Nat.rec ⟨i, hi, hi1⟩ (fun _ t =>
+    ⟨t.1 + ckLen nba hne htotal w R t.1 t.2.1 t.2.2, by refine ⟨by omega, by omega⟩⟩)
+
+/-- The checkpoint times: `ts 0 = i`, `ts (j+1) = ts j + ckLen (ts j)`. -/
+noncomputable def ckTimes (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) : ℕ → ℕ :=
+  fun j => (ckTimesAux nba hne htotal w R i hi hi1 j).1
+
+lemma ckTimes_zero (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) :
+    ckTimes nba hne htotal w R i hi hi1 0 = i := rfl
+
+lemma ckTimes_ge (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
+    i₀ ≤ ckTimes nba hne htotal w R i hi hi1 j :=
+  (ckTimesAux nba hne htotal w R i hi hi1 j).2.1
+
+lemma ckTimes_one_le (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
+    1 ≤ ckTimes nba hne htotal w R i hi hi1 j :=
+  (ckTimesAux nba hne htotal w R i hi hi1 j).2.2
+
+lemma ckTimes_succ (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
+    ckTimes nba hne htotal w R i hi hi1 (j + 1)
+      = ckTimes nba hne htotal w R i hi hi1 j
+        + ckLen nba hne htotal w R (ckTimes nba hne htotal w R i hi hi1 j)
+            (ckTimes_ge nba hne htotal w R i hi hi1 j)
+            (ckTimes_one_le nba hne htotal w R i hi hi1 j) := rfl
+
+lemma ckTimes_mono (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
+    ckTimes nba hne htotal w R i hi hi1 j < ckTimes nba hne htotal w R i hi hi1 (j + 1) := by
+  rw [ckTimes_succ]
+  have := ckLen_pos nba hne htotal w R (ckTimes nba hne htotal w R i hi hi1 j)
+    (ckTimes_ge nba hne htotal w R i hi hi1 j) (ckTimes_one_le nba hne htotal w R i hi hi1 j)
+  omega
+
+lemma ckTimes_le_add (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
+    j ≤ ckTimes nba hne htotal w R i hi hi1 j := by
+  induction j with
+  | zero => exact Nat.zero_le _
+  | succ j ih =>
+    rw [ckTimes_succ]
+    have := ckLen_pos nba hne htotal w R (ckTimes nba hne htotal w R i hi hi1 j)
+      (ckTimes_ge nba hne htotal w R i hi hi1 j) (ckTimes_one_le nba hne htotal w R i hi hi1 j)
+    omega
+
+end Ck
+
 end LeanNbadet.Determinize.Completeness

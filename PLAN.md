@@ -882,7 +882,56 @@ or `p 1 = r_{t+1}` (⇒ rank-`k` set on a bad path, contradicting
 - **`goodpieces`**: `∃ S, 0 < S ∧ ∀ q ∈ good(i+S), ∃ p ∈ good(i)` with a
   run segment of length `S` visiting an accepting state.
 
-NEXT: E3 — the checkpoint DAG (`i₀ < i₁ < …` via `goodpieces`), nodes =
-levels 0/`nba.start` then `good(i_j)`, edges = the run segments, and the
-`konig_finite` finale concatenating them into an accepting `ωSequence Q`
-run of the NBA; then WP-C's iff.
+E3 — the checkpoint DAG + König finale (IN PROGRESS, Oct 1):
+
+LANDED: `RunSeg`/`RunSegAcc` (finite run segments, base/len, with and
+without an accepting visit); `reach_from_start` (every macro-state state is
+reachable from a start state — `ancestor` over the whole-slice sets +
+`pred_of_mem_nextComp`); `ckLen` (the `goodpieces` length via
+`Classical.choose`) + positive/spec lemmas; `ckTimes`
+(`ts 0 = i`, `ts (j+1) = ts j + ckLen (ts j)`, as a `Nat.rec` over a
+`{t // i₀ ≤ t ∧ 1 ≤ t}` carrier) + zero/ge/one_le/succ/mono/le_add.
+`Konig.ancestor` made public.
+
+SETTLED DESIGN for the proof (all pieces worked out; the assembly was in
+progress when the session ended):
+1. level sets `G 0 = nba.start`, `G (j+1) = goodSet (ts j)`;
+   relation `RR 0 p q = RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start`,
+   `RR (j+1) p q = RunSegAcc nba w (ts j) (ckLen (ts j)) p q`.
+   Use `if j = 0 then … else …`-defined LOCAL lets with `dsimp only`
+   evaluation lemmas — do NOT define them via `Nat.rec`: a let-bound
+   `Nat.rec` value makes typeclass search (`Set.toFinite`!) and defeq
+   checks get stuck on metavariables.
+2. `konig_finite G RR` with: nonempty (hne / `goodSet_nonempty`), finite
+   (`Set.toFinite`, needing `haveI : Finite Q := Finite.of_fintype Q` in
+   this context), hR from `reach_from_start` (level 0) and `ckLen_spec`
+   (later levels).
+3. `choose` the segment functions (`segFun0` for level 0→1,
+   `segFun j` for level j+1→j+2 with its 0/len/exec/acc properties).
+4. absolute-time `sg : ℕ → ℕ → Q`, `sg 0 = segFun0`,
+   `sg (j+1) m = segFun j (m - ts j)`; execution lemmas `sg_exec0`,
+   `sg_exec`; boundary `sg_bdry0`/`sg_bdry` (segment ends meet the next
+   segment's start at `ts j`).
+5. `segIdx n := Nat.find (∃ j, n ≤ ts j)` with spec/min lemmas and the
+   characterization `segIdx n = j ↔ n ≤ ts j ∧ (j = 0 ∨ ts (j-1) < n)`;
+   the glued `run n := sg (segIdx n) n`.
+6. transitions: case on `n+1 ≤ ts (segIdx n)` (same segment) vs
+   `n = ts (segIdx n)` (boundary, use `sg_bdry` + the next `sg_exec` at
+   its base); acceptance: each `hsegFun_acc j` gives `r < ckLen (ts j)`,
+   and `run (ts j + (r+1)) = segFun j (r+1) ∈ nba.accept`, the times
+   strictly increasing and unbounded (`hts_mono`/`hts_le`), via
+   `Filter.frequently_atTop.mpr` (add `change ∃ᶠ n in atTop, run n ∈ …`
+   first: the goal's sequence is the coerced `ωSequence`).
+GOTCHAS: dependent `rw [hts_succ j'] at hq'` FAILS on the `goodSet` index
+(proof-arg dependency); `simpa only [hts_succ]` also leaves it; use
+`(by simpa …)` only if it fires, else apply the lemma directly with the
+`ts (j+1)`-indexed hypothesis (defeq of `ts (j+1)` with
+`ts j + ckLen (ts j)` makes plain `exact` work in most spots). `omega`
+treats `ts (0+1)` vs `ts 1` and `segIdx n` vs `Nat.find …` as DISTINCT
+atoms — supply arithmetic facts in the same syntactic form (`have hm :
+ts 0 < ts (0+1) := hts_mono 0`) or rewrite first. `convert … using 2` is
+usable on the `sg` goals but `convert` on the huge DAG types can time out.
+`subst` fails on `segIdx n = 0` (not a variable) — use `rw`.
+
+After E3: WP-C's iff (E0 witness + `exists_accepting_run` + the DPA
+acceptance bridge).
