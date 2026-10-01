@@ -1369,4 +1369,110 @@ lemma pruneWalk_append_cons_nonempty (front : PreSlice Q) (e : PreEntry Q)
         { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty,
                   imgAlphaHat := f.r :: ac.imgAlphaHat }
 
+/-- Members of `takeWhile p` satisfy `p` (Bool form). -/
+lemma mem_takeWhile_eq_true {α : Type*} {l : List α} {p : α → Bool} {x : α}
+    (hx : x ∈ l.takeWhile p) : p x = true := by
+  induction l with
+  | nil => simp at hx
+  | cons a as ih =>
+    simp only [List.takeWhile_cons] at hx
+    split at hx
+    · rename_i hp
+      rcases List.mem_cons.mp hx with rfl | hx'
+      · exact hp
+      · exact ih hx'
+    · exact absurd hx (by simp)
+
+/-- **Rank sources:** the pruned entry at the take-count of a nonempty
+    `ps[i]` has rank either `ps[i].r` itself or the rank of an EMPTY entry
+    strictly after `i` (consolidated from the following empty block). -/
+lemma slice_rank_source [Fintype Q] (ps : PreSlice Q)
+    (hpw : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (i : ℕ) (hi : i < ps.length)
+    (hne : (ps.get ⟨i, hi⟩).s.Nonempty)
+    (q : ℕ) (hq : q < (prune ps).slice.length)
+    (hcount : ((ps.take i).filter (·.s.Nonempty)).length = q)
+    (hsets : ((prune ps).slice.get ⟨q, hq⟩).s = (ps.get ⟨i, hi⟩).s) :
+    ((prune ps).slice.get ⟨q, hq⟩).r = (ps.get ⟨i, hi⟩).r
+    ∨ ∃ (j : ℕ) (hj : j < ps.length), i < j ∧ ¬ (ps.get ⟨j, hj⟩).s.Nonempty
+        ∧ (ps.get ⟨j, hj⟩).r = ((prune ps).slice.get ⟨q, hq⟩).r := by
+  -- the prefix ending at `i` leaves `ps[i]` held
+  have hdec : ps = ps.take i ++ (ps.get ⟨i, hi⟩ :: ps.drop (i + 1)) := by
+    conv_lhs => rw [← List.take_append_drop (i + 1) ps]
+    rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
+    simp only [List.cons_append, List.append_assoc]
+    rfl
+  obtain ⟨acc', hacc⟩ := pruneWalk_append_cons_nonempty (ps.take i)
+    (ps.get ⟨i, hi⟩) (ps.drop (i + 1)) none [] ⟨[], [], []⟩ hne
+  -- the empty block after `i` and the trigger
+  set p : PreEntry Q → Bool := fun e => decide (¬ e.s.Nonempty) with hpdef
+  have htak : (ps.drop (i + 1)).takeWhile p ++ (ps.drop (i + 1)).dropWhile p
+      = ps.drop (i + 1) := List.takeWhile_append_dropWhile
+  have hblock : ∀ e ∈ (ps.drop (i + 1)).takeWhile p, ¬ e.s.Nonempty := by
+    intro e he
+    have h1 : p e = true := mem_takeWhile_eq_true he
+    rw [hpdef] at h1
+    exact decide_eq_true_iff.mp (by simpa using h1)
+  have hrest : (ps.drop (i + 1)).dropWhile p = []
+      ∨ ∃ (e : PreEntry Q) (rest' : PreSlice Q),
+          (ps.drop (i + 1)).dropWhile p = e :: rest' ∧ e.s.Nonempty := by
+    rcases hhead : (ps.drop (i + 1)).dropWhile p with _ | ⟨e, rest'⟩
+    · exact Or.inl rfl
+    · refine Or.inr ⟨e, rest', rfl, ?_⟩
+      have h1 := List.head?_dropWhile_not p (ps.drop (i + 1))
+      rw [hhead] at h1
+      simp only [List.head?_cons] at h1
+      rw [hpdef] at h1
+      change decide (¬ e.s.Nonempty) = false at h1
+      exact not_not.mp (decide_eq_false_iff_not.mp h1)
+  -- the emission of `ps[i]`
+  have hem := pruneWalk_held_emission ((ps.drop (i + 1)).takeWhile p)
+    ((ps.drop (i + 1)).dropWhile p) (ps.get ⟨i, hi⟩) acc' hblock hrest
+  obtain ⟨e_out, hmem, hset, hrank⟩ := hem
+  have hmem' : e_out ∈ (prune ps).slice := by
+    show e_out ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse
+    rw [hdec, hacc, ← htak]
+    exact hmem
+  -- identify the slice entry with the emission by its set
+  obtain ⟨p₀, hp₀, hpe₀⟩ := List.mem_iff_getElem.mp hmem'
+  have hseteq : ((prune ps).slice.get ⟨p₀, hp₀⟩).s = ((prune ps).slice.get ⟨q, hq⟩).s := by
+    have h1 : ((prune ps).slice.get ⟨p₀, hp₀⟩).s = e_out.s := congrArg (fun e => e.s) hpe₀
+    rw [h1, hset, hsets]
+  have hp₀q : p₀ = q := prune_slice_pos_eq_of_set_eq ps hpw hp₀ hq hseteq
+  have hqe : (prune ps).slice.get ⟨q, hq⟩ = e_out := by
+    subst hp₀q
+    exact hpe₀
+  have hrankq : ((prune ps).slice.get ⟨q, hq⟩).r
+      = List.minD (ps.get ⟨i, hi⟩).r
+          ((ps.get ⟨i, hi⟩).r :: (((ps.drop (i + 1)).takeWhile p).map (·.r)).reverse) := by
+    rw [hqe]
+    exact hrank
+  -- the minD is the held rank or a block rank
+  have hmem_min : List.minD (ps.get ⟨i, hi⟩).r
+      ((ps.get ⟨i, hi⟩).r :: (((ps.drop (i + 1)).takeWhile p).map (·.r)).reverse)
+      ∈ (ps.get ⟨i, hi⟩).r :: (((ps.drop (i + 1)).takeWhile p).map (·.r)).reverse :=
+    List.minD_mem ..
+  rcases List.mem_cons.mp hmem_min with heq | hmemr
+  · exact Or.inl (by rw [hrankq, heq])
+  · rw [List.mem_reverse] at hmemr
+    obtain ⟨eb, heb, hebr⟩ := List.mem_map.mp hmemr
+    -- the block entry is an empty entry of `ps` after `i`
+    have heb' : eb ∈ ps.drop (i + 1) := (List.takeWhile_sublist _).subset heb
+    obtain ⟨j', hj', hje⟩ := List.mem_drop_iff_getElem.mp heb'
+    have hj : i + 1 + j' < ps.length := by omega
+    refine Or.inr ⟨i + 1 + j', hj, by omega, ?_, ?_⟩
+    · -- empty
+      have hget : (ps.get ⟨i + 1 + j', hj⟩).s = eb.s := by
+        have h1 : ps[(i + 1) + j']'hj = eb := hje
+        rw [List.get_eq_getElem]
+        exact congrArg (fun e => e.s) h1
+      rw [hget]
+      exact hblock eb heb
+    · -- rank = the minD = slice rank
+      have hget : (ps.get ⟨i + 1 + j', hj⟩).r = eb.r := by
+        have h1 : ps[(i + 1) + j']'hj = eb := hje
+        rw [List.get_eq_getElem]
+        exact congrArg (fun e => e.r) h1
+      rw [hget, hebr, ← hrankq]
+
 end LeanNbadet.Determinize.Completeness
