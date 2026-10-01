@@ -1277,4 +1277,40 @@ lemma exists_source_of_filter_getElem [Fintype Q]
         simp only [List.get_cons_succ]
         exact hentry
 
+/-- **Every pruned-slice entry has a nonempty source at position `i`, whose
+    take-filter count is the entry's slice position, with the same set.** -/
+lemma slice_source_count [Fintype Q] (ps : PreSlice Q)
+    (q : ℕ) (hq : q < (prune ps).slice.length) :
+    ∃ (i : ℕ) (hi : i < ps.length),
+      (ps.get ⟨i, hi⟩).s.Nonempty
+      ∧ (ps.get ⟨i, hi⟩).s = ((prune ps).slice.get ⟨q, hq⟩).s
+      ∧ ((ps.take i).filter (·.s.Nonempty)).length = q := by
+  -- the slice's sets are the filtered nonempty sets
+  have hsets : (prune ps).slice.map (·.s) = (ps.filter (·.s.Nonempty)).map (·.s) := by
+    have h := pruneWalk_sets_spec (Q := Q) ps none [] ⟨[], [], []⟩
+    simpa only [prune, List.reverse_nil, List.nil_append, Option.toList_none,
+      List.map_nil] using h
+  have hlen : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
+    have := congrArg List.length hsets
+    simpa only [List.length_map] using this
+  have hq' : q < (ps.filter (·.s.Nonempty)).length := hlen ▸ hq
+  -- get-level equality of the sets
+  have hget : ((prune ps).slice.get ⟨q, hq⟩).s
+      = ((ps.filter (·.s.Nonempty)).get ⟨q, hq'⟩).s := by
+    have h1 : ((prune ps).slice.get ⟨q, hq⟩).s
+        = ((prune ps).slice.map (·.s)).get ⟨q, by simpa only [List.length_map] using hq⟩ := by
+      rw [List.get_eq_getElem, List.get_eq_getElem, List.getElem_map]
+    have h2 : ((ps.filter (·.s.Nonempty)).get ⟨q, hq'⟩).s
+        = ((ps.filter (·.s.Nonempty)).map (·.s)).get
+            ⟨q, by simpa only [List.length_map] using hq'⟩ := by
+      rw [List.get_eq_getElem, List.get_eq_getElem, List.getElem_map]
+    have hmid := List.get_of_eq hsets
+      ⟨q, by simpa only [List.length_map] using hq⟩
+    exact h1.trans (hmid.trans h2.symm)
+  obtain ⟨i, hi, hcount, hnes, hentry⟩ :=
+    exists_source_of_filter_getElem ps q hq'
+  refine ⟨i, hi, hnes, ?_, hcount⟩
+  rw [hentry]
+  exact hget.symm
+
 end LeanNbadet.Determinize.Completeness
