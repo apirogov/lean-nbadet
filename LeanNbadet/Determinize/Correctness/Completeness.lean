@@ -1594,4 +1594,84 @@ lemma merged_lt_k_count_eq {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
     rw [Finset.card_range, List.toFinset_card_of_nodup hnodf, List.length_map] at h1
     exact h1
 
+/-- **Every value below `k` occurs in the pruned step-slice** (the frozen
+    zone): the count is exactly `k`, and the distinct surviving ranks below
+    `k` must then be all of `{0, …, k-1}`. -/
+lemma frozen_all_below [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i₀ i : ℕ}
+    (R : Regime nba hne htotal w k i₀) (hi : i₀ ≤ i) {v : ℕ} (hv : v < k) :
+    ∃ (l : ℕ) (hl : l < (prune (step nba ((pipeSeq nba hne htotal w i).comp)
+        (w i))).slice.length),
+      ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get
+        ⟨l, hl⟩).r = v := by
+  have hi1 : 1 ≤ i := le_trans R.hi₀ hi
+  set sl : PreSlice Q := (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
+    with hsl
+  have hnod : (sl.map (·.r)).Nodup := by
+    rw [hsl]
+    exact prune_ranks_nodup _ (step_ranks_nodup_gen nba _ (w i))
+  have hnodf : ((sl.filter (·.r < k)).map (·.r)).Nodup :=
+    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
+      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < k)) (l := sl)))
+  have hfloor : k ≤ (sl.filter (·.r < k)).length := by
+    have hdom : k ≤ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank :=
+      le_domRank_of_not_active_below _
+        (R.hno_small i hi) (by have := R.hk_card; omega)
+    have har : k ≤ (macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+        w (htrans_of_total nba htotal w) i).comp.arity := by
+      have h := R.hlt i hi
+      change k < (macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+        w (htrans_of_total nba htotal w) i).comp.arity at h
+      omega
+    have hthis := frozen_of_arity_geσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+      w (htrans_of_total nba htotal w) k i hi1 hdom har
+    rw [show (prune (step nba (macroStateSeqσ nba (identityMergeStrategy Q)
+        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i).comp
+        (w i))).slice = sl from by rw [hsl]; rfl] at hthis
+    exact hthis
+  have hcap : (sl.filter (·.r < k)).length ≤ k := by
+    have hcard : ((sl.filter (·.r < k)).map (·.r)).toFinset.card ≤ k := by
+      have hsub : ((sl.filter (·.r < k)).map (·.r)).toFinset ⊆ Finset.range k := by
+        intro x hx
+        rw [Finset.mem_range]
+        obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
+        rw [List.mem_filter] at he
+        exact decide_eq_true_iff.mp he.2
+      have h1 := Finset.card_le_card hsub
+      rwa [Finset.card_range] at h1
+    rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
+    exact hcard
+  have hlen : (sl.filter (·.r < k)).length = k := le_antisymm hcap hfloor
+  have hrange : Finset.range k ⊆ ((sl.filter (·.r < k)).map (·.r)).toFinset := by
+    intro x hx
+    by_contra hcon
+    have hsub : ((sl.filter (·.r < k)).map (·.r)).toFinset ⊆ (Finset.range k).erase x := by
+      intro y hy
+      rw [Finset.mem_erase]
+      refine ⟨?_, ?_⟩
+      · intro hyx
+        exact hcon (hyx ▸ hy)
+      · rw [Finset.mem_range]
+        obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hy)
+        rw [List.mem_filter] at he
+        exact decide_eq_true_iff.mp he.2
+    have hcard2 : ((sl.filter (·.r < k)).map (·.r)).toFinset.card = k := by
+      rw [List.toFinset_card_of_nodup hnodf, List.length_map, hlen]
+    have h1 := Finset.card_le_card hsub
+    rw [hcard2, Finset.card_erase_of_mem hx, Finset.card_range] at h1
+    omega
+  have hvmem : v ∈ ((sl.filter (·.r < k)).map (·.r)).toFinset :=
+    hrange (Finset.mem_range.mpr hv)
+  obtain ⟨e, he, her⟩ := List.mem_map.mp (List.mem_toFinset.mp hvmem)
+  rw [List.mem_filter] at he
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he.1
+  refine ⟨l, ?_, ?_⟩
+  · rw [hsl]
+    exact hl
+  · change (sl.get ⟨l, hl⟩).r = v
+    rw [List.get_eq_getElem, hle]
+    exact her
+
 end LeanNbadet.Determinize.Completeness
