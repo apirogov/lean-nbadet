@@ -702,7 +702,9 @@ lean-nbadet/
         ├── ComponentOf.lean           # preSliceToComponent/msComponentTransition/
         │                              #   transSliceM/initialComponent/priority parity (606)
         ├── Examples.lean              # thesis running example (0 sorries; the
-        │                              #   thesisPruned = expectedPruned bridge awaits WP-EX)
+        │                              #   abstract prune bridge is by hand-trace —
+        │                              #   the computable Exec.lean mirror is the
+        │                              #   machine-checked oracle)
         └── Correctness/
             ├── ProfileTheory.lean     # kcut/profileLEk/profileEqk/profileLT +
             │                          #   profile_stabilizes (pure list theory)
@@ -745,6 +747,15 @@ lean-nbadet/
 
 # Recent landings (compressed record)
 
+- **Oct 1 — WP-C COMPLETE (the main theorem):** `determinizeE_complete`
+  (`lem:dpa_to_nba`) and `determinizeE_accepts_iff`
+  (`L(determinizeE nba) = L(nba)`), via `exists_rank_witness` →
+  `regime_of_witness` (`green_lt_poolSize` + `arity_succ_gt_of`) →
+  `exists_accepting_run`.
+- **Oct 1 — WP-E COMPLETE:** E2 `(d/e/f)` + `goodpieces` (the
+  span-emptiness count bound, left/right no-entry, the uniform unmarked
+  bound, `good_reach`) and E3 `exists_accepting_run` (the checkpoint DAG
+  and the König finale).
 - **Sep 28 — twin purge (7ee47db):** all identity twins (one-line
   `identityMergeStrategy` instantiations) deleted; one σ-general suite
   remains. −364 lines.
