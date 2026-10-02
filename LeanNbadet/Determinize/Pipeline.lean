@@ -655,6 +655,103 @@ def prune (ps : PreSlice Q) [Fintype Q]
               else if k ∈ G then 2 * k else 2 * max 1 k - 1
   ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩
 
+/-- List plumbing (not in det): the minimum-with-default of a nonempty
+    `ℕ`-list is a member.  Shared by the `domRank ∈ A` arguments. -/
+lemma minD_mem_of_ne_nil {d : ℕ} {A : List ℕ} (h : A ≠ []) : A.minD d ∈ A := by
+  cases A with
+  | nil => exact absurd rfl h
+  | cons x xs => exact List.minD_mem (d := d) (x := x) xs
+
+/-- **`prune` component projections** (no `set`-chain needed): each field of
+    `prune ps` in terms of the shared walk result.  Avoids re-running
+    `simp only [prune]` + `set w := pruneWalk …` in every prune-level lemma. -/
+lemma prune_slice (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).slice = (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse := rfl
+
+lemma prune_green (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).green =
+      {n : ℕ | n ∈ ((prune ps).slice.map (·.r)).filter
+        (· ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty)} := rfl
+
+lemma prune_red (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).red =
+      {n : ℕ | n ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.filter
+        (· ∉ (prune ps).slice.map (·.r))} := rfl
+
+lemma prune_domRank (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).domRank =
+      List.minD (2 * Fintype.card Q + 1)
+        (((prune ps).slice.map (·.r)).filter
+            (· ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty)
+          ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.filter
+            (· ∉ (prune ps).slice.map (·.r))) := rfl
+
+lemma prune_priority (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).priority =
+      (if (((prune ps).slice.map (·.r)).filter
+              (· ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty)
+            ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.filter
+              (· ∉ (prune ps).slice.map (·.r))) = [] then
+          2 * ((pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 + 1) + 1
+        else if (prune ps).domRank ∈
+            ((prune ps).slice.map (·.r)).filter
+              (· ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty)
+          then 2 * (prune ps).domRank
+        else 2 * max 1 (prune ps).domRank - 1) := rfl
+
+/-- `sliceRev` grows along `pruneWalk` (new emissions are prepended). -/
+lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
+    ac.sliceRev ⊆ (pruneWalk l held tr ac).sliceRev := by
+  induction l generalizing held tr ac with
+  | nil =>
+    simp only [pruneWalk]
+    cases held with
+    | none => simp
+    | some h =>
+      show ac.sliceRev ⊆ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev)
+      intro x hx
+      exact List.mem_cons_of_mem _ hx
+  | cons e rest ih =>
+    simp only [pruneWalk]
+    by_cases he : e.s.Nonempty
+    · rw [if_pos he]
+      cases held with
+      | none => exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
+      | some h =>
+        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        intro x hx
+        exact h1 (List.mem_cons_of_mem _ hx)
+    · rw [if_neg he]
+      exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
+
+/-- The prune signal list `A = G ++ R` (green then red ranks), named so the
+    `domRank` lemmas need no `set`-chain. -/
+def pruneA (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] : List ℕ :=
+  ((prune ps).slice.map (·.r)).filter
+      (· ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty)
+    ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.filter
+      (· ∉ (prune ps).slice.map (·.r))
+
+/-- `domRank` is the minimum of `pruneA` (with the empty default). -/
+lemma prune_domRank' (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (prune ps).domRank = (pruneA ps).minD (2 * Fintype.card Q + 1) := rfl
+
+/-- Membership in `pruneA` is membership in `green ∪ red`. -/
+lemma mem_pruneA (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (r : ℕ) :
+    r ∈ pruneA ps ↔ r ∈ (prune ps).green ∪ (prune ps).red := by
+  simp only [pruneA, prune_green, prune_red, Set.mem_union, Set.mem_setOf_eq,
+    List.mem_append]
+
 /-- **Walk set-decomposition** (pruned-index→slot order bridge): walking `rest`
     with `held` and accumulator `acc`, the final slice's sets are `acc`'s sets
     (emitted earlier, hence after the new ones once reversed) followed by the

@@ -7,8 +7,10 @@ import Cslib.Computability.Automata.NA.Basic
 including the σ-seam bridges (`mergeSlice_trans_lt_k_get` and the
 merged-normalized rank/count lemmas).
 
-Extracted from `Pipeline.lean` (the WP-R split).  No statement changes —
-pure moves; see PLAN.md § WP-R for the module map.
+## Contents
+- `normalize` (det:434–443) and its dense-rank arithmetic;
+- the σ-seam bridges (`mergeSlice_trans_lt_k_get`, the merged-normalized
+  rank/count lemmas).
 -/
 
 namespace LeanNbadet.Determinize
@@ -1491,28 +1493,8 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
   -- Membership preservation: entries already in acc.sliceRev stay in the result.
   have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
       (ac : PruneWalkResult Q) (x : PreEntry Q),
-      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
-    intro l held tr ac x hx
-    induction l generalizing held tr ac with
-    | nil =>
-      cases held with
-      | none => simp only [pruneWalk]; exact hx
-      | some e => simp only [pruneWalk]; exact List.mem_cons_of_mem _ hx
-    | cons hd tl ih =>
-      simp only [pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
-        cases held with
-        | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
-        | some e =>
-          exact ih (some hd) []
-            { ac with sliceRev := ⟨e.s, (e.r :: tr).minD e.r⟩ :: ac.sliceRev,
-                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
-            (by simp only [List.mem_cons]; exact Or.inr hx)
-      · simp only [↓if_neg hhd]
-        exact ih held (hd.r :: tr)
-          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
-                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev :=
+    fun l held tr ac x hx => sliceRev_subset_pruneWalk l held tr ac hx
   -- The consolidated rank `min(h.r :: trailing)` is `≤ r₀` whenever `r₀ ∈ trailing`.
   have hminD_le : ∀ (tr : List ℕ), r₀ ∈ tr → (h.r :: tr).minD h.r ≤ r₀ := by
     intro tr hr

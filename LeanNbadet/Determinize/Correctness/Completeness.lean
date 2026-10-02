@@ -801,33 +801,10 @@ lemma domRank_mem_green_or_red_of_nonempty (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h : ∃ r, r ∈ (prune ps).green ∪ (prune ps).red) :
     (prune ps).domRank ∈ (prune ps).green ∪ (prune ps).red := by
-  simp only [prune] at h ⊢
-  rcases h with ⟨r, hr⟩
-  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq] at hr
-  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  have hAne : A ≠ [] := by
-    intro hnil
-    rcases hr with hr | hr
-    · have hmem : r ∈ A := List.mem_append_left _ hr
-      rw [hnil] at hmem
-      simp at hmem
-    · have hmem : r ∈ A := List.mem_append_right _ hr
-      rw [hnil] at hmem
-      simp at hmem
-  have hmem : List.minD (2 * Fintype.card Q + 1) A ∈ A := by
-    cases hA : A with
-    | nil => exact absurd hA hAne
-    | cons x xs =>
-      exact List.minD_mem (d := 2 * Fintype.card Q + 1) (x := x) xs
-  rcases List.mem_append.mp hmem with hG | hR
-  · exact Or.inl hG
-  · exact Or.inr hR
+  obtain ⟨r, hr⟩ := h
+  rw [← mem_pruneA] at hr
+  rw [← mem_pruneA, prune_domRank']
+  exact minD_mem_of_ne_nil (fun hnil => by rw [hnil] at hr; simp at hr)
 
 /-- With no active rank at all, the dominating rank is the `A = ∅` default. -/
 lemma domRank_eq_default_of_no_active (ps : PreSlice Q)
@@ -835,22 +812,12 @@ lemma domRank_eq_default_of_no_active (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h : ∀ r, r ∉ (prune ps).green ∪ (prune ps).red) :
     (prune ps).domRank = 2 * Fintype.card Q + 1 := by
-  simp only [prune, Set.mem_union, Set.mem_setOf_eq, not_or] at h ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  have hAe : A = [] := by
-    by_contra hne
-    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ hne
-    rcases List.mem_append.mp hr with hG | hR
-    · exact (h r).1 hG
-    · exact (h r).2 hR
-  show List.minD (2 * Fintype.card Q + 1) A = 2 * Fintype.card Q + 1
-  rw [hAe]
-  simp [List.minD]
+  have hnil : pruneA ps = [] := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    intro r hr
+    exact h r ((mem_pruneA ps r).mp hr)
+  rw [prune_domRank', hnil]
+  rfl
 
 /-- **The dominating rank is at least `k`** when no rank `< k` is active. -/
 lemma le_domRank_of_not_active_below (ps : PreSlice Q)
@@ -1653,15 +1620,6 @@ lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec 
     rw [he]
     exact hl
   omega
-
-/-- The merged ranks are nodup (distinct pruned ranks). -/
-lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
-    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
-    ((mergeSlice ps σ).map (·.r)).Nodup := by
-  rw [mergeSlice_eq, List.map_ofFn, List.nodup_iff_pairwise_ne, List.pairwise_ofFn]
-  intro i j hij hcon
-  exact mergedEntry_rank_ne_of_ne σ h_dist i j (by omega) hcon
 
 /-- **The count of merged ranks below `k` equals `k`** when every value below
     `k` occurs in the (distinct-rank) pre-slice and the threshold is `≥ k`. -/

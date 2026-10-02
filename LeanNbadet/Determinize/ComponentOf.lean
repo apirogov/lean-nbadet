@@ -6,8 +6,10 @@ import Cslib.Computability.Automata.NA.Basic
 # Closing the loop: `preSliceToComponent` (det:445), `msComponentTransition`,
 `transSliceM`, the initial state, and the priority-parity lemmas (det:428–429).
 
-Extracted from `Pipeline.lean` (the WP-R split).  No statement changes —
-pure moves; see PLAN.md § WP-R for the module map.
+## Contents
+- `preSliceToComponent` (det:445) and the component glue;
+- `msComponentTransition` / `transSliceM` (det:1097–1102);
+- the priority-parity lemmas (det:428–429).
 -/
 
 namespace LeanNbadet.Determinize
@@ -339,63 +341,29 @@ lemma not_mem_red_of_mem_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hr : r ∈ (prune ps).green) :
     r ∉ (prune ps).red := by
-  simp only [prune] at hr ⊢
-  rw [Set.mem_setOf_eq] at hr
-  rw [Set.mem_setOf_eq]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
+  rw [prune_green, Set.mem_setOf_eq] at hr
+  rw [prune_red, Set.mem_setOf_eq]
   intro hred
-  have hmem : r ∈ imgAlphaTilde := List.mem_of_mem_filter hr
-  exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
+  exact of_decide_eq_true (List.mem_filter.mp hred).2 (List.mem_of_mem_filter hr)
 
 /-- **Red ranks are never green** (mirror of `not_mem_red_of_mem_green`). -/
 lemma not_mem_green_of_mem_red (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hred : r ∈ (prune ps).red) :
-    r ∉ (prune ps).green := by
-  simp only [prune] at hred ⊢
-  rw [Set.mem_setOf_eq] at hred
-  rw [Set.mem_setOf_eq]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  intro hgreen
-  have hmem : r ∈ imgAlphaTilde := List.mem_of_mem_filter hgreen
-  exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
+    r ∉ (prune ps).green :=
+  fun hgreen => not_mem_red_of_mem_green ps hgreen hred
 
 /-- **The dominating rank is active when any rank is red:** if `r ∈ red`
-    then `A = G ++ R ≠ ∅`, so `domRank = minD A ∈ A = green ∪ red`. -/
+    then `pruneA ≠ []`, so `domRank = minD A ∈ A = green ∪ red`. -/
 lemma domRank_mem_green_or_red_of_red (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hred : r ∈ (prune ps).red) :
     (prune ps).domRank ∈ (prune ps).green ∪ (prune ps).red := by
-  simp only [prune] at hred ⊢
-  rw [Set.mem_setOf_eq] at hred
-  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  set k := A.minD (2 * Fintype.card Q + 1)
-  have hAne : A ≠ [] := by
-    intro hnil
-    have hmem : r ∈ A := List.mem_append_right _ hred
-    rw [hnil] at hmem
-    simp at hmem
-  cases hA : A with
-  | nil => exact absurd hA hAne
-  | cons x xs =>
-    have hmem : List.minD (2 * Fintype.card Q + 1) A ∈ A := by
-      rw [hA]
-      exact List.minD_mem (d := 2 * Fintype.card Q + 1) (x := x) xs
-    rcases List.mem_append.mp hmem with hG | hR
-    · exact Or.inl hG
-    · exact Or.inr hR
+  have hred' : r ∈ pruneA ps := (mem_pruneA ps r).mpr (Or.inr hred)
+  rw [← mem_pruneA, prune_domRank']
+  exact minD_mem_of_ne_nil (fun hnil => by rw [hnil] at hred'; simp at hred')
 
 /-- **Priority in the red case:** if the dominating rank is red, then
     `priority = 2 * max 1 domRank - 1` (odd).  The membership excludes the

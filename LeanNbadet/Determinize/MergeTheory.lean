@@ -5,8 +5,10 @@ import Cslib.Computability.Automata.NA.Basic
 # The general merge (det:1092–1255, WP-M): `MergeSpec`, `mergedEntry`/`mergeSlice`,
 the slot map, the identity spec (M1.4) and the max-collapse strategy (M5.2).
 
-Extracted from `Pipeline.lean` (the WP-R split).  No statement changes —
-pure moves; see PLAN.md § WP-R for the module map.
+## Contents
+- `MergeSpec`, `mergedEntry`, `mergeSlice` (det:1092–1255) and the slot map;
+- the identity/Muller–Schupp, max-collapse (M5.2) and Safra
+  (det:1273–1281) strategies.
 -/
 
 namespace LeanNbadet.Determinize

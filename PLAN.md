@@ -281,6 +281,39 @@ files are touched, then sweep.
   sorries / warnings) and a size report (files, >200-line decls, duplicate
   windows).
 
+### Architectural sweep (Oct 2, after WP-R)
+
+**Done**
+- `prune` projection API (`prune_slice`/`prune_green`/`prune_red`/
+  `prune_domRank`/`prune_priority`) plus named `pruneA`, `prune_domRank'`,
+  `mem_pruneA`, `minD_mem_of_ne_nil` (Pipeline.lean): replaces the
+  `simp only [prune]` + 8-line `set w := …` chain that occurred 17 times.
+  Converted 6 sites (`PruneFacts.domRank_le_of_green/red`,
+  `ComponentOf.not_mem_red_of_mem_green`,
+  `ComponentOf.domRank_mem_green_or_red_of_red`,
+  `Completeness.domRank_mem_green_or_red_of_nonempty` and
+  `domRank_eq_default_of_no_active`).
+- `sliceRev_subset_pruneWalk` moved to Pipeline.lean and reused for the
+  three duplicated `h_preserve` inductions (`PruneFacts` ×2, `Normalize`
+  ×1): ~72 lines removed.
+- Deleted `Completeness.mergeSlice_ranks_nodup` (exact duplicate of the
+  MergeTheory lemma; Completeness now resolves to it).
+- `not_mem_green_of_mem_red` derived from `not_mem_red_of_mem_green`
+  (one-liner).
+- Stale "Extracted from `Pipeline.lean` (the WP-R split)" module headers
+  replaced by `## Contents` maps (R4).
+
+**Open (recorded)**
+- 11 remaining `set w := pruneWalk …` preambles → mechanical conversion to
+  the `prune*` API, one lemma per build.
+- `KNeverRedCtx` structure to replace the seven repeatedly-written `kres*`
+  telescopes of the WP-R family (would also let `k_never_red_res` /
+  `k_never_redσ_lt_pool` split their chains without giant binder lists).
+- Reviewed, not worth abstracting: the three `*_subset_pruneWalk`
+  accumulator inductions (a generic field-tracker statement would be less
+  natural than the three proofs); residual 6-line duplicate windows are
+  `def`-vs-proof skeletons or the preambles above.
+
 ### Dead-code candidates (P4 input)
 
 Intentional API/demos — do NOT delete: `safraStrategy`, `determinizeG_accepts`,

@@ -6,8 +6,10 @@ import Cslib.Computability.Automata.NA.Basic
 # Pipeline invariants: prune survival/absorption, non-emptiness, order
 preservation, the G-phase helpers, and the σ seam floors.
 
-Extracted from `Pipeline.lean` (the WP-R split).  No statement changes —
-pure moves; see PLAN.md § WP-R for the module map.
+## Contents
+- prune survival/absorption and emptiness facts;
+- order preservation of the surviving `.s` sequence;
+- the G-phase helpers and the σ seam floors.
 -/
 
 namespace LeanNbadet.Determinize
@@ -105,33 +107,8 @@ lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
   -- Helper: pruneWalk preserves elements already in acc.sliceRev
   have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
       (ac : PruneWalkResult Q) (x : PreEntry Q),
-      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
-    intro l held tr ac x hx
-    induction l generalizing held tr ac with
-    | nil =>
-      simp only [pruneWalk]
-      cases held with
-      | none => exact hx
-      | some e =>
-        simp only [List.mem_cons]
-        exact Or.inr hx
-    | cons hd tl ih =>
-      simp only [pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
-        cases held with
-        | none =>
-          exact ih (some hd) []
-            { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
-        | some h =>
-          exact ih (some hd) []
-            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
-                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
-            (by simp only [List.mem_cons]; exact Or.inr hx)
-      · simp only [↓if_neg hhd]
-        exact ih held (hd.r :: tr)
-          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
-                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev :=
+    fun l held tr ac x hx => sliceRev_subset_pruneWalk l held tr ac hx
   -- Helper: held non-empty entries are emitted
   have h_held : ∀ (l : PreSlice Q) (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q),
       h.s.Nonempty → ∃ e' ∈ (pruneWalk l (some h) tr ac).sliceRev, e'.s = h.s := by
@@ -215,33 +192,8 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
   -- Helper: pruneWalk preserves elements already in acc.sliceRev (rank unchanged).
   have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
       (ac : PruneWalkResult Q) (x : PreEntry Q),
-      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev := by
-    intro l held tr ac x hx
-    induction l generalizing held tr ac with
-    | nil =>
-      simp only [pruneWalk]
-      cases held with
-      | none => exact hx
-      | some e =>
-        simp only [List.mem_cons]
-        exact Or.inr hx
-    | cons hd tl ih =>
-      simp only [pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
-        cases held with
-        | none =>
-          exact ih (some hd) []
-            { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
-        | some h =>
-          exact ih (some hd) []
-            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
-                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
-            (by simp only [List.mem_cons]; exact Or.inr hx)
-      · simp only [↓if_neg hhd]
-        exact ih held (hd.r :: tr)
-          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
-                     imgAlphaHat := hd.r :: ac.imgAlphaHat } hx
+      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev :=
+    fun l held tr ac x hx => sliceRev_subset_pruneWalk l held tr ac hx
   -- Helper: held non-empty entries are emitted with rank ≤ held.r.
   have h_held : ∀ (l : PreSlice Q) (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q),
       h.s.Nonempty → ∃ e' ∈ (pruneWalk l (some h) tr ac).sliceRev,
@@ -451,18 +403,9 @@ lemma domRank_le_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).green) :
     (prune ps).domRank ≤ r := by
-  simp only [prune] at hr ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set slice := w.sliceRev.reverse with hslice
-  set imgAlphaTilde := slice.map (·.r) with himg
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
-  set A := G ++ R with hA
-  set k := A.minD (2 * Fintype.card Q + 1) with hk
-  rw [Set.mem_setOf_eq] at hr
-  have hGA : r ∈ A := List.mem_append_left _ hr
-  rw [hk]
-  exact List.minD_le_of_mem _ A r hGA
+  rw [prune_green, Set.mem_setOf_eq] at hr
+  rw [prune_domRank]
+  exact List.minD_le_of_mem _ _ r (List.mem_append_left _ hr)
 
 /-- **Dominating rank is at most any red rank:** If `r` is red
     (i.e. `r ∈ R`), then `domRank = minD (2|Q|+1) (G ++ R) ≤ r`, since `r ∈ R → r ∈ G ++ R`
@@ -472,18 +415,9 @@ lemma domRank_le_of_red (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).red) :
     (prune ps).domRank ≤ r := by
-  simp only [prune] at hr ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set slice := w.sliceRev.reverse with hslice
-  set imgAlphaTilde := slice.map (·.r) with himg
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
-  set A := G ++ R with hA
-  set k := A.minD (2 * Fintype.card Q + 1) with hk
-  rw [Set.mem_setOf_eq] at hr
-  have hRA : r ∈ A := List.mem_append_right _ hr
-  rw [hk]
-  exact List.minD_le_of_mem _ A r hRA
+  rw [prune_red, Set.mem_setOf_eq] at hr
+  rw [prune_domRank]
+  exact List.minD_le_of_mem _ _ r (List.mem_append_right _ hr)
 
 /-- **Red ranks are exactly the `img(α̂)` ranks that did not survive. -/
 lemma red_iff (ps : PreSlice Q)
@@ -2618,33 +2552,6 @@ lemma List.minD_le_of_mem_gen (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) 
   | nil => exact absurd hr (by simp)
   | cons x xs =>
     exact List.minD_le_of_mem d (x :: xs) r hr
-
-/-- `sliceRev` grows along `pruneWalk` (new emissions are prepended). -/
-lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) :
-    ac.sliceRev ⊆ (pruneWalk l held tr ac).sliceRev := by
-  induction l generalizing held tr ac with
-  | nil =>
-    simp only [pruneWalk]
-    cases held with
-    | none => simp
-    | some h =>
-      show ac.sliceRev ⊆ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev)
-      intro x hx
-      exact List.mem_cons_of_mem _ hx
-  | cons e rest ih =>
-    simp only [pruneWalk]
-    by_cases he : e.s.Nonempty
-    · rw [if_pos he]
-      cases held with
-      | none => exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
-      | some h =>
-        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
-        intro x hx
-        exact h1 (List.mem_cons_of_mem _ hx)
-    · rw [if_neg he]
-      exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
 
 /-- **Trailing absorption:** if `r ∈ tr` while a non-empty `h` is held, then
     eventually an emitted entry has rank `≤ r` (namely, `h`'s consolidated
