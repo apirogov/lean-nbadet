@@ -760,6 +760,25 @@ theorem mergeSlice_bridge_gen [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EM
   funext j
   exact mergedEntryE_bridge ps σ j
 
+/-- **Bridge (stage 4, common prefix): after `step` and `prune`, the
+    executable slice/priority map to the abstract ones.**  Shared by the
+    identity and generic transition bridges. -/
+lemma prune_step_slice_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    (pruneE (stepE δ F cE x)).slice.map toPre
+        = (prune (step nba c x) (dec := dec)).slice
+      ∧ (pruneE (stepE δ F cE x)).priority
+        = (prune (step nba c x) (dec := dec)).priority := by
+  have hs := step_bridge δ hδ F hF c cE h hpool x
+  have hp := prune_bridge dec (stepE δ F cE x)
+  rw [hs] at hp
+  exact ⟨congrArg PruneResult.slice hp, congrArg PruneResult.priority hp⟩
+
 /-- **Bridge (stage 4, transition): the full executable transition computes
     `step → prune → merge (identity) → normalize`**, with the emitted priority
     equal to the abstract `prune`'s priority.  `hpos` is the transition
@@ -777,15 +796,7 @@ theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
           (identityMergeSpec (prune (step nba c x) (dec := dec)).slice
             (prune (step nba c x) (dec := dec)).domRank hpos)) ∧
     (transitionE δ F cE x).2 = (prune (step nba c x) (dec := dec)).priority := by
-  have hs := step_bridge δ hδ F hF c cE h hpool x
-  have hp := prune_bridge dec (stepE δ F cE x)
-  rw [hs] at hp
-  have hslice : (pruneE (stepE δ F cE x)).slice.map toPre
-      = (prune (step nba c x) (dec := dec)).slice :=
-    congrArg PruneResult.slice hp
-  have hprio : (pruneE (stepE δ F cE x)).priority
-      = (prune (step nba c x) (dec := dec)).priority :=
-    congrArg PruneResult.priority hp
+  obtain ⟨hslice, hprio⟩ := prune_step_slice_bridge δ hδ F hF c cE h hpool x dec
   have hneE : 0 < (pruneE (stepE δ F cE x)).slice.length := by
     by_contra h0
     rw [not_lt, Nat.le_zero] at h0
@@ -1137,15 +1148,7 @@ theorem transition_bridge_gen [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symb
     (transitionGE δ F cE x σE).1.map toPre
       = normalize (mergeSlice ((pruneE (stepE δ F cE x)).slice.map toPre) σE.toMergeSpec)
     ∧ (transitionGE δ F cE x σE).2 = (prune (step nba c x) (dec := dec)).priority := by
-  have hs := step_bridge δ hδ F hF c cE h hpool x
-  have hp := prune_bridge dec (stepE δ F cE x)
-  rw [hs] at hp
-  have hslice : (pruneE (stepE δ F cE x)).slice.map toPre
-      = (prune (step nba c x) (dec := dec)).slice :=
-    congrArg PruneResult.slice hp
-  have hprio : (pruneE (stepE δ F cE x)).priority
-      = (prune (step nba c x) (dec := dec)).priority :=
-    congrArg PruneResult.priority hp
+  obtain ⟨hslice, hprio⟩ := prune_step_slice_bridge δ hδ F hF c cE h hpool x dec
   have hm := mergeSlice_bridge_gen (pruneE (stepE δ F cE x)).slice σE
   have hn := normalize_bridge (mergeSliceGE (pruneE (stepE δ F cE x)).slice σE)
   constructor

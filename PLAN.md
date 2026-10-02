@@ -236,8 +236,18 @@ files are touched, then sweep.
 - **P0 — Guardrails.** Fix the 7 warnings in `Completeness.lean`
   (`push_neg`→`push Not` ×3, unused simp arg, unused `hneE`, two style
   lints); record this audit.  [this edit]
-- **P1 — Dedup (no moves).** Items (1) and (2) now; decide (3)/(4) by
-  attempting the generic derivation of `dpRun_corr`; (5)/(6) in P4.
+- **P1 — Dedup (no moves).** DONE (08f8c62).  (1) `grp_surj_of`;
+  (2) `normalizeE_rank_lt_length` derived via `normalize_bridge`, mirror
+  helper deleted; (3)/(4) identity packaging derived from the generic
+  theorems through the new Exec bridges (`toPre_inj`,
+  `mergeSliceGE_identity`, `mergeSliceGEOpt_identity`,
+  `nextSliceGE_identity`, `dtrG_identity`, `dprioG_identity`,
+  `determinizeG_identity`); `componentCorr_transSliceM_identity` deleted;
+  transition-bridge step/prune prefix factored into
+  `prune_step_slice_bridge`.  Residual 8-line windows: import lists,
+  def-vs-proof walk skeletons, and one 6-line `rcases` block in
+  `ComponentOf`/`Completeness` (sharing would need an unnatural
+  abstraction); no action.
 - **P2 — Proof size, in place.** WP-R `k_never_redσ` first (the dominant
   item), then the rest of the >200 table, then the review band.  No file
   moves while a proof is being cut.
