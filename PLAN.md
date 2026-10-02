@@ -236,11 +236,17 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   `EMergeStrategy` interface (identity + max-collapse; the identity spec is
   provably `identityMergeSpec` by `rfl`), and the generic automaton
   `determinizeG` (`mergeSliceGEOpt`/`nextSliceGE`/`dtrG`/`dprioG`) with
-  `determinizeG_spec`.  REMAINING for full parity: transfer
-  `determinizeE_accepts` to non-identity strategies via a
-  strategy-compatibility bridge to the abstract `MergeStrategy.choose`
-  consumed by `nba_to_dpaσ` (identity: `rfl`; max-collapse: coarsest-
-  partition uniqueness).
+  `determinizeG_spec`.  **Language level DONE (Oct 1, stage 4):**
+  `StrategyCorr` (the strategy-compatibility relation on merged slices),
+  `componentCorr_transSliceM_gen`/`dpRun_corr_G` (the generic run
+  correspondence), `prioSeq_eq_pipeline_G`, and **`determinizeG_accepts`**:
+  for any `StrategyCorr`-compatible pair, the NBA's language is accepted by
+  `determinizeG`.  The identity pair is discharged (`strategyCorr_identity`).
+  REMAINING for a concrete non-identity instance: prove
+  `StrategyCorr maxCollapseEMergeStrategy (maxCollapseStrategy Q)` (the
+  executable greedy equals the abstract `maxCollapseSpec`: coarsest-
+  partition uniqueness) and, for Safra, first an executable Safra spec
+  (the abstract `safraStrategy` is noncomputable).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;

@@ -55,12 +55,15 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
 - **Hygiene (WP-R):** the 1515-line `k_never_redσ` proof still contains two
   un-extracted internal blocks (7)/(8); pure refactoring, no statement
   changes.
-- **Exec mirror generality:** the executable mirror is now GENERIC over
-  merge strategies (`EMergeSpec`/`EMergeStrategy`, `determinizeG`,
-  `determinizeG_spec`), with identity and executable max-collapse
-  instances; the acceptance theorem `determinizeE_accepts` is stated for
-  the identity strategy, and transferring it to non-identity strategies
-  needs a compatibility bridge to the abstract `MergeStrategy` (optional).
+- **Exec mirror generality:** the executable mirror is generic over merge
+  strategies (`EMergeSpec`/`EMergeStrategy`, `determinizeG`,
+  `determinizeG_spec`), and the language theorem `determinizeG_accepts`
+  holds for any pair satisfying `StrategyCorr` (identity discharged:
+  `strategyCorr_identity`).  A concrete NON-identity instance (max-collapse)
+  additionally needs `StrategyCorr maxCollapseEMergeStrategy
+  (maxCollapseStrategy Q)` — the executable greedy vs the abstract
+  `maxCollapseSpec` (coarsest-partition uniqueness); Safra needs an
+  executable spec first.
 - **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), so `thesisPruned =
   expectedPruned` is not a `decide` theorem — the computable `Exec.lean`
