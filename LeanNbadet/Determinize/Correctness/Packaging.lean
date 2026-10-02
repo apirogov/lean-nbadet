@@ -333,7 +333,7 @@ structure StrategyCorr [DecidableEq Q] (σs : EMergeStrategy Q) (σsAbs : MergeS
       (ps : PreSlice Q) (kA : ℕ) (GA : Set ℕ) (hA : 0 < ps.length),
     ps = psE.map toPre → kA = kE → GA = {n : ℕ | n ∈ GE} →
     mergeSlice ps (σsAbs.choose ps kA GA hA)
-      = mergeSlice (psE.map toPre) (σs.choose psE kE hE).toMergeSpec
+      = mergeSlice (psE.map toPre) (σs.choose psE kE GE hE).toMergeSpec
 
 /-- The `determinizeG` transition slice is the generic transition's slice. -/
 lemma determinizeG_tr_slice [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
@@ -349,7 +349,7 @@ lemma determinizeG_tr_slice [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
               (componentOfE c.1 c.2) x)).slice
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).domRank hposE)).1 := by
+              (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE)).1 := by
   dsimp only [determinizeG, dtrG, nextSliceGE, mergeSliceGEOpt, transitionGE]
   rw [dif_pos hposE]
 
@@ -423,7 +423,7 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
       σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
         (componentOfE psN hprN) (w n))).slice
         (pruneE (stepE (succImage nba) (acceptE nba)
-          (componentOfE psN hprN) (w n))).domRank hposE with hσE
+          (componentOfE psN hprN) (w n))).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE psN hprN) (w n))).green hposE with hσE
     have hb1 := (transition_bridge_gen (succImage nba)
       (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
       cN (componentOfE psN hprN) hcorrN hpoolN (w n)
@@ -527,6 +527,19 @@ lemma strategyCorr_identity [DecidableEq Q] :
     simp only [identityMergeStrategy]
     rw [mergeSlice_identity, identityEMergeSpec_toMergeSpec, mergeSlice_identity]
 
+/-- **The Safra strategies are compatible.**  The executable grouping is
+    exactly the abstract Safra grouping on represented slices (their
+    boundary-cut predicates agree, hence so do the group labels). -/
+theorem strategyCorr_safra [DecidableEq Q] :
+    StrategyCorr (safraEMergeStrategy Q) (safraStrategy Q) where
+  compat := by
+    intro psE kE GE hE ps kA GA hA hps hk hG
+    subst hps
+    apply mergeSlice_congr_grp
+    intro i
+    show safraGrpFun (psE.map toPre) kA GA (i : ℕ) = safraGrpFunE psE kE GE (i : ℕ)
+    rw [safraGrpFunE_eq, ← hk, ← hG]
+
 /-- **WP-EX (g), language level: `determinizeG` accepts the NBA's language**
     for any compatible strategy pair.  The generic mirror of
     `determinizeE_accepts`. -/
@@ -554,5 +567,17 @@ theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbo
     obtain ⟨i₀, hi₀⟩ := hno p hp
     obtain ⟨i, hi, hpi⟩ := (Filter.frequently_atTop.mp hfreq) i₀
     exact hi₀ i hi (by rw [← hprio i]; exact hpi)
+
+/-- **Executable Safra determinization accepts the NBA's language.** -/
+theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+      (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w :=
+  determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
+    strategyCorr_safra htotal w haccept
 
 end LeanNbadet.Determinize.Packaging

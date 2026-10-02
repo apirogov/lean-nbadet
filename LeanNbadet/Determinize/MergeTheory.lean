@@ -138,6 +138,47 @@ lemma mergeSlice_getElem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   have hjo : (j : ℕ) < (List.ofFn (mergedEntry ps σ)).length := hj
   exact List.getElem_ofFn hjo
 
+/-- `mergeSlice` depends only on the group-label function. -/
+lemma mergeSlice_congr_grp {k₁ k₂ : ℕ} {ps : PreSlice Q}
+    (σ₁ : MergeSpec ps k₁) (σ₂ : MergeSpec ps k₂)
+    (h : ∀ i : Fin ps.length, σ₁.grp i = σ₂.grp i) :
+    mergeSlice ps σ₁ = mergeSlice ps σ₂ := by
+  have hmax : σ₁.grpMax = σ₂.grpMax := h _
+  rw [mergeSlice_eq, mergeSlice_eq]
+  apply List.ext_getElem
+  · simp only [List.length_ofFn, hmax]
+  · intro j hj1 hj2
+    rw [List.getElem_ofFn, List.getElem_ofFn]
+    unfold mergedEntry
+    congr 1
+    · ext q
+      simp only [Set.mem_iUnion]
+      constructor
+      · rintro ⟨i, hi⟩
+        refine ⟨i, ?_⟩
+        by_cases hc : σ₁.grp i = j
+        · rw [if_pos hc] at hi
+          rw [if_pos (by rw [← h i]; exact hc)]
+          exact hi
+        · rw [if_neg hc] at hi
+          exact absurd hi (by simp)
+      · rintro ⟨i, hi⟩
+        refine ⟨i, ?_⟩
+        by_cases hc : σ₂.grp i = j
+        · rw [if_pos hc] at hi
+          rw [if_pos (by rw [h i]; exact hc)]
+          exact hi
+        · rw [if_neg hc] at hi
+          exact absurd hi (by simp)
+    · congr 1
+      ext x
+      constructor
+      · rintro ⟨i, hi, hx⟩
+        exact ⟨i, by rw [← h i]; exact hi, hx⟩
+      · rintro ⟨i, hi, hx⟩
+        exact ⟨i, by rw [h i]; exact hi, hx⟩
+
+
 /-- Membership in a merged group's set. -/
 lemma mem_mergedEntry_s {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (j : Fin (σ.grpMax + 1)) (q : Q) :

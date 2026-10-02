@@ -48,7 +48,12 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
   `determinizeE` packaged at the automaton level.
 - Merge strategies: identity (Muller–Schupp), maximal collapse, and the
   Safra emulation (`safraStrategy`) all instantiate the `MergeStrategy`
-  interface and plug into the σ-general soundness suite by type.
+  interface and plug into the σ-general soundness suite by type.  The
+  identity and Safra strategies have computable mirrors with proven
+  `StrategyCorr` (`strategyCorr_identity`, `strategyCorr_safra`), hence
+  language-level theorems (`determinizeE_accepts`, `determinizeSafra_accepts`);
+  max-collapse is computable (`maxCollapseEMergeStrategy`) but its
+  `StrategyCorr` is still open.
 
 **Known gaps (optional, not needed for the theorem):**
 
@@ -58,12 +63,11 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
 - **Exec mirror generality:** the executable mirror is generic over merge
   strategies (`EMergeSpec`/`EMergeStrategy`, `determinizeG`,
   `determinizeG_spec`), and the language theorem `determinizeG_accepts`
-  holds for any pair satisfying `StrategyCorr` (identity discharged:
-  `strategyCorr_identity`).  A concrete NON-identity instance (max-collapse)
-  additionally needs `StrategyCorr maxCollapseEMergeStrategy
-  (maxCollapseStrategy Q)` — the executable greedy vs the abstract
-  `maxCollapseSpec` (coarsest-partition uniqueness); Safra needs an
-  executable spec first.
+  holds for any pair satisfying `StrategyCorr` (identity and Safra
+  discharged: `strategyCorr_identity`, `strategyCorr_safra`).  The one
+  remaining concrete instance is max-collapse: it needs `StrategyCorr
+  maxCollapseEMergeStrategy (maxCollapseStrategy Q)` — the executable greedy
+  vs the abstract `maxCollapseSpec` (coarsest-partition uniqueness).
 - **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), so `thesisPruned =
   expectedPruned` is not a `decide` theorem — the computable `Exec.lean`

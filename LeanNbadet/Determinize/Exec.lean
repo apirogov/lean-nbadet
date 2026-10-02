@@ -27,7 +27,14 @@ The bridge theorems connecting `stepE`/`pruneE`/… to the abstract
 `transition_bridge` (identity) and `transition_bridge_gen` (general
 `EMergeSpec`, with the executable max-collapse strategy and
 `determinizeG`).  Language correctness of the packaged automata lives in
-`Correctness/Packaging.lean` (`determinizeE_accepts`, `determinizeG_accepts`).
+`Correctness/Packaging.lean` (`determinizeE_accepts`, `determinizeG_accepts`,
+`determinizeSafra_accepts`).
+
+The general merge interface (`EMergeSpec`/`EMergeStrategy`) has three
+computable instances: identity, max-collapse (`bannedAt`/`maxCollapseGrp`),
+and Safra (`safraStartE`/`safraCutE`/`safraGrpFunE`/`safraEMergeSpec`, with
+`ex_safra_grp`/`ex_safra_merge` checking the grouping on the worked
+example).  Their `StrategyCorr` proofs live in `Packaging.lean`.
 -/
 
 namespace LeanNbadet.Determinize.Exec
@@ -1359,11 +1366,11 @@ def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMer
 
 /-- An executable merge strategy: a total choice of `EMergeSpec`. -/
 structure EMergeStrategy (Q : Type*) where
-  choose : (ps : ESlice Q) → (k : ℕ) → 0 < ps.length → EMergeSpec ps k
+  choose : (ps : ESlice Q) → (k : ℕ) → (G : List ℕ) → 0 < ps.length → EMergeSpec ps k
 
 /-- The identity (Muller–Schupp) executable strategy. -/
 def identityEMergeStrategy : EMergeStrategy Q where
-  choose ps k hne :=
+  choose ps k _G hne :=
     { ps_ne := hne
     , grp := fun i => (i : ℕ)
     , mono := fun i j hij => hij
@@ -1374,20 +1381,238 @@ def identityEMergeStrategy : EMergeStrategy Q where
 
 /-- The max-collapse executable strategy (the coarsest admissible grouping). -/
 def maxCollapseEMergeStrategy : EMergeStrategy Q where
-  choose ps k hne := maxCollapseEMergeSpec ps k hne
+  choose ps k _G hne := maxCollapseEMergeSpec ps k hne
 
 /-- The identity executable spec is the abstract identity spec. -/
-lemma identityEMergeSpec_toMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
-    (identityEMergeStrategy.choose ps k hne).toMergeSpec
+lemma identityEMergeSpec_toMergeSpec (ps : ESlice Q) (k : ℕ) {G : List ℕ} (hne : 0 < ps.length) :
+    (identityEMergeStrategy.choose ps k G hne).toMergeSpec
       = identityMergeSpec (ps.map toPre) k (by simpa using hne) := rfl
+
+/-- Executable Safra subtree start (mirror of `safraStart`). -/
+def safraStartE (ps : ESlice Q) (l : Fin ps.length) : ℕ :=
+  let js : List ℕ :=
+    (((List.range (l : ℕ)).attach).filter
+      (fun j => (ps.get ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩).r
+        ≤ (ps.get l).r)).map (·.1)
+  if js = [] then 0 else js.foldr max 0 + 1
+
+/-- Executable green predicate. -/
+def safraGreenE (k : ℕ) (G : List ℕ) (r : ℕ) : Prop := r ∈ G ∧ k ≤ r
+
+/-- Executable Safra cut predicate. -/
+def safraCutE (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) : Prop :=
+  ¬ ∃ l : Fin ps.length, safraGreenE k G (ps.get l).r
+    ∧ safraStartE ps l ≤ b - 1 ∧ b ≤ (l : ℕ)
+
+/-- Boolean decision of `safraCutE` (computable). -/
+def safraCutEB (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) : Bool :=
+  !(List.any (List.finRange ps.length) (fun l =>
+      G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ)))
+
+/-- The rank projection commutes with mapping `toPre` (Nat index). -/
+lemma map_toPre_getElem (ps : ESlice Q) (i : Fin ps.length)
+    (h : i.1 < (ps.map toPre).length) :
+    ((ps.map toPre)[i.1]'h).r = (ps.get i).r := by
+  simp only [List.getElem_map, List.get_eq_getElem, toPre]
+
+/-- The rank projection commutes with mapping `toPre` (Fin index). -/
+lemma map_toPre_get (ps : ESlice Q) (i : Fin ps.length)
+    (h : i.1 < (ps.map toPre).length) :
+    ((ps.map toPre)[(⟨i.1, h⟩ : Fin (ps.map toPre).length)]).r = (ps.get i).r := by
+  show ((ps.map toPre).get ⟨i.1, h⟩).r = (ps.get i).r
+  simp only [List.get_eq_getElem, List.getElem_map, toPre]
+
+/-- The executable start agrees with the abstract start on represented slices. -/
+lemma safraStartE_eq (ps : ESlice Q) (l : Fin ps.length)
+    (l' : Fin (ps.map toPre).length) (hl : (l' : ℕ) = (l : ℕ)) :
+    safraStartE ps l = safraStart (ps.map toPre) l' := by
+  have hl' : l' = ⟨(l : ℕ), by rw [List.length_map]; exact l.isLt⟩ := Fin.ext hl
+  subst hl'
+  have hjs : (((List.range (l : ℕ)).attach).filter
+        (fun j => (ps.get ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩).r
+          ≤ (ps.get l).r)).map (·.1)
+      = (((List.range (l : ℕ)).attach).filter
+        (fun j => ((ps.map toPre)[j.1]'(by
+            have h := List.mem_range.mp j.2
+            rw [List.length_map]
+            omega)).r
+          ≤ ((ps.map toPre)[(⟨(l : ℕ), by rw [List.length_map]; exact l.isLt⟩ :
+              Fin (ps.map toPre).length)]).r)).map
+          (·.1) := by
+    apply congrArg (List.map Subtype.val)
+    apply List.filter_congr
+    intro j hj
+    rw [decide_eq_decide]
+    constructor
+    · intro h
+      rw [map_toPre_getElem ps ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩
+          (by have h' := List.mem_range.mp j.2; rw [List.length_map]; omega),
+        map_toPre_get ps l (by rw [List.length_map]; exact l.isLt)]
+      exact h
+    · intro h
+      rw [← map_toPre_getElem ps ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩
+          (by have h' := List.mem_range.mp j.2; rw [List.length_map]; omega),
+        ← map_toPre_get ps l (by rw [List.length_map]; exact l.isLt)]
+      exact h
+  dsimp only [safraStartE, safraStart]
+  rw [hjs]
+
+/-- The executable cut predicate agrees with the abstract cut. -/
+lemma safraCutE_iff (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) :
+    safraCutE ps k G b ↔ safraCut (ps.map toPre) k {n : ℕ | n ∈ G} b := by
+  unfold safraCutE safraCut safraGreenE safraGreen
+  constructor
+  · rintro h ⟨lA, hgA, hsA, hbA⟩
+    apply h
+    refine ⟨⟨lA.1, lt_of_lt_of_eq lA.2 (List.length_map (f := toPre))⟩,
+      ?_, ?_, ?_⟩
+    · rw [map_toPre_get ps ⟨lA.1, lt_of_lt_of_eq lA.2 (List.length_map (f := toPre))⟩
+        (by simpa using lA.2)] at hgA
+      simpa only [Set.mem_setOf_eq] using hgA
+    · rw [safraStartE_eq ps _ lA rfl]
+      exact hsA
+    · exact hbA
+  · rintro h ⟨l, hg, hs, hb⟩
+    apply h
+    refine ⟨⟨l.1, by rw [List.length_map]; exact l.2⟩, ?_, ?_, ?_⟩
+    · rw [← map_toPre_get ps l (by rw [List.length_map]; exact l.2)] at hg
+      simpa only [Set.mem_setOf_eq] using hg
+    · rw [← safraStartE_eq ps l ⟨l.1, by rw [List.length_map]; exact l.2⟩ rfl]
+      exact hs
+    · exact hb
+
+/-- Boolean cut decision reflects the executable cut predicate. -/
+lemma safraCutEB_eq_true_iff (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) :
+    safraCutEB ps k G b = true ↔ safraCutE ps k G b := by
+  have hanyP : List.any (List.finRange ps.length)
+      (fun l => G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ)) = true
+      ↔ ∃ l : Fin ps.length, safraGreenE k G (ps.get l).r
+          ∧ safraStartE ps l ≤ b - 1 ∧ b ≤ (l : ℕ) := by
+    rw [List.any_eq_true]
+    constructor
+    · rintro ⟨x, -, hp⟩
+      simp only [Bool.and_eq_true, List.contains_iff_mem, Nat.ble_eq] at hp
+      exact ⟨x, ⟨⟨hp.1.1.1, hp.1.1.2⟩, hp.1.2, hp.2⟩⟩
+    · rintro ⟨x, hg, hs, hb⟩
+      refine ⟨x, List.mem_finRange x, ?_⟩
+      simp only [Bool.and_eq_true, List.contains_iff_mem, Nat.ble_eq]
+      exact ⟨⟨⟨hg.1, hg.2⟩, hs⟩, hb⟩
+  have hb : (Bool.not (List.any (List.finRange ps.length)
+      (fun l => G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ))) = true)
+      ↔ ¬ (List.any (List.finRange ps.length)
+      (fun l => G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ)) = true) := by
+    cases List.any (List.finRange ps.length)
+      (fun l => G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ)) <;> simp
+  unfold safraCutE
+  rw [show safraCutEB ps k G b = Bool.not (List.any (List.finRange ps.length)
+      (fun l => G.contains (ps.get l).r && Nat.ble k (ps.get l).r
+        && Nat.ble (safraStartE ps l) (b - 1) && Nat.ble b (l : ℕ))) from rfl,
+    hb, hanyP]
+
+/-- The executable Safra group-label recursion: `grp i = #{cut boundaries ≤ i}`. -/
+def safraGrpFunE (ps : ESlice Q) (k : ℕ) (G : List ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => safraGrpFunE ps k G n + (if safraCutEB ps k G (n + 1) then 1 else 0)
+
+@[simp] lemma safraGrpFunE_zero (ps : ESlice Q) (k : ℕ) (G : List ℕ) :
+    safraGrpFunE ps k G 0 = 0 := rfl
+
+@[simp] lemma safraGrpFunE_succ (ps : ESlice Q) (k : ℕ) (G : List ℕ) (n : ℕ) :
+    safraGrpFunE ps k G (n + 1)
+      = safraGrpFunE ps k G n + (if safraCutEB ps k G (n + 1) then 1 else 0) := rfl
+
+/-- The executable Safra group label. -/
+def safraGrpE (ps : ESlice Q) (k : ℕ) (G : List ℕ) (i : Fin ps.length) : ℕ :=
+  safraGrpFunE ps k G (i : ℕ)
+
+/-- The executable group-label recursion computes the abstract one. -/
+lemma safraGrpFunE_eq (ps : ESlice Q) (k : ℕ) (G : List ℕ) (n : ℕ) :
+    safraGrpFunE ps k G n = safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [safraGrpFunE_succ, safraGrpFun_succ, ih]
+    congr 1
+    by_cases h : safraCut (ps.map toPre) k {m : ℕ | m ∈ G} (n + 1)
+    · have hE : safraCutE ps k G (n + 1) := (safraCutE_iff ps k G (n + 1)).mpr h
+      rw [if_pos ((safraCutEB_eq_true_iff ps k G (n + 1)).mpr hE), if_pos h]
+    · have hE : ¬ safraCutE ps k G (n + 1) :=
+        fun hc => h ((safraCutE_iff ps k G (n + 1)).mp hc)
+      rw [if_neg (fun hc => hE ((safraCutEB_eq_true_iff ps k G (n + 1)).mp hc)), if_neg h]
+
+/-- The Safra emulation merge spec (executable). -/
+def safraEMergeSpec (ps : ESlice Q) (k : ℕ) (G : List ℕ)
+    (hne : 0 < ps.length) : EMergeSpec ps k where
+  ps_ne := hne
+  grp := safraGrpE ps k G
+  mono := fun i j hij => by
+    show safraGrpFunE ps k G (i : ℕ) ≤ safraGrpFunE ps k G (j : ℕ)
+    rw [safraGrpFunE_eq, safraGrpFunE_eq]
+    exact safraGrpFun_mono (ps.map toPre) k {m : ℕ | m ∈ G} (i : ℕ) (j : ℕ) hij
+  start0 := rfl
+  noSkip := fun i h => by
+    show safraGrpFunE ps k G ((i : ℕ) + 1) ≤ safraGrpFunE ps k G (i : ℕ) + 1
+    rw [safraGrpFunE_succ]
+    split <;> omega
+  lt_k_single := fun l hlk i hig => by
+    by_cases hil : (i : ℕ) = (l : ℕ)
+    · exact hil
+    rcases Nat.lt_or_ge (i : ℕ) (l : ℕ) with hlt | hge
+    · have higA : safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (i : ℕ)
+          = safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (l : ℕ) := by
+        rw [← safraGrpFunE_eq, ← safraGrpFunE_eq]
+        exact hig
+      have hnc : ¬ safraCut (ps.map toPre) k {m : ℕ | m ∈ G} (l : ℕ) :=
+        safraGrpFun_no_cut (ps := ps.map toPre) (k := k) (G := {m : ℕ | m ∈ G})
+          (b := (i : ℕ)) (l : ℕ) (by omega) higA (l : ℕ) (by omega) (by omega)
+      have hkr := k_le_rank_of_not_cut_self (ps := ps.map toPre) (k := k)
+        (G := {m : ℕ | m ∈ G}) (b := (l : ℕ)) (by rw [List.length_map]; exact l.isLt) hnc
+      rw [map_toPre_getElem ps l (by rw [List.length_map]; exact l.isLt)] at hkr
+      have hlk' : (ps.get l).r < k := hlk
+      omega
+    · have higA : safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (l : ℕ)
+          = safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (i : ℕ) := by
+        rw [← safraGrpFunE_eq, ← safraGrpFunE_eq]
+        exact hig.symm
+      have hnc : ¬ safraCut (ps.map toPre) k {m : ℕ | m ∈ G} ((l : ℕ) + 1) :=
+        safraGrpFun_no_cut (ps := ps.map toPre) (k := k) (G := {m : ℕ | m ∈ G})
+          (b := (l : ℕ)) (i : ℕ) (by omega) higA ((l : ℕ) + 1) (by omega) (by omega)
+      have hkr := k_lt_rank_of_not_cut_succ (ps := ps.map toPre) (k := k)
+        (G := {m : ℕ | m ∈ G}) (b := (l : ℕ)) (by rw [List.length_map]; exact l.isLt) hnc
+      rw [map_toPre_getElem ps l (by rw [List.length_map]; exact l.isLt)] at hkr
+      have hlk' : (ps.get l).r < k := hlk
+      omega
+  eq_k_right := fun l hlk i hli hig => by
+    have higA : safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (l : ℕ)
+        = safraGrpFun (ps.map toPre) k {m : ℕ | m ∈ G} (i : ℕ) := by
+      rw [← safraGrpFunE_eq, ← safraGrpFunE_eq]
+      exact hig.symm
+    have hnc : ¬ safraCut (ps.map toPre) k {m : ℕ | m ∈ G} ((l : ℕ) + 1) :=
+      safraGrpFun_no_cut (ps := ps.map toPre) (k := k) (G := {m : ℕ | m ∈ G})
+        (b := (l : ℕ)) (i : ℕ) (by omega) higA ((l : ℕ) + 1) (by omega) (by omega)
+    have hkr := k_lt_rank_of_not_cut_succ (ps := ps.map toPre) (k := k)
+      (G := {m : ℕ | m ∈ G}) (b := (l : ℕ)) (by rw [List.length_map]; exact l.isLt) hnc
+    rw [map_toPre_getElem ps l (by rw [List.length_map]; exact l.isLt)] at hkr
+    have hlk' : (ps.get l).r = k := hlk
+    omega
+
+/-- The executable Safra strategy. -/
+def safraEMergeStrategy (Q : Type*) : EMergeStrategy Q where
+  choose ps k G hne := safraEMergeSpec ps k G hne
+
 
 /-! ## WP-EX (g): the generic automaton `determinizeG` -/
 
 /-- Merge with a strategy on a possibly-empty slice (the empty case needs no
     spec and merges to the empty slice). -/
-def mergeSliceGEOpt [DecidableEq Q] (ps : ESlice Q) (k : ℕ) (σs : EMergeStrategy Q) :
+def mergeSliceGEOpt [DecidableEq Q] (ps : ESlice Q) (k : ℕ) (G : List ℕ) (σs : EMergeStrategy Q) :
     ESlice Q :=
-  if h : 0 < ps.length then mergeSliceGE ps (σs.choose ps k h) else []
+  if h : 0 < ps.length then mergeSliceGE ps (σs.choose ps k G h) else []
 
 /-- One generic slice-to-slice executable transition (with the strategy). -/
 def nextSliceGE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
@@ -1395,7 +1620,7 @@ def nextSliceGE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (x : Symbol) :
     { ps' : ESlice Q // ∀ i : Fin ps'.length, (ps'.get i).r < ps'.length } × ℕ :=
   let pr := pruneE (stepE δ F (componentOfE ps h) x)
-  ⟨⟨normalizeE (mergeSliceGEOpt pr.slice pr.domRank σs),
+  ⟨⟨normalizeE (mergeSliceGEOpt pr.slice pr.domRank pr.green σs),
     normalizeE_rank_lt_length_fin _⟩, pr.priority⟩
 
 /-- The generic executable transition function. -/
@@ -1449,14 +1674,14 @@ theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
             (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
                 (componentOfE c.1 c.2) x)).slice
               (pruneE (stepE (succImage nba) (acceptE nba)
-                (componentOfE c.1 c.2) x)).domRank hposE).toMergeSpec) := by
+                (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE).toMergeSpec) := by
   have ht := transition_bridge_gen (succImage nba)
     (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
     cAbs (componentOfE c.1 c.2) hc hpool x dec
     (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
       (componentOfE c.1 c.2) x)).slice
       (pruneE (stepE (succImage nba) (acceptE nba)
-        (componentOfE c.1 c.2) x)).domRank hposE)
+        (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE)
   constructor
   · show (nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).2
       = (prune (step nba cAbs x) (dec := dec)).priority
@@ -1469,10 +1694,37 @@ theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
               (componentOfE c.1 c.2) x)).slice
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).domRank hposE).toMergeSpec)
+              (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE).toMergeSpec)
     rw [nextSliceGE]
     dsimp only
     simp only [mergeSliceGEOpt, dif_pos hposE]
     exact ht.1
+
+/-! ### The executable Safra strategy on the worked example
+
+The example's pruned slice is `[({2},6),({1},2),({3},1),({5},5),({4},3),({0},0)]`
+with green `{1,5}` and dominating rank `1`.  The green ranks span one subtree
+over the first three positions, so they form one group and the rest are
+singletons. -/
+
+/-- The Safra group labels on the example: one group of three, then
+    singletons. -/
+theorem ex_safra_grp :
+    (List.finRange (pruneE (stepE exδ exF exInit ())).slice.length).map
+        (fun i => safraGrpE (pruneE (stepE exδ exF exInit ())).slice
+          (pruneE (stepE exδ exF exInit ())).domRank
+          (pruneE (stepE exδ exF exInit ())).green i) = [0, 0, 0, 1, 2, 3] := by
+  decide
+
+/-- The Safra merge of the example: the first three positions merge into
+    one group, the rest stay singletons. -/
+theorem ex_safra_merge :
+    (mergeSliceGE (pruneE (stepE exδ exF exInit ())).slice
+        (safraEMergeSpec (pruneE (stepE exδ exF exInit ())).slice
+          (pruneE (stepE exδ exF exInit ())).domRank
+          (pruneE (stepE exδ exF exInit ())).green (by decide))).map
+        (fun e => (e.s, e.r))
+      = [({2, 1, 3}, 1), ({5}, 5), ({4}, 3), ({0}, 0)] := by
+  decide
 
 end LeanNbadet.Determinize.Exec

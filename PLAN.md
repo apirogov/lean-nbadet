@@ -93,9 +93,15 @@ generic lemmas before adding (block 5 needed none).
   `groupEnd_spec`/`maxGrp_spec_ge`/`maxGrp_spec_lt`, then `mergeSlice`
   equality (it depends only on `grp`).  This gives the concrete
   non-identity instance of `determinizeG_accepts`.
-- **Executable Safra** — `safraStrategy` (MergeTheory:1104) is
-  noncomputable; needs a computable `EMergeSpec` mirror + its
-  `StrategyCorr`.
+- **Executable Safra — DONE (Oct 2).**  `safraStartE`/`safraCutE`/
+  `safraCutEB`/`safraGrpFunE`/`safraGrpE`/`safraEMergeSpec`/
+  `safraEMergeStrategy` (Exec.lean, all computable; `#eval`-checked on the
+  worked example by `ex_safra_grp`/`ex_safra_merge`).  Cut/start bridges
+  (`safraStartE_eq`, `safraCutE_iff`, `safraGrpFunE_eq`) connect them to the
+  abstract `safraStart`/`safraCut`/`safraGrpFun`; `mergeSlice_congr_grp`
+  (MergeTheory) then gives `StrategyCorr safraEMergeStrategy (safraStrategy
+  Q)` (`strategyCorr_safra`, Packaging) and the language theorem
+  `determinizeSafra_accepts`.
 - **Differential testing** against an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443) as a second
   oracle — optional; the thesis example remains the primary check.
@@ -178,7 +184,8 @@ Intentional API/demos — do NOT delete: `safraStrategy`,
   `filter_lt_length_ge_of_dense`,
   `normalize_dense_rank_strictly_lt_of_missing`.
 - `MergeTheory`: `mergedEntry_rank_eq_k`, `safraGrpFun_zero`,
-  `safraCovered_of_not_cut`.
+  `safraCovered_of_not_cut` (the latter two superseded by the executable
+  `safraGrpFunE_zero`/`safraCutE_iff` routes).
 - `ComponentOf`: `preSliceToComponent_rank_eq`,
   `preSliceToComponent_parent_def`, `three_le_priority_of_green_red_empty`,
   `all_nonempty_of_red_empty`.
@@ -256,8 +263,9 @@ Result: `Ŝ_i := ⋃_{j∈I_i} S̃_j`, `α̌(i) := min{α̃(j) | j ∈ I_j}`.
 (`identityMergeStrategy`, all singletons); maximal collapse
 (`maxCollapseStrategy`, the coarsest partition); Safra emulation
 (`safraStrategy`, intervals spanning complete green-rank subtrees).
-All three exist as abstract strategies; identity + executable max-collapse
-exist as `EMergeStrategy`s.
+All three exist as abstract strategies; identity, executable max-collapse,
+and executable Safra exist as `EMergeStrategy`s (identity and Safra have
+their `StrategyCorr`; max-collapse's is open).
 
 **Consequences consumed downstream:** entries stay pairwise disjoint /
 nonempty; `< k` entries are singleton with same set/rank (C1); the slot map
