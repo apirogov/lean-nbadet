@@ -41,9 +41,15 @@ the witness→regime bridge `green_lt_poolSize:2641`,
 
 ### WP-R — `k_never_redσ` extraction (pure hygiene; no statement changes)
 
-`Soundness.lean`.  **Progress Oct 2:** the whole case `k < poolSize` block is
-now `k_never_redσ_lt_pool` (1353 lines) and `k_never_redσ` itself is 105
-lines (was 1411).  Earlier blocks 1–6 are extracted:
+`Soundness.lean`.  **Progress Oct 2:** `k_never_redσ` is 105 lines (was 1411); the case
+`k < poolSize` is `k_never_redσ_lt_pool` (1353 → 699 lines) and its
+residual kill is now `k_never_red_res` (725 lines: ~85 binder lines + the
+641-line body).  The key enabler is the `kres*` abbrev family
+(`kresStep`/`kresSlice`/`kresSpec`/`kresMerged`/`kresNorm`): binder types
+stay small (seconds instead of heartbeat timeouts), and a
+`simp only [kresStep, …] at *` at the body start restores the original
+syntactic atoms so `omega` still sees its hypotheses.  Earlier blocks 1–6
+are extracted:
 - block 1 survivor floor → `k_never_red_survivor_gt`;
 - block 2 RC rank → `k_never_red_rc_rank`;
 - block 3 absorber → `k_never_red_absorb` + positional split
@@ -54,19 +60,16 @@ lines (was 1411).  Earlier blocks 1–6 are extracted:
 - block 6 landing engine → `k_never_red_landing`; block 7-partial generic
   slice lemma `exists_max_nonempty_le`.
 
-Next split of `k_never_redσ_lt_pool` (internal line map, in-body indents):
-- setup facts (3539–3936, ~400 lines): `ps_i`/`hdom`, the rank-`k` entry
-  `e_k = RC(j₀)`, the run entry `e*`/`ρ(i+1)` landing, `n_s`, the merged
-  slot chain `hu_s_val`/`hMk`, profile facts `h_fact3`/`h_meq`/`h_mi_*`,
-  and the slot `B`;
-- `h_case2` (3937–4010, 74 lines) — already ∀-shaped;
-- `h_res` (4011–4671, 661 lines) — the residual kill; extraction boundary
-  is its explicit ∀-statement; 33 enclosing fvars: `pos_i`, `pos_i1`,
-  `n_s`/`hn_s`/`hn_s_eq`, `he_s_s`, `hne_star`, `h_hat_not`, `hlen_step`,
-  `h_pr_nodup`, `hne`, `h_arityσ`, `hM_inj`, `hu_s_val`, `hfin_eq`, `hMk`,
-  `h_dist`, `h_at`, `h_at_i1`, `h_fact3`, `h_meq`, `h_land_lt_k`,
-  `h_mi_prof`, `B`, `hB_rank`, `hB_slot_lt`, `hB_r`, `hn_n`, `hrank_c`,
-  `hpool_le`, `hklt`, `h_gt?`;
+Remaining split of `k_never_redσ_lt_pool` (now 699 lines):
+- setup facts (~400 lines): extract in 2–3 pieces, same abbrev+unfold
+  technique (the facts flow into `omega`, so the unfold-at-body-start is
+  required);
+- `h_case2` (74 lines) and the tail (`h_res3` + `hRCB` split, ~190 lines):
+  extract as `k_never_red_case2` / `k_never_red_tail` with the same
+  telescope style;
+- `k_never_red_res` (725) is still over budget: its 641-line body needs a
+  second-level split along its own seams (the `Nat.lt_or_ge`/slot-case
+  branches), reusing its existing telescope as the context.
 - tail (4672–4863, ~190 lines): `h_res3` + the `hRCB` split (consumes
   `h_res` + `h_dropσ`).
 

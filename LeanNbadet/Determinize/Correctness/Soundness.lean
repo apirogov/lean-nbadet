@@ -3504,6 +3504,759 @@ private lemma k_never_red_survivor_gt
     omega
   · omega
 
+/-- Factorized step slice (keeps binder types small). -/
+private noncomputable abbrev kresStep (nba : NA.Buchi Q Symbol) [Fintype Q] (σs : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) (i : ℕ) : PreSlice Q :=
+  (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
+private noncomputable abbrev kresSlice (nba : NA.Buchi Q Symbol) [Fintype Q] (σs : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) (i : ℕ) : PreSlice Q :=
+  (prune (kresStep nba σs ms0 w htrans i)).slice
+private noncomputable abbrev kresSpec (nba : NA.Buchi Q Symbol) [Fintype Q] (σs : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) (i : ℕ)
+    (hne : 0 < (kresSlice nba σs ms0 w htrans i).length) :=
+  stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne
+private noncomputable abbrev kresMerged (nba : NA.Buchi Q Symbol) [Fintype Q] (σs : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) (i : ℕ)
+    (hne : 0 < (kresSlice nba σs ms0 w htrans i).length) : PreSlice Q :=
+  mergeSlice (kresSlice nba σs ms0 w htrans i) (kresSpec nba σs ms0 w htrans i hne)
+private noncomputable abbrev kresNorm (nba : NA.Buchi Q Symbol) [Fintype Q] (σs : MergeStrategy Q)
+    (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) (i : ℕ)
+    (hne : 0 < (kresSlice nba σs ms0 w htrans i).length) : PreSlice Q :=
+  normalize (kresMerged nba σs ms0 w htrans i hne)
+
+/-- **The k-never-red residual kill (WP-R block 7, extracted from
+    `k_never_redσ_lt_pool`):** a witness `v'` strictly right of `e*`'s pruned
+    slot with rank `< kcutLast` is impossible — the `< k` landing `z` on the
+    new σ-path is the ψ-image of a `< k` old-chain member, which lies
+    root-side of `B`, so its slot exceeds `σ(t) = v'`, contradicting `z ≤ v'`. -/
+private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k i : ℕ) (i₀ : ℕ) (hi₀_pos : 1 ≤ i₀)
+    (hstable : ∀ i ≥ i₀, profileEqk k
+      (profileAtσ nba σs w haccept ms0 hinit htrans i)
+      (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)))
+    (hdom_ev : ∀ i ≥ i₀, k ≤ (prune (kresStep nba σs ms0 w htrans i)).domRank)
+    (hfrozen_ev : ∀ i ≥ i₀ - 1, k ≤
+      (List.filter (fun e => e.r < k) (kresSlice nba σs ms0 w htrans i)).length)
+    (h_step3_4 : ∀ i ≥ i₀, k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
+    (hi : i ≥ i₀)
+    (pos_i : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
+    (pos_i1 : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity)
+    (n_s : ℕ)
+    (hn_s : n_s < (kresSlice nba σs ms0 w htrans i).length)
+    (h_hat_not : k ∉ List.map (fun x => x.r) (kresSlice nba σs ms0 w htrans i))
+    (h_pr_nodup : (List.map (fun x => x.r) (kresSlice nba σs ms0 w htrans i)).Nodup)
+    (hne : 0 < (kresSlice nba σs ms0 w htrans i).length)
+    (h_arityσ : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity =
+      (kresNorm nba σs ms0 w htrans i hne).length)
+    (hM_inj : ∀ (a b : ℕ) (ha : a < (kresMerged nba σs ms0 w htrans i hne).length)
+      (hb : b < (kresMerged nba σs ms0 w htrans i hne).length),
+      a ≠ b → (kresMerged nba σs ms0 w htrans i hne)[a].r ≠
+        (kresMerged nba σs ms0 w htrans i hne)[b].r)
+    (hMk : k ∉ List.map (fun x => x.r) (kresMerged nba σs ms0 w htrans i hne))
+    (h_dist : ∀ (a b : ℕ) (ha : a < (kresSlice nba σs ms0 w htrans i).length)
+      (hb : b < (kresSlice nba σs ms0 w htrans i).length), a ≠ b →
+      ((kresSlice nba σs ms0 w htrans i)[a]'ha).r ≠
+        ((kresSlice nba σs ms0 w htrans i)[b]'hb).r)
+    (hu_s_val : ↑(mergeSlotOf (kresSpec nba σs ms0 w htrans i hne) ⟨n_s, hn_s⟩)
+      = (kresSpec nba σs ms0 w htrans i hne).grp ⟨n_s, hn_s⟩)
+    (hfin_eq : ↑(mergeSlotOf (kresSpec nba σs ms0 w htrans i hne) ⟨n_s, hn_s⟩) = (pos_i1 : ℕ))
+    (h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1) =
+      rankProfile (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1)
+    (h_fact3 : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)) ≤
+      ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1))
+    (h_meq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) =
+      kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)))
+    (h_land_lt_k : ∀ (v' : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity), ↑pos_i1 < ↑v' →
+      ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank v') <
+        kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) →
+        ∃ z, ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z) ∈
+            rankProfile (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 ∧
+          ↑z ≤ ↑v' ∧ ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z) < k)
+    (h_mi_prof : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) ∈
+      profileAtσ nba σs w haccept ms0 hinit htrans i)
+    (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
+    (hB_rank : ↑((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B) =
+      kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
+    (hn_n : (pos_i1 : ℕ) < (kresNorm nba σs ms0 w htrans i hne).length)
+    (hrank_c : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ) =
+      ((kresNorm nba σs ms0 w htrans i hne)[(pos_i1 : ℕ)]'hn_n).r)
+    (hpool_le : k ≤ (macroStateSeqσ nba σs ms0 w htrans i).poolSize)
+    (hklt : k < (macroStateSeqσ nba σs ms0 w htrans i).poolSize)
+    (h_at' : profileAtσ nba σs w haccept ms0 hinit htrans i =
+      rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i)
+    (hB_slot_lt : 2*(B:ℕ)+1 < (kresStep nba σs ms0 w htrans i).length)
+    (hB_r : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).r =
+      kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
+    (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
+    : ∀ (t : ℕ), (ht : t < (kresStep nba σs ms0 w htrans i).length) →
+      (htle : t ≤ 2*(B:ℕ)+1) →
+      (htne : ((kresStep nba σs ms0 w htrans i)[t]'ht).s.Nonempty) →
+      ∀ n_v : ℕ, (hnv : n_v < (kresSlice nba σs ms0 w htrans i).length) →
+      (hnslt : n_s < n_v) →
+      (hrle : ((kresSlice nba σs ms0 w htrans i)[n_v]'hnv).r ≤
+        kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) →
+      (hset : ((kresSlice nba σs ms0 w htrans i)[n_v]'hnv).s =
+        ((kresStep nba σs ms0 w htrans i)[t]'ht).s) →
+      False := by
+  intro t ht htle htne n_v hnv hnslt hrle hset
+  simp only [kresStep, kresSlice, kresSpec, kresMerged, kresNorm] at *
+  have hps_disj := step_pairwise_disjoint nba
+    (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
+  have hdom_i : k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).domRank := hdom_ev i hi
+  have hfz := hfrozen_ev i (by omega)
+  -- (0) every value < k occurs as a pruned raw (frozen surjectivity
+  --     through the merged-frozen bridge at i-1)
+  have h_arity_ge : k ≤ (macroStateSeqσ nba σs ms0 w htrans i).comp.arity := by
+    have har := macroStateSeqσ_poolSize_eq_arity nba σs ms0 w htrans i (by omega)
+    rw [har]
+    have hfz := hfrozen_ev i (by omega)
+    have h2 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice.filter (fun e => e.r < k)).length
+        ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice.length := List.length_filter_le _ _
+    have h3 := normalize_length (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+    omega
+  have h_val : ∀ v : ℕ, v < k →
+      v ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice.map (·.r) :=
+    pruned_ranks_dense_of_lt_k nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k hdom_i
+      h_arity_ge
+      (macroStateSeqσ_rank_density nba σs ms0 w htrans i (by omega))
+  -- the merged slot of n_v and the canonical bounds
+  have huv_bnd : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ⟨n_v, hnv⟩
+      < (normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))).length := by
+    have h1 := (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n_v, hnv⟩).isLt
+    have h2 := normalize_length (mergeSlice (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
+    rw [mergeSlotOf_val] at h1
+    omega
+  have huv_bnd2 : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)
+      < (normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))).length := huv_bnd
+  have hubnd : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)
+      < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)).length :=
+    (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n_v, hnv⟩).isLt
+  have hgrp_s : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ) :=
+    hu_s_val.symm.trans (hfin_eq)
+  -- pos_i1 < the merged slot of n_v (the same-group case dies by
+  -- the drop chain: everything collapses onto mᵢ, which the
+  -- missing-k drop / missing-k membership kills)
+  have huv_gt : (pos_i1 : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ⟨n_v, hnv⟩ := by
+    by_contra hle
+    have hmono := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).mono ⟨n_s, hn_s⟩ ⟨n_v, hnv⟩ (Nat.le_of_lt hnslt)
+    have heq : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).grp ⟨n_v, hnv⟩ = (pos_i1 : ℕ) := by omega
+    have hbnd : (pos_i1 : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)).length := by
+      have h1 := pos_i1.isLt
+      have h2 := h_arityσ
+      have h3 := normalize_length (mergeSlice (prune (step nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
+      have h4 := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)
+      omega
+    have hpos_bnd : (pos_i1 : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).grpMax + 1 := by
+      have h4 := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)
+      omega
+    have hinf := mergedEntry_rank_le_of_grp' (stepMergeSpec nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne) ⟨n_v, hnv⟩
+      ⟨(pos_i1 : ℕ), hpos_bnd⟩ heq
+    have hME_p := congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+      ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbnd)
+    have hE1 : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)))[(pos_i1 : ℕ)]'hn_n).r
+        ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r :=
+      normalize_dense_rank_le (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)) (pos_i1 : ℕ) hbnd hM_inj
+    have hE2 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r
+        ≤ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_v]'hnv).r := by
+      rw [hME_p]
+      exact hinf
+    have hf3c := h_fact3
+    rw [hrank_c] at hf3c
+    have hme' := h_meq
+    rcases Nat.lt_or_ge k (kcutLast k (profileAtσ nba σs w haccept ms0 hinit
+        htrans i)) with hmik | hmike
+    · have hME_p2 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r
+        = (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r :=
+        congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
+          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+          ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbnd)
+      have hdrop2 := normalize_dense_rank_le_of_missing
+        (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)) hM_inj (pos_i1 : ℕ) hbnd _ hME_p2 k (by omega) hMk
+      omega
+    · have hm_eq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) = k := by
+        have hge := h_step3_4 i hi
+        omega
+      have hmemk : k ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice.map (·.r) :=
+        List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice[n_v]'hnv), List.getElem_mem hnv, by omega⟩
+      exact h_hat_not hmemk
+  -- the rank at the merged slot of n_v is < mᵢ
+  have hchain_v : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
+      (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
+        Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
+      = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r := by
+    have h1c := macroTransition_rank_eq_r nba (macroStateSeqσ nba σs ms0 w htrans i)
+      (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))
+      (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩)
+    have h2c : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
+        (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
+          Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
+        = ((macroTransition nba (macroStateSeqσ nba σs ms0 w htrans i) (w i) σs
+          (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).comp.rank
+          (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩) : ℕ) := rfl
+    have h3c : ((transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
+        (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).get
+        (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩ : Fin
+          (transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
+            (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).length)).r
+        = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r := rfl
+    exact h2c.trans (h1c.trans h3c)
+  have hNv : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r
+      ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r :=
+    normalize_dense_rank_le (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))
+      (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ) hubnd hM_inj
+  have hMv1 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
+      = (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩⟩).r :=
+    congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+      ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩⟩ hubnd)
+  have hMv : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
+      ≤ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n_v]'hnv).r := by
+    rw [hMv1]
+    exact mergedEntry_rank_le_of_grp' (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n_v, hnv⟩
+      ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n_v, hnv⟩⟩
+      (mergeSlotOf_val (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n_v, hnv⟩).symm
+  have hrle' : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
+      (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
+        Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
+      < kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+    rw [hchain_v]
+    rcases Nat.lt_or_ge ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_v]'hnv).r
+        (kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) with hlt | hge
+    · omega
+    · rcases Nat.lt_or_ge k (kcutLast k (profileAtσ nba σs w haccept ms0 hinit
+          htrans i)) with hmik | hmike
+      · by_cases hklt : k < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+              (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
+        · have hdropv := normalize_dense_rank_le_of_missing
+            (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne)) hM_inj
+            (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+              (w i) σs hne) ⟨n_v, hnv⟩ : ℕ) hubnd
+            ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+              (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r rfl k hklt hMk
+          omega
+        · omega
+      · have hm_eq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) = k := by
+          have hge2 := h_step3_4 i hi
+          omega
+        have hmemk : k ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))).slice.map (·.r) :=
+          List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i))).slice[n_v]'hnv), List.getElem_mem hnv, by omega⟩
+        exact absurd hmemk h_hat_not
+  -- (1) the landing
+  obtain ⟨z, hz_mem, hz_le, hz_rk⟩ := h_land_lt_k
+    (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
+      Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity)
+    huv_gt hrle'
+  have hzle' : (z : ℕ) ≤ (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ⟨n_v, hnv⟩ := hz_le
+  have hz_lenM : (z : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne)).length := by
+    have h1 := z.isLt
+    have h2 := h_arityσ
+    have h3 := normalize_length (mergeSlice (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
+    omega
+  have hz_nlen : (z : ℕ) < (normalize (mergeSlice (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))).length := by
+    have h1 := z.isLt
+    have h2 := h_arityσ
+    omega
+  have hrank_z : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+      = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne)))[(z : ℕ)]'hz_nlen).r := by
+    have h1c := macroTransition_rank_eq_r nba (macroStateSeqσ nba σs ms0 w htrans i)
+      (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))
+      (⟨(z : ℕ), hz_nlen⟩)
+    have h2c : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+        = ((macroTransition nba (macroStateSeqσ nba σs ms0 w htrans i) (w i) σs
+          (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).comp.rank
+          (⟨(z : ℕ), hz_nlen⟩) : ℕ) := rfl
+    have h3c : ((transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
+        (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).get
+        (⟨(z : ℕ), hz_nlen⟩ : Fin (transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).length)).r
+        = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne)))[(z : ℕ)]'hz_nlen).r := rfl
+    exact h2c.trans (h1c.trans h3c)
+  -- (2σ) z's merged raw is < k (the merged-frozen bridge)
+  have hz_raw_lt : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(z : ℕ)]'hz_lenM).r < k := by
+    by_contra hcon
+    have h1 : k ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(z : ℕ)]'hz_lenM).r := Nat.not_lt.mp hcon
+    have hfzM := merged_frozen_of_pruned k
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+      hdom_i h_pr_nodup hfz
+    have h2 := normalize_dense_rank_ge_of_frozen (mergeSlice (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
+      k (z : ℕ) hz_lenM h1 hfzM
+    rw [← hrank_z] at h2
+    omega
+  -- (3σ) every value < k occurs as a merged raw (C1-singleton survival)
+  have hMval : ∀ v : ℕ, v < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(z : ℕ)]'hz_lenM).r →
+      v ∈ (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne)).map (·.r) := by
+    intro v hv
+    have hvk : v < k := by omega
+    obtain ⟨e₀, he₀_mem, he₀_r⟩ := List.mem_map.mp (h_val v hvk)
+    obtain ⟨n₀, hn₀, hn₀eq⟩ := List.mem_iff_getElem.mp he₀_mem
+    have hn₀r : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n₀]'hn₀).r = v := by
+      rw [hn₀eq]; exact he₀_r
+    have hu₀ := mergeSlotOf_val (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne) ⟨n₀, hn₀⟩
+    have hminf := mergedEntry_rank_le_of_grp' (stepMergeSpec nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne) ⟨n₀, hn₀⟩
+      ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩⟩ hu₀.symm
+    have hkey : (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩⟩).r
+        = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n₀]'hn₀).r := by
+      obtain ⟨m, hm_grp, hm_r⟩ := mergedEntry_rank_mem (stepMergeSpec nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+        ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩⟩
+      have hmlt : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice[m]'m.isLt).r < k := by
+        rw [← hm_r]
+        exact Nat.lt_of_le_of_lt (hminf.trans hn₀r.le) hvk
+      have hsing := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).lt_k_single m (Nat.lt_of_lt_of_le hmlt hdom_i)
+        ⟨n₀, hn₀⟩ (hm_grp.trans hu₀).symm
+      have hn0m : n₀ = (m : ℕ) := hsing
+      subst hn0m
+      exact hm_r
+    have hb0 : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)
+        < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne)).length :=
+      (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne) ⟨n₀, hn₀⟩).isLt
+    have hr3 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)]'hb0).r = v :=
+      (congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+        ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
+          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne) ⟨n₀, hn₀⟩⟩ hb0)).trans (hkey.trans hn₀r)
+    exact List.mem_map.mpr
+      ⟨(mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)]'hb0,
+      List.getElem_mem hb0,
+      hr3⟩
+  -- (3σ') dense = raw at z (below k)
+  have hz_dense : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne)))[(z : ℕ)]'hz_nlen).r
+      = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(z : ℕ)]'hz_lenM).r := by
+    have hkey := normalize_dense_rank_eq_of_lt_k (mergeSlice (prune (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
+      hM_inj (z : ℕ) hz_lenM hMval
+    convert hkey using 2
+  -- (4σ) z's group member n': its pruned rank is z's raw (< k)
+  have hbndz : (z : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grpMax + 1 := by
+    have h := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne)
+    omega
+  have hsetne : ({x | ∃ ii : Fin (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice.length, (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ii = (z : ℕ) ∧
+      ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[ii]'ii.isLt).r = x} : Set ℕ).Nonempty := by
+    obtain ⟨ii, hii⟩ := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp_surj (z : ℕ) (Nat.lt_succ_iff.mp hbndz)
+    exact ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[ii]'ii.isLt).r, ii, hii, rfl⟩
+  obtain ⟨n', hn'grp, hn'r⟩ := Nat.sInf_mem hsetne
+  have hn' : (n' : ℕ) < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice.length := n'.isLt
+  have hn'r_M : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n']'hn').r
+      = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne))[(z : ℕ)]'hz_lenM).r := by
+    rw [hn'r]
+    exact ((congrArg PreEntry.r (mergeSlice_getElem
+      (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
+      ⟨(z : ℕ), hbndz⟩ hz_lenM)).symm).trans rfl
+  have hn'lt : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n']'hn').r < k := by omega
+  -- (4aσ) provenance: the raw comes from a nonempty step entry e
+  have hz_r_mem : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n']'hn').r
+      ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice.map (·.r) :=
+    List.mem_map.mpr ⟨_, List.getElem_mem hn', rfl⟩
+  have htrack := consolidated_rank_tracking
+    (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _ hz_r_mem
+  rcases htrack with h_rae | ⟨e, he_mem, he_ne, he_r⟩
+  · exfalso
+    have h_green : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n']'hn').r
+        ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).green :=
+      (green_iff_in_slice_and_ranksAtEmpty (step nba
+        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _).mpr
+        ⟨hz_r_mem, h_rae⟩
+    have hdom := domRank_le_of_green (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _ h_green
+    omega
+  -- (5σ) e is RC(j_z)'s entry with (c_i.rank j_z) = e.r
+  have her : e.r < k := by rw [he_r]; exact hn'lt
+  have he_pool : e.r < (macroStateSeqσ nba σs ms0 w htrans i).poolSize := by
+    have h2 := hpool_le; omega
+  obtain ⟨j_z, hjz_s, hjz_r⟩ := step_rank_lt_poolSize_is_rightChild nba
+    (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) e he_mem he_pool
+  -- (6σ) e survives exactly; its survivor is n' itself
+  have hstep_uniq : ∀ e' ∈ (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i)), e'.s = e.s → e'.r = e.r :=
+    fun e' he' hs' => step_rank_eq_of_set_eq nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) e e' he_mem he' hs' he_ne
+  obtain ⟨ez, hez_mem, hez_set, hez_r⟩ :=
+    prune_preserves_low_rank_nonempty (step nba
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) e he_mem he_ne
+      hstep_uniq (by have h1 := her; have h2 := hdom_i; omega)
+  obtain ⟨n_z, hn_z, hn_z_eq⟩ := List.mem_iff_getElem.mp hez_mem
+  have hn_zlen : n_z < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice.length := hn_z
+  have h_same_raw : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n_z]'hn_zlen).r
+      = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n']'hn').r := by
+    have h1 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n_z]'hn_zlen).r = e.r := by
+      rw [hn_z_eq]; exact hez_r
+    rw [h1, he_r]
+  have hez_eq : n_z = n' := by
+    by_contra hne
+    exact h_dist n_z n' hn_zlen hn' hne h_same_raw
+  subst hez_eq
+  have hz_set : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))).slice[n']'hn').s
+    = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z (w i) := by
+    have h1 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i))).slice[n']'hn').s = e.s := by
+      have hE : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice[n']'hn')
+          = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i))).slice[(n' : ℕ)]'hn') := rfl
+      rw [hE, hn_z_eq]
+      exact hez_set
+    rw [h1, hjz_s]
+  -- (7) j_z's rank = z's dense rank = z's raw, hence on the OLD profile
+  have hjz_rank : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
+      = ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ) := by
+    rw [← hjz_r, he_r, hn'r_M, ← hz_dense, ← hrank_z]
+  have hz_in_cut : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+      ∈ kcut k (rankProfile
+        (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1) :=
+    kcut_mem_lt
+      (rankProfile_strictly_increasing
+        (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1) hz_mem hz_rk
+  have hcut_eq : kcut k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
+      = kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) := (hstable i hi).symm
+  have hjz_prof : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
+      ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i := by
+    have h1 : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
+        ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
+      rw [← hcut_eq, h_at_i1]
+      exact hz_in_cut
+    rw [h_at', ← hjz_rank] at h1
+    exact kcut_subset_self k _ _ h1
+  -- (7') j_z lies root-side of B: index j_z > B
+  have hjz_lt_k : (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z < k := by
+    rw [hjz_rank]; exact hz_rk
+  have hjz_gt_B : (B : ℕ) < (j_z : ℕ) := by
+    obtain ⟨restB, hrestB⟩ := rankProfile_prefix_of_mem
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (i := pos_i) (u := B)
+      (by rw [hB_rank, ← h_at']; exact h_mi_prof)
+    obtain ⟨restz, hrestz⟩ := rankProfile_prefix_of_mem
+      (macroStateSeqσ nba σs ms0 w htrans i).comp (i := pos_i) (u := j_z)
+      hjz_prof
+    have hlastB := rankProfile_last (macroStateSeqσ nba σs ms0 w htrans i).comp B
+    have hlastz := rankProfile_last (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
+    rcases Nat.le_total (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B).length
+      (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z).length
+      with hlen | hlen
+    · exfalso
+      have h1 : (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
+          ++ restz).take (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B).length
+          = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
+        rw [← hrestz, hrestB, List.take_append_of_le_length (Nat.le_refl _),
+          List.take_length]
+      have hpfx : rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B
+          <+: rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
+        rw [← h1, List.take_append_of_le_length hlen]
+        exact List.take_prefix _ _
+      obtain ⟨t', ht'⟩ := hpfx
+      have hmemB : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
+          ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B :=
+        List.mem_of_getLast? hlastB
+      have hmemB' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
+          ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
+        rw [← ht']; exact List.mem_append_left _ hmemB
+      have hmemB'' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
+          ∈ walkUp (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (macroStateSeqσ nba σs ms0 w htrans i).comp.arity j_z := by
+        simp only [rankProfile, List.mem_reverse] at hmemB'
+        exact hmemB'
+      have hle := walkUp_rank_le_head (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (macroStateSeqσ nba σs ms0 w htrans i).comp.arity j_z _ hmemB''
+      rw [hB_rank] at hle
+      have h1 := hjz_lt_k
+      have h2 := h_step3_4 i hi
+      omega
+    · -- rp j_z is a prefix of rp B: j_z is on B's chain, hence B ≤ j_z
+      have h1 : (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B
+          ++ restB).take (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z).length
+          = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
+        rw [← hrestB, hrestz, List.take_append_of_le_length (Nat.le_refl _),
+          List.take_length]
+      have hpfx : rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
+          <+: rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
+        rw [← h1, List.take_append_of_le_length hlen]
+        exact List.take_prefix _ _
+      obtain ⟨t', ht'⟩ := hpfx
+      have hmemz : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
+          ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z :=
+        List.mem_of_getLast? hlastz
+      have hmemz' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
+          ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
+        rw [← ht']; exact List.mem_append_left _ hmemz
+      have hmemz'' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
+          ∈ walkUp (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (macroStateSeqσ nba σs ms0 w htrans i).comp.arity B := by
+        simp only [rankProfile, List.mem_reverse] at hmemz'
+        exact hmemz'
+      obtain ⟨u, hu_rk, hu_ge⟩ := walkUp_mem_rank_pos
+        (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (macroStateSeqσ nba σs ms0 w htrans i).comp.arity B _ hmemz''
+      have hueq : u = j_z :=
+        (macroStateSeqσ nba σs ms0 w htrans i).comp.rank_injective
+          (Fin.ext (by rw [hu_rk]))
+      have hne : (j_z : ℕ) ≠ (B : ℕ) := by
+        intro hcon
+        have hcon' : j_z = B := Fin.ext hcon
+        subst hcon'
+        have ha := hjz_lt_k
+        have hb := hB_rank
+        have hc := h_step3_4 i hi
+        omega
+      omega
+  -- (8σ) the slot order: n' = fcount(2 j_z+1) > fcount(t) = n_v, and
+  -- the merged slot of n_v is < z (mono + C1-strict) — contra z ≤ u_v
+  have hjz21 : 2*(j_z:ℕ)+1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i)).length := by
+    obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
+      (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) j_z)
+    exact hbound
+  obtain ⟨hB2, hB2get⟩ := List.getElem?_eq_some_iff.mp
+    (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) j_z)
+  have hfull : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[2*(j_z:ℕ)+1]'hjz21 : PreEntry Q) =
+    ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[2*(j_z:ℕ)+1]'hB2 : PreEntry Q) := rfl
+  have hent_s : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[2*(j_z:ℕ)+1]'hjz21).s
+    = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z (w i) := by
+    rw [hfull, hB2get]
+  have hne21 : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i))[2*(j_z:ℕ)+1]'hjz21).s.Nonempty := by
+    rw [hent_s]
+    have hmem : (⟨rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
+        (w i), (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z⟩ :
+        PreEntry Q) ∈ (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) :=
+      rightChild_rank_is_original nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        j_z (w i)
+    exact nonempty_of_rank_lt_domRank _ _ hmem
+      (by rw [hjz_rank]; exact hz_rk.trans_le hdom_i)
+  have hz_slot : (n' : ℕ) =
+      List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
+        ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).take
+          (2*(j_z:ℕ)+1))) :=
+    prune_slice_slot_eq_filter_count
+      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hps_disj
+      (2*(j_z:ℕ)+1) hjz21 hne21 (n' : ℕ) hn'
+      (hz_set.trans hent_s.symm)
+  have hv_slot : (n_v : ℕ) =
+      List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
+        ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).take t)) :=
+    prune_slice_slot_eq_filter_count
+      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hps_disj
+      t ht htne (n_v : ℕ) hnv hset
+  have hσ := filter_nonempty_position_lt
+    (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
+    t (2*(j_z:ℕ)+1) ht hjz21 (by omega) htne
+  rw [← hz_slot, ← hv_slot] at hσ
+  have hnslt2 : n_v < n' := by omega
+  have hmono2 := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+    (w i) σs hne).mono ⟨n_v, hnv⟩ ⟨n', hn'⟩ (Nat.le_of_lt hnslt2)
+  have hstrict : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      (w i) σs hne).grp ⟨n_v, hnv⟩ < (z : ℕ) := by
+    rcases Nat.lt_or_ge ((stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).grp ⟨n_v, hnv⟩) (z : ℕ) with h | h
+    · exact h
+    · have hn'grp2 : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne).grp ⟨n', hn'⟩ = (z : ℕ) := hn'grp
+      have hn'veq : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+          (w i) σs hne).grp ⟨n_v, hnv⟩
+        = (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).grp ⟨n', hn'⟩ := by omega
+      have hsing := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+        (w i) σs hne).lt_k_single ⟨n', hn'⟩
+        (by exact Nat.lt_of_lt_of_le hn'lt hdom_i) ⟨n_v, hnv⟩ hn'veq
+      have hsing2 : (n_v : ℕ) = (n' : ℕ) := hsing
+      omega
+  omega
+
 /-- **The k-never-red case `k < poolSize` (thesis step 4, det:1518–1532):**
     the rank-`k` entry is the right child of `j₀`; the positional analysis
     (`j₀ < p`, the between-slots absorber, or the ψ-slot transport) forces
@@ -4008,667 +4761,13 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- member j_z (rank-injective provenance via the cut-equality),
   -- which lies root-side of B (index > B), so z's slot
   -- σ(2 j_z+1) exceeds σ(t) = v′ — contradicting z ≤ v′.
-  have h_res : ∀ (t : ℕ), (ht : t < (step nba
-      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length) →
-      (htle : t ≤ 2*(B:ℕ)+1) →
-      (htne : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))[t]'ht).s.Nonempty) →
-      ∀ n_v : ℕ, (hnv : n_v < (prune (step nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice.length) →
-      (hnslt : n_s < n_v) →
-      (hrle : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n_v]'hnv).r
-        ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) →
-      (hset : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n_v]'hnv).s =
-        ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))[t]'ht).s) →
-      False := by
-    intro t ht htle htne n_v hnv hnslt hrle hset
-    have hps_disj := step_pairwise_disjoint nba
-      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
-    have hdom_i : k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).domRank := hdom_ev i hi
-    have hfz := hfrozen_ev i (by omega)
-    -- (0) every value < k occurs as a pruned raw (frozen surjectivity
-    --     through the merged-frozen bridge at i-1)
-    have h_arity_ge : k ≤ (macroStateSeqσ nba σs ms0 w htrans i).comp.arity := by
-      have har := macroStateSeqσ_poolSize_eq_arity nba σs ms0 w htrans i (by omega)
-      rw [har]
-      have hfz := hfrozen_ev i (by omega)
-      have h2 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice.filter (fun e => e.r < k)).length
-          ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice.length := List.length_filter_le _ _
-      have h3 := normalize_length (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-      omega
-    have h_val : ∀ v : ℕ, v < k →
-        v ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice.map (·.r) :=
-      pruned_ranks_dense_of_lt_k nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) k hdom_i
-        h_arity_ge
-        (macroStateSeqσ_rank_density nba σs ms0 w htrans i (by omega))
-    -- the merged slot of n_v and the canonical bounds
-    have huv_bnd : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ⟨n_v, hnv⟩
-        < (normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))).length := by
-      have h1 := (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n_v, hnv⟩).isLt
-      have h2 := normalize_length (mergeSlice (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
-      rw [mergeSlotOf_val] at h1
-      omega
-    have huv_bnd2 : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)
-        < (normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))).length := huv_bnd
-    have hubnd : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)
-        < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)).length :=
-      (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n_v, hnv⟩).isLt
-    have hgrp_s : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ) :=
-      hu_s_val.symm.trans (congrArg Fin.val hfin_eq)
-    -- pos_i1 < the merged slot of n_v (the same-group case dies by
-    -- the drop chain: everything collapses onto mᵢ, which the
-    -- missing-k drop / missing-k membership kills)
-    have huv_gt : (pos_i1 : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ⟨n_v, hnv⟩ := by
-      by_contra hle
-      have hmono := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).mono ⟨n_s, hn_s⟩ ⟨n_v, hnv⟩ (Nat.le_of_lt hnslt)
-      have heq : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).grp ⟨n_v, hnv⟩ = (pos_i1 : ℕ) := by omega
-      have hbnd : (pos_i1 : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)).length := by
-        have h1 := pos_i1.isLt
-        have h2 := h_arityσ
-        have h3 := normalize_length (mergeSlice (prune (step nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-          (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
-        have h4 := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)
-        omega
-      have hpos_bnd : (pos_i1 : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).grpMax + 1 := by
-        have h4 := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)
-        omega
-      have hinf := mergedEntry_rank_le_of_grp' (stepMergeSpec nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne) ⟨n_v, hnv⟩
-        ⟨(pos_i1 : ℕ), hpos_bnd⟩ heq
-      have hME_p := congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-        ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbnd)
-      have hE1 : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)))[(pos_i1 : ℕ)]'hn_n).r
-          ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r :=
-        normalize_dense_rank_le (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)) (pos_i1 : ℕ) hbnd hM_inj
-      have hE2 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r
-          ≤ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n_v]'hnv).r := by
-        rw [hME_p]
-        exact hinf
-      have hf3c := h_fact3
-      rw [hrank_c] at hf3c
-      have hme' := h_meq
-      rcases Nat.lt_or_ge k (kcutLast k (profileAtσ nba σs w haccept ms0 hinit
-          htrans i)) with hmik | hmike
-      · have hME_p2 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r
-          = (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r :=
-          congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
-            (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-            ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbnd)
-        have hdrop2 := normalize_dense_rank_le_of_missing
-          (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)) hM_inj (pos_i1 : ℕ) hbnd _ hME_p2 k (by omega) hMk
-        omega
-      · have hm_eq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) = k := by
-          have hge := h_step3_4 i hi
-          omega
-        have hmemk : k ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice.map (·.r) :=
-          List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[n_v]'hnv), List.getElem_mem hnv, by omega⟩
-        exact h_hat_not hmemk
-    -- the rank at the merged slot of n_v is < mᵢ
-    have hchain_v : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
-        (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
-          Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
-        = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r := by
-      have h1c := macroTransition_rank_eq_r nba (macroStateSeqσ nba σs ms0 w htrans i)
-        (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))
-        (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩)
-      have h2c : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
-          (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
-            Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
-          = ((macroTransition nba (macroStateSeqσ nba σs ms0 w htrans i) (w i) σs
-            (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).comp.rank
-            (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩) : ℕ) := rfl
-      have h3c : ((transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
-          (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).get
-          (⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩ : ℕ), huv_bnd2⟩ : Fin
-            (transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
-              (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).length)).r
-          = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r := rfl
-      exact h2c.trans (h1c.trans h3c)
-    have hNv : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne)))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'huv_bnd2).r
-        ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r :=
-      normalize_dense_rank_le (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))
-        (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ) hubnd hM_inj
-    have hMv1 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
-        = (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩⟩).r :=
-      congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-        ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩⟩ hubnd)
-    have hMv : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
-        ≤ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n_v]'hnv).r := by
-      rw [hMv1]
-      exact mergedEntry_rank_le_of_grp' (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n_v, hnv⟩
-        ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n_v, hnv⟩⟩
-        (mergeSlotOf_val (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n_v, hnv⟩).symm
-    have hrle' : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank
-        (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
-          Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity) : ℕ)
-        < kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
-      rw [hchain_v]
-      rcases Nat.lt_or_ge ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n_v]'hnv).r
-          (kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) with hlt | hge
-      · omega
-      · rcases Nat.lt_or_ge k (kcutLast k (profileAtσ nba σs w haccept ms0 hinit
-            htrans i)) with hmik | hmike
-        · by_cases hklt : k < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
-          · have hdropv := normalize_dense_rank_le_of_missing
-              (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne)) hM_inj
-              (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i) σs hne) ⟨n_v, hnv⟩ : ℕ) hubnd
-              ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r rfl k hklt hMk
-            omega
-          · omega
-        · have hm_eq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) = k := by
-            have hge2 := h_step3_4 i hi
-            omega
-          have hmemk : k ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice.map (·.r) :=
-            List.mem_map.mpr ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[n_v]'hnv), List.getElem_mem hnv, by omega⟩
-          exact absurd hmemk h_hat_not
-    -- (1) the landing
-    obtain ⟨z, hz_mem, hz_le, hz_rk⟩ := h_land_lt_k
-      (⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).grp ⟨n_v, hnv⟩, huv_bnd⟩ :
-        Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity)
-      huv_gt hrle'
-    have hzle' : (z : ℕ) ≤ (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ⟨n_v, hnv⟩ := hz_le
-    have hz_lenM : (z : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne)).length := by
-      have h1 := z.isLt
-      have h2 := h_arityσ
-      have h3 := normalize_length (mergeSlice (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
-      omega
-    have hz_nlen : (z : ℕ) < (normalize (mergeSlice (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))).length := by
-      have h1 := z.isLt
-      have h2 := h_arityσ
-      omega
-    have hrank_z : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
-        = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne)))[(z : ℕ)]'hz_nlen).r := by
-      have h1c := macroTransition_rank_eq_r nba (macroStateSeqσ nba σs ms0 w htrans i)
-        (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))
-        (⟨(z : ℕ), hz_nlen⟩)
-      have h2c : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
-          = ((macroTransition nba (macroStateSeqσ nba σs ms0 w htrans i) (w i) σs
-            (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).comp.rank
-            (⟨(z : ℕ), hz_nlen⟩) : ℕ) := rfl
-      have h3c : ((transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs
-          (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).get
-          (⟨(z : ℕ), hz_nlen⟩ : Fin (transSliceM nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs (htrans i (macroStateSeqσ nba σs ms0 w htrans i))).length)).r
-          = ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne)))[(z : ℕ)]'hz_nlen).r := rfl
-      exact h2c.trans (h1c.trans h3c)
-    -- (2σ) z's merged raw is < k (the merged-frozen bridge)
-    have hz_raw_lt : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(z : ℕ)]'hz_lenM).r < k := by
-      by_contra hcon
-      have h1 : k ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(z : ℕ)]'hz_lenM).r := Nat.not_lt.mp hcon
-      have hfzM := merged_frozen_of_pruned k
-        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-        hdom_i h_pr_nodup hfz
-      have h2 := normalize_dense_rank_ge_of_frozen (mergeSlice (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
-        k (z : ℕ) hz_lenM h1 hfzM
-      rw [← hrank_z] at h2
-      omega
-    -- (3σ) every value < k occurs as a merged raw (C1-singleton survival)
-    have hMval : ∀ v : ℕ, v < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(z : ℕ)]'hz_lenM).r →
-        v ∈ (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne)).map (·.r) := by
-      intro v hv
-      have hvk : v < k := by omega
-      obtain ⟨e₀, he₀_mem, he₀_r⟩ := List.mem_map.mp (h_val v hvk)
-      obtain ⟨n₀, hn₀, hn₀eq⟩ := List.mem_iff_getElem.mp he₀_mem
-      have hn₀r : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n₀]'hn₀).r = v := by
-        rw [hn₀eq]; exact he₀_r
-      have hu₀ := mergeSlotOf_val (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne) ⟨n₀, hn₀⟩
-      have hminf := mergedEntry_rank_le_of_grp' (stepMergeSpec nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne) ⟨n₀, hn₀⟩
-        ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩⟩ hu₀.symm
-      have hkey : (mergedEntry (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩⟩).r
-          = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n₀]'hn₀).r := by
-        obtain ⟨m, hm_grp, hm_r⟩ := mergedEntry_rank_mem (stepMergeSpec nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-          ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
-          mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩⟩
-        have hmlt : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[m]'m.isLt).r < k := by
-          rw [← hm_r]
-          exact Nat.lt_of_le_of_lt (hminf.trans hn₀r.le) hvk
-        have hsing := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).lt_k_single m (Nat.lt_of_lt_of_le hmlt hdom_i)
-          ⟨n₀, hn₀⟩ (hm_grp.trans hu₀).symm
-        have hn0m : n₀ = (m : ℕ) := hsing
-        subst hn0m
-        exact hm_r
-      have hb0 : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)
-          < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne)).length :=
-        (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne) ⟨n₀, hn₀⟩).isLt
-      have hr3 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)]'hb0).r = v :=
-        (congrArg PreEntry.r (mergeSlice_getElem (stepMergeSpec nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-          ⟨(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ),
-            mergeSlotOf_lt_grpMax (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i) σs hne) ⟨n₀, hn₀⟩⟩ hb0)).trans (hkey.trans hn₀r)
-      exact List.mem_map.mpr
-        ⟨(mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne) ⟨n₀, hn₀⟩ : ℕ)]'hb0,
-        List.getElem_mem hb0,
-        hr3⟩
-    -- (3σ') dense = raw at z (below k)
-    have hz_dense : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne)))[(z : ℕ)]'hz_nlen).r
-        = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(z : ℕ)]'hz_lenM).r := by
-      have hkey := normalize_dense_rank_eq_of_lt_k (mergeSlice (prune (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne))
-        hM_inj (z : ℕ) hz_lenM hMval
-      convert hkey using 2
-    -- (4σ) z's group member n': its pruned rank is z's raw (< k)
-    have hbndz : (z : ℕ) < (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grpMax + 1 := by
-      have h := mergeSlice_length (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne)
-      omega
-    have hsetne : ({x | ∃ ii : Fin (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice.length, (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ii = (z : ℕ) ∧
-        ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[ii]'ii.isLt).r = x} : Set ℕ).Nonempty := by
-      obtain ⟨ii, hii⟩ := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp_surj (z : ℕ) (Nat.lt_succ_iff.mp hbndz)
-      exact ⟨((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[ii]'ii.isLt).r, ii, hii, rfl⟩
-    obtain ⟨n', hn'grp, hn'r⟩ := Nat.sInf_mem hsetne
-    have hn' : (n' : ℕ) < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice.length := n'.isLt
-    have hn'r_M : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n']'hn').r
-        = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne))[(z : ℕ)]'hz_lenM).r := by
-      rw [hn'r]
-      exact ((congrArg PreEntry.r (mergeSlice_getElem
-        (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne)
-        ⟨(z : ℕ), hbndz⟩ hz_lenM)).symm).trans rfl
-    have hn'lt : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n']'hn').r < k := by omega
-    -- (4aσ) provenance: the raw comes from a nonempty step entry e
-    have hz_r_mem : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n']'hn').r
-        ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice.map (·.r) :=
-      List.mem_map.mpr ⟨_, List.getElem_mem hn', rfl⟩
-    have htrack := consolidated_rank_tracking
-      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _ hz_r_mem
-    rcases htrack with h_rae | ⟨e, he_mem, he_ne, he_r⟩
-    · exfalso
-      have h_green : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n']'hn').r
-          ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).green :=
-        (green_iff_in_slice_and_ranksAtEmpty (step nba
-          (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _).mpr
-          ⟨hz_r_mem, h_rae⟩
-      have hdom := domRank_le_of_green (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) _ h_green
-      omega
-    -- (5σ) e is RC(j_z)'s entry with (c_i.rank j_z) = e.r
-    have her : e.r < k := by rw [he_r]; exact hn'lt
-    have he_pool : e.r < (macroStateSeqσ nba σs ms0 w htrans i).poolSize := by
-      have h2 := hpool_le; omega
-    obtain ⟨j_z, hjz_s, hjz_r⟩ := step_rank_lt_poolSize_is_rightChild nba
-      (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) e he_mem he_pool
-    -- (6σ) e survives exactly; its survivor is n' itself
-    have hstep_uniq : ∀ e' ∈ (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i)), e'.s = e.s → e'.r = e.r :=
-      fun e' he' hs' => step_rank_eq_of_set_eq nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) e e' he_mem he' hs' he_ne
-    obtain ⟨ez, hez_mem, hez_set, hez_r⟩ :=
-      prune_preserves_low_rank_nonempty (step nba
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) e he_mem he_ne
-        hstep_uniq (by have h1 := her; have h2 := hdom_i; omega)
-    obtain ⟨n_z, hn_z, hn_z_eq⟩ := List.mem_iff_getElem.mp hez_mem
-    have hn_zlen : n_z < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice.length := hn_z
-    have h_same_raw : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n_z]'hn_zlen).r
-        = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n']'hn').r := by
-      have h1 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n_z]'hn_zlen).r = e.r := by
-        rw [hn_z_eq]; exact hez_r
-      rw [h1, he_r]
-    have hez_eq : n_z = n' := by
-      by_contra hne
-      exact h_dist n_z n' hn_zlen hn' hne h_same_raw
-    subst hez_eq
-    have hz_set : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[n']'hn').s
-      = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z (w i) := by
-      have h1 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))).slice[n']'hn').s = e.s := by
-        have hE : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[n']'hn')
-            = ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))).slice[(n' : ℕ)]'hn') := rfl
-        rw [hE, hn_z_eq]
-        exact hez_set
-      rw [h1, hjz_s]
-    -- (7) j_z's rank = z's dense rank = z's raw, hence on the OLD profile
-    have hjz_rank : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
-        = ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ) := by
-      rw [← hjz_r, he_r, hn'r_M, ← hz_dense, ← hrank_z]
-    have hz_in_cut : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
-        ∈ kcut k (rankProfile
-          (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1) :=
-      kcut_mem_lt
-        (rankProfile_strictly_increasing
-          (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1) hz_mem hz_rk
-    have hcut_eq : kcut k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1))
-        = kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) := (hstable i hi).symm
-    have hjz_prof : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
-        ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i := by
-      have h1 : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z : ℕ)
-          ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
-        rw [← hcut_eq, h_at_i1]
-        exact hz_in_cut
-      rw [h_at', ← hjz_rank] at h1
-      exact kcut_subset_self k _ _ h1
-    -- (7') j_z lies root-side of B: index j_z > B
-    have hjz_lt_k : (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z < k := by
-      rw [hjz_rank]; exact hz_rk
-    have hjz_gt_B : (B : ℕ) < (j_z : ℕ) := by
-      obtain ⟨restB, hrestB⟩ := rankProfile_prefix_of_mem
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (i := pos_i) (u := B)
-        (by rw [hB_rank, ← h_at']; exact h_mi_prof)
-      obtain ⟨restz, hrestz⟩ := rankProfile_prefix_of_mem
-        (macroStateSeqσ nba σs ms0 w htrans i).comp (i := pos_i) (u := j_z)
-        hjz_prof
-      have hlastB := rankProfile_last (macroStateSeqσ nba σs ms0 w htrans i).comp B
-      have hlastz := rankProfile_last (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
-      rcases Nat.le_total (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B).length
-        (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z).length
-        with hlen | hlen
-      · exfalso
-        have h1 : (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
-            ++ restz).take (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B).length
-            = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
-          rw [← hrestz, hrestB, List.take_append_of_le_length (Nat.le_refl _),
-            List.take_length]
-        have hpfx : rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B
-            <+: rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
-          rw [← h1, List.take_append_of_le_length hlen]
-          exact List.take_prefix _ _
-        obtain ⟨t', ht'⟩ := hpfx
-        have hmemB : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
-            ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B :=
-          List.mem_of_getLast? hlastB
-        have hmemB' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
-            ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
-          rw [← ht']; exact List.mem_append_left _ hmemB
-        have hmemB'' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank B : ℕ)
-            ∈ walkUp (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (macroStateSeqσ nba σs ms0 w htrans i).comp.arity j_z := by
-          simp only [rankProfile, List.mem_reverse] at hmemB'
-          exact hmemB'
-        have hle := walkUp_rank_le_head (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (macroStateSeqσ nba σs ms0 w htrans i).comp.arity j_z _ hmemB''
-        rw [hB_rank] at hle
-        have h1 := hjz_lt_k
-        have h2 := h_step3_4 i hi
-        omega
-      · -- rp j_z is a prefix of rp B: j_z is on B's chain, hence B ≤ j_z
-        have h1 : (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B
-            ++ restB).take (rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z).length
-            = rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z := by
-          rw [← hrestB, hrestz, List.take_append_of_le_length (Nat.le_refl _),
-            List.take_length]
-        have hpfx : rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
-            <+: rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
-          rw [← h1, List.take_append_of_le_length hlen]
-          exact List.take_prefix _ _
-        obtain ⟨t', ht'⟩ := hpfx
-        have hmemz : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
-            ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp j_z :=
-          List.mem_of_getLast? hlastz
-        have hmemz' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
-            ∈ rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp B := by
-          rw [← ht']; exact List.mem_append_left _ hmemz
-        have hmemz'' : ((macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z : ℕ)
-            ∈ walkUp (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (macroStateSeqσ nba σs ms0 w htrans i).comp.arity B := by
-          simp only [rankProfile, List.mem_reverse] at hmemz'
-          exact hmemz'
-        obtain ⟨u, hu_rk, hu_ge⟩ := walkUp_mem_rank_pos
-          (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (macroStateSeqσ nba σs ms0 w htrans i).comp.arity B _ hmemz''
-        have hueq : u = j_z :=
-          (macroStateSeqσ nba σs ms0 w htrans i).comp.rank_injective
-            (Fin.ext (by rw [hu_rk]))
-        have hne : (j_z : ℕ) ≠ (B : ℕ) := by
-          intro hcon
-          have hcon' : j_z = B := Fin.ext hcon
-          subst hcon'
-          have ha := hjz_lt_k
-          have hb := hB_rank
-          have hc := h_step3_4 i hi
-          omega
-        omega
-    -- (8σ) the slot order: n' = fcount(2 j_z+1) > fcount(t) = n_v, and
-    -- the merged slot of n_v is < z (mono + C1-strict) — contra z ≤ u_v
-    have hjz21 : 2*(j_z:ℕ)+1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i)).length := by
-      obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
-        (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) j_z)
-      exact hbound
-    obtain ⟨hB2, hB2get⟩ := List.getElem?_eq_some_iff.mp
-      (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) j_z)
-    have hfull : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))[2*(j_z:ℕ)+1]'hjz21 : PreEntry Q) =
-      ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))[2*(j_z:ℕ)+1]'hB2 : PreEntry Q) := rfl
-    have hent_s : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))[2*(j_z:ℕ)+1]'hjz21).s
-      = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z (w i) := by
-      rw [hfull, hB2get]
-    have hne21 : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))[2*(j_z:ℕ)+1]'hjz21).s.Nonempty := by
-      rw [hent_s]
-      have hmem : (⟨rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
-          (w i), (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z⟩ :
-          PreEntry Q) ∈ (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) :=
-        rightChild_rank_is_original nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          j_z (w i)
-      exact nonempty_of_rank_lt_domRank _ _ hmem
-        (by rw [hjz_rank]; exact hz_rk.trans_le hdom_i)
-    have hz_slot : (n' : ℕ) =
-        List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
-          ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).take
-            (2*(j_z:ℕ)+1))) :=
-      prune_slice_slot_eq_filter_count
-        (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hps_disj
-        (2*(j_z:ℕ)+1) hjz21 hne21 (n' : ℕ) hn'
-        (hz_set.trans hent_s.symm)
-    have hv_slot : (n_v : ℕ) =
-        List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
-          ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).take t)) :=
-      prune_slice_slot_eq_filter_count
-        (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hps_disj
-        t ht htne (n_v : ℕ) hnv hset
-    have hσ := filter_nonempty_position_lt
-      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
-      t (2*(j_z:ℕ)+1) ht hjz21 (by omega) htne
-    rw [← hz_slot, ← hv_slot] at hσ
-    have hnslt2 : n_v < n' := by omega
-    have hmono2 := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i) σs hne).mono ⟨n_v, hnv⟩ ⟨n', hn'⟩ (Nat.le_of_lt hnslt2)
-    have hstrict : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i) σs hne).grp ⟨n_v, hnv⟩ < (z : ℕ) := by
-      rcases Nat.lt_or_ge ((stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).grp ⟨n_v, hnv⟩) (z : ℕ) with h | h
-      · exact h
-      · have hn'grp2 : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).grp ⟨n', hn'⟩ = (z : ℕ) := hn'grp
-        have hn'veq : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne).grp ⟨n_v, hnv⟩
-          = (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).grp ⟨n', hn'⟩ := by omega
-        have hsing := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i) σs hne).lt_k_single ⟨n', hn'⟩
-          (by exact Nat.lt_of_lt_of_le hn'lt hdom_i) ⟨n_v, hnv⟩ hn'veq
-        have hsing2 : (n_v : ℕ) = (n' : ℕ) := hsing
-        omega
-    omega
-  -- The case-3 residual (the mᵢ-entry is empty): the rank relocates
-  -- onto the closest nonempty strictly between e*'s slot lo and
-  -- 2B+1; that entry's survivor is the v′ for h_res.
+  have h_res := k_never_red_res nba σs w haccept ms0 hinit htrans k i i₀ hi₀_pos
+    hstable hdom_ev hfrozen_ev h_step3_4 hi
+    pos_i pos_i1 n_s hn_s h_hat_not h_pr_nodup hne h_arityσ hM_inj hMk h_dist
+    hu_s_val (congrArg Fin.val hfin_eq) h_at_i1 h_fact3 h_meq h_land_lt_k
+    h_mi_prof B hB_rank hn_n hrank_c hpool_le hklt h_at'
+    hB_slot_lt hB_r hB_ge
+
   have h_res3 : ∀ lo : ℕ, lo < 2*(B:ℕ)+1 →
       (∃ hlo' : lo < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i)).length,
