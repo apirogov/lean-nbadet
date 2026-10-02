@@ -554,6 +554,246 @@ theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
   rw [mergeSliceE]
   exact (mergeSlice_identity _).symm
 
+/-! ## WP-EX (g): the general merge mirror (an executable `MergeSpec`) -/
+
+/-! ## The executable merge spec (WP-EX (g)) -/
+
+/-- Executable merge spec: the `Finset`-world mirror of `MergeSpec`. -/
+structure EMergeSpec (ps : ESlice Q) (k : ℕ) where
+  ps_ne : 0 < ps.length
+  grp : Fin ps.length → ℕ
+  mono : ∀ (i j : Fin ps.length), (i : ℕ) ≤ j → grp i ≤ grp j
+  start0 : grp ⟨0, ps_ne⟩ = 0
+  noSkip : ∀ (i : Fin ps.length) (h : (i : ℕ) + 1 < ps.length),
+      grp ⟨(i : ℕ) + 1, h⟩ ≤ grp i + 1
+  lt_k_single : ∀ (l : Fin ps.length), (ps[l]'l.isLt).r < k →
+      ∀ i : Fin ps.length, grp i = grp l → (i : ℕ) = (l : ℕ)
+  eq_k_right : ∀ (l : Fin ps.length), (ps[l]'l.isLt).r = k →
+      ∀ i : Fin ps.length, (l : ℕ) < i → grp i ≠ grp l
+
+/-- The rank of the coerced entry is the entry's rank. -/
+lemma get_map_toPre_r (ps : ESlice Q) (i : Fin (ps.map toPre).length) :
+    ((ps.map toPre).get i).r = (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).r := by
+  simp only [List.get_eq_getElem, List.getElem_map, Fin.val_cast]
+  rfl
+
+/-- The set of the coerced entry is the entry's set. -/
+lemma get_map_toPre_s (ps : ESlice Q) (i : Fin (ps.map toPre).length) :
+    ((ps.map toPre).get i).s
+      = ↑((ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).s : Finset Q) := by
+  simp only [List.get_eq_getElem, List.getElem_map, Fin.val_cast, toPre]
+
+namespace EMergeSpec
+
+variable {ps : ESlice Q} {k : ℕ}
+
+/-- The highest group label. -/
+def grpMax (σ : EMergeSpec ps k) : ℕ :=
+  σ.grp ⟨ps.length - 1, by have := σ.ps_ne; omega⟩
+
+/-- Every label `≤ grpMax` is taken. -/
+lemma grp_surj (σ : EMergeSpec ps k) :
+    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j := by
+  have hps := σ.ps_ne
+  have hLidx : (ps.length - 1 : ℕ) < ps.length := by omega
+  set L : Fin ps.length := ⟨ps.length - 1, hLidx⟩ with hL
+  intro j hj
+  induction j with
+  | zero => exact ⟨⟨0, hps⟩, σ.start0⟩
+  | succ j' ih =>
+    obtain ⟨i, hi⟩ := ih (Nat.le_trans (Nat.le_succ j') hj)
+    by_cases hnext : ∃ i' : Fin ps.length, σ.grp i' = j' + 1
+    · exact hnext
+    · exfalso
+      set S : Finset (Fin ps.length) :=
+        Finset.univ.filter (fun q : Fin ps.length => σ.grp q < j' + 1) with hS
+      have h0_mem : (⟨0, hps⟩ : Fin ps.length) ∈ S := by
+        rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        rw [σ.start0]; omega
+      have hS_ne : S.Nonempty := ⟨⟨0, hps⟩, h0_mem⟩
+      set p := S.max' hS_ne with hp
+      have hp_mem : p ∈ S := Finset.max'_mem _ _
+      have hp_lt : σ.grp p < j' + 1 := (Finset.mem_filter.mp hp_mem).2
+      have hp_max : ∀ q : Fin ps.length, (p : ℕ) < q → j' + 1 ≤ σ.grp q := by
+        intro q hq
+        by_contra hcon
+        have hq_mem : q ∈ S := by
+          rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
+        have hle : q ≤ p := S.le_max' q hq_mem
+        have : (q : ℕ) ≤ (p : ℕ) := Fin.le_def.mp hle
+        omega
+      have hgm : σ.grpMax = σ.grp L := rfl
+      have hp_le_L : (p : ℕ) ≤ ps.length - 1 := by omega
+      have hp_lt_L : (p : ℕ) < ps.length - 1 := by
+        by_contra hge
+        have hpe : (p : ℕ) = ps.length - 1 := by omega
+        have hgpL : j' + 1 ≤ σ.grp p := by
+          have hpeL : p = L := Fin.ext (by omega)
+          rw [hpeL, ← hgm]
+          exact hj
+        omega
+      have hp1_lt : (p : ℕ) + 1 < ps.length := by omega
+      have hstep := σ.noSkip p hp1_lt
+      have hp1_ge : j' + 1 ≤ σ.grp ⟨(p : ℕ) + 1, hp1_lt⟩ :=
+        hp_max ⟨(p : ℕ) + 1, hp1_lt⟩ (Nat.lt_succ_self (p : ℕ))
+      exact absurd ⟨⟨(p : ℕ) + 1, hp1_lt⟩, by omega⟩ hnext
+
+/-- The executable spec as an abstract `MergeSpec` on the coerced slice. -/
+def toMergeSpec (σ : EMergeSpec ps k) : MergeSpec (ps.map toPre) k where
+  ps_ne := by
+    simpa using σ.ps_ne
+  grp := fun i => σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)
+  mono := fun i j hij =>
+    σ.mono (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)
+      (Fin.cast (by simp : (ps.map toPre).length = ps.length) j)
+      (by simpa only [Fin.val_cast] using hij)
+  start0 := by
+    show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+      (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map toPre).length)) = 0
+    have h0 : Fin.cast (by simp : (ps.map toPre).length = ps.length)
+        (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map toPre).length) = (⟨0, σ.ps_ne⟩ : Fin ps.length) :=
+      Fin.ext (by simp only [Fin.val_cast])
+    rw [h0, σ.start0]
+  noSkip := fun i h => by
+    have h' : (i : ℕ) + 1 < ps.length :=
+      lt_of_lt_of_eq h (List.length_map (as := ps) toPre)
+    have hcast : (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+        (⟨(i : ℕ) + 1, h⟩ : Fin (ps.map toPre).length)) = (⟨(i : ℕ) + 1, h'⟩ : Fin ps.length) :=
+      Fin.ext (by simp only [Fin.val_cast])
+    have hcasti : (Fin.cast (by simp : (ps.map toPre).length = ps.length) i : Fin ps.length)
+        = (⟨(i : ℕ), lt_of_lt_of_eq i.isLt (List.length_map (as := ps) toPre)⟩ : Fin ps.length) :=
+      Fin.ext (by simp only [Fin.val_cast])
+    show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+        (⟨(i : ℕ) + 1, h⟩ : Fin (ps.map toPre).length))
+      ≤ σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length) i) + 1
+    rw [hcast, hcasti]
+    exact σ.noSkip (⟨(i : ℕ), lt_of_lt_of_eq i.isLt (List.length_map (as := ps) toPre)⟩ : Fin ps.length) h'
+  lt_k_single := fun l hl i hi => by
+    have hl'' : (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) l)).r < k :=
+      get_map_toPre_r ps l ▸ hl
+    have hEq : σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)
+        = σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length) l) := hi
+    have := σ.lt_k_single (Fin.cast (by simp : (ps.map toPre).length = ps.length) l) hl''
+      (Fin.cast (by simp : (ps.map toPre).length = ps.length) i) hEq
+    simpa only [Fin.val_cast] using this
+  eq_k_right := fun l hl i hi => by
+    have hl'' : (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) l)).r = k :=
+      get_map_toPre_r ps l ▸ hl
+    have hi' : (Fin.cast (by simp : (ps.map toPre).length = ps.length) l : ℕ)
+        < Fin.cast (by simp : (ps.map toPre).length = ps.length) i := by
+      simpa only [Fin.val_cast] using hi
+    have := σ.eq_k_right (Fin.cast (by simp : (ps.map toPre).length = ps.length) l) hl''
+      (Fin.cast (by simp : (ps.map toPre).length = ps.length) i) hi'
+    simpa only [Fin.val_cast] using this
+
+/-- The abstract `grpMax` of `toMergeSpec` is the executable `grpMax`. -/
+lemma grpMax_toMergeSpec (σ : EMergeSpec ps k) :
+    σ.toMergeSpec.grpMax = σ.grpMax := by
+  simp only [MergeSpec.grpMax, grpMax, toMergeSpec]
+  congr 1
+  exact Fin.ext (by simp only [Fin.val_cast, List.length_map])
+
+/-- The positions of a group (in the abstract index type, so the filtering
+    condition is literally the abstract spec's `grp`). -/
+def groupF (σ : EMergeSpec ps k) (j : Fin (σ.toMergeSpec.grpMax + 1)) :
+    Finset (Fin (ps.map toPre).length) :=
+  Finset.univ.filter (fun i : Fin (ps.map toPre).length => σ.toMergeSpec.grp i = (j : ℕ))
+
+lemma groupF_nonempty (σ : EMergeSpec ps k) (j : Fin (σ.toMergeSpec.grpMax + 1)) :
+    (groupF σ j).Nonempty := by
+  have hle : (j : ℕ) ≤ σ.grpMax :=
+    σ.grpMax_toMergeSpec ▸ Nat.lt_succ_iff.mp j.isLt
+  obtain ⟨i, hi⟩ := σ.grp_surj (j : ℕ) hle
+  refine ⟨Fin.cast (by simp : ps.length = (ps.map toPre).length) i, ?_⟩
+  refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+  show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+    (Fin.cast (by simp : ps.length = (ps.map toPre).length) i)) = (j : ℕ)
+  rw [show (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+      (Fin.cast (by simp : ps.length = (ps.map toPre).length) i)) = i from
+    Fin.ext (by simp only [Fin.val_cast])]
+  exact hi
+
+lemma mem_groupF (σ : EMergeSpec ps k) (j : Fin (σ.toMergeSpec.grpMax + 1))
+    (i : Fin (ps.map toPre).length) : i ∈ groupF σ j ↔ σ.toMergeSpec.grp i = (j : ℕ) := by
+  simp only [groupF, Finset.mem_filter, Finset.mem_univ, true_and]
+
+end EMergeSpec
+
+open EMergeSpec
+
+/-- The executable one-group entry (mirror of `mergedEntry`): union of the
+    group members' sets and the minimum of their ranks. -/
+def mergedEntryE [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMergeSpec ps k)
+    (j : Fin (σ.toMergeSpec.grpMax + 1)) : EEntry Q :=
+  ⟨(σ.groupF j).biUnion
+      (fun i => (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).s),
+   ((σ.groupF j).image
+      (fun i => (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).r)).min' (by
+     obtain ⟨i, hi⟩ := σ.groupF_nonempty j
+     exact ⟨(ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).r,
+       Finset.mem_image.mpr ⟨i, hi, rfl⟩⟩)⟩
+
+/-- **Bridge (g, group entry): `mergedEntryE` computes `mergedEntry`.** -/
+theorem mergedEntryE_bridge [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMergeSpec ps k)
+    (j : Fin (σ.toMergeSpec.grpMax + 1)) :
+    toPre (mergedEntryE ps σ j) = mergedEntry (ps.map toPre) σ.toMergeSpec j := by
+  have hmem_corr : ∀ x : ℕ, x ∈ (σ.groupF j).image
+        (fun i => (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).r) ↔
+      x ∈ ({x | ∃ i : Fin (ps.map toPre).length,
+        σ.toMergeSpec.grp i = (j : ℕ) ∧ ((ps.map toPre).get i).r = x} : Set ℕ) := by
+    intro x
+    constructor
+    · intro hx
+      obtain ⟨i, hi, hix⟩ := Finset.mem_image.mp hx
+      refine ⟨i, (mem_groupF σ j i).mp hi, ?_⟩
+      rw [get_map_toPre_r]
+      exact hix
+    · intro hx
+      obtain ⟨i, hi, hix⟩ := hx
+      refine Finset.mem_image.mpr ⟨i, (mem_groupF σ j i).mpr hi, ?_⟩
+      exact (get_map_toPre_r ps i) ▸ hix
+  have hset : (↑(mergedEntryE ps σ j).s : Set Q) = (mergedEntry (ps.map toPre) σ.toMergeSpec j).s := by
+    ext q
+    rw [mem_mergedEntry_s]
+    rw [mergedEntryE, Finset.coe_biUnion]
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      refine ⟨i, (mem_groupF σ j i).mp hi, ?_⟩
+      show q ∈ (((ps.map toPre).get i)).s
+      rw [get_map_toPre_s]
+      exact hq
+    · rintro ⟨i, hi, hq⟩
+      refine ⟨i, (mem_groupF σ j i).mpr hi, ?_⟩
+      show q ∈ (↑((ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).s) : Set Q)
+      exact (get_map_toPre_s ps i) ▸ hq
+  have hrank : (mergedEntryE ps σ j).r = (mergedEntry (ps.map toPre) σ.toMergeSpec j).r := by
+    rw [mergedEntryE, mergedEntry]
+    have hgimg_ne : ((σ.groupF j).image
+        (fun i => (ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).r)).Nonempty := by
+      obtain ⟨i, hi⟩ := σ.groupF_nonempty j
+      exact ⟨_, Finset.mem_image.mpr ⟨i, hi, rfl⟩⟩
+    apply le_antisymm
+    · have hS_ne : (Set.Nonempty fun x => ∃ i : Fin (ps.map toPre).length,
+          σ.toMergeSpec.grp i = (j : ℕ) ∧ ((ps.map toPre).get i).r = x) :=
+        ⟨_, (hmem_corr _).mp (Finset.min'_mem _ hgimg_ne)⟩
+      exact Finset.min'_le _ _ ((hmem_corr _).mpr (Nat.sInf_mem hS_ne))
+    · exact Nat.sInf_le ((hmem_corr _).mp (Finset.min'_mem _ hgimg_ne))
+  exact congrArg₂ (fun (a : Set Q) (b : ℕ) => (⟨a, b⟩ : PreEntry Q)) hset hrank
+
+/-- The executable general merge: the grouped pre-slice. -/
+def mergeSliceGE [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMergeSpec ps k) : ESlice Q :=
+  List.ofFn (mergedEntryE ps σ)
+
+/-- **Bridge (g, merge): the executable general merge computes `mergeSlice`
+    at the corresponding abstract spec.** -/
+theorem mergeSlice_bridge_gen [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMergeSpec ps k) :
+    (mergeSliceGE ps σ).map toPre = mergeSlice (ps.map toPre) σ.toMergeSpec := by
+  rw [mergeSliceGE, mergeSlice_eq, List.map_ofFn]
+  congr 1
+  funext j
+  exact mergedEntryE_bridge ps σ j
+
 /-- **Bridge (stage 4, transition): the full executable transition computes
     `step → prune → merge (identity) → normalize`**, with the emitted priority
     equal to the abstract `prune`'s priority.  `hpos` is the transition
