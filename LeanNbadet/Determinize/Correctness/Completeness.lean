@@ -459,7 +459,7 @@ lemma exists_nacc_of_not_marked [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨q, hq⟩ := hedge
   rw [dagMarked] at hnm
   by_contra h
-  push_neg at h
+  push Not at h
   exact hnm fun q' hq' => h q' hq'
 
 /-- **Successor coverage:** every reduced successor of a level-`i` node
@@ -1013,7 +1013,7 @@ lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
       Fin.le_def.mp hspec.2.1
     rw [rankIdx_spec nba hne htotal w k i hi hklt] at hle
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hval : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
       le_antisymm hle hcon
     have hjeq : j = rankIdx nba hne htotal w k i hi hklt :=
@@ -1141,8 +1141,7 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
               injection hh with h1
               exact h1.symm
             rw [heq]; exact hhr h₀ rfl
-          · intro h hh
-            intro hmem
+          · intro h hh hmem
             rcases List.mem_cons.mp hmem with heq' | ht
             · exact hne_e heq'.symm
             · exact htr h₀ rfl ht
@@ -1291,7 +1290,7 @@ lemma exists_source_of_filter_getElem [Fintype Q]
           exact hentry
     · have hfil : (e :: rest).filter (·.s.Nonempty)
           = rest.filter (·.s.Nonempty) := by
-        simp only [List.filter_cons, decide_eq_false_iff_not.mpr he, if_neg,
+        simp only [List.filter_cons, decide_eq_false_iff_not.mpr he,
           Bool.false_eq_true, if_false]
       have hq0 : q < ((e :: rest).filter (·.s.Nonempty)).length := hq
       rw [hfil] at hq
@@ -1597,7 +1596,7 @@ lemma kSlot_lt_count_of_right [Fintype Q] (ps : PreSlice Q)
       (ps.get ⟨a, ha⟩).r = (ps.get ⟨b, hb⟩).r → a = b)
     (kSlot : ℕ) (hq : kSlot < (prune ps).slice.length)
     (hslot : ((prune ps).slice.get ⟨kSlot, hq⟩).r = k)
-    {pE : ℕ} (hpE : pE < ps.length) (hneE : (ps.get ⟨pE, hpE⟩).s.Nonempty)
+    {pE : ℕ} (hpE : pE < ps.length)
     (hgt : p_k < pE) :
     kSlot < ((ps.take pE).filter (·.s.Nonempty)).length := by
   obtain ⟨i, hi, hne_i, hile, hcount⟩ :=
@@ -1643,7 +1642,7 @@ lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec 
     (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = v := by
   refine le_antisymm (Nat.sInf_le ⟨l, rfl, hl⟩) ?_
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩
   have hsingle := σ.lt_k_single i (by rw [← hr]; exact lt_of_lt_of_le hcon hvK) l hi.symm
   have heq : (ps[i]'i.isLt).r = v := by
@@ -2251,14 +2250,14 @@ theorem right_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
         (step_pairwise_disjoint nba _ (w t))
         (2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1) hp_k hrank_k
         huniq (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hkSl_lt hslot
-        hpE ⟨q, hqE⟩ hgtL)
+        hpE hgtL)
       j' hqj'
   · exact right_core nba hne htotal w R ht hpE hqE
       (kSlot_lt_count_of_right (step nba ((pipeSeq nba hne htotal w t).comp) (w t))
         (step_pairwise_disjoint nba _ (w t))
         (2 * ((rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) : ℕ) + 1) hp_k hrank_k
         huniq (kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)) hkSl_lt hslot
-        hpE ⟨q, hqE⟩ hgtR)
+        hpE hgtR)
       j' hqj'
 
 /-- The number of merged ranks below `d` is at most `d` (distinct values in
@@ -2631,7 +2630,7 @@ lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
           · exact Or.inl hmem'
         · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
   rcases key ps none [] ⟨[], [], []⟩ hr with hmem | hex
-  · simpa using hmem
+  · simp at hmem
   · exact hex
 
 /-- **Green ranks are below the pool size** (a fresh left-child rank is never

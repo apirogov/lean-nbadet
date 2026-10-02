@@ -55,39 +55,38 @@ structure MergeSpec (ps : PreSlice Q) (k : ℕ) where
   eq_k_right : ∀ (l : Fin ps.length), (ps[l]'l.isLt).r = k →
       ∀ i : Fin ps.length, (l : ℕ) < i → grp i ≠ grp l
 
-/-- The highest group label (`grp` of the last position); the merged slice
-    has `grpMax + 1` entries. -/
-def MergeSpec.grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) : ℕ :=
-  σ.grp ⟨ps.length - 1, by have := σ.ps_ne; omega⟩
-
-/-- Every label `≤ grpMax` is taken (groups are nonempty): from `start0`,
-    `mono` and `noSkip` (a discrete intermediate-value walk). -/
-lemma MergeSpec.grp_surj {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
-    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j := by
-  have hps := σ.ps_ne
-  have hLidx : (ps.length - 1 : ℕ) < ps.length := by omega
-  set L : Fin ps.length := ⟨ps.length - 1, hLidx⟩ with hL
+/-- A discrete-intermediate-value walk: a label function on `Fin n` that
+    starts at `0` and increments by at most one takes every value up to its
+    last value.  Shared by the abstract `MergeSpec` and the executable
+    `EMergeSpec`. -/
+lemma grp_surj_of {n : ℕ} (hne : 0 < n) (grp : Fin n → ℕ)
+    (start0 : grp ⟨0, hne⟩ = 0)
+    (noSkip : ∀ (i : Fin n) (h : (i : ℕ) + 1 < n),
+      grp ⟨(i : ℕ) + 1, h⟩ ≤ grp i + 1) :
+    ∀ j ≤ grp ⟨n - 1, by omega⟩, ∃ i : Fin n, grp i = j := by
+  have hLidx : (n - 1 : ℕ) < n := by omega
+  set L : Fin n := ⟨n - 1, hLidx⟩ with hL
   intro j hj
   induction j with
-  | zero => exact ⟨⟨0, hps⟩, σ.start0⟩
+  | zero => exact ⟨⟨0, hne⟩, start0⟩
   | succ j' ih =>
     obtain ⟨i, hi⟩ := ih (Nat.le_trans (Nat.le_succ j') hj)
-    by_cases hnext : ∃ i' : Fin ps.length, σ.grp i' = j' + 1
+    by_cases hnext : ∃ i' : Fin n, grp i' = j' + 1
     · exact hnext
     · exfalso
       -- 0 has label 0 < j'+1; L has label ≥ j'+1.  Let p be the largest
       -- position with label < j'+1; then p < L and noSkip forces
       -- grp (p+1) = j'+1 — contradicting hnext.
-      set S : Finset (Fin ps.length) :=
-        Finset.univ.filter (fun q : Fin ps.length => σ.grp q < j' + 1) with hS
-      have h0_mem : (⟨0, hps⟩ : Fin ps.length) ∈ S := by
+      set S : Finset (Fin n) :=
+        Finset.univ.filter (fun q : Fin n => grp q < j' + 1) with hS
+      have h0_mem : (⟨0, hne⟩ : Fin n) ∈ S := by
         rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [σ.start0]; omega
-      have hS_ne : S.Nonempty := ⟨⟨0, hps⟩, h0_mem⟩
+        rw [start0]; omega
+      have hS_ne : S.Nonempty := ⟨⟨0, hne⟩, h0_mem⟩
       set p := S.max' hS_ne with hp
       have hp_mem : p ∈ S := Finset.max'_mem _ _
-      have hp_lt : σ.grp p < j' + 1 := (Finset.mem_filter.mp hp_mem).2
-      have hp_max : ∀ q : Fin ps.length, (p : ℕ) < q → j' + 1 ≤ σ.grp q := by
+      have hp_lt : grp p < j' + 1 := (Finset.mem_filter.mp hp_mem).2
+      have hp_max : ∀ q : Fin n, (p : ℕ) < q → j' + 1 ≤ grp q := by
         intro q hq
         by_contra hcon
         have hq_mem : q ∈ S := by
@@ -95,21 +94,32 @@ lemma MergeSpec.grp_surj {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
         have hle : q ≤ p := S.le_max' q hq_mem
         have : (q : ℕ) ≤ (p : ℕ) := Fin.le_def.mp hle
         omega
-      have hgm : σ.grpMax = σ.grp L := rfl
-      have hp_le_L : (p : ℕ) ≤ ps.length - 1 := by omega
-      have hp_lt_L : (p : ℕ) < ps.length - 1 := by
+      have hgm : grp ⟨n - 1, by omega⟩ = grp L := rfl
+      have hp_le_L : (p : ℕ) ≤ n - 1 := by omega
+      have hp_lt_L : (p : ℕ) < n - 1 := by
         by_contra hge
-        have hpe : (p : ℕ) = ps.length - 1 := by omega
-        have hgpL : j' + 1 ≤ σ.grp p := by
+        have hpe : (p : ℕ) = n - 1 := by omega
+        have hgpL : j' + 1 ≤ grp p := by
           have hpeL : p = L := Fin.ext (by omega)
           rw [hpeL, ← hgm]
           exact hj
         omega
-      have hp1_lt : (p : ℕ) + 1 < ps.length := by omega
-      have hstep := σ.noSkip p hp1_lt
-      have hp1_ge : j' + 1 ≤ σ.grp ⟨(p : ℕ) + 1, hp1_lt⟩ :=
+      have hp1_lt : (p : ℕ) + 1 < n := by omega
+      have hstep := noSkip p hp1_lt
+      have hp1_ge : j' + 1 ≤ grp ⟨(p : ℕ) + 1, hp1_lt⟩ :=
         hp_max ⟨(p : ℕ) + 1, hp1_lt⟩ (Nat.lt_succ_self (p : ℕ))
       exact absurd ⟨⟨(p : ℕ) + 1, hp1_lt⟩, by omega⟩ hnext
+
+/-- The highest group label (`grp` of the last position); the merged slice
+    has `grpMax + 1` entries. -/
+def MergeSpec.grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) : ℕ :=
+  σ.grp ⟨ps.length - 1, by have := σ.ps_ne; omega⟩
+
+/-- Every label `≤ grpMax` is taken (groups are nonempty): `start0` plus
+    `noSkip` (a discrete intermediate-value walk, `grp_surj_of`). -/
+lemma MergeSpec.grp_surj {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j :=
+  grp_surj_of σ.ps_ne σ.grp σ.start0 σ.noSkip
 
 /-- **One merged group (det:1151–1155):** the union of the member sets and
     the MINIMUM of the member ranks (`sInf` = the minimum; groups are

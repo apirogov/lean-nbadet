@@ -599,52 +599,10 @@ variable {ps : ESlice Q} {k : ℕ}
 def grpMax (σ : EMergeSpec ps k) : ℕ :=
   σ.grp ⟨ps.length - 1, by have := σ.ps_ne; omega⟩
 
-/-- Every label `≤ grpMax` is taken. -/
+/-- Every label `≤ grpMax` is taken (`grp_surj_of`). -/
 lemma grp_surj (σ : EMergeSpec ps k) :
-    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j := by
-  have hps := σ.ps_ne
-  have hLidx : (ps.length - 1 : ℕ) < ps.length := by omega
-  set L : Fin ps.length := ⟨ps.length - 1, hLidx⟩ with hL
-  intro j hj
-  induction j with
-  | zero => exact ⟨⟨0, hps⟩, σ.start0⟩
-  | succ j' ih =>
-    obtain ⟨i, hi⟩ := ih (Nat.le_trans (Nat.le_succ j') hj)
-    by_cases hnext : ∃ i' : Fin ps.length, σ.grp i' = j' + 1
-    · exact hnext
-    · exfalso
-      set S : Finset (Fin ps.length) :=
-        Finset.univ.filter (fun q : Fin ps.length => σ.grp q < j' + 1) with hS
-      have h0_mem : (⟨0, hps⟩ : Fin ps.length) ∈ S := by
-        rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [σ.start0]; omega
-      have hS_ne : S.Nonempty := ⟨⟨0, hps⟩, h0_mem⟩
-      set p := S.max' hS_ne with hp
-      have hp_mem : p ∈ S := Finset.max'_mem _ _
-      have hp_lt : σ.grp p < j' + 1 := (Finset.mem_filter.mp hp_mem).2
-      have hp_max : ∀ q : Fin ps.length, (p : ℕ) < q → j' + 1 ≤ σ.grp q := by
-        intro q hq
-        by_contra hcon
-        have hq_mem : q ∈ S := by
-          rw [hS]; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-        have hle : q ≤ p := S.le_max' q hq_mem
-        have : (q : ℕ) ≤ (p : ℕ) := Fin.le_def.mp hle
-        omega
-      have hgm : σ.grpMax = σ.grp L := rfl
-      have hp_le_L : (p : ℕ) ≤ ps.length - 1 := by omega
-      have hp_lt_L : (p : ℕ) < ps.length - 1 := by
-        by_contra hge
-        have hpe : (p : ℕ) = ps.length - 1 := by omega
-        have hgpL : j' + 1 ≤ σ.grp p := by
-          have hpeL : p = L := Fin.ext (by omega)
-          rw [hpeL, ← hgm]
-          exact hj
-        omega
-      have hp1_lt : (p : ℕ) + 1 < ps.length := by omega
-      have hstep := σ.noSkip p hp1_lt
-      have hp1_ge : j' + 1 ≤ σ.grp ⟨(p : ℕ) + 1, hp1_lt⟩ :=
-        hp_max ⟨(p : ℕ) + 1, hp1_lt⟩ (Nat.lt_succ_self (p : ℕ))
-      exact absurd ⟨⟨(p : ℕ) + 1, hp1_lt⟩, by omega⟩ hnext
+    ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j :=
+  grp_surj_of σ.ps_ne σ.grp σ.start0 σ.noSkip
 
 /-- The executable spec as an abstract `MergeSpec` on the coerced slice. -/
 def toMergeSpec (σ : EMergeSpec ps k) : MergeSpec (ps.map toPre) k where
@@ -850,71 +808,29 @@ theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
 
 `transitionE` is one step; wrapping the normalized output back into a
 component (the mirror of `preSliceToComponent`) and folding over the word
-runs the DPA.  The rank-in-range invariant of normalized slices (mirror of
-`normalize_rank_lt_length`) is what lets the recursion carry the `Fin`
-ranks. -/
+runs the DPA.  The rank-in-range invariant of normalized slices (`normalizeE_rank_lt_length`,
+transported from the abstract `normalize_rank_lt_length`) is what lets the
+recursion carry the `Fin` ranks. -/
 
-/-- Rank-counting helper (the ESlice mirror of
-    `filter_lt_add_filter_eq_le`; same list arithmetic). -/
-private lemma filter_lt_add_filter_eq_le_E (l : ESlice Q) (r : ℕ) :
-    (l.filter (fun e => e.r < r)).length + (l.filter (fun e => e.r = r)).length
-      ≤ l.length := by
-  induction l with
-  | nil => rfl
-  | cons hd tl ih =>
-    by_cases hlt : hd.r < r
-    · have heq : ¬ hd.r = r := by omega
-      have h1 : (hd :: tl).filter (fun e => e.r < r) = hd :: tl.filter (fun e => e.r < r) := by
-        simp [hlt]
-      have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
-        simp [heq]
-      rw [h1, h2, List.length_cons, List.length_cons]
-      omega
-    · by_cases heq : hd.r = r
-      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
-          simp [hlt]
-        have h2 : (hd :: tl).filter (fun e => e.r = r) = hd :: tl.filter (fun e => e.r = r) := by
-          simp [heq]
-        rw [h1, h2, List.length_cons, List.length_cons]
-        omega
-      · have h1 : (hd :: tl).filter (fun e => e.r < r) = tl.filter (fun e => e.r < r) := by
-          simp [hlt]
-        have h2 : (hd :: tl).filter (fun e => e.r = r) = tl.filter (fun e => e.r = r) := by
-          simp [heq]
-        rw [h1, h2, List.length_cons]
-        omega
-
-/-- `normalizeE`'s ranks are in range (mirror of
-    `normalize_rank_lt_length`). -/
+/-- `normalizeE`'s ranks are in range — the executable rank bound follows
+    from the abstract `normalize_rank_lt_length` transported along
+    `normalize_bridge` (no duplicated list arithmetic). -/
 lemma normalizeE_rank_lt_length (ps : ESlice Q) (i : ℕ) (h : i < ps.length) :
-    ((normalizeE ps)[i]'(by rw [show (normalizeE ps).length = ps.length from List.length_mapIdx]; exact h)).r < ps.length := by
-  have hlen : (normalizeE ps).length = ps.length := List.length_mapIdx
-  have hi' : i < (normalizeE ps).length := hlen.symm ▸ h
-  simp only [normalizeE, List.getElem_mapIdx]
-  set r := (ps[i]'h).r
-  set a := (ps.filter (fun e' => e'.r < r)).length
-  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
-  have h_filter_app : ps.filter (fun e' => e'.r = r) =
-      (ps.take i).filter (fun e' => e'.r = r) ++ (ps.drop i).filter (fun e' => e'.r = r) := by
-    rw [← List.filter_append, List.take_append_drop]
-  have h_i_in_drop : ps[i]'h ∈ (ps.drop i).filter (fun e' => e'.r = r) := by
-    have h_drop_len : (ps.drop i).length = ps.length - i := by exact List.length_drop
-    have h_drop_pos : 0 < (ps.drop i).length := by rw [h_drop_len]; omega
-    have h0 : (ps.drop i)[0]'h_drop_pos = ps[i]'h := by
-      simp only [List.getElem_drop, add_zero]
-    rw [List.mem_filter]
-    refine ⟨?_, decide_eq_true_iff.mpr rfl⟩
-    rw [← h0]
-    exact List.getElem_mem h_drop_pos
-  have h_drop_ne : (ps.drop i).filter (fun e' => e'.r = r) ≠ [] := List.ne_nil_of_mem h_i_in_drop
-  have h_drop_len : 1 ≤ ((ps.drop i).filter (fun e' => e'.r = r)).length := by
-    by_contra hgt; rw [not_le] at hgt
-    have hzero : ((ps.drop i).filter (fun e' => e'.r = r)).length = 0 := by omega
-    rw [← List.eq_nil_iff_length_eq_zero] at hzero
-    exact h_drop_ne hzero
-  have h_partition := filter_lt_add_filter_eq_le_E ps r
-  rw [h_filter_app, List.length_append] at h_partition
-  omega
+    ((normalizeE ps)[i]'(by rw [show (normalizeE ps).length = ps.length from List.length_mapIdx]; exact h)).r
+      < ps.length := by
+  have hlenE : (normalizeE ps).length = ps.length := List.length_mapIdx
+  have hE : i < (normalizeE ps).length := by rw [hlenE]; exact h
+  have hm : i < ((normalizeE ps).map toPre).length := by rw [List.length_map]; exact hE
+  have hn : i < (normalize (ps.map toPre)).length := by
+    rw [normalize_length, List.length_map]; exact h
+  have hmap := List.getElem_of_eq (normalize_bridge ps) (i := i) hm
+  have hrank : ((normalizeE ps)[i]'hE).r = ((normalize (ps.map toPre))[i]'hn).r :=
+    calc ((normalizeE ps)[i]'hE).r
+        = (((normalizeE ps).map toPre)[i]'hm).r := by rw [List.getElem_map]; rfl
+      _ = ((normalize (ps.map toPre))[i]'hn).r := congrArg PreEntry.r hmap
+  have hlt := normalize_rank_lt_length (ps.map toPre) i (by rw [List.length_map]; exact h)
+  rw [← hrank, List.length_map] at hlt
+  exact hlt
 
 /-- Wrap a (normalized) slice as a component: the executable mirror of
     `preSliceToComponent` (sets from the entries, ranks as `Fin`s). -/
@@ -1647,6 +1563,78 @@ def determinizeG [Fintype Q] [DecidableEq Q]
   tr c x := dtrG (succImage nba) (acceptE nba) σs c x
   start := ⟨startSlice, hstart⟩
   prio c x := dprioG (succImage nba) (acceptE nba) σs c x
+
+
+/-! ### The identity strategy is the executable identity pipeline
+
+`determinizeG` at `identityEMergeStrategy` is `determinizeE` pointwise, so the
+identity packaging theorems (`Packaging.lean`) are specializations of the
+generic ones instead of parallel proofs.  The identity merge is
+definitionally `ps`; `mergeSliceGE_identity` bridges its grouped form to it. -/
+
+lemma toPre_inj : Function.Injective (toPre : EEntry Q → PreEntry Q) := by
+  intro ⟨s₁, r₁⟩ ⟨s₂, r₂⟩ h
+  simp only [toPre, PreEntry.mk.injEq] at h
+  obtain ⟨hs, hr⟩ := h
+  rw [Finset.coe_injective hs, hr]
+
+lemma mergeSliceGE_identity [DecidableEq Q] (ps : ESlice Q) (k : ℕ) (G : List ℕ)
+    (hne : 0 < ps.length) :
+    mergeSliceGE ps (identityEMergeStrategy.choose ps k G hne) = ps := by
+  rw [← List.map_inj_right toPre_inj]
+  rw [mergeSlice_bridge_gen, identityEMergeSpec_toMergeSpec, mergeSlice_identity]
+
+lemma mergeSliceGEOpt_identity [DecidableEq Q] (ps : ESlice Q) (k : ℕ) (G : List ℕ) :
+    mergeSliceGEOpt ps k G identityEMergeStrategy = ps := by
+  unfold mergeSliceGEOpt
+  split
+  · rename_i hne
+    exact mergeSliceGE_identity ps k G hne
+  · rename_i hne
+    have h0 : ps = [] := List.eq_nil_iff_length_eq_zero.mpr (by omega)
+    rw [h0]
+
+lemma nextSliceGE_identity [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (ps : ESlice Q)
+    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (x : Symbol) :
+    nextSliceGE δ F identityEMergeStrategy ps h x = nextSliceE δ F ps h x := by
+  unfold nextSliceGE nextSliceE
+  dsimp only
+  apply Prod.ext
+  · apply Subtype.ext
+    dsimp only
+    rw [mergeSliceGEOpt_identity, mergeSliceE]
+  · rfl
+
+lemma dtrG_identity [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (c : DState Q) (x : Symbol) :
+    dtrG δ F identityEMergeStrategy c x = dtr δ F c x := by
+  unfold dtrG dtr
+  rw [nextSliceGE_identity]
+
+lemma dprioG_identity [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (c : DState Q) (x : Symbol) :
+    dprioG δ F identityEMergeStrategy c x = dprio δ F c x := by
+  unfold dprioG dprio
+  rw [nextSliceGE_identity]
+
+lemma determinizeG_identity [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length) :
+    determinizeG nba identityEMergeStrategy startSlice hstart
+      = determinizeE nba startSlice hstart := by
+  unfold determinizeG determinizeE
+  have ht : (fun c x => dtrG (succImage nba) (acceptE nba) identityEMergeStrategy c x)
+      = (fun c x => dtr (succImage nba) (acceptE nba) c x) := by
+    funext c x
+    exact dtrG_identity (succImage nba) (acceptE nba) c x
+  have hp : (fun c x => dprioG (succImage nba) (acceptE nba) identityEMergeStrategy c x)
+      = (fun c x => dprio (succImage nba) (acceptE nba) c x) := by
+    funext c x
+    exact dprioG_identity (succImage nba) (acceptE nba) c x
+  rw [ht, hp]
 
 /-- **The generic transition spec:** the executable `determinizeG` transition
     computes the general pipeline `step → prune → merge (σE) → normalize`,

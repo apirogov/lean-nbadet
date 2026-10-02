@@ -11,11 +11,12 @@ This module is the downstream capstone tying the two halves together:
 * The **abstract** σ-suite (`Soundness.lean`): `nba_to_dpaσ`, which
   produces an even priority occurring i.o. on the construction sequence.
 
-Here we run the induction showing that the DPA's run-states correspond to
-the abstract macro-state sequence (`dpRun_corr`), transport the i.o.
-priority statement across the bridge, and conclude ω-language acceptance
-of `determinizeE` (`determinizeE_accepts`) — with the totality hypothesis
-`htotal` deriving the suite's `htrans` (`htrans_of_total`).
+The generic block proves the run-state correspondence (`dpRun_corr_G`) and
+the i.o. priority transport (`prioSeq_eq_pipeline_G`) for any compatible
+strategy pair; the identity theorems (`dpRun_corr`, `prioSeq_eq_pipeline`,
+`determinizeE_accepts`) are *derived* specializations at
+`strategyCorr_identity`, via `determinizeG_identity` (Exec.lean).  The
+totality hypothesis `htotal` derives the suite's `htrans` (`htrans_of_total`).
 -/
 
 open Cslib Automata Filter ωAcceptor
@@ -41,128 +42,6 @@ lemma htrans_of_total [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact prune_step_slice_nonempty nba htotal ms.comp (w i)
     (fun s => Classical.propDecidable s.Nonempty)
 
-/-- **The transition carry.**  If the executable state's slice maps onto the
-    identity-strategy transition slice of the abstract component `c`, then
-    `msComponentTransition` (the abstract successor component) corresponds
-    to the executable successor component.  This is the induction step of
-    `dpRun_corr`. -/
-lemma componentCorr_transSliceM_identity [Fintype Q] {nba : NA.Buchi Q Symbol}
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    (ps : ESlice Q) (hpr : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (hsl : ps.map toPre = transSliceM nba c x (identityMergeStrategy Q) hpos) :
-    ComponentCorr (msComponentTransition nba c x (identityMergeStrategy Q) hpos)
-      (componentOfE ps hpr) := by
-  have hsl' : ps.map toPre = normalize (prune (step nba c x)).slice := by
-    rw [transSliceM_identity] at hsl
-    exact hsl
-  have hsl2 : ps.map toPre = normalize (mergeSlice (prune (step nba c x)).slice
-      (identityMergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank
-        (by have hlen := normalize_length (prune (step nba c x)).slice; omega))) := by
-    rw [show normalize (mergeSlice (prune (step nba c x)).slice
-        (identityMergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank
-          (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))
-        = normalize (prune (step nba c x)).slice from by rw [mergeSlice_identity]]
-    exact hsl'
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
-  simp only [identityMergeStrategy]
-  refine ⟨?_, ?_, ?_⟩
-  · change (normalize (mergeSlice (prune (step nba c x)).slice
-        (identityMergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank
-          (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).length
-      = (componentOfE ps hpr).arity
-    rw [← congrArg List.length hsl2, List.length_map]
-    rfl
-  · intro j hj hjE
-    change (↑(((ps.get ⟨j, hjE⟩).s)) : Set Q)
-      = ((normalize (mergeSlice (prune (step nba c x)).slice
-          (identityMergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank
-            (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).get ⟨j, hj⟩).s
-    rw [List.get_of_eq hsl2.symm]
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    simp only [List.getElem_map, toPre]
-  · intro j hj hjE
-    change ((ps.get ⟨j, hjE⟩).r : ℕ)
-      = (((normalize (mergeSlice (prune (step nba c x)).slice
-          (identityMergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank
-            (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).get ⟨j, hj⟩).r : ℕ)
-    rw [List.get_of_eq hsl2.symm]
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    simp only [List.getElem_map, toPre]
-
-/-- **The run-state correspondence.**  The executable DPA's run-states
-    correspond to the abstract identity-strategy macro-state sequence at
-    every step, carrying the pool-alignment invariant the bridges need.
-    Induction with `componentCorr_transSliceM_identity` as the step, fed
-    by `transition_bridge`. -/
-lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (startSlice : ESlice Q)
-    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
-    (ms0 : MacroStateAt Q)
-    (hp0 : ms0.poolSize = startSlice.length)
-    (hc0 : ComponentCorr ms0.comp (componentOfE startSlice hstart))
-    (w : Cslib.ωSequence Symbol) :
-    ∀ n,
-      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-        (htrans_of_total nba htotal w)) n).poolSize
-        = ((determinizeE nba startSlice hstart).run' w n).1.length
-      ∧ ComponentCorr
-          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-            (htrans_of_total nba htotal w)) n).comp
-          (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
-            ((determinizeE nba startSlice hstart).run' w n).2) := by
-  intro n
-  induction n with
-  | zero => exact ⟨hp0, hc0⟩
-  | succ n ih =>
-    obtain ⟨hpoolN, hcorrN⟩ := ih
-    rw [macroStateSeqσ_succ nba (identityMergeStrategy Q) ms0 w
-      (htrans_of_total nba htotal w) n]
-    have hposN : 0 < (prune (step nba
-        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-          (htrans_of_total nba htotal w)) n).comp (w n))).slice.length :=
-      prune_step_slice_nonempty nba htotal _ (w n)
-        (fun s => Classical.propDecidable s.Nonempty)
-    have hposNorm : 0 < (normalize (prune (step nba
-        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-          (htrans_of_total nba htotal w)) n).comp (w n))).slice).length := by
-      rw [normalize_length]
-      exact hposN
-    obtain ⟨hb1, _⟩ := transition_bridge (succImage nba) (mem_succImage nba)
-      (acceptE nba) (coe_acceptE nba)
-      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-        (htrans_of_total nba htotal w)) n).comp
-      (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
-        ((determinizeE nba startSlice hstart).run' w n).2)
-      hcorrN hpoolN (w n) (fun s => Classical.propDecidable s.Nonempty) hposN
-    refine ⟨?_, ?_⟩
-    · change (transSliceM nba
-          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-            (htrans_of_total nba htotal w)) n).comp (w n)
-          (identityMergeStrategy Q) hposNorm).length
-        = ((determinizeE nba startSlice hstart).run' w (n + 1)).1.length
-      rw [show ((determinizeE nba startSlice hstart).run' w (n + 1)).1
-          = (transitionE (succImage nba) (acceptE nba)
-              (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
-                ((determinizeE nba startSlice hstart).run' w n).2) (w n)).1
-          from rfl,
-        ← List.length_map (f := toPre)
-          (as := (transitionE (succImage nba) (acceptE nba)
-              (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
-                ((determinizeE nba startSlice hstart).run' w n).2) (w n)).1),
-        congrArg List.length hb1,
-        mergeSlice_identity, normalize_length,
-        transSliceM_identity, normalize_length]
-    · rw [mergeSlice_identity] at hb1
-      exact componentCorr_transSliceM_identity
-        ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
-          (htrans_of_total nba htotal w)) n).comp (w n) hposNorm
-        ((determinizeE nba startSlice hstart).run' w (n + 1)).1
-        ((determinizeE nba startSlice hstart).run' w (n + 1)).2
-        (hb1.trans (transSliceM_identity nba _ (w n) hposNorm).symm)
 /-- The canonical start slice: one entry holding the NBA's start states
     with the fresh rank `0`. -/
 noncomputable def startSlice [Fintype Q] (nba : NA.Buchi Q Symbol) : ESlice Q := [⟨nba.start.toFinset, 0⟩]
@@ -221,58 +100,6 @@ lemma initialMacroState_hinit [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty) {q : Q} (hq : q ∈ nba.start) :
     q ∈ (initialMacroState nba hne).comp.Q_t :=
   Set.mem_iUnion.mpr ⟨⟨0, by simp [initialMacroState]⟩, hq⟩
-
-/-- **The DPA's priority sequence is the pipeline's priority sequence** (the
-    identity-strategy macro-state sequence): the run-state correspondence
-    `dpRun_corr` plus `determinize_spec` at every step. -/
-lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hne : nba.start.Nonempty) (w : Cslib.ωSequence Symbol) :
-    ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      = (prune (step nba
-          ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
-            (htrans_of_total nba htotal w)) n).comp (w n))).priority := by
-  intro n
-  have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
-    (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
-    (initialMacroState_corr nba hne) w
-  exact (determinize_spec nba (startSlice nba) (startSlice_rank_lt nba)
-    ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n)
-    (fun s => Classical.propDecidable s.Nonempty)
-    ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
-      (htrans_of_total nba htotal w)) n).comp
-    (hcorr n).1 (hcorr n).2 (w n) htotal).1
-
-/-- **WP-EX (f): the executable DPA accepts the NBA's language.**  For a
-    total NBA, `determinizeE` started at the canonical start slice is
-    language-equivalent to the NBA — the capstone of the executable
-    packaging: the run-state induction `dpRun_corr` transports the σ-suite's
-    `nba_to_dpaσ` priority statement into `DPA.Accepts`. -/
-theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
-  have hne : nba.start.Nonempty :=
-    ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩
-  obtain ⟨m, hio, heven, hno⟩ :=
-    nba_to_dpaσ nba (identityMergeStrategy Q) w haccept (initialMacroState nba hne)
-      (initialMacroState_hinit nba hne (acceptingRun_start nba w haccept))
-      (htrans_of_total nba htotal w)
-  have hprio := prioSeq_eq_pipeline nba htotal hne w
-  refine ⟨m, heven, ?_, ?_⟩
-  · rw [Filter.frequently_atTop]
-    intro j
-    obtain ⟨i, hi, hpi⟩ := hio j
-    exact ⟨i, hi, by rw [hprio i]; exact hpi⟩
-  · intro p hp hfreq
-    obtain ⟨i₀, hi₀⟩ := hno p hp
-    obtain ⟨i, hi, hpi⟩ := (Filter.frequently_atTop.mp hfreq) i₀
-    exact hi₀ i hi (by rw [← hprio i]; exact hpi)
 
 /-! ## WP-EX (g): the generic language-level correctness (`determinizeG`) -/
 
@@ -579,5 +406,77 @@ theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q S
       (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w :=
   determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
     strategyCorr_safra htotal w haccept
+
+/-! ## The identity specialization
+
+The generic block above is the primary development.  The identity instances
+(`determinizeE`, `strategyCorr_identity`) are specializations, not parallel
+proofs: `determinizeG_identity` (Exec.lean) identifies
+`determinizeG nba identityEMergeStrategy` with `determinizeE`. -/
+
+/-- **The run-state correspondence** (`dpRun_corr_G` at the identity pair). -/
+lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
+    (ms0 : MacroStateAt Q)
+    (hp0 : ms0.poolSize = startSlice.length)
+    (hc0 : ComponentCorr ms0.comp (componentOfE startSlice hstart))
+    (w : Cslib.ωSequence Symbol) :
+    ∀ n,
+      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+        (htrans_of_total nba htotal w)) n).poolSize
+        = ((determinizeE nba startSlice hstart).run' w n).1.length
+      ∧ ComponentCorr
+          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+            (htrans_of_total nba htotal w)) n).comp
+          (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
+            ((determinizeE nba startSlice hstart).run' w n).2) := by
+  have h := dpRun_corr_G nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    strategyCorr_identity htotal startSlice hstart ms0 hp0 hc0 w
+  have hrun : ∀ n, (determinizeG nba (identityEMergeStrategy (Q := Q)) startSlice hstart).run' w n
+      = (determinizeE nba startSlice hstart).run' w n := fun n =>
+    congrArg (fun a => a.run' w n) (determinizeG_identity nba startSlice hstart)
+  intro n
+  have hn := h n
+  rw [hrun n] at hn
+  exact hn
+
+/-- **The DPA's priority sequence is the pipeline's priority sequence**
+    (`prioSeq_eq_pipeline_G` at the identity pair). -/
+lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hne : nba.start.Nonempty) (w : Cslib.ωSequence Symbol) :
+    ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
+      = (prune (step nba
+          ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
+            (htrans_of_total nba htotal w)) n).comp (w n))).priority := by
+  have h := prioSeq_eq_pipeline_G nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    strategyCorr_identity htotal hne w
+  have hdpa := determinizeG_identity nba (startSlice nba) (startSlice_rank_lt nba)
+  have hq : ∀ n, (determinizeG nba (identityEMergeStrategy (Q := Q))
+        (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
+      = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n :=
+    fun n => congrArg (fun a => a.prioSeq w n) hdpa
+  intro n
+  exact (hq n).symm.trans (h n)
+
+/-- **WP-EX (f): the executable identity DPA accepts the NBA's language**
+    (`determinizeG_accepts` at the identity pair). -/
+theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
+  have h := determinizeG_accepts nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    strategyCorr_identity htotal w haccept
+  rw [determinizeG_identity nba (startSlice nba) (startSlice_rank_lt nba)] at h
+  exact h
 
 end LeanNbadet.Determinize.Packaging

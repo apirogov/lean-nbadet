@@ -115,55 +115,148 @@ generic lemmas before adding (block 5 needed none).
 
 ---
 
-## Hygiene backlog (survey Oct 2 2026)
+## Hygiene package — target state and plan
 
-### Process/docs — FIXED in this pass
+### Requirements (definition of done)
 
-- `AGENTS.md` now mandates the **root** `lake build`: the old
-  `…Correctness.Soundness` target did NOT import `Exec`/`Packaging`/
-  `Completeness`, so those could break while the check passed.
-- `README.md`: build section, module map, and the stale roadmap sentence
-  updated.
-- `Exec.lean`: stale "the bridge is the next WP-EX step" header replaced;
-  duplicate §WP-EX (g) banner removed.
-- `Soundness.lean`: duplicated `## hmono` section header renamed
-  (`## hmono helper lemmas (kcut append)`).
+- **R1 — Layout.** One file per logical topic; target 400–1500 lines, hard
+  cap ~2000.  A file over 2000 must be a single coherent unit whose split
+  would create artificial seams, and its header must say why.  Every module
+  header carries a `## Contents` list.
+- **R2 — Declaration size.** No function/proof over ~200 lines; the
+  120–200 band is reviewed case by case.  Split along the proof's own case
+  seams; `maxHeartbeats` is not a fix.
+- **R3 — No avoidable duplication.** One proof per fact.  Executable
+  mirrors are thin definitions; their facts follow from the abstract ones
+  through `*_bridge` lemmas.  Identity/max-collapse/Safra are derivations
+  of the generic theorems, not parallel developments.  Where a mirror must
+  re-prove (computability/definitional reduction — e.g. the `decide`
+  oracles), the definition carries a one-line reason.
+- **R4 — Docs.** Module headers and public declarations state purpose and
+  map to the thesis (`det:<line>`, `lem:…`) whenever a counterpart exists.
+  Lean-only lemmas say what plumbing they serve and why (e.g. "list
+  plumbing for `takeWhile`; not in det").  No process narration in `.lean`
+  docs (no "landed", "next step", "DONE", dated progress logs) — status
+  text lives in this file only.
+- **R5 — Guardrails.** Every phase ends with the root build green, 0
+  sorries, 0 new warnings.  Deliverable theorem statements are unchanged
+  (or replaced by derived equivalents).  Pure moves keep the declaration
+  set identical and are reviewed as moves.
 
-### File structure (open)
+### Audit (Oct 2 2026)
 
-Line counts: `Soundness 5653, Completeness 4107, ProfileTheory 3236,
-StepCtx 2950, PruneFacts 2737, Normalize 2582, RankTree 2062, Hpsi 1930,
-Exec 1477, MergeTheory 1106, Pipeline 969, ComponentOf 736, Packaging 558,
-Examples 285, ReducedSplitTree 331, Konig 250, MacroState 191, Dpa 121`.
+**R1 — files over 2k.**  Soundness 5653, Completeness 4107, ProfileTheory
+3236, StepCtx 2950, PruneFacts 2737, Normalize 2582, RankTree 2062.
+Within budget: Hpsi 1930, Exec 1730, MergeTheory 1147, Pipeline 969,
+ComponentOf 736, Packaging 583, Examples 285, MacroState 191.
 
-- **Split candidates** (pure moves, Pipeline-split style; verify decl
-  counts in/out and no statement changes):
-  - `Completeness.lean` → `Completeness/{E0,E1,E2,E3,Bridge,Main}.lean`;
-  - `Soundness.lean` → construction/regime/monotonicity/soundness;
-  - `StepCtx.lean` has NO top-level section headers (2950 lines) — add
-    structure at minimum.
-- **Packaging identity-vs-generic duplication:** lines 49–275
-  (`componentCorr_transSliceM_identity`, `dpRun_corr`,
-  `prioSeq_eq_pipeline`, `determinizeE_accepts`) are subsumed by the
-  generic `*_gen`/`*_G` versions.  Either derive the identity theorems
-  from the generic ones (needs `determinizeE = determinizeG identity` on
-  nonempty slices) or explicitly mark one set as the specialization.
-  ~150 lines.
-- **Exec identity-vs-generic duplication:** `mergeSliceE`/`nextSliceE`/
-  `dtr`/`determinizeE` vs `*GE`/`*G`; consider making identity a
-  specialization.  Keep the `ex_*` demos as the machine-checked oracle.
-- **`Prelim/ReducedSplitTree.lean`** (331 lines): imported by the root but
-  referenced nowhere — dead module (or the documented alternate
-  "Kahler" oracle).  Remove from the root import list or document it.
-- **`Examples.lean`** duplicates the thesis example (abstract Set world);
-  `thesisNormalized`/`normalize_of_expected` are unused.  Consolidate to
-  the abstract definitions + a pointer to the Exec mirror.
+| now | target tree (topic) |
+|---|---|
+| `Correctness/Soundness.lean` 5653 | `Correctness/Soundness/{Basic, RunContainment, ProfileMono, KNeverRed, RoomBound, Main}.lean` — one per proof step of det:1448–1532 |
+| `Correctness/Completeness.lean` 4107 | `Correctness/Completeness/{E0, E1, E2, E2Transition, E3, Main}.lean` — det:1536–1953 |
+| `Correctness/ProfileTheory.lean` 3236 | `Correctness/Profile/{Kcut, Order, Monotone, Measure, Boundaries, Level}.lean` |
+| `Correctness/StepCtx.lean` 2950 | add `##` seams first; then `Correctness/StepCtx/{SlotMap, BoundaryFacts, LeftChild, Seam}.lean` |
+| `PruneFacts.lean` 2737 | `Prune/{Invariants, Order, Helpers, Absorption}.lean` |
+| `Normalize.lean` 2582 | `Normalize/{Defs, Ranks, TreeInvariants}.lean` |
+| `Correctness/RankTree.lean` 2062 | `Correctness/RankTree/{Profile, Parent, Key}.lean` |
 
-### Dead-code candidates (heuristic scan; verify each by delete+build)
+A file `X.lean` and a directory `X/` may coexist; keep the imported module
+name stable where feasible (an aggregator file must say it is one).
 
-Intentional API/demos — do NOT delete: `safraStrategy`,
-`determinizeG_accepts`, `determinizeE_accepts_iff`, `ex_*`,
-`accepts_iff_leftPath`, `dba_to_dpa_language` (calibration).
+**R2 — declarations over 200 lines.**
+
+| decl | lines | split plan |
+|---|---|---|
+| `Soundness.k_never_redσ` | 1411 | WP-R extraction (blocks 7/8), then seam split |
+| `Soundness.poolSize_ge_k_eventuallyσ` | 455 | regime / room-bound sub-lemmas |
+| `Soundness.step_profile_monoσ` | 422 | case seams of the monotonicity step |
+| `StepCtx.left_child_ge_k_stepσ` | 326 | k/≥k and left/right-child seams |
+| `StepCtx.gek_regime_gap` | 318 | gap construction vs closure facts |
+| `Hpsi.hpsiσ_parent` | 262 | per-constructor cases |
+| `StepCtx.left_child_lt_k_stepσ` | 258 | as above |
+| `StepCtx.gek_seam_profileLEk_σ` | 258 | seam decomposition |
+| `StepCtx.boundary_facts_σ_of_survivor_slot` | 251 | one boundary fact per lemma |
+| `Soundness.soundnessσ` | 246 | extract the step assembly |
+| `Hpsi.hpsiσ_rankProfile_eq` | 242 | rank-profile half vs parent half |
+| `Completeness.exists_accepting_run` | 242 | checkpoint vs König halves |
+| `ProfileTheory.profileLT_rank` | 229 | lex cases |
+| `Hpsi.hpsi_parent` | 227 | per-constructor cases |
+| `PruneFacts.pruneWalk_union_backward` | 217 | walk cases |
+
+Review band 120–200 (secondary): Completeness `left_no_entry` 193,
+`k_lineage_step` 190, `exists_rank_witness` 152, `right_core` 146,
+`pruneWalk_leading_rank_not_mem` 131, `zero_not_red` 130, `bad_step` 128;
+Soundness `k_never_red_dropσ` 171, `step3_4_combinedσ` 169,
+`step3_4_r_ge_k_contradictionσ` 144, `arity_doubles_of_red_emptyσ` 134,
+`k_never_red_res3` 125; StepCtx `left_child_ge_k_step` 153,
+`left_child_lt_k_step` 147, `survivor_slot_eq_grp_of_rightChildσ` 122;
+ProfileTheory `profileLT_append_boundaries` 151,
+`takeWhile_eq_of_agree_of_lt` 129, `cut_pos_eq_of_cut_eq` 199 (also on the
+dead-code list); RankTree `normalize_profile_le` 148, `rp_idx` 146;
+Normalize `step_pairwise_disjoint` 127; Pipeline `prune_survivor_index_lt`
+155; PruneFacts `prune_slice_rank_ge_between` 156,
+`consolidated_rank_tracking` 144, `consolidated_lt_original_in_ranksAtEmpty`
+128, `prune_slice_pairwise_disjoint` 125, `prune_absorb_empty_rank_le` 123.
+
+**R3 — duplication.**
+
+1. `MergeSpec.grp_surj` (MergeTheory:66) and `EMergeSpec.grp_surj`
+   (Exec:600) are the same 48-line proof.  Factor one lemma over the raw
+   fields (`n`, `hne`, `grp`, `start0`, `noSkip`); both instantiate it.
+2. `Normalize.normalize_rank_lt_length` (135) vs
+   `Exec.normalizeE_rank_lt_length` (889) + `private
+   filter_lt_add_filter_eq_le_E` (~90 lines): derive the executable one
+   from the abstract via `normalize_bridge` + `map_toPre_r`; delete the
+   mirror helper.
+3. `Packaging` identity block (49–275: `componentCorr_transSliceM_identity`,
+   `dpRun_corr`, `prioSeq_eq_pipeline`, `determinizeE_accepts`) vs the
+   generic `*_G` (300–520): derive from the generic with
+   `strategyCorr_identity` if the `nextSliceE` / `mergeSliceGE`-identity
+   bridge is cheap; otherwise document the identity path as the
+   definitional computational oracle (it feeds the `decide` demos).
+4. `Exec` identity (`mergeSliceE` / `transitionE` / `nextSliceE` / `dtr` /
+   `determinizeE`) vs the generic `*GE` / `*G`: same decision as (3); share
+   bridge proofs (`transition_bridge` as the identity specialization of
+   `transition_bridge_gen`) where it does not disturb the `decide` oracle.
+5. `Examples.lean` re-declares the thesis example; keep one source (the
+   computable `Exec` instance) and point the other at it.
+6. Residual verbatim windows ≤16 lines: Hpsi↔Soundness, Hpsi↔StepCtx,
+   Soundness↔StepCtx, Exec↔Pipeline, ComponentOf↔Completeness,
+   PruneFacts↔Completeness — inspect during the sweep; share only when it
+   does not cost a less natural statement.
+
+**R4 — docs.**  Process narration in module headers ("WP-EX (g) tail",
+"the bridge is the next step", dated "session" comments); one stale
+`Plumbing guide` section (useful, but must match current definitions);
+thesis mappings missing on several bridge lemmas.  Fix module-by-module as
+files are touched, then sweep.
+
+### Phases
+
+- **P0 — Guardrails.** Fix the 7 warnings in `Completeness.lean`
+  (`push_neg`→`push Not` ×3, unused simp arg, unused `hneE`, two style
+  lints); record this audit.  [this edit]
+- **P1 — Dedup (no moves).** Items (1) and (2) now; decide (3)/(4) by
+  attempting the generic derivation of `dpRun_corr`; (5)/(6) in P4.
+- **P2 — Proof size, in place.** WP-R `k_never_redσ` first (the dominant
+  item), then the rest of the >200 table, then the review band.  No file
+  moves while a proof is being cut.
+- **P3 — File splits (pure moves).** Order: Soundness, Completeness,
+  ProfileTheory, StepCtx (add seams first), PruneFacts, Normalize,
+  RankTree.  Declarations move unchanged; update `LeanNbadet.lean`,
+  `README.md`, and the layout below.
+- **P4 — Dead code.** The candidate list below, each verified by
+  delete + root build; `Examples` consolidation; `ReducedSplitTree`
+  documented-oracle or removed from the root import.
+- **P5 — Docs + certification.** R4 sweep; final full build (0 errors /
+  sorries / warnings) and a size report (files, >200-line decls, duplicate
+  windows).
+
+### Dead-code candidates (P4 input)
+
+Intentional API/demos — do NOT delete: `safraStrategy`, `determinizeG_accepts`,
+`determinizeE_accepts_iff`, `ex_*`, `accepts_iff_leftPath`,
+`dba_to_dpa_language` (calibration).
 
 - `ProfileTheory`: `kcutLast_singleton`, `profileLEk_singleton`,
   `kcutLast_members_below`, `kcut_mono_of_profileLT`,
@@ -184,8 +277,8 @@ Intentional API/demos — do NOT delete: `safraStrategy`,
   `filter_lt_length_ge_of_dense`,
   `normalize_dense_rank_strictly_lt_of_missing`.
 - `MergeTheory`: `mergedEntry_rank_eq_k`, `safraGrpFun_zero`,
-  `safraCovered_of_not_cut` (the latter two superseded by the executable
-  `safraGrpFunE_zero`/`safraCutE_iff` routes).
+  `safraCovered_of_not_cut` (superseded by the executable
+  `safraGrpFunE_zero`/`safraCutE_iff` bridges).
 - `ComponentOf`: `preSliceToComponent_rank_eq`,
   `preSliceToComponent_parent_def`, `three_le_priority_of_green_red_empty`,
   `all_nonempty_of_red_empty`.
@@ -203,11 +296,8 @@ Intentional API/demos — do NOT delete: `safraStrategy`,
 
 ### Other
 
-- 5 `maxHeartbeats` pragmas: `Soundness:734,761,762,5361`,
-  `Hpsi:1214` — revisit after the WP-R extraction.
-- Removed from this PLAN in the rewrite: the superseded W1–W4 analysis,
-  WP-B, the duplicate E2/E3 status logs and long recipe sections (all
-  recoverable from git history).
+- 5 `maxHeartbeats` pragmas: `Soundness:734,761,762,5361`, `Hpsi:1214` —
+  revisit after the WP-R extraction (R2 forbids them as a fix).
 
 ---
 
@@ -402,7 +492,7 @@ renames; never weaken/delete existing theorem statements.
 
 ---
 
-## Module layout (Oct 2 2026)
+## Module layout (current, pre-P3)
 
 ```
 lean-nbadet/
@@ -421,11 +511,11 @@ lean-nbadet/
     └── Determinize/
         ├── MacroState.lean            # Component + derived notions (191)
         ├── Pipeline.lean              # PreSlice/step/prune/reducedSucc (969)
-        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice/strategies (1106)
+        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice/strategies (1147)
         ├── Normalize.lean             # tree-preserving normalize + dense ranks (2582)
         ├── PruneFacts.lean            # prune survival/absorption/order (2737)
         ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priority (736)
-        ├── Exec.lean                  # Finset mirror, bridges, determinizeE/G (1477)
+        ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G (1730)
         ├── Examples.lean              # thesis running example (abstract world; 285)
         └── Correctness/
             ├── ProfileTheory.lean     # k-cut, profileLT/LEk/Eqk (3236)
@@ -433,15 +523,17 @@ lean-nbadet/
             ├── Hpsi.lean              # macroTransition + ψ family (1930)
             ├── StepCtx.lean           # SlotMap bundle + B/C seam blocks (2950)
             ├── Soundness.lean         # nba_to_dpaσ (5653)
-            ├── Packaging.lean         # run correspondence + language theorems (558)
+            ├── Packaging.lean         # run correspondence + language theorems (583)
             └── Completeness.lean      # dpa_to_nba + the iff (4107)
 ```
 
 Build: `lake build` (root).  Test: the `decide`/`#eval` demos in
-`Exec.lean`; the pre-commit hook guards the sorry count at 0.
+`Exec.lean`; the pre-commit hook guards the sorry count at 0.  The P3
+target trees replace the seven >2k files with the subtrees listed in the
+hygiene package above; this map is updated as splits land.
 
 ---
 
-*Living document.  Rewritten Oct 2 2026: compacted (~1000 → this) with the
-superseded W1–W4/WP-B analyses and the duplicate E2/E3 logs moved to git
-history; all remaining work and the hygiene survey are recorded above.*
+*Living document.  Oct 2 2026: hygiene package reset to the requirements +
+phased plan (R1–R5, P0–P5); earlier surveys and the superseded W1–W4/WP-B
+analyses are in git history.*
