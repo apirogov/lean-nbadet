@@ -1188,4 +1188,196 @@ theorem componentCorr_preSliceToComponent_mapToPre (ps : ESlice Q)
     rw [List.get_eq_getElem, List.get_eq_getElem]
     simp only [List.getElem_map, toPre]
 
+/-! ## WP-EX (g): the generic transition, the executable max-collapse and strategies -/
+
+/-- **One generic executable transition** (`stepE → pruneE → mergeSliceGE
+    → normalizeE`), returning the normalized slice plus the priority. -/
+def transitionGE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize) (x : Symbol)
+    (σE : EMergeSpec (pruneE (stepE δ F c x)).slice (pruneE (stepE δ F c x)).domRank) :
+    ESlice Q × ℕ :=
+  let pr := pruneE (stepE δ F c x)
+  (normalizeE (mergeSliceGE pr.slice σE), pr.priority)
+
+/-- **Bridge (g, transition): the generic executable transition computes
+    `step → prune → merge (σE.toMergeSpec) → normalize`**, with the emitted
+    priority equal to the abstract `prune`'s priority. -/
+theorem transition_bridge_gen [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty)
+    (σE : EMergeSpec (pruneE (stepE δ F cE x)).slice (pruneE (stepE δ F cE x)).domRank) :
+    (transitionGE δ F cE x σE).1.map toPre
+      = normalize (mergeSlice ((pruneE (stepE δ F cE x)).slice.map toPre) σE.toMergeSpec)
+    ∧ (transitionGE δ F cE x σE).2 = (prune (step nba c x) (dec := dec)).priority := by
+  have hs := step_bridge δ hδ F hF c cE h hpool x
+  have hp := prune_bridge dec (stepE δ F cE x)
+  rw [hs] at hp
+  have hslice : (pruneE (stepE δ F cE x)).slice.map toPre
+      = (prune (step nba c x) (dec := dec)).slice :=
+    congrArg PruneResult.slice hp
+  have hprio : (pruneE (stepE δ F cE x)).priority
+      = (prune (step nba c x) (dec := dec)).priority :=
+    congrArg PruneResult.priority hp
+  have hm := mergeSlice_bridge_gen (pruneE (stepE δ F cE x)).slice σE
+  have hn := normalize_bridge (mergeSliceGE (pruneE (stepE δ F cE x)).slice σE)
+  constructor
+  · rw [transitionGE]
+    dsimp only
+    rw [hn, hm]
+  · rw [transitionGE]
+    dsimp only
+    exact hprio
+
+/-! ## The executable max-collapse strategy -/
+
+/-- The forcing predicate for a group boundary between `j` and `j+1`: C1
+    (`rank < k` on either side) or C2 (`ps[j]` carries the rank `k`). -/
+def bannedAt (ps : ESlice Q) (k j : ℕ) : Bool :=
+  if hj : j + 1 < ps.length then
+    decide ((ps[j]'(Nat.lt_of_succ_lt hj)).r < k
+      ∨ (ps[j + 1]'hj).r < k
+      ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k)
+  else false
+
+lemma bannedAt_true {ps : ESlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
+    bannedAt ps k j = true ↔
+      (ps[j]'(Nat.lt_of_succ_lt hj)).r < k
+        ∨ (ps[j + 1]'hj).r < k
+        ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k := by
+  simp only [bannedAt, dif_pos hj, decide_eq_true_iff]
+
+/-- The greedy max-collapse group label: the number of forced boundaries
+    strictly before `i` (the coarsest admissible partition). -/
+def maxCollapseGrp (ps : ESlice Q) (k : ℕ) (i : Fin ps.length) : ℕ :=
+  ((List.range (i : ℕ)).filter (bannedAt ps k)).length
+
+/-- Nat-indexed form of the label. -/
+def maxCollapseGrpNat (ps : ESlice Q) (k n : ℕ) : ℕ :=
+  ((List.range n).filter (bannedAt ps k)).length
+
+lemma maxCollapseGrpNat_succ (n : ℕ) :
+    maxCollapseGrpNat ps k (n + 1)
+      = maxCollapseGrpNat ps k n + (if bannedAt ps k n then 1 else 0) := by
+  simp only [maxCollapseGrpNat]
+  rw [List.range_succ, List.filter_append, List.length_append]
+  congr 1
+  by_cases hb : bannedAt ps k n <;> simp [hb]
+
+lemma maxCollapseGrpNat_le_succ (n : ℕ) :
+    maxCollapseGrpNat ps k n ≤ maxCollapseGrpNat ps k (n + 1) := by
+  rw [maxCollapseGrpNat_succ]
+  split <;> omega
+
+lemma maxCollapseGrpNat_mono {n m : ℕ} (h : n ≤ m) :
+    maxCollapseGrpNat ps k n ≤ maxCollapseGrpNat ps k m := by
+  induction h with
+  | refl => exact le_rfl
+  | step _ ih => exact le_trans ih (maxCollapseGrpNat_le_succ _)
+
+/-- The executable max-collapse spec. -/
+def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMergeSpec ps k where
+  ps_ne := hne
+  grp := maxCollapseGrp ps k
+  mono := fun i j hij => maxCollapseGrpNat_mono hij
+  start0 := by simp [maxCollapseGrp]
+  noSkip := fun i h => by
+    have hs : maxCollapseGrp ps k ⟨(i : ℕ) + 1, h⟩
+        = maxCollapseGrp ps k i + (if bannedAt ps k (i : ℕ) then 1 else 0) := by
+      rw [show maxCollapseGrp ps k ⟨(i : ℕ) + 1, h⟩
+          = maxCollapseGrpNat ps k ((i : ℕ) + 1) from rfl,
+        show maxCollapseGrp ps k i = maxCollapseGrpNat ps k (i : ℕ) from rfl,
+        maxCollapseGrpNat_succ]
+    rw [hs]
+    split <;> omega
+  lt_k_single := fun l hl i hi => by
+    by_contra hne'
+    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+    · -- i < l: the boundary at l-1 is forced
+      have hlpos : 0 < (l : ℕ) := by omega
+      have hj : (l : ℕ) - 1 + 1 < ps.length := by omega
+      have hb : bannedAt ps k ((l : ℕ) - 1) = true := by
+        rw [bannedAt_true hj]
+        right; left
+        have hidx : ((l : ℕ) - 1) + 1 = (l : ℕ) := by omega
+        have hentry : (ps.get ⟨((l : ℕ) - 1) + 1, hj⟩ : EEntry Q).r = (ps.get l).r := by
+          have hfin : (⟨((l : ℕ) - 1) + 1, hj⟩ : Fin ps.length) = l := Fin.ext hidx
+          rw [hfin]
+        show (ps.get ⟨((l : ℕ) - 1) + 1, hj⟩ : EEntry Q).r < k
+        rw [hentry]
+        exact hl
+      have hsucc : maxCollapseGrp ps k l
+          = maxCollapseGrp ps k ⟨(l : ℕ) - 1, Nat.lt_of_succ_lt hj⟩ + 1 := by
+        have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) ((l : ℕ) - 1)
+        rw [show maxCollapseGrp ps k ⟨(l : ℕ) - 1, Nat.lt_of_succ_lt hj⟩
+            = maxCollapseGrpNat ps k ((l : ℕ) - 1) from rfl,
+          show maxCollapseGrp ps k l = maxCollapseGrpNat ps k (l : ℕ) from rfl,
+          show (l : ℕ) = (l : ℕ) - 1 + 1 from by omega,
+          hs, hb]
+        simp
+      have hle : maxCollapseGrp ps k i ≤ maxCollapseGrp ps k ⟨(l : ℕ) - 1, Nat.lt_of_succ_lt hj⟩ :=
+        maxCollapseGrpNat_mono (n := (i : ℕ)) (m := (l : ℕ) - 1) (by omega)
+      omega
+    · -- i > l: the boundary at l is forced
+      have hj : (l : ℕ) + 1 < ps.length := by omega
+      have hb : bannedAt ps k (l : ℕ) = true := by
+        rw [bannedAt_true hj]
+        left
+        exact hl
+      have hsucc : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩
+          = maxCollapseGrp ps k l + 1 := by
+        have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) (l : ℕ)
+        rw [show maxCollapseGrp ps k l = maxCollapseGrpNat ps k l from rfl,
+          show maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrpNat ps k ((l : ℕ) + 1) from rfl,
+          hs, hb]
+        simp
+      have hle : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ ≤ maxCollapseGrp ps k i :=
+        maxCollapseGrpNat_mono (n := (l : ℕ) + 1) (m := (i : ℕ)) (by omega)
+      omega
+  eq_k_right := fun l hl i hi => by
+    have hj : (l : ℕ) + 1 < ps.length := by omega
+    have hb : bannedAt ps k (l : ℕ) = true := by
+      rw [bannedAt_true hj]
+      right; right
+      exact hl
+    have hsucc : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩
+        = maxCollapseGrp ps k l + 1 := by
+      have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) (l : ℕ)
+      rw [show maxCollapseGrp ps k l = maxCollapseGrpNat ps k l from rfl,
+        show maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrpNat ps k ((l : ℕ) + 1) from rfl,
+        hs, hb]
+      simp
+    have hle : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ ≤ maxCollapseGrp ps k i :=
+      maxCollapseGrpNat_mono (n := (l : ℕ) + 1) (m := (i : ℕ)) (by omega)
+    omega
+
+/-! ## The executable merge strategy interface -/
+
+/-- An executable merge strategy: a total choice of `EMergeSpec`. -/
+structure EMergeStrategy (Q : Type*) where
+  choose : (ps : ESlice Q) → (k : ℕ) → 0 < ps.length → EMergeSpec ps k
+
+/-- The identity (Muller–Schupp) executable strategy. -/
+def identityEMergeStrategy : EMergeStrategy Q where
+  choose ps k hne :=
+    { ps_ne := hne
+    , grp := fun i => (i : ℕ)
+    , mono := fun i j hij => hij
+    , start0 := rfl
+    , noSkip := fun i h => by simp
+    , lt_k_single := fun l hl i hi => hi
+    , eq_k_right := fun l hl i hi => by simp only [ne_eq]; omega }
+
+/-- The max-collapse executable strategy (the coarsest admissible grouping). -/
+def maxCollapseEMergeStrategy : EMergeStrategy Q where
+  choose ps k hne := maxCollapseEMergeSpec ps k hne
+
+/-- The identity executable spec is the abstract identity spec. -/
+lemma identityEMergeSpec_toMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
+    (identityEMergeStrategy.choose ps k hne).toMergeSpec
+      = identityMergeSpec (ps.map toPre) k (by simpa using hne) := rfl
+
 end LeanNbadet.Determinize.Exec
