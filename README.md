@@ -55,8 +55,12 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
 - **Hygiene (WP-R):** the 1515-line `k_never_redσ` proof still contains two
   un-extracted internal blocks (7)/(8); pure refactoring, no statement
   changes.
-- **Exec mirror generality:** the bridge is proved for the identity
-  strategy; the general `MergeSpec`/max-collapse mirror is optional.
+- **Exec mirror generality:** the executable mirror is now GENERIC over
+  merge strategies (`EMergeSpec`/`EMergeStrategy`, `determinizeG`,
+  `determinizeG_spec`), with identity and executable max-collapse
+  instances; the acceptance theorem `determinizeE_accepts` is stated for
+  the identity strategy, and transferring it to non-identity strategies
+  needs a compatibility bridge to the abstract `MergeStrategy` (optional).
 - **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), so `thesisPruned =
   expectedPruned` is not a `decide` theorem — the computable `Exec.lean`
