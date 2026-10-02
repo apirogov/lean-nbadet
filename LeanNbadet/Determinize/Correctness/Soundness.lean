@@ -1356,7 +1356,7 @@ lemma step3_4_combinedσ
       exact step3_4_r_ge_k_contradictionσ nba σs w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
         hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
 
-/-! ## hmono: cross-step profile monotonicity (det:1454–1496) -/
+/-! ## hmono helper lemmas (kcut append) -/
 
 /-- `kcut k (l ++ [x])` = `l ++ [x]` when `l` has no element `≥ k`
     (`l.dropWhile (· < k) = []`), and = `kcut k l` when `l` has an element

@@ -72,16 +72,17 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
 - **Differential testing** against an external reference implementation is
   optional; the thesis example remains the primary check.
 
-See **[`PLAN.md`](./PLAN.md)** for the status log and the next-step
-roadmap (WP-C packaging, WP-D hypotheses discharge, WP-E completeness,
-WP-B general merge).
+See **[`PLAN.md`](./PLAN.md)** for the compact living status, the
+remaining work packages (WP-R proof extraction, the max-collapse/Safra
+`StrategyCorr` instances, optional differential testing) and the hygiene
+backlog.
 
 ## Build
 
 ```bash
 cd lean-nbadet
-lake build                                        # full library
-lake build LeanNbadet.Determinize.Correctness.Soundness  # soundness module
+lake build                         # full library (root imports every module)
+lake build LeanNbadet.Determinize.Correctness.Completeness  # completeness half
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
@@ -105,11 +106,19 @@ lean-nbadet/
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
         ├── MacroState.lean            # Component + MacroState (opt:160-168, det:194-211)
-        ├── Pipeline.lean              # step/prune/merge/normalize + prune/normalize facts
-        ├── Examples.lean             # thesis running example (4 decide-proved theorems)
+        ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
+        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
+        ├── Normalize.lean             # tree-preserving normalize + dense-rank theory
+        ├── PruneFacts.lean            # prune survival/absorption/order, seam floors
+        ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
+        ├── Exec.lean                  # Finset mirror + bridges + determinizeE/G
+        ├── Examples.lean              # thesis running example (abstract world)
         └── Correctness/
             ├── ProfileTheory.lean     # k-cut, profileLT/LEk/Eqk order theory
             ├── RankTree.lean          # rank-tree parent/chain/profile theory
             ├── Hpsi.lean              # macroTransition + the ψ parent-map
-            └── Soundness.lean          # lem:nba_to_dpa (det:1423-1537) — COMPLETE
+            ├── StepCtx.lean           # the SlotMap bundle + B/C seam blocks
+            ├── Soundness.lean         # nba_to_dpaσ (det:1423-1537) — COMPLETE
+            ├── Packaging.lean         # run correspondence + determinizeE/G_accepts
+            └── Completeness.lean      # dpa_to_nba (det:1536-1953) + the iff
 ```

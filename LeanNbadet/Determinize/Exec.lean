@@ -22,9 +22,12 @@ verbatim from the abstract definitions — it is representation-independent.
 `#eval` demos at the bottom run the thesis's worked example (described in
 `Examples.lean`) through the transitions.
 
-A bridge theorem connecting `stepE`/`pruneE`/… to the abstract
-`step`/`prune`/… (over `Set`-valued components) is the next WP-EX step;
-this layer is what it will be stated against.
+The bridge theorems connecting `stepE`/`pruneE`/… to the abstract
+`step`/`prune`/… are the `*_bridge` lemmas in this file, culminating in
+`transition_bridge` (identity) and `transition_bridge_gen` (general
+`EMergeSpec`, with the executable max-collapse strategy and
+`determinizeG`).  Language correctness of the packaged automata lives in
+`Correctness/Packaging.lean` (`determinizeE_accepts`, `determinizeG_accepts`).
 -/
 
 namespace LeanNbadet.Determinize.Exec
@@ -554,9 +557,7 @@ theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
   rw [mergeSliceE]
   exact (mergeSlice_identity _).symm
 
-/-! ## WP-EX (g): the general merge mirror (an executable `MergeSpec`) -/
-
-/-! ## The executable merge spec (WP-EX (g)) -/
+/-! ## WP-EX (g): the executable general merge (`EMergeSpec`) -/
 
 /-- Executable merge spec: the `Finset`-world mirror of `MergeSpec`. -/
 structure EMergeSpec (ps : ESlice Q) (k : ℕ) where

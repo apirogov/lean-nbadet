@@ -5,8 +5,12 @@
 After EVERY edit to a `.lean` file, you MUST run a build BEFORE doing anything else:
 
 ```bash
-lake build LeanNbadet.Determinize.Correctness.Soundness 2>&1 | tee /tmp/build_check.log
+lake build 2>&1 | tee /tmp/build_check.log
 ```
+
+(The ROOT target `LeanNbadet` imports every module.  Do NOT use the old
+`…Correctness.Soundness` target: it does NOT import `Exec`, `Packaging`,
+or `Completeness`, so those files could be broken while the check passes.)
 
 Then check:
 ```bash
