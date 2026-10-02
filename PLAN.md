@@ -70,10 +70,14 @@ Next split of `k_never_redσ_lt_pool` (internal line map, in-body indents):
 - tail (4672–4863, ~190 lines): `h_res3` + the `hRCB` split (consumes
   `h_res` + `h_dropσ`).
 
-Design choice for the setup: either a flat `KNeverRedCtx` structure
-(globals + the ~25 facts as fields) or a 30-parameter lemma per extraction;
-prefer the structure if the two `h_res`/tail lemmas otherwise repeat the
-parameter list, and keep it flat (no derived facts as fields).
+**Measured closure (Oct 2, textual scan):** `h_case2` uses 14 setup facts,
+`h_res` 24, the tail 26 — nearly nested, so a **flat context structure**
+(`KNeverRedCtx`, globals as parameters, setup facts as fields) is the right
+shape; the alternative is a ~26-parameter binder list repeated on three
+lemmas.  Field types for the `obtain`ed facts (`pos_i`, `n_s`/`hn_s`,
+`B`/`hB_rank`, `h_hat_not`) must be dumped from the tactic state
+(`set_option pp.proofs false in trace_state` just before `h_case2`) or
+re-ascribed at the source, per the `extract_goal` caveat above.
 
 **`extract_goal` caveats (tried twice, Sep 28):** the printed statement
 elides deep subterms (`pp.maxSteps`/`pp.deepTerms`/`pp.all` needed in 6/17
