@@ -226,8 +226,21 @@ macroStateSeqσ → run_containmentσ → profileAtσ → hmono_stepσ
   hypothesis from NBA totality, so `determinize_spec` needs no `hpos`);
   (f) the acceptance bridge (`DPA.Accepts (determinizeE …) w` from
   `nba_to_dpaσ` — the ∃ᶠ rewording) and multi-step `runE` correctness
-  against `macroStateSeq`; (g) optional: the general
-  `MergeSpec`/max-collapse mirror (the identity bridge is done).
+  against `macroStateSeq`; ~~(g) optional: the general
+  `MergeSpec`/max-collapse mirror (the identity bridge is done)~~ **DONE
+  (Oct 1, construction level):** `EMergeSpec` (the Finset-world `MergeSpec`,
+  distinct fresh ranks preserved), `mergedEntryE`/`mergeSliceGE` with
+  `mergedEntryE_bridge`/`mergeSlice_bridge_gen`, `transitionGE` +
+  `transition_bridge_gen`, the executable max-collapse
+  (`bannedAt`/`maxCollapseGrp`, the coarsest admissible partition), the
+  `EMergeStrategy` interface (identity + max-collapse; the identity spec is
+  provably `identityMergeSpec` by `rfl`), and the generic automaton
+  `determinizeG` (`mergeSliceGEOpt`/`nextSliceGE`/`dtrG`/`dprioG`) with
+  `determinizeG_spec`.  REMAINING for full parity: transfer
+  `determinizeE_accepts` to non-identity strategies via a
+  strategy-compatibility bridge to the abstract `MergeStrategy.choose`
+  consumed by `nba_to_dpaσ` (identity: `rfl`; max-collapse: coarsest-
+  partition uniqueness).
   OPTIONAL: differential testing vs an external reference implementation
   (a C++ transcription of det:389–429/1139–1155/434–443), as a second
   oracle AFTER the bridge — the thesis example remains the primary check;
