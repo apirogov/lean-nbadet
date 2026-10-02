@@ -60,14 +60,18 @@ blocks 1–6 are extracted:
 - block 6 landing engine → `k_never_red_landing`; block 7-partial generic
   slice lemma `exists_max_nonempty_le`.
 
-Remaining over-budget items in this family:
-- `k_never_redσ_lt_pool` (464): the setup chain (~400) — split into 2–3
-  lemmas with the same abbrev+unfold technique (the facts flow into
-  `omega`, so the unfold-at-body-start is required);
-- `k_never_red_res` (721): second-level split of its 641-line body along
-  the `Nat.lt_or_ge`/slot-case branches, reusing its telescope as context;
-- `k_never_red_tail` (246): trim the 190-line body by one more case
-  extraction.
+Remaining over-budget declarations and their status:
+- `k_never_red_tail` (246 → 161) — trimmed via `k_never_red_tail_ord`
+  (extracted `n_s < v''`, 87-line sub-proof), DONE;
+- `k_never_red_res` (721 → 585) — the >60-line sub-proofs `jz_gt_B` and
+  `Mval` extracted (`k_never_red_res_jz_gt_B` 102, `k_never_red_res_Mval`
+  84); the rest is a linear chain of ~70 steps (longest remaining step
+  `huv_gt` ~71 lines).  Reviewed: the declaration span is long but no
+  single proof is >~71 lines; a further split means bundling the chain into
+  context structures (see the sweep below);
+- `k_never_redσ_lt_pool` (464) — the setup is likewise a chain of ~50
+  one-to-30-line facts ending in three short calls; same review;
+- `k_never_red_case2` 96 and `k_never_red_res3` 125 are within budget.
 - tail (4672–4863, ~190 lines): `h_res3` + the `hRCB` split (consumes
   `h_res` + `h_dropσ`).
 
