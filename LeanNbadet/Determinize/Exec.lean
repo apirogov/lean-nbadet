@@ -1380,4 +1380,98 @@ lemma identityEMergeSpec_toMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.len
     (identityEMergeStrategy.choose ps k hne).toMergeSpec
       = identityMergeSpec (ps.map toPre) k (by simpa using hne) := rfl
 
+/-! ## WP-EX (g): the generic automaton `determinizeG` -/
+
+/-- Merge with a strategy on a possibly-empty slice (the empty case needs no
+    spec and merges to the empty slice). -/
+def mergeSliceGEOpt [DecidableEq Q] (ps : ESlice Q) (k : ℕ) (σs : EMergeStrategy Q) :
+    ESlice Q :=
+  if h : 0 < ps.length then mergeSliceGE ps (σs.choose ps k h) else []
+
+/-- One generic slice-to-slice executable transition (with the strategy). -/
+def nextSliceGE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (σs : EMergeStrategy Q) (ps : ESlice Q)
+    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (x : Symbol) :
+    { ps' : ESlice Q // ∀ i : Fin ps'.length, (ps'.get i).r < ps'.length } × ℕ :=
+  let pr := pruneE (stepE δ F (componentOfE ps h) x)
+  ⟨⟨normalizeE (mergeSliceGEOpt pr.slice pr.domRank σs),
+    normalizeE_rank_lt_length_fin _⟩, pr.priority⟩
+
+/-- The generic executable transition function. -/
+def dtrG [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (c : DState Q) (x : Symbol) : DState Q :=
+  (nextSliceGE δ F σs c.1 c.2 x).1
+
+/-- The generic executable priority function. -/
+def dprioG [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (c : DState Q) (x : Symbol) : ℕ :=
+  (nextSliceGE δ F σs c.1 c.2 x).2
+
+/-- **`determinizeG`: the executable DPA built from an NBA and an executable
+    merge strategy** (generalizing `determinizeE`, which is the identity
+    strategy). -/
+def determinizeG [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (σs : EMergeStrategy Q)
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length) :
+    DPA (DState Q) Symbol where
+  tr c x := dtrG (succImage nba) (acceptE nba) σs c x
+  start := ⟨startSlice, hstart⟩
+  prio c x := dprioG (succImage nba) (acceptE nba) σs c x
+
+/-- **The generic transition spec:** the executable `determinizeG` transition
+    computes the general pipeline `step → prune → merge (σE) → normalize`,
+    with the abstract priority, where `σE` is the strategy's choice at the
+    executable pruned slice (nonemptiness supplied by the caller). -/
+theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (σs : EMergeStrategy Q)
+    (startSlice : ESlice Q)
+    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
+    (c : DState Q)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty)
+    {nAbs : ℕ} (cAbs : Component Q nAbs)
+    (hpool : nAbs = c.1.length)
+    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
+    (hposE : 0 < (pruneE (stepE (succImage nba) (acceptE nba)
+      (componentOfE c.1 c.2) x)).slice.length) :
+    (determinizeG nba σs startSlice hstart).prio c x
+        = (prune (step nba cAbs x) (dec := dec)).priority ∧
+      ((determinizeG nba σs startSlice hstart).tr c x).1.map toPre
+        = normalize (mergeSlice ((pruneE (stepE (succImage nba) (acceptE nba)
+              (componentOfE c.1 c.2) x)).slice.map toPre)
+            (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
+                (componentOfE c.1 c.2) x)).slice
+              (pruneE (stepE (succImage nba) (acceptE nba)
+                (componentOfE c.1 c.2) x)).domRank hposE).toMergeSpec) := by
+  have ht := transition_bridge_gen (succImage nba)
+    (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
+    cAbs (componentOfE c.1 c.2) hc hpool x dec
+    (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
+      (componentOfE c.1 c.2) x)).slice
+      (pruneE (stepE (succImage nba) (acceptE nba)
+        (componentOfE c.1 c.2) x)).domRank hposE)
+  constructor
+  · show (nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).2
+      = (prune (step nba cAbs x) (dec := dec)).priority
+    rw [nextSliceGE]
+    dsimp only
+    exact ht.2
+  · show ((nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).1.1.map toPre)
+      = normalize (mergeSlice ((pruneE (stepE (succImage nba) (acceptE nba)
+            (componentOfE c.1 c.2) x)).slice.map toPre)
+          (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
+              (componentOfE c.1 c.2) x)).slice
+            (pruneE (stepE (succImage nba) (acceptE nba)
+              (componentOfE c.1 c.2) x)).domRank hposE).toMergeSpec)
+    rw [nextSliceGE]
+    dsimp only
+    simp only [mergeSliceGEOpt, dif_pos hposE]
+    exact ht.1
+
 end LeanNbadet.Determinize.Exec
