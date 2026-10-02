@@ -41,7 +41,9 @@ the witness→regime bridge `green_lt_poolSize:2641`,
 
 ### WP-R — `k_never_redσ` extraction (pure hygiene; no statement changes)
 
-`Soundness.lean`, 1515-line proof.  Blocks 1–6 are extracted:
+`Soundness.lean`.  **Progress Oct 2:** the whole case `k < poolSize` block is
+now `k_never_redσ_lt_pool` (1353 lines) and `k_never_redσ` itself is 105
+lines (was 1411).  Earlier blocks 1–6 are extracted:
 - block 1 survivor floor → `k_never_red_survivor_gt`;
 - block 2 RC rank → `k_never_red_rc_rank`;
 - block 3 absorber → `k_never_red_absorb` + positional split
@@ -52,18 +54,26 @@ the witness→regime bridge `green_lt_poolSize:2641`,
 - block 6 landing engine → `k_never_red_landing`; block 7-partial generic
   slice lemma `exists_max_nonempty_le`.
 
-Remaining:
-- **(7) rank-provenance endgame + the residual kill `h_res`** (763-line
-  body; its explicit ∀-statement is the extraction boundary; 33 enclosing
-  fvars: `pos_i`, `pos_i1`, `n_s`/`hn_s`/`hn_s_eq`, `he_s_s`, `hne_star`,
-  `h_hat_not`, `hlen_step`, `h_pr_nodup`, `hne`, `h_arityσ`, `hM_inj`,
-  `hu_s_val`, `hfin_eq`, `hMk`, `h_dist`, `h_at`, `h_at_i1`, `h_fact3`,
-  `h_meq`, `h_land_lt_k`, `h_mi_prof`, `B`, `hB_rank`, `hB_slot_lt`,
-  `hB_r`, `hn_n`, `hrank_c`, `hpool_le`, `hklt`, `h_gt?`).
-- **(8) the mᵢ-entry case split** (the final `by_cases hRCB`; consumes
+Next split of `k_never_redσ_lt_pool` (internal line map, in-body indents):
+- setup facts (3539–3936, ~400 lines): `ps_i`/`hdom`, the rank-`k` entry
+  `e_k = RC(j₀)`, the run entry `e*`/`ρ(i+1)` landing, `n_s`, the merged
+  slot chain `hu_s_val`/`hMk`, profile facts `h_fact3`/`h_meq`/`h_mi_*`,
+  and the slot `B`;
+- `h_case2` (3937–4010, 74 lines) — already ∀-shaped;
+- `h_res` (4011–4671, 661 lines) — the residual kill; extraction boundary
+  is its explicit ∀-statement; 33 enclosing fvars: `pos_i`, `pos_i1`,
+  `n_s`/`hn_s`/`hn_s_eq`, `he_s_s`, `hne_star`, `h_hat_not`, `hlen_step`,
+  `h_pr_nodup`, `hne`, `h_arityσ`, `hM_inj`, `hu_s_val`, `hfin_eq`, `hMk`,
+  `h_dist`, `h_at`, `h_at_i1`, `h_fact3`, `h_meq`, `h_land_lt_k`,
+  `h_mi_prof`, `B`, `hB_rank`, `hB_slot_lt`, `hB_r`, `hn_n`, `hrank_c`,
+  `hpool_le`, `hklt`, `h_gt?`;
+- tail (4672–4863, ~190 lines): `h_res3` + the `hRCB` split (consumes
   `h_res` + `h_dropσ`).
-- (`h_res3` and `hdesc` are already extracted; the remaining tail is the
-  `hRCB` split + the residual core.)
+
+Design choice for the setup: either a flat `KNeverRedCtx` structure
+(globals + the ~25 facts as fields) or a 30-parameter lemma per extraction;
+prefer the structure if the two `h_res`/tail lemmas otherwise repeat the
+parameter list, and keep it flat (no derived facts as fields).
 
 **`extract_goal` caveats (tried twice, Sep 28):** the printed statement
 elides deep subterms (`pp.maxSteps`/`pp.deepTerms`/`pp.all` needed in 6/17
@@ -167,7 +177,7 @@ name stable where feasible (an aggregator file must say it is one).
 
 | decl | lines | split plan |
 |---|---|---|
-| `Soundness.k_never_redσ` | 1411 | WP-R extraction (blocks 7/8), then seam split |
+| `Soundness.k_never_redσ_lt_pool` | 1353 | WP-R: split into setup / `h_case2` / `h_res` / tail (see WP-R) |
 | `Soundness.poolSize_ge_k_eventuallyσ` | 455 | regime / room-bound sub-lemmas |
 | `Soundness.step_profile_monoσ` | 422 | case seams of the monotonicity step |
 | `StepCtx.left_child_ge_k_stepσ` | 326 | k/≥k and left/right-child seams |
