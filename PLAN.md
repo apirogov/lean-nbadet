@@ -310,10 +310,40 @@ files are touched, then sweep.
   `prune_priority` projection is `rfl`), and `ComponentOf` is preamble-free
   (725 → 603 lines; 0 `set w := pruneWalk` left repo-wide).
 
-**Open (recorded)**
-- `KNeverRedCtx` structure to replace the seven repeatedly-written `kres*`
-  telescopes of the WP-R family (would also let `k_never_red_res` /
-  `k_never_redσ_lt_pool` split their chains without giant binder lists).
+**Attempted, reverted: `KNeverRedCtx`**
+- A 44-field flat structure (globals as parameters, all setup facts as
+  `kres*`-typed fields) was built and the four lemmas
+  (`_case2`/`_res`/`_tail`/`_tail_ord`) converted to
+  `(ctx : KNeverRedCtx …)` + one `rcases` — the declaration itself
+  elaborated fine and gave a clean API.
+- Reverted because of two blockers:
+  1. occurrences of the `kres*` abbrevs in the rcases'd dependent fields
+     normalize inconsistently (`simp only [kres*] at *` and `delta` unfold
+     some, not others), so `omega` sees two atoms for the same term (e.g.
+     `(kresNorm …)[pos_i1].r` vs `(normalize (mergeSlice …))[pos_i1].r`) and
+     the previously-green priority/landing omegas fail;
+  2. the value fields referenced by the lemma conclusions
+     (`ctx.B`, `ctx.n_s`, `ctx.hB_slot_lt`) force the conclusions to be
+     rewritten through projections, and `rcases` then eliminates `ctx`, so
+     the inner `_tail → _tail_ord` call needs a saved alias.
+  Full-term field types would avoid (1) but reintroduce the elaboration
+  cost (heartbeat timeouts) that motivated the abbrevs.
+- Net line saving was ~70, so the per-lemma telescopes are retained.  If
+  this is revisited, prefer either a context parameterized by the *data*
+  values (fields = proofs only) or splitting the chains into 2–3 bundle
+  lemmas with explicit conjunctions.
+
+**Domino pass (after the smaller lemmas)**
+- New shared helpers in `Pipeline.lean`: `pruneG_eq_nil_of_green_eq_empty`,
+  `pruneR_eq_nil_of_red_eq_empty`, `priority_eq_ite_of_ne_empty`.
+- `ComponentOf`'s `three_le_priority_of_green_red_empty` and
+  `priority_gt_double_poolSize_of_A_empty` now use the two nil helpers
+  (~24 duplicated lines removed; `ComponentOf` 603 → 581).
+- `Normalize.green_iff_in_slice_and_ranksAtEmpty` and `PruneFacts.red_iff`
+  are now two-line `simp only [prune_green/red, …]` proofs.
+- Final duplicate scan: W=5 → 17 windows, all reviewed (the
+  `pruneWalkE`/`pruneWalk` mirror, the shared `pruneWalk` induction
+  skeletons, and the dual accumulator inductions).
 - Reviewed, not worth abstracting: the three `*_subset_pruneWalk`
   accumulator inductions (a generic field-tracker statement would be less
   natural than the three proofs).  After the preamble conversion the only

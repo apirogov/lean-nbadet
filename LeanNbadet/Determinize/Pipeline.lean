@@ -757,6 +757,32 @@ lemma mem_pruneA (ps : PreSlice Q) [Fintype Q]
   simp only [pruneA, prune_green, prune_red, Set.mem_union, Set.mem_setOf_eq,
     List.mem_append]
 
+lemma pruneG_eq_nil_of_green_eq_empty (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hgreen : (prune ps).green = ∅) : pruneG ps = [] := by
+  rw [List.eq_nil_iff_forall_not_mem]
+  intro g hg
+  have hg' : g ∈ (prune ps).green := by rw [prune_green, Set.mem_setOf_eq]; exact hg
+  rw [hgreen] at hg'
+  exact Set.notMem_empty g hg'
+
+lemma pruneR_eq_nil_of_red_eq_empty (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hred : (prune ps).red = ∅) : pruneR ps = [] := by
+  rw [List.eq_nil_iff_forall_not_mem]
+  intro r hr
+  have hr' : r ∈ (prune ps).red := by rw [prune_red, Set.mem_setOf_eq]; exact hr
+  rw [hred] at hr'
+  exact Set.notMem_empty r hr'
+
+/-- The priority in the non-default case (packaged `if`). -/
+lemma priority_eq_ite_of_ne_empty (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hA : pruneA ps ≠ []) :
+    (prune ps).priority =
+      (if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank
+       else 2 * max 1 (prune ps).domRank - 1) := by
+  rw [prune_priority, if_neg hA]
+
 /-- **Walk set-decomposition** (pruned-index→slot order bridge): walking `rest`
     with `held` and accumulator `acc`, the final slice's sets are `acc`'s sets
     (emitted earlier, hence after the new ones once reversed) followed by the

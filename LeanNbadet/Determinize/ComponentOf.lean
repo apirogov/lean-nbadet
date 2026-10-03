@@ -354,20 +354,8 @@ lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
     (hgreen : (prune ps).green = ∅) (hred : (prune ps).red = ∅) :
     3 ≤ (prune ps).priority := by
   rw [prune_priority]
-  have hG_nil : pruneG ps = [] := by
-    rw [List.eq_nil_iff_forall_not_mem]
-    intro g hg
-    have hg' : g ∈ (prune ps).green := by
-      rw [prune_green, Set.mem_setOf_eq]; exact hg
-    rw [hgreen] at hg'
-    exact Set.notMem_empty g hg'
-  have hR_nil : pruneR ps = [] := by
-    rw [List.eq_nil_iff_forall_not_mem]
-    intro r hr
-    have hr' : r ∈ (prune ps).red := by
-      rw [prune_red, Set.mem_setOf_eq]; exact hr
-    rw [hred] at hr'
-    exact Set.notMem_empty r hr'
+  have hG_nil : pruneG ps = [] := pruneG_eq_nil_of_green_eq_empty ps hgreen
+  have hR_nil : pruneR ps = [] := pruneR_eq_nil_of_red_eq_empty ps hred
   have hA0 : pruneA ps = [] := by rw [pruneA, hG_nil, hR_nil]; rfl
   rw [hA0]
   simp only [if_true]
@@ -523,18 +511,8 @@ lemma priority_gt_double_poolSize_of_A_empty (nba : NA.Buchi Q Symbol)
     (hR : (prune (step nba c x)).red = ∅) :
     2 * poolSize < (prune (step nba c x)).priority := by
   set ps := step nba c x with hps
-  have hG_nil : pruneG ps = [] := by
-    rw [List.eq_nil_iff_forall_not_mem]
-    intro g hg
-    have hg' : g ∈ (prune ps).green := by rw [prune_green, Set.mem_setOf_eq]; exact hg
-    rw [hG] at hg'
-    exact Set.notMem_empty g hg'
-  have hR_nil : pruneR ps = [] := by
-    rw [List.eq_nil_iff_forall_not_mem]
-    intro r hr
-    have hr' : r ∈ (prune ps).red := by rw [prune_red, Set.mem_setOf_eq]; exact hr
-    rw [hR] at hr'
-    exact Set.notMem_empty r hr'
+  have hG_nil : pruneG ps = [] := pruneG_eq_nil_of_green_eq_empty ps hG
+  have hR_nil : pruneR ps = [] := pruneR_eq_nil_of_red_eq_empty ps hR
   -- the LC(0) rank is in img(α̂) (every pre-slice rank is recorded)
   have hlc0 : ⟨leftChild nba c ⟨0, c.arity_pos⟩ x, (poolSize + 0 : ℕ)⟩ ∈ ps :=
     leftChild_rank_is_fresh nba c ⟨0, c.arity_pos⟩ x

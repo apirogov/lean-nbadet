@@ -427,16 +427,7 @@ lemma red_iff (ps : PreSlice Q)
     r ∈ (prune ps).red ↔
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat ∧
       r ∉ (prune ps).slice.map (·.r) := by
-  simp only [prune]
-  constructor
-  · intro h
-    simp only [Set.mem_setOf_eq] at h
-    rw [List.mem_filter] at h
-    exact ⟨h.1, by simpa using h.2⟩
-  · intro ⟨h1, h2⟩
-    simp only [Set.mem_setOf_eq]
-    rw [List.mem_filter]
-    exact ⟨h1, by simpa using h2⟩
+  simp only [prune_red, Set.mem_setOf_eq, List.mem_filter, decide_eq_true_eq]
 
 /-- `imgAlphaHat` grows along `pruneWalk`. -/
 lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)

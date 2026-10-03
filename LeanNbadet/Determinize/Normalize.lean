@@ -2033,17 +2033,7 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     r ∈ (prune ps).green ↔
       r ∈ (prune ps).slice.map (·.r) ∧
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
-  simp only [prune]
-  constructor
-  · intro h
-    simp only [Set.mem_setOf_eq] at h
-    rw [List.mem_filter] at h
-    obtain ⟨h1, h2⟩ := h
-    exact ⟨by simpa using h1, by simpa using h2⟩
-  · intro ⟨h1, h2⟩
-    simp only [Set.mem_setOf_eq]
-    rw [List.mem_filter]
-    exact ⟨h1, by simp; exact h2⟩
+  simp only [prune_green, Set.mem_setOf_eq, List.mem_filter, decide_eq_true_eq]
 
 /-- **M4.2 frozen-count bridge (C1 singletons survive the merge):** if the
     pruned slice has `≥ k` entries with rank `< k`, so does the merged slice
