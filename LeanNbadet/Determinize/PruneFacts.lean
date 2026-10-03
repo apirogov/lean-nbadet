@@ -211,121 +211,20 @@ lemma prune_absorb_empty_rank_le (ps : PreSlice Q) (i j : ℕ) (h e : PreEntry Q
       ps[i']? = some x → ¬ x.s.Nonempty)
     (hne : h.s.Nonempty) (he_empty : ¬ e.s.Nonempty) :
     ∃ e' ∈ (prune ps).slice, e'.s = h.s ∧ e'.r ≤ e.r := by
-  -- Cons structure of the drops at `i` and `j`.
-  obtain ⟨t, hdropi⟩ : ∃ t, ps.drop i = h :: t := by
-    have hd0 : (ps.drop i)[0]? = some h := by rw [List.getElem?_drop]; simpa using hi
-    cases hd : ps.drop i with
-    | nil => rw [hd] at hd0; simp at hd0
-    | cons a t =>
-      rw [hd] at hd0
-      simp only [List.getElem?_cons_zero] at hd0
-      injection hd0 with h1
-      subst h1
-      exact ⟨t, rfl⟩
-  have hti : t = ps.drop (i + 1) := by
-    show (h :: t).drop 1 = ps.drop (i + 1)
-    rw [← hdropi, List.drop_drop]
-  obtain ⟨t₀, hdropj⟩ : ∃ t₀, ps.drop j = e :: t₀ := by
-    have hd0 : (ps.drop j)[0]? = some e := by rw [List.getElem?_drop]; simpa using hj
-    cases hd : ps.drop j with
-    | nil => rw [hd] at hd0; simp at hd0
-    | cons a t₀ =>
-      rw [hd] at hd0
-      simp only [List.getElem?_cons_zero] at hd0
-      injection hd0 with h1
-      subst h1
-      exact ⟨t₀, rfl⟩
-  have htj : t₀ = ps.drop (j + 1) := by
-    show (e :: t₀).drop 1 = ps.drop (j + 1)
-    rw [← hdropj, List.drop_drop]
-  -- The window between `h` and `e` is all-empty.
-  have hmid : ∀ x ∈ (ps.drop (i + 1)).take (j - i - 1), ¬ x.s.Nonempty := by
-    intro x hx
-    obtain ⟨k, hk, hget⟩ := List.mem_take_iff_getElem.mp hx
-    have hklen : k < (ps.drop (i + 1)).length := Nat.lt_of_lt_of_le hk (Nat.min_le_right _ _)
-    have hlen : (ps.drop (i + 1)).length = ps.length - (i + 1) := by simp
-    rw [List.getElem_drop] at hget
-    refine hwin (i + 1 + k) (by omega) (by omega) x ?_
-    rw [List.getElem?_eq_getElem (by omega)]
-    rw [hget]
-  -- Reach the held state: walking over any prefix, the entry `h` becomes held
-  -- with an empty trailing list, then the mid-empties and `e` accumulate into
-  -- the trailing list, putting `e.r` into it.
-  have reach : ∀ (mid : PreSlice Q), (∀ x ∈ mid, ¬ x.s.Nonempty) →
-      ∀ (tr : List ℕ) (ac : PruneWalkResult Q),
-      ∃ e' ∈ (pruneWalk (mid ++ e :: ps.drop (j + 1)) (some h) tr ac).sliceRev,
-        e'.s = h.s ∧ e'.r ≤ e.r := by
-    intro mid
-    induction mid with
-    | nil =>
-      intro _ tr ac
-      simp only [List.nil_append, pruneWalk]
-      simp only [↓if_neg he_empty]
-      exact pruneWalk_held_survives_rank_le_trailing (ps.drop (j + 1)) h (e.r :: tr)
-        { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
-                   imgAlphaHat := e.r :: ac.imgAlphaHat } hne e.r List.mem_cons_self
-    | cons m₀ m' ih =>
-      intro hmid tr ac
-      simp only [List.cons_append, pruneWalk]
-      simp only [↓if_neg (hmid m₀ List.mem_cons_self)]
-      exact ih (fun x hx => hmid x (List.mem_cons_of_mem _ hx)) (m₀.r :: tr)
-        { ac with ranksAtEmpty := m₀.r :: ac.ranksAtEmpty,
-                   imgAlphaHat := m₀.r :: ac.imgAlphaHat }
-  have thru : ∀ (pre : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-      (ac : PruneWalkResult Q),
-      ∃ e' ∈ (pruneWalk
-        (pre ++ h :: ((ps.drop (i + 1)).take (j - i - 1) ++ e :: ps.drop (j + 1)))
-        held tr ac).sliceRev, e'.s = h.s ∧ e'.r ≤ e.r := by
-    intro pre
-    induction pre with
-    | nil =>
-      intro held tr ac
-      simp only [List.nil_append, pruneWalk]
-      simp only [↓if_pos hne]
-      cases held with
-      | none =>
-        exact reach _ hmid [] { ac with imgAlphaHat := h.r :: ac.imgAlphaHat }
-      | some h₀ =>
-        exact reach _ hmid []
-          { ac with sliceRev := ⟨h₀.s, (h₀.r :: tr).minD h₀.r⟩ :: ac.sliceRev,
-                     imgAlphaHat := h.r :: ac.imgAlphaHat }
-    | cons hd tl ih =>
-      intro held tr ac
-      simp only [List.cons_append, pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
-        cases held with
-        | none =>
-          exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
-        | some h₀ =>
-          exact ih (some hd) []
-            { ac with sliceRev := ⟨h₀.s, (h₀.r :: tr).minD h₀.r⟩ :: ac.sliceRev,
-                       imgAlphaHat := hd.r :: ac.imgAlphaHat }
-      · simp only [↓if_neg hhd]
-        exact ih held (hd.r :: tr)
-          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
-                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
-  -- Assemble the split of `ps`.
-  have h3 : (ps.drop (i + 1)).drop (j - i - 1) = ps.drop j := by
-    rw [List.drop_drop]
-    congr 1
-    omega
-  have hsplit : ps = ps.take i ++ h
-      :: ((ps.drop (i + 1)).take (j - i - 1) ++ e :: ps.drop (j + 1)) := by
-    calc ps = ps.take i ++ ps.drop i := (List.take_append_drop i ps).symm
-      _ = ps.take i ++ h :: t := by rw [hdropi]
-      _ = ps.take i ++ h :: ps.drop (i + 1) := by rw [hti]
-      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1)
-            ++ (ps.drop (i + 1)).drop (j - i - 1)) := by rw [List.take_append_drop]
-      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1) ++ ps.drop j) := by rw [h3]
-      _ = ps.take i ++ h :: ((ps.drop (i + 1)).take (j - i - 1)
-            ++ e :: ps.drop (j + 1)) := by rw [hdropj, htj]
-  obtain ⟨e', he'mem, he's, he'r⟩ := thru (ps.take i) none [] ⟨[], [], []⟩
-  refine ⟨e', ?_, he's, he'r⟩
-  simp only [prune]
-  rw [hsplit, List.mem_reverse]
-  exact he'mem
-
+  obtain ⟨hilen, hheq⟩ := List.getElem?_eq_some_iff.mp hi
+  obtain ⟨hjlen, hjeq⟩ := List.getElem?_eq_some_iff.mp hj
+  obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
+    prune_survivor_le_of_empty_between ps i j hilen hjlen hij
+      (by rw [hheq]; exact hne)
+      (by rw [hjeq]; exact he_empty)
+      (fun m him hmj hm =>
+        hwin m him hmj (ps[m]'hm) (List.getElem?_eq_getElem hm))
+  refine ⟨s, ?_, ?_, ?_⟩
+  · rw [prune_slice]
+    exact List.mem_reverse.mpr hs_mem
+  · rw [hs_set, hheq]
+  · rw [← hjeq]
+    exact hs_rle
 lemma domRank_le_of_green (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -1546,32 +1445,6 @@ lemma merged_normalize_rank_ge_k_of_group_ge {ps : PreSlice Q} {k K : ℕ}
   have hM1 := mergedEntry_ge_of_members_ge σ ⟨σ.grp ⟨m, hm⟩, hG⟩ k hmem
   exact merged_normalize_rank_ge_k σ hle hquiet ⟨σ.grp ⟨m, hm⟩, hG⟩ hM1
 
-lemma rc_survives_position {poolSize : ℕ}
-    [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ) (j : Fin c.arity)
-    (hdom : k ≤ (prune (step nba c x)).domRank)
-    (hjk : (c.rank j : ℕ) < k) :
-    ∃ (idx : ℕ), ∃ (hidx : idx < (prune (step nba c x)).slice.length),
-      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).s = rightChild nba c j x ∧
-      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).r ≤ (c.rank j : ℕ) := by
-  set ps := step nba c x
-  have h_rc_mem : ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ∈ ps :=
-    rightChild_rank_is_original nba c j x
-  have h_rc_ne : (rightChild nba c j x).Nonempty :=
-    nonempty_of_rank_lt_domRank ps
-      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
-      (by simp; exact hjk.trans_le hdom)
-  obtain ⟨e_s, h_s_mem, h_s_s, h_s_le⟩ :=
-    nonempty_entry_survives_prune_rank_le ps
-      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem h_rc_ne
-  obtain ⟨idx, h_idx_mem, h_idx_eq⟩ := List.mem_iff_getElem.mp h_s_mem
-  have h_get_eq : (prune ps).slice.get ⟨idx, h_idx_mem⟩ = e_s := by
-    rw [List.get_eq_getElem, h_idx_eq]
-  refine ⟨idx, h_idx_mem, ?_, ?_⟩
-  · rw [h_get_eq]; exact h_s_s
-  · rw [h_get_eq]; exact h_s_le
-
 /-- **Right-child survival position with EXACT rank under `domRank ≥ k`:**
     strengthens `rc_survives_position`: for a position `j` with rank `< k`, the
     surviving right-child entry in the pruned slice has EXACTLY the original
@@ -1594,34 +1467,9 @@ lemma rc_survives_position_exact {poolSize : ℕ}
     nonempty_of_rank_lt_domRank ps
       ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
       (by simp; exact hjk.trans_le hdom)
-  have hunique : ∀ e' ∈ ps, e'.s = rightChild nba c j x → e'.r = (c.rank j : ℕ) := by
-    intro e' he' hs'
-    have hpw := step_pairwise_disjoint nba c x
-    obtain ⟨i', hi', hget⟩ := List.mem_iff_getElem.mp he'
-    obtain ⟨irc, hirc, hgetrc⟩ := List.mem_iff_getElem.mp h_rc_mem
-    have hget' : List.get (step nba c x) ⟨i', hi'⟩ = e' := by
-      rw [List.get_eq_getElem]; exact hget
-    have hgetrc' : List.get (step nba c x) ⟨irc, hirc⟩ =
-        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
-      rw [List.get_eq_getElem]; exact hgetrc
-    have h_idx_eq : i' = irc := by
-      by_contra hne_idx
-      rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
-      · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨irc, hirc⟩ hlt
-        rw [hget', hgetrc'] at h_pair
-        have h2 : Disjoint e'.s (rightChild nba c j x) := h_pair
-        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-        rw [hs', Set.inter_self] at h_inter
-        exact absurd h_inter h_rc_ne.ne_empty
-      · have h_pair := List.pairwise_iff_get.mp hpw ⟨irc, hirc⟩ ⟨i', hi'⟩ hgt
-        rw [hgetrc', hget'] at h_pair
-        have h2 : Disjoint (rightChild nba c j x) e'.s := h_pair
-        have h_inter := Set.disjoint_iff_inter_eq_empty.mp h2
-        rw [hs', Set.inter_self] at h_inter
-        exact absurd h_inter h_rc_ne.ne_empty
-    subst h_idx_eq
-    have h := hget.symm.trans hgetrc
-    rw [h]
+  have hunique : ∀ e' ∈ ps, e'.s = rightChild nba c j x → e'.r = (c.rank j : ℕ) :=
+    fun e' he' hs' => step_rank_eq_of_set_eq nba c x
+      ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ e' h_rc_mem he' hs' h_rc_ne
   obtain ⟨e₂, he₂_mem, he₂_s, he₂_r⟩ :=
     prune_preserves_low_rank_nonempty ps ⟨rightChild nba c j x, (c.rank j : ℕ)⟩
       h_rc_mem h_rc_ne hunique (by simp; exact hjk.trans_le hdom)
@@ -1632,6 +1480,17 @@ lemma rc_survives_position_exact {poolSize : ℕ}
   · rw [h_get_eq]; exact he₂_s
   · rw [h_get_eq]; exact he₂_r
 
+lemma rc_survives_position {poolSize : ℕ}
+    [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (j : Fin c.arity)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (hjk : (c.rank j : ℕ) < k) :
+    ∃ (idx : ℕ), ∃ (hidx : idx < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).s = rightChild nba c j x ∧
+      ((prune (step nba c x)).slice.get ⟨idx, hidx⟩).r ≤ (c.rank j : ℕ) := by
+  obtain ⟨idx, hidx, hs, hr⟩ := rc_survives_position_exact nba c x k j hdom hjk
+  exact ⟨idx, hidx, hs, le_of_eq hr⟩
 lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]

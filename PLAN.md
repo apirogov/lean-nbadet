@@ -391,12 +391,10 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [x] `pruneWalk_preserve` from `sliceRev_subset_pruneWalk` (~38)
 - [x] unused `step_ranks_nodup` deleted (~31)
 - [x] `pruneWalk_empties` from `pruneWalk_empties_fold` (~20)
-- [ ] `prune_absorb_empty_rank_le` from Normalize's
-  `prune_survivor_le_of_empty_between` (~100; `getElem?` transport)
-- [ ] `rc_survives_position`/`_exact` dedup via `step_rank_eq_of_set_eq`
-  (~45); `pruneWalk_trailing_absorbed` ← `_held_survives_rank_le_trailing`;
-  `filter_count_mono` ← `filter_nonempty_position_mono`;
-  `prune_slice_set_injective` ← `slice_set_injective`
+- [x] `prune_absorb_empty_rank_le` from Normalize's
+  `prune_survivor_le_of_empty_between` (~84)
+- [x] `rc_survives_position`/`_exact` dedup via `step_rank_eq_of_set_eq`
+  (~60; `_exact` moved before the ≤-form)
 - [ ] Normalize's tie/count sub-proofs (3-4 sites, ~60-90; extract
   `normalize_tie_eq_zero`, `normalize_below_count_le`)
 
@@ -434,11 +432,9 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
   two parent-lemma calls differ)
 - [ ] `hpsiσ_rankProfile_eq`'s `hrk` from `hpsiσ_trans_lt_k` (deletes
   `hMval`/`hM_inj`/`hpr_nodup`, ~130; medium)
-- [ ] unreferenced identity Hpsi pipeline (`hpsi*` ~700 lines, only comments
-  reference it) — delete or reduce to derivations from the σ family
-- [ ] unreferenced identity StepCtx C-seam cluster
-  (`left_child_ge_k_step` etc. ~700 lines, zero refs) — delete or
-  instantiate the σ versions at the identity slot map
+- [x] unreferenced identity Hpsi pipeline deleted (Hpsi 1821 → 1092) and
+  StepCtx C-seam cluster deleted (StepCtx 2908 → 2151), plus the cascade
+  orphan `prune_survivor_rank_ge`
 - [ ] `hB_win` twice → `Hpsi.stepWindow_rank_ge` (~40; resurrects a
   PLAN dead-list lemma)
 - [ ] RC-survivor-count composition (~7 sites) → one helper next to
