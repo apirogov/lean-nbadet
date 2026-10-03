@@ -303,9 +303,14 @@ files are touched, then sweep.
 - Stale "Extracted from `Pipeline.lean` (the WP-R split)" module headers
   replaced by `## Contents` maps (R4).
 
+**Done (second pass)**
+- The remaining 11 `set w := pruneWalk …` preambles are converted: the
+  `prune*` API now has list-level `pruneG`/`pruneR`/`pruneA` abbrevs
+  (so the `if`-conditions use concrete `Decidable` instances and the
+  `prune_priority` projection is `rfl`), and `ComponentOf` is preamble-free
+  (725 → 603 lines; 0 `set w := pruneWalk` left repo-wide).
+
 **Open (recorded)**
-- 11 remaining `set w := pruneWalk …` preambles → mechanical conversion to
-  the `prune*` API, one lemma per build.
 - `KNeverRedCtx` structure to replace the seven repeatedly-written `kres*`
   telescopes of the WP-R family (would also let `k_never_red_res` /
   `k_never_redσ_lt_pool` split their chains without giant binder lists).

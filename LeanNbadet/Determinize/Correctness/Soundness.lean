@@ -1733,31 +1733,26 @@ lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
     k ∈ (prune ps).red ∨
       ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧
         k = 2 * Fintype.card Q + 1) := by
-  simp only [prune, Set.mem_setOf_eq] at hdom ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set imgAlphaTilde := w.sliceRev.reverse.map (·.r) with himg
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
-  by_cases hA : G ++ R = []
+  rw [prune_domRank'] at hdom
+  rw [prune_green, Set.mem_setOf_eq] at hng
+  by_cases hA : pruneA ps = []
   · right
     refine ⟨?_, ?_, ?_⟩
-    · rw [Set.eq_empty_iff_forall_notMem]
+    · rw [prune_green, Set.eq_empty_iff_forall_notMem]
       intro n hn
-      exact absurd (List.mem_append.mpr (Or.inl hn) : n ∈ G ++ R) (by rw [hA]; simp)
-    · rw [Set.eq_empty_iff_forall_notMem]
+      rw [Set.mem_setOf_eq] at hn
+      exact absurd ((mem_pruneA ps n).mpr (Or.inl hn)) (by rw [hA]; simp)
+    · rw [prune_red, Set.eq_empty_iff_forall_notMem]
       intro n hn
-      exact absurd (List.mem_append.mpr (Or.inr hn) : n ∈ G ++ R) (by rw [hA]; simp)
-    · have h1 : List.minD (2 * Fintype.card Q + 1) (G ++ R)
-          = 2 * Fintype.card Q + 1 := by rw [hA]; rfl
-      omega
+      rw [Set.mem_setOf_eq] at hn
+      exact absurd ((mem_pruneA ps n).mpr (Or.inr hn)) (by rw [hA]; simp)
+    · rw [hA] at hdom
+      exact hdom.symm
   · left
-    obtain ⟨a, as, hAcons⟩ := List.exists_cons_of_ne_nil hA
-    rw [hAcons] at hdom
-    have hkA : k ∈ a :: as := by
-      rw [← hdom]
-      exact List.minD_mem as
-    rw [← hAcons] at hkA
-    rcases List.mem_append.mp hkA with hg | hr
+    have hkA : k ∈ pruneA ps := by
+      have := minD_mem_of_ne_nil (d := 2 * Fintype.card Q + 1) hA
+      rwa [← hdom]
+    rcases (mem_pruneA ps k).mp hkA with hg | hr
     · exact absurd hg hng
     · exact hr
 

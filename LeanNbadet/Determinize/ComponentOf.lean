@@ -214,57 +214,30 @@ def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
 lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
-  -- Reduce `(prune ps).priority`, `.domRank`, `.green` via `simp only [prune]`.
-  -- The let-bindings in `prune` reduce to a single shared `w`, `slice`,
-  -- `imgAlphaTilde`, `G`, `R`, `A`, `k`. We then case-split on `k ∈ G`.
-  simp only [prune]
-  -- Build the relevant expression explicitly so we can reason about it.
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set slice := w.sliceRev.reverse with hslice
-  set imgAlphaTilde := slice.map (·.r) with himg
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde) with hR
-  set A := G ++ R with hA
-  set k := A.minD (2 * Fintype.card Q + 1) with hk
-  -- Goal now: Even (if A = [] then 2*(max rank+1)+1 else if k ∈ G then 2*k
-  -- else 2*max 1 k - 1) ↔ k ∈ {n | n ∈ G}
+  rw [prune_priority, prune_green, Set.mem_setOf_eq]
   have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
   have h_odd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
     intro n hn
     obtain ⟨m, hm⟩ := hn
-    -- `2 * max 1 n - 1 = m + m` plus `max 1 n ≥ 1` gives a parity contradiction.
     have : max 1 n ≥ 1 := Nat.le_max_left 1 n
     omega
-  have h_odd_big : ¬ Even (2 * (w.imgAlphaHat.foldl max 0 + 1) + 1) := by
+  have h_odd_big : ¬ Even (2 *
+      ((pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 + 1) + 1) := by
     intro hn
     obtain ⟨m, hm⟩ := hn
     omega
-  by_cases hAe : A = []
-  · -- A = ∅: priority = 2*(max rank+1)+1 (odd); domRank = 1 ∉ G = ∅.
-    have hG_nil : G = [] := by
-      by_contra hne
-      obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
-      have hmem : g ∈ G ++ R := List.mem_append.mpr (Or.inl hg)
-      rw [← hA, hAe] at hmem
-      simp at hmem
-    have hk1 : k = 2 * Fintype.card Q + 1 := by
-      show List.minD (2 * Fintype.card Q + 1) A = 2 * Fintype.card Q + 1
-      rw [hAe]
-      rfl
-    have hkG : ¬ (k ∈ G) := by
-      rw [hk1, hG_nil]
-      simp
-    rw [hAe]
-    simp only [ ↓reduceIte, Set.mem_setOf_eq]
-    refine ⟨fun heven => absurd heven h_odd_big, fun h => absurd h hkG⟩
+  by_cases hAe : pruneA ps = []
+  · have hkG : (prune ps).domRank ∉ pruneG ps := by
+      intro hg
+      exact (List.ne_nil_of_mem (List.mem_append.mpr (Or.inl hg))) hAe
+    rw [if_pos hAe]
+    exact ⟨fun heven => absurd heven h_odd_big, fun h => absurd h hkG⟩
   · rw [if_neg hAe]
-    by_cases hg : k ∈ G
-    · -- k ∈ G: priority = 2*k (even). RHS = True.
-      simp only [hg, ↓reduceIte, Set.mem_setOf_eq, iff_true]
-      exact h_even k
-    · -- k ∉ G: priority = 2 * max 1 k - 1 (odd). RHS = False.
-      simp only [hg, ↓reduceIte, Set.mem_setOf_eq]
-      refine ⟨fun heven => (h_odd k heven).elim, fun h => h.elim⟩
+    by_cases hg : (prune ps).domRank ∈ pruneG ps
+    · rw [if_pos hg]
+      exact ⟨fun _ => hg, fun _ => h_even _⟩
+    · rw [if_neg hg]
+      exact ⟨fun heven => (h_odd _ heven).elim, fun h => (hg h).elim⟩
 
 /-- **Priority lower bound (off the default):** if the dominating rank is not
     the `A = ∅` default `2|Q|+1`, then `priority ≥ 2 * domRank - 1`.
@@ -277,26 +250,17 @@ lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
     2 * (prune ps).domRank - 1 ≤ (prune ps).priority := by
-  simp only [prune] at hnd ⊢
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  set k := A.minD (2 * Fintype.card Q + 1) with hk
-  -- A = ∅ would force k = 2|Q|+1, contradicting hnd
-  have hAne : ¬ (A = []) := by
-    intro hAe
-    rw [hAe] at hk
-    have hkD : k = 2 * Fintype.card Q + 1 := hk
-    exact absurd hkD (by omega)
-  rw [if_neg hAne]
-  -- priority = if k ∈ G then 2*k else 2*max 1 k - 1
-  -- Both cases ≥ 2*k - 1 (green: 2*k ≥ 2*k - 1; red: 2*max 1 k - 1 ≥ 2*k - 1)
-  by_cases hg : k ∈ G
-  · simp only [hg, ↓reduceIte]; omega
-  · simp only [hg, ↓reduceIte]; omega
+  rw [prune_priority]
+  by_cases hA : pruneA ps = []
+  · exfalso
+    have : (prune ps).domRank = 2 * Fintype.card Q + 1 := by
+      rw [prune_domRank', hA]
+      rfl
+    omega
+  · rw [if_neg hA]
+    by_cases hg : (prune ps).domRank ∈ pruneG ps
+    · simp only [hg, ↓reduceIte]; omega
+    · simp only [hg, ↓reduceIte]; omega
 
 /-- **Priority upper bound (off the default):** if some rank is active
     (`green` or `red`), then `priority ≤ 2 * domRank + 1`.  From the formula:
@@ -309,30 +273,14 @@ lemma priority_le_two_domRank_add_one_of_active (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hr : r ∈ (prune ps).green ∪ (prune ps).red) :
     (prune ps).priority ≤ 2 * (prune ps).domRank + 1 := by
-  simp only [prune] at hr ⊢
-  rw [Set.mem_union, Set.mem_setOf_eq, Set.mem_setOf_eq] at hr
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  set k := A.minD (2 * Fintype.card Q + 1)
-  have hAne : ¬ (A = []) := by
-    intro hnil
-    rcases hr with hr | hr
-    · have hmem : r ∈ A := List.mem_append_left _ hr
-      rw [hnil] at hmem
-      simp at hmem
-    · have hmem : r ∈ A := List.mem_append_right _ hr
-      rw [hnil] at hmem
-      simp at hmem
-  rw [if_neg hAne]
-  by_cases hg : k ∈ G
-  · simp only [hg, ↓reduceIte]
-    exact le_trans (le_refl (2 * k)) (Nat.le_succ _)
-  · simp only [hg, ↓reduceIte]
-    omega
+  rw [← mem_pruneA] at hr
+  rw [prune_priority]
+  by_cases hA : pruneA ps = []
+  · rw [hA] at hr; simp at hr
+  · rw [if_neg hA]
+    by_cases hg : (prune ps).domRank ∈ pruneG ps
+    · simp only [hg, ↓reduceIte]; omega
+    · simp only [hg, ↓reduceIte]; omega
 
 /-- **Green ranks are never red** (`G` and `R` are disjoint by construction:
     green ranks are in `img(α̃)`, red ranks are not). -/
@@ -373,26 +321,14 @@ lemma priority_eq_of_domRank_red (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hred : (prune ps).domRank ∈ (prune ps).red) :
     (prune ps).priority = 2 * max 1 (prune ps).domRank - 1 := by
-  simp only [prune] at hred ⊢
-  rw [Set.mem_setOf_eq] at hred
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  set k := A.minD (2 * Fintype.card Q + 1)
-  have hAne : ¬ (A = []) := by
-    intro hnil
-    have hmem : k ∈ A := List.mem_append_right _ hred
-    rw [hnil] at hmem
-    simp at hmem
-  have hkG : k ∉ G := by
+  rw [prune_red, Set.mem_setOf_eq] at hred
+  rw [prune_priority]
+  have hA : pruneA ps ≠ [] :=
+    List.ne_nil_of_mem (List.mem_append.mpr (Or.inr hred))
+  have hkG : (prune ps).domRank ∉ pruneG ps := by
     intro hg
-    have hmem : k ∈ imgAlphaTilde := List.mem_of_mem_filter hg
-    exact of_decide_eq_true (List.mem_filter.mp hred).2 hmem
-  rw [if_neg hAne]
-  simp only [hkG, ↓reduceIte]
+    exact of_decide_eq_true (List.mem_filter.mp hred).2 (List.mem_of_mem_filter hg)
+  rw [if_neg hA, if_neg hkG]
 
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
@@ -400,23 +336,11 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).domRank ∈ (prune ps).green) :
     (prune ps).priority = 2 * (prune ps).domRank := by
-  simp only [prune]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩
-  set slice := w.sliceRev.reverse
-  set imgAlphaTilde := slice.map (·.r)
-  set G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-  set R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
-  set A := G ++ R
-  set k := A.minD (2 * Fintype.card Q + 1)
-  have hk : k ∈ G := hgreen
-  have hAe : ¬ (A = []) := by
-    intro hnil
-    have hmem : k ∈ G ++ R := List.mem_append.mpr (Or.inl hk)
-    rw [show G ++ R = A from rfl, hnil] at hmem
-    simp at hmem
-  rw [if_neg hAe]
-  simp only [hk, ↓reduceIte]
-
+  rw [prune_green, Set.mem_setOf_eq] at hgreen
+  rw [prune_priority]
+  have hA : pruneA ps ≠ [] :=
+    List.ne_nil_of_mem (List.mem_append.mpr (Or.inl hgreen))
+  rw [if_neg hA, if_pos hgreen]
 
 /-- **A = ∅ priority floor (thesis det:426–428 convention):** when both green
     and red are empty, the active-rank list is empty and the priority is
@@ -429,25 +353,23 @@ lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).green = ∅) (hred : (prune ps).red = ∅) :
     3 ≤ (prune ps).priority := by
-  simp only [prune]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set G := w.sliceRev.reverse.map (·.r) |>.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r)) with hR
-  have hG_nil : G = [] := by
-    by_contra hne
-    obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
-    have hg' : g ∈ (prune ps).green := hg
+  rw [prune_priority]
+  have hG_nil : pruneG ps = [] := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    intro g hg
+    have hg' : g ∈ (prune ps).green := by
+      rw [prune_green, Set.mem_setOf_eq]; exact hg
     rw [hgreen] at hg'
-    exact absurd hg' (Set.notMem_empty g)
-  have hR_nil : R = [] := by
-    by_contra hne
-    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil R hne
-    have hr' : r ∈ (prune ps).red := hr
+    exact Set.notMem_empty g hg'
+  have hR_nil : pruneR ps = [] := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    intro r hr
+    have hr' : r ∈ (prune ps).red := by
+      rw [prune_red, Set.mem_setOf_eq]; exact hr
     rw [hred] at hr'
-    exact absurd hr' (Set.notMem_empty r)
-  show 3 ≤ (if G ++ R = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
-      else _)
-  rw [show G ++ R = [] from by rw [hG_nil, hR_nil]; rfl]
+    exact Set.notMem_empty r hr'
+  have hA0 : pruneA ps = [] := by rw [pruneA, hG_nil, hR_nil]; rfl
+  rw [hA0]
   simp only [if_true]
   omega
 
@@ -579,19 +501,13 @@ lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
     (v : ℕ) (hv : v ∈ (prune (step nba c x)).green ∨ v ∈ (prune (step nba c x)).red) :
     v < poolSize + c.arity := by
   set ps := step nba c x with hps
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
   rcases hv with hv | hv
   · obtain ⟨_, h_rae⟩ := (green_iff_in_slice_and_ranksAtEmpty ps v).mp hv
     have hhat := ranksAtEmpty_mem_imgAlphaHat ps v h_rae
     obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-  · -- v ∈ red = {n | n ∈ R-list} with R-list = imgAlphaHat.filter …
-    have hmem : v ∈ w.imgAlphaHat := by
-      have hR : v ∈ (w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r))) := by
-        have hset : v ∈ {n : ℕ | n ∈ w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r))} := hv
-        exact hset
-      exact (List.mem_filter.mp hR).1
-    obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hmem
+  · rw [prune_red, Set.mem_setOf_eq] at hv
+    obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v (List.mem_filter.mp hv).1
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
 
 /-- **At an `A = ∅` step the priority exceeds `2 · poolSize`:** with no active
@@ -607,34 +523,27 @@ lemma priority_gt_double_poolSize_of_A_empty (nba : NA.Buchi Q Symbol)
     (hR : (prune (step nba c x)).red = ∅) :
     2 * poolSize < (prune (step nba c x)).priority := by
   set ps := step nba c x with hps
-  simp only [prune]
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set G := w.sliceRev.reverse.map (·.r) |>.filter (· ∈ w.ranksAtEmpty) with hG_eq
-  set R := w.imgAlphaHat.filter (· ∉ w.sliceRev.reverse.map (·.r)) with hR_eq
-  have hG_nil : G = [] := by
-    by_contra hne
-    obtain ⟨g, hg⟩ := List.exists_mem_of_ne_nil G hne
-    have hg' : g ∈ (prune ps).green := hg
+  have hG_nil : pruneG ps = [] := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    intro g hg
+    have hg' : g ∈ (prune ps).green := by rw [prune_green, Set.mem_setOf_eq]; exact hg
     rw [hG] at hg'
-    exact absurd hg' (Set.notMem_empty g)
-  have hR_nil : R = [] := by
-    by_contra hne
-    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil R hne
-    have hr' : r ∈ (prune ps).red := hr
+    exact Set.notMem_empty g hg'
+  have hR_nil : pruneR ps = [] := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    intro r hr
+    have hr' : r ∈ (prune ps).red := by rw [prune_red, Set.mem_setOf_eq]; exact hr
     rw [hR] at hr'
-    exact absurd hr' (Set.notMem_empty r)
+    exact Set.notMem_empty r hr'
   -- the LC(0) rank is in img(α̂) (every pre-slice rank is recorded)
   have hlc0 : ⟨leftChild nba c ⟨0, c.arity_pos⟩ x, (poolSize + 0 : ℕ)⟩ ∈ ps :=
     leftChild_rank_is_fresh nba c ⟨0, c.arity_pos⟩ x
-  have hmem : (poolSize + 0 : ℕ) ∈ w.imgAlphaHat :=
+  have hmem : (poolSize + 0 : ℕ) ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat :=
     imgAlphaHat_mem_of_mem ps _ hlc0
-  have hmax : poolSize ≤ w.imgAlphaHat.foldl max 0 := by
+  have hmax : poolSize ≤ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 := by
     have := foldl_max_ge_of_mem _ (poolSize + 0) hmem 0
     omega
-  -- the priority takes the A = ∅ branch
-  show 2 * poolSize < (if G ++ R = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
-    else _)
-  rw [show G ++ R = [] from by rw [hG_nil, hR_nil]; rfl]
+  rw [prune_priority, show pruneA ps = [] by rw [pruneA, hG_nil, hR_nil]; rfl]
   simp only [if_true]
   omega
 
@@ -667,37 +576,27 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
   have hpool_pos : 1 ≤ poolSize := by
     have := (c.rank ⟨0, c.arity_pos⟩).isLt
     omega
-  set w := pruneWalk ps none [] ⟨[], [], []⟩ with hw
-  set imgT := w.sliceRev.reverse.map (·.r) with himgT
-  set G := imgT.filter (· ∈ w.ranksAtEmpty) with hG
-  set R := w.imgAlphaHat.filter (· ∉ imgT) with hR
-  have hdom_eq : (prune ps).domRank = List.minD (2 * Fintype.card Q + 1) (G ++ R) := rfl
-  rw [hdom_eq]
-  by_cases hnil : G ++ R = []
+  rw [prune_domRank']
+  by_cases hnil : pruneA ps = []
   · rw [hnil]
     exact Or.inr rfl
-  · obtain ⟨a, ta, hA⟩ : ∃ a ta, G ++ R = a :: ta := by
-      cases h : G ++ R with
+  · obtain ⟨a, ta, hA⟩ : ∃ a ta, pruneA ps = a :: ta := by
+      cases h : pruneA ps with
       | nil => exact absurd h hnil
       | cons a ta => exact ⟨a, ta, rfl⟩
-    rw [hA]
-    have hmin_mem : List.minD 1 (a :: ta) ∈ a :: ta := List.minD_mem ta
-    have hmemA : List.minD 1 (a :: ta) ∈ G ++ R := by rw [hA]; exact hmin_mem
-    have hbound : ∀ v ∈ G ++ R, v < poolSize + c.arity := by
+    have hmin_mem : (pruneA ps).minD (2 * Fintype.card Q + 1) ∈ pruneA ps := by
+      rw [hA]; exact List.minD_mem ta
+    have hbound : ∀ v ∈ pruneA ps, v < poolSize + c.arity := by
       intro v hv
       rcases List.mem_append.mp hv with hG_v | hR_v
-      · rw [hG, List.mem_filter] at hG_v
+      · rw [pruneG, List.mem_filter] at hG_v
         have hhat := ranksAtEmpty_mem_imgAlphaHat ps v (of_decide_eq_true hG_v.2)
         obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
         rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-      · rw [hR, List.mem_filter] at hR_v
+      · rw [pruneR, List.mem_filter] at hR_v
         obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hR_v.1
         rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-    have hmin_eq : List.minD (2 * Fintype.card Q + 1) (a :: ta)
-        = List.minD 1 (a :: ta) := rfl
-    have := hbound (List.minD 1 (a :: ta)) hmemA
-    refine Or.inl ?_
-    omega
+    exact Or.inl (le_of_lt (hbound _ hmin_mem))
 
 end classical
 
