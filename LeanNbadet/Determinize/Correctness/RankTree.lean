@@ -527,31 +527,9 @@ lemma walkUp_landing {poolSize : ℕ} (c : Component Q poolSize) (v : Fin c.arit
 lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : ∀ x ∈ rankProfile c i, x < poolSize := by
   intro x hx
-  rw [rankProfile, List.mem_reverse] at hx
-  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
-      ∀ y, y ∈ walkUp c fuel j → y < poolSize := by
-    intro fuel
-    induction fuel with
-    | zero => intro j y hy; simp [walkUp] at hy
-    | succ fuel ih =>
-      intro j y hy
-      have h_walk : walkUp c (fuel + 1) j = (c.rank j : ℕ) ::
-          (match c.parent j with
-           | none => ([] : List ℕ)
-           | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else ([] : List ℕ)) := by
-        simp only [walkUp]
-      rw [h_walk, List.mem_cons] at hy
-      rcases hy with hy_head | hy_tail
-      · subst hy_head; exact Fin.is_lt _
-      · by_cases hpar : c.parent j = none
-        · rw [hpar] at hy_tail; simp at hy_tail
-        · obtain ⟨p, hpar⟩ := Option.ne_none_iff_exists.mp hpar
-          rw [hpar.symm] at hy_tail
-          have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c (hpar.symm)
-          simp only [ if_pos hjp] at hy_tail
-          exact ih p y hy_tail
-  exact aux c.arity i x hx
-
+  obtain ⟨u, hu, -⟩ := rankProfile_mem_pos c i x hx
+  rw [← hu]
+  exact Fin.isLt _
 lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : List.Pairwise (· < ·) (rankProfile c i) := by
   show List.Pairwise (· < ·) (walkUp c c.arity i).reverse
@@ -799,46 +777,9 @@ lemma walkUp_cons_none {poolSize : ℕ} (c : Component Q poolSize)
 lemma walkUp_extra_left {poolSize : ℕ} (c : Component Q poolSize)
     (extra : ℕ) (k : Fin c.arity) :
     walkUp c (c.arity + extra - (k : ℕ)) k = walkUp c (c.arity - (k : ℕ)) k := by
-  -- We prove a universally-quantified version via Nat.strongRecOn.
-  -- P(m) := ∀ (j : Fin c.arity) (e : ℕ), c.arity - ((j:ℕ)+1) = m →
-  --          walkUp c (c.arity + e - j) j = walkUp c (c.arity - j) j
-  -- Then for k with m = c.arity - (k+1), P(m) gives us the goal.
-  have hk_lt : (k : ℕ) < c.arity := k.2
-  have main : ∀ (m : ℕ) (j : Fin c.arity) (e : ℕ),
-      c.arity - ((j : ℕ) + 1) = m →
-      walkUp c (c.arity + e - (j : ℕ)) j = walkUp c (c.arity - (j : ℕ)) j := by
-    intro m
-    refine Nat.strongRecOn m ?_
-    intro m' hm' j e hj_measure
-    match h : c.parent j with
-    | none =>
-      have h1 : 1 ≤ c.arity - (j : ℕ) := by omega
-      have h2 : 1 ≤ c.arity + e - (j : ℕ) := by omega
-      rw [show (c.arity + e - (j : ℕ)) = (c.arity + e - (j : ℕ) - 1) + 1 from by omega,
-          show (c.arity - (j : ℕ)) = (c.arity - (j : ℕ) - 1) + 1 from by omega,
-          walkUp_cons_none c _ j h, walkUp_cons_none c _ j h]
-    | some p =>
-      have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c h
-      have hp_lt : (p : ℕ) < c.arity := p.2
-      have h_lhs_fuel : 1 ≤ c.arity + e - (j : ℕ) := by omega
-      have h_rhs_fuel : 1 ≤ c.arity - (j : ℕ) := by omega
-      rw [show (c.arity + e - (j : ℕ)) = (c.arity + e - (j : ℕ) - 1) + 1 from by omega,
-          show (c.arity - (j : ℕ)) = (c.arity - (j : ℕ) - 1) + 1 from by omega,
-          walkUp_cons c _ j p h, walkUp_cons c _ j p h]
-      have hpm : c.arity - ((p : ℕ) + 1) < c.arity - ((j : ℕ) + 1) := by omega
-      set extra_p := e + (p - (j : ℕ)) - 1
-      have h_lhs_eq : c.arity + e - (j : ℕ) - 1 = c.arity + extra_p - (p : ℕ) := by
-        simp only [extra_p]; omega
-      have h_rhs_eq : c.arity - (j : ℕ) - 1 = c.arity + (p - (j : ℕ) - 1) - (p : ℕ) := by omega
-      rw [h_lhs_eq, h_rhs_eq]
-      have h_extra_p_nn : 0 ≤ extra_p := by simp only [extra_p]; omega
-      have h_extra_rhs_nn : 0 ≤ p - (j : ℕ) - 1 := by omega
-      have hpm' : c.arity - ((p : ℕ) + 1) < m' := by omega
-      have h_lhs := hm' (c.arity - ((p : ℕ) + 1)) hpm' p extra_p (by rfl)
-      have h_rhs := hm' (c.arity - ((p : ℕ) + 1)) hpm' p (p - (j : ℕ) - 1) (by rfl)
-      rw [h_lhs, h_rhs]
-  exact main (c.arity - ((k : ℕ) + 1)) k extra (by rfl)
-
+  have h := walkUp_stable_ge c (j := k) (d := c.arity - (k : ℕ)) (by omega) extra
+  rw [show c.arity - (k : ℕ) + extra = c.arity + extra - (k : ℕ) from by omega] at h
+  exact h.symm
 /-- Helper: if `parent j = some p`, then `rankProfile c j = (rankProfile c p) ++ [c.rank j]`.
 
     This is the prefix-extension property: walking up via parent extends the
@@ -1152,36 +1093,9 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : Component Q poolSize) (K : �
 lemma rankProfile_elements_bound {poolSize : ℕ} (c : Component Q poolSize)
     {i m : Fin c.arity} (hpi : c.parent i = none) (him : (i : ℕ) < (m : ℕ))
     (x : ℕ) (hx : x ∈ rankProfile c m) : (c.rank i : ℕ) ≤ x := by
-  rw [rankProfile, List.mem_reverse] at hx
-  -- Helper: all elements of walkUp c fuel k (where k > i) are ≥ rank i
-  have aux : ∀ (fuel : ℕ) (k : Fin c.arity),
-      (i : ℕ) < (k : ℕ) → ∀ y, y ∈ walkUp c fuel k → (c.rank i : ℕ) ≤ y := by
-    intro fuel
-    induction fuel with
-    | zero => intro k hk y hy; simp [walkUp] at hy
-    | succ fuel ih =>
-      intro k hk y hy
-      -- walkUp c (fuel+1) k = c.rank k :: (match parent k with ...)
-      have h_walk : walkUp c (fuel + 1) k = (c.rank k : ℕ) ::
-          (match c.parent k with
-           | none => ([] : List ℕ)
-           | some p => if (k : ℕ) < (p : ℕ) then walkUp c fuel p else ([] : List ℕ)) := by
-        simp only [walkUp]
-      rw [h_walk, List.mem_cons] at hy
-      cases hy with
-      | inl hy_head => subst hy_head; exact parent_none_no_smaller c hpi hk
-      | inr hy_tail =>
-        by_cases hpar : c.parent k = none
-        · rw [hpar] at hy_tail; simp at hy_tail
-        · obtain ⟨p, hpar⟩ := Option.ne_none_iff_exists.mp hpar
-          have hpar' : c.parent k = some p := hpar.symm
-          rw [hpar'] at hy_tail
-          simp at hy_tail
-          have hkp : (k : ℕ) < (p : ℕ) := parent_right_of c hpar'
-          first
-          | (obtain ⟨_, hy_in_p⟩ := hy_tail; exact ih p (by omega) y hy_in_p)
-  exact aux c.arity m him x hx
-
+  obtain ⟨u, hu, hiu⟩ := rankProfile_mem_pos c m x hx
+  rw [← hu]
+  exact parent_none_no_smaller c hpi (by omega)
 /-- Strengthened: if `parent i = none` and `i < m`, then every element `x` of
     `rankProfile c m` satisfies `(c.rank i : ℕ) < x` (strict inequality).
     This follows from `rankProfile_elements_bound` + injectivity: `x ≤ rank i`
@@ -1191,42 +1105,9 @@ lemma rankProfile_elements_bound {poolSize : ℕ} (c : Component Q poolSize)
 lemma rankProfile_elements_strict_bound {poolSize : ℕ} (c : Component Q poolSize)
     {i m : Fin c.arity} (hpi : c.parent i = none) (him : (i : ℕ) < (m : ℕ))
     (x : ℕ) (hx : x ∈ rankProfile c m) : (c.rank i : ℕ) < x := by
-  -- First get rank i ≤ x
-  have hle := rankProfile_elements_bound c hpi him x hx
-  -- Need strict. Suppose x = rank i, derive contradiction.
-  -- Helper: all elements of walkUp c fuel k (k > i) come from positions j > i,
-  -- so their ranks ≠ rank i (by injectivity), hence rank i < rank j.
-  rw [rankProfile, List.mem_reverse] at hx
-  have aux : ∀ (fuel : ℕ) (k : Fin c.arity),
-      (i : ℕ) < (k : ℕ) → ∀ y, y ∈ walkUp c fuel k → (c.rank i : ℕ) < y := by
-    intro fuel
-    induction fuel with
-    | zero => intro k hk y hy; simp [walkUp] at hy
-    | succ fuel ih =>
-      intro k hk y hy
-      have h_walk : walkUp c (fuel + 1) k = (c.rank k : ℕ) ::
-          (match c.parent k with
-           | none => ([] : List ℕ)
-           | some p => if (k : ℕ) < (p : ℕ) then walkUp c fuel p else ([] : List ℕ)) := by
-        simp only [walkUp]
-      rw [h_walk, List.mem_cons] at hy
-      cases hy with
-      | inl hy_head => subst hy_head; exact parent_strict_rank c hpi hk
-      | inr hy_tail =>
-        by_cases hpar : c.parent k = none
-        · rw [hpar] at hy_tail; simp at hy_tail
-        · obtain ⟨p, hpar⟩ := Option.ne_none_iff_exists.mp hpar
-          have hpar' : c.parent k = some p := hpar.symm
-          rw [hpar'] at hy_tail
-          simp at hy_tail
-          have hkp : (k : ℕ) < (p : ℕ) := parent_right_of c hpar'
-          first
-          | (obtain ⟨_, hy_in_p⟩ := hy_tail; exact ih p (by omega) y hy_in_p)
-  -- Contradiction: x ≤ rank i and rank i < x is fine, but if x = rank i,
-  -- we need rank i < rank i which is false.
-  -- Actually, use the helper directly which gives strict inequality.
-  exact aux c.arity m him x hx
-
+  obtain ⟨u, hu, hiu⟩ := rankProfile_mem_pos c m x hx
+  rw [← hu]
+  exact parent_strict_rank c hpi (by omega)
 /-- If `parent i = some p` and `i < k < p`, then every element of the suffix
     (the part of `rankProfile c k` after the `rankProfile c p` prefix) is
     ≥ `rank i`. All positions producing these ranks are in the interval `(i, p)`,

@@ -417,16 +417,16 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [x] `rankProfile_kcutLast_lt_of_rank_lt` one-liner (~31)
 - [x] unused `normalize_profile_le` + `cross_component_profileLEk` deleted
   (~240)
-- [ ] three walkUp-membership inductions via `rankProfile_mem_pos` (~80)
-- [ ] `walkUp_extra_left` from `walkUp_stable_ge` (~38)
+- [x] three walkUp-membership inductions via `rankProfile_mem_pos` (~80)
+- [x] `walkUp_extra_left` from `walkUp_stable_ge` (~38)
 - [ ] local re-proofs in RankTree (`walkUp_rank_le_head`, takeWhile/drop
   idioms, `List.drop_pairwise`, ~45)
-- [ ] `takeWhile_append_ge`/`kcut_append_boundary` as `_cons` `rest := []`
-  (~15); `chain_split_of_bounded_candidate` from `chain_split_head_le`
-  (~50, medium); residual duplicate `kcut` API statements (keep one name
-  per fact: `kcut_subset_self`/`kcut_elements_mem`,
-  `kcut_cons_ge_of_le`/`kcut_cons_ge`, `kcut_of_all_lt`/private twin,
-  decide-forms via the `lt/le` forms)
+- [x] `takeWhile_append_ge`/`kcut_append_boundary` as `_cons` `rest := []`
+  (~15); deduped `kcut_elements_mem` <- `kcut_subset_self`,
+  `kcut_cons_ge` <- `kcut_cons_ge_of_le`, decide-forms <- `lt/le` forms
+- [ ] `chain_split_of_bounded_candidate` from `chain_split_head_le`
+  (~50, medium); private `kcut_eq_self_of_all_lt` is defined before the
+  public `kcut_of_all_lt` (one use; needs a move to derive)
 
 **Hpsi / StepCtx**
 - [ ] one generic `rankProfile_eq_of_parent_rank` core for the two 79-line

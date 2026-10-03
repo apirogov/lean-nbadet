@@ -1285,25 +1285,8 @@ lemma kcut_length_le_of_pairwise_lt {k : ℕ} {p : List ℕ}
     simp; omega
 
 /-- All elements of `kcut k p` are in `p`. -/
-lemma kcut_elements_mem {k : ℕ} {p : List ℕ} : ∀ r ∈ kcut k p, r ∈ p := by
-  intro r hr
-  rw [kcut] at hr
-  rw [List.mem_append] at hr
-  cases hr with
-  | inl h_tw =>
-    exact (List.takeWhile_sublist (fun a => decide (a < k))).subset h_tw
-  | inr h_match =>
-    cases h_drop : p.dropWhile (fun a => decide (a < k)) with
-    | nil => simp only [h_drop] at h_match; simp at h_match
-    | cons h tl =>
-      simp only [h_drop, List.mem_singleton] at h_match
-      rw [h_match]
-      have : h ∈ p.dropWhile (fun a => decide (a < k)) := by rw [h_drop]; simp
-      exact (List.dropWhile_sublist (fun a => decide (a < k))).subset this
-
--- **hmono Gap 1: normalize monotonicity (moved below, after `profileLEk_of_pointwise_le`).**
--- See `normalize_profile_le` near the end of the hmono building-blocks section.
-
+lemma kcut_elements_mem {k : ℕ} {p : List ℕ} : ∀ r ∈ kcut k p, r ∈ p :=
+  kcut_subset_self k p
 /-- Same-length lex extension: if `Lex R a b` and `a.length = b.length`, then
     `Lex R (a ++ s₁) (b ++ s₂)` for any suffixes. The first differing element
     is within the original lists, so appending preserves the lex comparison. -/
@@ -1758,14 +1741,14 @@ private lemma profileLT_strict_extend (b middle : List ℕ)
 
 /-- Helper: if `decide (x < k) = true`, then `kcut k (x :: la) = x :: kcut k la`. -/
 private lemma kcut_cons_of_lt (k x : ℕ) (la : List ℕ)
-    (h : decide (x < k) = true) : kcut k (x :: la) = x :: kcut k la := by
-  unfold kcut; simp only [List.takeWhile_cons, List.dropWhile_cons, h, if_true, List.cons_append]
-
+    (h : decide (x < k) = true) : kcut k (x :: la) = x :: kcut k la :=
+  kcut_cons_lt_of_lt k x la (of_decide_eq_true h)
 /-- Helper: if `decide (x < k) ≠ true`, then `kcut k (x :: la) = [x]`. -/
 private lemma kcut_cons_of_ge (k x : ℕ) (la : List ℕ)
-    (h : ¬ decide (x < k) = true) : kcut k (x :: la) = [x] := by
-  unfold kcut; simp only [List.takeWhile_cons, List.dropWhile_cons, if_neg h]; rfl
-
+    (h : ¬ decide (x < k) = true) : kcut k (x :: la) = [x] :=
+  kcut_cons_ge_of_le k x la (by
+    have h' : decide (x < k) = false := by simpa [Bool.not_eq_true] using h
+    exact Nat.not_lt.mp (of_decide_eq_false h'))
 /-- Helper: `profileLT (x :: la) (x :: lb) ↔ profileLT la lb`.
     Proved via `List.lex_cons_iff` after unfolding takes. -/
 private lemma profileLT_cons_iff (x : ℕ) (la lb : List ℕ) :
@@ -2269,31 +2252,6 @@ lemma kcut_of_all_lt {k : ℕ} {p : List ℕ} (h : ∀ x ∈ p, x < k) : kcut k 
   rw [hT, hD]
   simp
 
-/-- The `<k`-takeWhile of `A ++ [r]` is `A` when `A` is all-`<k` and `r ≥ k`. -/
-lemma takeWhile_append_ge {k r : ℕ} {A : List ℕ}
-    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
-    (A ++ [r]).takeWhile (· < k) = A := by
-  induction A with
-  | nil =>
-    have hr' : ¬(r < k) := Nat.not_lt.mpr hr
-    simp [hr']
-  | cons a t ih =>
-    have hdec : decide ((a : ℕ) < k) = true := decide_eq_true_iff.mpr (hA a (by simp))
-    rw [List.cons_append, List.takeWhile_cons, hdec, if_pos rfl,
-      ih (fun x hx => hA x (by simp [hx]))]
-
-/-- `kcut k (A ++ [r]) = A ++ [r]` when `A` is all-`<k` and `r ≥ k`. -/
-lemma kcut_append_boundary {k r : ℕ} {A : List ℕ}
-    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) : kcut k (A ++ [r]) = A ++ [r] := by
-  have htake := takeWhile_append_ge hA hr
-  have hTD := List.takeWhile_append_dropWhile (p := fun x => decide (x < k)) (l := A ++ [r])
-  rw [htake] at hTD
-  have hdrop : (A ++ [r]).dropWhile (· < k) = [r] := by
-    have h1 : A ++ (A ++ [r]).dropWhile (· < k) = A ++ [r] := hTD
-    exact List.append_right_injective _ h1
-  unfold kcut
-  rw [htake, hdrop]
-
 /-- The `<k`-takeWhile of `A ++ (r :: rest)` is `A` when `A` is all-`<k` and
     `r ≥ k` (the takeWhile stops at `r` regardless of `rest`). -/
 lemma takeWhile_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
@@ -2325,6 +2283,15 @@ lemma kcut_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
   unfold kcut
   rw [htake, hdrop]
 
+/-- The `<k`-takeWhile of `A ++ [r]` is `A` when `A` is all-`<k` and `r ≥ k`. -/
+lemma takeWhile_append_ge {k r : ℕ} {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
+    (A ++ [r]).takeWhile (· < k) = A :=
+  takeWhile_append_ge_cons [] hA hr
+/-- `kcut k (A ++ [r]) = A ++ [r]` when `A` is all-`<k` and `r ≥ k`. -/
+lemma kcut_append_boundary {k r : ℕ} {A : List ℕ}
+    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) : kcut k (A ++ [r]) = A ++ [r] :=
+  kcut_append_ge_cons [] hA hr
 /-- The k-cut of a list starting with `h` still starts with `h` (the head is
     either taken by the `<k` prefix or is the ≥k boundary). -/
 lemma kcut_cons_head {k h : ℕ} (t : List ℕ) :
@@ -2340,12 +2307,8 @@ lemma kcut_cons_head {k h : ℕ} (t : List ℕ) :
 
 /-- The k-cut of a list whose head is `≥ k` is the singleton of that head. -/
 lemma kcut_cons_ge {k h : ℕ} (t : List ℕ) (hk : k ≤ h) :
-    kcut k (h :: t) = [h] := by
-  have hd : decide (h < k) = false := by simp; omega
-  unfold kcut
-  simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
-  simp
-
+    kcut k (h :: t) = [h] :=
+  kcut_cons_ge_of_le k h t hk
 /-- Same length + Lex implies `profileLT`. -/
 lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
     (hlex : List.Lex (· < ·) a b) (hlen : a.length = b.length) : profileLT a b := by
