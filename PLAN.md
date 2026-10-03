@@ -316,8 +316,12 @@ files are touched, then sweep.
   `k_never_redσ_lt_pool` split their chains without giant binder lists).
 - Reviewed, not worth abstracting: the three `*_subset_pruneWalk`
   accumulator inductions (a generic field-tracker statement would be less
-  natural than the three proofs); residual 6-line duplicate windows are
-  `def`-vs-proof skeletons or the preambles above.
+  natural than the three proofs).  After the preamble conversion the only
+  substantive duplicate windows left (W=6) are: `pruneWalkE` vs `pruneWalk`
+  (the intentional executable mirror, `Finset`/`Set`) and the dual
+  `imgAlphaHat`/`ranksAtEmpty` accumulator inductions in
+  `PruneFacts`/`Completeness`; plus one 5-line `head_dropWhile_not_lt`
+  application pattern (`ProfileTheory`/`Soundness`).  No further action.
 
 ### Dead-code candidates (P4 input)
 
