@@ -765,33 +765,13 @@ def profileRank (maxLen maxVal : ℕ) (L : List ℕ) : ℕ :=
   let pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
   pad.foldl (fun acc x => acc * (maxVal + 2) + x) 0
 
-/-- `profileLT a b` implies `profileRank a < profileRank b` (for bounded lists).
-
-    *Proof idea:* Padding `a` and `b` to length `maxLen` with the sentinel
-    `maxVal + 1` strictly larger than any real element transforms `profileLT`
-    into standard lex-order on the padded lists (case (a) lex-decrease is
-    preserved; case (b) "longer on tie" becomes a lex-decrease at position
-    `|b|`, where `pad a` has a real element but `pad b` has the sentinel).
-    The base-`(maxVal+2)` foldl encoding is strictly monotone in lex-order
-    on fixed-length lists with bounded elements (standard fact, see
-    `encode_lt_of_lex`). -/
-lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
-    (hlt : profileLT a b) (ha : a.length ≤ maxLen) (hb : b.length ≤ maxLen)
-    (hae : ∀ x ∈ a, x ≤ maxVal) (hbe : ∀ x ∈ b, x ≤ maxVal) :
-    profileRank maxLen maxVal a < profileRank maxLen maxVal b := by
-  -- *Proof.* We use three facts about the base-`(maxVal+2)` foldl encoding:
-  --   (1) init-factors-out: `L.foldl f init = init * B^|L| + L.foldl f 0`.
-  --   (2) bounded encoding: `L.foldl f 0 < B^|L|` for elements < B
-  --       (this is `profileRank_bound.h_gen` from the previous lemma).
-  --   (3) lex-monotonicity: for same-length lists with elements < B, the
-  --       first-differing position `i` with `a[i] < b[i]` forces
-  --       `encode(a) < encode(b)`.
-  -- Combining: `profileLT a b` translates to `pad(a) <lex pad(b)` (case (a)
-  -- directly, case (b) at position |b| where pad(b) has the sentinel), and
-  -- lex-monotonicity gives `encode(pad a) < encode(pad b)`.
-  set B := maxVal + 2 with hB_def
-  have hB_pos : 0 < B := by omega
-  -- (1) init-factors-out.
+/-- Lex-monotonicity of the base-`B` foldl encoding: for bounded,
+    equal-length lists, `List.Lex (· < ·)` implies strict encoding order. -/
+private lemma foldl_lex_mono (B : ℕ) : ∀ (padA padB : List ℕ),
+    padA.length = padB.length →
+    (∀ x ∈ padA, x < B) → (∀ x ∈ padB, x < B) →
+    List.Lex (· < ·) padA padB →
+    padA.foldl (fun acc x => acc * B + x) 0 < padB.foldl (fun acc x => acc * B + x) 0 := by
   have h_foldl_init : ∀ (init : ℕ) (L : List ℕ),
       L.foldl (fun acc x => acc * B + x) init =
         init * B ^ L.length + L.foldl (fun acc x => acc * B + x) 0 := by
@@ -844,43 +824,64 @@ lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
       _ = (a₀ + 1) * B ^ la.length := by rw [Nat.add_mul, Nat.one_mul]
       _ ≤ b₀ * B ^ la.length := Nat.mul_le_mul_right _ (by omega)
       _ ≤ b₀ * B ^ la.length + lb.foldl (fun acc x => acc * B + x) 0 := by omega
-  -- (4) lex-monotonicity: `List.Lex (· < ·) padA padB → encode padA < encode padB`
-  -- for same-length bounded lists. Proved by induction on `List.Lex`.
-  have h_lex_mono : ∀ (padA padB : List ℕ),
-      padA.length = padB.length →
-      (∀ x ∈ padA, x < B) → (∀ x ∈ padB, x < B) →
-      List.Lex (· < ·) padA padB →
-      padA.foldl (fun acc x => acc * B + x) 0 < padB.foldl (fun acc x => acc * B + x) 0 := by
-    intro padA padB hlen hbdA hbdB hlex
-    revert hlen hbdA hbdB
-    induction hlex with
-    | nil =>
-      rintro hlen _ _
-      simp at hlen
-    | rel hlt =>
-      rintro hlen hbdA hbdB
-      exact h_lex_strict _ _ _ _ hlt
-        (hbdA _ (List.mem_cons.mpr (Or.inl rfl)))
-        (fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx)))
-        (fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx)))
-        (by simp only [List.length_cons] at hlen; omega)
-    | @cons a la lb h ih =>
-      rintro hlen hbdA hbdB
-      have hlen' : la.length = lb.length := by
-        have : (a :: la).length = (a :: lb).length := hlen
-        simp only [List.length_cons] at this
-        omega
-      have hbdA' : ∀ x ∈ la, x < B := fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx))
-      have hbdB' : ∀ x ∈ lb, x < B := fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx))
-      have hih' := ih hlen' hbdA' hbdB'
-      rw [List.foldl_cons, Nat.zero_mul, Nat.zero_add,
-          show la.foldl (fun acc x => acc * B + x) a =
-            a * B ^ la.length + la.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a la,
-          List.foldl_cons, Nat.zero_mul, Nat.zero_add,
-          show lb.foldl (fun acc x => acc * B + x) a =
-            a * B ^ lb.length + lb.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a lb,
-          hlen']
-      exact Nat.add_lt_add_left hih' _
+  intro padA padB hlen hbdA hbdB hlex
+  revert hlen hbdA hbdB
+  induction hlex with
+  | nil =>
+    rintro hlen _ _
+    simp at hlen
+  | rel hlt =>
+    rintro hlen hbdA hbdB
+    exact h_lex_strict _ _ _ _ hlt
+      (hbdA _ (List.mem_cons.mpr (Or.inl rfl)))
+      (fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx)))
+      (fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx)))
+      (by simp only [List.length_cons] at hlen; omega)
+  | @cons a la lb h ih =>
+    rintro hlen hbdA hbdB
+    have hlen' : la.length = lb.length := by
+      have : (a :: la).length = (a :: lb).length := hlen
+      simp only [List.length_cons] at this
+      omega
+    have hbdA' : ∀ x ∈ la, x < B := fun x hx => hbdA x (List.mem_cons.mpr (Or.inr hx))
+    have hbdB' : ∀ x ∈ lb, x < B := fun x hx => hbdB x (List.mem_cons.mpr (Or.inr hx))
+    have hih' := ih hlen' hbdA' hbdB'
+    rw [List.foldl_cons, Nat.zero_mul, Nat.zero_add,
+        show la.foldl (fun acc x => acc * B + x) a =
+          a * B ^ la.length + la.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a la,
+        List.foldl_cons, Nat.zero_mul, Nat.zero_add,
+        show lb.foldl (fun acc x => acc * B + x) a =
+          a * B ^ lb.length + lb.foldl (fun acc x => acc * B + x) 0 from h_foldl_init a lb,
+        hlen']
+    exact Nat.add_lt_add_left hih' _
+
+/-- `profileLT a b` implies `profileRank a < profileRank b` (for bounded lists).
+
+    *Proof idea:* Padding `a` and `b` to length `maxLen` with the sentinel
+    `maxVal + 1` strictly larger than any real element transforms `profileLT`
+    into standard lex-order on the padded lists (case (a) lex-decrease is
+    preserved; case (b) "longer on tie" becomes a lex-decrease at position
+    `|b|`, where `pad a` has a real element but `pad b` has the sentinel).
+    The base-`(maxVal+2)` foldl encoding is strictly monotone in lex-order
+    on fixed-length lists with bounded elements (standard fact, see
+    `encode_lt_of_lex`). -/
+lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
+    (hlt : profileLT a b) (ha : a.length ≤ maxLen) (hb : b.length ≤ maxLen)
+    (hae : ∀ x ∈ a, x ≤ maxVal) (hbe : ∀ x ∈ b, x ≤ maxVal) :
+    profileRank maxLen maxVal a < profileRank maxLen maxVal b := by
+  -- *Proof.* We use three facts about the base-`(maxVal+2)` foldl encoding:
+  --   (1) init-factors-out: `L.foldl f init = init * B^|L| + L.foldl f 0`.
+  --   (2) bounded encoding: `L.foldl f 0 < B^|L|` for elements < B
+  --       (this is `profileRank_bound.h_gen` from the previous lemma).
+  --   (3) lex-monotonicity: for same-length lists with elements < B, the
+  --       first-differing position `i` with `a[i] < b[i]` forces
+  --       `encode(a) < encode(b)`.
+  -- Combining: `profileLT a b` translates to `pad(a) <lex pad(b)` (case (a)
+  -- directly, case (b) at position |b| where pad(b) has the sentinel), and
+  -- lex-monotonicity gives `encode(pad a) < encode(pad b)`.
+  set B := maxVal + 2 with hB_def
+  have hB_pos : 0 < B := by omega
+  -- (1) init-factors-out.
   -- Now: convert `profileLT a b` to `List.Lex (· < ·) (padA) (padB)`, then apply h_lex_mono.
   -- Pad a and b.
   set padA := a ++ List.replicate (maxLen - a.length) (maxVal + 1) with hpadA
@@ -908,7 +909,7 @@ lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
   -- In both cases, the padded lists satisfy List.Lex (· < ·).
   -- The conversion is deferred (requires careful index arithmetic on the
   -- common prefix vs the padding boundary). The arithmetic content is
-  -- fully captured by h_lex_mono above; what remains is the index bookkeeping.
+  -- fully captured by foldl_lex_mono above; what remains is the index bookkeeping.
   have hlex : List.Lex (· < ·) padA padB := by
     -- Extension helper: Lex on `take m` prefixes extends to full lists.
     have h_lex_extend : ∀ (l₁ l₂ : List ℕ) (m : ℕ),
@@ -997,7 +998,7 @@ lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
   -- Apply lex-monotonicity.
   show padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl (fun acc x => acc * (maxVal + 2) + x) 0
   rw [show (maxVal + 2) = B from rfl]
-  exact h_lex_mono padA padB (by rw [hpadA_len, hpadB_len]) hpadA_bdd hpadB_bdd hlex
+  exact foldl_lex_mono B padA padB (by rw [hpadA_len, hpadB_len]) hpadA_bdd hpadB_bdd hlex
 
 /-- `profileRank` is bounded by `(maxVal+2)^maxLen − 1` for valid lists.
 
