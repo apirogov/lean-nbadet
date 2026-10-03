@@ -410,34 +410,6 @@ lemma mergeSlotOf_inj_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     rw [hs, Set.inter_self] at h_inter
     exact absurd h_inter (hne _ (List.getElem_mem j'.isLt)).ne_empty
 
-/-- **M4.3 (the rank-`k` slot):** the merged rank of the group containing a
-    rank-`k` entry is exactly `k` — every member's rank is `≥ k` (a `< k`
-    member would force the group to be that member's singleton, excluding
-    `l`), and `l` itself contributes rank `k`. -/
-lemma mergedEntry_rank_eq_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (l : Fin ps.length) (hlk : (ps[l]'l.isLt).r = k) :
-    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = k := by
-  have hleB := σ.grp_le_grpMax l
-  have hmem : k ∈ {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} :=
-    ⟨l, rfl, hlk⟩
-  have hle : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r ≤ k := by
-    unfold mergedEntry
-    exact Nat.sInf_le hmem
-  by_contra hcon
-  have hlt : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r < k := by omega
-  have hmin : (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r
-      ∈ {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} := by
-    unfold mergedEntry
-    have hne : ({x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x} :
-        Set ℕ).Nonempty := ⟨k, hmem⟩
-    exact Nat.sInf_mem hne
-  obtain ⟨i, hi, hr⟩ := hmin
-  have hsingle := σ.lt_k_single i (by omega) l hi.symm
-  have hreq : (ps[l]'l.isLt).r = (ps[i]'i.isLt).r := by
-    have he : ps[l]'l.isLt = ps[i]'i.isLt := by
-      simp only [Fin.ext hsingle]
-    rw [he]
-  omega
 
 
 /-- The merged rank of a group is at most each member's rank (the sInf
@@ -964,8 +936,6 @@ noncomputable def safraGrp (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
     (i : Fin ps.length) : ℕ :=
   safraGrpFun ps k G (i : ℕ)
 
-@[simp] lemma safraGrpFun_zero (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) :
-    safraGrpFun ps k G 0 = 0 := rfl
 
 @[simp] lemma safraGrpFun_succ (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (n : ℕ) :
     safraGrpFun ps k G (n + 1)
@@ -1009,14 +979,6 @@ lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
   have := le_foldr_max hmap
   omega
 
-/-- A not-cut boundary exposes a green subtree spanning it. -/
-lemma safraCovered_of_not_cut {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {m : ℕ}
-    (h : ¬ safraCut ps k G m) : safraCovered ps k G m := by
-  have he : ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
-      ∧ safraStart ps l ≤ m - 1 ∧ m ≤ (l : ℕ) := Classical.not_not.mp (by
-    simpa only [safraCut] using h)
-  obtain ⟨l, hg, hs, hl⟩ := he
-  exact ⟨l, hg, by omega, hl⟩
 
 /-- If the boundary at `b` is not cut, the position `b` itself has rank
     `> k` (it is covered strictly inside a green subtree, unless it *is*

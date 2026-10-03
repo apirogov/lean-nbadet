@@ -407,60 +407,6 @@ lemma walkUp_rank_le_head {poolSize : ℕ} (c : Component Q poolSize) :
         · rw [if_neg hjp] at hy_tail
           simp at hy_tail
 
-/-- **Chain-position order** (persistence route, old-path order): two nodes on
-    the same `walkUp` chain compare positionally as their ranks compare — the
-    chain walks strictly rightward (`parent_right_of`) while its ranks strictly
-    decrease (`parent_rank_lt`).  Hence the node with the smaller rank sits
-    strictly further right. -/
-lemma walkUp_later_right {poolSize : ℕ} (c : Component Q poolSize) :
-    ∀ (fuel : ℕ) (i u v : Fin c.arity), (c.rank u : ℕ) ∈ walkUp c fuel i →
-      (c.rank v : ℕ) ∈ walkUp c fuel i → c.rank v < c.rank u →
-      (u : ℕ) < (v : ℕ) := by
-  intro fuel
-  induction fuel with
-  | zero => intro i u v hu _ _; cases hu
-  | succ f ih =>
-    intro i u v hu hv hlt
-    rw [walkUp_succ] at hu hv
-    rcases List.mem_cons.mp hu with hur | hu'
-    · -- rank u = rank i, so u = i (rank is injective); rewrite the goal
-      have hui : u = i := c.rank_injective (Fin.ext hur)
-      rw [hui]
-      rcases List.mem_cons.mp hv with hvr | hv'
-      · omega
-      · -- v is on the chain above the parent, hence strictly right of i
-        cases hpar : c.parent i with
-        | none => simp [hpar] at hv'
-        | some p =>
-          simp only [hpar] at hv'
-          split at hv'
-          · obtain ⟨w, hw_rank, hw_ge⟩ := walkUp_mem_rank_pos c f p (c.rank v) hv'
-            have hvw : v = w := c.rank_injective (Fin.ext hw_rank.symm)
-            have hip := parent_right_of c hpar
-            omega
-          · simp at hv'
-    · -- rank u is in the tail
-      rcases List.mem_cons.mp hv with hvr | hv'
-      · -- rank v = rank i, but rank u ≤ rank(parent i) < rank i = rank v
-        cases hpar : c.parent i with
-        | none => simp [hpar] at hu'
-        | some p =>
-          simp only [hpar] at hu'
-          split at hu'
-          · have h1 := walkUp_rank_le_head c f p (c.rank u) hu'
-            have h2 := parent_rank_lt c hpar
-            omega
-          · simp at hu'
-      · -- both on the chain above the parent: the induction hypothesis
-        cases hpar : c.parent i with
-        | none => simp [hpar] at hu'
-        | some p =>
-          simp only [hpar] at hu' hv'
-          by_cases hip : (i : ℕ) < (p : ℕ)
-          · rw [if_pos hip] at hu' hv'
-            exact ih p u v hu' hv' hlt
-          · rw [if_neg hip] at hu'
-            exact absurd hu' List.not_mem_nil
 
 /-- **Chain-landing engine** (k-never-red persistence route): if `v` lies
     strictly right of `i` with a strictly smaller rank, then the parent-chain
@@ -1108,72 +1054,6 @@ lemma rankProfile_elements_strict_bound {poolSize : ℕ} (c : Component Q poolSi
   obtain ⟨u, hu, hiu⟩ := rankProfile_mem_pos c m x hx
   rw [← hu]
   exact parent_strict_rank c hpi (by omega)
-/-- If `parent i = some p` and `i < k < p`, then every element of the suffix
-    (the part of `rankProfile c k` after the `rankProfile c p` prefix) is
-    ≥ `rank i`. All positions producing these ranks are in the interval `(i, p)`,
-    so `parent_interval` gives `rank i ≤ rank(pos)`.
-    
-    Uses `rankProfile_prefix_of_interval` for the prefix decomposition, and
-    a similar induction for the bound. -/
-lemma rankProfile_suffix_bound {poolSize : ℕ} (c : Component Q poolSize)
-    {i p k : Fin c.arity} (hpar : c.parent i = some p)
-    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ))
-    (x : ℕ) (hx : x ∈ (rankProfile c k).drop (rankProfile c p).length) :
-    (c.rank i : ℕ) ≤ x := by
-  -- Helper: for w with i < w < p, all elements of the suffix in
-  -- rankProfile c w = rankProfile c p ++ suffix are ≥ rank i.
-  have aux : ∀ (d : ℕ) (w : Fin c.arity),
-      (i : ℕ) < (w : ℕ) → (w : ℕ) < (p : ℕ) → (p : ℕ) - (w : ℕ) - 1 = d →
-      ∀ y, y ∈ (rankProfile c w).drop (rankProfile c p).length → (c.rank i : ℕ) ≤ y := by
-    intro d
-    refine Nat.strongRecOn d ?_
-    intro d' hd' w hiw hwp hw_eq y hy
-    -- parent w = some r with r ≤ p
-    obtain ⟨r, hpar_r, hwr, hrp⟩ := parent_in_interval c hpar hiw hwp
-    -- rankProfile c w = rankProfile c r ++ [rank w]
-    have hrp_w : rankProfile c w = rankProfile c r ++ [(c.rank w : ℕ)] :=
-      rankProfile_cons_parent c hpar_r
-    by_cases hrp_eq : (r : ℕ) = (p : ℕ)
-    · -- r = p: suffix = drop (rankProfile c p).length (rankProfile c p ++ [rank w])
-      --           = drop ... [rank w] = [rank w] (if len(rp p) ≤ 1) or something
-      have hr_eq_p : r = p := Fin.eq_of_val_eq hrp_eq
-      subst hr_eq_p
-      -- rankProfile c w = rankProfile c p ++ [rank w]
-      rw [hrp_w] at hy
-      rw [List.drop_append_of_le_length (Nat.le_refl _)] at hy
-      -- hy : y ∈ [rank w]
-      simp at hy
-      subst y
-      -- rank i ≤ rank w (by parent_interval, since i < w < p)
-      exact parent_interval c hpar hiw hwp
-    · -- r < p: rankProfile c w = rankProfile c r ++ [rank w]
-      --          and rankProfile c r = rankProfile c p ++ suffix_r
-      -- So drop from rankProfile c w:
-      --   drop n (rankProfile c p ++ suffix_r ++ [rank w])
-      --   = drop n suffix_r ++ [rank w] (if n ≤ len(suffix_r))
-      --   or [rank w] or []
-      -- But we also know rankProfile c r = rankProfile c p ++ suffix_r
-      have hrp_lt : (r : ℕ) < (p : ℕ) := by omega
-      have hd'' : (p : ℕ) - (r : ℕ) - 1 < d' := by omega
-      -- Use IH on r: for y' ∈ drop (rankProfile c p).length (rankProfile c r),
-      -- rank i ≤ y'
-      -- We need to decompose hy (y ∈ drop (rankProfile c p).length (rankProfile c w))
-      -- After rw [hrp_w]: y ∈ drop ... (rankProfile c r ++ [rank w])
-      rw [hrp_w] at hy
-      -- Need (rankProfile c p).length ≤ (rankProfile c r).length
-      -- (since rankProfile c r = rankProfile c p ++ suffix_r)
-      have hlen_p : (rankProfile c p).length ≤ (rankProfile c r).length := by
-        obtain ⟨suffix_r, hne_r, hrp_r⟩ :=
-          rankProfile_prefix_of_interval c hpar (by omega : (i : ℕ) < r) hrp_lt
-        rw [hrp_r]
-        simp [List.length_append]
-      rw [List.drop_append_of_le_length hlen_p] at hy
-      -- hy : y ∈ drop n (rankProfile c r) ∨ y ∈ [rank w]
-      rw [List.mem_append, List.mem_singleton] at hy
-      cases hy with
-      | inl hy_r => exact hd' ((p : ℕ) - (r : ℕ) - 1) hd'' r (by omega) hrp_lt (by rfl) y hy_r
-      | inr hy_eq => subst hy_eq; exact parent_interval c hpar hiw hwp
-  exact aux ((p : ℕ) - k - 1) k hik hkp (by rfl) x hx
 
 lemma rankProfile_extends {poolSize : ℕ} (c : Component Q poolSize)
     {i p : Fin c.arity} (hpar : c.parent i = some p)
@@ -1514,46 +1394,6 @@ lemma cross_component_profileLEk_chain {poolSize_o poolSize_n : ℕ}
   rw [h_rn, h_ro]
   exact profileLEk_of_pointwise_le rp_n rp_o k hLen hpw
 
-/-- **Chain-length correspondence.** If `ψ` preserves the parent structure
-    (`c_norm.parent (ψ j) = (c_orig.parent j).map ψ` for every `j`), then the
-    rank profiles have equal lengths: the two chains correspond node-by-node
-    (each parent-hop maps to a parent-hop).  Needed so that
-    `profileLT_append_diff_suffix` applies to the `<k` prefix chains of the
-    RC ≥k parent case.  Strong induction on `arity - (j+1)`, mirroring
-    the cross-component correspondence. -/
-lemma rankProfile_length_map {poolSize_o poolSize_n : ℕ}
-    (c_orig : Component Q poolSize_o) (c_norm : Component Q poolSize_n)
-    (ψ : Fin c_orig.arity → Fin c_norm.arity)
-    (h_parent : ∀ j : Fin c_orig.arity,
-      c_norm.parent (ψ j) = Option.map ψ (c_orig.parent j))
-    (j : Fin c_orig.arity) :
-    (rankProfile c_norm (ψ j)).length = (rankProfile c_orig j).length := by
-  have main : ∀ (m : ℕ) (j : Fin c_orig.arity),
-      c_orig.arity - ((j : ℕ) + 1) = m →
-      (rankProfile c_norm (ψ j)).length = (rankProfile c_orig j).length := by
-    intro m
-    refine Nat.strongRecOn m ?_
-    intro m' ih j hj_eq
-    by_cases hpar_o : c_orig.parent j = none
-    · have hpar_n : c_norm.parent (ψ j) = none := by
-        rw [h_parent, hpar_o, Option.map_none]
-      have h_rn := rankProfile_root c_norm hpar_n
-      have h_ro := rankProfile_root c_orig hpar_o
-      rw [h_rn, h_ro]
-      rfl
-    · obtain ⟨p_o, hpar_o_some⟩ := Option.ne_none_iff_exists.mp hpar_o
-      have hpar_o_eq : c_orig.parent j = some p_o := hpar_o_some.symm
-      have hpar_n : c_norm.parent (ψ j) = some (ψ p_o) := by
-        rw [h_parent, hpar_o_eq]; simp [Option.map]
-      have h_rn := rankProfile_cons_parent c_norm hpar_n
-      have h_ro := rankProfile_cons_parent c_orig hpar_o_eq
-      have hjp : (j : ℕ) < (p_o : ℕ) := parent_right_of c_orig hpar_o_eq
-      have hm'' : c_orig.arity - ((p_o : ℕ) + 1) < m' := by omega
-      have hih := ih _ hm'' p_o rfl
-      rw [h_rn, h_ro]
-      simp only [List.length_append, List.length_singleton]
-      rw [hih]
-  exact main (c_orig.arity - ((j : ℕ) + 1)) j rfl
 
 /-- **Strengthened chain-split with head bound.** Under the hypotheses of
     `chain_split_of_bounded_candidate` (with `z < w`), the parent-chain of

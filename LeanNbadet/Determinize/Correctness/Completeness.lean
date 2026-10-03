@@ -1121,54 +1121,6 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
   obtain ⟨x, hx, hxr⟩ := hmem
   exact hkey x hx hxr
 
-/-- **If the rank-`k` pre-position is empty, some earlier entry is
-    nonempty** (the rank would otherwise be dropped as a leading empty). -/
-lemma exists_nonempty_before_of_rank_k_empty [Fintype Q] {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    {k : ℕ} {p : ℕ} (hp : p < (step nba c x).length)
-    (hpr : ((step nba c x)[p]'hp).r = k)
-    (hne : ¬ ((step nba c x)[p]'hp).s.Nonempty)
-    (hsurv : k ∈ ((prune (step nba c x)).slice.map (·.r))) :
-    ∃ h, h < p ∧ ∃ hh : h < (step nba c x).length,
-      ((step nba c x)[h]'hh).s.Nonempty := by
-  by_contra hcon
-  set ps := step nba c x with hps
-  -- all entries before `p` are empty
-  have hfront : ∀ y ∈ ps.take p, ¬ y.s.Nonempty := by
-    intro y hy
-    rw [List.mem_take_iff_getElem] at hy
-    obtain ⟨j, hj, hje⟩ := hy
-    rw [← hje]
-    intro hne'
-    exact hcon ⟨j, by omega, (by omega : j < ps.length), hne'⟩
-  -- no later entry carries rank `k` (step ranks are nodup)
-  have hpair0 := List.pairwise_iff_getElem.mp
-    (show (ps.map (·.r)).Pairwise (· ≠ ·) from step_ranks_nodup_gen nba c x)
-  have hpair : ∀ i j (hi : i < ps.length) (hj : j < ps.length), i < j →
-      (ps[i]'hi).r ≠ (ps[j]'hj).r := by
-    intro i j hi hj hij
-    have hlen : (ps.map (·.r)).length = ps.length := List.length_map ..
-    have := hpair0 i j (hlen ▸ hi) (hlen ▸ hj) hij
-    rwa [List.getElem_map, List.getElem_map] at this
-  have hback : ∀ y ∈ ps.drop (p + 1), y.r ≠ k := by
-    intro y hy
-    obtain ⟨j, hmj, hje⟩ := List.mem_drop_iff_getElem.mp hy
-    rw [← hje]
-    intro heq
-    have hjlen : p + 1 + j < ps.length := by omega
-    rcases Nat.lt_or_gt_of_ne (by omega : p ≠ p + 1 + j) with hlt | hgt
-    · exact hpair p (p + 1 + j) hp hjlen hlt (by rw [hpr, heq])
-    · exact hpair (p + 1 + j) p hjlen hp hgt (by rw [heq, hpr])
-  -- decompose and apply the leading-drops lemma
-  have hdec : ps = ps.take p ++ ps[p]'hp :: ps.drop (p + 1) := by
-    conv_lhs => rw [← List.take_append_drop p ps]
-    rw [List.drop_eq_getElem_cons hp]
-  have hlead := pruneWalk_leading_rank_not_mem (ps.take p) (ps.drop (p + 1))
-    (ps[p]'hp) hfront hne (fun y hy => by rw [hpr]; exact hback y hy)
-  rw [← hdec] at hlead
-  refine hlead (by
-    rw [hpr]
-    simpa only [prune, List.map_reverse, List.mem_reverse] using hsurv)
 
 /-- **Slice set-uniqueness:** two positions in the pruned slice whose
     (nonempty) sets agree are the same position (disjointness). -/
@@ -1774,13 +1726,6 @@ noncomputable def pipeSpec [Fintype Q] (nba : NA.Buchi Q Symbol)
     (prune (step nba c x)).domRank (prune (step nba c x)).green
     (by have hlen := normalize_length (prune (step nba c x)).slice; omega)
 
-/-- The transition slice of the identity transition (the `transSliceM` mirror
-    of `msComponentTransition`'s slice). -/
-lemma transSliceM_eq_mergeSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
-    transSliceM nba c x (identityMergeStrategy Q) hpos
-      = normalize (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)) := rfl
 
 /-- The arity of the next component is the merged slice's length. -/
 lemma msComponentTransition_arity_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -2466,37 +2411,6 @@ lemma leftBound_lt_rankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dif_neg h] at hj
     simp at hj
 
-/-- **The bad left neighbour is at least the left subtree boundary**
-    (thesis det:1880–1885): the boundary set's rank is `< k`, so it starts a
-    bad path, and `goodLeft` is the maximal such index. -/
-lemma goodLeft_ge_leftBound [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i₀ i : ℕ}
-    (R : Regime nba hne htotal w k i₀) (hi : i₀ ≤ i) (hi1 : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    {lb : Fin (pipeSeq nba hne htotal w i).comp.arity}
-    (hlb : (pipeSeq nba hne htotal w i).comp.leftBound
-      (rankIdx nba hne htotal w k i hi1 hklt) = some lb) :
-    ∃ l, goodLeft nba hne htotal w k i hi1 hklt = some l ∧ (lb : ℕ) ≤ l := by
-  have hrank : ((pipeSeq nba hne htotal w i).comp.rank lb : ℕ) < k :=
-    leftBound_rank_lt nba hne htotal w hi1 hklt hlb
-  have hbad : BadFrom nba hne htotal w i lb.1 :=
-    badFrom_of_rank_lt nba hne htotal w R hi lb hrank
-  have hlbr : (lb : ℕ) < (rankIdx nba hne htotal w k i hi1 hklt : Fin _) :=
-    leftBound_lt_rankIdx nba hne htotal w hi1 hklt hlb
-  have hmem : (lb : ℕ) ∈ goodLeftCand nba hne htotal w k i hi1 hklt := by
-    rw [goodLeftCand, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hlbr, hbad⟩
-  obtain ⟨l, hl⟩ : ∃ l, goodLeft nba hne htotal w k i hi1 hklt = some l := by
-    cases hgl : goodLeft nba hne htotal w k i hi1 hklt with
-    | none =>
-      exact absurd hmem (by
-        rw [goodLeft_none_iff nba hne htotal w k i hi1 hklt] at hgl
-        rw [hgl]
-        simp)
-    | some l => exact ⟨l, rfl⟩
-  exact ⟨l, hl, goodLeft_mem_bounds nba hne htotal w k i hi1 hklt hl hmem⟩
 
 /-- A rank recorded at an empty position comes from an EMPTY entry. -/
 lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
@@ -3283,30 +3197,6 @@ lemma pred_of_mem_nextComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨p₀, hp₀, htr₀⟩ := himg
     exact ⟨m, p₀, hp₀, htr₀, hqred⟩
 
-/-- The next level has a bad left neighbour whenever the current one does. -/
-lemma goodLeft_succ_some [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i₀ : ℕ}
-    (R : Regime nba hne htotal w k i₀) {t : ℕ} (ht : i₀ ≤ t)
-    {l : ℕ} (hl : goodLeft nba hne htotal w k t (le_trans R.hi₀ ht) (R.hlt t ht) = some l) :
-    ∃ l', goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) = some l' := by
-  have hi1 : 1 ≤ t := le_trans R.hi₀ ht
-  obtain ⟨p, hp, hp0, hedge, hnm⟩ := goodLeft_bad nba hne htotal w k t hi1 (R.hlt t ht) hl
-  have hl_lt : l < (pipeSeq nba hne htotal w t).comp.arity := by
-    have h := goodLeft_lt nba hne htotal w k t hi1 (R.hlt t ht) hl
-    have h2 := (rankIdx nba hne htotal w k t hi1 (R.hlt t ht)).isLt
-    omega
-  have hpl : (⟨p 0, hp 0⟩ : Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity)
-      = (⟨l, by rw [show t + 0 = t from rfl]; exact hl_lt⟩ :
-          Fin (pipeSeq nba hne htotal w (t + 0)).comp.arity) := Fin.ext hp0
-  have hedge0 : dagEdge nba hne htotal w (t + 0) ⟨l, hl_lt⟩ ⟨p 1, hp 1⟩ := by
-    rw [← hpl]
-    exact hedge 0
-  obtain ⟨q, hqpiece⟩ := hedge0
-  obtain ⟨l', hl', -⟩ :=
-    left_no_entry nba hne htotal w R ht hl ⟨l, hl_lt⟩ le_rfl hqpiece.1 ⟨p 1, hp 1⟩ hqpiece.2
-  exact ⟨l', hl'⟩
 
 /-- **The good-set predecessor:** every state in `good(t+1)` has a predecessor
     in `good(t)` whose successor-set edge stays inside the interval. -/

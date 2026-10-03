@@ -2335,18 +2335,6 @@ lemma pairwise_set_entry_eq
   subst h_idx_eq
   exact hget₁'.symm.trans hget₂'
 
-/-- The Fin/get form of `prune_slice_set_injective` (the pairwise-disjoint
-    pruned slice's sets are unique per position — the ψ-iqueness idiom). -/
-lemma prune_slice_get_set_injective (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hps : ps.Pairwise (fun a b => Disjoint a.s b.s))
-    (a b : Fin (prune ps).slice.length)
-    (h : ((prune ps).slice.get a).s = ((prune ps).slice.get b).s) : a = b := by
-  have h1 : ((prune ps).slice.get a).s = ((prune ps).slice[a.val]'a.isLt).s := rfl
-  have h2 : ((prune ps).slice.get b).s = ((prune ps).slice[b.val]'b.isLt).s := rfl
-  exact Fin.ext (prune_slice_set_injective ps hps a.val b.val a.isLt b.isLt
-    (by rw [← h1, ← h2]; exact h))
 
 /-- **Order preservation (`W11`):** the surviving entries' relative order in the
     pruned slice matches their order in the input. -/

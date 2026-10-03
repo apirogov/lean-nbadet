@@ -96,14 +96,6 @@ lemma transSliceM_identity (nba : NA.Buchi Q Symbol) [Fintype Q]
   simp only [identityMergeStrategy]
   rw [mergeSlice_identity]
 
-/-- The identity-strategy transition's pool is the pruned-normalized
-    length. -/
-lemma macroTransition_id_poolSize (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
-    (macroTransition nba ms x (identityMergeStrategy Q) hpos).poolSize
-      = (normalize (prune (step nba ms.comp x)).slice).length := by
-  simp only [macroTransition, transSliceM_identity]
 
 /-- **The Muller–Schupp transition (the identity strategy, stated directly on
     the pruned-normalized slice):** the form the current soundness engine
@@ -133,27 +125,7 @@ noncomputable def macroTransitionMS (nba : NA.Buchi Q Symbol) [Fintype Q]
           exact Disjoint.symm
             ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair j i hji))⟩
 
-/-- The Muller–Schupp transition's rank is the pruned-normalized slice's
-    rank (definitionally — the form the engine consumes). -/
-lemma macroTransitionMS_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)
-    (i : Fin (macroTransitionMS nba ms x hpos).comp.arity) :
-    ((macroTransitionMS nba ms x hpos).comp.rank i : ℕ) =
-      ((normalize (prune (step nba ms.comp x)).slice).get
-        (i : Fin (normalize (prune (step nba ms.comp x)).slice).length)).r := by
-  rfl
 
-/-- The identity-strategy transition's arity is the pruned-normalized
-    length (the Muller–Schupp bridge for the component's index space). -/
-lemma macroTransition_id_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (ms : MacroStateAt Q) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
-    (macroTransition nba ms x (identityMergeStrategy Q) hpos).comp.arity
-      = (normalize (prune (step nba ms.comp x)).slice).length := by
-  have h1 : (macroTransition nba ms x (identityMergeStrategy Q) hpos).comp.arity
-      = (transSliceM nba ms.comp x (identityMergeStrategy Q) hpos).length := rfl
-  rw [h1, transSliceM_identity]
 
 /-! ## The position map ψ (det:1482–1490) -/
 
@@ -1230,87 +1202,6 @@ lemma hpsi_rank {poolSize : ℕ}
     exact h_surv.choose_spec.choose_spec.2
   exact Nat.le_trans h_norm_le h_pr_le
 
-/-- Rank bound for an ARBITRARY target component `c₁` whose ranks agree with
-    the normalize slice, applied to an arbitrary position map `ψ` whose value
-    at `j` is the canonical witness index. This is the interface that
-    `hmono_step`'s locally-defined ψ needs: no Fin gymnastics for the caller —
-    the `h_psi_val` hypothesis is exactly what the local ψ satisfies by
-    `unfold ψ; rw [dif_pos]`. -/
-lemma hpsi_rank_gen {poolSize poolSize₁ : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
-    (c₁ : Component Q poolSize₁)
-    (_hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    (hc1_arity : c₁.arity = (normalize (prune (step nba c x)).slice).length)
-    (hc1_rank_get : ∀ (i : Fin c₁.arity),
-      (c₁.rank i : ℕ) =
-      ((normalize (prune (step nba c x)).slice).get
-        (⟨i.val, by have := hc1_arity; omega⟩ :
-        Fin (normalize (prune (step nba c x)).slice).length)).r)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
-      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
-    (ψ : Fin c.arity → Fin c₁.arity)
-    (h_psi_val : (ψ j).val =
-      (rc_survives_position nba c x k j hdom hjk).choose) :
-    (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ) := by
-  have h_surv := rc_survives_position nba c x k j hdom hjk
-  have h_len_ns : h_surv.choose <
-      (normalize (prune (step nba c x)).slice).length := by
-    rw [normalize_length]; exact h_surv.choose_spec.choose
-  have h_len_c1 : h_surv.choose < c₁.arity := by
-    rw [hc1_arity]; exact h_len_ns
-  have h_rank_def := hc1_rank_get (⟨h_surv.choose, h_len_c1⟩ : Fin c₁.arity)
-  simp only [List.get_eq_getElem] at h_rank_def
-  have h_norm_le : ((normalize (prune (step nba c x)).slice)[h_surv.choose]'h_len_ns).r ≤
-      ((prune (step nba c x)).slice[h_surv.choose]'h_surv.choose_spec.choose).r := by
-    have h1 := normalize_dense_rank_le (prune (step nba c x)).slice
-      h_surv.choose h_surv.choose_spec.choose h_inj
-    convert h1 using 1
-  have h_pr_le : ((prune (step nba c x)).slice[h_surv.choose]'
-      h_surv.choose_spec.choose).r ≤ (c.rank j : ℕ) :=
-    h_surv.choose_spec.choose_spec.2
-  have h_psi_fin : (⟨(ψ j).val, by have := hc1_arity; omega⟩ :
-      Fin (normalize (prune (step nba c x)).slice).length) =
-      (⟨h_surv.choose, h_len_ns⟩ :
-      Fin (normalize (prune (step nba c x)).slice).length) := Fin.ext h_psi_val
-  have h_psi_wit : ((normalize (prune (step nba c x)).slice).get
-      (⟨(ψ j).val, by have := hc1_arity; omega⟩ :
-      Fin (normalize (prune (step nba c x)).slice).length)) =
-      ((normalize (prune (step nba c x)).slice).get
-      (⟨h_surv.choose, h_len_ns⟩ :
-      Fin (normalize (prune (step nba c x)).slice).length)) :=
-    congrArg ((normalize (prune (step nba c x)).slice).get) h_psi_fin
-  -- c₁.rank (ψ j) = c₁.rank (witness Fin) — equal Fins (same ℕ, proof-irrel):
-  have h_psi_fin : (ψ j) = (⟨h_surv.choose, h_len_c1⟩ : Fin c₁.arity) := by
-    apply Fin.ext
-    exact h_psi_val
-  have h_rank_wit : ((c₁.rank (ψ j) : ℕ)) =
-      ((c₁.rank (⟨h_surv.choose, h_len_c1⟩ : Fin c₁.arity) : ℕ)) :=
-    congrArg (fun i => (c₁.rank i : ℕ)) h_psi_fin
-  -- ns-rank ≤ pr-rank at the witness index (defeq Fin-bound bridging):
-  have h_norm_le : ((normalize (prune (step nba c x)).slice).get
-      (⟨h_surv.choose, h_len_ns⟩ :
-      Fin (normalize (prune (step nba c x)).slice).length)).r ≤
-      ((prune (step nba c x)).slice[h_surv.choose]'h_surv.choose_spec.choose).r := by
-    have h1 := normalize_dense_rank_le (prune (step nba c x)).slice
-      h_surv.choose h_surv.choose_spec.choose h_inj
-    convert h1 using 1; rfl
-  -- pr-rank ≤ c.rank j (survival bound):
-  have h_pr_le : ((prune (step nba c x)).slice[h_surv.choose]'
-      h_surv.choose_spec.choose).r ≤ (c.rank j : ℕ) :=
-    h_surv.choose_spec.choose_spec.2
-  calc (c₁.rank (ψ j) : ℕ)
-      = ((normalize (prune (step nba c x)).slice).get
-          (⟨h_surv.choose, h_len_ns⟩ :
-          Fin (normalize (prune (step nba c x)).slice).length)).r := by
-        rw [h_rank_wit]
-        exact h_rank_def
-    _ ≤ ((prune (step nba c x)).slice[h_surv.choose]'h_surv.choose_spec.choose).r :=
-        h_norm_le
-    _ ≤ (c.rank j : ℕ) := h_pr_le
 
 /-! ## Parent-preservation of ψ (the boundary-parent fact) -/
 

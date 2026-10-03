@@ -242,29 +242,7 @@ lemma boundary_facts_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q]
     exact filter_nonempty_position_lt ps J (2*(q:ℕ)+1)
       hJ hq21 (by omega) hJne
   -- (ε) window bound: every step-entry in (J, 2q+1) has rank ≥ rank p
-  have hB_win : ∀ (j : ℕ), J < j → j < 2*(q:ℕ)+1 →
-      ∀ hj : j < (step nba c x).length,
-      (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r := by
-    intro j hj₁ hj₂ hj
-    rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
-    · -- even: j = 2*(j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
-      have hr_arity : j / 2 < c.arity := by
-        have h1 : j / 2 ≤ q := by omega
-        exact Nat.lt_of_le_of_lt h1 q.isLt
-      rw [step_getElem_rank_leftChild nba c x j hj hmod hr_arity]
-      omega
-    · -- odd: j = 2*(j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
-      have hr_arity : j / 2 < c.arity := by
-        have h1 : j / 2 ≤ q := by omega
-        exact Nat.lt_of_le_of_lt h1 q.isLt
-      rw [step_getElem_rank_rightChild nba c x j hj hmod hr_arity]
-      by_cases hkp : j / 2 = p
-      · rw [show (⟨j / 2, hr_arity⟩ : Fin c.arity) = p from
-          Fin.ext (by omega)]
-      · have hpi := parent_interval c hpar_p
-          (k := ⟨j / 2, hr_arity⟩) (by simp only []; omega)
-          (by simp only []; omega)
-        simpa using hpi
+  have hB_win := stepWindow_rank_ge nba c x hpar_p J hJp₁
   -- (ζ) minimality: every slot strictly between u and ψ q has rank ≥ rank p
   refine ⟨hu_lt_ψq, ?_⟩
   intro k' h1 h2
@@ -1326,27 +1304,7 @@ lemma boundary_facts_σ_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q
       (Nat.le_of_not_lt hge2)
     omega
   -- (ε) the step-window bound (pipeline-independent geometry)
-  have hB_win : ∀ (j : ℕ), J < j → j < 2*(q:ℕ)+1 →
-      ∀ hj : j < (step nba c x).length,
-      (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r := by
-    intro j hj₁ hj₂ hj
-    rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
-    · have hr_arity : j / 2 < c.arity := by
-        have h1 : j / 2 ≤ q := by omega
-        exact Nat.lt_of_le_of_lt h1 q.isLt
-      rw [step_getElem_rank_leftChild nba c x j hj hmod hr_arity]
-      omega
-    · have hr_arity : j / 2 < c.arity := by
-        have h1 : j / 2 ≤ q := by omega
-        exact Nat.lt_of_le_of_lt h1 q.isLt
-      rw [step_getElem_rank_rightChild nba c x j hj hmod hr_arity]
-      by_cases hkp : j / 2 = p
-      · rw [show (⟨j / 2, hr_arity⟩ : Fin c.arity) = p from
-          Fin.ext (by omega)]
-      · have hpi := parent_interval c hpar_p
-          (k := ⟨j / 2, hr_arity⟩) (by simp only []; omega)
-          (by simp only []; omega)
-        simpa using hpi
+  have hB_win := stepWindow_rank_ge nba c x hpar_p J hJp₁
   -- every member of k''s group lies in the window, so has rank ≥ rank p
   have hmem : ∀ i : Fin pr.slice.length, σK.grp i = (k':ℕ) →
       (c.rank p : ℕ) ≤ (pr.slice[i]'i.isLt).r := by

@@ -74,28 +74,7 @@ def preSliceToComponent_normalize (ps : PreSlice Q) (hpos : 0 < (normalize ps).l
       have h := normalize_rank_lt_length ps i.1 hi
       simp only [List.get_eq_getElem] at h ⊢
       omega)
-/-- `preSliceToComponent`'s `rank i = (ps.get i).r` (the slice's `.r` field), as
-    a `Fin ps.length`. -/
-lemma preSliceToComponent_rank_eq (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
-    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
-    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (i : Fin ps.length) :
-    ((preSliceToComponent ps hpos hne hdj h_inj h_lt).rank i : ℕ) = (ps.get i).r := by
-  rfl
 
-lemma preSliceToComponent_parent_def (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
-    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
-    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (i : Fin ps.length) :
-    (preSliceToComponent ps hpos hne hdj h_inj h_lt).parent i =
-      if h : ∃ j : Fin ps.length, (i : ℕ) < j ∧ (ps.get j).r < (ps.get i).r ∧
-              ∀ k : Fin ps.length, (i : ℕ) < k → (k : ℕ) < j → (ps.get i).r ≤ (ps.get k).r
-       then some (Classical.choose h) else none := by
-  rfl
 
 
 
@@ -347,24 +326,6 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     List.ne_nil_of_mem (List.mem_append.mpr (Or.inl hgreen))
   rw [if_neg hA, if_pos hgreen]
 
-/-- **A = ∅ priority floor (thesis det:426–428 convention):** when both green
-    and red are empty, the active-rank list is empty and the priority is
-    `2*(max step rank + 1) + 1 ≥ 3` — strictly above every `2k` with `k ≤ 1`
-    (the only `k` compatible with `domRank = minD 1 ∅ = 1` under
-    `hdomrank_ge_k`).  Discharges the A = ∅ edge of the k-never-red argument
-    by arithmetic. -/
-lemma three_le_priority_of_green_red_empty (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hgreen : (prune ps).green = ∅) (hred : (prune ps).red = ∅) :
-    3 ≤ (prune ps).priority := by
-  rw [prune_priority]
-  have hG_nil : pruneG ps = [] := pruneG_eq_nil_of_green_eq_empty ps hgreen
-  have hR_nil : pruneR ps = [] := pruneR_eq_nil_of_red_eq_empty ps hred
-  have hA0 : pruneA ps = [] := by rw [pruneA, hG_nil, hR_nil]; rfl
-  rw [hA0]
-  simp only [if_true]
-  omega
 
 /-- **`slice.length = ps.length` when `red = ∅`:** if no rank disappears,
     then every step rank survives as some pruned rank (`img α̂ ⊆ img α̃` as
@@ -407,21 +368,6 @@ lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
     exact List.length_filter_le _ _
   omega
 
-/-- **The locate pair:** `green = ∅ ∧ red = ∅` implies every pre-slice entry is
-    non-empty, i.e. the prune removed nothing (used card-free; the exact
-    doubling comes via `step_length`). -/
-lemma all_nonempty_of_red_empty (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hnodup : (ps.map (·.r)).Nodup)
-    (hred : (prune ps).red = ∅) :
-    (ps.filter (·.s.Nonempty)).length = ps.length := by
-  have h := slice_length_eq_of_red_empty ps hnodup hred
-  have hmap := prune_slice_map_s_eq_filter_nonempty ps
-  have h1 : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
-    have := congrArg List.length hmap
-    rwa [List.length_map, List.length_map] at this
-  omega
 
 /-- **Every `step` rank is `< poolSize + arity`:** the fresh left-child ranks
     are `poolSize + n` with `n < arity`, and the original component ranks are

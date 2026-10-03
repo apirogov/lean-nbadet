@@ -41,17 +41,6 @@ def normalize (ps : PreSlice Q) : PreSlice Q :=
   ps.mapIdx fun (i : ℕ) (e : PreEntry Q) =>
     ⟨e.s, (ps.filter (fun e' => e'.r < e.r)).length
         + ((ps.take i).filter (fun e' => e'.r = e.r)).length⟩
-/-- General `.s`-preservation for `mapIdx`-based reranking: for ANY rank function
-    `f`, `(l.mapIdx (fun i e => ⟨e.s, f i e⟩)).map (·.s) = l.map (·.s)`. -/
-private lemma mapIdx_preserves_s (l : List (PreEntry Q)) (f : ℕ → PreEntry Q → ℕ) :
-    (l.mapIdx (fun (i : ℕ) (e : PreEntry Q) => (⟨e.s, f i e⟩ : PreEntry Q))).map (·.s) = l.map (·.s) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons a as ih =>
-    have h_tail : (as.mapIdx (fun (i : ℕ) (e : PreEntry Q) =>
-        (⟨e.s, f (i + 1) e⟩ : PreEntry Q))).map (·.s) = as.map (·.s) :=
-      ih (fun (i : ℕ) (e : PreEntry Q) => f (i + 1) e)
-    simp only [List.mapIdx_cons, List.map_cons, h_tail]
 
 lemma normalize_length (ps : PreSlice Q) : (normalize ps).length = ps.length := by
   simp only [normalize, List.length_mapIdx]
@@ -422,95 +411,6 @@ lemma List.length_le_of_nodup_bounded_missing (l : List ℕ) (h_nodup : l.Nodup)
     _ ≤ ((Finset.range r).erase k).card := Finset.card_le_card h_subset
     _ = r - 1 := h_card
 
-/-- **Gap-closing (strict dense-rank decrease when a rank is missing).**
-    If the pre-slice has pairwise-distinct ranks (each `< ps.length`), entry `i`
-    has rank `r`, and a rank `k < r` is NOT present in the slice, then the dense
-    rank assigned by `normalize` to entry `i` is strictly `< r` (the gap at `k`
-    is closed). Key lemma for the k-never-red argument (det:1529–1531). -/
--- (B5 in PLAN.md: the shift fact — no length-bound hypothesis needed; the
--- counting `List.length_le_of_nodup_bounded_missing` only uses distinctness
--- and the missing value, so this applies to pruned slices whose values may
--- exceed the slice length, e.g. fresh left-child ranks.)
-lemma normalize_dense_rank_strictly_lt_of_missing (ps : PreSlice Q)
-    (h_inj : ∀ (j k : ℕ) (hj : j < ps.length) (hk : k < ps.length), j ≠ k →
-      (ps[j]'hj).r ≠ (ps[k]'hk).r)
-    (i : ℕ) (hi : i < ps.length) (r : ℕ) (hir : (ps[i]'hi).r = r)
-    (k : ℕ) (hk_lt : k < r) (hk_missing : k ∉ ps.map (·.r)) :
-    ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r < r := by
-  simp only [normalize, List.getElem_mapIdx]
-  -- The simp produces a goal with `ps[i].r`; rewrite it to `r` via `hir`.
-  conv_lhs => rw [show (ps[i]'hi).r = r from hir]
-  set a := (ps.filter (fun e' => e'.r < r)).length
-  set b := ((ps.take i).filter (fun e' => e'.r = r)).length
-  -- Distinct ranks → only ps[i] has rank r, and ps[i] ∉ ps.take i → b = 0.
-  have h_b_zero : b = 0 := by
-    unfold b
-    by_contra hpos
-    have h_pos : 0 < b := by omega
-    have h_filter_ne : (ps.take i).filter (fun e' => e'.r = r) ≠ [] := by
-      by_contra hnil
-      have : ((ps.take i).filter (fun e' => e'.r = r)).length = 0 := by rw [hnil]; simp
-      omega
-    obtain ⟨e', he'_mem⟩ := List.exists_mem_of_ne_nil _ h_filter_ne
-    have he'_filter : e' ∈ (ps.take i).filter (fun e' => e'.r = r) := he'_mem
-    obtain ⟨he'_in_take, he'_r⟩ := List.mem_filter.mp he'_filter
-    have he'_r' : e'.r = r := decide_eq_true_iff.mp he'_r
-    obtain ⟨j, hj_lt, hj_eq⟩ := List.mem_iff_getElem.mp he'_in_take
-    have hj_lt_ps : j < ps.length := by
-      have : j < (ps.take i).length := hj_lt
-      rw [List.length_take] at this; omega
-    have h_j_r : (ps[j]'hj_lt_ps).r = r := by
-      have h_take_eq : (ps.take i)[j]'hj_lt = ps[j]'hj_lt_ps := by simp [List.getElem_take]
-      rw [← h_take_eq, hj_eq]; exact he'_r'
-    have h_j_ne_i : j ≠ i := by
-      have h_take_le : (ps.take i).length ≤ i := List.length_take_le i ps
-      have h_j_lt_i : j < i := by
-        have : j < (ps.take i).length := hj_lt
-        rw [List.length_take] at this; omega
-      omega
-    have hcon := h_inj j i hj_lt_ps hi h_j_ne_i
-    rw [h_j_r, hir] at hcon; exact hcon rfl
-  -- dense rank = a + 0 = a = #{e' : e'.r < r}. Bound a ≤ r - 1.
-  have h_a_le : a ≤ r - 1 := by
-    -- The ranks < r present in ps are distinct (h_inj) values in {0,...,r-1},
-    -- with k (< r) absent (hk_missing). So at most r-1 of them.
-    have hlen : (ps.map (·.r)).length = ps.length := by simp
-    have h_rank_nodup : (ps.map (·.r)).Nodup := by
-      rw [List.nodup_iff_injective_getElem]
-      intro j k' h_eq
-      have h_i_lt : (↑j : ℕ) < ps.length := by rw [← hlen]; exact j.is_lt
-      have h_j_lt : (↑k' : ℕ) < ps.length := by rw [← hlen]; exact k'.is_lt
-      have h_ranks : (ps[↑j]'h_i_lt).r = (ps[↑k']'h_j_lt).r := by
-        have h1 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_i_lt).r := by simp
-        have h2 : (ps.map (·.r))[↑k']'(k'.is_lt) = (ps[↑k']'h_j_lt).r := by simp
-        rw [← h1, ← h2]; exact h_eq
-      by_contra h_ne
-      have h_val_ne : (↑j : ℕ) ≠ (↑k' : ℕ) := fun h => h_ne (Fin.eq_of_val_eq h)
-      exact absurd h_ranks (h_inj ↑j ↑k' h_i_lt h_j_lt h_val_ne)
-    have h_filter_ranks_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
-      h_rank_nodup.sublist (List.Sublist.map (·.r) (List.filter_sublist : (ps.filter _).Sublist ps))
-    have h_all_lt : ∀ x ∈ (ps.filter (fun e' => e'.r < r)).map (·.r), x < r := by
-      intro x hx
-      obtain ⟨e, he_filter, he_x⟩ := List.mem_map.mp hx
-      rw [← he_x]
-      exact decide_eq_true_iff.mp (List.mem_filter.mp he_filter).2
-    have h_k_notin : k ∉ (ps.filter (fun e' => e'.r < r)).map (·.r) := by
-      intro hx
-      obtain ⟨e, he_filter, he_x⟩ := List.mem_map.mp hx
-      have he_mem : e ∈ ps := (List.mem_filter.mp he_filter).1
-      exact hk_missing (by simp only [List.mem_map]; exact ⟨e, he_mem, he_x⟩)
-    unfold a
-    -- (ps.filter ...).length = ((ps.filter ...).map .r).length (map preserves length)
-    have h_map_len : ((ps.filter (fun e' => e'.r < r)).map (·.r)).length =
-        (ps.filter (fun e' => e'.r < r)).length := by simp [List.length_map]
-    rw [← h_map_len]
-    exact List.length_le_of_nodup_bounded_missing _ h_filter_ranks_nodup h_all_lt hk_lt h_k_notin
-  -- dense rank = a + b, with b = 0 and a ≤ r - 1 and 0 < r (from hk_lt).
-  have hr_pos : 0 < r := by omega
-  have h_b0 : b = 0 := h_b_zero
-  have h_a' : a ≤ r - 1 := h_a_le
-  omega
-
 /-- Helper: position `i` is in `(ps.drop i).filter(= r)` when `ps[i].r = r`
     (so the latter's length is `≥ 1`). -/
 private lemma drop_filter_pos (ps : PreSlice Q) (r : ℕ) (i : ℕ)
@@ -569,34 +469,6 @@ private lemma filter_lt_add_filter_eq_le_of_lt (l : List (PreEntry Q)) (rj rk : 
         · have h6 : (hd :: tl).filter (fun e => e.r < rk) = tl.filter (fun e => e.r < rk) := by
             simp [  h5]
           rw [h3, h4, h6]; omega
-
-open Classical in
-/-- **The frozen-count pigeonhole:** if every value `v < k` occurs as a rank
-    and the ranks are pairwise distinct, then at least `k` entries have rank
-    `< k` — the `hfrozen` hypothesis-form the dense-rank lemmas consume. -/
-lemma filter_lt_length_ge_of_dense {ps : PreSlice Q} (k : ℕ)
-    (h_nodup : (ps.map (·.r)).Nodup)
-    (h_val : ∀ v : ℕ, v < k → v ∈ ps.map (·.r)) :
-    k ≤ (ps.filter (fun e => e.r < k)).length := by
-  have hsub : (ps.filter (fun e => e.r < k)).Sublist ps := List.filter_sublist
-  have hnodup : ((ps.filter (fun e => e.r < k)).map (·.r)).Nodup :=
-    h_nodup.sublist (List.Sublist.map (·.r) hsub)
-  have hcard : ((ps.filter (fun e => e.r < k)).map (·.r)).toFinset.card
-      = ((ps.filter (fun e => e.r < k)).map (·.r)).length :=
-    List.toFinset_card_of_nodup hnodup
-  have hrange : Finset.range k ⊆
-      ((ps.filter (fun e => e.r < k)).map (·.r)).toFinset := by
-    intro v hv
-    rw [Finset.mem_range] at hv
-    obtain ⟨e, he_mem, he_r⟩ := List.mem_map.mp (h_val v (by omega))
-    rw [List.mem_toFinset, List.mem_map]
-    refine ⟨e, List.mem_filter.mpr ⟨he_mem, ?_⟩, he_r⟩
-    rw [he_r]
-    exact decide_eq_true_iff.mpr (by omega)
-  have hle := Finset.card_le_card hrange
-  rw [hcard, Finset.card_range] at hle
-  rw [List.length_map] at hle
-  exact hle
 
 open Classical in
 /-- **The σ-general count-equality (M4.4b's bridge):** a `< k` position's
@@ -1161,46 +1033,6 @@ lemma pruneWalk_floor (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List �
       rw [hstep] at hx
       exact h_key x hx
 
-/-- **pruneWalk splits along list concatenation:** processing `a ++ b` from a
-    given state is processing `b` from some intermediate state. This is the
-    walking-state decomposition used to scope `pruneWalk_floor` to a window. -/
-lemma pruneWalk_append (a b : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
-    ∃ held' : Option (PreEntry Q), ∃ tr' : List ℕ, ∃ acc' : PruneWalkResult Q,
-      pruneWalk (a ++ b) held tr acc = pruneWalk b held' tr' acc' := by
-  induction a generalizing held tr acc with
-  | nil => exact ⟨held, tr, acc, rfl⟩
-  | cons e rest ih =>
-    rw [List.cons_append]
-    by_cases hne : e.s.Nonempty
-    · cases held with
-      | none =>
-        have hstep : pruneWalk (e :: (rest ++ b)) none tr acc =
-            pruneWalk (rest ++ b) (some e) []
-              {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        obtain ⟨held', tr', acc', hEq⟩ :=
-          ih (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat}
-        exact ⟨held', tr', acc', hstep.trans hEq⟩
-      | some h =>
-        have hstep : pruneWalk (e :: (rest ++ b)) (some h) tr acc =
-            pruneWalk (rest ++ b) (some e) []
-              {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                        imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        obtain ⟨held', tr', acc', hEq⟩ := ih (some e) []
-          {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                    imgAlphaHat := e.r :: acc.imgAlphaHat}
-        exact ⟨held', tr', acc', hstep.trans hEq⟩
-    · have hstep : pruneWalk (e :: (rest ++ b)) held tr acc =
-          pruneWalk (rest ++ b) held (e.r :: tr)
-            {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                      imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-        simp only [pruneWalk, if_neg hne]
-      obtain ⟨held', tr', acc', hEq⟩ := ih held (e.r :: tr)
-        {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                  imgAlphaHat := e.r :: acc.imgAlphaHat}
-      exact ⟨held', tr', acc', hstep.trans hEq⟩
 
 /-- **pruneWalk snoc split:** if the list ends with a nonempty entry `e`
     (before the tail `b`), then processing `as ++ [e] ++ b` from
@@ -1254,80 +1086,6 @@ lemma pruneWalk_snoc_split (as : PreSlice Q) (e : PreEntry Q) (b : PreSlice Q)
                   imgAlphaHat := g.r :: acc.imgAlphaHat}
       exact ⟨acc', hstep.trans hEq⟩
 
-/-- **pruneWalk set-origin invariant:** every entry the walk emits (beyond
-    what was already in `acc`) carries the SET of some entry of the superlist
-    `l₀` (given the same for the initial `acc` and held). Used to identify
-    pruned-slice sets with step-slice sets, and to discharge the `acc`
-    disjunct of `pruneWalk_floor` by set-disjointness. -/
-lemma pruneWalk_set_origin (l₀ l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hl_sub : ∀ f ∈ l, f ∈ l₀)
-    (hheld : ∀ f, held = some f → ∃ g ∈ l₀, g.s = f.s)
-    (hacc : ∀ x ∈ acc.sliceRev, ∃ g ∈ l₀, g.s = x.s) :
-    ∀ x ∈ (pruneWalk l held tr acc).sliceRev, ∃ g ∈ l₀, g.s = x.s := by
-  induction l generalizing held tr acc with
-  | nil =>
-    intro x hx
-    simp only [pruneWalk] at hx
-    cases held with
-    | none => exact hacc x hx
-    | some f =>
-      simp only [List.mem_cons] at hx
-      rcases hx with hxE | hx_acc
-      · subst hxE
-        obtain ⟨g, hg_mem, hg_s⟩ := hheld f rfl
-        exact ⟨g, hg_mem, hg_s⟩
-      · exact hacc x hx_acc
-  | cons e rest ih =>
-    intro x hx
-    by_cases hne : e.s.Nonempty
-    · cases held with
-      | none =>
-        have hstep : pruneWalk (e :: rest) none tr acc =
-            pruneWalk rest (some e) []
-              {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        have hheld' : ∀ f, some e = some f → ∃ g ∈ l₀, g.s = f.s := by
-          intro f hf
-          injection hf with h; subst h
-          exact ⟨e, hl_sub e (List.mem_cons_self ..), rfl⟩
-        rw [hstep] at hx
-        exact ih (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat}
-          (fun f hf => hl_sub f (List.mem_cons_of_mem e hf)) hheld' hacc x hx
-      | some h =>
-        have hstep : pruneWalk (e :: rest) (some h) tr acc =
-            pruneWalk rest (some e) []
-              {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                        imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        obtain ⟨g0, hg0_mem, hg0_s⟩ := hheld h rfl
-        have hheld' : ∀ f, some e = some f → ∃ g ∈ l₀, g.s = f.s := by
-          intro f hf
-          injection hf with h'; subst h'
-          exact ⟨e, hl_sub e (List.mem_cons_self ..), rfl⟩
-        have hacc' : ∀ y ∈ (⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev : PreSlice Q),
-            ∃ g ∈ l₀, g.s = y.s := by
-          intro y hy
-          simp only [List.mem_cons] at hy
-          rcases hy with hyE | hy_acc
-          · subst hyE
-            exact ⟨g0, hg0_mem, hg0_s⟩
-          · exact hacc y hy_acc
-        rw [hstep] at hx
-        exact ih (some e) []
-          {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                    imgAlphaHat := e.r :: acc.imgAlphaHat}
-          (fun f hf => hl_sub f (List.mem_cons_of_mem e hf)) hheld' hacc' x hx
-    · have hstep : pruneWalk (e :: rest) held tr acc =
-          pruneWalk rest held (e.r :: tr)
-            {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                      imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-        simp only [pruneWalk, if_neg hne]
-      rw [hstep] at hx
-      exact ih held (e.r :: tr)
-        {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                  imgAlphaHat := e.r :: acc.imgAlphaHat}
-          (fun f hf => hl_sub f (List.mem_cons_of_mem e hf)) hheld hacc x hx
 
 
 /-- **Position monotonicity:** the pruned-slice position formula
@@ -1468,35 +1226,6 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
         (List.mem_cons_of_mem _ hr₀)
 
 
-/-- **The absorber corollary** (k-never-red positional engine): a nonempty
-    entry `h` followed by a block of empties (one of which has rank `r₀`)
-    emits a survivor of `h`'s set with pruned rank `≤ r₀` — the held entry
-    consolidates `min(h.r :: trailing)` over the whole empty block. -/
-lemma pruneWalk_survivor_of_held_before_empties (h : PreEntry Q)
-    (empties rest : PreSlice Q) (acc : PruneWalkResult Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hne : h.s.Nonempty) (r₀ : ℕ)
-    (h_empty : ∀ e ∈ empties, ¬ e.s.Nonempty)
-    (hr₀ : r₀ ∈ empties.map (·.r)) :
-    ∃ s ∈ (pruneWalk (h :: empties ++ rest) none [] acc).sliceRev,
-      s.s = h.s ∧ s.r ≤ r₀ := by
-  have hstep1 : ∀ (L : PreSlice Q) (ac : PruneWalkResult Q),
-      pruneWalk (h :: L) none [] ac =
-        pruneWalk L (some h) [] { ac with imgAlphaHat := h.r :: ac.imgAlphaHat } := by
-    intro L ac
-    rw [pruneWalk]
-    rw [if_pos hne]
-  rw [List.cons_append, hstep1 (empties ++ rest) acc,
-    pruneWalk_empties_fold h empties rest []
-      { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
-  have hmem_r0 : r₀ ∈ (empties.map (·.r)).reverse ++ [] := by
-    simpa using List.mem_reverse.mpr hr₀
-  obtain ⟨e', he'mem, he's, he'r⟩ :=
-    pruneWalk_held_survives_rank_le_trailing rest h
-      ((empties.map (·.r)).reverse ++ [])
-      { { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } with ranksAtEmpty := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).imgAlphaHat }
-      hne r₀ hmem_r0
-  exact ⟨e', he'mem, he's, he'r⟩
 
 /-- **The general-prefix absorber**: a nonempty entry `h` preceded by an
     arbitrary prefix `l₁` and followed by a block of empties (one of which has

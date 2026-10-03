@@ -1356,98 +1356,9 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
     | nil => exact absurd h h_drop
     | cons hd tl => simp []
 
-lemma kcut_append_singleton_pos {k : ℕ} {l : List ℕ} {x : ℕ}
-    (h : l.dropWhile (· < k) = []) : kcut k (l ++ [x]) = l ++ [x] := by
-  rw [kcut_append_singleton, if_pos h]
 
-lemma kcut_append_singleton_neg {k : ℕ} {l : List ℕ} {x : ℕ}
-    (h : l.dropWhile (· < k) ≠ []) : kcut k (l ++ [x]) = kcut k l := by
-  rw [kcut_append_singleton, if_neg h]
 
-/-- `kcut k l = l` iff `l.dropWhile (· < k) = []` (all `< k`) or
-    `l.dropWhile (· < k) = [h]` (a single `≥ k` element at the end). -/
-lemma kcut_eq_self_iff {k : ℕ} {l : List ℕ} :
-    kcut k l = l ↔
-      l.dropWhile (· < k) = [] ∨
-      ∃ h, l.dropWhile (· < k) = [h] := by
-  constructor
-  · intro heq
-    by_cases h_drop : l.dropWhile (· < k) = []
-    · exact Or.inl h_drop
-    · right
-      obtain ⟨hd, tl, h_drop_cons⟩ := List.exists_cons_of_ne_nil h_drop
-      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-      have h_kcut : kcut k l = l.takeWhile (· < k) ++ [hd] := by
-        unfold kcut; rw [h_drop_cons]
-      rw [h_drop_cons] at h_split
-      rw [h_kcut] at heq
-      -- heq: l.takeWhile (·<k) ++ [hd] = l; h_split: l.takeWhile (·<k) ++ hd :: tl = l
-      have h_eq : l.takeWhile (· < k) ++ [hd] = l.takeWhile (· < k) ++ hd :: tl :=
-        heq.trans h_split.symm
-      have h_tl_nil : tl = [] := by
-        have h_len : (l.takeWhile (· < k) ++ [hd]).length =
-                     (l.takeWhile (· < k) ++ hd :: tl).length := by rw [h_eq]
-        simp only [List.length_append, List.length_cons, List.length_nil] at h_len
-        have : tl.length = 0 := by omega
-        exact List.length_eq_zero_iff.mp this
-      refine ⟨hd, ?_⟩
-      rw [h_drop_cons, h_tl_nil]
-  · rintro (h | ⟨h, hd_drop⟩)
-    · -- all < k
-      have h_all := List.dropWhile_eq_nil_iff.mp h
-      have h_take : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
-      unfold kcut; rw [h, h_take]; simp
-    · unfold kcut; rw [hd_drop]
-      have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-      rw [hd_drop] at h_split
-      exact h_split
 
-/-- If `List.Lex (· < ·) (a.take m) (b.take m)` with `m ≤ a.length, b.length`,
-    then there exists `t < m` with `a.take (t+1) < b.take (t+1)`. -/
-private lemma lex_take_exists_pos {a b : List ℕ} {m : ℕ}
-    (hm : m ≤ a.length) (hm' : m ≤ b.length)
-    (hlex : List.Lex (· < ·) (a.take m) (b.take m)) :
-    ∃ t < m, a.take (t + 1) < b.take (t + 1) := by
-  induction m generalizing a b with
-  | zero => exact absurd hlex (by simp [])
-  | succ n ih =>
-    have h_a_pos : 0 < a.length := by omega
-    have h_b_pos : 0 < b.length := by omega
-    obtain ⟨hd_a, tl_a, rfl⟩ : ∃ hd tl, a = hd :: tl := by
-      match a with
-      | [] => simp at h_a_pos
-      | h :: t => exact ⟨h, t, rfl⟩
-    obtain ⟨hd_b, tl_b, rfl⟩ : ∃ hd tl, b = hd :: tl := by
-      match b with
-      | [] => simp at h_b_pos
-      | h :: t => exact ⟨h, t, rfl⟩
-    -- After subst, hm : n + 1 ≤ (hd_a :: tl_a).length, etc.
-    have h_take_a : (hd_a :: tl_a).take (n + 1) = hd_a :: tl_a.take n := List.take_succ_cons
-    have h_take_b : (hd_b :: tl_b).take (n + 1) = hd_b :: tl_b.take n := List.take_succ_cons
-    rw [h_take_a, h_take_b] at hlex
-    by_cases h_head : hd_a < hd_b
-    · refine ⟨0, by omega, ?_⟩
-      have ha1 : (hd_a :: tl_a).take 1 = [hd_a] := by rw [List.take_succ_cons, List.take_zero]
-      have hb1 : (hd_b :: tl_b).take 1 = [hd_b] := by rw [List.take_succ_cons, List.take_zero]
-      rw [ha1, hb1]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.rel h_head)
-    · have h_tl_a_len : n ≤ tl_a.length := by
-        have h_len : (hd_a :: tl_a).length = tl_a.length + 1 := by simp
-        omega
-      have h_tl_b_len : n ≤ tl_b.length := by
-        have h_len : (hd_b :: tl_b).length = tl_b.length + 1 := by simp
-        omega
-      cases hlex with
-      | rel hrel => exact absurd hrel h_head
-      | cons htail =>
-        obtain ⟨t, ht, htlex⟩ := ih h_tl_a_len h_tl_b_len htail
-        refine ⟨t + 1, by omega, ?_⟩
-        have ha2 : (hd_a :: tl_a).take (t + 1 + 1) = hd_a :: tl_a.take (t + 1) :=
-          List.take_succ_cons
-        have hb2 : (hd_a :: tl_b).take (t + 1 + 1) = hd_a :: tl_b.take (t + 1) :=
-          List.take_succ_cons
-        rw [Nat.add_assoc, ha2, hb2]
-        exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.cons ((List.lt_iff_lex_lt _ _).mp htlex))
 
 /-! ## hmono: cross-step profile monotonicity (det:1454–1496)
 

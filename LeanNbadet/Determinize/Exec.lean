@@ -1086,31 +1086,6 @@ theorem ex_reach_card :
     (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
   native_decide
 
-/-- **The component-of-slice bridge:** the abstract `preSliceToComponent` of
-    the coerced slice corresponds to the executable `componentOfE` of the
-    slice — the piece that carries the multi-step induction. -/
-theorem componentCorr_preSliceToComponent_mapToPre (ps : ESlice Q)
-    (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
-    (hpos : 0 < (ps.map toPre).length)
-    (hne : ∀ i : Fin (ps.map toPre).length, ((ps.map toPre).get i).s.Nonempty)
-    (hdj : ∀ i j : Fin (ps.map toPre).length, i ≠ j →
-      Disjoint ((ps.map toPre).get i).s ((ps.map toPre).get j).s)
-    (h_inj : ∀ i j : Fin (ps.map toPre).length, i ≠ j →
-      ((ps.map toPre).get i).r ≠ ((ps.map toPre).get j).r)
-    (h_lt : ∀ i : Fin (ps.map toPre).length,
-      ((ps.map toPre).get i).r < (ps.map toPre).length) :
-    ComponentCorr
-      (preSliceToComponent (ps.map toPre) hpos hne hdj h_inj h_lt)
-      (componentOfE ps h) where
-  arity_eq := by simp only [preSliceToComponent, componentOfE, List.length_map]
-  sets_eq := fun j hj hjE => by
-    change (↑(((ps.get ⟨j, hjE⟩)).s) : Set Q) = (((ps.map toPre).get ⟨j, hj⟩).s)
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    simp only [List.getElem_map, toPre]
-  rank_eq := fun j hj hjE => by
-    change ((ps.get ⟨j, hjE⟩).r : ℕ) = ((((ps.map toPre).get ⟨j, hj⟩).r : ℕ))
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    simp only [List.getElem_map, toPre]
 
 /-! ## WP-EX (g): the generic transition, the executable max-collapse and strategies -/
 

@@ -226,9 +226,6 @@ lemma kcut_singleton (k x : ℕ) : kcut k [x] = [x] := by
   · -- x ≥ k: takeWhile = [], dropWhile = [x] → [] ++ [x] = [x]
     simp [hxk, List.nil_append]
 
-/-- `kcutLast k [x] = x` (singleton k-cut's last element is `x`). -/
-lemma kcutLast_singleton (k x : ℕ) : kcutLast k [x] = x := by
-  rw [kcutLast, kcut_singleton, List.getLast?_singleton, Option.getD_some]
 
 /-- `profileLT [a] [b] ↔ a < b` (lex order on singletons is just `<`). -/
 lemma profileLT_singleton {a b : ℕ} : profileLT [a] [b] ↔ a < b := by
@@ -242,17 +239,6 @@ lemma profileLT_singleton {a b : ℕ} : profileLT [a] [b] ↔ a < b := by
     left
     exact (List.lex_singleton_iff _ _).mpr hlt
 
-/-- `profileLEk k [a] [b] ↔ a ≤ b` (k-cut comparison on singletons is `≤`). -/
-lemma profileLEk_singleton {k a b : ℕ} : profileLEk k [a] [b] ↔ a ≤ b := by
-  rw [profileLEk, kcut_singleton, kcut_singleton, profileLT_singleton]
-  constructor
-  · rintro (hlt | heq)
-    · omega
-    · injection heq with heq; omega
-  · intro h
-    rcases Nat.lt_or_eq_of_le h with hlt | heq
-    · left; exact hlt
-    · right; simp [heq]
 
 /-- The k-cut of a cons-list: the head either extends the `takeWhile` block
     (when `< k`) or IS the inclusive boundary (when `≥ k`). -/
@@ -322,58 +308,6 @@ lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
   | nil => rfl
   | cons h' t => rfl
 
-/-- **Boundary-exclusion (the engine of k-never-red):** in a strictly
-    increasing list whose k-cut ends at the boundary rank `m ≥ k` (with `m` on
-    the list), every element strictly below `m` is strictly below `k` — the
-    boundary is the FIRST element ≥ k, so nothing in `[k, m)` lies on the list. -/
-lemma kcutLast_members_below {k m x : ℕ} {l : List ℕ}
-    (hinc : l.Pairwise (· < ·)) (hml : kcutLast k l = m) (hmem : m ∈ l)
-    (hge : k ≤ m) (hxl : x ∈ l) (hxlt : x < m) : x < k := by
-  induction l with
-  | nil => cases hxl
-  | cons a l' ih =>
-    cases hinc with
-    | cons hall ht =>
-      rcases List.mem_cons.mp hxl with hx_eq | hxmem
-      · -- x = a
-        by_cases hak : a < k
-        · rw [hx_eq]; exact hak
-        · -- a ≥ k: the cut is the singleton [a], so m = a; but x = a < m = a
-          unfold kcutLast at hml
-          rw [kcut_cons_ge_of_le k a l' (by omega : k ≤ a)] at hml
-          rw [List.getLast?_singleton, Option.getD_some] at hml
-          rw [hx_eq] at hxlt
-          omega
-      · -- x ∈ l'
-        by_cases hak : a < k
-        · -- the cut gains the head: kcutLast is preserved (l' ≠ [] since m ≥ k > a ∈ l')
-          have hl'ne : l' ≠ [] := by
-            intro hnil
-            subst hnil
-            rw [List.mem_singleton] at hmem
-            subst hmem
-            unfold kcutLast at hml
-            rw [kcut_singleton k m, List.getLast?_singleton, Option.getD_some] at hml
-            omega
-          have hlast : kcutLast k (a :: l') = kcutLast k l' := by
-            unfold kcutLast
-            rw [kcut_cons_lt_of_lt k a l' hak]
-            cases hkc : kcut k l' with
-            | nil => exact absurd hkc (kcut_ne_nil_of_ne_nil hl'ne)
-            | cons c t => simp
-          have hmem' : m ∈ l' := by
-            rcases List.mem_cons.mp hmem with hm_eq | hmem'
-            · subst hm_eq
-              omega
-            · exact hmem'
-          exact ih ht (hlast.symm.trans hml) hmem' hxmem
-        · -- a ≥ k: the cut is the singleton [a], so m = a; then x ∈ l' gives a < x < a
-          unfold kcutLast at hml
-          rw [kcut_cons_ge_of_le k a l' (by omega : k ≤ a)] at hml
-          rw [List.getLast?_singleton, Option.getD_some] at hml
-          subst hml
-          have := hall x hxmem
-          omega
 
 private lemma list_lt_cons_cons {X' Y' : List ℕ} (d : ℕ) :
     d :: X' < d :: Y' ↔ X' < Y' := by
@@ -724,66 +658,6 @@ lemma kcutLast_ge_of_exists_ge {k : ℕ} {p : List ℕ}
       simp
     rw [hlast]; exact hhd_ge
 
-/-- **kcut is blind to ≥k tails (hmono ≥k seam, Case B helper):** if `p`
-    already contains an element `≥ k`, then appending another one does not
-    change the k-cut (the boundary is found inside `p` either way). -/
-lemma kcut_append_ge_of_mem_ge {k r : ℕ} {p : List ℕ}
-    (hmem : ∃ x ∈ p, k ≤ x) :
-    kcut k (p ++ [r]) = kcut k p := by
-  -- Decompose p = T ++ D with T = takeWhile (<k), D = dropWhile (<k) ≠ [].
-  have hTD : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p :=
-    List.takeWhile_append_dropWhile
-  -- Elements of takeWhile (<k) are < k; so the ≥k witness lives in D.
-  have hD_ne : p.dropWhile (· < k) ≠ [] := by
-    intro h0
-    obtain ⟨x, hx_mem, hx_ge⟩ := hmem
-    have hx_T_lt : ∀ y ∈ p.takeWhile (· < k), y < k := fun y hy =>
-      decide_eq_true_iff.mp
-        (List.mem_takeWhile_imp (p := fun z => decide (z < k)) (l := p) hy)
-    have hx_in : x ∈ p.dropWhile (· < k) := by
-      rw [← hTD] at hx_mem
-      rcases List.mem_append.mp hx_mem with h | h
-      · have hx_lt : x < k := decide_eq_true_iff.mp
-          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) (l := p) h)
-        omega
-      · exact h
-    rw [h0] at hx_in
-    simp at hx_in
-  obtain ⟨hd, tl, hD_cons⟩ := List.exists_cons_of_ne_nil hD_ne
-  have hhd_ge : k ≤ hd := by
-    have := head_dropWhile_not_lt hD_cons
-    omega
-  -- takeWhile of the append stops at the same boundary.
-  have h_take : (p ++ [r]).takeWhile (· < k) = p.takeWhile (· < k) := by
-    rw [List.takeWhile_append]
-    by_cases hall : (p.takeWhile (· < k)).length = p.length
-    · exfalso
-      have hlenD : p.dropWhile (· < k) = [] := by
-        have hlen : (p.takeWhile (· < k)).length + (p.dropWhile (· < k)).length = p.length := by
-          rw [← List.length_append]
-          exact congrArg List.length hTD
-        have h0 : (p.dropWhile (· < k)).length = 0 := by
-          rw [hall] at hlen
-          omega
-        exact List.length_eq_zero_iff.mp h0
-      exact hD_ne hlenD
-    · simp [hall]
-  -- dropWhile of the append extends D by [r] (D nonempty).
-  have h_drop : (p ++ [r]).dropWhile (· < k) = p.dropWhile (· < k) ++ [r] := by
-    rw [List.dropWhile_append]
-    have hne : ¬ (p.dropWhile (· < k)).isEmpty := by
-      intro hE
-      rw [hD_cons] at hE
-      simp at hE
-    simp [hne]
-  -- The RHS k-cut: boundary = hd.
-  have h_rhs : kcut k p = p.takeWhile (· < k) ++ [hd] := by
-    unfold kcut
-    rw [hD_cons]
-  rw [h_rhs]
-  unfold kcut
-  rw [h_take, h_drop, hD_cons]
-  rfl
 
 /-- **Appending a rank `≥ k` gives `profileLEk` (hmono Gap 3: left-child case).**
     If `r ≥ k`, then `profileLEk k (p ++ [r]) p`. -/
@@ -1309,68 +1183,7 @@ lemma List.Lex.append_both {α : Type*} {R : α → α → Prop} {a b : List α}
         have hlen' : ta.length = tb.length := by simp at hlen; omega
         exact ilt h hlen' _ _
 
-/-- Left-extension preserves `profileLT`: if `a ≺ b`, then `(a ++ [x]) ≺ b`.
-    This is the key lemma for the `rp_idx` forward direction: extending the
-    profile on the leaf side (parent chain) preserves the "better-than" ordering.
 
-    Proof: `profileLT a b` is either lex-smaller on common prefix, or same-prefix
-    + longer. Both are preserved by appending to `a`:
-    - Lex case: `List.Lex.append_both` extends the lex comparison to the suffix.
-    - Same-prefix case: `a` was already longer; appending makes it even longer. -/
-lemma profileLT_cons_left {a b : List ℕ} (x : ℕ) (h : profileLT a b) :
-    profileLT (a ++ [x]) b := by
-  unfold profileLT at *
-  simp only [List.length_append, List.length_singleton] at *
-  rcases h with hlt | ⟨heq, hlen⟩
-  · -- Lex case: a.take m < b.take m where m = min(|a|,|b|).
-    by_cases hcase : b.length ≤ a.length
-    · -- m = b.length, m' = b.length. take doesn't change.
-      have hm : min a.length b.length = b.length := by omega
-      rw [hm] at hlt
-      rw [show min (a.length + 1) b.length = b.length from by omega]
-      left
-      rw [List.take_append_of_le_length (by omega)]
-      exact hlt
-    · -- a.length < b.length. m = a.length, m' = a.length + 1.
-      have hm : min a.length b.length = a.length := by omega
-      rw [hm] at hlt
-      rw [List.take_length] at hlt
-      -- hlt: a < b.take a.length. Goal: (a ++ [x]).take (a.length+1) < b.take (a.length+1).
-      rw [show min (a.length + 1) b.length = a.length + 1 from by omega]
-      have htake_l : (a ++ [x]).take (a.length + 1) = a ++ [x] := by
-        have hlen : (a ++ [x]).length = a.length + 1 := by simp [List.length_append]
-        rw [← hlen, List.take_of_length_le (Nat.le_refl _)]
-      have htake_r : b.take (a.length + 1) = b.take a.length ++ [b[a.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem (by omega)]
-        rfl
-      left
-      rw [htake_l, htake_r]
-      -- From hlt (a < b.take a.length) with |a| = |b.take a.length|, extending both
-      -- by one element preserves lex.
-      have hlen_eq : a.length = (b.take a.length).length := by
-        rw [List.length_take]; omega
-      have hlex := (List.lt_iff_lex_lt a (b.take a.length)).mp hlt
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex hlen_eq _ _)
-  · -- Same-prefix + longer: a.take m = b.take m, |a| > |b|. So m = |b|, b ⊑ a.
-    have hm : min a.length b.length = b.length := by omega
-    rw [hm] at heq
-    right
-    rw [show min (a.length + 1) b.length = b.length from by omega]
-    refine ⟨?_, ?_⟩
-    · rw [List.take_append_of_le_length (by omega), heq]
-    · omega
-
-/-- Right-extension: `(a ++ [x])` is always better than `a` (longer is better).
-    `profileLT (a ++ [x]) a` when the common prefix is all of `a`. -/
-lemma profileLT_extend_self {a : List ℕ} (x : ℕ) :
-    profileLT (a ++ [x]) a := by
-  unfold profileLT
-  simp only [List.length_append, List.length_singleton]
-  right
-  refine ⟨?_, ?_⟩
-  · rw [show min (a.length + 1) a.length = a.length from by omega,
-        List.take_append_of_le_length (Nat.le_refl _), List.take_length]
-  · omega
 
 /-- If `x < y`, then `List.Lex (· < ·) (l ++ [x]) (l ++ [y])`: the common prefix
     `l` is traversed, then `x < y` gives the lex-decrease. -/
@@ -1504,9 +1317,6 @@ lemma profileLT_irrefl (a : List ℕ) : ¬profileLT a a := by
     exact inst.asymm _ _ hlex hlex
   · exact Nat.lt_irrefl _ hgtr
 
-/-- profileLT is asymmetric. -/
-lemma profileLT_neq {a b : List ℕ} (h : profileLT a b) : a ≠ b := by
-  intro hab; subst hab; exact profileLT_irrefl _ h
 lemma profileLT_asymm {a b : List ℕ} (h : profileLT a b) : ¬profileLT b a := by
   intro h2
   unfold profileLT at h h2
@@ -1601,12 +1411,7 @@ lemma profileLEk_trans (k : ℕ) {a b c : List ℕ}
     · rw [← heq_ab] at hlt_bc; exact Or.inl hlt_bc
     · exact Or.inr (heq_ab.trans heq_bc)
 
-/-- `profileLEk` is reflexive: `a ⪯_k a`. Trivially `kcut k a = kcut k a`. -/
-lemma profileLEk_refl (k : ℕ) (a : List ℕ) : profileLEk k a a := by
-  unfold profileLEk; exact Or.inr rfl
 
-/-- `profileEqk` is reflexive. -/
-lemma profileEqk_refl (k : ℕ) (a : List ℕ) : profileEqk k a a := rfl
 
 private lemma takeWhile_all_eq (p : ℕ → Bool) (l : List ℕ)
     (h : ∀ e ∈ l, p e = true) : l.takeWhile p = l := by
@@ -1886,97 +1691,6 @@ private lemma cutLE_singleton_prefix {x : ℕ} {W Z : List ℕ}
           List.length_cons] at hlen
       omega
 
-/-- **Level-passing** (thesis det:1500–1503): comparing profiles at a larger
-    cut level implies the comparison at any smaller level — the smaller cut is
-    a prefix of the larger one ("if one sequence is not lexicographically
-    larger than the other, clearly this also applies to their prefixes").
-    Unconditional: pure list algebra on the k-cuts. -/
-lemma profileLEk_mono_level {k k' : ℕ} (h : k ≤ k') {a b : List ℕ}
-    (hle : profileLEk k' a b) : profileLEk k a b := by
-  induction a generalizing b with
-  | nil =>
-    unfold profileLEk at hle
-    rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
-    rcases hle with hlt | heq
-    · exact absurd hlt (not_profileLT_nil _)
-    · cases hb : b with
-      | nil =>
-        unfold profileLEk
-        exact Or.inr rfl
-      | cons y b' =>
-        exfalso
-        subst hb
-        rw [kcut_cons] at heq
-        by_cases hy : y < k' <;> simp [hy] at heq
-  | cons x a' ih =>
-    unfold profileLEk at hle ⊢
-    rw [kcut_cons] at hle ⊢
-    rcases Nat.lt_or_ge x k with hx | hx
-    · -- x < k ⟹ x < k': both a-cuts are cons-shaped
-      have hx' : x < k' := Nat.lt_of_lt_of_le hx h
-      rw [if_pos hx]
-      rw [if_pos hx'] at hle
-      cases b with
-      | nil =>
-        rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
-        rw [show kcut k ([] : List ℕ) = [] from by simp [kcut]]
-        exact cutLE_cons_nil x (kcut k a')
-      | cons y b' =>
-        rw [kcut_cons] at hle
-        rcases Nat.lt_or_ge y k' with hy | hy
-        · rw [if_pos hy] at hle
-          rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
-          · rw [kcut_cons]
-            rcases Nat.lt_or_ge y k with hyk | hyk
-            · rw [if_pos hyk]
-              exact Or.inl (profileLT_of_head_lt hxy _ _)
-            · rw [if_neg (Nat.not_lt.mpr hyk)]
-              exact Or.inl (profileLT_cons_singleton _ hxy)
-          · subst rxy
-            have hIH := ih htail
-            rw [kcut_cons, if_pos hx]
-            exact (cutLE_cons_iff_self x (kcut k a') (kcut k b')).mpr hIH
-        · -- y ≥ k': the b-cut at both levels is the singleton [y]
-          have hnk : ¬(y < k) := Nat.not_lt.mpr (Nat.le_trans h hy)
-          rw [kcut_cons, if_neg hnk]
-          rw [if_neg (Nat.not_lt.mpr hy)] at hle
-          rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
-          · exact Or.inl (profileLT_cons_singleton _ hxy)
-          · omega
-    · -- x ≥ k: the a-cut at level k is the singleton [x]
-      have hnk : ¬(x < k) := Nat.not_lt.mpr hx
-      rw [if_neg hnk]
-      rcases Nat.lt_or_ge x k' with hx' | hx'
-      · rw [if_pos hx'] at hle
-        cases b with
-        | nil =>
-          rw [show kcut k' ([] : List ℕ) = [] from by simp [kcut]] at hle
-          rw [show kcut k ([] : List ℕ) = [] from by simp [kcut]]
-          exact cutLE_cons_nil x []
-        | cons y b' =>
-          rw [kcut_cons] at hle
-          rcases Nat.lt_or_ge y k' with hy | hy
-          · rw [if_pos hy] at hle
-            rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
-            · rw [kcut_cons]
-              rcases Nat.lt_or_ge y k with hyk | hyk
-              · rw [if_pos hyk]
-                exact Or.inl ((profileLT_singleton_cons_iff x y _).mpr hxy)
-              · rw [if_neg (Nat.not_lt.mpr hyk)]
-                exact Or.inl (profileLT_singleton.mpr hxy)
-            · subst rxy
-              rw [kcut_cons, if_neg hnk]
-              exact Or.inr rfl
-          · rw [if_neg (Nat.not_lt.mpr hy)] at hle
-            rcases cutLE_cons_cons hle with hxy | ⟨rxy, htail⟩
-            · rw [kcut_cons, if_neg (Nat.not_lt.mpr (Nat.le_trans h hy))]
-              exact Or.inl (profileLT_singleton.mpr hxy)
-            · subst rxy
-              rw [kcut_cons, if_neg hnk]
-              exact Or.inr rfl
-      · -- x ≥ k': hle only says cutLE [x] (kcut k' b); pass to the smaller cut
-        rw [if_neg (Nat.not_lt.mpr hx')] at hle
-        exact cutLE_singleton_prefix (kcut_prefix_of_le k k' b h) hle
 /-- Helper: extract head relation from Lex on cons lists. -/
 private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
     (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :
@@ -2504,10 +2218,6 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
     · exact Or.inr (by rw [h])
     · exact absurd (by omega) (Nat.not_lt.mpr hr₁r₂)
 
-/-- `profileLT` respects rewriting both sides. -/
-lemma profileLT_congr {a b a' b' : List ℕ} (h1 : a = a') (h2 : b = b')
-    (h : profileLT a b) : profileLT a' b' := by
-  rw [← h1, ← h2]; exact h
 
 /-! ## The level-passing lemma (route (b), WP-D room-bound analysis) -/
 
@@ -2593,137 +2303,6 @@ lemma takeWhile_stop (k : ℕ) (p : List ℕ)
         rw [hxv]
         exact hvlt)
 
-/-- **The takeWhile agreement transport (Lemma A of the level-passing
-    decomposition):** if `a` and `b` agree on their first `j` entries and
-    `a`'s k-block ends strictly before `j`, then the k-blocks of `a` and `b`
-    are equal.  `a`'s block sits inside the agreement prefix (so it equals
-    `b.take nka`); `b`'s boundary value (≥ k, carried by the agreement)
-    pins `b`'s block to the same length. -/
-lemma takeWhile_eq_of_agree_of_lt (k j : ℕ) (a b : List ℕ)
-    (hagree : a.take j = b.take j)
-    (hna : (a.takeWhile (· < k)).length < j) :
-    a.takeWhile (· < k) = b.takeWhile (· < k) := by
-  have hna' : (a.takeWhile (· < k)).length ≤ j := Nat.le_of_lt hna
-  have htw_a : a.takeWhile (· < k) = a.take ((a.takeWhile (· < k)).length) :=
-    takeWhile_eq_take_self k a
-  have htw_b : b.takeWhile (· < k) = b.take ((b.takeWhile (· < k)).length) :=
-    takeWhile_eq_take_self k b
-  have hlena : (a.takeWhile (· < k)).length ≤ a.length := by
-    have h1 := congrArg List.length htw_a
-    have h2 := List.length_take (i := (a.takeWhile (· < k)).length) (l := a)
-    omega
-  have hlenb : (b.takeWhile (· < k)).length ≤ b.length := by
-    have h1 := congrArg List.length htw_b
-    have h2 := List.length_take (i := (b.takeWhile (· < k)).length) (l := b)
-    omega
-  -- the transport: a's block = b.take nka
-  have hmin1 : (a.take j).take ((a.takeWhile (· < k)).length)
-      = a.take ((a.takeWhile (· < k)).length) := by
-    rw [List.take_take, Nat.min_eq_left hna']
-  have hmin2 : (b.take j).take ((a.takeWhile (· < k)).length)
-      = b.take ((a.takeWhile (· < k)).length) := by
-    rw [List.take_take, Nat.min_eq_left hna']
-  have hstep3 : a.takeWhile (· < k) = b.take ((a.takeWhile (· < k)).length) := by
-    calc a.takeWhile (· < k) = a.take ((a.takeWhile (· < k)).length) := htw_a
-      _ = (a.take j).take ((a.takeWhile (· < k)).length) := hmin1.symm
-      _ = (b.take j).take ((a.takeWhile (· < k)).length) := by rw [hagree]
-      _ = b.take ((a.takeWhile (· < k)).length) := hmin2
-  rcases Nat.lt_trichotomy ((b.takeWhile (· < k)).length)
-      ((a.takeWhile (· < k)).length) with hlt | heq | hgt
-  · -- nkb < nka
-    rcases Nat.lt_or_ge b.length ((a.takeWhile (· < k)).length) with hbl | hble
-    · -- nka > b.length: b's block is all of b, hence equals a's block
-      have hclamp : b.take ((a.takeWhile (· < k)).length) = b := by
-        have h1 := List.length_take (i := (a.takeWhile (· < k)).length) (l := b)
-        have h2 : (b.take ((a.takeWhile (· < k)).length)).take b.length
-            = b.take (min b.length ((a.takeWhile (· < k)).length)) := List.take_take
-        rw [Nat.min_eq_left (Nat.le_of_lt hbl)] at h2
-        rw [List.take_length] at h2
-        have h3 : b.length = (b.take ((a.takeWhile (· < k)).length)).length := by
-          rw [h1]; omega
-        rw [h3] at h2
-        rw [List.take_length] at h2
-        exact h2
-      have haw : a.takeWhile (· < k) = b := hstep3.trans hclamp
-      have hall : ∀ x ∈ b, decide (x < k) = true := by
-        intro x hx
-        rw [← haw] at hx
-        exact List.mem_takeWhile_imp (p := fun z => decide (z < k)) hx
-      have hbw : b.takeWhile (· < k) = b := List.takeWhile_eq_self_iff.mpr hall
-      rw [hbw]
-      exact haw
-    · -- nka ≤ b.length: b's boundary at nkb sits inside a's block — contra
-      have hb_lt : (b.takeWhile (· < k)).length < b.length := by omega
-      have hstop := takeWhile_stop k b hb_lt
-      have hbound : (b.takeWhile (· < k)).length
-          < (b.take ((a.takeWhile (· < k)).length)).length := by
-        have h1 := List.length_take (i := (a.takeWhile (· < k)).length) (l := b)
-        omega
-      have hbmem : b[(b.takeWhile (· < k)).length] < k := by
-        have hmem : b[(b.takeWhile (· < k)).length] ∈ a.takeWhile (· < k) := by
-          rw [hstep3]
-          have h1 : b[(b.takeWhile (· < k)).length]
-              = (b.take ((a.takeWhile (· < k)).length))[(b.takeWhile (· < k)).length] := by
-            rw [List.getElem_take]
-          rw [h1]
-          exact List.getElem_mem hbound
-        exact absurd (decide_eq_true_iff.mp
-          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) hmem)) hstop
-      exact absurd hbmem hstop
-  · -- nka = nkb
-    rw [htw_b, heq]
-    exact hstep3
-  · -- nka < nkb
-    rcases Nat.lt_or_ge ((a.takeWhile (· < k)).length) a.length with hlt_a | hge_a
-    · -- a's boundary at nka
-      have hstop := takeWhile_stop k a hlt_a
-      have hblen : (a.takeWhile (· < k)).length < b.length := by omega
-      have hlen_atj : (a.takeWhile (· < k)).length < (a.take j).length := by
-        have h1 := List.length_take (i := j) (l := a)
-        omega
-      have hlen_btj : (a.takeWhile (· < k)).length < (b.take j).length := by
-        have h1 := List.length_take (i := j) (l := b)
-        omega
-      -- a[nka] = b[nka] via the agreement (?-form: the lists differ under the getElem)
-      have hq : (a.take j)[(a.takeWhile (· < k)).length]?
-          = (b.take j)[(a.takeWhile (· < k)).length]? := by rw [hagree]
-      have h1 : (a.take j)[(a.takeWhile (· < k)).length]?
-          = some ((a.take j)[(a.takeWhile (· < k)).length]) :=
-        List.getElem?_eq_getElem hlen_atj
-      have h2 : (b.take j)[(a.takeWhile (· < k)).length]?
-          = some ((b.take j)[(a.takeWhile (· < k)).length]) :=
-        List.getElem?_eq_getElem hlen_btj
-      rw [h1, h2] at hq
-      have hab : a[(a.takeWhile (· < k)).length]
-          = b[(a.takeWhile (· < k)).length] := by
-        have h3 : (a.take j)[(a.takeWhile (· < k)).length]
-            = a[(a.takeWhile (· < k)).length] := by rw [List.getElem_take]
-        have h4 : (b.take j)[(a.takeWhile (· < k)).length]
-            = b[(a.takeWhile (· < k)).length] := by rw [List.getElem_take]
-        rw [← h3, ← h4]
-        rw [Option.some.injEq] at hq
-        exact hq
-      -- b[nka] < k: inside b's block
-      have hbbound : (a.takeWhile (· < k)).length
-          < (b.take ((b.takeWhile (· < k)).length)).length := by
-        have h1 := List.length_take (i := (b.takeWhile (· < k)).length) (l := b)
-        omega
-      have hbmem : b[(a.takeWhile (· < k)).length] < k := by
-        have hmem : b[(a.takeWhile (· < k)).length] ∈ b.takeWhile (· < k) := by
-          rw [htw_b]
-          have h1 : b[(a.takeWhile (· < k)).length]
-              = (b.take ((b.takeWhile (· < k)).length))[(a.takeWhile (· < k)).length] := by
-            rw [List.getElem_take]
-          rw [h1]
-          exact List.getElem_mem hbbound
-        exact decide_eq_true_iff.mp
-          (List.mem_takeWhile_imp (p := fun z => decide (z < k)) hmem)
-      exact absurd (by rw [hab]; exact hbmem) hstop
-    · -- nka = a.length: the takes' lengths contradict hagree
-      have h1 := congrArg List.length hagree
-      have h2 := List.length_take (i := j) (l := a)
-      have h3 := List.length_take (i := j) (l := b)
-      omega
 
 /-- **The takeWhile blocks are prefix-monotone in the cut level:** for
     `k ≤ k'`, the k-block of `p` is a prefix of the k'-block (the k'-block
@@ -2751,33 +2330,7 @@ lemma takeWhile_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
       rw [h1]
       exact List.nil_prefix
 
-/-- **The cut positions are monotone in the cut level** (the length form of
-    `takeWhile_prefix_of_le`). -/
-lemma takeWhile_length_le_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
-    (p.takeWhile (· < k)).length ≤ (p.takeWhile (· < k')).length :=
-  List.IsPrefix.length_le (takeWhile_prefix_of_le k k' p h)
 
-/-- **The k-cut is a prefix of the profile:** `kcut k p <+: p`.  The cut is
-    the below-k block plus (when it exists) the first ≥ k entry —
-    exactly the profile's own prefix up to that entry.  This makes every
-    entry-identification `kcut k p [i] = p[i]` (for `i < |kcut k p|`)
-    immediate. -/
-lemma kcut_prefix_of_self (k : ℕ) (p : List ℕ) : kcut k p <+: p := by
-  unfold kcut
-  by_cases hd : p.dropWhile (· < k) = []
-  · rw [hd, List.append_nil]
-    have hall : ∀ x ∈ p, decide (x < k) = true :=
-      List.dropWhile_eq_nil_iff.mp hd
-    rw [List.takeWhile_eq_self_iff.mpr hall]
-  · obtain ⟨h, t, hd'⟩ := List.exists_cons_of_ne_nil hd
-    have hmatch : (match p.dropWhile (· < k) with
-        | [] => [] | h' :: _ => [h']) = [h] := by rw [hd']
-    rw [hmatch]
-    have hsplit : p.takeWhile (· < k) ++ h :: t = p := by
-      rw [← hd', List.takeWhile_append_dropWhile]
-    refine ⟨t, ?_⟩
-    rw [List.append_assoc, List.singleton_append]
-    exact hsplit
 
 /-- **The cut-structure fact (the assembly's uniform transport):** the k-cut
     of `p` is `p.take n ++ [p[n]]` where `n := (p.takeWhile (· < k)).length`
@@ -2825,19 +2378,6 @@ lemma kcut_struct (k : ℕ) (p : List ℕ) :
   rw [hdropn]
   conv_lhs => rw [takeWhile_eq_take_self]
 
-/-- **The append-injection helper:** if `X ++ Z = Y ++ W` and
-    `|X| = |Y|`, then `X = Y` and `Z = W`.  (`take_left` splits the take
-    part, `drop_append_eq` the tail.) -/
-lemma append_inj_of_length_eq {X Y Z W : List ℕ}
-    (hApp : X ++ Z = Y ++ W) (hlen : X.length = Y.length) :
-    X = Y ∧ Z = W := by
-  refine ⟨?_, ?_⟩
-  · have h1 : (X ++ Z).take X.length = (Y ++ W).take X.length := by rw [hApp]
-    rw [List.take_left, hlen, List.take_left] at h1
-    exact h1
-  · have h1 : (X ++ Z).drop X.length = (Y ++ W).drop X.length := by rw [hApp]
-    rw [List.drop_append_eq, hlen, List.drop_append_eq] at h1
-    exact h1
 
 /-- **The match-term length bound:** the tail-piece of the k-cut structure
     (the `match ... with | [] => [] | h :: _ => [h]` term) has length
@@ -2878,208 +2418,5 @@ lemma drop_nil_iff_le (n : ℕ) (p : List ℕ) :
   · intro h
     exact List.drop_eq_nil_of_le h
 
-/-- **STEP 1a of the equal-cuts case (the cut positions agree):** if the
-    k'-cuts of `a` and `b` are equal (as lists), the k'-cut positions agree.
-
-    The heart: if `nka' < nkb'`, the cut-length arithmetic forces
-    `|Ma| = 1, |Mb| = 0`; the common cut-entry at `nka'` decodes to
-    `a[nka'] ≥ k'` (a's boundary) on `a`'s side and `b[nka'] < k'`
-    (inside `b`'s below-k' block) on `b`'s side — contradiction. -/
-lemma cut_pos_eq_of_cut_eq (k' : ℕ) (a b : List ℕ) :
-    kcut k' a = kcut k' b →
-    (a.takeWhile (· < k')).length = (b.takeWhile (· < k')).length := by
-  intro heq
-  set nka' := (a.takeWhile (· < k')).length with hnka'
-  set nkb' := (b.takeWhile (· < k')).length with hnkb'
-  -- the cut structures restated at the set-atoms
-  have hsk_a : kcut k' a = a.take nka'
-      ++ (match a.drop nka' with
-        | [] => [] | h :: _ => [h]) := by
-    rw [hnka']
-    exact kcut_struct k' a
-  have hsk_b : kcut k' b = b.take nkb'
-      ++ (match b.drop nkb' with
-        | [] => [] | h :: _ => [h]) := by
-    rw [hnkb']
-    exact kcut_struct k' b
-  -- the length arithmetic
-  have hclen : (kcut k' a).length = (kcut k' b).length :=
-    congrArg List.length heq
-  have hMa_len : (match a.drop nka' with
-      | [] => [] | h :: _ => [h]).length ≤ 1 := match_length_le_one nka' a
-  have hMb_len : (match b.drop nkb' with
-      | [] => [] | h :: _ => [h]).length ≤ 1 := match_length_le_one nkb' b
-  have hMa_nil : (match a.drop nka' with
-      | [] => [] | h :: _ => [h]).length = 0 ↔ nka' ≥ a.length := by
-    rw [List.length_eq_zero_iff, match_nil_iff, drop_nil_iff_le]
-  have hMb_nil : (match b.drop nkb' with
-      | [] => [] | h :: _ => [h]).length = 0 ↔ nkb' ≥ b.length := by
-    rw [List.length_eq_zero_iff, match_nil_iff, drop_nil_iff_le]
-  have hsplit_a : nka' + (match a.drop nka' with
-      | [] => [] | h :: _ => [h]).length = (kcut k' a).length := by
-    rw [hsk_a, List.length_append, List.length_take,
-      Nat.min_eq_left (List.Sublist.length_le
-        (List.takeWhile_sublist (fun x => decide (x < k'))))]
-  have hsplit_b : nkb' + (match b.drop nkb' with
-      | [] => [] | h :: _ => [h]).length = (kcut k' b).length := by
-    rw [hsk_b, List.length_append, List.length_take,
-      Nat.min_eq_left (List.Sublist.length_le
-        (List.takeWhile_sublist (fun x => decide (x < k'))))]
-  have hsum : nka' + (match a.drop nka' with
-      | [] => [] | h :: _ => [h]).length
-      = nkb' + (match b.drop nkb' with
-      | [] => [] | h :: _ => [h]).length := by
-    rw [hsplit_a, hsplit_b, hclen]
-  have hle_a : nka' ≤ a.length :=
-    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
-  have hle_b : nkb' ≤ b.length :=
-    List.Sublist.length_le (List.takeWhile_sublist (fun x => decide (x < k')))
-  by_contra hcon
-  push Not at hcon
-  have hne : nka' ≠ nkb' := hcon
-  rcases Nat.lt_or_ge nka' nkb' with hlt | hge
-  · -- nka' < nkb'
-    have hMa1 : (match a.drop nka' with
-        | [] => [] | h :: _ => [h]).length = 1 := by
-      rcases Nat.eq_zero_or_pos (match a.drop nka' with
-        | [] => [] | h :: _ => [h]).length with h0 | hp
-      · rw [h0] at hsum; omega
-      · omega
-    have hMb0 : (match b.drop nkb' with
-        | [] => [] | h :: _ => [h]).length = 0 := by omega
-    rw [hMb_nil] at hMb0
-    have hnka_lt : nka' < a.length := by omega
-    have hstop := takeWhile_stop k' a hnka_lt
-    have hcent : (kcut k' a)[nka']? = (kcut k' b)[nka']? := by
-      rw [heq]
-    have hLlen : nka' < (kcut k' a).length := by omega
-    have hRlen : nka' < (kcut k' b).length := by omega
-    -- LHS decodes to a[nka']
-    have hLdec : (kcut k' a)[nka']? = some (a[nka']) := by
-      rcases hdropA : a.drop nka' with _ | ⟨c, t⟩
-      · rw [hdropA] at hMa1; simp at hMa1
-      · have hMa1' : (match a.drop nka' with
-          | [] => [] | h :: _ => [h]) = [c] := by rw [hdropA]
-        have h1 : (kcut k' a)[nka']? = (a.take nka' ++ [c])[nka']? := by
-          rw [hsk_a, hMa1']
-        rw [h1, List.getElem?_append, List.length_take,
-          Nat.min_eq_left (List.Sublist.length_le
-            (List.takeWhile_sublist (fun x => decide (x < k')))),
-          if_neg (by omega : ¬ (nka' < nka'))]
-        rw [Nat.sub_self, List.getElem?_cons_zero]
-        -- the cons-head is c; c = a[nka'] by the drop-entry transport
-        have h5 : (a.drop nka')[0]? = a[nka']? := by
-          rw [List.getElem?_drop, Nat.add_zero]
-        rw [hdropA, List.getElem?_cons_zero] at h5
-        have h6 : c = a[nka'] := by
-          rw [List.getElem?_eq_getElem hnka_lt] at h5
-          rw [Option.some.injEq] at h5
-          exact h5
-        rw [h6]
-    -- RHS decodes to b[nka']
-    have hRdec : (kcut k' b)[nka']? = some (b[nka']) := by
-      have h1 : (kcut k' b)[nka']? = (b.take nkb'
-          ++ (match b.drop nkb' with
-            | [] => [] | h :: _ => [h]))[nka']? := by rw [hsk_b]
-      have htk : nka' < (b.take nkb').length := by
-        rw [List.length_take]
-        have h1 := hle_b
-        omega
-      rw [h1, List.getElem?_append, if_pos htk,
-        List.getElem?_eq_getElem htk]
-      congr 1
-      exact List.getElem_take
-    have hRlt : b[nka'] < k' := by
-      have htw_b : b.take nkb' = b.takeWhile (· < k') := by
-        rw [hnkb']
-        exact (takeWhile_eq_take_self k' b).symm
-      have htk2 : nka' < (b.take nkb').length := by
-        rw [List.length_take]
-        have h1 := hle_b
-        omega
-      have hmem : b[nka'] ∈ b.takeWhile (· < k') := by
-        rw [← htw_b]
-        exact (List.getElem_take (xs := b) (j := nkb') (i := nka')).symm ▸
-          (List.getElem_mem htk2)
-      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
-        (p := fun z => decide (z < k')) hmem)
-    rw [hLdec, hRdec] at hcent
-    have haeq : a[nka'] = b[nka'] := by
-      rw [Option.some.injEq] at hcent
-      exact hcent
-    exact hstop (haeq ▸ hRlt)
-  · -- nka' > nkb': the symmetric argument (roles of a/b swapped)
-    have hMb1 : (match b.drop nkb' with
-        | [] => [] | h :: _ => [h]).length = 1 := by
-      rcases Nat.eq_zero_or_pos (match b.drop nkb' with
-        | [] => [] | h :: _ => [h]).length with h0 | hp
-      · rw [h0] at hsum; omega
-      · omega
-    have hMa0 : (match a.drop nka' with
-        | [] => [] | h :: _ => [h]).length = 0 := by omega
-    rw [hMa_nil] at hMa0
-    have hnkb_lt : nkb' < b.length := by omega
-    have hstop_b := takeWhile_stop k' b hnkb_lt
-    have hcent : (kcut k' a)[nkb']? = (kcut k' b)[nkb']? := by
-      rw [heq]
-    have hLlen : nkb' < (kcut k' a).length := by omega
-    have hRlen : nkb' < (kcut k' b).length := by omega
-    -- RHS decodes to b[nkb'] (the boundary)
-    have hRdec : (kcut k' b)[nkb']? = some (b[nkb']) := by
-      rcases hdropB : b.drop nkb' with _ | ⟨c, t⟩
-      · rw [hdropB] at hMb1; simp at hMb1
-      · have hMb1' : (match b.drop nkb' with
-          | [] => [] | h :: _ => [h]) = [c] := by rw [hdropB]
-        have h1 : (kcut k' b)[nkb']? = (b.take nkb' ++ [c])[nkb']? := by
-          rw [hsk_b, hMb1']
-        rw [h1, List.getElem?_append, List.length_take,
-          Nat.min_eq_left (List.Sublist.length_le
-            (List.takeWhile_sublist (fun x => decide (x < k')))),
-          if_neg (by omega : ¬ (nkb' < nkb')),
-          Nat.sub_self, List.getElem?_cons_zero]
-        -- the cons-head is c; c = b[nkb'] by the drop-entry transport
-        have h5 : (b.drop nkb')[0]? = b[nkb']? := by
-          rw [List.getElem?_drop, Nat.add_zero]
-        rw [hdropB, List.getElem?_cons_zero] at h5
-        have h6 : c = b[nkb'] := by
-          rw [List.getElem?_eq_getElem hnkb_lt] at h5
-          rw [Option.some.injEq] at h5
-          exact h5
-        rw [h6]
-    -- LHS decodes to a[nkb'] < k'
-    have hLdec : (kcut k' a)[nkb']? = some (a[nkb']) := by
-      have h1 : (kcut k' a)[nkb']? = (a.take nka'
-          ++ (match a.drop nka' with
-            | [] => [] | h :: _ => [h]))[nkb']? := by rw [hsk_a]
-      rw [show (match a.drop nka' with
-        | [] => [] | h :: _ => [h]) = [] from by
-        rw [match_nil_iff, drop_nil_iff_le]
-        exact hMa0, List.append_nil] at h1
-      have htkA : nkb' < (a.take nka').length := by
-        rw [List.length_take]
-        have hlea := hle_a
-        omega
-      rw [h1, List.getElem?_eq_getElem htkA]
-      congr 1
-      exact List.getElem_take
-    have hLlt : a[nkb'] < k' := by
-      have htw_a : a.take nka' = a.takeWhile (· < k') := by
-        rw [hnka']
-        exact (takeWhile_eq_take_self k' a).symm
-      have htkA2 : nkb' < (a.take nka').length := by
-        rw [List.length_take]
-        have hlea := hle_a
-        omega
-      have hmem : a[nkb'] ∈ a.takeWhile (· < k') := by
-        rw [← htw_a]
-        exact (List.getElem_take (xs := a) (j := nka') (i := nkb')).symm ▸
-          (List.getElem_mem htkA2)
-      exact decide_eq_true_iff.mp (List.mem_takeWhile_imp
-        (p := fun z => decide (z < k')) hmem)
-    rw [hLdec, hRdec] at hcent
-    have hbeq : a[nkb'] = b[nkb'] := by
-      rw [Option.some.injEq] at hcent
-      exact hcent
-    exact hstop_b (hbeq ▸ hLlt)
 
 end LeanNbadet.Determinize.Soundness

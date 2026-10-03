@@ -189,8 +189,6 @@ variable (s : MacroState Q)
     Thesis: `Q_s := B ∪ ⋃_i Q_{t_i}` (opt:165). -/
 def Q_s : Set Q := s.buffer ∪ ⋃ c ∈ s.comps, c.Q_t
 
-/-- Number of components. -/
-def numComps : ℕ := s.comps.length
 
 /-- The basic-case macro-state: one component, empty buffer. -/
 def single {poolSize : ℕ} (c : Component Q poolSize) : MacroState Q :=

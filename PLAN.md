@@ -467,47 +467,54 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [ ] König `extendable_exists`/`extendable_step` shared skeleton (~12,
   low value)
 
-### Dead-code candidates (P4 input)
+### Dead-code sweep (P4, executed Oct 2)
 
-Intentional API/demos — do NOT delete: `safraStrategy`, `determinizeG_accepts`,
-`determinizeE_accepts_iff`, `ex_*`, `accepts_iff_leftPath`,
-`dba_to_dpa_language` (calibration).
+All candidates below were usage-verified (zero code references, comments
+excluded) and deleted; each file rebuilt green afterwards.
 
-- `ProfileTheory`: `kcutLast_singleton`, `profileLEk_singleton`,
-  `kcutLast_members_below`, `kcut_mono_of_profileLT`,
-  `kcut_append_ge_of_mem_ge`, `profileLT_cons_left`,
-  `profileLT_extend_self`, `profileLT_neq`, `profileLEk_refl`,
-  `profileEqk_refl`, `profileLEk_mono_level`, `profileLT_congr`,
-  `takeWhile_eq_of_agree_of_lt`, `takeWhile_length_le_of_le`,
-  `kcut_prefix_of_self`, `append_inj_of_length_eq`, `cut_pos_eq_of_cut_eq`.
-- `Soundness`: `kcut_append_singleton_pos/neg`, `kcut_eq_self_iff`,
-  `dropWhile_head_ge`, `profileLT_snoc_of_ascending`,
-  `profileLT_append_right_of_lex`, `lex_take_exists_pos`.
-- `Hpsi`: `macroTransition_id_poolSize`, `macroTransition_id_arity`,
-  `macroTransitionMS_rank_eq_r`, `stepWindow_rank_ge`, `hpsi_rank_gen`.
-- `Normalize`: `mapIdx_preserves_s` (**private — certainly dead**),
-  `pruneWalk_append`, `pruneWalk_set_origin`,
-  `pruneWalk_survivor_of_held_before_empties`,
-  `pruneWalk_survives_rank_le_of_next_empty`,
+- ProfileTheory (16): `kcutLast_singleton`, `profileLEk_singleton`,
+  `kcutLast_members_below`, `kcut_append_ge_of_mem_ge`,
+  `profileLT_cons_left`, `profileLT_extend_self`, `profileLT_neq`,
+  `profileLEk_refl`, `profileEqk_refl`, `profileLEk_mono_level`,
+  `profileLT_congr`, `takeWhile_eq_of_agree_of_lt`,
+  `takeWhile_length_le_of_le`, `kcut_prefix_of_self`,
+  `append_inj_of_length_eq`, `cut_pos_eq_of_cut_eq` (199 lines).
+- Soundness (4): `kcut_append_singleton_pos/neg`, `kcut_eq_self_iff`,
+  `lex_take_exists_pos` (plus `dropWhile_head_ge`, `kcut_mono_of_profileLT`
+  earlier).
+- Hpsi (4): `macroTransition_id_poolSize`, `macroTransition_id_arity`,
+  `macroTransitionMS_rank_eq_r`, `hpsi_rank_gen`.  **`stepWindow_rank_ge`
+  is NOT dead** — it is used by StepCtx's two `hB_win` blocks (D5).
+- Normalize (6): `mapIdx_preserves_s` (private), `pruneWalk_append`,
+  `pruneWalk_set_origin`, `pruneWalk_survivor_of_held_before_empties`,
   `filter_lt_length_ge_of_dense`,
   `normalize_dense_rank_strictly_lt_of_missing`.
-- `MergeTheory`: `mergedEntry_rank_eq_k`, `safraGrpFun_zero`,
-  `safraCovered_of_not_cut` (superseded by the executable
-  `safraGrpFunE_zero`/`safraCutE_iff` bridges).
-- `ComponentOf`: `preSliceToComponent_rank_eq`,
+- MergeTheory (3): `mergedEntry_rank_eq_k`, `safraGrpFun_zero`,
+  `safraCovered_of_not_cut`.
+- ComponentOf (4): `preSliceToComponent_rank_eq`,
   `preSliceToComponent_parent_def`, `three_le_priority_of_green_red_empty`,
-  `all_nonempty_of_red_empty`.
-- `Completeness`: `BadPath`, `successor_coverage`,
-  `exists_nonempty_before_of_rank_k_empty`, `transSliceM_eq_mergeSlice`,
-  `goodLeft_ge_leftBound`, `goodLeft_succ_some` (useful during E2 — keep if
-  documented; `BadPath`/`successor_coverage` are E1 API).
-- `Exec`: `componentCorr_preSliceToComponent_mapToPre`.
-- Misc: `MacroState.numComps`, `Pipeline.reducedSucc_pos_le_of_mem_image`,
-  `PruneFacts.prune_slice_get_set_injective` / `minD_le_of_mem_gen`,
-  `RankTree.walkUp_later_right` / `rankProfile_suffix_bound` /
-  `rankProfile_length_map`.
-- Several `_refl`/`_mono_level`/`takeWhile_*` items may be
-  documentation-valuable — decide during the sweep.
+  `all_nonempty_of_red_empty` (plus `initialComponent`).
+- Completeness (4): `exists_nonempty_before_of_rank_k_empty`,
+  `transSliceM_eq_mergeSlice`, `goodLeft_ge_leftBound`,
+  `goodLeft_succ_some`.  **Kept**: `BadPath`/`successor_coverage` (E1 API,
+  documented).
+- Exec (1): `componentCorr_preSliceToComponent_mapToPre` (plus
+  `initialSlice`).
+- Misc (8): `MacroState.numComps`,
+  `Pipeline.reducedSucc_pos_le_of_mem_image`,
+  `PruneFacts.prune_slice_get_set_injective` (+`minD_le_of_mem_gen`),
+  `RankTree.walkUp_later_right`/`rankProfile_suffix_bound`/
+  `rankProfile_length_map`, Normalize's `step_ranks_nodup` (earlier).
+- Deferred leftovers from the review agents (usage-verified dead but not yet
+  swept): `pruneWalk_trailing_absorbed` (its general form
+  `pruneWalk_held_survives_rank_le_trailing` is live),
+  `filter_count_mono`, `prune_slice_set_injective`'s live alternative
+  `slice_set_injective` (candidates for a re-check after the next batch).
+
+Total source: 31758 → 27207 lines across the hygiene effort so far
+(RankTree 2062→1498, ProfileTheory 3236→2422, Soundness 5997→5664,
+Completeness 4064→3864, Normalize 2582→2149, PruneFacts 2737→2502, Hpsi
+1930→1821, …).
 
 ### Other
 

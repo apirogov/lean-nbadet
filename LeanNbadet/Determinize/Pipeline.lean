@@ -331,43 +331,6 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   intro q hqSi hqSj
   exact hqSj.2 (h_img_mono (Set.sdiff_subset hqSi))
 
-/-- **Position monotonicity across a transition (hmono core):** If `q'` is a
-    reduced successor of position `k` (`q' ∈ reducedSucc c k x`, i.e. `k` is the
-    leftmost position reaching `q'`), and `q'` is also reached from position `p`
-    (`q' ∈ setImage (c.sets p) x`), then `(k : ℕ) ≤ (p : ℕ)`.
-
-    Intuition: `reducedSucc c k x = setImage(sets k) \ setImage(leftUnion k)`, so
-    `q' ∈ reducedSucc c k x` means `q'` is NOT reached by any position `< k`. If
-    `p < k`, then `sets p ⊆ leftUnion k`, so `setImage(sets p) ⊆ setImage(leftUnion k)`,
-    hence `q' ∈ setImage(leftUnion k)` — contradicting `q' ∉ setImage(leftUnion k)`.
-    So `k ≤ p`.
-
-    This is the engine of cross-component monotonicity (`hmono`): the successor
-    `ρ_{j+1}` lands at the leftmost position `k` reaching it, which is `≤` every
-    position reaching it — in particular `≤` the position `p` of `ρ_j`, since
-    `ρ_j ∈ sets p` and `Tr(ρ_j, w_j, ρ_{j+1})` puts `ρ_{j+1} ∈ setImage(sets p)`.
-    Combined with `rightChild_sorted_index_le` / `leftChild_sorted_index_le_of_empty_right`
-    (succ sorted index `≤ k`) and the position-tracking lemmas in `Soundness.lean`,
-    this yields `kcutLast k (profileAt (j+1)) ≤ (p : ℕ) = kcutLast k (profileAt j)`. -/
-lemma reducedSucc_pos_le_of_mem_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
-    (c : Component Q poolSize) (x : Symbol) (q' : Q)
-    (k p : Fin c.arity)
-    (hk : q' ∈ reducedSucc nba c k x)
-    (hp : q' ∈ nba.setImage (c.sets p) x) :
-    (k : ℕ) ≤ (p : ℕ) := by
-  have h_not_left : q' ∉ nba.setImage (leftUnion c k) x := hk.2
-  by_contra h_not_le
-  have hp_lt : (p : ℕ) < k := by omega
-  have h_sets_p_sub : c.sets p ⊆ leftUnion c k := by
-    intro q hq
-    simp only [leftUnion, Set.mem_iUnion]
-    exact ⟨⟨p, hp_lt⟩, hq⟩
-  have h_img_mono : nba.setImage (c.sets p) x ⊆ nba.setImage (leftUnion c k) x := by
-    intro q'' hq''
-    rw [LTS.mem_setImage] at hq'' ⊢
-    obtain ⟨s, hs, htr⟩ := hq''
-    exact ⟨s, h_sets_p_sub hs, htr⟩
-  exact h_not_left (h_img_mono hp)
 
 /-- The union of all reduced successors equals the full image of `Q_t` (det:391).
 
