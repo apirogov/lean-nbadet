@@ -403,8 +403,8 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [x] `domRank_le_poolSize_plus_arity` via `active_rank_lt_step` (~18)
 - [x] `maxCollapseGrp_succ_of_banned` helper (2 of 3 blocks; ~10)
 - [x] generic `filter_length_map_toPre` (~10)
-- [ ] `prune_step_result_bridge` in Exec; Packaging's `dpRun_corr_G` /
-  `prioSeq_eq_pipeline_G` re-derive its projections (~20)
+- [x] `prune_step_result_bridge` in Exec; Packaging's `dpRun_corr_G` /
+  `prioSeq_eq_pipeline_G` now project from it (~20)
 - [ ] safra `lt_k_single`/`eq_k_right` helpers shared with `safraSpec`
   (~30; medium)
 - [ ] priority bound lemmas via the equality lemmas (~10);
@@ -455,10 +455,11 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
   `h2c`/`h3c` triads (5-6 sites, ~100; medium)
 - [ ] `nextComp_rank_kSlot_eq_k` extraction (~60-90; medium)
 - [x] `idxOf_eq_some_of_mem` in MacroState (3 sites, ~30)
-- [ ] `hsame2` in the two k-never-red lemmas via
-  `prune_slice_pos_eq_of_set_eq`/`_of_mem` (~25)
-- [ ] `leftBound_eq_some_spec` shared destructuring (~15)
-- [ ] `regime_of_witness` duplicate `hpar` block (~6)
+- [x] `hsame2` in the two k-never-red lemmas via
+  `prune_slice_slot_eq_of_shared_mem` (~35)
+- [x] `leftBound_spec` shared destructuring (`leftBound_rank_lt`/
+  `leftBound_lt_rankIdx`, ~45)
+- [x] `regime_of_witness` duplicate `hpar` block hoisted (~6)
 - [ ] maxCollapse third `hsucc` block (`l-1` index, ~8)
 - [ ] König `extendable_exists`/`extendable_step` shared skeleton (~12,
   low value)

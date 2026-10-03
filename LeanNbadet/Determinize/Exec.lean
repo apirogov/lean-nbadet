@@ -764,6 +764,21 @@ theorem mergeSlice_bridge_gen [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EM
 /-- **Bridge (stage 4, common prefix): after `step` and `prune`, the
     executable slice/priority map to the abstract ones.**  Shared by the
     identity and generic transition bridges. -/
+lemma prune_step_result_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol)
+    (dec : ∀ s : Set Q, Decidable s.Nonempty) :
+    toPruneResult (pruneE (stepE δ F cE x)) = prune (step nba c x) (dec := dec) := by
+  have hs := step_bridge δ hδ F hF c cE h hpool x
+  have hp := prune_bridge dec (stepE δ F cE x)
+  rwa [hs] at hp
+
+/-- **Bridge (stage 4, common prefix): after `step` and `prune`, the
+    executable slice/priority map to the abstract ones.**  Shared by the
+    identity and generic transition bridges. -/
 lemma prune_step_slice_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
@@ -775,10 +790,8 @@ lemma prune_step_slice_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symb
         = (prune (step nba c x) (dec := dec)).slice
       ∧ (pruneE (stepE δ F cE x)).priority
         = (prune (step nba c x) (dec := dec)).priority := by
-  have hs := step_bridge δ hδ F hF c cE h hpool x
-  have hp := prune_bridge dec (stepE δ F cE x)
-  rw [hs] at hp
-  exact ⟨congrArg PruneResult.slice hp, congrArg PruneResult.priority hp⟩
+  have h := prune_step_result_bridge δ hδ F hF c cE h hpool x dec
+  exact ⟨congrArg PruneResult.slice h, congrArg PruneResult.priority h⟩
 
 /-- **Bridge (stage 4, transition): the full executable transition computes
     `step → prune → merge (identity) → normalize`**, with the emitted priority

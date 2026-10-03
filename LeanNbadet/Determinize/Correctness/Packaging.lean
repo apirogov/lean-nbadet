@@ -219,11 +219,10 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     have hposNorm : 0 < (normalize (prune (step nba cN (w n))).slice).length := by
       rw [normalize_length]
       exact hposA
-    have hpb := prune_bridge (Q := Q) (fun s => Classical.propDecidable s.Nonempty)
-      (stepE (succImage nba) (acceptE nba) (componentOfE psN hprN) (w n))
-    have hsb := step_bridge (succImage nba) (fun q x q' => mem_succImage nba q x q')
-      (acceptE nba) (coe_acceptE nba) cN (componentOfE psN hprN) hcorrN hpoolN (w n)
-    rw [hsb] at hpb
+    have hpb := prune_step_result_bridge (succImage nba)
+      (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
+      cN (componentOfE psN hprN) hcorrN hpoolN (w n)
+      (fun s => Classical.propDecidable s.Nonempty)
     have hslice : (pruneE (stepE (succImage nba) (acceptE nba)
         (componentOfE psN hprN) (w n))).slice.map toPre
         = (prune (step nba cN (w n))).slice :=
@@ -323,11 +322,10 @@ lemma prioSeq_eq_pipeline_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
   have hposA : 0 < (prune (step nba cN (w n))).slice.length :=
     prune_step_slice_nonempty nba htotal cN (w n)
       (fun s => Classical.propDecidable s.Nonempty)
-  have hpb := prune_bridge (Q := Q) (fun s => Classical.propDecidable s.Nonempty)
-    (stepE (succImage nba) (acceptE nba) (componentOfE psN hprN) (w n))
-  have hsb := step_bridge (succImage nba) (fun q x q' => mem_succImage nba q x q')
-    (acceptE nba) (coe_acceptE nba) cN (componentOfE psN hprN) (hcorr n).2 (hcorr n).1 (w n)
-  rw [hsb] at hpb
+  have hpb := prune_step_result_bridge (succImage nba)
+    (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
+    cN (componentOfE psN hprN) (hcorr n).2 (hcorr n).1 (w n)
+    (fun s => Classical.propDecidable s.Nonempty)
   have hslice : (pruneE (stepE (succImage nba) (acceptE nba)
       (componentOfE psN hprN) (w n))).slice.map toPre
       = (prune (step nba cN (w n))).slice :=

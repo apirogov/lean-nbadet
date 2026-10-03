@@ -3794,18 +3794,14 @@ theorem regime_of_witness [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hk_pool : k < (pipeSeq nba hne htotal w i₀).poolSize :=
     green_lt_poolSize nba ((pipeSeq nba hne htotal w i₀).comp) (w i₀)
       (by simpa only [pipePrune] using hgreen0)
+  have hpar : (pipeSeq nba hne htotal w i₀).comp.arity
+      = (pipeSeq nba hne htotal w i₀).poolSize := by
+    simpa only [pipeSeq] using macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+      (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
   have hk_card : k < Fintype.card Q := by
-    have hpar : (pipeSeq nba hne htotal w i₀).comp.arity
-        = (pipeSeq nba hne htotal w i₀).poolSize := by
-      simpa only [pipeSeq] using macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
-        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
     have hle := Component.arity_le_card (pipeSeq nba hne htotal w i₀).comp
     omega
   have hlt0 : k < (pipeSeq nba hne htotal w i₀).comp.arity := by
-    have hpar : (pipeSeq nba hne htotal w i₀).comp.arity
-        = (pipeSeq nba hne htotal w i₀).poolSize := by
-      simpa only [pipeSeq] using macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
-        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
     omega
   have hlt : ∀ i ≥ i₀, k < (pipeSeq nba hne htotal w i).comp.arity := by
     intro i hi
