@@ -1365,47 +1365,8 @@ lemma pruneWalk_cons_held_eq (f : PreEntry Q) (rest : PreSlice Q)
     `sliceRev`). -/
 lemma pruneWalk_preserve (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
     (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
-    ∀ x ∈ acc.sliceRev, x ∈ (pruneWalk l held tr acc).sliceRev := by
-  induction l generalizing held tr acc with
-  | nil =>
-    intro x hx
-    cases held with
-    | none => exact hx
-    | some h =>
-      have hout : (pruneWalk [] (some h) tr acc).sliceRev =
-          ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev := rfl
-      rw [hout]
-      exact List.mem_cons_of_mem _ hx
-  | cons e rest ih =>
-    intro x hx
-    by_cases hne : e.s.Nonempty
-    · cases held with
-      | none =>
-        have hstep : pruneWalk (e :: rest) none tr acc =
-            pruneWalk rest (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        rw [hstep]
-        exact ih (some e) [] {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} x hx
-      | some h =>
-        have hstep : pruneWalk (e :: rest) (some h) tr acc =
-            pruneWalk rest (some e) []
-              {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                        imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
-        rw [hstep]
-        exact ih (some e) []
-          {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
-                    imgAlphaHat := e.r :: acc.imgAlphaHat} x (List.mem_cons_of_mem _ hx)
-    · have hstep : pruneWalk (e :: rest) held tr acc =
-          pruneWalk rest held (e.r :: tr)
-            {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                      imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-        simp only [pruneWalk, if_neg hne]
-      rw [hstep]
-      exact ih held (e.r :: tr)
-        {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                  imgAlphaHat := e.r :: acc.imgAlphaHat} x hx
-
+    ∀ _x ∈ acc.sliceRev, _x ∈ (pruneWalk l held tr acc).sliceRev :=
+  fun _ hx => sliceRev_subset_pruneWalk l held tr acc hx
 /-- **pruneWalk over an all-empty chunk:** walking empties preserves the held
     entry, accumulates their ranks into the trailing buffer, and leaves the
     accumulated `sliceRev` intact. -/
@@ -1414,32 +1375,16 @@ lemma pruneWalk_empties (em : PreSlice Q) (b : PreSlice Q) (h : PreEntry Q)
     (h_em : ∀ g ∈ em, ¬ g.s.Nonempty) :
     ∃ T' : List ℕ, ∃ acc' : PruneWalkResult Q,
       pruneWalk (em ++ b) (some h) T acc = pruneWalk b (some h) T' acc' ∧
-      (∀ x ∈ T', x ∈ T ∨ ∃ g ∈ em, g.r = x) ∧
-      (∀ x ∈ acc.sliceRev, x ∈ acc'.sliceRev) := by
-  induction em generalizing T acc with
-  | nil => exact ⟨T, acc, rfl, fun x hx => Or.inl hx, fun x hx => hx⟩
-  | cons e rest ih =>
-    rw [List.cons_append]
-    have hstep : pruneWalk (e :: (rest ++ b)) (some h) T acc =
-        pruneWalk (rest ++ b) (some h) (e.r :: T)
-          {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                    imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-      simp only [pruneWalk, if_neg (h_em e (List.mem_cons_self ..))]
-    obtain ⟨T', acc'', hEq, hInv, hPres⟩ := ih (e.r :: T)
-      {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
-                imgAlphaHat := e.r :: acc.imgAlphaHat}
-      (fun g hg => h_em g (List.mem_cons_of_mem e hg))
-    refine ⟨T', acc'', hstep.trans hEq, ?_, ?_⟩
-    · intro x hx
-      rcases hInv x hx with hmem | horg
-      · rcases List.mem_cons.mp hmem with rfl | hm
-        · exact Or.inr ⟨e, List.mem_cons_self .., rfl⟩
-        · exact Or.inl hm
-      · obtain ⟨g, hg_mem, hg_r⟩ := horg
-        exact Or.inr ⟨g, List.mem_cons_of_mem e hg_mem, hg_r⟩
-    · intro x hx
-      exact hPres x hx
-
+      (∀ _x ∈ T', _x ∈ T ∨ ∃ g ∈ em, g.r = _x) ∧
+      (∀ _x ∈ acc.sliceRev, _x ∈ acc'.sliceRev) :=
+  ⟨(em.map (·.r)).reverse ++ T,
+   { acc with ranksAtEmpty := (em.map (·.r)).reverse ++ acc.ranksAtEmpty,
+              imgAlphaHat := (em.map (·.r)).reverse ++ acc.imgAlphaHat },
+   pruneWalk_empties_fold h em b T acc h_em,
+   fun _ hx => (List.mem_append.mp hx).elim
+     (fun hm => Or.inr (List.mem_map.mp (List.mem_reverse.mp hm)))
+     Or.inl,
+   fun _ hx => hx⟩
 /-- **First nonempty entry after an index** (used to locate the emission
     point of a held entry): if `ps[N]` is nonempty and `i₀ < N`, then there is
     a first nonempty index `j` in `(i₀, N]`. -/
@@ -1735,85 +1680,6 @@ lemma prune_survivor_le_of_empty_between (L : PreSlice Q) (p j : ℕ)
   refine ⟨s, ?_, hs_set, hs_r⟩
   rw [hL]
   exact hs_mem
-
-/-- **Surviving rank absorbs an immediately-following empty entry's rank:**
-    If `e` (non-empty) is immediately followed by `e₀` (empty) in the pre-slice,
-    then `e`'s surviving entry has consolidated rank `≤ e₀.r` (because `e₀.r`
-    enters `e`'s trailing when `e₀` is processed while `e` is held).
-
-    Key for Case 2 (left child with empty right child): the left child `e` is
-    immediately followed by the empty right child `e₀` (rank `p`), so the left
-    child's consolidated rank is `≤ p`. -/
-lemma pruneWalk_survives_rank_le_of_next_empty (l₁ l₂ : PreSlice Q)
-    (e e₀ : PreEntry Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-    (acc : PruneWalkResult Q) [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hne : e.s.Nonempty) (hempty : ¬ e₀.s.Nonempty) :
-    ∃ e' ∈ (pruneWalk (l₁ ++ e :: e₀ :: l₂) held tr acc).sliceRev,
-      e'.s = e.s ∧ e'.r ≤ e₀.r := by
-  induction l₁ generalizing held tr acc with
-  | nil =>
-    simp only [List.nil_append, pruneWalk, ↓if_pos hne]
-    cases held with
-    | none =>
-      simp only [ ↓if_neg hempty]
-      refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
-        (List.mem_cons_self)
-    | some h =>
-      simp only [ ↓if_neg hempty]
-      refine pruneWalk_held_survives_rank_le_trailing _ _ _ _ hne e₀.r
-        (List.mem_cons_self)
-  | cons hd l₁' ih =>
-    simp only [List.cons_append, pruneWalk]
-    by_cases hhd : hd.s.Nonempty
-    · simp only [↓if_pos hhd]
-      cases held with
-      | none =>
-        exact ih (some hd) [] { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat }
-      | some h =>
-        exact ih (some hd) []
-          { acc with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: acc.sliceRev,
-                     imgAlphaHat := hd.r :: acc.imgAlphaHat }
-    · simp only [↓if_neg hhd]
-      exact ih held (hd.r :: tr)
-        { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
-                   imgAlphaHat := hd.r :: acc.imgAlphaHat }
-
-lemma step_ranks_nodup {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (hnorm : ∀ i : Fin c.arity, (c.rank i : ℕ) = (i : ℕ))
-    (_hpool : c.arity ≤ poolSize) :
-    ((step nba c x).map (·.r)).Nodup := by
-  rw [step, List.map_flatMap, List.nodup_flatMap]
-  constructor
-  · -- Each position's rank-pair `[poolSize + n, rank n]` is nodup.
-    intro n hn
-    have hn_lt : n < c.arity := List.mem_range.mp hn
-    have hrank : (c.rank ⟨n, hn_lt⟩ : ℕ) = n := hnorm ⟨n, hn_lt⟩
-    rw [dif_pos hn_lt]
-    -- Reduce map+projections and eliminate the `let` via defeq `show`.
-    show List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
-    -- `poolSize + n ≥ poolSize ≥ arity > n = rank n`, so the pair is nodup.
-    have hne : poolSize + n ≠ (c.rank ⟨n, hn_lt⟩ : ℕ) := by
-      have h := hnorm ⟨n, hn_lt⟩
-      omega
-    exact List.nodup_cons.mpr ⟨by simpa using hne, List.nodup_singleton _⟩
-  · -- Distinct positions give disjoint rank-pairs.
-    rw [List.pairwise_iff_getElem]
-    intro i j hi hj hij
-    rw [List.getElem_range hi, List.getElem_range hj]
-    have hi_lt : i < c.arity := by rw [List.length_range] at hi; exact hi
-    have hj_lt : j < c.arity := by rw [List.length_range] at hj; exact hj
-    have hri : (c.rank ⟨i, hi_lt⟩ : ℕ) = i := hnorm ⟨i, hi_lt⟩
-    have hrj : (c.rank ⟨j, hj_lt⟩ : ℕ) = j := hnorm ⟨j, hj_lt⟩
-    simp only [Function.onFun, dif_pos hi_lt, dif_pos hj_lt]
-    -- Reduce map+projections and eliminate the `let` via defeq `show`.
-    show List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
-           [poolSize + j, (c.rank ⟨j, hj_lt⟩ : ℕ)]
-    rw [hri, hrj]
-    -- goal: `List.Disjoint [poolSize + i, i] [poolSize + j, j]`
-    intro v hv1 hv2
-    simp only [List.mem_cons,  List.not_mem_nil, or_false] at hv1 hv2
-    rcases hv1 with hv1 | hv1 <;> rcases hv2 with hv2 | hv2 <;> omega
 
 /-- **Step ranks are distinct (general version):** the step output of ANY
     component has distinct ranks: left children get `poolSize + n` (distinct,

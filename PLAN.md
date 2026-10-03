@@ -380,6 +380,92 @@ files are touched, then sweep.
   `PruneFacts`/`Completeness`; plus one 5-line `head_dropWhile_not_lt`
   application pattern (`ProfileTheory`/`Soundness`).  No further action.
 
+### Semantic review (subagent-assisted, Oct 2)
+
+Five focused review agents read the full surface and produced evidence-backed
+findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
+
+**Pipeline / PruneFacts / Normalize**
+- [x] `nonempty_entry_survives_prune` derived from `_rank_le` (~70 lines)
+- [x] `pruneWalk_s_rev_reverse_eq_append` from `pruneWalk_sets_spec` (~40)
+- [x] `pruneWalk_preserve` from `sliceRev_subset_pruneWalk` (~38)
+- [x] unused `step_ranks_nodup` deleted (~31)
+- [x] `pruneWalk_empties` from `pruneWalk_empties_fold` (~20)
+- [ ] `prune_absorb_empty_rank_le` from Normalize's
+  `prune_survivor_le_of_empty_between` (~100; `getElem?` transport)
+- [ ] `rc_survives_position`/`_exact` dedup via `step_rank_eq_of_set_eq`
+  (~45); `pruneWalk_trailing_absorbed` ← `_held_survives_rank_le_trailing`;
+  `filter_count_mono` ← `filter_nonempty_position_mono`;
+  `prune_slice_set_injective` ← `slice_set_injective`
+- [ ] Normalize's tie/count sub-proofs (3-4 sites, ~60-90; extract
+  `normalize_tie_eq_zero`, `normalize_below_count_le`)
+
+**ComponentOf / Exec / Packaging**
+- [x] dead `initialComponent`/`initialSlice` deleted (~25)
+- [x] `domRank_le_poolSize_plus_arity` via `active_rank_lt_step` (~18)
+- [x] `maxCollapseGrp_succ_of_banned` helper (2 of 3 blocks; ~10)
+- [x] generic `filter_length_map_toPre` (~10)
+- [ ] `prune_step_result_bridge` in Exec; Packaging's `dpRun_corr_G` /
+  `prioSeq_eq_pipeline_G` re-derive its projections (~20)
+- [ ] safra `lt_k_single`/`eq_k_right` helpers shared with `safraSpec`
+  (~30; medium)
+- [ ] priority bound lemmas via the equality lemmas (~10);
+  `transition_bridge` as identity case of `transition_bridge_gen` (~15,
+  medium; oracle-risk)
+
+**ProfileTheory / RankTree**
+- [x] `rankProfile_kcutLast_lt_of_rank_lt` one-liner (~31)
+- [x] unused `normalize_profile_le` + `cross_component_profileLEk` deleted
+  (~240)
+- [ ] three walkUp-membership inductions via `rankProfile_mem_pos` (~80)
+- [ ] `walkUp_extra_left` from `walkUp_stable_ge` (~38)
+- [ ] local re-proofs in RankTree (`walkUp_rank_le_head`, takeWhile/drop
+  idioms, `List.drop_pairwise`, ~45)
+- [ ] `takeWhile_append_ge`/`kcut_append_boundary` as `_cons` `rest := []`
+  (~15); `chain_split_of_bounded_candidate` from `chain_split_head_le`
+  (~50, medium); residual duplicate `kcut` API statements (keep one name
+  per fact: `kcut_subset_self`/`kcut_elements_mem`,
+  `kcut_cons_ge_of_le`/`kcut_cons_ge`, `kcut_of_all_lt`/private twin,
+  decide-forms via the `lt/le` forms)
+
+**Hpsi / StepCtx**
+- [ ] one generic `rankProfile_eq_of_parent_rank` core for the two 79-line
+  `hpsi_rankProfile_eq`/`hpsiσ_rankProfile_eq` inductions (~80; only the
+  two parent-lemma calls differ)
+- [ ] `hpsiσ_rankProfile_eq`'s `hrk` from `hpsiσ_trans_lt_k` (deletes
+  `hMval`/`hM_inj`/`hpr_nodup`, ~130; medium)
+- [ ] unreferenced identity Hpsi pipeline (`hpsi*` ~700 lines, only comments
+  reference it) — delete or reduce to derivations from the σ family
+- [ ] unreferenced identity StepCtx C-seam cluster
+  (`left_child_ge_k_step` etc. ~700 lines, zero refs) — delete or
+  instantiate the σ versions at the identity slot map
+- [ ] `hB_win` twice → `Hpsi.stepWindow_rank_ge` (~40; resurrects a
+  PLAN dead-list lemma)
+- [ ] RC-survivor-count composition (~7 sites) → one helper next to
+  `prune_slice_slot_eq_filter_count`
+- [ ] ψ/ψσ order-reflection blocks (4×) → `lt_of_psi_lt` helper (~30)
+- [ ] `merged_normalize_rank_le_of_group_le` dual of
+  `merged_normalize_rank_ge_of_group_ge` (~60; medium)
+
+**Soundness / Completeness / MergeTheory / König / MacroState**
+- [x] `Reach` predicate-parameterized inductive; `BadReach`/`UReach` are
+  now abbreviations (removed two near-identical inductives)
+- [x] 4 inline `h_inj` blocks → `ranks_injective_of_map_nodup` (~100)
+- [x] dead `sg_bdry`/`sg_bdry_at0` locals removed (~13)
+- [ ] Soundness `h_inj` site (4811) via `ranks_injective_of_map_nodup`
+- [ ] `hunique` in `step3_4_combinedσ` via `step_rank_eq_of_set_eq` (~55)
+- [ ] `macroTransition_rank_eq_normalize_getElem` helper for the
+  `h2c`/`h3c` triads (5-6 sites, ~100; medium)
+- [ ] `nextComp_rank_kSlot_eq_k` extraction (~60-90; medium)
+- [ ] `idxOf_eq_some_of_mem` in MacroState (3 sites, ~30)
+- [ ] `hsame2` in the two k-never-red lemmas via
+  `prune_slice_pos_eq_of_set_eq`/`_of_mem` (~25)
+- [ ] `leftBound_eq_some_spec` shared destructuring (~15)
+- [ ] `regime_of_witness` duplicate `hpar` block (~6)
+- [ ] maxCollapse third `hsucc` block (`l-1` index, ~8)
+- [ ] König `extendable_exists`/`extendable_step` shared skeleton (~12,
+  low value)
+
 ### Dead-code candidates (P4 input)
 
 Intentional API/demos — do NOT delete: `safraStrategy`, `determinizeG_accepts`,

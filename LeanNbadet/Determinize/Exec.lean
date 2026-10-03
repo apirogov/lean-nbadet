@@ -276,26 +276,27 @@ entry coercion `toPre : EEntry Q → PreEntry Q` (the set as a `Set` via
 def toPre (e : EEntry Q) : PreEntry Q := ⟨↑e.s, e.r⟩
 
 /-- The rank filter counts are preserved by the coercion. -/
-lemma filter_lt_length_map_toPre (l : ESlice Q) (r : ℕ) :
-    ((l.map toPre).filter (fun e : PreEntry Q => e.r < r)).length
-      = (l.filter (fun e : EEntry Q => e.r < r)).length := by
+lemma filter_length_map_toPre (l : ESlice Q) (P : ℕ → Prop) [DecidablePred P] :
+    ((l.map toPre).filter (fun e : PreEntry Q => P e.r)).length
+      = (l.filter (fun e : EEntry Q => P e.r)).length := by
   induction l with
   | nil => rfl
   | cons a t ih =>
-    have h1 : decide ((toPre a).r < r) = decide (a.r < r) := rfl
+    have h1 : decide (P (toPre a).r) = decide (P a.r) := rfl
     simp only [List.map_cons, List.filter_cons, h1]
-    by_cases h : a.r < r <;> simp [h, ih]
+    by_cases h : P a.r <;> simp [h, ih]
+
+/-- The rank filter counts are preserved by the coercion. -/
+lemma filter_lt_length_map_toPre (l : ESlice Q) (r : ℕ) :
+    ((l.map toPre).filter (fun e : PreEntry Q => e.r < r)).length
+      = (l.filter (fun e : EEntry Q => e.r < r)).length :=
+  filter_length_map_toPre l (fun r' => r' < r)
 
 /-- The tie-break filter counts are preserved by the coercion. -/
 lemma filter_eq_length_map_toPre (l : ESlice Q) (r : ℕ) :
     ((l.map toPre).filter (fun e : PreEntry Q => e.r = r)).length
-      = (l.filter (fun e : EEntry Q => e.r = r)).length := by
-  induction l with
-  | nil => rfl
-  | cons a t ih =>
-    have h1 : decide ((toPre a).r = r) = decide (a.r = r) := rfl
-    simp only [List.map_cons, List.filter_cons, h1]
-    by_cases h : a.r = r <;> simp [h, ih]
+      = (l.filter (fun e : EEntry Q => e.r = r)).length :=
+  filter_length_map_toPre l (fun r' => r' = r)
 
 /-- `mapIdx` commutes with the entry coercion (for arbitrary index-shifted
     rank functions satisfying the coercion compatibility). -/
@@ -970,18 +971,6 @@ def determinizeE [Fintype Q] [DecidableEq Q]
   start := ⟨startSlice, hstart⟩
   prio c x := dprio (succImage nba) (acceptE nba) c x
 
-/-- The standard start macro-state: one set holding the NBA's start states,
-    with the fresh rank `0` (trivially in range). -/
-def initialSlice (s : Finset Q) : DState Q :=
-  ⟨[⟨s, 0⟩], by
-    intro i
-    have his := i.isLt
-    simp only [List.length_cons, List.length_nil] at his
-    have h0 : (i : ℕ) = 0 := by omega
-    have hi : i = ⟨0, by simp⟩ := Fin.ext h0
-    rw [hi]
-    simp⟩
-
 /-- **Reachable-state driver:** `reach δ F c n` is the set of states
     reachable from `c` within `n` transitions (the DPA state space grows
     toward its fixed point as `n` covers the word length). -/
@@ -1205,6 +1194,15 @@ lemma maxCollapseGrpNat_mono {n m : ℕ} (h : n ≤ m) :
   | refl => exact le_rfl
   | step _ ih => exact le_trans ih (maxCollapseGrpNat_le_succ _)
 
+private lemma maxCollapseGrp_succ_of_banned {ps : ESlice Q} {k : ℕ} (l : Fin ps.length)
+    (hj : (l : ℕ) + 1 < ps.length) (hb : bannedAt ps k (l : ℕ) = true) :
+    maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrp ps k l + 1 := by
+  have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) (l : ℕ)
+  rw [show maxCollapseGrp ps k l = maxCollapseGrpNat ps k l from rfl,
+    show maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrpNat ps k ((l : ℕ) + 1) from rfl,
+    hs, hb]
+  simp
+
 /-- The executable max-collapse spec. -/
 def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMergeSpec ps k where
   ps_ne := hne
@@ -1254,13 +1252,7 @@ def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMer
         rw [bannedAt_true hj]
         left
         exact hl
-      have hsucc : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩
-          = maxCollapseGrp ps k l + 1 := by
-        have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) (l : ℕ)
-        rw [show maxCollapseGrp ps k l = maxCollapseGrpNat ps k l from rfl,
-          show maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrpNat ps k ((l : ℕ) + 1) from rfl,
-          hs, hb]
-        simp
+      have hsucc := maxCollapseGrp_succ_of_banned l hj hb
       have hle : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ ≤ maxCollapseGrp ps k i :=
         maxCollapseGrpNat_mono (n := (l : ℕ) + 1) (m := (i : ℕ)) (by omega)
       omega
@@ -1270,13 +1262,7 @@ def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMer
       rw [bannedAt_true hj]
       right; right
       exact hl
-    have hsucc : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩
-        = maxCollapseGrp ps k l + 1 := by
-      have hs := maxCollapseGrpNat_succ (ps := ps) (k := k) (l : ℕ)
-      rw [show maxCollapseGrp ps k l = maxCollapseGrpNat ps k l from rfl,
-        show maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ = maxCollapseGrpNat ps k ((l : ℕ) + 1) from rfl,
-        hs, hb]
-      simp
+    have hsucc := maxCollapseGrp_succ_of_banned l hj hb
     have hle : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ ≤ maxCollapseGrp ps k i :=
       maxCollapseGrpNat_mono (n := (l : ℕ) + 1) (m := (i : ℕ)) (by omega)
     omega

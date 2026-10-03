@@ -21,7 +21,7 @@ provides:
   (lem:rp_idx, det:1367–1372).
 - The **within-component monotonicity lemma** `profile_monotone`, the
   left-child assembly (`leftChild_profileLEk`), the **normalize**
-  monotonicity (`normalize_profile_le`, det:1462–1466), and the
+  monotonicity (det:1462–1466), and the
   **cross-component profileLEk** machinery used by `hmono` (det:1479).
 
 Depends on: `MacroState` (Component structure), `ProfileTheory` (profile
@@ -622,38 +622,8 @@ lemma rankProfile_elems_le {poolSize : ℕ} (c : Component Q poolSize)
     k-cut is the whole profile and `kcutLast = c.rank i < k`. -/
 lemma rankProfile_kcutLast_lt_of_rank_lt {k poolSize : ℕ} {c : Component Q poolSize}
     (i : Fin c.arity) (hri : (c.rank i : ℕ) < k) :
-    kcutLast k (rankProfile c i) < k := by
-  have hinc := rankProfile_strictly_increasing c i
-  have hlast := rankProfile_last c i
-  have h_all_le : ∀ x ∈ rankProfile c i, x ≤ (c.rank i : ℕ) := by
-    intro x hx
-    have h := pairwise_lt_le_getLast hinc x hx
-    rw [hlast] at h
-    simpa using h
-  have h_drop : (rankProfile c i).dropWhile (· < k) = [] := by
-    by_contra hne
-    obtain ⟨hd, tl, hcons⟩ := List.exists_cons_of_ne_nil hne
-    have hsplit : (rankProfile c i).takeWhile (· < k)
-        ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
-    rw [hcons] at hsplit
-    have hhd_mem : hd ∈ rankProfile c i := by
-      rw [← hsplit]
-      exact List.mem_append.mpr (Or.inr List.mem_cons_self)
-    have hge : k ≤ hd := by
-      have := head_dropWhile_not_lt (k := k) (p := rankProfile c i)
-        (hd := hd) (tl := tl) hcons
-      omega
-    have hle := h_all_le hd hhd_mem
-    omega
-  have h_kcut : kcut k (rankProfile c i) = rankProfile c i := by
-    rw [kcut, h_drop]
-    have hsplit : (rankProfile c i).takeWhile (· < k)
-        ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
-    rw [h_drop] at hsplit
-    simpa using hsplit
-  rw [kcutLast, h_kcut, hlast]
-  simpa using hri
-
+    kcutLast k (rankProfile c i) < k :=
+  lt_of_le_of_lt (kcutLast_le_of_forall_le (c.rank i) (rankProfile_elems_le c i)) hri
 /-- **k-cut prefix engine** (persistence route, ≥k sub-case): on a rank
     profile (strictly increasing), every element *below* the boundary rank
     `kcutLast k` is itself `< k` — the boundary is the FIRST `≥ k` rank on
@@ -1567,151 +1537,8 @@ lemma profile_monotone {poolSize : ℕ}
     right
     rw [Fin.eq_of_val_eq hj_eq_i]
 
-lemma normalize_profile_le {poolSize : ℕ} (c_orig c_norm : Component Q poolSize)
-    (h_arity : c_orig.arity = c_norm.arity)
-    (h_rank_le : ∀ i : Fin c_orig.arity,
-      (c_norm.rank (i.cast h_arity) : ℕ) ≤ (c_orig.rank i : ℕ))
-    (h_parent : ∀ i : Fin c_orig.arity,
-      c_norm.parent (i.cast h_arity) = Option.map (Fin.cast h_arity) (c_orig.parent i))
-    (k : ℕ) (i : Fin c_orig.arity) :
-    profileLEk k (rankProfile c_norm (i.cast h_arity)) (rankProfile c_orig i) := by
-  -- Helper: there exist list witnesses `rp_n` and `rp_o` for the two
-  -- rank-profiles that share the same length and are pointwise `≤`.
-  -- Proven by strong induction on `c_orig.arity - ((j : ℕ) + 1)`.
-  have rp_corr :
-      ∀ (m : ℕ) (j : Fin c_orig.arity),
-        c_orig.arity - ((j : ℕ) + 1) = m →
-        ∃ (rp_n rp_o : List ℕ) (hLen : rp_n.length = rp_o.length),
-          rankProfile c_norm (j.cast h_arity) = rp_n ∧
-          rankProfile c_orig j = rp_o ∧
-          ∀ (k' : Fin rp_n.length), rp_n.get k' ≤ rp_o.get (k'.cast hLen) := by
-    intro m
-    refine Nat.strongRecOn m ?_
-    intro m' hm' j hj_eq
-    by_cases hpar_o : c_orig.parent j = none
-    · -- Case A: `parent j = none`. By `h_parent`, `parent (j.cast) = none` too.
-      have hpar_n : c_norm.parent (j.cast h_arity) = none := by
-        rw [h_parent, hpar_o, Option.map_none]
-      have h_rn : rankProfile c_norm (j.cast h_arity) = [(c_norm.rank (j.cast h_arity) : ℕ)] :=
-        rankProfile_root c_norm hpar_n
-      have h_ro : rankProfile c_orig j = [(c_orig.rank j : ℕ)] :=
-        rankProfile_root c_orig hpar_o
-      refine ⟨[(c_norm.rank (j.cast h_arity) : ℕ)], [(c_orig.rank j : ℕ)], rfl, h_rn, h_ro, ?_⟩
-      intro k'
-      -- `k' : Fin [(rank j')].length = Fin 1`. The only valid index is `0`
-      -- (by `Fin.eq_zero`); after substitution, both `.get` operations reduce
-      -- (defeq) to the head value of the corresponding singleton, leaving
-      -- `rank j' ≤ rank j`, which is exactly `h_rank_le j`.
-      have h_len : 0 < [↑(c_norm.rank (Fin.cast h_arity j))].length := by simp
-      have hk0 : k'.val = 0 := by
-        have h1 : [↑(c_norm.rank (Fin.cast h_arity j))].length = 1 := by simp
-        have hlt : k'.val < 1 := by rw [← h1]; exact k'.isLt
-        omega
-      have hk'_eq : k' = ⟨0, h_len⟩ := by ext; exact hk0
-      subst hk'_eq
-      exact h_rank_le j
-    · -- Case B: `parent j = some p`. By `h_parent`, `parent (j.cast) = some (p.cast)`.
-      obtain ⟨p, hp⟩ := Option.ne_none_iff_exists.mp hpar_o
-      have hpar_o : c_orig.parent j = some p := hp.symm
-      have _hjp : (j : ℕ) < (p : ℕ) := parent_right_of c_orig hpar_o
-      have hpar_n : c_norm.parent (j.cast h_arity) = some (p.cast h_arity) := by
-        rw [h_parent, hpar_o, Option.map_some]
-      -- Measure decreases: `p > j` ⟹ `c.arity - (p+1) < c.arity - (j+1)`.
-      have hpm : c_orig.arity - ((p : ℕ) + 1) < c_orig.arity - ((j : ℕ) + 1) := by omega
-      have hpm' : c_orig.arity - ((p : ℕ) + 1) < m' := by omega
-      -- Apply IH to `p` (with `p.cast` in `c_norm`).
-      have h_ih := hm' (c_orig.arity - ((p : ℕ) + 1)) hpm' p (by rfl)
-      obtain ⟨rp_n', rp_o', hLen', h_rn', h_ro', hpw'⟩ := h_ih
-      -- Decompose via `rankProfile_cons_parent`.
-      have h_rn_eq : rankProfile c_norm (j.cast h_arity) =
-          rankProfile c_norm (p.cast h_arity) ++ [(c_norm.rank (j.cast h_arity) : ℕ)] :=
-        rankProfile_cons_parent c_norm hpar_n
-      have h_ro_eq : rankProfile c_orig j =
-          rankProfile c_orig p ++ [(c_orig.rank j : ℕ)] :=
-        rankProfile_cons_parent c_orig hpar_o
-      rw [h_rn'] at h_rn_eq
-      rw [h_ro'] at h_ro_eq
-      -- Length extension equality used in this case.
-      have h_len_ext : (rp_n' ++ [(c_norm.rank (j.cast h_arity) : ℕ)]).length =
-                       (rp_o' ++ [(c_orig.rank j : ℕ)]).length := by
-        simp only [List.length_append, List.length_singleton]; omega
-      -- Construct the combined witness.
-      refine ⟨rp_n' ++ [(c_norm.rank (j.cast h_arity) : ℕ)],
-              rp_o' ++ [(c_orig.rank j : ℕ)],
-              h_len_ext, h_rn_eq, h_ro_eq, ?_⟩
-      intro k'
-      -- `k' : Fin (rp_n'.length + 1)`. Split on prefix vs last index.
-      have hk_cast_val : (k'.cast h_len_ext).val = k'.val := rfl
-      have h_ext_len : (rp_n' ++ [(c_norm.rank (j.cast h_arity) : ℕ)]).length = rp_n'.length + 1 := by
-        simp only [List.length_append, List.length_singleton]
-      have hk_end : k'.val ≤ rp_n'.length := by
-        have hlt := k'.isLt; omega
-      rcases Nat.lt_or_eq_of_le hk_end with hk_prefix | hk_last
-      · -- Prefix case: `(rp_n' ++ [_]).get k' = rp_n'.get ⟨k'.val, hk_prefix⟩`.
-        have hk_prefix_o : (k'.cast h_len_ext).val < rp_o'.length := by
-          -- `(k'.cast h_len_ext).val = k'.val` (by `hk_cast_val`),
-          -- `k'.val < rp_n'.length` (by `hk_prefix`),
-          -- `rp_n'.length = rp_o'.length` (by `hLen'`).
-          -- omega closes the chain.
-          have h1 := hk_cast_val
-          have h2 := hLen'
-          have h3 := hk_prefix
-          omega
-        have h_get_n : (rp_n' ++ [(c_norm.rank (j.cast h_arity) : ℕ)]).get k' =
-            rp_n'.get ⟨k'.val, hk_prefix⟩ := by
-          rw [List.get_eq_getElem, List.getElem_append_left hk_prefix]
-          rfl
-        have h_get_o : (rp_o' ++ [(c_orig.rank j : ℕ)]).get (k'.cast h_len_ext) =
-            rp_o'.get ⟨(k'.cast h_len_ext).val, hk_prefix_o⟩ := by
-          rw [List.get_eq_getElem, List.getElem_append_left hk_prefix_o]
-          rfl
-        rw [h_get_n, h_get_o]
-        -- Bridge via `hLen'`: `(⟨k'.val, hk_prefix⟩ : Fin rp_n'.length).cast hLen'`
-        -- equals `⟨(k'.cast h_len_ext).val, hk_prefix_o⟩` (same `.val`, proofs
-        -- are irrelevant), so we can apply `hpw'`.
-        have hk_o_cast : ⟨(k'.cast h_len_ext).val, hk_prefix_o⟩ =
-            (⟨k'.val, hk_prefix⟩ : Fin rp_n'.length).cast hLen' := by
-          apply Fin.ext
-          rw [hk_cast_val]
-          rfl
-        rw [hk_o_cast]
-        exact hpw' ⟨k'.val, hk_prefix⟩
-      · -- Last case: `k'.val = rp_n'.length`. The `.get` is the appended last cell.
-        have hk_val_eq : k'.val = rp_n'.length := hk_last
-        have hk_val_eq_o : (k'.cast h_len_ext).val = rp_o'.length := by
-          -- `omega` chain: `(k'.cast h_len_ext).val = k'.val`, `k'.val = rp_n'.length`,
-          -- `rp_n'.length = rp_o'.length`.
-          have h1 := hk_cast_val
-          have h2 := hLen'
-          have h3 := hk_val_eq
-          omega
-        have h_le_n : rp_n'.length ≤ k'.val := by omega
-        have h_le_o : rp_o'.length ≤ (k'.cast h_len_ext).val := by omega
-        -- Both `(l ++ [a])[i]'proof` reduce (defeq) to `a` when `i = l.length`,
-        -- but `rw` chokes on the dependent `proof` term; `simp only` handles it
-        -- (via `@[congr]` lemmas for dependent types).
-        have h_get_n : (rp_n' ++ [(c_norm.rank (j.cast h_arity) : ℕ)]).get k' =
-            (c_norm.rank (j.cast h_arity) : ℕ) := by
-          rw [List.get_eq_getElem, List.getElem_append_right h_le_n]
-          have h_sub : k'.val - rp_n'.length = 0 := by omega
-          simp only [h_sub]
-          rfl
-        have h_get_o : (rp_o' ++ [(c_orig.rank j : ℕ)]).get (k'.cast h_len_ext) =
-            (c_orig.rank j : ℕ) := by
-          rw [List.get_eq_getElem, List.getElem_append_right h_le_o]
-          have h_sub : (k'.cast h_len_ext).val - rp_o'.length = 0 := by omega
-          simp only [h_sub]
-          rfl
-        rw [h_get_n, h_get_o]
-        exact h_rank_le j
-  -- Apply `rp_corr` to `i`.
-  obtain ⟨rp_n, rp_o, hLen, h_rn, h_ro, hpw⟩ :=
-    rp_corr (c_orig.arity - ((i : ℕ) + 1)) i (by rfl)
-  rw [h_rn, h_ro]
-  exact profileLEk_of_pointwise_le rp_n rp_o k hLen hpw
-
-/-- **Chain-restricted cross-component profileLEk.** Like `cross_component_profileLEk`
-    but the rank/parent correspondence hypotheses only need to hold for positions
+/-- **Chain-restricted cross-component profileLEk:** the rank/parent
+    correspondence hypotheses only need to hold for positions
     satisfying a predicate `P` (the chain), with `h_parent_stays` ensuring the
     recursion stays within `P`. Used by `hmono_step` ANC <k case where `ψ` (RC
     position) is only established for `<k`-rank positions. -/
@@ -1812,7 +1639,7 @@ lemma cross_component_profileLEk_chain {poolSize_o poolSize_n : ℕ}
     (each parent-hop maps to a parent-hop).  Needed so that
     `profileLT_append_diff_suffix` applies to the `<k` prefix chains of the
     RC ≥k parent case.  Strong induction on `arity - (j+1)`, mirroring
-    `cross_component_profileLEk`. -/
+    the cross-component correspondence. -/
 lemma rankProfile_length_map {poolSize_o poolSize_n : ℕ}
     (c_orig : Component Q poolSize_o) (c_norm : Component Q poolSize_n)
     (ψ : Fin c_orig.arity → Fin c_norm.arity)
@@ -1946,117 +1773,5 @@ lemma chain_split_head_le {poolSize : ℕ} (c : Component Q poolSize)
           subst hzz
           exact Nat.le_refl _
   exact main ((w : ℕ) - (z : ℕ)) z rfl hzw hz hexcl
-
-/-- **Cross-component profileLEk (hmono Gap 3: step monotonicity core).**
-    Generalization of `normalize_profile_le` to components with DIFFERENT arities,
-    using a correspondence function `ψ : Fin c_orig.arity → Fin c_norm.arity`.
-
-    If `ψ` maps positions in `c_orig` to positions in `c_norm` such that:
-    - ranks are pointwise ≤: `c_norm.rank (ψ j) ≤ c_orig.rank j`
-    - parents are preserved: `c_norm.parent (ψ j) = Option.map ψ (c_orig.parent j)`
-
-    then `profileLEk k (rankProfile c_norm (ψ p)) (rankProfile c_orig p)`.
-
-    *Proof:* Same induction as `normalize_profile_le` on `c_orig.arity - ((p : ℕ) + 1)`. -/
-lemma cross_component_profileLEk {poolSize_o poolSize_n : ℕ}
-    (c_orig : Component Q poolSize_o) (c_norm : Component Q poolSize_n)
-    (ψ : Fin c_orig.arity → Fin c_norm.arity)
-    (h_rank_le : ∀ j : Fin c_orig.arity,
-      (c_norm.rank (ψ j) : ℕ) ≤ (c_orig.rank j : ℕ))
-    (h_parent : ∀ j : Fin c_orig.arity,
-      c_norm.parent (ψ j) = Option.map ψ (c_orig.parent j))
-    (k : ℕ) (p : Fin c_orig.arity) :
-    profileLEk k (rankProfile c_norm (ψ p)) (rankProfile c_orig p) := by
-  have rp_corr :
-      ∀ (m : ℕ) (j : Fin c_orig.arity),
-        c_orig.arity - ((j : ℕ) + 1) = m →
-        ∃ (rp_n rp_o : List ℕ) (hLen : rp_n.length = rp_o.length),
-          rankProfile c_norm (ψ j) = rp_n ∧
-          rankProfile c_orig j = rp_o ∧
-          ∀ (k' : Fin rp_n.length), rp_n.get k' ≤ rp_o.get (k'.cast hLen) := by
-    intro m
-    refine Nat.strongRecOn m ?_
-    intro m' hm' j hj_eq
-    by_cases hpar_o : c_orig.parent j = none
-    · -- Root case
-      have hpar_n : c_norm.parent (ψ j) = none := by
-        rw [h_parent, hpar_o, Option.map_none]
-      have h_rn : rankProfile c_norm (ψ j) = [(c_norm.rank (ψ j) : ℕ)] :=
-        rankProfile_root c_norm hpar_n
-      have h_ro : rankProfile c_orig j = [(c_orig.rank j : ℕ)] :=
-        rankProfile_root c_orig hpar_o
-      refine ⟨[(c_norm.rank (ψ j) : ℕ)], [(c_orig.rank j : ℕ)], rfl, h_rn, h_ro, ?_⟩
-      intro k'
-      simp only [List.length_singleton, List.get_eq_getElem,
-                 List.getElem_singleton]
-      exact h_rank_le j
-    · -- Non-root: parent exists
-      have hpar_o_ne : c_orig.parent j ≠ none := hpar_o
-      obtain ⟨p_o, hpar_o_some⟩ := Option.ne_none_iff_exists.mp hpar_o_ne
-      -- hpar_o_some : some p_o = c_orig.parent j (backwards)
-      have hpar_o_eq : c_orig.parent j = some p_o := hpar_o_some.symm
-      have hpar_n : c_norm.parent (ψ j) = some (ψ p_o) := by
-        rw [h_parent, hpar_o_eq]
-        simp [Option.map]
-      have h_rn : rankProfile c_norm (ψ j) =
-          rankProfile c_norm (ψ p_o) ++ [(c_norm.rank (ψ j) : ℕ)] :=
-        rankProfile_cons_parent c_norm hpar_n
-      have h_ro : rankProfile c_orig j =
-          rankProfile c_orig p_o ++ [(c_orig.rank j : ℕ)] :=
-        rankProfile_cons_parent c_orig hpar_o_eq
-      -- Measure decreases: (j : ℕ) < (p_o : ℕ) by parent_right_of
-      have hp_right : (j : ℕ) < (p_o : ℕ) := parent_right_of c_orig hpar_o_eq
-      have hm'_par : c_orig.arity - ((p_o : ℕ) + 1) < m' := by omega
-      obtain ⟨rp_n', rp_o', hLen', h_rn', h_ro', hpw'⟩ :=
-        hm' _ hm'_par p_o rfl
-      have h_rn_eq : rankProfile c_norm (ψ j) =
-          rp_n' ++ [(c_norm.rank (ψ j) : ℕ)] := by rw [h_rn, h_rn']
-      have h_ro_eq : rankProfile c_orig j =
-          rp_o' ++ [(c_orig.rank j : ℕ)] := by rw [h_ro, h_ro']
-      have h_len_ext : (rp_n' ++ [(c_norm.rank (ψ j) : ℕ)]).length =
-                       (rp_o' ++ [(c_orig.rank j : ℕ)]).length := by
-        simp only [List.length_append, List.length_singleton]; omega
-      refine ⟨rp_n' ++ [(c_norm.rank (ψ j) : ℕ)],
-              rp_o' ++ [(c_orig.rank j : ℕ)],
-              h_len_ext, h_rn_eq, h_ro_eq, ?_⟩
-      intro k'
-      have h_n_len : (rp_n' ++ [(c_norm.rank (ψ j) : ℕ)]).length = rp_n'.length + 1 := by
-        simp [List.length_append]
-      have hk_end : k'.val ≤ rp_n'.length := by
-        have : k'.val < (rp_n' ++ [(c_norm.rank (ψ j) : ℕ)]).length := k'.isLt
-        simp only [List.length_append, List.length_singleton] at this
-        omega
-      rcases Nat.lt_or_eq_of_le hk_end with hk_prefix | hk_last
-      · have h_get_n : (rp_n' ++ [(c_norm.rank (ψ j) : ℕ)]).get k' =
-          rp_n'.get ⟨k'.val, hk_prefix⟩ := by
-          rw [List.get_eq_getElem, List.getElem_append_left hk_prefix]; rfl
-        have hk_o_lt : (k'.cast h_len_ext).val < rp_o'.length := by
-          have : (k'.cast h_len_ext).val = k'.val := rfl
-          rw [this]; omega
-        have h_get_o : (rp_o' ++ [(c_orig.rank j : ℕ)]).get (k'.cast h_len_ext) =
-            rp_o'.get ⟨(k'.cast h_len_ext).val, hk_o_lt⟩ := by
-          rw [List.get_eq_getElem, List.getElem_append_left hk_o_lt]; rfl
-        rw [h_get_n, h_get_o]
-        have hk_o_cast : ⟨(k'.cast h_len_ext).val, hk_o_lt⟩ =
-            (⟨k'.val, hk_prefix⟩ : Fin rp_n'.length).cast hLen' := by
-          apply Fin.ext; rfl
-        rw [hk_o_cast]; exact hpw' ⟨k'.val, hk_prefix⟩
-      · have h_get_n : (rp_n' ++ [(c_norm.rank (ψ j) : ℕ)]).get k' =
-          (c_norm.rank (ψ j) : ℕ) := by
-          rw [List.get_eq_getElem, List.getElem_append_right (by omega)]
-          simp
-        have hk_o_ge : rp_o'.length ≤ (k'.cast h_len_ext).val := by
-          have : (k'.cast h_len_ext).val = k'.val := rfl
-          rw [this]; omega
-        have h_get_o : (rp_o' ++ [(c_orig.rank j : ℕ)]).get (k'.cast h_len_ext) =
-            (c_orig.rank j : ℕ) := by
-          rw [List.get_eq_getElem, List.getElem_append_right hk_o_ge]
-          simp
-        rw [h_get_n, h_get_o]
-        exact h_rank_le j
-  obtain ⟨rp_n, rp_o, hLen, h_rn, h_ro, hpw⟩ :=
-    rp_corr (c_orig.arity - ((p : ℕ) + 1)) p (by rfl)
-  rw [h_rn, h_ro]
-  exact profileLEk_of_pointwise_le rp_n rp_o k hLen hpw
 
 end LeanNbadet.Determinize.Soundness

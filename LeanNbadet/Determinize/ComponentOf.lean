@@ -204,21 +204,6 @@ lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
   intro i
   exact normalize_keeps_nonempty _ h_mg _ (List.get_mem _ i)
 
-/-! ## Initial state (det:445–446) -/
-
-def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :
-    Component Q 1 :=
-  { arity := 1
-    arity_pos := Nat.zero_lt_one
-    sets := fun _ => startSet
-    rank := fun _ => ⟨0, Nat.zero_lt_one⟩
-    rank_injective := by
-      intro i j h
-      simp only at h
-      exact Subsingleton.elim i j
-    disjoint := by intro i j h; exact absurd (Subsingleton.elim i j) h
-    nonempty := fun _ => hne }
-
 /-! ### Pipeline invariants: priority parity (det:428–429) -/
 
 /-- The priority is even iff the dominating rank is in the green set
@@ -570,31 +555,15 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     (prune (step nba c x)).domRank ≤ poolSize + c.arity ∨
       (prune (step nba c x)).domRank = 2 * Fintype.card Q + 1 := by
-  set ps := step nba c x with hps
-  have hpool_pos : 1 ≤ poolSize := by
-    have := (c.rank ⟨0, c.arity_pos⟩).isLt
-    omega
-  rw [prune_domRank']
-  by_cases hnil : pruneA ps = []
-  · rw [hnil]
+  by_cases hnil : pruneA (step nba c x) = []
+  · rw [prune_domRank', hnil]
     exact Or.inr rfl
-  · obtain ⟨a, ta, hA⟩ : ∃ a ta, pruneA ps = a :: ta := by
-      cases h : pruneA ps with
-      | nil => exact absurd h hnil
-      | cons a ta => exact ⟨a, ta, rfl⟩
-    have hmin_mem : (pruneA ps).minD (2 * Fintype.card Q + 1) ∈ pruneA ps := by
-      rw [hA]; exact List.minD_mem ta
-    have hbound : ∀ v ∈ pruneA ps, v < poolSize + c.arity := by
-      intro v hv
-      rcases List.mem_append.mp hv with hG_v | hR_v
-      · rw [pruneG, List.mem_filter] at hG_v
-        have hhat := ranksAtEmpty_mem_imgAlphaHat ps v (of_decide_eq_true hG_v.2)
-        obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
-        rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-      · rw [pruneR, List.mem_filter] at hR_v
-        obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hR_v.1
-        rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-    exact Or.inl (le_of_lt (hbound _ hmin_mem))
+  · left
+    have hmem : (pruneA (step nba c x)).minD (2 * Fintype.card Q + 1) ∈
+        pruneA (step nba c x) := minD_mem_of_ne_nil hnil
+    have hgr := (mem_pruneA (step nba c x) _).mp hmem
+    rw [prune_domRank']
+    exact le_of_lt (active_rank_lt_step nba c x _ hgr)
 
 end classical
 

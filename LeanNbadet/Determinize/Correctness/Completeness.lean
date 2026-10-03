@@ -1918,26 +1918,7 @@ lemma rankIdx_succ_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
         (fun e : PreEntry Q => e.r < k)).length = k :=
     merged_lt_k_count_eq sp hk_le hdist h_all
-  have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
-      (hb : b < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
-      a ≠ b →
-      (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[a]'ha).r
-        ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[b]'hb).r := by
-    intro a b ha hb hab
-    have hpair := List.pairwise_iff_getElem.mp
-      (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
-    rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
-    · have := hpair a b (by rw [List.length_map]; exact ha)
-        (by rw [List.length_map]; exact hb) hlt
-      rwa [List.getElem_map, List.getElem_map] at this
-    · have := hpair b a (by rw [List.length_map]; exact hb)
-        (by rw [List.length_map]; exact ha) hgt
-      rw [List.getElem_map, List.getElem_map] at this
-      exact fun hc => this hc.symm
+  have h_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup sp hdist)
   have hgK_lt : (sp.grp kS)
       < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
           (identityMergeStrategy Q) hposN).arity := by
@@ -2060,26 +2041,7 @@ lemma right_core [Fintype Q] (nba : NA.Buchi Q Symbol)
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
         (fun e : PreEntry Q => e.r < k)).length = k :=
     merged_lt_k_count_eq sp hk_le hdist h_all
-  have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
-      (hb : b < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
-      a ≠ b →
-      (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[a]'ha).r
-        ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[b]'hb).r := by
-    intro a b ha hb hab
-    have hpair := List.pairwise_iff_getElem.mp
-      (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
-    rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
-    · have := hpair a b (by rw [List.length_map]; exact ha)
-        (by rw [List.length_map]; exact hb) hlt
-      rwa [List.getElem_map, List.getElem_map] at this
-    · have := hpair b a (by rw [List.length_map]; exact hb)
-        (by rw [List.length_map]; exact ha) hgt
-      rw [List.getElem_map, List.getElem_map] at this
-      exact fun hc => this hc.symm
+  have h_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup sp hdist)
   have hgK_lt : (sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩)
       < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
           (identityMergeStrategy Q) hposN).arity := by
@@ -2327,26 +2289,7 @@ lemma bad_step [Fintype Q] (nba : NA.Buchi Q Symbol)
       nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
         ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩ hgrp_lt
     rw [hcomp_rank]
-    have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
-          (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
-        (hb : b < (mergeSlice
-          (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
-        a ≠ b →
-        (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-          sp))[a]'ha).r
-          ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-          sp))[b]'hb).r := by
-      intro a b ha hb hab
-      have hpair := List.pairwise_iff_getElem.mp
-        (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
-      rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
-      · have := hpair a b (by rw [List.length_map]; exact ha)
-          (by rw [List.length_map]; exact hb) hlt
-        rwa [List.getElem_map, List.getElem_map] at this
-      · have := hpair b a (by rw [List.length_map]; exact hb)
-          (by rw [List.length_map]; exact ha) hgt
-        rw [List.getElem_map, List.getElem_map] at this
-        exact fun hc => this hc.symm
+    have h_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup sp hdist)
     rw [List.get_eq_getElem]
     rw [normalize_dense_rank_eq_count (mergeSlice
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp) h_inj
@@ -2373,22 +2316,32 @@ lemma bad_step [Fintype Q] (nba : NA.Buchi Q Symbol)
             (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)
       exact ⟨hqΔ, hqj''⟩))
 
-/-- Reachability along unmarked run-DAG edges with dense ranks below `k`
-    (the bad path's prefixes). -/
-inductive BadReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+/-- Reachability along unmarked run-DAG edges, where the level-`s` position
+    must satisfy the predicate `P s`.  `BadReach` instantiates `P` with the
+    dense-rank bound `< k`, `UReach` with `True`. -/
+inductive Reach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k t j₀ : ℕ) : ℕ → ℕ → Prop
+    (w : Cslib.ωSequence Symbol) (t j₀ : ℕ)
+    (P : (s : ℕ) → Fin (pipeSeq nba hne htotal w (t + s)).comp.arity → Prop) :
+    ℕ → ℕ → Prop
   | zero (hb : j₀ < (pipeSeq nba hne htotal w t).comp.arity)
-      (hr : ((pipeSeq nba hne htotal w t).comp.rank ⟨j₀, hb⟩ : ℕ) < k) :
-      BadReach nba hne htotal w k t j₀ 0 j₀
-  | step {s j j'} (h : BadReach nba hne htotal w k t j₀ s j)
+      (hr : P 0 ⟨j₀, hb⟩) :
+      Reach nba hne htotal w t j₀ P 0 j₀
+  | step {s j j'} (h : Reach nba hne htotal w t j₀ P s j)
       (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
-      (hr : ((pipeSeq nba hne htotal w (t + s)).comp.rank ⟨j, hb⟩ : ℕ) < k)
+      (hr : P s ⟨j, hb⟩)
       (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity)
-      (hr' : ((pipeSeq nba hne htotal w (t + (s + 1))).comp.rank ⟨j', hb'⟩ : ℕ) < k)
+      (hr' : P (s + 1) ⟨j', hb'⟩)
       (hedge : dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩)
       (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
-      BadReach nba hne htotal w k t j₀ (s + 1) j'
+      Reach nba hne htotal w t j₀ P (s + 1) j'
+
+/-- Bad-path prefixes: every position's dense rank is `< k`. -/
+abbrev BadReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (k t j₀ : ℕ) : ℕ → ℕ → Prop :=
+  Reach nba hne htotal w t j₀
+    (fun s i => ((pipeSeq nba hne htotal w (t + s)).comp.rank i : ℕ) < k)
 
 /-- The relation between consecutive positions of an unmarked path
     (shared by the `BadReach` and `UReach` families). -/
@@ -2890,26 +2843,7 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
         (fun e : PreEntry Q => e.r < k)).length = k :=
     merged_lt_k_count_eq sp hk_le hdist h_all
-  have h_inj : ∀ (a b : ℕ) (ha : a < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length)
-      (hb : b < (mergeSlice
-        (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).length),
-      a ≠ b →
-      (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[a]'ha).r
-        ≠ (((mergeSlice (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice
-        sp))[b]'hb).r := by
-    intro a b ha hb hab
-    have hpair := List.pairwise_iff_getElem.mp
-      (List.nodup_iff_pairwise_ne.mp (mergeSlice_ranks_nodup sp hdist))
-    rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
-    · have := hpair a b (by rw [List.length_map]; exact ha)
-        (by rw [List.length_map]; exact hb) hlt
-      rwa [List.getElem_map, List.getElem_map] at this
-    · have := hpair b a (by rw [List.length_map]; exact hb)
-        (by rw [List.length_map]; exact ha) hgt
-      rw [List.getElem_map, List.getElem_map] at this
-      exact fun hc => this hc.symm
+  have h_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup sp hdist)
   have hcomp_rank : (((pipeSeq nba hne htotal w (t + 1)).comp.rank
       (⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
         hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)) : ℕ) = k := by
@@ -3157,19 +3091,12 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact not_badFrom_of_rank_eq_k nba hne htotal w R (by omega)
       (⟨p 1, hp 1⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) hp1_rank htail
 
-/-- Reachability along unmarked run-DAG edges (no rank condition — the
-    prefix tree of an unmarked run-DAG path). -/
-inductive UReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+/-- Unmarked run-DAG reachability with no rank condition (`Reach` with the
+    trivial predicate; the prefix tree of an unmarked run-DAG path). -/
+abbrev UReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (t j₀ : ℕ) : ℕ → ℕ → Prop
-  | zero (hb : j₀ < (pipeSeq nba hne htotal w t).comp.arity) :
-      UReach nba hne htotal w t j₀ 0 j₀
-  | step {s j j'} (h : UReach nba hne htotal w t j₀ s j)
-      (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
-      (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity)
-      (hedge : dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩)
-      (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
-      UReach nba hne htotal w t j₀ (s + 1) j'
+    (w : Cslib.ωSequence Symbol) (t j₀ : ℕ) : ℕ → ℕ → Prop :=
+  Reach nba hne htotal w t j₀ (fun _ _ => True)
 
 lemma UReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
@@ -3178,8 +3105,8 @@ lemma UReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (h : UReach nba hne htotal w t j₀ s j) :
     j < (pipeSeq nba hne htotal w (t + s)).comp.arity := by
   induction h with
-  | zero hb => exact hb
-  | step h hb hb' hedge hnm ih => exact hb'
+  | zero hb _ => exact hb
+  | step h hb _ hb' _ hedge hnm ih => exact hb'
 
 lemma UReach.start [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
@@ -3188,7 +3115,7 @@ lemma UReach.start [Fintype Q] (nba : NA.Buchi Q Symbol)
     (h : UReach nba hne htotal w t j₀ 0 j) :
     j = j₀ := by
   cases h with
-  | zero hb => rfl
+  | zero hb _ => rfl
 
 /-- A finite unmarked run-DAG path of length `S` from level `i`. -/
 def UnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
@@ -3226,11 +3153,11 @@ theorem unmarked_length_bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hbuild : ∀ s' ≤ s, UReach nba hne htotal w i (p 0) s' (p s') := by
       intro s'
       induction s' with
-      | zero => intro _; exact .zero (hp 0 (by omega))
+      | zero => intro _; exact .zero (hp 0 (by omega)) trivial
       | succ s' ih =>
         intro hs'
-        exact .step (ih (by omega)) (hp s' (by omega)) (hp (s' + 1) (by omega))
-          (heds s' (by omega)) (hnms s' (by omega))
+        exact .step (ih (by omega)) (hp s' (by omega)) trivial (hp (s' + 1) (by omega))
+          trivial (heds s' (by omega)) (hnms s' (by omega))
     exact ⟨p s, p 0, hp0r, hp0l, hbuild s le_rfl⟩
   have hSfin : ∀ s, (S s).Finite := by
     intro s
@@ -3242,7 +3169,7 @@ theorem unmarked_length_bound [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hR : ∀ s j', j' ∈ S (s + 1) → ∃ j ∈ S s, BadRel nba hne htotal w i s j j' := by
     rintro s j' ⟨j₀, hj₀r, hj₀l, hreach⟩
     cases hreach with
-    | step h hb hb' hedge hnm =>
+    | step h hb _ hb' _ hedge hnm =>
       exact ⟨_, ⟨j₀, hj₀r, hj₀l, h⟩, hb, hb', hedge, hnm⟩
   obtain ⟨f, hfS, hfR⟩ := konig_finite S (BadRel nba hne htotal w i) hS hSfin hR
   -- the chain is an infinite unmarked path starting in the interval
@@ -3744,12 +3671,6 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
   have sg_bdry0 : sg 0 (ts 0) = sg 1 (ts 0) := by
     rw [sg_zero, sg_succ 0 (ts 0), show ts 0 - ts 0 = 0 from by omega, hsegFun_0 0, hts0,
       hseg0_len]
-  have sg_bdry : ∀ j, sg (j + 1) (ts (j + 1)) = sg (j + 2) (ts (j + 1)) := by
-    intro j
-    rw [sg_succ j (ts (j + 1)), sg_succ (j + 1) (ts (j + 1))]
-    rw [show ts (j + 1) - ts j = ckLen nba hne htotal w R (ts j) (hts_ge j) (hts_one j) from by
-      have := hts_succ j; omega]
-    rw [hsegFun_len j, show ts (j + 1) - ts (j + 1) = 0 from by omega, hsegFun_0 (j + 1)]
   have hts_mono_le : ∀ i j, i ≤ j → ts i ≤ ts j := by
     intro i j hij
     induction hij with
@@ -3796,9 +3717,6 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [show ts (j' + 1) - ts j' = ckLen nba hne htotal w R (ts j') (hts_ge j') (hts_one j')
         from by have := hts_succ j'; omega]
       rw [hsegFun_len j', show ts (j' + 1) - ts (j' + 1) = 0 from by omega, hsegFun_0 (j' + 1)]
-  have sg_bdry_at0 : sg 0 (ts 0) = sg 1 (ts 0) := by
-    rw [sg_zero, sg_succ 0 (ts 0), show ts 0 - ts 0 = 0 from by omega, hsegFun_0 0, hts0,
-      hseg0_len]
   let run : ℕ → Q := fun n => sg (segIdx n) n
   have hrun0 : run 0 = segFun0 0 := by
     have hidx0 : segIdx 0 = 0 := by
@@ -3850,7 +3768,7 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
       · rw [h0] at hjeq hidx1
         have hs := sg_exec 0 (ts 0) le_rfl (hts_mono 0)
         rw [show run n = sg (segIdx n) n from rfl, ← hm, h0,
-          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq, sg_bdry_at0]
+          show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq, sg_bdry0]
         exact hs
       · have hpos : 1 ≤ m := by
           by_contra hcon

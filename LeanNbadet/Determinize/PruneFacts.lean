@@ -90,94 +90,6 @@ lemma prune_keeps_nonempty (ps : PreSlice Q) [Fintype Q]
     (fun _ h => by simp at h)
     e he
 
-/-- **B1 helper: Non-empty entry survives prune with same set.**
-    
-    If an entry `e` is in the pre-slice and `e.s` is non-empty, then there
-    exists an entry in the pruned slice with the SAME set (only the rank may
-    change due to consolidation).
-    
-    *Thesis meaning (det:410–414):* `prune` drops EMPTY entries but preserves
-    the `.s` field of non-empty entries. The rank consolidation (`min` over
-    trailing empties) only affects `.r`, not `.s`. -/
-lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (he : e ∈ ps) (hne : e.s.Nonempty) :
-    ∃ e' ∈ (prune ps).slice, e'.s = e.s := by
-  -- Helper: pruneWalk preserves elements already in acc.sliceRev
-  have h_preserve : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-      (ac : PruneWalkResult Q) (x : PreEntry Q),
-      x ∈ ac.sliceRev → x ∈ (pruneWalk l held tr ac).sliceRev :=
-    fun l held tr ac x hx => sliceRev_subset_pruneWalk l held tr ac hx
-  -- Helper: held non-empty entries are emitted
-  have h_held : ∀ (l : PreSlice Q) (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q),
-      h.s.Nonempty → ∃ e' ∈ (pruneWalk l (some h) tr ac).sliceRev, e'.s = h.s := by
-    intro l h tr ac hne
-    induction l generalizing h tr ac with
-    | nil =>
-      simp only [pruneWalk]
-      refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, rfl⟩
-      exact List.mem_cons_self
-    | cons hd tl ih =>
-      simp only [pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
-        refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, rfl⟩
-        exact h_preserve tl (some hd) []
-          { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
-                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
-          ⟨h.s, (h.r :: tr).minD h.r⟩ (by exact List.mem_cons_self)
-      · simp only [↓if_neg hhd]
-        let ac' := { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
-        exact ih h (hd.r :: tr) ac' hne
-  
-  -- Main: any non-empty entry in ps is emitted
-  have h_main : ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ) (ac : PruneWalkResult Q) (t : PreEntry Q),
-      t ∈ ps → t.s.Nonempty → ∃ e' ∈ (pruneWalk ps held tr ac).sliceRev, e'.s = t.s := by
-    intro ps
-    induction ps with
-    | nil =>
-      intro held tr ac t ht hne
-      simp at ht
-    | cons hd tl ih =>
-      intro held tr ac t ht hne
-      simp only [List.mem_cons] at ht
-      rcases ht with (rfl | htl)
-      · -- t = hd, so hd is now t
-        simp only [pruneWalk]
-        by_cases hhd : t.s.Nonempty
-        · simp only [↓if_pos hhd]
-          cases held with
-          | none =>
-            exact h_held tl t [] { ac with imgAlphaHat := t.r :: ac.imgAlphaHat } hne
-          | some h =>
-            let ac' := { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := t.r :: ac.imgAlphaHat }
-            exact h_held tl t [] ac' hhd
-        · contradiction
-      · -- t ∈ tl
-        simp only [pruneWalk]
-        by_cases hhd : hd.s.Nonempty
-        · simp only [↓if_pos hhd]
-          cases held with
-          | none =>
-            let ac' := { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
-            exact ih (some hd) [] ac' t htl hne
-          | some h =>
-            let ac' := { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
-            exact ih (some hd) [] ac' t htl hne
-        · simp only [↓if_neg hhd]
-          let ac' := { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
-          exact ih held (hd.r :: tr) ac' t htl hne
-  
-  -- Apply to our case
-  have : ∃ e' ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev, e'.s = e.s :=
-    h_main ps none [] ⟨[], [], []⟩ e he hne
-  obtain ⟨e', he', he'_eq⟩ := this
-  refine ⟨e', ?_, he'_eq⟩
-  simp only [prune]
-  rw [List.mem_reverse]
-  exact he'
-
 /-- **B1 helper (strengthened): Non-empty entry survives prune with same set
     AND rank `≤` the original rank.**
 
@@ -267,6 +179,22 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
   rw [List.mem_reverse]
   exact he'
 
+/-- **B1 helper: Non-empty entry survives prune with same set.**
+    
+    If an entry `e` is in the pre-slice and `e.s` is non-empty, then there
+    exists an entry in the pruned slice with the SAME set (only the rank may
+    change due to consolidation).
+    
+    *Thesis meaning (det:410–414):* `prune` drops EMPTY entries but preserves
+    the `.s` field of non-empty entries. The rank consolidation (`min` over
+    trailing empties) only affects `.r`, not `.s`. -/
+lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
+    [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (he : e ∈ ps) (hne : e.s.Nonempty) :
+    ∃ e' ∈ (prune ps).slice, e'.s = e.s := by
+  obtain ⟨e', hm, hs, _⟩ := nonempty_entry_survives_prune_rank_le ps e he hne
+  exact ⟨e', hm, hs⟩
 /-- **Absorber bound (consolidation floor over an absorbed empty):** if the
     non-empty entry `h` sits at position `i`, the empty entry `e` at position
     `j > i`, and every entry strictly between them is empty, then `e` falls
@@ -2028,48 +1956,8 @@ lemma pruneWalk_s_rev_reverse_eq_append (l : PreSlice Q)
     ((pruneWalk l held tr ac).sliceRev.reverse.map (·.s))
       = ac.sliceRev.reverse.map (·.s)
         ++ (held.toList.map (·.s))
-        ++ (l.filter (·.s.Nonempty)).map (·.s) := by
-  induction l generalizing held tr ac with
-  | nil =>
-    simp only [pruneWalk]
-    cases held with
-    | none => simp
-    | some h =>
-      show (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev).reverse.map (·.s) = _
-      rw [List.reverse_cons, List.map_append]
-      simp [Option.toList_some]
-  | cons e rest ih =>
-    by_cases he : e.s.Nonempty
-    · have hhe : decide e.s.Nonempty = true := decide_eq_true_iff.mpr he
-      have hfilter : (e :: rest).filter (·.s.Nonempty) = e :: rest.filter (·.s.Nonempty) := by
-        simp only [List.filter_cons, hhe, if_true]
-      cases held with
-      | none =>
-        have h1 := ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
-        have hw : pruneWalk (e :: rest) none tr ac
-            = pruneWalk rest (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat } := by
-          simp only [pruneWalk]
-          rw [if_pos he]
-        rw [hw, h1, hfilter]
-        simp [Option.toList_none]
-      | some h =>
-        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
-        have hw : pruneWalk (e :: rest) (some h) tr ac
-            = pruneWalk rest (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat } := by
-          simp only [pruneWalk]
-          rw [if_pos he]
-        rw [hw, h1, hfilter, List.reverse_cons, List.map_append]
-        simp [Option.toList_some, List.append_assoc]
-    · have hhe : decide e.s.Nonempty = false := decide_eq_false_iff_not.mpr he
-      have hfilter : (e :: rest).filter (·.s.Nonempty) = rest.filter (·.s.Nonempty) := by
-        simp only [List.filter_cons, hhe, if_neg (show ¬ (false = true) from Bool.false_ne_true)]
-      have hw : pruneWalk (e :: rest) held tr ac
-          = pruneWalk rest held (e.r :: tr)
-            { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat } := by
-        simp only [pruneWalk]
-        rw [if_neg he]
-      rw [hw, ih held (e.r :: tr) _, hfilter]
-
+        ++ (l.filter (·.s.Nonempty)).map (·.s) :=
+  (pruneWalk_sets_spec l held tr ac).trans (List.append_assoc _ _ _).symm
 /-- **The pruned slice's `.s` sequence is the filtered input's `.s` sequence:**
     every non-empty entry survives, in order. -/
 lemma prune_slice_map_s_eq_filter_nonempty (ps : PreSlice Q)
