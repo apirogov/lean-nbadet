@@ -517,11 +517,13 @@ Completeness 4064→3864, Normalize 2582→2149, PruneFacts 2737→2502, Hpsi
 
 - **P0, P1: DONE.** 0 warnings, all recorded dedups implemented.
 - **P2: WP-R family done** (σ 105, case2 96, tail 161, res 585,
-  σ_lt_pool 464 — the last two are linear chains, documented); the other
-  >200-line declarations are open (poolSize_ge_k_eventuallyσ 455,
-  step_profile_monoσ 422, StepCtx's five 250–326, Hpsi's three 227–262,
-  profileLT_rank 229, pruneWalk_union_backward 217, soundnessσ 246,
-  exists_accepting_run 242) plus the 120–200 review band.
+  σ_lt_pool 453 — the last two are linear chains, documented).  Also done:
+  `profileLT_rank` 229 → 136 (`foldl_lex_mono` extracted), `soundnessσ`
+  246 → 165 (`soundness_green_pre` 125 extracted).  Open >200:
+  poolSize_ge_k_eventuallyσ 446, step_profile_monoσ 422, StepCtx's five
+  (330/318/258/258/231), hpsiσ_parent 262, hpsiσ_rankProfile_eq 242,
+  exists_accepting_run 233, pruneWalk_union_backward 217; plus the 120–200
+  review band.
 - **P3: OPEN** (file splits): after the sweep the >2k files are Soundness
   5664, Completeness 3864, StepCtx 2908, ProfileTheory 2422, PruneFacts
   2502, Normalize 2149; target trees in the audit table.
