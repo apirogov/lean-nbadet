@@ -452,12 +452,13 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
   now abbreviations (removed two near-identical inductives)
 - [x] 4 inline `h_inj` blocks → `ranks_injective_of_map_nodup` (~100)
 - [x] dead `sg_bdry`/`sg_bdry_at0` locals removed (~13)
-- [ ] Soundness `h_inj` site (4811) via `ranks_injective_of_map_nodup`
-- [ ] `hunique` in `step3_4_combinedσ` via `step_rank_eq_of_set_eq` (~55)
+- [x] Soundness inline `h_inj` sites (the hand-rolled ones were already
+  replaced by `ranks_injective_of_map_nodup` during the WP-R extraction)
+- [x] `hunique` in `step3_4_combinedσ` via `step_rank_eq_of_set_eq` (~55)
 - [ ] `macroTransition_rank_eq_normalize_getElem` helper for the
   `h2c`/`h3c` triads (5-6 sites, ~100; medium)
 - [ ] `nextComp_rank_kSlot_eq_k` extraction (~60-90; medium)
-- [ ] `idxOf_eq_some_of_mem` in MacroState (3 sites, ~30)
+- [x] `idxOf_eq_some_of_mem` in MacroState (3 sites, ~30)
 - [ ] `hsame2` in the two k-never-red lemmas via
   `prune_slice_pos_eq_of_set_eq`/`_of_mem` (~25)
 - [ ] `leftBound_eq_some_spec` shared destructuring (~15)

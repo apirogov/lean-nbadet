@@ -1282,55 +1282,12 @@ lemma step3_4_combinedσ
       have h_lt_orig : e_surv.r ≠ (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by omega
       have hunique : ∀ e' ∈ step_j,
           e'.s = leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) →
-          e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by
-        intro e' he' hs'
-        have h_mem : e' ∈ step nba (macroStateSeqσ nba σs ms0 w htrans j).comp (w j) := he'
-        simp only [step, List.mem_flatMap] at h_mem
-        obtain ⟨n, hn_mem, hn_in⟩ := h_mem
-        have hn_val : n < (macroStateSeqσ nba σs ms0 w htrans j).comp.arity := List.mem_range.mp hn_mem
-        rw [dif_pos hn_val] at hn_in
-        simp only [List.mem_cons] at hn_in
-        rcases hn_in with heq1 | heq2
-        · let n_fin : Fin (macroStateSeqσ nba σs ms0 w htrans j).comp.arity := ⟨n, hn_val⟩
-          have hs_eq : leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j) =
-              leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) := by
-            have : e'.s = _ := hs'; rw [heq1] at this; exact this
-          by_cases hnm : (n : ℕ) = (m : ℕ)
-          · have : e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + n := by rw [heq1]
-            omega
-          · exfalso
-            have hne : n_fin ≠ m := by
-              intro h; apply hnm; have := Fin.val_inj.mpr h; exact this
-            have h_disj : Disjoint
-                (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j))
-                (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) := by
-              have hrs : Disjoint
-                  (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j))
-                  (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) :=
-                reducedSucc_disjoint nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin m (w j) hne
-              exact Set.disjoint_of_subset
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j)) nba.accept)
-                (@Set.inter_subset_left _ (reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) nba.accept)
-                hrs
-            have h_nonempty : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)).Nonempty :=
-              h_leftChild_nonempty
-            rw [← hs_eq] at h_nonempty
-            exact absurd h_nonempty (by
-              have h_inter : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp n_fin (w j)) ∩
-                     (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)) = ∅ :=
-                Set.disjoint_iff_inter_eq_empty.mp h_disj
-              rw [← hs_eq, Set.inter_self] at h_inter
-              exact (Set.not_nonempty_iff_eq_empty.mpr h_inter))
-        · rcases heq2 with heq2' | hempty
-          · exfalso
-            have h_rc_subset : e'.s ⊆ (nba.accept : Set Q)ᶜ := by
-              rw [heq2']; intro q hq; exact hq.2
-            have h_lc_subset : e'.s ⊆ (nba.accept : Set Q) := by
-              rw [hs']; intro q hq; exact hq.2
-            have h_ne : e'.s.Nonempty := by rw [hs']; exact h_leftChild_nonempty
-            obtain ⟨q, hq⟩ := h_ne
-            exact absurd (h_lc_subset hq) (h_rc_subset hq)
-          · exact absurd hempty (by simp)
+          e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) :=
+        fun e' he' hs' => step_rank_eq_of_set_eq nba
+          (macroStateSeqσ nba σs ms0 w htrans j).comp (w j)
+          ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
+           (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩
+          e' h_step_mem he' hs' h_leftChild_nonempty
       have h_in_empty := consolidated_lt_original_in_ranksAtEmpty step_j
         ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
          (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩
@@ -3301,19 +3258,8 @@ private lemma k_never_red_survivor_gt
     rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
     obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
     have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
-        (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
-      show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-          acceptingRun nba w haccept (i + 1)
-            ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j
-          then some (Classical.choose h) else none) = some pos_i1
-      have hwit : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-          acceptingRun nba w haccept (i + 1)
-            ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j :=
-        ⟨pos_i1, h_rho_i1⟩
-      rw [dif_pos hwit]
-      apply congrArg
-      exact (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
-        (Classical.choose_spec hwit) h_rho_i1
+        (acceptingRun nba w haccept (i + 1)) = some pos_i1 :=
+      (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_eq_some_of_mem h_rho_i1
     -- pos_i1 IS the merged slot's position (both hold ρ(i+1))
     have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
       h_rho_merged h_rho_i1
@@ -4837,19 +4783,8 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Fact (3): mᵢ₊₁ ≤ new-rank(σ) — the boundary rank is at most
   -- the profile's last element, which is the rank at σ.
   have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
-      (acceptingRun nba w haccept (i + 1)) = some pos_i1 := by
-    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-        acceptingRun nba w haccept (i + 1)
-          ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j
-        then some (Classical.choose h) else none) = some pos_i1
-    have hwit : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity,
-        acceptingRun nba w haccept (i + 1)
-          ∈ (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.sets j :=
-      ⟨pos_i1, h_rho_i1⟩
-    rw [dif_pos hwit]
-    apply congrArg
-    exact (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
-      (Classical.choose_spec hwit) h_rho_i1
+      (acceptingRun nba w haccept (i + 1)) = some pos_i1 :=
+    (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_eq_some_of_mem h_rho_i1
   have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
       = rankProfile (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp pos_i1 := by
     unfold profileAtσ rankProfileOf
@@ -5481,17 +5416,8 @@ theorem poolSize_ge_k_eventuallyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hidx_lc : (macroStateSeqσ nba σs ms0 w htrans (j + 1)).comp.idxOf
         (acceptingRun nba w haccept (j + 1))
         = some ⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans j).comp
-          (w j) σs hne_j).grp ⟨u_lc, hu_lc_len⟩, hu_lcσ_ar⟩ := by
-      have h_ex : ∃ i, (acceptingRun nba w haccept) (j + 1)
-          ∈ (macroStateSeqσ nba σs ms0 w htrans (j + 1)).comp.sets i :=
-        ⟨⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans j).comp
-          (w j) σs hne_j).grp ⟨u_lc, hu_lc_len⟩, hu_lcσ_ar⟩, hmem_lc⟩
-      have h_choose : Classical.choose h_ex =
-          ⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans j).comp
           (w j) σs hne_j).grp ⟨u_lc, hu_lc_len⟩, hu_lcσ_ar⟩ :=
-        (macroStateSeqσ nba σs ms0 w htrans (j + 1)).comp.idxOf_unique
-          (Classical.choose_spec h_ex) hmem_lc
-      rw [Component.idxOf, dif_pos h_ex, h_choose]
+      (macroStateSeqσ nba σs ms0 w htrans (j + 1)).comp.idxOf_eq_some_of_mem hmem_lc
     have h_at_j1 : profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)
         = rankProfile (macroStateSeqσ nba σs ms0 w htrans (j + 1)).comp
           ⟨(stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans j).comp

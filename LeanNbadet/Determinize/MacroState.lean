@@ -120,6 +120,16 @@ lemma idxOf_unique {q : Q} {i j : Fin c.arity}
   by_contra hne
   exact (Set.disjoint_left.mp (c.disjoint i j hne) hi) hj
 
+/-- The index of a member is its position (`idxOf` chooses an existing
+    position; disjointness makes it unique). -/
+lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
+    c.idxOf q = some j := by
+  show (if h' : ∃ i : Fin c.arity, q ∈ c.sets i
+        then some (Classical.choose h') else none) = some j
+  rw [dif_pos ⟨j, h⟩]
+  have hs := Classical.choose_spec (show ∃ i : Fin c.arity, q ∈ c.sets i from ⟨j, h⟩)
+  exact congrArg some (c.idxOf_unique hs h)
+
 /-- The arity of a component is at most `|Q|` (non-empty disjoint sets
     partition a subset of Q, so there are at most `|Q|` of them).
 
