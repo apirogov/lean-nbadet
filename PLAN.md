@@ -516,6 +516,35 @@ Total source: 31758 → 27207 lines across the hygiene effort so far
 Completeness 4064→3864, Normalize 2582→2149, PruneFacts 2737→2502, Hpsi
 1930→1821, …).
 
+### Cleanup status (Oct 2, end of session)
+
+- **P0, P1: DONE.** 0 warnings, all recorded dedups implemented.
+- **P2: WP-R family done** (σ 105, case2 96, tail 161, res 585,
+  σ_lt_pool 464 — the last two are linear chains, documented); the other
+  >200-line declarations are open (poolSize_ge_k_eventuallyσ 455,
+  step_profile_monoσ 422, StepCtx's five 250–326, Hpsi's three 227–262,
+  profileLT_rank 229, pruneWalk_union_backward 217, soundnessσ 246,
+  exists_accepting_run 242) plus the 120–200 review band.
+- **P3: OPEN** (file splits): after the sweep the >2k files are Soundness
+  5664, Completeness 3864, StepCtx 2908, ProfileTheory 2422, PruneFacts
+  2502, Normalize 2149; target trees in the audit table.
+- **P4: DONE** (dead-code sweep above, ~50 lemmas; 31758 → 27207 lines).
+- **P5: OPEN** (R4 docs sweep + final certification): module headers with
+  `## Contents` + thesis maps, Lean-only notes, no narration; size report.
+- **Semantic-review checklist: partially done** (see the checkboxes above);
+  remaining open items are the Hpsi/StepCtx focused batch (generic
+  parent-transport core, `hrk` from `hpsiσ_trans_lt_k`, unreferenced
+  identity pipelines, RC-survivor helper, ψ order-reflection helper,
+  `merged_normalize_rank_le_of_group_le`), the Pipeline items
+  (`prune_absorb_empty_rank_le`, `rc_survives_position` dedup, Normalize
+  tie/count helpers), the Exec/Packaging items (`prune_step_result_bridge`,
+  safra field helpers, transition-bridge identity derivation), and the
+  Soundness/Completeness items (`macroTransition_rank_eq_normalize_getElem`,
+  `nextComp_rank_kSlot_eq_k`, `hsame2`, `leftBound_eq_some_spec`,
+  `regime_of_witness` `hpar`, König skeleton).
+- **WP-EX (g) tail: OPEN** (feature): `StrategyCorr maxCollapseEMergeStrategy
+  (maxCollapseStrategy Q)` — the last concrete non-identity instance.
+
 ### Other
 
 - 5 `maxHeartbeats` pragmas: `Soundness:734,761,762,5361`, `Hpsi:1214` —
