@@ -4084,20 +4084,9 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
           (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
           hstep_disj
         obtain ⟨nE2, hnE2, hnE2_eq⟩ := List.mem_iff_getElem.mp he_s2_mem
-        have hsame2 : nE2 = n_s := by
-          by_contra hne_slots
-          have hs2 : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-              (w i))).slice[nE2]'hnE2).s = e_star.s := by
-            rw [hnE2_eq]; exact he_s2_set
-          rcases Nat.lt_or_ge nE2 n_s with hlt2 | hge2
-          · have hd := List.pairwise_iff_getElem.mp hstep_pair nE2
-              n_s hnE2 hn_s hlt2
-            exact absurd (hd.ne_of_mem (by rw [hs2]; exact h_rho_star)
-              h_rho_pruned_ns) (fun h => h rfl)
-          · have hd := List.pairwise_iff_getElem.mp hstep_pair n_s
-              nE2 hn_s hnE2 (by omega)
-            exact absurd (hd.ne_of_mem h_rho_pruned_ns
-              (by rw [hs2]; exact h_rho_star)) (fun h => h rfl)
+        have hsame2 : nE2 = n_s :=
+          prune_slice_slot_eq_of_shared_mem hstep_pair hnE2 hn_s
+            (by rw [hnE2_eq, he_s2_set]; exact h_rho_star) h_rho_pruned_ns
         subst hsame2
         have hpe2 : hnE2 = hn_s := Subsingleton.elim _ _
         rw [hpe2] at hnE2_eq
@@ -4351,23 +4340,12 @@ private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [h_slice]; exact List.mem_reverse.mpr hs_mem
   obtain ⟨nE2, hnE2, hnE2_eq⟩ := List.mem_iff_getElem.mp hs_prune
   -- s is the σ-slot's survivor (same set, pairwise disjointness)
-  have hsame2 : nE2 = n_s := by
-    by_contra hne_slots
-    have hpw := prune_slice_pairwise_disjoint
-      (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
-      (step_pairwise_disjoint nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
-    have hs_s : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))).slice[nE2]'hnE2).s = e_star.s := by
-      rw [hnE2_eq]; exact hs_set
-    rcases Nat.lt_or_ge nE2 n_s with hlt | hge
-    · have hd := List.pairwise_iff_getElem.mp hpw nE2 n_s
-        hnE2 hn_s hlt
-      exact absurd (hd.ne_of_mem (by rw [hs_s]; exact h_rho_star)
-        h_rho_pruned_ns) (fun h => h rfl)
-    · have hd := List.pairwise_iff_getElem.mp hpw n_s nE2
-        hn_s hnE2 (by omega)
-      exact absurd (hd.ne_of_mem h_rho_pruned_ns
-        (by rw [hs_s]; exact h_rho_star)) (fun h => h rfl)
+  have hsame2 : nE2 = n_s :=
+    prune_slice_slot_eq_of_shared_mem
+      (prune_slice_pairwise_disjoint
+        (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
+        (step_pairwise_disjoint nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)))
+      hnE2 hn_s (by rw [hnE2_eq, hs_set]; exact h_rho_star) h_rho_pruned_ns
   have halpha_le : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice[n_s]'hn_s).r
       ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by

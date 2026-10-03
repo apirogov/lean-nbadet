@@ -1612,6 +1612,19 @@ lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
         exact pw_snoc tl.reverse hd (ih htl) hcross
   exact pw_rev _ haux_result
 
+/-- Two pairwise-disjoint pruned slots sharing an element coincide (a
+    shared element is impossible for distinct slots). -/
+lemma prune_slice_slot_eq_of_shared_mem {l : List (PreEntry Q)}
+    (hdisj : l.Pairwise (fun a b => Disjoint a.s b.s))
+    {i j : ℕ} (hi : i < l.length) (hj : j < l.length)
+    {q : Q} (hqi : q ∈ (l[i]'hi).s) (hqj : q ∈ (l[j]'hj).s) : i = j := by
+  by_contra hne
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+  · exact Set.disjoint_left.mp
+      (List.pairwise_iff_getElem.mp hdisj i j hi hj hlt) hqi hqj
+  · exact Set.disjoint_left.mp
+      (List.pairwise_iff_getElem.mp hdisj j i hj hi hgt) hqj hqi
+
 /-- **Position uniqueness by set (pruned slice):** if the input's sets are
     pairwise disjoint, then a set occurs at most once in the pruned slice
     (all slice entries are non-empty, so equal sets would contradict

@@ -952,7 +952,7 @@ lemma kSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     thesis's `lsibling` fact, det:1880–1885): positions strictly left of the
     k-set can only share the boundary if their rank is `≤ k`, and ranks are
     distinct. -/
-lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma leftBound_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
@@ -960,7 +960,13 @@ lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
     (hj : (pipeSeq nba hne htotal w i).comp.leftBound
       (rankIdx nba hne htotal w k i hi hklt) = some j) :
-    ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) < k := by
+    (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
+    (pipeSeq nba hne htotal w i).comp.rank j ≤
+      (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
+    ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
+      (j : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
+      (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
+        (pipeSeq nba hne htotal w i).comp.rank k' := by
   unfold Component.leftBound at hj
   by_cases h : ∃ j' : Fin (pipeSeq nba hne htotal w i).comp.arity,
       (j' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
@@ -973,23 +979,33 @@ lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dif_pos h] at hj
     rw [Option.some.injEq] at hj
     obtain hspec := h.choose_spec
-    rw [show h.choose = j from hj] at hspec
-    have hle : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ)
-        ≤ ((pipeSeq nba hne htotal w i).comp.rank
-            (rankIdx nba hne htotal w k i hi hklt) : ℕ) :=
-      Fin.le_def.mp hspec.2.1
-    rw [rankIdx_spec nba hne htotal w k i hi hklt] at hle
-    by_contra hcon
-    push Not at hcon
-    have hval : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
-      le_antisymm hle hcon
-    have hjeq : j = rankIdx nba hne htotal w k i hi hklt :=
-      ((pipeSeq nba hne htotal w i).comp).rank_injective
-        (Fin.ext (hval.trans (rankIdx_spec nba hne htotal w k i hi hklt).symm))
-    exact absurd hjeq (ne_of_lt hspec.1)
+    rwa [show h.choose = j from hj] at hspec
   · rw [dif_neg h] at hj
     simp at hj
 
+lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
+    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
+    {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
+    (hj : (pipeSeq nba hne htotal w i).comp.leftBound
+      (rankIdx nba hne htotal w k i hi hklt) = some j) :
+    ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) < k := by
+  obtain ⟨hjlt, hjrle, -⟩ := leftBound_spec nba hne htotal w hi hklt hj
+  have hle : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ)
+      ≤ ((pipeSeq nba hne htotal w i).comp.rank
+          (rankIdx nba hne htotal w k i hi hklt) : ℕ) :=
+    Fin.le_def.mp hjrle
+  rw [rankIdx_spec nba hne htotal w k i hi hklt] at hle
+  by_contra hcon
+  push Not at hcon
+  have hval : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
+    le_antisymm hle hcon
+  have hjeq : j = rankIdx nba hne htotal w k i hi hklt :=
+    ((pipeSeq nba hne htotal w i).comp).rank_injective
+      (Fin.ext (hval.trans (rankIdx_spec nba hne htotal w k i hi hklt).symm))
+  exact absurd hjeq (ne_of_lt hjlt)
 /-- **Leading empties are dropped:** if every entry before `e_b` is empty,
     `e_b` itself is empty, and no later entry carries `e_b`'s rank, then
     `e_b`'s rank is not the rank of any surviving entry. -/
@@ -2393,25 +2409,8 @@ lemma leftBound_lt_rankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
     {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
     (hj : (pipeSeq nba hne htotal w i).comp.leftBound
       (rankIdx nba hne htotal w k i hi hklt) = some j) :
-    (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) := by
-  unfold Component.leftBound at hj
-  by_cases h : ∃ j' : Fin (pipeSeq nba hne htotal w i).comp.arity,
-      (j' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
-      (pipeSeq nba hne htotal w i).comp.rank j' ≤
-        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
-      ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
-        (j' : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
-        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
-          (pipeSeq nba hne htotal w i).comp.rank k'
-  · rw [dif_pos h] at hj
-    rw [Option.some.injEq] at hj
-    obtain hspec := h.choose_spec
-    rw [show h.choose = j from hj] at hspec
-    exact hspec.1
-  · rw [dif_neg h] at hj
-    simp at hj
-
-
+    (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) :=
+  (leftBound_spec nba hne htotal w hi hklt hj).1
 /-- A rank recorded at an empty position comes from an EMPTY entry. -/
 lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
     [dec : ∀ s : Set Q, Decidable s.Nonempty] {r : ℕ}
