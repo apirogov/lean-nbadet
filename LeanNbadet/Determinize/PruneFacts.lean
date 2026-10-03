@@ -2535,15 +2535,6 @@ lemma rc_pos_monotone {poolSize : ℕ}
 
 
 /-! ## Rank absorption: a later empty's rank is dominated by a surviving entry -/
-/-- `List.minD d l ≤ r` for any `d` when `r ∈ l` (nonempty lists are
-    default-independent). -/
-lemma List.minD_le_of_mem_gen (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
-    List.minD d l ≤ r := by
-  cases l with
-  | nil => exact absurd hr (by simp)
-  | cons x xs =>
-    exact List.minD_le_of_mem d (x :: xs) r hr
-
 /-- **Trailing absorption:** if `r ∈ tr` while a non-empty `h` is held, then
     eventually an emitted entry has rank `≤ r` (namely, `h`'s consolidated
     rank `min(h.r :: tr) ≤ r`). -/
@@ -2556,7 +2547,7 @@ lemma pruneWalk_trailing_absorbed (l : PreSlice Q)
   | nil =>
     simp only [pruneWalk]
     refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, by simp, ?_⟩
-    exact List.minD_le_of_mem_gen h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
+    exact List.minD_le_of_mem h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
   | cons e rest ih =>
     simp only [pruneWalk]
     by_cases he : e.s.Nonempty
@@ -2564,7 +2555,7 @@ lemma pruneWalk_trailing_absorbed (l : PreSlice Q)
       refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, ?_, ?_⟩
       · have hsub := sliceRev_subset_pruneWalk rest (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
         exact List.mem_reverse.mpr (hsub (List.mem_cons_self))
-      · exact List.minD_le_of_mem_gen h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
+      · exact List.minD_le_of_mem h.r (h.r :: tr) r (List.mem_cons_of_mem _ hr)
     · rw [if_neg he]
       exact ih h (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat } (List.mem_cons_of_mem _ hr)
 

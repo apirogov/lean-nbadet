@@ -184,6 +184,26 @@ noncomputable def transSliceM (nba : NA.Buchi Q Symbol) [Fintype Q]
       (prune (step nba c x)).green
       (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))
 
+/-- Every entry of `transSliceM` is nonempty (the nonemptiness chain
+    `prune_keeps_nonempty → mergeSlice_keeps_nonempty →
+    normalize_keeps_nonempty`), packaged once. -/
+lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol) (σ : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    ∀ i : Fin (transSliceM nba c x σ hpos).length,
+      ((transSliceM nba c x σ hpos).get i).s.Nonempty := by
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice
+    omega
+  have h_prune : ∀ e ∈ (prune (step nba c x)).slice, e.s.Nonempty :=
+    prune_keeps_nonempty (step nba c x)
+  have h_mg : ∀ e ∈ mergeSlice (prune (step nba c x)).slice
+      (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
+        (prune (step nba c x)).green hne), e.s.Nonempty :=
+    mergeSlice_keeps_nonempty _ h_prune
+  intro i
+  exact normalize_keeps_nonempty _ h_mg _ (List.get_mem _ i)
+
 /-! ## Initial state (det:445–446) -/
 
 def initialComponent (startSet : Set Q) (hne : startSet.Nonempty) :

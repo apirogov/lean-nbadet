@@ -344,6 +344,33 @@ files are touched, then sweep.
 - Final duplicate scan: W=5 → 17 windows, all reviewed (the
   `pruneWalkE`/`pruneWalk` mirror, the shared `pruneWalk` induction
   skeletons, and the dual accumulator inductions).
+
+**Fresh-eyed full-surface pass (alpha-normalized clustering)**
+- Statement/proof-body clustering (binder-renamed, constants preserved) over
+  all files found the following real duplicates, now removed:
+  * `kcut_mono_of_profileLT` — dead, identical statement to
+    `profileLEk_of_profileLT`; deleted (the latter is used);
+  * `profileLT_append_lt_last` — identical statement to
+    `profileLT_append_last`; deleted, its one use points at
+    `profileLT_append_last` (which now carries the 4-line
+    `profileLT_of_lex_of_length_eq` proof);
+  * `List.minD_le_of_mem_gen` — wrapper around `List.minD_le_of_mem`; deleted,
+    2 uses inlined;
+  * `dropWhile_head_ge` — unused alias of `head_dropWhile_not_lt`; deleted;
+  * `URel` — identical definition to `BadRel`; deleted, both
+    (`BadReach`/`UReach`) families now use `BadRel`.
+- New shared lemma `ComponentOf.transSliceM_get_nonempty` packages the
+  `prune_keeps_nonempty → mergeSlice_keeps_nonempty →
+  normalize_keeps_nonempty` chain; `Soundness.macroTransition_Q_t_eq` uses it
+  (`msComponentTransition` keeps its local chain: its explicit `dec` instance
+  parameter does not unify with the lemma's attribute instance).
+- Recorded, not done: a predicate-parameterized `Reach` inductive would
+  unify `BadReach` (all path ranks `< k`) with `UReach` (no rank bound) and
+  their parallel `eq_of_zero`/`bound`/`start` lemmas; ~60 lines, but it
+  touches the E1/E3 inductions.  Also recorded: the dual
+  `imgAlphaHat`/`ranksAtEmpty` inductions and `KNeverRedCtx` above.
+- Post-pass re-scan: no new exact-statement or identical-body duplicates
+  (inductive/structure bodies checked separately: none).
 - Reviewed, not worth abstracting: the three `*_subset_pruneWalk`
   accumulator inductions (a generic field-tracker statement would be less
   natural than the three proofs).  After the preamble conversion the only

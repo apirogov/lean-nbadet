@@ -568,113 +568,6 @@ lemma kcut_mono_of_prefix (k : ℕ) :
     · rw [kcut_cons_ge_of_le k d (b' ++ rest) hdk, kcut_cons_ge_of_le k d b' hdk]
       exact Or.inl rfl
 
-/-- **kcut monotonicity (main asset):** `profileLT a b` descends to the k-cuts:
-    either strictly ordered, or the cuts coincide. -/
-lemma kcut_mono_of_profileLT {k : ℕ} {a b : List ℕ} (h : profileLT a b) :
-    profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b := by
-  unfold profileLT at h
-  rcases h with hlex | ⟨heq, hgt⟩
-  · -- divergence case
-    have hla : (a.take (min a.length b.length)).length = min a.length b.length := by
-      simp [List.length_take]
-    have hlb : (b.take (min a.length b.length)).length = min a.length b.length := by
-      simp [List.length_take]
-    obtain ⟨t, x, y, ht, hpre, hxy, hd1, hd2⟩ :=
-      list_lt_diverge hlex (hla.trans hlb.symm)
-    have hta : List.take (min a.length b.length) a
-        = List.take t (List.take (min a.length b.length) a)
-          ++ x :: List.drop (t + 1) (List.take (min a.length b.length) a) := by
-      have h1 : List.take (min a.length b.length) a
-          = List.take t (List.take (min a.length b.length) a)
-            ++ List.drop t (List.take (min a.length b.length) a) :=
-        (List.take_append_drop t (List.take (min a.length b.length) a)).symm
-      calc List.take (min a.length b.length) a
-          = List.take t (List.take (min a.length b.length) a)
-            ++ List.drop t (List.take (min a.length b.length) a) := h1
-        _ = List.take t (List.take (min a.length b.length) a)
-            ++ x :: List.drop (t + 1) (List.take (min a.length b.length) a) := by
-              rw [hd1]
-    have htb : List.take (min a.length b.length) b
-        = List.take t (List.take (min a.length b.length) b)
-          ++ y :: List.drop (t + 1) (List.take (min a.length b.length) b) := by
-      have h1 : List.take (min a.length b.length) b
-          = List.take t (List.take (min a.length b.length) b)
-            ++ List.drop t (List.take (min a.length b.length) b) :=
-        (List.take_append_drop t (List.take (min a.length b.length) b)).symm
-      calc List.take (min a.length b.length) b
-          = List.take t (List.take (min a.length b.length) b)
-            ++ List.drop t (List.take (min a.length b.length) b) := h1
-        _ = List.take t (List.take (min a.length b.length) b)
-            ++ y :: List.drop (t + 1) (List.take (min a.length b.length) b) := by
-              rw [hd2]
-    have ha_split : a
-        = List.take t (List.take (min a.length b.length) a)
-          ++ x :: (List.drop (t + 1) (List.take (min a.length b.length) a)
-            ++ List.drop (min a.length b.length) a) := by
-      have h1 : a = List.take (min a.length b.length) a
-          ++ List.drop (min a.length b.length) a :=
-        (List.take_append_drop (min a.length b.length) a).symm
-      calc a
-          = List.take (min a.length b.length) a
-            ++ List.drop (min a.length b.length) a := h1
-        _ = List.take t (List.take (min a.length b.length) a)
-            ++ x :: List.drop (t + 1) (List.take (min a.length b.length) a)
-            ++ List.drop (min a.length b.length) a := by conv_lhs => rw [hta]
-        _ = List.take t (List.take (min a.length b.length) a)
-            ++ x :: (List.drop (t + 1) (List.take (min a.length b.length) a)
-            ++ List.drop (min a.length b.length) a) := by
-              rw [List.append_assoc]
-              rfl
-    have hb_split : b
-        = List.take t (List.take (min a.length b.length) b)
-          ++ y :: (List.drop (t + 1) (List.take (min a.length b.length) b)
-            ++ List.drop (min a.length b.length) b) := by
-      have h1 : b = List.take (min a.length b.length) b
-          ++ List.drop (min a.length b.length) b :=
-        (List.take_append_drop (min a.length b.length) b).symm
-      calc b
-          = List.take (min a.length b.length) b
-            ++ List.drop (min a.length b.length) b := h1
-        _ = List.take t (List.take (min a.length b.length) b)
-            ++ y :: List.drop (t + 1) (List.take (min a.length b.length) b)
-            ++ List.drop (min a.length b.length) b := by conv_lhs => rw [htb]
-        _ = List.take t (List.take (min a.length b.length) b)
-            ++ y :: (List.drop (t + 1) (List.take (min a.length b.length) b)
-            ++ List.drop (min a.length b.length) b) := by
-              rw [List.append_assoc]
-              rfl
-    have hkey : kcut k a = kcut k (List.take t (List.take (min a.length b.length) a)
-        ++ x :: (List.drop (t + 1) (List.take (min a.length b.length) a)
-          ++ List.drop (min a.length b.length) a)) := by
-      conv_lhs => rw [ha_split]
-    have hkey' : kcut k b = kcut k (List.take t (List.take (min a.length b.length) b)
-        ++ y :: (List.drop (t + 1) (List.take (min a.length b.length) b)
-          ++ List.drop (min a.length b.length) b)) := by
-      conv_lhs => rw [hb_split]
-    rw [hkey, hkey', hpre]
-    exact Or.symm (kcut_mono_of_common_prefix_lt k
-      (List.take t (List.take (min a.length b.length) b)) x y _ _ hxy)
-  · -- prefix case: b = a.take |b|, |a| > |b|
-    have hm : min a.length b.length = b.length := by omega
-    have hb : b = List.take b.length a := by
-      have heq' : List.take b.length a = List.take b.length b := by
-        rw [← hm]; exact heq
-      rw [heq', List.take_length]
-    have hpre : b <+: a := by
-      refine ⟨a.drop b.length, ?_⟩
-      have key : ∀ (L : List ℕ) (n : ℕ), L = List.take n a → L ++ a.drop n = a := by
-        intro L n hL
-        rw [hL]
-        exact List.take_append_drop n a
-      exact key b b.length hb
-    have hne : b ≠ a := by
-      intro he'
-      rw [he'] at hgt
-      omega
-    rcases kcut_mono_of_prefix k b a hpre hne with heq' | hlt'
-    · exact Or.inr heq'.symm
-    · exact Or.inl hlt'
-
 /-- In a strictly-`<`-pairwise list, every element is ≤ the last element
     (sorted lists attain their maximum at the end). -/
 lemma pairwise_lt_le_getLast {l : List ℕ} (h : l.Pairwise (· < ·)) :
@@ -2483,13 +2376,6 @@ lemma profileLT_append_diff_suffix {X Y : List ℕ} {r₁ r₂ : ℕ}
   have hlen' : (X ++ [r₁]).length = (Y ++ [r₂]).length := by simp [List.length_append, hlen]
   exact profileLT_of_lex_of_length_eq (List.Lex.append_both hlex hlen [r₁] [r₂]) hlen'
 
-/-- Appending a strictly smaller last element to a common prefix is `profileLT`. -/
-lemma profileLT_append_lt_last {A : List ℕ} {x y : ℕ} (hxy : x < y) :
-    profileLT (A ++ [x]) (A ++ [y]) := by
-  refine profileLT_of_lex_of_length_eq
-    (lex_app_right_of_lex (List.Lex.rel hxy) A) ?_
-  simp [List.length_append]
-
 /-- `l.take n = l` when `n ≥ |l|`. -/
 private lemma take_all_of_ge {l : List ℕ} {n : ℕ} (h : l.length ≤ n) : l.take n = l := by
   have h1 := List.take_append_drop n l
@@ -2651,7 +2537,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
   · -- X = Y: compare the appended boundary ranks
     rw [heq]
     rcases Nat.lt_trichotomy r₁ r₂ with h | h | h
-    · exact Or.inl (profileLT_append_lt_last h)
+    · exact Or.inl (profileLT_append_last h)
     · exact Or.inr (by rw [h])
     · exact absurd (by omega) (Nat.not_lt.mpr hr₁r₂)
 

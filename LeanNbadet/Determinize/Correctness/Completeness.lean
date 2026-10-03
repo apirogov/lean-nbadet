@@ -2390,7 +2390,8 @@ inductive BadReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonemp
       (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
       BadReach nba hne htotal w k t j₀ (s + 1) j'
 
-/-- The bad-path relation between consecutive reachable positions. -/
+/-- The relation between consecutive positions of an unmarked path
+    (shared by the `BadReach` and `UReach` families). -/
 def BadRel [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t : ℕ) (s j j' : ℕ) : Prop :=
@@ -3170,15 +3171,6 @@ inductive UReach [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty
       (hnm : ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩) :
       UReach nba hne htotal w t j₀ (s + 1) j'
 
-/-- The relation between consecutive positions of an unmarked path. -/
-def URel [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (t : ℕ) (s j j' : ℕ) : Prop :=
-  ∃ (hb : j < (pipeSeq nba hne htotal w (t + s)).comp.arity)
-    (hb' : j' < (pipeSeq nba hne htotal w (t + (s + 1))).comp.arity),
-    dagEdge nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
-    ∧ ¬ dagMarked nba hne htotal w (t + s) ⟨j, hb⟩ ⟨j', hb'⟩
-
 lemma UReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -3247,12 +3239,12 @@ theorem unmarked_length_bound [Fintype Q] (nba : NA.Buchi Q Symbol)
     rintro j ⟨j₀, -, -, h⟩
     rw [Finset.mem_coe, Finset.mem_range]
     exact Nat.lt_succ_of_le (Nat.le_of_lt (h.bound nba hne htotal w))
-  have hR : ∀ s j', j' ∈ S (s + 1) → ∃ j ∈ S s, URel nba hne htotal w i s j j' := by
+  have hR : ∀ s j', j' ∈ S (s + 1) → ∃ j ∈ S s, BadRel nba hne htotal w i s j j' := by
     rintro s j' ⟨j₀, hj₀r, hj₀l, hreach⟩
     cases hreach with
     | step h hb hb' hedge hnm =>
       exact ⟨_, ⟨j₀, hj₀r, hj₀l, h⟩, hb, hb', hedge, hnm⟩
-  obtain ⟨f, hfS, hfR⟩ := konig_finite S (URel nba hne htotal w i) hS hSfin hR
+  obtain ⟨f, hfS, hfR⟩ := konig_finite S (BadRel nba hne htotal w i) hS hSfin hR
   -- the chain is an infinite unmarked path starting in the interval
   obtain ⟨j₀, hj₀r, hj₀l, h0⟩ := hfS 0
   have hf0 : f 0 = j₀ := h0.start nba hne htotal w

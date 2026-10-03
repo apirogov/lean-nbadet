@@ -297,22 +297,12 @@ lemma macroTransition_Q_t_eq (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hne : 0 < (prune (step nba ms.comp x)).slice.length := by
     have hlen := normalize_length (prune (step nba ms.comp x)).slice
     omega
-  have h_prune : ∀ e ∈ (prune (step nba ms.comp x)).slice, e.s.Nonempty :=
-    prune_keeps_nonempty (step nba ms.comp x)
-  have h_mg : ∀ e ∈ mergeSlice (prune (step nba ms.comp x)).slice
-      (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
-        (prune (step nba ms.comp x)).green hne), e.s.Nonempty :=
-    mergeSlice_keeps_nonempty _ h_prune
-  have h_norm : ∀ e ∈ normalize (mergeSlice (prune (step nba ms.comp x)).slice
-      (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
-        (prune (step nba ms.comp x)).green hne)), e.s.Nonempty :=
-    normalize_keeps_nonempty _ h_mg
   have h_key := preSliceToComponent_normalize_Q_t_eq
     (mergeSlice (prune (step nba ms.comp x)).slice
       (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
         (prune (step nba ms.comp x)).green hne))
     (by rw [normalize_length, mergeSlice_length]; omega)
-    (fun i => h_norm _ (List.get_mem _ i))
+    (transSliceM_get_nonempty nba ms.comp x σ hpos)
     (by
       intro i j hij
       have hpair : (mergeSlice (prune (step nba ms.comp x)).slice
@@ -1454,161 +1444,6 @@ lemma kcut_eq_self_iff {k : ℕ} {l : List ℕ} :
       have h_split : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
       rw [hd_drop] at h_split
       exact h_split
-
-/-- If `l.dropWhile (· < k) = h :: _` then `¬ (h < k)` (head of dropWhile
-    fails the predicate). -/
-lemma dropWhile_head_ge {k : ℕ} {l : List ℕ} {h : ℕ} {tl : List ℕ}
-    (h_drop : l.dropWhile (· < k) = h :: tl) : ¬ (h < k) :=
-  head_dropWhile_not_lt h_drop
-
-lemma profileLT_snoc_of_ascending (A B : List ℕ) (an bo : ℕ)
-    (hLT : profileLT A B)
-    (hA : ∀ a ∈ A, a ≤ an) (_hB : ∀ b ∈ B, b ≤ bo) (hle : an ≤ bo) :
-    profileLT (A ++ [an]) (B ++ [bo]) := by
-  -- m' = min (A.length+1) (B.length+1) = min A.length B.length + 1
-  have h_m_eq : min (A ++ [an]).length (B ++ [bo]).length = min A.length B.length + 1 := by
-    simp only [List.length_append, List.length_singleton, Nat.add_min_add_right]
-  have h_take_A_full : (A ++ [an]).take (A.length + 1) = A ++ [an] :=
-    List.take_of_length_le (by simp [List.length_append])
-  have h_take_B_full : (B ++ [bo]).take (B.length + 1) = B ++ [bo] :=
-    List.take_of_length_le (by simp [List.length_append])
-  -- Helper: take (i+1) l = take i l ++ [l.get ⟨i, h⟩] (when i < l.length)
-  have h_take_A_len : A.take A.length = A := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-  have h_take_B_len : B.take B.length = B := (List.take_eq_self_iff _).mpr (Nat.le_refl _)
-  unfold profileLT at hLT
-  rcases Nat.lt_trichotomy A.length B.length with hlt | heq_len | hgt
-  · -- A.length < B.length: m = A.length, profileLT A B must be lex (A.take A.length = A < B.take A.length)
-    rw [min_eq_left (Nat.le_of_lt hlt)] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · -- hlex : A < B.take A.length (lex)
-      unfold profileLT
-      rw [h_m_eq, min_eq_left (by omega)]
-      left
-      rw [h_take_A_full]
-      have h_take_B : (B ++ [bo]).take (A.length + 1) = B.take (A.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      rw [h_take_B]
-      -- B.take (A.length+1) = B.take A.length ++ [B.get ⟨A.length, hlt⟩]
-      have h_B_split : B.take (A.length + 1) = B.take A.length ++ [B[A.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hlt, Option.toList_some]
-      rw [h_B_split]
-      have hlex_lex : List.Lex (· < ·) A (B.take A.length) := by
-        have : A.take A.length < B.take A.length := hlex
-        rw [h_take_A_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
-      have hlen_eq : A.length = (B.take A.length).length := by simp [List.length_take, min_eq_left (Nat.le_of_lt hlt)]
-      -- B[A.length] = B.get ⟨A.length, hlt⟩; use the [] form consistently
-      have h_B_get : B[A.length] = B.get ⟨A.length, hlt⟩ := rfl
-      rw [h_B_get]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · exfalso; omega
-  · -- A.length = B.length: m = A.length, profileLT A B must be lex (A < B)
-    rw [heq_len, min_self] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · unfold profileLT
-      rw [h_m_eq, ← heq_len, min_self]
-      left
-      rw [h_take_A_full]
-      have h_take_B_eq : (B ++ [bo]).take (A.length + 1) = B ++ [bo] := by
-        rw [heq_len]; exact h_take_B_full
-      rw [h_take_B_eq]
-      have hlex_lex : List.Lex (· < ·) A B := by
-        have hlex' : A < B := by
-          have hAA : A.take B.length = A := by rw [← heq_len]; exact h_take_A_len
-          have hBB : B.take B.length = B := h_take_B_len
-          have := hlex; rw [hAA, hBB] at this; exact this
-        exact (List.lt_iff_lex_lt _ _).mp hlex'
-      have hlen_eq : A.length = B.length := heq_len
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · exfalso; omega
-  · -- A.length > B.length: m = B.length, profileLT A B: lex OR equal-prefix+longer
-    rw [min_eq_right (Nat.le_of_lt hgt)] at hLT
-    rcases hLT with hlex | ⟨heq, hgt2⟩
-    · -- hlex : A.take B.length < B (lex)
-      unfold profileLT
-      rw [h_m_eq, min_eq_right (by omega)]
-      left
-      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
-      rw [h_take_A, h_A_split, h_take_B_full]
-      have hlex_lex : List.Lex (· < ·) (A.take B.length) B := by
-        have : A.take B.length < B.take B.length := hlex
-        rw [h_take_B_len] at this; exact (List.lt_iff_lex_lt _ _).mp this
-      have hlen_eq : (A.take B.length).length = B.length := by
-        rw [List.length_take, min_eq_left (Nat.le_of_lt hgt)]
-      have h_A_get : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-      rw [h_A_get]
-      exact (List.lt_iff_lex_lt _ _).mpr (List.Lex.append_both hlex_lex hlen_eq _ _)
-    · -- heq : A.take B.length = B, hgt2 : A.length > B.length
-      -- (A++[an]).take (B.length+1) = A.take B.length ++ [A.get B.length] = B ++ [A.get B.length]
-      -- (B++[bo]).take (B.length+1) = B ++ [bo]
-      -- A.get B.length ∈ A, so ≤ an ≤ bo.
-      have h_A_get : A[B.length] ≤ bo := by
-        have h_mem : A.get ⟨B.length, hgt⟩ ∈ A := A.get_mem ⟨B.length, hgt⟩
-        have h_le_an : A.get ⟨B.length, hgt⟩ ≤ an := hA _ h_mem
-        have h_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-        rw [h_eq]; omega
-      unfold profileLT
-      rw [h_m_eq, min_eq_right (Nat.le_of_lt hgt)]
-      show List.take (B.length + 1) (A ++ [an]) < List.take (B.length + 1) (B ++ [bo]) ∨
-           (List.take (B.length + 1) (A ++ [an]) = List.take (B.length + 1) (B ++ [bo]) ∧
-            (A ++ [an]).length > (B ++ [bo]).length)
-      have h_take_A : (A ++ [an]).take (B.length + 1) = A.take (B.length + 1) := by
-        rw [List.take_append_of_le_length (by omega)]
-      have h_A_split : A.take (B.length + 1) = A.take B.length ++ [A[B.length]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hgt, Option.toList_some]
-      rw [h_take_A, h_A_split, heq, h_take_B_len, h_take_B_full]
-      have h_A_get_eq : A[B.length] = A.get ⟨B.length, hgt⟩ := rfl
-      rw [h_A_get_eq]
-      have h_A_get_le : A.get ⟨B.length, hgt⟩ ≤ bo := by rw [← h_A_get_eq]; exact h_A_get
-      rcases Nat.lt_or_eq_of_le h_A_get_le with hlt_ab | heq_ab
-      · left
-        exact (List.lt_iff_lex_lt _ _).mpr (lex_append_last B hlt_ab)
-      · right
-        constructor
-        · rw [heq_ab]
-        · simp only [List.length_append, List.length_singleton]; omega
-
-lemma profileLT_append_right_of_lex {A B : List ℕ} (_h : profileLT A B)
-    (hlex : ∃ t < min A.length B.length, A.take (t+1) < B.take (t+1)) :
-    profileLT A (B ++ [bo]) := by
-  obtain ⟨t, ht_min, ht_lex⟩ := hlex
-  have ht_A : t < A.length := ht_min.trans_le (Nat.min_le_left _ _)
-  have ht_B : t < B.length := ht_min.trans_le (Nat.min_le_right _ _)
-  have h_take_B_bo : (B ++ [bo]).take (t + 1) = B.take (t + 1) :=
-    List.take_append_of_le_length (by omega)
-  have hlex_lex : List.Lex (· < ·) (A.take (t + 1)) ((B ++ [bo]).take (t + 1)) := by
-    rw [h_take_B_bo]; exact (List.lt_iff_lex_lt _ _).mp ht_lex
-  have hlen_eq : (A.take (t + 1)).length = ((B ++ [bo]).take (t + 1)).length := by
-    rw [h_take_B_bo]
-    simp only [List.length_take]
-    rw [Nat.min_eq_left (by omega), Nat.min_eq_left (by omega)]
-  have h_A_split : A = A.take (t + 1) ++ A.drop (t + 1) := (List.take_append_drop _ _).symm
-  have h_B_split : B ++ [bo] = (B ++ [bo]).take (t + 1) ++ (B ++ [bo]).drop (t + 1) :=
-    (List.take_append_drop _ _).symm
-  -- profileLT A (B++[bo]): lex case. The lex-decrease is at t < t+1 ≤ min A.length (B++[bo]).length.
-  unfold profileLT
-  left
-  have h_m_le : t + 1 ≤ min A.length (B ++ [bo]).length := by
-    simp only [List.length_append, List.length_singleton]
-    exact Nat.le_min.mpr ⟨by omega, by omega⟩
-  let m := min A.length (B ++ [bo]).length
-  have h_take_m_A : A.take m =
-      A.take (t + 1) ++ (A.drop (t + 1)).take (m - (t + 1)) := by
-    have h_tw_len : (A.take (t + 1)).length = t + 1 := by
-      rw [List.length_take, Nat.min_eq_left (by omega)]
-    conv_lhs => rw [h_A_split]
-    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
-  have h_take_m_B : (B ++ [bo]).take m =
-      (B ++ [bo]).take (t + 1) ++ ((B ++ [bo]).drop (t + 1)).take (m - (t + 1)) := by
-    have h_tw_len : ((B ++ [bo]).take (t + 1)).length = t + 1 := by
-      rw [List.length_take, List.length_append, List.length_singleton, Nat.min_eq_left (by omega)]
-    conv_lhs => rw [h_B_split]
-    rw [List.take_append, h_tw_len, (List.take_eq_self_iff _).mpr (by rw [h_tw_len]; exact h_m_le)]
-  rw [h_take_m_A, h_take_m_B]
-  exact (List.lt_iff_lex_lt _ _).mpr
-    (List.Lex.append_both hlex_lex hlen_eq _ _)
 
 /-- If `List.Lex (· < ·) (a.take m) (b.take m)` with `m ≤ a.length, b.length`,
     then there exists `t < m` with `a.take (t+1) < b.take (t+1)`. -/
