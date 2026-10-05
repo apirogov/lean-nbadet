@@ -4,12 +4,19 @@ import LeanNbadet.Determinize.MergeTheory
 import LeanNbadet.Determinize.Normalize
 import LeanNbadet.Determinize.PruneFacts
 import LeanNbadet.Determinize.ComponentOf
+import LeanNbadet.Determinize.Exec
+import LeanNbadet.Determinize.Correctness.Packaging
+import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
 # Thesis example: concrete transition trace (concrete_example_det.tex)
 
 This module traces the worked example from the thesis through the pipeline
-(`step` → `prune` → `merge` → `normalize`).
+(`step` → `prune` → `merge` → `normalize`).  The first part is a hand-trace
+of `prune`/`normalize`; the middle section machine-checks, with the
+executable pipeline, the three merge-strategy successors of the thesis figure
+`fig:concreteex` (Muller–Schupp, Safra, maximal collapse); the final section
+determinizes that NBA completely for all three strategies (`e2e_*`).
 
 ## The NBA (6 states)
 
@@ -96,7 +103,10 @@ Final (order-preserving) slice: `({q₂}⁵, {q₁}², {q₃}¹, {q₅}⁴, {q�
 
 namespace LeanNbadet.Determinize.Examples
 
-open Determinize Set
+open Determinize Set Cslib Automata LeanNbadet.Determinize.Exec
+open LeanNbadet.Determinize.Packaging LeanNbadet.Determinize.Completeness
+
+section ThesisTrace
 
 -- For Fin n, Set.Nonempty is decidable via Classical.propDecidable
 -- (noncomputable, but native_decide can evaluate it for concrete sets)
@@ -124,15 +134,15 @@ noncomputable def thesisPruned : PruneResult (Fin 6) := prune thesisPreSlice
 noncomputable def thesisNormalized : PreSlice (Fin 6) :=
   normalize (merge thesisPruned.slice)
 
-/-- Hand-computed expected result from the audit trace.
+/-- Hand-computed expected result.
 
     This is the SAME value that `prune thesisPreSlice` produces (verified
-    by the step-by-step trace in the audit note below). We define it as a
-    computable literal so the theorems can be proved by `decide`/`rfl`,
-    bypassing the `noncomputable` barrier. The theorems below reference the
-    actual `prune` output (`thesisPruned`) and this expected value
-    (`expectedPruned`); the equality between them is verified by the
-    hand-trace (not machine-checked — see the status note below). -/
+    by the step-by-step trace below). We define it as a computable literal so
+    the theorems can be proved by `decide`/`rfl`, bypassing the
+    `noncomputable` barrier. The theorems below reference the actual `prune`
+    output (`thesisPruned`) and this expected value (`expectedPruned`); the
+    equality between them is verified by the hand-trace (not machine-checked
+    — see the note below). -/
 def expectedPruned : PruneResult (Fin 6) :=
   { slice := [ ⟨{2}, 7⟩, ⟨{1}, 3⟩, ⟨{3}, 2⟩, ⟨{5}, 6⟩, ⟨{4}, 4⟩, ⟨{0}, 1⟩ ]
     green := {2, 6, 7}
@@ -198,11 +208,9 @@ requires either making `prune` computable on `Fin 6` (a `[DecidableEq Q]
 for this example module, and deliberately NOT left as a silent `sorry`. -/
 
 /-!
-## Audit history: `prune` direction bug — FOUND and FIXED (2026-06-21)
+## The `prune` direction bug (det:402–404)
 
-### The bug (session 3)
-
-The first version of `pruneGo` (Pipeline.lean) absorbed each empty interval's
+The first version of `prune` (Pipeline.lean) absorbed each empty interval's
 ranks into the *next* non-empty to the right, contradicting thesis det:402–404
 ("relocated onto the closest non-empty set to the LEFT"). Hand-trace:
 
@@ -269,17 +277,365 @@ So the consolidated slice is `[{q2}^7, {q1}^3, {q3}^2, {q5}^6, {q4}^4, {q0}^1]`
 - `A = G ∪ R = {2, 5, 6, 7}`, `k = min A = 2`. ✓
 - Priority: `k ∈ G` ⇒ `2 * k = 4` (even, green). ✓
 
-### Status of the example theorems
+### The example theorems
 
-Four theorems are PROVED ✅ (via `decide`, against the hand-computed `expectedPruned`):
-- `expectedPruned_length = 6` ✅
-- `expectedPruned_domRank = 2` ✅
-- `expectedPruned_priority = 4` ✅
-- `expectedNormalized_length = 6` ✅
+Four theorems are proved via `decide`, against the hand-computed
+`expectedPruned`:
+- `expectedPruned_length = 6`
+- `expectedPruned_domRank = 2`
+- `expectedPruned_priority = 4`
+- `expectedNormalized_length = 6`
 
 The bridge `thesisPruned = expectedPruned` is NOT stated as a theorem:
 `prune` is `noncomputable` (uses `Classical.propDecidable` for the
 `Set.Nonempty` test), so `decide`/`native_decide` cannot close it, and it is
-deliberately not left as a silent `sorry` (see the status note above). The
-hand-trace in this audit reproduces the values exactly.
+deliberately not left as a silent `sorry` (see the note above). The
+hand-trace reproduces the values exactly.
 -/
+
+end ThesisTrace
+
+/-! ## Machine-checked merge-strategy comparison (`fig:concreteex`)
+
+The thesis figure `concrete_example_det.tex` illustrates the *same* NBA
+transition under the three merge strategies: Muller–Schupp (identity), Safra
+and maximal collapse.  The initial macrostate is
+`({q₂}³,{q₃}⁵,{q₁}²,{q₅}⁶,{q₄}⁴,{q₀}¹)`; after `step`/`prune` the slice is
+`({q₂}⁷,{q₁}³,{q₃}²,{q₅}⁶,{q₄}⁴,{q₀}¹)` with `G = {2,6}`, `R = {5}` and
+dominating rank `k = 2` (thesis 1-based ranks).
+
+We replay this with the executable pipeline (`stepE` → `pruneE` →
+`mergeSliceGEOpt` → `normalizeE`) from the same macrostate, in the
+formalization's 0-based rank convention (thesis rank minus one:
+`2,4,1,5,3,0`).  The three computations reproduce the three successor slices
+of the figure (thesis 1-based):
+
+* M.-S.: `{q₂}⁶ {q₁}³ {q₃}² {q₅}⁵ {q₄}⁴ {q₀}¹` (`exMS`);
+* Safra: `{q₁,q₂,q₃}² {q₅}⁴ {q₄}³ {q₀}¹` (`exSafra`);
+* max collapse: `{q₁,q₂,q₃}² {q₄,q₅}³ {q₀}¹` (`exMaxCollapse`).
+
+The five other successors at the bottom of the figure are the remaining
+admissible groupings of the pruned slice: the group of the rank-`k` index 2
+is `{2}`, `{1,2}` or `{0,1,2}` (with `{0},{1}` or `{0,1}` to its left in the
+first case), the right part splits `{3},{4}` or `{3,4}`, and index 5 is
+forced alone by the `lt_k_single` constraint (its rank 0 is `< k`), giving
+`(2+1+1)*2 = 8` successors in total.
+
+`ex_successor_identity` closes by `decide`.  For Safra and max-collapse the
+group ranks go through `Finset.min'`, and the derived `DecidableEq` for
+`EEntry` gets stuck on a proof transport when comparing a computed slice with
+structure literals; `e2eEntryInj` exposes the canonical `(set, rank)` pair
+form, so those checks close in the kernel via `List.map_inj_right` too. -/
+
+section ConcreteExample
+
+/-- The example NBA's `x`-transitions (solid and gray edges of the figure). -/
+def exEdges : Finset (Fin 6 × Fin 6) :=
+  {(0, 0), (0, 1), (0, 4), (0, 5), (1, 1), (2, 1), (2, 2),
+   (3, 1), (3, 2), (3, 3), (4, 3), (4, 4), (4, 5), (5, 5)}
+
+/-- Accepting states `F = {q₂, q₃, q₅}`. -/
+def exAccept : Finset (Fin 6) := {2, 3, 5}
+
+/-- The NBA of `concrete_example_det.tex`, over a one-letter alphabet. -/
+def exNBA : NA.Buchi (Fin 6) Unit where
+  start := {0}
+  accept := fun q => q ∈ exAccept
+  Tr := fun q _ q' => (q, q') ∈ exEdges
+
+local instance : (q : Fin 6) → (x : Unit) → (q' : Fin 6) → Decidable (exNBA.Tr q x q') :=
+  fun q _ q' => inferInstanceAs (Decidable ((q, q') ∈ exEdges))
+
+local instance : DecidablePred (fun q => q ∈ exNBA.accept) :=
+  fun q => inferInstanceAs (Decidable (q ∈ exAccept))
+
+/-- The initial macrostate `({q₂}³,{q₃}⁵,{q₁}²,{q₅}⁶,{q₄}⁴,{q₀}¹)` of the
+    figure, in 0-based ranks (`2,4,1,5,3,0`). -/
+def exMacro0 : ESlice (Fin 6) :=
+  [⟨{2}, 2⟩, ⟨{3}, 4⟩, ⟨{1}, 1⟩, ⟨{5}, 5⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩]
+
+/-- The initial macrostate as a DPA state. -/
+def exMacro0v : DState (Fin 6) := ⟨exMacro0, by decide⟩
+
+/-- Muller–Schupp successor of the figure (0-based ranks). -/
+def exMS : ESlice (Fin 6) :=
+  [⟨{2}, 5⟩, ⟨{1}, 2⟩, ⟨{3}, 1⟩, ⟨{5}, 4⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩]
+
+/-- Safra successor of the figure (0-based ranks). -/
+def exSafra : ESlice (Fin 6) :=
+  [⟨{1, 2, 3}, 1⟩, ⟨{5}, 3⟩, ⟨{4}, 2⟩, ⟨{0}, 0⟩]
+
+/-- Maximal-collapse successor of the figure (0-based ranks). -/
+def exMaxCollapse : ESlice (Fin 6) :=
+  [⟨{1, 2, 3}, 1⟩, ⟨{4, 5}, 2⟩, ⟨{0}, 0⟩]
+
+/-- `EEntry` is determined by its `(set, rank)` pair.  Converting slice
+    equalities into this canonical form lets `decide` close them: the derived
+    equality for computed `EEntry`s gets stuck on proof transports, while the
+    pair form reduces. -/
+theorem e2eEntryInj : Function.Injective (fun e : EEntry (Fin 6) => (e.s, e.r)) := by
+  intro a b h
+  obtain ⟨s, r⟩ := a
+  obtain ⟨s', r'⟩ := b
+  simp only [Prod.mk.injEq] at h
+  rw [h.1, h.2]
+
+/-- The Muller–Schupp (identity) strategy reproduces the figure's successor. -/
+theorem ex_successor_identity :
+    (dtrG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v ()).1
+      = exMS := by
+  decide
+
+/-- The Safra strategy reproduces the figure's successor. -/
+theorem ex_successor_safra :
+    (dtrG (succImage exNBA) (acceptE exNBA) (safraEMergeStrategy (Fin 6)) exMacro0v ()).1
+      = exSafra := by
+  rw [← List.map_inj_right e2eEntryInj]
+  decide
+
+/-- The maximal-collapse strategy reproduces the figure's successor. -/
+theorem ex_successor_maxCollapse :
+    (dtrG (succImage exNBA) (acceptE exNBA)
+      (maxCollapseEMergeStrategy (Q := Fin 6)) exMacro0v ()).1
+      = exMaxCollapse := by
+  rw [← List.map_inj_right e2eEntryInj]
+  decide
+
+/-- The transition's priority is `2*k = 2` (0-based `k = 1`; thesis `4`). -/
+theorem ex_priority :
+    dprioG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v () = 2 := by
+  decide
+
+
+/-! ## End-to-end test: complete determinization, all three strategies
+
+The checks above validate single transitions.  Here the figure's NBA is
+determinized completely for each merge strategy: `e2eReach` closes the
+reachable state set of `determinizeG` under `dtrG` (the alphabet is a
+singleton, so one letter covers every transition), and each theorem checks
+
+* the exact reachable state list,
+* the complete transition/priority table of the constructed DPA, and
+* a prefix of the *assembled* `determinizeG` run and its priority sequence.
+
+The strategies genuinely diverge on this NBA: the identity strategy reaches
+`({q₅},{q₂,q₃},{q₁},{q₀,q₄})` (ranks `1,3,2,0`) and self-loops, while Safra
+and maximal collapse merge `{q₁,q₂,q₃}` (rank `2`); Safra then 2-cycles with
+the pre-merge state and maximal collapse self-loops.  All three emit priority
+`2` (even, accepting) from the second step on.
+
+Everything below closes by kernel `decide`: the closure deduplicates on the
+canonical `(set, rank)` key `e2eKey` (the derived `DecidableEq` for computed
+`EEntry`s is stuck on proof transports, cf. `e2eEntryInj`), and the tables
+are compared in that same pair form. -/
+
+/-- The start state `({q₀}⁰)` of the figure's NBA. -/
+def e2eStart : DState (Fin 6) := ⟨[⟨{0}, 0⟩], by decide⟩
+
+/-- The start slice in `ESlice` form (for `determinizeG`). -/
+def e2eStartE : ESlice (Fin 6) := [⟨{0}, 0⟩]
+
+/-- The constant word (the alphabet is a singleton). -/
+def e2eWord : ωSequence Unit := ⟨fun _ => ()⟩
+
+/-- Canonical key of a state: sets as `Finset`s, ranks as `ℕ`. -/
+def e2eKey (c : DState (Fin 6)) : List (Finset (Fin 6) × ℕ) :=
+  c.1.map (fun e => (e.s, e.r))
+
+/-- Append `c` unless a state with the same key is already present. -/
+def e2ePushNew (acc : List (DState (Fin 6))) (c : DState (Fin 6)) : List (DState (Fin 6)) :=
+  if acc.any (fun d => decide (e2eKey d = e2eKey c)) then acc else acc ++ [c]
+
+/-- Reachable states of `determinizeG` under a strategy, closed under `dtrG`
+    (one step suffices: the alphabet is a singleton), deduplicated by
+    `e2eKey`. -/
+def e2eReach (σs : EMergeStrategy (Fin 6)) : ℕ → List (DState (Fin 6))
+  | 0 => [e2eStart]
+  | n + 1 =>
+    let R := e2eReach σs n
+    R.foldl (fun acc c =>
+      e2ePushNew acc (dtrG (succImage exNBA) (acceptE exNBA) σs c ())) R
+
+/-- The complete transition/priority table on a reachable state list, in
+    canonical key form. -/
+def e2eTable (σs : EMergeStrategy (Fin 6)) (L : List (DState (Fin 6))) :
+    List (List (Finset (Fin 6) × ℕ) × List (List (Finset (Fin 6) × ℕ) × ℕ)) :=
+  L.map (fun c => (e2eKey c,
+    [((dtrG (succImage exNBA) (acceptE exNBA) σs c ()).1.map (fun e => (e.s, e.r)),
+      dprioG (succImage exNBA) (acceptE exNBA) σs c ())]))
+
+/-- Identity strategy, reachable states: 4 states, with the self-loop. -/
+theorem e2e_identity_reach :
+    (e2eReach identityEMergeStrategy 8).map e2eKey =
+      [[({0}, 0)],
+       [({5}, 1), ({0, 1, 4}, 0)],
+       [({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+       [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)]] := by
+  decide
+
+/-- Identity strategy, complete transition/priority table. -/
+theorem e2e_identity_table :
+    e2eTable identityEMergeStrategy (e2eReach identityEMergeStrategy 8) =
+      [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)]),
+       ([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)],
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)])] := by
+  decide
+
+/-- Identity strategy, assembled DPA run on the constant word. -/
+theorem e2e_identity_run :
+    (((determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).run' e2eWord 4).1.map
+      (fun e => (e.s, e.r))) = [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)] := by
+  decide
+
+/-- Identity strategy, emitted priority (`2` is even — the accepting loop). -/
+theorem e2e_identity_prio :
+    (determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).prioSeq e2eWord 4 = 2 := by
+  decide
+
+/-- Safra strategy, reachable states: one extra state (the merged
+    `{q₁,q₂,q₃}` form), which 2-cycles with the pre-merge state. -/
+theorem e2e_safra_reach :
+    (e2eReach (safraEMergeStrategy (Fin 6)) 8).map e2eKey =
+      [[({0}, 0)],
+       [({5}, 1), ({0, 1, 4}, 0)],
+       [({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+       [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)],
+       [({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)]] := by
+  decide
+
+/-- Safra strategy, complete transition/priority table. -/
+theorem e2e_safra_table :
+    e2eTable (safraEMergeStrategy (Fin 6)) (e2eReach (safraEMergeStrategy (Fin 6)) 8) =
+      [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)]),
+       ([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)],
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)]),
+       ([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)],
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)])] := by
+  decide
+
+/-- Safra strategy, assembled DPA run (period-2 cycle, step 5 back at the
+    pre-merge state). -/
+theorem e2e_safra_run :
+    (((determinizeG exNBA (safraEMergeStrategy (Fin 6)) e2eStartE (by decide)).run'
+      e2eWord 5).1.map (fun e => (e.s, e.r))) =
+      [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)] := by
+  decide
+
+/-- Safra strategy, emitted priority. -/
+theorem e2e_safra_prio :
+    (determinizeG exNBA (safraEMergeStrategy (Fin 6)) e2eStartE (by decide)).prioSeq
+      e2eWord 5 = 2 := by
+  decide
+
+/-- Maximal-collapse strategy, reachable states: the merge goes straight to
+    the `{q₁,q₂,q₃}` state, which self-loops. -/
+theorem e2e_maxCollapse_reach :
+    (e2eReach (maxCollapseEMergeStrategy (Q := Fin 6)) 8).map e2eKey =
+      [[({0}, 0)],
+       [({5}, 1), ({0, 1, 4}, 0)],
+       [({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+       [({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)]] := by
+  decide
+
+/-- Maximal-collapse strategy, complete transition/priority table. -/
+theorem e2e_maxCollapse_table :
+    e2eTable (maxCollapseEMergeStrategy (Q := Fin 6))
+        (e2eReach (maxCollapseEMergeStrategy (Q := Fin 6)) 8) =
+      [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)]),
+       ([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)],
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)])] := by
+  decide
+
+/-- Maximal-collapse strategy, assembled DPA run (self-loop). -/
+theorem e2e_maxCollapse_run :
+    (((determinizeG exNBA (maxCollapseEMergeStrategy (Q := Fin 6)) e2eStartE
+      (by decide)).run' e2eWord 4).1.map (fun e => (e.s, e.r))) =
+      [({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)] := by
+  decide
+
+/-- Maximal-collapse strategy, emitted priority. -/
+theorem e2e_maxCollapse_prio :
+    (determinizeG exNBA (maxCollapseEMergeStrategy (Q := Fin 6)) e2eStartE
+      (by decide)).prioSeq e2eWord 4 = 2 := by
+  decide
+
+
+/-! ### `Exec.lean`'s reachability demo, kernel-checked
+
+`Exec.lean`'s `reach` driver (over `Finset (DState)`) reaches exactly two
+states from `exInitSlice` under the solid-graph worked example.  The same
+fact in canonical key form closes by kernel `decide`; the old
+`native_decide` theorem `ex_reach_card` is therefore replaced by
+`ex_reach_two`, leaving zero `native_decide` in the project. -/
+
+/-- Canonical closure of `Exec.lean`'s worked example under its transition
+    (`dtr exδ exF`), deduplicated by `e2eKey`. -/
+def exReachCanon (n : ℕ) : List (DState (Fin 6)) :=
+  match n with
+  | 0 => [⟨exInitSlice, by decide⟩]
+  | n + 1 =>
+    let R := exReachCanon n
+    R.foldl (fun acc c => e2ePushNew acc (dtr exδ exF c ())) R
+
+/-- The example's reachable states: the start and its fixed point. -/
+theorem ex_reach_two :
+    (exReachCanon 4).map e2eKey =
+      [[({2}, 2), ({3}, 4), ({1}, 1), ({5}, 5), ({4}, 3), ({0}, 0)],
+       [({2}, 5), ({1}, 2), ({3}, 1), ({5}, 4), ({4}, 3), ({0}, 0)]] := by
+  decide
+
+
+/-- `exNBA`'s start set is nonempty. -/
+theorem e2e_start_nonempty : exNBA.start.Nonempty := ⟨0, rfl⟩
+
+/-- `exNBA` is total: every state has a successor on the only letter. -/
+theorem e2e_total : ∀ (q : Fin 6) (x : Unit), ∃ q', exNBA.Tr q x q' := by
+  decide
+
+/-! ### Kernel-certified semantic instantiation
+
+The general language theorems are **not** `native_decide` checks: they are
+symbolic proofs about the executable transition function, so instantiating
+them at `exNBA` and the three strategies yields kernel-checked theorems with
+only the standard axioms.  These are symbolic proofs about the executable
+transition function; the table checks above now also close in the kernel (via
+the canonical pair form), so nothing in this module uses `native_decide`. -/
+
+/-- Identity strategy: the constructed DPA accepts exactly `exNBA`'s language
+    (kernel-checked instantiation of `determinizeG_language`). -/
+theorem e2e_language_identity :
+    ωAcceptor.language
+        (determinizeG exNBA identityEMergeStrategy (startSlice exNBA)
+          (startSlice_rank_lt exNBA))
+      = ωAcceptor.language exNBA :=
+  determinizeG_language exNBA identityEMergeStrategy (identityMergeStrategy (Fin 6))
+    strategyCorr_identity e2e_start_nonempty e2e_total
+
+/-- Safra strategy: same, kernel-checked. -/
+theorem e2e_language_safra :
+    ωAcceptor.language
+        (determinizeG exNBA (safraEMergeStrategy (Fin 6)) (startSlice exNBA)
+          (startSlice_rank_lt exNBA))
+      = ωAcceptor.language exNBA :=
+  determinizeG_language exNBA (safraEMergeStrategy (Fin 6)) (safraStrategy (Fin 6))
+    strategyCorr_safra e2e_start_nonempty e2e_total
+
+/-- Max-collapse strategy: same, kernel-checked. -/
+theorem e2e_language_maxCollapse :
+    ωAcceptor.language
+        (determinizeG exNBA (maxCollapseEMergeStrategy (Q := Fin 6)) (startSlice exNBA)
+          (startSlice_rank_lt exNBA))
+      = ωAcceptor.language exNBA :=
+  determinizeG_language exNBA (maxCollapseEMergeStrategy (Q := Fin 6))
+    (maxCollapseStrategy (Fin 6)) strategyCorr_maxCollapse e2e_start_nonempty e2e_total
+
+end ConcreteExample

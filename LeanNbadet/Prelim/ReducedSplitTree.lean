@@ -256,7 +256,7 @@ theorem accepts_iff_leftPath [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) :
     ωAcceptor.Accepts nba w ↔ ∃ addr, leftPath nba w addr := by
   constructor
-  · -- (⟹) accepting run ⇒ left-path  [soundness rehearsal — DONE]
+  · -- (⟹) accepting run ⇒ left-path
     rintro ⟨ss, hrun, hacc⟩
     let addr : ℕ → Bool := fun i => if ss i ∈ nba.accept then false else true
     have hReach : ∀ i, Reach nba w addr i (ss i) := by

@@ -2,7 +2,7 @@ import LeanNbadet.Determinize.Pipeline
 import Cslib.Computability.Automata.NA.Basic
 
 /-!
-# The general merge (det:1092–1255, WP-M): `MergeSpec`, `mergedEntry`/`mergeSlice`,
+# The general merge (det:1092–1255): `MergeSpec`, `mergedEntry`/`mergeSlice`,
 the slot map, the identity spec (M1.4) and the max-collapse strategy (M5.2).
 
 ## Contents
@@ -20,11 +20,11 @@ variable {Q Symbol : Type*}
 /-! ## `merge` (det:1092–1255) -/
 
 /-- The `merge` operation: identity for the basic Muller–Schupp construction.
-    The general (WP-M) form is `mergeSlice` below, parametrized by a
+    The general form is `mergeSlice` below, parametrized by a
     `MergeSpec`; the identity `merge` stays as the Muller–Schupp fallback. -/
 def merge (ps : PreSlice Q) : PreSlice Q := ps
 
-/-! ### The general merge (det:1139–1155, WP-M) -/
+/-! ### The general merge (det:1139–1155) -/
 
 /-- **The general merge grouping (det:1139–1151).** A `MergeSpec` for a
     pre-slice `ps` and the transition's dominating rank `k` partitions the
@@ -874,6 +874,195 @@ noncomputable def maxCollapseSpec (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.leng
     obtain ⟨hi1, hi2⟩ := (maxGrp_charac hne i (maxGrp ps k hne l)).mp hcon
     have hl_mem : maxEnds ps k (maxGrp ps k hne l) ≤ (l : ℕ) := maxGrp_spec_ge hne l
     omega
+
+/-- The local forced-boundary predicate of the maximal-collapse grouping: the
+    boundary after `j` is forced by a C1/C2 violation.  This is the abstract
+    mirror of the executable `bannedAt`. -/
+def maxBanned (ps : PreSlice Q) (k j : ℕ) : Bool :=
+  if hj : j + 1 < ps.length then
+    decide ((ps[j]'(Nat.lt_of_succ_lt hj)).r < k
+      ∨ (ps[j + 1]'hj).r < k
+      ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k)
+  else false
+
+lemma maxBanned_true {ps : PreSlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
+    maxBanned ps k j = true ↔
+      (ps[j]'(Nat.lt_of_succ_lt hj)).r < k
+        ∨ (ps[j + 1]'hj).r < k
+        ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k := by
+  simp only [maxBanned, dif_pos hj, decide_eq_true_iff]
+
+lemma maxBanned_false {ps : PreSlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
+    maxBanned ps k j = false ↔
+      k ≤ (ps[j]'(Nat.lt_of_succ_lt hj)).r
+        ∧ k ≤ (ps[j + 1]'hj).r
+        ∧ (ps[j]'(Nat.lt_of_succ_lt hj)).r ≠ k := by
+  rw [← Bool.not_eq_true, maxBanned_true hj]
+  constructor
+  · intro h
+    exact ⟨by omega, by omega, by omega⟩
+  · rintro ⟨h1, h2, h3⟩ (h4 | h5 | h6) <;> omega
+
+/-- A forced boundary blocks every admissible group that would contain both
+    `i` and `i + 1`. -/
+lemma not_groupAdmissible_of_maxBanned {ps : PreSlice Q} {k a b i : ℕ}
+    (hai : a ≤ i) (hib : i + 1 < b) (hj : i + 1 < ps.length)
+    (hban : maxBanned ps k i = true) :
+    ¬ GroupAdmissible ps k a b := by
+  intro hGA
+  obtain ⟨hc1, hc2⟩ := hGA
+  have hi_lt : i < ps.length := by omega
+  rcases (maxBanned_true hj).mp hban with hlt_i | hlt_i1 | heq_i
+  · have h := hc1 ⟨i, hi_lt⟩ (by simpa using hai)
+      (by simpa using Nat.lt_of_succ_lt hib) (by simpa using hlt_i)
+    omega
+  · have h := hc1 ⟨i + 1, hj⟩ (by simpa using Nat.le_trans hai (Nat.le_succ i))
+      (by simpa using hib) (by simpa using hlt_i1)
+    omega
+  · have h := hc2 ⟨i, hi_lt⟩ (by simpa using hai)
+      (by simpa using Nat.lt_of_succ_lt hib) (by simpa using heq_i)
+    have h' : (i : ℕ) + 1 = b := by simpa using h
+    omega
+
+/-- Admissibility is hereditary downward. -/
+lemma groupAdmissible_mono {ps : PreSlice Q} {k : ℕ} {a b b' : ℕ}
+    (hab : a ≤ b) (hbb : b ≤ b') (hGA : GroupAdmissible ps k a b') :
+    GroupAdmissible ps k a b := by
+  obtain ⟨hc1, hc2⟩ := hGA
+  constructor
+  · intro l hal hlb hrl
+    by_cases hb : b = a
+    · omega
+    · have := hc1 l hal (by omega) hrl
+      omega
+  · intro l hal hlb hrl
+    have := hc2 l hal (by omega) hrl
+    omega
+
+/-- Extending an admissible group `[a, b)` by one position is admissible iff
+    the boundary after `b - 1` is not forced. -/
+lemma groupAdmissible_extend {ps : PreSlice Q} {k a b : ℕ}
+    (hab : a < b) (hb : b < ps.length) (hGA : GroupAdmissible ps k a b) :
+    GroupAdmissible ps k a (b + 1) ↔ maxBanned ps k (b - 1) = false := by
+  have hbm1 : b - 1 < ps.length := by omega
+  have hj : b - 1 + 1 < ps.length := by omega
+  constructor
+  · intro hGA'
+    obtain ⟨hc1', hc2'⟩ := hGA'
+    rw [maxBanned_false hj]
+    refine ⟨?_, ?_, ?_⟩
+    · by_contra hlt
+      have h := hc1' ⟨b - 1, hbm1⟩ (by simpa using show a ≤ b - 1 by omega)
+        (by simp)
+        (by simpa using Nat.lt_of_not_le hlt)
+      omega
+    · by_contra hlt
+      have hlt' : (ps[b]'hb).r < k := by
+        have h1 : (ps[b - 1 + 1]'(by omega)).r < k := Nat.lt_of_not_le hlt
+        simpa only [show b - 1 + 1 = b by omega] using h1
+      have h := hc1' ⟨b, hb⟩ (by simpa using show a ≤ b by omega)
+        (by simp) (by simpa using hlt')
+      omega
+    · intro heq
+      have h := hc2' ⟨b - 1, hbm1⟩ (by simpa using show a ≤ b - 1 by omega)
+        (by simp) (by simpa using heq)
+      have h' : b - 1 + 1 = b + 1 := by simpa using h
+      omega
+  · intro hban
+    rw [maxBanned_false hj] at hban
+    obtain ⟨hge_bm1, hge_b, hne_bm1⟩ := hban
+    obtain ⟨hc1, hc2⟩ := hGA
+    constructor
+    · intro l hal hlb hrl
+      by_cases hlb' : (l : ℕ) < b
+      · have hcl := hc1 l hal hlb' hrl
+        have hl : (l : ℕ) = b - 1 := by omega
+        have hfin : l = (⟨b - 1, hbm1⟩ : Fin ps.length) := Fin.ext hl
+        subst hfin
+        have hrl' : (ps[b - 1]'hbm1).r < k := by simpa using hrl
+        exact absurd hge_bm1 (not_le.mpr hrl')
+      · have hl : (l : ℕ) = b := by have := l.isLt; omega
+        have hfin : l = (⟨b, hb⟩ : Fin ps.length) := Fin.ext hl
+        subst hfin
+        have hrl' : (ps[b]'hb).r < k := by simpa using hrl
+        have hge_b' : k ≤ (ps[b]'hb).r := by
+          simpa only [show b - 1 + 1 = b by omega] using hge_b
+        exact absurd hge_b' (not_le.mpr hrl')
+    · intro l hal hlb hrl
+      by_cases hlb' : (l : ℕ) < b
+      · have hcl := hc2 l hal hlb' hrl
+        have hl : (l : ℕ) = b - 1 := by omega
+        have hfin : l = (⟨b - 1, hbm1⟩ : Fin ps.length) := Fin.ext hl
+        subst hfin
+        have hrl' : (ps[b - 1]'hbm1).r = k := by simpa using hrl
+        exact absurd hrl' hne_bm1
+      · have hl : (l : ℕ) = b := by have := l.isLt; omega
+        omega
+
+/-- The greedy label increments exactly at forced boundaries. -/
+lemma maxGrp_succ_eq (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
+    (i : Fin ps.length) (hi : (i : ℕ) + 1 < ps.length) :
+    maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩
+      = maxGrp ps k hne i + (if maxBanned ps k (i : ℕ) then 1 else 0) := by
+  set a := maxGrp ps k hne i with ha
+  have hmono : a ≤ maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ :=
+    (maxCollapseSpec ps k hne).mono i ⟨(i : ℕ) + 1, hi⟩ (by simp)
+  have hskip : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ ≤ a + 1 :=
+    (maxCollapseSpec ps k hne).noSkip i hi
+  by_cases hban : maxBanned ps k (i : ℕ) = true
+  · rw [if_pos hban]
+    by_contra hne'
+    have heq : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ = a := by omega
+    obtain ⟨hae, hie'⟩ := (maxGrp_charac hne i a).mp rfl
+    have he'l : (i : ℕ) + 1 < maxEnds ps k (a + 1) := by
+      have h2 := ((maxGrp_charac hne ⟨(i : ℕ) + 1, hi⟩ a).mp heq).2
+      simpa using h2
+    have he'ne : maxEnds ps k (a + 1) ≠ 0 := by omega
+    obtain ⟨_, hGA⟩ := (groupEnd_spec ps k (maxEnds ps k a)).1 he'ne
+    exact not_groupAdmissible_of_maxBanned (hai := hae) (hib := he'l) (hj := hi) hban hGA
+  · rw [if_neg hban]
+    by_contra hne'
+    have heq : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ = a + 1 := by omega
+    obtain ⟨hae, hie'⟩ := (maxGrp_charac hne i a).mp rfl
+    have he'e : maxEnds ps k (a + 1) = (i : ℕ) + 1 := by
+      obtain ⟨h1, _⟩ := (maxGrp_charac hne ⟨(i : ℕ) + 1, hi⟩ (a + 1)).mp heq
+      have h1' : maxEnds ps k (a + 1) ≤ (i : ℕ) + 1 := by simpa using h1
+      omega
+    have hb' : maxEnds ps k (a + 1) < ps.length := by omega
+    have he'ne : maxEnds ps k (a + 1) ≠ 0 := by omega
+    obtain ⟨_, hGA⟩ := (groupEnd_spec ps k (maxEnds ps k a)).1 he'ne
+    have hext : GroupAdmissible ps k (maxEnds ps k a) (maxEnds ps k (a + 1) + 1) :=
+      (groupAdmissible_extend (hab := by omega) hb' hGA).mpr (by
+        rw [he'e]
+        simpa using hban)
+    obtain ⟨_, hmax⟩ := groupEnd_spec ps k (maxEnds ps k a)
+    have hgt' : groupEnd ps k (maxEnds ps k a) < maxEnds ps k (a + 1) + 1 := by
+      show maxEnds ps k (a + 1) < maxEnds ps k (a + 1) + 1
+      omega
+    have hlen : maxEnds ps k (a + 1) + 1 ≤ ps.length := by omega
+    exact hmax (maxEnds ps k (a + 1) + 1) hgt' hlen ⟨by omega, hext⟩
+
+/-- The greedy label is the count of forced boundaries before the position. -/
+lemma maxGrp_eq_count (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
+    (i : Fin ps.length) :
+    maxGrp ps k hne i
+      = ((List.range (i : ℕ)).filter (maxBanned ps k)).length := by
+  suffices h : ∀ n (hn : n < ps.length),
+      maxGrp ps k hne ⟨n, hn⟩ = ((List.range n).filter (maxBanned ps k)).length by
+    exact h (i : ℕ) i.isLt
+  intro n
+  induction n with
+  | zero =>
+    intro hn
+    rw [maxGrp_zero hne ⟨0, hn⟩ rfl]
+    simp
+  | succ n ih =>
+    intro hn
+    have hn' : n < ps.length := by omega
+    have hs := maxGrp_succ_eq ps k hne ⟨n, hn'⟩ hn
+    rw [ih hn'] at hs
+    rw [hs, List.range_succ, List.filter_append, List.length_append]
+    by_cases hb : maxBanned ps k n = true <;> simp [hb]
 
 /-- **A merge strategy (det:1128–1133):** `merge` is nondeterministic; a
     strategy fixes one admissible grouping per transition.  The choice may

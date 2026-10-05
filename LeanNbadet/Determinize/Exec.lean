@@ -5,7 +5,7 @@ import LeanNbadet.Determinize.PruneFacts
 import LeanNbadet.Determinize.ComponentOf
 
 /-!
-# Executable mirror of the construction pipeline (WP-EX)
+# Executable mirror of the construction pipeline
 
 The proved pipeline (`step` → `prune` → `mergeSlice` → `normalize`,
 `Pipeline.lean` / `MergeTheory.lean` / `Normalize.lean`) is stated over
@@ -264,7 +264,7 @@ theorem ex_transition :
     (transitionE exδ exF exInit ()).2 = 2 := by
   decide
 
-/-! ## The bridge to the abstract pipeline (WP-EX, staged)
+/-! ## The bridge to the abstract pipeline
 
 We prove, stage by stage, that the executable mirror computes the same
 object as the abstract `Set`-based definitions.  The connector is the
@@ -565,7 +565,7 @@ theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
   rw [mergeSliceE]
   exact (mergeSlice_identity _).symm
 
-/-! ## WP-EX (g): the executable general merge (`EMergeSpec`) -/
+/-! ## The executable general merge (`EMergeSpec`) -/
 
 /-- Executable merge spec: the `Finset`-world mirror of `MergeSpec`. -/
 structure EMergeSpec (ps : ESlice Q) (k : ℕ) where
@@ -961,6 +961,69 @@ instance [DecidableEq Q] : DecidableEq (DState Q) :=
   fun a b => decidable_of_iff (a.1 = b.1)
     ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
 
+/-- A slice with length at most `N` and ranks below `N` — the finite state
+    space in which the construction's reachable configurations live. -/
+abbrev BState (Q : Type*) (N : ℕ) :=
+  { ps : ESlice Q // ps.length ≤ N ∧ ∀ i : Fin ps.length, (ps.get i).r < N }
+
+/-- Encoding of a bounded slice as `Fin N → Option (Finset Q × Fin N)` (the
+    list padded with `none`). -/
+def BState.toFun (N : ℕ) (l : BState Q N) : Fin N → Option (Finset Q × Fin N) :=
+  fun i =>
+    if h : i.1 < l.1.length then
+      some ((l.1[i.1]'h).s, ⟨(l.1[i.1]'h).r, l.2.2 ⟨i.1, h⟩⟩)
+    else none
+
+/-- **The bounded slices form a finite type** (via the padded encoding). -/
+noncomputable instance [Fintype Q] (N : ℕ) : Fintype (BState Q N) :=
+  Fintype.ofInjective (BState.toFun (Q := Q) N) (by
+    intro a b hab
+    apply Subtype.ext
+    apply List.ext_getElem?
+    intro i
+    by_cases hi : i < N
+    · have h := congr_fun hab ⟨i, hi⟩
+      by_cases ha : i < a.1.length
+      · have hb : i < b.1.length := by
+          by_contra hb
+          have ha' : a.toFun N ⟨i, hi⟩
+              = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
+                  a.2.2 ⟨i, ha⟩⟩) := by
+            simp only [BState.toFun, dif_pos ha]
+          have hb' : b.toFun N ⟨i, hi⟩ = none := by
+            simp only [BState.toFun, dif_neg hb]
+          rw [ha', hb'] at h
+          exact absurd h (by simp)
+        have ha' : a.toFun N ⟨i, hi⟩
+            = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
+                a.2.2 ⟨i, ha⟩⟩) := by
+          simp only [BState.toFun, dif_pos ha]
+        have hb' : b.toFun N ⟨i, hi⟩
+            = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
+                b.2.2 ⟨i, hb⟩⟩) := by
+          simp only [BState.toFun, dif_pos hb]
+        rw [ha', hb'] at h
+        have hs : (a.1[i]'ha).s = (b.1[i]'hb).s :=
+          congrArg Prod.fst (Option.some.inj h)
+        have hr : (a.1[i]'ha).r = (b.1[i]'hb).r :=
+          congrArg (fun p : Finset Q × Fin N => (p.2 : ℕ)) (Option.some.inj h)
+        rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb]
+        exact congrArg some (congrArg₂ EEntry.mk hs hr)
+      · have hb : ¬ i < b.1.length := by
+          by_contra hb
+          have ha' : a.toFun N ⟨i, hi⟩ = none := by
+            simp only [BState.toFun, dif_neg ha]
+          have hb' : b.toFun N ⟨i, hi⟩
+              = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
+                  b.2.2 ⟨i, hb⟩⟩) := by
+            simp only [BState.toFun, dif_pos hb]
+          rw [ha', hb'] at h
+          exact absurd h (by simp)
+        rw [List.getElem?_eq_none (by omega : a.1.length ≤ i),
+          List.getElem?_eq_none (by omega : b.1.length ≤ i)]
+    · rw [List.getElem?_eq_none (by have := a.2.1; omega),
+        List.getElem?_eq_none (by have := b.2.1; omega)])
+
 /-- The transition function of the executable DPA (slice-to-slice). -/
 def dtr [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (c : DState Q) (x : Symbol) : DState Q :=
@@ -993,6 +1056,25 @@ def reach [Fintype Q] [DecidableEq Q] [Fintype Symbol]
   | n + 1 =>
     let R := reach δ F c n
     R ∪ R.biUnion (fun c' => Finset.univ.image (fun x => dtr δ F c' x))
+/-- The bounded `DState`s form a finite type (injection into `BState`). -/
+noncomputable instance [Fintype Q] : Fintype {c : DState Q // c.1.length ≤ Fintype.card Q} :=
+  Fintype.ofInjective
+    (fun c => (⟨c.1.1, ⟨c.2, fun i => lt_of_lt_of_le (c.1.2 i) c.2⟩⟩ :
+      BState Q (Fintype.card Q)))
+    (by
+      intro a b h
+      apply Subtype.ext
+      apply Subtype.ext
+      exact congrArg (fun x : BState Q (Fintype.card Q) => x.1) h)
+
+
+/-- A slice is *valid* when all entries are nonempty and pairwise disjoint
+    (the shape of every reachable pipeline state). -/
+def SliceValid (ps : ESlice Q) : Prop :=
+  (∀ i : Fin ps.length, (ps.get i).s.Nonempty) ∧
+    ps.Pairwise (fun a b => Disjoint a.s b.s)
+
+
 
 /-! ## Totality: the transition hypothesis is free for total NBAs
 
@@ -1088,19 +1170,8 @@ def exNBA : NA.Buchi (Fin 6) Unit where
 -- Reachable states of the example after `n` steps (it stabilizes at 2).
 #eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
 
-/-- The example's DPA reaches exactly two states (the start and the fixed
-    point), from which it never escapes.
 
-    Uses `native_decide`: the kernel `decide` is stuck on `Finset` (Quot)
-    computation (it times out; see the WP-EX notes).  This is the ONLY
-    `native_decide` in the project — the deliverable theorems do not depend
-    on it. -/
-theorem ex_reach_card :
-    (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card = 2 := by
-  native_decide
-
-
-/-! ## WP-EX (g): the generic transition, the executable max-collapse and strategies -/
+/-! ## The generic transition, the executable max-collapse and strategies -/
 
 /-- **One generic executable transition** (`stepE → pruneE → mergeSliceGE
     → normalizeE`), returning the normalized slice plus the priority. -/
@@ -1254,6 +1325,35 @@ def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMer
     have hle : maxCollapseGrp ps k ⟨(l : ℕ) + 1, hj⟩ ≤ maxCollapseGrp ps k i :=
       maxCollapseGrpNat_mono (n := (l : ℕ) + 1) (m := (i : ℕ)) (by omega)
     omega
+
+/-! ## The executable max-collapse is the abstract max-collapse
+
+The abstract `maxCollapseSpec` groups by the greedy `groupEnd`; the executable
+`maxCollapseEMergeSpec` counts forced boundaries `bannedAt`.  The bridge is
+the forced-boundary predicate `maxBanned` (defined next to `maxCollapseSpec`):
+`bannedAt ps k j = maxBanned (ps.map toPre) k j`, so the executable label is
+the abstract count (`maxCollapseGrp_eq_count`). -/
+
+/-- The executable forced-boundary predicate is the abstract one on the
+    coerced slice. -/
+lemma bannedAt_eq_maxBanned (ps : ESlice Q) (k j : ℕ) :
+    bannedAt ps k j = maxBanned (ps.map toPre) k j := by
+  by_cases hj : j + 1 < ps.length
+  · have hj' : j + 1 < (ps.map toPre).length := by simpa using hj
+    apply Bool.eq_iff_iff.mpr
+    rw [bannedAt_true hj, maxBanned_true hj']
+    simp only [List.getElem_map, toPre]
+  · have hj' : ¬ j + 1 < (ps.map toPre).length := by simpa using hj
+    simp only [bannedAt, maxBanned, dif_neg hj, dif_neg hj']
+
+/-- The executable group label is the abstract count of forced boundaries. -/
+lemma maxCollapseGrp_eq_count (ps : ESlice Q) (k : ℕ) (i : Fin ps.length) :
+    maxCollapseGrp ps k i
+      = ((List.range (i : ℕ)).filter (maxBanned (ps.map toPre) k)).length := by
+  simp only [maxCollapseGrp]
+  have hfun : bannedAt ps k = maxBanned (ps.map toPre) k :=
+    funext (bannedAt_eq_maxBanned ps k)
+  rw [hfun]
 
 /-! ## The executable merge strategy interface -/
 
@@ -1499,7 +1599,7 @@ def safraEMergeStrategy (Q : Type*) : EMergeStrategy Q where
   choose ps k G hne := safraEMergeSpec ps k G hne
 
 
-/-! ## WP-EX (g): the generic automaton `determinizeG` -/
+/-! ## The generic automaton `determinizeG` -/
 
 /-- Merge with a strategy on a possibly-empty slice (the empty case needs no
     spec and merges to the empty slice). -/

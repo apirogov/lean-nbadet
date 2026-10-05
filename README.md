@@ -6,29 +6,28 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Oct 1 2026)
+## Status (Oct 3 2026)
 
 Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
-**0 errors, 0 sorries, no project-specific axioms** (the pre-commit hook
-guards the sorry count at 0).  The main theorems depend only on the three
-standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`); the
-one exception is the demo theorem `ex_reach_card` in `Exec.lean`, which
-uses `native_decide` (the compiler-trusted `Lean.ofReduceBool`) because
-the kernel `decide` is stuck on `Finset` (Quot) computation.
+**0 errors, 0 sorries, no project-specific axioms, zero `native_decide`**
+(the pre-commit hook guards the sorry count at 0).  Every theorem, including
+the merge-strategy and end-to-end example checks, is kernel-checked and
+depends only on the three standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`).
 
 **Proven:**
 
 - The pipeline (`step → prune → merge → normalize`), the macro-state data
   structures, the reduced split-tree/rank-tree theory, and the profile
   (k-cut) order theory — all sorry-free.
-- **`nba_to_dpaσ`** (`Correctness/Soundness.lean`, det:1423–1537): if the
+- **`nba_to_dpaσ`** (`Correctness/Soundness/Main.lean`, det:1423–1537): if the
   NBA accepts `w`, the smallest priority occurring infinitely often along
   the macro-state run is even.  Stated over an ARBITRARY
   `σs : MergeStrategy Q`; the dominating rank `k` is extracted internally
   (`exists_domRank_kσ`) and the room bounds are derived via the regime
   kill (thesis step 3) — no free parameters.
-- **`determinizeE_complete`** (`Correctness/Completeness.lean`,
+- **`determinizeE_complete`** (`Correctness/Completeness/Main.lean`,
   `lem:dpa_to_nba`, det:1916): if the determinized DPA accepts `w`, then
   the NBA accepts `w`.  Route: E0 witness extraction
   (`exists_rank_witness`) → `regime_of_witness` (the `green_lt_poolSize` +
@@ -36,7 +35,7 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
   `left_no_entry`/`right_no_entry`, `unmarked_length_bound`,
   `good_reach`) → the checkpoint DAG + König finale (`E3`,
   `exists_accepting_run`).
-- **`determinizeE_accepts_iff`** (`Correctness/Completeness.lean`): the
+- **`determinizeE_accepts_iff`** (`Correctness/Completeness/Main.lean`): the
   automaton-level correctness of the executable construction
   `determinizeE : NBA → DPA` —
   `L(determinizeE nba) = L(nba)` (with `determinizeE_accepts` from
@@ -48,26 +47,46 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
   `determinizeE` packaged at the automaton level.
 - Merge strategies: identity (Muller–Schupp), maximal collapse, and the
   Safra emulation (`safraStrategy`) all instantiate the `MergeStrategy`
-  interface and plug into the σ-general soundness suite by type.  The
-  identity and Safra strategies have computable mirrors with proven
-  `StrategyCorr` (`strategyCorr_identity`, `strategyCorr_safra`), hence
-  language-level theorems (`determinizeE_accepts`, `determinizeSafra_accepts`);
-  max-collapse is computable (`maxCollapseEMergeStrategy`) but its
-  `StrategyCorr` is still open.
+  interface and plug into the σ-general soundness suite by type.  All three
+  have computable executable mirrors with proven `StrategyCorr`
+  (`strategyCorr_identity`, `strategyCorr_safra`,
+  `strategyCorr_maxCollapse`), hence language-level theorems in both
+  directions (`determinizeE_accepts`/`determinizeE_accepts_iff`,
+  `determinizeSafra_accepts`/`determinizeSafra_complete`,
+  `determinizeMaxCollapse_accepts`/`determinizeMaxCollapse_complete`).
+- **Both directions, every NBA:** `determinizeG_complete` holds for any
+  `StrategyCorr` pair, and **`exists_finite_dpa_all`** gives the
+  unconditional thesis statement — *every* NBA (total or not, empty start or
+  not) has an equivalent DPA over a genuinely finite state type.  Non-total
+  NBAs go through the `totalize` sink wrapper, empty start through the
+  one-state empty DPA; the run bound (`determinizeE_run_length_le`), the
+  bounded-slice `Fintype`, the finite-state DPA `determinizeEFin`, and the
+  language-level equalities (`determinizeE_language`, `determinizeG_language`,
+  ...) are all landed.
 
-**Known gaps (optional, not needed for the theorem):**
+**Optional items (not needed for the theorem):**
 
-- **Hygiene (WP-R):** the 1515-line `k_never_redσ` proof still contains two
-  un-extracted internal blocks (7)/(8); pure refactoring, no statement
+- **Explicit size bounds (done):** priorities are bounded by `4|Q|+3`
+  (`determinizeE_prioSeq_le`) and `exists_finite_dpa_card` packages the
+  size-bounded DPA on a state type of at most `(|Q|²+1)^{|Q|}` states.  This
+  has the same `2^{O(n log n)}` exponent class as the thesis's optimal
+  `O(n!²)` but a larger polynomial factor; the source says so and cites
+  `thm:det_correctness` (`StateCount.lean`, `Completeness/Main.lean`).  The
+  thesis's `fig:concreteex` merge-strategy comparison (Muller–Schupp, Safra,
+  maximal collapse on one NBA transition) is machine-checked in
+  `Examples.lean`, together with an end-to-end determinization test
+  (`e2e_*`) that checks the complete reachable state set, transition/priority
+  table and assembled DPA run for all three strategies.  The semantic side is
+  kernel-certified by instantiating the general language theorem
+  (`e2e_language_identity`/`_safra`/`_maxCollapse`), and the table/run checks
+  are also kernel `decide` (canonical `(set, rank)` pair form); there is now
+  zero `native_decide` in the project — the former `ex_reach_card` demo is
+  the kernel-checked `ex_reach_two`.
+- **Structure/hygiene:** the seven former >2k-line files are now aggregators
+  over per-topic subtrees (every file ≤ 1806 lines).  The R4 documentation
+  sweep (module headers, Lean-only notes) is done; a few reviewed-but-
+  coherent over-200-line proofs remain recorded in `PLAN.md`; no statement
   changes.
-- **Exec mirror generality:** the executable mirror is generic over merge
-  strategies (`EMergeSpec`/`EMergeStrategy`, `determinizeG`,
-  `determinizeG_spec`), and the language theorem `determinizeG_accepts`
-  holds for any pair satisfying `StrategyCorr` (identity and Safra
-  discharged: `strategyCorr_identity`, `strategyCorr_safra`).  The one
-  remaining concrete instance is max-collapse: it needs `StrategyCorr
-  maxCollapseEMergeStrategy (maxCollapseStrategy Q)` — the executable greedy
-  vs the abstract `maxCollapseSpec` (coarsest-partition uniqueness).
 - **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), so `thesisPruned =
   expectedPruned` is not a `decide` theorem — the computable `Exec.lean`
@@ -77,8 +96,7 @@ the kernel `decide` is stuck on `Finset` (Quot) computation.
   optional; the thesis example remains the primary check.
 
 See **[`PLAN.md`](./PLAN.md)** for the compact living status, the
-remaining work packages (WP-R proof extraction, the max-collapse/Safra
-`StrategyCorr` instances, optional differential testing) and the hygiene
+remaining optional work package (differential testing) and the hygiene
 backlog.
 
 ## Build
@@ -112,17 +130,24 @@ lean-nbadet/
         ├── MacroState.lean            # Component + MacroState (opt:160-168, det:194-211)
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
         ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
-        ├── Normalize.lean             # tree-preserving normalize + dense-rank theory
-        ├── PruneFacts.lean            # prune survival/absorption/order, seam floors
+        ├── Normalize.lean             # aggregator → Normalize/{Defs, Ranks, TreeInvariants}
+        ├── PruneFacts.lean            # aggregator → Prune/{Invariants, Preservation,
+        │                              #              Survivors, Order, Absorption}
         ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
         ├── Exec.lean                  # Finset mirror + bridges + determinizeE/G
         ├── Examples.lean              # thesis running example (abstract world)
         └── Correctness/
-            ├── ProfileTheory.lean     # k-cut, profileLT/LEk/Eqk order theory
+            ├── ProfileTheory.lean     # aggregator → Profile/{Kcut, Order, Monotone,
+            │                          #              Measure, Boundaries, Level}
             ├── RankTree.lean          # rank-tree parent/chain/profile theory
             ├── Hpsi.lean              # macroTransition + the ψ parent-map
-            ├── StepCtx.lean           # the SlotMap bundle + B/C seam blocks
-            ├── Soundness.lean         # nba_to_dpaσ (det:1423-1537) — COMPLETE
+            ├── StepCtx.lean           # aggregator → StepCtx/{Seam, BoundaryFacts,
+            │                          #              RightChild, LeftChild}
+            ├── Soundness.lean         # aggregator → Soundness/{Basic, ProfileMono,
+            │                          #   RoomBound, KNeverRedPieces, KNeverRed, Main}
+            │                          #   nba_to_dpaσ (det:1423-1537) — COMPLETE
             ├── Packaging.lean         # run correspondence + determinizeE/G_accepts
-            └── Completeness.lean      # dpa_to_nba (det:1536-1953) + the iff
+            └── Completeness.lean      # aggregator → Completeness/{E0, E1, E2,
+                                       #   E2Transition, E3, Main}
+                                       #   dpa_to_nba (det:1536-1953) + the iff
 ```

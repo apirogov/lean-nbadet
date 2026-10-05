@@ -71,19 +71,16 @@ a dense order-respecting bijection (new rank = #entries with smaller rank +
 #earlier entries with equal rank). Unlike the old flat sort-based variant, the
 rank tree (and hence multi-element rank profiles) survives.
 
-### Invariant lemmas (proven)
+### Invariant lemmas
 
-- **`prune_keeps_nonempty`** ✅: every entry in the pruned slice is non-empty.
+- **`prune_keeps_nonempty`**: every entry in the pruned slice is non-empty.
   Proved by structural induction on `pruneWalk` (det:410–414).
-- **`priority_even_iff_green`** ✅: `Even(priority) ↔ domRank ∈ green`
+- **`priority_even_iff_green`**: `Even(priority) ↔ domRank ∈ green`
   (det:428–429). Proved by case-split on `k ∈ G`: `2*k` is even, `2*max 1 k - 1`
-  is odd. Uses `omega` for arithmetic.
-
-### Open sorries in this module
-
-- Both proven ✅: `preSliceToComponent_normalize` consumes
-  `prune_slice_pairwise_disjoint` (from `step_pairwise_disjoint`) and
-  `prune_keeps_nonempty` + `normalize_keeps_nonempty`.
+  is odd.
+- `preSliceToComponent_normalize` consumes `prune_slice_pairwise_disjoint`
+  (from `step_pairwise_disjoint`) and `prune_keeps_nonempty` +
+  `normalize_keeps_nonempty`.
 -/
 
 /-- Minimum of a `List ℕ` with a default for the empty case. Defined at file
@@ -242,6 +239,18 @@ lemma foldl_max_ge_of_mem : ∀ (l : List ℕ) (x : ℕ), x ∈ l → ∀ (b : �
     · have h1 := foldl_max_ge_init tl (max b x)
       omega
     · exact ih x htl (max b a)
+
+/-- `List.foldl max b l ≤ B` when every element of `l` is `≤ B` and `b ≤ B`. -/
+lemma foldl_max_le_of_forall_le : ∀ (l : List ℕ) (B : ℕ), (∀ x ∈ l, x ≤ B) →
+    ∀ b, b ≤ B → l.foldl max b ≤ B := by
+  intro l
+  induction l with
+  | nil => intro B _ b hb; exact hb
+  | cons a tl ih =>
+    intro B hl b hb
+    have ha : a ≤ B := hl a (List.mem_cons_self ..)
+    have ht : ∀ x ∈ tl, x ≤ B := fun x hx => hl x (List.mem_cons_of_mem _ hx)
+    exact ih B ht (max b a) (max_le hb ha)
 
 /-- `List.minD d l ≤ r` for any `r ∈ l` and any default `d`. The minimum is at
     most any element. -/

@@ -152,7 +152,7 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
     (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
       (prune (step nba c x)).green hne)) hns_pos hne' hdj
 
-/-- The merged-then-normalized transition slice (the WP-M pipeline tail:
+/-- The merged-then-normalized transition slice (the pipeline tail:
     `normalize ∘ merge ∘ prune ∘ step`) — the slice the successor component
     is built from.  Named once so downstream statements stay short. -/
 noncomputable def transSliceM (nba : NA.Buchi Q Symbol) [Fintype Q]
@@ -371,7 +371,7 @@ lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
 
 /-- **Every `step` rank is `< poolSize + arity`:** the fresh left-child ranks
     are `poolSize + n` with `n < arity`, and the original component ranks are
-    `< poolSize`. Used to bound the dominating rank (WP-D). -/
+    `< poolSize`. Used to bound the dominating rank. -/
 lemma mem_step_rank_lt {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ step nba c x) :
@@ -429,7 +429,7 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
   exact h ps none [] ⟨[], [], []⟩ (fun x hx => by simp at hx) hr
 
 /-- **Every active rank is a step rank:** green and red ranks are
-    `< poolSize + arity` (WP-D factoring).  Green ranks lie in `ranksAtEmpty`
+    `< poolSize + arity` (factoring).  Green ranks lie in `ranksAtEmpty`
     (hence in `img(α̂)` via `ranksAtEmpty_mem_imgAlphaHat`); red ranks lie in
     `img(α̂) \ img(α̃)` directly; both are step-entry ranks, bounded by
     `mem_step_rank_lt`. -/
@@ -491,7 +491,7 @@ lemma domRank_le_poolSize_plus_arity_of_red_ne (nba : NA.Buchi Q Symbol)
   omega
 
 /-- **The dominating rank is bounded by `poolSize + arity`, unless it is the
-    `A = ∅` default** (WP-D: the dominating-rank sequence takes finitely many
+    `A = ∅` default** (the dominating-rank sequence takes finitely many
     values). If some rank is active, `min A ∈ A` and every active rank is a
     step rank (via `imgAlphaHat`); if `A = ∅`, the dominating rank is the
     default `2|Q|+1`. -/
@@ -510,6 +510,35 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
     have hgr := (mem_pruneA (step nba c x) _).mp hmem
     rw [prune_domRank']
     exact le_of_lt (active_rank_lt_step nba c x _ hgr)
+
+/-- **Global priority upper bound:** every priority emitted by the pipeline is
+    at most `4|Q| + 3`.  Both the dominating rank (≤ `poolSize + arity` or the
+    default `2|Q|+1`) and the priority formula (`2·domRank`, `2·max 1 domRank − 1`,
+    or the `A = ∅` branch `2·(max img(α̂)+1)+1`) stay within that range, using
+    `poolSize ≤ |Q|` and `arity ≤ |Q|`. -/
+lemma prune_priority_le (nba : NA.Buchi Q Symbol)
+    [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hpool : poolSize ≤ Fintype.card Q) :
+    (prune (step nba c x)).priority ≤ 4 * Fintype.card Q + 3 := by
+  rw [prune_priority]
+  have har : c.arity ≤ Fintype.card Q := Component.arity_le_card c
+  have hR : ∀ y ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat,
+      y ≤ poolSize + c.arity := by
+    intro y hy
+    obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry (step nba c x) y hy
+    rw [← her]
+    exact le_of_lt (mem_step_rank_lt nba c x e he)
+  have hfold : (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0
+      ≤ poolSize + c.arity := foldl_max_le_of_forall_le _ _ hR 0 (by omega)
+  have hd : (prune (step nba c x)).domRank ≤ 2 * Fintype.card Q + 1 := by
+    rcases domRank_le_poolSize_plus_arity nba c x with h | h
+    · omega
+    · omega
+  split
+  · omega
+  · split <;> omega
 
 end classical
 

@@ -558,19 +558,11 @@ lemma rankProfile_lt_kcutLast_lt_k {poolSize : ℕ} (c : Component Q poolSize)
     r < k := by
   have hinc : (rankProfile c i).Pairwise (· < ·) := rankProfile_strictly_increasing c i
   -- every element of a takeWhile (· < k) is < k
-  have h_tw_lt : ∀ (l : List ℕ), ∀ x ∈ l.takeWhile (· < k), x < k := by
-    intro l
-    induction l with
-    | nil => intro x hx; simp at hx
-    | cons a t ih =>
-      intro x hx
-      rw [List.takeWhile_cons] at hx
-      by_cases ha : a < k
-      · simp [ha, List.mem_cons] at hx
-        rcases hx with rfl | hx
-        · exact ha
-        · exact ih x hx
-      · simp [ha] at hx
+  let kp : ℕ → Bool := fun x => decide (x < k)
+  have h_tw_lt : ∀ (l : List ℕ), ∀ y ∈ l.takeWhile kp, y < k := by
+    intro l y hy
+    have hy' : kp y = true := List.mem_takeWhile_imp (p := kp) hy
+    simpa [kp] using hy'
   have hsplit : (rankProfile c i).takeWhile (· < k)
       ++ (rankProfile c i).dropWhile (· < k) = rankProfile c i := by simp
   cases hd : (rankProfile c i).dropWhile (· < k) with
@@ -606,19 +598,6 @@ lemma rankProfile_lt_kcutLast_lt_k {poolSize : ℕ} (c : Component Q poolSize)
       · -- r comes after hd_val in the profile, so hd_val < r (the strictly
         -- increasing profile's drop is still pairwise), contradicting
         -- r < kcutLast = hd_val
-        have h_pw_drop : ∀ (n : ℕ) (L : List ℕ), L.Pairwise (· < ·) →
-            (L.drop n).Pairwise (· < ·) := by
-          intro n
-          induction n with
-          | zero => intro L h; exact h
-          | succ n ih =>
-            intro L h
-            cases L with
-            | nil => exact List.Pairwise.nil
-            | cons a t =>
-              show (t.drop n).Pairwise (· < ·)
-              cases h with
-              | cons _ htail => exact ih t htail
         have h_drop_eq : (rankProfile c i).drop
             ((rankProfile c i).takeWhile (· < k)).length = hd_val :: tl := by
           set n := ((rankProfile c i).takeWhile (· < k)).length with hn_def
@@ -626,7 +605,7 @@ lemma rankProfile_lt_kcutLast_lt_k {poolSize : ℕ} (c : Component Q poolSize)
           simp
         have h_pw_suffix : (hd_val :: tl).Pairwise (· < ·) := by
           rw [← h_drop_eq]
-          exact h_pw_drop _ _ hinc
+          exact List.drop_pairwise _ _ hinc
         have h_cross : hd_val < r := by
           cases h_pw_suffix with
           | cons hfor _ => exact hfor r h_tl

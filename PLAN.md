@@ -5,14 +5,46 @@ A Lean 4 formalization of the **NBA → DPA determinization** construction
 PhD thesis *"Determinization and Ambiguity of Classical and Probabilistic
 Büchi Automata"* (RWTH Aachen, 2020).
 
-**Current state (Oct 2 2026):** `lake build` green, **0 errors, 0 sorries,
+**Current state (Oct 4 2026):** `lake build` green, **0 errors, 0 sorries,
 no project-specific axioms** (the main theorems depend only on
-`propext` / `Classical.choice` / `Quot.sound`; the single demo theorem
-`ex_reach_card` uses `native_decide`).  **The full determinization
-correctness is proven** — soundness, completeness, and the automaton-level
-iff — both as the σ-general abstract construction and as the executable
-Finset mirror.  This file is the living status + road map; workflow rules
-are in `AGENTS.md`.
+`propext` / `Classical.choice` / `Quot.sound`; **zero `native_decide`** —
+all example/end-to-end checks are kernel `decide`, via canonical `(set, rank)`
+pair forms).  **The thesis statement is proven.**
+Both directions are strategy-general — soundness: `nba_to_dpaσ` for any
+`MergeStrategy` with executable identity/Safra/max-collapse instances;
+completeness: `determinizeG_complete` for any `StrategyCorr` pair with the
+Safra/max-collapse instances and the identity `determinizeE_accepts_iff` —
+and **`exists_finite_dpa_all`** gives the unconditional form: every NBA has
+an equivalent DPA over a genuinely finite state type (non-total NBAs via the
+`totalize` sink, empty-start via the one-state empty DPA).  The explicit
+size bounds are also proven (WP-SIZE): priorities are bounded by `4|Q|+3`
+(`determinizeE_prioSeq_le`) and `exists_finite_dpa_card` packages the
+size-bounded DPA with `(|Q|²+1)^{|Q|}` states.  That bound has the same
+`2^{O(n log n)}` exponent class as the thesis's optimal `O(n!²)` but a
+larger polynomial factor; the source documents this and cites
+`thm:det_correctness` (the literal `n!²` needs the ranked-slices ↔
+ranked-Safra-trees bijection and Schewe's count).  The thesis's concrete
+merge-strategy example (`fig:concreteex`, `concrete_example_det.tex`) is
+machine-checked in `Examples.lean`: the executable pipeline reproduces the
+Muller–Schupp, Safra and max-collapse successors of the same NBA transition
+from the figure's macrostate, `e2e_*` determinize that NBA completely
+(reachable states, full transition/priority table, assembled `determinizeG`
+run) for all three strategies, `e2e_language_identity`/
+`e2e_language_safra`/`e2e_language_maxCollapse` instantiate the general
+language theorem at the example, and `ex_reach_two` replaces the former
+`native_decide` reachability demo (`Exec.lean`'s `reach` driver) with a
+kernel-checked canonical closure.  All of these are kernel `decide`
+(canonical `(set, rank)` pair forms avoid the stuck `EEntry`/`Finset`
+equality), so the project now has **zero `native_decide`** (dead scaffold
+`Basic.lean` removed).  The remaining optional items are differential testing
+(WP-CERT) and the declined dedup checklist under the semantic review.
+**P3 (file splits) and P5 (docs + certification) are done**:
+every `.lean` file is under the 2000-line hard cap (largest 1806), the seven
+former >2k files are aggregators over per-topic subtrees, the R4 narration
+sweep is complete, and **0 `maxHeartbeats` pragmas remain**.  The only
+over-200-line proofs are the 12 reviewed-coherent ones in the R2 table.
+This file is the living status + road map; workflow rules are in
+`AGENTS.md`.
 
 ---
 
@@ -20,20 +52,30 @@ are in `AGENTS.md`.
 
 | Result | Where |
 |---|---|
-| σ-general soundness `nba_to_dpaσ` (k-free, arbitrary `MergeStrategy`) | `Soundness.lean:5633` (via `soundnessσ:5387`) |
-| completeness `determinizeE_complete` (`lem:dpa_to_nba`) | `Completeness.lean:4083` |
-| automaton-level iff `determinizeE_accepts_iff` | `Completeness.lean:4097` |
-| executable DPA (identity) `determinizeE`, `determinizeE_accepts` | `Exec.lean` / `Packaging.lean:253` |
-| executable DPA generic over `EMergeStrategy` `determinizeG` + spec | `Exec.lean:1430` (`determinizeG_spec`) |
-| generic language theorem `determinizeG_accepts` (+ `StrategyCorr`) | `Packaging.lean:533` |
-| `lem:goodpieces` (E2 packaging) | `Completeness.lean:3571` |
-| E3 König finale `exists_accepting_run` | `Completeness.lean:3709` |
+| σ-general soundness `nba_to_dpaσ` (k-free, arbitrary `MergeStrategy`) | `Soundness/Main.lean:898` (via `soundnessσ`) |
+| completeness `determinizeE_complete` (`lem:dpa_to_nba`) | `Completeness/Main.lean:158` |
+| automaton-level iff `determinizeE_accepts_iff` | `Completeness/Main.lean:172` |
+| executable DPA (identity) `determinizeE`, `determinizeE_accepts` | `Exec.lean` / `Packaging.lean:501` |
+| executable DPA generic over `EMergeStrategy` `determinizeG` + spec | `Exec.lean` (`determinizeG`, `determinizeG_spec`) |
+| generic language theorem `determinizeG_accepts` (+ `StrategyCorr`) | `Packaging.lean:391` |
+| identity / Safra / max-collapse `StrategyCorr` | `Packaging.lean:347/358/372` |
+| Safra / max-collapse language theorems | `Packaging.lean:417/429` |
+| generic completeness `determinizeG_complete` (+ Safra/max-collapse) | `Completeness/Main.lean` (Mainσ) |
+| σ-general chain E0–E3 | `Completeness/{E0,E1,E2σ,E3σ}.lean` |
+| `lem:goodpieces` (E2 packaging) | `Completeness/E3.lean:1087` |
+| E3 König finale `exists_accepting_run` | `Completeness/E3.lean:1225` |
+| priority range `≤ 4|Q|+3` | `Completeness/Main.lean` (`determinizeE_prioSeq_le`) |
+| size-bounded finite DPA `(|Q|²+1)^{|Q|}` | `StateCount.lean` + `Completeness/Main.lean` (`determinizeVFin`, `exists_finite_dpa_card`) |
+| thesis `fig:concreteex` merge-strategy successors | `Examples.lean` (`ex_successor_identity/_safra/_maxCollapse`) |
 
-Support along the way: E0 `exists_rank_witness`; E1 run-DAG
-(`S`/`dagEdge`/`dagMarked`/`BadPath`); E2 `left_no_entry:3011`,
-`right_no_entry:2166`, `unmarked_length_bound:3258`, `good_reach:3467`;
-the witness→regime bridge `green_lt_poolSize:2641`,
-`arity_succ_gt_of:3951`, `regime_of_witness:4013`.
+Support along the way: E0 `exists_rank_witness` (`Completeness/E0.lean:228`);
+E1 run-DAG (`S`/`dagEdge`/`dagMarked`/`BadPath`, `Completeness/E1.lean`);
+E2 `left_no_entry` (`Completeness/E3.lean:567`), `right_no_entry`
+(`Completeness/E2Transition.lean:348`), `unmarked_length_bound`
+(`Completeness/E3.lean:798`), `good_reach` (`Completeness/E3.lean:983`);
+the witness→regime bridge `green_lt_poolSize` (`Completeness/E3.lean:216`),
+`arity_succ_gt_of` (`Completeness/Main.lean:30`), `regime_of_witness`
+(`Completeness/Main.lean:92`).
 
 ---
 
@@ -102,16 +144,21 @@ mentioning a binder in their type need that binder first; use the
 UNDERSCORED `_haccept`/`_hinit` names consistently; check for EXISTING
 generic lemmas before adding (block 5 needed none).
 
-### WP-EX (g) tail (features, optional)
+### WP-EX (g) tail — DONE (Oct 3)
 
-- **`StrategyCorr maxCollapseEMergeStrategy (maxCollapseStrategy Q)`** —
-  the executable greedy (`bannedAt`/`maxCollapseGrp`) vs the abstract
-  `maxCollapseSpec` (noncomputable `Nat.findGreatest`/`maxEnds`): the
-  coarsest-partition uniqueness.  Route: boundary characterization
-  (a group boundary at `j` ⟺ `bannedAt ps k j`) via
-  `groupEnd_spec`/`maxGrp_spec_ge`/`maxGrp_spec_lt`, then `mergeSlice`
-  equality (it depends only on `grp`).  This gives the concrete
-  non-identity instance of `determinizeG_accepts`.
+- **`StrategyCorr maxCollapseEMergeStrategy (maxCollapseStrategy Q)`** is
+  proved (`strategyCorr_maxCollapse`, Packaging) with the language theorem
+  `determinizeMaxCollapse_accepts`, so all three concrete executable
+  strategies (identity, Safra, max-collapse) now instantiate
+  `determinizeG_accepts`.  Route landed: the forced-boundary predicate
+  `maxBanned` (MergeTheory, next to `maxCollapseSpec`) with
+  `maxBanned_true/false`, the locality lemmas
+  (`not_groupAdmissible_of_maxBanned`, `groupAdmissible_mono`,
+  `groupAdmissible_extend`), the increment law `maxGrp_succ_eq` and the
+  count characterization `maxGrp_eq_count`
+  (`maxGrp = #{forced boundaries before i}`); the executable bridge
+  `bannedAt_eq_maxBanned` + `maxCollapseGrp_eq_count` (Exec) then closes
+  `mergeSlice_congr_grp`.
 - **Executable Safra — DONE (Oct 2).**  `safraStartE`/`safraCutE`/
   `safraCutEB`/`safraGrpFunE`/`safraGrpE`/`safraEMergeSpec`/
   `safraEMergeStrategy` (Exec.lean, all computable; `#eval`-checked on the
@@ -132,6 +179,98 @@ generic lemmas before adding (block 5 needed none).
   classical choice).  The computable `Exec.lean` mirror is the
   machine-checked oracle instead.
 
+### σ-general completeness (WP-Cσ) — DONE (Oct 3)
+
+Both directions are now strategy-general.  The σ lift of the E0–E3 chain
+landed in four self-contained pieces, each keeping the identity chain
+untouched and reusing the merge-free reasoning:
+
+- `Completeness/E0.lean`: `pipeSeqσ`/`pipePruneσ` + `exists_rank_witnessσ`
+  (the identity E0 is a corollary via `prioSeq_eq_pipeline`).
+- `Completeness/E1.lean`: the σ run-DAG (`Sσ`/`dagEdgeσ`/`dagMarkedσ`/
+  `BadPathσ`, `successor_coverageσ`, reindexing) — the identity-only
+  `transSliceM_identity`/`mergeSlice_identity` steps become definitional.
+- `Completeness/E2σ.lean`: σ interval/regime (`Regimeσ`, `goodSetσ`, …),
+  rank/slot/bound lemmas, the frozen extraction, the transition spec, and
+  the merge-content layer (`target_pos_eq_grp_countσ`,
+  `rankIdx_succ_eq_grp_kSlotσ`, `right_coreσ`, `right_no_entryσ`,
+  `bad_stepσ`).
+- `Completeness/E3σ.lean`: the σ König/goodpieces finale
+  (`Reachσ`/`UReachσ`, `k_lineage_stepσ`, `left_no_entryσ`,
+  `unmarked_length_boundσ`, `good_reachσ`, `goodpiecesσ`, `ckLen*σ`,
+  `exists_accepting_runσ`).
+- `Completeness/Main.lean`: `arity_succ_gt_ofσ` (the merged-count arity
+  argument — `all_below_of_count` + `merged_lt_k_count_eq`, replacing the
+  identity `mergeSlice_identity` step), `regime_of_witnessσ`, and
+  **`determinizeG_complete`** for any `StrategyCorr` pair, with
+  `determinizeSafra_complete`/`determinizeMaxCollapse_complete`.
+
+Axioms of the new theorems: `propext`/`Classical.choice`/`Quot.sound`
+only.  The general theorem instantiates at identity too (the existing
+`determinizeE_complete` remains, with the same statement).
+
+---
+
+## Thesis-faithfulness audit (Oct 3)
+
+A statement-by-statement audit of the deliverables against the thesis's
+determinization theorem ("every NBA has an equivalent DPA" — the general
+`step → prune → merge → normalize` construction, min-even parity), with the
+exact gap and the fix plan for each.
+
+**Faithful and proven (verified by `#print axioms`: only `propext` /
+`Classical.choice` / `Quot.sound`; 0 sorries; **0 `native_decide`**):**
+
+| thesis claim | our deliverable | status |
+|---|---|---|
+| construction `step → prune → merge → normalize` | the pipeline + `macroStateSeqσ` | faithful |
+| soundness, general construction | `nba_to_dpaσ` (arbitrary `MergeStrategy`) | proven |
+| soundness, executable | `determinizeE_accepts`, `determinizeSafra_accepts`, `determinizeMaxCollapse_accepts` | proven (all 3 strategies) |
+| completeness, general | `determinizeG_complete` (via the full σ chain `exists_rank_witnessσ` → `Regimeσ` → `exists_accepting_runσ`) | **proven** (WP-Cσ done) |
+| completeness, identity executable | `determinizeE_complete`, `determinizeE_accepts_iff` | proven |
+| finite output DPA (total, nonempty start) | `determinizeEFin` + `exists_finite_dpa` | proven (WP-FIN) |
+| every NBA (non-total / empty start) | `totalize` + `exists_finite_dpa_nonTotal` / `_emptyStart`; `exists_finite_dpa_all` | proven (WP-DEG) |
+| language-level equality | `determinizeE_language`, `determinizeG_language`, Safra/max-collapse | proven (WP-LANG) |
+| priority range `≤ 4|Q|+3` | `determinizeE_prioSeq_le` | proven (WP-SIZE) |
+| size-bounded DPA `(|Q|²+1)^{|Q|}` | `determinizeVFin`, `exists_finite_dpa_card` (`StateCount.lean`) | proven (WP-SIZE; weaker than `O(n!²)`) |
+| calibration: DBA ⊂ DPA | `Calibration.dba_to_dpa_language` | proven |
+| thesis `fig:concreteex` merge-strategy comparison | `Examples.lean` (`ex_successor_identity/_safra/_maxCollapse`) | machine-checked |
+
+**Gaps:** only optional differential testing remains.
+
+1. **(WP-CERT) Differential testing.**  Optional external oracle comparison.
+
+**WP-SIZE (closed):** priorities are bounded by `4|Q|+3`
+(`determinizeE_prioSeq_le`), and the size-bounded DPA (`determinizeVFin`,
+`exists_finite_dpa_card`) lives on a type with at most `(|Q|²+1)^{|Q|}` states
+— the same `2^{O(n log n)}` class as the thesis's optimal `O(n!²)`, with a
+larger polynomial factor; `StateCount.lean` and `Completeness/Main.lean`
+state the caveat and cite `thm:det_correctness`.
+
+**Not gaps:** no sorries; no custom axioms; the merge/priority formulas
+match det:428–429 and det:1139–1155; min-even transition-based acceptance
+matches the thesis convention.
+
+### Fix plan — status
+
+- **WP-Cσ: DONE** (σ-general completeness; see the dedicated section).
+- **WP-FIN: DONE** — `determinizeE_run_length_le` (runs stay in slices of
+  length ≤ `|Q|`), the `BState` bounded-slice `Fintype` (`Exec.lean`), the
+  finite-state DPA `determinizeEFin` (with a total fallback that runs never
+  take), `determinizeEFin_accepts_iff`, and `exists_finite_dpa`.
+- **WP-DEG: DONE** — `totalize` (fresh non-accepting sink over `Option Q`,
+  language-preserving, total), `exists_finite_dpa_nonTotal`,
+  `exists_finite_dpa_emptyStart` (one-state odd-priority DPA), and the
+  unconditional `exists_finite_dpa_all`.
+- **WP-LANG: DONE** — `determinizeE_language`, `determinizeG_language`,
+  `determinizeSafra_language`, `determinizeMaxCollapse_language`.
+- **WP-SIZE: DONE** — priority bound `determinizeE_prioSeq_le` (`≤ 4|Q|+3`);
+  counting module `StateCount.lean` (`SliceValid`/`venc`/`card_validState_le`,
+  `(|Q|²+1)^{|Q|}`) and the size-bounded DPA `determinizeVFin` +
+  `exists_finite_dpa_card`; the source records that this is weaker than the
+  thesis's optimal `O(n!²)` and cites `thm:det_correctness`.  `Exec.lean` was
+  split (counting block out) to stay under the 2000-line cap.
+
 ---
 
 ## Hygiene package — target state and plan
@@ -141,7 +280,8 @@ generic lemmas before adding (block 5 needed none).
 - **R1 — Layout.** One file per logical topic; target 400–1500 lines, hard
   cap ~2000.  A file over 2000 must be a single coherent unit whose split
   would create artificial seams, and its header must say why.  Every module
-  header carries a `## Contents` list.
+  header states purpose and structure: aggregators and multi-topic modules
+  carry a `## Contents` map, single-topic modules a descriptive overview.
 - **R2 — Declaration size.** No function/proof over ~200 lines; the
   120–200 band is reviewed case by case.  Split along the proof's own case
   seams; `maxHeartbeats` is not a fix.
@@ -164,58 +304,66 @@ generic lemmas before adding (block 5 needed none).
 
 ### Audit (Oct 2 2026)
 
-**R1 — files over 2k.**  Soundness 5653, Completeness 4107, ProfileTheory
-3236, StepCtx 2950, PruneFacts 2737, Normalize 2582, RankTree 2062.
-Within budget: Hpsi 1930, Exec 1730, MergeTheory 1147, Pipeline 969,
-ComponentOf 736, Packaging 583, Examples 285, MacroState 191.
+**R1 — files over 2k: DONE (P3, Oct 3).**  Every file is under the 2000-line
+hard cap; the largest are `Soundness/KNeverRed` 1724 and `Exec` 1695 (both
+single coherent units, under the cap).  Each former >2k file is now an
+aggregator importing a per-topic subtree, so the imported module names are
+stable:
 
-| now | target tree (topic) |
+| aggregator | subtree (landed) |
 |---|---|
-| `Correctness/Soundness.lean` 5653 | `Correctness/Soundness/{Basic, RunContainment, ProfileMono, KNeverRed, RoomBound, Main}.lean` — one per proof step of det:1448–1532 |
-| `Correctness/Completeness.lean` 4107 | `Correctness/Completeness/{E0, E1, E2, E2Transition, E3, Main}.lean` — det:1536–1953 |
-| `Correctness/ProfileTheory.lean` 3236 | `Correctness/Profile/{Kcut, Order, Monotone, Measure, Boundaries, Level}.lean` |
-| `Correctness/StepCtx.lean` 2950 | add `##` seams first; then `Correctness/StepCtx/{SlotMap, BoundaryFacts, LeftChild, Seam}.lean` |
-| `PruneFacts.lean` 2737 | `Prune/{Invariants, Order, Helpers, Absorption}.lean` |
-| `Normalize.lean` 2582 | `Normalize/{Defs, Ranks, TreeInvariants}.lean` |
-| `Correctness/RankTree.lean` 2062 | `Correctness/RankTree/{Profile, Parent, Key}.lean` |
+| `Correctness/Soundness.lean` | `Soundness/{Basic 452, ProfileMono 1389, RoomBound 405, KNeverRedPieces 791, KNeverRed 1724, Main 919}` — det:1448–1532 |
+| `Correctness/Completeness.lean` | `Completeness/{E0, E1, E2, E2σ, E2Transition, E3, E3σ, Main}` — det:1536–1953; the `*σ` files are the WP-Cσ lift |
+| `Correctness/ProfileTheory.lean` | `Profile/{Kcut 196, Order 96, Monotone 487, Measure 398, Boundaries 1117, Level 215}` |
+| `Correctness/StepCtx.lean` | `StepCtx/{Seam 789, BoundaryFacts 582, RightChild 232, LeftChild 610}` |
+| `PruneFacts.lean` | `Prune/{Invariants 799, Preservation 378, Survivors 535, Order 657, Absorption 110}` |
+| `Normalize.lean` | `Normalize/{Defs 94, Ranks 876, TreeInvariants 1226}` |
+| `Correctness/RankTree.lean` | unchanged (1498, already under cap) |
 
-A file `X.lean` and a directory `X/` may coexist; keep the imported module
-name stable where feasible (an aggregator file must say it is one).
+Split rules applied: declarations moved unchanged and kept their
+fully-qualified names (same namespace `LeanNbadet.Determinize[.Soundness]`
+reopened in every subfile); cuts placed on declaration/docstring boundaries
+(a `## Contents` header per module); a private declaration may not be used
+across a module boundary, so the k-never-red helper pieces that `KNeverRed`
+consumes were made public (they carry their original docstrings), the
+`regkill_*` suppliers moved with `Main`, and all other privates stayed
+private within their region.  One proof needed an explicit `rfl`
+(`Profile/Level.kcut_struct`, where `conv_lhs` left the reflexive goal).
 
-**R2 — declarations over 200 lines.**
+**R2 — declarations over 200 lines (current, Oct 3).**  Cut or rewritten
+along a real seam: `k_never_redσ_lt_pool` 1353 → 453 (WP-R extraction;
+linear chain), `soundnessσ` 246 → 165, `profileLT_rank` 229 → 136,
+`hpsiσ_rankProfile_eq` 242 → 151, `left_child_ge_k_stepσ` 326 → 323.
+Remaining over 200 — each **reviewed and accepted as a single coherent
+argument** (splitting would duplicate a 40–60-line binder/setup telescope or
+require an artificial existential packaging; no statement changes):
 
-| decl | lines | split plan |
+| decl | lines | why kept |
 |---|---|---|
-| `Soundness.k_never_redσ_lt_pool` | 1353 | WP-R: split into setup / `h_case2` / `h_res` / tail (see WP-R) |
-| `Soundness.poolSize_ge_k_eventuallyσ` | 455 | regime / room-bound sub-lemmas |
-| `Soundness.step_profile_monoσ` | 422 | case seams of the monotonicity step |
-| `StepCtx.left_child_ge_k_stepσ` | 326 | k/≥k and left/right-child seams |
-| `StepCtx.gek_regime_gap` | 318 | gap construction vs closure facts |
-| `Hpsi.hpsiσ_parent` | 262 | per-constructor cases |
-| `StepCtx.left_child_lt_k_stepσ` | 258 | as above |
-| `StepCtx.gek_seam_profileLEk_σ` | 258 | seam decomposition |
-| `StepCtx.boundary_facts_σ_of_survivor_slot` | 251 | one boundary fact per lemma |
-| `Soundness.soundnessσ` | 246 | extract the step assembly |
-| `Hpsi.hpsiσ_rankProfile_eq` | 242 | rank-profile half vs parent half |
-| `Completeness.exists_accepting_run` | 242 | checkpoint vs König halves |
-| `ProfileTheory.profileLT_rank` | 229 | lex cases |
-| `Hpsi.hpsi_parent` | 227 | per-constructor cases |
-| `PruneFacts.pruneWalk_union_backward` | 217 | walk cases |
+| `Soundness.k_never_red_res` | 585 | linear chain of ~70 short steps; sub-proofs already extracted (`_jz_gt_B`, `_Mval`) |
+| `Soundness.k_never_redσ_lt_pool` | 453 | same (setup chain + three calls) |
+| `Soundness.poolSize_ge_k_eventuallyσ` | 424 | one regime/room-bound argument |
+| `Soundness.step_profile_monoσ` | 422 | one monotonicity step; the B/C seams already extracted to StepCtx |
+| `StepCtx.left_child_ge_k_stepσ` | 323 | seamless σ adapter over the shared seam bundle |
+| `StepCtx.gek_regime_gap` | 318 | greek-letter phases share the slot-map bundle |
+| `Hpsi.hpsiσ_parent` | 262 | None/Some cases share one 55-line setup |
+| `StepCtx.gek_seam_profileLEk_σ` | 254 | seam adapter; setup shared with the master lemma |
+| `StepCtx.boundary_facts_σ_of_survivor_slot` | 231 | an order ∧ minimality conjunction over one shared setup |
+| `Completeness.exists_accepting_run` | 231 | one checkpoint-DAG construction |
+| `PruneFacts.pruneWalk_union_backward` | 217 | one 6-case state-machine induction |
 
-Review band 120–200 (secondary): Completeness `left_no_entry` 193,
-`k_lineage_step` 190, `exists_rank_witness` 152, `right_core` 146,
-`pruneWalk_leading_rank_not_mem` 131, `zero_not_red` 130, `bad_step` 128;
-Soundness `k_never_red_dropσ` 171, `step3_4_combinedσ` 169,
-`step3_4_r_ge_k_contradictionσ` 144, `arity_doubles_of_red_emptyσ` 134,
-`k_never_red_res3` 125; StepCtx `left_child_ge_k_step` 153,
-`left_child_lt_k_step` 147, `survivor_slot_eq_grp_of_rightChildσ` 122;
-ProfileTheory `profileLT_append_boundaries` 151,
-`takeWhile_eq_of_agree_of_lt` 129, `cut_pos_eq_of_cut_eq` 199 (also on the
-dead-code list); RankTree `normalize_profile_le` 148, `rp_idx` 146;
-Normalize `step_pairwise_disjoint` 127; Pipeline `prune_survivor_index_lt`
-155; PruneFacts `prune_slice_rank_ge_between` 156,
-`consolidated_rank_tracking` 144, `consolidated_lt_original_in_ranksAtEmpty`
-128, `prune_slice_pairwise_disjoint` 125, `prune_absorb_empty_rank_le` 123.
+Review band 120–200 (secondary, reviewed): `left_no_entry` 193,
+`k_never_red_dropσ` 171, `k_lineage_step` 171, `k_never_red_tail` 161,
+`prune_slice_rank_ge_between` 156, `prune_survivor_index_lt` 155,
+`profileLT_append_boundaries` 154, `exists_rank_witness` 147, `rp_idx` 146,
+`consolidated_rank_tracking` 144, `step3_4_r_ge_k_contradictionσ` 144,
+`profileLT_rank` 140, `arity_doubles_of_red_emptyσ` 134,
+`consolidated_lt_original_in_ranksAtEmpty` 131,
+`pruneWalk_leading_rank_not_mem` 131, `zero_not_red` 130,
+`k_never_red_tail_ord` 127, `right_core` 127, `step_pairwise_disjoint` 127,
+`step3_4_combinedσ` 126, `k_never_red_res3` 125, `soundness_green_pre` 125,
+`prune_slice_pairwise_disjoint` 123,
+`survivor_slot_eq_grp_of_rightChildσ` 122.
 
 **R3 — duplication.**
 
@@ -244,11 +392,16 @@ Normalize `step_pairwise_disjoint` 127; Pipeline `prune_survivor_index_lt`
    PruneFacts↔Completeness — inspect during the sweep; share only when it
    does not cost a less natural statement.
 
-**R4 — docs.**  Process narration in module headers ("WP-EX (g) tail",
-"the bridge is the next step", dated "session" comments); one stale
-`Plumbing guide` section (useful, but must match current definitions);
-thesis mappings missing on several bridge lemmas.  Fix module-by-module as
-files are touched, then sweep.
+**R4 — docs: DONE (Oct 3).**  The narrated `Plumbing guide` was dropped from
+`Soundness/Basic`; the `WP-EX`/`WP-M`/`WP-D`/`WP-2` work-package tags were
+removed from `Exec`, `Packaging`, `MergeTheory`, `ComponentOf`, `Hpsi`,
+`Soundness/{Basic,ProfileMono,RoomBound}`; the "was the N-line …"/"extracted
+from …" docstrings were removed from the k-never-red pieces; `Examples`'
+audit-history header, "session 3" and `✅`/`PROVED` markers and
+`ReducedSplitTree`'s "soundness rehearsal — DONE" are gone; the duplicated
+ψ section header in `Hpsi` was collapsed.  Thesis `R4` references inside
+`Hpsi` are thesis labels (rank-tree model), not the hygiene R4.  Every new
+split module carries a `## Contents` header.
 
 ### Phases
 
@@ -270,16 +423,21 @@ files are touched, then sweep.
 - **P2 — Proof size, in place.** WP-R `k_never_redσ` first (the dominant
   item), then the rest of the >200 table, then the review band.  No file
   moves while a proof is being cut.
-- **P3 — File splits (pure moves).** Order: Soundness, Completeness,
-  ProfileTheory, StepCtx (add seams first), PruneFacts, Normalize,
-  RankTree.  Declarations move unchanged; update `LeanNbadet.lean`,
-  `README.md`, and the layout below.
+- **P3 — File splits (pure moves): DONE (Oct 3).**  Landed in the order
+  ProfileTheory, Normalize, PruneFacts, StepCtx, Completeness, Soundness
+  (smallest-to-largest) so the pattern and the private-across-file rule were
+  settled before the 5664-line file.  `LeanNbadet.lean` is unchanged (each
+  former module is now an aggregator, so all submodules are still reachable
+  from the root).  `README.md` and the layout below are updated.
 - **P4 — Dead code.** The candidate list below, each verified by
   delete + root build; `Examples` consolidation; `ReducedSplitTree`
   documented-oracle or removed from the root import.
-- **P5 — Docs + certification.** R4 sweep; final full build (0 errors /
-  sorries / warnings) and a size report (files, >200-line decls, duplicate
-  windows).
+- **P5 — Docs + certification: DONE (Oct 3).**  R4 sweep landed (see the R4
+  entry); final full build 0 errors / 0 sorries / 0 warnings; size report:
+  every file ≤ 1724 lines, over-200 decls are the 12 reviewed-coherent ones
+  listed in the R2 table, no new duplicate windows (the only W≥6 windows
+  remain the intentional `pruneWalkE` mirror and the dual accumulator
+  inductions).
 
 ### Architectural sweep (Oct 2, after WP-R)
 
@@ -383,7 +541,20 @@ files are touched, then sweep.
 ### Semantic review (subagent-assisted, Oct 2)
 
 Five focused review agents read the full surface and produced evidence-backed
-findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
+findings (exact/alpha scans miss these).  Status: [x] done; the remaining
+items below are **declined** (Oct 4) — dedup-only, not forced.
+
+**Re-audit (Oct 4):** the remaining items below were verified still
+applicable but are **declined** — deduplication-only, no statement is
+affected:
+`safraSpec`'s `lt_k_single`/`eq_k_right` helpers; the
+`transition_bridge`-as-`_gen`-case dedup — its priority-bound half is
+superseded by `prune_priority_le` (`ComponentOf.lean`); the
+`chain_split_of_bounded_candidate` derivation (the lemma exists, but as its
+own induction, not derived from `chain_split_head_le`); the
+RC-survivor-count composition; `merged_normalize_rank_le_of_group_le`;
+`macroTransition_rank_eq_normalize_getElem`; `nextComp_rank_kSlot_eq_k`;
+the maxCollapse third `hsucc` block; and the König skeleton.
 
 **Pipeline / PruneFacts / Normalize**
 - [x] `nonempty_entry_survives_prune` derived from `_rank_le` (~70 lines)
@@ -395,8 +566,11 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
   `prune_survivor_le_of_empty_between` (~84)
 - [x] `rc_survives_position`/`_exact` dedup via `step_rank_eq_of_set_eq`
   (~60; `_exact` moved before the ≤-form)
-- [ ] Normalize's tie/count sub-proofs (3-4 sites, ~60-90; extract
-  `normalize_tie_eq_zero`, `normalize_below_count_le`)
+- [x] Normalize's tie/count sub-proofs (Oct 3): extracted
+  `normalize_tie_count_eq_zero`, `normalize_below_count_le` and
+  `map_rank_nodup_of_rank_injective`; `normalize_dense_rank_le` 79 → 13 and
+  `normalize_dense_rank_eq_of_lt_k` 116 → 28; Ranks 876 → 820, no decl over
+  120
 
 **ComponentOf / Exec / Packaging**
 - [x] dead `initialComponent`/`initialSlice` deleted (~25)
@@ -405,9 +579,9 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [x] generic `filter_length_map_toPre` (~10)
 - [x] `prune_step_result_bridge` in Exec; Packaging's `dpRun_corr_G` /
   `prioSeq_eq_pipeline_G` now project from it (~20)
-- [ ] safra `lt_k_single`/`eq_k_right` helpers shared with `safraSpec`
+- (declined) safra `lt_k_single`/`eq_k_right` helpers shared with `safraSpec`
   (~30; medium)
-- [ ] priority bound lemmas via the equality lemmas (~10);
+- (declined) priority bound lemmas via the equality lemmas (~10);
   `transition_bridge` as identity case of `transition_bridge_gen` (~15,
   medium; oracle-risk)
 
@@ -417,30 +591,32 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
   (~240)
 - [x] three walkUp-membership inductions via `rankProfile_mem_pos` (~80)
 - [x] `walkUp_extra_left` from `walkUp_stable_ge` (~38)
-- [ ] local re-proofs in RankTree (`walkUp_rank_le_head`, takeWhile/drop
-  idioms, `List.drop_pairwise`, ~45)
+- [x] local re-proofs in RankTree (Oct 3): `rankProfile_lt_kcutLast_lt_k`'s
+  takeWhile-membership and drop-pairwise inductions now use
+  `List.mem_takeWhile_imp` / the existing `List.drop_pairwise` (1498 → 1477)
 - [x] `takeWhile_append_ge`/`kcut_append_boundary` as `_cons` `rest := []`
   (~15); deduped `kcut_elements_mem` <- `kcut_subset_self`,
   `kcut_cons_ge` <- `kcut_cons_ge_of_le`, decide-forms <- `lt/le` forms
-- [ ] `chain_split_of_bounded_candidate` from `chain_split_head_le`
+- (declined) `chain_split_of_bounded_candidate` from `chain_split_head_le`
   (~50, medium); private `kcut_eq_self_of_all_lt` is defined before the
   public `kcut_of_all_lt` (one use; needs a move to derive)
 
 **Hpsi / StepCtx**
-- [ ] one generic `rankProfile_eq_of_parent_rank` core for the two 79-line
-  `hpsi_rankProfile_eq`/`hpsiσ_rankProfile_eq` inductions (~80; only the
-  two parent-lemma calls differ)
-- [ ] `hpsiσ_rankProfile_eq`'s `hrk` from `hpsiσ_trans_lt_k` (deletes
-  `hMval`/`hM_inj`/`hpr_nodup`, ~130; medium)
+- [x] (moot) one generic `rankProfile_eq_of_parent_rank` core: the identity
+  `hpsi_rankProfile_eq` was deleted with the unreferenced identity pipeline,
+  so only the σ induction remains
+- [x] `hpsiσ_rankProfile_eq`'s `hrk` from `hpsiσ_trans_lt_k` (deleted
+  `hMval`/`hM_inj`/`hpr_nodup`; Hpsi 1092 → 1001, Oct 3)
 - [x] unreferenced identity Hpsi pipeline deleted (Hpsi 1821 → 1092) and
   StepCtx C-seam cluster deleted (StepCtx 2908 → 2151), plus the cascade
   orphan `prune_survivor_rank_ge`
-- [ ] `hB_win` twice → `Hpsi.stepWindow_rank_ge` (~40; resurrects a
-  PLAN dead-list lemma)
-- [ ] RC-survivor-count composition (~7 sites) → one helper next to
+- [x] `hB_win` twice → `Hpsi.stepWindow_rank_ge` (done with the dead-code
+  batch; now the single use in `StepCtx/Seam`)
+- (declined) RC-survivor-count composition (~7 sites) → one helper next to
   `prune_slice_slot_eq_filter_count`
-- [ ] ψ/ψσ order-reflection blocks (4×) → `lt_of_psi_lt` helper (~30)
-- [ ] `merged_normalize_rank_le_of_group_le` dual of
+- [x] ψ/ψσ order-reflection blocks (Oct 3): `Hpsi.lt_of_hpsiσ_lt` replaces
+  the 3 inline trichotomy blocks in `hpsiσ_parent` (262 → 246)
+- (declined) `merged_normalize_rank_le_of_group_le` dual of
   `merged_normalize_rank_ge_of_group_ge` (~60; medium)
 
 **Soundness / Completeness / MergeTheory / König / MacroState**
@@ -451,17 +627,17 @@ findings (exact/alpha scans miss these).  Status: [x] done, [ ] open.
 - [x] Soundness inline `h_inj` sites (the hand-rolled ones were already
   replaced by `ranks_injective_of_map_nodup` during the WP-R extraction)
 - [x] `hunique` in `step3_4_combinedσ` via `step_rank_eq_of_set_eq` (~55)
-- [ ] `macroTransition_rank_eq_normalize_getElem` helper for the
+- (declined) `macroTransition_rank_eq_normalize_getElem` helper for the
   `h2c`/`h3c` triads (5-6 sites, ~100; medium)
-- [ ] `nextComp_rank_kSlot_eq_k` extraction (~60-90; medium)
+- (declined) `nextComp_rank_kSlot_eq_k` extraction (~60-90; medium)
 - [x] `idxOf_eq_some_of_mem` in MacroState (3 sites, ~30)
 - [x] `hsame2` in the two k-never-red lemmas via
   `prune_slice_slot_eq_of_shared_mem` (~35)
 - [x] `leftBound_spec` shared destructuring (`leftBound_rank_lt`/
   `leftBound_lt_rankIdx`, ~45)
 - [x] `regime_of_witness` duplicate `hpar` block hoisted (~6)
-- [ ] maxCollapse third `hsucc` block (`l-1` index, ~8)
-- [ ] König `extendable_exists`/`extendable_step` shared skeleton (~12,
+- (declined) maxCollapse third `hsucc` block (`l-1` index, ~8)
+- (declined) König `extendable_exists`/`extendable_step` shared skeleton (~12,
   low value)
 
 ### Dead-code sweep (P4, executed Oct 2)
@@ -513,41 +689,60 @@ Total source: 31758 → 27207 lines across the hygiene effort so far
 Completeness 4064→3864, Normalize 2582→2149, PruneFacts 2737→2502, Hpsi
 1930→1821, …).
 
-### Cleanup status (Oct 2, end of session)
+### Cleanup status (Oct 3, WP-Cσ completed)
 
 - **P0, P1: DONE.** 0 warnings, all recorded dedups implemented.
 - **P2: WP-R family done** (σ 105, case2 96, tail 161, res 585,
   σ_lt_pool 453 — the last two are linear chains, documented).  Also done:
   `profileLT_rank` 229 → 136 (`foldl_lex_mono` extracted), `soundnessσ`
-  246 → 165 (`soundness_green_pre` 125 extracted).  Open >200:
-  poolSize_ge_k_eventuallyσ 446, step_profile_monoσ 422, StepCtx's five
-  (330/318/258/258/231), hpsiσ_parent 262, hpsiσ_rankProfile_eq 242,
-  exists_accepting_run 233, pruneWalk_union_backward 217; plus the 120–200
-  review band.
-- **P3: OPEN** (file splits): after the sweep the >2k files are Soundness
-  5664, Completeness 3864, StepCtx 2908, ProfileTheory 2422, PruneFacts
-  2502, Normalize 2149; target trees in the audit table.
+  246 → 165 (`soundness_green_pre` 125 extracted), and (Oct 3)
+  `hpsiσ_rankProfile_eq` 242 → 151: the 100-line `hrk` dense-rank derivation
+  is now the existing `hpsiσ_trans_lt_k` + `normalize_dense_rank_eq_of_lt_k`,
+  deleting the duplicate `hpr_nodup`/`hM_inj`/`hMval` setup (Hpsi 1092 →
+  1001).  **Reviewed, left coherent** (no meaningful seam; splitting would
+  duplicate 40–60-line setup blocks or require an artificial existential
+  packaging): `k_never_red_res` 585 and `k_never_redσ_lt_pool` 453 (linear
+  chains), `poolSize_ge_k_eventuallyσ` 424, `step_profile_monoσ` 422,
+  StepCtx's five (330/318/258/258/231, the M4.4c seam adapters share one
+  binder telescope and private-free greek blocks), `hpsiσ_parent` 262
+  (None/Some cases share the same 55-line setup; per-constructor extraction
+  is net-negative), `exists_accepting_run` 233 (one checkpoint-DAG
+  construction), `pruneWalk_union_backward` 217 (one 6-case state-machine
+  induction).  These are recorded as the accepted state; the 120–200 review
+  band stands as before.
+- **P3: DONE** (Oct 3): all seven former >2k files split (see the R1 table);
+  largest file now 1724.
 - **P4: DONE** (dead-code sweep above, ~50 lemmas; 31758 → 27207 lines).
-- **P5: OPEN** (R4 docs sweep + final certification): module headers with
-  `## Contents` + thesis maps, Lean-only notes, no narration; size report.
-- **Semantic-review checklist: partially done** (see the checkboxes above);
-  remaining open items are the Hpsi/StepCtx focused batch (generic
-  parent-transport core, `hrk` from `hpsiσ_trans_lt_k`, unreferenced
-  identity pipelines, RC-survivor helper, ψ order-reflection helper,
-  `merged_normalize_rank_le_of_group_le`), the Pipeline items
-  (`prune_absorb_empty_rank_le`, `rc_survives_position` dedup, Normalize
-  tie/count helpers), the Exec/Packaging items (`prune_step_result_bridge`,
-  safra field helpers, transition-bridge identity derivation), and the
-  Soundness/Completeness items (`macroTransition_rank_eq_normalize_getElem`,
-  `nextComp_rank_kSlot_eq_k`, `hsame2`, `leftBound_eq_some_spec`,
-  `regime_of_witness` `hpar`, König skeleton).
-- **WP-EX (g) tail: OPEN** (feature): `StrategyCorr maxCollapseEMergeStrategy
-  (maxCollapseStrategy Q)` — the last concrete non-identity instance.
+- **P5: DONE** (R4 docs sweep + final certification, Oct 3): the sweep
+  listed under R4 above; `Examples`/`Pipeline`/`ReducedSplitTree` narration
+  removed; final full build 0/0/0; size report recorded under R2.
+- **Semantic-review checklist: substantially done** (see the checkboxes
+  above).  Landed Oct 3: Normalize tie/count helpers, RankTree
+  `mem_takeWhile_imp`/`drop_pairwise` reuse, the ψ/ψσ order-reflection
+  helper.  Remaining open (recorded, not forced): RC-survivor-count
+  composition, `merged_normalize_rank_le_of_group_le`, the Exec/Packaging
+  items (safra field helpers, transition-bridge identity derivation,
+  priority bounds), and the Soundness/Completeness items
+  (`macroTransition_rank_eq_normalize_getElem`, `nextComp_rank_kSlot_eq_k`,
+  maxCollapse third `hsucc`, König skeleton) — all medium/low value and
+  mostly cross-module; to be attempted only if a natural statement appears.
+- **WP-EX (g) tail: DONE** (Oct 3): `strategyCorr_maxCollapse` +
+  `determinizeMaxCollapse_accepts`, so identity/Safra/max-collapse all
+  instantiate `determinizeG_accepts`.
+- **WP-Cσ (σ-general completeness): DONE (Oct 3).**  E0σ (`exists_rank_witnessσ`),
+  E1σ run-DAG, E2σ/E2Transitionσ, E3σ (`exists_accepting_runσ`), Mainσ
+  (`regime_of_witnessσ`), and `determinizeG_complete` for any `StrategyCorr`
+  pair, with the Safra/max-collapse instances.  Non-identity strategies now
+  have both directions.
 
 ### Other
 
-- 5 `maxHeartbeats` pragmas: `Soundness:734,761,762,5361`, `Hpsi:1214` —
-  revisit after the WP-R extraction (R2 forbids them as a fix).
+- `maxHeartbeats` pragmas: **0 remain** (Oct 3).  The four that survived the
+  WP-R extraction (`Soundness/Main.soundness_green_pre`,
+  `ProfileMono.macroStateSeqσ_quiet_of_rank_ge`, `ProfileMono`'s D1σ step —
+  the latter carried a duplicated pair) were removed and the modules
+  rebuilt clean at the default limit; R2 forbids them as a fix and they are
+  no longer needed.
 
 ---
 
@@ -742,13 +937,13 @@ renames; never weaken/delete existing theorem statements.
 
 ---
 
-## Module layout (current, pre-P3)
+## Module layout (post-P3)
 
 ```
 lean-nbadet/
 ├── lakefile.toml          # project + cslib git dep (pinned)
 ├── lean-toolchain         # leanprover/lean4:v4.31.0-rc2
-├── LeanNbadet.lean        # library root (imports every module)
+├── LeanNbadet.lean        # library root (imports the aggregators)
 ├── AGENTS.md              # build workflow rules (mandatory, root build)
 ├── PLAN.md                # THIS FILE (living status + road map)
 ├── README.md              # entry point
@@ -759,31 +954,41 @@ lean-nbadet/
     │   ├── ReducedSplitTree.lean      # reduced split-trees (UNUSED oracle; 331)
     │   └── Konig.lean                 # König's lemma (250)
     └── Determinize/
-        ├── MacroState.lean            # Component + derived notions (191)
-        ├── Pipeline.lean              # PreSlice/step/prune/reducedSucc (969)
-        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice/strategies (1147)
-        ├── Normalize.lean             # tree-preserving normalize + dense ranks (2582)
-        ├── PruneFacts.lean            # prune survival/absorption/order (2737)
-        ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priority (736)
-        ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G (1730)
+        ├── MacroState.lean            # Component + derived notions (199)
+        ├── Pipeline.lean              # PreSlice/step/prune/reducedSucc (1060)
+        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice/strategies (1121)
+        ├── Normalize.lean             # aggregator
+        │   └── Normalize/{Defs, Ranks, TreeInvariants}
+        ├── PruneFacts.lean            # aggregator
+        │   └── Prune/{Invariants, Preservation, Survivors, Order, Absorption}
+        ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priority (516)
+        ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G (1695)
         ├── Examples.lean              # thesis running example (abstract world; 285)
         └── Correctness/
-            ├── ProfileTheory.lean     # k-cut, profileLT/LEk/Eqk (3236)
-            ├── RankTree.lean          # rank-tree parent/chain/profile (2062)
-            ├── Hpsi.lean              # macroTransition + ψ family (1930)
-            ├── StepCtx.lean           # SlotMap bundle + B/C seam blocks (2950)
-            ├── Soundness.lean         # nba_to_dpaσ (5653)
-            ├── Packaging.lean         # run correspondence + language theorems (583)
-            └── Completeness.lean      # dpa_to_nba + the iff (4107)
+            ├── ProfileTheory.lean     # aggregator
+            │   └── Profile/{Kcut, Order, Monotone, Measure, Boundaries, Level}
+            ├── RankTree.lean          # rank-tree parent/chain/profile (1498)
+            ├── Hpsi.lean              # macroTransition + ψ family (1001)
+            ├── StepCtx.lean           # aggregator
+            │   └── StepCtx/{Seam, BoundaryFacts, RightChild, LeftChild}
+            ├── Soundness.lean         # aggregator
+            │   └── Soundness/{Basic, ProfileMono, RoomBound,
+            │                  KNeverRedPieces, KNeverRed, Main}
+            ├── Packaging.lean         # run correspondence + language theorems (480)
+            └── Completeness.lean      # aggregator
+                └── Completeness/{E0, E1, E2, E2Transition, E3, Main}
 ```
 
 Build: `lake build` (root).  Test: the `decide`/`#eval` demos in
-`Exec.lean`; the pre-commit hook guards the sorry count at 0.  The P3
-target trees replace the seven >2k files with the subtrees listed in the
-hygiene package above; this map is updated as splits land.
+`Exec.lean`; the pre-commit hook guards the sorry count at 0.  An
+aggregator carries the `## Contents` module map and no declarations of its
+own; the root imports the aggregators, so every submodule is still covered
+by the root build.
 
 ---
 
 *Living document.  Oct 2 2026: hygiene package reset to the requirements +
 phased plan (R1–R5, P0–P5); earlier surveys and the superseded W1–W4/WP-B
-analyses are in git history.*
+analyses are in git history.  Oct 3 2026: P2 `hpsiσ_rankProfile_eq`
+extraction, P3 file splits landed (all files ≤ 1724 lines); P5 (docs sweep +
+final certification) open.*

@@ -2,7 +2,7 @@ import LeanNbadet.Determinize.Exec
 import LeanNbadet.Determinize.Correctness.Soundness
 
 /-!
-# WP-EX (d)+(f): the executable DPA is language-correct
+# The executable DPA is language-correct
 
 This module is the downstream capstone tying the two halves together:
 
@@ -101,7 +101,7 @@ lemma initialMacroState_hinit [Fintype Q] (nba : NA.Buchi Q Symbol)
     q ∈ (initialMacroState nba hne).comp.Q_t :=
   Set.mem_iUnion.mpr ⟨⟨0, by simp [initialMacroState]⟩, hq⟩
 
-/-! ## WP-EX (g): the generic language-level correctness (`determinizeG`) -/
+/-! ## The generic language-level correctness (`determinizeG`) -/
 
 /-- The abstract strategy's choice at a component transition (a named spec
     for `transSliceM`/`msComponentTransition`). -/
@@ -365,7 +365,27 @@ theorem strategyCorr_safra [DecidableEq Q] :
     show safraGrpFun (psE.map toPre) kA GA (i : ℕ) = safraGrpFunE psE kE GE (i : ℕ)
     rw [safraGrpFunE_eq, ← hk, ← hG]
 
-/-- **WP-EX (g), language level: `determinizeG` accepts the NBA's language**
+/-- **The max-collapse strategies are compatible.**  Both are the greedy
+    coarsest admissible grouping: the abstract label `maxGrp` is the count of
+    forced boundaries (`maxGrp_eq_count`), which is the executable
+    `maxCollapseGrp` (`maxCollapseGrp_eq_count`). -/
+theorem strategyCorr_maxCollapse [DecidableEq Q] :
+    StrategyCorr (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q) where
+  compat := by
+    intro psE kE GE hE ps kA GA hA hps hk hG
+    subst hps
+    apply mergeSlice_congr_grp
+    intro i
+    show maxGrp (psE.map toPre) kA hA i
+      = (maxCollapseEMergeSpec psE kE hE).toMergeSpec.grp i
+    show maxGrp (psE.map toPre) kA hA i
+      = maxCollapseGrp psE kE
+          (Fin.cast (by simp : (psE.map toPre).length = psE.length) i)
+    rw [← hk, maxGrp_eq_count, maxCollapseGrp_eq_count,
+      show (Fin.cast (by simp : (psE.map toPre).length = psE.length) i : ℕ) = (i : ℕ)
+        from by simp]
+
+/-- **The language level: `determinizeG` accepts the NBA's language**
     for any compatible strategy pair.  The generic mirror of
     `determinizeE_accepts`. -/
 theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
@@ -405,6 +425,19 @@ theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q S
   determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
     strategyCorr_safra htotal w haccept
 
+/-- **Executable max-collapse determinization accepts the NBA's language.** -/
+theorem determinizeMaxCollapse_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+      (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
+        (startSlice_rank_lt nba)) w :=
+  determinizeG_accepts nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
+    strategyCorr_maxCollapse htotal w haccept
+
 /-! ## The identity specialization
 
 The generic block above is the primary development.  The identity instances
@@ -442,6 +475,255 @@ lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   rw [hrun n] at hn
   exact hn
 
+/-- **The executable DPA's runs stay in a finite slice space:** every state
+    reached along a run from the canonical start has slice length at most
+    `|Q|` (the states are valid components after the first step, and the
+    initial slice has length one).  Consequently all run states lie in the
+    finite set of slices of length `≤ |Q|` with ranks in range. -/
+theorem determinizeE_run_length_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (n : ℕ) :
+    ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).1.length
+      ≤ Fintype.card Q := by
+  have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
+    (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
+    (initialMacroState_corr nba hne) w
+  rcases n with _ | m
+  · have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
+    show ((startSlice nba).length) ≤ Fintype.card Q
+    simp only [startSlice, List.length_cons, List.length_nil]
+    omega
+  · rw [← (hcorr (m + 1)).1]
+    rw [← macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+      (initialMacroState nba hne) w (htrans_of_total nba htotal w) (m + 1) (by omega)]
+    exact Component.arity_le_card _
+
+
+/-- **The finite-state executable DPA.**  `determinizeE` restricted to the
+    finite type of slices of length at most `|Q|`; the fallback keeps the
+    transition total, but `determinizeE_run_length_le` shows it is never
+    taken along a run. -/
+noncomputable def determinizeEFin [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty) :
+    DPA {c : DState Q // c.1.length ≤ Fintype.card Q} Symbol where
+  tr c x :=
+    if h : (dtr (succImage nba) (acceptE nba) c.1 x).1.length ≤ Fintype.card Q then
+      ⟨dtr (succImage nba) (acceptE nba) c.1 x, h⟩
+    else c
+  start := ⟨⟨startSlice nba, startSlice_rank_lt nba⟩, by
+    have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
+    show (startSlice nba).length ≤ Fintype.card Q
+    simp only [startSlice, List.length_cons, List.length_nil]
+    omega⟩
+  prio c x := dprio (succImage nba) (acceptE nba) c.1 x
+
+/-- **The finite DPA's run is the executable DPA's run** (the fallback branch
+    is never taken, by the run bound). -/
+lemma determinizeEFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (n : ℕ) :
+    (determinizeEFin nba hne).run' w n
+      = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n,
+          determinizeE_run_length_le nba hne htotal w n⟩ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    show (determinizeEFin nba hne).tr ((determinizeEFin nba hne).run' w n) (w n)
+      = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w (n + 1),
+          determinizeE_run_length_le nba hne htotal w (n + 1)⟩
+    rw [ih]
+    show (if h : (dtr (succImage nba) (acceptE nba)
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
+          ≤ Fintype.card Q
+        then (⟨dtr (succImage nba) (acceptE nba)
+            ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n), h⟩ :
+              {c : DState Q // c.1.length ≤ Fintype.card Q})
+        else (⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n,
+          determinizeE_run_length_le nba hne htotal w n⟩ :
+              {c : DState Q // c.1.length ≤ Fintype.card Q}))
+      = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w (n + 1),
+          determinizeE_run_length_le nba hne htotal w (n + 1)⟩
+    have hb : (dtr (succImage nba) (acceptE nba)
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
+        ≤ Fintype.card Q :=
+      determinizeE_run_length_le nba hne htotal w (n + 1)
+    rw [dif_pos hb]
+    rfl
+
+/-- The finite and executable DPA have the same priority sequence. -/
+lemma determinizeEFin_prioSeq [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) :
+    (determinizeEFin nba hne).prioSeq w
+      = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w := by
+  funext n
+  show (determinizeEFin nba hne).prio ((determinizeEFin nba hne).run' w n) (w n)
+    = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prio
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)
+  rw [determinizeEFin_run nba hne htotal w n]
+  rfl
+
+
+/-! ## Totalization (the degenerate-NBA wrapper)
+
+A fresh non-accepting sink `none` loops on every letter; a state with no
+successor on the letter moves to the sink.  The language is unchanged, and
+every state has a successor. -/
+
+/-- The totalized NBA over `Option Q`. -/
+noncomputable def totalize (nba : NA.Buchi Q Symbol) : NA.Buchi (Option Q) Symbol where
+  Tr a x b := match a, b with
+    | some q, some q' => nba.Tr q x q'
+    | some q, none => ∀ q', ¬ nba.Tr q x q'
+    | none, none => True
+    | none, some _ => False
+  start := some '' nba.start
+  accept := some '' nba.accept
+
+/-- The totalized NBA is total. -/
+theorem totalize_total (nba : NA.Buchi Q Symbol) :
+    ∀ (a : Option Q) (x : Symbol), ∃ b, (totalize nba).Tr a x b := by
+  intro a x
+  match a with
+  | none => exact ⟨none, trivial⟩
+  | some q =>
+    by_cases h : ∃ q', nba.Tr q x q'
+    · obtain ⟨q', hq'⟩ := h
+      exact ⟨some q', hq'⟩
+    · exact ⟨none, fun q' hq' => h ⟨q', hq'⟩⟩
+
+/-- The totalized start is nonempty iff the original one is. -/
+theorem totalize_start_nonempty (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty) :
+    (totalize nba).start.Nonempty := by
+  obtain ⟨q, hq⟩ := hne
+  exact ⟨some q, q, hq, rfl⟩
+
+/-- **Totalization preserves the language.** -/
+theorem totalize_accepts_iff (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol) :
+    ωAcceptor.Accepts (totalize nba) w ↔ ωAcceptor.Accepts nba w := by
+  constructor
+  · rintro ⟨ss, hrun, hacc⟩
+    have hnotmem : none ∉ (totalize nba).accept := by
+      rintro ⟨q, -, heq⟩
+      cases heq
+    -- the sink is absorbing
+    have habs : ∀ k, ss k = none → ∀ m ≥ k, ss m = none := by
+      intro k hk m hm
+      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hm
+      clear hm
+      induction d with
+      | zero => simpa using hk
+      | succ d ih =>
+        have ht := hrun.trans (k + d)
+        rw [ih] at ht
+        cases hnext : ss (k + d + 1) with
+        | none => rfl
+        | some q' =>
+          rw [hnext] at ht
+          exact absurd ht (by simp [totalize])
+    have hsome : ∀ k, ∃ q, ss k = some q := by
+      intro k
+      cases hk : ss k with
+      | some q => exact ⟨q, rfl⟩
+      | none =>
+        exfalso
+        obtain ⟨n, hn_acc, hn_ge⟩ :=
+          (hacc.and_eventually (Filter.eventually_atTop.mpr ⟨k, fun n hn => hn⟩)).exists
+        rw [habs k hk n hn_ge] at hn_acc
+        exact hnotmem hn_acc
+    let qs : ℕ → Q := fun n => (hsome n).choose
+    have hqs : ∀ n, ss n = some (qs n) := fun n => (hsome n).choose_spec
+    refine ⟨qs, ⟨?_, ?_⟩, ?_⟩
+    · have hs0 := hrun.start
+      rw [hqs 0] at hs0
+      obtain ⟨q0, hq0, heq⟩ := hs0
+      obtain rfl := Option.some.inj heq
+      exact hq0
+    · intro n
+      have ht := hrun.trans n
+      rw [hqs n, hqs (n + 1)] at ht
+      exact ht
+    · refine hacc.mono ?_
+      intro n hn
+      rw [hqs n] at hn
+      obtain ⟨q, hq, heq⟩ := hn
+      obtain rfl := Option.some.inj heq
+      exact hq
+  · rintro ⟨ss, hrun, hacc⟩
+    refine ⟨fun n => some (ss n), ⟨?_, ?_⟩, ?_⟩
+    · exact ⟨ss 0, hrun.start, rfl⟩
+    · intro n
+      exact hrun.trans n
+    · refine hacc.mono ?_
+      intro n hn
+      exact ⟨ss n, hn, rfl⟩
+
+/-- The one-state DPA with the constant odd priority `1` accepts nothing. -/
+def emptyDPA (Symbol : Type*) : DPA PUnit Symbol where
+  tr _ _ := ⟨⟩
+  start := ⟨⟩
+  prio _ _ := 1
+
+/-- The empty DPA accepts nothing. -/
+theorem emptyDPA_accepts_false (Symbol : Type*) (w : Cslib.ωSequence Symbol) :
+    ¬ ωAcceptor.Accepts (emptyDPA Symbol) w := by
+  rintro ⟨e, heven, hfreq, -⟩
+  have h1 : (1 : ℕ) ≠ e := by
+    rintro rfl
+    obtain ⟨k, hk⟩ := heven
+    omega
+  have hconst : (emptyDPA Symbol).prioSeq w = fun _ => 1 := by
+    funext n
+    rfl
+  rw [hconst] at hfreq
+  exact h1 (Filter.Frequently.exists hfreq).choose_spec
+
+
+/-- **Every state of an executable run is a valid slice:** the run corresponds
+    to the abstract component sequence (`dpRun_corr`), whose sets are nonempty
+    and pairwise disjoint, and `ComponentCorr` transfers both properties. -/
+lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (n : ℕ) :
+    SliceValid ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).1 := by
+  have hc := (dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
+    (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
+    (initialMacroState_corr nba hne) w n).2
+  constructor
+  · intro i
+    have h1 := ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+      w (htrans_of_total nba htotal w)) n).comp.nonempty
+      (⟨i.1, by rw [hc.arity_eq]; exact i.isLt⟩ : Fin _)
+    have h2 := hc.sets_eq i.1 (by rw [hc.arity_eq]; exact i.isLt) i.isLt
+    rw [← h2] at h1
+    exact Finset.coe_nonempty.mp h1
+  · refine List.pairwise_iff_getElem.mpr ?_
+    intro i j hi hj hij
+    have h1 := ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+      w (htrans_of_total nba htotal w)) n).comp.disjoint
+      (⟨i, by rw [hc.arity_eq]; exact hi⟩ : Fin _)
+      (⟨j, by rw [hc.arity_eq]; exact hj⟩ : Fin _) (by
+        intro heq
+        exact hij.ne (by simpa using congrArg Fin.val heq))
+    have h2 := hc.sets_eq i (by rw [hc.arity_eq]; exact hi) hi
+    have h3 := hc.sets_eq j (by rw [hc.arity_eq]; exact hj) hj
+    rw [← h2, ← h3] at h1
+    exact Finset.disjoint_coe.mp h1
+
 /-- **The DPA's priority sequence is the pipeline's priority sequence**
     (`prioSeq_eq_pipeline_G` at the identity pair). -/
 lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
@@ -463,7 +745,7 @@ lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   intro n
   exact (hq n).symm.trans (h n)
 
-/-- **WP-EX (f): the executable identity DPA accepts the NBA's language**
+/-- **The executable identity DPA accepts the NBA's language**
     (`determinizeG_accepts` at the identity pair). -/
 theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
