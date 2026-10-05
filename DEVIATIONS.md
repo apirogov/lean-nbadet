@@ -53,6 +53,13 @@ defined here.  Thesis locations use the project's citation prefixes:
   formalization's `Component` is that generalized notion from the start, and
   the basic construction is its single-component instance.  Nothing is
   weakened: the extra properties are stated where used.
+- **Fresh-rank allocation.**  The thesis prescribes only "some fresh rank
+  higher than all currently assigned ranks" (opt:232–233).  The formalization
+  packs the fresh ranks densely: tuple `i`'s left children take the block
+  starting at `poolSize + Σ_{j<i} arityⱼ` (`MacroState.offset`,
+  `MComponent.step`).  Dense packing makes the blocks obviously disjoint and
+  keeps the rank pool compact; any other injective, above-the-pool allocation
+  would be equally faithful.
 - **Distinct fresh ranks (D6).**  The thesis's literal construction may reuse
   the same fresh rank for several left children; the formalization assigns
   distinct fresh ranks.  The thesis itself notes the two formulations are

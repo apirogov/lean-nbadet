@@ -108,10 +108,12 @@ results.
     `MComponent.step`: flat `Fin (n*2)` parity indexing via
     `finProdFinEquiv`, fresh rank `poolSize + off + i`, inherited right rank
     (opt:216, det:389–400), with injectivity/disjointness proved.
-  - *M3b (next):* allocate the globally distinct fresh ranks for all tuples
-    (dense offsets `Σ_{j<i} arity_j`; a per-tuple stride is the alternative)
-    and assemble `MacroState.mStep : MacroState → StepState` (per-tuple
-    `step` + `nba.setImage s.buffer x`).
+  - *M3b (done Oct 4):* `MacroState.offsetNat`/`offset`/`totalArity`/
+    `stepPool` (dense fresh-rank blocks, no ordered-sum imports) with the
+    monotonicity/block lemmas, and
+    `MacroState.mStep : MacroState → StepState` (per-tuple `MComponent.step`
+    at its offset + `nba.setImage s.buffer x`), all `StepState` invariants
+    proven.  Allocation choice documented in `DEVIATIONS.md`.
   - *M3c:* `relocate → prune → merge → normalize` (global order-preserving
     rerank); bridge: on `MacroState.single` it agrees with the existing
     `step/prune/merge/normalize` pipeline (`macroTransition`).

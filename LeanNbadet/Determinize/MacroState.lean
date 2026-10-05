@@ -850,4 +850,139 @@ def relocate (t : StepState Q σ) : MacroState Q σ where
 
 end MacroState
 
+/-! ## Modular `step` (opt:216–221)
+
+After `step` on every tuple (and on the buffer image), the tuples may still
+hold states of other responsibilities; `relocate` fixes that.  Fresh
+left-child ranks must be globally distinct, so tuple `i` starts its block at
+the dense offset `Σ_{j<i} arity_j` (the thesis only requires "a fresh rank
+higher than all currently assigned", opt:232–233). -/
+
+namespace MacroState
+
+/-- Recursive fresh-rank offset: `offsetNat (n+1) = offsetNat n + arity n`,
+    the dense prefix sum of the arities (recursive so that no ordered
+    `Finset`-sum lemmas are needed). -/
+def offsetNat (s : MacroState Q σ) : (n : ℕ) → n ≤ σ.m → ℕ
+  | 0, _ => 0
+  | n + 1, h =>
+      s.offsetNat n (Nat.le_of_succ_le h) + (s.comps ⟨n, Nat.lt_of_succ_le h⟩).arity
+
+@[simp] lemma offsetNat_zero (s : MacroState Q σ) (h : 0 ≤ σ.m) :
+    s.offsetNat 0 h = 0 := rfl
+
+@[simp] lemma offsetNat_succ (s : MacroState Q σ) (n : ℕ) (h : n + 1 ≤ σ.m) :
+    s.offsetNat (n + 1) h = s.offsetNat n (Nat.le_of_succ_le h)
+      + (s.comps ⟨n, Nat.lt_of_succ_le h⟩).arity := rfl
+
+/-- Dense fresh-rank offset of tuple `i`: the total arity of the tuples before
+    it.  Tuple `i`'s left children use the ranks
+    `poolSize + offset i, …, poolSize + offset i + (arity i - 1)`. -/
+def offset (s : MacroState Q σ) (i : Fin σ.m) : ℕ :=
+  s.offsetNat i.val (Nat.le_of_lt i.isLt)
+
+/-- Total arity of all tuples (the end of the fresh-rank block). -/
+def totalArity (s : MacroState Q σ) : ℕ := s.offsetNat σ.m le_rfl
+
+/-- The rank-pool size after `step`: all old ranks plus one fresh rank per
+    position. -/
+def stepPool (s : MacroState Q σ) : ℕ := s.poolSize + s.totalArity
+
+/-- The offset is monotone in the tuple index. -/
+lemma offsetNat_mono (s : MacroState Q σ) :
+    ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
+      s.offsetNat n hn ≤ s.offsetNat k hk := by
+  intro n k hn hk hnk
+  induction k with
+  | zero =>
+    have : n = 0 := by omega
+    subst this
+    simp
+  | succ k ih =>
+    rcases Nat.lt_or_ge n (k + 1) with hlt | hge
+    · have hnk' : n ≤ k := by omega
+      have hmono := ih (Nat.le_of_succ_le hk) hnk'
+      simp only [offsetNat_succ]
+      omega
+    · have : n = k + 1 := by omega
+      subst this
+      rfl
+
+lemma offset_add_arity_le_total (s : MacroState Q σ) (i : Fin σ.m) :
+    s.offset i + (s.comps i).arity ≤ s.totalArity := by
+  have h := s.offsetNat_mono (n := i.val + 1) (k := σ.m) (by omega) le_rfl (by omega)
+  simpa [offset, totalArity] using h
+
+lemma offset_add_arity_le_offset (s : MacroState Q σ) {i j : Fin σ.m}
+    (hij : (i : ℕ) < (j : ℕ)) :
+    s.offset i + (s.comps i).arity ≤ s.offset j := by
+  have h := s.offsetNat_mono (n := i.val + 1) (k := j.val) (by omega)
+    (Nat.le_of_lt j.isLt) (by omega)
+  simpa [offset] using h
+
+/-- **Modular `step`** (opt:216–221): run `step` on every tuple with its dense
+    fresh-rank offset, and take the buffer successor image `B̃ = Δ(B,x)`. -/
+def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
+    StepState Q σ where
+  poolSize := s.stepPool
+  comps := fun i =>
+    MComponent.step nba (s.comps i) x (s.offset i) s.stepPool
+      (by
+        have h1 := s.offset_add_arity_le_total i
+        show s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+        omega)
+  buffer := nba.setImage s.buffer x
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hri hrj
+    simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+    obtain ⟨a, ha⟩ := hri
+    obtain ⟨b, hb⟩ := hrj
+    simp only [MComponent.step] at ha hb
+    have ha_val := congrArg Fin.val ha
+    have hb_val := congrArg Fin.val hb
+    simp only [MComponent.stepRank] at ha_val hb_val
+    by_cases hai : ((s.comps i).stepSplit a).2.val = 0 <;>
+      by_cases hbj : ((s.comps j).stepSplit b).2.val = 0
+    · -- both left children: fresh ranks from disjoint dense blocks
+      rw [if_pos hai] at ha_val
+      rw [if_pos hbj] at hb_val
+      dsimp only at ha_val hb_val
+      rcases Nat.lt_or_gt_of_ne (fun h => hij (Fin.ext h)) with hlt | hgt
+      · have hstep := s.offset_add_arity_le_offset hlt
+        have hlt1 := ((s.comps i).stepSplit a).1.isLt
+        omega
+      · have hstep := s.offset_add_arity_le_offset hgt
+        have hlt1 := ((s.comps j).stepSplit b).1.isLt
+        omega
+    · -- left vs right: fresh vs old
+      rw [if_pos hai] at ha_val
+      rw [if_neg hbj] at hb_val
+      dsimp only at ha_val hb_val
+      have hlt := ((s.comps j).rank ((s.comps j).stepSplit b).1).isLt
+      omega
+    · -- right vs left: old vs fresh
+      rw [if_neg hai] at ha_val
+      rw [if_pos hbj] at hb_val
+      dsimp only at ha_val hb_val
+      have hlt := ((s.comps i).rank ((s.comps i).stepSplit a).1).isLt
+      omega
+    · -- both right children: inherited ranks; global injectivity
+      rw [if_neg hai] at ha_val
+      rw [if_neg hbj] at hb_val
+      dsimp only at ha_val hb_val
+      have hrank : ((s.comps i).rank ((s.comps i).stepSplit a).1).val =
+          ((s.comps j).rank ((s.comps j).stepSplit b).1).val := by
+        omega
+      exact (Set.disjoint_left.mp (s.rank_disjoint i j hij)
+        (show (s.comps i).rank ((s.comps i).stepSplit a).1 ∈ (s.comps i).rankSet
+          from ⟨_, rfl⟩))
+        (by
+          rw [show (s.comps i).rank ((s.comps i).stepSplit a).1
+              = (s.comps j).rank ((s.comps j).stepSplit b).1 from Fin.ext hrank]
+          exact ⟨_, rfl⟩)
+
+end MacroState
+
 end LeanNbadet.Determinize
