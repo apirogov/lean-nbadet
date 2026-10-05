@@ -102,10 +102,19 @@ results.
   `MacroState.relocate : StepState → MacroState` (fresh rightmost rank per
   tuple, all invariants proven: rank injectivity, disjointness,
   `tracked_subset`, buffer invariants).  All in `MacroState.lean`.
-- **M3 — modular transition.**  `step` per tuple + buffer images, then
-  `relocate → prune → merge → normalize` (global order-preserving rerank);
-  bridge: on `MacroState.single` it agrees with the existing
-  `step/prune/merge/normalize` pipeline (`macroTransition`).
+- **M3 — modular transition (in progress).**
+  - *M3a (done Oct 4):* `MComponent.leftUnion`/`reducedSucc` (order-sensitive
+    `Δ_t`, det:391), disjointness, `leftChild`/`rightChild` (det:395–396), and
+    `MComponent.step`: flat `Fin (n*2)` parity indexing via
+    `finProdFinEquiv`, fresh rank `poolSize + off + i`, inherited right rank
+    (opt:216, det:389–400), with injectivity/disjointness proved.
+  - *M3b (next):* allocate the globally distinct fresh ranks for all tuples
+    (dense offsets `Σ_{j<i} arity_j`; a per-tuple stride is the alternative)
+    and assemble `MacroState.mStep : MacroState → StepState` (per-tuple
+    `step` + `nba.setImage s.buffer x`).
+  - *M3c:* `relocate → prune → merge → normalize` (global order-preserving
+    rerank); bridge: on `MacroState.single` it agrees with the existing
+    `step/prune/merge/normalize` pipeline (`macroTransition`).
 - **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
   `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final

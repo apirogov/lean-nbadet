@@ -1,4 +1,6 @@
 import Cslib.Computability.Automata.DA.Basic
+import Cslib.Computability.Automata.NA.Basic
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
 # Macro-state data structures (thesis det:194–211, opt:160–168)
@@ -89,9 +91,10 @@ for macrostates produced by `normalize`, but not for the intermediate stages
 
 namespace LeanNbadet.Determinize
 
-open Set
+open Set Cslib Automata
 
 variable {Q : Type*}
+variable {Symbol : Type*}
 
 /-- A **ranked slice** (component of a macro-state): an ordered tuple of
     non-empty, pairwise-disjoint subsets of `Q`, with ranks drawn from a shared
@@ -275,6 +278,180 @@ def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
 
 @[simp] lemma ofComponent_Q_t (c : Component Q poolSize) :
     (ofComponent c).Q_t = c.Q_t := rfl
+
+/-! ### `step` for a modular component (opt:216, det:389–400) -/
+
+/-- Union of all sets strictly left of position `i` (det:391). -/
+def leftUnion (c : MComponent Q poolSize) (i : Fin c.arity) : Set Q :=
+  ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
+
+/-- **Reduced successors** (det:391):
+    `Δ_t(Sᵢ,x) := Δ(Sᵢ,x) \ Δ(∪_{j<i} S_j, x)` — order-sensitive: each
+    successor is claimed by the leftmost set that reaches it. -/
+def reducedSucc (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (i : Fin c.arity) (x : Symbol) : Set Q :=
+  nba.setImage (c.sets i) x \ nba.setImage (c.leftUnion i) x
+
+/-- Reduced successors at distinct positions are disjoint (det:391). -/
+lemma reducedSucc_disjoint_of_lt (nba : NA.Buchi Q Symbol)
+    (c : MComponent Q poolSize) (i j : Fin c.arity) (x : Symbol)
+    (hij : (i : ℕ) < (j : ℕ)) :
+    Disjoint (c.reducedSucc nba i x) (c.reducedSucc nba j x) := by
+  have h_sub : c.sets i ⊆ c.leftUnion j := by
+    intro q hq
+    exact Set.mem_iUnion.mpr ⟨⟨i, hij⟩, hq⟩
+  have h_img : nba.setImage (c.sets i) x ⊆ nba.setImage (c.leftUnion j) x := by
+    intro q' hq'
+    rw [LTS.mem_setImage] at hq' ⊢
+    obtain ⟨s, hs, htr⟩ := hq'
+    exact ⟨s, h_sub hs, htr⟩
+  refine Set.disjoint_left.mpr ?_
+  intro q hqi hqj
+  exact hqj.2 (h_img (Set.sdiff_subset hqi))
+
+/-- Reduced successors at distinct positions are disjoint (det:391). -/
+lemma reducedSucc_disjoint (nba : NA.Buchi Q Symbol)
+    (c : MComponent Q poolSize) (i j : Fin c.arity) (x : Symbol)
+    (hij : i ≠ j) :
+    Disjoint (c.reducedSucc nba i x) (c.reducedSucc nba j x) := by
+  rcases Nat.lt_or_gt_of_ne (fun h => hij (Fin.ext h)) with hlt | hgt
+  · exact c.reducedSucc_disjoint_of_lt nba i j x hlt
+  · exact Disjoint.symm (c.reducedSucc_disjoint_of_lt nba j i x hgt)
+
+/-- Left child (det:395): accepting reduced successors. -/
+def leftChild (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (i : Fin c.arity) (x : Symbol) : Set Q :=
+  c.reducedSucc nba i x ∩ nba.accept
+
+/-- Right child (det:396): non-accepting reduced successors. -/
+def rightChild (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (i : Fin c.arity) (x : Symbol) : Set Q :=
+  c.reducedSucc nba i x \ nba.accept
+
+/-! ### The stepped tuple -/
+
+/-- Decode a flat position `j` of a stepped tuple: `((j/2), j%2)` via the
+    product equivalence `Fin c.arity × Fin 2 ≃ Fin (c.arity * 2)`; the second
+    component is `0` for the left child and `1` for the right child. -/
+def stepSplit (c : MComponent Q poolSize) (j : Fin (c.arity * 2)) :
+    Fin c.arity × Fin 2 :=
+  (finProdFinEquiv (m := c.arity) (n := 2)).symm j
+
+lemma stepSplit_injective (c : MComponent Q poolSize) :
+    Function.Injective c.stepSplit :=
+  (finProdFinEquiv (m := c.arity) (n := 2)).symm.injective
+
+/-- The set of flat position `j` after `step`: left child if `j` is even,
+    right child otherwise (det:392–396). -/
+def stepSet (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
+    (j : Fin (c.arity * 2)) : Set Q :=
+  if (c.stepSplit j).2.val = 0
+  then c.leftChild nba (c.stepSplit j).1 x
+  else c.rightChild nba (c.stepSplit j).1 x
+
+@[simp] lemma stepSet_left (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) {j : Fin (c.arity * 2)} (hj : (c.stepSplit j).2.val = 0) :
+    c.stepSet nba x j = c.leftChild nba (c.stepSplit j).1 x := by
+  simp only [stepSet, if_pos hj]
+
+@[simp] lemma stepSet_right (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) {j : Fin (c.arity * 2)} (hj : ¬ (c.stepSplit j).2.val = 0) :
+    c.stepSet nba x j = c.rightChild nba (c.stepSplit j).1 x := by
+  simp only [stepSet, if_neg hj]
+
+/-- The rank of flat position `j` after `step`: fresh `poolSize + off + i` for
+    a left child, inherited rank for a right child (det:392–396, D6). -/
+def stepRank (c : MComponent Q poolSize) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (j : Fin (c.arity * 2)) :
+    Fin poolSize' :=
+  if (c.stepSplit j).2.val = 0
+  then ⟨poolSize + off + (c.stepSplit j).1.val,
+    by have h1 := (c.stepSplit j).1.isLt; omega⟩
+  else ⟨(c.rank (c.stepSplit j).1).val,
+    by have h1 := (c.rank (c.stepSplit j).1).isLt; omega⟩
+
+@[simp] lemma stepRank_left (c : MComponent Q poolSize) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') {j : Fin (c.arity * 2)}
+    (hj : (c.stepSplit j).2.val = 0) :
+    c.stepRank off poolSize' h j =
+      ⟨poolSize + off + (c.stepSplit j).1.val,
+        by have h1 := (c.stepSplit j).1.isLt; omega⟩ := by
+  simp only [stepRank, if_pos hj]
+
+@[simp] lemma stepRank_right (c : MComponent Q poolSize) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') {j : Fin (c.arity * 2)}
+    (hj : ¬ (c.stepSplit j).2.val = 0) :
+    c.stepRank off poolSize' h j =
+      ⟨(c.rank (c.stepSplit j).1).val,
+        by have h1 := (c.rank (c.stepSplit j).1).isLt; omega⟩ := by
+  simp only [stepRank, if_neg hj]
+
+/-- **Modular `step` of one component** (opt:216, det:389–400): each position
+    becomes a left child (accepting reduced successors, fresh rank
+    `poolSize + off + i`) and a right child (non-accepting, inherited rank).
+    The target pool `poolSize'` must fit the fresh ranks (`h`). -/
+def step (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    MComponent Q poolSize' where
+  arity := c.arity * 2
+  sets := c.stepSet nba x
+  rank := c.stepRank off poolSize' h
+  rank_injective := by
+    intro j k hjk
+    have hsplit : c.stepSplit j = c.stepSplit k := by
+      by_cases hj : (c.stepSplit j).2.val = 0 <;>
+        by_cases hk : (c.stepSplit k).2.val = 0
+      · have hv := congrArg Fin.val hjk
+        simp only [stepRank_left _ _ _ _ hj, stepRank_left _ _ _ _ hk] at hv
+        exact Prod.ext (Fin.ext (by simpa using hv)) (Fin.ext (by omega))
+      · have hv := congrArg Fin.val hjk
+        simp only [stepRank_left _ _ _ _ hj, stepRank_right _ _ _ _ hk] at hv
+        have h1 := (c.rank (c.stepSplit k).1).isLt
+        omega
+      · have hv := congrArg Fin.val hjk
+        simp only [stepRank_right _ _ _ _ hj, stepRank_left _ _ _ _ hk] at hv
+        have h1 := (c.rank (c.stepSplit j).1).isLt
+        omega
+      · have hv := congrArg Fin.val hjk
+        simp only [stepRank_right _ _ _ _ hj, stepRank_right _ _ _ _ hk] at hv
+        have hfst : (c.stepSplit j).1 = (c.stepSplit k).1 :=
+          c.rank_injective (Fin.ext (by simpa using hv))
+        have h2j := (c.stepSplit j).2.isLt
+        have h2k := (c.stepSplit k).2.isLt
+        exact Prod.ext hfst (Fin.ext (by omega))
+    exact c.stepSplit_injective hsplit
+  disjoint := by
+    intro j k hjk
+    by_cases hpos : (c.stepSplit j).1 = (c.stepSplit k).1
+    · -- same source position: parities differ
+      have hpar_ne : (c.stepSplit j).2 ≠ (c.stepSplit k).2 := by
+        intro hh
+        exact hjk (c.stepSplit_injective (Prod.ext hpos hh))
+      by_cases hj : (c.stepSplit j).2.val = 0
+      · have hk : ¬ (c.stepSplit k).2.val = 0 := by
+          intro hk0
+          exact hpar_ne (Fin.ext (by omega))
+        simp only [stepSet_left _ _ _ hj, stepSet_right _ _ _ hk,
+          leftChild, rightChild]
+        refine Set.disjoint_left.mpr ?_
+        intro q hqj hqk
+        exact hqk.2 hqj.2
+      · have hk : (c.stepSplit k).2.val = 0 := by
+          have hj2 := (c.stepSplit j).2.isLt
+          have hk2 := (c.stepSplit k).2.isLt
+          omega
+        simp only [stepSet_right _ _ _ hj, stepSet_left _ _ _ hk,
+          leftChild, rightChild]
+        refine Set.disjoint_left.mpr ?_
+        intro q hqj hqk
+        exact hqj.2 hqk.2
+    · refine Disjoint.mono ?_ ?_ (c.reducedSucc_disjoint nba _ _ x hpos)
+      · by_cases hj : (c.stepSplit j).2.val = 0
+        · rw [stepSet_left _ _ _ hj]; exact Set.inter_subset_left
+        · rw [stepSet_right _ _ _ hj]; exact Set.sdiff_subset
+      · by_cases hk : (c.stepSplit k).2.val = 0
+        · rw [stepSet_left _ _ _ hk]; exact Set.inter_subset_left
+        · rw [stepSet_right _ _ _ hk]; exact Set.sdiff_subset
 
 end MComponent
 
