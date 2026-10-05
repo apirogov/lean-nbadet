@@ -157,42 +157,150 @@ lemma arity_le_card [Fintype Q] : c.arity ≤ Fintype.card Q := by
 
 end Component
 
-/-! ## Generalized macro-state (thesis opt:160–168)
+/-! ## Modular macro-states (thesis opt:145–168)
 
-A macro-state of the modular construction: `m` components sharing a global rank
-pool of size `poolSize`, plus a buffer set for unmanaged states.
+The framework for the optimizing construction: a fixed number `m` of
+determinization tuples (components) with an injective responsibility map
+`prt`, a shared global rank pool, and a buffer set for states that are not
+managed by any tuple.  The basic construction is the `m = 1`,
+`prt 0 = univ`, empty-buffer instance. -/
 
-**Basic case** (Muller–Schupp, Phases 3–6): one component, empty buffer,
-`poolSize = arity`, rank is a bijection with the rightmost having the minimal
-rank (the root). These are construction properties, not type-level constraints.
+/-- A **modular component**: like `Component`, but its sets may be empty and
+    the tuple may be empty.  This is the shape during `step`/`relocate`,
+    before `prune` removes the empty sets (opt:216–234); ranks are injective
+    into the shared pool. -/
+structure MComponent (Q : Type*) (poolSize : ℕ) where
+  /-- Tuple length `n_i` (may be `0`). -/
+  arity : ℕ
+  /-- The ordered tuple `S₀, …, S_{n-1}` (sets may be empty). -/
+  sets : Fin arity → Set Q
+  /-- Ranking into the shared global pool. -/
+  rank : Fin arity → Fin poolSize
+  /-- Invariant: ranks are injective. -/
+  rank_injective : Function.Injective rank
+  /-- Sets are pairwise disjoint. -/
+  disjoint : ∀ i j : Fin arity, i ≠ j → Disjoint (sets i) (sets j)
 
-**Modular case** (Phase 7 optimizations): multiple components handle different
-SCCs, ranks drawn from the shared pool (images partition a subset of
-`Fin poolSize`). The buffer holds states not assigned to any component.
--/
+namespace MComponent
 
-/-- A **macro-state**: `((α_i, t_i)_{i=1}^m, B)` (opt:160).
-    `poolSize` = the size of the shared rank pool `n = Σ n_i`. -/
-structure MacroState (Q : Type*) where
+variable {poolSize : ℕ} (c : MComponent Q poolSize)
+
+/-- Union of all sets — the states tracked by this component. -/
+def Q_t : Set Q := ⋃ i, c.sets i
+
+/-- The ranks reserved by this component (a subset of the global pool). -/
+def rankSet : Set (Fin poolSize) := Set.range c.rank
+
+/-- Membership characterization of `Q_t`. -/
+lemma mem_Q_t {q : Q} : q ∈ c.Q_t ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
+  simp [Q_t]
+
+/-- Forget the non-emptiness invariants of a `Component`. -/
+def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
+  arity := c.arity
+  sets := c.sets
+  rank := c.rank
+  rank_injective := c.rank_injective
+  disjoint := c.disjoint
+
+@[simp] lemma ofComponent_arity (c : Component Q poolSize) :
+    (ofComponent c).arity = c.arity := rfl
+
+@[simp] lemma ofComponent_sets (c : Component Q poolSize) (i : Fin c.arity) :
+    (ofComponent c).sets i = c.sets i := rfl
+
+@[simp] lemma ofComponent_Q_t (c : Component Q poolSize) :
+    (ofComponent c).Q_t = c.Q_t := rfl
+
+end MComponent
+
+/-- **Fixed construction parameters** (opt:146–158): `m` determinization
+    tuples, tuple `i` responsible for the states `prt i`.  Responsibilities
+    are pairwise disjoint.  (SCC-preservation and coverage of the
+    non-rejecting SCCs are hypotheses of the correctness theorem, not
+    type-level constraints.) -/
+structure ModularSetup (Q : Type*) where
+  /-- Number of determinization tuples. -/
+  m : ℕ
+  /-- Responsibility map `prt`. -/
+  prt : Fin m → Set Q
+  /-- Responsibilities are pairwise disjoint. -/
+  prt_disjoint : ∀ i j : Fin m, i ≠ j → Disjoint (prt i) (prt j)
+
+namespace ModularSetup
+
+/-- The single-tuple setup: everything is assigned to tuple `0`. -/
+def single : ModularSetup Q where
+  m := 1
+  prt := fun _ => Set.univ
+  prt_disjoint := by intro i j hij; exact absurd (Subsingleton.elim i j) hij
+
+end ModularSetup
+
+/-- A **modular macro-state** `((α_i, t_i)_{i=1}^m, B)` (opt:160–168).
+
+    Invariants: ranks are globally distinct (`rank_disjoint`); tracked sets
+    are pairwise disjoint across components and from the buffer; each tuple
+    only tracks states in its responsibility `prt i`; the buffer only holds
+    states outside every responsibility.
+
+    Construction-specific facts (`poolSize` = total arity after `normalize`,
+    dense ranks, one component for the basic construction) are *not*
+    type-level constraints — they are hypothesized where needed (D4/D11). -/
+structure MacroState (Q : Type*) (σ : ModularSetup Q) where
   /-- Size of the shared rank pool. -/
   poolSize : ℕ
-  /-- The components (ranked slices). -/
-  comps : List (Component Q poolSize)
-  /-- The buffer set: states not assigned to any component. -/
+  /-- The `m` components. -/
+  comps : Fin σ.m → MComponent Q poolSize
+  /-- States not managed by any tuple. -/
   buffer : Set Q
+  /-- Global rank injectivity. -/
+  rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
+  /-- Tracked sets are pairwise disjoint across components. -/
+  sets_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).Q_t (comps j).Q_t
+  /-- Tuple `i` only tracks states in its responsibility. -/
+  tracked_subset : ∀ i, (comps i).Q_t ⊆ σ.prt i
+  /-- The buffer is disjoint from every tuple. -/
+  buffer_disjoint : ∀ i, Disjoint buffer (comps i).Q_t
+  /-- The buffer holds only unassigned states. -/
+  buffer_subset : buffer ⊆ (⋃ i, σ.prt i)ᶜ
 
 namespace MacroState
 
-variable (s : MacroState Q)
+variable {σ : ModularSetup Q} (s : MacroState Q σ)
 
-/-- All states tracked by the macro-state (union of all component sets + buffer).
-    Thesis: `Q_s := B ∪ ⋃_i Q_{t_i}` (opt:165). -/
-def Q_s : Set Q := s.buffer ∪ ⋃ c ∈ s.comps, c.Q_t
+/-- All states tracked by the macro-state: buffer plus all components. -/
+def Q_s : Set Q := s.buffer ∪ ⋃ i, (s.comps i).Q_t
 
+/-- Membership in `Q_s`. -/
+lemma mem_Q_s {q : Q} :
+    q ∈ s.Q_s ↔ q ∈ s.buffer ∨ ∃ i : Fin σ.m, q ∈ (s.comps i).Q_t := by
+  simp [Q_s]
 
-/-- The basic-case macro-state: one component, empty buffer. -/
-def single {poolSize : ℕ} (c : Component Q poolSize) : MacroState Q :=
-  ⟨poolSize, [c], ∅⟩
+/-- A state is tracked by at most one component (disjointness). -/
+lemma comp_unique {q : Q} {i j : Fin σ.m}
+    (hi : q ∈ (s.comps i).Q_t) (hj : q ∈ (s.comps j).Q_t) : i = j := by
+  by_contra hne
+  exact (Set.disjoint_left.mp (s.sets_disjoint i j hne) hi) hj
+
+/-- The basic-case macro-state: one component, empty buffer, everything
+    assigned to tuple `0`. -/
+def single (poolSize : ℕ) (c : Component Q poolSize) :
+    MacroState Q (ModularSetup.single (Q := Q)) where
+  poolSize := poolSize
+  comps := fun _ => .ofComponent c
+  buffer := ∅
+  rank_disjoint := by
+    intro i j hij
+    exact absurd (Fin.ext (by have hi := i.isLt; have hj := j.isLt
+                              simp only [ModularSetup.single] at hi hj; omega)) hij
+  sets_disjoint := by
+    intro i j hij
+    exact absurd (Fin.ext (by have hi := i.isLt; have hj := j.isLt
+                              simp only [ModularSetup.single] at hi hj; omega)) hij
+  tracked_subset := by intro i; exact Set.subset_univ _
+  buffer_disjoint := by intro i; simp
+  buffer_subset := by simp
 
 end MacroState
 

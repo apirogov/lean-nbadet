@@ -55,9 +55,44 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ## Open items
 
-**None.**  All optional/hygiene items are either closed or accepted as-is;
-the former backlog (differential testing, dedup-only refactors) was reviewed
-and dropped without action (history in git).
+### WP-MOD — modular construction + optimizations chapter (active)
+
+Goal: formalize `optimizations.tex` and prove its correctness claims.  The
+existing single-slice development supplies the per-tuple machinery; the new
+part is the multi-tuple/buffer framework and the reduction back to the known
+results.
+
+- **M1 — modular state types: DONE (Oct 4).**  `MComponent` (sets may be
+  empty, tuple may be empty, injective ranks into the shared pool),
+  `ModularSetup` (`m` tuples with disjoint responsibilities `prt`), and
+  `MacroState Q σ` (`Fin σ.m → MComponent`, buffer, global rank injectivity,
+  cross-component disjointness, responsibility and buffer invariants), plus
+  `MacroState.single` recovering the basic one-slice case.  All in
+  `MacroState.lean`.
+- **M2 — `relocate` (the new operation, opt:216–234).**  Move wrongly
+  placed reached states into their responsible tuple as a fresh rightmost
+  set (fresh rank above all), collect unassigned states in the buffer;
+  preservation lemmas for the `MacroState` invariants.
+- **M3 — modular transition.**  `step` per tuple + buffer images, then
+  `relocate → prune → merge → normalize` (global order-preserving rerank);
+  bridge: on `MacroState.single` it agrees with the existing
+  `step/prune/merge/normalize` pipeline (`macroTransition`).
+- **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
+  `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
+- **M5 — correctness (optimizations.tex theorem p.273) via eventual final
+  tuple.**  Every run changes SCCs finitely often, so (SCC-preserving `prt`
+  + coverage) its states eventually stay in one tuple; there the per-tuple
+  invariants and the existing soundness/completeness arguments apply, and
+  ranks of other tuples can only signal finitely often.  Requires a minimal
+  SCC layer (mutual reachability, finite switching) — cslib has none.
+- **M6 — heuristics.**  Instantiate the framework: rejecting-SCC buffer,
+  accepting-SCC breakpoint construction, deterministic SCCs, then the
+  language-inclusion pruning and smart successor selection
+  (`validMerge`), powerset/topological reduction, Mealy minimization and
+  edge redirection (the last two include algorithm/complexity claims).
+
+**Declined items:** none (the former WP-CERT/dedup backlog was dropped;
+history in git).
 
 **Accepted exceptions (no action):**
 
