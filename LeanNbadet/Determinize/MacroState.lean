@@ -304,4 +304,102 @@ def single (poolSize : ℕ) (c : Component Q poolSize) :
 
 end MacroState
 
+/-! ## `relocate` (opt:216–234)
+
+The one genuinely new operation of the modular construction.  After `step` on
+each tuple (and on the buffer image), states may sit in the wrong tuple;
+`relocate` removes them and re-adds them to their responsible tuple as a fresh
+rightmost set, or keeps them in the buffer when they belong to no tuple.
+
+This section defines the placement sets and proves the two coverage
+identities used by the invariant proofs. -/
+
+namespace Relocate
+
+variable {Q : Type*} {σ : ModularSetup Q} {poolSize : ℕ}
+
+/-- `U := ⋃ᵢ prt(i)`: all states managed by some tuple. -/
+def U (σ : ModularSetup Q) : Set Q := ⋃ i, σ.prt i
+
+/-- `W₀ := B̃ ∩ U`: buffer-image states that belong to some tuple (opt:222). -/
+def W0 (σ : ModularSetup Q) (Btilde : Set Q) : Set Q := Btilde ∩ U σ
+
+/-- `Wᵢ := Q_{t̃ᵢ} \ prt(i)`: wrongly placed states of tuple `i` (opt:223). -/
+def Wi (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
+    (i : Fin σ.m) : Set Q := (comps i).Q_t \ σ.prt i
+
+/-- `W := W₀ ∪ ⋃ᵢ Wᵢ`: all reached states to (re)place. -/
+def Wall (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
+    (Btilde : Set Q) : Set Q := W0 σ Btilde ∪ ⋃ i, Wi σ comps i
+
+/-- The new buffer `B̊` (opt:224–225): reached states outside every `prt(i)`.
+    `Bcircle_eq` shows the equivalent closed form `(B̃ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
+def Bcircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
+    (Btilde : Set Q) : Set Q :=
+  (Btilde \ W0 σ Btilde) ∪ ((⋃ i, Wi σ comps i) \ U σ)
+
+/-- `Wᵢ` as a complement intersection. -/
+lemma Wi_eq (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m) :
+    Wi σ comps i = (comps i).Q_t ∩ (σ.prt i)ᶜ := by
+  ext q; simp [Wi]
+
+/-- Membership in `W₀`. -/
+lemma mem_W0 {Btilde : Set Q} {q : Q} :
+    q ∈ W0 σ Btilde ↔ q ∈ Btilde ∧ q ∈ U σ := by
+  simp [W0]
+
+/-- **Buffer identity (opt:224):** `B̊ = (B̃ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
+lemma Bcircle_eq (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q) :
+    Bcircle σ comps Btilde = (Btilde ∪ ⋃ i, Wi σ comps i) ∩ (U σ)ᶜ := by
+  ext q
+  simp only [Bcircle, W0, Set.mem_union, Set.mem_sdiff, Set.mem_inter_iff,
+    Set.mem_iUnion, Set.mem_compl_iff]
+  constructor
+  · rintro (⟨hB, hnot⟩ | ⟨⟨i, hWi⟩, hnotU⟩)
+    · exact ⟨Or.inl hB, fun hU => hnot ⟨hB, hU⟩⟩
+    · exact ⟨Or.inr ⟨i, hWi⟩, hnotU⟩
+  · rintro ⟨hB | ⟨i, hWi⟩, hnotU⟩
+    · exact Or.inl ⟨hB, fun h => hnotU h.2⟩
+    · exact Or.inr ⟨⟨i, hWi⟩, hnotU⟩
+
+/-- The kept part of tuple `i`'s sets: `S̃ᵢⱼ \ Wᵢ`. -/
+def Scircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
+    (i : Fin σ.m) (j : Fin (comps i).arity) : Set Q :=
+  (comps i).sets j \ Wi σ comps i
+
+/-- The fresh rightmost set of tuple `i` (opt:229–230): reached states of
+    `prt(i)` that tuple `i` does not already track. -/
+def Snew (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
+    (Btilde : Set Q) (i : Fin σ.m) : Set Q :=
+  (Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Q_t
+
+/-- **Tuple identity (opt:227–230):** after relocate, tuple `i` tracks exactly
+    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` — its own states in `prt(i)` plus the placed
+    states of `W` that belong to `prt(i)`. -/
+lemma Q_t_after (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q)
+    (i : Fin σ.m) :
+    (⋃ j, Scircle σ comps i j) ∪ Snew σ comps Btilde i
+      = ((comps i).Q_t ∪ Wall σ comps Btilde) ∩ σ.prt i := by
+  have h1 : (⋃ j, Scircle σ comps i j) = (comps i).Q_t \ Wi σ comps i := by
+    ext q
+    simp only [Scircle, Set.mem_iUnion, Set.mem_sdiff, MComponent.mem_Q_t]
+    constructor
+    · rintro ⟨j, hq, hnot⟩; exact ⟨⟨j, hq⟩, hnot⟩
+    · rintro ⟨⟨j, hq⟩, hnot⟩; exact ⟨j, hq, hnot⟩
+  have h2 : (comps i).Q_t \ Wi σ comps i = (comps i).Q_t ∩ σ.prt i := by
+    ext q
+    simp only [Wi, Set.mem_sdiff, Set.mem_inter_iff]
+    tauto
+  have h3 : ((comps i).Q_t ∩ σ.prt i) ∪
+        ((Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Q_t)
+      = ((comps i).Q_t ∪ Wall σ comps Btilde) ∩ σ.prt i := by
+    ext q
+    simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
+    tauto
+  rw [h1, h2]
+  simp only [Snew]
+  exact h3
+
+end Relocate
+
 end LeanNbadet.Determinize
