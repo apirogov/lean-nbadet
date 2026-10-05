@@ -229,7 +229,7 @@ def goodSet [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
       ∧ (j : ℕ) ≤ (rankIdx nba hne htotal w k i hi hk : Fin _)
       ∧ q ∈ (pipeSeq nba hne htotal w i).comp.sets j}
 
-/-- (a) `good(i)` is nonempty — it contains the rank-k set (det:1856). -/
+/-- (a) `good(i)` is nonempty — it contains the rank-k set (lem:goodpieces, det:1851). -/
 lemma goodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')

@@ -6,6 +6,8 @@ import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 ## Contents
 - `takeWhile_eq_take_self`, `takeWhile_stop`, `takeWhile_prefix_of_le`.
 - `kcut_struct` and the `match`/`drop` shape lemmas for the room bound.
+
+Thesis: room-bound level passing (det:1508–1516).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

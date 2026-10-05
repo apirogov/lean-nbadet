@@ -39,8 +39,8 @@ def kcut (k : ℕ) (p : List ℕ) : List ℕ :=
 def kcutLast (k : ℕ) (p : List ℕ) : ℕ :=
   (kcut k p).getLast?.getD 0
 
-/-- **The k-cut is prefix-monotone in the cut level** (thesis step 2's
-    det:1489-1491 deduction): for `k <= k'`, `kcut k p` is a prefix of
+/-- **The k-cut is prefix-monotone in the cut level** (thesis
+    det:1489–1491 deduction): for `k <= k'`, `kcut k p` is a prefix of
     `kcut k' p`.  Unconditional: the `takeWhile` block only grows with the
     level, and the inclusive boundary (the first rank `>= k`) either falls
     inside the larger block or coincides with the `k'`-boundary. -/

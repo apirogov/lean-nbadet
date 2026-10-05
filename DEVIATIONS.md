@@ -1,0 +1,88 @@
+# Design decisions and deviations from the thesis
+
+This file records (a) the project's standing design decisions and (b) every
+place where the Lean formalization deviates from Pirogov's thesis, with the
+reason, phrased for readers who are not Lean experts.
+
+The Lean sources cite short tags such as `D1`, `D4/D11`, `D6`; those are
+defined here.  Thesis locations use the project's citation prefixes:
+`det:NNN` = `determinization.tex` line NNN, `opt:NNN` = `optimizations.tex`,
+`prelim:NNN` = `preliminaries.tex`.
+
+## Design decisions (D0–D12)
+
+| # | Decision |
+|---|---|
+| D0 | cslib is integrated as a **pinned git dependency** (commit `87c249d`). |
+| D1 | The DPA has a **transition-based** priority (`prio : state → letter → ℕ`), matching the determinization chapter (det:445–448) rather than the state-based definition of the preliminaries. Rationale below. |
+| D2 | Acceptance is **min-even** (prelim:472–478; the `2k`/`2k−1` priority encoding is det:428–429): a run is accepting iff the minimum priority occurring infinitely often is even. Stated over unbounded `ℕ`; no boundedness is assumed. |
+| D3 | No NBA completeness preprocessing (cslib's `NA` is relation-based). *Dropped.* |
+| D4/D11 | One generalized macro-state type (`Component`, ranks injective into a shared pool) covers both the single-slice construction and the modular one (`opt:160–168`); the basic construction's extras (rank bijection, `poolSize = arity`, root at the rightmost position) are hypotheses where needed, not type constraints. |
+| D5 | The rank tree may be a **forest**: the rightmost position can be a rootless sibling (`parent = none`). `normalize` is the tree-preserving dense rerank (det:434–443), not a flat sort. |
+| D6 | `step` gives left children **pairwise-distinct** fresh ranks (`poolSize + n` for position `n`), instead of the thesis's literal all-`n+1`. The thesis sanctions the equivalence at det:1406–1416. |
+| D7 | `merge` defaults to the identity (Muller–Schupp); the nondeterministic choice is exposed as a pluggable strategy. |
+| D8 | An executable `Finset` mirror of the `Set`-level pipeline lives in `Exec.lean` (the `Set` level itself is noncomputable). |
+| D9 | König's lemma is proved from scratch (`Prelim/Konig.lean`). |
+| D10 | cslib is used read-only; missing notions are defined in `LeanNbadet`. |
+| D12 | Lean-specific choices are explained in the module headers. |
+
+## Deviations, with reasons
+
+- **0-based positions and ranks.** The thesis numbers ranks from 1
+  (`det:196–197`); the formalization stores rank `r` as `r-1` and positions
+  from 0.  This avoids off-by-one shifts in every definition.  Consequences
+  are documented at each formula that changes shape (e.g. the priority
+  guard below).
+- **Transition-based priorities (D1).** The preliminaries define a DPA with a
+  state colouring, but the determinization chapter emits exactly one priority
+  per macro-state/letter pair (`det:445–448`).  A state-based repainting would
+  have to choose arbitrarily among incoming transitions; the edge-based model
+  is the construction's natural output.  Acceptance is unchanged.
+- **`prune` red-priority guard.** The thesis formula `2k−1` (`det:428–429`)
+  assumes `k ≥ 1`.  In the 0-based model `k` can be `0`, where `2*0-1 = 0`
+  would be *even*; the formalization uses `2 * max 1 k - 1`, preserving the
+  odd parity.  Explained at `Pipeline.prune`.
+- **The `A = ∅` sentinel.** When no rank is green or red the thesis uses
+  `k = |Q|+1` and an odd default priority (`det:426–429`).  The formalization
+  uses the sentinel `domRank = 2|Q|+1` (strictly above every genuine
+  dominating rank in the 0-based model) and an odd priority built from the
+  largest rank present in the slice; such a transition can never be the
+  parity witness.  Explained at `Pipeline.prune`.
+- **Generalized macro-states (D4/D11).** The thesis's modular construction
+  (`opt:160–168`) uses several tuples with one global rank order; the
+  formalization's `Component` is that generalized notion from the start, and
+  the basic construction is its single-component instance.  Nothing is
+  weakened: the extra properties are stated where used.
+- **Distinct fresh ranks (D6).**  The thesis's literal construction may reuse
+  the same fresh rank for several left children; the formalization assigns
+  distinct fresh ranks.  The thesis itself notes the two formulations are
+  equivalent (det:1406–1416); distinctness makes the rank bookkeeping
+  injective by construction.
+- **Noncomputable specifications.**  `parent`, `leftBound`, `subtree`,
+  `idxOf` (`MacroState.lean`) pick witnesses with classical choice; they are
+  specifications, not executable code.  The executable mirror in `Exec.lean`
+  works with the normalized dense ranks, so no executable version of these is
+  needed.
+- **Nonempty-pruned-slice hypothesis (`htrans`/`htotal`).**  The successor
+  construction can reach a level where every set has empty `x`-image; the
+  thesis does not discuss this degenerate case.  The base theorems carry
+  `htrans` (the pruned slice is nonempty at every step), which is a theorem
+  for total NBAs (`htrans_of_total`).  For non-total NBAs the packaging layer
+  adds an absorbing non-accepting sink (`totalize`, language-preserving) or
+  returns the one-state odd-priority DPA for an empty start; the final
+  statements (`exists_finite_dpa_all`) are unconditional.
+- **State bound.**  The formalized bound is `(|Q|²+1)^{|Q|}` instead of the
+  thesis's optimal `O(n!²)` (`det:1308–1313`): same `2^{O(n log n)}` class,
+  larger polynomial factor.  The literal `n!²` would require the ranked-slices
+  ↔ ranked-Safra-trees isomorphism and Schewe's counting argument.  Stated at
+  `StateCount.lean` and `Completeness/Main.lean`.
+- **Packaging additions.**  `determinizeEFin`/`determinizeVFin` use a total
+  fallback branch that runs never take (so the state type is finite);
+  `exists_finite_dpa_all` and the priority bound `4|Q|+3` are corollaries not
+  spelled out in the thesis.  Documented at their definitions.
+- **Thesis figure caption `G = {2,6}`.**  For the running example the formal
+  green set also contains the fresh rank 7; this is the thesis's formal
+  definition (`det:421–422`) applied literally — the caption is informal, and
+  the dominating rank is unaffected.  Explained in `Examples.lean`.
+- **`prelim:` prefix.**  Used for citations into `preliminaries.tex` (e.g.
+  `prelim:601–604` for the state-based parity colouring).

@@ -154,7 +154,10 @@ theorem regime_of_witness [Fintype Q] (nba : NA.Buchi Q Symbol)
     , hgreen := hgreen_io.mono (fun n hn => by simpa only [pipePrune] using hn.2) }⟩
 
 /-- **`lem:dpa_to_nba`** (det:1916): every word accepted by the determinized
-    DPA is accepted by the NBA. -/
+    DPA is accepted by the NBA.  The nonempty-pruned-slice premise is `htrans`;
+    here it is derived from `htotal` (NBA totality) by `htrans_of_total`
+    (`DEVIATIONS.md`); the corresponding thesis statement is
+    `thm:det_correctness` (det:1308–1313). -/
 theorem determinizeE_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
@@ -168,7 +171,8 @@ theorem determinizeE_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
   exact exists_accepting_run nba hne htotal w R
 
 /-- **The determinization correctness (automaton level):** for a total NBA with
-    nonempty start, the DPA `determinizeE` accepts exactly the NBA's words. -/
+    nonempty start, the DPA `determinizeE` accepts exactly the NBA's words
+    (`thm:det_correctness`, det:1308–1313; `lem:dpa_to_nba`, det:1916). -/
 theorem determinizeE_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
@@ -414,7 +418,8 @@ theorem determinizeMaxCollapse_complete [Fintype Q] [DecidableEq Q] (nba : NA.Bu
 
 
 
-/-- **Language equality for the identity executable DPA.** -/
+/-- **Language equality for the identity executable DPA** (`thm:muller-schupp`,
+    det:453; `thm:det_correctness`, det:1308–1313). -/
 theorem determinizeE_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
@@ -426,7 +431,7 @@ theorem determinizeE_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
   exact determinizeE_accepts_iff nba hne htotal w
 
 /-- **Language equality for the generic executable DPA** (any `StrategyCorr`
-    pair). -/
+    pair; `thm:det_correctness`, det:1308–1313). -/
 theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
@@ -439,7 +444,8 @@ theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
   exact ⟨determinizeG_complete nba σs σsAbs hσ hne htotal w,
     fun h => determinizeG_accepts nba σs σsAbs hσ htotal w h⟩
 
-/-- **Language equality for the executable Safra determinization.** -/
+/-- **Language equality for the executable Safra determinization**
+    (`prp:emulate-safra`, det:1289–1294). -/
 theorem determinizeSafra_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
@@ -451,7 +457,8 @@ theorem determinizeSafra_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q 
   determinizeG_language nba (safraEMergeStrategy Q) (safraStrategy Q) strategyCorr_safra
     hne htotal
 
-/-- **Language equality for the executable max-collapse determinization.** -/
+/-- **Language equality for the executable max-collapse determinization**
+    (det:1262–1265). -/
 theorem determinizeMaxCollapse_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]

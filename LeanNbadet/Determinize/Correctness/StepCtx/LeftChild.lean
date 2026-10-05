@@ -7,6 +7,8 @@ import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 - The left-child `< k` step (`left_child_lt_k_stepσ`): the LC and RC
   survivors are adjacent slots and `c₁.parent u_lc = ψ p`.
 - The left-child `≥ k` step (`left_child_ge_k_stepσ`).
+
+Thesis: the left-child seam step (det:1454–1536).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

@@ -25,6 +25,8 @@ instantiates it at the mergedEntry level.
   (`survivor_slot_witness_ω`, `prune_survivor_rank_at_count`).
 - The regime-(i)/(ii) gap cases (`gek_regime_gap`, `gek_regime_all_ge`) and
   their dispatcher `gek_seam_profileLEk`.
+
+Thesis: the soundness seam (det:1454–1536).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

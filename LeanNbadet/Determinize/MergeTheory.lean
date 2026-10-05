@@ -19,9 +19,10 @@ variable {Q Symbol : Type*}
 
 /-! ## `merge` (det:1092–1255) -/
 
-/-- The `merge` operation: identity for the basic Muller–Schupp construction.
-    The general form is `mergeSlice` below, parametrized by a
-    `MergeSpec`; the identity `merge` stays as the Muller–Schupp fallback. -/
+/-- The `merge` operation: identity for the basic Muller–Schupp construction
+    (`thm:muller-schupp`, det:453).  The general form is `mergeSlice` below,
+    parametrized by a `MergeSpec`; the identity `merge` stays as the
+    Muller–Schupp fallback. -/
 def merge (ps : PreSlice Q) : PreSlice Q := ps
 
 /-! ### The general merge (det:1139–1155) -/
@@ -1304,7 +1305,8 @@ noncomputable def safraSpec (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
     have hlk' : (ps[(l : ℕ)]'l.isLt).r = k := hlk
     omega
 
-/-- The Safra strategy (det:1273–1281), pluggable into the σ-general suite. -/
+/-- The Safra strategy (`prp:emulate-safra`, det:1289–1294), pluggable into
+    the σ-general suite. -/
 noncomputable def safraStrategy (Q : Type*) : MergeStrategy Q where
   choose ps k G hne := safraSpec ps k G hne
 

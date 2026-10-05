@@ -13,4 +13,6 @@ import LeanNbadet.Determinize.Correctness.Completeness.Main
 This module is an aggregator: the content lives in `Completeness/E0` … `E3`,
 the σ-general `Completeness/E2σ` layer, and `Completeness/Main`.  The module
 name is kept stable for `LeanNbadet`.
+
+Thesis: completeness, `lem:dpa_to_nba` (det:1916); E0–E3 cover det:1536–1953.
 -/

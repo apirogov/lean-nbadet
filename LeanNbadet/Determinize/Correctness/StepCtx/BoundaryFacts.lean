@@ -8,6 +8,8 @@ import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 - The per-parent boundary facts (`boundary_facts_σ_of_survivor_slot`): slot
   order `u < ψ q` and the window floor on `(u, ψ q)`.
 - The σ adapter `gek_seam_profileLEk_σ` consumed by `step_profile_mono`.
+
+Thesis: the seam boundary facts (det:1454–1536).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

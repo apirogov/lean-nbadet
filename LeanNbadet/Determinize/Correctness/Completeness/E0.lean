@@ -2,7 +2,7 @@ import LeanNbadet.Determinize.Correctness.Packaging
 import LeanNbadet.Prelim.Konig
 
 /-!
-# completeness E0 — witness extraction (det:1536–1557)
+# completeness E0 — witness extraction (def:dpanbadefs, det:1691–1707)
 
 The rank-`k` witness and its regime: from an accepting NBA run, extract the
 stage `i₀` and rank bound `k` at which the deterministic pipeline becomes
@@ -11,7 +11,7 @@ non-trivial.
 ## Contents
 - `leftUnion_zero`, `reducedSucc_zero_nonempty`: the level-0 shape.
 - `zero_not_red`: the rank-`0` set is never red.
-- `exists_rank_witness`: E0 (det:1536–1557).
+- `exists_rank_witness`: E0 (def:dpanbadefs, det:1691–1707).
 -/
 
 open Set Cslib Automata Filter ωAcceptor
@@ -238,7 +238,7 @@ lemma eventually_ge_of_no_iio (f : ℕ → ℕ) (e : ℕ)
       exact (hprev.and hm').mono (fun n hn => by omega)
   exact key e h
 
-/-- **E0 — witness extraction (σ-general, det:1691–1705).**  From an
+/-- **E0 — witness extraction (σ-general, def:dpanbadefs, det:1691–1707).**  From an
     accepting priority sequence of the merged pipeline, extract the rank `k`
     witnessing acceptance.  The argument is merge-independent: it only uses
     the prune/step priority calculus and `zero_not_red`. -/
@@ -380,7 +380,7 @@ theorem exists_rank_witnessσ [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
       rw [hformula, hdomle]
     exact hno (2 * max 1 k - 1) (by omega) hodd
 
-/-- **E0 — witness extraction (det:1691–1705).**  From DPA acceptance, extract
+/-- **E0 — witness extraction (def:dpanbadefs, det:1691–1707).**  From DPA acceptance, extract
     the rank `k` witnessing acceptance: `k` is infinitely often the dominating
     rank and green; no rank `< k` is infinitely often active; and `k` is
     finitely often red — for `k = 0` even never red (`zero_not_red`). -/

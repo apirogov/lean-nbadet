@@ -17,6 +17,10 @@ strategy pair; the identity theorems (`dpRun_corr`, `prioSeq_eq_pipeline`,
 `determinizeE_accepts`) are *derived* specializations at
 `strategyCorr_identity`, via `determinizeG_identity` (Exec.lean).  The
 totality hypothesis `htotal` derives the suite's `htrans` (`htrans_of_total`).
+
+Thesis: soundness is `lem:nba_to_dpa` (det:1424); the overall statement is
+`thm:det_correctness` (det:1308–1313); the strategy emulations are
+`prp:emulate-safra` (det:1289–1294).
 -/
 
 open Cslib Automata Filter ωAcceptor
@@ -386,8 +390,8 @@ theorem strategyCorr_maxCollapse [DecidableEq Q] :
         from by simp]
 
 /-- **The language level: `determinizeG` accepts the NBA's language**
-    for any compatible strategy pair.  The generic mirror of
-    `determinizeE_accepts`. -/
+    (lem:nba_to_dpa, det:1424) for any compatible strategy pair.  The generic
+    mirror of `determinizeE_accepts`. -/
 theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
     [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]

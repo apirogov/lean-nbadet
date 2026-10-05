@@ -11,6 +11,8 @@ stabilization (`aux_anti_bounded_stabilizes`,
 ## Contents
 - `profileRank`, `foldl_lex_mono`, `profileLT_rank`, `profileRank_bound`.
 - `aux_anti_bounded_stabilizes`, `frequently_le_min_eventually_ge`.
+
+Thesis: the profile measure behind the soundness seam (det:1454–1496).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

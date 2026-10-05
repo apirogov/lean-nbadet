@@ -10,6 +10,13 @@ Defines the **transition-based** deterministic parity automaton (decision D1)
 with the **min-even** convention (D2), on top of Cslib's `DA`, and states the
 calibration theorem "every deterministic Büchi automaton is a DPA".
 
+The priority is **transition-based** (D1): the determinization chapter emits
+exactly one priority per macro-state/letter pair (det:445–448), whereas the
+preliminaries colour *states* (prelim:467–470).  Repainting a state would
+require choosing among incoming transitions, so the edge-based model is the
+construction's natural output; acceptance (min-even, D2) is unchanged.  The
+design decisions D0–D12 and the deviation register are in `DEVIATIONS.md`.
+
 Style and notation follow Cslib (`Cslib.Computability.Automata`).
 -/
 
@@ -69,7 +76,7 @@ attribute [local instance] Classical.propDecidable
 /-- Build a transition-based DPA from a deterministic Büchi automaton: colour
     each transition by its *source* state — `0` if the source is accepting,
     `1` otherwise. This directly mirrors the state-based parity colouring of
-    the thesis (prelim:601-604) and keeps the calibration proof index-free. -/
+    the thesis (prelim:601–604) and keeps the calibration proof index-free. -/
 noncomputable def dbaToDpa (dba : DA.Buchi State Symbol) : DPA State Symbol where
   toDA := dba.toDA
   prio := fun q _ => if q ∈ dba.accept then 0 else 1
@@ -84,7 +91,8 @@ lemma prioSeq_eq_zero_iff (dba : DA.Buchi State Symbol) (xs : ωSequence Symbol)
   split <;> simp_all
 
 /-- The DPA built by `dbaToDpa` recognises exactly the same ω-language as the
-    original DBA. (Closes the former `buchi_eq_parity` placeholder.) -/
+    original DBA (prelim:601–604).  (Closes the former `buchi_eq_parity`
+    placeholder.) -/
 theorem dba_to_dpa_language (dba : DA.Buchi State Symbol) :
     ωAcceptor.language dba = ωAcceptor.language (dbaToDpa dba) := by
   ext xs

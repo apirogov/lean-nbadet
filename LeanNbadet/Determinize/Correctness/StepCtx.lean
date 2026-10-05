@@ -9,4 +9,6 @@ import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
 This module is an aggregator: the content lives in `StepCtx/Seam`,
 `StepCtx/BoundaryFacts`, `StepCtx/RightChild` and `StepCtx/LeftChild`.
 The module name is kept stable for `Soundness`.
+
+Thesis: the soundness seam (det:1454–1536).
 -/

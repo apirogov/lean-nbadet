@@ -2,14 +2,14 @@ import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
 
 /-!
 # completeness E3 — the run-DAG witness and `lem:goodpieces`
-(det:1920–1953)
+(lem:goodpieces, det:1849–1913; `lem:dpa_to_nba`, det:1916–1951)
 
 ## Contents
 - The predicate-parameterized reachability `Reach` with the `BadReach`
   (rank `< k`) and `UReach` (unmarked) instances, and their bound/start laws.
 - The fresh-rank and lineage facts (`green_lt_poolSize`,
   `k_lineage_step`, `left_no_entry`).
-- `unmarked_length_bound` (König), `good_reach`, `goodpieces` (det:1920–1953).
+- `unmarked_length_bound` (König), `good_reach`, `goodpieces` (lem:goodpieces, det:1849–1913).
 - The checkpoint segments (`RunSeg`, `RunSegAcc`, `ckLen`, `ckTimes`) and
   `exists_accepting_run` (E3 finale).
 -/

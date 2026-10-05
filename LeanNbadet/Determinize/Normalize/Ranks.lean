@@ -607,7 +607,7 @@ lemma normalize_dense_rank_eq_count (ps : PreSlice Q)
   omega
 
 /-- **The dense rerank drops when a smaller rank is missing** (k-never-red
-    engine, det:1528-1532): if the pruned slice's ranks are distinct, slot `i`
+    engine, det:1528–1532): if the pruned slice's ranks are distinct, slot `i`
     carries pruned rank `r`, and some `k < r` is missing from the pruned ranks
     (the rank-k entry was pruned away), then the dense rerank at `i` is at most
     `r - 1`: the ranks below `r` occupy at most `r - 1` values since `k` is

@@ -251,7 +251,7 @@ def leftPath (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol)
   (∃ᶠ i in atTop, addr i = false) ∧ (∀ i, ∃ q, Reach nba w addr i q)
 
 /-- **Hinge lemma (raw, part 2):** `nba` accepts `w` iff its raw split-tree has
-    a left-path. -/
+    a left-path (`lem:reduced-split-tree`, prelim:893). -/
 theorem accepts_iff_leftPath [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) :
     ωAcceptor.Accepts nba w ↔ ∃ addr, leftPath nba w addr := by

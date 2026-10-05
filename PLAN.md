@@ -55,6 +55,33 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ## Open items
 
+### WP-DOC — thesis-rigor audit fixes: DONE (Oct 4)
+
+Two read-only audits checked the base proof against the documentation
+standard used for the modular framework.  Result: the algorithm core is in
+good shape, but the capstone/plumbing layer under-cites the thesis and the
+deviation register was lost with the old PLAN.  Doc-only; no statement
+changes.
+
+- **DOC1 — register: DONE.**  `DEVIATIONS.md` (D0–D12 restored, every
+  base-proof deviation with thesis reference and a non-Lean explanation);
+  `D…` references now point there.
+- **DOC2 — stale comments: DONE.**  `prune`'s `A=∅` docstring and priority
+  bullets now match the code; the `Set`-pipeline computability claim is
+  corrected; the `unflatten` promise removed; stale cites fixed
+  (`E0`→`def:dpanbadefs`, `E2`→`lem:goodpieces`, `E3`, `MacroState`).
+- **DOC3 — rationale: DONE.**  Transition-based/min-even rationale in
+  `Dpa.lean`; `htrans`/`htotal`/`totalize` explained at `nba_to_dpaσ` and
+  `determinizeE_complete`.
+- **DOC4 — reference sweep: DONE.**  Refs added in `Packaging`, the
+  `Completeness/Main` capstones, `StepCtx/*`, `Prelim/*`, `Prune/Order`,
+  `Profile/Level`+`Measure`, all aggregators, the root, `Exec` and `Dpa`;
+  labels `thm:muller-schupp`/`prp:emulate-safra`/`lem:reduced-split-tree`
+  now used.  An independent re-review of the doc diff caught and fixed the
+  must-fix items (wrong `htrans` name, `htotal` wording, missing `A=∅`
+  branch, D0 row, citation ranges).
+
+
 ### WP-MOD — modular construction + optimizations chapter (active)
 
 Goal: formalize `optimizations.tex` and prove its correctness claims.  The

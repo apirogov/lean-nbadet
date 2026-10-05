@@ -8,6 +8,8 @@ import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
   rightChild set is the slot-map image of the RC survivor.
 - The right-child `≥ k` / `< k` seam steps (`right_child_ge_k_stepσ`,
   `right_child_lt_k_stepσ`).
+
+Thesis: the right-child seam steps (det:1454–1536).
 -/
 
 namespace LeanNbadet.Determinize.Soundness

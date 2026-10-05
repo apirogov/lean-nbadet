@@ -39,6 +39,9 @@ position `p` → `p-1`, rank `r` → `r-1`. Smaller rank = higher in tree = olde
 
 ## Deviations from the thesis (technical, with reasons)
 
+The standing design decisions (D0–D12) and the full deviation register live
+in `DEVIATIONS.md`.  Below are the choices specific to this module.
+
 The math is the thesis's; the following are representation choices forced by
 mechanizing it, each with the reason a non-Lean reader can check:
 
@@ -112,7 +115,7 @@ structure Component (Q : Type*) (poolSize : ℕ) where
   rank : Fin arity → Fin poolSize
   /-- Invariant: ranks are injective (no two positions share a rank). -/
   rank_injective : Function.Injective rank
-  /-- Sets are pairwise disjoint (det:165). -/
+  /-- Sets are pairwise disjoint (det:195–196). -/
   disjoint : ∀ i j : Fin arity, i ≠ j → Disjoint (sets i) (sets j)
   /-- Each set is non-empty. -/
   nonempty : ∀ i : Fin arity, (sets i).Nonempty
@@ -122,7 +125,7 @@ namespace Component
 variable {poolSize : ℕ} (c : Component Q poolSize)
 
 /-- Union of all sets — all states tracked by this component.
-    Thesis: `Q_t := ⋃_{j=1}^{n_i} S_j` (det:164). -/
+    Thesis: `Q_t := ⋃_{j=1}^{n_i} S_j` (det:207–208; opt:164). -/
 def Q_t : Set Q := ⋃ i : Fin c.arity, c.sets i
 
 /-! ## Derived notions (thesis det:494–516, 602–609)
@@ -132,8 +135,9 @@ search is *within* the component's own positions and ranks. In the modular case,
 the rightmost position might be a *rootless sibling* (D5: forest, not single
 root) — its parent is `none` because no position to its right has a smaller rank.
 
-These are noncomputable specifications (via `Classical.choose`); the verified
-`unflatten` algorithm (det:722–742, Phase 3) will provide executable versions.
+These are noncomputable specifications (via `Classical.choose`).  No
+executable version is needed: the executable mirror (`Exec.lean`) works with
+the normalized dense ranks instead.
 -/
 
 attribute [local instance] Classical.propDecidable
@@ -166,7 +170,7 @@ noncomputable def subtree (i : Fin c.arity) : Set Q :=
       if (j : ℕ) < k ∧ (k : ℕ) ≤ i then c.sets k else (∅ : Set Q)
 
 /-- Find the position of state `q` in the tuple (unique by disjointness).
-    Thesis: `idx : Q_t → [1..n_i]` (det:178). -/
+    Thesis: `idx : Q_t → [1..n_i]` (det:208–209). -/
 noncomputable def idxOf (q : Q) : Option (Fin c.arity) :=
   if h : ∃ i : Fin c.arity, q ∈ c.sets i
   then some (Classical.choose h) else none

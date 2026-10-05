@@ -9,6 +9,8 @@ import LeanNbadet.Determinize.Prune.Survivors
   (`prune_slice_map_s_eq_filter_nonempty`, `prune_slice_s_order`).
 - The G-phase geometry (`last_nonempty_before`, `lc_rc_survivor_positions_adjacent`,
   `rc_pos_monotone`, `consolidated_green_floor`).
+
+Thesis: prune's order and G-phase geometry (det:402–429, 1479–1496).
 -/
 
 namespace LeanNbadet.Determinize

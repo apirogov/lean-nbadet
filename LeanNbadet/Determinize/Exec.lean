@@ -796,7 +796,8 @@ lemma prune_step_slice_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symb
 /-- **Bridge (stage 4, transition): the full executable transition computes
     `step → prune → merge (identity) → normalize`**, with the emitted priority
     equal to the abstract `prune`'s priority.  `hpos` is the transition
-    hypothesis (the pruned slice is nonempty — the same role as `htrans`). -/
+    hypothesis (the pruned slice is nonempty — the same role as `htrans`).
+    Pipeline reference: `step`/`prune`/`normalize` are det:389–443. -/
 theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
@@ -1035,7 +1036,7 @@ def dprio [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Fins
   (nextSliceE δ F c.1 c.2 x).2
 
 /-- **`determinizeE`: the executable DPA built from an NBA** (its relation
-    and accepting set) and a start macro-state slice. -/
+    and accepting set) and a start macro-state slice (det:214–451). -/
 def determinizeE [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
@@ -1119,8 +1120,8 @@ theorem prune_step_slice_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Correctness of the packaged DPA against the abstract pipeline:** for
     any abstract component matching a DPA state (`ComponentCorr`), the DPA's
     transition computes `normalize (mergeSlice (prune (step …)))` on the
-    slice, and its priority computes the abstract `prune`'s priority —
-    by `transition_bridge`. -/
+    slice (det:214–451), and its priority computes the abstract `prune`'s
+    priority — by `transition_bridge`. -/
 theorem determinize_spec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
@@ -1627,8 +1628,8 @@ def dprioG [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Fin
   (nextSliceGE δ F σs c.1 c.2 x).2
 
 /-- **`determinizeG`: the executable DPA built from an NBA and an executable
-    merge strategy** (generalizing `determinizeE`, which is the identity
-    strategy). -/
+    merge strategy** (det:1092–1255; generalizing `determinizeE`, which is the
+    identity strategy). -/
 def determinizeG [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol)
     [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]

@@ -12,4 +12,6 @@ This module is an aggregator: the content lives in `Profile/Kcut`,
 `Profile/Order`, `Profile/Monotone`, `Profile/Measure`, `Profile/Boundaries`
 and `Profile/Level`.  The module name is kept stable for the importers
 (`RankTree`, `Hpsi`, `StepCtx`, `Soundness`).
+
+Thesis: rank profiles and cut boundaries (det:1348–1506).
 -/

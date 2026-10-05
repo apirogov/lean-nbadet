@@ -894,7 +894,12 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     and fed to `soundnessσ` — no `k`, `hdomrank_ge_k`, or `hk_hits` left for
     the caller.  Hypotheses: an accepting NBA run, the initial containment,
     and the transition-arity premise.  Strategies are pluggable by type
-    (`identityMergeStrategy`, `maxCollapseStrategy`, …). -/
+    (`identityMergeStrategy`, `maxCollapseStrategy`, …).
+
+    `htrans` makes the thesis's implicit "the pruned slice is nonempty"
+    premise explicit (`det:1308–1313` does not discuss the degenerate case):
+    it is a theorem for total NBAs, and non-total NBAs are handled by
+    `totalize` in the packaging layer (`DEVIATIONS.md`). -/
 theorem nba_to_dpaσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q)
     (w : Cslib.ωSequence Symbol)

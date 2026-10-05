@@ -7,6 +7,8 @@ import Mathlib.Data.Finset.Lattice.Fold
 If each `S i` is nonempty and finite, and every element of `S (i + 1)` has an
 `R i`-predecessor in `S i`, then there is an infinite chain `f` with
 `f i ∈ S i` and `R i (f i) (f (i + 1))`. Standard "extendable + finite-max".
+
+Thesis: the König step inside `lem:dpa_to_nba` (det:1943–1951).
 -/
 
 namespace LeanNbadet
