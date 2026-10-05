@@ -83,9 +83,9 @@ depends only on the three standard Lean axioms (`propext`,
   zero `native_decide` in the project — the former `ex_reach_card` demo is
   the kernel-checked `ex_reach_two`.
 - **Structure/hygiene:** the seven former >2k-line files are now aggregators
-  over per-topic subtrees (every file ≤ 1806 lines).  The R4 documentation
+  over per-topic subtrees (every file ≤ 1795 lines).  The R4 documentation
   sweep (module headers, Lean-only notes) is done; a few reviewed-but-
-  coherent over-200-line proofs remain recorded in `PLAN.md`; no statement
+  coherent over-200-line declarations are accepted as units; no statement
   changes.
 - **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), but `thesisPruned =
@@ -96,8 +96,9 @@ depends only on the three standard Lean axioms (`propext`,
   is out of scope; the machine-checked thesis trace and end-to-end tables are
   the validation.
 
-See **[`PLAN.md`](./PLAN.md)** for the compact living status, the declined
-items (differential testing, the dedup checklist) and the hygiene record.
+See **[`PLAN.md`](./PLAN.md)** for the current status, the deliverables
+inventory and the declined items (differential testing, the dedup
+checklist).
 
 ## Build
 
