@@ -36,8 +36,8 @@ language theorem at the example, and `ex_reach_two` replaces the former
 kernel-checked canonical closure.  All of these are kernel `decide`
 (canonical `(set, rank)` pair forms avoid the stuck `EEntry`/`Finset`
 equality), so the project now has **zero `native_decide`** (dead scaffold
-`Basic.lean` removed).  The remaining optional items are differential testing
-(WP-CERT) and the declined dedup checklist under the semantic review.
+`Basic.lean` removed).  All remaining items are declined: differential
+testing (WP-CERT) and the dedup checklist under the semantic review.
 **P3 (file splits) and P5 (docs + certification) are done**:
 every `.lean` file is under the 2000-line hard cap (largest 1806), the seven
 former >2k files are aggregators over per-topic subtrees, the R4 narration
@@ -168,16 +168,18 @@ generic lemmas before adding (block 5 needed none).
   (MergeTheory) then gives `StrategyCorr safraEMergeStrategy (safraStrategy
   Q)` (`strategyCorr_safra`, Packaging) and the language theorem
   `determinizeSafra_accepts`.
-- **Differential testing** against an external reference implementation
-  (a C++ transcription of det:389–429/1139–1155/434–443) as a second
-  oracle — optional; the thesis example remains the primary check.
+- **Differential testing — DECLINED (Oct 4).**  An external reference
+  implementation (a C++ transcription of det:389–429/1139–1155/434–443) as a
+  second oracle is out of scope; the thesis trace is machine-checked in
+  `Examples.lean` (`thesisPruned_eq_expected`/`thesisNormalized_eq_expected`,
+  plus the end-to-end DPA tables).
 
 ### Known intentional limits
 
 - `Examples.lean`'s abstract `thesisPruned = expectedPruned` is not a
-  `decide` theorem: `prune` is `noncomputable` (`Set.Nonempty` needs
-  classical choice).  The computable `Exec.lean` mirror is the
-  machine-checked oracle instead.
+  `decide` theorem (`prune` is `noncomputable`, `Set.Nonempty` needs
+  classical choice) but is machine-checked via `prune_bridge` +
+  `pruneE_thesis` (`thesisPruned_eq_expected`).
 
 ### σ-general completeness (WP-Cσ) — DONE (Oct 3)
 
@@ -235,10 +237,13 @@ exact gap and the fix plan for each.
 | size-bounded DPA `(|Q|²+1)^{|Q|}` | `determinizeVFin`, `exists_finite_dpa_card` (`StateCount.lean`) | proven (WP-SIZE; weaker than `O(n!²)`) |
 | calibration: DBA ⊂ DPA | `Calibration.dba_to_dpa_language` | proven |
 | thesis `fig:concreteex` merge-strategy comparison | `Examples.lean` (`ex_successor_identity/_safra/_maxCollapse`) | machine-checked |
+| abstract prune/normalize trace bridges | `Examples.lean` (`thesisPruned_eq_expected`, `thesisNormalized_eq_expected`) | machine-checked |
 
-**Gaps:** only optional differential testing remains.
+**Gaps:** none — WP-CERT (differential testing) is declined.
 
-1. **(WP-CERT) Differential testing.**  Optional external oracle comparison.
+1. **(WP-CERT) Differential testing — DECLINED.**  Optional external oracle
+   comparison; no external implementation is in scope, and the thesis trace
+   is machine-checked in `Examples.lean`.
 
 **WP-SIZE (closed):** priorities are bounded by `4|Q|+3`
 (`determinizeE_prioSeq_le`), and the size-bounded DPA (`determinizeVFin`,

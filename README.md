@@ -87,17 +87,17 @@ depends only on the three standard Lean axioms (`propext`,
   sweep (module headers, Lean-only notes) is done; a few reviewed-but-
   coherent over-200-line proofs remain recorded in `PLAN.md`; no statement
   changes.
-- **`Examples.lean` abstract bridge:** `prune` is `noncomputable`
-  (`Set.Nonempty` needs classical choice), so `thesisPruned =
-  expectedPruned` is not a `decide` theorem — the computable `Exec.lean`
-  mirror is the machine-checked oracle instead (the abstract equality is
-  verified by the hand-trace in the module).
-- **Differential testing** against an external reference implementation is
-  optional; the thesis example remains the primary check.
+- **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
+  (`Set.Nonempty` needs classical choice), but `thesisPruned =
+  expectedPruned` and `thesisNormalized = expectedNormalized` are
+  machine-checked, via `prune_bridge` plus the executable `pruneE_thesis`
+  computation.
+- **Differential testing (declined):** an external reference implementation
+  is out of scope; the machine-checked thesis trace and end-to-end tables are
+  the validation.
 
-See **[`PLAN.md`](./PLAN.md)** for the compact living status, the
-remaining optional work package (differential testing) and the hygiene
-backlog.
+See **[`PLAN.md`](./PLAN.md)** for the compact living status, the declined
+items (differential testing, the dedup checklist) and the hygiene record.
 
 ## Build
 

@@ -106,6 +106,18 @@ namespace LeanNbadet.Determinize.Examples
 open Determinize Set Cslib Automata LeanNbadet.Determinize.Exec
 open LeanNbadet.Determinize.Packaging LeanNbadet.Determinize.Completeness
 
+/-- `EEntry` is determined by its `(set, rank)` pair.  Converting slice
+    equalities into this canonical form lets `decide` close them: the derived
+    equality for computed `EEntry`s gets stuck on proof transports, while the
+    pair form reduces. -/
+theorem e2eEntryInj : Function.Injective (fun e : EEntry (Fin 6) => (e.s, e.r)) := by
+  intro a b h
+  obtain ⟨s, r⟩ := a
+  obtain ⟨s', r'⟩ := b
+  simp only [Prod.mk.injEq] at h
+  rw [h.1, h.2]
+
+
 section ThesisTrace
 
 -- For Fin n, Set.Nonempty is decidable via Classical.propDecidable
@@ -125,6 +137,18 @@ def thesisPreSlice : PreSlice (Fin 6) :=
     ⟨∅,  7⟩,    ⟨∅,  2⟩,    ⟨{5}, 7⟩,   ⟨∅,  6⟩,
     ⟨∅,  7⟩,    ⟨{4}, 4⟩,   ⟨∅,  7⟩,    ⟨{0}, 1⟩ ]
 
+/-- The executable (Finset) mirror of the pre-slice, for the `prune_bridge`
+    transport. -/
+def thesisPreSliceE : ESlice (Fin 6) :=
+  [ ⟨{2}, 7⟩, ⟨{1}, 3⟩, ⟨{3}, 7⟩, ⟨∅, 5⟩,
+    ⟨∅, 7⟩, ⟨∅, 2⟩, ⟨{5}, 7⟩, ⟨∅, 6⟩,
+    ⟨∅, 7⟩, ⟨{4}, 4⟩, ⟨∅, 7⟩, ⟨{0}, 1⟩ ]
+
+/-- The abstract pre-slice is the `toPre` image of its Finset mirror. -/
+theorem thesisPreSlice_eq_mirror : thesisPreSlice = thesisPreSliceE.map toPre := by
+  simp only [thesisPreSlice, thesisPreSliceE, List.map_cons, List.map_nil, toPre,
+    Finset.coe_singleton, Finset.coe_empty]
+
 /-- The pruned result: drop empties, consolidate ranks.
     Uses `Classical.propDecidable` for `Set.Nonempty` checks (noncomputable). -/
 noncomputable def thesisPruned : PruneResult (Fin 6) := prune thesisPreSlice
@@ -136,19 +160,58 @@ noncomputable def thesisNormalized : PreSlice (Fin 6) :=
 
 /-- Hand-computed expected result.
 
-    This is the SAME value that `prune thesisPreSlice` produces (verified
-    by the step-by-step trace below). We define it as a computable literal so
-    the theorems can be proved by `decide`/`rfl`, bypassing the
-    `noncomputable` barrier. The theorems below reference the actual `prune`
-    output (`thesisPruned`) and this expected value (`expectedPruned`); the
-    equality between them is verified by the hand-trace (not machine-checked
-    — see the note below). -/
+    This is the SAME value that `prune thesisPreSlice` produces; the equality
+    `thesisPruned = expectedPruned` is machine-checked below via
+    `prune_bridge` (the abstract `prune` is noncomputable, so the executable
+    mirror `pruneE_thesis` supplies the computation). -/
 def expectedPruned : PruneResult (Fin 6) :=
   { slice := [ ⟨{2}, 7⟩, ⟨{1}, 3⟩, ⟨{3}, 2⟩, ⟨{5}, 6⟩, ⟨{4}, 4⟩, ⟨{0}, 1⟩ ]
     green := {2, 6, 7}
     red := {5}
     domRank := 2
     priority := 4 }
+
+/-- Executable mirror of the expected prune result (`green` is the order the
+    walk produces: `[7, 2, 6]`). -/
+def expectedPrunedE : PruneResultE (Fin 6) :=
+  { slice := [ ⟨{2}, 7⟩, ⟨{1}, 3⟩, ⟨{3}, 2⟩, ⟨{5}, 6⟩, ⟨{4}, 4⟩, ⟨{0}, 1⟩ ]
+  , green := [7, 2, 6]
+  , red := [5]
+  , domRank := 2
+  , priority := 4 }
+
+/-- `toPruneResult` of the executable mirror is the abstract expected result. -/
+theorem toPruneResult_expected : toPruneResult expectedPrunedE = expectedPruned := by
+  simp [toPruneResult, expectedPrunedE, expectedPruned, toPre, Finset.coe_singleton]
+  ext n
+  simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  tauto
+
+/-- `pruneE` on the Finset mirror yields the executable expected result. -/
+theorem pruneE_thesis : pruneE thesisPreSliceE = expectedPrunedE := by
+  have h1 : (pruneE thesisPreSliceE).slice = expectedPrunedE.slice := by
+    rw [← List.map_inj_right e2eEntryInj]
+    decide
+  have h2 : (pruneE thesisPreSliceE).green = expectedPrunedE.green := by decide
+  have h3 : (pruneE thesisPreSliceE).red = expectedPrunedE.red := by decide
+  have h4 : (pruneE thesisPreSliceE).domRank = expectedPrunedE.domRank := by decide
+  have h5 : (pruneE thesisPreSliceE).priority = expectedPrunedE.priority := by decide
+  cases hpe : pruneE thesisPreSliceE
+  rw [hpe] at h1 h2 h3 h4 h5
+  cases hpe2 : expectedPrunedE
+  rw [hpe2] at h1 h2 h3 h4 h5
+  simp only [PruneResultE.mk.injEq]
+  exact ⟨h1, h2, h3, h4, h5⟩
+
+/-- **The abstract prune bridge, machine-checked:** `prune` on the thesis
+    pre-slice equals the hand-computed expected result — `prune_bridge`
+    transports the executable `pruneE_thesis` computation to the abstract
+    `Set`-based `prune`. -/
+theorem thesisPruned_eq_expected : thesisPruned = expectedPruned := by
+  unfold thesisPruned
+  rw [thesisPreSlice_eq_mirror]
+  rw [← prune_bridge (fun s => Classical.propDecidable s.Nonempty) thesisPreSliceE]
+  rw [pruneE_thesis, toPruneResult_expected]
 
 /-- Hand-computed expected normalized slice (order-preserving dense rerank:
     slots keep their position, ranks renumbered `7,3,2,6,4,1 ↦ 5,2,1,4,3,0`). -/
@@ -167,6 +230,13 @@ def expectedPrunedSlice : PreSlice (Fin 6) :=
 
 theorem normalize_of_expected :
     normalize (merge expectedPrunedSlice) = expectedNormalized := by rfl
+
+/-- **The normalized trace is machine-checked too:** the noncomputable
+    `thesisNormalized` equals the hand-computed dense rerank. -/
+theorem thesisNormalized_eq_expected : thesisNormalized = expectedNormalized := by
+  unfold thesisNormalized
+  rw [thesisPruned_eq_expected]
+  exact normalize_of_expected
 
 /-! ## Expected results (matching thesis concrete_example_det.tex)
 
@@ -194,18 +264,16 @@ theorem expectedPruned_priority : expectedPruned.priority = 4 := by decide
 /-- The normalized slice also has 6 entries. -/
 theorem expectedNormalized_length : expectedNormalized.length = 6 := by decide
 
-/-! ## Status of `thesisPruned` vs `expectedPruned`
+/-! ## `thesisPruned` vs `expectedPruned`
 
-`prune` is `noncomputable`: the `Set.Nonempty` test needs
-`Classical.propDecidable` (`Set α = α → Prop`), so `decide`/`native_decide`
-cannot evaluate it, and no `decide`-proof of `thesisPruned = expectedPruned`
-is possible as stated. The equality is instead verified by the **hand-trace**
-in the audit note below, which steps `pruneWalk` over `thesisPreSlice` and
-reproduces `expectedPruned` exactly (det:402–429). Closing the bridge in Lean
-requires either making `prune` computable on `Fin 6` (a `[DecidableEq Q]
-[Fintype Q]`-specialized variant) or a manual step-by-step
-`dif_pos`/`dif_neg` reduction of the concrete instance — both out of scope
-for this example module, and deliberately NOT left as a silent `sorry`. -/
+`prune` is `noncomputable` (the `Set.Nonempty` test needs
+`Classical.propDecidable`), so `decide` cannot evaluate `thesisPruned`
+directly.  The equality is nevertheless machine-checked:
+`thesisPreSlice_eq_mirror` presents the pre-slice as the `toPre` image of the
+Finset mirror `thesisPreSliceE`, `prune_bridge` transports the abstract
+`prune` to the executable `pruneE`, and `pruneE_thesis` computes that result
+by `decide` (`thesisPruned_eq_expected`; `thesisNormalized_eq_expected` does
+the same for the normalized trace). -/
 
 /-!
 ## The `prune` direction bug (det:402–404)
@@ -286,11 +354,9 @@ Four theorems are proved via `decide`, against the hand-computed
 - `expectedPruned_priority = 4`
 - `expectedNormalized_length = 6`
 
-The bridge `thesisPruned = expectedPruned` is NOT stated as a theorem:
-`prune` is `noncomputable` (uses `Classical.propDecidable` for the
-`Set.Nonempty` test), so `decide`/`native_decide` cannot close it, and it is
-deliberately not left as a silent `sorry` (see the note above). The
-hand-trace reproduces the values exactly.
+The bridges themselves are machine-checked: `thesisPruned_eq_expected`
+(via `prune_bridge` + `pruneE_thesis` + `toPruneResult_expected`) and
+`thesisNormalized_eq_expected`.
 -/
 
 end ThesisTrace
@@ -368,17 +434,6 @@ def exSafra : ESlice (Fin 6) :=
 /-- Maximal-collapse successor of the figure (0-based ranks). -/
 def exMaxCollapse : ESlice (Fin 6) :=
   [⟨{1, 2, 3}, 1⟩, ⟨{4, 5}, 2⟩, ⟨{0}, 0⟩]
-
-/-- `EEntry` is determined by its `(set, rank)` pair.  Converting slice
-    equalities into this canonical form lets `decide` close them: the derived
-    equality for computed `EEntry`s gets stuck on proof transports, while the
-    pair form reduces. -/
-theorem e2eEntryInj : Function.Injective (fun e : EEntry (Fin 6) => (e.s, e.r)) := by
-  intro a b h
-  obtain ⟨s, r⟩ := a
-  obtain ⟨s', r'⟩ := b
-  simp only [Prod.mk.injEq] at h
-  rw [h.1, h.2]
 
 /-- The Muller–Schupp (identity) strategy reproduces the figure's successor. -/
 theorem ex_successor_identity :
