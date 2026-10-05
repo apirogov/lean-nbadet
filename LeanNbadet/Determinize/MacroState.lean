@@ -23,7 +23,66 @@ needed — NOT baked into the type.
 
 The thesis uses 1-based `[1..n]` with `α(n) = 1`. We use 0-based `Fin n`:
 position `p` → `p-1`, rank `r` → `r-1`. Smaller rank = higher in tree = older.
--/
+
+## Thesis correspondence (`optimizations.tex`)
+
+| Lean item | Thesis |
+|---|---|
+| `Component` | a ranked slice `(α, t)` (det:194–211), generalized in opt:160–168 |
+| `MComponent` | a component `(αᵢ, tᵢ)` of a modular macrostate (opt:160–168); empty sets and empty tuples allowed (opt:167–168) |
+| `ModularSetup` | the tuple count `m` and the assignment `prt : [1..m] ↪ P` (opt:146–158) |
+| `MacroState σ` | a macrostate `((αᵢ,tᵢ)_{i=1}^m, B)` (opt:160–166) |
+| `StepState` | the intermediate state after `step`, before `relocate` (opt:216–221) |
+| `Relocate.U/W0/Wi/Wall/Bcircle/Scircle/Snew` | the placement sets `U`, `W₀`, `Wᵢ`, `B̊`, `S̃ᵢⱼ` and the new set `S_new` (opt:222–234) |
+| `StepState.relocatedComp` | the relocated tuple `t̊ᵢ` (opt:227–234) |
+| `MacroState.relocate` | the `relocate` operation `s ↦ s̊` (opt:218–234) |
+
+## Deviations from the thesis (technical, with reasons)
+
+The math is the thesis's; the following are representation choices forced by
+mechanizing it, each with the reason a non-Lean reader can check:
+
+- **0-based ranks** — the existing convention of the development (thesis
+  rank `r` is stored as `r-1`); it avoids off-by-one shifts everywhere.
+- **The tuples are indexed by a bounded type `Fin m` instead of a list.**
+  The thesis fixes the number of tuples for a construction and explicitly
+  allows empty ones (opt:167–168), so a fixed index type matches the text
+  directly; with a list, every definition would carry "the list has length
+  `m`" side conditions that appear nowhere in the thesis.
+- **Ranks live in the bounded type `Fin poolSize` rather than being
+  arbitrary natural numbers with a "below the pool size" side condition.**
+  This makes "the rank is in range" automatic, and makes the fresh rank of a
+  new set literally `poolSize + i` — a number outside the current pool.  The
+  thesis only requires "some fresh rank higher than all currently assigned
+  ranks" (opt:232–233); one fresh rank per tuple is a concrete choice that
+  keeps them distinct for free.
+- **`MComponent` is a separate type from `Component` because it allows
+  empty sets and empty tuples.**  Before `prune` removes empty sets, the
+  intermediate tuples contain them (opt:227–234), and the thesis allows
+  components with `nᵢ = 0` (opt:167–168).  `Component`'s non-emptiness
+  fields are exactly what the basic construction needs, so they cannot be
+  dropped there; instead the modular layer uses this lighter type.
+- **`StepState` is an explicit record for the post-`step`/pre-`relocate`
+  stage.**  The thesis describes that intermediate inline (opt:216–221).  We
+  name it because `relocate` has to be a function whose input type records
+  precisely what is known then — per-tuple rank injectivity and global rank
+  disjointness — but not the macrostate invariants that relocate is about to
+  establish.  No mathematical content is added.
+- **`ModularSetup` asks for `prt` to be pairwise disjoint instead of being
+  injective into a partition `P`.**  Only disjointness is ever used (each
+  state belongs to at most one tuple); carrying the ambient partition would
+  be unused data.
+- **`relocate` always appends the fresh rightmost set, even if it is
+  empty.**  The thesis defines the new set by a subtraction that may be
+  empty and lets `prune` delete it (opt:227–234); adding it unconditionally
+  keeps the tuple arithmetic uniform, and it still reserves its fresh rank.
+- **The buffer invariants `B ∩ Q_{tᵢ} = ∅` and `B ⊆ Uᶜ` are fields of
+  `MacroState`.**  They are the state invariants induced by opt:224–225;
+  carrying them lets later stages use them instead of re-deriving them.
+
+`poolSize = Σᵢ nᵢ` (ranks dense) is deliberately **not** a field: it holds
+for macrostates produced by `normalize`, but not for the intermediate stages
+— a construction property stated as a hypothesis where needed (D4/D11). -/
 
 namespace LeanNbadet.Determinize
 
@@ -165,10 +224,11 @@ determinization tuples (components) with an injective responsibility map
 managed by any tuple.  The basic construction is the `m = 1`,
 `prt 0 = univ`, empty-buffer instance. -/
 
-/-- A **modular component**: like `Component`, but its sets may be empty and
-    the tuple may be empty.  This is the shape during `step`/`relocate`,
-    before `prune` removes the empty sets (opt:216–234); ranks are injective
-    into the shared pool. -/
+/-- A **modular component** (opt:160–168): like `Component`, but its sets may
+    be empty and the tuple may be empty (`nᵢ = 0`, explicitly allowed at
+    opt:167–168).  This is the shape during `step`/`relocate`, before `prune`
+    removes the empty sets (opt:216–234); ranks are injective into the shared
+    pool. -/
 structure MComponent (Q : Type*) (poolSize : ℕ) where
   /-- Tuple length `n_i` (may be `0`). -/
   arity : ℕ
@@ -426,7 +486,8 @@ def relocatedSets (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) : Set Q :=
     (fun j' => Relocate.Scircle σ t.comps i j') j
 
 /-- The rank function of the relocated component: kept ranks, then the fresh
-    rank `poolSize + i` for the rightmost set. -/
+    rank `poolSize + i` for the rightmost set (opt:232–233: "assigned some
+    fresh rank higher than all currently assigned ranks"). -/
 def relocatedRank (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) :
     Fin (t.poolSize + σ.m) :=
   Fin.lastCases ⟨t.poolSize + i, by have := i.isLt; omega⟩
