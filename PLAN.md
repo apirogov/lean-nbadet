@@ -69,10 +69,12 @@ results.
   cross-component disjointness, responsibility and buffer invariants), plus
   `MacroState.single` recovering the basic one-slice case.  All in
   `MacroState.lean`.
-- **M2 — `relocate` (the new operation, opt:216–234).**  Move wrongly
-  placed reached states into their responsible tuple as a fresh rightmost
-  set (fresh rank above all), collect unassigned states in the buffer;
-  preservation lemmas for the `MacroState` invariants.
+- **M2 — `relocate`: DONE (Oct 4).**  `StepState` (post-`step` data with
+  global rank injectivity), `Relocate.{U,W0,Wi,Wall,Bcircle,Scircle,Snew}`
+  with the identities `Bcircle_eq`/`Q_t_after`, and
+  `MacroState.relocate : StepState → MacroState` (fresh rightmost rank per
+  tuple, all invariants proven: rank injectivity, disjointness,
+  `tracked_subset`, buffer invariants).  All in `MacroState.lean`.
 - **M3 — modular transition.**  `step` per tuple + buffer images, then
   `relocate → prune → merge → normalize` (global order-preserving rerank);
   bridge: on `MacroState.single` it agrees with the existing

@@ -402,4 +402,210 @@ lemma Q_t_after (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q)
 
 end Relocate
 
+/-! ## Assembling `relocate` into a modular macro-state (opt:209–252) -/
+
+/-- **Intermediate state after `step`, before `relocate`** (opt:216–221):
+    per-tuple components with possibly misplaced states, the buffer image
+    `B̃`, and global rank injectivity (the modular `step` allocates fresh
+    ranks globally).  Cross-tuple set disjointness is *not* assumed — the
+    same state can be reached from different tuples. -/
+structure StepState (Q : Type*) (σ : ModularSetup Q) where
+  poolSize : ℕ
+  comps : Fin σ.m → MComponent Q poolSize
+  buffer : Set Q
+  rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
+
+namespace StepState
+
+variable {σ : ModularSetup Q} (t : StepState Q σ)
+
+/-- The set tuple of the relocated component: kept sets minus `Wᵢ`, then the
+    fresh rightmost set `S_new`. -/
+def relocatedSets (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) : Set Q :=
+  Fin.lastCases (Relocate.Snew σ t.comps t.buffer i)
+    (fun j' => Relocate.Scircle σ t.comps i j') j
+
+/-- The rank function of the relocated component: kept ranks, then the fresh
+    rank `poolSize + i` for the rightmost set. -/
+def relocatedRank (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) :
+    Fin (t.poolSize + σ.m) :=
+  Fin.lastCases ⟨t.poolSize + i, by have := i.isLt; omega⟩
+    (fun j' => Fin.castLE (Nat.le_add_right t.poolSize σ.m) ((t.comps i).rank j')) j
+
+@[simp] lemma relocatedSets_last (i : Fin σ.m) :
+    relocatedSets t i (Fin.last (t.comps i).arity) =
+      Relocate.Snew σ t.comps t.buffer i := by
+  simp only [relocatedSets]
+  rw [Fin.lastCases_last]
+
+@[simp] lemma relocatedSets_castSucc (i : Fin σ.m) (j' : Fin (t.comps i).arity) :
+    relocatedSets t i (Fin.castSucc j') = Relocate.Scircle σ t.comps i j' := by
+  simp only [relocatedSets]
+  rw [Fin.lastCases_castSucc]
+
+@[simp] lemma relocatedRank_last (i : Fin σ.m) :
+    relocatedRank t i (Fin.last (t.comps i).arity) =
+      ⟨t.poolSize + i, by have := i.isLt; omega⟩ := by
+  simp only [relocatedRank]
+  rw [Fin.lastCases_last]
+
+@[simp] lemma relocatedRank_castSucc (i : Fin σ.m) (j' : Fin (t.comps i).arity) :
+    relocatedRank t i (Fin.castSucc j') =
+      Fin.castLE (Nat.le_add_right t.poolSize σ.m) ((t.comps i).rank j') := by
+  simp only [relocatedRank]
+  rw [Fin.lastCases_castSucc]
+
+/-- The relocated component for tuple `i`. -/
+def relocatedComp (i : Fin σ.m) : MComponent Q (t.poolSize + σ.m) where
+  arity := (t.comps i).arity + 1
+  sets := relocatedSets t i
+  rank := relocatedRank t i
+  rank_injective := by
+    intro j k h
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => rfl
+      | cast k' =>
+        exfalso
+        have hv := congrArg Fin.val h
+        simp only [relocatedRank_last, relocatedRank_castSucc, Fin.val_castLE] at hv
+        have := (t.comps i).rank k' |>.isLt
+        omega
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        exfalso
+        have hv := congrArg Fin.val h
+        simp only [relocatedRank_last, relocatedRank_castSucc, Fin.val_castLE] at hv
+        have := (t.comps i).rank j' |>.isLt
+        omega
+      | cast k' =>
+        have hv := congrArg Fin.val h
+        simp only [relocatedRank_castSucc, Fin.val_castLE] at hv
+        have hjk : j' = k' := (t.comps i).rank_injective (Fin.ext hv)
+        rw [hjk]
+  disjoint := by
+    intro j k hjk
+    have hbase : Disjoint (t.comps i).Q_t (t.comps i).Q_tᶜ := by
+      rw [Set.disjoint_left]
+      intro q hq hq'
+      exact hq' hq
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => exact absurd rfl hjk
+      | cast k' =>
+        simp only [relocatedSets_last, relocatedSets_castSucc]
+        refine Disjoint.mono ?_ ?_ hbase.symm
+        · intro q hq; exact ((Set.mem_sdiff q).mp hq).2
+        · exact Set.Subset.trans Set.sdiff_subset
+            (Set.subset_iUnion (fun j => (t.comps i).sets j) k')
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        simp only [relocatedSets_last, relocatedSets_castSucc]
+        refine Disjoint.mono ?_ ?_ hbase
+        · exact Set.Subset.trans Set.sdiff_subset
+            (Set.subset_iUnion (fun j => (t.comps i).sets j) j')
+        · intro q hq; exact ((Set.mem_sdiff q).mp hq).2
+      | cast k' =>
+        simp only [relocatedSets_castSucc]
+        refine Disjoint.mono Set.sdiff_subset Set.sdiff_subset ?_
+        exact (t.comps i).disjoint j' k' (fun heq => hjk (by rw [heq]))
+
+/-- Membership in a relocated component's tracked set. -/
+lemma mem_relocatedComp_Q_t {i : Fin σ.m} {q : Q} :
+    q ∈ (t.relocatedComp i).Q_t ↔
+      q ∈ (⋃ j' : Fin (t.comps i).arity, Relocate.Scircle σ t.comps i j') ∨
+        q ∈ Relocate.Snew σ t.comps t.buffer i := by
+  rw [MComponent.mem_Q_t]
+  constructor
+  · rintro ⟨j, hj⟩
+    cases j using Fin.lastCases with
+    | last => exact Or.inr (by simpa only [relocatedComp, relocatedSets_last] using hj)
+    | cast j' => exact Or.inl (Set.mem_iUnion.mpr ⟨j', by simpa only [relocatedComp, relocatedSets_castSucc] using hj⟩)
+  · rintro (h | hnew)
+    · rcases Set.mem_iUnion.mp h with ⟨j', hj⟩
+      exact ⟨Fin.castSucc j', by simpa only [relocatedComp, relocatedSets_castSucc] using hj⟩
+    · exact ⟨Fin.last _, by simpa only [relocatedComp, relocatedSets_last] using hnew⟩
+
+/-- **Tuple identity:** after relocate, tuple `i` tracks exactly
+    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` (`Relocate.Q_t_after`). -/
+lemma relocatedComp_Q_t (i : Fin σ.m) :
+    (t.relocatedComp i).Q_t =
+      ((t.comps i).Q_t ∪ Relocate.Wall σ t.comps t.buffer) ∩ σ.prt i := by
+  ext q
+  rw [mem_relocatedComp_Q_t, ← Relocate.Q_t_after, Set.mem_union]
+
+end StepState
+
+namespace MacroState
+
+/-- **`relocate`** (opt:222–234): move wrongly placed reached states into
+    their responsible tuple as a fresh rightmost set, and keep unassigned
+    reached states in the buffer. -/
+def relocate (t : StepState Q σ) : MacroState Q σ where
+  poolSize := t.poolSize + σ.m
+  comps := fun i => t.relocatedComp i
+  buffer := Relocate.Bcircle σ t.comps t.buffer
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hr_i hr_j
+    simp only [MComponent.rankSet, Set.mem_range] at hr_i hr_j
+    obtain ⟨a, ha⟩ := hr_i
+    obtain ⟨b, hb⟩ := hr_j
+    cases a using Fin.lastCases with
+    | last =>
+      cases b using Fin.lastCases with
+      | last =>
+        have hv := congrArg Fin.val (ha.trans hb.symm)
+        simp only [StepState.relocatedComp, StepState.relocatedRank_last] at hv
+        exact hij (Fin.ext (by omega))
+      | cast b' =>
+        have hv := congrArg Fin.val (ha.trans hb.symm)
+        simp only [StepState.relocatedComp, StepState.relocatedRank_last,
+          StepState.relocatedRank_castSucc, Fin.val_castLE] at hv
+        have := (t.comps j).rank b' |>.isLt
+        omega
+    | cast a' =>
+      cases b using Fin.lastCases with
+      | last =>
+        have hv := congrArg Fin.val (ha.trans hb.symm)
+        simp only [StepState.relocatedComp, StepState.relocatedRank_last,
+          StepState.relocatedRank_castSucc, Fin.val_castLE] at hv
+        have := (t.comps i).rank a' |>.isLt
+        omega
+      | cast b' =>
+        have hv := congrArg Fin.val (ha.trans hb.symm)
+        simp only [StepState.relocatedComp, StepState.relocatedRank_castSucc,
+          Fin.val_castLE] at hv
+        have hrank : (t.comps i).rank a' = (t.comps j).rank b' := Fin.ext hv
+        exact (Set.disjoint_left.mp (t.rank_disjoint i j hij)
+          (show (t.comps i).rank a' ∈ (t.comps i).rankSet from ⟨a', rfl⟩))
+          (by rw [hrank]; exact ⟨b', rfl⟩)
+  sets_disjoint := by
+    intro i j hij
+    refine Disjoint.mono ?_ ?_ (σ.prt_disjoint i j hij)
+    · rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
+    · rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
+  tracked_subset := by
+    intro i
+    rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
+  buffer_disjoint := by
+    intro i
+    have hbase : Disjoint (Relocate.U σ)ᶜ (Relocate.U σ) := by
+      rw [Set.disjoint_left]
+      intro q hq
+      exact hq
+    refine Disjoint.mono ?_ ?_ hbase
+    · rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right
+    · rw [t.relocatedComp_Q_t]
+      exact Set.Subset.trans Set.inter_subset_right (Set.subset_iUnion σ.prt i)
+  buffer_subset := by
+    rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right
+
+end MacroState
+
 end LeanNbadet.Determinize
