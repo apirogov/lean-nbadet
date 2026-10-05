@@ -55,27 +55,9 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ## Open items
 
-**None active.  The following are declined (recorded, no action planned).**
-
-1. **WP-CERT — differential testing.**  An external reference implementation
-   (e.g. a C++ transcription of det:389–429/1139–1155/434–443) as a second
-   oracle is out of scope.  Validation is the machine-checked thesis trace
-   and the end-to-end DPA tables in `Examples.lean`.
-
-2. **Deduplication refactors (nine, all dedup-only — no statement is
-   affected):**
-   - Safra `lt_k_single`/`eq_k_right` helpers shared with `safraSpec`;
-   - priority-bound lemmas via the equality lemmas, and `transition_bridge`
-     as the identity case of `transition_bridge_gen`;
-   - `chain_split_of_bounded_candidate` derived from `chain_split_head_le`;
-   - one RC-survivor-count composition helper (≈7 sites);
-   - `merged_normalize_rank_le_of_group_le` (dual of the `_ge` form);
-   - `macroTransition_rank_eq_normalize_getElem` (5–6 sites);
-   - `nextComp_rank_kSlot_eq_k` extraction;
-   - maxCollapse third `hsucc` block;
-   - König `extendable_exists`/`extendable_step` shared skeleton.
-   Rationale: pure refactoring with cross-module reach; statement stability
-   is worth more than the line savings.
+**None.**  All optional/hygiene items are either closed or accepted as-is;
+the former backlog (differential testing, dedup-only refactors) was reviewed
+and dropped without action (history in git).
 
 **Accepted exceptions (no action):**
 

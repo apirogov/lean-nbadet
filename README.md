@@ -92,13 +92,9 @@ depends only on the three standard Lean axioms (`propext`,
   expectedPruned` and `thesisNormalized = expectedNormalized` are
   machine-checked, via `prune_bridge` plus the executable `pruneE_thesis`
   computation.
-- **Differential testing (declined):** an external reference implementation
-  is out of scope; the machine-checked thesis trace and end-to-end tables are
-  the validation.
 
-See **[`PLAN.md`](./PLAN.md)** for the current status, the deliverables
-inventory and the declined items (differential testing, the dedup
-checklist).
+See **[`PLAN.md`](./PLAN.md)** for the current status and the deliverables
+inventory.
 
 ## Build
 
