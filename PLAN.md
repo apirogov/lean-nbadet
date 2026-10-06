@@ -142,9 +142,14 @@ results.
   ranks of other tuples can only signal finitely often.  Requires a minimal
   SCC layer (mutual reachability, finite switching) — cslib has none.
   Decomposition (proposed):
-  (a) SCC layer: reachability `MTr`-based, SCC as mutual reachability, the
-      SCC-DAG is acyclic/finite, so an infinite run's SCC sequence is
-      eventually constant (`SCC` switching lemma);
+  (a) SCC layer: reuse mathlib's directed-graph SCCs
+      (`Mathlib.Combinatorics/Quiver/ConnectedComponent.lean`:
+      `Quiver.StronglyConnectedComponent`, `IsStronglyConnected`,
+      `Path`), instantiating the NBA transition relation as a quiver (or
+      cslib's `CanReach`/newer `UnlabelledTr`); only the switch lemma — an
+      infinite run's SCC sequence is eventually constant (finite acyclic
+      condensation) — still needs proving, plus `Fintype`/`DecidableEq` for
+      the SCC quotient via `Quotient.fintype`;
   (b) SCC-preserving responsibility hypothesis: every SCC lies in one
       `prt i`; eventual tuple membership of the tracked run states;
   (c) run-correspondence for the final tuple: the modular per-tuple pipeline
