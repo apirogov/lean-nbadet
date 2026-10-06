@@ -328,4 +328,288 @@ lemma toPreSlice_pairwise_disjoint (c : MComponent Q poolSize) :
     ⟨j, by simpa [MComponent.toPreSlice] using hj⟩
     (fun heq => (Nat.ne_of_lt hij) (by simpa using congrArg Fin.val heq))
 
+/-! ## The modular transition (opt:216–251) -/
+
+namespace MacroState
+
+variable [Fintype Q]
+variable {Symbol : Type*}
+
+/-- The relocated macro-state after `step` (opt:216–234). -/
+def mReloc (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
+    MacroState Q σ :=
+  relocate (mStep nba s x)
+
+/-- Per-tuple prune result (opt:236–238). -/
+noncomputable def mPruneOf (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
+  MComponent.mPrune ((mReloc nba s x).comps i) (dec := dec)
+
+/-- Global green ranks `G = ⋃ᵢ Gᵢ` (opt:238–241). -/
+noncomputable def mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  ⋃ i, (mPruneOf nba s x dec i).green
+
+/-- Global red ranks `R = ⋃ᵢ Rᵢ` (opt:238–241). -/
+noncomputable def mRed (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  ⋃ i, (mPruneOf nba s x dec i).red
+
+/-- All signal ranks `G ∪ R`. -/
+noncomputable def mEvents (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  mGreen nba s x dec ∪ mRed nba s x dec
+
+/-- The global dominating rank `k = min (G ∪ R)`; `2|Q|+1` when there is no
+    event (the thesis's `|Q|+1` sentinel in the 0-based model, cf.
+    `Pipeline.prune`). -/
+noncomputable def mK (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
+  classical
+  exact if h : (mEvents nba s x dec).Nonempty then sInf (mEvents nba s x dec)
+    else 2 * Fintype.card Q + 1
+
+/-- Per-tuple merged slices at the global dominating rank (opt:246–249); an
+    empty tuple stays empty (opt:167–168). -/
+noncomputable def mergedSlices (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    Fin σ.m → PreSlice Q :=
+  fun i =>
+    if h : 0 < (mPruneOf nba s x dec i).slice.length then
+      mergeSlice (mPruneOf nba s x dec i).slice
+        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) h)
+    else []
+
+lemma mergedSlices_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length) :
+    mergedSlices nba s x dec σs i =
+      mergeSlice (mPruneOf nba s x dec i).slice
+        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm) := by
+  unfold mergedSlices
+  exact dif_pos hm
+
+lemma mergedSlices_neg (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : ¬ 0 < (mPruneOf nba s x dec i).slice.length) :
+    mergedSlices nba s x dec σs i = [] := by
+  unfold mergedSlices
+  exact dif_neg hm
+
+/-- Merged ranks come from the pruned slice's ranks. -/
+lemma mergedSlices_ranks_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    ∀ r ∈ (mergedSlices nba s x dec σs i).map (·.r),
+      r ∈ (mPruneOf nba s x dec i).slice.map (·.r) := by
+  intro r hr
+  by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+  · rw [mergedSlices_pos nba s x dec σs i hm] at hr
+    exact mergeSlice_ranks_subset _ _ hr
+  · rw [mergedSlices_neg nba s x dec σs i hm] at hr
+    exact absurd hr (by simp)
+
+/-- Merged ranks within a tuple are distinct. -/
+lemma mergedSlices_ranks_nodup (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    ((mergedSlices nba s x dec σs i).map (·.r)).Nodup := by
+  by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+  · rw [mergedSlices_pos nba s x dec σs i hm]
+    exact mergeSlice_ranks_nodup _
+      (ranks_injective_of_map_nodup
+        (prune_ranks_nodup _ (toPreSlice_ranks_nodup _)))
+  · rw [mergedSlices_neg nba s x dec σs i hm]
+    simp
+
+/-- Merged sets within a tuple are pairwise disjoint. -/
+lemma mergedSlices_pairwise_disjoint (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    (mergedSlices nba s x dec σs i).Pairwise (fun a b => Disjoint a.s b.s) := by
+  by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+  · rw [mergedSlices_pos nba s x dec σs i hm]
+    exact mergeSlice_pairwise_disjoint _
+      (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
+  · rw [mergedSlices_neg nba s x dec σs i hm]
+    simp
+
+/-- Merged sets are subsets of the pruned tuple's union (membership form). -/
+lemma mergedSlices_mem_s_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) {e : PreEntry Q} (he : e ∈ mergedSlices nba s x dec σs i) :
+    e.s ⊆ ⋃ l' : Fin (mPruneOf nba s x dec i).slice.length,
+        ((mPruneOf nba s x dec i).slice.get l').s := by
+  by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+  · rw [mergedSlices_pos nba s x dec σs i hm] at he
+    obtain ⟨j, hj, hej⟩ := List.mem_iff_getElem.mp he
+    rw [← hej]
+    exact mergeSlice_entry_s_subset _ ⟨j, hj⟩
+  · rw [mergedSlices_neg nba s x dec σs i hm] at he
+    exact absurd he (by simp)
+
+/-- All merged ranks, concatenated: the pool of the global rerank
+    (opt:250–251). -/
+noncomputable def allRanks (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (mergedSlices nba s x dec σs i).map (·.r)).flatten
+
+/-- The rank pool of the successor macro-state. -/
+noncomputable def mPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : ℕ :=
+  (allRanks nba s x dec σs).length
+
+lemma mem_allRanks_get (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (mergedSlices nba s x dec σs i).length) :
+    ((mergedSlices nba s x dec σs i).get j).r ∈ allRanks nba s x dec σs := by
+  rw [allRanks]
+  refine List.mem_flatten.mpr ⟨(mergedSlices nba s x dec σs i).map (·.r), ?_, ?_⟩
+  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
+  · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
+
+/-- Every merged rank comes from its tuple's relocated rank set. -/
+lemma merged_rank_mem_reloc (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (mergedSlices nba s x dec σs i).length) :
+    ∃ p : Fin ((mReloc nba s x).comps i).arity,
+      (((mReloc nba s x).comps i).rank p).val
+        = ((mergedSlices nba s x dec σs i).get j).r := by
+  have hm1 : ((mergedSlices nba s x dec σs i).get j).r
+      ∈ ((mPruneOf nba s x dec i).slice.map (·.r)) :=
+    mergedSlices_ranks_subset nba s x dec σs i _
+      (List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩)
+  have hm2 : ((mergedSlices nba s x dec σs i).get j).r
+      ∈ (((mReloc nba s x).comps i).toPreSlice.map (·.r)) :=
+    prune_slice_ranks_subset _ _ hm1
+  rw [List.mem_map] at hm2
+  obtain ⟨e, he, her⟩ := hm2
+  rw [MComponent.toPreSlice, List.mem_ofFn] at he
+  obtain ⟨p, rfl⟩ := he
+  exact ⟨p, her⟩
+
+/-- The successor component of tuple `i` (opt:250–251): sets from the merged
+    slice, ranks globally reranked by `rankShift`. -/
+noncomputable def finalComp (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) : MComponent Q (mPool nba s x dec σs) where
+  arity := (mergedSlices nba s x dec σs i).length
+  sets := fun j => ((mergedSlices nba s x dec σs i).get j).s
+  rank := fun j => ⟨rankShift (allRanks nba s x dec σs)
+      ((mergedSlices nba s x dec σs i).get j).r, by
+    exact rankShift_lt_length (mem_allRanks_get nba s x dec σs i j)⟩
+  rank_injective := by
+    intro j k h
+    have hmemj := mem_allRanks_get nba s x dec σs i j
+    have hmemk := mem_allRanks_get nba s x dec σs i k
+    have hraw : ((mergedSlices nba s x dec σs i).get j).r
+        = ((mergedSlices nba s x dec σs i).get k).r :=
+      rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
+    have hnod := mergedSlices_ranks_nodup nba s x dec σs i
+    by_contra hjk
+    have hraw' : (List.map (·.r) (mergedSlices nba s x dec σs i))[j.1]'(by simp)
+        = (List.map (·.r) (mergedSlices nba s x dec σs i))[k.1]'(by simp) := by
+      simpa only [List.getElem_map, List.get_eq_getElem] using hraw
+    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
+      (fun hh => hjk (Fin.ext hh))) hraw'
+  disjoint := by
+    intro j k hjk
+    have hpair := mergedSlices_pairwise_disjoint nba s x dec σs i
+    rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
+    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
+    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+
+omit [Fintype Q] in
+/-- The union of a component's pre-slice sets is its tracked set `Q_t`. -/
+lemma toPreSlice_Q_t {poolSize : ℕ} (c : MComponent Q poolSize) :
+    (⋃ i : Fin c.toPreSlice.length, (c.toPreSlice.get i).s) = c.Q_t := by
+  ext q
+  constructor
+  · intro hq
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
+    rw [MComponent.Q_t]
+    refine Set.mem_iUnion.mpr
+      ⟨⟨i.1, by simpa [MComponent.toPreSlice] using i.2⟩, ?_⟩
+    rw [List.get_eq_getElem] at hi
+    simp only [toPreSlice_getElem] at hi ⊢
+    exact hi
+  · intro hq
+    rw [MComponent.Q_t] at hq
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
+    refine Set.mem_iUnion.mpr
+      ⟨⟨i.1, Nat.lt_of_lt_of_eq i.2 (MComponent.toPreSlice_length c).symm⟩, ?_⟩
+    rw [List.get_eq_getElem]
+    simp only [toPreSlice_getElem] at hi ⊢
+    exact hi
+
+/-- The successor tuple's tracked states stay inside the relocated tuple's
+    tracked states (sets only shrink/unite along prune/merge). -/
+lemma finalComp_Q_t_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (finalComp nba s x dec σs i).Q_t ⊆ ((mReloc nba s x).comps i).Q_t := by
+  rw [MComponent.Q_t]
+  refine Set.iUnion_subset (fun l => ?_)
+  exact Set.Subset.trans
+    (mergedSlices_mem_s_subset nba s x dec σs i (List.get_mem _ _))
+    (Set.Subset.trans (Set.iUnion_subset (fun l' => prune_slice_entry_s_subset _ l'))
+      (le_of_eq (toPreSlice_Q_t ((mReloc nba s x).comps i))))
+
+/-- **The modular transition** (opt:216–251): `step` on every tuple plus the
+    buffer image, `relocate`, per-tuple `prune`, per-tuple `merge` at the
+    global dominating rank, and the global order-preserving `normalize` (as
+    the rank shift `rankShift`). -/
+noncomputable def mTransition (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    MacroState Q σ where
+  poolSize := mPool nba s x dec σs
+  comps := finalComp nba s x dec σs
+  buffer := (mReloc nba s x).buffer
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hri hrj
+    simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+    obtain ⟨a, ha⟩ := hri
+    obtain ⟨b, hb⟩ := hrj
+    have hmem_a := mem_allRanks_get nba s x dec σs i a
+    have hmem_b := mem_allRanks_get nba s x dec σs j b
+    have h1 : rankShift (allRanks nba s x dec σs)
+        ((mergedSlices nba s x dec σs i).get a).r = r := congrArg Fin.val ha
+    have h2 : rankShift (allRanks nba s x dec σs)
+        ((mergedSlices nba s x dec σs j).get b).r = r := congrArg Fin.val hb
+    have hraw := rankShift_inj_of_mem hmem_a hmem_b (h1.trans h2.symm)
+    obtain ⟨p, hp⟩ := merged_rank_mem_reloc nba s x dec σs i a
+    obtain ⟨q, hq⟩ := merged_rank_mem_reloc nba s x dec σs j b
+    have hpq : ((mReloc nba s x).comps i).rank p
+        = ((mReloc nba s x).comps j).rank q := Fin.ext (hp.trans (hraw.trans hq.symm))
+    exact (Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij)
+      ⟨p, rfl⟩) (by rw [hpq]; exact ⟨q, rfl⟩)
+  sets_disjoint := by
+    intro i j hij
+    exact Disjoint.mono (finalComp_Q_t_subset nba s x dec σs i)
+      (finalComp_Q_t_subset nba s x dec σs j)
+      ((mReloc nba s x).sets_disjoint i j hij)
+  tracked_subset := by
+    intro i
+    exact (finalComp_Q_t_subset nba s x dec σs i).trans
+      ((mReloc nba s x).tracked_subset i)
+  buffer_disjoint := by
+    intro i
+    exact Disjoint.mono le_rfl (finalComp_Q_t_subset nba s x dec σs i)
+      ((mReloc nba s x).buffer_disjoint i)
+  buffer_subset := (mReloc nba s x).buffer_subset
+
+/-- **The modular transition's priority** (opt:241–244): `2k` if the global
+    dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
+    guard is the 0-based convention of `Pipeline.prune`). -/
+noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
+  classical
+  exact let k := mK nba s x dec
+    if k ∈ mGreen nba s x dec then 2 * k else 2 * max 1 k - 1
+
+end MacroState
+
 end LeanNbadet.Determinize

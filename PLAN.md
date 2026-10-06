@@ -114,12 +114,15 @@ results.
     `MacroState.mStep : MacroState → StepState` (per-tuple `MComponent.step`
     at its offset + `nba.setImage s.buffer x`), all `StepState` invariants
     proven.  Allocation choice documented in `DEVIATIONS.md`.
-  - *M3c (in progress):* `Modular.lean` added (imports Pipeline): the
-    list-based per-tuple layer — `MComponent.toPreSlice` and `mPrune`
-    (det:402–429, opt:236–238).  Remaining: per-tuple `merge`, the *global*
-    order-preserving `normalize` (opt:250–251: one dense rerank across all
-    tuples, not per tuple), rebuilding the tuples, and the `single` bridge to
-    the existing `step/prune/merge/normalize` pipeline (`macroTransition`).
+  - *M3c (near done):* `Modular.lean` has the per-tuple list layer
+    (`toPreSlice`, `mPrune`), the rank-shift global normalize library
+    (opt:250–251), the rank/set provenance lemmas, and the full modular
+    transition: `mReloc`, `mPruneOf`, `mGreen`/`mRed`/`mEvents`/`mK`,
+    `mergedSlices`, `allRanks`/`mPool`, `finalComp`, `mTransition` (all
+    `MacroState` invariants proven) and the global priority `mPrio`
+    (opt:241–244).  Remaining: the `MacroState.single` bridge to the existing
+    `step/prune/merge/normalize` pipeline (`macroTransition`), then M4
+    packaging of `mPrio` into a DPA and M5 correctness.
 - **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
   `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final
