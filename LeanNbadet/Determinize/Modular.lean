@@ -654,8 +654,8 @@ lemma stepSplit_eq_of_val (c : MComponent Q poolSize) (j : Fin (c.arity * 2))
     children, same rank values (fresh `poolSize + i` for left children,
     inherited for right children). -/
 lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
-    (x : Symbol) (h : poolSize + 0 + c.arity ≤ poolSize + c.arity) :
-    (MComponent.step nba (MComponent.ofComponent c) x 0 (poolSize + c.arity) h).toPreSlice
+    (x : Symbol) (poolSize' : ℕ) (h : poolSize + 0 + c.arity ≤ poolSize') :
+    (MComponent.step nba (MComponent.ofComponent c) x 0 poolSize' h).toPreSlice
       = LeanNbadet.Determinize.step nba c x := by
   apply List.ext_getElem
   · rw [MComponent.toPreSlice_length, step_length]
@@ -665,9 +665,9 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
     have hn : n < c.arity * 2 := by
       rwa [MComponent.toPreSlice_length, MComponent.step] at h1
     have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x 0
-        (poolSize + c.arity) h).toPreSlice)[n]'h1 =
+        poolSize' h).toPreSlice)[n]'h1 =
         (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,
-          ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+          ((MComponent.ofComponent c).stepRank 0 poolSize' h
             ⟨n, hn⟩).val⟩ : PreEntry Q) :=
       toPreSlice_getElem _ _ _
     rw [hlhs]
@@ -695,7 +695,7 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
           LeanNbadet.Determinize.leftChild nba c ⟨n / 2, hmm⟩ x := by
         rw [MComponent.stepSet_left _ _ _ hpar, hsplit]
         rfl
-      have hr : ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+      have hr : ((MComponent.ofComponent c).stepRank 0 poolSize' h
           ⟨n, hn⟩).val = poolSize + n / 2 := by
         rw [MComponent.stepRank_left _ _ _ _ hpar]
         change poolSize + 0 + ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1.val
@@ -726,7 +726,7 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
           LeanNbadet.Determinize.rightChild nba c ⟨n / 2, hmm⟩ x := by
         rw [MComponent.stepSet_right _ _ _ hpar, hsplit]
         rfl
-      have hr : ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+      have hr : ((MComponent.ofComponent c).stepRank 0 poolSize' h
           ⟨n, hn⟩).val = (c.rank ⟨n / 2, hmm⟩ : ℕ) := by
         rw [MComponent.stepRank_right _ _ _ _ hpar]
         change ((MComponent.ofComponent c).rank
@@ -737,5 +737,117 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
       rw [hs, hr]
 
 end MComponent
+
+namespace MacroState
+
+/-- The single setup has one tuple, so `Fin σ.m` is inhabited. -/
+instance single_neZero : NeZero (ModularSetup.single (Q := Q)).m :=
+  ⟨by simp [ModularSetup.single]⟩
+
+section SingleBridge
+
+variable {Symbol : Type*} {poolSize : ℕ}
+
+/-- The total arity of the single macro-state is its component's arity. -/
+@[simp] lemma single_totalArity (c : Component Q poolSize) :
+    (MacroState.single poolSize c).totalArity = c.arity := by
+  simp [MacroState.totalArity, MacroState.single, ModularSetup.single]
+
+/-- The step pool of the single macro-state is `poolSize + arity`. -/
+@[simp] lemma single_stepPool (c : Component Q poolSize) :
+    (MacroState.single poolSize c).stepPool = poolSize + c.arity := by
+  rw [MacroState.stepPool, single_totalArity]
+  rfl
+
+/-- Tuple `0` of the single macro-state starts its fresh-rank block at `0`. -/
+@[simp] lemma single_offset_zero (c : Component Q poolSize) :
+    (MacroState.single poolSize c).offset 0 = 0 := by
+  simp [MacroState.offset, MacroState.single]
+
+/-- With `prt 0 = univ` there are no wrongly placed states. -/
+@[simp] lemma single_Wi (t : StepState Q (ModularSetup.single (Q := Q)))
+    (i : Fin (ModularSetup.single (Q := Q)).m) :
+    Relocate.Wi (ModularSetup.single (Q := Q)) t.comps i = ∅ := by
+  ext q
+  simp [Relocate.Wi, ModularSetup.single]
+
+/-- The single setup's buffer image is empty, so `Wall = ∅`. -/
+lemma single_Wall (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
+    Relocate.Wall (ModularSetup.single (Q := Q))
+      (mStep nba (MacroState.single poolSize c) x).comps
+      (mStep nba (MacroState.single poolSize c) x).buffer = ∅ := by
+  ext q
+  simp [Relocate.Wall, Relocate.W0, Relocate.U, Relocate.Wi, ModularSetup.single,
+    MacroState.single, MacroState.mStep, LTS.setImage_empty]
+
+/-- The fresh rightmost set of the single setup is empty. -/
+lemma single_Snew (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol) :
+    Relocate.Snew (ModularSetup.single (Q := Q))
+      (mStep nba (MacroState.single poolSize c) x).comps
+      (mStep nba (MacroState.single poolSize c) x).buffer 0 = ∅ := by
+  rw [Relocate.Snew, single_Wall, Set.empty_inter, Set.empty_sdiff]
+
+/-- **Relocate is a no-op in the single setup** (except for the extra empty
+    rightmost set with fresh rank `t.poolSize`): the list representation of the
+    relocated component is the stepped list with one empty entry appended. -/
+lemma relocatedComp_toPreSlice_single (t : StepState Q (ModularSetup.single (Q := Q)))
+    (hnew : Relocate.Snew (ModularSetup.single (Q := Q)) t.comps t.buffer 0 = ∅) :
+    (t.relocatedComp 0).toPreSlice = (t.comps 0).toPreSlice ++ [⟨∅, t.poolSize⟩] := by
+  change List.ofFn (fun i : Fin ((t.comps 0).arity + 1) =>
+      (⟨(t.relocatedComp 0).sets i, ((t.relocatedComp 0).rank i).val⟩ : PreEntry Q))
+    = (t.comps 0).toPreSlice ++ [⟨∅, t.poolSize⟩]
+  rw [List.ofFn_succ', List.concat_eq_append, MComponent.toPreSlice]
+  congr 1
+  · apply List.ofFn_inj.mpr
+    funext i
+    change (⟨t.relocatedSets 0 i.castSucc, (t.relocatedRank 0 i.castSucc).val⟩ : PreEntry Q)
+      = ⟨(t.comps 0).sets i, ((t.comps 0).rank i).val⟩
+    rw [StepState.relocatedSets_castSucc, StepState.relocatedRank_castSucc,
+      Relocate.Scircle, single_Wi, Set.sdiff_empty]
+    rfl
+  · rw [List.cons.injEq]
+    refine ⟨?_, rfl⟩
+    change (⟨t.relocatedSets 0 (Fin.last (t.comps 0).arity),
+        (t.relocatedRank 0 (Fin.last (t.comps 0).arity)).val⟩ : PreEntry Q)
+      = ⟨∅, t.poolSize⟩
+    rw [StepState.relocatedSets_last, StepState.relocatedRank_last, hnew]
+    rfl
+
+/-- The stepped component of the single setup is the base pipeline's `step`. -/
+lemma single_mStep_comp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) :
+    ((mStep nba (MacroState.single poolSize c) x).comps 0).toPreSlice
+      = LeanNbadet.Determinize.step nba c x := by
+  have h := MComponent.ofComponent_step_toPreSlice nba c x
+    ((MacroState.single poolSize c).stepPool)
+    (by
+      simp only [single_stepPool]
+      omega)
+  simpa [MacroState.mStep, MacroState.single, MacroState.offset, MacroState.offsetNat]
+    using h
+
+/-- **Relocate bridge**: after `step` and `relocate` on the single setup, the
+    tuple's list is the base `step` output plus one trailing empty set with
+    fresh rank `poolSize + arity` (discarded by `prune`). -/
+theorem single_mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) :
+    ((mReloc nba (MacroState.single poolSize c) x).comps 0).toPreSlice
+      = LeanNbadet.Determinize.step nba c x ++ [⟨∅, poolSize + c.arity⟩] := by
+  have hsplit := relocatedComp_toPreSlice_single
+    (mStep nba (MacroState.single poolSize c) x) (single_Snew nba c x)
+  have hstep := single_mStep_comp_toPreSlice nba c x
+  rw [mReloc]
+  change ((mStep nba (MacroState.single poolSize c) x).relocatedComp 0).toPreSlice
+      = LeanNbadet.Determinize.step nba c x ++ [⟨∅, poolSize + c.arity⟩]
+  rw [hsplit, hstep]
+  congr 1
+  rw [List.cons.injEq]
+  refine ⟨?_, rfl⟩
+  rw [show (mStep nba (MacroState.single poolSize c) x).poolSize = poolSize + c.arity
+      from single_stepPool c]
+
+end SingleBridge
+
+end MacroState
 
 end LeanNbadet.Determinize
