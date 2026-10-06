@@ -120,9 +120,15 @@ results.
     transition: `mReloc`, `mPruneOf`, `mGreen`/`mRed`/`mEvents`/`mK`,
     `mergedSlices`, `allRanks`/`mPool`, `finalComp`, `mTransition` (all
     `MacroState` invariants proven) and the global priority `mPrio`
-    (opt:241–244).  Remaining: the `MacroState.single` bridge to the existing
-    `step/prune/merge/normalize` pipeline (`macroTransition`), then M4
-    packaging of `mPrio` into a DPA and M5 correctness.
+    (opt:241–244).  The `MacroState.single` bridge is in progress: the modular
+    `step`/`relocate` list equals the base `step` plus one trailing empty set
+    (rank `poolSize+arity`), and `prune` of that list keeps the slice and
+    green signal, adds only the fresh rank to `red`, and keeps `domRank`
+    whenever the base transition had a genuine event (`domRank < 2|Q|+1`;
+    the `A = ∅` corner is documented in `DEVIATIONS.md` — both regimes emit an
+    odd priority above every genuine rank).  So `single_mPruneOf_*`,
+    `single_mGreen`, `single_mRed` and `single_mK` are proven; remaining:
+    merge/normalize equality and packaging, then M4 and M5 correctness.
 - **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
   `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final

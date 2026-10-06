@@ -742,6 +742,144 @@ lemma prune_snoc_empty_slice_green (ps : PreSlice Q) (r : ℕ) [Fintype Q]
         of_decide_eq_true hpred
       exact decide_eq_true ((hRA n).mpr (Or.inl hn))
 
+/-- Every rank in `imgAlphaHat` was either already there or occurs in the
+    input (`pruneWalk` only records input ranks). -/
+lemma pruneWalk_imgAlphaHat_subset (ps : PreSlice Q) (held : Option (PreEntry Q))
+    (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    ∀ x ∈ (pruneWalk ps held trailing acc).imgAlphaHat,
+      x ∈ acc.imgAlphaHat ∨ x ∈ ps.map (·.r) := by
+  induction ps generalizing held trailing acc with
+  | nil =>
+    intro x hx
+    cases held with
+    | none => exact Or.inl (by simpa [pruneWalk] using hx)
+    | some e => exact Or.inl (by simpa [pruneWalk] using hx)
+  | cons e rest ih =>
+    have key : ∀ {x : ℕ}, x ∈ e.r :: acc.imgAlphaHat ∨ x ∈ rest.map (·.r) →
+        x ∈ acc.imgAlphaHat ∨ x ∈ (e :: rest).map (·.r) := by
+      intro x h
+      rcases h with h | h
+      · rw [List.mem_cons] at h
+        rcases h with rfl | h
+        · exact Or.inr (List.mem_map.mpr ⟨e, List.mem_cons_self, rfl⟩)
+        · exact Or.inl h
+      · obtain ⟨e', he', hxe⟩ := List.mem_map.mp h
+        exact Or.inr (List.mem_map.mpr ⟨e', List.mem_cons_of_mem e he', hxe⟩)
+    intro x hx
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        simp only [pruneWalk, if_pos hne] at hx
+        exact key (ih (some e) [] { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
+      | some h =>
+        simp only [pruneWalk, if_pos hne] at hx
+        exact key (ih (some e) []
+          { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
+    · simp only [pruneWalk, if_neg hne] at hx
+      exact key (ih held (e.r :: trailing)
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
+
+/-- Membership in the red signal of `prune (ps ++ [⟨∅, r⟩])`: the old red
+    ranks plus `r` itself. -/
+lemma mem_pruneR_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hbig : ∀ e ∈ ps, e.r < r) (x : ℕ) :
+    x ∈ (prune (ps ++ [⟨∅, r⟩])).red ↔ x ∈ (prune ps).red ∨ x = r := by
+  obtain ⟨hsl, _, hIA⟩ := pruneWalk_append_empty ps (⟨∅, r⟩ : PreEntry Q) (by simp)
+    none [] ⟨[], [], []⟩
+    (by intro h hh; cases hh)
+    hbig
+    (by intro t ht; simp at ht)
+  have hslmap : ((prune (ps ++ [⟨∅, r⟩])).slice.map (·.r)) =
+      ((prune ps).slice.map (·.r)) := by
+    rw [prune_slice, prune_slice, hsl]
+  have hlt : ∀ y ∈ (prune ps).slice.map (·.r), y < r := prune_slice_ranks_lt ps r hbig
+  rw [prune_red, prune_red, Set.mem_setOf_eq, Set.mem_setOf_eq, hslmap,
+    List.mem_filter, List.mem_filter]
+  constructor
+  · rintro ⟨hIAx, hnot⟩
+    have hnot' : x ∉ (prune ps).slice.map (·.r) := of_decide_eq_true hnot
+    rcases (hIA x).mp hIAx with hx | rfl
+    · exact Or.inl ⟨hx, decide_eq_true hnot'⟩
+    · exact Or.inr rfl
+  · rintro (⟨hx, hnot⟩ | heq)
+    · exact ⟨(hIA x).mpr (Or.inl hx), hnot⟩
+    · refine ⟨(hIA x).mpr (Or.inr heq), decide_eq_true ?_⟩
+      intro hc
+      have hxr := hlt x hc
+      omega
+
+/-- Membership in `pruneA (ps ++ [⟨∅, r⟩])`: the old signal ranks plus `r`. -/
+lemma mem_pruneA_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hbig : ∀ e ∈ ps, e.r < r) (x : ℕ) :
+    x ∈ pruneA (ps ++ [⟨∅, r⟩]) ↔ x ∈ pruneA ps ∨ x = r := by
+  have hgreen := (prune_snoc_empty_slice_green ps r hbig).2
+  have hred := mem_pruneR_snoc_empty ps r hbig x
+  rw [mem_pruneA, mem_pruneA, hgreen]
+  constructor
+  · rintro (hg | hr)
+    · exact Or.inl (Or.inl hg)
+    · rcases hred.mp hr with hr | rfl
+      · exact Or.inl (Or.inr hr)
+      · exact Or.inr rfl
+  · rintro ((hg | hr) | rfl)
+    · exact Or.inl hg
+    · exact Or.inr (hred.mpr (Or.inl hr))
+    · exact Or.inr (hred.mpr (Or.inr rfl))
+
+/-- **Dominating rank of `prune (ps ++ [⟨∅, r⟩])`**: unchanged when the input
+    already had a genuine event (`domRank` below the `2|Q|+1` sentinel). -/
+lemma prune_snoc_empty_domRank (ps : PreSlice Q) (r : ℕ) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hbig : ∀ e ∈ ps, e.r < r)
+    (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
+    (prune (ps ++ [⟨∅, r⟩])).domRank = (prune ps).domRank := by
+  set d : ℕ := 2 * Fintype.card Q + 1 with hd
+  rw [show (prune (ps ++ [⟨∅, r⟩])).domRank =
+      (pruneA (ps ++ [⟨∅, r⟩])).minD d from prune_domRank' _,
+    show (prune ps).domRank = (pruneA ps).minD d from prune_domRank' _]
+  have hmem := mem_pruneA_snoc_empty ps r hbig
+  have hnd' : (pruneA ps).minD d < d := by
+    rw [← prune_domRank' ps]; exact hnd
+  have hAne : pruneA ps ≠ [] := by
+    intro hnil
+    rw [hnil] at hnd'
+    simp [List.minD] at hnd'
+  have hltA : ∀ x ∈ pruneA ps, x < r := by
+    intro x hx
+    have hx' : x ∈ (prune ps).green ∪ (prune ps).red := (mem_pruneA ps x).mp hx
+    rcases hx' with hg | hr
+    · rw [prune_green, Set.mem_setOf_eq] at hg
+      rw [List.mem_filter] at hg
+      exact prune_slice_ranks_lt ps r hbig x hg.1
+    · rw [prune_red, Set.mem_setOf_eq] at hr
+      rw [List.mem_filter] at hr
+      have hx2 := pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ x hr.1
+      rcases hx2 with hx2 | hx2
+      · simp at hx2
+      · obtain ⟨e', he', hxe⟩ := List.mem_map.mp hx2
+        rw [← hxe]
+        exact hbig e' he'
+  have hmod_ne : pruneA (ps ++ [⟨∅, r⟩]) ≠ [] := by
+    intro hnil
+    obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hAne
+    have : a ∈ pruneA (ps ++ [⟨∅, r⟩]) := (hmem a).mpr (Or.inl ha)
+    rw [hnil] at this
+    exact absurd this (by simp)
+  apply le_antisymm
+  · have hm := minD_mem_of_ne_nil (d := d) hAne
+    exact List.minD_le_of_mem d _ _ ((hmem _).mpr (Or.inl hm))
+  · have hm' := minD_mem_of_ne_nil (d := d) hmod_ne
+    rcases (hmem _).mp hm' with hbase | hr
+    · exact List.minD_le_of_mem d _ _ hbase
+    · rw [hr]
+      obtain ⟨a0, ha0⟩ := List.exists_mem_of_ne_nil _ hAne
+      exact le_of_lt (lt_of_le_of_lt (List.minD_le_of_mem d _ _ ha0) (hltA a0 ha0))
+
 /-! ## The `MacroState.single` bridge (M3c(3))
 
 For the one-tuple setup (`MacroState.single`, `prt 0 = univ`, empty buffer) the
@@ -956,6 +1094,14 @@ lemma single_mStep_comp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q po
   simpa [MacroState.mStep, MacroState.single, MacroState.offset, MacroState.offsetNat]
     using h
 
+/-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
+lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :
+    e.r < poolSize + c.arity := by
+  rcases step_entry_shape nba c x e he with ⟨p, rfl⟩ | ⟨p, rfl⟩
+  · exact Nat.add_lt_add_left p.isLt poolSize
+  · exact lt_of_lt_of_le (c.rank p).isLt (Nat.le_add_right poolSize c.arity)
+
 /-- **Relocate bridge**: after `step` and `relocate` on the single setup, the
     tuple's list is the base `step` output plus one trailing empty set with
     fresh rank `poolSize + arity` (discarded by `prune`). -/
@@ -975,6 +1121,147 @@ theorem single_mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q pool
   refine ⟨?_, rfl⟩
   rw [show (mStep nba (MacroState.single poolSize c) x).poolSize = poolSize + c.arity
       from single_stepPool c]
+
+/-- The single setup has exactly one tuple index. -/
+lemma single_fin_eq_zero (i : Fin (ModularSetup.single (Q := Q)).m) :
+    i = 0 := by
+  apply Fin.ext
+  have := i.isLt
+  simp [ModularSetup.single] at this ⊢
+
+/-- The single setup's per-tuple prune has the base slice and green signal. -/
+lemma single_mPruneOf_slice_green (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+        = (prune (LeanNbadet.Determinize.step nba c x)).slice ∧
+    (mPruneOf nba (MacroState.single poolSize c) x dec 0).green
+        = (prune (LeanNbadet.Determinize.step nba c x)).green := by
+  have h := prune_snoc_empty_slice_green (LeanNbadet.Determinize.step nba c x)
+    (poolSize + c.arity) (step_ranks_lt nba c x)
+  unfold mPruneOf MComponent.mPrune
+  rw [single_mReloc_toPreSlice]
+  exact h
+
+/-- The single setup's per-tuple prune adds only the fresh rank to `red`. -/
+lemma single_mPruneOf_red (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (mPruneOf nba (MacroState.single poolSize c) x dec 0).red
+        = (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
+  ext y
+  rw [Set.mem_union, Set.mem_singleton_iff]
+  unfold mPruneOf MComponent.mPrune
+  rw [single_mReloc_toPreSlice]
+  exact mem_pruneR_snoc_empty (LeanNbadet.Determinize.step nba c x)
+    (poolSize + c.arity) (step_ranks_lt nba c x) y
+
+/-- The single setup's global green signal is the base green signal. -/
+lemma single_mGreen (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    mGreen nba (MacroState.single poolSize c) x dec
+        = (prune (LeanNbadet.Determinize.step nba c x)).green := by
+  rw [mGreen]
+  have h0 : (fun i : Fin (ModularSetup.single (Q := Q)).m =>
+        (mPruneOf nba (MacroState.single poolSize c) x dec i).green)
+      = fun _ => (prune (LeanNbadet.Determinize.step nba c x)).green := by
+    funext i
+    rw [single_fin_eq_zero i]
+    exact (single_mPruneOf_slice_green nba c x (dec := dec)).2
+  rw [h0]
+  ext y
+  simp only [Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    exact hi
+  · intro hy
+    exact ⟨0, hy⟩
+
+/-- The single setup's global red signal is the base red signal plus the fresh
+    rank. -/
+lemma single_mRed (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    mRed nba (MacroState.single poolSize c) x dec
+        = (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
+  rw [mRed]
+  have h0 : (fun i : Fin (ModularSetup.single (Q := Q)).m =>
+        (mPruneOf nba (MacroState.single poolSize c) x dec i).red)
+      = fun _ => (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
+    funext i
+    rw [single_fin_eq_zero i]
+    exact single_mPruneOf_red nba c x (dec := dec)
+  rw [h0]
+  ext y
+  simp only [Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    exact hi
+  · intro hy
+    exact ⟨0, hy⟩
+
+/-- **The single setup's dominating rank is the base `domRank`** (when the base
+    transition has a genuine event, i.e. is not in the `A = ∅` sentinel
+    regime). -/
+lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      < 2 * Fintype.card Q + 1) :
+    mK nba (MacroState.single poolSize c) x dec
+        = (prune (LeanNbadet.Determinize.step nba c x)).domRank := by
+  classical
+  have hgreen := single_mGreen nba c x (dec := dec)
+  have hred := single_mRed nba c x (dec := dec)
+  have hbase_ne : pruneA (LeanNbadet.Determinize.step nba c x) ≠ [] := by
+    intro hnil
+    rw [prune_domRank', hnil] at hnd
+    simp [List.minD] at hnd
+  have hmem : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      ∈ mEvents nba (MacroState.single poolSize c) x dec := by
+    have hA : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+        ∈ pruneA (LeanNbadet.Determinize.step nba c x) :=
+      minD_mem_of_ne_nil (d := 2 * Fintype.card Q + 1) hbase_ne
+    have hA' := (mem_pruneA (LeanNbadet.Determinize.step nba c x) _).mp hA
+    rw [mEvents, hgreen, hred]
+    rcases hA' with hg | hr
+    · exact Or.inl hg
+    · exact Or.inr (Or.inl hr)
+  have hne : (mEvents nba (MacroState.single poolSize c) x dec).Nonempty :=
+    ⟨_, hmem⟩
+  have hbound : ∀ b ∈ mEvents nba (MacroState.single poolSize c) x dec,
+      (prune (LeanNbadet.Determinize.step nba c x)).domRank ≤ b := by
+    intro b hb
+    rw [mEvents, hgreen, hred] at hb
+    have hlt : b ∈ pruneA (LeanNbadet.Determinize.step nba c x) ∨ b = poolSize + c.arity := by
+      rcases hb with hb | hb
+      · exact Or.inl ((mem_pruneA _ b).mpr (Or.inl hb))
+      · rcases hb with hb | hb
+        · exact Or.inl ((mem_pruneA _ b).mpr (Or.inr hb))
+        · exact Or.inr hb
+    rcases hlt with hb' | rfl
+    · exact List.minD_le_of_mem _ _ _ hb'
+    · have hdom : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+          ≤ List.minD (2 * Fintype.card Q + 1) (pruneA (LeanNbadet.Determinize.step nba c x)) := by
+        rw [prune_domRank']
+      obtain ⟨a0, ha0⟩ := List.exists_mem_of_ne_nil _ hbase_ne
+      have hlt0 : a0 < poolSize + c.arity := by
+        have hA' := (mem_pruneA (LeanNbadet.Determinize.step nba c x) a0).mp ha0
+        rcases hA' with hg | hr
+        · rw [prune_green, Set.mem_setOf_eq, List.mem_filter] at hg
+          exact prune_slice_ranks_lt _ _ (step_ranks_lt nba c x) a0 hg.1
+        · rw [prune_red, Set.mem_setOf_eq, List.mem_filter] at hr
+          have hx2 := pruneWalk_imgAlphaHat_subset (LeanNbadet.Determinize.step nba c x)
+            none [] ⟨[], [], []⟩ a0 hr.1
+          rcases hx2 with hx2 | hx2
+          · simp at hx2
+          · obtain ⟨e', he', hxe⟩ := List.mem_map.mp hx2
+            rw [← hxe]
+            exact step_ranks_lt nba c x e' he'
+      exact le_of_lt (lt_of_le_of_lt (List.minD_le_of_mem _ _ _ ha0) hlt0)
+  rw [mK]
+  rw [dif_pos hne]
+  apply le_antisymm
+  · exact Nat.sInf_le hmem
+  · rw [Nat.sInf_def hne, Nat.le_find_iff hne]
+    intro m hm hmS
+    exact absurd (hbound m hmS) (Nat.not_le_of_lt hm)
 
 end SingleBridge
 

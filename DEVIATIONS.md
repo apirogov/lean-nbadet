@@ -53,6 +53,18 @@ defined here.  Thesis locations use the project's citation prefixes:
   formalization's `Component` is that generalized notion from the start, and
   the basic construction is its single-component instance.  Nothing is
   weakened: the extra properties are stated where used.
+- **`relocate`'s empty set and the `A = ∅` sentinel.**  In the modular
+  construction `relocate` appends one empty set per tuple (opt:229–230),
+  whose rank always lands in `red` (`⋃ᵢ Rᵢ`).  Hence the modular dominating
+  rank `min (G ∪ R)` is never the `A = ∅` sentinel: when the basic pipeline on
+  the same tuple would have `A = ∅` (no genuine event), the modular
+  construction instead takes `k = poolSize + arity` (the appended empty's
+  rank) and emits the odd priority `2k−1`.  Both values lie strictly above
+  every genuine rank and have odd parity, so they play the same role in the
+  acceptance argument; the exact single-tuple bridge
+  (`Modular.single_mK`, `Modular.single_mPruneOf_*`) therefore assumes the
+  base transition has a genuine event (`domRank < 2|Q|+1`).  Explained at
+  `Modular.prune_snoc_empty_domRank`.
 - **Fresh-rank allocation.**  The thesis prescribes only "some fresh rank
   higher than all currently assigned ranks" (opt:232–233).  The formalization
   packs the fresh ranks densely: tuple `i`'s left children take the block
