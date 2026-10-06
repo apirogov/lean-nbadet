@@ -141,6 +141,20 @@ results.
   invariants and the existing soundness/completeness arguments apply, and
   ranks of other tuples can only signal finitely often.  Requires a minimal
   SCC layer (mutual reachability, finite switching) — cslib has none.
+  Decomposition (proposed):
+  (a) SCC layer: reachability `MTr`-based, SCC as mutual reachability, the
+      SCC-DAG is acyclic/finite, so an infinite run's SCC sequence is
+      eventually constant (`SCC` switching lemma);
+  (b) SCC-preserving responsibility hypothesis: every SCC lies in one
+      `prt i`; eventual tuple membership of the tracked run states;
+  (c) run-correspondence for the final tuple: the modular per-tuple pipeline
+      on the eventually-final tuple matches the base pipeline (built from the
+      `single_*` bridge bricks) restricted to the final SCC, so the base
+      soundness/completeness arguments (rank profiles, `hmono`,
+      `dpa_to_nba`) transfer;
+  (d) finitely many "other-tuple" events: global signals from foreign tuples
+      occur finitely often, so `mK`/`mPrio` eventually follows the final
+      tuple's signal (the `A = ∅` corner is odd in both regimes).
 - **M6 — heuristics.**  Instantiate the framework: rejecting-SCC buffer,
   accepting-SCC breakpoint construction, deterministic SCCs, then the
   language-inclusion pruning and smart successor selection
