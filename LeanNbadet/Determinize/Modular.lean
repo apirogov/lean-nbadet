@@ -612,4 +612,130 @@ noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
 
 end MacroState
 
+/-! ## The `MacroState.single` bridge (M3c(3))
+
+For the one-tuple setup (`MacroState.single`, `prt 0 = univ`, empty buffer) the
+modular transition reproduces the basic pipeline
+`step → prune → merge → normalize` (`macroTransition`).  This section proves
+the correspondence brick by brick: first `MComponent.step` against the base
+`step` (opt:216, det:389–400), then `relocate` (no-op here), then the
+per-tuple pipeline against `prune`/`mergeSlice`/`normalize`. -/
+
+variable {Symbol : Type*}
+
+namespace MComponent
+
+/-- `stepSplit` of the flat index `b.val + 2*m` is the pair `(m, b)`
+    (`finProdFinEquiv` orders `Fin (n*2)` as pairs with the second component
+    fastest). -/
+lemma stepSplit_eq_prod (c : MComponent Q poolSize) (m : ℕ) (hm : m < c.arity)
+    (b : Fin 2) :
+    c.stepSplit ⟨b.val + 2 * m, by have hb := b.isLt; omega⟩ = (⟨m, hm⟩, b) := by
+  have hfin : (⟨b.val + 2 * m, by have hb := b.isLt; omega⟩ : Fin (c.arity * 2)) =
+      finProdFinEquiv (m := c.arity) (n := 2) (⟨m, hm⟩, b) := by
+    apply Fin.ext
+    simp [finProdFinEquiv]
+  rw [hfin]
+  simp only [stepSplit]
+  exact Equiv.symm_apply_apply _ _
+
+/-- **Step bridge**: the list representation of `MComponent.step` applied to a
+    `Component` is the base pipeline's `step` — same interleaved order, same
+    children, same rank values (fresh `poolSize + i` for left children,
+    inherited for right children). -/
+lemma stepSplit_eq_of_val (c : MComponent Q poolSize) (j : Fin (c.arity * 2))
+    (m : ℕ) (hm : m < c.arity) (b : Fin 2) (hv : j.val = b.val + 2 * m) :
+    c.stepSplit j = (⟨m, hm⟩, b) := by
+  have hj : j = ⟨b.val + 2 * m, by rw [← hv]; exact j.isLt⟩ := Fin.ext hv
+  rw [hj, stepSplit_eq_prod]
+
+/-- **Step bridge**: the list representation of `MComponent.step` applied to a
+    `Component` is the base pipeline's `step` — same interleaved order, same
+    children, same rank values (fresh `poolSize + i` for left children,
+    inherited for right children). -/
+lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) (h : poolSize + 0 + c.arity ≤ poolSize + c.arity) :
+    (MComponent.step nba (MComponent.ofComponent c) x 0 (poolSize + c.arity) h).toPreSlice
+      = LeanNbadet.Determinize.step nba c x := by
+  apply List.ext_getElem
+  · rw [MComponent.toPreSlice_length, step_length]
+    show (MComponent.ofComponent c).arity * 2 = 2 * c.arity
+    rw [MComponent.ofComponent_arity, Nat.mul_comm]
+  · intro n h1 h2
+    have hn : n < c.arity * 2 := by
+      rwa [MComponent.toPreSlice_length, MComponent.step] at h1
+    have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x 0
+        (poolSize + c.arity) h).toPreSlice)[n]'h1 =
+        (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,
+          ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+            ⟨n, hn⟩).val⟩ : PreEntry Q) :=
+      toPreSlice_getElem _ _ _
+    rw [hlhs]
+    rcases Nat.mod_two_eq_zero_or_one n with hmod | hmod
+    · have hn_eq : n = 2 * (n / 2) := by omega
+      have hmm : n / 2 < c.arity := by omega
+      have hget : (LeanNbadet.Determinize.step nba c x)[n]'h2 =
+          (⟨LeanNbadet.Determinize.leftChild nba c ⟨n / 2, hmm⟩ x,
+            poolSize + n / 2⟩ : PreEntry Q) := by
+        have hbase := step_getElem?_leftChild nba c x ⟨n / 2, hmm⟩
+        rw [show 2 * (⟨n / 2, hmm⟩ : Fin c.arity).val = n from hn_eq.symm] at hbase
+        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
+        exact hg
+      rw [hget]
+      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
+          (⟨n / 2, hmm⟩, (0 : Fin 2)) := by
+        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (0 : Fin 2))
+        change n = 0 + 2 * (n / 2)
+        omega
+      have hpar : ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
+        rw [hsplit]
+        change ((0 : Fin 2).val = 0)
+        decide
+      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
+          LeanNbadet.Determinize.leftChild nba c ⟨n / 2, hmm⟩ x := by
+        rw [MComponent.stepSet_left _ _ _ hpar, hsplit]
+        rfl
+      have hr : ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+          ⟨n, hn⟩).val = poolSize + n / 2 := by
+        rw [MComponent.stepRank_left _ _ _ _ hpar]
+        change poolSize + 0 + ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1.val
+          = poolSize + n / 2
+        rw [hsplit]
+        rfl
+      rw [hs, hr]
+    · have hn_eq : n = 2 * (n / 2) + 1 := by omega
+      have hmm : n / 2 < c.arity := by omega
+      have hget : (LeanNbadet.Determinize.step nba c x)[n]'h2 =
+          (⟨LeanNbadet.Determinize.rightChild nba c ⟨n / 2, hmm⟩ x,
+            (c.rank ⟨n / 2, hmm⟩ : ℕ)⟩ : PreEntry Q) := by
+        have hbase := step_getElem?_rightChild nba c x ⟨n / 2, hmm⟩
+        rw [show 2 * (⟨n / 2, hmm⟩ : Fin c.arity).val + 1 = n from hn_eq.symm] at hbase
+        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
+        exact hg
+      rw [hget]
+      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
+          (⟨n / 2, hmm⟩, (1 : Fin 2)) := by
+        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (1 : Fin 2))
+        change n = 1 + 2 * (n / 2)
+        omega
+      have hpar : ¬ ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
+        rw [hsplit]
+        change ¬ ((1 : Fin 2).val = 0)
+        decide
+      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
+          LeanNbadet.Determinize.rightChild nba c ⟨n / 2, hmm⟩ x := by
+        rw [MComponent.stepSet_right _ _ _ hpar, hsplit]
+        rfl
+      have hr : ((MComponent.ofComponent c).stepRank 0 (poolSize + c.arity) h
+          ⟨n, hn⟩).val = (c.rank ⟨n / 2, hmm⟩ : ℕ) := by
+        rw [MComponent.stepRank_right _ _ _ _ hpar]
+        change ((MComponent.ofComponent c).rank
+          ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1).val
+          = (c.rank ⟨n / 2, hmm⟩ : ℕ)
+        rw [hsplit]
+        rfl
+      rw [hs, hr]
+
+end MComponent
+
 end LeanNbadet.Determinize
