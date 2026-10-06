@@ -130,8 +130,11 @@ results.
     corner (relocate's empty set vs the base sentinel) is documented in
     `DEVIATIONS.md`; both regimes emit an odd priority above every genuine
     rank, so acceptance is unaffected.
-- **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
-  `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
+- **M4 — global signals and priority: DONE.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
+  `k = min (G ∪ R)`, parity priority (`mGreen`/`mRed`/`mEvents`/`mK`/`mPrio`),
+  and packaging into a DPA: `MacroState.mInit` (opt:205–207),
+  `MacroState.mRun`, `MacroState.mDPA` with `mDPA_run_apply`/`mDPA_prioSeq`
+  (`ModularDpa.lean`).
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final
   tuple.**  Every run changes SCCs finitely often, so (SCC-preserving `prt`
   + coverage) its states eventually stay in one tuple; there the per-tuple
@@ -175,6 +178,8 @@ lean-nbadet/
     │   └── Konig.lean                 # König's lemma
     └── Determinize/
         ├── MacroState.lean            # Component + derived notions
+        ├── Modular.lean               # modular transition, single bridge
+        ├── ModularDpa.lean            # modular DPA packaging (M4)
         ├── Pipeline.lean              # PreSlice / step / prune / reducedSucc
         ├── MergeTheory.lean           # MergeSpec / mergeSlice / strategies
         ├── Normalize.lean             # aggregator → Normalize/{Defs,Ranks,TreeInvariants}

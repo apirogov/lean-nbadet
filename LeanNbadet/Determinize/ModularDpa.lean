@@ -1,0 +1,135 @@
+import LeanNbadet.Determinize.Modular
+import LeanNbadet.Automata.Dpa
+
+/-!
+# Packaging the modular construction as a DPA (M4, opt:160–252)
+
+The macro-state transition `MacroState.mTransition` and priority
+`MacroState.mPrio` are packaged into a transition-based DPA (`D1`/`D2`, see
+`Automata/Dpa.lean`): the initial macro-state `mInit` (opt:205–207) puts the
+initial states in their responsibilities, the transition runs
+`step → relocate → prune → merge → normalize` (opt:216–251), and each
+transition emits `mPrio` (opt:241–244).  The run of the packaged DPA is by
+construction the iteration `mRun`.
+
+The correctness theorem (language equivalence, M5) is the remaining item;
+this module supplies the state/priority packaging it will be stated over.
+-/
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+namespace MacroState
+
+variable [Fintype Q]
+
+/-- **The modular initial macro-state** (opt:205–207): tuple `i` holds
+    `Q₀ ∩ prt(i)` as its single set with rank `i`, and the buffer holds the
+    initial states outside every responsibility.  Empty intersections are
+    allowed (`MComponent`). -/
+noncomputable def mInit (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
+    MacroState Q σ where
+  poolSize := σ.m
+  comps := fun i =>
+    { arity := 1
+      sets := fun _ => nba.start ∩ σ.prt i
+      rank := fun _ => ⟨i.val, i.isLt⟩
+      rank_injective := by
+        intro a b _
+        apply Fin.ext
+        have ha := a.isLt
+        have hb := b.isLt
+        omega
+      disjoint := by
+        intro a b hab
+        exact absurd (Fin.ext (by have ha := a.isLt; have hb := b.isLt; omega)) hab }
+  buffer := nba.start \ ⋃ i, σ.prt i
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hr hr'
+    simp only [MComponent.rankSet, Set.mem_range] at hr hr'
+    obtain ⟨a, ha⟩ := hr
+    obtain ⟨b, hb⟩ := hr'
+    have hv : i.val = j.val := by
+      have := congrArg Fin.val (ha.trans hb.symm)
+      simpa using this
+    exact hij (Fin.ext hv)
+  sets_disjoint := by
+    intro i j hij
+    refine Disjoint.mono ?_ ?_ (σ.prt_disjoint i j hij)
+    · intro q hq
+      obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hq
+      exact hk.2
+    · intro q hq
+      obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hq
+      exact hk.2
+  tracked_subset := by
+    intro i q hq
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hq
+    exact hk.2
+  buffer_disjoint := by
+    intro i
+    refine Set.disjoint_left.mpr ?_
+    intro q hq hqt
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hqt
+    exact hq.2 (Set.mem_iUnion.mpr ⟨i, hk.2⟩)
+  buffer_subset := by
+    intro q hq
+    exact hq.2
+
+/-- The modular run: iterate `mTransition` (opt:216–251) from the initial
+    macro-state on the letters of `w`. -/
+noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) : ℕ → MacroState Q σ :=
+  Nat.rec s0 fun n s => mTransition nba s (w n) dec σs
+
+@[simp] lemma mRun_zero (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) : mRun nba σs dec s0 w 0 = s0 := rfl
+
+@[simp] lemma mRun_succ (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (n : ℕ) :
+    mRun nba σs dec s0 w (n + 1)
+      = mTransition nba (mRun nba σs dec s0 w n) (w n) dec σs := rfl
+
+end MacroState
+
+namespace MacroState
+
+/-- **The modular DPA** (M4): states are macro-states, the transition is the
+    modular transition, the priority is the global priority, and the start
+    state is `mInit`. -/
+noncomputable def mDPA (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    DPA (MacroState Q σ) Symbol where
+  tr := fun s x => mTransition nba s x dec σs
+  start := mInit nba σ
+  prio := fun s x => mPrio nba s x dec
+
+/-- The packaged DPA's run is the modular run (pointwise). -/
+@[simp] theorem mDPA_run_apply (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (mDPA nba σ dec σs).run w n = mRun nba σs dec (mInit nba σ) w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, mRun_succ, ih]; rfl
+
+/-- The packaged DPA's priority sequence is `mPrio` along the modular run. -/
+@[simp] theorem mDPA_prioSeq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (mDPA nba σ dec σs).prioSeq w n
+      = mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+  rw [DPA.prioSeq, mDPA_run_apply]
+  rfl
+
+end MacroState
+
+end LeanNbadet.Determinize
