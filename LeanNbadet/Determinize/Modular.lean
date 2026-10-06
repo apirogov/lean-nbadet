@@ -286,4 +286,46 @@ lemma mergeSlice_entry_s_subset {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k
   · exact Set.mem_iUnion.mpr ⟨i, by simpa [hg] using hi⟩
   · exact absurd hi (by simp [hg])
 
+/-! ## Per-tuple rank/set lemmas for the modular pipeline -/
+
+/-- Access lemma for `MComponent.toPreSlice` (entry at a flat position). -/
+lemma toPreSlice_getElem (c : MComponent Q poolSize) (i : ℕ)
+    (hi : i < c.toPreSlice.length) :
+    c.toPreSlice[i]'hi =
+      (⟨c.sets ⟨i, by simpa [MComponent.toPreSlice] using hi⟩,
+        (c.rank ⟨i, by simpa [MComponent.toPreSlice] using hi⟩).val⟩ : PreEntry Q) := by
+  simp only [MComponent.toPreSlice]
+  rw [List.getElem_ofFn]
+
+/-- Ranks of a component's pre-slice are distinct (from rank injectivity). -/
+lemma toPreSlice_ranks_nodup (c : MComponent Q poolSize) :
+    (c.toPreSlice.map (·.r)).Nodup := by
+  rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+  refine List.pairwise_iff_getElem.mpr ?_
+  intro i j hi hj hij hf
+  simp only [toPreSlice_getElem] at hf
+  have hrank : (c.rank ⟨i, by simpa [MComponent.toPreSlice] using hi⟩).val
+      = (c.rank ⟨j, by simpa [MComponent.toPreSlice] using hj⟩).val := hf
+  have hidx := c.rank_injective (Fin.ext hrank)
+  exact (Nat.ne_of_lt hij) (by simpa using congrArg Fin.val hidx)
+
+/-- Pointwise distinctness from `Nodup` (getElem form). -/
+lemma pointwise_ne_of_nodup {l : List ℕ} (h : l.Nodup) (a b : ℕ)
+    (ha : a < l.length) (hb : b < l.length) (hab : a ≠ b) : l[a] ≠ l[b] := by
+  intro heq
+  have hpw : l.Pairwise (· ≠ ·) := List.nodup_iff_pairwise_ne.mp h
+  rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
+  · exact (List.pairwise_iff_getElem.mp hpw a b ha hb hlt) heq
+  · exact (List.pairwise_iff_getElem.mp hpw b a hb ha hgt) heq.symm
+
+/-- The pre-slice entries are pairwise disjoint when the component's sets are. -/
+lemma toPreSlice_pairwise_disjoint (c : MComponent Q poolSize) :
+    c.toPreSlice.Pairwise (fun a b => Disjoint a.s b.s) := by
+  rw [List.pairwise_iff_getElem]
+  intro i j hi hj hij
+  simp only [toPreSlice_getElem]
+  exact c.disjoint ⟨i, by simpa [MComponent.toPreSlice] using hi⟩
+    ⟨j, by simpa [MComponent.toPreSlice] using hj⟩
+    (fun heq => (Nat.ne_of_lt hij) (by simpa using congrArg Fin.val heq))
+
 end LeanNbadet.Determinize
