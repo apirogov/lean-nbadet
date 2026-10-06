@@ -612,6 +612,136 @@ noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
 
 end MacroState
 
+/-! ## Pruning a trailing empty set (single-bridge, M3c(3))
+
+`relocate` appends one empty set with a rank above all others (brick 2).  This
+section computes `prune` on such a list: the sliced sets and the green signal
+are unchanged (the extra empty only adds its rank to `red`), and the dominating
+rank is unchanged whenever the input had a genuine event (`A ≠ ∅`).  In the
+`A = ∅` regime the extra empty turns the `2|Q|+1` sentinel into `e.r`, an odd
+priority above every genuine rank — the same role (D: sentinel deviation). -/
+
+/-- Inserting a larger element directly after the head does not change
+    `List.minD` (the head stays the minimum). -/
+lemma List.minD_cons_cons_eq (d r h : ℕ) (ts : List ℕ) (hlt : h < r) :
+    List.minD d (h :: r :: ts) = List.minD d (h :: ts) := by
+  rw [show List.minD d (h :: r :: ts) =
+      ts.foldl (fun a b => if a ≤ b then a else b) (if h ≤ r then h else r) from rfl,
+    if_pos (Nat.le_of_lt hlt)]
+  rfl
+
+/-- **Walking `ps ++ [e]` with an empty `e`**: the slice is unchanged, and the
+    two accumulator lists gain exactly `e.r` (membership), provided `e.r` is
+    larger than every relevant rank. -/
+lemma pruneWalk_append_empty (ps : PreSlice Q) (e : PreEntry Q) (he : ¬ e.s.Nonempty)
+    (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hheld : ∀ h, held = some h → h.r < e.r)
+    (hps : ∀ e' ∈ ps, e'.r < e.r)
+    (htrail : ∀ t ∈ trailing, t < e.r) :
+    (pruneWalk (ps ++ [e]) held trailing acc).sliceRev
+        = (pruneWalk ps held trailing acc).sliceRev ∧
+    (∀ x, x ∈ (pruneWalk (ps ++ [e]) held trailing acc).ranksAtEmpty ↔
+        x ∈ (pruneWalk ps held trailing acc).ranksAtEmpty ∨ x = e.r) ∧
+    (∀ x, x ∈ (pruneWalk (ps ++ [e]) held trailing acc).imgAlphaHat ↔
+        x ∈ (pruneWalk ps held trailing acc).imgAlphaHat ∨ x = e.r) := by
+  revert hheld hps htrail held trailing acc
+  induction ps with
+  | nil =>
+    intro held trailing acc hheld hps htrail
+    cases held with
+    | none =>
+      simp only [List.nil_append, pruneWalk, if_neg he]
+      refine ⟨trivial, ?_, ?_⟩ <;>
+        · intro x
+          simp only [List.mem_cons]
+          tauto
+    | some h =>
+      have hlt : h.r < e.r := hheld h rfl
+      simp only [List.nil_append, pruneWalk, if_neg he]
+      refine ⟨?_, ?_, ?_⟩
+      · rw [List.minD_cons_cons_eq h.r e.r h.r trailing hlt]
+      · intro x
+        simp only [List.mem_cons]
+        tauto
+      · intro x
+        simp only [List.mem_cons]
+        tauto
+  | cons p rest ih =>
+    intro held trailing acc hheld hps htrail
+    have hp_lt : p.r < e.r := hps p List.mem_cons_self
+    have hps_rest : ∀ e' ∈ rest, e'.r < e.r :=
+      fun e' he' => hps e' (List.mem_cons_of_mem p he')
+    by_cases hpne : p.s.Nonempty
+    · cases held with
+      | none =>
+        simp only [List.cons_append, pruneWalk, if_pos hpne]
+        exact ih (some p) [] { acc with imgAlphaHat := p.r :: acc.imgAlphaHat }
+          (fun h hh => by cases hh; exact hp_lt) hps_rest (by intro t ht; simp at ht)
+      | some h =>
+        simp only [List.cons_append, pruneWalk, if_pos hpne]
+        exact ih (some p) []
+          { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := p.r :: acc.imgAlphaHat }
+          (fun h' hh => by cases hh; exact hp_lt) hps_rest (by intro t ht; simp at ht)
+    · simp only [List.cons_append, pruneWalk, if_neg hpne]
+      exact ih held (p.r :: trailing)
+        { acc with ranksAtEmpty := p.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := p.r :: acc.imgAlphaHat }
+        hheld hps_rest (fun t ht => by
+          rcases List.mem_cons.mp ht with rfl | ht'
+          · exact hp_lt
+          · exact htrail t ht')
+
+/-- Ranks of a pruned slice stay below any bound valid for the input. -/
+lemma prune_slice_ranks_lt (ps : PreSlice Q) (r : ℕ) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hbig : ∀ e ∈ ps, e.r < r) :
+    ∀ x ∈ (prune ps).slice.map (·.r), x < r := by
+  intro x hx
+  have hx' := prune_slice_ranks_subset ps x hx
+  obtain ⟨e, he, hxe⟩ := List.mem_map.mp hx'
+  rw [← hxe]
+  exact hbig e he
+
+/-- **`prune` of `ps ++ [e]` for a trailing empty `e`**: sliced sets and the
+    green signal are unchanged. -/
+lemma prune_snoc_empty_slice_green (ps : PreSlice Q) (r : ℕ) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hbig : ∀ e ∈ ps, e.r < r) :
+    (prune (ps ++ [⟨∅, r⟩])).slice = (prune ps).slice ∧
+    (prune (ps ++ [⟨∅, r⟩])).green = (prune ps).green := by
+  obtain ⟨hsl, hRA, _⟩ := pruneWalk_append_empty ps (⟨∅, r⟩ : PreEntry Q) (by simp)
+    none [] ⟨[], [], []⟩
+    (by intro h hh; cases hh)
+    hbig
+    (by intro t ht; simp at ht)
+  have hslmap : ((prune (ps ++ [⟨∅, r⟩])).slice.map (·.r)) =
+      ((prune ps).slice.map (·.r)) := by
+    rw [prune_slice, prune_slice, hsl]
+  refine ⟨?_, ?_⟩
+  · rw [prune_slice, prune_slice, hsl]
+  · ext n
+    rw [prune_green, prune_green, Set.mem_setOf_eq, Set.mem_setOf_eq, hslmap,
+      List.mem_filter, List.mem_filter]
+    constructor
+    · rintro ⟨hmem, hpred⟩
+      refine ⟨hmem, ?_⟩
+      have hn : n ∈ (pruneWalk (ps ++ [⟨∅, r⟩]) none [] ⟨[], [], []⟩).ranksAtEmpty :=
+        of_decide_eq_true hpred
+      rw [hRA n] at hn
+      rcases hn with hn | heq
+      · exact decide_eq_true hn
+      · exfalso
+        change n = r at heq
+        have hlt := prune_slice_ranks_lt ps r hbig n hmem
+        omega
+    · rintro ⟨hmem, hpred⟩
+      refine ⟨hmem, ?_⟩
+      have hn : n ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+        of_decide_eq_true hpred
+      exact decide_eq_true ((hRA n).mpr (Or.inl hn))
+
 /-! ## The `MacroState.single` bridge (M3c(3))
 
 For the one-tuple setup (`MacroState.single`, `prt 0 = univ`, empty buffer) the
