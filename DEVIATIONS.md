@@ -78,7 +78,7 @@ defined here.  Thesis locations use the project's citation prefixes:
   equivalent (det:1406–1416); distinctness makes the rank bookkeeping
   injective by construction.
 - **Noncomputable specifications.**  `parent`, `leftBound`, `subtree`,
-  `idxOf` (`MacroState.lean`) pick witnesses with classical choice; they are
+  `idxOf` (`Component.lean`) pick witnesses with classical choice; they are
   specifications, not executable code.  The executable mirror in `Exec.lean`
   works with the normalized dense ranks, so no executable version of these is
   needed.

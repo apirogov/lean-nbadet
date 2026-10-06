@@ -1,4 +1,4 @@
-import LeanNbadet.Determinize.Modular
+import LeanNbadet.Determinize.Modular.Transition
 import LeanNbadet.Automata.Dpa
 
 /-!

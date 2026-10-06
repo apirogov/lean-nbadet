@@ -118,13 +118,16 @@ lean-nbadet/
 ├── PLAN.md                # status log + roadmap
 ├── README.md              # this file (thin entry point)
 └── LeanNbadet/
-    ├── Basic.lean
     ├── Automata/Dpa.lean              # transition-based DPA + DBA→DPA bridge
     ├── Prelim/
     │   ├── ReducedSplitTree.lean      # reduced split-trees, shape invariants
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
-        ├── MacroState.lean            # Component + MacroState (opt:160-168, det:194-211)
+        ├── Component.lean             # ranked slices (det:194-211)
+        ├── Modular/                   # optimizing construction (opt:145-252)
+        │   ├── State.lean             # MComponent/MacroState/relocate/step
+        │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
+        │   └── Dpa.lean               # modular DPA packaging (M4)
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
         ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
         ├── Normalize.lean             # aggregator → Normalize/{Defs, Ranks, TreeInvariants}

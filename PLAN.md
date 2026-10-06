@@ -95,13 +95,13 @@ results.
   `MacroState Q σ` (`Fin σ.m → MComponent`, buffer, global rank injectivity,
   cross-component disjointness, responsibility and buffer invariants), plus
   `MacroState.single` recovering the basic one-slice case.  All in
-  `MacroState.lean`.
+  `Modular/State.lean`.
 - **M2 — `relocate`: DONE (Oct 4).**  `StepState` (post-`step` data with
   global rank injectivity), `Relocate.{U,W0,Wi,Wall,Bcircle,Scircle,Snew}`
   with the identities `Bcircle_eq`/`Q_t_after`, and
   `MacroState.relocate : StepState → MacroState` (fresh rightmost rank per
   tuple, all invariants proven: rank injectivity, disjointness,
-  `tracked_subset`, buffer invariants).  All in `MacroState.lean`.
+  `tracked_subset`, buffer invariants).  All in `Modular/State.lean`.
 - **M3 — modular transition (in progress).**
   - *M3a (done Oct 4):* `MComponent.leftUnion`/`reducedSucc` (order-sensitive
     `Δ_t`, det:391), disjointness, `leftChild`/`rightChild` (det:395–396), and
@@ -134,7 +134,7 @@ results.
   `k = min (G ∪ R)`, parity priority (`mGreen`/`mRed`/`mEvents`/`mK`/`mPrio`),
   and packaging into a DPA: `MacroState.mInit` (opt:205–207),
   `MacroState.mRun`, `MacroState.mDPA` with `mDPA_run_apply`/`mDPA_prioSeq`
-  (`ModularDpa.lean`).
+  (`Modular/Dpa.lean`).
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final
   tuple.**  Every run changes SCCs finitely often, so (SCC-preserving `prt`
   + coverage) its states eventually stay in one tuple; there the per-tuple
@@ -191,9 +191,11 @@ lean-nbadet/
     │   ├── ReducedSplitTree.lean      # reduced split-trees (documented oracle)
     │   └── Konig.lean                 # König's lemma
     └── Determinize/
-        ├── MacroState.lean            # Component + derived notions
-        ├── Modular.lean               # modular transition, single bridge
-        ├── ModularDpa.lean            # modular DPA packaging (M4)
+        ├── Component.lean             # ranked slices (shared basic type)
+        ├── Modular/                   # optimizing construction (opt:145–252)
+        │   ├── State.lean             # macro-states, relocate, step
+        │   ├── Transition.lean        # prune/merge/rerank/signals/bridge
+        │   └── Dpa.lean               # modular DPA packaging (M4)
         ├── Pipeline.lean              # PreSlice / step / prune / reducedSucc
         ├── MergeTheory.lean           # MergeSpec / mergeSlice / strategies
         ├── Normalize.lean             # aggregator → Normalize/{Defs,Ranks,TreeInvariants}

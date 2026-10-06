@@ -1,5 +1,5 @@
 import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.MacroState
+import LeanNbadet.Determinize.Component
 
 /-!
 # Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)

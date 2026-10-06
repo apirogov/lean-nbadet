@@ -1,5 +1,5 @@
 import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.MacroState
+import LeanNbadet.Determinize.Component
 import LeanNbadet.Determinize.Correctness.ProfileTheory
 import Mathlib.Data.List.TakeWhile
 
