@@ -1,4 +1,7 @@
 import LeanNbadet.Determinize.Pipeline
+import LeanNbadet.Determinize.MergeTheory
+import LeanNbadet.Determinize.Normalize
+import LeanNbadet.Determinize.PruneFacts
 import LeanNbadet.Determinize.MacroState
 
 /-!
@@ -177,5 +180,110 @@ lemma rankShift_lt_length {ranks : List ℕ} {r : ℕ} (hr : r ∈ ranks) :
         rw [rankShift] at this
         simp only [List.length_cons]
         omega
+
+/-! ### Rank/set provenance through `prune` and `merge`
+
+These let us transfer the joint invariants of the modular macrostate (ranks
+globally distinct, sets inside their tuple's responsibility) through the
+per-tuple pipeline. -/
+
+/-- Every rank emitted by `pruneWalk` comes from the accumulator, the held
+    entry, the trailing ranks, or the input slice. -/
+lemma pruneWalk_ranks_subset (ps : PreSlice Q)
+    (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (pruneWalk ps held trailing acc).sliceRev.map (·.r) ⊆
+      acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++ (trailing ++ ps.map (·.r))) := by
+  have hminD : ∀ (x : ℕ) (xs : List ℕ), (x :: xs).minD x ∈ x :: xs :=
+    fun x xs => minD_mem_of_ne_nil (by simp)
+  induction ps generalizing held trailing acc with
+  | nil =>
+    cases held with
+    | none =>
+      intro r hr
+      simp only [pruneWalk, Option.toList_none, List.map_nil] at hr ⊢
+      grind
+    | some e =>
+      intro r hr
+      simp only [pruneWalk, Option.toList_some, List.map_cons, List.map_nil] at hr ⊢
+      have hm := hminD e.r trailing
+      grind
+  | cons e rest ih =>
+    by_cases hne : e.s.Nonempty
+    · cases held with
+      | none =>
+        intro r hr
+        simp only [pruneWalk, if_pos hne] at hr
+        have hrec := ih (some e) [] { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } hr
+        grind
+      | some h =>
+        intro r hr
+        simp only [pruneWalk, if_pos hne] at hr
+        have hrec := ih (some e) []
+          { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
+                     imgAlphaHat := e.r :: acc.imgAlphaHat } hr
+        have hm := hminD h.r trailing
+        grind
+    · intro r hr
+      simp only [pruneWalk, if_neg hne] at hr
+      have hrec := ih held (e.r :: trailing)
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := e.r :: acc.imgAlphaHat } hr
+      grind
+
+/-- **Ranks of a pruned slice come from its input.** -/
+lemma prune_slice_ranks_subset (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    ∀ r ∈ (prune ps).slice.map (·.r), r ∈ ps.map (·.r) := by
+  intro r hr
+  have hr' : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.map (·.r) := by
+    simpa [prune] using hr
+  have h : r ∈ ([] : List ℕ) ++ ((none : Option (PreEntry Q)).toList.map (·.r)
+      ++ (([] : List ℕ) ++ ps.map (·.r))) :=
+    pruneWalk_ranks_subset ps none [] ⟨[], [], []⟩ hr'
+  simpa using h
+
+/-- **Ranks of a merged slice come from its input** (each group rank is a
+    member rank). -/
+lemma mergeSlice_ranks_subset {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    ∀ r ∈ (mergeSlice ps σ).map (·.r), r ∈ ps.map (·.r) := by
+  intro r hr
+  rw [mergeSlice_eq, List.map_ofFn] at hr
+  rw [List.mem_ofFn] at hr
+  obtain ⟨j, hj⟩ := hr
+  change (mergedEntry ps σ j).r = r at hj
+  obtain ⟨i, _, hri⟩ := mergedEntry_rank_mem σ j
+  rw [← hj, hri]
+  exact List.mem_map.mpr ⟨ps.get i, List.get_mem ps i, rfl⟩
+
+/-- **Sets of a pruned slice come from its input.** -/
+lemma prune_slice_entry_s_subset (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (j : Fin (prune ps).slice.length) :
+    ((prune ps).slice.get j).s ⊆ ⋃ i : Fin ps.length, (ps.get i).s := by
+  have hmem : ((prune ps).slice.get j).s ∈ (prune ps).slice.map (·.s) :=
+    List.mem_map.mpr ⟨(prune ps).slice.get j, List.get_mem _ _, rfl⟩
+  rw [prune_slice_map_s_eq_filter_nonempty ps (dec := dec)] at hmem
+  obtain ⟨e', he', hse⟩ := List.mem_map.mp hmem
+  rw [List.mem_filter] at he'
+  obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp he'.1
+  intro q hq
+  exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, by simpa [List.get_eq_getElem, hget, hse] using hq⟩
+
+/-- **Sets of a merged slice come from its input** (each group is a union). -/
+lemma mergeSlice_entry_s_subset {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (j : Fin (mergeSlice ps σ).length) :
+    ((mergeSlice ps σ).get j).s ⊆ ⋃ i : Fin ps.length, (ps.get i).s := by
+  have hj : j.1 < σ.grpMax + 1 := Nat.lt_of_lt_of_eq j.2 (mergeSlice_length σ)
+  have hget : (mergeSlice ps σ).get j = mergedEntry ps σ ⟨j.1, hj⟩ := by
+    rw [List.get_eq_getElem]
+    exact mergeSlice_getElem σ ⟨j.1, hj⟩ j.2
+  rw [hget]
+  intro q hq
+  simp only [mergedEntry, Set.mem_iUnion] at hq
+  obtain ⟨i, hi⟩ := hq
+  by_cases hg : σ.grp i = (j.1 : ℕ)
+  · exact Set.mem_iUnion.mpr ⟨i, by simpa [hg] using hi⟩
+  · exact absurd hi (by simp [hg])
 
 end LeanNbadet.Determinize
