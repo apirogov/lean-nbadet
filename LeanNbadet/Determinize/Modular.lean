@@ -318,6 +318,49 @@ lemma pointwise_ne_of_nodup {l : List ℕ} (h : l.Nodup) (a b : ℕ)
   · exact (List.pairwise_iff_getElem.mp hpw a b ha hb hlt) heq
   · exact (List.pairwise_iff_getElem.mp hpw b a hb ha hgt) heq.symm
 
+/-- Filter of a map: `(ps.map (·.r)).filter p = (ps.filter (p ·.r)).map (·.r)`. -/
+lemma map_filter_map (p : ℕ → Bool) (ps : PreSlice Q) :
+    (ps.map (·.r)).filter p = (ps.filter (fun e => p e.r)).map (·.r) := by
+  induction ps with
+  | nil => simp
+  | cons e rest ih =>
+    by_cases h : p e.r = true
+    · rw [List.map_cons,
+        List.filter_cons_of_pos (p := p) (a := e.r) (l := rest.map (·.r)) h,
+        List.filter_cons_of_pos (p := fun e' => p e'.r) (a := e) (l := rest) h,
+        List.map_cons, ih]
+    · have h' : p e.r = false := by simpa using h
+      rw [List.map_cons,
+        List.filter_cons_of_neg (p := p) (a := e.r) (l := rest.map (·.r)) (by simp [h']),
+        List.filter_cons_of_neg (p := fun e' => p e'.r) (a := e) (l := rest) (by simp [h']),
+        ih]
+
+/-- **`rankShift` is `normalize`'s rank on distinct ranks.** -/
+lemma rankShift_map_eq_normalize (ps : PreSlice Q) (hnodup : (ps.map (·.r)).Nodup)
+    (i : ℕ) (hi : i < ps.length) :
+    rankShift (ps.map (·.r)) (ps[i]'hi).r
+      = ((normalize ps)[i]'(by rw [normalize_length]; exact hi)).r := by
+  have hzero : ((ps.take i).filter (fun e' => e'.r = (ps[i]'hi).r)).length = 0 := by
+    rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+    intro e' he' hcon
+    obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he'
+    have hlen : (ps.take i).length ≤ i := by
+      rw [List.length_take]; exact Nat.min_le_left _ _
+    have hjlt : j < i := by omega
+    rw [List.getElem_take] at hje
+    have hne := pointwise_ne_of_nodup hnodup j i
+      (by rw [List.length_map]; omega) (by rw [List.length_map]; exact hi) (by omega)
+    apply hne
+    rw [List.getElem_map, List.getElem_map, hje]
+    exact of_decide_eq_true hcon
+  rw [rankShift]
+  unfold normalize
+  rw [List.getElem_mapIdx,
+    show ((ps.map (·.r)).filter (fun x => decide (x < (ps[i]'hi).r))).length
+      = ((ps.filter (fun e => decide (e.r < (ps[i]'hi).r))).map (·.r)).length
+      from congrArg List.length (map_filter_map _ ps),
+    List.length_map, hzero, Nat.add_zero]
+
 /-- The pre-slice entries are pairwise disjoint when the component's sets are. -/
 lemma toPreSlice_pairwise_disjoint (c : MComponent Q poolSize) :
     c.toPreSlice.Pairwise (fun a b => Disjoint a.s b.s) := by
@@ -1262,6 +1305,120 @@ lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol
   · rw [Nat.sInf_def hne, Nat.le_find_iff hne]
     intro m hm hmS
     exact absurd (hbound m hmS) (Nat.not_le_of_lt hm)
+
+/-- Strategy specs agree when the slice, rank and green arguments agree
+    (the positivity proofs are proof-irrelevant). -/
+lemma choose_mergeSlice_congr (σs : MergeStrategy Q)
+    {ps₁ ps₂ : PreSlice Q} {k₁ k₂ : ℕ} {g₁ g₂ : Set ℕ}
+    (h : ps₁ = ps₂) (hk : k₁ = k₂) (hg : g₁ = g₂)
+    (h₁ : 0 < ps₁.length) (h₂ : 0 < ps₂.length) :
+    mergeSlice ps₁ (σs.choose ps₁ k₁ g₁ h₁) = mergeSlice ps₂ (σs.choose ps₂ k₂ g₂ h₂) := by
+  subst h; subst hk; subst hg
+  rfl
+
+/-- **The single setup's merged slice is the base merge** (at the base's
+    dominating rank and green set, hence the same strategy spec as
+    `transSliceM`), provided the base transition has a genuine event. -/
+theorem single_mergedSlices (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (σs : MergeStrategy Q)
+    (hne : 0 < (prune (LeanNbadet.Determinize.step nba c x)).slice.length)
+    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      < 2 * Fintype.card Q + 1) :
+    mergedSlices nba (MacroState.single poolSize c) x dec σs 0
+      = mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
+          (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
+            (prune (LeanNbadet.Determinize.step nba c x)).domRank
+            (prune (LeanNbadet.Determinize.step nba c x)).green hne) := by
+  have hslice := (single_mPruneOf_slice_green nba c x (dec := dec)).1
+  have hgreen := single_mGreen nba c x (dec := dec)
+  have hk := single_mK nba c x (dec := dec) hnd
+  have hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length := by
+    rw [hslice]; exact hne
+  rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec σs 0 hm]
+  exact choose_mergeSlice_congr σs hslice hk hgreen hm hne
+
+/-- The concatenated ranks of the single setup are the tuple's rank list. -/
+lemma allRanks_single (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] (σs : MergeStrategy Q) :
+    allRanks nba (MacroState.single poolSize c) x dec σs
+      = (mergedSlices nba (MacroState.single poolSize c) x dec σs 0).map (·.r) := by
+  unfold allRanks
+  change (List.ofFn fun i : Fin 1 =>
+      List.map (fun x => x.r) (mergedSlices nba (MacroState.single poolSize c) x dec σs i)).flatten
+    = List.map (fun x => x.r) (mergedSlices nba (MacroState.single poolSize c) x dec σs 0)
+  rw [List.ofFn_succ']
+  simp only [List.ofFn_zero, List.concat_eq_append, List.nil_append, List.flatten_cons,
+    List.flatten_nil, List.append_nil]
+  congr 1
+
+/-- **The successor component's list is the globally reranked merged slice**:
+    `finalComp` is exactly `normalize` applied to the merged slice (on distinct
+    ranks the order-preserving rerank `rankShift` is `normalize`'s rank). -/
+theorem single_finalComp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (σs : MergeStrategy Q) :
+    (finalComp nba (MacroState.single poolSize c) x dec σs 0).toPreSlice
+      = normalize (mergedSlices nba (MacroState.single poolSize c) x dec σs 0) := by
+  apply List.ext_getElem
+  · rw [MComponent.toPreSlice_length, MacroState.finalComp, normalize_length]
+  · intro n h1 h2
+    have hn : n < (mergedSlices nba (MacroState.single poolSize c) x dec σs 0).length := by
+      simpa [MComponent.toPreSlice_length, MacroState.finalComp] using h1
+    have hnodup := mergedSlices_ranks_nodup nba (MacroState.single poolSize c) x dec σs 0
+    have hrank := rankShift_map_eq_normalize
+      (mergedSlices nba (MacroState.single poolSize c) x dec σs 0) hnodup n hn
+    have hlhs : ((finalComp nba (MacroState.single poolSize c) x dec σs 0).toPreSlice)[n]'h1 =
+        (⟨((mergedSlices nba (MacroState.single poolSize c) x dec σs 0)[n]'hn).s,
+          rankShift (allRanks nba (MacroState.single poolSize c) x dec σs)
+            ((mergedSlices nba (MacroState.single poolSize c) x dec σs 0)[n]'hn).r⟩ :
+          PreEntry Q) := by
+      rw [toPreSlice_getElem]
+      rfl
+    rw [hlhs, allRanks_single, hrank, ← normalize_get_s _ _ hn]
+
+/-- **The single-setup successor is the base pipeline on the same tuple**: its
+    list is the base `normalize ∘ mergeSlice ∘ prune ∘ step` (the `transSliceM`
+    output), in the genuine-event regime. -/
+theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (σs : MergeStrategy Q)
+    (hne : 0 < (prune (LeanNbadet.Determinize.step nba c x)).slice.length)
+    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      < 2 * Fintype.card Q + 1) :
+    (finalComp nba (MacroState.single poolSize c) x dec σs 0).toPreSlice
+      = normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
+          (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
+            (prune (LeanNbadet.Determinize.step nba c x)).domRank
+            (prune (LeanNbadet.Determinize.step nba c x)).green hne)) := by
+  rw [single_finalComp_toPreSlice, single_mergedSlices nba c x σs hne hnd]
+
+/-- **The single-setup priority has the base priority's parity** (the
+    acceptance-relevant statement): both are even exactly when the base
+    dominating rank is green. -/
+theorem single_mPrio_even_iff (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      < 2 * Fintype.card Q + 1) :
+    Even (mPrio nba (MacroState.single poolSize c) x dec)
+      ↔ (prune (LeanNbadet.Determinize.step nba c x)).domRank
+          ∈ (prune (LeanNbadet.Determinize.step nba c x)).green := by
+  have hk := single_mK nba c x (dec := dec) hnd
+  have hgreen := single_mGreen nba c x (dec := dec)
+  have heven : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
+  have hodd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
+    intro n hn
+    obtain ⟨m, hm⟩ := hn
+    have : max 1 n ≥ 1 := Nat.le_max_left 1 n
+    omega
+  unfold mPrio
+  rw [hk, hgreen]
+  by_cases hg : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      ∈ (prune (LeanNbadet.Determinize.step nba c x)).green
+  · rw [if_pos hg]
+    exact ⟨fun _ => hg, fun _ => heven _⟩
+  · rw [if_neg hg]
+    exact ⟨fun he => absurd he (hodd _), fun h => absurd h hg⟩
 
 end SingleBridge
 

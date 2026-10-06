@@ -114,21 +114,22 @@ results.
     `MacroState.mStep : MacroState → StepState` (per-tuple `MComponent.step`
     at its offset + `nba.setImage s.buffer x`), all `StepState` invariants
     proven.  Allocation choice documented in `DEVIATIONS.md`.
-  - *M3c (near done):* `Modular.lean` has the per-tuple list layer
-    (`toPreSlice`, `mPrune`), the rank-shift global normalize library
-    (opt:250–251), the rank/set provenance lemmas, and the full modular
-    transition: `mReloc`, `mPruneOf`, `mGreen`/`mRed`/`mEvents`/`mK`,
-    `mergedSlices`, `allRanks`/`mPool`, `finalComp`, `mTransition` (all
-    `MacroState` invariants proven) and the global priority `mPrio`
-    (opt:241–244).  The `MacroState.single` bridge is in progress: the modular
-    `step`/`relocate` list equals the base `step` plus one trailing empty set
-    (rank `poolSize+arity`), and `prune` of that list keeps the slice and
-    green signal, adds only the fresh rank to `red`, and keeps `domRank`
-    whenever the base transition had a genuine event (`domRank < 2|Q|+1`;
-    the `A = ∅` corner is documented in `DEVIATIONS.md` — both regimes emit an
-    odd priority above every genuine rank).  So `single_mPruneOf_*`,
-    `single_mGreen`, `single_mRed` and `single_mK` are proven; remaining:
-    merge/normalize equality and packaging, then M4 and M5 correctness.
+  - *M3c (done):* `Modular.lean` has the per-tuple list layer (`toPreSlice`,
+    `mPrune`), the rank-shift global normalize library (opt:250–251), the
+    rank/set provenance lemmas, and the full modular transition: `mReloc`,
+    `mPruneOf`, `mGreen`/`mRed`/`mEvents`/`mK`, `mergedSlices`, `allRanks`/
+    `mPool`, `finalComp`, `mTransition` (all `MacroState` invariants proven)
+    and the global priority `mPrio` (opt:241–244).  The `MacroState.single`
+    bridge is complete in the genuine-event regime: the modular
+    `step`/`relocate` list is the base `step` plus one trailing empty set,
+    `prune` keeps the slice and green signal (adding only the fresh rank to
+    `red`), and `single_mPruneOf_*`, `single_mGreen`/`single_mRed`,
+    `single_mK`, `single_mergedSlices`, `single_finalComp_toPreSlice_base`
+    and the parity bridge `single_mPrio_even_iff` relate the single-tuple
+    modular transition to `transSliceM`/`macroTransition`.  The `A = ∅`
+    corner (relocate's empty set vs the base sentinel) is documented in
+    `DEVIATIONS.md`; both regimes emit an odd priority above every genuine
+    rank, so acceptance is unaffected.
 - **M4 — global signals and priority.**  `G = ⋃ G_i`, `R = ⋃ R_i`,
   `k = min (G ∪ R)`, parity priority; bridge to the per-tuple signals.
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final
