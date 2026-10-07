@@ -1,7 +1,11 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.Component
-import LeanNbadet.Determinize.Correctness.ProfileTheory
-import Mathlib.Data.List.TakeWhile
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Correctness.ProfileTheory
+public import Mathlib.Data.List.TakeWhile
+
+@[expose] public section
 
 /-!
 # Rank-tree theory: parent structure and rank profiles of components

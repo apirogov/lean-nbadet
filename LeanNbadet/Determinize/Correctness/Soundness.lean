@@ -1,9 +1,13 @@
-import LeanNbadet.Determinize.Correctness.Soundness.Basic
-import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
-import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
-import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
-import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
-import LeanNbadet.Determinize.Correctness.Soundness.Main
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.Basic
+public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
+public import LeanNbadet.Determinize.Correctness.Soundness.Main
+
+@[expose] public section
 
 /-!
 # Soundness (aggregator)

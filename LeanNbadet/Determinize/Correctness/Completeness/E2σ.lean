@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E2
-import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+
+@[expose] public section
 
 /-!
 # completeness E2 — the σ-general interval layer

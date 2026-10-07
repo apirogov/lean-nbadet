@@ -1,12 +1,16 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.MergeTheory
-import LeanNbadet.Determinize.Normalize
-import LeanNbadet.Determinize.PruneFacts
-import LeanNbadet.Determinize.ComponentOf
-import LeanNbadet.Determinize.Exec
-import LeanNbadet.Determinize.Correctness.Packaging
-import LeanNbadet.Determinize.Correctness.Completeness.Main
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.ComponentOf
+public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Determinize.Correctness.Completeness.Main
+
+@[expose] public section
 
 /-!
 # Thesis example: concrete transition trace (concrete_example_det.tex)

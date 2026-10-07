@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Exec
-import Mathlib.Data.Fintype.BigOperators
+module
+
+public import LeanNbadet.Determinize.Exec
+public import Mathlib.Data.Fintype.BigOperators
+
+@[expose] public section
 
 /-!
 # State-count bound for valid slices

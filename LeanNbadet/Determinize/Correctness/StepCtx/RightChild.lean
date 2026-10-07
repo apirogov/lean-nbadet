@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
+module
+
+public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
+
+@[expose] public section
 
 /-!
 # The σ right-child step

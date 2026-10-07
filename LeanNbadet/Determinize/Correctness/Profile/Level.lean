@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Profile.Boundaries
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
+
+@[expose] public section
 
 /-!
 # Profile theory: the level-passing lemma (room-bound analysis)

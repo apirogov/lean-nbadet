@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.StepCtx.Seam
+module
+
+public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
+
+@[expose] public section
 
 /-!
 # σ boundary facts

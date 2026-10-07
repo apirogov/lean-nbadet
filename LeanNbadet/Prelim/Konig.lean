@@ -1,5 +1,9 @@
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Data.Finset.Lattice.Fold
+module
+
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Finset.Lattice.Fold
+
+@[expose] public section
 
 /-!
 # König's lemma (finite-set form) — shared by split-tree (⟸) and Phase 5

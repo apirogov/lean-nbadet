@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Prune.Survivors
+module
+
+public import LeanNbadet.Determinize.Prune.Survivors
+
+@[expose] public section
 
 /-!
 # `prune` preserves the order of surviving entries

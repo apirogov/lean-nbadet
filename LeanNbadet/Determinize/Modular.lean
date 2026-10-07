@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Modular.State
-import LeanNbadet.Determinize.Modular.Transition
-import LeanNbadet.Determinize.Modular.Dpa
+module
+
+public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Dpa
+
+@[expose] public section
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)

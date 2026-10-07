@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E3
-import LeanNbadet.Determinize.Correctness.Completeness.E3σ
-import LeanNbadet.Determinize.StateCount
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E3
+public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
+public import LeanNbadet.Determinize.StateCount
+
+@[expose] public section
 
 /-!
 # completeness — main theorems (`lem:dpa_to_nba`, det:1536–1953)

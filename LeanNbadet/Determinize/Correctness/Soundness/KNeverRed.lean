@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
+
+@[expose] public section
 
 /-!
 # Soundness step 4: `k` is never red (det:1518–1532)

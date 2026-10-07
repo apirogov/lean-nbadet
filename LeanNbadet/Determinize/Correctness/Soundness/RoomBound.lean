@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+
+@[expose] public section
 
 /-!
 # Soundness step 3: the room bound (det:1508–1516)

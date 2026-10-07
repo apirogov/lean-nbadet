@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.MergeTheory
-import Cslib.Computability.Automata.NA.Basic
+module
+
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import Cslib.Computability.Automata.NA.Basic
+
+@[expose] public section
 
 /-!
 # Tree-preserving `normalize` (det:434–443)

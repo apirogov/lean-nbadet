@@ -1,11 +1,15 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E0
-import LeanNbadet.Determinize.Correctness.Completeness.E1
-import LeanNbadet.Determinize.Correctness.Completeness.E2
-import LeanNbadet.Determinize.Correctness.Completeness.E2σ
-import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
-import LeanNbadet.Determinize.Correctness.Completeness.E3
-import LeanNbadet.Determinize.Correctness.Completeness.E3σ
-import LeanNbadet.Determinize.Correctness.Completeness.Main
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E0
+public import LeanNbadet.Determinize.Correctness.Completeness.E1
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
+public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+public import LeanNbadet.Determinize.Correctness.Completeness.E3
+public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
+public import LeanNbadet.Determinize.Correctness.Completeness.Main
+
+@[expose] public section
 
 /-!
 # completeness (aggregator)

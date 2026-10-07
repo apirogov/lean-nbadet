@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E1
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E1
+
+@[expose] public section
 
 /-!
 # completeness E2 — `good(i)`, the interval argument and the regime

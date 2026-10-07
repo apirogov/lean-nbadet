@@ -1,5 +1,9 @@
-import Cslib.Computability.Automata.NA.Basic
-import Mathlib.Data.List.TakeWhile
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import Mathlib.Data.List.TakeWhile
+
+@[expose] public section
 
 /-!
 # Profile theory: the k-cut (det:1397–1398)

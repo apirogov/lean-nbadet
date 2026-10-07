@@ -1,19 +1,23 @@
-import LeanNbadet.Automata.Dpa
-import LeanNbadet.Prelim.ReducedSplitTree
-import LeanNbadet.Determinize.Component
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.MergeTheory
-import LeanNbadet.Determinize.Normalize
-import LeanNbadet.Determinize.PruneFacts
-import LeanNbadet.Determinize.ComponentOf
-import LeanNbadet.Determinize.Exec
-import LeanNbadet.Determinize.Examples
-import LeanNbadet.Determinize.StateCount
-import LeanNbadet.Determinize.Modular
-import LeanNbadet.Determinize.Correctness.Hpsi
-import LeanNbadet.Determinize.Correctness.Soundness
-import LeanNbadet.Determinize.Correctness.Packaging
-import LeanNbadet.Determinize.Correctness.Completeness
+module
+
+public import LeanNbadet.Automata.Dpa
+public import LeanNbadet.Prelim.ReducedSplitTree
+public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.ComponentOf
+public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.Examples
+public import LeanNbadet.Determinize.StateCount
+public import LeanNbadet.Determinize.Modular
+public import LeanNbadet.Determinize.Correctness.Hpsi
+public import LeanNbadet.Determinize.Correctness.Soundness
+public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Determinize.Correctness.Completeness
+
+@[expose] public section
 
 /-!
 # LeanNbadet — NBA → DPA determinization (Pirogov's thesis)

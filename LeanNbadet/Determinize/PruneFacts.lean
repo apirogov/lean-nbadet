@@ -1,8 +1,12 @@
-import LeanNbadet.Determinize.Prune.Invariants
-import LeanNbadet.Determinize.Prune.Preservation
-import LeanNbadet.Determinize.Prune.Survivors
-import LeanNbadet.Determinize.Prune.Order
-import LeanNbadet.Determinize.Prune.Absorption
+module
+
+public import LeanNbadet.Determinize.Prune.Invariants
+public import LeanNbadet.Determinize.Prune.Preservation
+public import LeanNbadet.Determinize.Prune.Survivors
+public import LeanNbadet.Determinize.Prune.Order
+public import LeanNbadet.Determinize.Prune.Absorption
+
+@[expose] public section
 
 /-!
 # Prune facts (aggregator)

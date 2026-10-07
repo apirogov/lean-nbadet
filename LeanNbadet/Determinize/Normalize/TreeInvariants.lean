@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Normalize.Ranks
+module
+
+public import LeanNbadet.Determinize.Normalize.Ranks
+
+@[expose] public section
 
 /-!
 # `pruneWalk` and `step` invariants

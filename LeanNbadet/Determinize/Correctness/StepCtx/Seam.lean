@@ -1,13 +1,17 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.Component
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.MergeTheory
-import LeanNbadet.Determinize.Normalize
-import LeanNbadet.Determinize.PruneFacts
-import LeanNbadet.Determinize.ComponentOf
-import LeanNbadet.Determinize.Correctness.ProfileTheory
-import LeanNbadet.Determinize.Correctness.RankTree
-import LeanNbadet.Determinize.Correctness.Hpsi
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.ComponentOf
+public import LeanNbadet.Determinize.Correctness.ProfileTheory
+public import LeanNbadet.Determinize.Correctness.RankTree
+public import LeanNbadet.Determinize.Correctness.Hpsi
+
+@[expose] public section
 
 /-!
 # The seam-context bundle (M4.4c B-phase)

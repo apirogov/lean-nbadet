@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E2σ
-import LeanNbadet.Determinize.Correctness.Completeness.E3
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
+public import LeanNbadet.Determinize.Correctness.Completeness.E3
+
+@[expose] public section
 
 /-!
 # completeness E3 — the σ-general König/goodpieces finale (in progress)

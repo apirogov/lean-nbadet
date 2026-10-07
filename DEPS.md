@@ -12,8 +12,8 @@ The build is pinned; the exact versions are tracked in git:
 **Status (2026-10-07): migrated and green.**  The migration from
 (Lean `v4.31.0-rc2`, cslib `87c249d`, mathlib `73b2611`) to the pins above
 (– a 4-release toolchain jump and ~196 cslib commits) was validated in a
-scratch clone first and then adopted here.  Full build: 1837 jobs,
-0 errors, 0 warnings.
+scratch clone first and then adopted here, including **full adoption of the
+module system**.  Full build: 1838 jobs, 0 errors, 0 warnings.
 
 ## What the migration changed
 
@@ -27,14 +27,18 @@ scratch clone first and then adopted here.  Full build: 1837 jobs,
   `Correctness/Soundness/ProfileMono` (`List.get`/`getElem` are definitionally
   equal at default transparency, so `exact` suffices).
 - Style: `haveI` → `have` (3 sites), two unused `simp` arguments removed.
-- **Module system:** our library files remain *legacy (non-`module`) files*
-  importing module-system packages (mathlib/cslib).  `[[lean_lib]]
-  allowNonModules = true` in `lakefile.toml` is Lake's documented opt-out
-  from the "consider adding `module`" import warning.  Adopting the module
-  system is all-or-nothing (a `module` file cannot import a non-`module`
-  file) and requires `@[expose] public section` for definitional unfolding
-  across modules; it was tested and abandoned as not worth the churn for
-  this proven codebase.
+- **Module system: adopted.**  All library files are `module` files using
+  `public import` (preserves the old transitive-import behavior) and
+  `@[expose] public section` (preserves definitional unfolding across
+  modules).  The library declares `globs = ["LeanNbadet", "LeanNbadet.+"]`
+  so every module is a build target (the root no longer imports everything,
+  because of the one non-`module` leaf below).  The single exception is
+  `Determinize/ExecDemo.lean`, a deliberately non-`module` *leaf* holding
+  the `#eval` demos: a `module` file cannot import a non-`module` file, but
+  the reverse is fine, and the classic interpreter keeps `#eval` working
+  without native precompilation (`precompileImports` would otherwise be
+  needed, at the cost of a one-time native build of mathlib).  No
+  `allowNonModules` opt-out is needed.
 
 ## Reverting
 

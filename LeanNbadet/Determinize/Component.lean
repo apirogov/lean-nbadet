@@ -1,6 +1,10 @@
-import Cslib.Computability.Automata.DA.Basic
-import Cslib.Computability.Automata.NA.Basic
-import Mathlib.Logic.Equiv.Fin.Basic
+module
+
+public import Cslib.Computability.Automata.DA.Basic
+public import Cslib.Computability.Automata.NA.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
+
+@[expose] public section
 
 /-!
 # Ranked slices (`Component`, thesis det:194–211)

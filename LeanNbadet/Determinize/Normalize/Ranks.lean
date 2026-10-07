@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Normalize.Defs
+module
+
+public import LeanNbadet.Determinize.Normalize.Defs
+
+@[expose] public section
 
 /-!
 # Dense-rank arithmetic of `normalize`

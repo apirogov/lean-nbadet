@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Profile.Kcut
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Kcut
+
+@[expose] public section
 
 /-!
 # Profile theory: the "better-than" ordering (det:1357–1363)

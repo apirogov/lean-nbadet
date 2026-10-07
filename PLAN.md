@@ -11,7 +11,7 @@ are preserved in git history.  Workflow rules are in `AGENTS.md`.
 
 ## Current state
 
-`lake build` (root target) is green: **1837 jobs, 0 errors, 0 sorries,
+`lake build` (root target) is green: **1838 jobs, 0 errors, 0 sorries,
 0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`, cslib `e806c8e`,
 mathlib `9a6fbe02` since the 2026-10-07 dependency migration; see
 `DEPS.md`).  Every theorem — deliverable, example and
@@ -263,6 +263,7 @@ lean-nbadet/
         ├── ComponentOf.lean           # component view, transSliceM, priority bound
         ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
         ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G
+        ├── ExecDemo.lean              # non-module leaf: `#eval` demos
         ├── Examples.lean              # thesis trace + fig:concreteex/e2e machine checks
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut,Order,Monotone,Measure,Boundaries,Level}

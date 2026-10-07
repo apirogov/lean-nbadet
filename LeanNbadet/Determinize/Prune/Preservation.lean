@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Prune.Invariants
+module
+
+public import LeanNbadet.Determinize.Prune.Invariants
+
+@[expose] public section
 
 /-!
 # Prune preservation: union, low ranks, and quiet ranks

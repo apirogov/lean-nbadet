@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E2
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
+
+@[expose] public section
 
 /-!
 # completeness E2 — the transition spec and next-component connections

@@ -1,5 +1,9 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Determinize.Component
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Determinize.Component
+
+@[expose] public section
 
 /-!
 # Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)

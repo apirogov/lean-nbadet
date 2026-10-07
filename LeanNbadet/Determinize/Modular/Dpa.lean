@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Modular.Transition
-import LeanNbadet.Automata.Dpa
+module
+
+public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Automata.Dpa
+
+@[expose] public section
 
 /-!
 # Packaging the modular construction as a DPA (M4, opt:160–252)

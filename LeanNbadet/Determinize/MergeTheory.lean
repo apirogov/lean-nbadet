@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Pipeline
-import Cslib.Computability.Automata.NA.Basic
+module
+
+public import LeanNbadet.Determinize.Pipeline
+public import Cslib.Computability.Automata.NA.Basic
+
+@[expose] public section
 
 /-!
 # The general merge (det:1092–1255): `MergeSpec`, `mergedEntry`/`mergeSlice`,

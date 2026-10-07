@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+
+@[expose] public section
 
 /-!
 # completeness E3 — the run-DAG witness and `lem:goodpieces`

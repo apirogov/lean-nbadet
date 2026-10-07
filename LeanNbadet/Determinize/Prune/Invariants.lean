@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.Normalize
-import Cslib.Computability.Automata.NA.Basic
+module
+
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.Normalize
+public import Cslib.Computability.Automata.NA.Basic
+
+@[expose] public section
 
 /-!
 # Prune invariants: survival, green/red, and rank origin

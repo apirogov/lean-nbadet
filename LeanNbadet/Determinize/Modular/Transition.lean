@@ -1,8 +1,12 @@
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.MergeTheory
-import LeanNbadet.Determinize.Normalize
-import LeanNbadet.Determinize.PruneFacts
-import LeanNbadet.Determinize.Modular.State
+module
+
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.Modular.State
+
+@[expose] public section
 
 /-!
 # Modular transition layer (thesis `optimizations.tex` §1)

@@ -1,8 +1,12 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Automata.Dpa
-import LeanNbadet.Determinize.Normalize
-import LeanNbadet.Determinize.PruneFacts
-import LeanNbadet.Determinize.ComponentOf
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Automata.Dpa
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.ComponentOf
+
+@[expose] public section
 
 /-!
 # Executable mirror of the construction pipeline
@@ -212,17 +216,12 @@ def exInit : EComponent (Fin 6) 6 :=
       | 3 => 5 | 4 => 3 | 5 => 0 }
 
 -- Print the step slice (mirror of the thesis's pre-slice table).
-#eval (stepE exδ exF exInit ()).map (fun e => (e.s, e.r))
 
 -- Print the pruned slice and the signals (thesis: k = 2, priority = 4).
-#eval let pr := pruneE (stepE exδ exF exInit ())
-      (pr.slice.map (fun e => (e.s, e.r)), pr.green, pr.red, pr.domRank, pr.priority)
 
 -- Print the normalized component slot sets and dense ranks.
-#eval (transitionE exδ exF exInit ()).1.map (fun e => (e.s, e.r))
 
 -- Print the emitted priority of the example transition.
-#eval (transitionE exδ exF exInit ()).2
 
 /-! ## Machine-checked validation on the thesis example
 
@@ -911,8 +910,6 @@ def exInitSlice : ESlice (Fin 6) :=
   [⟨{2}, 2⟩, ⟨{3}, 4⟩, ⟨{1}, 1⟩, ⟨{5}, 5⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩]
 
 -- Run the example four transitions deep (word `x x x x`).
-#eval (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map
-  (fun r => (r.1.map (fun e => (e.s, e.r)), r.2))
 
 /-- The priority sequence of the example over four `x`-steps. -/
 theorem ex_run :
@@ -1163,13 +1160,8 @@ def exNBA : NA.Buchi (Fin 6) Unit where
   accept := {2, 3, 5}
 
 -- The example's DPA transition and priority agree with the executable mirror.
-#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
-    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
-    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
-    ⟨exInitSlice, by decide⟩ ())
 
 -- Reachable states of the example after `n` steps (it stabilizes at 2).
-#eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card
 
 
 /-! ## The generic transition, the executable max-collapse and strategies -/

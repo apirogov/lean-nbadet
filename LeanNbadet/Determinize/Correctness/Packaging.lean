@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Exec
-import LeanNbadet.Determinize.Correctness.Soundness
+module
+
+public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.Correctness.Soundness
+
+@[expose] public section
 
 /-!
 # The executable DPA is language-correct

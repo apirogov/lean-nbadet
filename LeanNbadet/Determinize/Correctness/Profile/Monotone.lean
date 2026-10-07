@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Profile.Order
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Order
+
+@[expose] public section
 
 /-!
 # Profile theory: k-cut monotonicity and append laws

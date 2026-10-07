@@ -1,0 +1,40 @@
+import LeanNbadet.Determinize.Exec
+
+/-!
+# Executable `#eval` demos (deliberately a non-`module` leaf)
+
+These prints are demos; the machine-checked statements live in `Exec` and
+`Examples`.  This file is a non-`module` leaf on purpose: it may import
+module-system files (the rest of the library is module-based), just not the
+other way around, and the classic interpreter keeps `#eval` working without
+native precompilation.  The module system's one-way restriction is why the
+demos cannot stay in `Exec.lean` itself.
+-/
+
+open LeanNbadet.Determinize.Exec
+
+-- Print the step slice (mirror of the thesis's pre-slice table).
+#eval (stepE exδ exF exInit ()).map (fun e => (e.s, e.r))
+
+-- Print the pruned slice and the signals (thesis: k = 2, priority = 4).
+#eval let pr := pruneE (stepE exδ exF exInit ())
+      (pr.slice.map (fun e => (e.s, e.r)), pr.green, pr.red, pr.domRank, pr.priority)
+
+-- Print the normalized component slot sets and dense ranks.
+#eval (transitionE exδ exF exInit ()).1.map (fun e => (e.s, e.r))
+
+-- Print the emitted priority of the example transition.
+#eval (transitionE exδ exF exInit ()).2
+
+-- Run the example four transitions deep (word `x x x x`).
+#eval (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map
+  (fun r => (r.1.map (fun e => (e.s, e.r)), r.2))
+
+-- The example's DPA transition and priority agree with the executable mirror.
+#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
+    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
+    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
+    ⟨exInitSlice, by decide⟩ ())
+
+-- Reachable states of the example after `n` steps (it stabilizes at 2).
+#eval (reach exδ exF ⟨exInitSlice, by decide⟩ 4).card

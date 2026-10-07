@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Normalize.Defs
-import LeanNbadet.Determinize.Normalize.Ranks
-import LeanNbadet.Determinize.Normalize.TreeInvariants
+module
+
+public import LeanNbadet.Determinize.Normalize.Defs
+public import LeanNbadet.Determinize.Normalize.Ranks
+public import LeanNbadet.Determinize.Normalize.TreeInvariants
+
+@[expose] public section
 
 /-!
 # `normalize` (aggregator)

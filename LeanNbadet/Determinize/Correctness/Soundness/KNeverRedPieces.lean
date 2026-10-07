@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+
+@[expose] public section
 
 /-!
 # Soundness step 4: k-never-red helper pieces (det:1518–1532)

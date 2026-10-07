@@ -1,5 +1,9 @@
-import Cslib.Computability.Automata.NA.Basic
-import LeanNbadet.Prelim.Konig
+module
+
+public import Cslib.Computability.Automata.NA.Basic
+public import LeanNbadet.Prelim.Konig
+
+@[expose] public section
 
 /-!
 # Reduced split-tree (thesis prelim:791–905, Kahler'08)

@@ -1,7 +1,11 @@
-import Cslib.Computability.Automata.DA.Basic
-import Cslib.Computability.Automata.NA.Basic
-import Mathlib.Logic.Equiv.Fin.Basic
-import LeanNbadet.Determinize.Component
+module
+
+public import Cslib.Computability.Automata.DA.Basic
+public import Cslib.Computability.Automata.NA.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import LeanNbadet.Determinize.Component
+
+@[expose] public section
 
 /-!
 # Macro-state data structures (thesis det:194–211, opt:160–168)

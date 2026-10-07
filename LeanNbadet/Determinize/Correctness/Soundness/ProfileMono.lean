@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Soundness.Basic
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.Basic
+
+@[expose] public section
 
 /-!
 # Soundness step 1/2: profile monotonicity and stabilization (det:1454–1506)

@@ -1,6 +1,10 @@
-import Cslib.Computability.Automata.DA.Basic
-import Cslib.Computability.Automata.DA.Buchi
-import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
+module
+
+public import Cslib.Computability.Automata.DA.Basic
+public import Cslib.Computability.Automata.DA.Buchi
+public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
+
+@[expose] public section
 
 /-!
 # Deterministic parity automaton (DPA) — the construction's output model

@@ -1,6 +1,10 @@
-import LeanNbadet.Determinize.Pipeline
-import LeanNbadet.Determinize.PruneFacts
-import Cslib.Computability.Automata.NA.Basic
+module
+
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.PruneFacts
+public import Cslib.Computability.Automata.NA.Basic
+
+@[expose] public section
 
 /-!
 # Closing the loop: `preSliceToComponent` (det:445), `msComponentTransition`,

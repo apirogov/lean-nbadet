@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Profile.Monotone
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Monotone
+
+@[expose] public section
 
 /-!
 # Profile theory: the `profileRank` well-founded measure

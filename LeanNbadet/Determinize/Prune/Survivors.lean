@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Prune.Preservation
+module
+
+public import LeanNbadet.Determinize.Prune.Preservation
+
+@[expose] public section
 
 /-!
 # Merge and survivor helpers

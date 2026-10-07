@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Profile.Measure
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Measure
+
+@[expose] public section
 
 /-!
 # Profile theory: boundary, append and transitivity laws

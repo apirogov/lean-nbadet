@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Completeness.E0
+module
+
+public import LeanNbadet.Determinize.Correctness.Completeness.E0
+
+@[expose] public section
 
 /-!
 # completeness E1 — the run-DAG (det:1557–1568)

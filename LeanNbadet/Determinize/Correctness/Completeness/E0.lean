@@ -1,5 +1,9 @@
-import LeanNbadet.Determinize.Correctness.Packaging
-import LeanNbadet.Prelim.Konig
+module
+
+public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Prelim.Konig
+
+@[expose] public section
 
 /-!
 # completeness E0 — witness extraction (def:dpanbadefs, det:1691–1707)

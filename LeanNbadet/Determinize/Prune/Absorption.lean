@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Prune.Order
+module
+
+public import LeanNbadet.Determinize.Prune.Order
+
+@[expose] public section
 
 /-!
 # Rank absorption

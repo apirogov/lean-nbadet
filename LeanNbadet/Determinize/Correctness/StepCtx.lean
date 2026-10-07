@@ -1,7 +1,11 @@
-import LeanNbadet.Determinize.Correctness.StepCtx.Seam
-import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
-import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
-import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
+module
+
+public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
+public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
+public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
+public import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
+
+@[expose] public section
 
 /-!
 # The seam context (aggregator)

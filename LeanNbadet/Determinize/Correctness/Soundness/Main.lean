@@ -1,4 +1,8 @@
-import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
+module
+
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
+
+@[expose] public section
 
 /-!
 # Soundness: room bound and main theorems (det:1508–1537)

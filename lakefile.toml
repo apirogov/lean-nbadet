@@ -2,12 +2,10 @@ name = "LeanNbadet"
 version = "0.1.0"
 defaultTargets = ["LeanNbadet"]
 
-# LeanNbadet library files are legacy (non-`module`) files importing
-# module-system packages (mathlib/cslib).  This is Lake's documented opt-out
-# from the "consider adding module" import warning; see DEPS.md.
 [[lean_lib]]
 name = "LeanNbadet"
-allowNonModules = true
+# Build every module (the root cannot import the non-`module` demo leaf).
+globs = ["LeanNbadet", "LeanNbadet.+"]
 
 # Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,
 # ωSequence — the foundation we build the NBA→DPA construction on.

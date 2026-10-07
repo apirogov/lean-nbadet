@@ -1,9 +1,13 @@
-import LeanNbadet.Determinize.Correctness.Profile.Kcut
-import LeanNbadet.Determinize.Correctness.Profile.Order
-import LeanNbadet.Determinize.Correctness.Profile.Monotone
-import LeanNbadet.Determinize.Correctness.Profile.Measure
-import LeanNbadet.Determinize.Correctness.Profile.Boundaries
-import LeanNbadet.Determinize.Correctness.Profile.Level
+module
+
+public import LeanNbadet.Determinize.Correctness.Profile.Kcut
+public import LeanNbadet.Determinize.Correctness.Profile.Order
+public import LeanNbadet.Determinize.Correctness.Profile.Monotone
+public import LeanNbadet.Determinize.Correctness.Profile.Measure
+public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
+public import LeanNbadet.Determinize.Correctness.Profile.Level
+
+@[expose] public section
 
 /-!
 # Profile theory (aggregator)
