@@ -179,7 +179,7 @@ theorem List.drop_append_eq {α : Type*} :
   | nil => intro l₂; simp
   | cons a t ih =>
     intro l₂
-    show (t ++ l₂).drop t.length = l₂
+    change (t ++ l₂).drop t.length = l₂
     exact ih l₂
 
 /-- Dropping a prefix preserves `Pairwise`. -/
@@ -193,7 +193,7 @@ theorem List.drop_pairwise {α : Type*} {R : α → α → Prop} :
     cases l with
     | nil => exact List.Pairwise.nil
     | cons a t =>
-      show (t.drop n).Pairwise R
+      change (t.drop n).Pairwise R
       cases h with
       | cons _ htail => exact ih t htail
 

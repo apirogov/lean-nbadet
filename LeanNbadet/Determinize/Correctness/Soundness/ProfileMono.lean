@@ -159,7 +159,7 @@ private lemma step3_4_r_ge_k_contradictionσ
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)
       = rankProfile ms_j1.comp ⟨mergeSlotOf SPEC ifin, huar⟩ := by
     have hrc := run_containmentσ nba σs w haccept ms0 hinit htrans (j + 1)
-    show rankProfileOf ms_j1.comp (acceptingRun nba w haccept (j + 1)) hrc = _
+    change rankProfileOf ms_j1.comp (acceptingRun nba w haccept (j + 1)) hrc = _
     exact rankProfileOf_eq_of_mem ms_j1.comp (acceptingRun nba w haccept (j + 1)) hrc
       ⟨mergeSlotOf SPEC ifin, huar⟩ hrho_sets
   have h_kcutLast_ge : k ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)) := by
@@ -414,7 +414,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       normalize_get_s (mergeSlice (prune (step nba c_i (w i))).slice
         (stepMergeSpec nba c_i (w i) σs hne)) g.val hmg_len
     rw [h_c1_setsσ g]
-    show hq ∈ ((normalize (mergeSlice (prune (step nba c_i (w i))).slice
+    change hq ∈ ((normalize (mergeSlice (prune (step nba c_i (w i))).slice
       (stepMergeSpec nba c_i (w i) σs hne)))[g.val]'hmgn_len).s
     rw [hnsE, hmgE]
     exact hq_mg
@@ -583,7 +583,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       have hu_s : ((normalize (mergeSlice (prune (step nba c_i (w i))).slice
           (stepMergeSpec nba c_i (w i) σs hne)))[u.val]'
           (by rw [← h_arityσ]; exact u.isLt)).s = rightChild nba c_i p (w i) := by
-        show ((normalize (mergeSlice (prune (step nba c_i (w i))).slice
+        change ((normalize (mergeSlice (prune (step nba c_i (w i))).slice
           (stepMergeSpec nba c_i (w i) σs hne)))[u.val]'hmgn_len).s
           = rightChild nba c_i p (w i)
         rw [hnsE, hmgE, hme']
@@ -797,7 +797,7 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
       List.takeWhile_append_of_pos h_all
     have h_drop_app : (l ++ [x]).dropWhile (· < k) = [x].dropWhile (· < k) :=
       List.dropWhile_append_of_pos h_all
-    show kcut k (l ++ [x]) = l ++ [x]
+    change kcut k (l ++ [x]) = l ++ [x]
     unfold kcut
     rw [h_take_app, h_drop_app]
     by_cases hxk : decide (x < k) = true
@@ -827,7 +827,7 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
       cases h : l.dropWhile (· < k) with
       | nil => exact absurd h h_drop
       | cons hd tl => simp []
-    show kcut k (l ++ [x]) = kcut k l
+    change kcut k (l ++ [x]) = kcut k l
     unfold kcut
     rw [h_take_app, h_drop_app]
     cases h : l.dropWhile (· < k) with
@@ -996,7 +996,7 @@ lemma psi_survivor_rank_exact {poolSize : ℕ}
         step nba c x := rightChild_rank_is_original nba c j x
     have h_lt : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r
         < (prune (step nba c x)).domRank := by
-      show (c.rank j : ℕ) < _
+      change (c.rank j : ℕ) < _
       omega
     exact nonempty_of_rank_lt_domRank (step nba c x)
       (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) h_mem h_lt
@@ -1050,7 +1050,7 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         acceptingRun nba w haccept i
           ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j :=
       ⟨pos_i, hpos_i⟩
-    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+    change (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
           acceptingRun nba w haccept i
             ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
           then some (Classical.choose h) else none) = some pos_i
@@ -1312,7 +1312,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨pos_i, hpos_i⟩ := h_rc_i
     refine ⟨pos_i, ?_, hpos_i⟩
     have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
-    show (if h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j
+    change (if h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j
           then some (Classical.choose h) else none) = some pos_i
     rw [dite_eq_left h]
     apply congrArg

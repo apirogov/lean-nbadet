@@ -110,7 +110,7 @@ lemma List.minD_cons_le (d : ℕ) (x : ℕ) (xs : List ℕ) :
     · simp only [hxy]
       have hyx : y < x := by omega
       have : List.minD d (y :: ys) ≤ y := ih y
-      show List.foldl (fun a b => if a ≤ b then a else b) y ys ≤ x
+      change List.foldl (fun a b => if a ≤ b then a else b) y ys ≤ x
       rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from rfl]
       omega
 
@@ -138,7 +138,7 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
     · -- acc = y, result = foldl min y ys = minD d (y :: ys)
       simp only [hxy]
       by_cases heq : List.minD d (y :: ys) = y
-      · show List.foldl (fun a b => if a ≤ b then a else b) y ys ∈ y :: ys
+      · change List.foldl (fun a b => if a ≤ b then a else b) y ys ∈ y :: ys
         rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from rfl, heq]
         exact List.mem_cons_self
       · -- Use ih with x := y: if minD d (y :: ys) ≠ y, then minD d (y :: ys) ∈ ys
@@ -713,7 +713,7 @@ lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
     cases held with
     | none => simp
     | some h =>
-      show ac.sliceRev ⊆ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev)
+      change ac.sliceRev ⊆ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev)
       intro x hx
       exact List.mem_cons_of_mem _ hx
   | cons e rest ih =>

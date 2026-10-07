@@ -143,7 +143,7 @@ lemma survivor_slot_eq_grp_of_rightChildσ {poolSize poolSize₁ : ℕ} [Fintype
     hmgn_pair hmgn_ne u.val
     (σK.grp ⟨((ps.take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩)
     hu_len hgrpN (by rw [hu_s]; exact hset_img.symm)
-  show u.val = mergeSlotMapω σK _
+  change u.val = mergeSlotMapω σK _
   unfold mergeSlotMapω
   rw [dite_eq_left hcnt_len]
   exact hinj

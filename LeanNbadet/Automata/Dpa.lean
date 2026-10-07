@@ -90,7 +90,7 @@ noncomputable def dbaToDpa (dba : DA.Buchi State Symbol) : DPA State Symbol wher
 lemma prioSeq_eq_zero_iff (dba : DA.Buchi State Symbol) (xs : ωSequence Symbol)
     (n : ℕ) :
     (dbaToDpa dba).prioSeq xs n = 0 ↔ dba.run xs n ∈ dba.accept := by
-  show (if dba.run xs n ∈ dba.accept then (0:ℕ) else 1) = 0
+  change (if dba.run xs n ∈ dba.accept then (0:ℕ) else 1) = 0
        ↔ dba.run xs n ∈ dba.accept
   split <;> simp_all
 
@@ -101,7 +101,7 @@ theorem dba_to_dpa_language (dba : DA.Buchi State Symbol) :
     ωAcceptor.language dba = ωAcceptor.language (dbaToDpa dba) := by
   ext xs
   -- Both `language`s reduce definitionally to their `Accepts` predicates.
-  show (∃ᶠ k in atTop, dba.run xs k ∈ dba.accept) ↔
+  change (∃ᶠ k in atTop, dba.run xs k ∈ dba.accept) ↔
        (∃ e, Even e ∧ (∃ᶠ n in atTop, (dbaToDpa dba).prioSeq xs n = e)
                    ∧ ∀ p < e, ¬ ∃ᶠ n in atTop, (dbaToDpa dba).prioSeq xs n = p)
   have hprio := prioSeq_eq_zero_iff dba xs   -- prioSeq n = 0  ↔  run n ∈ accept

@@ -936,7 +936,7 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
           (h_val j' hjk') h_inj
         rw [hpar, Option.map_none] at hpar_new
         have h_old : rankProfile c j' = [(c.rank j' : ℕ)] := by
-          show (walkUp c c.arity j').reverse = _
+          change (walkUp c c.arity j').reverse = _
           have h1 : 0 < c.arity := c.arity_pos
           obtain ⟨n, hn⟩ : ∃ n, c.arity = n + 1 := ⟨c.arity - 1, by omega⟩
           rw [hn, walkUp_cons_none c n j' hpar]
@@ -945,7 +945,7 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
             (hpsiσ nba c x σs hpos k hdom j') =
             [((msComponentTransition nba c x σs hpos).rank
               (hpsiσ nba c x σs hpos k hdom j') : ℕ)] := by
-          show (walkUp (msComponentTransition nba c x σs hpos)
+          change (walkUp (msComponentTransition nba c x σs hpos)
             ((msComponentTransition nba c x σs hpos).arity)
             (hpsiσ nba c x σs hpos k hdom j')).reverse = _
           have h1 : 0 < (msComponentTransition nba c x σs hpos).arity :=

@@ -1205,7 +1205,7 @@ theorem exists_accepting_runσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : Merg
         show ts j + (r + 1) - ts j = r + 1 from by omega]
       exact hacc
   refine ⟨run, ⟨?_, ?_⟩, ?_⟩
-  · show (run 0 : Q) ∈ nba.start
+  · change (run 0 : Q) ∈ nba.start
     rw [hrun0, hseg0_0]
     exact hseg0_start
   · intro n
@@ -1219,7 +1219,7 @@ theorem exists_accepting_runσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : Merg
       refine (segIdx_eq a (N + 1)).mpr ⟨hle, Or.inr ?_⟩
       have hnm : N + 1 - 1 = N := by omega
       rw [hnm]; omega
-    show (run a : Q) ∈ nba.accept
+    change (run a : Q) ∈ nba.accept
     rw [show run a = sg (segIdx a) a from rfl, hidx1]
     exact hacc
 

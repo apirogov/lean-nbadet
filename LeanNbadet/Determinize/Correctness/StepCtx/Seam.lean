@@ -95,7 +95,7 @@ lemma profileLEk_root_of_rank_le {poolSize poolSize₁ : ℕ}
           simp at this
           exact this
         rw [h_h]
-    show profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
+    change profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
          kcut k (a_head :: A_rest) = kcut k [↑(c.rank p)]
     rw [kcut_singleton, hkc_eq]
     exact Or.inl (profileLT_cons_singleton t (by omega))
@@ -105,7 +105,7 @@ lemma profileLEk_root_of_rank_le {poolSize poolSize₁ : ℕ}
       have hd : decide (a_head < k) = false := by simp; omega
       simp only [List.takeWhile_cons,  List.dropWhile_cons, hd]
       simp
-    show profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
+    change profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
          kcut k (a_head :: A_rest) = kcut k [↑(c.rank p)]
     rw [h_kc, kcut_singleton]
     by_cases h_eq : a_head = (c.rank p : ℕ)
@@ -224,7 +224,7 @@ lemma survivor_slot_witness_ω {poolSize poolSize₁ : ℕ} [Fintype Q]
   subst hma
   have hz_len : ωs.ω m < c₁.arity := hω_lt m ha
   refine ⟨⟨ωs.ω m, hz_len⟩, ?_, ?_, ?_⟩
-  · show u.val ≤ ωs.ω m
+  · change u.val ≤ ωs.ω m
     rw [ha_count]
     exact hu_le
   · exact congrArg ωs.ω ha_count

@@ -465,7 +465,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hω_lt : ∀ m : ℕ, m < (prune (step nba c x)).slice.length →
       (mergeSlotMap σK hdom).ω m < c₁.arity := by
     intro m hm
-    show mergeSlotMapω σK m < c₁.arity
+    change mergeSlotMapω σK m < c₁.arity
     unfold mergeSlotMapω
     rw [dite_eq_left hm]
     have h1 := σK.grp_le_grpMax ⟨m, hm⟩
@@ -481,7 +481,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
         ≤ ((prune (step nba c x)).slice[m]'hm).r := by
     intro m hm
     have hωm : (mergeSlotMap σK hdom).ω m = σK.grp ⟨m, hm⟩ := by
-      show mergeSlotMapω σK m = σK.grp ⟨m, hm⟩
+      change mergeSlotMapω σK m = σK.grp ⟨m, hm⟩
       unfold mergeSlotMapω
       rw [dite_eq_left hm]
     have hGb : (mergeSlotMap σK hdom).ω m
@@ -529,7 +529,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     obtain ⟨l, hl, hgrp, hrank⟩ :=
       merged_prelude_of_lt_k σK hdom hquietσ c₁ hAr hc1_rank_nsσ j' hj'k
     refine ⟨l, hl, ?_, ?_⟩
-    · show mergeSlotMapω σK l = (j':ℕ)
+    · change mergeSlotMapω σK l = (j':ℕ)
       unfold mergeSlotMapω
       rw [dite_eq_left hl]
       exact hgrp
@@ -561,7 +561,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
         = (⟨(((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length,
             hcntlen⟩ : Fin (prune (step nba c x)).slice.length) :=
       Fin.ext hchoose_eq
-    show (ψ j').val = mergeSlotMapω σK _
+    change (ψ j').val = mergeSlotMapω σK _
     unfold mergeSlotMapω
     rw [hψ_valσ j' _hjk', hFinEq, dite_eq_left hcntlen]
   -- the per-parent boundary facts

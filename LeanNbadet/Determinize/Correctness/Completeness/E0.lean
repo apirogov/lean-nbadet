@@ -183,7 +183,7 @@ lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
       omega
     have hmem0 : (0 : ℕ) ∈ (prune (step nba c x)).slice.map (·.r) := by
       refine List.mem_map.mpr ⟨x', ?_, hx'r0⟩
-      show x' ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).sliceRev.reverse
+      change x' ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).sliceRev.reverse
       rw [hdec]
       exact hx'mem
     rintro hred

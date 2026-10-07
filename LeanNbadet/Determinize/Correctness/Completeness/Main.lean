@@ -572,7 +572,7 @@ theorem determinizeE_prioSeq_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Sy
   refine prune_priority_le nba ((macroStateSeqσ nba (identityMergeStrategy Q)
     (initialMacroState nba hne) w (htrans_of_total nba htotal w)) n).comp (w n) ?_
   rcases n with _ | m
-  · show (initialMacroState nba hne).poolSize ≤ Fintype.card Q
+  · change (initialMacroState nba hne).poolSize ≤ Fintype.card Q
     rw [initialMacroState_poolSize]
     have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
     simp only [startSlice, List.length_cons, List.length_nil]
@@ -617,7 +617,7 @@ noncomputable def determinizeVFin [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q 
   start := ⟨⟨startSlice nba, startSlice_rank_lt nba⟩, by
     constructor
     · have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
-      show (startSlice nba).length ≤ Fintype.card Q
+      change (startSlice nba).length ≤ Fintype.card Q
       simp only [startSlice, List.length_cons, List.length_nil]
       omega
     · constructor
@@ -649,7 +649,7 @@ lemma determinizeVFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   induction n with
   | zero => rfl
   | succ n ih =>
-    show (determinizeVFin nba hne).tr ((determinizeVFin nba hne).run' w n) (w n)
+    change (determinizeVFin nba hne).tr ((determinizeVFin nba hne).run' w n) (w n)
       = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w (n + 1),
           determinizeE_run_length_le nba hne htotal w (n + 1),
           run_sliceValid nba hne htotal w (n + 1)⟩
@@ -661,7 +661,7 @@ lemma determinizeVFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1 :=
       ⟨determinizeE_run_length_le nba hne htotal w (n + 1),
        run_sliceValid nba hne htotal w (n + 1)⟩
-    show (if h : (dtr (succImage nba) (acceptE nba)
+    change (if h : (dtr (succImage nba) (acceptE nba)
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
           ≤ Fintype.card Q ∧
         SliceValid (dtr (succImage nba) (acceptE nba)
@@ -688,7 +688,7 @@ lemma determinizeVFin_prioSeq [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
     (determinizeVFin nba hne).prioSeq w
       = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w := by
   funext n
-  show (determinizeVFin nba hne).prio ((determinizeVFin nba hne).run' w n) (w n)
+  change (determinizeVFin nba hne).prio ((determinizeVFin nba hne).run' w n) (w n)
     = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prio
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)
   rw [determinizeVFin_run nba hne htotal w n]

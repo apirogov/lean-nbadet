@@ -269,7 +269,7 @@ lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
       rw [h_padA_take, h_a_take, h_padB_take]
       exact h_lex_cons b _ _ h_a_lt
   -- Apply lex-monotonicity.
-  show padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl (fun acc x => acc * (maxVal + 2) + x) 0
+  change padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl (fun acc x => acc * (maxVal + 2) + x) 0
   rw [show (maxVal + 2) = B from rfl]
   exact foldl_lex_mono B padA padB (by rw [hpadA_len, hpadB_len]) hpadA_bdd hpadB_bdd hlex
 
@@ -294,7 +294,7 @@ lemma profileRank_bound (maxLen maxVal : ℕ) (L : List ℕ)
       have ha : a < B := h _ (List.mem_cons.mpr (Or.inl rfl))
       have hM' : ∀ x ∈ M', x < B := fun x hx => h x (List.mem_cons.mpr (Or.inr hx))
       have := ih (init * B + a) hM'
-      show M'.foldl (fun acc x => acc * B + x) (init * B + a) < (init + 1) * B ^ (a :: M').length
+      change M'.foldl (fun acc x => acc * B + x) (init * B + a) < (init + 1) * B ^ (a :: M').length
       rw [List.length_cons, Nat.pow_succ]
       have h_coef : init * B + a + 1 ≤ (init + 1) * B := by
         rw [Nat.add_mul, Nat.one_mul]; omega
@@ -302,7 +302,7 @@ lemma profileRank_bound (maxLen maxVal : ℕ) (L : List ℕ)
       rw [Nat.mul_assoc, Nat.mul_comm B (B ^ M'.length)] at h_mul
       exact lt_of_lt_of_le this h_mul
   -- Apply to the padded list.
-  show (let pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
+  change (let pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
         pad.foldl (fun acc x => acc * (maxVal + 2) + x) 0) < (maxVal + 2) ^ maxLen
   set pad := L ++ List.replicate (maxLen - L.length) (maxVal + 1)
   have hpad_len : pad.length = maxLen := by

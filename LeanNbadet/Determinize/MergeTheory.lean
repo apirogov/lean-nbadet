@@ -635,7 +635,7 @@ lemma groupEnd_spec (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
 lemma groupEnd_ge_succ (ps : PreSlice Q) (k : ℕ) (a : ℕ) (ha : a < ps.length) :
     a + 1 ≤ groupEnd ps k a := by
   have hpos : 0 < groupEnd ps k a := by
-    show 0 < Nat.findGreatest (fun b => a ≤ b ∧ GroupAdmissible ps k a b) ps.length
+    change 0 < Nat.findGreatest (fun b => a ≤ b ∧ GroupAdmissible ps k a b) ps.length
     rw [Nat.findGreatest_pos]
     exact ⟨a + 1, by omega, by omega, ⟨by omega, GroupAdmissible_singleton ps k a ha⟩⟩
   obtain ⟨h1, h2⟩ := groupEnd_spec ps k a
@@ -658,13 +658,13 @@ lemma maxEnds_le {ps : PreSlice Q} {k : ℕ} (j : ℕ) :
   induction j with
   | zero => simp only [maxEnds]; omega
   | succ j ih =>
-    show groupEnd ps k (maxEnds ps k j) ≤ ps.length
+    change groupEnd ps k (maxEnds ps k j) ≤ ps.length
     exact groupEnd_le ps k _
 
 /-- Once the sequence reaches `ps.length` it stays there. -/
 lemma maxEnds_eq_len {ps : PreSlice Q} {k : ℕ} {j : ℕ}
     (h : maxEnds ps k j = ps.length) : maxEnds ps k (j + 1) = ps.length := by
-  show groupEnd ps k (maxEnds ps k j) = ps.length
+  change groupEnd ps k (maxEnds ps k j) = ps.length
   rw [h]
   by_cases h0 : ps.length = 0
   · have := groupEnd_le ps k ps.length
@@ -811,7 +811,7 @@ lemma maxGrp_zero {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length)
   rw [hifin]
   rw [maxGrp, Nat.find_eq_iff]
   refine ⟨?_, ?_⟩
-  · show (0 : ℕ) < groupEnd ps k 0
+  · change (0 : ℕ) < groupEnd ps k 0
     have hge := groupEnd_ge_succ ps k 0 hne
     omega
   · intro m hm
@@ -1042,7 +1042,7 @@ lemma maxGrp_succ_eq (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
         simpa using hban)
     obtain ⟨_, hmax⟩ := groupEnd_spec ps k (maxEnds ps k a)
     have hgt' : groupEnd ps k (maxEnds ps k a) < maxEnds ps k (a + 1) + 1 := by
-      show maxEnds ps k (a + 1) < maxEnds ps k (a + 1) + 1
+      change maxEnds ps k (a + 1) < maxEnds ps k (a + 1) + 1
       omega
     have hlen : maxEnds ps k (a + 1) + 1 ≤ ps.length := by omega
     exact hmax (maxEnds ps k (a + 1) + 1) hgt' hlen ⟨by omega, hext⟩
@@ -1273,11 +1273,11 @@ noncomputable def safraSpec (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
   ps_ne := hne
   grp := safraGrp ps k G
   mono := fun i j hij => by
-    show safraGrpFun ps k G (i : ℕ) ≤ safraGrpFun ps k G (j : ℕ)
+    change safraGrpFun ps k G (i : ℕ) ≤ safraGrpFun ps k G (j : ℕ)
     exact safraGrpFun_mono ps k G (i : ℕ) (j : ℕ) hij
   start0 := rfl
   noSkip := fun i _ => by
-    show safraGrpFun ps k G ((i : ℕ) + 1) ≤ safraGrpFun ps k G (i : ℕ) + 1
+    change safraGrpFun ps k G ((i : ℕ) + 1) ≤ safraGrpFun ps k G (i : ℕ) + 1
     rw [safraGrpFun_succ]
     split <;> omega
   lt_k_single := fun l hlk i hig => by

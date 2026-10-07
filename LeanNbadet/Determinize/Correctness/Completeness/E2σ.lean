@@ -1064,14 +1064,14 @@ lemma bad_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   · -- the edge exists
     refine ⟨q, ?_⟩
-    show q ∈ reducedSucc nba ((pipeSeqσ nba σs hne htotal w t).comp) j (w t)
+    change q ∈ reducedSucc nba ((pipeSeqσ nba σs hne htotal w t).comp) j (w t)
       ∩ (pipeSeqσ nba σs hne htotal w (t + 1)).comp.sets
           (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)
     exact ⟨hqΔ, hqj''⟩
   · -- the edge is unmarked
     intro hmarked
     exact hqF (hmarked (by
-      show q ∈ reducedSucc nba ((pipeSeqσ nba σs hne htotal w t).comp) j (w t)
+      change q ∈ reducedSucc nba ((pipeSeqσ nba σs hne htotal w t).comp) j (w t)
         ∩ (pipeSeqσ nba σs hne htotal w (t + 1)).comp.sets
             (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)
       exact ⟨hqΔ, hqj''⟩))

@@ -97,11 +97,11 @@ lemma initialMacroState_corr [Fintype Q] (nba : NA.Buchi Q Symbol)
       (componentOfE (startSlice nba) (startSlice_rank_lt nba)) :=
   { arity_eq := rfl
   , sets_eq := fun j _ hjE => by
-      show (↑(((startSlice nba).get ⟨j, hjE⟩).s)) = nba.start
+      change (↑(((startSlice nba).get ⟨j, hjE⟩).s)) = nba.start
       rw [startSlice_get]
       exact Set.coe_toFinset nba.start
   , rank_eq := fun j _ hjE => by
-      show (((startSlice nba).get ⟨j, hjE⟩).r) = 0
+      change (((startSlice nba).get ⟨j, hjE⟩).r) = 0
       rw [startSlice_get] }
 
 lemma initialMacroState_hinit [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -265,7 +265,7 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     set psS : ESlice Q := (transitionGE (succImage nba) (acceptE nba)
       (componentOfE psN hprN) (w n) σE).1 with hpsS
     have hsucc : ((determinizeG nba σs startSlice hstart).run' w (n + 1)).1 = psS := by
-      show ((determinizeG nba σs startSlice hstart).tr
+      change ((determinizeG nba σs startSlice hstart).tr
         ((determinizeG nba σs startSlice hstart).run' w n) (w n)).1 = psS
       rw [determinizeG_tr_slice nba σs startSlice hstart
         ((determinizeG nba σs startSlice hstart).run' w n) (w n) hposE]
@@ -370,7 +370,7 @@ theorem strategyCorr_safra [DecidableEq Q] :
     subst hps
     apply mergeSlice_congr_grp
     intro i
-    show safraGrpFun (psE.map toPre) kA GA (i : ℕ) = safraGrpFunE psE kE GE (i : ℕ)
+    change safraGrpFun (psE.map toPre) kA GA (i : ℕ) = safraGrpFunE psE kE GE (i : ℕ)
     rw [safraGrpFunE_eq, ← hk, ← hG]
 
 /-- **The max-collapse strategies are compatible.**  Both are the greedy
@@ -384,9 +384,9 @@ theorem strategyCorr_maxCollapse [DecidableEq Q] :
     subst hps
     apply mergeSlice_congr_grp
     intro i
-    show maxGrp (psE.map toPre) kA hA i
+    change maxGrp (psE.map toPre) kA hA i
       = (maxCollapseEMergeSpec psE kE hE).toMergeSpec.grp i
-    show maxGrp (psE.map toPre) kA hA i
+    change maxGrp (psE.map toPre) kA hA i
       = maxCollapseGrp psE kE
           (Fin.cast (by simp : (psE.map toPre).length = psE.length) i)
     rw [← hk, maxGrp_eq_count, maxCollapseGrp_eq_count,
@@ -501,7 +501,7 @@ theorem determinizeE_run_length_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q
     (initialMacroState_corr nba hne) w
   rcases n with _ | m
   · have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
-    show ((startSlice nba).length) ≤ Fintype.card Q
+    change ((startSlice nba).length) ≤ Fintype.card Q
     simp only [startSlice, List.length_cons, List.length_nil]
     omega
   · rw [← (hcorr (m + 1)).1]
@@ -525,7 +525,7 @@ noncomputable def determinizeEFin [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q 
     else c
   start := ⟨⟨startSlice nba, startSlice_rank_lt nba⟩, by
     have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
-    show (startSlice nba).length ≤ Fintype.card Q
+    change (startSlice nba).length ≤ Fintype.card Q
     simp only [startSlice, List.length_cons, List.length_nil]
     omega⟩
   prio c x := dprio (succImage nba) (acceptE nba) c.1 x
@@ -544,11 +544,11 @@ lemma determinizeEFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   induction n with
   | zero => rfl
   | succ n ih =>
-    show (determinizeEFin nba hne).tr ((determinizeEFin nba hne).run' w n) (w n)
+    change (determinizeEFin nba hne).tr ((determinizeEFin nba hne).run' w n) (w n)
       = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w (n + 1),
           determinizeE_run_length_le nba hne htotal w (n + 1)⟩
     rw [ih]
-    show (if h : (dtr (succImage nba) (acceptE nba)
+    change (if h : (dtr (succImage nba) (acceptE nba)
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
           ≤ Fintype.card Q
         then (⟨dtr (succImage nba) (acceptE nba)
@@ -576,7 +576,7 @@ lemma determinizeEFin_prioSeq [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
     (determinizeEFin nba hne).prioSeq w
       = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w := by
   funext n
-  show (determinizeEFin nba hne).prio ((determinizeEFin nba hne).run' w n) (w n)
+  change (determinizeEFin nba hne).prio ((determinizeEFin nba hne).run' w n) (w n)
     = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prio
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)
   rw [determinizeEFin_run nba hne htotal w n]

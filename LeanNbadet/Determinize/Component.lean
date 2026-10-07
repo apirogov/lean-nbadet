@@ -123,7 +123,7 @@ lemma idxOf_unique {q : Q} {i j : Fin c.arity}
     position; disjointness makes it unique). -/
 lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
     c.idxOf q = some j := by
-  show (if h' : ∃ i : Fin c.arity, q ∈ c.sets i
+  change (if h' : ∃ i : Fin c.arity, q ∈ c.sets i
         then some (Classical.choose h') else none) = some j
   rw [dite_eq_left ⟨j, h⟩]
   have hs := Classical.choose_spec (show ∃ i : Fin c.arity, q ∈ c.sets i from ⟨j, h⟩)

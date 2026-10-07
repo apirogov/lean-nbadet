@@ -485,7 +485,7 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       exact hq_rc_mg
     have hsets_rc : q_rc ∈ c₁.sets (⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity) := by
       rw [hc1_setsσ (⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity)]
-      show q_rc ∈ ((normalize (mergeSlice pr.slice σK))[σK.grp ⟨aR, haR⟩]'hGrn).s
+      change q_rc ∈ ((normalize (mergeSlice pr.slice σK))[σK.grp ⟨aR, haR⟩]'hGrn).s
       exact hq_rc_mgns
     -- monotone: rp u_lc ⊴ rp u_rc
     have h_qt_lc : q ∈ c₁.Q_t := by
@@ -505,7 +505,7 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       (by show (u_lc:ℕ) ≤ (⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity)
           have h1 := hulc_grp
           have h2 := σK.mono ⟨aL, haL⟩ ⟨aR, haR⟩ (by have h3 := hadj; omega : (aL:ℕ) ≤ aR)
-          show (u_lc:ℕ) ≤ σK.grp ⟨aR, haR⟩
+          change (u_lc:ℕ) ≤ σK.grp ⟨aR, haR⟩
           rw [hulc_grp]
           exact h2)
     rw [h_rp_lc, h_rp_rc] at hmono_step

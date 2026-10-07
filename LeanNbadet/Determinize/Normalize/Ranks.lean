@@ -667,7 +667,7 @@ lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
   have herase : ((Finset.range r).erase k).card = r - 1 := by
     rw [Finset.card_erase_of_mem]
     · simp
-    · simp; exact hklt
+    · simp only [Finset.mem_range]; exact hklt
   omega
 
 /-- **Normalize ranks are surjective onto `[0, length)`** (counting kill

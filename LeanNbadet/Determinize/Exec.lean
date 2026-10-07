@@ -325,7 +325,7 @@ theorem normalize_bridge (ps : ESlice Q) :
       intro i e
       apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
       · rfl
-      · show (ps.filter (fun e' : EEntry Q => e'.r < e.r)).length
+      · change (ps.filter (fun e' : EEntry Q => e'.r < e.r)).length
             + ((ps.take i).filter (fun e' : EEntry Q => e'.r = e.r)).length
           = ((ps.map toPre).filter (fun e' : PreEntry Q => e'.r < e.r)).length
             + (((ps.map toPre).take i).filter (fun e' : PreEntry Q => e'.r = e.r)).length
@@ -374,14 +374,14 @@ lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
   constructor
   · rintro ⟨j, hjlt, hq⟩
     refine ⟨⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_⟩, ?_⟩
-    · show (j : ℕ) < (Fin.cast h.arity_eq.symm i : ℕ)
+    · change (j : ℕ) < (Fin.cast h.arity_eq.symm i : ℕ)
       rw [Fin.val_cast]; exact hjlt
     · have hcoe := h.sets_eq (j : ℕ)
         (by have har := h.arity_eq; have := j.isLt; omega) j.isLt
       rw [← hcoe]; exact hq
   · rintro ⟨⟨j, hjlt⟩, hq⟩
     refine ⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_, ?_⟩
-    · show (j : ℕ) < (i : ℕ)
+    · change (j : ℕ) < (i : ℕ)
       have := hjlt
       rw [Fin.val_cast] at this
       exact this
@@ -614,7 +614,7 @@ def toMergeSpec (σ : EMergeSpec ps k) : MergeSpec (ps.map toPre) k where
       (Fin.cast (by simp : (ps.map toPre).length = ps.length) j)
       (by simpa only [Fin.val_cast] using hij)
   start0 := by
-    show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+    change σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
       (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map toPre).length)) = 0
     have h0 : Fin.cast (by simp : (ps.map toPre).length = ps.length)
         (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map toPre).length) = (⟨0, σ.ps_ne⟩ : Fin ps.length) :=
@@ -629,7 +629,7 @@ def toMergeSpec (σ : EMergeSpec ps k) : MergeSpec (ps.map toPre) k where
     have hcasti : (Fin.cast (by simp : (ps.map toPre).length = ps.length) i : Fin ps.length)
         = (⟨(i : ℕ), lt_of_lt_of_eq i.isLt (List.length_map (as := ps) toPre)⟩ : Fin ps.length) :=
       Fin.ext (by simp only [Fin.val_cast])
-    show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+    change σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
         (⟨(i : ℕ) + 1, h⟩ : Fin (ps.map toPre).length))
       ≤ σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length) i) + 1
     rw [hcast, hcasti]
@@ -672,7 +672,7 @@ lemma groupF_nonempty (σ : EMergeSpec ps k) (j : Fin (σ.toMergeSpec.grpMax + 1
   obtain ⟨i, hi⟩ := σ.grp_surj (j : ℕ) hle
   refine ⟨Fin.cast (by simp : ps.length = (ps.map toPre).length) i, ?_⟩
   refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-  show σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
+  change σ.grp (Fin.cast (by simp : (ps.map toPre).length = ps.length)
     (Fin.cast (by simp : ps.length = (ps.map toPre).length) i)) = (j : ℕ)
   rw [show (Fin.cast (by simp : (ps.map toPre).length = ps.length)
       (Fin.cast (by simp : ps.length = (ps.map toPre).length) i)) = i from
@@ -726,12 +726,12 @@ theorem mergedEntryE_bridge [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMer
     constructor
     · rintro ⟨i, hi, hq⟩
       refine ⟨i, (mem_groupF σ j i).mp hi, ?_⟩
-      show q ∈ (((ps.map toPre).get i)).s
+      change q ∈ (((ps.map toPre).get i)).s
       rw [get_map_toPre_s]
       exact hq
     · rintro ⟨i, hi, hq⟩
       refine ⟨i, (mem_groupF σ j i).mpr hi, ?_⟩
-      show q ∈ (↑((ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).s) : Set Q)
+      change q ∈ (↑((ps.get (Fin.cast (by simp : (ps.map toPre).length = ps.length) i)).s) : Set Q)
       exact (get_map_toPre_s ps i) ▸ hq
   have hrank : (mergedEntryE ps σ j).r = (mergedEntry (ps.map toPre) σ.toMergeSpec j).r := by
     rw [mergedEntryE, mergedEntry]
@@ -1283,7 +1283,7 @@ def maxCollapseEMergeSpec (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) : EMer
         have hentry : (ps.get ⟨((l : ℕ) - 1) + 1, hj⟩ : EEntry Q).r = (ps.get l).r := by
           have hfin : (⟨((l : ℕ) - 1) + 1, hj⟩ : Fin ps.length) = l := Fin.ext hidx
           rw [hfin]
-        show (ps.get ⟨((l : ℕ) - 1) + 1, hj⟩ : EEntry Q).r < k
+        change (ps.get ⟨((l : ℕ) - 1) + 1, hj⟩ : EEntry Q).r < k
         rw [hentry]
         exact hl
       have hsucc : maxCollapseGrp ps k l
@@ -1406,7 +1406,7 @@ lemma map_toPre_getElem (ps : ESlice Q) (i : Fin ps.length)
 lemma map_toPre_get (ps : ESlice Q) (i : Fin ps.length)
     (h : i.1 < (ps.map toPre).length) :
     ((ps.map toPre)[(⟨i.1, h⟩ : Fin (ps.map toPre).length)]).r = (ps.get i).r := by
-  show ((ps.map toPre).get ⟨i.1, h⟩).r = (ps.get i).r
+  change ((ps.map toPre).get ⟨i.1, h⟩).r = (ps.get i).r
   simp only [List.get_eq_getElem, List.getElem_map, toPre]
 
 /-- The executable start agrees with the abstract start on represented slices. -/
@@ -1537,12 +1537,12 @@ def safraEMergeSpec (ps : ESlice Q) (k : ℕ) (G : List ℕ)
   ps_ne := hne
   grp := safraGrpE ps k G
   mono := fun i j hij => by
-    show safraGrpFunE ps k G (i : ℕ) ≤ safraGrpFunE ps k G (j : ℕ)
+    change safraGrpFunE ps k G (i : ℕ) ≤ safraGrpFunE ps k G (j : ℕ)
     rw [safraGrpFunE_eq, safraGrpFunE_eq]
     exact safraGrpFun_mono (ps.map toPre) k {m : ℕ | m ∈ G} (i : ℕ) (j : ℕ) hij
   start0 := rfl
   noSkip := fun i h => by
-    show safraGrpFunE ps k G ((i : ℕ) + 1) ≤ safraGrpFunE ps k G (i : ℕ) + 1
+    change safraGrpFunE ps k G ((i : ℕ) + 1) ≤ safraGrpFunE ps k G (i : ℕ) + 1
     rw [safraGrpFunE_succ]
     split <;> omega
   lt_k_single := fun l hlk i hig => by
@@ -1741,12 +1741,12 @@ theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
       (pruneE (stepE (succImage nba) (acceptE nba)
         (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE)
   constructor
-  · show (nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).2
+  · change (nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).2
       = (prune (step nba cAbs x) (dec := dec)).priority
     rw [nextSliceGE]
     dsimp only
     exact ht.2
-  · show ((nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).1.1.map toPre)
+  · change ((nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).1.1.map toPre)
       = normalize (mergeSlice ((pruneE (stepE (succImage nba) (acceptE nba)
             (componentOfE c.1 c.2) x)).slice.map toPre)
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)

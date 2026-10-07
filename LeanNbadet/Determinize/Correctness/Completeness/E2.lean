@@ -48,11 +48,11 @@ lemma preSliceToComponent_normalize_rank_surjective (ps : PreSlice Q)
   have hk' : k < (normalize ps).length := hk
   obtain ⟨j, hj, hjr⟩ := normalize_rank_surjective ps k (by rw [← normalize_length]; exact hk')
   refine ⟨⟨j, ?_⟩, ?_⟩
-  · show j < (normalize ps).length
+  · change j < (normalize ps).length
     rw [normalize_length]
     exact hj
   · have hj' : j < (normalize ps).length := by rw [normalize_length]; exact hj
-    show (((normalize ps).get ⟨j, hj'⟩).r) = k
+    change (((normalize ps).get ⟨j, hj'⟩).r) = k
     rw [List.get_eq_getElem]
     exact hjr
 
@@ -537,7 +537,7 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
         simp only [pruneWalk] at hx
         rcases List.mem_cons.mp hx with hx | hx
         · rw [hx]
-          show List.minD h.r (h.r :: tr) ≠ e_b.r
+          change List.minD h.r (h.r :: tr) ≠ e_b.r
           intro heq
           have hmem : e_b.r ∈ h.r :: tr := by
             have hminor := List.minD_mem (d := h.r) (x := h.r) tr
@@ -571,7 +571,7 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
           · intro y hy
             rcases List.mem_cons.mp hy with hy | hy
             · rw [hy]
-              show List.minD h₀.r (h₀.r :: tr) ≠ e_b.r
+              change List.minD h₀.r (h₀.r :: tr) ≠ e_b.r
               intro heq
               have hmem : e_b.r ∈ h₀.r :: tr := by
                 have hminor := List.minD_mem (d := h₀.r) (x := h₀.r) tr
@@ -696,7 +696,7 @@ lemma exists_source_of_filter_getElem [Fintype Q]
             (p := fun x => decide x.s.Nonempty) (a := e) (l := List.take i rest)
             (decide_eq_true_iff.mpr he), List.length_cons]
           omega
-        · show (e :: rest).get ⟨i + 1, _⟩
+        · change (e :: rest).get ⟨i + 1, _⟩
             = ((e :: rest).filter (·.s.Nonempty)).get ⟨q' + 1, hq0⟩
           rw [List.get_of_eq hfil ⟨q' + 1, hq0⟩]
           simp only [List.get_cons_succ]
@@ -716,7 +716,7 @@ lemma exists_source_of_filter_getElem [Fintype Q]
             rw [decide_eq_false_iff_not.mpr he] at hc
             exact Bool.false_ne_true hc)]
         omega
-      · show (e :: rest).get ⟨i + 1, _⟩
+      · change (e :: rest).get ⟨i + 1, _⟩
           = ((e :: rest).filter (·.s.Nonempty)).get ⟨q, hq0⟩
         rw [List.get_of_eq hfil ⟨q, hq0⟩]
         simp only [List.get_cons_succ]
@@ -893,7 +893,7 @@ lemma slice_rank_source_span [Fintype Q] (ps : PreSlice Q)
     ((ps.drop (i + 1)).dropWhile p) (ps.get ⟨i, hi⟩) acc' hblock hrest
   obtain ⟨e_out, hmem, hset, hrank⟩ := hem
   have hmem' : e_out ∈ (prune ps).slice := by
-    show e_out ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse
+    change e_out ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse
     rw [hdec, hacc, ← htak]
     exact hmem
   -- identify the slice entry with the emission by its set
@@ -1200,7 +1200,7 @@ lemma frozen_all_below [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     {l : Fin ps.length} {q : Q} (hq : q ∈ (ps[l]'l.isLt).s) :
     q ∈ (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).s := by
-  show q ∈ ⋃ i : Fin ps.length, if σ.grp i = (σ.grp l) then (ps[i]'i.isLt).s else ∅
+  change q ∈ ⋃ i : Fin ps.length, if σ.grp i = (σ.grp l) then (ps[i]'i.isLt).s else ∅
   rw [Set.mem_iUnion]
   exact ⟨l, by rw [ite_eq_left rfl]; exact hq⟩
 

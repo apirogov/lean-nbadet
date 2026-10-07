@@ -172,7 +172,7 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
   let hE : PreEntry Q := PreEntry.mk (ps[i₀]'hi₀).s
       (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T'))
   have hE_mem_acc : hE ∈ ({acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} : PruneWalkResult Q).sliceRev := by
-    show hE ∈ PreEntry.mk (ps[i₀]'hi₀).s
+    change hE ∈ PreEntry.mk (ps[i₀]'hi₀).s
         (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev
     exact List.mem_cons_self
   have hE_mem_final : hE ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev := by
@@ -213,7 +213,7 @@ lemma prune_slice_map_s_eq_filter_nonempty (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     (prune ps).slice.map (·.s) = (ps.filter (·.s.Nonempty)).map (·.s) := by
-  show ((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev).reverse.map (·.s) = _
+  change ((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev).reverse.map (·.s) = _
   rw [pruneWalk_s_rev_reverse_eq_append ps none [] ⟨[], [], []⟩]
   simp [Option.toList_none]
 

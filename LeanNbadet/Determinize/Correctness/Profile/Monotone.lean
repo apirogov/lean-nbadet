@@ -73,7 +73,7 @@ lemma profileLT_cons_cons {X Y : List ℕ} (d : ℕ) (h : profileLT X Y) :
         = (d :: Y).take (min X.length Y.length + 1) := by
       rw [htake X, htake Y, heq]
     have hlen' : (d :: X).length > (d :: Y).length := by
-      show X.length + 1 > Y.length + 1
+      change X.length + 1 > Y.length + 1
       omega
     exact Or.inr ⟨heq', hlen'⟩
 
@@ -210,7 +210,7 @@ lemma kcut_mono_of_prefix (k : ℕ) :
     have hm0 : min (kcut k a).length (kcut k []).length = 0 := by
       rw [hnil, List.length_nil]
       exact Nat.min_eq_right (Nat.zero_le _)
-    show List.take (min (kcut k a).length (kcut k []).length) (kcut k a)
+    change List.take (min (kcut k a).length (kcut k []).length) (kcut k a)
         < List.take (min (kcut k a).length (kcut k []).length) (kcut k [])
         ∨ List.take (min (kcut k a).length (kcut k []).length) (kcut k a)
           = List.take (min (kcut k a).length (kcut k []).length) (kcut k [])
@@ -256,7 +256,7 @@ lemma pairwise_lt_le_getLast {l : List ℕ} (h : l.Pairwise (· < ·)) :
         have hmem_b : b ∈ b :: t := by simp
         have hab : x < b := hall b hmem_b
         have hle := ih hrest b hmem_b
-        show x ≤ (b :: t).getLast?.getD 0
+        change x ≤ (b :: t).getLast?.getD 0
         omega
     · have hle := ih hrest x hx_rest
       obtain ⟨z, hz⟩ : ∃ z, rest.getLast? = some z := by
@@ -297,7 +297,7 @@ lemma kcut_mem_lt {k : ℕ} {p : List ℕ} (hp : p.Pairwise (· < ·))
     {r : ℕ} (hr_mem : r ∈ p) (hr_k : r < k) : r ∈ kcut k p := by
   have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
   rw [← hsplit] at hr_mem
-  show r ∈ p.takeWhile (· < k) ++
+  change r ∈ p.takeWhile (· < k) ++
     (match p.dropWhile (· < k) with
      | [] => ([] : List ℕ)
      | h :: _ => [h])
@@ -416,7 +416,7 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
     have hkcut_app : kcut k (p ++ [r]) = p ++ [r] := by
       unfold kcut; rw [h_take_app, h_drop_app]
     rw [hkcut_app, hkcut_p]
-    show profileLT (p ++ [r]) p
+    change profileLT (p ++ [r]) p
     unfold profileLT
     simp [List.length_append,  List.take_length]
   · -- Case 2: p has element ≥ k, so kcut k (p ++ [r]) = kcut k p.
@@ -436,7 +436,7 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
       cases h : p.dropWhile (· < k) with
       | nil => exact absurd h h_drop
       | cons hd tl => simp []
-    show kcut k (p ++ [r]) = kcut k p
+    change kcut k (p ++ [r]) = kcut k p
     unfold kcut
     rw [h_take_app, h_drop_app]
     cases h : p.dropWhile (· < k) with

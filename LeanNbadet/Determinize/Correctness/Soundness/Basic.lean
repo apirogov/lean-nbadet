@@ -69,7 +69,7 @@ lemma acceptingRun_start (nba : NA.Buchi Q Symbol)
     (haccept : ωAcceptor.Accepts nba w) :
     (acceptingRun nba w haccept) 0 ∈ nba.start := by
   have h := Classical.choose_spec haccept
-  show (Classical.choose haccept) 0 ∈ nba.start
+  change (Classical.choose haccept) 0 ∈ nba.start
   exact h.1.start
 
 /-- The accepting run satisfies the transition relation at each step. -/
@@ -360,7 +360,7 @@ lemma profileAt_hboundedσ
     rw [Component.idxOf, dite_eq_left h_ex, h_choose_eq]
   obtain ⟨pos, h_idxOf, h_pos_mem⟩ := h_pos
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans i = rankProfile c pos := by
-    show rankProfileOf c (ρ i) h_rc = rankProfile c pos
+    change rankProfileOf c (ρ i) h_rc = rankProfile c pos
     rw [rankProfileOf, h_idxOf]
   -- Element bound
   have h_elem : ∀ r ∈ kcut k (profileAtσ nba σs w haccept ms0 hinit htrans i), r ≤ bound + k := by
@@ -372,7 +372,7 @@ lemma profileAt_hboundedσ
     have h_pool_le : pool ≤ max ms0.poolSize card := by
       by_cases hi : i = 0
       · -- n = 0: pool = ms0.poolSize
-        show (macroStateSeqσ nba σs ms0 w htrans i).poolSize ≤ max ms0.poolSize card
+        change (macroStateSeqσ nba σs ms0 w htrans i).poolSize ≤ max ms0.poolSize card
         rw [hi]
         show (macroStateSeqσ nba σs ms0 w htrans 0).poolSize ≤ max ms0.poolSize card
         rw [show macroStateSeqσ nba σs ms0 w htrans 0 = ms0 from rfl]

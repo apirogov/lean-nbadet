@@ -84,9 +84,9 @@ theorem ancestor {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α → Pr
     · have hij' : i ≤ j := by omega
       obtain ⟨p, hpiS, hpj, hpIP⟩ := ih q hqS i hij'
       refine ⟨fun k => if k ≤ j then p k else qj, ?_, ?_, ?_⟩
-      · show (if i ≤ j then p i else qj) ∈ S i
+      · change (if i ≤ j then p i else qj) ∈ S i
         rw [ite_eq_left hij']; exact hpiS
-      · show (if (j + 1) ≤ j then p (j + 1) else qj) = qj
+      · change (if (j + 1) ≤ j then p (j + 1) else qj) = qj
         rw [ite_eq_right (by omega : ¬ (j + 1 ≤ j))]
       · refine ⟨?_, ?_, ?_, ?_⟩
         · show (if i ≤ j then p i else qj) ∈ S i
@@ -245,7 +245,7 @@ theorem konig_finite {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α �
     | zero => exact Classical.epsilon_spec (hext 0)
     | succ i ih =>
       have hspec := Classical.epsilon_spec (hstep i (konigChain S R hstep i) ih)
-      show Extendable S R (i + 1)
+      change Extendable S R (i + 1)
         (Classical.epsilon fun q' => q' ∈ S (i + 1) ∧ R i (konigChain S R hstep i) q'
                                    ∧ Extendable S R (i + 1) q')
       exact hspec.right.right

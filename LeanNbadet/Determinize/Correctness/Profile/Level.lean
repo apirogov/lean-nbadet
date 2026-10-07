@@ -35,7 +35,7 @@ lemma takeWhile_eq_take_self (k : ℕ) (p : List ℕ) :
           = (p.takeWhile (· < k)).length + 1 := by
         rw [h1]; rfl
       rw [h2, h1]
-      show x :: p.takeWhile (· < k)
+      change x :: p.takeWhile (· < k)
           = x :: p.take ((p.takeWhile (· < k)).length)
       exact congrArg (fun l => x :: l) ih
     · have h1 : (x :: p).takeWhile (· < k) = [] := by
@@ -159,7 +159,7 @@ lemma kcut_struct (k : ℕ) (p : List ℕ) :
           simp only [List.dropWhile_cons, decide_eq_true_iff.mpr hx]
           exact ite_eq_left trivial
         rw [hlen, hdw]
-        show q.drop ((q.takeWhile (fun z => decide (z < k))).length)
+        change q.drop ((q.takeWhile (fun z => decide (z < k))).length)
             = q.dropWhile (fun z => decide (z < k))
         exact ih
       · have htw : (x :: q).takeWhile (fun z => decide (z < k)) = [] := by

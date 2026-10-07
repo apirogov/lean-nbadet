@@ -280,7 +280,7 @@ lemma green_lt_poolSize [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     have h1 : ((prune (step nba c x)).slice.get ⟨u, hu⟩).r = e'.r := by
       rw [← hfin]
       exact congrArg PreEntry.r hue'
-    show ((prune (step nba c x)).slice.get ⟨u, hu⟩).r ≤ ((step nba c x)[i]'hi).r
+    change ((prune (step nba c x)).slice.get ⟨u, hu⟩).r ≤ ((step nba c x)[i]'hi).r
     exact h1.symm ▸ he'r
   -- the span analysis
   have hspan := slice_rank_source_span (step nba c x) (step_pairwise_disjoint nba c x)
@@ -1437,7 +1437,7 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
         show ts j + (r + 1) - ts j = r + 1 from by omega]
       exact hacc
   refine ⟨run, ⟨?_, ?_⟩, ?_⟩
-  · show (run 0 : Q) ∈ nba.start
+  · change (run 0 : Q) ∈ nba.start
     rw [hrun0, hseg0_0]
     exact hseg0_start
   · intro n
@@ -1451,7 +1451,7 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
       refine (segIdx_eq a (N + 1)).mpr ⟨hle, Or.inr ?_⟩
       have hnm : N + 1 - 1 = N := by omega
       rw [hnm]; omega
-    show (run a : Q) ∈ nba.accept
+    change (run a : Q) ∈ nba.accept
     rw [show run a = sg (segIdx a) a from rfl, hidx1]
     exact hacc
 

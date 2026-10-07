@@ -152,7 +152,7 @@ lemma arity_doubles_of_red_emptyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     SPEC.grpMax_eq_of_injective hinj
   -- the σ-arity is the merged-normalized length
   rw [macroStateSeqσ_succ nba σs ms0 w htrans i]
-  show (normalize (mergeSlice (prune (step nba ms_i.comp (w i))).slice
+  change (normalize (mergeSlice (prune (step nba ms_i.comp (w i))).slice
     (σs.choose (prune (step nba ms_i.comp (w i))).slice
       (prune (step nba ms_i.comp (w i))).domRank
       (prune (step nba ms_i.comp (w i))).green hne))).length
@@ -190,7 +190,7 @@ lemma red_ne_empty_ioσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     intro t
     induction t with
     | zero =>
-      show 1 ≤ (macroStateSeqσ nba σs ms0 w htrans (max d 1 + 0)).comp.arity
+      change 1 ≤ (macroStateSeqσ nba σs ms0 w htrans (max d 1 + 0)).comp.arity
       rw [Nat.add_zero]
       exact (macroStateSeqσ nba σs ms0 w htrans (max d 1)).comp.arity_pos
     | succ t ih =>

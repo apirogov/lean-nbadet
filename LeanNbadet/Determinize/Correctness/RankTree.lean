@@ -90,7 +90,7 @@ lemma rankProfileOf_eq_of_mem {poolSize : ℕ} (c : Component Q poolSize)
     rankProfileOf c q hq = rankProfile c i := by
   have hidx : c.idxOf q = some i := by
     have h : ∃ j : Fin c.arity, q ∈ c.sets j := ⟨i, hi⟩
-    show (if h : ∃ j : Fin c.arity, q ∈ c.sets j
+    change (if h : ∃ j : Fin c.arity, q ∈ c.sets j
           then some (Classical.choose h) else none) = some i
     rw [dite_eq_left h]
     apply congrArg
@@ -234,7 +234,7 @@ lemma parent_interval_strict {poolSize : ℕ} (c : Component Q poolSize)
     `[c.rank i]` since `c.arity ≥ 1`). -/
 lemma rankProfile_nonempty {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : (rankProfile c i).length ≥ 1 := by
-  show (walkUp c c.arity i).reverse.length ≥ 1
+  change (walkUp c c.arity i).reverse.length ≥ 1
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
   · omega
@@ -245,7 +245,7 @@ lemma rankProfile_nonempty {poolSize : ℕ} (c : Component Q poolSize)
     which holds because `walkUp (fuel+1) j = c.rank j :: ...`. -/
 lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : (rankProfile c i).getLast? = some (c.rank i) := by
-  show (walkUp c c.arity i).reverse.getLast? = some (c.rank i)
+  change (walkUp c c.arity i).reverse.getLast? = some (c.rank i)
   rw [List.getLast?_reverse]
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
@@ -482,7 +482,7 @@ lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSiz
   exact Fin.isLt _
 lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : List.Pairwise (· < ·) (rankProfile c i) := by
-  show List.Pairwise (· < ·) (walkUp c c.arity i).reverse
+  change List.Pairwise (· < ·) (walkUp c c.arity i).reverse
   rw [List.pairwise_reverse]
   have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
       List.Pairwise (fun x y => y < x) (walkUp c fuel j) := by
@@ -724,7 +724,7 @@ lemma rankProfile_cons_parent {poolSize : ℕ} (c : Component Q poolSize)
     rankProfile c j = (rankProfile c p) ++ [(c.rank j : ℕ)] := by
   have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
   have hpos : 0 < c.arity := c.arity_pos
-  show (walkUp c c.arity j).reverse = (walkUp c c.arity p).reverse ++ [(c.rank j : ℕ)]
+  change (walkUp c c.arity j).reverse = (walkUp c c.arity p).reverse ++ [(c.rank j : ℕ)]
   rw [show c.arity = (c.arity - 1) + 1 from by omega,
       walkUp_cons c (c.arity - 1) j p hpar, List.reverse_cons]
   congr 1
@@ -861,7 +861,7 @@ lemma rankProfile_prefix_of_interval {poolSize : ℕ} (c : Component Q poolSize)
 lemma rankProfile_root {poolSize : ℕ} (c : Component Q poolSize)
     {i : Fin c.arity} (hpar : c.parent i = none) :
     rankProfile c i = [(c.rank i : ℕ)] := by
-  show (walkUp c c.arity i).reverse = [(c.rank i : ℕ)]
+  change (walkUp c c.arity i).reverse = [(c.rank i : ℕ)]
   have hpos : 0 < c.arity := c.arity_pos
   cases h : c.arity
   · omega
@@ -1258,14 +1258,14 @@ lemma profile_monotone {poolSize : ℕ}
   -- Step 1: idxOf q = some i, idxOf q' = some j (by disjointness uniqueness)
   have hidx_q : c.idxOf q = some i := by
     have h : ∃ k : Fin c.arity, q ∈ c.sets k := ⟨i, hi⟩
-    show (if h : ∃ k : Fin c.arity, q ∈ c.sets k
+    change (if h : ∃ k : Fin c.arity, q ∈ c.sets k
           then some (Classical.choose h) else none) = some i
     rw [dite_eq_left h]
     apply congrArg
     exact c.idxOf_unique (Classical.choose_spec h) hi
   have hidx_q' : c.idxOf q' = some j := by
     have h : ∃ k : Fin c.arity, q' ∈ c.sets k := ⟨j, hj⟩
-    show (if h : ∃ k : Fin c.arity, q' ∈ c.sets k
+    change (if h : ∃ k : Fin c.arity, q' ∈ c.sets k
           then some (Classical.choose h) else none) = some j
     rw [dite_eq_left h]
     apply congrArg

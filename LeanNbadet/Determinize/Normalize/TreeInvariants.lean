@@ -282,7 +282,7 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
   -- The consolidated rank `min(h.r :: trailing)` is `≤ r₀` whenever `r₀ ∈ trailing`.
   have hminD_le : ∀ (tr : List ℕ), r₀ ∈ tr → (h.r :: tr).minD h.r ≤ r₀ := by
     intro tr hr
-    show List.foldl (fun a b => if a ≤ b then a else b) h.r tr ≤ r₀
+    change List.foldl (fun a b => if a ≤ b then a else b) h.r tr ≤ r₀
     exact List.foldl_min_le_of_mem _ _ _ hr
   induction ps generalizing trailing acc with
   | nil =>
@@ -504,7 +504,7 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
     intro n hn
     have hn_lt : n < c.arity := List.mem_range.mp hn
     rw [dite_eq_left hn_lt]
-    show List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
+    change List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
     have hne : poolSize + n ≠ (c.rank ⟨n, hn_lt⟩ : ℕ) := by
       have := (c.rank ⟨n, hn_lt⟩).isLt
       omega
@@ -516,7 +516,7 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
     have hi_lt : i < c.arity := by rw [List.length_range] at hi; exact hi
     have hj_lt : j < c.arity := by rw [List.length_range] at hj; exact hj
     simp only [Function.onFun, dite_eq_left hi_lt, dite_eq_left hj_lt]
-    show List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
+    change List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
            [poolSize + j, (c.rank ⟨j, hj_lt⟩ : ℕ)]
     have hres_ne : (c.rank ⟨i, hi_lt⟩ : ℕ) ≠ (c.rank ⟨j, hj_lt⟩ : ℕ) := by
       intro hcon
@@ -567,7 +567,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
         apply ih
         simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
-        show (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
+        change (acc.sliceRev.map (·.r) ++ e.r :: rest.map (·.r)).Nodup
         exact h.sublist (List.Sublist.append_left
           (List.sublist_append_of_sublist_right (List.Sublist.refl _)) _)
       | some hd =>
@@ -576,7 +576,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
         simp only [Option.toList_some, List.map_cons, List.map_nil, 
                     List.singleton_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
-        show ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
+        change ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++
               e.r :: rest.map (·.r)).Nodup
         rw [List.map_cons, List.cons_append]
         -- goal : ((hd.r :: trailing).minD hd.r ::
@@ -656,7 +656,7 @@ lemma prune_ranks_nodup (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h : (ps.map (·.r)).Nodup) :
     ((prune ps).slice.map (·.r)).Nodup := by
-  show (((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse).map (·.r)).Nodup
+  change (((pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse).map (·.r)).Nodup
   rw [List.map_reverse, List.nodup_reverse]
   apply pruneWalk_ranks_nodup
   simpa using h
@@ -955,7 +955,7 @@ lemma flatMap_range_two_length {β : Type*} (f : ℕ → List β) (N : ℕ)
   rw [show (List.range N).map (fun _ => 2) = (List.range N).map (Function.const _ 2) from rfl,
       List.map_const, List.length_range]
   simp only [List.sum_replicate]
-  show N * 2 = 2 * N
+  change N * 2 = 2 * N
   omega
 
 /-- Indexing into a flatMap of constant-2 blocks: index `2*m+1` lands on the
@@ -1055,7 +1055,7 @@ lemma step_length {poolSize : ℕ}
       List.map_const, List.length_range]
   simp only [List.sum_replicate]
   -- Goal: c.arity • 2 = 2 * c.arity, where • is Nat multiplication (via smul).
-  show c.arity * 2 = 2 * c.arity
+  change c.arity * 2 = 2 * c.arity
   omega
 
 /-- **Step rank < poolSize ⟹ right child (hmono Gap 3 building block):**
@@ -1124,7 +1124,7 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
   rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.2]
-  show ((if hm2 : (m : ℕ) < c.arity then
+  change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
@@ -1146,7 +1146,7 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
   rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.2]
-  show ((if hm2 : (m : ℕ) < c.arity then
+  change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩

@@ -978,7 +978,7 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
       = LeanNbadet.Determinize.step nba c x := by
   apply List.ext_getElem
   · rw [MComponent.toPreSlice_length, step_length]
-    show (MComponent.ofComponent c).arity * 2 = 2 * c.arity
+    change (MComponent.ofComponent c).arity * 2 = 2 * c.arity
     rw [MComponent.ofComponent_arity, Nat.mul_comm]
   · intro n h1 h2
     have hn : n < c.arity * 2 := by

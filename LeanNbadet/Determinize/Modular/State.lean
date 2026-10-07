@@ -807,7 +807,7 @@ def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
     MComponent.step nba (s.comps i) x (s.offset i) s.stepPool
       (by
         have h1 := s.offset_add_arity_le_total i
-        show s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+        change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
         omega)
   buffer := nba.setImage s.buffer x
   rank_disjoint := by

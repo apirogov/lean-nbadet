@@ -125,7 +125,7 @@ lemma profileLT_prefix_diverge {a : List ℕ} {x y : ℕ} (ys : List ℕ)
   set lb := a ++ y :: ys
   have hlen_la : la.length = a.length + 1 := by simp [la, List.length_append]
   have hlen_lb : lb.length = a.length + 1 + ys.length := by
-    show (a ++ y :: ys).length = a.length + 1 + ys.length
+    change (a ++ y :: ys).length = a.length + 1 + ys.length
     simp [List.length_append, List.length_cons]
     omega
   have hm : min la.length lb.length = a.length + 1 := by
@@ -135,7 +135,7 @@ lemma profileLT_prefix_diverge {a : List ℕ} {x y : ℕ} (ys : List ℕ)
   have hleft : la.take (a.length + 1) = a ++ [x] := by
     rw [← hlen_la, List.take_of_length_le (Nat.le_refl _)]
   have hright : lb.take (a.length + 1) = a ++ [y] := by
-    show (a ++ y :: ys).take (a.length + 1) = a ++ [y]
+    change (a ++ y :: ys).take (a.length + 1) = a ++ [y]
     rw [show y :: ys = [y] ++ ys from rfl, ← List.append_assoc]
     have hleny : (a ++ [y]).length = a.length + 1 := by simp [List.length_append]
     conv_lhs => rw [List.take_append_of_le_length (by rw [hleny])]
@@ -199,7 +199,7 @@ lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
     rw [hm_old] at h
     unfold profileLT
     rw [hm_new]
-    show (a ++ suffix).take b.length < b.take b.length ∨ _
+    change (a ++ suffix).take b.length < b.take b.length ∨ _
     rw [htake]
     rcases h with hlex | ⟨heq, hgtr⟩
     · exact Or.inl hlex
@@ -245,7 +245,7 @@ lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT 
     | none => simp [List.max?_eq_none_iff.mp h] at hx
     | some m =>
       have hm := (List.max?_eq_some_iff.mp h)
-      simp []; exact hm.2 x hx
+      simp only [Option.getD_some, ge_iff_le]; exact hm.2 x hx
   set maxLen := max (max a.length b.length) c.length
   set maxVal := max (max (a.max?.getD 0) (b.max?.getD 0)) (c.max?.getD 0)
   have ha_len : a.length ≤ maxLen := by simp [maxLen]
@@ -342,7 +342,7 @@ private lemma kcut_eq_self_of_all_lt (k : ℕ) (p : List ℕ)
     (h : ∀ e ∈ p, e < k) : kcut k p = p := by
   -- kcut k p = p.takeWhile (kp k) ++ (match p.dropWhile (kp k) with [] => [] | h::_ => [h])
   have h_all : ∀ e ∈ p, kp k e = true := fun e he => by simp [kp, h e he]
-  show p.takeWhile (kp k) ++
+  change p.takeWhile (kp k) ++
       (match p.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) = p
   rw [takeWhile_all_eq _ _ h_all, dropWhile_all_eq _ _ h_all]
   rw [List.append_nil]
@@ -374,7 +374,7 @@ lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
     have h_all := List.dropWhile_eq_nil_iff.mp hempty
     exact bool_false_imp_ne_true hne (h_all e he)
   -- Unfold kcut on both sides
-  show (b ++ suffix).takeWhile (kp k) ++
+  change (b ++ suffix).takeWhile (kp k) ++
       (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
     b.takeWhile (kp k) ++
       (match b.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h])
@@ -417,7 +417,7 @@ private lemma kcut_append_extends_of_no_boundary (k : ℕ) (b suffix : List ℕ)
         rw [List.nil_append] at hm_empty
         simp at hm_empty
   · -- kcut k (b ++ suffix) = b ++ middle
-    show (b ++ suffix).takeWhile (kp k) ++
+    change (b ++ suffix).takeWhile (kp k) ++
         (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
       b ++ (suffix.takeWhile (kp k) ++
         (match suffix.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]))
@@ -746,7 +746,7 @@ lemma profileLEk_of_pointwise_le (a b : List ℕ) (k : ℕ) (hlen : a.length = b
   · -- Same length → profileLT reduces to List.Lex on full lists
     -- profileLEk_of_profileLT gives profileLEk from profileLT
     have hprof : profileLT a b := by
-      show a.take (min a.length b.length) < b.take (min a.length b.length) ∨ _
+      change a.take (min a.length b.length) < b.take (min a.length b.length) ∨ _
       rw [hlen]
       simp only [min_self, List.take_length]
       rw [show a.take b.length = a from List.take_of_length_le (by omega : a.length ≤ b.length)]
@@ -994,7 +994,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
             rw [show X.length = Y.length from hYe.symm, List.take_length]
           rw [hYtake_eq] at h1
           refine Or.inl ?_
-          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          change List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
             (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
@@ -1017,7 +1017,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
               simp [hsub]
             rw [h0, List.append_nil]
           refine Or.inl ?_
-          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          change List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
             (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
@@ -1046,7 +1046,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
           have htakeX : (X ++ [r₁]).take (Y.length + 1) = X ++ [r₁] :=
             take_all_of_ge (by rw [hL1, hXe])
           refine Or.inl ?_
-          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          change List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
             (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
@@ -1066,7 +1066,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
               simp [hsub]
             rw [h0, List.append_nil]
           refine Or.inl ?_
-          show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+          change List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
             (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
               = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧
@@ -1096,7 +1096,7 @@ lemma profileLT_append_boundaries {k : ℕ} {X Y : List ℕ} {r₁ r₂ : ℕ}
       have htakeY : (Y ++ [r₂]).take (Y.length + 1) = Y ++ [r₂] :=
         take_all_of_ge (by rw [hL2])
       refine Or.inl ?_
-      show List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
+      change List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
           < List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∨
         (List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (X ++ [r₁])
           = List.take (min (X ++ [r₁]).length (Y ++ [r₂]).length) (Y ++ [r₂]) ∧

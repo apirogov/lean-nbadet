@@ -229,6 +229,13 @@ hypotheses, 25 flexible `simp`, 10 missing `end`, 2 `open Classical`,
 inductive docs; no copyright headers; `#eval` demos in the library; and the
 API/branding/scope review is outstanding.
 
+Progress (2026-10-07): U2 and U3 done, U4a done (`show`→`change`, 145
+sites); strict-lint warnings **559 → 262**, 0 errors throughout.
+Remaining: 185 long lines, 35 unused hypotheses, ~20 flexible `simp`
+(needs manual proof edits — the linter's `simp?` suggestions are incomplete),
+2 `open Classical`; then the default-`runLinter` items (~35 docstrings,
+~15 unused arguments, 5 underscore names) and headers.
+
 Phases (each ends with `lake build` 0 errors and a decreasing strict-lint
 count; strict lints are enabled in `lakefile.toml` while the cleanup is
 active so the build log is the audit report):

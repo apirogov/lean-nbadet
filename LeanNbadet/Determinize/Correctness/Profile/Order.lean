@@ -78,7 +78,7 @@ lemma kcut_head {k : ℕ} {A : List ℕ} (hA : A ≠ []) :
   cases A with
   | nil => exact absurd rfl hA
   | cons a rest =>
-    show (kcut k (a :: rest)).head? = some a
+    change (kcut k (a :: rest)).head? = some a
     unfold kcut
     by_cases hk : decide (a < k) = true
     · simp only [List.takeWhile_cons,  List.dropWhile_cons, hk]

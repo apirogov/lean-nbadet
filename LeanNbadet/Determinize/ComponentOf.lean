@@ -143,7 +143,7 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
     · have this : j < i := by omega
       exact Disjoint.symm
         ((@List.pairwise_iff_get _ (fun a b => Disjoint a.s b.s) _).mp hns_pair j i this)
-  show Component Q (normalize (mergeSlice (prune (step nba c x)).slice
+  change Component Q (normalize (mergeSlice (prune (step nba c x)).slice
       (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
         (prune (step nba c x)).green
         (by have hlen := normalize_length (prune (step nba c x)).slice; omega)))).length
@@ -386,10 +386,10 @@ lemma mem_step_rank_lt {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   rw [dite_eq_left hn_lt] at hn_in
   simp only [List.mem_cons] at hn_in
   rcases hn_in with rfl | h
-  · show poolSize + n < poolSize + c.arity
+  · change poolSize + n < poolSize + c.arity
     omega
   · rcases h with rfl | h
-    · show ((c.rank ⟨n, hn_lt⟩ : Fin poolSize) : ℕ) < poolSize + c.arity
+    · change ((c.rank ⟨n, hn_lt⟩ : Fin poolSize) : ℕ) < poolSize + c.arity
       have := (c.rank ⟨n, hn_lt⟩).isLt
       omega
     · cases h

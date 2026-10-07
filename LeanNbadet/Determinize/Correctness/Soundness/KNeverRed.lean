@@ -1684,7 +1684,7 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
               acceptingRun nba w haccept i
                 ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j :=
             ⟨pos_i, hpos_i⟩
-          show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
+          change (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
                 acceptingRun nba w haccept i
                   ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
                 then some (Classical.choose h) else none) = some pos_i

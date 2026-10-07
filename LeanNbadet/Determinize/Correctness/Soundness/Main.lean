@@ -131,7 +131,7 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         acceptingRun nba w haccept j₀
           ∈ (macroStateSeqσ nba σs ms0 w htrans j₀).comp.sets j :=
       ⟨pos, hpos⟩
-    show (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans j₀).comp.arity,
+    change (if h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans j₀).comp.arity,
           acceptingRun nba w haccept j₀
             ∈ (macroStateSeqσ nba σs ms0 w htrans j₀).comp.sets j
           then some (Classical.choose h) else none) = some pos
@@ -556,7 +556,7 @@ theorem poolSize_ge_k_eventuallyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         (acceptingRun nba w haccept (j + 1))
       rw [h1]
       exact ⟨⟨u_lc, hu_lc_len⟩, rfl, by
-        show (acceptingRun nba w haccept) (j + 1)
+        change (acceptingRun nba w haccept) (j + 1)
             ∈ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans j).comp
             (w j))).slice[u_lc]'hu_lc_len).s
         rw [hu_lc_s, h_lc_step]

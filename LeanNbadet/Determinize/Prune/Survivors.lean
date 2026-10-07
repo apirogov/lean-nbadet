@@ -283,7 +283,7 @@ lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k K : ℕ} [Fintype Q]
     refine List.mem_map.mpr ⟨(mergeSlice ps σ)[mergeSlotOf σ ⟨l, hl_len⟩]'
       (mergeSlotOf σ ⟨l, hl_len⟩).isLt, List.getElem_mem _, ?_⟩
     · rw [hget]
-      show (ps[l]'hl_len).r = v
+      change (ps[l]'hl_len).r = v
       rw [hl_eq, he'_r]
   -- (2) the value at j' in the merged slice is the merged entry's value.
   have hz : (j' : ℕ) < (mergeSlice ps σ).length := by
@@ -460,7 +460,7 @@ lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
     Disjoint e.s h.s := by simp
   have hps_acc : ∀ e ∈ ps, ∀ a ∈ ([] : PreSlice Q), Disjoint e.s a.s := by simp
   have haux_result := aux ps none [] ⟨[], [], []⟩ hps_pw hacc hheld hps_held hps_acc
-  show (prune ps).slice.Pairwise (fun a b => Disjoint a.s b.s)
+  change (prune ps).slice.Pairwise (fun a b => Disjoint a.s b.s)
   rw [show (prune ps).slice = (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse from rfl]
   have pw_rev : ∀ (l : PreSlice Q), l.Pairwise (fun a b => Disjoint a.s b.s) →
       l.reverse.Pairwise (fun a b => Disjoint a.s b.s) := by
