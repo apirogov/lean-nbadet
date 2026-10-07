@@ -91,7 +91,7 @@ lemma left_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
   have h_rc_entry_nonempty : (rightChild nba c p x).Nonempty :=
     nonempty_of_rank_lt_domRank ps ⟨rightChild nba c p x, (c.rank p : ℕ)⟩
       (rightChild_rank_is_original nba c p x)
-      (by simp; exact hp_rank.trans_le hdom)
+      (hp_rank.trans_le hdom)
   have hne_rc : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by
     rw [hrc_s]
     exact h_rc_entry_nonempty

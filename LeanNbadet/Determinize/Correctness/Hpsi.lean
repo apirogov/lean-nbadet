@@ -501,7 +501,7 @@ lemma hpsiσ_val_count {poolSize : ℕ}
       refine nonempty_of_rank_lt_domRank (step nba c x)
         ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ?_ ?_
       · exact rightChild_rank_is_original nba c j x
-      · simp; exact hjk.trans_le hdom)
+      · exact hjk.trans_le hdom)
     hsurv.choose hsurv.choose_spec.choose
     (by rw [hstep_get]; exact (hsurv.choose_spec.choose_spec.1).trans (by simp))
   -- the ψσ value is the slot-map image of the survivor (hpsiσ_val); the

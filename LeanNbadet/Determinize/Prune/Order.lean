@@ -629,10 +629,10 @@ lemma rc_pos_monotone {poolSize : ℕ}
     i₁ < i₂ := by
   have hne₁ : (rightChild nba c j₁ x).Nonempty :=
     nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩
-      (rightChild_rank_is_original nba c j₁ x) (by simp; exact hj₁.trans_le hdom)
+      (rightChild_rank_is_original nba c j₁ x) (hj₁.trans_le hdom)
   have hne₂ : (rightChild nba c j₂ x).Nonempty :=
     nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩
-      (rightChild_rank_is_original nba c j₂ x) (by simp; exact hj₂.trans_le hdom)
+      (rightChild_rank_is_original nba c j₂ x) (hj₂.trans_le hdom)
   have hpos₁ : 2 * (j₁:ℕ)+1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
   have hpos₂ : 2 * (j₂:ℕ)+1 < (step nba c x).length := by

@@ -98,8 +98,7 @@ lemma profileLEk_root_of_rank_le {poolSize poolSize₁ : ℕ}
         have h_h : h = a_head := by
           have : (h :: t').head? = some a_head := by
             rw [← hkc]; exact h_kc_head
-          simp at this
-          exact this
+          simpa only [List.head?_cons, Option.some.injEq] using this
         rw [h_h]
     change profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
          kcut k (a_head :: A_rest) = kcut k [↑(c.rank p)]

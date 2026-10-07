@@ -43,12 +43,13 @@ private lemma filter_length_le_of_imp {α : Type*} (p q : α → Bool)
   | cons a as ih =>
     by_cases hp : p a = true
     · have hq : q a = true := h a hp
-      simp [hp, hq]
-      exact ih
+      rw [List.filter_cons_of_pos hp, List.filter_cons_of_pos hq, List.length_cons,
+        List.length_cons]
+      exact Nat.succ_le_succ ih
     · by_cases hq : q a = true
-      · simp [hp, hq]
+      · rw [List.filter_cons_of_neg hp, List.filter_cons_of_pos hq, List.length_cons]
         omega
-      · simp [hp, hq]
+      · rw [List.filter_cons_of_neg hp, List.filter_cons_of_neg hq]
         exact ih
 
 /-- **Filter-length additivity for disjoint predicates** (the counting
@@ -357,13 +358,13 @@ lemma rc_survives_position_exact {poolSize : ℕ}
   have h_rc_ne : (rightChild nba c j x).Nonempty :=
     nonempty_of_rank_lt_domRank ps
       ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ h_rc_mem
-      (by simp; exact hjk.trans_le hdom)
+      (hjk.trans_le hdom)
   have hunique : ∀ e' ∈ ps, e'.s = rightChild nba c j x → e'.r = (c.rank j : ℕ) :=
     fun e' he' hs' => step_rank_eq_of_set_eq nba c x
       ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ e' h_rc_mem he' hs' h_rc_ne
   obtain ⟨e₂, he₂_mem, he₂_s, he₂_r⟩ :=
     prune_preserves_low_rank_nonempty ps ⟨rightChild nba c j x, (c.rank j : ℕ)⟩
-      h_rc_mem h_rc_ne hunique (by simp; exact hjk.trans_le hdom)
+      h_rc_mem h_rc_ne hunique (hjk.trans_le hdom)
   obtain ⟨idx, h_idx_mem, h_idx_eq⟩ := List.mem_iff_getElem.mp he₂_mem
   have h_get_eq : (prune ps).slice.get ⟨idx, h_idx_mem⟩ = e₂ := by
     rw [List.get_eq_getElem, h_idx_eq]

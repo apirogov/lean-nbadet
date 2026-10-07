@@ -1642,7 +1642,6 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     with pruned rank `> k`, and the positional analysis (`j₀ < p`, or the
     between-slots absorber, or the ψ-slot transport) forces `mᵢ > k`, whose
     boundary rank then contradicts the k-cut stability. -/
-
 lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q)
     (w : Cslib.ωSequence Symbol)

@@ -360,7 +360,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hne_rc' : (rightChild nba c_i j' (w i)).Nonempty :=
       nonempty_of_rank_lt_domRank ps ⟨rightChild nba c_i j' (w i), (c_i.rank j' : ℕ)⟩
         (rightChild_rank_is_original nba c_i j' (w i))
-        (by simp; exact hjk'.trans_le hdom_ps)
+        (hjk'.trans_le hdom_ps)
     have hne' : (ps[2 * (j':ℕ)+1]'h2j1).s.Nonempty := by rw [hstep_rc]; exact hne_rc'
     obtain ⟨aR', haR', _, haR_cnt'⟩ := prune_slice_getElem_of_nonempty ps
       (2 * (j':ℕ)+1) h2j1 hne'

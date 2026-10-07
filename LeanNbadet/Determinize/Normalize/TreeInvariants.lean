@@ -1081,7 +1081,7 @@ lemma step_rank_lt_poolSize_is_rightChild {poolSize : ℕ}
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_val : n < c.arity := List.mem_range.mp hn_mem
   rw [dite_eq_left hn_val] at hn_in
-  simp at hn_in
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hn_in
   rcases hn_in with heq1 | heq2
   · exfalso
     have : e.r = poolSize + n := by rw [heq1]
@@ -1106,7 +1106,7 @@ lemma step_entry_shape {poolSize : ℕ}
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_val : n < c.arity := List.mem_range.mp hn_mem
   rw [dite_eq_left hn_val] at hn_in
-  simp at hn_in
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hn_in
   rcases hn_in with heq1 | heq2
   · exact Or.inl ⟨⟨n, hn_val⟩, heq1⟩
   · exact Or.inr ⟨⟨n, hn_val⟩, heq2⟩

@@ -192,7 +192,10 @@ def expectedPrunedE : PruneResultE (Fin 6) :=
 
 /-- `toPruneResult` of the executable mirror is the abstract expected result. -/
 theorem toPruneResult_expected : toPruneResult expectedPrunedE = expectedPruned := by
-  simp [toPruneResult, expectedPrunedE, expectedPruned, toPre, Finset.coe_singleton]
+  simp only [toPruneResult, expectedPrunedE, Fin.isValue, List.map_cons, toPre,
+    Finset.coe_singleton, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
+    ofPred_eq_eq_singleton, expectedPruned, PruneResult.mk.injEq, and_self, and_true,
+    true_and]
   ext n
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto

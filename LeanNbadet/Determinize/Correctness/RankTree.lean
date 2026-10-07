@@ -265,10 +265,12 @@ lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : Component Q poo
     (i : Fin c.arity) (hri : k ≤ (c.rank i : ℕ)) :
     k ≤ kcutLast k (rankProfile c i) := by
   have hlast := rankProfile_last c i
-  simp at hlast
+  unfold rankProfile at hlast
+  change (walkUp c c.arity i).reverse.getLast? = some ((c.rank i : ℕ)) at hlast
   rw [List.getLast?_eq_some_iff] at hlast
   obtain ⟨ys, hl⟩ := hlast
   have hmem : (c.rank i : ℕ) ∈ rankProfile c i := by
+    unfold rankProfile
     rw [hl]; simp
   exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
@@ -531,7 +533,7 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
                         have := ih q y hyt
                         have hpq : c.rank q < c.rank k := parent_rank_lt c hp
                         omega
-                    · simp [hkq] at hy; rw [hy]
+                    · simp only [hkq, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hy; rw [hy]
               exact hle fuel p
             have := h_bound y hy
             omega
