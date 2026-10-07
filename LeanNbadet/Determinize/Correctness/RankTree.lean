@@ -88,7 +88,7 @@ lemma rankProfileOf_eq_of_mem {poolSize : ℕ} (c : Component Q poolSize)
     have h : ∃ j : Fin c.arity, q ∈ c.sets j := ⟨i, hi⟩
     show (if h : ∃ j : Fin c.arity, q ∈ c.sets j
           then some (Classical.choose h) else none) = some i
-    rw [dif_pos h]
+    rw [dite_eq_left h]
     apply congrArg
     exact c.idxOf_unique (Classical.choose_spec h) hi
   unfold rankProfileOf
@@ -148,7 +148,7 @@ lemma parent_eq_some {poolSize : ℕ} (c : Component Q poolSize)
   have hex : ∃ m : Fin c.arity, (i : ℕ) < m ∧ c.rank m < c.rank i ∧
       ∀ k' : Fin c.arity, (i : ℕ) < k' → (k' : ℕ) < m → c.rank i ≤ c.rank k' :=
     ⟨j, hij, hr, hmin⟩
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   have huniq : ∀ (j1 j2 : Fin c.arity),
       ((i : ℕ) < j1 ∧ c.rank j1 < c.rank i ∧
         ∀ k' : Fin c.arity, (i : ℕ) < k' → (k' : ℕ) < j1 → c.rank i ≤ c.rank k') →
@@ -309,12 +309,12 @@ lemma walkUp_stable {poolSize : ℕ} (c : Component Q poolSize) :
     | some p =>
       simp only []
       by_cases hjp : (j : ℕ) < (p : ℕ)
-      · rw [if_pos hjp, if_pos hjp]
+      · rw [ite_eq_left hjp, ite_eq_left hjp]
         have hpp : (j : ℕ) < (p : ℕ) := hjp
         have : c.arity ≤ (p : ℕ) + n := by
           have := parent_right_of c hpar; omega
         exact congrArg _ (ih p this)
-      · rw [if_neg hjp, if_neg hjp]
+      · rw [ite_eq_right hjp, ite_eq_right hjp]
 
 /-- Walking `d` steps with `d ≥ arity - j` reaches the same (full) chain as
     any larger fuel. -/
@@ -360,7 +360,7 @@ lemma rankProfile_prefix_of_mem {poolSize : ℕ} (c : Component Q poolSize)
         | some p =>
           simp only [hc] at hm
           by_cases hjp : (i' : ℕ) < (p : ℕ)
-          · rw [if_pos hjp] at hm
+          · rw [ite_eq_left hjp] at hm
             obtain ⟨pre, hplen, hidx, hpre⟩ := ih p u' hm
             have hlen' : ((c.rank i' : ℕ) :: pre).length = pre.length + 1 := by simp
             have hp : (i' : ℕ) < (p : ℕ) := parent_right_of c hc
@@ -370,8 +370,8 @@ lemma rankProfile_prefix_of_mem {poolSize : ℕ} (c : Component Q poolSize)
             · have hfu : fuel + 1 - ((c.rank i' : ℕ) :: pre).length = fuel - pre.length := by
                 rw [hlen']; omega
               rw [walkUp_succ, hfu]
-              simp only [hc, if_pos hjp, hpre, List.cons_append]
-          · rw [if_neg hjp] at hm; simp at hm
+              simp only [hc, ite_eq_left hjp, hpre, List.cons_append]
+          · rw [ite_eq_right hjp] at hm; simp at hm
   rw [rankProfile, List.mem_reverse] at h
   obtain ⟨pre, hplen, hidx, hsplit⟩ := key c.arity i u h
   -- the u-walk's fuel covers the remaining index range, so it is the full chain
@@ -400,11 +400,11 @@ lemma walkUp_rank_le_head {poolSize : ℕ} (c : Component Q poolSize) :
       | some p =>
         simp only [hpar] at hy_tail
         by_cases hjp : (j : ℕ) < (p : ℕ)
-        · rw [if_pos hjp] at hy_tail
+        · rw [ite_eq_left hjp] at hy_tail
           have h1 := ih p y hy_tail
           have h2 := parent_rank_lt c hpar
           omega
-        · rw [if_neg hjp] at hy_tail
+        · rw [ite_eq_right hjp] at hy_tail
           simp at hy_tail
 
 
@@ -447,7 +447,7 @@ lemma walkUp_landing {poolSize : ℕ} (c : Component Q poolSize) (v : Fin c.arit
       · -- stopping case: the parent itself is the landing witness
         refine ⟨p, ?_, hpv, hrp⟩
         rw [walkUp_succ, hp]
-        simp only [hip, if_true]
+        simp only [hip, ite_true]
         rw [walkUp_succ]
         simp
       · -- recursion case: the parent still has rank above `rank v`
@@ -464,7 +464,7 @@ lemma walkUp_landing {poolSize : ℕ} (c : Component Q poolSize) (v : Fin c.arit
           ih p hpv_lt hrp (by omega)
         refine ⟨w, ?_, hw_le, hw_rank⟩
         rw [walkUp_succ, hp]
-        simp only [hip, if_true]
+        simp only [hip, ite_true]
         exact List.mem_cons_of_mem _ hw_mem
 
 /-- All elements of `rankProfile c i` are `< poolSize` (since each is
@@ -494,7 +494,7 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
       | some p =>
         simp only [walkUp_succ, hpar]
         by_cases hjp : (j : ℕ) < (p : ℕ)
-        · rw [if_pos hjp]
+        · rw [ite_eq_left hjp]
           apply List.Pairwise.cons
           · intro y hy
             have hpar_lt : c.rank p < c.rank j := parent_rank_lt c hpar
@@ -514,7 +514,7 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
                   | some q =>
                     simp only [walkUp_succ, hp] at hy
                     by_cases hkq : (k : ℕ) < (q : ℕ)
-                    · rw [if_pos hkq] at hy
+                    · rw [ite_eq_left hkq] at hy
                       cases hy with
                       | head => exact Nat.le_refl _
                       | tail _ hyt =>
@@ -526,7 +526,7 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
             have := h_bound y hy
             omega
           · exact ih p
-        · rw [if_neg hjp]; simp
+        · rw [ite_eq_right hjp]; simp
   exact aux c.arity i
 
 /-- Every element of `rankProfile c i` is at most its last element `c.rank i`
@@ -680,7 +680,7 @@ lemma walkUp_cons {poolSize : ℕ} (c : Component Q poolSize)
     (hpar : c.parent j = some p) :
     walkUp c (fuel + 1) j = (c.rank j : ℕ) :: walkUp c fuel p := by
   have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
-  simp only [walkUp, hpar, if_pos hjp]
+  simp only [walkUp, hpar, ite_eq_left hjp]
 
 /-- Helper: `walkUp` with `fuel + 1` fuel decomposes as `c.rank j :: []` when
     `parent j = none` (j is a root). -/
@@ -1256,14 +1256,14 @@ lemma profile_monotone {poolSize : ℕ}
     have h : ∃ k : Fin c.arity, q ∈ c.sets k := ⟨i, hi⟩
     show (if h : ∃ k : Fin c.arity, q ∈ c.sets k
           then some (Classical.choose h) else none) = some i
-    rw [dif_pos h]
+    rw [dite_eq_left h]
     apply congrArg
     exact c.idxOf_unique (Classical.choose_spec h) hi
   have hidx_q' : c.idxOf q' = some j := by
     have h : ∃ k : Fin c.arity, q' ∈ c.sets k := ⟨j, hj⟩
     show (if h : ∃ k : Fin c.arity, q' ∈ c.sets k
           then some (Classical.choose h) else none) = some j
-    rw [dif_pos h]
+    rw [dite_eq_left h]
     apply congrArg
     exact c.idxOf_unique (Classical.choose_spec h) hj
   -- Step 2: Reduce rankProfileOf to rankProfile at the indexed position.

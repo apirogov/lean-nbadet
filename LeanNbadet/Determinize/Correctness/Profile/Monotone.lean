@@ -29,7 +29,7 @@ lemma kcut_cons_lt_of_lt (k x : ℕ) (l : List ℕ) (hx : x < k) :
     kcut k (x :: l) = x :: kcut k l := by
   simp only [kcut, List.takeWhile_cons, List.dropWhile_cons]
   have hxk : decide (x < k) = true := decide_eq_true hx
-  simp only [hxk, if_true, List.cons_append]
+  simp only [hxk, ite_true, List.cons_append]
 
 /-- **kcut stops at large heads:** if `k ≤ x`, the k-cut of `x :: l` is `[x]`. -/
 lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
@@ -280,8 +280,8 @@ lemma head_dropWhile_not_lt {k : ℕ} {p : List ℕ} {hd : ℕ} {tl : List ℕ}
   | cons y ys ih =>
     simp only [List.dropWhile_cons] at h
     by_cases hp : decide (y < k) = true
-    · rw [if_pos hp] at h; exact ih h
-    · rw [if_neg hp] at h
+    · rw [ite_eq_left hp] at h; exact ih h
+    · rw [ite_eq_right hp] at h
       injection h with hy _
       subst hd; exact fun hlt => hp (by simp [hlt])
 
@@ -426,7 +426,7 @@ lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
       have h_dw : (p.dropWhile (· < k)).length = 0 := by omega
       exact h_drop (List.length_eq_zero_iff.mp h_dw)
     have h_take_app : (p ++ [r]).takeWhile (· < k) = p.takeWhile (· < k) := by
-      rw [List.takeWhile_append, if_neg h_tw_neg]
+      rw [List.takeWhile_append, ite_eq_right h_tw_neg]
     have h_drop_app : (p ++ [r]).dropWhile (· < k) = p.dropWhile (· < k) ++ [r] := by
       rw [List.dropWhile_append]
       cases h : p.dropWhile (· < k) with
@@ -455,14 +455,14 @@ lemma kcut_append_lt (k : ℕ) (r : ℕ) (p : List ℕ) (hr : r < k) :
         = if x < k then t.dropWhile (· < k) else x :: t := by
       simp only [List.dropWhile_cons, decide_eq_true_eq]
     by_cases hxt : x < k
-    · rw [if_pos hxt, hdw, if_pos hxt]
+    · rw [ite_eq_left hxt, hdw, ite_eq_left hxt]
       by_cases htd : t.dropWhile (· < k) = []
-      · rw [if_pos htd, ih, if_pos htd, kcut_cons, if_pos hxt, List.cons_append]
-      · rw [if_neg htd, ih, if_neg htd, kcut_cons, if_pos hxt]
-    · rw [if_neg hxt, kcut_cons, if_neg hxt]
+      · rw [ite_eq_left htd, ih, ite_eq_left htd, kcut_cons, ite_eq_left hxt, List.cons_append]
+      · rw [ite_eq_right htd, ih, ite_eq_right htd, kcut_cons, ite_eq_left hxt]
+    · rw [ite_eq_right hxt, kcut_cons, ite_eq_right hxt]
       have hne : ¬ ((x :: t).dropWhile (· < k) = []) := by
-        simp [hdw, if_neg hxt]
-      rw [if_neg hne]
+        simp [hdw, ite_eq_right hxt]
+      rw [ite_eq_right hne]
 
 /-- Appending an element `r < k` never worsens the k-cut: either the cut
     grows by `[r]` (longer = better on the shared prefix) or the cut is
@@ -475,7 +475,7 @@ lemma profileLEk_append_lt {k r : ℕ} {p : List ℕ} (hr : r < k) :
   by_cases hd : p.dropWhile (· < k) = []
   · left
     simp only [profileLT]
-    rw [if_pos hd]
+    rw [ite_eq_left hd]
     rw [List.length_append, List.length_singleton, min_eq_right (Nat.le_succ _),
       List.take_append, Nat.sub_self, List.take_zero, List.append_nil]
     right

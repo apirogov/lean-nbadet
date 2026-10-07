@@ -8,7 +8,7 @@ Automata"* (RWTH Aachen, 2020).
 
 ## Status (Oct 3 2026)
 
-Builds clean against `leanprover/lean4:v4.31.0-rc2` on top of
+Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 sorries, no project-specific axioms, zero `native_decide`**
 (the pre-commit hook guards the sorry count at 0).  Every theorem, including

@@ -170,18 +170,18 @@ lemma mergeSlice_congr_grp {k₁ k₂ : ℕ} {ps : PreSlice Q}
       · rintro ⟨i, hi⟩
         refine ⟨i, ?_⟩
         by_cases hc : σ₁.grp i = j
-        · rw [if_pos hc] at hi
-          rw [if_pos (by rw [← h i]; exact hc)]
+        · rw [ite_eq_left hc] at hi
+          rw [ite_eq_left (by rw [← h i]; exact hc)]
           exact hi
-        · rw [if_neg hc] at hi
+        · rw [ite_eq_right hc] at hi
           exact absurd hi (by simp)
       · rintro ⟨i, hi⟩
         refine ⟨i, ?_⟩
         by_cases hc : σ₂.grp i = j
-        · rw [if_pos hc] at hi
-          rw [if_pos (by rw [h i]; exact hc)]
+        · rw [ite_eq_left hc] at hi
+          rw [ite_eq_left (by rw [h i]; exact hc)]
           exact hi
-        · rw [if_neg hc] at hi
+        · rw [ite_eq_right hc] at hi
           exact absurd hi (by simp)
     · congr 1
       ext x
@@ -202,12 +202,12 @@ lemma mem_mergedEntry_s {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   · rintro ⟨i, hi⟩
     by_cases hmem : σ.grp i = (j : ℕ)
     · refine ⟨i, hmem, ?_⟩
-      rw [if_pos hmem] at hi
+      rw [ite_eq_left hmem] at hi
       exact hi
-    · rw [if_neg hmem] at hi
+    · rw [ite_eq_right hmem] at hi
       exact absurd hi (by simp)
   · rintro ⟨i, hmem, hq⟩
-    exact ⟨i, by rw [if_pos hmem]; exact hq⟩
+    exact ⟨i, by rw [ite_eq_left hmem]; exact hq⟩
 
 /-- The merged rank of a group is one of the group's ranks (the minimum;
     groups are nonempty by `grp_surj`). -/
@@ -308,20 +308,20 @@ lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
     constructor
     · rintro ⟨i, hi⟩
       by_cases him : σ.grp i = σ.grp l
-      · rw [if_pos him] at hi
+      · simp only [him, ite_true] at hi
         have : i = l := Fin.ext (hsingle i him)
         subst this
         exact hi
-      · rw [if_neg him] at hi
+      · simp only [him, ite_false] at hi
         exact absurd hi (by simp)
     · intro hq
       refine ⟨l, ?_⟩
-      rw [if_pos rfl]
+      simp only [ite_true]
       exact hq
   have hset : {x | ∃ i : Fin ps.length, σ.grp i = σ.grp l ∧ (ps[i]'i.isLt).r = x}
       = {(ps[l]'l.isLt).r} := by
     ext x
-    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
     constructor
     · rintro ⟨i, hi, rfl⟩
       have : i = l := Fin.ext (hsingle i hi)
@@ -557,7 +557,7 @@ lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
       (identityMergeSpec ps k hne).grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x}
       = {(ps[j]'hjlt).r} := by
     ext x
-    simp only [identityMergeSpec, Set.mem_setOf_eq, Set.mem_singleton_iff]
+    simp only [identityMergeSpec, Set.mem_ofPred_eq, Set.mem_singleton_iff]
     constructor
     · rintro ⟨i, hi, rfl⟩
       have : i = ⟨j, hjlt⟩ := Fin.ext hi
@@ -573,15 +573,15 @@ lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
     constructor
     · rintro ⟨i, hi⟩
       by_cases him : (i : ℕ) = j
-      · rw [if_pos him] at hi
+      · simp only [him, ite_true] at hi
         have : i = ⟨j, hjlt⟩ := Fin.ext him
         subst this
         exact hi
-      · rw [if_neg him] at hi
+      · simp only [him, ite_false] at hi
         exact absurd hi (by simp)
     · intro hq
       refine ⟨⟨j, hjlt⟩, ?_⟩
-      rw [if_pos rfl]
+      simp only [ite_true]
       exact hq
   rw [hunion, hset, csInf_singleton]
 
@@ -891,7 +891,7 @@ lemma maxBanned_true {ps : PreSlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
       (ps[j]'(Nat.lt_of_succ_lt hj)).r < k
         ∨ (ps[j + 1]'hj).r < k
         ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k := by
-  simp only [maxBanned, dif_pos hj, decide_eq_true_iff]
+  simp only [maxBanned, dite_eq_left hj, decide_eq_true_iff]
 
 lemma maxBanned_false {ps : PreSlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
     maxBanned ps k j = false ↔
@@ -1011,7 +1011,7 @@ lemma maxGrp_succ_eq (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
   have hskip : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ ≤ a + 1 :=
     (maxCollapseSpec ps k hne).noSkip i hi
   by_cases hban : maxBanned ps k (i : ℕ) = true
-  · rw [if_pos hban]
+  · rw [ite_eq_left hban]
     by_contra hne'
     have heq : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ = a := by omega
     obtain ⟨hae, hie'⟩ := (maxGrp_charac hne i a).mp rfl
@@ -1021,7 +1021,7 @@ lemma maxGrp_succ_eq (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
     have he'ne : maxEnds ps k (a + 1) ≠ 0 := by omega
     obtain ⟨_, hGA⟩ := (groupEnd_spec ps k (maxEnds ps k a)).1 he'ne
     exact not_groupAdmissible_of_maxBanned (hai := hae) (hib := he'l) (hj := hi) hban hGA
-  · rw [if_neg hban]
+  · rw [ite_eq_right hban]
     by_contra hne'
     have heq : maxGrp ps k hne ⟨(i : ℕ) + 1, hi⟩ = a + 1 := by omega
     obtain ⟨hae, hie'⟩ := (maxGrp_charac hne i a).mp rfl
@@ -1164,7 +1164,7 @@ lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
           (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
             ≤ (ps[l]'l.isLt).r)).map (·.1)).foldr max 0 + 1 := by
     dsimp only [safraStart]
-    rw [if_neg (List.ne_nil_of_mem hmap)]
+    rw [ite_eq_right (List.ne_nil_of_mem hmap)]
   rw [hstart] at hi
   have := le_foldr_max hmap
   omega
@@ -1256,7 +1256,7 @@ lemma safraGrpFun_no_cut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) {b : ℕ} :
             exact safraGrpFun_mono ps k G n (n + 1) (Nat.le_succ n)
           exact le_antisymm h1 h2
         by_contra hc
-        rw [safraGrpFun_succ, hgn, if_pos hc] at hb
+        rw [safraGrpFun_succ, hgn, ite_eq_left hc] at hb
         omega
       · omega
 

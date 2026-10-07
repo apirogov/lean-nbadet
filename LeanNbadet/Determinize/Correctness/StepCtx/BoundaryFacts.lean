@@ -182,10 +182,10 @@ lemma boundary_facts_σ_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q
   -- the slot-map image equations (at the mergeSlotMapω level)
   have hωJ : mergeSlotMapω σK ((ps.take J).filter (·.s.Nonempty)).length
       = σK.grp ⟨((ps.take J).filter (·.s.Nonempty)).length, hwJlen⟩ :=
-    dif_pos hwJlen
+    dite_eq_left hwJlen
   have hωq : mergeSlotMapω σK ((ps.take (2*(q:ℕ)+1)).filter (·.s.Nonempty)).length
       = σK.grp ⟨((ps.take (2*(q:ℕ)+1)).filter (·.s.Nonempty)).length, hcq⟩ :=
-    dif_pos hcq
+    dite_eq_left hcq
   -- the anchor's rank bound in the C1-usable (getElem) form
   have hanchor2 : (pr.slice[((ps.take (2*(q:ℕ)+1)).filter (·.s.Nonempty)).length]'hcq).r
       < pr.domRank := by
@@ -394,7 +394,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hu_grp : u.val = σK.grp ⟨((ps.take J).filter (·.s.Nonempty)).length,
       hcntJ⟩ := by
     rw [hslot_ω]
-    exact dif_pos hcntJ
+    exact dite_eq_left hcntJ
   have hle₁ : (c₁.rank u : ℕ) ≤ (c.rank p : ℕ) := by
     have hGn : u.val < (normalize (mergeSlice pr.slice σK)).length := by
       have h1 := u.isLt
@@ -463,7 +463,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     intro m hm
     show mergeSlotMapω σK m < c₁.arity
     unfold mergeSlotMapω
-    rw [dif_pos hm]
+    rw [dite_eq_left hm]
     have h1 := σK.grp_le_grpMax ⟨m, hm⟩
     omega
   -- the display-slice bridge pair
@@ -479,7 +479,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     have hωm : (mergeSlotMap σK hdom).ω m = σK.grp ⟨m, hm⟩ := by
       show mergeSlotMapω σK m = σK.grp ⟨m, hm⟩
       unfold mergeSlotMapω
-      rw [dif_pos hm]
+      rw [dite_eq_left hm]
     have hGb : (mergeSlotMap σK hdom).ω m
         < (normalize (mergeSlice pr.slice σK)).length := by
       have h1 := hω_lt m hm
@@ -527,7 +527,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     refine ⟨l, hl, ?_, ?_⟩
     · show mergeSlotMapω σK l = (j':ℕ)
       unfold mergeSlotMapω
-      rw [dif_pos hl]
+      rw [dite_eq_left hl]
       exact hgrp
     · exact hrank
   -- the ψ-image identifications (choose-form → count-form → slot-map form)
@@ -559,7 +559,7 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
       Fin.ext hchoose_eq
     show (ψ j').val = mergeSlotMapω σK _
     unfold mergeSlotMapω
-    rw [hψ_valσ j' _hjk', hFinEq, dif_pos hcntlen]
+    rw [hψ_valσ j' _hjk', hFinEq, dite_eq_left hcntlen]
   -- the per-parent boundary facts
   have hu_lt_ψ : ∀ q : Fin c.arity, c.parent p = some q → (c.rank q : ℕ) < k →
       u.val < (ψ q).val :=

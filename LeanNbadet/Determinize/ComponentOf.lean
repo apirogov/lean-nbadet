@@ -198,7 +198,7 @@ lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
 lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
-  rw [prune_priority, prune_green, Set.mem_setOf_eq]
+  rw [prune_priority, prune_green, Set.mem_ofPred_eq]
   have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
   have h_odd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
     intro n hn
@@ -214,13 +214,13 @@ lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
   · have hkG : (prune ps).domRank ∉ pruneG ps := by
       intro hg
       exact (List.ne_nil_of_mem (List.mem_append.mpr (Or.inl hg))) hAe
-    rw [if_pos hAe]
+    rw [ite_eq_left hAe]
     exact ⟨fun heven => absurd heven h_odd_big, fun h => absurd h hkG⟩
-  · rw [if_neg hAe]
+  · rw [ite_eq_right hAe]
     by_cases hg : (prune ps).domRank ∈ pruneG ps
-    · rw [if_pos hg]
+    · rw [ite_eq_left hg]
       exact ⟨fun _ => hg, fun _ => h_even _⟩
-    · rw [if_neg hg]
+    · rw [ite_eq_right hg]
       exact ⟨fun heven => (h_odd _ heven).elim, fun h => (hg h).elim⟩
 
 /-- **Priority lower bound (off the default):** if the dominating rank is not
@@ -241,7 +241,7 @@ lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
       rw [prune_domRank', hA]
       rfl
     omega
-  · rw [if_neg hA]
+  · rw [ite_eq_right hA]
     by_cases hg : (prune ps).domRank ∈ pruneG ps
     · simp only [hg, ↓reduceIte]; omega
     · simp only [hg, ↓reduceIte]; omega
@@ -261,7 +261,7 @@ lemma priority_le_two_domRank_add_one_of_active (ps : PreSlice Q)
   rw [prune_priority]
   by_cases hA : pruneA ps = []
   · rw [hA] at hr; simp at hr
-  · rw [if_neg hA]
+  · rw [ite_eq_right hA]
     by_cases hg : (prune ps).domRank ∈ pruneG ps
     · simp only [hg, ↓reduceIte]; omega
     · simp only [hg, ↓reduceIte]; omega
@@ -273,8 +273,8 @@ lemma not_mem_red_of_mem_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hr : r ∈ (prune ps).green) :
     r ∉ (prune ps).red := by
-  rw [prune_green, Set.mem_setOf_eq] at hr
-  rw [prune_red, Set.mem_setOf_eq]
+  rw [prune_green, Set.mem_ofPred_eq] at hr
+  rw [prune_red, Set.mem_ofPred_eq]
   intro hred
   exact of_decide_eq_true (List.mem_filter.mp hred).2 (List.mem_of_mem_filter hr)
 
@@ -305,14 +305,14 @@ lemma priority_eq_of_domRank_red (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hred : (prune ps).domRank ∈ (prune ps).red) :
     (prune ps).priority = 2 * max 1 (prune ps).domRank - 1 := by
-  rw [prune_red, Set.mem_setOf_eq] at hred
+  rw [prune_red, Set.mem_ofPred_eq] at hred
   rw [prune_priority]
   have hA : pruneA ps ≠ [] :=
     List.ne_nil_of_mem (List.mem_append.mpr (Or.inr hred))
   have hkG : (prune ps).domRank ∉ pruneG ps := by
     intro hg
     exact of_decide_eq_true (List.mem_filter.mp hred).2 (List.mem_of_mem_filter hg)
-  rw [if_neg hA, if_neg hkG]
+  rw [ite_eq_right hA, ite_eq_right hkG]
 
 /-- **Priority = 2*domRank when green.** -/
 lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
@@ -320,11 +320,11 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).domRank ∈ (prune ps).green) :
     (prune ps).priority = 2 * (prune ps).domRank := by
-  rw [prune_green, Set.mem_setOf_eq] at hgreen
+  rw [prune_green, Set.mem_ofPred_eq] at hgreen
   rw [prune_priority]
   have hA : pruneA ps ≠ [] :=
     List.ne_nil_of_mem (List.mem_append.mpr (Or.inl hgreen))
-  rw [if_neg hA, if_pos hgreen]
+  rw [ite_eq_right hA, ite_eq_left hgreen]
 
 
 /-- **`slice.length = ps.length` when `red = ∅`:** if no rank disappears,
@@ -379,7 +379,7 @@ lemma mem_step_rank_lt {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   simp only [step, List.mem_flatMap] at he
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_lt : n < c.arity := List.mem_range.mp hn_mem
-  rw [dif_pos hn_lt] at hn_in
+  rw [dite_eq_left hn_lt] at hn_in
   simp only [List.mem_cons] at hn_in
   rcases hn_in with rfl | h
   · show poolSize + n < poolSize + c.arity
@@ -412,7 +412,7 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
       intro hr'
       simp only [pruneWalk] at hr' ⊢
       by_cases hne : e.s.Nonempty
-      · rw [if_pos hne] at hr' ⊢
+      · rw [ite_eq_left hne] at hr' ⊢
         cases held with
         | none =>
           exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
@@ -420,7 +420,7 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
         | some hh =>
           exact ih (some e) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
             (fun x hx => List.mem_cons_of_mem _ (hacc x hx)) hr'
-      · rw [if_neg hne] at hr' ⊢
+      · rw [ite_eq_right hne] at hr' ⊢
         exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
           (fun x hx => by
             rcases List.mem_cons.mp hx with rfl | hx'
@@ -445,7 +445,7 @@ lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
     have hhat := ranksAtEmpty_mem_imgAlphaHat ps v h_rae
     obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v hhat
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-  · rw [prune_red, Set.mem_setOf_eq] at hv
+  · rw [prune_red, Set.mem_ofPred_eq] at hv
     obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v (List.mem_filter.mp hv).1
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
 
@@ -473,7 +473,7 @@ lemma priority_gt_double_poolSize_of_A_empty (nba : NA.Buchi Q Symbol)
     have := foldl_max_ge_of_mem _ (poolSize + 0) hmem 0
     omega
   rw [prune_priority, show pruneA ps = [] by rw [pruneA, hG_nil, hR_nil]; rfl]
-  simp only [if_true]
+  simp only [ite_true]
   omega
 
 /-- **The dominating rank is bounded by `poolSize + arity` when some rank is

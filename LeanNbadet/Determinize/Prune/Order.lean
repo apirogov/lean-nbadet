@@ -228,7 +228,7 @@ lemma filter_getElem?_of_nonempty (l : PreSlice Q)
       rw [List.append_assoc, h3, h2, List.take_append_drop]
     rw [h4]
   have h_sing : [l[i]'hi].filter (·.s.Nonempty) = [l[i]'hi] := by
-    simp only [List.filter_cons, List.filter_nil, if_pos hne']
+    simp only [List.filter_cons, List.filter_nil, ite_eq_left hne']
   have h_filter : l.filter (·.s.Nonempty)
       = (l.take i).filter (·.s.Nonempty) ++ [l[i]'hi] ++ (l.drop (i + 1)).filter (·.s.Nonempty) := by
     conv_lhs => rw [h_decomp]
@@ -236,7 +236,7 @@ lemma filter_getElem?_of_nonempty (l : PreSlice Q)
   rw [h_filter, List.append_assoc, List.getElem?_append]
   have hlt : ¬ ((l.take i).filter (·.s.Nonempty)).length <
       ((l.take i).filter (·.s.Nonempty)).length := lt_irrefl _
-  rw [if_neg hlt]
+  rw [ite_eq_right hlt]
   have hsub : ((l.take i).filter (·.s.Nonempty)).length -
       ((l.take i).filter (·.s.Nonempty)).length = 0 := Nat.sub_self _
   rw [hsub]
@@ -255,7 +255,7 @@ lemma filter_nonempty_position_lt (l : PreSlice Q)
     rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
   have h_sing : [l[i]'hi].filter (·.s.Nonempty) = [l[i]'hi] := by
     have hne' : decide (l[i]'hi).s.Nonempty = true := decide_eq_true_iff.mpr hne_i
-    simp only [List.filter_cons, List.filter_nil, if_pos hne']
+    simp only [List.filter_cons, List.filter_nil, ite_eq_left hne']
   have h1 : ((l.take (i + 1)).filter (·.s.Nonempty)).length
       = ((l.take i).filter (·.s.Nonempty)).length + 1 := by
     rw [h_take, List.filter_append, h_sing, List.length_append]

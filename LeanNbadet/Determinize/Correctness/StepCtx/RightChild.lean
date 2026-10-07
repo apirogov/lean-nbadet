@@ -141,7 +141,7 @@ lemma survivor_slot_eq_grp_of_rightChildσ {poolSize poolSize₁ : ℕ} [Fintype
     hu_len hgrpN (by rw [hu_s]; exact hset_img.symm)
   show u.val = mergeSlotMapω σK _
   unfold mergeSlotMapω
-  rw [dif_pos hcnt_len]
+  rw [dite_eq_left hcnt_len]
   exact hinj
 
 /-- **The σ right-child `< k` step (M4.4c C1', the σ mirror of

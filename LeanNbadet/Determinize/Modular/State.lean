@@ -226,12 +226,12 @@ def stepSet (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
 @[simp] lemma stepSet_left (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
     (x : Symbol) {j : Fin (c.arity * 2)} (hj : (c.stepSplit j).2.val = 0) :
     c.stepSet nba x j = c.leftChild nba (c.stepSplit j).1 x := by
-  simp only [stepSet, if_pos hj]
+  simp only [stepSet, ite_eq_left hj]
 
 @[simp] lemma stepSet_right (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
     (x : Symbol) {j : Fin (c.arity * 2)} (hj : ¬ (c.stepSplit j).2.val = 0) :
     c.stepSet nba x j = c.rightChild nba (c.stepSplit j).1 x := by
-  simp only [stepSet, if_neg hj]
+  simp only [stepSet, ite_eq_right hj]
 
 /-- The rank of flat position `j` after `step`: fresh `poolSize + off + i` for
     a left child, inherited rank for a right child (det:392–396, D6). -/
@@ -250,7 +250,7 @@ def stepRank (c : MComponent Q poolSize) (off poolSize' : ℕ)
     c.stepRank off poolSize' h j =
       ⟨poolSize + off + (c.stepSplit j).1.val,
         by have h1 := (c.stepSplit j).1.isLt; omega⟩ := by
-  simp only [stepRank, if_pos hj]
+  simp only [stepRank, ite_eq_left hj]
 
 @[simp] lemma stepRank_right (c : MComponent Q poolSize) (off poolSize' : ℕ)
     (h : poolSize + off + c.arity ≤ poolSize') {j : Fin (c.arity * 2)}
@@ -258,7 +258,7 @@ def stepRank (c : MComponent Q poolSize) (off poolSize' : ℕ)
     c.stepRank off poolSize' h j =
       ⟨(c.rank (c.stepSplit j).1).val,
         by have h1 := (c.rank (c.stepSplit j).1).isLt; omega⟩ := by
-  simp only [stepRank, if_neg hj]
+  simp only [stepRank, ite_eq_right hj]
 
 /-- **Modular `step` of one component** (opt:216, det:389–400): each position
     becomes a left child (accepting reduced successors, fresh rank
@@ -820,8 +820,8 @@ def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
     by_cases hai : ((s.comps i).stepSplit a).2.val = 0 <;>
       by_cases hbj : ((s.comps j).stepSplit b).2.val = 0
     · -- both left children: fresh ranks from disjoint dense blocks
-      rw [if_pos hai] at ha_val
-      rw [if_pos hbj] at hb_val
+      rw [ite_eq_left hai] at ha_val
+      rw [ite_eq_left hbj] at hb_val
       dsimp only at ha_val hb_val
       rcases Nat.lt_or_gt_of_ne (fun h => hij (Fin.ext h)) with hlt | hgt
       · have hstep := s.offset_add_arity_le_offset hlt
@@ -831,20 +831,20 @@ def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
         have hlt1 := ((s.comps j).stepSplit b).1.isLt
         omega
     · -- left vs right: fresh vs old
-      rw [if_pos hai] at ha_val
-      rw [if_neg hbj] at hb_val
+      rw [ite_eq_left hai] at ha_val
+      rw [ite_eq_right hbj] at hb_val
       dsimp only at ha_val hb_val
       have hlt := ((s.comps j).rank ((s.comps j).stepSplit b).1).isLt
       omega
     · -- right vs left: old vs fresh
-      rw [if_neg hai] at ha_val
-      rw [if_pos hbj] at hb_val
+      rw [ite_eq_right hai] at ha_val
+      rw [ite_eq_left hbj] at hb_val
       dsimp only at ha_val hb_val
       have hlt := ((s.comps i).rank ((s.comps i).stepSplit a).1).isLt
       omega
     · -- both right children: inherited ranks; global injectivity
-      rw [if_neg hai] at ha_val
-      rw [if_neg hbj] at hb_val
+      rw [ite_eq_right hai] at ha_val
+      rw [ite_eq_right hbj] at hb_val
       dsimp only at ha_val hb_val
       have hrank : ((s.comps i).rank ((s.comps i).stepSplit a).1).val =
           ((s.comps j).rank ((s.comps j).stepSplit b).1).val := by

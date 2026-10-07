@@ -67,7 +67,7 @@ lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
   swap
   · -- no rank-0 parent: rank 0 does not appear in the pre-slice at all
     intro hred
-    simp only [prune, Set.mem_setOf_eq] at hred
+    simp only [prune, Set.mem_ofPred_eq] at hred
     have hmem : (0 : ℕ) ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat :=
       (List.mem_filter.mp hred).1
     obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry (step nba c x) 0 hmem
@@ -99,7 +99,7 @@ lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     have hmem0 : (0 : ℕ) ∈ (prune (step nba c x)).slice.map (·.r) :=
       List.mem_map.mpr ⟨e', he'mem, he'r0⟩
     rintro hred
-    simp only [prune, Set.mem_setOf_eq] at hred
+    simp only [prune, Set.mem_ofPred_eq] at hred
     exact (of_decide_eq_true (List.mem_filter.mp hred).2) hmem0
   · -- the rank-0 entry is empty: find a nonempty entry before it and absorb
     have hfront : ∃ z ∈ (step nba c x).take (2 * (k₀ : ℕ) + 1), z.s.Nonempty := by
@@ -183,7 +183,7 @@ lemma zero_not_red [Fintype Q] (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
       rw [hdec]
       exact hx'mem
     rintro hred
-    simp only [prune, Set.mem_setOf_eq] at hred
+    simp only [prune, Set.mem_ofPred_eq] at hred
     exact (of_decide_eq_true (List.mem_filter.mp hred).2) hmem0
 
 /-- **The identity-strategy macro-state sequence from the canonical

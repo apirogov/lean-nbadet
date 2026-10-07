@@ -182,7 +182,7 @@ lemma determinizeG_tr_slice [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
             (pruneE (stepE (succImage nba) (acceptE nba)
               (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE)).1 := by
   dsimp only [determinizeG, dtrG, nextSliceGE, mergeSliceGEOpt, transitionGE]
-  rw [dif_pos hposE]
+  rw [dite_eq_left hposE]
 
 /-- **The generic run-state correspondence.**  For a compatible pair
     (`σs` executable, `σsAbs` abstract), the `determinizeG` run-states
@@ -559,7 +559,7 @@ lemma determinizeEFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
         ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
         ≤ Fintype.card Q :=
       determinizeE_run_length_le nba hne htotal w (n + 1)
-    rw [dif_pos hb]
+    rw [dite_eq_left hb]
     rfl
 
 /-- The finite and executable DPA have the same priority sequence. -/

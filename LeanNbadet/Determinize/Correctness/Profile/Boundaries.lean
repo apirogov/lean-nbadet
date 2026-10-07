@@ -374,8 +374,8 @@ lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
       (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
     b.takeWhile (kp k) ++
       (match b.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h])
-  rw [List.takeWhile_append, if_neg h_tw_b_len]
-  rw [List.dropWhile_append, if_neg h_dw_b_nonempty]
+  rw [List.takeWhile_append, ite_eq_right h_tw_b_len]
+  rw [List.dropWhile_append, ite_eq_right h_dw_b_nonempty]
   -- Goal: takeWhile p b ++ (match dropWhile p b ++ suffix ...) = takeWhile p b ++ (match dropWhile p b ...)
   -- Both extract the head of dropWhile p b
   rcases h_dw : b.dropWhile (kp k) with _ | ⟨hd, tl⟩
@@ -401,14 +401,14 @@ private lemma kcut_append_extends_of_no_boundary (k : ℕ) (b suffix : List ℕ)
     · -- suffix = hd :: tl. Examine kp k hd.
       by_cases hpd : kp k hd = true
       · -- p hd = true → takeWhile (kp k) (hd::tl) = hd :: takeWhile (kp k) tl
-        rw [List.takeWhile_cons, if_pos hpd] at hm_empty
+        rw [List.takeWhile_cons, ite_eq_left hpd] at hm_empty
         -- hm_empty : (hd :: takeWhile p tl) ++ (match ...) = []
         rw [List.cons_append] at hm_empty
         simp at hm_empty
       · -- p hd = false → takeWhile (kp k) (hd::tl) = [], dropWhile (kp k) (hd::tl) = hd :: tl
         -- match (hd :: tl) gives [hd]
-        rw [List.takeWhile_cons, if_neg hpd] at hm_empty
-        rw [List.dropWhile_cons, if_neg hpd] at hm_empty
+        rw [List.takeWhile_cons, ite_eq_right hpd] at hm_empty
+        rw [List.dropWhile_cons, ite_eq_right hpd] at hm_empty
         -- hm_empty : [] ++ match (hd :: tl) with [] => [] | h::_ => [h] = []
         rw [List.nil_append] at hm_empty
         simp at hm_empty
@@ -417,8 +417,8 @@ private lemma kcut_append_extends_of_no_boundary (k : ℕ) (b suffix : List ℕ)
         (match (b ++ suffix).dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]) =
       b ++ (suffix.takeWhile (kp k) ++
         (match suffix.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h]))
-    rw [List.takeWhile_append, if_pos (by rw [hb_tw])]
-    rw [List.dropWhile_append, if_pos (by rw [hb_dw]; rfl)]
+    rw [List.takeWhile_append, ite_eq_left (by rw [hb_tw])]
+    rw [List.dropWhile_append, ite_eq_left (by rw [hb_dw]; rfl)]
     exact (List.append_assoc _ _ _)
 
 /-- Helper: `profileLT (b ++ middle) b` when `middle ≠ []`.
@@ -871,7 +871,7 @@ lemma takeWhile_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
     simp [hr']
   | cons a t ih =>
     have hdec : decide ((a : ℕ) < k) = true := decide_eq_true_iff.mpr (hA a (by simp))
-    rw [List.cons_append, List.takeWhile_cons, hdec, if_pos rfl,
+    rw [List.cons_append, List.takeWhile_cons, hdec, ite_eq_left rfl,
       ih (fun x hx => hA x (by simp [hx]))]
 
 /-- Generalized boundary k-cut: `kcut k (A ++ (r :: rest)) = A ++ [r]` when

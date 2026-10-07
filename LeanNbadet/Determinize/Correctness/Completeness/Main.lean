@@ -672,7 +672,7 @@ lemma determinizeVFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
       = ⟨(determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w (n + 1),
           determinizeE_run_length_le nba hne htotal w (n + 1),
           run_sliceValid nba hne htotal w (n + 1)⟩
-    rw [dif_pos hb]
+    rw [dite_eq_left hb]
     rfl
 
 /-- The size-bounded and executable DPA have the same priority sequence. -/

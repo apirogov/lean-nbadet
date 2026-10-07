@@ -26,7 +26,7 @@ lemma takeWhile_eq_take_self (k : ℕ) (p : List ℕ) :
     by_cases hx : x < k
     · have h1 : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
         simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
-        exact if_pos trivial
+        exact ite_eq_left trivial
       have h2 : ((x :: p).takeWhile (· < k)).length
           = (p.takeWhile (· < k)).length + 1 := by
         rw [h1]; rfl
@@ -36,7 +36,7 @@ lemma takeWhile_eq_take_self (k : ℕ) (p : List ℕ) :
       exact congrArg (fun l => x :: l) ih
     · have h1 : (x :: p).takeWhile (· < k) = [] := by
         simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx]
-        exact if_neg Bool.false_ne_true
+        exact ite_eq_right Bool.false_ne_true
       rw [h1]
       rfl
 
@@ -54,7 +54,7 @@ lemma takeWhile_stop (k : ℕ) (p : List ℕ)
     · intro hcon
       have htw : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
         simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
-        exact if_pos trivial
+        exact ite_eq_left trivial
       have hidx : ((x :: p).takeWhile (· < k)).length
           = (p.takeWhile (· < k)).length + 1 := by
         rw [htw]; rfl
@@ -85,7 +85,7 @@ lemma takeWhile_stop (k : ℕ) (p : List ℕ)
     · intro hcon
       have htw : (x :: p).takeWhile (· < k) = [] := by
         simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx]
-        exact if_neg Bool.false_ne_true
+        exact ite_eq_right Bool.false_ne_true
       have hidx0 : ((x :: p).takeWhile (· < k)).length = 0 := by
         rw [htw]; rfl
       obtain ⟨v, hv, hvlt⟩ : ∃ v : ℕ,
@@ -111,17 +111,17 @@ lemma takeWhile_prefix_of_le (k k' : ℕ) (p : List ℕ) (h : k ≤ k') :
     · have hxk' : x < k' := Nat.lt_of_lt_of_le hx h
       have h1 : (x :: p).takeWhile (· < k) = x :: p.takeWhile (· < k) := by
         simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
-        exact if_pos trivial
+        exact ite_eq_left trivial
       have h2 : (x :: p).takeWhile (· < k') = x :: p.takeWhile (· < k') := by
         simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hxk']
-        exact if_pos trivial
+        exact ite_eq_left trivial
       rw [h1, h2]
       obtain ⟨t, ht⟩ := ih
       exact ⟨t, congrArg (fun l => x :: l) ht⟩
     · have h1 : (x :: p).takeWhile (· < k) = [] := by
         simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr
           (Nat.not_lt.mpr hx)]
-        exact if_neg Bool.false_ne_true
+        exact ite_eq_right Bool.false_ne_true
       rw [h1]
       exact List.nil_prefix
 
@@ -146,26 +146,26 @@ lemma kcut_struct (k : ℕ) (p : List ℕ) :
       · have htw : (x :: q).takeWhile (fun z => decide (z < k))
             = x :: q.takeWhile (fun z => decide (z < k)) := by
           simp only [List.takeWhile_cons, decide_eq_true_iff.mpr hx]
-          exact if_pos trivial
+          exact ite_eq_left trivial
         have hlen : ((x :: q).takeWhile (fun z => decide (z < k))).length
             = (q.takeWhile (fun z => decide (z < k))).length + 1 := by
           rw [htw]; rfl
         have hdw : (x :: q).dropWhile (fun z => decide (z < k))
             = q.dropWhile (fun z => decide (z < k)) := by
           simp only [List.dropWhile_cons, decide_eq_true_iff.mpr hx]
-          exact if_pos trivial
+          exact ite_eq_left trivial
         rw [hlen, hdw]
         show q.drop ((q.takeWhile (fun z => decide (z < k))).length)
             = q.dropWhile (fun z => decide (z < k))
         exact ih
       · have htw : (x :: q).takeWhile (fun z => decide (z < k)) = [] := by
           simp only [List.takeWhile_cons, decide_eq_false_iff_not.mpr hx,
-            if_neg Bool.false_ne_true]
+            ite_eq_right Bool.false_ne_true]
         have hlen : ((x :: q).takeWhile (fun z => decide (z < k))).length = 0 := by
           rw [htw]; rfl
         have hdw : (x :: q).dropWhile (fun z => decide (z < k)) = x :: q := by
           simp only [List.dropWhile_cons, decide_eq_false_iff_not.mpr hx,
-            if_neg Bool.false_ne_true]
+            ite_eq_right Bool.false_ne_true]
         rw [hlen, hdw]
         rfl
   have hdropn := key p

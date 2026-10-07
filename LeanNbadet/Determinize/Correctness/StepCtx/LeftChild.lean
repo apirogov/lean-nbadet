@@ -119,10 +119,10 @@ lemma left_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       < pr.slice.length := haR_cnt ▸ haR
   have huJ : mergeSlotMapω σK ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
       = σK.grp ⟨aL, haL⟩ :=
-    (dif_pos hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
+    (dite_eq_left hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
   have huR : mergeSlotMapω σK ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
       = σK.grp ⟨aR, haR⟩ :=
-    (dif_pos hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
+    (dite_eq_left hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
   have hulc_grp : u_lc.val = σK.grp ⟨aL, haL⟩ := hslot_lc.trans huJ
   have hurc_grp : (ψ p).val = σK.grp ⟨aR, haR⟩ := (hψ_img p hp_rank).trans huR
   -- u_lc < ψ p (mono + C1 at the anchor's rank p < k)
@@ -363,7 +363,7 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       < pr.slice.length := haL_cnt ▸ haL
   have huJ : mergeSlotMapω σK ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
       = σK.grp ⟨aL, haL⟩ :=
-    (dif_pos hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
+    (dite_eq_left hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
   have hulc_grp : u_lc.val = σK.grp ⟨aL, haL⟩ := hslot_lc.trans huJ
   by_cases hrc_ne : (rightChild nba c p x).Nonempty
   · -- RC(p) nonempty: monotone rp u_lc ⊴ rp u_rc + the σ right-child ≥k step
@@ -440,7 +440,7 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
         < pr.slice.length := haR_cnt ▸ haR
     have huRω : mergeSlotMapω σK ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
         = σK.grp ⟨aR, haR⟩ :=
-      (dif_pos hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
+      (dite_eq_left hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
     have hslot_rc : (⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity).val
         = mergeSlotMapω (stepMergeSpec nba c x σs hne)
           (((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=

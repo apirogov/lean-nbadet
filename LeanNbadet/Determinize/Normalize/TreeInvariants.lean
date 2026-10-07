@@ -56,7 +56,7 @@ lemma pruneWalk_floor (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List �
         have hstep : pruneWalk (e :: rest) none tr acc =
             pruneWalk rest (some e) []
               {acc with imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
+          simp only [pruneWalk, ite_eq_left hne]
         have h_key := ih (some e) []
           {acc with imgAlphaHat := e.r :: acc.imgAlphaHat}
           (fun f hf => by injection hf with h; subst h; exact hB_e) (by simp)
@@ -71,7 +71,7 @@ lemma pruneWalk_floor (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List �
             pruneWalk rest (some e) []
               {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
                         imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hne]
+          simp only [pruneWalk, ite_eq_left hne]
         have h_key := ih (some e) []
           {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: tr)⟩ :: acc.sliceRev,
                     imgAlphaHat := e.r :: acc.imgAlphaHat}
@@ -97,7 +97,7 @@ lemma pruneWalk_floor (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List �
           pruneWalk rest held (e.r :: tr)
             {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                       imgAlphaHat := e.r :: acc.imgAlphaHat} := by
-        simp only [pruneWalk, if_neg hne]
+        simp only [pruneWalk, ite_eq_right hne]
       have h_key := ih held (e.r :: tr)
         {acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                   imgAlphaHat := e.r :: acc.imgAlphaHat}
@@ -125,7 +125,7 @@ lemma pruneWalk_snoc_split (as : PreSlice Q) (e : PreEntry Q) (b : PreSlice Q)
   induction as generalizing held tr acc with
   | nil =>
     rw [List.nil_append, List.cons_append]
-    simp only [pruneWalk, if_pos hne]
+    simp only [pruneWalk, ite_eq_left hne]
     cases held with
     | none => exact ⟨{acc with imgAlphaHat := e.r :: acc.imgAlphaHat}, rfl⟩
     | some f =>
@@ -139,7 +139,7 @@ lemma pruneWalk_snoc_split (as : PreSlice Q) (e : PreEntry Q) (b : PreSlice Q)
         have hstep : pruneWalk (g :: (rest ++ [e] ++ b)) none tr acc =
             pruneWalk (rest ++ [e] ++ b) (some g) []
               {acc with imgAlphaHat := g.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hgne]
+          simp only [pruneWalk, ite_eq_left hgne]
         obtain ⟨acc', hEq⟩ := ih (some g) []
           {acc with imgAlphaHat := g.r :: acc.imgAlphaHat}
         exact ⟨acc', hstep.trans hEq⟩
@@ -148,7 +148,7 @@ lemma pruneWalk_snoc_split (as : PreSlice Q) (e : PreEntry Q) (b : PreSlice Q)
             pruneWalk (rest ++ [e] ++ b) (some g) []
               {acc with sliceRev := ⟨f.s, List.minD f.r (f.r :: tr)⟩ :: acc.sliceRev,
                         imgAlphaHat := g.r :: acc.imgAlphaHat} := by
-          simp only [pruneWalk, if_pos hgne]
+          simp only [pruneWalk, ite_eq_left hgne]
         obtain ⟨acc', hEq⟩ := ih (some g) []
           {acc with sliceRev := ⟨f.s, List.minD f.r (f.r :: tr)⟩ :: acc.sliceRev,
                     imgAlphaHat := g.r :: acc.imgAlphaHat}
@@ -157,7 +157,7 @@ lemma pruneWalk_snoc_split (as : PreSlice Q) (e : PreEntry Q) (b : PreSlice Q)
           pruneWalk (rest ++ [e] ++ b) held (g.r :: tr)
             {acc with ranksAtEmpty := g.r :: acc.ranksAtEmpty,
                       imgAlphaHat := g.r :: acc.imgAlphaHat} := by
-        simp only [pruneWalk, if_neg hgne]
+        simp only [pruneWalk, ite_eq_right hgne]
       obtain ⟨acc', hEq⟩ := ih held (g.r :: tr)
         {acc with ranksAtEmpty := g.r :: acc.ranksAtEmpty,
                   imgAlphaHat := g.r :: acc.imgAlphaHat}
@@ -193,7 +193,7 @@ lemma pruneWalk_cons_held_eq (f : PreEntry Q) (rest : PreSlice Q)
       pruneWalk rest (some f) []
         {acc with sliceRev := ⟨h.s, List.minD h.r (h.r :: T)⟩ :: acc.sliceRev,
                   imgAlphaHat := f.r :: acc.imgAlphaHat} := by
-  simp only [pruneWalk, if_pos hne]
+  simp only [pruneWalk, ite_eq_left hne]
 
 /-- **pruneWalk preserves the accumulator:** entries already in `acc.sliceRev`
     are carried through to the output (the walk only ever prepends to
@@ -288,7 +288,7 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
     simp only [pruneWalk]
     by_cases hhd : hd.s.Nonempty
     · -- hd non-empty: emit h with consolidated rank, hold hd.
-      simp only [↓if_pos hhd]
+      simp only [↓ite_eq_left hhd]
       refine ⟨⟨h.s, (h.r :: trailing).minD h.r⟩,
         h_preserve tl (some hd) []
           { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
@@ -296,7 +296,7 @@ lemma pruneWalk_held_survives_rank_le_trailing (ps : PreSlice Q)
           ⟨h.s, (h.r :: trailing).minD h.r⟩ List.mem_cons_self,
         rfl, hminD_le _ hr₀⟩
     · -- hd empty: trailing grows, recurse.
-      simp only [↓if_neg hhd]
+      simp only [↓ite_eq_right hhd]
       exact ih (hd.r :: trailing)
         { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
                    imgAlphaHat := hd.r :: acc.imgAlphaHat }
@@ -327,7 +327,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
           pruneWalk (empties ++ rest) (some h) []
             { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } := by
         rw [pruneWalk.eq_3]
-        rw [if_pos hne]
+        rw [ite_eq_left hne]
       rw [hstep, pruneWalk_empties_fold h empties rest []
         { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
       have hmem_r0 : r₀ ∈ (empties.map (·.r)).reverse ++ [] := by
@@ -345,7 +345,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
             { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
                        imgAlphaHat := h.r :: acc.imgAlphaHat } := by
         rw [pruneWalk.eq_4]
-        rw [if_pos hne]
+        rw [ite_eq_left hne]
       rw [hstep, pruneWalk_empties_fold h empties rest []
         { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
                    imgAlphaHat := h.r :: acc.imgAlphaHat } h_empty]
@@ -369,7 +369,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
             pruneWalk ((tl ++ h :: empties) ++ rest) (some hd) []
               { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
           rw [pruneWalk.eq_3]
-          rw [if_pos hhd]
+          rw [ite_eq_left hhd]
         rw [hstep]
         obtain ⟨s, hs, hset, hr⟩ := ih (some hd) []
           { acc with imgAlphaHat := hd.r :: acc.imgAlphaHat }
@@ -380,7 +380,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
               { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
                          imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
           rw [pruneWalk.eq_4]
-          rw [if_pos hhd]
+          rw [ite_eq_left hhd]
         rw [hstep]
         obtain ⟨s, hs, hset, hr⟩ := ih (some hd) []
           { acc with sliceRev := ⟨g.s, List.minD g.r (g.r :: tr)⟩ :: acc.sliceRev,
@@ -393,7 +393,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
               { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
                          imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
           rw [pruneWalk.eq_3]
-          rw [if_neg hhd]
+          rw [ite_eq_right hhd]
         rw [hstep]
         obtain ⟨s, hs, hset, hr⟩ := ih none (hd.r :: tr)
           { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
@@ -405,7 +405,7 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
               { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
                          imgAlphaHat := hd.r :: acc.imgAlphaHat } := by
           rw [pruneWalk.eq_4]
-          rw [if_neg hhd]
+          rw [ite_eq_right hhd]
         rw [hstep]
         obtain ⟨s, hs, hset, hr⟩ := ih (some g) (hd.r :: tr)
           { acc with ranksAtEmpty := hd.r :: acc.ranksAtEmpty,
@@ -499,7 +499,7 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
   · -- Each position's rank-pair `[poolSize + n, c.rank n]` is nodup.
     intro n hn
     have hn_lt : n < c.arity := List.mem_range.mp hn
-    rw [dif_pos hn_lt]
+    rw [dite_eq_left hn_lt]
     show List.Nodup [poolSize + n, (c.rank ⟨n, hn_lt⟩ : ℕ)]
     have hne : poolSize + n ≠ (c.rank ⟨n, hn_lt⟩ : ℕ) := by
       have := (c.rank ⟨n, hn_lt⟩).isLt
@@ -511,7 +511,7 @@ lemma step_ranks_nodup_gen {poolSize : ℕ}
     rw [List.getElem_range hi, List.getElem_range hj]
     have hi_lt : i < c.arity := by rw [List.length_range] at hi; exact hi
     have hj_lt : j < c.arity := by rw [List.length_range] at hj; exact hj
-    simp only [Function.onFun, dif_pos hi_lt, dif_pos hj_lt]
+    simp only [Function.onFun, dite_eq_left hi_lt, dite_eq_left hj_lt]
     show List.Disjoint [poolSize + i, (c.rank ⟨i, hi_lt⟩ : ℕ)]
            [poolSize + j, (c.rank ⟨j, hj_lt⟩ : ℕ)]
     have hres_ne : (c.rank ⟨i, hi_lt⟩ : ℕ) ≠ (c.rank ⟨j, hj_lt⟩ : ℕ) := by
@@ -559,7 +559,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
     by_cases hne : e.s.Nonempty
     · cases held with
       | none =>
-        simp only [pruneWalk, ↓if_pos hne]
+        simp only [pruneWalk, ↓ite_eq_left hne]
         apply ih
         simp only [Option.toList_none, List.map_nil, List.nil_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ trailing ++ e.r :: rest.map).Nodup
@@ -567,7 +567,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
         exact h.sublist (List.Sublist.append_left
           (List.sublist_append_of_sublist_right (List.Sublist.refl _)) _)
       | some hd =>
-        simp only [pruneWalk, ↓if_pos hne]
+        simp only [pruneWalk, ↓ite_eq_left hne]
         apply ih
         simp only [Option.toList_some, List.map_cons, List.map_nil, 
                     List.singleton_append, List.map_cons ] at h
@@ -604,7 +604,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
           · rw [heq] at hinX; exact hhd_notin (List.mem_append_right _ hinX)
           · exact (hdisjTX _ hmT _ hinX) rfl
     · -- Empty entry: accumulate into trailing.
-      simp only [pruneWalk, ↓if_neg hne]
+      simp only [pruneWalk, ↓ite_eq_right hne]
       apply ih
       simp only [List.map_cons] at h
       -- h : (acc.sliceRev.map (·.r) ++ (held.toList.map (·.r) ++
@@ -705,7 +705,7 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     r ∈ (prune ps).green ↔
       r ∈ (prune ps).slice.map (·.r) ∧
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
-  simp only [prune_green, Set.mem_setOf_eq, List.mem_filter, decide_eq_true_eq]
+  simp only [prune_green, Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_eq]
 
 /-- **M4.2 frozen-count bridge (C1 singletons survive the merge):** if the
     pruned slice has `≥ k` entries with rank `< k`, so does the merged slice
@@ -856,7 +856,7 @@ lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
           else []) =
           [(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
            (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]
-          from dif_pos hn]
+          from dite_eq_left hn]
         have hfn : ([(⟨leftChild nba c ⟨n,hn⟩ x, poolSize + n⟩ : PreEntry Q),
                     (⟨rightChild nba c ⟨n,hn⟩ x, (c.rank ⟨n,hn⟩ : ℕ)⟩ : PreEntry Q)]).Pairwise
             (fun a b => Disjoint a.s b.s) := h_intra ⟨n, hn⟩
@@ -880,12 +880,12 @@ lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
           obtain ⟨m, hm_range, ha⟩ := ha
           have hm_lt_n : m < n := by simpa using hm_range
           have hm_arity : m < c.arity := by omega
-          rw [dif_pos hm_arity] at ha
+          rw [dite_eq_left hm_arity] at ha
           have hnm : (⟨n, hn⟩ : Fin c.arity) ≠ (⟨m, hm_arity⟩ : Fin c.arity) := by
             intro heq; simp at heq; omega
           exact Disjoint.symm (h_inter ⟨n, hn⟩ ⟨m, hm_arity⟩ hnm b hb a ha)
         exact pw_append _ _ hrest hfn hcross
-      · rw [dif_neg hn, List.append_nil]; exact ih
+      · rw [dite_eq_right hn, List.append_nil]; exact ih
   exact hrange c.arity
 
 /-- **Step entries with equal nonempty sets have equal ranks:** the step tuple
@@ -1045,7 +1045,7 @@ lemma step_length {poolSize : ℕ}
         [⟨leftChild nba c j x, poolSize + n⟩,
          ⟨rightChild nba c j x, (c.rank j : ℕ)⟩] else ([] : PreSlice Q)).length) = 2 := by
     intro n hn
-    rw [dif_pos hn]
+    rw [dite_eq_left hn]
     simp only [List.length_cons, List.length_nil]
   rw [List.map_congr_left fun n hn => heq n (List.mem_range.mp hn)]
   rw [show (List.range c.arity).map (fun _ => 2) =
@@ -1072,7 +1072,7 @@ lemma step_rank_lt_poolSize_is_rightChild {poolSize : ℕ}
   simp only [step, List.mem_flatMap] at he
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_val : n < c.arity := List.mem_range.mp hn_mem
-  rw [dif_pos hn_val] at hn_in
+  rw [dite_eq_left hn_val] at hn_in
   simp at hn_in
   rcases hn_in with heq1 | heq2
   · exfalso
@@ -1097,7 +1097,7 @@ lemma step_entry_shape {poolSize : ℕ}
   simp only [step, List.mem_flatMap] at he
   obtain ⟨n, hn_mem, hn_in⟩ := he
   have hn_val : n < c.arity := List.mem_range.mp hn_mem
-  rw [dif_pos hn_val] at hn_in
+  rw [dite_eq_left hn_val] at hn_in
   simp at hn_in
   rcases hn_in with heq1 | heq2
   · exact Or.inl ⟨⟨n, hn_val⟩, heq1⟩
@@ -1115,7 +1115,7 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
         let i : Fin c.arity := ⟨n, hn⟩
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)).length = 2 := by
-    intro n hn; rw [dif_pos hn]; rfl
+    intro n hn; rw [dite_eq_left hn]; rfl
   have hun : step nba c x = (List.range c.arity).flatMap (fun n =>
       if hn : n < c.arity then
         let i : Fin c.arity := ⟨n, hn⟩
@@ -1126,7 +1126,7 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
       let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
-  rw [dif_pos m.2]; rfl
+  rw [dite_eq_left m.2]; rfl
 
 lemma step_getElem?_leftChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
@@ -1137,7 +1137,7 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
         let i : Fin c.arity := ⟨n, hn⟩
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)).length = 2 := by
-    intro n hn; rw [dif_pos hn]; rfl
+    intro n hn; rw [dite_eq_left hn]; rfl
   have hun : step nba c x = (List.range c.arity).flatMap (fun n =>
       if hn : n < c.arity then
         let i : Fin c.arity := ⟨n, hn⟩
@@ -1148,7 +1148,7 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
       let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
-  rw [dif_pos m.2]; rfl
+  rw [dite_eq_left m.2]; rfl
 
 /-- **The `2m`-th step entry IS position `m`'s left-child entry (M4.4c, was 7
     inline unpack dances in `step_profile_mono`).** -/

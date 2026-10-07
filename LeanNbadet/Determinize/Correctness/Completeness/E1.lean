@@ -151,13 +151,13 @@ lemma successor_coverage [Fintype Q] (nba : NA.Buchi Q Symbol)
         ((pipeSeq nba hne htotal w i).poolSize + (j : ℕ))⟩, ?_, h⟩
       simp only [step, List.mem_flatMap, List.mem_range]
       refine ⟨(j : ℕ), j.isLt, ?_⟩
-      rw [dif_pos j.isLt]
+      rw [dite_eq_left j.isLt]
       simp
     · refine ⟨⟨rightChild nba ((pipeSeq nba hne htotal w i).comp) j (w i),
         (((pipeSeq nba hne htotal w i).comp.rank j : ℕ))⟩, ?_, h⟩
       simp only [step, List.mem_flatMap, List.mem_range]
       refine ⟨(j : ℕ), j.isLt, ?_⟩
-      rw [dif_pos j.isLt]
+      rw [dite_eq_left j.isLt]
       simp
   -- 2-4. prune/merge/normalize preserve the union
   have hprune := prune_preserves_union (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) hstep
@@ -308,13 +308,13 @@ lemma successor_coverageσ [Fintype Q] (nba : NA.Buchi Q Symbol)
         ((pipeSeqσ nba σs hne htotal w i).poolSize + (j : ℕ))⟩, ?_, h⟩
       simp only [step, List.mem_flatMap, List.mem_range]
       refine ⟨(j : ℕ), j.isLt, ?_⟩
-      rw [dif_pos j.isLt]
+      rw [dite_eq_left j.isLt]
       simp
     · refine ⟨⟨rightChild nba ((pipeSeqσ nba σs hne htotal w i).comp) j (w i),
         (((pipeSeqσ nba σs hne htotal w i).comp.rank j : ℕ))⟩, ?_, h⟩
       simp only [step, List.mem_flatMap, List.mem_range]
       refine ⟨(j : ℕ), j.isLt, ?_⟩
-      rw [dif_pos j.isLt]
+      rw [dite_eq_left j.isLt]
       simp
   -- 2-4. prune/merge/normalize preserve the union
   have hprune := prune_preserves_union

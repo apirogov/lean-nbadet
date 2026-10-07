@@ -444,7 +444,7 @@ theorem step_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
   refine List.flatMap_congr (fun n hn => ?_)
   have hnC : n < c.arity := List.mem_range.mp hn
   have hnE : n < cE.arity := by have har := h.arity_eq; omega
-  rw [dif_pos hnE, dif_pos hnC]
+  rw [dite_eq_left hnE, dite_eq_left hnC]
   simp only [List.map_cons, List.map_nil]
   have e1 : toPre ⟨leftChildE δ F cE ⟨n, hnE⟩ x, poolSizeE + n⟩ =
       (⟨leftChild nba c ⟨n, hnC⟩ x, poolSize + n⟩ : PreEntry Q) := by
@@ -495,18 +495,18 @@ theorem pruneWalk_bridge (dec : ∀ s : Set Q, Decidable s.Nonempty) :
     | none =>
       by_cases hne : e.s.Nonempty
       · have hne' : (toPre e).s.Nonempty := Finset.coe_nonempty.mpr hne
-        rw [if_pos hne, if_pos hne']
+        rw [ite_eq_left hne, ite_eq_left hne']
         exact ih (some e) [] _
       · have hne' : ¬ (toPre e).s.Nonempty := fun h => hne (Finset.coe_nonempty.mp h)
-        rw [if_neg hne, if_neg hne']
+        rw [ite_eq_right hne, ite_eq_right hne']
         exact ih none (e.r :: trailing) _
     | some h =>
       by_cases hne : e.s.Nonempty
       · have hne' : (toPre e).s.Nonempty := Finset.coe_nonempty.mpr hne
-        rw [if_pos hne, if_pos hne']
+        rw [ite_eq_left hne, ite_eq_left hne']
         exact ih (some e) [] _
       · have hne' : ¬ (toPre e).s.Nonempty := fun h => hne (Finset.coe_nonempty.mp h)
-        rw [if_neg hne, if_neg hne']
+        rw [ite_eq_right hne, ite_eq_right hne']
         exact ih (some h) (e.r :: trailing) _
 
 /-- Coercion of the prune result. -/
@@ -990,19 +990,19 @@ noncomputable instance [Fintype Q] (N : ℕ) : Fintype (BState Q N) :=
           have ha' : a.toFun N ⟨i, hi⟩
               = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
                   a.2.2 ⟨i, ha⟩⟩) := by
-            simp only [BState.toFun, dif_pos ha]
+            simp only [BState.toFun, dite_eq_left ha]
           have hb' : b.toFun N ⟨i, hi⟩ = none := by
-            simp only [BState.toFun, dif_neg hb]
+            simp only [BState.toFun, dite_eq_right hb]
           rw [ha', hb'] at h
           exact absurd h (by simp)
         have ha' : a.toFun N ⟨i, hi⟩
             = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
                 a.2.2 ⟨i, ha⟩⟩) := by
-          simp only [BState.toFun, dif_pos ha]
+          simp only [BState.toFun, dite_eq_left ha]
         have hb' : b.toFun N ⟨i, hi⟩
             = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
                 b.2.2 ⟨i, hb⟩⟩) := by
-          simp only [BState.toFun, dif_pos hb]
+          simp only [BState.toFun, dite_eq_left hb]
         rw [ha', hb'] at h
         have hs : (a.1[i]'ha).s = (b.1[i]'hb).s :=
           congrArg Prod.fst (Option.some.inj h)
@@ -1013,11 +1013,11 @@ noncomputable instance [Fintype Q] (N : ℕ) : Fintype (BState Q N) :=
       · have hb : ¬ i < b.1.length := by
           by_contra hb
           have ha' : a.toFun N ⟨i, hi⟩ = none := by
-            simp only [BState.toFun, dif_neg ha]
+            simp only [BState.toFun, dite_eq_right ha]
           have hb' : b.toFun N ⟨i, hi⟩
               = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
                   b.2.2 ⟨i, hb⟩⟩) := by
-            simp only [BState.toFun, dif_pos hb]
+            simp only [BState.toFun, dite_eq_left hb]
           rw [ha', hb'] at h
           exact absurd h (by simp)
         rw [List.getElem?_eq_none (by omega : a.1.length ≤ i),
@@ -1224,7 +1224,7 @@ lemma bannedAt_true {ps : ESlice Q} {k j : ℕ} (hj : j + 1 < ps.length) :
       (ps[j]'(Nat.lt_of_succ_lt hj)).r < k
         ∨ (ps[j + 1]'hj).r < k
         ∨ (ps[j]'(Nat.lt_of_succ_lt hj)).r = k := by
-  simp only [bannedAt, dif_pos hj, decide_eq_true_iff]
+  simp only [bannedAt, dite_eq_left hj, decide_eq_true_iff]
 
 /-- The greedy max-collapse group label: the number of forced boundaries
     strictly before `i` (the coarsest admissible partition). -/
@@ -1345,7 +1345,7 @@ lemma bannedAt_eq_maxBanned (ps : ESlice Q) (k j : ℕ) :
     rw [bannedAt_true hj, maxBanned_true hj']
     simp only [List.getElem_map, toPre]
   · have hj' : ¬ j + 1 < (ps.map toPre).length := by simpa using hj
-    simp only [bannedAt, maxBanned, dif_neg hj, dif_neg hj']
+    simp only [bannedAt, maxBanned, dite_eq_right hj, dite_eq_right hj']
 
 /-- The executable group label is the abstract count of forced boundaries. -/
 lemma maxCollapseGrp_eq_count (ps : ESlice Q) (k : ℕ) (i : Fin ps.length) :
@@ -1463,7 +1463,7 @@ lemma safraCutE_iff (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) :
       ?_, ?_, ?_⟩
     · rw [map_toPre_get ps ⟨lA.1, lt_of_lt_of_eq lA.2 (List.length_map (f := toPre))⟩
         (by simpa using lA.2)] at hgA
-      simpa only [Set.mem_setOf_eq] using hgA
+      simpa only [Set.mem_ofPred_eq] using hgA
     · rw [safraStartE_eq ps _ lA rfl]
       exact hsA
     · exact hbA
@@ -1471,7 +1471,7 @@ lemma safraCutE_iff (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) :
     apply h
     refine ⟨⟨l.1, by rw [List.length_map]; exact l.2⟩, ?_, ?_, ?_⟩
     · rw [← map_toPre_get ps l (by rw [List.length_map]; exact l.2)] at hg
-      simpa only [Set.mem_setOf_eq] using hg
+      simpa only [Set.mem_ofPred_eq] using hg
     · rw [← safraStartE_eq ps l ⟨l.1, by rw [List.length_map]; exact l.2⟩ rfl]
       exact hs
     · exact hb
@@ -1534,10 +1534,10 @@ lemma safraGrpFunE_eq (ps : ESlice Q) (k : ℕ) (G : List ℕ) (n : ℕ) :
     congr 1
     by_cases h : safraCut (ps.map toPre) k {m : ℕ | m ∈ G} (n + 1)
     · have hE : safraCutE ps k G (n + 1) := (safraCutE_iff ps k G (n + 1)).mpr h
-      rw [if_pos ((safraCutEB_eq_true_iff ps k G (n + 1)).mpr hE), if_pos h]
+      rw [ite_eq_left ((safraCutEB_eq_true_iff ps k G (n + 1)).mpr hE), ite_eq_left h]
     · have hE : ¬ safraCutE ps k G (n + 1) :=
         fun hc => h ((safraCutE_iff ps k G (n + 1)).mp hc)
-      rw [if_neg (fun hc => hE ((safraCutEB_eq_true_iff ps k G (n + 1)).mp hc)), if_neg h]
+      rw [ite_eq_right (fun hc => hE ((safraCutEB_eq_true_iff ps k G (n + 1)).mp hc)), ite_eq_right h]
 
 /-- The Safra emulation merge spec (executable). -/
 def safraEMergeSpec (ps : ESlice Q) (k : ℕ) (G : List ℕ)
@@ -1763,7 +1763,7 @@ theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
               (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE).toMergeSpec)
     rw [nextSliceGE]
     dsimp only
-    simp only [mergeSliceGEOpt, dif_pos hposE]
+    simp only [mergeSliceGEOpt, dite_eq_left hposE]
     exact ht.1
 
 /-! ### The executable Safra strategy on the worked example

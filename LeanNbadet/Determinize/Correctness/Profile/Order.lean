@@ -63,8 +63,8 @@ lemma kcut_cons (k : ℕ) (x : ℕ) (p : List ℕ) :
   unfold kcut
   simp only [List.takeWhile_cons, List.dropWhile_cons, decide_eq_true_eq]
   by_cases hx : x < k
-  · rw [if_pos hx, if_pos hx, if_pos hx, List.cons_append]
-  · rw [if_neg hx, if_neg hx, if_neg hx]
+  · rw [ite_eq_left hx, ite_eq_left hx, ite_eq_left hx, List.cons_append]
+  · rw [ite_eq_right hx, ite_eq_right hx, ite_eq_right hx]
     simp
 
 /-- The head of the k-cut equals the head of the list (for nonempty lists):

@@ -164,7 +164,7 @@ lemma hpsiσ_val {poolSize : ℕ}
         ⟨(rc_survives_position nba c x k j hdom hjk).choose,
           (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ := by
   unfold hpsiσ
-  rw [dif_pos hjk]
+  rw [dite_eq_left hjk]
 
 /-- Every value `v < k` occurs as a pruned rank: `v` is an old rank (density)
     whose right child survives (`k ≤ domRank`). -/
@@ -965,7 +965,7 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
         have hmem_p : (c.rank p : ℕ) ∈ walkUp c c.arity j' := by
           rw [show c.arity = (c.arity - 1) + 1 from by omega]
           rw [walkUp_succ, hpar_eq]
-          simp only [if_pos hjp]
+          simp only [ite_eq_left hjp]
           exact List.mem_cons_of_mem _
             (walkUp_self_mem c p (c.arity - 1) (by omega))
         have hpk : (c.rank p : ℕ) < k := hch _ hmem_p
@@ -974,7 +974,7 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
           have hv_j : v ∈ walkUp c c.arity j' := by
             rw [show c.arity = (c.arity - 1) + 1 from by omega]
             rw [walkUp_succ, hpar_eq]
-            simp only [if_pos hjp]
+            simp only [ite_eq_left hjp]
             refine List.mem_cons_of_mem _ ?_
             have hd : c.arity ≤ (p : ℕ) + (c.arity - 1) := by omega
             have hstep := walkUp_stable_ge c hd 1

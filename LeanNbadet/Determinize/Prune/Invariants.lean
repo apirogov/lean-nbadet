@@ -57,7 +57,7 @@ private lemma pruneWalk_keeps_nonempty
     intro held trailing acc hheld hacc entry hentry
     simp only [pruneWalk] at hentry
     by_cases he : e.s.Nonempty
-    · simp only [↓if_pos he] at hentry
+    · simp only [↓ite_eq_left he] at hentry
       have hheldE : ∀ e', some e = some e' → e'.s.Nonempty := fun e' hrfl => by
         injection hrfl with h; subst h; exact he
       cases held with
@@ -76,7 +76,7 @@ private lemma pruneWalk_keeps_nonempty
             · exact hheld h rfl
             · exact hacc e' htail')
           entry hentry
-    · simp only [↓if_neg he] at hentry
+    · simp only [↓ite_eq_right he] at hentry
       exact ih held (e.r :: trailing)
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                     imgAlphaHat  := e.r :: acc.imgAlphaHat }
@@ -124,14 +124,14 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
     | cons hd tl ih =>
       simp only [pruneWalk]
       by_cases hhd : hd.s.Nonempty
-      · simp only [↓if_pos hhd]
+      · simp only [↓ite_eq_left hhd]
         exact ⟨⟨h.s, (h.r :: tr).minD h.r⟩,
           h_preserve tl (some hd) []
             { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
                        imgAlphaHat := hd.r :: ac.imgAlphaHat }
             ⟨h.s, (h.r :: tr).minD h.r⟩ List.mem_cons_self,
           rfl, List.minD_cons_le h.r h.r tr⟩
-      · simp only [↓if_neg hhd]
+      · simp only [↓ite_eq_right hhd]
         exact ih h (hd.r :: tr)
           { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
                      imgAlphaHat := hd.r :: ac.imgAlphaHat } hne
@@ -151,7 +151,7 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
       rcases ht with (rfl | htl)
       · simp only [pruneWalk]
         by_cases hhd : t.s.Nonempty
-        · simp only [↓if_pos hhd]
+        · simp only [↓ite_eq_left hhd]
           cases held with
           | none =>
             exact h_held tl t [] { ac with imgAlphaHat := t.r :: ac.imgAlphaHat } hne
@@ -162,7 +162,7 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
         · contradiction
       · simp only [pruneWalk]
         by_cases hhd : hd.s.Nonempty
-        · simp only [↓if_pos hhd]
+        · simp only [↓ite_eq_left hhd]
           cases held with
           | none =>
             exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
@@ -171,7 +171,7 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
             exact ih (some hd) []
               { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
                          imgAlphaHat := hd.r :: ac.imgAlphaHat } t htl hne
-        · simp only [↓if_neg hhd]
+        · simp only [↓ite_eq_right hhd]
           exact ih held (hd.r :: tr)
             { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
                        imgAlphaHat := hd.r :: ac.imgAlphaHat } t htl hne
@@ -235,7 +235,7 @@ lemma domRank_le_of_green (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).green) :
     (prune ps).domRank ≤ r := by
-  rw [prune_green, Set.mem_setOf_eq] at hr
+  rw [prune_green, Set.mem_ofPred_eq] at hr
   rw [prune_domRank]
   exact List.minD_le_of_mem _ _ r (List.mem_append_left _ hr)
 
@@ -247,7 +247,7 @@ lemma domRank_le_of_red (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (r : ℕ) (hr : r ∈ (prune ps).red) :
     (prune ps).domRank ≤ r := by
-  rw [prune_red, Set.mem_setOf_eq] at hr
+  rw [prune_red, Set.mem_ofPred_eq] at hr
   rw [prune_domRank]
   exact List.minD_le_of_mem _ _ r (List.mem_append_right _ hr)
 
@@ -259,7 +259,7 @@ lemma red_iff (ps : PreSlice Q)
     r ∈ (prune ps).red ↔
       r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat ∧
       r ∉ (prune ps).slice.map (·.r) := by
-  simp only [prune_red, Set.mem_setOf_eq, List.mem_filter, decide_eq_true_eq]
+  simp only [prune_red, Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_eq]
 
 /-- `imgAlphaHat` grows along `pruneWalk`. -/
 lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)
@@ -271,7 +271,7 @@ lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)
   | cons hd tl ih =>
     simp only [pruneWalk]
     by_cases hhd : hd.s.Nonempty
-    · rw [if_pos hhd]
+    · rw [ite_eq_left hhd]
       cases held with
       | none =>
         have := ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
@@ -281,7 +281,7 @@ lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)
         have := ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
         intro x hx
         exact this (List.mem_cons_of_mem _ hx)
-    · rw [if_neg hhd]
+    · rw [ite_eq_right hhd]
       have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
       intro x hx
       exact this (List.mem_cons_of_mem _ hx)
@@ -296,11 +296,11 @@ lemma ranksAtEmpty_subset_pruneWalk (l : PreSlice Q)
   | cons hd tl ih =>
     simp only [pruneWalk]
     by_cases hhd : hd.s.Nonempty
-    · rw [if_pos hhd]
+    · rw [ite_eq_left hhd]
       cases held with
       | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
       | some h => exact ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
-    · rw [if_neg hhd]
+    · rw [ite_eq_right hhd]
       have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
       intro x hx
       exact this (List.mem_cons_of_mem _ hx)
@@ -320,20 +320,20 @@ lemma imgAlphaHat_mem_of_mem (ps : PreSlice Q)
       simp only [pruneWalk]
       rcases List.mem_cons.mp he' with rfl | htl
       · by_cases hhd : e.s.Nonempty
-        · rw [if_pos hhd]
+        · rw [ite_eq_left hhd]
           cases held with
           | none =>
             exact imgAlphaHat_subset_pruneWalk tl (some e) [] _ List.mem_cons_self
           | some hh =>
             exact imgAlphaHat_subset_pruneWalk tl (some e) [] _ List.mem_cons_self
-        · rw [if_neg hhd]
+        · rw [ite_eq_right hhd]
           exact imgAlphaHat_subset_pruneWalk tl held (e.r :: tr) _ List.mem_cons_self
       · by_cases hhd : hd.s.Nonempty
-        · rw [if_pos hhd]
+        · rw [ite_eq_left hhd]
           cases held with
           | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
           | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
-        · rw [if_neg hhd]
+        · rw [ite_eq_right hhd]
           exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
 
@@ -359,7 +359,7 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
     | cons hd tl ih =>
       simp only [pruneWalk]
       by_cases hhd : hd.s.Nonempty
-      · rw [if_pos hhd]
+      · rw [ite_eq_left hhd]
         cases held with
         | none =>
           have h' := ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
@@ -379,7 +379,7 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
             · exact Or.inl hmem'
           · obtain ⟨e, hem, hrr⟩ := hex
             exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
-      · rw [if_neg hhd]
+      · rw [ite_eq_right hhd]
         have h' := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
         intro hr'
         rcases h' hr' with hmem | hex
@@ -433,14 +433,14 @@ lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
     | cons hd tl ih =>
       simp only [pruneWalk]
       rcases List.mem_cons.mp he' with rfl | htl
-      · rw [if_neg hne]
+      · rw [ite_eq_right hne]
         exact ranksAtEmpty_subset_pruneWalk tl held (e.r :: tr) _ List.mem_cons_self
       · by_cases hhd : hd.s.Nonempty
-        · rw [if_pos hhd]
+        · rw [ite_eq_left hhd]
           cases held with
           | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
           | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
-        · rw [if_neg hhd]
+        · rw [ite_eq_right hhd]
           exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
 
@@ -529,7 +529,7 @@ lemma consolidated_rank_tracking (ps : PreSlice Q)
       intro x hx
       simp only [pruneWalk] at hx
       by_cases hhd : hd.s.Nonempty
-      · simp only [pruneWalk, ↓if_pos hhd] at hx ⊢
+      · simp only [pruneWalk, ↓ite_eq_left hhd] at hx ⊢
         cases held with
         | none =>
           have hheldE : ∀ e', some hd = some e' → e'.s.Nonempty := by
@@ -575,7 +575,7 @@ lemma consolidated_rank_tracking (ps : PreSlice Q)
           · right; right; injection heq with heq; subst heq
             exact ⟨hd, hsub hd (show hd ∈ hd :: tl from List.mem_cons_self), hhd, hrfl⟩
           · right; right; exact hne
-      · simp only [pruneWalk, ↓if_neg hhd] at hx ⊢
+      · simp only [pruneWalk, ↓ite_eq_right hhd] at hx ⊢
         have hsub' : ∀ e ∈ tl, e ∈ ps := fun e he => hsub e (List.mem_cons_of_mem _ he)
         have htr' : ∀ (x : ℕ), x ∈ (hd.r :: tr) → x ∈ (hd.r :: ac.ranksAtEmpty) := by
           intro y hy
@@ -718,7 +718,7 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
       intro e' he' hs'
       simp only [pruneWalk] at he' ⊢
       by_cases hhd : hd.s.Nonempty
-      · simp only [ ↓if_pos hhd] at he' ⊢
+      · simp only [ ↓ite_eq_left hhd] at he' ⊢
         cases held with
         | none =>
           -- hd non-empty, held = none: hold hd, recurse
@@ -757,7 +757,7 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
             { ac with sliceRev := ⟨h.s, new_rank⟩ :: ac.sliceRev,
                        imgAlphaHat := hd.r :: ac.imgAlphaHat }
             hac' hheldE htr' (fun e' he' => hsub e' (List.mem_cons_of_mem _ he')) e' he' hs'
-      · simp only [ ↓if_neg hhd] at he' ⊢
+      · simp only [ ↓ite_eq_right hhd] at he' ⊢
         -- hd empty: add to trailing and ranksAtEmpty
         have htr' : ∀ (x : ℕ), x ∈ (hd.r :: tr) → x ∈ (hd.r :: ac.ranksAtEmpty) := by
           intro x hx

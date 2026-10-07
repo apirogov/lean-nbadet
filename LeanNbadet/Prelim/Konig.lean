@@ -81,29 +81,29 @@ theorem ancestor {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α → Pr
       obtain ⟨p, hpiS, hpj, hpIP⟩ := ih q hqS i hij'
       refine ⟨fun k => if k ≤ j then p k else qj, ?_, ?_, ?_⟩
       · show (if i ≤ j then p i else qj) ∈ S i
-        rw [if_pos hij']; exact hpiS
+        rw [ite_eq_left hij']; exact hpiS
       · show (if (j + 1) ≤ j then p (j + 1) else qj) = qj
-        rw [if_neg (by omega : ¬ (j + 1 ≤ j))]
+        rw [ite_eq_right (by omega : ¬ (j + 1 ≤ j))]
       · refine ⟨?_, ?_, ?_, ?_⟩
         · show (if i ≤ j then p i else qj) ∈ S i
-          rw [if_pos hij']; exact hpIP.head
+          rw [ite_eq_left hij']; exact hpIP.head
         · show (if (j + 1) ≤ j then p (j + 1) else qj) ∈ S (j + 1)
-          rw [if_neg (by omega)]; exact hqj
+          rw [ite_eq_right (by omega)]; exact hqj
         · intro k hik hkj
           show R k (if k ≤ j then p k else qj) (if k + 1 ≤ j then p (k + 1) else qj)
           by_cases hkj2 : k + 1 ≤ j
-          · rw [if_pos (by omega : k ≤ j), if_pos hkj2]
+          · rw [ite_eq_left (by omega : k ≤ j), ite_eq_left hkj2]
             exact hpIP.step k hik (by omega)
-          · rw [if_pos (by omega : k ≤ j), if_neg hkj2]
+          · rw [ite_eq_left (by omega : k ≤ j), ite_eq_right hkj2]
             obtain rfl : k = j := by omega
             rw [hpj]; exact hRq
         · intro k hik hkj
           by_cases hkj2 : k ≤ j
           · show (if k ≤ j then p k else qj) ∈ S k
-            rw [if_pos hkj2]; exact hpIP.inS k hik hkj2
+            rw [ite_eq_left hkj2]; exact hpIP.inS k hik hkj2
           · obtain rfl : k = j + 1 := by omega
             show (if (j + 1) ≤ j then p (j + 1) else qj) ∈ S (j + 1)
-            rw [if_neg (by omega)]; exact hqj
+            rw [ite_eq_right (by omega)]; exact hqj
 
 /-- `q` at level `i` is **extendable**: it can reach every future level `j ≥ i`
     via a valid prefix. In natural language: "there is no dead end starting from
@@ -144,14 +144,14 @@ private theorem extendable_exists {α : Type*} (S : ℕ → Set α) (R : ℕ →
   obtain ⟨qJ, hqJ⟩ := hS J
   have hijJ : i ≤ J := by
     obtain ⟨qi, hqi⟩ := hS i
-    have hJqi := hJ qi hqi; rw [dif_pos hqi] at hJqi
+    have hJqi := hJ qi hqi; rw [dite_eq_left hqi] at hJqi
     have hge : i ≤ (hbad qi hqi).choose := (hbad qi hqi).choose_spec.1
     omega
   obtain ⟨p, hpiS, hpJ, hpIP⟩ := ancestor S R hR J qJ hqJ i hijJ
   have hjBge : i ≤ (hbad (p i) hpiS).choose := (hbad (p i) hpiS).choose_spec.1
   have hjBbad := (hbad (p i) hpiS).choose_spec.2
   have hjBlt : (hbad (p i) hpiS).choose < J := by
-    have := hJ (p i) hpiS; rw [dif_pos hpiS] at this; exact this
+    have := hJ (p i) hpiS; rw [dite_eq_left hpiS] at this; exact this
   exact hjBbad p rfl
     (hpIP.mono hjBge (Nat.le_of_lt hjBlt))
 
@@ -189,7 +189,7 @@ private theorem extendable_step {α : Type*} (S : ℕ → Set α) (R : ℕ → �
     rw [hp1i] at this; exact this
   have hq1C : p1 (i + 1) ∈ C := ⟨hp1IP.last, hRq1⟩
   have hJeig : i + 1 ≤ J := by
-    have hJq1 := hJ (p1 (i + 1)) hq1C; rw [dif_pos hq1C] at hJq1
+    have hJq1 := hJ (p1 (i + 1)) hq1C; rw [dite_eq_left hq1C] at hJq1
     have hge : i + 1 ≤ (hbad (p1 (i + 1)) hq1C).choose :=
       (hbad (p1 (i + 1)) hq1C).choose_spec.1
     omega
@@ -203,7 +203,7 @@ private theorem extendable_step {α : Type*} (S : ℕ → Set α) (R : ℕ → �
     (hbad (pJ (i + 1)) hq1'C).choose_spec.1
   have hjBbad := (hbad (pJ (i + 1)) hq1'C).choose_spec.2
   have hjBlt : (hbad (pJ (i + 1)) hq1'C).choose < J := by
-    have := hJ (pJ (i + 1)) hq1'C; rw [dif_pos hq1'C] at this; exact this
+    have := hJ (pJ (i + 1)) hq1'C; rw [dite_eq_left hq1'C] at this; exact this
   have tail := hpJIP.tail (by omega : i ≤ i + 1) (by omega : i + 1 ≤ J)
   exact hjBbad pJ rfl (tail.mono hjBge (Nat.le_of_lt hjBlt))
 
@@ -229,7 +229,7 @@ theorem konig_finite {α : Type*} (S : ℕ → Set α) (R : ℕ → α → α �
     (hS : ∀ i, (S i).Nonempty) (hSfin : ∀ i, (S i).Finite)
     (hR : ∀ i q', q' ∈ S (i + 1) → ∃ q ∈ S i, R i q q') :
     ∃ f : ℕ → α, (∀ i, f i ∈ S i) ∧ (∀ i, R i (f i) (f (i + 1))) := by
-  haveI : Nonempty α := ⟨(hS 0).choose⟩
+  have : Nonempty α := ⟨(hS 0).choose⟩
   have hext : ∀ i, ∃ q, Extendable S R i q :=
     fun i => extendable_exists S R hR hS hSfin i
   have hstep : ∀ i q, Extendable S R i q →

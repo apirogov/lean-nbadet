@@ -126,7 +126,7 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
     rw [List.minD, List.foldl_cons]
     by_cases hxy : x ≤ y
     · -- acc = x, result = foldl min x ys = minD d (x :: ys)
-      simp only [List.minD, List.foldl_cons, hxy, if_true] at hne ⊢
+      simp only [List.minD, List.foldl_cons, hxy, ite_true] at hne ⊢
       by_cases heq : List.minD d (x :: ys) = x
       · exact absurd heq hne
       · have hmem := ih heq
@@ -169,9 +169,9 @@ lemma List.foldl_min_ge {B : ℕ} (l : List ℕ) (acc : ℕ)
   | cons x xs ih =>
     rw [List.foldl_cons]
     by_cases hax : acc ≤ x
-    · simp only [hax, if_true]
+    · simp only [hax, ite_true]
       exact ih acc hacc (fun y hy => hl y (List.mem_cons_of_mem x hy))
-    · simp only [hax, if_false]
+    · simp only [hax, ite_false]
       have hx : B ≤ x := hl x (List.mem_cons_self ..)
       exact ih x hx (fun y hy => hl y (List.mem_cons_of_mem x hy))
 
@@ -194,8 +194,8 @@ lemma List.foldl_min_le_acc (acc : ℕ) (l : List ℕ) :
   | cons x xs ih =>
     rw [List.foldl_cons]
     by_cases hax : acc ≤ x
-    · simp only [hax, if_true]; exact ih acc
-    · simp only [hax, if_false]
+    · simp only [hax, ite_true]; exact ih acc
+    · simp only [hax, ite_false]
       have hxi := ih x
       omega
 
@@ -207,13 +207,13 @@ lemma List.foldl_min_le_of_mem (acc : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ 
   | cons x xs ih =>
     rw [List.foldl_cons]
     by_cases hax : acc ≤ x
-    · simp only [hax, if_true]
+    · simp only [hax, ite_true]
       rcases List.mem_cons.mp hr with rfl | hxs
       · -- r = x, goal: foldl acc xs ≤ x. Have hax : acc ≤ x. And foldl ≤ acc. omega.
         have := List.foldl_min_le_acc acc xs
         omega
       · exact ih acc hxs
-    · simp only [hax, if_false]
+    · simp only [hax, ite_false]
       rcases List.mem_cons.mp hr with heq | hxs
       · -- r = x
         rw [heq]
@@ -584,7 +584,7 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
     have he0 : ¬ e.s.Nonempty := h_empty e List.mem_cons_self
     have hes : ∀ e' ∈ es, ¬ e'.s.Nonempty :=
       fun x hx => h_empty x (List.mem_cons_of_mem _ hx)
-    simp only [List.cons_append, pruneWalk, if_neg he0]
+    simp only [List.cons_append, pruneWalk, ite_eq_right he0]
     set acc' := { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty, imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
     rw [ih (e.r :: tr) acc' hes]
     simp only [hacc', List.map_cons, List.reverse_cons, List.cons_append,
@@ -716,14 +716,14 @@ lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
   | cons e rest ih =>
     simp only [pruneWalk]
     by_cases he : e.s.Nonempty
-    · rw [if_pos he]
+    · rw [ite_eq_left he]
       cases held with
       | none => exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
       | some h =>
         have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
         intro x hx
         exact h1 (List.mem_cons_of_mem _ hx)
-    · rw [if_neg he]
+    · rw [ite_eq_right he]
       exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
 
 /-- `domRank` is the minimum of `pruneA` (with the empty default). -/
@@ -735,7 +735,7 @@ lemma prune_domRank' (ps : PreSlice Q) [Fintype Q]
 lemma mem_pruneA (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] (r : ℕ) :
     r ∈ pruneA ps ↔ r ∈ (prune ps).green ∪ (prune ps).red := by
-  simp only [pruneA, prune_green, prune_red, Set.mem_union, Set.mem_setOf_eq,
+  simp only [pruneA, prune_green, prune_red, Set.mem_union, Set.mem_ofPred_eq,
     List.mem_append]
 
 lemma pruneG_eq_nil_of_green_eq_empty (ps : PreSlice Q) [Fintype Q]
@@ -743,7 +743,7 @@ lemma pruneG_eq_nil_of_green_eq_empty (ps : PreSlice Q) [Fintype Q]
     (hgreen : (prune ps).green = ∅) : pruneG ps = [] := by
   rw [List.eq_nil_iff_forall_not_mem]
   intro g hg
-  have hg' : g ∈ (prune ps).green := by rw [prune_green, Set.mem_setOf_eq]; exact hg
+  have hg' : g ∈ (prune ps).green := by rw [prune_green, Set.mem_ofPred_eq]; exact hg
   rw [hgreen] at hg'
   exact Set.notMem_empty g hg'
 
@@ -752,7 +752,7 @@ lemma pruneR_eq_nil_of_red_eq_empty (ps : PreSlice Q) [Fintype Q]
     (hred : (prune ps).red = ∅) : pruneR ps = [] := by
   rw [List.eq_nil_iff_forall_not_mem]
   intro r hr
-  have hr' : r ∈ (prune ps).red := by rw [prune_red, Set.mem_setOf_eq]; exact hr
+  have hr' : r ∈ (prune ps).red := by rw [prune_red, Set.mem_ofPred_eq]; exact hr
   rw [hred] at hr'
   exact Set.notMem_empty r hr'
 
@@ -762,7 +762,7 @@ lemma priority_eq_ite_of_ne_empty (ps : PreSlice Q) [Fintype Q]
     (prune ps).priority =
       (if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank
        else 2 * max 1 (prune ps).domRank - 1) := by
-  rw [prune_priority, if_neg hA]
+  rw [prune_priority, ite_eq_right hA]
 
 /-- **Walk set-decomposition** (pruned-index→slot order bridge): walking `rest`
     with `held` and accumulator `acc`, the final slice's sets are `acc`'s sets
@@ -789,20 +789,20 @@ lemma pruneWalk_sets_spec (rest : PreSlice Q) (held : Option (PreEntry Q))
       | none =>
         set acc' : PruneWalkResult Q :=
           { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
-        simp only [pruneWalk, hne, if_true, ← hacc']
+        simp only [pruneWalk, hne, ite_true, ← hacc']
         rw [ih (some e) [] acc']
         simp [ hne, List.map_cons, hacc']
       | some h =>
         set acc' : PruneWalkResult Q :=
           { acc with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: acc.sliceRev,
                      imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
-        simp only [pruneWalk, hne, if_true, ← hacc']
+        simp only [pruneWalk, hne, ite_true, ← hacc']
         rw [ih (some e) [] acc']
         simp [ hne, List.map_cons, List.reverse_cons, hacc']
     · set acc' : PruneWalkResult Q :=
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                    imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
-      simp only [pruneWalk, hne, if_false, ← hacc']
+      simp only [pruneWalk, hne, ite_false, ← hacc']
       rw [ih held (e.r :: tr) acc']
       simp [ hne, hacc']
 
@@ -893,9 +893,9 @@ private lemma split_getElem_right {α : Type*} {A : List α} {x y : α} {B : Lis
   have hAx : (A ++ [x]).length = A.length + 1 := by simp
   rw [List.getElem?_append] at h
   by_cases hc : i < (A ++ [x]).length
-  · rw [if_pos hc] at h
+  · rw [ite_eq_left hc] at h
     omega
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     rw [hAx] at h
     obtain ⟨hk, hget⟩ := List.getElem?_eq_some_iff.mp h
     rw [← hget]
@@ -908,14 +908,14 @@ private lemma split_getElem_left {α : Type*} {A : List α} {x y : α} {B : List
   have hAx : (A ++ [x]).length = A.length + 1 := by simp
   rw [List.getElem?_append] at h
   by_cases hc : i < (A ++ [x]).length
-  · rw [if_pos hc] at h
+  · rw [ite_eq_left hc] at h
     rw [List.getElem?_append] at h
     by_cases hc2 : i < A.length
-    · rw [if_pos hc2] at h
+    · rw [ite_eq_left hc2] at h
       obtain ⟨hk2, hget⟩ := List.getElem?_eq_some_iff.mp h
       rw [← hget]
       exact List.getElem_mem hk2
-    · rw [if_neg hc2] at h
+    · rw [ite_eq_right hc2] at h
       omega
   · omega
 

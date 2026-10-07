@@ -179,7 +179,7 @@ lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
       | some e => intro h'; exact Or.inl h'
     | cons hd tl ih =>
       by_cases hhd : hd.s.Nonempty
-      · simp only [pruneWalk, if_pos hhd]
+      · simp only [pruneWalk, ite_eq_left hhd]
         cases held with
         | none =>
           intro hr'
@@ -195,7 +195,7 @@ lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
             hmem | ⟨e, hem, her, hne⟩
           · exact Or.inl hmem
           · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
-      · simp only [pruneWalk, if_neg hhd]
+      · simp only [pruneWalk, ite_eq_right hhd]
         intro hr'
         rcases ih held (hd.r :: tr)
           { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
@@ -1024,7 +1024,7 @@ theorem good_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hQpos : ∀ r (hr : r ≤ S), Qpos r = (pos r hr : ℕ) := by
     intro r hr
     simp only [Qpos]
-    rw [dif_pos hr]
+    rw [dite_eq_left hr]
   refine ⟨pf 0, hpf0, pf, rfl, hpfS, ?_, ?_⟩
   · intro r hr
     exact (hpfIP.step r (by omega) hr).choose_spec.2.2
@@ -1245,28 +1245,28 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
     then RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start
     else RunSegAcc nba w (ts (j - 1)) (ckLen nba hne htotal w R (ts (j - 1))
       (hts_ge (j - 1)) (hts_one (j - 1))) p q
-  have hG0 : G 0 = nba.start := by dsimp only [G]; rw [if_pos rfl]
+  have hG0 : G 0 = nba.start := by dsimp only [G]; rw [ite_eq_left rfl]
   have hGsucc : ∀ j, G (j + 1) = goodSet nba hne htotal w k (ts j)
       (hts_one j) (R.hlt (ts j) (hts_ge j)) := by
     intro j
     have hjm : (j + 1) - 1 = j := by omega
     dsimp only [G]
-    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+    rw [ite_eq_right (by omega : ¬ (j + 1 = 0)), hjm]
   have hRR0 : ∀ p q, RR 0 p q ↔ RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start := by
-    intro p q; dsimp only [RR]; rw [if_pos rfl]
+    intro p q; dsimp only [RR]; rw [ite_eq_left rfl]
   have hRRsucc : ∀ j p q, RR (j + 1) p q ↔ RunSegAcc nba w (ts j)
       (ckLen nba hne htotal w R (ts j) (hts_ge j) (hts_one j)) p q := by
     intro j p q
     have hjm : (j + 1) - 1 = j := by omega
     dsimp only [RR]
-    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+    rw [ite_eq_right (by omega : ¬ (j + 1 = 0)), hjm]
   have hS : ∀ j, (G j).Nonempty := by
     intro j
     rcases j with _ | j'
     · rw [hG0]; exact hne
     · rw [hGsucc j']
       exact goodSet_nonempty nba hne htotal w k _ (hts_one j') (R.hlt _ (hts_ge j'))
-  haveI : Finite Q := Finite.of_fintype Q
+  have : Finite Q := Finite.of_fintype Q
   have hSfin : ∀ j, (G j).Finite := fun j => (G j).toFinite
   have hR : ∀ j q', q' ∈ G (j + 1) → ∃ p ∈ G j, RR j p q' := by
     intro j q' hq'
@@ -1289,12 +1289,12 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
   choose segFun hsegFun_0 hsegFun_len hsegFun_exec hsegFun_acc using hfR'
   -- absolute-time segment functions
   let sg : ℕ → ℕ → Q := fun j m => if j = 0 then segFun0 m else segFun (j - 1) (m - ts (j - 1))
-  have sg_zero : ∀ m, sg 0 m = segFun0 m := by intro m; dsimp only [sg]; rw [if_pos rfl]
+  have sg_zero : ∀ m, sg 0 m = segFun0 m := by intro m; dsimp only [sg]; rw [ite_eq_left rfl]
   have sg_succ : ∀ j m, sg (j + 1) m = segFun j (m - ts j) := by
     intro j m
     have hjm : (j + 1) - 1 = j := by omega
     dsimp only [sg]
-    rw [if_neg (by omega : ¬ (j + 1 = 0)), hjm]
+    rw [ite_eq_right (by omega : ¬ (j + 1 = 0)), hjm]
   have sg_exec0 : ∀ m < i₀, nba.Tr (sg 0 m) (w m) (sg 0 (m + 1)) := by
     intro m hm
     simpa only [sg_zero, Nat.zero_add] using hseg0_exec m hm

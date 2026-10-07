@@ -213,19 +213,19 @@ lemma pruneWalk_ranks_subset (ps : PreSlice Q)
     · cases held with
       | none =>
         intro r hr
-        simp only [pruneWalk, if_pos hne] at hr
+        simp only [pruneWalk, ite_eq_left hne] at hr
         have hrec := ih (some e) [] { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } hr
         grind
       | some h =>
         intro r hr
-        simp only [pruneWalk, if_pos hne] at hr
+        simp only [pruneWalk, ite_eq_left hne] at hr
         have hrec := ih (some e) []
           { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
                      imgAlphaHat := e.r :: acc.imgAlphaHat } hr
         have hm := hminD h.r trailing
         grind
     · intro r hr
-      simp only [pruneWalk, if_neg hne] at hr
+      simp only [pruneWalk, ite_eq_right hne] at hr
       have hrec := ih held (e.r :: trailing)
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                    imgAlphaHat := e.r :: acc.imgAlphaHat } hr
@@ -354,8 +354,12 @@ lemma rankShift_map_eq_normalize (ps : PreSlice Q) (hnodup : (ps.map (·.r)).Nod
     rw [List.getElem_map, List.getElem_map, hje]
     exact of_decide_eq_true hcon
   rw [rankShift]
-  unfold normalize
-  rw [List.getElem_mapIdx,
+  have hmap : ((normalize ps)[i]'(by rw [normalize_length]; exact hi)).r
+      = (List.filter (fun e' => decide (e'.r < (ps[i]'hi).r)) ps).length
+        + (List.filter (fun e' => decide (e'.r = (ps[i]'hi).r)) (List.take i ps)).length := by
+    unfold normalize
+    exact congrArg PreEntry.r (List.getElem_mapIdx)
+  rw [hmap,
     show ((ps.map (·.r)).filter (fun x => decide (x < (ps[i]'hi).r))).length
       = ((ps.filter (fun e => decide (e.r < (ps[i]'hi).r))).map (·.r)).length
       from congrArg List.length (map_filter_map _ ps),
@@ -432,14 +436,14 @@ lemma mergedSlices_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symb
         (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
           (mGreen nba s x dec) hm) := by
   unfold mergedSlices
-  exact dif_pos hm
+  exact dite_eq_left hm
 
 lemma mergedSlices_neg (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
     (hm : ¬ 0 < (mPruneOf nba s x dec i).slice.length) :
     mergedSlices nba s x dec σs i = [] := by
   unfold mergedSlices
-  exact dif_neg hm
+  exact dite_eq_right hm
 
 /-- Merged ranks come from the pruned slice's ranks. -/
 lemma mergedSlices_ranks_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
@@ -670,7 +674,7 @@ lemma List.minD_cons_cons_eq (d r h : ℕ) (ts : List ℕ) (hlt : h < r) :
     List.minD d (h :: r :: ts) = List.minD d (h :: ts) := by
   rw [show List.minD d (h :: r :: ts) =
       ts.foldl (fun a b => if a ≤ b then a else b) (if h ≤ r then h else r) from rfl,
-    if_pos (Nat.le_of_lt hlt)]
+    ite_eq_left (Nat.le_of_lt hlt)]
   rfl
 
 /-- **Walking `ps ++ [e]` with an empty `e`**: the slice is unchanged, and the
@@ -694,14 +698,14 @@ lemma pruneWalk_append_empty (ps : PreSlice Q) (e : PreEntry Q) (he : ¬ e.s.Non
     intro held trailing acc hheld hps htrail
     cases held with
     | none =>
-      simp only [List.nil_append, pruneWalk, if_neg he]
+      simp only [List.nil_append, pruneWalk, ite_eq_right he]
       refine ⟨trivial, ?_, ?_⟩ <;>
         · intro x
           simp only [List.mem_cons]
           tauto
     | some h =>
       have hlt : h.r < e.r := hheld h rfl
-      simp only [List.nil_append, pruneWalk, if_neg he]
+      simp only [List.nil_append, pruneWalk, ite_eq_right he]
       refine ⟨?_, ?_, ?_⟩
       · rw [List.minD_cons_cons_eq h.r e.r h.r trailing hlt]
       · intro x
@@ -718,16 +722,16 @@ lemma pruneWalk_append_empty (ps : PreSlice Q) (e : PreEntry Q) (he : ¬ e.s.Non
     by_cases hpne : p.s.Nonempty
     · cases held with
       | none =>
-        simp only [List.cons_append, pruneWalk, if_pos hpne]
+        simp only [List.cons_append, pruneWalk, ite_eq_left hpne]
         exact ih (some p) [] { acc with imgAlphaHat := p.r :: acc.imgAlphaHat }
           (fun h hh => by cases hh; exact hp_lt) hps_rest (by intro t ht; simp at ht)
       | some h =>
-        simp only [List.cons_append, pruneWalk, if_pos hpne]
+        simp only [List.cons_append, pruneWalk, ite_eq_left hpne]
         exact ih (some p) []
           { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
                      imgAlphaHat := p.r :: acc.imgAlphaHat }
           (fun h' hh => by cases hh; exact hp_lt) hps_rest (by intro t ht; simp at ht)
-    · simp only [List.cons_append, pruneWalk, if_neg hpne]
+    · simp only [List.cons_append, pruneWalk, ite_eq_right hpne]
       exact ih held (p.r :: trailing)
         { acc with ranksAtEmpty := p.r :: acc.ranksAtEmpty,
                    imgAlphaHat := p.r :: acc.imgAlphaHat }
@@ -765,7 +769,7 @@ lemma prune_snoc_empty_slice_green (ps : PreSlice Q) (r : ℕ) [Fintype Q]
   refine ⟨?_, ?_⟩
   · rw [prune_slice, prune_slice, hsl]
   · ext n
-    rw [prune_green, prune_green, Set.mem_setOf_eq, Set.mem_setOf_eq, hslmap,
+    rw [prune_green, prune_green, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hslmap,
       List.mem_filter, List.mem_filter]
     constructor
     · rintro ⟨hmem, hpred⟩
@@ -813,14 +817,14 @@ lemma pruneWalk_imgAlphaHat_subset (ps : PreSlice Q) (held : Option (PreEntry Q)
     by_cases hne : e.s.Nonempty
     · cases held with
       | none =>
-        simp only [pruneWalk, if_pos hne] at hx
+        simp only [pruneWalk, ite_eq_left hne] at hx
         exact key (ih (some e) [] { acc with imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
       | some h =>
-        simp only [pruneWalk, if_pos hne] at hx
+        simp only [pruneWalk, ite_eq_left hne] at hx
         exact key (ih (some e) []
           { acc with sliceRev := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
                      imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
-    · simp only [pruneWalk, if_neg hne] at hx
+    · simp only [pruneWalk, ite_eq_right hne] at hx
       exact key (ih held (e.r :: trailing)
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                    imgAlphaHat := e.r :: acc.imgAlphaHat } x hx)
@@ -840,7 +844,7 @@ lemma mem_pruneR_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
       ((prune ps).slice.map (·.r)) := by
     rw [prune_slice, prune_slice, hsl]
   have hlt : ∀ y ∈ (prune ps).slice.map (·.r), y < r := prune_slice_ranks_lt ps r hbig
-  rw [prune_red, prune_red, Set.mem_setOf_eq, Set.mem_setOf_eq, hslmap,
+  rw [prune_red, prune_red, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hslmap,
     List.mem_filter, List.mem_filter]
   constructor
   · rintro ⟨hIAx, hnot⟩
@@ -896,10 +900,10 @@ lemma prune_snoc_empty_domRank (ps : PreSlice Q) (r : ℕ) [Fintype Q]
     intro x hx
     have hx' : x ∈ (prune ps).green ∪ (prune ps).red := (mem_pruneA ps x).mp hx
     rcases hx' with hg | hr
-    · rw [prune_green, Set.mem_setOf_eq] at hg
+    · rw [prune_green, Set.mem_ofPred_eq] at hg
       rw [List.mem_filter] at hg
       exact prune_slice_ranks_lt ps r hbig x hg.1
-    · rw [prune_red, Set.mem_setOf_eq] at hr
+    · rw [prune_red, Set.mem_ofPred_eq] at hr
       rw [List.mem_filter] at hr
       have hx2 := pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ x hr.1
       rcases hx2 with hx2 | hx2
@@ -974,7 +978,10 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
     rw [MComponent.ofComponent_arity, Nat.mul_comm]
   · intro n h1 h2
     have hn : n < c.arity * 2 := by
-      rwa [MComponent.toPreSlice_length, MComponent.step] at h1
+      have h' := h1
+      rw [MComponent.toPreSlice_length] at h'
+      simp only [MComponent.step, MComponent.ofComponent] at h'
+      exact h' 
     have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x 0
         poolSize' h).toPreSlice)[n]'h1 =
         (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,
@@ -1008,7 +1015,10 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
         rfl
       have hr : ((MComponent.ofComponent c).stepRank 0 poolSize' h
           ⟨n, hn⟩).val = poolSize + n / 2 := by
-        rw [MComponent.stepRank_left _ _ _ _ hpar]
+        have hrank := congrArg Fin.val (MComponent.stepRank_left
+          (c := MComponent.ofComponent c) (off := 0) (poolSize' := poolSize')
+          (h := h) (hj := hpar))
+        rw [hrank]
         change poolSize + 0 + ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1.val
           = poolSize + n / 2
         rw [hsplit]
@@ -1039,7 +1049,10 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
         rfl
       have hr : ((MComponent.ofComponent c).stepRank 0 poolSize' h
           ⟨n, hn⟩).val = (c.rank ⟨n / 2, hmm⟩ : ℕ) := by
-        rw [MComponent.stepRank_right _ _ _ _ hpar]
+        have hrank := congrArg Fin.val (MComponent.stepRank_right
+          (c := MComponent.ofComponent c) (off := 0) (poolSize' := poolSize')
+          (h := h) (hj := hpar))
+        rw [hrank]
         change ((MComponent.ofComponent c).rank
           ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1).val
           = (c.rank ⟨n / 2, hmm⟩ : ℕ)
@@ -1168,9 +1181,8 @@ theorem single_mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q pool
 /-- The single setup has exactly one tuple index. -/
 lemma single_fin_eq_zero (i : Fin (ModularSetup.single (Q := Q)).m) :
     i = 0 := by
-  apply Fin.ext
   have := i.isLt
-  simp [ModularSetup.single] at this ⊢
+  simpa [ModularSetup.single] using this
 
 /-- The single setup's per-tuple prune has the base slice and green signal. -/
 lemma single_mPruneOf_slice_green (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
@@ -1287,9 +1299,9 @@ lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol
       have hlt0 : a0 < poolSize + c.arity := by
         have hA' := (mem_pruneA (LeanNbadet.Determinize.step nba c x) a0).mp ha0
         rcases hA' with hg | hr
-        · rw [prune_green, Set.mem_setOf_eq, List.mem_filter] at hg
+        · rw [prune_green, Set.mem_ofPred_eq, List.mem_filter] at hg
           exact prune_slice_ranks_lt _ _ (step_ranks_lt nba c x) a0 hg.1
-        · rw [prune_red, Set.mem_setOf_eq, List.mem_filter] at hr
+        · rw [prune_red, Set.mem_ofPred_eq, List.mem_filter] at hr
           have hx2 := pruneWalk_imgAlphaHat_subset (LeanNbadet.Determinize.step nba c x)
             none [] ⟨[], [], []⟩ a0 hr.1
           rcases hx2 with hx2 | hx2
@@ -1299,7 +1311,7 @@ lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol
             exact step_ranks_lt nba c x e' he'
       exact le_of_lt (lt_of_le_of_lt (List.minD_le_of_mem _ _ _ ha0) hlt0)
   rw [mK]
-  rw [dif_pos hne]
+  rw [dite_eq_left hne]
   apply le_antisymm
   · exact Nat.sInf_le hmem
   · rw [Nat.sInf_def hne, Nat.le_find_iff hne]
@@ -1415,9 +1427,9 @@ theorem single_mPrio_even_iff (nba : NA.Buchi Q Symbol) (c : Component Q poolSiz
   rw [hk, hgreen]
   by_cases hg : (prune (LeanNbadet.Determinize.step nba c x)).domRank
       ∈ (prune (LeanNbadet.Determinize.step nba c x)).green
-  · rw [if_pos hg]
+  · rw [ite_eq_left hg]
     exact ⟨fun _ => hg, fun _ => heven _⟩
-  · rw [if_neg hg]
+  · rw [ite_eq_right hg]
     exact ⟨fun he => absurd he (hodd _), fun h => absurd h hg⟩
 
 end SingleBridge

@@ -11,8 +11,10 @@ are preserved in git history.  Workflow rules are in `AGENTS.md`.
 
 ## Current state
 
-`lake build` (root target) is green: **954 jobs, 0 errors, 0 sorries,
-0 warnings, 0 `maxHeartbeats`**.  Every theorem — deliverable, example and
+`lake build` (root target) is green: **1837 jobs, 0 errors, 0 sorries,
+0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`, cslib `e806c8e`,
+mathlib `9a6fbe02` since the 2026-10-07 dependency migration; see
+`DEPS.md`).  Every theorem — deliverable, example and
 demo — is checked by the kernel with only the three standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`); the project has **zero
 `native_decide`**.  The pre-commit hook blocks any `sorry` (baseline 0).
@@ -238,7 +240,7 @@ history in git).
 ```
 lean-nbadet/
 ├── lakefile.toml          # project + pinned cslib git dep
-├── lean-toolchain         # leanprover/lean4:v4.31.0-rc2
+├── lean-toolchain         # leanprover/lean4:v4.35.0-rc3
 ├── LeanNbadet.lean        # library root (imports the aggregators)
 ├── AGENTS.md              # build workflow rules (build after every edit)
 ├── PLAN.md                # THIS FILE (status + open items)

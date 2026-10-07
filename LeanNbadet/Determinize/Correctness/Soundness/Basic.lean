@@ -353,7 +353,7 @@ lemma profileAt_hboundedσ
       apply c.idxOf_unique
       · exact Classical.choose_spec h_ex
       · exact hpos
-    rw [Component.idxOf, dif_pos h_ex, h_choose_eq]
+    rw [Component.idxOf, dite_eq_left h_ex, h_choose_eq]
   obtain ⟨pos, h_idxOf, h_pos_mem⟩ := h_pos
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans i = rankProfile c pos := by
     show rankProfileOf c (ρ i) h_rc = rankProfile c pos

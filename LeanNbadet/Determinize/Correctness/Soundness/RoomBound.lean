@@ -83,7 +83,7 @@ lemma arity_doubles_of_red_emptyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     | cons hd tl ih =>
       intro held tr acc h
       have hhd : hd.s.Nonempty := h hd List.mem_cons_self
-      simp only [pruneWalk, if_pos hhd]
+      simp only [pruneWalk, ite_eq_left hhd]
       cases held with
       | none =>
         exact ih (some hd) []
@@ -229,7 +229,7 @@ lemma exists_smallest_io_of_bounded (f : ℕ → ℕ) (B : ℕ) (hB : ∀ i, f i
     have heq : {i | f i = v} =
         (fun i : ℕ => (⟨f i, hB i⟩ : Fin B)) ⁻¹' {⟨v, hv⟩} := by
       ext i
-      simp only [Set.mem_setOf_eq, Set.mem_preimage, Set.mem_singleton_iff,
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff,
         Fin.mk.injEq]
     rw [heq]
     exact Set.infinite_coe_iff.mp hinf

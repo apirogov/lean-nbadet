@@ -151,7 +151,7 @@ private lemma step3_4_r_ge_k_contradictionσ
     have h_choose : Classical.choose h_ex
         = ⟨mergeSlotOf SPEC ifin, huar⟩ :=
       ms_j1.comp.idxOf_unique (Classical.choose_spec h_ex) hrho_sets
-    rw [Component.idxOf, dif_pos h_ex, h_choose]
+    rw [Component.idxOf, dite_eq_left h_ex, h_choose]
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)
       = rankProfile ms_j1.comp ⟨mergeSlotOf SPEC ifin, huar⟩ := by
     have hrc := run_containmentσ nba σs w haccept ms0 hinit htrans (j + 1)
@@ -195,7 +195,7 @@ lemma macroStateSeqσ_rank_density (nba : NA.Buchi Q Symbol) [Fintype Q]
     (⟨i₀, by rw [h_arity]; exact hi₀⟩ :
       Fin (macroTransition nba (macroStateSeqσ nba σ ms0 w htrans i')
         (w i') σ (htrans i' (macroStateSeqσ nba σ ms0 w htrans i'))).comp.arity)]
-  simp only [List.get_eq_getElem]
+  unfold transSliceM
   exact hrank
 
 /-- **The σ-general quiet-values supplier (the mirror of
@@ -294,7 +294,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         ⟨i'.val, (by rw [← h_arityσ]; exact i'.isLt)⟩).r := by
     intro i'
     have h_key := macroTransition_rank_eq_r nba ms_i (w i) σs h_pos i'
-    simp only [List.get_eq_getElem] at h_key
+    try simp only [List.get_eq_getElem] at h_key
     convert h_key using 2
     rfl
   -- the sets bridge
@@ -355,7 +355,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨aR', haR', _, haR_cnt'⟩ := prune_slice_getElem_of_nonempty ps
       (2*(j':ℕ)+1) h2j1 hne'
     unfold mergeSlotMapω
-    rw [dif_pos (haR_cnt' ▸ haR')]
+    rw [dite_eq_left (haR_cnt' ▸ haR')]
     exact hpsiσ_val_count nba c_i (w i) σs h_pos k hdom_ps hjk' (haR_cnt' ▸ haR')
   -- the classify
   have h_classify : ∀ (z : ℕ) (hz : z < (prune ps).slice.length),
@@ -440,7 +440,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have huJ : mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
         ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aL, haL⟩ :=
-      (dif_pos hcntL).trans (congrArg
+      (dite_eq_left hcntL).trans (congrArg
         (stepMergeSpec nba c_i (w i) σs hne).grp (Fin.ext haL_cnt.symm))
     have hgrp_eqL : (stepMergeSpec nba c_i (w i) σs hne).grp ⟨u_lc_raw, hu_lc_mem⟩
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aL, haL⟩ :=
@@ -502,7 +502,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have huRω : mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
         ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aR, haR⟩ :=
-      (dif_pos hcntR).trans (congrArg
+      (dite_eq_left hcntR).trans (congrArg
         (stepMergeSpec nba c_i (w i) σs hne).grp (Fin.ext haR_cnt.symm))
     have hgrp_eqR : (stepMergeSpec nba c_i (w i) σs hne).grp ⟨u_raw, hu_raw_mem⟩
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aR, haR⟩ :=
@@ -786,7 +786,7 @@ lemma step3_4_combinedσ
 lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
     kcut k (l ++ [x]) = if l.dropWhile (· < k) = [] then l ++ [x] else kcut k l := by
   by_cases h_drop : l.dropWhile (· < k) = []
-  · rw [if_pos h_drop]
+  · rw [ite_eq_left h_drop]
     have h_all := List.dropWhile_eq_nil_iff.mp h_drop
     have h_take_l : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
     have h_take_app : (l ++ [x]).takeWhile (· < k) = l ++ [x].takeWhile (· < k) :=
@@ -798,16 +798,16 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
     rw [h_take_app, h_drop_app]
     by_cases hxk : decide (x < k) = true
     · have hxd : [x].dropWhile (· < k) = [] := by
-        rw [List.dropWhile_cons, if_pos hxk, List.dropWhile_nil]
+        rw [List.dropWhile_cons, ite_eq_left hxk, List.dropWhile_nil]
       have hxt : [x].takeWhile (· < k) = [x] := by
-        rw [List.takeWhile_cons, if_pos hxk, List.takeWhile_nil]
+        rw [List.takeWhile_cons, ite_eq_left hxk, List.takeWhile_nil]
       rw [hxd, hxt]; simp
     · have hxd : [x].dropWhile (· < k) = [x] := by
-        rw [List.dropWhile_cons, if_neg hxk]
+        rw [List.dropWhile_cons, ite_eq_right hxk]
       have hxt : [x].takeWhile (· < k) = [] := by
-        rw [List.takeWhile_cons, if_neg hxk]
+        rw [List.takeWhile_cons, ite_eq_right hxk]
       rw [hxd, hxt]; simp
-  · rw [if_neg h_drop]
+  · rw [ite_eq_right h_drop]
     have h_p_eq : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
     have h_tw_neg : ¬ (l.takeWhile (· < k)).length = l.length := by
       intro h
@@ -817,7 +817,7 @@ lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
       have h_dw : (l.dropWhile (· < k)).length = 0 := by omega
       exact h_drop (List.length_eq_zero_iff.mp h_dw)
     have h_take_app : (l ++ [x]).takeWhile (· < k) = l.takeWhile (· < k) := by
-      rw [List.takeWhile_append, if_neg h_tw_neg]
+      rw [List.takeWhile_append, ite_eq_right h_tw_neg]
     have h_drop_app : (l ++ [x]).dropWhile (· < k) = l.dropWhile (· < k) ++ [x] := by
       rw [List.dropWhile_append]
       cases h : l.dropWhile (· < k) with
@@ -911,17 +911,17 @@ lemma red_or_A_empty_of_domRank_eq (ps : PreSlice Q)
       ((prune ps).green = ∅ ∧ (prune ps).red = ∅ ∧
         k = 2 * Fintype.card Q + 1) := by
   rw [prune_domRank'] at hdom
-  rw [prune_green, Set.mem_setOf_eq] at hng
+  rw [prune_green, Set.mem_ofPred_eq] at hng
   by_cases hA : pruneA ps = []
   · right
     refine ⟨?_, ?_, ?_⟩
     · rw [prune_green, Set.eq_empty_iff_forall_notMem]
       intro n hn
-      rw [Set.mem_setOf_eq] at hn
+      rw [Set.mem_ofPred_eq] at hn
       exact absurd ((mem_pruneA ps n).mpr (Or.inl hn)) (by rw [hA]; simp)
     · rw [prune_red, Set.eq_empty_iff_forall_notMem]
       intro n hn
-      rw [Set.mem_setOf_eq] at hn
+      rw [Set.mem_ofPred_eq] at hn
       exact absurd ((mem_pruneA ps n).mpr (Or.inr hn)) (by rw [hA]; simp)
     · rw [hA] at hdom
       exact hdom.symm
@@ -1050,7 +1050,7 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           acceptingRun nba w haccept i
             ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
           then some (Classical.choose h) else none) = some pos_i
-    rw [dif_pos h]
+    rw [dite_eq_left h]
     apply congrArg
     exact (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf_unique
       (Classical.choose_spec h) hpos_i
@@ -1310,7 +1310,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
     show (if h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j
           then some (Classical.choose h) else none) = some pos_i
-    rw [dif_pos h]
+    rw [dite_eq_left h]
     apply congrArg
     exact c_i.idxOf_unique (Classical.choose_spec h) hpos_i
   obtain ⟨pos_i, hidx_i, h_rho_in_pos_i⟩ := h_pos_i

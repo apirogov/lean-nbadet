@@ -1699,7 +1699,7 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
                 acceptingRun nba w haccept i
                   ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets j
                 then some (Classical.choose h) else none) = some pos_i
-          rw [dif_pos h]
+          rw [dite_eq_left h]
           apply congrArg
           exact (macroStateSeqσ nba σs ms0 w htrans i).comp.idxOf_unique
             (Classical.choose_spec h) hpos_i

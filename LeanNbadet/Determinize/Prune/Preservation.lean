@@ -83,7 +83,7 @@ private lemma pruneWalk_union_backward :
     intro held trailing acc hq
     by_cases he : e.s.Nonempty
     · -- e.s non-empty
-      -- After simp only [pruneWalk, if_pos he], the goal reduces to:
+      -- After simp only [pruneWalk, ite_eq_left he], the goal reduces to:
       --   q ∈ (⋃ e ∈ (pruneWalk rest held' [] acc').sliceRev, e.s)
       -- where held' and acc' depend on the previous held.
       cases held with
@@ -115,10 +115,10 @@ private lemma pruneWalk_union_backward :
               rw [List.mem_cons] at he'mem
               rcases he'mem with rfl | hrest'
               · -- e' = e, hq'' : q ∈ if e.s.Nonempty then e.s else ∅; he reduces to e.s
-                simp only [if_pos he] at hq''
+                simp only [ite_eq_left he] at hq''
                 exact Or.inr (Or.inl hq'')
               · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
-        simp only [pruneWalk, if_pos he]
+        simp only [pruneWalk, ite_eq_left he]
         exact ih (some e) []
           { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
           hq'
@@ -158,11 +158,11 @@ private lemma pruneWalk_union_backward :
             rw [List.mem_cons] at he'mem
             rcases he'mem with rfl | hrest'
             · -- e' = e, q ∈ if e.s.Nonempty then e.s else ∅; he reduces to e.s
-              simp only [if_pos he] at hq''
+              simp only [ite_eq_left he] at hq''
               exact Or.inr (Or.inl hq'')
             · -- e' ∈ rest, q ∈ if e'.s.Nonempty then e'.s else ∅
               exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
-        simp only [pruneWalk, if_pos he]
+        simp only [pruneWalk, ite_eq_left he]
         exact ih (some e) []
           { acc with sliceRev    := ⟨h.s, (h.r :: trailing).minD h.r⟩ :: acc.sliceRev,
                       imgAlphaHat := e.r :: acc.imgAlphaHat }
@@ -191,10 +191,10 @@ private lemma pruneWalk_union_backward :
             obtain ⟨he'mem, hq''⟩ := hrest
             rw [List.mem_cons] at he'mem
             rcases he'mem with rfl | hrest'
-            · simp only [if_neg he] at hq''
+            · simp only [ite_eq_right he] at hq''
               exact absurd hq'' (Set.mem_empty_iff_false q).mp
             · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
-        simp only [pruneWalk, if_neg he]
+        simp only [pruneWalk, ite_eq_right he]
         exact ih none (e.r :: trailing)
           { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                       imgAlphaHat  := e.r :: acc.imgAlphaHat }
@@ -214,10 +214,10 @@ private lemma pruneWalk_union_backward :
             obtain ⟨he'mem, hq''⟩ := hrest
             rw [List.mem_cons] at he'mem
             rcases he'mem with rfl | hrest'
-            · simp only [if_neg he] at hq''
+            · simp only [ite_eq_right he] at hq''
               exact absurd hq'' (Set.mem_empty_iff_false q).mp
             · exact Or.inr (Or.inr (by simp only [Set.mem_iUnion]; exact ⟨e', hrest', hq''⟩))
-        simp only [pruneWalk, if_neg he]
+        simp only [pruneWalk, ite_eq_right he]
         exact ih (some h) (e.r :: trailing)
           { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                       imgAlphaHat  := e.r :: acc.imgAlphaHat }
@@ -257,7 +257,7 @@ lemma prune_preserves_union (ps : PreSlice Q)
     simp only [Set.mem_iUnion] at hq ⊢
     obtain ⟨e, he_ps, hq_e⟩ := hq
     refine ⟨e, he_ps, ?_⟩
-    rw [if_pos ⟨q, hq_e⟩]
+    rw [ite_eq_left ⟨q, hq_e⟩]
     exact hq_e
   have hback : q ∈ (⋃ e ∈ (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev,
                       (e : PreEntry Q).s) :=

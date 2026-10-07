@@ -121,7 +121,7 @@ lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
     c.idxOf q = some j := by
   show (if h' : ∃ i : Fin c.arity, q ∈ c.sets i
         then some (Classical.choose h') else none) = some j
-  rw [dif_pos ⟨j, h⟩]
+  rw [dite_eq_left ⟨j, h⟩]
   have hs := Classical.choose_spec (show ∃ i : Fin c.arity, q ∈ c.sets i from ⟨j, h⟩)
   exact congrArg some (c.idxOf_unique hs h)
 

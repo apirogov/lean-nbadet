@@ -87,7 +87,7 @@ lemma venc_eq_some_iff {n : ℕ}
           = some (⟨i.1, lt_of_lt_of_le i.2 c.2.1⟩,
               ⟨(c.1.1.get i).r, lt_of_lt_of_le (c.1.2 i) c.2.1⟩) := by
         unfold venc
-        rw [dif_pos hne]
+        rw [dite_eq_left hne]
       intro h
       have hpair := Option.some.inj (hsome.symm.trans h)
       have hval : (i : ℕ) = (j' : ℕ) :=
@@ -102,7 +102,7 @@ lemma venc_eq_some_iff {n : ℕ}
             (by rw [hi_def]; exact Finset.min'_mem _ hne)⟩
       exact ⟨i, hval, hrank, hocc⟩
     · unfold venc
-      rw [dif_neg hne]
+      rw [dite_eq_right hne]
       intro h
       exact absurd h (by simp)
   · rintro ⟨i, hval, hrank, hocc⟩
@@ -119,7 +119,7 @@ lemma venc_eq_some_iff {n : ℕ}
         subst hb
         exact le_rfl
     unfold venc
-    rw [dif_pos hne]
+    rw [dite_eq_left hne]
     refine congrArg some (Prod.ext ?_ ?_)
     · exact Fin.ext ((congrArg Fin.val hmin).trans hval)
     · exact Fin.ext ((congrArg (fun f : Fin c.1.1.length => (c.1.1.get f).r) hmin).trans hrank)

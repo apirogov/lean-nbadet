@@ -184,7 +184,7 @@ def expectedPrunedE : PruneResultE (Fin 6) :=
 theorem toPruneResult_expected : toPruneResult expectedPrunedE = expectedPruned := by
   simp [toPruneResult, expectedPrunedE, expectedPruned, toPre, Finset.coe_singleton]
   ext n
-  simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto
 
 /-- `pruneE` on the Finset mirror yields the executable expected result. -/

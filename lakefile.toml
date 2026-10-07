@@ -2,14 +2,18 @@ name = "LeanNbadet"
 version = "0.1.0"
 defaultTargets = ["LeanNbadet"]
 
+# LeanNbadet library files are legacy (non-`module`) files importing
+# module-system packages (mathlib/cslib).  This is Lake's documented opt-out
+# from the "consider adding module" import warning; see DEPS.md.
 [[lean_lib]]
 name = "LeanNbadet"
+allowNonModules = true
 
 # Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,
 # ωSequence — the foundation we build the NBA→DPA construction on.
-# Pinned to a commit that targets leanprover/lean4:v4.31.0-rc2 (our toolchain).
-# Fetched into .lake/packages/cslib (persists; re-fetchable from this rev).
+# Pinned to the cslib `main` commit used since the 2026-10-06 dependency
+# migration (Lean v4.35.0-rc3, mathlib 9a6fbe02); see DEPS.md.
 [[require]]
 name = "cslib"
 scope = "leanprover"
-rev = "87c249dac6d87c09469e9655be6cb737d58ca1d0"
+rev = "e806c8e639ed114bae022841ee2a3e92c0082dbe"

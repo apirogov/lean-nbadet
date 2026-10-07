@@ -104,10 +104,10 @@ private theorem mem_of_mem_dropEmpty : ∀ (L : List (Set Q)) (S : Set Q),
   | cons P Ps ih =>
     intro S hS; rw [dropEmpty] at hS
     by_cases hP : (P : Set Q).Nonempty
-    · rw [if_pos hP] at hS; rcases List.mem_cons.mp hS with rfl | hS
+    · rw [ite_eq_left hP] at hS; rcases List.mem_cons.mp hS with rfl | hS
       · simp
       · exact List.mem_cons_of_mem _ (ih S hS)
-    · rw [if_neg hP] at hS; exact List.mem_cons_of_mem _ (ih S hS)
+    · rw [ite_eq_right hP] at hS; exact List.mem_cons_of_mem _ (ih S hS)
 
 private theorem dropEmpty_pairwise : ∀ (L : List (Set Q)), L.Pairwise Disjoint →
     (dropEmpty L).Pairwise Disjoint := by
@@ -117,13 +117,13 @@ private theorem dropEmpty_pairwise : ∀ (L : List (Set Q)), L.Pairwise Disjoint
   | cons P Ps ih =>
     rw [dropEmpty]
     by_cases hP : (P : Set Q).Nonempty
-    · rw [if_pos hP, List.pairwise_cons]
+    · rw [ite_eq_left hP, List.pairwise_cons]
       refine ⟨?_, ih h.tail⟩
       intro S hS
       have hSP : S ∈ Ps := mem_of_mem_dropEmpty Ps S hS
       have hdis := (List.pairwise_cons.mp h).1 S hSP
       grind [Set.disjoint_iff_inter_eq_empty]
-    · rw [if_neg hP]; exact ih h.tail
+    · rw [ite_eq_right hP]; exact ih h.tail
 
 private theorem dropEmpty_all_nonempty : ∀ (L : List (Set Q)) (P : Set Q),
     P ∈ dropEmpty L → P.Nonempty := by
@@ -134,11 +134,11 @@ private theorem dropEmpty_all_nonempty : ∀ (L : List (Set Q)) (P : Set Q),
     intro Q' hQ'
     rw [dropEmpty] at hQ'
     by_cases hP : (P : Set Q).Nonempty
-    · rw [if_pos hP] at hQ'
+    · rw [ite_eq_left hP] at hQ'
       rcases List.mem_cons.mp hQ' with rfl | hQ'
       · exact hP
       · exact ih Q' hQ'
-    · rw [if_neg hP] at hQ'; exact ih Q' hQ'
+    · rw [ite_eq_right hP] at hQ'; exact ih Q' hQ'
 
 /-- `reduceLevel` always yields pairwise-disjoint sets. -/
 private theorem reduceLevel_pairwise_disjoint (L : List (Set Q)) :

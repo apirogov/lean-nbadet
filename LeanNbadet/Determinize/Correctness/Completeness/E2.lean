@@ -213,9 +213,9 @@ lemma goodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
       ↔ goodLeftCand nba hne htotal w k i hi hk = ∅ := by
   unfold goodLeft
   by_cases h : (goodLeftCand nba hne htotal w k i hi hk).Nonempty
-  · rw [dif_pos h]
+  · rw [dite_eq_left h]
     exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
-  · rw [dif_neg h]
+  · rw [dite_eq_right h]
     exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
 
 /-- `good(i)`: the union of the sets from just right of the bad left
@@ -375,7 +375,7 @@ lemma k_mem_pruned [Fintype Q] (nba : NA.Buchi Q Symbol)
   by_contra hcon
   apply hnred
   simp only [prune] at hcon ⊢
-  rw [Set.mem_setOf_eq, List.mem_filter]
+  rw [Set.mem_ofPred_eq, List.mem_filter]
   refine ⟨k_mem_imgAlphaHat nba hne htotal w hi hklt, ?_⟩
   rw [decide_eq_true_iff]
   intro hmemT
@@ -450,11 +450,11 @@ lemma leftBound_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
         (j' : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
         (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
           (pipeSeq nba hne htotal w i).comp.rank k'
-  · rw [dif_pos h] at hj
+  · rw [dite_eq_left h] at hj
     rw [Option.some.injEq] at hj
     obtain hspec := h.choose_spec
     rwa [show h.choose = j from hj] at hspec
-  · rw [dif_neg h] at hj
+  · rw [dite_eq_right h] at hj
     simp at hj
 
 lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -506,13 +506,13 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
       have hf' : ∀ x ∈ rest, ¬ x.s.Nonempty :=
         fun x hx => hf x (List.mem_cons_of_mem _ hx)
       have hf0 : ¬ f.s.Nonempty := hf f List.mem_cons_self
-      simp only [List.cons_append, pruneWalk, if_neg hf0]
+      simp only [List.cons_append, pruneWalk, ite_eq_right hf0]
       rw [ih (f.r :: tr0) { ac0 with ranksAtEmpty := f.r :: ac0.ranksAtEmpty, imgAlphaHat := f.r :: ac0.imgAlphaHat } hf']
       simp only [List.map_cons, List.reverse_cons, List.cons_append, List.nil_append,
         List.append_assoc]
       rfl
   rw [hfold front [] ⟨[], [], []⟩ hfront]
-  simp only [pruneWalk, if_neg hne_b]
+  simp only [pruneWalk, ite_eq_right hne_b]
   -- phase 2: the walk over `back` never emits `e_b.r`
   have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
       (ac : PruneWalkResult Q),
@@ -550,7 +550,7 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
       by_cases hes : e.s.Nonempty
       · cases held with
         | none =>
-          simp only [pruneWalk, if_pos hes] at hx
+          simp only [pruneWalk, ite_eq_left hes] at hx
           exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat } hacc
             (fun h hh => by
               have heq : h = e := by
@@ -559,7 +559,7 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
               rw [heq]; exact hne_e)
             (fun h _ => List.not_mem_nil) hl' x hx
         | some h₀ =>
-          simp only [pruneWalk, if_pos hes] at hx
+          simp only [pruneWalk, ite_eq_left hes] at hx
           refine ih (some e) []
             { ac with sliceRev := ⟨h₀.s, List.minD h₀.r (h₀.r :: tr)⟩ :: ac.sliceRev,
                       imgAlphaHat := e.r :: ac.imgAlphaHat } ?_ ?_
@@ -583,13 +583,13 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
             rw [heq]; exact hne_e
       · cases held with
         | none =>
-          simp only [pruneWalk, if_neg hes] at hx
+          simp only [pruneWalk, ite_eq_right hes] at hx
           exact ih none (e.r :: tr)
             { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
                       imgAlphaHat := e.r :: ac.imgAlphaHat } hacc
             (fun h hh => nomatch hh) (fun h hh => nomatch hh) hl' x hx
         | some h₀ =>
-          simp only [pruneWalk, if_neg hes] at hx
+          simp only [pruneWalk, ite_eq_right hes] at hx
           refine ih (some h₀) (e.r :: tr)
             { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty,
                       imgAlphaHat := e.r :: ac.imgAlphaHat } hacc ?_ ?_ hl' x hx
@@ -677,7 +677,7 @@ lemma exists_source_of_filter_getElem [Fintype Q]
     by_cases he : e.s.Nonempty
     · have hfil : (e :: rest).filter (·.s.Nonempty)
           = e :: (rest.filter (·.s.Nonempty)) := by
-        simp only [List.filter_cons, decide_eq_true_iff.mpr he, if_pos]
+        simp only [List.filter_cons, decide_eq_true_iff.mpr he, ite_eq_left]
       cases q with
       | zero =>
         refine ⟨0, by simp, by simp, he, ?_⟩
@@ -700,7 +700,7 @@ lemma exists_source_of_filter_getElem [Fintype Q]
     · have hfil : (e :: rest).filter (·.s.Nonempty)
           = rest.filter (·.s.Nonempty) := by
         simp only [List.filter_cons, decide_eq_false_iff_not.mpr he,
-          Bool.false_eq_true, if_false]
+          Bool.false_eq_true, ite_false]
       have hq0 : q < ((e :: rest).filter (·.s.Nonempty)).length := hq
       rw [hfil] at hq
       obtain ⟨i, hi, hcount, hnes, hentry⟩ := ih q hq
@@ -776,7 +776,7 @@ lemma pruneWalk_held_emission (block rest : PreSlice Q)
     exact List.mem_reverse.mpr List.mem_cons_self
   · -- the trigger emits the held, then holds the trigger
     refine ⟨⟨h.s, List.minD h.r (h.r :: (block.map (·.r)).reverse)⟩, ?_, rfl, rfl⟩
-    simp only [pruneWalk, if_pos hne, List.append_nil]
+    simp only [pruneWalk, ite_eq_left hne, List.append_nil]
     exact List.mem_reverse.mpr (sliceRev_subset_pruneWalk _ _ _ _ List.mem_cons_self)
 
 /-- **A prefix ending in a nonempty leaves that entry held with empty
@@ -790,14 +790,14 @@ lemma pruneWalk_append_cons_nonempty (front : PreSlice Q) (e : PreEntry Q)
   induction front generalizing held tr ac with
   | nil =>
     simp only [List.nil_append, pruneWalk]
-    rw [if_pos hne]
+    rw [ite_eq_left hne]
     cases held with
     | none => exact ⟨_, rfl⟩
     | some h => exact ⟨_, rfl⟩
   | cons f front' ih =>
     simp only [List.cons_append, pruneWalk]
     by_cases hf : f.s.Nonempty
-    · rw [if_pos hf]
+    · rw [ite_eq_left hf]
       cases held with
       | none =>
         exact ih (some f) [] { ac with imgAlphaHat := f.r :: ac.imgAlphaHat }
@@ -805,7 +805,7 @@ lemma pruneWalk_append_cons_nonempty (front : PreSlice Q) (e : PreEntry Q)
         exact ih (some f) []
           { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
                     imgAlphaHat := f.r :: ac.imgAlphaHat }
-    · rw [if_neg hf]
+    · rw [ite_eq_right hf]
       exact ih held (f.r :: tr)
         { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty,
                   imgAlphaHat := f.r :: ac.imgAlphaHat }
@@ -1198,7 +1198,7 @@ lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     q ∈ (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).s := by
   show q ∈ ⋃ i : Fin ps.length, if σ.grp i = (σ.grp l) then (ps[i]'i.isLt).s else ∅
   rw [Set.mem_iUnion]
-  exact ⟨l, by rw [if_pos rfl]; exact hq⟩
+  exact ⟨l, by rw [ite_eq_left rfl]; exact hq⟩
 
 
 end LeanNbadet.Determinize.Completeness

@@ -202,9 +202,9 @@ lemma goodLeft_none_iffσ [Fintype Q] (nba : NA.Buchi Q Symbol)
       ↔ goodLeftCandσ nba σs hne htotal w k i hi hk = ∅ := by
   unfold goodLeftσ
   by_cases h : (goodLeftCandσ nba σs hne htotal w k i hi hk).Nonempty
-  · rw [dif_pos h]
+  · rw [dite_eq_left h]
     exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
-  · rw [dif_neg h]
+  · rw [dite_eq_right h]
     exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
 
 /-- `good(i)` (σ-general): the union of the sets from just right of the bad
@@ -285,7 +285,7 @@ lemma k_mem_prunedσ [Fintype Q] (nba : NA.Buchi Q Symbol)
   by_contra hcon
   apply hnred
   simp only [prune] at hcon ⊢
-  rw [Set.mem_setOf_eq, List.mem_filter]
+  rw [Set.mem_ofPred_eq, List.mem_filter]
   refine ⟨k_mem_imgAlphaHatσ nba σs hne htotal w hi hklt, ?_⟩
   rw [decide_eq_true_iff]
   intro hmemT
@@ -371,11 +371,11 @@ lemma leftBound_specσ [Fintype Q] (nba : NA.Buchi Q Symbol)
         (pipeSeqσ nba σs hne htotal w i).comp.rank
           (rankIdxσ nba σs hne htotal w k i hi hklt) <
           (pipeSeqσ nba σs hne htotal w i).comp.rank k'
-  · rw [dif_pos h] at hj
+  · rw [dite_eq_left h] at hj
     rw [Option.some.injEq] at hj
     obtain hspec := h.choose_spec
     rwa [show h.choose = j from hj] at hspec
-  · rw [dif_neg h] at hj
+  · rw [dite_eq_right h] at hj
     simp at hj
 
 lemma leftBound_rank_ltσ [Fintype Q] (nba : NA.Buchi Q Symbol)

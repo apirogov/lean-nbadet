@@ -57,8 +57,8 @@ private lemma filter_or_length {α : Type*} (p q : α → Bool)
       | false =>
         have hor : (p a || q a) = true := by simp [hpa]
         have hnq : ¬ (q a = true) := by rw [hqa]; simp
-        rw [List.filter_cons, if_pos hor, List.filter_cons, if_pos hpa,
-          List.filter_cons, if_neg hnq]
+        rw [List.filter_cons, ite_eq_left hor, List.filter_cons, ite_eq_left hpa,
+          List.filter_cons, ite_eq_right hnq]
         simp only [List.length_cons]
         rw [ih]
         omega
@@ -67,8 +67,8 @@ private lemma filter_or_length {α : Type*} (p q : α → Bool)
       | true =>
         have hor : (p a || q a) = true := by simp [hqa]
         have hnp : ¬ (p a = true) := by rw [hpa]; simp
-        rw [List.filter_cons, if_pos hor, List.filter_cons, if_neg hnp,
-          List.filter_cons, if_pos hqa]
+        rw [List.filter_cons, ite_eq_left hor, List.filter_cons, ite_eq_right hnp,
+          List.filter_cons, ite_eq_left hqa]
         simp only [List.length_cons]
         rw [ih]
         omega
@@ -76,8 +76,8 @@ private lemma filter_or_length {α : Type*} (p q : α → Bool)
         have hor : ¬ ((p a || q a) = true) := by simp [hpa, hqa]
         have hnp : ¬ (p a = true) := by rw [hpa]; simp
         have hnq : ¬ (q a = true) := by rw [hqa]; simp
-        rw [List.filter_cons, if_neg hor, List.filter_cons, if_neg hnp,
-          List.filter_cons, if_neg hnq, ih]
+        rw [List.filter_cons, ite_eq_right hor, List.filter_cons, ite_eq_right hnp,
+          List.filter_cons, ite_eq_right hnq, ih]
 
 /-- **The merged-value bound by the member ranks (M4.4c δ-phase M1, the
     strategy-free core):** if every member of group `j'` has rank `≥ B`, then
@@ -211,21 +211,21 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps 
     by_cases hA : a < ps.length
     · by_cases hB : b < ps.length
       · have hAB : a < ps.length := Nat.lt_of_le_of_lt hab hB
-        rw [dif_pos hA, dif_pos hB]
+        rw [dite_eq_left hA, dite_eq_left hB]
         exact σ.mono ⟨a, hA⟩ ⟨b, hB⟩ hab
-      · rw [dif_pos hA, dif_neg hB]
+      · rw [dite_eq_left hA, dite_eq_right hB]
         have hle := σ.grp_le_grpMax ⟨a, hA⟩
         omega
     · by_cases hB : b < ps.length
-      · rw [dif_neg hA, dif_pos hB]
+      · rw [dite_eq_right hA, dite_eq_left hB]
         omega
-      · rw [dif_neg hA, dif_neg hB]
+      · rw [dite_eq_right hA, dite_eq_right hB]
   noskip := by
     intro b c hbc hcl hlt
     unfold mergeSlotMapω
     have hB : (b : ℕ) < ps.length := b.isLt
     have hC : (c : ℕ) < ps.length := hcl
-    rw [dif_pos hB, dif_pos hC]
+    rw [dite_eq_left hB, dite_eq_left hC]
     have hlt' : (ps[b]'b.isLt).r < k := hlt
     -- b's group is a singleton: any position with the same label is b itself
     have hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp b → (i : ℕ) = (b : ℕ) :=
@@ -243,7 +243,7 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps 
   noskip_at := by
     intro b c hbc hlt
     unfold mergeSlotMapω
-    rw [dif_pos b.isLt, dif_pos c.isLt]
+    rw [dite_eq_left b.isLt, dite_eq_left c.isLt]
     have hmonoL : σ.grp ⟨(b : ℕ), b.isLt⟩ ≤ σ.grp ⟨(c : ℕ), c.isLt⟩ :=
       σ.mono ⟨(b : ℕ), b.isLt⟩ ⟨(c : ℕ), c.isLt⟩ (Nat.le_of_lt hbc)
     by_contra hge
