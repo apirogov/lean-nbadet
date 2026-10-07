@@ -136,30 +136,83 @@ results.
   `MacroState.mRun`, `MacroState.mDPA` with `mDPA_run_apply`/`mDPA_prioSeq`
   (`Modular/Dpa.lean`).
 - **M5 — correctness (optimizations.tex theorem p.273) via eventual final
-  tuple.**  Every run changes SCCs finitely often, so (SCC-preserving `prt`
-  + coverage) its states eventually stay in one tuple; there the per-tuple
-  invariants and the existing soundness/completeness arguments apply, and
-  ranks of other tuples can only signal finitely often.  Requires a minimal
-  SCC layer (mutual reachability, finite switching) — cslib has none.
-  Decomposition (proposed):
-  (a) SCC layer: reuse mathlib's directed-graph SCCs
-      (`Mathlib.Combinatorics/Quiver/ConnectedComponent.lean`:
-      `Quiver.StronglyConnectedComponent`, `IsStronglyConnected`,
-      `Path`), instantiating the NBA transition relation as a quiver (or
-      cslib's `CanReach`/newer `UnlabelledTr`); only the switch lemma — an
-      infinite run's SCC sequence is eventually constant (finite acyclic
-      condensation) — still needs proving, plus `Fintype`/`DecidableEq` for
-      the SCC quotient via `Quotient.fintype`;
-  (b) SCC-preserving responsibility hypothesis: every SCC lies in one
-      `prt i`; eventual tuple membership of the tracked run states;
-  (c) run-correspondence for the final tuple: the modular per-tuple pipeline
-      on the eventually-final tuple matches the base pipeline (built from the
-      `single_*` bridge bricks) restricted to the final SCC, so the base
-      soundness/completeness arguments (rank profiles, `hmono`,
-      `dpa_to_nba`) transfer;
-  (d) finitely many "other-tuple" events: global signals from foreign tuples
-      occur finitely often, so `mK`/`mPrio` eventually follows the final
-      tuple's signal (the `A = ∅` corner is odd in both regimes).
+  tuple.**  Design (agreed 2026-10-06): the per-tuple rank allocation is the
+  only real degree of freedom vs the base construction; the base proof uses
+  ranks only through *order* facts (injective, fresh-left-above, right
+  inherits, `normalize` order-preserving).  So: prove base correctness
+  invariant under rank relabeling once; prove the modular allocation is an
+  admissible instance; then only a generic "tail transfer" argument remains.
+  Per-instance obligations (M6) reduce to `SCCPreserving` + local invariants.
+
+  Detailed, actionable plan (build green + 0 warnings after every step):
+
+  ### Layer 0 — rank-embedding library (relabel invariance)
+  `Determinize/Modular/RankEmbedding.lean`.  Goal: base correctness
+  statements are invariant under a strict order embedding of the ranks
+  (foreign ranks may be inserted).
+  1. Audit which base lemmas use rank *values* (vs only comparisons):
+     `step_getElem_rank_leftChild/rightChild`, `prune` (k/green/red are
+     rank-valued), `normalize` ranks, `parent`/`kcut`/`rankProfile`/`profile`.
+  2. Prove the invariance statement for `step`/`prune`/`mergeSlice`/
+     `normalize` outputs under a strictly increasing relabel map.
+  3. Sanity: re-derive the m=1 language equality (`single` bridge +
+     `nba_to_dpaσ`/`determinizeE_complete`) through the relabeled interface.
+
+  ### Layer 1 — the SCC frame
+  `Determinize/Modular/Scc.lean`.
+  1. `Quiver` instance for the NBA (`Hom a b := ∃ x, nba.Tr a x b`, or
+     cslib `CanReach`); SCCs as `Quiver.StronglyConnectedComponent`;
+     `Fintype`/`DecidableEq` for finite `Q` via `Quotient.fintype`.
+  2. `scc_eventually_constant`: any run's SCC sequence is eventually constant
+     (no SCC can be revisited along a path unless equal; finitely many SCCs).
+  3. `SCCPreserving (nba) (σ) : Prop` (every SCC ⊆ some `prt i`).
+  4. `run_tracked`: every run state is tracked by its responsibility tuple
+     (induction via `reducedSucc_union_eq_image` + `Relocate` identities).
+  5. `run_final_tuple`: with `SCCPreserving`, from some `j` all run states
+     lie in the same tuple `i`.
+
+  ### Layer 2 — the tail interface (statements only)
+  `Determinize/Modular/Correctness.lean`.
+  1. Define `TailSound nba σ s w i j` (accepting run's states in tuple `i`
+     from `j`; tuple-i dominating rank eventually always green) and
+     `TailComplete nba σ s w i j` (global min-i.o. green rank carried by
+     tuple `i` from `j`).
+  2. State `terminal_transfer_sound`/`terminal_transfer_complete` as the
+     generic lemmas to prove; state `modular_complete` (`Accepts (mDPA…) w ↔
+     Accepts nba w`) as a theorem parameterized by them; prove the capstone
+     *from* the transfer lemmas (so once Layer 3 lands, nothing else
+     changes).
+
+  ### Layer 3 — the generic transfer (the hard part)
+  1. Soundness: multi-tuple profile measure; lift `k_never_redσ` /
+     `frequently_le_min_eventually_ge` to the macrostate: eventual-always
+     green dominating rank; then the densification gap argument (an event
+     below the stable terminal value would shift the terminal rank,
+     contradicting eventual-always) ⇒ smaller foreign events only finitely
+     often ⇒ min-i.o. priority even.
+  2. Completeness: the min-i.o. rank `r` is carried by one tuple forever
+     after some `j` (new modular lemma, no base analogue; profile/finiteness
+     over tuples); then König extraction of an NBA run from the tuple's
+     tracked sets (reuse `Prelim/Konig` + `reducedSucc_union_eq_image`) plus
+     the trivial prefix; conclude NBA acceptance.
+  3. Both use Layer-0 embedding to apply base lemmas inside the terminal
+     tuple, not re-derive them.
+
+  ### Layer 4 — per-instance obligations (M6 connects here)
+  For each instance (SCC partition, breakpoint, rejecting-SCC buffer, …):
+  prove `SCCPreserving`, the framework invariants, and local extras; then
+  `modular_complete` is a one-liner.
+
+  Estimates: Layer 0 ~0.5–1.5k lines; Layer 1 ~0.8–1.5k; Layer 2 ~0.2–0.4k
+  (statements); Layer 3 ~2–6k (the risk: multi-tuple profile stabilization);
+  Layer 4 ~0.1–0.3k per instance.  The m=1 case (thesis sanity check) is
+  already proven via the `single_*` bridge.
+
+  Decomposition originally sketched:
+  (a) mathlib `Quiver.StronglyConnectedComponent` reuse (done in plan);
+  (b) `SCCPreserving` + tracked-run invariant;
+  (c) final-tuple transfer;
+  (d) finitely-many-foreign-events (Layer 3).
 - **M6 — heuristics.**  Instantiate the framework: rejecting-SCC buffer,
   accepting-SCC breakpoint construction, deterministic SCCs, then the
   language-inclusion pruning and smart successor selection
