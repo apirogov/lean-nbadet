@@ -53,7 +53,6 @@ abbrev BadReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) 
 
 /-- The relation between consecutive positions of an unmarked path
     (shared by the `BadReachσ` and `UReachσ` families). -/
-
 def BadRelσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t : ℕ) (s j j' : ℕ) : Prop :=
@@ -111,7 +110,6 @@ lemma badReach_stepsσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
 /-- **The boundary set lies on a bad path** (thesis det:1880–1885): a set
     with dense rank below `k` starts an infinite unmarked run-DAG path.  The
     path is extracted with König's lemma from the reachable-prefix sets. -/
-
 lemma badFrom_of_rank_ltσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -332,7 +330,6 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
 /-- **The rank-`k` set never lies on a bad path** (thesis det:1871–1875): an
     unmarked path through it would stay on the k-lineage forever and keep `k`
     non-green — contradicting `∃ᶠ green`. -/
-
 lemma not_badFrom_of_rank_eq_kσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -365,7 +362,6 @@ lemma not_badFrom_of_rank_eq_kσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : Me
 /-- **Left-side no-entry** (thesis det:1878–1898): a state of a set at or left
     of the bad left neighbour lands at or left of the next bad left
     neighbour. -/
-
 theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -595,7 +591,6 @@ def UnmarkedRunσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) 
     `lem:goodpiecesσ`): for any time `i ≥ i₀`, there is a length `S` such that
     no unmarked run-DAG path of length `S` starts in `good(i)` (the interval
     `(l_i, r_i]`).  König over the finitely many starting positions. -/
-
 theorem unmarked_length_boundσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -747,7 +742,6 @@ lemma pred_of_mem_nextCompσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeS
 
 /-- **The good-set predecessor:** every state in `good(t+1)` has a predecessor
     in `good(t)` whose successor-set edge stays inside the interval. -/
-
 lemma good_predσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -778,7 +772,6 @@ lemma good_predσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     `S` witnessing `unmarked_length_boundσ`, every state of `good(i + S)` is
     reached from some state of `good(i)` by a run segment of length `S` that
     visits an accepting state. -/
-
 theorem good_reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -883,7 +876,6 @@ theorem good_reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy 
     is a strictly positive length `S` such that every state of `good(i + S)`
     is reached from a state of `good(i)` by a run segment of length `S` that
     visits an accepting state. -/
-
 theorem goodpiecesσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')

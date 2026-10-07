@@ -346,18 +346,18 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     fun j' hjk' => hpsiσ_val nba c_i (w i) σs h_pos k hdom_ps hjk'
   have h_ψ_img : ∀ j' : Fin c_i.arity, (c_i.rank j' : ℕ) < k →
       (ψ j').val = mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
-        (((step nba c_i (w i)).take (2*(j':ℕ)+1)).filter (·.s.Nonempty)).length := by
+        (((step nba c_i (w i)).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length := by
     intro j' hjk'
-    have h2j1 : 2*(j':ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
-    have hstep_rc : (ps[2*(j':ℕ)+1]'h2j1).s = rightChild nba c_i j' (w i) :=
+    have h2j1 : 2 * (j':ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
+    have hstep_rc : (ps[2 * (j':ℕ)+1]'h2j1).s = rightChild nba c_i j' (w i) :=
       congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) j' h2j1)
     have hne_rc' : (rightChild nba c_i j' (w i)).Nonempty :=
       nonempty_of_rank_lt_domRank ps ⟨rightChild nba c_i j' (w i), (c_i.rank j' : ℕ)⟩
         (rightChild_rank_is_original nba c_i j' (w i))
         (by simp; exact hjk'.trans_le hdom_ps)
-    have hne' : (ps[2*(j':ℕ)+1]'h2j1).s.Nonempty := by rw [hstep_rc]; exact hne_rc'
+    have hne' : (ps[2 * (j':ℕ)+1]'h2j1).s.Nonempty := by rw [hstep_rc]; exact hne_rc'
     obtain ⟨aR', haR', _, haR_cnt'⟩ := prune_slice_getElem_of_nonempty ps
-      (2*(j':ℕ)+1) h2j1 hne'
+      (2 * (j':ℕ)+1) h2j1 hne'
     unfold mergeSlotMapω
     rw [dite_eq_left (haR_cnt' ▸ haR')]
     exact hpsiσ_val_count nba c_i (w i) σs h_pos k hdom_ps hjk' (haR_cnt' ▸ haR')
@@ -428,21 +428,21 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨u_lc_raw, hu_lc_mem, hu_lc_s, hu_lc_r⟩ :=
       pruned_survivor_of_nonempty ps
         ⟨leftChild nba c_i p (w i), poolSize + (p : ℕ)⟩ h_lc_mem h_lc_nonempty
-    have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c_i (w i)]; omega
-    have hlc_s : (ps[2*(p:ℕ)]'hp2).s = leftChild nba c_i p (w i) :=
+    have hp2 : 2 * (p:ℕ) < ps.length := by rw [step_length nba c_i (w i)]; omega
+    have hlc_s : (ps[2 * (p:ℕ)]'hp2).s = leftChild nba c_i p (w i) :=
       congrArg PreEntry.s (step_entry_leftChild nba c_i (w i) p hp2)
-    have h_lc_ps_nonempty : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by
+    have h_lc_ps_nonempty : (ps[2 * (p:ℕ)]'hp2).s.Nonempty := by
       rw [hlc_s]; exact h_lc_nonempty
     obtain ⟨aL, haL, haL_s, haL_cnt⟩ := prune_slice_getElem_of_nonempty ps
-      (2*(p:ℕ)) hp2 h_lc_ps_nonempty
+      (2 * (p:ℕ)) hp2 h_lc_ps_nonempty
     have hset_L : ((prune ps).slice[aL]'haL).s = leftChild nba c_i p (w i) :=
       haL_s.trans hlc_s
     have haL_eq : aL = u_lc_raw := prune_slice_set_injective ps hdisj_ps aL u_lc_raw
       haL hu_lc_mem (hset_L.trans hu_lc_s.symm)
-    have hcntL : ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+    have hcntL : ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
         < pr.slice.length := haL_cnt ▸ haL
     have huJ : mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
-        ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+        ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aL, haL⟩ :=
       (dite_eq_left hcntL).trans (congrArg
         (stepMergeSpec nba c_i (w i) σs hne).grp (Fin.ext haL_cnt.symm))
@@ -461,7 +461,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     let u_lc : Fin c_i1.comp.arity := ⟨(stepMergeSpec nba c_i (w i) σs hne).grp
       ⟨u_lc_raw, hu_lc_mem⟩, hu_lc_bnd⟩
     have hslot_lc : u_lc.val = mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
-        ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length :=
+        ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length :=
       hgrp_eqL.trans huJ.symm
     have h_rho_lc : ρ (i+1) ∈ c_i1.comp.sets u_lc :=
       hset_transport u_lc_raw hu_lc_mem (ρ (i+1)) (by rw [hu_lc_s]; exact h_left)
@@ -490,21 +490,21 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨u_raw, hu_raw_mem, hu_raw_s, hu_raw_r⟩ :=
       pruned_survivor_of_nonempty ps
         ⟨rightChild nba c_i p (w i), (c_i.rank p : ℕ)⟩ h_rc_mem h_rc_nonempty
-    have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
-    have hrc_s : (ps[2*(p:ℕ)+1]'hp21).s = rightChild nba c_i p (w i) :=
+    have hp21 : 2 * (p:ℕ)+1 < ps.length := by rw [step_length nba c_i (w i)]; omega
+    have hrc_s : (ps[2 * (p:ℕ)+1]'hp21).s = rightChild nba c_i p (w i) :=
       congrArg PreEntry.s (step_entry_rightChild nba c_i (w i) p hp21)
-    have h_rc_ps_nonempty : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+    have h_rc_ps_nonempty : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by
       rw [hrc_s]; exact h_rc_nonempty
     obtain ⟨aR, haR, haR_s, haR_cnt⟩ := prune_slice_getElem_of_nonempty ps
-      (2*(p:ℕ)+1) hp21 h_rc_ps_nonempty
+      (2 * (p:ℕ)+1) hp21 h_rc_ps_nonempty
     have hset_R : ((prune ps).slice[aR]'haR).s = rightChild nba c_i p (w i) :=
       haR_s.trans hrc_s
     have haR_eq : aR = u_raw := prune_slice_set_injective ps hdisj_ps aR u_raw
       haR hu_raw_mem (hset_R.trans hu_raw_s.symm)
-    have hcntR : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+    have hcntR : ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
         < pr.slice.length := haR_cnt ▸ haR
     have huRω : mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
-        ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+        ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
         = (stepMergeSpec nba c_i (w i) σs hne).grp ⟨aR, haR⟩ :=
       (dite_eq_left hcntR).trans (congrArg
         (stepMergeSpec nba c_i (w i) σs hne).grp (Fin.ext haR_cnt.symm))
@@ -523,7 +523,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     let u : Fin c_i1.comp.arity := ⟨(stepMergeSpec nba c_i (w i) σs hne).grp
       ⟨u_raw, hu_raw_mem⟩, hu_bnd⟩
     have hslot_u : u.val = mergeSlotMapω (stepMergeSpec nba c_i (w i) σs hne)
-        ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
+        ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length :=
       hgrp_eqR.trans huRω.symm
     have h_rho_u : ρ (i+1) ∈ c_i1.comp.sets u :=
       hset_transport u_raw hu_raw_mem (ρ (i+1)) (by rw [hu_raw_s]; exact h_right)
@@ -626,18 +626,18 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         have h1 := h_c1_rank_nsσ u
         rw [h1]
         exact hrank
-      have hw_raw_r : ∀ (hcnt : (((step nba c_i (w i)).take (2*(p:ℕ)+1)).filter
+      have hw_raw_r : ∀ (hcnt : (((step nba c_i (w i)).take (2 * (p:ℕ)+1)).filter
           (·.s.Nonempty)).length < (prune (step nba c_i (w i))).slice.length),
           ((prune (step nba c_i (w i))).slice.get
-            ⟨(((step nba c_i (w i)).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length,
+            ⟨(((step nba c_i (w i)).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length,
               hcnt⟩).r ≤ (c_i.rank p : ℕ) := by
         intro hcnt
-        have hFe : (⟨(((step nba c_i (w i)).take (2*(p:ℕ)+1)).filter
+        have hFe : (⟨(((step nba c_i (w i)).take (2 * (p:ℕ)+1)).filter
             (·.s.Nonempty)).length, hcnt⟩ :
             Fin (prune (step nba c_i (w i))).slice.length) = ⟨aR, haR⟩ :=
           Fin.ext haR_cnt.symm
         have hget : ((prune (step nba c_i (w i))).slice.get
-            ⟨(((step nba c_i (w i)).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length,
+            ⟨(((step nba c_i (w i)).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length,
               hcnt⟩ : PreEntry Q).r = ((prune ps).slice[aR]'haR).r := by
           rw [congrArg (prune (step nba c_i (w i))).slice.get hFe,
             List.get_eq_getElem]

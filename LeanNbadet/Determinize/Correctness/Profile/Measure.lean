@@ -331,10 +331,10 @@ lemma profileRank_bound (maxLen maxVal : ℕ) (L : List ℕ)
 
     Implemented as a recursive proof with `termination_by hi - lo`. -/
 lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
-    (hanti : ∀ i, f (i+1) ≤ f i)
+    (hanti : ∀ i, f (i + 1) ≤ f i)
     (hlo : ∀ i, lo ≤ f i)
     (hhi : ∀ i, f i ≤ hi) :
-    ∃ i₀, ∀ i ≥ i₀, f (i+1) = f i := by
+    ∃ i₀, ∀ i ≥ i₀, f (i + 1) = f i := by
   -- Helper: non-increasing ⟹ `j ≤ i ⟹ f i ≤ f j` (the chain bound).
   have h_chain : ∀ {j i : ℕ}, j ≤ i → f i ≤ f j := by
     intro j i hji
@@ -349,7 +349,7 @@ lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
       have := hlo i
       have := hhi i
       omega
-    exact ⟨0, fun i _ => by rw [hfi i, hfi (i+1)]⟩
+    exact ⟨0, fun i _ => by rw [hfi i, hfi (i + 1)]⟩
   else
     if h_hit : ∃ j, f j = lo then
       obtain ⟨j, hj⟩ := h_hit
@@ -358,8 +358,8 @@ lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
         have := hlo i
         have := h_chain hi_idx
         omega
-      have h2 : f (i+1) = lo := by
-        have := hlo (i+1)
+      have h2 : f (i + 1) = lo := by
+        have := hlo (i + 1)
         have := h_chain (show j ≤ i+1 by omega)
         omega
       rw [h1, h2]

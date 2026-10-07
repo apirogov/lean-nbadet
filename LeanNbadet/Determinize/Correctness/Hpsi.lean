@@ -463,7 +463,7 @@ lemma hpsiσ_rank {poolSize : ℕ}
 
 /-- **The ψσ count-identity (the slot-map image of the position-count):**
     the σ-slot of a `< k` position is the slot-map image of the canonical
-    survivor index `#(nonempty in ps.take (2j+1))` — the composition of
+    survivor index `#(nonempty in ps.take (2j + 1))` — the composition of
     `hpsiσ_val` with `prune_slice_slot_eq_filter_count`.  This is the
     σ-version of the engine's `hψ_sigma` count machinery, feeding the
     `hcount_mono` position-count arguments. -/
@@ -473,23 +473,23 @@ lemma hpsiσ_val_count {poolSize : ℕ}
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
-    (hm : (((step nba c x).take (2*(j:ℕ)+1)).filter
+    (hm : (((step nba c x).take (2 * (j : ℕ) + 1)).filter
       (·.s.Nonempty)).length < (prune (step nba c x)).slice.length) :
     (hpsiσ nba c x σs hpos k hdom j).val =
       (stepMergeSpec nba c x σs
         (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp
-        ⟨(((step nba c x).take (2*(j:ℕ)+1)).filter (·.s.Nonempty)).length, hm⟩ := by
+        ⟨(((step nba c x).take (2 * (j : ℕ) + 1)).filter (·.s.Nonempty)).length, hm⟩ := by
   have hne : 0 < (prune (step nba c x)).slice.length := by
     have hlen := normalize_length (prune (step nba c x)).slice; omega
   have hj := hpsiσ_val nba c x σs hpos k hdom hjk
   have hsurv := rc_survives_position nba c x k j hdom hjk
   obtain ⟨h2j1, hstep_rc⟩ := List.getElem?_eq_some_iff.mp
     (step_getElem?_rightChild nba c x j)
-  have hstep_get : (step nba c x)[2*(j:ℕ)+1]'h2j1
+  have hstep_get : (step nba c x)[2 * (j : ℕ) + 1]'h2j1
       = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := hstep_rc
   have hsurv_count := prune_slice_slot_eq_filter_count (step nba c x)
     (step_pairwise_disjoint nba c x)
-    (2*(j:ℕ)+1) h2j1
+    (2 * (j : ℕ) + 1) h2j1
     (by
       rw [hstep_get]
       refine nonempty_of_rank_lt_domRank (step nba c x)
@@ -763,13 +763,13 @@ lemma stepWindow_rank_ge {poolSize : ℕ}
     [Fintype Q] (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol)
     {p q : Fin c.arity} (hpar : c.parent p = some q) (J : ℕ)
-    (hJp : 2*(p : ℕ) ≤ J) :
-    ∀ (j : ℕ), J < j → j < 2*(q : ℕ)+1 → ∀ (hj : j < (step nba c x).length),
+    (hJp : 2 * (p : ℕ) ≤ J) :
+    ∀ (j : ℕ), J < j → j < 2 * (q : ℕ)+1 → ∀ (hj : j < (step nba c x).length),
     (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r := by
   intro j hJj hjq hj
   have hpool_p : (c.rank p : ℕ) < poolSize := (c.rank p).isLt
   rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod
-  · -- even: j = 2*(j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
+  · -- even: j = 2 * (j/2), the LC(j/2) entry, rank poolSize + j/2 > rank p
     have hj2 : j = 2 * (j / 2) := by
       have hdm := Nat.div_add_mod j 2
       rw [hmod] at hdm
@@ -789,7 +789,7 @@ lemma stepWindow_rank_ge {poolSize : ℕ}
       rw [hEq, hget']
     rw [h2]
     omega
-  · -- odd: j = 2*(j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
+  · -- odd: j = 2 * (j/2) + 1, the RC(j/2) entry, rank = rank (j/2) ≥ rank p
     have hj2 : j = 2 * (j / 2) + 1 := by
       have hdm := Nat.div_add_mod j 2
       rw [hmod] at hdm

@@ -446,7 +446,7 @@ lemma prune_survivor_le_of_empty_between (L : PreSlice Q) (p j : ℕ)
       rw [List.getElem_drop]
     rw [← hfi, h1, h2]
     exact h_between (p + 1 + i) (by omega) (by omega) (by omega)
-  -- the full decomposition: L = take p ++ L[p] :: (take-block ++ [L[j]] ++ drop (j+1))
+  -- the full decomposition: L = take p ++ L[p] :: (take-block ++ [L[j]] ++ drop (j + 1))
   have h2 : L.drop p = (L[p]'hp) :: L.drop (p + 1) :=
     List.drop_eq_getElem_cons hp
   have hd_drop' : p + 1 + (j - p - 1) = j := by omega
@@ -701,7 +701,6 @@ lemma accepting_successor_in_some_leftChild {poolSize : ℕ}
 
     *Proof:* `reducedSucc_union_eq_image` gives `∃ k, q' ∈ reducedSucc(c, k, x)`.
     Since `q' ∈ accept`, `q' ∈ reducedSucc(c, k, x) ∩ accept = leftChild`. -/
-
 lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -768,7 +767,6 @@ lemma merged_frozen_of_pruned {ps : PreSlice Q} [Fintype Q]
 /-- **Dominating rank is at most any green rank:** If `r` is green
     (i.e. `r ∈ G`), then `domRank = minD (2|Q|+1) (G ++ R) ≤ r`, since `r ∈ G → r ∈ G ++ R`
     and the minimum is at most every element. -/
-
 lemma step_pairwise_disjoint (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (x : Symbol) :
     (step nba c x).Pairwise (fun e₁ e₂ => Disjoint e₁.s e₂.s) := by
@@ -967,13 +965,13 @@ lemma flatMap_range_two_getElem?_snd {β : Type*} (f : ℕ → List β) (N m : �
     ((List.range N).flatMap f)[2*m+1]? = (f m)[1]? := by
   have hlm : ((List.range m).flatMap f).length = 2 * m :=
     flatMap_range_two_length f m (fun n hn => hlen n (by omega))
-  have h1 : List.range N = (List.range (m+1)) ++ (List.range (N-(m+1))).map (m+1 + ·) := by
-    have h := @List.range_add (m+1) (N-(m+1))
-    rw [show m+1+(N-(m+1)) = N from by omega] at h
+  have h1 : List.range N = (List.range (m + 1)) ++ (List.range (N-(m + 1))).map (m+1 + ·) := by
+    have h := @List.range_add (m + 1) (N-(m + 1))
+    rw [show m+1+(N-(m + 1)) = N from by omega] at h
     exact h
-  have h2 : List.range (m+1) = List.range m ++ [m] := List.range_succ
+  have h2 : List.range (m + 1) = List.range m ++ [m] := List.range_succ
   rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m+1))).map (m+1 + ·)).flatMap f)[2*m+1]?
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap f)[2*m+1]?
       = ((List.range m).flatMap f ++ f m)[2*m+1]? :=
         List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
     _ = (f m)[2*m+1 - ((List.range m).flatMap f).length]? :=
@@ -987,13 +985,13 @@ lemma flatMap_range_two_getElem?_fst {β : Type*} (f : ℕ → List β) (N m : �
     ((List.range N).flatMap f)[2*m]? = (f m)[0]? := by
   have hlm : ((List.range m).flatMap f).length = 2 * m :=
     flatMap_range_two_length f m (fun n hn => hlen n (by omega))
-  have h1 : List.range N = (List.range (m+1)) ++ (List.range (N-(m+1))).map (m+1 + ·) := by
-    have h := @List.range_add (m+1) (N-(m+1))
-    rw [show m+1+(N-(m+1)) = N from by omega] at h
+  have h1 : List.range N = (List.range (m + 1)) ++ (List.range (N-(m + 1))).map (m+1 + ·) := by
+    have h := @List.range_add (m + 1) (N-(m + 1))
+    rw [show m+1+(N-(m + 1)) = N from by omega] at h
     exact h
-  have h2 : List.range (m+1) = List.range m ++ [m] := List.range_succ
+  have h2 : List.range (m + 1) = List.range m ++ [m] := List.range_succ
   rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m+1))).map (m+1 + ·)).flatMap f)[2*m]?
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap f)[2*m]?
       = ((List.range m).flatMap f ++ f m)[2*m]? :=
         List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
     _ = (f m)[2*m - ((List.range m).flatMap f).length]? :=
@@ -1113,7 +1111,7 @@ lemma step_entry_shape {poolSize : ℕ}
 lemma step_getElem?_rightChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (m : Fin c.arity) :
-    (step nba c x)[2*(m:ℕ)+1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩ := by
+    (step nba c x)[2 * (m : ℕ) + 1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩ := by
   have hlen2 : ∀ n, n < c.arity →
       (if hn : n < c.arity then
         let i : Fin c.arity := ⟨n, hn⟩
@@ -1126,16 +1124,16 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
   rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.2]
-  show ((if hm2 : (m:ℕ) < c.arity then
-      let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
-      ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+  show ((if hm2 : (m : ℕ) < c.arity then
+      let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
+      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
   rw [dite_eq_left m.2]; rfl
 
 lemma step_getElem?_leftChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (m : Fin c.arity) :
-    (step nba c x)[2*(m:ℕ)]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩ := by
+    (step nba c x)[2 * (m : ℕ)]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩ := by
   have hlen2 : ∀ n, n < c.arity →
       (if hn : n < c.arity then
         let i : Fin c.arity := ⟨n, hn⟩
@@ -1148,9 +1146,9 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
   rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.2]
-  show ((if hm2 : (m:ℕ) < c.arity then
-      let i : Fin c.arity := ⟨(m:ℕ), hm2⟩
-      ([⟨leftChild nba c i x, poolSize + (m:ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+  show ((if hm2 : (m : ℕ) < c.arity then
+      let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
+      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
   rw [dite_eq_left m.2]; rfl
 
@@ -1159,8 +1157,8 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
 lemma step_entry_leftChild {poolSize : ℕ}
     [Fintype Q] (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
-    (hj : 2*(j:ℕ) < (step nba c x).length) :
-    ((step nba c x)[2*(j:ℕ)]'hj) = ⟨leftChild nba c j x, poolSize + (j : ℕ)⟩ := by
+    (hj : 2 * (j : ℕ) < (step nba c x).length) :
+    ((step nba c x)[2 * (j : ℕ)]'hj) = ⟨leftChild nba c j x, poolSize + (j : ℕ)⟩ := by
   obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
     (step_getElem?_leftChild nba c x j)
   exact hget
@@ -1170,8 +1168,8 @@ lemma step_entry_leftChild {poolSize : ℕ}
 lemma step_entry_rightChild {poolSize : ℕ}
     [Fintype Q] (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
-    (hj : 2*(j:ℕ)+1 < (step nba c x).length) :
-    ((step nba c x)[2*(j:ℕ)+1]'hj) = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
+    (hj : 2 * (j : ℕ) + 1 < (step nba c x).length) :
+    ((step nba c x)[2 * (j : ℕ) + 1]'hj) = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
   obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
     (step_getElem?_rightChild nba c x j)
   exact hget

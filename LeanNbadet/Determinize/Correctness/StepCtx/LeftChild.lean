@@ -57,12 +57,12 @@ lemma left_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
     (hψ_img : ∀ j' (_hjk' : (c.rank j' : ℕ) < k),
       (ψ j').val = mergeSlotMapω (stepMergeSpec nba c x σs hne)
-        (((step nba c x).take (2*(j':ℕ)+1)).filter (·.s.Nonempty)).length)
+        (((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length)
     (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
     (u_lc : Fin c₁.arity)
     (h_lc_nonempty : (leftChild nba c p x).Nonempty)
     (hslot_lc : u_lc.val = mergeSlotMapω (stepMergeSpec nba c x σs hne)
-      (((step nba c x).take (2*(p:ℕ))).filter (·.s.Nonempty)).length) :
+      (((step nba c x).take (2 * (p:ℕ))).filter (·.s.Nonempty)).length) :
     profileLEk k (rankProfile c₁ u_lc) (rankProfile c p) := by
   set ps := step nba c x
   set pr := prune ps
@@ -73,27 +73,27 @@ lemma left_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
     h_arityσ.trans (normalize_length _)
   have hmg_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup σK h_inj)
   -- the step entries at 2p / 2p+1
-  have hp2 : 2*(p:ℕ) < (step nba c x).length := by
+  have hp2 : 2 * (p:ℕ) < (step nba c x).length := by
     rw [step_length nba c x]; omega
-  have hp21 : 2*(p:ℕ)+1 < (step nba c x).length := by
+  have hp21 : 2 * (p:ℕ)+1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
-  have hlc_s : (ps[2*(p:ℕ)]'hp2).s = leftChild nba c p x :=
+  have hlc_s : (ps[2 * (p:ℕ)]'hp2).s = leftChild nba c p x :=
     congrArg PreEntry.s (step_entry_leftChild nba c x p hp2)
-  have hrc_s : (ps[2*(p:ℕ)+1]'hp21).s = rightChild nba c p x :=
+  have hrc_s : (ps[2 * (p:ℕ)+1]'hp21).s = rightChild nba c p x :=
     congrArg PreEntry.s (step_entry_rightChild nba c x p hp21)
   -- RC(p) is nonempty (rank p < k ≤ domRank)
   have h_rc_entry_nonempty : (rightChild nba c p x).Nonempty :=
     nonempty_of_rank_lt_domRank ps ⟨rightChild nba c p x, (c.rank p : ℕ)⟩
       (rightChild_rank_is_original nba c p x)
       (by simp; exact hp_rank.trans_le hdom)
-  have hne_rc : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+  have hne_rc : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by
     rw [hrc_s]
     exact h_rc_entry_nonempty
   -- the survivor positions = the counts
   obtain ⟨aL, haL, haL_s, haL_cnt⟩ := prune_slice_getElem_of_nonempty ps
-    (2*(p:ℕ)) hp2 (by rw [hlc_s]; exact h_lc_nonempty)
+    (2 * (p:ℕ)) hp2 (by rw [hlc_s]; exact h_lc_nonempty)
   obtain ⟨aR, haR, haR_s, haR_cnt⟩ := prune_slice_getElem_of_nonempty ps
-    (2*(p:ℕ)+1) hp21 hne_rc
+    (2 * (p:ℕ)+1) hp21 hne_rc
   have hset_L : ((prune ps).slice[aL]'haL).s = leftChild nba c p x :=
     haL_s.trans hlc_s
   have hset_R : ((prune ps).slice[aR]'haR).s = rightChild nba c p x :=
@@ -117,14 +117,14 @@ lemma left_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hr2 : (pr.slice.get ⟨idx, hidx⟩).r = (c.rank p : ℕ) := hr
   have hrank_R : (pr.slice[aR]'haR).r = (c.rank p : ℕ) := hgetR.symm.trans hr2
   -- the slot forms (the counts identified with the survivor positions)
-  have hcJ : ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+  have hcJ : ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
       < pr.slice.length := haL_cnt ▸ haL
-  have hcR : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+  have hcR : ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
       < pr.slice.length := haR_cnt ▸ haR
-  have huJ : mergeSlotMapω σK ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+  have huJ : mergeSlotMapω σK ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
       = σK.grp ⟨aL, haL⟩ :=
     (dite_eq_left hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
-  have huR : mergeSlotMapω σK ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+  have huR : mergeSlotMapω σK ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
       = σK.grp ⟨aR, haR⟩ :=
     (dite_eq_left hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
   have hulc_grp : u_lc.val = σK.grp ⟨aL, haL⟩ := hslot_lc.trans huJ
@@ -331,7 +331,7 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
     (q : Q) (hq_lc : q ∈ c₁.sets u_lc)
     (h_lc_nonempty : (leftChild nba c p x).Nonempty)
     (hslot_lc : u_lc.val = mergeSlotMapω (stepMergeSpec nba c x σs hne)
-      (((step nba c x).take (2*(p:ℕ))).filter (·.s.Nonempty)).length)
+      (((step nba c x).take (2 * (p:ℕ))).filter (·.s.Nonempty)).length)
     (hge : k ≤ (c.rank p : ℕ)) :
     profileLEk k (rankProfile c₁ u_lc) (rankProfile c p) := by
   set ps := step nba c x
@@ -342,39 +342,39 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hArM : c₁.arity = (mergeSlice pr.slice σK).length :=
     h_arityσ.trans (normalize_length _)
   have hdisj_ps := step_pairwise_disjoint nba c x
-  have hp2 : 2*(p:ℕ) < ps.length := by
+  have hp2 : 2 * (p:ℕ) < ps.length := by
     rw [step_length nba c x]; omega
-  have hp21 : 2*(p:ℕ)+1 < ps.length := by
+  have hp21 : 2 * (p:ℕ)+1 < ps.length := by
     rw [step_length nba c x]; omega
-  have h_ps_2p : (ps[2*(p:ℕ)]'hp2)
+  have h_ps_2p : (ps[2 * (p:ℕ)]'hp2)
       = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ :=
     step_entry_leftChild nba c x p hp2
-  have h_ps_2p1 : (ps[2*(p:ℕ)+1]'hp21)
+  have h_ps_2p1 : (ps[2 * (p:ℕ)+1]'hp21)
       = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ :=
     step_entry_rightChild nba c x p hp21
-  have hlc_s : (ps[2*(p:ℕ)]'hp2).s = leftChild nba c p x := by
+  have hlc_s : (ps[2 * (p:ℕ)]'hp2).s = leftChild nba c p x := by
     rw [h_ps_2p]
-  have hrc_s : (ps[2*(p:ℕ)+1]'hp21).s = rightChild nba c p x := by
+  have hrc_s : (ps[2 * (p:ℕ)+1]'hp21).s = rightChild nba c p x := by
     rw [h_ps_2p1]
-  have hne_lc2 : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by
+  have hne_lc2 : (ps[2 * (p:ℕ)]'hp2).s.Nonempty := by
     rw [hlc_s]; exact h_lc_nonempty
   -- the LC survivor position aL and the slot form of u_lc
   obtain ⟨aL, haL, haL_s, haL_cnt⟩ := prune_slice_getElem_of_nonempty ps
-    (2*(p:ℕ)) hp2 hne_lc2
+    (2 * (p:ℕ)) hp2 hne_lc2
   have hset_L : ((prune ps).slice[aL]'haL).s = leftChild nba c p x :=
     haL_s.trans hlc_s
-  have hcJ : ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+  have hcJ : ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
       < pr.slice.length := haL_cnt ▸ haL
-  have huJ : mergeSlotMapω σK ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length
+  have huJ : mergeSlotMapω σK ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length
       = σK.grp ⟨aL, haL⟩ :=
     (dite_eq_left hcJ).trans (congrArg σK.grp (Fin.ext haL_cnt.symm))
   have hulc_grp : u_lc.val = σK.grp ⟨aL, haL⟩ := hslot_lc.trans huJ
   by_cases hrc_ne : (rightChild nba c p x).Nonempty
   · -- RC(p) nonempty: monotone rp u_lc ⊴ rp u_rc + the σ right-child ≥k step
-    have hne_rc : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+    have hne_rc : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by
       rw [hrc_s]; exact hrc_ne
     obtain ⟨aR, haR, haR_s, haR_cnt⟩ := prune_slice_getElem_of_nonempty ps
-      (2*(p:ℕ)+1) hp21 hne_rc
+      (2 * (p:ℕ)+1) hp21 hne_rc
     have hset_R : ((prune ps).slice[aR]'haR).s = rightChild nba c p x :=
       haR_s.trans hrc_s
     have hadj : aR = aL + 1 :=
@@ -440,27 +440,27 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       exact merged_normalize_rank_ge_k_of_group_ge σK hdom hquietσ aR haR
         hpr_ge_k hGFinR
     -- the slot form of u_rc at the RC count
-    have hcR : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+    have hcR : ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
         < pr.slice.length := haR_cnt ▸ haR
-    have huRω : mergeSlotMapω σK ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length
+    have huRω : mergeSlotMapω σK ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
         = σK.grp ⟨aR, haR⟩ :=
       (dite_eq_left hcR).trans (congrArg σK.grp (Fin.ext haR_cnt.symm))
     have hslot_rc : (⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity).val
         = mergeSlotMapω (stepMergeSpec nba c x σs hne)
-          (((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length :=
+          (((step nba c x).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length :=
       huRω.symm
     -- the surviving rank bound at the RC count (count-form)
-    have hw_raw_r_rc : ∀ (hcnt : (((step nba c x).take (2*(p:ℕ)+1)).filter
+    have hw_raw_r_rc : ∀ (hcnt : (((step nba c x).take (2 * (p:ℕ)+1)).filter
         (·.s.Nonempty)).length < (prune (step nba c x)).slice.length),
         ((prune (step nba c x)).slice.get
-          ⟨(((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length,
+          ⟨(((step nba c x).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length,
             hcnt⟩).r ≤ (c.rank p : ℕ) := by
       intro hcnt
-      have hFe : (⟨(((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length,
+      have hFe : (⟨(((step nba c x).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length,
           hcnt⟩ : Fin (prune (step nba c x)).slice.length) = ⟨aR, haR⟩ :=
         Fin.ext haR_cnt.symm
       have hget : ((prune (step nba c x)).slice.get
-          ⟨(((step nba c x).take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length, hcnt⟩
+          ⟨(((step nba c x).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length, hcnt⟩
           : PreEntry Q).r = ((prune ps).slice[aR]'haR).r := by
         rw [congrArg (prune (step nba c x)).slice.get hFe, List.get_eq_getElem]
       rw [hget]
@@ -517,10 +517,10 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
     exact profileLEk_trans k hmono_step h_gek_rc
   · -- RC(p) empty: the LC survivor absorbs the empty RC(p) entry; the σ seam
     -- master applies to u_lc directly at J = 2p.
-    have he_empty : ¬ (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by
+    have he_empty : ¬ (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by
       rw [h_ps_2p1]; exact hrc_ne
     obtain ⟨e', he'mem, he's, he'r⟩ :=
-      prune_absorb_empty_rank_le ps (2*(p:ℕ)) (2*(p:ℕ)+1)
+      prune_absorb_empty_rank_le ps (2 * (p:ℕ)) (2 * (p:ℕ)+1)
         ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩
         ⟨rightChild nba c p x, (c.rank p : ℕ)⟩
         (h_ps_2p ▸ List.getElem?_eq_getElem hp2)
@@ -593,22 +593,22 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       exact merged_normalize_rank_ge_k_of_group_ge σK hdom hquietσ aL haL
         hpr_ge_k_l hGFinL
     -- the count-form bound at u_lc's count and the σ seam master at J = 2p
-    have hw_raw_r_lc : ∀ (hcnt : (((step nba c x).take (2*(p:ℕ))).filter
+    have hw_raw_r_lc : ∀ (hcnt : (((step nba c x).take (2 * (p:ℕ))).filter
         (·.s.Nonempty)).length < (prune (step nba c x)).slice.length),
         ((prune (step nba c x)).slice.get
-          ⟨(((step nba c x).take (2*(p:ℕ))).filter (·.s.Nonempty)).length,
+          ⟨(((step nba c x).take (2 * (p:ℕ))).filter (·.s.Nonempty)).length,
             hcnt⟩).r ≤ (c.rank p : ℕ) := by
       intro hcnt
-      have hFe : (⟨(((step nba c x).take (2*(p:ℕ))).filter (·.s.Nonempty)).length,
+      have hFe : (⟨(((step nba c x).take (2 * (p:ℕ))).filter (·.s.Nonempty)).length,
           hcnt⟩ : Fin (prune (step nba c x)).slice.length) = ⟨aL, haL⟩ :=
         Fin.ext haL_cnt.symm
       have hget : ((prune (step nba c x)).slice.get
-          ⟨(((step nba c x).take (2*(p:ℕ))).filter (·.s.Nonempty)).length, hcnt⟩
+          ⟨(((step nba c x).take (2 * (p:ℕ))).filter (·.s.Nonempty)).length, hcnt⟩
           : PreEntry Q).r = ((prune ps).slice[aL]'haL).r := by
         rw [congrArg (prune (step nba c x)).slice.get hFe, List.get_eq_getElem]
       rw [hget]
       exact hpr_le_l
-    exact gek_seam_profileLEk_σ nba c c₁ x k p u_lc (2*(p:ℕ)) hdom h_inj σs hne
+    exact gek_seam_profileLEk_σ nba c c₁ x k p u_lc (2 * (p:ℕ)) hdom h_inj σs hne
       h_arityσ hc1_rank_nsσ ψ hψ_valσ hψ_rank hψ_parent h_parent_stays
       hclassify hquietσ hge hge₁_lc hw_raw_r_lc hslot_lc hp2 hne_lc2
       (by omega) (by omega)

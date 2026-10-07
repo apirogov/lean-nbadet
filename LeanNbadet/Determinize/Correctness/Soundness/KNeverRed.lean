@@ -54,7 +54,6 @@ private noncomputable abbrev kresNorm (nba : NA.Buchi Q Symbol) [Fintype Q] (σs
 /-- **The `B < j_z` order fact of `k_never_red_res` (extracted):** the
     rank-profile prefixes of `B` and `j_z` force the root-side index to be
     larger. -/
-
 private lemma k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -75,7 +74,6 @@ private lemma k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) [Fintype Q]
       rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i)
     (hjz_lt_k : (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z < k) :
     (B : ℕ) < (j_z : ℕ) := by
-
   obtain ⟨restB, hrestB⟩ := rankProfile_prefix_of_mem
     (macroStateSeqσ nba σs ms0 w htrans i).comp (i := pos_i) (u := B)
     (by rw [hB_rank, ← h_at']; exact h_mi_prof)
@@ -156,7 +154,6 @@ private lemma k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) [Fintype Q]
 /-- **The `< k` merged-raw surjectivity at `z` (`hMval` of
     `k_never_red_res`, extracted):** below `z`'s merged rank every value is a
     merged raw (C1-singleton survival through the frozen value list). -/
-
 private lemma k_never_red_res_Mval (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (ms0 : MacroStateAt Q)
@@ -302,11 +299,11 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     (hklt : k < (macroStateSeqσ nba σs ms0 w htrans i).poolSize)
     (h_at' : profileAtσ nba σs w haccept ms0 hinit htrans i =
       rankProfile (macroStateSeqσ nba σs ms0 w htrans i).comp pos_i)
-    (hB_slot_lt : 2*(B:ℕ)+1 < (kresStep nba σs ms0 w htrans i).length)
-    (hB_r : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).r =
+    (hB_slot_lt : 2 * (B : ℕ) + 1 < (kresStep nba σs ms0 w htrans i).length)
+    (hB_r : ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).r =
       kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
     : ∀ (t : ℕ), (ht : t < (kresStep nba σs ms0 w htrans i).length) →
-      (htle : t ≤ 2*(B:ℕ)+1) →
+      (htle : t ≤ 2 * (B : ℕ) + 1) →
       (htne : ((kresStep nba σs ms0 w htrans i)[t]'ht).s.Nonempty) →
       ∀ n_v : ℕ, (hnv : n_v < (kresSlice nba σs ms0 w htrans i).length) →
       (hnslt : n_s < n_v) →
@@ -626,7 +623,6 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
       (w i) σs hne)).map (·.r) :=
     k_never_red_res_Mval nba σs w ms0 htrans k i z hne hz_lenM hz_raw_lt
       hdom_i h_val
-
   -- (3σ') dense = raw at z (below k)
   have hz_dense : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -754,10 +750,9 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hjz_lt_k : (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z < k := by
     rw [hjz_rank]; exact hz_rk
   have hjz_gt_B : (B : ℕ) < (j_z : ℕ) := k_never_red_res_jz_gt_B nba σs w haccept ms0 hinit htrans k i i₀ hi h_step3_4 pos_i B j_z hB_rank h_at' h_mi_prof hjz_prof hjz_lt_k
-
   -- (8σ) the slot order: n' = fcount(2 j_z+1) > fcount(t) = n_v, and
   -- the merged slot of n_v is < z (mono + C1-strict) — contra z ≤ u_v
-  have hjz21 : 2*(j_z:ℕ)+1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+  have hjz21 : 2 * (j_z : ℕ) + 1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i)).length := by
     obtain ⟨hbound, _⟩ := List.getElem?_eq_some_iff.mp
       (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -767,15 +762,15 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) j_z)
   have hfull : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(j_z:ℕ)+1]'hjz21 : PreEntry Q) =
+      (w i))[2 * (j_z : ℕ) + 1]'hjz21 : PreEntry Q) =
     ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(j_z:ℕ)+1]'hB2 : PreEntry Q) := rfl
+      (w i))[2 * (j_z : ℕ) + 1]'hB2 : PreEntry Q) := rfl
   have hent_s : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(j_z:ℕ)+1]'hjz21).s
+      (w i))[2 * (j_z : ℕ) + 1]'hjz21).s
     = rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z (w i) := by
     rw [hfull, hB2get]
   have hne21 : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(j_z:ℕ)+1]'hjz21).s.Nonempty := by
+      (w i))[2 * (j_z : ℕ) + 1]'hjz21).s.Nonempty := by
     rw [hent_s]
     have hmem : (⟨rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp j_z
         (w i), (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z⟩ :
@@ -787,10 +782,10 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hz_slot : (n' : ℕ) =
       List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
         ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).take
-          (2*(j_z:ℕ)+1))) :=
+          (2 * (j_z : ℕ) + 1))) :=
     prune_slice_slot_eq_filter_count
       (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hps_disj
-      (2*(j_z:ℕ)+1) hjz21 hne21 (n' : ℕ) hn'
+      (2 * (j_z : ℕ) + 1) hjz21 hne21 (n' : ℕ) hn'
       (hz_set.trans hent_s.symm)
   have hv_slot : (n_v : ℕ) =
       List.length (List.filter (fun e : PreEntry Q => e.s.Nonempty)
@@ -800,7 +795,7 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
       t ht htne (n_v : ℕ) hnv hset
   have hσ := filter_nonempty_position_lt
     (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
-    t (2*(j_z:ℕ)+1) ht hjz21 (by omega) htne
+    t (2 * (j_z : ℕ) + 1) ht hjz21 (by omega) htne
   rw [← hz_slot, ← hv_slot] at hσ
   have hnslt2 : n_v < n' := by omega
   have hmono2 := (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -825,7 +820,6 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 /-- **The `n_s < v''` order fact of the k-never-red tail (extracted):**
     the survivor of the nonempty mᵢ-entry sits right of the σ-slot. -/
-
 private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -847,8 +841,8 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
       ((kresSlice nba σs ms0 w htrans i)[n_s]'hn_s).s)
     (h_gt : ∀ e' ∈ (kresSlice nba σs ms0 w htrans i), e'.s = e_star.s → k < e'.r)
     (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
-    (hB_slot_lt : 2*(B:ℕ)+1 < (kresStep nba σs ms0 w htrans i).length)
-    (hB_r : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).r =
+    (hB_slot_lt : 2 * (B : ℕ) + 1 < (kresStep nba σs ms0 w htrans i).length)
+    (hB_r : ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).r =
       kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
     (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (kresNorm nba σs ms0 w htrans i hne).length)
@@ -867,13 +861,12 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
     (h_slot : (kresStep nba σs ms0 w htrans i)[2 * (p : ℕ)] = e_star ∨
       (kresStep nba σs ms0 w htrans i)[2 * (p : ℕ) + 1] = e_star)
     (e_v : PreEntry Q)
-    (he_v_set : e_v.s = ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).s)
+    (he_v_set : e_v.s = ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).s)
     (v'' : ℕ) (hv''_lt : v'' < (kresSlice nba σs ms0 w htrans i).length)
     (hv''_eq : ((kresSlice nba σs ms0 w htrans i)[v'']'hv''_lt) = e_v)
-    (hRCB : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1].s).Nonempty) :
+    (hRCB : ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1].s).Nonempty) :
     n_s < v'' := by
   simp only [kresStep, kresSlice, kresNorm] at *
-
   have hstep_disj := step_pairwise_disjoint nba
     (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
   have hps_star : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -882,7 +875,7 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hv''_set : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice[v'']'hv''_lt).s =
     ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s := by
+      (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).s := by
     rw [hv''_eq]
     exact he_v_set
   rcases h_slot with hE | hE
@@ -952,7 +945,6 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 /-- **The k-never-red tail:** the `hRCB` case split consuming the case-2
   fact and the residual kill. -/
-
 private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -974,8 +966,8 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
       ((kresSlice nba σs ms0 w htrans i)[n_s]'hn_s).s)
     (h_gt : ∀ e' ∈ (kresSlice nba σs ms0 w htrans i), e'.s = e_star.s → k < e'.r)
     (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
-    (hB_slot_lt : 2*(B:ℕ)+1 < (kresStep nba σs ms0 w htrans i).length)
-    (hB_r : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).r =
+    (hB_slot_lt : 2 * (B : ℕ) + 1 < (kresStep nba σs ms0 w htrans i).length)
+    (hB_r : ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).r =
       kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
     (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (kresNorm nba σs ms0 w htrans i hne).length)
@@ -994,15 +986,15 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
     (h_slot : (kresStep nba σs ms0 w htrans i)[2 * (p : ℕ)] = e_star ∨
       (kresStep nba σs ms0 w htrans i)[2 * (p : ℕ) + 1] = e_star)
     (h_case2 : ∀ nE : ℕ, (hnE : nE < (kresStep nba σs ms0 w htrans i).length) →
-      (hnEj : nE < 2*(B:ℕ)+1) →
+      (hnEj : nE < 2 * (B : ℕ) + 1) →
       ((kresStep nba σs ms0 w htrans i)[nE]'hnE) = e_star →
-      (∀ m, nE < m → m < 2*(B:ℕ)+1 →
+      (∀ m, nE < m → m < 2 * (B : ℕ) + 1 →
         ∀ hm : m < (kresStep nba σs ms0 w htrans i).length,
         ¬ (((kresStep nba σs ms0 w htrans i)[m]'hm).s.Nonempty)) →
-      ¬ (((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
+      ¬ (((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).s.Nonempty) →
       False)
     (h_res : ∀ (t : ℕ), (ht : t < (kresStep nba σs ms0 w htrans i).length) →
-      (htle : t ≤ 2*(B:ℕ)+1) →
+      (htle : t ≤ 2 * (B : ℕ) + 1) →
       (htne : ((kresStep nba σs ms0 w htrans i)[t]'ht).s.Nonempty) →
       ∀ n_v : ℕ, (hnv : n_v < (kresSlice nba σs ms0 w htrans i).length) →
       (hnslt : n_s < n_v) →
@@ -1013,15 +1005,14 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
       False) :
     False := by
   simp only [kresStep, kresSlice, kresNorm] at *
-
-  have h_res3 : ∀ lo : ℕ, lo < 2*(B:ℕ)+1 →
+  have h_res3 : ∀ lo : ℕ, lo < 2 * (B : ℕ) + 1 →
       (∃ hlo' : lo < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i)).length,
         ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))[lo]'hlo') = e_star) →
       ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
-      (∃ m, lo < m ∧ m < 2*(B:ℕ)+1 ∧ ∃ hm : m <
+          (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).s.Nonempty) →
+      (∃ m, lo < m ∧ m < 2 * (B : ℕ) + 1 ∧ ∃ hm : m <
         (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i)).length,
         ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -1030,7 +1021,7 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
       h_res e_star hne_star e_s he_s_s hn_s hn_s_eq hB_r
   -- The mᵢ-rank's holder case split (rank-provenance):
   by_cases hRCB : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty
+      (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).s.Nonempty
   · -- case 1: the mᵢ-entry survives right of e*. Its survivor is
     -- the v′ for h_res: index v'', new rank < mᵢ (when mᵢ > k),
     -- position > pos_i1 (the pruned-index→slot order bridge).
@@ -1038,11 +1029,10 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
       nonempty_entry_survives_prune_rank_le
         (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))
         ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-          (w i))[2*(B:ℕ)+1]'hB_slot_lt)
+          (w i))[2 * (B : ℕ) + 1]'hB_slot_lt)
         (List.getElem_mem hB_slot_lt) hRCB
     obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp he_v_mem
     have hv''_ord : n_s < v'' := k_never_red_tail_ord nba σs w haccept ms0 hinit htrans k i pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hne h_rho_pruned_ns h_gt B hB_slot_lt hB_r hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot e_v he_v_set v'' hv''_lt hv''_eq hRCB
-
     have hrle'' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice[v'']'hv''_lt).r
         ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
@@ -1052,29 +1042,29 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
           (w i))).slice[v'']'hv''_lt).r = e_v.r := by
         rw [hv''_eq]
       omega
-    exact (h_res (2*(B:ℕ)+1) hB_slot_lt (Nat.le_refl _) hRCB v'' hv''_lt
+    exact (h_res (2 * (B : ℕ) + 1) hB_slot_lt (Nat.le_refl _) hRCB v'' hv''_lt
     hv''_ord hrle'' (by rw [hv''_eq]; exact he_v_set)).elim
   · -- the mᵢ-entry is empty: the rank relocates onto the closest
     -- nonempty left of 2B+1, which is ≥ e*'s slot.
     rcases h_slot with hE | hE
     · -- e* = LC(p), slot 2p (2p < 2B+1 always)
-      by_cases hbet : ∃ m, 2*(p:ℕ) < m ∧ m < 2*(B:ℕ)+1 ∧
+      by_cases hbet : ∃ m, 2 * (p : ℕ) < m ∧ m < 2 * (B : ℕ) + 1 ∧
         ∃ hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i)).length, ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))[m]'hm).s.Nonempty
       · -- case 3: the closest such nonempty's survivor = the v′
-        exact (h_res3 (2*(p:ℕ))
+        exact (h_res3 (2 * (p : ℕ))
           (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
           ⟨h2p, hE⟩ hRCB hbet).elim
       · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
-        have hbet2 : ∀ m, 2*(p:ℕ) < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
+        have hbet2 : ∀ m, 2 * (p : ℕ) < m → m < 2 * (B : ℕ) + 1 → ∀ hm : m <
             (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i)).length,
             ¬ (((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i))[m]'hm).s.Nonempty) := by
           intro m hm1 hm2 hmlen hcon
           exact hbet ⟨m, hm1, hm2, hmlen, hcon⟩
-        exact (h_case2 (2*(p:ℕ)) h2p (by omega) hE hbet2 hRCB).elim
+        exact (h_case2 (2 * (p : ℕ)) h2p (by omega) hE hbet2 hRCB).elim
     · -- e* = RC(p), slot 2p+1; p < B here (else e* = the mᵢ-entry,
       -- nonempty, contradicting hRCB)
       have hpb : (p : ℕ) < (B : ℕ) := by
@@ -1085,35 +1075,34 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
           have h2 := hB_ge
           omega
         have hE4 : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i))[2*(B:ℕ)+1]'hB_slot_lt) = e_star := by
+            (w i))[2 * (B : ℕ) + 1]'hB_slot_lt) = e_star := by
           have hBp : B = p := Fin.ext hpeq
           subst hBp
           exact hE
         exact hRCB (by rw [hE4]; exact hne_star)
-      by_cases hbet : ∃ m, 2*(p:ℕ)+1 < m ∧ m < 2*(B:ℕ)+1 ∧
+      by_cases hbet : ∃ m, 2 * (p : ℕ) + 1 < m ∧ m < 2 * (B : ℕ) + 1 ∧
         ∃ hm : m < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i)).length, ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
           (w i))[m]'hm).s.Nonempty
       · -- case 3: the closest such nonempty's survivor = the v′
-        exact (h_res3 (2*(p:ℕ)+1)
+        exact (h_res3 (2 * (p : ℕ) + 1)
           (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
           ⟨h2p1, hE⟩ hRCB hbet).elim
       · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
-        have hbet2 : ∀ m, 2*(p:ℕ)+1 < m → m < 2*(B:ℕ)+1 → ∀ hm : m <
+        have hbet2 : ∀ m, 2 * (p : ℕ) + 1 < m → m < 2 * (B : ℕ) + 1 → ∀ hm : m <
             (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i)).length,
             ¬ (((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i))[m]'hm).s.Nonempty) := by
           intro m hm1 hm2 hmlen hcon
           exact hbet ⟨m, hm1, hm2, hmlen, hcon⟩
-        exact (h_case2 (2*(p:ℕ)+1) h2p1 (by omega) hE hbet2 hRCB).elim
+        exact (h_case2 (2 * (p : ℕ) + 1) h2p1 (by omega) hE hbet2 hRCB).elim
 
 
 /-- **The k-never-red case-2 kill (`h_case2` of `k_never_redσ_lt_pool`,
     extracted):** if the mᵢ-entry is empty and every entry strictly between
     `e*`'s slot and it is empty, the σ-slot's survivor is the mᵢ-entry's
     survivor, forcing `α̃ ≤ mᵢ` — contradiction. -/
-
 private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -1135,8 +1124,8 @@ private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
         (kresSpec nba σs ms0 w htrans i hne).grp ⟨n_s, hn_s⟩ →
         k < ((kresSlice nba σs ms0 w htrans i)[i']).r)
     (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
-    (hB_slot_lt : 2*(B:ℕ)+1 < (kresStep nba σs ms0 w htrans i).length)
-    (hB_r : ((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).r =
+    (hB_slot_lt : 2 * (B : ℕ) + 1 < (kresStep nba σs ms0 w htrans i).length)
+    (hB_r : ((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).r =
       kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i))
     (h_fact3 : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)) ≤
       ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1))
@@ -1145,19 +1134,19 @@ private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
     (h_dropσ : ((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1 : ℕ) ≤
       ((kresSlice nba σs ms0 w htrans i)[n_s]'hn_s).r - 1) :
     ∀ nE : ℕ, (hnE : nE < (kresStep nba σs ms0 w htrans i).length) →
-      (hnEj : nE < 2*(B:ℕ)+1) →
+      (hnEj : nE < 2 * (B : ℕ) + 1) →
       ((kresStep nba σs ms0 w htrans i)[nE]'hnE) = e_star →
-      (∀ m, nE < m → m < 2*(B:ℕ)+1 →
+      (∀ m, nE < m → m < 2 * (B : ℕ) + 1 →
         ∀ hm : m < (kresStep nba σs ms0 w htrans i).length,
         ¬ (((kresStep nba σs ms0 w htrans i)[m]'hm).s.Nonempty)) →
-      ¬ (((kresStep nba σs ms0 w htrans i)[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
+      ¬ (((kresStep nba σs ms0 w htrans i)[2 * (B : ℕ) + 1]'hB_slot_lt).s.Nonempty) →
       False := by
   intro nE hnE hnEj hgetE hbetween hemptyB
   simp only [kresStep, kresSlice, kresSpec] at *
   obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
     prune_survivor_le_of_empty_between
       (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) nE
-      (2*(B:ℕ)+1) hnE hB_slot_lt hnEj
+      (2 * (B : ℕ) + 1) hnE hB_slot_lt hnEj
       (by rw [hgetE]; exact hne_star) hemptyB hbetween
   rw [hgetE] at hs_set
   have h_slice : (prune (step nba
@@ -1250,7 +1239,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- position p ≤ pos_i.
   obtain ⟨pos_i, p, hidx_i, h_rho_in_pos_i, hp_le, hp_lr⟩ :=
     run_succ_in_step_entryσ nba σs w haccept ms0 hinit htrans i
-  -- e* is the LC(p) or RC(p) step entry; it contains ρ(i+1),
+  -- e* is the LC(p) or RC(p) step entry; it contains ρ(i + 1),
   -- hence is nonempty.  The witness also records e*'s slot index
   -- (2p for the left child, 2p+1 for the right child).
   have hlen_step : (step nba
@@ -1302,7 +1291,6 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
       e'.s = e_star.s → k < e'.r :=
     k_never_red_survivor_gt nba σs w haccept ms0 hinit htrans k i
       (h_step3_4 (i + 1) (by omega)) h_hat_not e_star h_rho_star
-
   -- The RC-case rank constraint: if e* = RC(p) then rank p > k
   -- (else psi_survivor_rank_exact exhibits a survivor of e*'s set
   -- with pruned rank = rank p < k, contradicting h_gt).
@@ -1449,7 +1437,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     obtain ⟨i'', hi''grp, hi''r⟩ := hmem
     have hi''k := hgrp_gt i'' (by rw [hi''grp]; exact hu_s_val.symm)
     omega
-  -- ρ(i+1) is in the component's set at the merged slot of n_s
+  -- ρ(i + 1) is in the component's set at the merged slot of n_s
   have h_rho_pruned_ns : (acceptingRun nba w haccept (i + 1))
       ∈ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice[n_s]'hn_s).s := by
@@ -1498,7 +1486,6 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
         (by rw [hmap_len]; exact hb) (by rw [hmap_len]; exact ha) hgt
       rw [hget_a, hget_b] at h
       exact absurd hcon.symm h
-
   -- Fact (3): mᵢ₊₁ ≤ new-rank(σ) — the boundary rank is at most
   -- the profile's last element, which is the rank at σ.
   have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
@@ -1577,7 +1564,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     (step_getElem?_rightChild nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) B)
   have hB_r : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(B:ℕ)+1]'hB_slot_lt).r
+      (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).r
       = kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
     rw [hB_entry]; exact hB_rank
   -- restated drop bound with the canonical getElem proofs
@@ -1616,7 +1603,6 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   have h_case2 := k_never_red_case2 nba σs w haccept ms0 hinit htrans k i
     pos_i1 n_s hn_s e_star hne_star h_rho_star hne h_rho_pruned_ns hgrp_gt
     B hB_slot_lt hB_r h_fact3 h_meq h_dropσ
-
   -- The residual (cases 1/3, rank-provenance): given a witness v′
   -- strictly right of e*'s pruned slot with rank < kcutLast,
   -- h_land_lt_k exhibits the <k landing z on the old path, and the
@@ -1634,7 +1620,6 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     hu_s_val (congrArg Fin.val hfin_eq) h_at_i1 h_fact3 h_meq h_land_lt_k
     h_mi_prof B hB_rank hn_n hrank_c hpool_le hklt h_at'
     hB_slot_lt hB_r
-
   exact k_never_red_tail nba σs w haccept ms0 hinit htrans k i pos_i1 n_s hn_s
     e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hne h_rho_pruned_ns h_gt
     B hB_slot_lt hB_r hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le

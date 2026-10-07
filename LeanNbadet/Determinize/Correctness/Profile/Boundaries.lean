@@ -794,13 +794,11 @@ lemma profile_stabilizes
           (hbounded (i+1)).1 (hbounded i).1
           (hbounded (i+1)).2 (hbounded i).2)
     · rw [heq]
-
   -- The rank is bounded above by `(bound+k+2)^bound`.
   have h_rank_bdd : ∀ i,
       profileRank bound (bound + k) (kcut k (profiles i)) < (bound + k + 2) ^ bound := by
     intro i
     exact profileRank_bound bound (bound + k) (kcut k (profiles i)) (hbounded i).1 (hbounded i).2
-
   -- `r` is a non-increasing ℕ-sequence bounded above; it stabilizes.
   obtain ⟨i₀, hi₀⟩ : ∃ i₀, ∀ i ≥ i₀,
       profileRank bound (bound + k) (kcut k (profiles (i+1))) =
@@ -811,7 +809,6 @@ lemma profile_stabilizes
       h_rank_anti
       (fun i => Nat.zero_le _)
       (fun i => Nat.le_pred_of_lt (h_rank_bdd i))
-
   -- When `r` stabilizes, `c` cannot strictly decrease, so `c` is also stable.
   refine ⟨i₀, fun i hi => ?_⟩
   rcases hmono i with hlt | heq

@@ -702,7 +702,7 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
               · -- A = ∅ edge: k = 2|Q|+1 contradicts hD (domRank = k there).
                 obtain ⟨hgE, hrE, hk1⟩ := hAempty
                 omega
-        · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2*(k+1) - 1 = 2*k + 1 > 2*k
+        · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2 * (k+1) - 1 = 2*k + 1 > 2*k
           have hdom_gt : k < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank := by omega
           have hprio_lb : 2 * (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank - 1 ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority :=
             priority_ge_2_domRank_minus_1 (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hD
@@ -839,7 +839,6 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
 
   -- The priority sequence.
   let priority := fun i => (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority
-
   -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k,
   -- and (2) if priority ≠ 2k then priority > 2k.
   -- The k-never-red core (det:1518–1532), GENERALIZED over i so that the

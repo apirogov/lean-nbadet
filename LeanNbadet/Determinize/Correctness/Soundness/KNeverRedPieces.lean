@@ -569,7 +569,7 @@ private lemma exists_max_nonempty_le (L : PreSlice Q)
         omega
     · obtain ⟨mm, hmm1, hmm2, hmm3⟩ := hex
       have hmm2' : mm ≤ k₁ := by
-        rcases Nat.lt_or_ge mm (k₁+1) with hlt' | hge'
+        rcases Nat.lt_or_ge mm (k₁ + 1) with hlt' | hge'
         · omega
         · have heq'' : mm = k₁ + 1 := by omega
           subst heq''
@@ -577,7 +577,7 @@ private lemma exists_max_nonempty_le (L : PreSlice Q)
       obtain ⟨m'', hm1'', hm2'', hm3'', hm4''⟩ := ih ⟨mm, hmm1, hmm2', hmm3⟩
       refine ⟨m'', hm1'', by omega, hm3'', ?_⟩
       intro m' hm'1 hm'2 hm'len hcon
-      rcases Nat.lt_or_ge m' (k₁+1) with hlt' | hge'
+      rcases Nat.lt_or_ge m' (k₁ + 1) with hlt' | hge'
       · exact hm4'' m' hm'1 (by omega) hm'len hcon
       · have heq' : m' = k₁ + 1 := by omega
         subst heq'
@@ -598,11 +598,11 @@ lemma k_never_red_res3
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
     (B : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity)
-    (hB_slot_lt : 2*(B:ℕ)+1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length)
+    (hB_slot_lt : 2 * (B : ℕ) + 1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length)
     (n_s : ℕ)
     (h_res : ∀ (t : ℕ), (ht : t < (step nba
     (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)).length) →
-    (htle : t ≤ 2*(B:ℕ)+1) →
+    (htle : t ≤ 2 * (B : ℕ) + 1) →
     (htne : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))[t]'ht).s.Nonempty) →
     ∀ n_v : ℕ, (hnv : n_v < (prune (step nba
@@ -622,16 +622,16 @@ lemma k_never_red_res3
     (hn_s : n_s < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length)
     (hn_s_eq : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[n_s]'hn_s) = e_s)
     (hB_r : ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-        (w i))[2*(B:ℕ)+1]'hB_slot_lt).r
+        (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).r
         = kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i)) :
-    ∀ lo : ℕ, lo < 2*(B:ℕ)+1 →
+    ∀ lo : ℕ, lo < 2 * (B : ℕ) + 1 →
   (∃ hlo' : lo < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i)).length,
     ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))[lo]'hlo') = e_star) →
   ¬(((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-      (w i))[2*(B:ℕ)+1]'hB_slot_lt).s.Nonempty) →
-  (∃ m, lo < m ∧ m < 2*(B:ℕ)+1 ∧ ∃ hm : m <
+      (w i))[2 * (B : ℕ) + 1]'hB_slot_lt).s.Nonempty) →
+  (∃ m, lo < m ∧ m < 2 * (B : ℕ) + 1 ∧ ∃ hm : m <
     (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i)).length,
     ((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -639,7 +639,7 @@ lemma k_never_red_res3
   intro lo hlo hlo_star hj_empty hbet
   -- the largest nonempty slot strictly between lo and 2B+1:
   -- descend from 2B; the first nonempty from the top is the max.
-  have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2*(B:ℕ) →
+  have hdesc : ∀ k₀ : ℕ, k₀ ≤ 2 * (B : ℕ) →
       (∃ m, lo < m ∧ m ≤ k₀ ∧ ∃ hm : m <
           (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i)).length,
@@ -657,14 +657,14 @@ lemma k_never_red_res3
               (w i))[m']'hm').s.Nonempty)) :=
     fun k₀ _ hk => exists_max_nonempty_le (step nba
       (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) lo k₀ hk
-  obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2*(B:ℕ)) (by omega)
+  obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2 * (B : ℕ)) (by omega)
     (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
         exact ⟨m₀, hm01, by omega, hm03⟩)
   -- the absorber: the m-entry's survivor has rank ≤ mᵢ
   obtain ⟨s, hs_mem, hs_set, hs_rle⟩ :=
     prune_survivor_le_of_empty_between
       (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) m
-      (2*(B:ℕ)+1) hm hB_slot_lt (by omega) hmne hj_empty
+      (2 * (B : ℕ) + 1) hm hB_slot_lt (by omega) hmne hj_empty
       (by intro m'' hm''1 hm''2 hm''len hcon
           exact hmaxi m'' hm''1 (by omega) hm''len hcon)
   have h_slice : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -710,7 +710,7 @@ lemma k_never_red_res3
     `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
     holds, then every pruned survivor of the run's successor entry `e_star`
     carries rank `> k`.  A survivor with rank `< k` would exhibit a rank-`< k`
-    MERGED survivor carrying `ρ(i+1)`, making the successor profile's `k`-cut
+    MERGED survivor carrying `ρ(i + 1)`, making the successor profile's `k`-cut
     boundary drop below `k` (`kcutLast_lt_of_merged_survivor_rank_ltσ`),
     contradicting step 3; rank `= k` is impossible since `k` is red. -/
 lemma k_never_red_survivor_gt
@@ -743,7 +743,7 @@ lemma k_never_red_survivor_gt
     obtain ⟨n, hn_get⟩ := h0
     obtain ⟨hn, hn_get⟩ := List.getElem?_eq_some_iff.mp hn_get
     -- hn_get : (prune ...).slice[n]'hn = e'
-    -- ρ(i+1) is in the pruned slot n's set
+    -- ρ(i + 1) is in the pruned slot n's set
     have h_rho_pruned : (acceptingRun nba w haccept (i + 1))
         ∈ ((prune (step nba
           (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -759,7 +759,7 @@ lemma k_never_red_survivor_gt
           rw [hn_get]
           exact hlt
         exact hrlt)
-    -- ρ(i+1) is in the transition component's set at the merged slot
+    -- ρ(i + 1) is in the transition component's set at the merged slot
     have h_rho_merged := comp_sets_of_pruned_slotσ nba σs
       (macroStateSeqσ nba σs ms0 w htrans i) (w i)
       (htrans i (macroStateSeqσ nba σs ms0 w htrans i)) n hn
@@ -771,10 +771,10 @@ lemma k_never_red_survivor_gt
     have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
         (acceptingRun nba w haccept (i + 1)) = some pos_i1 :=
       (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_eq_some_of_mem h_rho_i1
-    -- pos_i1 IS the merged slot's position (both hold ρ(i+1))
+    -- pos_i1 IS the merged slot's position (both hold ρ(i + 1))
     have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
       h_rho_merged h_rho_i1
-    -- profileAtσ (i+1) = the profile at pos_i1
+    -- profileAtσ (i + 1) = the profile at pos_i1
     have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
         = rankProfile (msComponentTransition nba
             (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs

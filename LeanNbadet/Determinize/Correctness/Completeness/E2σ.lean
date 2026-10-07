@@ -663,7 +663,6 @@ lemma target_pos_eq_grp_countσ [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **The next level's rank-`k` position is the k-slot's merged group**: the
     dense normalized rank of the k-group is `k` (the frozen count), and ranks
     are injective. -/
-
 lemma rankIdx_succ_eq_grp_kSlotσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
@@ -742,7 +741,6 @@ lemma rankIdx_succ_eq_grp_kSlotσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     argument: its group is strictly right of the k-group (C2 / C1), the
     k-group is the rank-`k` set at the next level, and target sets are
     disjoint. -/
-
 lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
@@ -871,7 +869,6 @@ lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Right side no-entry** (thesis det:1895–1898): a state reached from a
     node strictly right of the rank-`k` set lands strictly right of the
     rank-`k` set at the next level. -/
-
 theorem right_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)

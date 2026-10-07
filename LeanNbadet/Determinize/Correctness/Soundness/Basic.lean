@@ -107,7 +107,7 @@ noncomputable def macroStateSeqσ (nba : NA.Buchi Q Symbol)
     let prev := macroStateSeqσ nba σ ms0 w htrans n
     macroTransition nba prev (w n) σ (htrans n prev)
 
-/-- `macroStateSeqσ (n+1)` is obtained from `macroStateSeqσ n` via the
+/-- `macroStateSeqσ (n + 1)` is obtained from `macroStateSeqσ n` via the
     σ-general `macroTransition`. -/
 lemma macroStateSeqσ_succ (nba : NA.Buchi Q Symbol)
     [Fintype Q] (σ : MergeStrategy Q)
@@ -388,7 +388,7 @@ lemma profileAt_hboundedσ
   exact ⟨h_len, h_elem⟩
 
 lemma soundness_conclusion
-    (priority : ℕ → ℕ)  -- priority sequence of the DPA run
+    (priority : ℕ → ℕ) -- priority sequence of the DPA run
     (k : ℕ)
     (hgreen_io : ∃ i₀, ∀ i ≥ i₀, priority i ≠ 2 * k → priority i > 2 * k)
     -- After i₀, no priority below 2k appears (no rank < k is active).

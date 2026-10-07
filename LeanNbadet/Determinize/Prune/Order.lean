@@ -494,16 +494,16 @@ lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
   let ps := step nba c x
   have hdisj := step_pairwise_disjoint nba c x
   have hinj := prune_slice_set_injective ps hdisj
-  have hp2 : 2*(p:ℕ) < ps.length := by rw [step_length nba c x]; omega
-  have hp21 : 2*(p:ℕ)+1 < ps.length := by rw [step_length nba c x]; omega
-  have h_ps_2p : (ps[2*(p:ℕ)]'hp2) = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ := by
+  have hp2 : 2 * (p:ℕ) < ps.length := by rw [step_length nba c x]; omega
+  have hp21 : 2 * (p:ℕ)+1 < ps.length := by rw [step_length nba c x]; omega
+  have h_ps_2p : (ps[2 * (p:ℕ)]'hp2) = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ := by
     obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba c x p)
     exact hget
-  have h_ps_2p1 : (ps[2*(p:ℕ)+1]'hp21) = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ := by
+  have h_ps_2p1 : (ps[2 * (p:ℕ)+1]'hp21) = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ := by
     obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x p)
     exact hget
-  have h_lc_ps : (ps[2*(p:ℕ)]'hp2).s.Nonempty := by rw [h_ps_2p]; exact h_lc_ne
-  have h_rc_ps : (ps[2*(p:ℕ)+1]'hp21).s.Nonempty := by rw [h_ps_2p1]; exact h_rc_ne
+  have h_lc_ps : (ps[2 * (p:ℕ)]'hp2).s.Nonempty := by rw [h_ps_2p]; exact h_lc_ne
+  have h_rc_ps : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by rw [h_ps_2p1]; exact h_rc_ne
   obtain ⟨a_lc, ha_lc, ha_lc_s, ha_lc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp2 h_lc_ps
   obtain ⟨a_rc, ha_rc, ha_rc_s, ha_rc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp21 h_rc_ps
   have ha_lc_s' : ((prune ps).slice[a_lc]'ha_lc).s = leftChild nba c p x := by
@@ -512,19 +512,19 @@ lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
     rw [ha_rc_s, h_ps_2p1]
   have h_alc : a_lc = u_lc := hinj a_lc u_lc ha_lc hu_lc_mem (ha_lc_s'.trans hu_lc_s.symm)
   have h_arc : a_rc = u_rc := hinj a_rc u_rc ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
-  have h_take : ps.take (2*(p:ℕ)+1) = ps.take (2*(p:ℕ)) ++ [ps[2*(p:ℕ)]'hp2] := by
+  have h_take : ps.take (2 * (p:ℕ)+1) = ps.take (2 * (p:ℕ)) ++ [ps[2 * (p:ℕ)]'hp2] := by
     rw [List.take_add_one,
-      show (ps[2*(p:ℕ)]? = some (ps[2*(p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
+      show (ps[2 * (p:ℕ)]? = some (ps[2 * (p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
     simp
-  have h_count : ((ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty)).length =
-      ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
-    have h1 : (ps.take (2*(p:ℕ)+1)).filter (·.s.Nonempty) =
-        ((ps.take (2*(p:ℕ))).filter (·.s.Nonempty)) ++
-          ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
+  have h_count : ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length =
+      ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
+    have h1 : (ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty) =
+        ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)) ++
+          ([ps[2 * (p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
       rw [h_take, List.filter_append]
     rw [h1, List.length_append]
-    have h2 : ([ps[2*(p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
-      have h_dec : decide ((ps[2*(p:ℕ)]'hp2).s.Nonempty) = true :=
+    have h2 : ([ps[2 * (p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
+      have h_dec : decide ((ps[2 * (p:ℕ)]'hp2).s.Nonempty) = true :=
         decide_eq_true_iff.mpr h_lc_ps
       simp [h_dec]
     rw [h2]
@@ -627,22 +627,22 @@ lemma rc_pos_monotone {poolSize : ℕ}
   have hne₂ : (rightChild nba c j₂ x).Nonempty :=
     nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩
       (rightChild_rank_is_original nba c j₂ x) (by simp; exact hj₂.trans_le hdom)
-  have hpos₁ : 2*(j₁:ℕ)+1 < (step nba c x).length := by
+  have hpos₁ : 2 * (j₁:ℕ)+1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
-  have hpos₂ : 2*(j₂:ℕ)+1 < (step nba c x).length := by
+  have hpos₂ : 2 * (j₂:ℕ)+1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
-  have hs₁ : ((step nba c x)[2*(j₁:ℕ)+1]'hpos₁).s = rightChild nba c j₁ x := by
+  have hs₁ : ((step nba c x)[2 * (j₁:ℕ)+1]'hpos₁).s = rightChild nba c j₁ x := by
     obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₁)
-    have hval : (step nba c x)[2*(j₁:ℕ)+1]'hpos₁ =
+    have hval : (step nba c x)[2 * (j₁:ℕ)+1]'hpos₁ =
         ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩ := hget
     rw [hval]
-  have hs₂ : ((step nba c x)[2*(j₂:ℕ)+1]'hpos₂).s = rightChild nba c j₂ x := by
+  have hs₂ : ((step nba c x)[2 * (j₂:ℕ)+1]'hpos₂).s = rightChild nba c j₂ x := by
     obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₂)
-    have hval : (step nba c x)[2*(j₂:ℕ)+1]'hpos₂ =
+    have hval : (step nba c x)[2 * (j₂:ℕ)+1]'hpos₂ =
         ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩ := hget
     rw [hval]
   obtain ⟨a, b, ha, hb, ha_s, hb_s, hab⟩ :=
-    prune_slice_s_order (step nba c x) (2*(j₁:ℕ)+1) (2*(j₂:ℕ)+1) hpos₁ hpos₂ (by omega)
+    prune_slice_s_order (step nba c x) (2 * (j₁:ℕ)+1) (2 * (j₂:ℕ)+1) hpos₁ hpos₂ (by omega)
       (by rw [hs₁]; exact hne₁) (by rw [hs₂]; exact hne₂)
   have hra : ((prune (step nba c x)).slice[a]'ha).s = rightChild nba c j₁ x :=
     ha_s.trans hs₁

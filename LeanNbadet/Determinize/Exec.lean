@@ -110,7 +110,7 @@ def stepE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
 
 /-- Walk result mirror (same bookkeeping as `PruneWalkResult`). -/
 structure PruneWalkResultE (Q : Type*) where
-  sliceRev     : List (EEntry Q)
+  sliceRev : List (EEntry Q)
   ranksAtEmpty : List ℕ
   imgAlphaHat  : List ℕ
 
@@ -143,7 +143,7 @@ def pruneWalkE (ps : ESlice Q) (held : Option (EEntry Q)) (trailing : List ℕ)
 
 /-- Prune result mirror (same fields as `PruneResult`). -/
 structure PruneResultE (Q : Type*) where
-  slice    : ESlice Q
+  slice : ESlice Q
   green    : List ℕ
   red      : List ℕ
   domRank  : ℕ

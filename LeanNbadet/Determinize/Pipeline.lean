@@ -522,7 +522,7 @@ structure PruneResult (Q : Type*) where
     - `ranksAtEmpty`: `α̂(j)` for every empty position `j` encountered.
     - `imgAlphaHat`: every rank appearing in the pre-slice (= `img(α̂)`). -/
 structure PruneWalkResult (Q : Type*) where
-  sliceRev     : List (PreEntry Q)
+  sliceRev : List (PreEntry Q)
   ranksAtEmpty : List ℕ
   imgAlphaHat  : List ℕ
 
@@ -622,7 +622,6 @@ def prune (ps : PreSlice Q) [Fintype Q]
   let slice := w.sliceRev.reverse
   let imgAlphaTilde := slice.map (·.r)
   let G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
-
   let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   let A := G ++ R
   -- Thesis (det:426–427): the dominating rank defaults to `|Q|+1` when no

@@ -302,7 +302,6 @@ lemma arity_succ_gt_ofσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrat
     `exists_rank_witness`, taken at a GREEN time `i₀`, is a component rank
     (`green_lt_poolSize`), and it persists by the `arity_succ_gt_of`
     induction. -/
-
 theorem regime_of_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
