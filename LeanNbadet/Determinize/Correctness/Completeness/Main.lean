@@ -501,9 +501,7 @@ theorem determinizeEFin_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi 
 /-- **The thesis's existence statement, with a genuinely finite state type:**
     every total NBA with nonempty start has an equivalent DPA over a finite
     state space (the slices of length at most `|Q|`). -/
-theorem exists_finite_dpa [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+theorem exists_finite_dpa [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ∃ B : DPA {c : DState Q // c.1.length ≤ Fintype.card Q} Symbol,
@@ -521,10 +519,11 @@ covers every NBA, with no hypotheses. -/
 
 /-- **Non-total NBAs:** the totalized NBA has an equivalent finite DPA over
     `DState (Option Q)`. -/
-theorem exists_finite_dpa_nonTotal [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+theorem exists_finite_dpa_nonTotal [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty) :
     ∃ B : DPA {c : DState (Option Q) // c.1.length ≤ Fintype.card (Option Q)} Symbol,
       ωAcceptor.language B = ωAcceptor.language nba := by
+  classical
   obtain ⟨B, hB⟩ := exists_finite_dpa (Q := Option Q) (totalize nba)
     (totalize_start_nonempty nba hne) (totalize_total nba)
   refine ⟨B, ?_⟩
@@ -534,7 +533,7 @@ theorem exists_finite_dpa_nonTotal [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q
 
 /-- **Empty-start NBAs:** the one-state DPA with odd priority accepts exactly
     the same (empty) language. -/
-theorem exists_finite_dpa_emptyStart [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+theorem exists_finite_dpa_emptyStart (nba : NA.Buchi Q Symbol)
     (hemp : ¬ nba.start.Nonempty) :
     ∃ B : DPA PUnit Symbol, ωAcceptor.language B = ωAcceptor.language nba :=
   ⟨emptyDPA Symbol, by
@@ -549,10 +548,12 @@ theorem exists_finite_dpa_emptyStart [Fintype Q] [DecidableEq Q] (nba : NA.Buchi
 
 /-- **The thesis's existence statement, unconditionally:** every NBA has an
     equivalent DPA over a finite state type. -/
-theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Fintype Q] [DecidableEq Q]
+theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Finite Q]
     (nba : NA.Buchi Q Symbol) :
     ∃ (S : Type u) (_ : Fintype S) (_ : Nonempty S) (B : DPA S Symbol),
       ωAcceptor.language B = ωAcceptor.language nba := by
+  classical
+  haveI : Fintype Q := Fintype.ofFinite Q
   by_cases hne : nba.start.Nonempty
   · by_cases htot : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q'
     · obtain ⟨B, hB⟩ := exists_finite_dpa nba hne htot
@@ -724,14 +725,13 @@ theorem determinizeVFin_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi 
     ranked-slices ↔ ranked-Safra-trees bijection).  The bound below has the
     same exponent order but a larger polynomial factor. -/
 theorem exists_finite_dpa_card [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
+            (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ∃ B : DPA (VState Q (Fintype.card Q)) Symbol,
       ωAcceptor.language B = ωAcceptor.language nba ∧
       Fintype.card (VState Q (Fintype.card Q))
         ≤ ((Fintype.card Q) ^ 2 + 1) ^ Fintype.card Q := by
+  classical
   refine ⟨determinizeVFin nba hne, ?_, ?_⟩
   · ext w
     exact determinizeVFin_accepts_iff nba hne htotal w

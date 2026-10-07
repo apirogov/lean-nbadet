@@ -37,7 +37,7 @@ attribute [local instance] Classical.propDecidable
     `≥ k` (M1) and the dense rank is `≥ k` (S1 at the quiet-values fact) —
     contradiction.  This is the σ instantiation of the seam prelude
     `hpre_lt_k`. -/
-lemma merged_prelude_of_lt_k {ps : PreSlice Q} {k K : ℕ} [Fintype Q]
+lemma merged_prelude_of_lt_k [Finite Q] {ps : PreSlice Q} {k K : ℕ}
     (σ : MergeSpec ps K) (hle : k ≤ K)
     (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (c₁ : Component Q poolSize₁)
@@ -48,6 +48,8 @@ lemma merged_prelude_of_lt_k {ps : PreSlice Q} {k K : ℕ} [Fintype Q]
     (j' : Fin c₁.arity) (hj'k : (c₁.rank j' : ℕ) < k) :
     ∃ (l : ℕ) (hl : l < ps.length), σ.grp ⟨l, hl⟩ = (j' : ℕ) ∧
       ((ps[l]'hl).r < k) := by
+  classical
+  haveI : Fintype Q := Fintype.ofFinite Q
   -- j' ≤ grpMax, so grp_surj gives a position in j''s group
   have hj'le : (j':ℕ) ≤ σ.grpMax := by
     have h1 := j'.isLt

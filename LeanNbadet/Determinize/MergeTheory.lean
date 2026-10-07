@@ -613,20 +613,22 @@ lemma GroupAdmissible_singleton (ps : PreSlice Q) (k : ℕ) (a : ℕ)
     omega
 
 section MaxCollapse
-open Classical
 
+open Classical in
 /-- The end of the greedy maximal group starting at `a` (det:1264–1268
     "maximal collapse"): the largest `b ≤ ps.length` such that `[a, b)` is
     admissible. -/
 noncomputable def groupEnd (ps : PreSlice Q) (k : ℕ) (a : ℕ) : ℕ :=
   Nat.findGreatest (fun b => a ≤ b ∧ GroupAdmissible ps k a b) ps.length
 
+open Classical in
 lemma groupEnd_le (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
     groupEnd ps k a ≤ ps.length := by
   have h := (Nat.findGreatest_eq_iff (P := fun b => a ≤ b ∧ GroupAdmissible ps k a b)
     (k := ps.length) (m := groupEnd ps k a)).mp rfl
   exact h.1
 
+open Classical in
 /-- The characterizing spec of the greedy end: it is admissible (when
     nondegenerate) and maximal. -/
 lemma groupEnd_spec (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
@@ -636,6 +638,7 @@ lemma groupEnd_spec (ps : PreSlice Q) (k : ℕ) (a : ℕ) :
     (k := ps.length) (m := groupEnd ps k a)).mp rfl
   exact ⟨h.2.1, h.2.2⟩
 
+open Classical in
 /-- The greedy end is at least `a + 1` (the singleton group starting at `a`
     is admissible) whenever `a` is a valid position. -/
 lemma groupEnd_ge_succ (ps : PreSlice Q) (k : ℕ) (a : ℕ) (ha : a < ps.length) :
@@ -1094,8 +1097,8 @@ noncomputable def maxCollapseStrategy (Q : Type*) : MergeStrategy Q where
   choose ps k _ hne := maxCollapseSpec ps k hne
 
 section Safra
-open Classical
 
+open Classical in
 /-- The start of the subtree interval of a slice position: one past the
     nearest position to the LEFT with rank `≤` its rank (`0` when none) —
     the thesis's `lsibling(l) + 1`, the left boundary of `l`'s subtree
@@ -1107,40 +1110,47 @@ noncomputable def safraStart (ps : PreSlice Q) (l : Fin ps.length) : ℕ :=
         ≤ (ps[l]'l.isLt).r)).map (·.1)
   if js = [] then 0 else js.foldr max 0 + 1
 
+open Classical in
 /-- A green rank usable by the Safra grouping: in `G` and at least `k`.
     At the real call sites `G` is `prune`'s green set and `k` its dominating
     rank, so this guard is vacuous there (`domRank_le_of_green`); it makes
     the constraint proofs available for arbitrary `(k, G)` inputs. -/
 def safraGreen (k : ℕ) (G : Set ℕ) (r : ℕ) : Prop := r ∈ G ∧ k ≤ r
 
+open Classical in
 /-- The Safra subtree coverage: position `i` lies in the subtree interval
     of a green rank (det:1273–1281). -/
 noncomputable def safraCovered (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (i : ℕ) : Prop :=
   ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
     ∧ safraStart ps l ≤ i ∧ i ≤ (l : ℕ)
 
+open Classical in
 /-- A boundary `(b-1 | b)` is cut when no green subtree spans it — the
     interval boundaries of the Safra grouping. -/
 noncomputable def safraCut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (b : ℕ) : Prop :=
   ¬ ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
     ∧ safraStart ps l ≤ b - 1 ∧ b ≤ (l : ℕ)
 
+open Classical in
 /-- The Safra group label, by the boundary-increment recursion:
     `grp i = #{cut boundaries in [1, i]}`. -/
 noncomputable def safraGrpFun (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) : ℕ → ℕ
   | 0 => 0
   | n + 1 => safraGrpFun ps k G n + (if safraCut ps k G (n + 1) then 1 else 0)
 
+open Classical in
 /-- The Safra group label of a slice position. -/
 noncomputable def safraGrp (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
     (i : Fin ps.length) : ℕ :=
   safraGrpFun ps k G (i : ℕ)
 
 
+open Classical in
 @[simp] lemma safraGrpFun_succ (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (n : ℕ) :
     safraGrpFun ps k G (n + 1)
       = safraGrpFun ps k G n + (if safraCut ps k G (n + 1) then 1 else 0) := rfl
 
+open Classical in
 /-- `foldr max` bounds each member. -/
 private lemma le_foldr_max {js : List ℕ} {j : ℕ} (hj : j ∈ js) :
     j ≤ js.foldr max 0 := by
@@ -1152,6 +1162,7 @@ private lemma le_foldr_max {js : List ℕ} {j : ℕ} (hj : j ∈ js) :
     · exact le_max_left _ _
     · exact (ih h).trans (le_max_right _ _)
 
+open Classical in
 /-- **The subtree minimality:** a position `i` at or after the subtree start
     of `l` and strictly left of `l` has rank strictly larger than `l`'s. -/
 lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
@@ -1180,6 +1191,7 @@ lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
   omega
 
 
+open Classical in
 /-- If the boundary at `b` is not cut, the position `b` itself has rank
     `> k` (it is covered strictly inside a green subtree, unless it *is*
     the green position). -/
@@ -1200,6 +1212,7 @@ lemma k_le_rank_of_not_cut_self {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {b : �
     subst hfin
     exact hg.2
 
+open Classical in
 /-- If the boundary just right of `b` is not cut, the position `b` has rank
     `> k` (it sits strictly inside a green subtree). -/
 lemma k_lt_rank_of_not_cut_succ {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {b : ℕ}
@@ -1215,6 +1228,7 @@ lemma k_lt_rank_of_not_cut_succ {ps : PreSlice Q} {k : ℕ} {G : Set ℕ} {b : �
   have hbridge : ((ps[b]'(by omega)).r) = ((ps[b]'hb).r) := rfl
   omega
 
+open Classical in
 /-- The group label is monotone in the position. -/
 lemma safraGrpFun_mono (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) :
     ∀ n m : ℕ, n ≤ m → safraGrpFun ps k G n ≤ safraGrpFun ps k G m := by
@@ -1235,6 +1249,7 @@ lemma safraGrpFun_mono (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) :
       subst hnm1
       rfl
 
+open Classical in
 /-- **Equal group labels expose no cut boundary in between** (the key
     counting fact of the increment recursion). -/
 lemma safraGrpFun_no_cut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) {b : ℕ} :
@@ -1270,6 +1285,7 @@ lemma safraGrpFun_no_cut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) {b : ℕ} :
         omega
       · omega
 
+open Classical in
 /-- **The Safra emulation merge spec (det:1273–1281):** groups are the
     intervals spanned by green ranks' complete subtrees; positions outside
     every green subtree are singletons.  Equivalently, the boundaries are
@@ -1315,6 +1331,7 @@ noncomputable def safraSpec (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
     have hlk' : (ps[(l : ℕ)]'l.isLt).r = k := hlk
     omega
 
+open Classical in
 /-- The Safra strategy (`prp:emulate-safra`, det:1289–1294), pluggable into
     the σ-general suite. -/
 noncomputable def safraStrategy (Q : Type*) : MergeStrategy Q where

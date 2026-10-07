@@ -766,12 +766,13 @@ lemma hpsiσ_parent {poolSize : ℕ}
     and the right-child entries carry `rank(j/2)` with `p < j/2 < q`, so
     `parent_interval` applies. -/
 lemma stepWindow_rank_ge {poolSize : ℕ}
-    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol)
     {p q : Fin c.arity} (hpar : c.parent p = some q) (J : ℕ)
     (hJp : 2 * (p : ℕ) ≤ J) :
     ∀ (j : ℕ), J < j → j < 2 * (q : ℕ)+1 → ∀ (hj : j < (step nba c x).length),
     (c.rank p : ℕ) ≤ ((step nba c x)[j]'hj).r := by
+  classical
   intro j hJj hjq hj
   have hpool_p : (c.rank p : ℕ) < poolSize := (c.rank p).isLt
   rcases Nat.mod_two_eq_zero_or_one j with hmod | hmod

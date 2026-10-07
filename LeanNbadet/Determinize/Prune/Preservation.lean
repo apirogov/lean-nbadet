@@ -323,12 +323,11 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
     occurs somewhere in the slice and the value at `z` is `≥ k`, then at
     least `k` entries have rank strictly below the value at `z`. -/
 lemma filter_below_length_ge_of_quiet (s : PreSlice Q)
-    [Fintype Q]
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (k : ℕ) (z : ℕ) (hz : z < s.length)
     (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
     (hval : k ≤ (s[z]'hz).r) :
     k ≤ (s.filter (fun e => e.r < (s[z]'hz).r)).length := by
+  classical
   -- the k quiet values sit strictly below the slice value at z
   have h_sub : ∀ v ∈ Finset.range k,
       v ∈ (s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r) := by
@@ -358,14 +357,13 @@ lemma filter_below_length_ge_of_quiet (s : PreSlice Q)
     value `v < k` occurs somewhere in the slice, then the dense-normalized
     rank at `z` is `≥ k` — there are `k` distinct values strictly below. -/
 lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
-    [Fintype Q]
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (h_inj : ∀ (a b : ℕ) (ha : a < s.length) (hb : b < s.length), a ≠ b →
       (s[a]'ha).r ≠ (s[b]'hb).r)
     (k : ℕ) (z : ℕ) (hz : z < s.length)
     (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
     (hval : k ≤ (s[z]'hz).r) :
     k ≤ ((normalize s)[z]'(by rw [normalize_length]; exact hz)).r := by
+  classical
   have h_len := filter_below_length_ge_of_quiet s k z hz hquiet hval
   have h_count := normalize_dense_rank_eq_count s h_inj z hz
   rw [h_count]
@@ -376,10 +374,10 @@ lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
     rank at `i` is at least the number of entries with strictly smaller rank
     (the tie term only adds).  Holds unconditionally — no injectivity. -/
 lemma normalize_rank_ge_count (ps : PreSlice Q)
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (i : ℕ) (hi : i < ps.length) :
+        (i : ℕ) (hi : i < ps.length) :
     (ps.filter (fun e' => e'.r < (ps[i]'hi).r)).length ≤
       ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r := by
+  classical
   simp only [normalize, List.getElem_mapIdx]
   omega
 

@@ -130,8 +130,7 @@ lemma profileLEk_root_of_rank_le {poolSize poolSize₁ : ℕ}
     the chain's `profileLEk` with the ≥k boundary ranks appended.  The slot
     facts are derived identity-side by `boundary_facts_of_survivor_slot` and
     σ-side by the σ-glue, so this lemma serves both pipelines. -/
-lemma profileLEk_boundary_of_parent_lt_k {poolSize poolSize₁ : ℕ} [Fintype Q]
-    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (k : ℕ)
+lemma profileLEk_boundary_of_parent_lt_k {poolSize poolSize₁ : ℕ}     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (k : ℕ)
     (p parent_p : Fin c.arity) (u : Fin c₁.arity)
     (ψ : Fin c.arity → Fin c₁.arity)
     (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
@@ -148,6 +147,7 @@ lemma profileLEk_boundary_of_parent_lt_k {poolSize poolSize₁ : ℕ} [Fintype Q
       (c₁.rank u : ℕ) ≤ (c₁.rank k' : ℕ)) :
     profileLEk k (rankProfile c₁ u)
       (rankProfile c parent_p ++ [(c.rank p : ℕ)]) := by
+  classical
   have h_elems_le := @rankProfile_elems_le Q
   -- (η) the boundary-parent fact
   have hpar_u : c₁.parent u = some (ψ parent_p) :=

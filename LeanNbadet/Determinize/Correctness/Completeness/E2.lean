@@ -673,13 +673,13 @@ lemma prune_step_pos_eq_of_rank_eq [Fintype Q] {poolSize : ℕ}
     ranges over the nonempty entries, there is an original position `i`
     carrying exactly `q` nonempty entries before it, and `ps[i]` is that
     filtered entry. -/
-lemma exists_source_of_filter_getElem [Fintype Q]
-    (ps : PreSlice Q) :
+lemma exists_source_of_filter_getElem     (ps : PreSlice Q) :
     ∀ (q : ℕ) (hq : q < (ps.filter (·.s.Nonempty)).length),
       ∃ (i : ℕ) (hi : i < ps.length),
         ((ps.take i).filter (·.s.Nonempty)).length = q
         ∧ (ps.get ⟨i, hi⟩).s.Nonempty
         ∧ ps.get ⟨i, hi⟩ = (ps.filter (·.s.Nonempty)).get ⟨q, hq⟩ := by
+  classical
   induction ps with
   | nil => intro q hq; simp at hq
   | cons e rest ih =>

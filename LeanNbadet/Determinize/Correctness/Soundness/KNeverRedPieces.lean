@@ -552,14 +552,14 @@ lemma k_never_red_pos_split
     between `lo` and `k₀` (exclusive) in `L`, then there is a MAXIMAL such
     position.  Proof: descending induction on `k₀`. -/
 private lemma exists_max_nonempty_le (L : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (lo k₀ : ℕ)
+        (lo k₀ : ℕ)
     (h : ∃ m, lo < m ∧ m ≤ k₀ ∧
       ∃ hm : m < L.length, (L[m]'hm).s.Nonempty) :
     ∃ m, lo < m ∧ m ≤ k₀ ∧
       (∃ hm : m < L.length, (L[m]'hm).s.Nonempty) ∧
       (∀ m', m < m' → m' ≤ k₀ →
         ∀ hm' : m' < L.length, ¬((L[m']'hm').s.Nonempty)) := by
+  classical
   revert h
   induction k₀ with
   | zero =>

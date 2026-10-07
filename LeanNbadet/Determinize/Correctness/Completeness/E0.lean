@@ -48,10 +48,11 @@ lemma leftUnion_zero {poolSize : ℕ} (c : Component Q poolSize)
 /-- **The reduced successors of the leftmost position are always nonempty:**
     `Δ(S_0) = image(S_0) \ image(∅) = image(S_0)`, nonempty by the
     component's nonemptiness and NBA totality. -/
-lemma reducedSucc_zero_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma reducedSucc_zero_nonempty (nba : NA.Buchi Q Symbol)
     {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     (reducedSucc nba c ⟨0, c.arity_pos⟩ x).Nonempty := by
+  classical
   obtain ⟨q, hq⟩ := c.nonempty ⟨0, c.arity_pos⟩
   obtain ⟨q', hq'⟩ := htotal q x
   refine ⟨q', ?_, ?_⟩
@@ -252,7 +253,7 @@ lemma eventually_ge_of_no_iio (f : ℕ → ℕ) (e : ℕ)
     accepting priority sequence of the merged pipeline, extract the rank `k`
     witnessing acceptance.  The argument is merge-independent: it only uses
     the prune/step priority calculus and `zero_not_red`. -/
-theorem exists_rank_witnessσ [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -267,6 +268,7 @@ theorem exists_rank_witnessσ [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
             ∪ (pipePruneσ nba σs hne htotal w n).red → k ≤ r)
       ∧ (k = 0 → ∀ n, k ∉ (pipePruneσ nba σs hne htotal w n).red)
       ∧ (0 < k → ∀ᶠ n in atTop, k ∉ (pipePruneσ nba σs hne htotal w n).red) := by
+  classical
   obtain ⟨e, heven, hio, hno⟩ := hacc
   obtain ⟨k, hk2⟩ : ∃ k, e = 2 * k := by
     obtain ⟨k, hk⟩ := heven

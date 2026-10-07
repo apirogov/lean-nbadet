@@ -235,12 +235,12 @@ lemma normalize_dense_rank_ge_of_frozen (ps : PreSlice Q) (k : ℕ) (i : ℕ) (h
     exactly r: all of 0..r-1 present by surjectivity, distinctness bars
     anything else below r; the tie term is 0.) -/
 lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+        (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (i : ℕ) (hi : i < ps.length)
     (h_val : ∀ v : ℕ, v < (ps[i]'hi).r → v ∈ ps.map (·.r)) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r = (ps[i]'hi).r := by
+  classical
   simp only [normalize, List.getElem_mapIdx]
   set r := (ps[i]'hi).r with hr_def
   -- the two counting terms
@@ -567,12 +567,12 @@ lemma normalize_rank_injective (ps : PreSlice Q) (i j : ℕ)
     dense ranks are COUNTS, so a missing value below r (e.g. the red rank
     k < r) directly decreases the count below r. -/
 lemma normalize_dense_rank_eq_count (ps : PreSlice Q)
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+        (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (i : ℕ) (hi : i < ps.length) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r =
       (ps.filter (fun e' => e'.r < (ps[i]'hi).r)).length := by
+  classical
   simp only [normalize, List.getElem_mapIdx]
   -- the tie term is 0 by rank distinctness (only slot i has rank ps[i].r,
   -- and slot i is not in ps.take i)
@@ -623,12 +623,12 @@ lemma normalize_dense_rank_eq_count (ps : PreSlice Q)
     `r - 1`: the ranks below `r` occupy at most `r - 1` values since `k` is
     skipped. -/
 lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+        (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r)
     (i : ℕ) (hi : i < ps.length) (r : ℕ) (hr : (ps[i]'hi).r = r)
     (k : ℕ) (hklt : k < r) (hkmiss : k ∉ ps.map (·.r)) :
     ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r ≤ r - 1 := by
+  classical
   rw [normalize_dense_rank_eq_count ps h_inj i hi, hr]
   -- the filter's rank-image is a nodup subset of [0, r) \ {k}
   have h_ps_nodup : (ps.map (·.r)).Nodup := by
@@ -683,10 +683,10 @@ lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
     `Fin length` — hence every value below `length` is achieved.  This makes
     `poolSize = arity` components' ranks a BIJECTION onto `[0, arity)`. -/
 lemma normalize_rank_surjective (ps : PreSlice Q)
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (r : ℕ) (hr : r < ps.length) :
+        (r : ℕ) (hr : r < ps.length) :
     ∃ i : ℕ, ∃ _hi : i < ps.length,
       ((normalize ps)[i]'(by rw [normalize_length ps]; exact _hi)).r = r := by
+  classical
   -- the finset of new ranks has card = length (injective image), ⊆ Fin length
   -- (bounded), so it is all of Fin length — hence r is in it.
   set S : Finset ℕ := (Finset.univ (α := Fin ps.length)).image
@@ -724,9 +724,9 @@ lemma normalize_rank_surjective (ps : PreSlice Q)
     σ-general form; normalize's tie-breaker makes the output ranks distinct
     unconditionally, so no injectivity hypothesis is needed). -/
 lemma normalize_rank_surjective_of_eq {ps qn : PreSlice Q}
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hqn : qn = normalize ps) (r : ℕ) (hr : r < qn.length) :
+        (hqn : qn = normalize ps) (r : ℕ) (hr : r < qn.length) :
     ∃ i : ℕ, ∃ hi : i < qn.length, (qn[i]'hi).r = r := by
+  classical
   subst hqn
   have hr' : r < ps.length := by rw [← normalize_length ps]; exact hr
   obtain ⟨i, hi, hir⟩ := normalize_rank_surjective ps r hr'

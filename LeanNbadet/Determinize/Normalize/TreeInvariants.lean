@@ -234,12 +234,12 @@ lemma pruneWalk_empties (em : PreSlice Q) (b : PreSlice Q) (h : PreEntry Q)
     point of a held entry): if `ps[N]` is nonempty and `i₀ < N`, then there is
     a first nonempty index `j` in `(i₀, N]`. -/
 lemma exists_first_nonempty_after (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (d i₀ N : ℕ) (hEq : i₀ + d = N) (hi₀N : i₀ < N) (hN : N < ps.length)
+        (d i₀ N : ℕ) (hEq : i₀ + d = N) (hi₀N : i₀ < N) (hN : N < ps.length)
     (hneN : ((ps[N]'hN).s.Nonempty)) :
     ∃ j, i₀ < j ∧ j ≤ N ∧ (∃ hj : j < ps.length, ((ps[j]'hj).s.Nonempty)) ∧
       (∀ k, i₀ < k → k < j → ∀ hk : k < ps.length,
         ¬ ((ps[k]'hk).s.Nonempty)) := by
+  classical
   revert hN hneN
   induction d generalizing i₀ with
   | zero =>
@@ -723,8 +723,7 @@ lemma green_iff_in_slice_and_ranksAtEmpty (ps : PreSlice Q)
     occurs in the merged `< k` filter; the merged ranks are pairwise distinct
     (`mergeSlice_ranks_nodup`), so the occurrence set only grows and the
     `toFinset`-card counting transfers the bound. -/
-lemma merged_frozen_of_pruned {ps : PreSlice Q} [Fintype Q]
-    [_dec : ∀ (s : Set Q), Decidable s.Nonempty]
+lemma merged_frozen_of_pruned {ps : PreSlice Q}
     (k K : ℕ) (σ : MergeSpec ps K) (hkK : k ≤ K)
     (hr_nodup : (ps.map (·.r)).Nodup)
     (hf : k ≤ (ps.filter (fun e => e.r < k)).length) :
@@ -1161,10 +1160,11 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
 /-- **The `2m`-th step entry IS position `m`'s left-child entry (M4.4c, was 7
     inline unpack dances in `step_profile_mono`).** -/
 lemma step_entry_leftChild {poolSize : ℕ}
-    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
     (hj : 2 * (j : ℕ) < (step nba c x).length) :
     ((step nba c x)[2 * (j : ℕ)]'hj) = ⟨leftChild nba c j x, poolSize + (j : ℕ)⟩ := by
+  classical
   obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
     (step_getElem?_leftChild nba c x j)
   exact hget
@@ -1172,10 +1172,11 @@ lemma step_entry_leftChild {poolSize : ℕ}
 /-- **The `2m+1`-th step entry IS position `m`'s right-child entry (M4.4c, was
     7 inline unpack dances in `step_profile_mono`).** -/
 lemma step_entry_rightChild {poolSize : ℕ}
-    [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) (j : Fin c.arity)
     (hj : 2 * (j : ℕ) + 1 < (step nba c x).length) :
     ((step nba c x)[2 * (j : ℕ) + 1]'hj) = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := by
+  classical
   obtain ⟨_hbound, hget⟩ := List.getElem?_eq_some_iff.mp
     (step_getElem?_rightChild nba c x j)
   exact hget
@@ -1183,11 +1184,11 @@ lemma step_entry_rightChild {poolSize : ℕ}
 /-- **The rank of the step entry at an even index `j = 2m` is `poolSize + m`
     (the LC(m) entry's rank; M4.4c, was two inline window-bound dances in
     `step_profile_mono`).** -/
-lemma step_getElem_rank_leftChild {poolSize : ℕ} [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+lemma step_getElem_rank_leftChild {poolSize : ℕ}     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 0)
     (hm : j / 2 < c.arity) :
     ((step nba c x)[j]'hj).r = poolSize + j / 2 := by
+  classical
   have hj2 : j = 2 * (j / 2) := by omega
   have h1 : (step nba c x)[j]? =
       some ⟨leftChild nba c (⟨j / 2, hm⟩ : Fin c.arity) x, poolSize + j / 2⟩ := by
@@ -1201,11 +1202,11 @@ lemma step_getElem_rank_leftChild {poolSize : ℕ} [Fintype Q]
 /-- **The rank of the step entry at an odd index `j = 2m+1` is `c.rank m`
     (the RC(m) entry's rank; M4.4c, was two inline window-bound dances in
     `step_profile_mono`).** -/
-lemma step_getElem_rank_rightChild {poolSize : ℕ} [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+lemma step_getElem_rank_rightChild {poolSize : ℕ}     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 1)
     (hm : j / 2 < c.arity) :
     ((step nba c x)[j]'hj).r = (c.rank ⟨j / 2, hm⟩ : ℕ) := by
+  classical
   have hj2 : j = 2 * (j / 2) + 1 := by omega
   have h1 : (step nba c x)[j]? =
       some ⟨rightChild nba c (⟨j / 2, hm⟩ : Fin c.arity) x,
