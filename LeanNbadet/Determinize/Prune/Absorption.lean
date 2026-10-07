@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Prune.Order
 
-@[expose] public section
-
 /-!
 # Rank absorption
 
@@ -12,6 +10,8 @@ public import LeanNbadet.Determinize.Prune.Order
   (`pruneWalk_trailing_absorbed`, `pruneWalk_absorb_after_nonempty`,
   `pruneWalk_absorb_of_later_empty`, det:1476–1478).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -114,3 +114,5 @@ lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
 
 
 end classical
+
+end LeanNbadet.Determinize

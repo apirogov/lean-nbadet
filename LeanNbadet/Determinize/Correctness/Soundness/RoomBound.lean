@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 
-@[expose] public section
-
 /-!
 # Soundness step 3: the room bound (det:1508–1516)
 
@@ -13,6 +11,8 @@ public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
   `exists_domRank_kσ`.
 - `active_below_k_finiteσ`, `frozen_of_arity_geσ`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

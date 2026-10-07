@@ -3,8 +3,6 @@ module
 public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Data.List.TakeWhile
 
-@[expose] public section
-
 /-!
 # Profile theory: the k-cut (det:1397–1398)
 
@@ -19,6 +17,8 @@ the rank tree or the transition pipeline.
 - `kcut_prefix_of_le` (thesis step 2, det:1489–1491).
 - `List.drop_append_eq`, `List.drop_pairwise`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

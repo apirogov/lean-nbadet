@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Pipeline
 public import LeanNbadet.Determinize.MergeTheory
 public import Cslib.Computability.Automata.NA.Basic
 
-@[expose] public section
-
 /-!
 # Tree-preserving `normalize` (det:434–443)
 
@@ -19,6 +17,8 @@ the post-prune slot order and reranks to a dense, order-respecting bijection
   (`normalize_length`, `normalize_get_s`, `normalize_keeps_nonempty`,
   `normalize_preserves_union`, `normalize_preserves_pairwise_s`).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -93,3 +93,4 @@ lemma normalize_preserves_pairwise_s (ps : PreSlice Q)
   rw [normalize_get_s ps i hi', normalize_get_s ps j hj']
   exact (List.pairwise_iff_getElem.mp h) i j hi' hj' hij
 
+end LeanNbadet.Determinize

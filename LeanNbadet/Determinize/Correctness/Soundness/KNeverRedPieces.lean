@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 
-@[expose] public section
-
 /-!
 # Soundness step 4: k-never-red helper pieces (det:1518–1532)
 
@@ -17,6 +15,8 @@ because `KNeverRed` consumes them across the file boundary.
   `k_never_red_pos_split`, `k_never_red_res3`, `k_never_red_survivor_gt`.
 - `exists_max_nonempty_le` (list plumbing, private).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

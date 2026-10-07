@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Exec
 public import Mathlib.Data.Fintype.BigOperators
 
-@[expose] public section
-
 /-!
 # State-count bound for valid slices
 
@@ -28,6 +26,8 @@ literal `n!²` would require formalizing that isomorphism and Schewe's count.
 - `venc` and `venc_eq_some_iff`: the fiber encoding of a valid slice.
 - `venc_injective`, the `Fintype` instance and `card_validState_le`.
 -/
+
+@[expose] public section
 
 open Set Cslib Automata
 

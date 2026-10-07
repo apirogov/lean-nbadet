@@ -3,8 +3,6 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 
-@[expose] public section
-
 /-!
 # König's lemma (finite-set form) — shared by split-tree (⟸) and Phase 5
 
@@ -14,6 +12,8 @@ If each `S i` is nonempty and finite, and every element of `S (i + 1)` has an
 
 Thesis: the König step inside `lem:dpa_to_nba` (det:1943–1951).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet
 

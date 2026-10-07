@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Prune.Preservation
 
-@[expose] public section
-
 /-!
 # Merge and survivor helpers
 
@@ -16,6 +14,8 @@ public import LeanNbadet.Determinize.Prune.Preservation
   `prune_slice_slot_eq_of_shared_mem`).
 - Pairwise disjointness and set-injectivity of pruned slices.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -537,3 +537,5 @@ lemma prune_slice_set_injective (ps : PreSlice Q)
 
 
 end classical
+
+end LeanNbadet.Determinize

@@ -5,8 +5,6 @@ public import LeanNbadet.Determinize.Component
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import Mathlib.Data.List.TakeWhile
 
-@[expose] public section
-
 /-!
 # Rank-tree theory: parent structure and rank profiles of components
 
@@ -31,6 +29,8 @@ provides:
 Depends on: `MacroState` (Component structure), `ProfileTheory` (profile
 orderings + kcuts). It mentions no run-tracking or pipeline lemmas.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

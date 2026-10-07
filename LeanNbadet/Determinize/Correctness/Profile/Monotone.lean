@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Profile.Order
 
-@[expose] public section
-
 /-!
 # Profile theory: k-cut monotonicity and append laws
 
@@ -14,6 +12,8 @@ public import LeanNbadet.Determinize.Correctness.Profile.Order
 - Cons/append laws for `profileLEk` (`profileLEk_append_ge`,
   `profileLEk_append_lt`).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

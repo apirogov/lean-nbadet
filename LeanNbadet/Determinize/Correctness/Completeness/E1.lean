@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E0
 
-@[expose] public section
-
 /-!
 # completeness E1 — the run-DAG (det:1557–1568)
 
@@ -17,6 +15,8 @@ Level `i` has the sets of the `i`-th macro state as nodes; an edge
 - `exists_nacc_of_not_marked`, `successor_coverage` (the finite-branching
   properties consumed by König).
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

@@ -5,8 +5,6 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
 public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
 
-@[expose] public section
-
 /-!
 # The seam context (aggregator)
 
@@ -16,3 +14,5 @@ The module name is kept stable for `Soundness`.
 
 Thesis: the soundness seam (det:1454–1536).
 -/
+
+@[expose] public section

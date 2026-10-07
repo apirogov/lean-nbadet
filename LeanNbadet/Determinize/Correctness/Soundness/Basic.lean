@@ -13,8 +13,6 @@ public import LeanNbadet.Determinize.Correctness.StepCtx
 public import LeanNbadet.Determinize.Correctness.Hpsi
 public import Mathlib.Data.List.TakeWhile
 
-@[expose] public section
-
 /-!
 # Soundness: run tracking and the σ construction (det:1428–1448)
 
@@ -29,6 +27,8 @@ and shows the DPA emits even priority infinitely often (det:1423–1537).
 - `profileAt_hboundedσ`, `soundness_conclusion`, and the i.o. left-child visit
   lemma.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

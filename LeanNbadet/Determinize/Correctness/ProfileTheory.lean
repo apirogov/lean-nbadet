@@ -7,8 +7,6 @@ public import LeanNbadet.Determinize.Correctness.Profile.Measure
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 public import LeanNbadet.Determinize.Correctness.Profile.Level
 
-@[expose] public section
-
 /-!
 # Profile theory (aggregator)
 
@@ -19,3 +17,5 @@ and `Profile/Level`.  The module name is kept stable for the importers
 
 Thesis: rank profiles and cut boundaries (det:1348–1506).
 -/
+
+@[expose] public section

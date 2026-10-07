@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
 
-@[expose] public section
-
 /-!
 # The σ right-child step
 
@@ -15,6 +13,8 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
 
 Thesis: the right-child seam steps (det:1454–1536).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

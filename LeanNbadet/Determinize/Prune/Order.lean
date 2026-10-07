@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Prune.Survivors
 
-@[expose] public section
-
 /-!
 # `prune` preserves the order of surviving entries
 
@@ -16,6 +14,8 @@ public import LeanNbadet.Determinize.Prune.Survivors
 
 Thesis: prune's order and G-phase geometry (det:402–429, 1479–1496).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -661,3 +661,5 @@ lemma rc_pos_monotone {poolSize : ℕ}
 
 
 end classical
+
+end LeanNbadet.Determinize

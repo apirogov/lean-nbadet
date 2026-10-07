@@ -6,8 +6,6 @@ public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.PruneFacts
 public import LeanNbadet.Determinize.Modular.State
 
-@[expose] public section
-
 /-!
 # Modular transition layer (thesis `optimizations.tex` §1)
 
@@ -19,6 +17,8 @@ types and `step`/`relocate` live in `Modular/State.lean`.
 Thesis references: `opt:NNN` = `optimizations.tex`, `det:NNN` =
 `determinization.tex`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 

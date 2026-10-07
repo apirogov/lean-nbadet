@@ -3,8 +3,6 @@ module
 public import Cslib.Computability.Automata.NA.Basic
 public import LeanNbadet.Prelim.Konig
 
-@[expose] public section
-
 /-!
 # Reduced split-tree (thesis prelim:791–905, Kahler'08)
 
@@ -23,6 +21,8 @@ determinized form, as the construction's `step` / `prune` in Phase 3.
 This is a conceptual object, so we reason classically about it (`noncomputable`
 defs); it is not `#eval`-ed. The NBA comes from cslib (`Cslib.Automata.NA.Buchi`).
 -/
+
+@[expose] public section
 
 open Cslib Automata Filter
 

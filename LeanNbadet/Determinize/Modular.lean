@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 
-@[expose] public section
-
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
 
@@ -23,3 +21,5 @@ framework.  Contents:
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
 -/
+
+@[expose] public section

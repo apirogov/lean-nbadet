@@ -3,8 +3,6 @@ module
 public import Cslib.Computability.Automata.NA.Basic
 public import LeanNbadet.Determinize.Component
 
-@[expose] public section
-
 /-!
 # Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)
 
@@ -90,6 +88,8 @@ rank tree (and hence multi-element rank profiles) survives.
   (from `step_pairwise_disjoint`) and `prune_keeps_nonempty` +
   `normalize_keeps_nonempty`.
 -/
+
+@[expose] public section
 
 /-- Minimum of a `List ℕ` with a default for the empty case. Defined at file
     scope (outside the namespace) so that dot notation `xs.minD d` resolves

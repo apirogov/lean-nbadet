@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Profile.Monotone
 
-@[expose] public section
-
 /-!
 # Profile theory: the `profileRank` well-founded measure
 
@@ -18,6 +16,8 @@ stabilization (`aux_anti_bounded_stabilizes`,
 
 Thesis: the profile measure behind the soundness seam (det:1454–1496).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

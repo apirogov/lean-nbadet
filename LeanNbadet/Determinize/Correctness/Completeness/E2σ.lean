@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
 public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
 
-@[expose] public section
-
 /-!
 # completeness E2 — the σ-general interval layer
 
@@ -19,6 +17,8 @@ component-generic and live in `E2`.
 - `BadFromσ`, `goodLeftσ`, `goodSetσ` and their laws.
 - `Regimeσ` (the transition regime).
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

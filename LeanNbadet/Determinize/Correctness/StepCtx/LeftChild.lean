@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 
-@[expose] public section
-
 /-!
 # The σ left-child step
 
@@ -14,6 +12,8 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 
 Thesis: the left-child seam step (det:1454–1536).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

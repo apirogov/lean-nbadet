@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Soundness
 
-@[expose] public section
-
 /-!
 # The executable DPA is language-correct
 
@@ -26,6 +24,8 @@ Thesis: soundness is `lem:nba_to_dpa` (det:1424); the overall statement is
 `thm:det_correctness` (det:1308–1313); the strategy emulations are
 `prp:emulate-safra` (det:1289–1294).
 -/
+
+@[expose] public section
 
 open Cslib Automata Filter ωAcceptor
 

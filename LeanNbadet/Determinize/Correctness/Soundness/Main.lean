@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
 
-@[expose] public section
-
 /-!
 # Soundness: room bound and main theorems (det:1508–1537)
 
@@ -13,6 +11,8 @@ public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
 - `soundness_green_pre` and `soundnessσ` (steps 3+4 assembly).
 - `nba_to_dpaσ`: the σ-general soundness theorem.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

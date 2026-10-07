@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Normalize.Defs
 
-@[expose] public section
-
 /-!
 # Dense-rank arithmetic of `normalize`
 
@@ -16,6 +14,8 @@ public import LeanNbadet.Determinize.Normalize.Defs
   `normalize_rank_injective`, `normalize_rank_surjective`) and the rank
   (in)equality characterizations.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -822,3 +822,4 @@ lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
       (normalize_rank_lt_iff ps k j hk hj h_inj).mp hps_lt
     omega
 
+end LeanNbadet.Determinize

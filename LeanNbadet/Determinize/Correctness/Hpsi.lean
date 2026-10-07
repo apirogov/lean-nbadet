@@ -10,8 +10,6 @@ public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import LeanNbadet.Determinize.Correctness.RankTree
 
-@[expose] public section
-
 /-!
 # The ψ-translation (ANC) lemma family for `hmono` (det:1468–1496)
 
@@ -34,6 +32,8 @@ to live inside `hmono_step` (Soundness.lean).
 Then every position `j` with `(c.rank j : ℕ) < k` has a surviving right-child
 entry in the pruned slice; the position map `ψ j` picks the canonical slot.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

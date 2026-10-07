@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Profile.Kcut
 
-@[expose] public section
-
 /-!
 # Profile theory: the "better-than" ordering (det:1357–1363)
 
@@ -12,6 +10,8 @@ public import LeanNbadet.Determinize.Correctness.Profile.Kcut
 - `profileLEk`, `profileEqk`: the k-cut versions of the ordering.
 - Basic laws: singletons, cons, the k-cut head, and the `List.Lex` bridge.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

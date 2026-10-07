@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Automata.Dpa
 
-@[expose] public section
-
 /-!
 # Packaging the modular construction as a DPA (M4, opt:160–252)
 
@@ -19,6 +17,8 @@ construction the iteration `mRun`.
 The correctness theorem (language equivalence, M5) is the remaining item;
 this module supplies the state/priority packaging it will be stated over.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 

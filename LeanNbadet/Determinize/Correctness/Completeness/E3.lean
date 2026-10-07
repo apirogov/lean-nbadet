@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
 
-@[expose] public section
-
 /-!
 # completeness E3 — the run-DAG witness and `lem:goodpieces`
 (lem:goodpieces, det:1849–1913; `lem:dpa_to_nba`, det:1916–1951)
@@ -17,6 +15,8 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
 - The checkpoint segments (`RunSeg`, `RunSegAcc`, `ckLen`, `ckTimes`) and
   `exists_accepting_run` (E3 finale).
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

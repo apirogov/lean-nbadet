@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Profile.Measure
 
-@[expose] public section
-
 /-!
 # Profile theory: boundary, append and transitivity laws
 
@@ -18,6 +16,8 @@ public import LeanNbadet.Determinize.Correctness.Profile.Measure
 - Append/boundary forms consumed by the seam proofs (`kcut_append_ge_cons`,
   `kcut_append_boundary`, ...).
 -/
+
+@[expose] public section
 /-! ## Boundary and append laws -/
 
 namespace LeanNbadet.Determinize.Soundness

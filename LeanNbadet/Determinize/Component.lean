@@ -4,8 +4,6 @@ public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 
-@[expose] public section
-
 /-!
 # Ranked slices (`Component`, thesis det:194–211)
 
@@ -22,6 +20,8 @@ that allows empty sets and empty tuples (opt:167–168).
 Design notes (Option B/D4/D11, 0-based ranks, field choices) are in
 `DEVIATIONS.md`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 

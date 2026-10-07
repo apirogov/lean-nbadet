@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.StateCount
 
-@[expose] public section
-
 /-!
 # completeness — main theorems (`lem:dpa_to_nba`, det:1536–1953)
 
@@ -16,6 +14,8 @@ public import LeanNbadet.Determinize.StateCount
 - `determinizeG_complete` (generic over `StrategyCorr`) and the Safra /
   max-collapse completeness instances.
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

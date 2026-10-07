@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
 
-@[expose] public section
-
 /-!
 # Soundness step 4: `k` is never red (det:1518–1532)
 
@@ -13,6 +11,8 @@ public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
 - `k_never_red_res`, `k_never_red_tail`, `k_never_red_case2`,
   `k_never_redσ_lt_pool` and the assembly `k_never_redσ`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E1
 
-@[expose] public section
-
 /-!
 # completeness E2 — `good(i)`, the interval argument and the regime
 (det:1691–1913)
@@ -17,6 +15,8 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E1
   (`domRank_mem_green_or_red_of_nonempty`, `kSlot_spec`, `leftBound_spec`,
   `slice_rank_source_span`, `frozen_all_below`, ...).
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

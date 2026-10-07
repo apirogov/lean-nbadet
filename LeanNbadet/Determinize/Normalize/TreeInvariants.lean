@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Normalize.Ranks
 
-@[expose] public section
-
 /-!
 # `pruneWalk` and `step` invariants
 
@@ -15,6 +13,8 @@ public import LeanNbadet.Determinize.Normalize.Ranks
   `step_length`, the `leftChild`/`rightChild` entry lemmas) and
   `filter_count_mono`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -1228,3 +1228,4 @@ lemma filter_count_mono (ps : PreSlice Q)
       List.Sublist.length_le (List.Sublist.filter _
         (List.take_sublist j₁ (ps.take j₂)))
 
+end LeanNbadet.Determinize

@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 
-@[expose] public section
-
 /-!
 # completeness E3 — the σ-general König/goodpieces finale (in progress)
 
@@ -14,6 +12,8 @@ Chunk 1: the σ run-DAG (`Reachσ` family) over `pipeSeqσ`.
 - `Reachσ`/`BadReachσ`/`BadRelσ`, `badReach_stepsσ`, `badFrom_of_rank_ltσ`,
   `leftBound_lt_rankIdxσ`.
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

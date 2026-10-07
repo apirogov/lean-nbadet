@@ -9,8 +9,6 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
-@[expose] public section
-
 /-!
 # completeness (aggregator)
 
@@ -20,3 +18,5 @@ name is kept stable for `LeanNbadet`.
 
 Thesis: completeness, `lem:dpa_to_nba` (det:1916); E0–E3 cover det:1536–1953.
 -/
+
+@[expose] public section

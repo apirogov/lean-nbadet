@@ -11,8 +11,6 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import LeanNbadet.Determinize.Correctness.RankTree
 public import LeanNbadet.Determinize.Correctness.Hpsi
 
-@[expose] public section
-
 /-!
 # The seam-context bundle (M4.4c B-phase)
 
@@ -32,6 +30,8 @@ instantiates it at the mergedEntry level.
 
 Thesis: the soundness seam (det:1454–1536).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

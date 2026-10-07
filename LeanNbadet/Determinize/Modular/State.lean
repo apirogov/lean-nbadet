@@ -5,8 +5,6 @@ public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import LeanNbadet.Determinize.Component
 
-@[expose] public section
-
 /-!
 # Macro-state data structures (thesis det:194–211, opt:160–168)
 
@@ -93,6 +91,8 @@ mechanizing it, each with the reason a non-Lean reader can check:
 `poolSize = Σᵢ nᵢ` (ranks dense) is deliberately **not** a field: it holds
 for macrostates produced by `normalize`, but not for the intermediate stages
 — a construction property stated as a hypothesis where needed (D4/D11). -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 

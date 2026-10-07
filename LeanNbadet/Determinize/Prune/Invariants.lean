@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Pipeline
 public import LeanNbadet.Determinize.Normalize
 public import Cslib.Computability.Automata.NA.Basic
 
-@[expose] public section
-
 /-!
 # Prune invariants: survival, green/red, and rank origin
 
@@ -18,6 +16,8 @@ public import Cslib.Computability.Automata.NA.Basic
 - Rank origin below `domRank` (`rank_lt_k_in_slice`, `pruned_lt_domRank_origin`)
   and the consolidation tracking lemmas (det:1479–1496).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -801,3 +801,5 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
     exact h_in_empty
 
 end classical
+
+end LeanNbadet.Determinize

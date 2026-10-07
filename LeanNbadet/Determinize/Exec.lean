@@ -6,8 +6,6 @@ public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.PruneFacts
 public import LeanNbadet.Determinize.ComponentOf
 
-@[expose] public section
-
 /-!
 # Executable mirror of the construction pipeline
 
@@ -40,6 +38,8 @@ and Safra (`safraStartE`/`safraCutE`/`safraGrpFunE`/`safraEMergeSpec`, with
 `ex_safra_grp`/`ex_safra_merge` checking the grouping on the worked
 example).  Their `StrategyCorr` proofs live in `Packaging.lean`.
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Exec
 

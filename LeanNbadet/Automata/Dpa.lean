@@ -4,8 +4,6 @@ public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.DA.Buchi
 public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
 
-@[expose] public section
-
 /-!
 # Deterministic parity automaton (DPA) — the construction's output model
 
@@ -23,6 +21,8 @@ design decisions D0–D12 and the deviation register are in `DEVIATIONS.md`.
 
 Style and notation follow Cslib (`Cslib.Computability.Automata`).
 -/
+
+@[expose] public section
 
 open Cslib Automata Filter ωAcceptor
 

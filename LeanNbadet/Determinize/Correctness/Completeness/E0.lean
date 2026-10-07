@@ -3,8 +3,6 @@ module
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 
-@[expose] public section
-
 /-!
 # completeness E0 — witness extraction (def:dpanbadefs, det:1691–1707)
 
@@ -17,6 +15,8 @@ non-trivial.
 - `zero_not_red`: the rank-`0` set is never red.
 - `exists_rank_witness`: E0 (def:dpanbadefs, det:1691–1707).
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

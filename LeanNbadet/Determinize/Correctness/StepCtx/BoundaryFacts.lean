@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 
-@[expose] public section
-
 /-!
 # σ boundary facts
 
@@ -15,6 +13,8 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 
 Thesis: the seam boundary facts (det:1454–1536).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

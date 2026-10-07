@@ -10,8 +10,6 @@ public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
-@[expose] public section
-
 /-!
 # Thesis example: concrete transition trace (concrete_example_det.tex)
 
@@ -104,6 +102,8 @@ pruned slice are `[1, 2, 3, 4, 6, 7]`, so the dense rerank maps
 
 Final (order-preserving) slice: `({q₂}⁵, {q₁}², {q₃}¹, {q₅}⁴, {q₄}³, {q₀}⁰)`. ✓
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Examples
 
@@ -698,3 +698,5 @@ theorem e2e_language_maxCollapse :
     (maxCollapseStrategy (Fin 6)) strategyCorr_maxCollapse e2e_start_nonempty e2e_total
 
 end ConcreteExample
+
+end LeanNbadet.Determinize.Examples

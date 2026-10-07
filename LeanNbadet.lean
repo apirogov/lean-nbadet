@@ -17,8 +17,6 @@ public import LeanNbadet.Determinize.Correctness.Soundness
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Completeness
 
-@[expose] public section
-
 /-!
 # LeanNbadet — NBA → DPA determinization (Pirogov's thesis)
 
@@ -36,3 +34,5 @@ register are in `DEVIATIONS.md`.
 - `Determinize/Correctness/*`: σ-general soundness (`lem:nba_to_dpa`),
   completeness (`lem:dpa_to_nba`), packaging and the language theorems.
 -/
+
+@[expose] public section

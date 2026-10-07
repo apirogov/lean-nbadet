@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Normalize.Defs
 public import LeanNbadet.Determinize.Normalize.Ranks
 public import LeanNbadet.Determinize.Normalize.TreeInvariants
 
-@[expose] public section
-
 /-!
 # `normalize` (aggregator)
 
@@ -15,3 +13,5 @@ stable for the importers (`PruneFacts`, `Exec`, `Hpsi`, `StepCtx`, ...).
 
 Thesis: `normalize` (det:434–443).
 -/
+
+@[expose] public section

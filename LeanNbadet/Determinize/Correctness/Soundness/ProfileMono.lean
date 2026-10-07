@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 
-@[expose] public section
-
 /-!
 # Soundness step 1/2: profile monotonicity and stabilization (det:1454–1506)
 
@@ -15,6 +13,8 @@ public import LeanNbadet.Determinize.Correctness.Soundness.Basic
   (det:1508–1532).
 - The kcut append helper and the cross-step `hmono` family (`hmono_stepσ`).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 

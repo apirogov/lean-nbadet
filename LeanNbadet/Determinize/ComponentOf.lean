@@ -4,8 +4,6 @@ public import LeanNbadet.Determinize.Pipeline
 public import LeanNbadet.Determinize.PruneFacts
 public import Cslib.Computability.Automata.NA.Basic
 
-@[expose] public section
-
 /-!
 # Closing the loop: `preSliceToComponent` (det:445), `msComponentTransition`,
 `transSliceM`, the initial state, and the priority-parity lemmas (det:428–429).
@@ -15,6 +13,8 @@ public import Cslib.Computability.Automata.NA.Basic
 - `msComponentTransition` / `transSliceM` (det:1097–1102);
 - the priority-parity lemmas (det:428–429).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 

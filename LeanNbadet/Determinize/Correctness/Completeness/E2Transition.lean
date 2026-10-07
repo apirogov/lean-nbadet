@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
 
-@[expose] public section
-
 /-!
 # completeness E2 — the transition spec and next-component connections
 
@@ -17,6 +15,8 @@ next component and the transition output.
 - `right_core` and `right_no_entry` (det:1841–1913).
 - `merged_rank_below_count_le`, `bad_step`.
 -/
+
+@[expose] public section
 
 open Set Cslib Automata Filter ωAcceptor
 

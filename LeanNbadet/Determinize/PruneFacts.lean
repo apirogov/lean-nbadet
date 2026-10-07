@@ -6,8 +6,6 @@ public import LeanNbadet.Determinize.Prune.Survivors
 public import LeanNbadet.Determinize.Prune.Order
 public import LeanNbadet.Determinize.Prune.Absorption
 
-@[expose] public section
-
 /-!
 # Prune facts (aggregator)
 
@@ -18,3 +16,5 @@ The module name is kept stable for the importers (`ComponentOf`, `Exec`,
 
 Thesis: `prune`, its signals and geometry (det:402–429).
 -/
+
+@[expose] public section

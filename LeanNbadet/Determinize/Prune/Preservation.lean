@@ -2,8 +2,6 @@ module
 
 public import LeanNbadet.Determinize.Prune.Invariants
 
-@[expose] public section
-
 /-!
 # Prune preservation: union, low ranks, and quiet ranks
 
@@ -15,6 +13,8 @@ public import LeanNbadet.Determinize.Prune.Invariants
 - The quiet-rank filters (`filter_below_length_ge_of_quiet`,
   `normalize_rank_ge_of_quiet`, `normalize_rank_ge_count`).
 -/
+
+@[expose] public section
 
 namespace LeanNbadet.Determinize
 
@@ -379,3 +379,5 @@ lemma normalize_rank_ge_count (ps : PreSlice Q)
 
 
 end classical
+
+end LeanNbadet.Determinize
