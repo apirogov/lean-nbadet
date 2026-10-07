@@ -14,7 +14,8 @@ are preserved in git history.  Workflow rules are in `AGENTS.md`.
 `lake build` (root target) is green: **1838 jobs, 0 errors, 0 sorries,
 0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`, cslib `e806c8e`,
 mathlib `9a6fbe02` since the 2026-10-07 dependency migration; see
-`DEPS.md`).  Every theorem — deliverable, example and
+`DEPS.md`).  Strict CSLib lints are enabled while WP-UPSTREAM runs, so the
+build log may list style warnings until that work package lands.  Every theorem — deliverable, example and
 demo — is checked by the kernel with only the three standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`); the project has **zero
 `native_decide`**.  The pre-commit hook blocks any `sorry` (baseline 0).
@@ -215,6 +216,48 @@ results.
   (b) `SCCPreserving` + tracked-run invariant;
   (c) final-tuple transfer;
   (d) finitely-many-foreign-events (Layer 3).
+### WP-UPSTREAM — CSLib contribution readiness (active, 2026-10-07)
+
+Goal: make the library acceptable as a **CSLib contribution**: correct
+(already), idiomatic, lint-clean under CSLib's settings, documented, packaged.
+Measured 2026-10-07 with cslib's `weak.linter.mathlibStandardSet` (plus the
+default `runLinter`): ~600 findings, all style/doc — no structural or proof
+issues.  Categories: 183 long lines, 145 `show`-changing-goal, 55 module
+doc placement, 49+4+1 whitespace, 34 empty lines in commands, 33 unused
+hypotheses, 25 flexible `simp`, 10 missing `end`, 2 `open Classical`,
+35 missing docstrings, 15 unused arguments, 5 underscore names, 2 missing
+inductive docs; no copyright headers; `#eval` demos in the library; and the
+API/branding/scope review is outstanding.
+
+Phases (each ends with `lake build` 0 errors and a decreasing strict-lint
+count; strict lints are enabled in `lakefile.toml` while the cleanup is
+active so the build log is the audit report):
+
+- **U1 headers:** copyright/file headers for all files (needs the real
+  author name(s) — pending; see `DEPS.md` note).
+- **U2 doc placement + `end`:** move `@[expose] public section` after the
+  module doc (55 files); append missing `end LeanNbadet.Determinize` (10).
+- **U3 whitespace/style:** `lake exe lint-style --fix` for spaces/line
+  breaks; empty lines in commands (34); long lines > 100 chars (183).
+- **U4 tactic style:** `show` → `change` where the goal changes (145);
+  flexible `simp []` → `simp only` via the linter's `simp?` suggestions (25).
+- **U5 unused binders:** unused hypotheses in statements (33) and unused
+  arguments (15): remove the binders, fix call sites.
+- **U6 docs/names:** docstrings for public declarations (35 + 2 inductive);
+  rename the 5 underscore names (`Q_t`, `Q_s`, …); re-run `runLinter` to 0.
+- **U7 long tail:** `open Classical` (2), any residual lints; decide on
+  narrow `@[nolint]`/`set_option ... false` only where justified.
+- **U8 demos:** move `ExecDemo` (`#eval` leaf) into a `CslibTest`-style test
+  target (`testDriver`), out of the shipped library.
+- **U9 API/branding (needs maintainer discussion):** namespace/module move
+  `LeanNbadet.*` → `Cslib.*`, naming conventions (σ/thesis-specific API),
+  public surface decision (Set pipeline vs executable mirror), splitting
+  into reviewable PRs, and the contribution's README/porting notes.
+
+Estimates: U1–U7 ≈ 1–2 focused weeks (mostly scripted, low risk); U8 ≈ 1–2
+days; U9 ≈ 2–4 weeks including review latency.  The package is independent
+of M5; the mechanical phases run first so M5 does not accrete lint debt.
+
 - **M6 — heuristics.**  Instantiate the framework: rejecting-SCC buffer,
   accepting-SCC breakpoint construction, deterministic SCCs, then the
   language-inclusion pruning and smart successor selection

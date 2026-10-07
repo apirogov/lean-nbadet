@@ -2,6 +2,11 @@ name = "LeanNbadet"
 version = "0.1.0"
 defaultTargets = ["LeanNbadet"]
 
+# CSLib-standard strict linters; kept on so WP-UPSTREAM's count is visible
+# in the build log until the cleanup lands.
+[leanOptions]
+weak.linter.mathlibStandardSet = true
+
 [[lean_lib]]
 name = "LeanNbadet"
 # Build every module (the root cannot import the non-`module` demo leaf).
