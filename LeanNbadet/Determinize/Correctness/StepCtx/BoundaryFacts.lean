@@ -49,7 +49,6 @@ lemma merged_prelude_of_lt_k [Finite Q] {ps : PreSlice Q} {k K : ℕ}
     ∃ (l : ℕ) (hl : l < ps.length), σ.grp ⟨l, hl⟩ = (j' : ℕ) ∧
       ((ps[l]'hl).r < k) := by
   classical
-  haveI : Fintype Q := Fintype.ofFinite Q
   -- j' ≤ grpMax, so grp_surj gives a position in j''s group
   have hj'le : (j':ℕ) ≤ σ.grpMax := by
     have h1 := j'.isLt

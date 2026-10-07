@@ -266,7 +266,6 @@ theorem accepts_iff_leftPath [Finite Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) :
     ωAcceptor.Accepts nba w ↔ ∃ addr, leftPath nba w addr := by
   classical
-  haveI : Fintype Q := Fintype.ofFinite Q
   constructor
   · -- (⟹) accepting run ⇒ left-path
     rintro ⟨ss, hrun, hacc⟩

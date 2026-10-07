@@ -280,7 +280,6 @@ lemma merged_normalize_rank_ge_k [Finite Q] {ps : PreSlice Q} {k K : ℕ}
     k ≤ ((normalize (mergeSlice ps σ))[(j' : ℕ)]'
       (by rw [normalize_length, mergeSlice_length]; exact j'.isLt)).r := by
   classical
-  haveI : Fintype Q := Fintype.ofFinite Q
   -- (1) every v < k occurs as a merged rank: its pruned position l has
   -- rank v < k, so l's group is a singleton (C1) whose merged value is v.
   have hquietM : ∀ v : ℕ, v < k → v ∈ (mergeSlice ps σ).map (·.r) := by
@@ -319,7 +318,6 @@ lemma merged_normalize_rank_ge_k_of_group_ge [Finite Q] {ps : PreSlice Q} {k K :
     k ≤ ((normalize (mergeSlice ps σ))[σ.grp ⟨m, hm⟩]'(by
       rw [normalize_length, mergeSlice_length]; exact hG)).r := by
   classical
-  haveI : Fintype Q := Fintype.ofFinite Q
   have hmem : ∀ i : Fin ps.length, σ.grp i = σ.grp ⟨m, hm⟩ →
       k ≤ (ps[i]'i.isLt).r := by
     intro i hi

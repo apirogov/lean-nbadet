@@ -553,7 +553,7 @@ theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Finite Q]
     ∃ (S : Type u) (_ : Fintype S) (_ : Nonempty S) (B : DPA S Symbol),
       ωAcceptor.language B = ωAcceptor.language nba := by
   classical
-  haveI : Fintype Q := Fintype.ofFinite Q
+  have : Fintype Q := Fintype.ofFinite Q
   by_cases hne : nba.start.Nonempty
   · by_cases htot : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q'
     · obtain ⟨B, hB⟩ := exists_finite_dpa nba hne htot

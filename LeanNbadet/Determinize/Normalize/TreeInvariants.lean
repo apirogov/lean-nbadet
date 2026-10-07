@@ -1184,7 +1184,8 @@ lemma step_entry_rightChild {poolSize : ℕ}
 /-- **The rank of the step entry at an even index `j = 2m` is `poolSize + m`
     (the LC(m) entry's rank; M4.4c, was two inline window-bound dances in
     `step_profile_mono`).** -/
-lemma step_getElem_rank_leftChild {poolSize : ℕ}     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+lemma step_getElem_rank_leftChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 0)
     (hm : j / 2 < c.arity) :
     ((step nba c x)[j]'hj).r = poolSize + j / 2 := by
@@ -1202,7 +1203,8 @@ lemma step_getElem_rank_leftChild {poolSize : ℕ}     (nba : NA.Buchi Q Symbol)
 /-- **The rank of the step entry at an odd index `j = 2m+1` is `c.rank m`
     (the RC(m) entry's rank; M4.4c, was two inline window-bound dances in
     `step_profile_mono`).** -/
-lemma step_getElem_rank_rightChild {poolSize : ℕ}     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+lemma step_getElem_rank_rightChild {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (j : ℕ) (hj : j < (step nba c x).length) (hmod : j % 2 = 1)
     (hm : j / 2 < c.arity) :
     ((step nba c x)[j]'hj).r = (c.rank ⟨j / 2, hm⟩ : ℕ) := by
