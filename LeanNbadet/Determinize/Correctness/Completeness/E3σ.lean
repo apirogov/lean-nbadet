@@ -35,7 +35,8 @@ attribute [local instance] Classical.propDecidable
 
 /-- σ-general reachability of position-indexed run segments through the
     pipeline's macrostates (E3σ). -/
-inductive Reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
+inductive Reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t j₀ : ℕ)
     (P : (s : ℕ) → Fin (pipeSeqσ nba σs hne htotal w (t + s)).comp.arity → Prop) :
@@ -53,7 +54,8 @@ inductive Reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) 
       Reachσ nba σs hne htotal w t j₀ P (s + 1) j'
 
 /-- Bad-path prefixes: every position's dense rank is `< k`. -/
-abbrev BadReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
+abbrev BadReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (k t j₀ : ℕ) : ℕ → ℕ → Prop :=
   Reachσ nba σs hne htotal w t j₀
@@ -93,7 +95,8 @@ lemma BadReachσ.rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrat
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) {k t j₀ : ℕ} {s j : ℕ}
     (h : BadReachσ nba σs hne htotal w k t j₀ s j) :
-    ((pipeSeqσ nba σs hne htotal w (t + s)).comp.rank ⟨j, h.bound nba σs hne htotal w⟩ : ℕ) < k := by
+    ((pipeSeqσ nba σs hne htotal w (t + s)).comp.rank ⟨j, h.bound nba σs hne htotal w⟩ : ℕ) < k :=
+        by
   induction h with
   | zero hb hr => exact hr
   | step h hb hr hb' hr' hedge hnm ih => exact hr'
@@ -272,7 +275,8 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
   have hq_merged : q ∈ (mergedEntry
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).s :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩).s :=
     mem_mergedEntry_of_mem sp (hset_k q hqR)
   have hgK_lt : (sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩)
       < (msComponentTransition nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t)
@@ -284,9 +288,11 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
         hgK_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity) :=
     nextComp_sets_memσ nba σs _ (w t) hposN
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩
       hgK_lt hq_merged
-  have hj'_eq : j' = (⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
+  have hj'_eq : j' =
+      (⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
       hgK_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity) := by
     by_contra hne'
     exact (Set.disjoint_left.mp
@@ -301,12 +307,14 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
     prune_slice_rank_ne nba _ (w t)
   have h_all : ∀ v, v < k → ∃ (l : ℕ)
       (hl : l < (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice.length),
-      (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r = v :=
+      (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r = v
+          :=
     fun v hv => frozen_all_belowσ nba σs hne htotal w R ht hv
   have hgk_rank : (mergedEntry
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).r = k :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩).r = k :=
     mergedEntry_rank_eq_of_member sp hk_le
       ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩ hslot
   have hcount_eq : ((mergeSlice
@@ -319,7 +327,8 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
         hgK_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)) : ℕ) = k := by
     refine (nextComp_rank_eqσ nba σs ((pipeSeqσ nba σs hne htotal w t).comp) (w t) hposN
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩
       hgK_lt).trans ?_
     rw [List.get_eq_getElem]
     rw [normalize_dense_rank_eq_count (mergeSlice
@@ -329,7 +338,8 @@ lemma k_lineage_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrateg
         exact Nat.lt_succ_of_le (sp.grp_le_grpMax _))]
     rw [mergeSlice_getElem
       (j := ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩)
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩)
       (hj := _), hgk_rank]
     exact hcount_eq
   rw [hj'_eq]
@@ -402,7 +412,8 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
       have hb2 : p (s + 1 + 1) < (pipeSeqσ nba σs hne htotal w ((t + 1) + (s + 1))).comp.arity := by
         rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
         exact hp (s + 1 + 1)
-      exact dagEdge_reindexσ nba σs hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hedge (s + 1))
+      exact dagEdge_reindexσ nba σs hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2
+          (hedge (s + 1))
     · intro s
       have h1 : t + (s + 1) = (t + 1) + s := by omega
       have hb1 : p (s + 1) < (pipeSeqσ nba σs hne htotal w ((t + 1) + s)).comp.arity := by
@@ -410,7 +421,8 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
       have hb2 : p (s + 1 + 1) < (pipeSeqσ nba σs hne htotal w ((t + 1) + (s + 1))).comp.arity := by
         rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
         exact hp (s + 1 + 1)
-      exact not_dagMarked_reindexσ nba σs hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hnm (s + 1))
+      exact not_dagMarked_reindexσ nba σs hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2
+          (hnm (s + 1))
   have hl_r : l < (rankIdxσ nba σs hne htotal w k t hi1 (R.hlt t ht) : Fin _) :=
     goodLeft_ltσ nba σs hne htotal w k t hi1 (R.hlt t ht) hl
   have hl_lt : l < (pipeSeqσ nba σs hne htotal w t).comp.arity := by
@@ -468,10 +480,12 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
     rw [step_length]
     have := (rankIdxσ nba σs hne htotal w k t hi1 (R.hlt t ht)).isLt
     omega
-  have hqE_l : q_l ∈ ((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s := by
+  have hqE_l : q_l ∈ ((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s :=
+      by
     rw [step_entry_rightChild nba _ (w t) ⟨l, hl_lt⟩ hpEl]
     exact hq_l_rc
-  have hne_l : ((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s.Nonempty :=
+  have hne_l : ((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))[2 * l + 1]'hpEl).s.Nonempty
+      :=
     ⟨q_l, hqE_l⟩
   -- p 1 is the group of the (2l+1)-survivor
   obtain ⟨u_l, hu_l, hcount_l, hp1_eq⟩ :=
@@ -501,7 +515,8 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
         (R.hlt (t + 1) (by omega)) = some l' := by
       cases hgl : goodLeftσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) with
       | none =>
-        rw [goodLeft_none_iffσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))] at hgl
+        rw [goodLeft_none_iffσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))]
+            at hgl
         exact absurd hp1_cand (by rw [hgl]; simp)
       | some l' => exact ⟨l', rfl⟩
     have hp1_le_l' := goodLeft_mem_boundsσ nba σs hne htotal w k (t + 1) (by omega)
@@ -564,7 +579,8 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
 /-- Unrestricted reachability of position-indexed run segments: the `Reachσ`
     relation of E3σ with every step allowed (the "any prefix" companion of
     `BadReachσ`). -/
-abbrev UReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
+abbrev UReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t j₀ : ℕ) : ℕ → ℕ → Prop :=
   Reachσ nba σs hne htotal w t j₀ (fun _ _ => True)
@@ -589,7 +605,8 @@ lemma UReachσ.start [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy 
   | zero hb _ => rfl
 
 /-- A finite unmarked run-DAG path of length `S` from level `i`. -/
-def UnmarkedRunσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
+def UnmarkedRunσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (i S : ℕ) (p : ℕ → ℕ) : Prop :=
   ∃ (hp : ∀ r ≤ S, p r < (pipeSeqσ nba σs hne htotal w (i + r)).comp.arity),
@@ -987,10 +1004,12 @@ lemma ckTimes_succσ (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
             (ckTimes_one_leσ nba σs hne htotal w R i hi hi1 j) := rfl
 
 lemma ckTimes_monoσ (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
-    ckTimesσ nba σs hne htotal w R i hi hi1 j < ckTimesσ nba σs hne htotal w R i hi hi1 (j + 1) := by
+    ckTimesσ nba σs hne htotal w R i hi hi1 j < ckTimesσ nba σs hne htotal w R i hi hi1 (j + 1) :=
+        by
   rw [ckTimes_succσ]
   have := ckLen_posσ nba σs hne htotal w R (ckTimesσ nba σs hne htotal w R i hi hi1 j)
-    (ckTimes_geσ nba σs hne htotal w R i hi hi1 j) (ckTimes_one_leσ nba σs hne htotal w R i hi hi1 j)
+    (ckTimes_geσ nba σs hne htotal w R i hi hi1 j)
+        (ckTimes_one_leσ nba σs hne htotal w R i hi hi1 j)
   omega
 
 lemma ckTimes_le_addσ (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
@@ -1000,7 +1019,8 @@ lemma ckTimes_le_addσ (i : ℕ) (hi : i₀ ≤ i) (hi1 : 1 ≤ i) (j : ℕ) :
   | succ j ih =>
     rw [ckTimes_succσ]
     have := ckLen_posσ nba σs hne htotal w R (ckTimesσ nba σs hne htotal w R i hi hi1 j)
-      (ckTimes_geσ nba σs hne htotal w R i hi hi1 j) (ckTimes_one_leσ nba σs hne htotal w R i hi hi1 j)
+      (ckTimes_geσ nba σs hne htotal w R i hi hi1 j)
+          (ckTimes_one_leσ nba σs hne htotal w R i hi hi1 j)
     omega
 
 end Ck
@@ -1022,7 +1042,8 @@ theorem exists_accepting_runσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : Merg
   have hts_le : ∀ j, j ≤ ts j := fun j => ckTimes_le_addσ nba σs hne htotal w R i₀ le_rfl R.hi₀ j
   -- the checkpoint levels (level 0 = start, level j+1 = good(ts j))
   let G : ℕ → Set Q := fun j => if j = 0 then nba.start
-    else goodSetσ nba σs hne htotal w k (ts (j - 1)) (hts_one (j - 1)) (R.hlt (ts (j - 1)) (hts_ge (j - 1)))
+    else goodSetσ nba σs hne htotal w k (ts (j - 1)) (hts_one (j - 1))
+        (R.hlt (ts (j - 1)) (hts_ge (j - 1)))
   -- the checkpoint relation
   let RR : ℕ → Q → Q → Prop := fun j p q => if j = 0
     then RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start

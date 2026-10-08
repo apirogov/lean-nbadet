@@ -44,3 +44,19 @@ modules and wastes 30+ minutes of rebuild time. If a build hangs or fails:
 - Do NOT clean the cache
 
 Only a human may decide to run `lake clean` (e.g., for actual cache corruption).
+
+## MANDATORY: Pinned quality standard (CSLib-contribution track)
+
+Every change must keep the full build at **0 errors and 0 warnings** under the
+strict CSLib lints (`weak.linter.mathlibStandardSet = true` in
+`lakefile.toml`), at **0 sorries**, and `lake exe runLinter LeanNbadet` must
+report **0 findings**.  Run `scripts/check-quality.sh` before committing; the
+pre-commit hook enforces it for `.lean` changes.
+
+Do NOT disable linters, add `allowNonModules`, or attach `@[nolint]`/options
+without a documented reason (commit message; deviations in `DEVIATIONS.md`).
+
+Conventions to follow in all new/edited code: `module` files with
+`public import` and `@[expose] public section`; lines ≤ 100 characters;
+camelCase declaration names (no underscores); docstrings on public
+declarations; copyright headers.  See `PLAN.md` WP-UPSTREAM.

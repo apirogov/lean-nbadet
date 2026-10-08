@@ -431,10 +431,13 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
           exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
             (fun x hx => List.mem_cons_of_mem _ (hacc x hx)) hr'
         | some hh =>
-          exact ih (some e) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+          exact ih (some e) []
+              { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat :=
+              e.r :: ac.imgAlphaHat }
             (fun x hx => List.mem_cons_of_mem _ (hacc x hx)) hr'
       · rw [ite_eq_right hne] at hr' ⊢
-        exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        exact ih held (e.r :: tr)
+            { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
           (fun x hx => by
             rcases List.mem_cons.mp hx with rfl | hx'
             · exact List.mem_cons_self

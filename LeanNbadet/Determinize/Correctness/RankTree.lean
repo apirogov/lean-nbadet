@@ -533,7 +533,8 @@ lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize
                         have := ih q y hyt
                         have hpq : c.rank q < c.rank k := parent_rank_lt c hp
                         omega
-                    · simp only [hkq, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hy; rw [hy]
+                    · simp only [hkq, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hy;
+                        rw [hy]
               exact hle fuel p
             have := h_bound y hy
             omega
@@ -857,7 +858,8 @@ lemma rankProfile_prefix_of_interval {poolSize : ℕ} (c : Component Q poolSize)
     · -- Case 2: r < p, apply IH
       have hrp_lt : (r : ℕ) < (p : ℕ) := by omega
       have hd'' : (p : ℕ) - (r : ℕ) - 1 < d' := by omega
-      obtain ⟨suffix_r, hne_r, hrp_r⟩ := hd' ((p : ℕ) - (r : ℕ) - 1) hd'' r (by omega) hrp_lt (by rfl)
+      obtain ⟨suffix_r, hne_r, hrp_r⟩ :=
+          hd' ((p : ℕ) - (r : ℕ) - 1) hd'' r (by omega) hrp_lt (by rfl)
       -- rankProfile c w = rankProfile c r ++ [rank w] = (rankProfile c p ++ suffix_r) ++ [rank w]
       --                  = rankProfile c p ++ (suffix_r ++ [rank w])
       refine ⟨suffix_r ++ [(c.rank w : ℕ)], ?_, ?_⟩

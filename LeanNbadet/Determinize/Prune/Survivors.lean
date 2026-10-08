@@ -423,8 +423,10 @@ lemma prune_slice_pairwise_disjoint (ps : PreSlice Q)
             exact ih (some e) []
               { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
               hps_tl hacc
-              (fun h heq a ha => by injection heq with heq; subst heq; exact hps_acc e (by simp) a ha)
-              (fun e' he' h heq => by injection heq with heq; subst heq; exact Disjoint.symm (hps_hd e' he'))
+              (fun h heq a ha => by
+                injection heq with heq; subst heq; exact hps_acc e (by simp) a ha)
+              (fun e' he' h heq => by
+                injection heq with heq; subst heq; exact Disjoint.symm (hps_hd e' he'))
               (fun e' he' a ha => hps_acc e' (List.mem_cons_of_mem _ he') a ha)
           | some h =>
             simp only [pruneWalk, he]

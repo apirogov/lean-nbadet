@@ -520,7 +520,8 @@ lemma pruneWalk_leading_rank_not_mem (front back : PreSlice Q)
         fun x hx => hf x (List.mem_cons_of_mem _ hx)
       have hf0 : ¬ f.s.Nonempty := hf f List.mem_cons_self
       simp only [List.cons_append, pruneWalk, ite_eq_right hf0]
-      rw [ih (f.r :: tr0) { ac0 with ranksAtEmpty := f.r :: ac0.ranksAtEmpty, imgAlphaHat := f.r :: ac0.imgAlphaHat } hf']
+      rw [ih (f.r :: tr0) { ac0 with ranksAtEmpty := f.r :: ac0.ranksAtEmpty, imgAlphaHat := f.r ::
+          ac0.imgAlphaHat } hf']
       simp only [List.map_cons, List.reverse_cons, List.cons_append, List.nil_append,
         List.append_assoc]
       rfl

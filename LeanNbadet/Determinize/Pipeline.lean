@@ -145,7 +145,8 @@ lemma List.minD_cons_neq_mem {r d x : ℕ} (xs : List ℕ)
       simp only [hxy]
       by_cases heq : List.minD d (y :: ys) = y
       · change List.foldl (fun a b => if a ≤ b then a else b) y ys ∈ y :: ys
-        rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from rfl, heq]
+        rw [show List.foldl (fun a b => if a ≤ b then a else b) y ys = List.minD d (y :: ys) from
+            rfl, heq]
         exact List.mem_cons_self
       · -- Use ih with x := y: if minD d (y :: ys) ≠ y, then minD d (y :: ys) ∈ ys
         -- But ih has type: minD d (x :: ys) ≠ x → minD d (x :: ys) ∈ ys
@@ -339,7 +340,8 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   · exact Disjoint.symm (reducedSucc_disjoint nba c j i x hij.symm)
   -- `reducedSucc(S_i) ⊆ setImage(S_i)`, and `setImage(S_i) ⊆ setImage(leftUnion j)`.
   -- `reducedSucc(S_j) = setImage(S_j) \ setImage(leftUnion j)`.
-  -- So `reducedSucc(S_i) ∩ reducedSucc(S_j) ⊆ setImage(S_i) ∩ (setImage(S_j) \ setImage(leftUnion j)) = ∅`.
+  -- So `reducedSucc(S_i) ∩ reducedSucc(S_j) ⊆ setImage(S_i) ∩ (setImage(S_j) \ setImage(leftUnion
+  -- j)) = ∅`.
   have h_Si_left : c.sets i ⊆ leftUnion c j := by
     intro q hq
     simp only [leftUnion, Set.mem_iUnion]
@@ -606,7 +608,9 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
     have hes : ∀ e' ∈ es, ¬ e'.s.Nonempty :=
       fun x hx => h_empty x (List.mem_cons_of_mem _ hx)
     simp only [List.cons_append, pruneWalk, ite_eq_right he0]
-    set acc' := { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty, imgAlphaHat := e.r :: acc.imgAlphaHat } with hacc'
+    set acc' :=
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty, imgAlphaHat := e.r :: acc.imgAlphaHat }
+            with hacc'
     rw [ih (e.r :: tr) acc' hes]
     simp only [hacc', List.map_cons, List.reverse_cons, List.cons_append,
       List.nil_append, List.append_assoc]
@@ -740,11 +744,15 @@ lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
       cases held with
       | none => exact ih (some e) [] { ac with imgAlphaHat := e.r :: ac.imgAlphaHat }
       | some h =>
-        have h1 := ih (some e) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r :: ac.imgAlphaHat }
+        have h1 :=
+            ih (some e) []
+                { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := e.r
+                :: ac.imgAlphaHat }
         intro x hx
         exact h1 (List.mem_cons_of_mem _ hx)
     · rw [ite_eq_right he]
-      exact ih held (e.r :: tr) { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
+      exact ih held (e.r :: tr)
+          { ac with ranksAtEmpty := e.r :: ac.ranksAtEmpty, imgAlphaHat := e.r :: ac.imgAlphaHat }
 
 /-- `domRank` is the minimum of `pruneA` (with the empty default). -/
 lemma prune_domRank' (ps : PreSlice Q) [Fintype Q]

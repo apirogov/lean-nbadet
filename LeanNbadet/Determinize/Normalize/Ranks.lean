@@ -350,7 +350,8 @@ private lemma filter_lt_add_filter_eq_le_of_lt (l : List (PreEntry Q)) (rj rk : 
         have h4 : (hd :: tl).filter (fun e => e.r = rj) = tl.filter (fun e => e.r = rj) := by
           simp [  h2]
         by_cases h5 : hd.r < rk
-        · have h6 : (hd :: tl).filter (fun e => e.r < rk) = hd :: tl.filter (fun e => e.r < rk) := by
+        · have h6 : (hd :: tl).filter (fun e => e.r < rk) = hd :: tl.filter (fun e => e.r < rk) :=
+            by
             simp [  h5]
           rw [h3, h4, h6, List.length_cons]; omega
         · have h6 : (hd :: tl).filter (fun e => e.r < rk) = tl.filter (fun e => e.r < rk) := by

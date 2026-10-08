@@ -57,18 +57,22 @@ lemma arity_succ_gt_of [Fintype Q] (nba : NA.Buchi Q Symbol)
       (fun e : PreEntry Q => e.r < k)).length := by
     simpa only [pipeSeq] using hfrozen
   -- k ∈ img(α̂) (the rank-k right child is a step entry)
-  obtain ⟨j, hj⟩ := macroStateSeqσ_rank_density nba (identityMergeStrategy Q) (initialMacroState nba hne)
+  obtain ⟨j, hj⟩ :=
+      macroStateSeqσ_rank_density nba (identityMergeStrategy Q) (initialMacroState nba hne)
     w (htrans_of_total nba htotal w) i hi1 k hk_lt
   have hk_hat : k ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
       none [] ⟨[], [], []⟩).imgAlphaHat := by
     have hentry := rightChild_rank_is_original nba ((pipeSeq nba hne htotal w i).comp) j (w i)
-    have hmem := imgAlphaHat_mem_of_mem (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) _ hentry
+    have hmem :=
+        imgAlphaHat_mem_of_mem (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) _ hentry
     rw [show ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) = k from hj] at hmem
     exact hmem
   -- k survives (not red)
-  have hk_slice : k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.map (·.r) := by
+  have hk_slice : k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.map (·.r)
+      := by
     by_contra hcon
-    exact hk_nred ((red_iff (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) k).mpr ⟨hk_hat, hcon⟩)
+    exact hk_nred
+        ((red_iff (step nba ((pipeSeq nba hne htotal w i).comp) (w i)) k).mpr ⟨hk_hat, hcon⟩)
   -- the filter is strictly shorter (the rank-k entry is dropped)
   have hfilter_lt : ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.filter
       (fun e : PreEntry Q => e.r < k)).length
@@ -218,13 +222,16 @@ lemma arity_succ_gt_ofσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrat
   have hk_hat : k ∈ (pruneWalk (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i))
       none [] ⟨[], [], []⟩).imgAlphaHat := by
     have hentry := rightChild_rank_is_original nba ((pipeSeqσ nba σs hne htotal w i).comp) j (w i)
-    have hmem := imgAlphaHat_mem_of_mem (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i)) _ hentry
+    have hmem :=
+        imgAlphaHat_mem_of_mem (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i)) _ hentry
     rw [show ((pipeSeqσ nba σs hne htotal w i).comp.rank j : ℕ) = k from hj] at hmem
     exact hmem
   -- k survives (not red)
-  have hk_slice : k ∈ (prune (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i))).slice.map (·.r) := by
+  have hk_slice : k ∈ (prune (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i))).slice.map
+      (·.r) := by
     by_contra hcon
-    exact hk_nred ((red_iff (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i)) k).mpr ⟨hk_hat, hcon⟩)
+    exact hk_nred
+        ((red_iff (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i)) k).mpr ⟨hk_hat, hcon⟩)
   -- the filter is strictly shorter (the rank-k entry is dropped)
   have hfilter_lt : ((prune (step nba ((pipeSeqσ nba σs hne htotal w i).comp) (w i))).slice.filter
       (fun e : PreEntry Q => e.r < k)).length

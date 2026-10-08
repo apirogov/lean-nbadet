@@ -91,7 +91,8 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
           (List.take_append_drop (jstar - (i₀+1)) (ps.drop (i₀+1))).symm
       _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ ps.drop jstar := by
             rw [List.drop_drop, show (i₀+1) + (jstar - (i₀+1)) = jstar from by omega]
-      _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) := by
+      _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) :=
+          by
             rw [h4]
       _ = (ps.drop (i₀+1)).take (jstar - (i₀+1)) ++ [ps[jstar]'hjstar_len] ++ ps.drop (jstar+1) :=
             (List.append_assoc _ _ _).symm
@@ -132,9 +133,12 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
     conv_lhs => rw [hsplit2, List.append_assoc]
     exact hwalk2
   rw [List.cons_append] at hwalk2
-  have hstep3 : pruneWalk ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) (some (ps[i₀]'hi₀)) T' acc₁' =
+  have hstep3 : pruneWalk ([ps[jstar]'hjstar_len] ++ ps.drop (jstar+1)) (some (ps[i₀]'hi₀)) T' acc₁'
+      =
       pruneWalk (ps.drop (jstar+1)) (some (ps[jstar]'hjstar_len)) []
-        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :=
+        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r
+            :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat}
+            :=
     pruneWalk_cons_held_eq (f := ps[jstar]'hjstar_len) (rest := ps.drop (jstar+1))
       (h := ps[i₀]'hi₀) T' acc₁' hne_jstar
   -- the emitted entry's rank ≥ B
@@ -172,12 +176,20 @@ lemma prune_slice_rank_ge_between (ps : PreSlice Q)
   -- the emitted entry lives in the final pruned slice, at slot m
   have hout : pruneWalk ps none [] ⟨[], [], []⟩ =
       pruneWalk (ps.drop (jstar+1)) (some (ps[jstar]'hjstar_len)) []
-        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :=
+        {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r
+            :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat}
+            :=
     hwalk1'.trans (hwalk2'.trans hstep3)
-  set acc'' := {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} with hacc''
+  set acc'' :=
+      {acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r
+          :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat}
+          with hacc''
   let hE : PreEntry Q := PreEntry.mk (ps[i₀]'hi₀).s
       (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T'))
-  have hE_mem_acc : hE ∈ ({acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} : PruneWalkResult Q).sliceRev := by
+  have hE_mem_acc : hE ∈
+      ({acc₁' with sliceRev := PreEntry.mk (ps[i₀]'hi₀).s (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r
+      :: T')) :: acc₁'.sliceRev, imgAlphaHat := (ps[jstar]'hjstar_len).r :: acc₁'.imgAlphaHat} :
+      PruneWalkResult Q).sliceRev := by
     change hE ∈ PreEntry.mk (ps[i₀]'hi₀).s
         (List.minD (ps[i₀]'hi₀).r ((ps[i₀]'hi₀).r :: T')) :: acc₁'.sliceRev
     exact List.mem_cons_self
@@ -240,7 +252,8 @@ lemma filter_getElem?_of_nonempty (l : PreSlice Q)
   have h_sing : [l[i]'hi].filter (·.s.Nonempty) = [l[i]'hi] := by
     simp only [List.filter_cons, List.filter_nil, ite_eq_left hne']
   have h_filter : l.filter (·.s.Nonempty)
-      = (l.take i).filter (·.s.Nonempty) ++ [l[i]'hi] ++ (l.drop (i + 1)).filter (·.s.Nonempty) := by
+      = (l.take i).filter (·.s.Nonempty) ++ [l[i]'hi] ++ (l.drop (i + 1)).filter (·.s.Nonempty) :=
+          by
     conv_lhs => rw [h_decomp]
     rw [List.filter_append, List.filter_append, h_sing]
   rw [h_filter, List.append_assoc, List.getElem?_append]
@@ -270,7 +283,8 @@ lemma filter_nonempty_position_lt (l : PreSlice Q)
       = ((l.take i).filter (·.s.Nonempty)).length + 1 := by
     rw [h_take, List.filter_append, h_sing, List.length_append]
     simp
-  have h2 : List.Sublist ((l.take (i + 1)).filter (·.s.Nonempty)) ((l.take j).filter (·.s.Nonempty)) := by
+  have h2 : List.Sublist ((l.take (i + 1)).filter (·.s.Nonempty)) ((l.take j).filter (·.s.Nonempty))
+      := by
     have hsub : List.Sublist (l.take (i + 1)) (l.take j) := by
       have htk : l.take (i + 1) = (l.take j).take (i + 1) := by
         rw [List.take_take]

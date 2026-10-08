@@ -177,7 +177,8 @@ lemma profileLT_append_left {a b suffix : List ℕ} (h : profileLT a b) :
         rw [h1]
       have htake_b :
           b.take (min (a ++ suffix).length b.length) =
-          b.take a.length ++ (b.drop a.length).take (min (a ++ suffix).length b.length - a.length) := by
+          b.take a.length ++ (b.drop a.length).take (min (a ++ suffix).length b.length - a.length)
+              := by
         have h1 : (b.take a.length).length = a.length := by
           simp [List.length_take, min_eq_left hle]
         have h2 : (b.take a.length).take (min (a ++ suffix).length b.length) = b.take a.length :=
@@ -278,13 +279,16 @@ lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT 
       rw [hm] at hca
       have hn_lt_ac : ¬(a.take (min a.length c.length) < c.take (min a.length c.length)) :=
         fun h => hac (Or.inl h)
-      have hn_ext_ac : a.take (min a.length c.length) = c.take (min a.length c.length) → ¬(a.length > c.length) :=
+      have hn_ext_ac : a.take (min a.length c.length) = c.take (min a.length c.length) →
+          ¬(a.length > c.length) :=
         fun heq h => hac (Or.inr ⟨heq, h⟩)
       have hn_lt_ca : ¬(c.take (min a.length c.length) < a.take (min a.length c.length)) :=
         fun h => hca (Or.inl h)
-      have hn_ext_ca : c.take (min a.length c.length) = a.take (min a.length c.length) → ¬(c.length > a.length) :=
+      have hn_ext_ca : c.take (min a.length c.length) = a.take (min a.length c.length) →
+          ¬(c.length > a.length) :=
         fun heq h => hca (Or.inr ⟨heq, h⟩)
-      rcases lt_trichotomy (a.take (min a.length c.length)) (c.take (min a.length c.length)) with hlt | heq | hgt
+      rcases lt_trichotomy (a.take (min a.length c.length)) (c.take (min a.length c.length)) with
+          hlt | heq | hgt
       · exact hn_lt_ac hlt
       · have h_not_gt : ¬(a.length > c.length) := hn_ext_ac heq
         have h_not_gt2 : ¬(c.length > a.length) := hn_ext_ca heq.symm
@@ -386,11 +390,13 @@ lemma kcut_append_eq_of_boundary (k : ℕ) (b suffix : List ℕ)
       (match b.dropWhile (kp k) with | [] => ([] : List ℕ) | h :: _ => [h])
   rw [List.takeWhile_append, ite_eq_right h_tw_b_len]
   rw [List.dropWhile_append, ite_eq_right h_dw_b_nonempty]
-  -- Goal: takeWhile p b ++ (match dropWhile p b ++ suffix ...) = takeWhile p b ++ (match dropWhile p b ...)
+  -- Goal: takeWhile p b ++ (match dropWhile p b ++ suffix ...)
+  -- = takeWhile p b ++ (match dropWhile p b ...)
   -- Both extract the head of dropWhile p b
   rcases h_dw : b.dropWhile (kp k) with _ | ⟨hd, tl⟩
   · exfalso; apply h_dw_b_nonempty; rw [h_dw]; rfl
-  · -- h_dw : b.dropWhile (kp k) = hd :: tl. Match RHS: [hd]. Match LHS: [(hd :: tl) ++ suffix head] = [hd].
+  · -- h_dw : b.dropWhile (kp k) = hd :: tl. Match RHS: [hd].
+    -- Match LHS: [(hd :: tl) ++ suffix head] = [hd].
     rw [List.cons_append]
 
 /-- Helper: if all elements of `b` are `< k` and `suffix ≠ []`, then there exists

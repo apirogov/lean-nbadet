@@ -40,11 +40,13 @@ position `p` → `p-1`, rank `r` → `r-1`. Smaller rank = higher in tree = olde
 | Lean item | Thesis |
 |---|---|
 | `Component` | a ranked slice `(α, t)` (det:194–211), generalized in opt:160–168 |
-| `MComponent` | a component `(αᵢ, tᵢ)` of a modular macrostate (opt:160–168); empty sets and empty tuples allowed (opt:167–168) |
+| `MComponent` | a component `(αᵢ, tᵢ)` of a modular macrostate (opt:160–168); empty sets and empty
+tuples allowed (opt:167–168) |
 | `ModularSetup` | the tuple count `m` and the assignment `prt : [1..m] ↪ P` (opt:146–158) |
 | `MacroState σ` | a macrostate `((αᵢ,tᵢ)_{i=1}^m, B)` (opt:160–166) |
 | `StepState` | the intermediate state after `step`, before `relocate` (opt:216–221) |
-| `Relocate.U/W0/Wi/Wall/Bcircle/Scircle/Snew` | the placement sets `U`, `W₀`, `Wᵢ`, `B̊`, `S̃ᵢⱼ` and the new set `S_new` (opt:222–234) |
+| `Relocate.U/W0/Wi/Wall/Bcircle/Scircle/Snew` | the placement sets `U`, `W₀`, `Wᵢ`, `B̊`, `S̃ᵢⱼ`
+and the new set `S_new` (opt:222–234) |
 | `StepState.relocatedComp` | the relocated tuple `t̊ᵢ` (opt:227–234) |
 | `MacroState.relocate` | the `relocate` operation `s ↦ s̊` (opt:218–234) |
 
@@ -653,7 +655,9 @@ lemma mem_relocatedComp_Qt {i : Fin σ.m} {q : Q} :
   · rintro ⟨j, hj⟩
     cases j using Fin.lastCases with
     | last => exact Or.inr (by simpa only [relocatedComp, relocatedSets_last] using hj)
-    | cast j' => exact Or.inl (Set.mem_iUnion.mpr ⟨j', by simpa only [relocatedComp, relocatedSets_castSucc] using hj⟩)
+    | cast j' =>
+      exact Or.inl (Set.mem_iUnion.mpr
+        ⟨j', by simpa only [relocatedComp, relocatedSets_castSucc] using hj⟩)
   · rintro (h | hnew)
     · rcases Set.mem_iUnion.mp h with ⟨j', hj⟩
       exact ⟨Fin.castSucc j', by simpa only [relocatedComp, relocatedSets_castSucc] using hj⟩

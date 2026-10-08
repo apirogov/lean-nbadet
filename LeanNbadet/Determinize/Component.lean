@@ -156,7 +156,8 @@ lemma arity_le_card [Fintype Q] : c.arity ≤ Fintype.card Q := by
     exact absurd h_inter (by
       have : c.sets i ∩ c.sets j = ∅ := Set.disjoint_iff_inter_eq_empty.mp hdisj
       rw [this]; simp)
-  have hle := @Fintype.card_le_of_injective (Fin c.arity) Q (Fin.fintype c.arity) inferInstance f hf_inj
+  have hle :=
+      @Fintype.card_le_of_injective (Fin c.arity) Q (Fin.fintype c.arity) inferInstance f hf_inj
   have : Fintype.card (Fin c.arity) = c.arity := Fintype.card_fin c.arity
   omega
 

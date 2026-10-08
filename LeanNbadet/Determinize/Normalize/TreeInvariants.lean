@@ -345,7 +345,11 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
       obtain ⟨e', he'mem, he's, he'r⟩ :=
         pruneWalk_held_survives_rank_le_trailing rest h
           ((empties.map (·.r)).reverse ++ [])
-          { { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } with ranksAtEmpty := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).imgAlphaHat }
+          { { acc with imgAlphaHat := h.r :: acc.imgAlphaHat } with ranksAtEmpty :=
+              (empties.map (·.r)).reverse ++
+              ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).ranksAtEmpty, imgAlphaHat :=
+              (empties.map (·.r)).reverse ++
+              ({ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }).imgAlphaHat }
           hne r₀ hmem_r0
       exact ⟨e', he'mem, he's, he'r⟩
     | some g =>
@@ -367,7 +371,8 @@ lemma pruneWalk_survivor_before_empties_gen (l₁ : PreSlice Q) (h : PreEntry Q)
       obtain ⟨e', he'mem, he's, he'r⟩ :=
         pruneWalk_held_survives_rank_le_trailing rest h
           ((empties.map (·.r)).reverse ++ [])
-          { accg with ranksAtEmpty := (empties.map (·.r)).reverse ++ accg.ranksAtEmpty, imgAlphaHat := (empties.map (·.r)).reverse ++ accg.imgAlphaHat }
+          { accg with ranksAtEmpty := (empties.map (·.r)).reverse ++ accg.ranksAtEmpty, imgAlphaHat
+              := (empties.map (·.r)).reverse ++ accg.imgAlphaHat }
           hne r₀ hmem_r0
       exact ⟨e', he'mem, he's, he'r⟩
   | cons hd tl ih =>
@@ -469,17 +474,22 @@ lemma prune_survivor_le_of_empty_between (L : PreSlice Q) (p j : ℕ)
     rw [List.drop_drop, hd_drop']
   have h4 : L.drop j = (L[j]'hj) :: L.drop (j + 1) :=
     List.drop_eq_getElem_cons hj
-  have hL : L = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++ L.drop (j + 1) := by
+  have hL : L = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++
+      L.drop (j + 1) := by
     calc L = L.take p ++ L.drop p := (List.take_append_drop p L).symm
     _ = L.take p ++ ((L[p]'hp) :: L.drop (p + 1)) := by rw [h2]
     _ = L.take p ++ ((L[p]'hp) :: ((L.drop (p + 1)).take (j - p - 1) ++ L.drop j)) := by rw [h3]
-    _ = L.take p ++ ((L[p]'hp) :: ((L.drop (p + 1)).take (j - p - 1) ++ ((L[j]'hj) :: L.drop (j + 1)))) := by rw [h4]
-    _ = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++ L.drop (j + 1) := by
+    _ = L.take p ++
+        ((L[p]'hp) :: ((L.drop (p + 1)).take (j - p - 1) ++ ((L[j]'hj) :: L.drop (j + 1)))) := by
+        rw [h4]
+    _ = (L.take p ++ (L[p]'hp :: ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]))) ++ L.drop
+        (j + 1) := by
           rw [List.append_assoc, List.cons_append, List.append_assoc, List.singleton_append]
   -- apply the general absorber
   obtain ⟨s, hs_mem, hs_set, hs_r⟩ :=
     pruneWalk_survivor_before_empties_gen (L.take p) (L[p]'hp)
-      ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]) (L.drop (j + 1)) none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+      ((L.drop (p + 1)).take (j - p - 1) ++ [L[j]'hj]) (L.drop (j + 1)) none []
+          (⟨[], [], []⟩ : PruneWalkResult Q)
       h_star (L[j]'hj).r
       (by
         intro e he
@@ -976,7 +986,8 @@ lemma flatMap_range_two_getElem?_snd {β : Type*} (f : ℕ → List β) (N m : �
     exact h
   have h2 : List.range (m + 1) = List.range m ++ [m] := List.range_succ
   rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap f)[2*m+1]?
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap
+      f)[2*m+1]?
       = ((List.range m).flatMap f ++ f m)[2*m+1]? :=
         List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
     _ = (f m)[2*m+1 - ((List.range m).flatMap f).length]? :=
@@ -996,7 +1007,8 @@ lemma flatMap_range_two_getElem?_fst {β : Type*} (f : ℕ → List β) (N m : �
     exact h
   have h2 : List.range (m + 1) = List.range m ++ [m] := List.range_succ
   rw [h1, h2, List.flatMap_append, List.flatMap_append, List.flatMap_singleton]
-  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap f)[2*m]?
+  calc (((List.range m).flatMap f ++ f m) ++ ((List.range (N-(m + 1))).map (m+1 + ·)).flatMap
+      f)[2*m]?
       = ((List.range m).flatMap f ++ f m)[2*m]? :=
         List.getElem?_append_left (by rw [List.length_append, hlm, hlen m hm]; omega)
     _ = (f m)[2*m - ((List.range m).flatMap f).length]? :=
@@ -1131,7 +1143,8 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
   rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.2]
   change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
-      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] :
+          PreSlice Q)
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
   rw [dite_eq_left m.2]; rfl
 
@@ -1153,7 +1166,8 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
   rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.2]
   change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
-      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
+      ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] :
+          PreSlice Q)
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
   rw [dite_eq_left m.2]; rfl
 

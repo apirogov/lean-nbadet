@@ -288,11 +288,17 @@ lemma imgAlphaHat_subset_pruneWalk (l : PreSlice Q)
         intro x hx
         exact this (List.mem_cons_of_mem _ hx)
       | some h =>
-        have := ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        have :=
+            ih (some hd) []
+                { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat :=
+                hd.r :: ac.imgAlphaHat }
         intro x hx
         exact this (List.mem_cons_of_mem _ hx)
     · rw [ite_eq_right hhd]
-      have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      have :=
+          ih held (hd.r :: tr)
+              { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r ::
+              ac.imgAlphaHat }
       intro x hx
       exact this (List.mem_cons_of_mem _ hx)
 
@@ -309,9 +315,15 @@ lemma ranksAtEmpty_subset_pruneWalk (l : PreSlice Q)
     · rw [ite_eq_left hhd]
       cases held with
       | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat }
-      | some h => exact ih (some hd) [] { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      | some h =>
+        exact ih (some hd) []
+          { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                     imgAlphaHat := hd.r :: ac.imgAlphaHat }
     · rw [ite_eq_right hhd]
-      have := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+      have :=
+          ih held (hd.r :: tr)
+              { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r ::
+              ac.imgAlphaHat }
       intro x hx
       exact this (List.mem_cons_of_mem _ hx)
 
@@ -342,9 +354,14 @@ lemma imgAlphaHat_mem_of_mem (ps : PreSlice Q)
         · rw [ite_eq_left hhd]
           cases held with
           | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
-          | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          | some hh =>
+            exact ih (some hd) []
+              { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev,
+                         imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
         · rw [ite_eq_right hhd]
-          exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          exact ih held (hd.r :: tr)
+              { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r ::
+              ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
 
 
@@ -381,7 +398,10 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
           · obtain ⟨e, hem, hrr⟩ := hex
             exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
         | some hh =>
-          have h' := ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+          have h' :=
+              ih (some hd) []
+                  { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat
+                  := hd.r :: ac.imgAlphaHat }
           intro hr'
           rcases h' hr' with hmem | hex
           · rcases List.mem_cons.mp hmem with rfl | hmem'
@@ -390,7 +410,10 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
           · obtain ⟨e, hem, hrr⟩ := hex
             exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, hrr⟩
       · rw [ite_eq_right hhd]
-        have h' := ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat }
+        have h' :=
+            ih held (hd.r :: tr)
+                { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r ::
+                ac.imgAlphaHat }
         intro hr'
         rcases h' hr' with hmem | hex
         · rcases List.mem_cons.mp hmem with rfl | hmem'
@@ -449,9 +472,14 @@ lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
         · rw [ite_eq_left hhd]
           cases held with
           | none => exact ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
-          | some hh => exact ih (some hd) [] { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          | some hh =>
+            exact ih (some hd) []
+              { ac with sliceRev := ⟨hh.s, (hh.r :: tr).minD hh.r⟩ :: ac.sliceRev,
+                         imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
         · rw [ite_eq_right hhd]
-          exact ih held (hd.r :: tr) { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r :: ac.imgAlphaHat } htl
+          exact ih held (hd.r :: tr)
+              { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty, imgAlphaHat := hd.r ::
+              ac.imgAlphaHat } htl
   exact h ps none [] ⟨[], [], []⟩ he
 
 /-- **Entries with rank below the dominating rank are non-empty (det:1479–1482):**

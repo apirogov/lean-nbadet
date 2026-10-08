@@ -232,7 +232,8 @@ lemma mergedEntry_rank_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
       ∈ {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} :=
     Nat.sInf_mem hne
   obtain ⟨i, hi, hr⟩ : ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧
-      (ps[i]'i.isLt).r = sInf {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} := hm
+      (ps[i]'i.isLt).r = sInf {x | ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r = x} :=
+          hm
   exact ⟨i, hi, hr.symm⟩
 
 /-- `mergeSlice` keeps entries nonempty. -/

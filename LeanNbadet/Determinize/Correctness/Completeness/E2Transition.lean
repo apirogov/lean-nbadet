@@ -167,7 +167,8 @@ lemma rankIdx_succ_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
   let sp := pipeSpec nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
   set kS : Fin ((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).length :=
     kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) with hkS
-  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get kS).r = k :=
+  have hslot : (((prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice).get kS).r = k
+      :=
     kSlot_spec nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
   have hk_le : k ≤ (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).domRank :=
     le_domRank_of_not_active_below _
@@ -308,7 +309,8 @@ lemma right_core [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hgk_rank : (mergedEntry
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).r = k :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩).r = k :=
     mergedEntry_rank_eq_of_member sp hk_le _ hslot
   have hcount_eq : ((mergeSlice
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp).filter
@@ -326,7 +328,8 @@ lemma right_core [Fintype Q] (nba : NA.Buchi Q Symbol)
         hgK_lt⟩ : Fin _) : ℕ) = k := by
     refine (nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩ hgK_lt).trans ?_
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩ hgK_lt).trans ?_
     rw [List.get_eq_getElem]
     rw [normalize_dense_rank_eq_count (mergeSlice
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp) h_inj
@@ -335,7 +338,8 @@ lemma right_core [Fintype Q] (nba : NA.Buchi Q Symbol)
           exact Nat.lt_succ_of_le (sp.grp_le_grpMax _))]
     rw [mergeSlice_getElem
       (j := ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩) (hj := _)]
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩) (hj := _)]
     rw [hgk_rank]
     exact hcount_eq
   have hcomp_rank : (((pipeSeq nba hne htotal w (t + 1)).comp.rank

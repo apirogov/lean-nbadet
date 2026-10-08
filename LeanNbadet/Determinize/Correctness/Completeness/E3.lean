@@ -476,7 +476,8 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hq_merged : q ∈ (mergedEntry
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).s :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+          hkSl_lt⟩⟩).s :=
     mem_mergedEntry_of_mem sp (hset_k q hqR)
   have hgK_lt : (sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩)
       < (msComponentTransition nba ((pipeSeq nba hne htotal w t).comp) (w t)
@@ -488,7 +489,8 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
         hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) :=
     nextComp_sets_mem nba _ (w t) hposN
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+          hkSl_lt⟩⟩
       hgK_lt hq_merged
   have hj'_eq : j' = (⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
       hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity) := by
@@ -510,7 +512,8 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hgk_rank : (mergedEntry
       (prune (step nba ((pipeSeq nba hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).r = k :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+          hkSl_lt⟩⟩).r = k :=
     mergedEntry_rank_eq_of_member sp hk_le
       ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩ hslot
   have hcount_eq : ((mergeSlice
@@ -523,7 +526,8 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
         hgK_lt⟩ : Fin (pipeSeq nba hne htotal w (t + 1)).comp.arity)) : ℕ) = k := by
     refine (nextComp_rank_eq nba ((pipeSeq nba hne htotal w t).comp) (w t) hposN
       ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+          hkSl_lt⟩⟩
       hgK_lt).trans ?_
     rw [List.get_eq_getElem]
     rw [normalize_dense_rank_eq_count (mergeSlice
@@ -533,7 +537,8 @@ lemma k_lineage_step [Fintype Q] (nba : NA.Buchi Q Symbol)
         exact Nat.lt_succ_of_le (sp.grp_le_grpMax _))]
     rw [mergeSlice_getElem
       (j := ⟨sp.grp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩)
+        mergeSlotOf_lt_grpMax sp ⟨kSlot nba hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+          hkSl_lt⟩⟩)
       (hj := _), hgk_rank]
     exact hcount_eq
   rw [hj'_eq]
@@ -606,7 +611,8 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hb2 : p (s + 1 + 1) < (pipeSeq nba hne htotal w ((t + 1) + (s + 1))).comp.arity := by
         rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
         exact hp (s + 1 + 1)
-      exact dagEdge_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hedge (s + 1))
+      exact dagEdge_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2
+        (hedge (s + 1))
     · intro s
       have h1 : t + (s + 1) = (t + 1) + s := by omega
       have hb1 : p (s + 1) < (pipeSeq nba hne htotal w ((t + 1) + s)).comp.arity := by
@@ -614,7 +620,8 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hb2 : p (s + 1 + 1) < (pipeSeq nba hne htotal w ((t + 1) + (s + 1))).comp.arity := by
         rw [show (t + 1) + (s + 1) = t + (s + 1) + 1 from by omega]
         exact hp (s + 1 + 1)
-      exact not_dagMarked_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2 (hnm (s + 1))
+      exact not_dagMarked_reindex nba hne htotal w h1 (hp (s + 1)) (hp (s + 1 + 1)) hb1 hb2
+        (hnm (s + 1))
   have hl_r : l < (rankIdx nba hne htotal w k t hi1 (R.hlt t ht) : Fin _) :=
     goodLeft_lt nba hne htotal w k t hi1 (R.hlt t ht) hl
   have hl_lt : l < (pipeSeq nba hne htotal w t).comp.arity := by
@@ -705,7 +712,8 @@ theorem left_no_entry [Fintype Q] (nba : NA.Buchi Q Symbol)
         (R.hlt (t + 1) (by omega)) = some l' := by
       cases hgl : goodLeft nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) with
       | none =>
-        rw [goodLeft_none_iff nba hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega))] at hgl
+        rw [goodLeft_none_iff nba hne htotal w k (t + 1) (by omega)
+          (R.hlt (t + 1) (by omega))] at hgl
         exact absurd hp1_cand (by rw [hgl]; simp)
       | some l' => exact ⟨l', rfl⟩
     have hp1_le_l' := goodLeft_mem_bounds nba hne htotal w k (t + 1) (by omega)
@@ -1249,7 +1257,8 @@ theorem exists_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hts_le : ∀ j, j ≤ ts j := fun j => ckTimes_le_add nba hne htotal w R i₀ le_rfl R.hi₀ j
   -- the checkpoint levels (level 0 = start, level j+1 = good(ts j))
   let G : ℕ → Set Q := fun j => if j = 0 then nba.start
-    else goodSet nba hne htotal w k (ts (j - 1)) (hts_one (j - 1)) (R.hlt (ts (j - 1)) (hts_ge (j - 1)))
+    else goodSet nba hne htotal w k (ts (j - 1)) (hts_one (j - 1))
+      (R.hlt (ts (j - 1)) (hts_ge (j - 1)))
   -- the checkpoint relation
   let RR : ℕ → Q → Q → Prop := fun j p q => if j = 0
     then RunSeg nba w 0 i₀ p q ∧ p ∈ nba.start

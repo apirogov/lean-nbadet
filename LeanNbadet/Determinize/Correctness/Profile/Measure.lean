@@ -275,7 +275,8 @@ lemma profileLT_rank (maxLen maxVal : ℕ) {a b : List ℕ}
       rw [h_padA_take, h_a_take, h_padB_take]
       exact h_lex_cons b _ _ h_a_lt
   -- Apply lex-monotonicity.
-  change padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl (fun acc x => acc * (maxVal + 2) + x) 0
+  change padA.foldl (fun acc x => acc * (maxVal + 2) + x) 0 < padB.foldl
+      (fun acc x => acc * (maxVal + 2) + x) 0
   rw [show (maxVal + 2) = B from rfl]
   exact foldl_lex_mono B padA padB (by rw [hpadA_len, hpadB_len]) hpadA_bdd hpadB_bdd hlex
 

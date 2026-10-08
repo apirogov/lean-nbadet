@@ -287,7 +287,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
       ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank pos_i1))
     (h_meq : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) =
       kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)))
-    (h_land_lt_k : ∀ (v' : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity), ↑pos_i1 < ↑v' →
+    (h_land_lt_k : ∀ (v' : Fin (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.arity), ↑pos_i1 <
+        ↑v' →
       ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank v') <
         kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) →
         ∃ z, ↑((macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.rank z) ∈
@@ -383,7 +384,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
       (w i) σs hne).mono ⟨n_s, hn_s⟩ ⟨n_v, hnv⟩ (Nat.le_of_lt hnslt)
     have heq : (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i) σs hne).grp ⟨n_v, hnv⟩ = (pos_i1 : ℕ) := by omega
-    have hbnd : (pos_i1 : ℕ) < (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+    have hbnd : (pos_i1 : ℕ) <
+        (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i) σs hne)).length := by
       have h1 := pos_i1.isLt
@@ -411,7 +413,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
         ≤ ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i) σs hne))[(pos_i1 : ℕ)]'hbnd).r :=
-      normalize_dense_rank_le (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      normalize_dense_rank_le
+          (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i) σs hne)) (pos_i1 : ℕ) hbnd hM_inj
     have hE2 : ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -536,9 +539,11 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     · omega
     · rcases Nat.lt_or_ge k (kcutLast k (profileAtσ nba σs w haccept ms0 hinit
           htrans i)) with hmik | hmike
-      · by_cases hklt : k < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+      · by_cases hklt : k <
+          ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne))[(mergeSlotOf
+                (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r
         · have hdropv := normalize_dense_rank_le_of_missing
             (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -548,7 +553,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
               (w i) σs hne) ⟨n_v, hnv⟩ : ℕ) hubnd
             ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
             (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-            (w i) σs hne))[(mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+            (w i) σs hne))[(mergeSlotOf
+                (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i) σs hne) ⟨n_v, hnv⟩ : ℕ)]'hubnd).r rfl k hklt hMk
           omega
         · omega
@@ -621,7 +627,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [← hrank_z] at h2
     omega
   -- (3σ) every value < k occurs as a merged raw (C1-singleton survival)
-  have hMval : ∀ v : ℕ, v < ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+  have hMval : ∀ v : ℕ, v <
+      ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) σs hne))[(z : ℕ)]'hz_lenM).r →
       v ∈ (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -630,7 +637,8 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     k_never_red_res_Mval nba σs w ms0 htrans k i z hne hz_lenM hz_raw_lt
       hdom_i h_val
   -- (3σ') dense = raw at z (below k)
-  have hz_dense : ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
+  have hz_dense :
+      ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) σs hne)))[(z : ℕ)]'hz_nlen).r
       = ((mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -755,7 +763,9 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- (7') j_z lies root-side of B: index j_z > B
   have hjz_lt_k : (macroStateSeqσ nba σs ms0 w htrans i).comp.rank j_z < k := by
     rw [hjz_rank]; exact hz_rk
-  have hjz_gt_B : (B : ℕ) < (j_z : ℕ) := k_never_red_res_jz_gt_B nba σs w haccept ms0 hinit htrans k i i₀ hi h_step3_4 pos_i B j_z hB_rank h_at' h_mi_prof hjz_prof hjz_lt_k
+  have hjz_gt_B : (B : ℕ) < (j_z : ℕ) :=
+      k_never_red_res_jz_gt_B nba σs w haccept ms0 hinit htrans k i i₀ hi h_step3_4 pos_i B j_z
+          hB_rank h_at' h_mi_prof hjz_prof hjz_lt_k
   -- (8σ) the slot order: n' = fcount(2 j_z+1) > fcount(t) = n_v, and
   -- the merged slot of n_v is < z (mono + C1-strict) — contra z ≤ u_v
   have hjz21 : 2 * (j_z : ℕ) + 1 < (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -1038,7 +1048,11 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
           (w i))[2 * (B : ℕ) + 1]'hB_slot_lt)
         (List.getElem_mem hB_slot_lt) hRCB
     obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp he_v_mem
-    have hv''_ord : n_s < v'' := k_never_red_tail_ord nba σs w haccept ms0 hinit htrans k i pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hne h_rho_pruned_ns h_gt B hB_slot_lt hB_r hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot e_v he_v_set v'' hv''_lt hv''_eq hRCB
+    have hv''_ord : n_s < v'' :=
+        k_never_red_tail_ord nba σs w haccept ms0 hinit htrans k i pos_i1 n_s hn_s e_star hne_star
+            he_star e_s he_s_s hn_s_eq h_rho_star hne h_rho_pruned_ns h_gt B hB_slot_lt hB_r hB_ge
+            hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot e_v he_v_set v'' hv''_lt
+            hv''_eq hRCB
     have hrle'' : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
         (w i))).slice[v'']'hv''_lt).r
         ≤ kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) := by
@@ -1385,9 +1399,12 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
       he_star hne_star
   have h_rho_e_s : (acceptingRun nba w haccept (i + 1)) ∈ e_s.s := by
     rw [he_s_s]; exact h_rho_star
-  have h_ps_nodup : (((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).map (·.r)).Nodup :=
+  have h_ps_nodup : (((step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).map (·.r)).Nodup
+      :=
     step_ranks_nodup_gen nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
-  have h_pr_nodup : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r)).Nodup :=
+  have h_pr_nodup :
+      ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r)).Nodup
+      :=
     prune_ranks_nodup _ h_ps_nodup
   -- the pruned slot of e_s (the canonical pruned-level run slot)
   obtain ⟨n_s, hn_s, hn_s_eq⟩ := List.mem_iff_getElem.mp he_s_mem
@@ -1417,7 +1434,8 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- the merged rank of e_s's group is > k (it is a member's rank)
   have hu_s_val : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) σs hne) ⟨n_s, hn_s⟩ : ℕ)
-      = (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne).grp ⟨n_s, hn_s⟩ :=
+      = (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) σs hne).grp ⟨n_s, hn_s⟩
+          :=
     mergeSlotOf_val _ ⟨n_s, hn_s⟩
   have hu_s_lt : (mergeSlotOf (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i) σs hne) ⟨n_s, hn_s⟩ : ℕ)
@@ -1467,18 +1485,30 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
         (w i))).slice[n_s]'hn_s).r - 1 :=
     k_never_red_dropσ nba σs w haccept ms0 hinit htrans k i hne n_s hn_s
       hu_s_lt hu_s_val hk_lt_merged hM_inj hMk pos_i1 hfin_eq
-  have h_dist : ∀ (a b : ℕ) (ha : a < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length)
-      (hb : b < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length), a ≠ b →
-      ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[a]'ha).r ≠ ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[b]'hb).r := by
+  have h_dist : ∀ (a b : ℕ)
+      (ha : a < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length)
+      (hb : b < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length),
+          a ≠ b →
+      ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[a]'ha).r ≠
+          ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[b]'hb).r := by
     intro a b ha hb hab hcon
-    have hpw : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r)).Pairwise (· ≠ ·) :=
+    have hpw :
+        ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map
+        (·.r)).Pairwise (· ≠ ·) :=
       h_pr_nodup
-    have hmap_len : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r)).length = (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length := by simp
-    have hget_a : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r))[a]'(by
+    have hmap_len :
+        ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map
+        (·.r)).length =
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.length := by simp
+    have hget_a :
+        ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map
+        (·.r))[a]'(by
         rw [hmap_len]; exact ha) =
         ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[a]'ha).r := by
       simp only [List.getElem_map]
-    have hget_b : ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map (·.r))[b]'(by
+    have hget_b :
+        ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice.map
+        (·.r))[b]'(by
         rw [hmap_len]; exact hb) =
         ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).slice[b]'hb).r := by
       simp only [List.getElem_map]
@@ -1635,7 +1665,8 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     the σ mirror of `k_never_red` — the prune-level analysis is
     engine-agnostic; the run-side plumbing runs on `macroStateSeqσ`,
     `profileAtσ`, `run_containmentσ`, `run_succ_in_step_entryσ`, and the
-    frozen surjectivity on `macroStateSeqσ_rank_density`. after stabilization, `k` can never be red.  (a) `k =
+    frozen surjectivity on `macroStateSeqσ_rank_density`. after stabilization, `k` can never be
+    red.  (a) `k =
     poolSize` dies: every profile rank is `< poolSize = k`, so `kcutLast < k`,
     contradicting `h_step3_4`.  (b) `k < poolSize`: the rank-k entry `e_k =
     RC(j₀)` exists and is empty; the run state's successor entry `e*` survives

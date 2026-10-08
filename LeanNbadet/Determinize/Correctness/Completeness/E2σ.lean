@@ -630,11 +630,13 @@ lemma target_pos_eq_grp_countσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     {q : Q} (hqE : q ∈ ((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))[pE]'hpE).s)
     (j' : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)
     (hqj' : q ∈ (pipeSeqσ nba σs hne htotal w (t + 1)).comp.sets j') :
-    ∃ (u : ℕ) (hu : u < (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice.length),
+    ∃ (u : ℕ)
+        (hu : u < (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice.length),
       u = (((step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t)).take pE).filter
             (fun e : PreEntry Q => e.s.Nonempty)).length
       ∧ (j' : ℕ) = ((pipeSpecσ nba σs ((pipeSeqσ nba σs hne htotal w t).comp) (w t)
-            (htrans_of_total nba htotal w t ((pipeSeqσ nba σs hne htotal w t)))).grp ⟨u, hu⟩ : ℕ) := by
+            (htrans_of_total nba htotal w t ((pipeSeqσ nba σs hne htotal w t)))).grp ⟨u, hu⟩ : ℕ) :=
+                by
   have hposN : 0 < (normalize (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp)
       (w t))).slice).length :=
     htrans_of_total nba htotal w t ((pipeSeqσ nba σs hne htotal w t))
@@ -686,7 +688,8 @@ lemma rankIdx_succ_eq_grp_kSlotσ [Fintype Q] (nba : NA.Buchi Q Symbol)
   let sp := pipeSpecσ nba σs ((pipeSeqσ nba σs hne htotal w t).comp) (w t) hposN
   set kS : Fin ((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).length :=
     kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht) with hkS
-  have hslot : (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get kS).r = k :=
+  have hslot : (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get kS).r =
+      k :=
     kSlot_specσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht)
   have hk_le : k ≤ (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).domRank :=
     le_domRank_of_not_active_below _
@@ -700,7 +703,8 @@ lemma rankIdx_succ_eq_grp_kSlotσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     prune_slice_rank_ne nba _ (w t)
   have h_all : ∀ v, v < k → ∃ (l : ℕ)
       (hl : l < (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice.length),
-      (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r = v :=
+      (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get ⟨l, hl⟩).r = v
+          :=
     fun v hv => frozen_all_belowσ nba σs hne htotal w R ht hv
   have hgk_rank : (mergedEntry
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp
@@ -761,7 +765,8 @@ lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
           (fun e : PreEntry Q => e.s.Nonempty)).length)
     (j' : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)
     (hqj' : q ∈ (pipeSeqσ nba σs hne htotal w (t + 1)).comp.sets j') :
-    (rankIdxσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' := by
+    (rankIdxσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' :=
+        by
   have hi1 : 1 ≤ t := le_trans R.hi₀ ht
   have hposN : 0 < (normalize (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp)
       (w t))).slice).length :=
@@ -828,7 +833,8 @@ lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hgk_rank : (mergedEntry
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩).r = k :=
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩).r = k :=
     mergedEntry_rank_eq_of_member sp hk_le _ hslot
   have hcount_eq : ((mergeSlice
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp).filter
@@ -846,7 +852,8 @@ lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
         hgK_lt⟩ : Fin _) : ℕ) = k := by
     refine (nextComp_rank_eqσ nba σs ((pipeSeqσ nba σs hne htotal w t).comp) (w t) hposN
       ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩ hgK_lt).trans ?_
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩ hgK_lt).trans ?_
     rw [List.get_eq_getElem]
     rw [normalize_dense_rank_eq_count (mergeSlice
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp) h_inj
@@ -855,7 +862,8 @@ lemma right_coreσ [Fintype Q] (nba : NA.Buchi Q Symbol)
           exact Nat.lt_succ_of_le (sp.grp_le_grpMax _))]
     rw [mergeSlice_getElem
       (j := ⟨sp.grp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩,
-        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht), hkSl_lt⟩⟩) (hj := _)]
+        mergeSlotOf_lt_grpMax sp ⟨kSlotσ nba σs hne htotal w hi1 (R.hlt t ht) (R.hk_nred t ht),
+            hkSl_lt⟩⟩) (hj := _)]
     rw [hgk_rank]
     exact hcount_eq
   have hcomp_rank : (((pipeSeqσ nba σs hne htotal w (t + 1)).comp.rank
@@ -886,7 +894,8 @@ theorem right_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     {q : Q} (hq : q ∈ reducedSucc nba ((pipeSeqσ nba σs hne htotal w t).comp) j (w t))
     (j' : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)
     (hqj' : q ∈ (pipeSeqσ nba σs hne htotal w (t + 1)).comp.sets j') :
-    (rankIdxσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' := by
+    (rankIdxσ nba σs hne htotal w k (t + 1) (by omega) (R.hlt (t + 1) (by omega)) : Fin _) < j' :=
+        by
   have hi1 : 1 ≤ t := le_trans R.hi₀ ht
   have hposN : 0 < (normalize (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp)
       (w t))).slice).length :=
@@ -1017,7 +1026,8 @@ lemma bad_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol)
   -- the target position: the merged group of `idx`, normalized
   let sp := pipeSpecσ nba σs ((pipeSeqσ nba σs hne htotal w t).comp) (w t) hposN
   have hk_le : k ≤ (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).domRank := hdom
-  have hidx_m : idx < ((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).length :=
+  have hidx_m : idx <
+      ((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).length :=
     hidx
   have hqmem : q ∈ (((prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice).get
       ⟨idx, hidx⟩).s := by
@@ -1031,7 +1041,8 @@ lemma bad_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol)
       (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).slice sp
       ⟨sp.grp ⟨idx, hidx⟩, mergeSlotOf_lt_grpMax sp ⟨idx, hidx⟩⟩).r
       = (((pipeSeqσ nba σs hne htotal w t).comp).rank j : ℕ) :=
-    mergedEntry_rank_eq_of_member sp (by omega : (((pipeSeqσ nba σs hne htotal w t).comp).rank j : ℕ)
+    mergedEntry_rank_eq_of_member sp
+        (by omega : (((pipeSeqσ nba σs hne htotal w t).comp).rank j : ℕ)
       ≤ (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t))).domRank) ⟨idx, hidx⟩ hrank
   have hgrp_lt : (sp.grp ⟨idx, hidx⟩)
       < (msComponentTransition nba ((pipeSeqσ nba σs hne htotal w t).comp) (w t)
@@ -1046,7 +1057,8 @@ lemma bad_stepσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     ?_, ?_, ?_⟩
   · -- the target's dense rank stays below `k`
     have hcomp_rank : (((pipeSeqσ nba σs hne htotal w (t + 1)).comp.rank
-        (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)) : ℕ)
+        (⟨sp.grp ⟨idx, hidx⟩, hgrp_lt⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity)) :
+            ℕ)
         = ((normalize (mergeSlice (prune (step nba ((pipeSeqσ nba σs hne htotal w t).comp)
             (w t))).slice sp)).get
             ⟨sp.grp ⟨idx, hidx⟩, by

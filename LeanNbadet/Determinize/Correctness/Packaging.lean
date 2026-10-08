@@ -58,7 +58,8 @@ lemma htrans_of_total [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The canonical start slice: one entry holding the NBA's start states
     with the fresh rank `0`. -/
-noncomputable def startSlice [Fintype Q] (nba : NA.Buchi Q Symbol) : ESlice Q := [⟨nba.start.toFinset, 0⟩]
+noncomputable def startSlice [Fintype Q] (nba : NA.Buchi Q Symbol) : ESlice Q :=
+    [⟨nba.start.toFinset, 0⟩]
 
 lemma startSlice_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol) :
     ∀ i : Fin (startSlice nba).length, ((startSlice nba).get i).r < (startSlice nba).length := by
@@ -190,7 +191,8 @@ lemma determinizeG_tr_slice [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
               (componentOfE c.1 c.2) x)).slice
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x)).green hposE)).1 := by
+              (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba)
+                  (componentOfE c.1 c.2) x)).green hposE)).1 := by
   dsimp only [determinizeG, dtrG, nextSliceGE, mergeSliceGEOpt, transitionGE]
   rw [dite_eq_left hposE]
 
@@ -263,7 +265,9 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
       σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
         (componentOfE psN hprN) (w n))).slice
         (pruneE (stepE (succImage nba) (acceptE nba)
-          (componentOfE psN hprN) (w n))).domRank (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE psN hprN) (w n))).green hposE with hσE
+          (componentOfE psN hprN) (w n))).domRank
+              (pruneE (stepE (succImage nba) (acceptE nba) (componentOfE psN hprN) (w n))).green
+              hposE with hσE
     have hb1 := (transition_bridge_gen (succImage nba)
       (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
       cN (componentOfE psN hprN) hcorrN hpoolN (w n)

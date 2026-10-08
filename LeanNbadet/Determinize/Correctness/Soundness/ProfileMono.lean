@@ -728,7 +728,8 @@ lemma step3_4_combinedσ
   let step_j := step nba (macroStateSeqσ nba σs ms0 w htrans j).comp (w j)
   let prune_j := prune step_j
   have hj_i₀ : i₀ ≤ j := Nat.le_trans hi_ge hj_ge_i
-  have h_leftChild_nonempty : (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)).Nonempty :=
+  have h_leftChild_nonempty :
+      (leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j)).Nonempty :=
     ⟨(acceptingRun nba w haccept) (j + 1), hm⟩
   have h_step_mem : ⟨leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j),
                      (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ)⟩ ∈ step_j :=
@@ -758,12 +759,14 @@ lemma step3_4_combinedσ
       omega
     · -- r ≥ k: dense rank ≥ k → kcutLast ≥ k → contradiction with constancy
       exact step3_4_r_ge_k_contradictionσ nba σs w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
-        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es
+            (by omega) rfl
   · -- Case B: ∃ non-empty entry with rank r
     by_cases hrk : e_surv.r < k
     · -- r < k: consolidated → ranksAtEmpty → green → domRank ≤ r < k → contradiction
       have hpool := hpool_ge_k j hj_i₀
-      have h_lt_orig : e_surv.r ≠ (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by omega
+      have h_lt_orig : e_surv.r ≠ (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) := by
+        omega
       have hunique : ∀ e' ∈ step_j,
           e'.s = leftChild nba (macroStateSeqσ nba σs ms0 w htrans j).comp m (w j) →
           e'.r = (macroStateSeqσ nba σs ms0 w htrans j).poolSize + (m : ℕ) :=
@@ -785,7 +788,8 @@ lemma step3_4_combinedσ
       omega
     · -- r ≥ k: same dense rank argument
       exact step3_4_r_ge_k_contradictionσ nba σs w haccept ms0 hinit htrans k i₀ j hj_i₀ i hi_ge
-        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es (by omega) rfl
+        hj_ge_i (hdomrank_ge_k j hj_i₀) hfrozen h_const h_lt prune_j e_surv h_surv_mem h_rho_in_es
+            (by omega) rfl
 
 /-! ## hmono helper lemmas (kcut append) -/
 
@@ -1133,7 +1137,8 @@ lemma kcutLast_lt_of_merged_survivor_rank_ltσ (nba : NA.Buchi Q Symbol) [Fintyp
           have h1 : (msComponentTransition nba ms.comp x σs hpos).arity
               = (normalize (mergeSlice (prune (step nba ms.comp x)).slice
                 (stepMergeSpec nba ms.comp x σs
-                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))).length := rfl
+                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice;
+                      omega)))).length := rfl
           have h2 := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
             (stepMergeSpec nba ms.comp x σs
               (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))
@@ -1236,12 +1241,14 @@ lemma comp_sets_of_pruned_slotσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (q : Q) (hq : q ∈ ((prune (step nba ms.comp x)).slice[n]'hn).s) :
     q ∈ (msComponentTransition nba ms.comp x σs hpos).sets
       (⟨(mergeSlotOf (stepMergeSpec nba ms.comp x σs
-          (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)) ⟨n, hn⟩ : ℕ),
+          (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)) ⟨n, hn⟩ :
+              ℕ),
         by
           have h1 : (msComponentTransition nba ms.comp x σs hpos).arity
               = (normalize (mergeSlice (prune (step nba ms.comp x)).slice
                 (stepMergeSpec nba ms.comp x σs
-                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice; omega)))).length := rfl
+                  (by have hlen := normalize_length (prune (step nba ms.comp x)).slice;
+                      omega)))).length := rfl
           rw [h1]
           have h2 := normalize_length (mergeSlice (prune (step nba ms.comp x)).slice
             (stepMergeSpec nba ms.comp x σs

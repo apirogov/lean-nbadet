@@ -229,11 +229,12 @@ hypotheses, 25 flexible `simp`, 10 missing `end`, 2 `open Classical`,
 inductive docs; no copyright headers; `#eval` demos in the library; and the
 API/branding/scope review is outstanding.
 
-Progress (2026-10-07): U1–U6 done (headers+LICENSE, module doc/ends,
-whitespace, `show`→`change`, flexible `simp`, unused hypotheses/Classical
-scoping, docstrings/renames/unused arguments).  `lake exe runLinter` is now
-**0 findings**; strict lints are down to **186 long lines** (the only
-remaining category); 0 errors throughout.
+Progress (2026-10-07/08): **U1–U7 complete.**  Strict lints
+(`mathlibStandardSet`) are at **0 warnings**; `lake exe runLinter LeanNbadet`
+reports **0 findings**; full build 1838 jobs, 0 errors/0 sorries.  The
+standard is pinned in `AGENTS.md` and enforced by `scripts/check-quality.sh`
++ the pre-commit hook.  Remaining: U8 (demos → `CslibTest`-style target) and
+U9 (API/branding/scope).
 
 Phases (each ends with `lake build` 0 errors and a decreasing strict-lint
 count; strict lints are enabled in `lakefile.toml` while the cleanup is
