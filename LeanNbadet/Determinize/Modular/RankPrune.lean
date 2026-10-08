@@ -557,5 +557,199 @@ lemma normalize_map_relabel (ps : PreSlice Q) (φ : ℕ → ℕ)
               length_filter_map_comp (ps.take i) (·.r) _
     rw [PreEntry.mk.injEq]
     exact ⟨hset, hrank⟩
+/-! ## Merge-spec relabeling (opt:246–249) -/
+
+/-- **Transport of a merge spec along a rank relabeling**: the group labels are
+    unchanged, only the rank values move (opt:246–249).  The monotonicity
+    hypothesis covers the dominating rank `k` as well. -/
+def MergeSpec.relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b) :
+    MergeSpec (ps.map (PreEntry.relabel φ)) (φ k) where
+  ps_ne := by simpa using σ.ps_ne
+  grp := fun i => σ.grp (Fin.cast (by rw [List.length_map]) i)
+  mono := by
+    intro i j hij
+    exact σ.mono (Fin.cast (by rw [List.length_map]) i)
+      (Fin.cast (by rw [List.length_map]) j) (by simpa using hij)
+  start0 := by
+    change σ.grp (Fin.cast (by rw [List.length_map])
+      (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map (PreEntry.relabel φ)).length)) = 0
+    rw [show (Fin.cast (by rw [List.length_map])
+      (⟨0, by simpa using σ.ps_ne⟩ : Fin (ps.map (PreEntry.relabel φ)).length) :
+        Fin ps.length) = (⟨0, σ.ps_ne⟩ : Fin ps.length) from Fin.ext rfl]
+    exact σ.start0
+  noSkip := by
+    intro i h
+    have h' : (i : ℕ) + 1 < ps.length := by
+      simpa only [List.length_map] using h
+    have hi : (i : ℕ) < ps.length := by
+      simpa only [List.length_map] using i.isLt
+    change σ.grp (Fin.cast (by rw [List.length_map])
+        (⟨(i : ℕ) + 1, h⟩ : Fin (ps.map (PreEntry.relabel φ)).length))
+      ≤ σ.grp (Fin.cast (by rw [List.length_map]) i) + 1
+    rw [show (Fin.cast (by rw [List.length_map])
+        (⟨(i : ℕ) + 1, h⟩ : Fin (ps.map (PreEntry.relabel φ)).length) :
+          Fin ps.length) = ⟨(i : ℕ) + 1, h'⟩ from Fin.ext rfl,
+      show (Fin.cast (by rw [List.length_map]) i : Fin ps.length)
+          = ⟨(i : ℕ), hi⟩ from Fin.ext rfl]
+    exact σ.noSkip ⟨(i : ℕ), hi⟩ h'
+  lt_k_single := by
+    intro l hl i hi
+    have hl' : l.val < ps.length := by
+      simpa only [List.length_map] using l.isLt
+    simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r] at hl
+    have hr : (ps[l.val]'hl').r < k := by
+      by_contra hnot
+      have hle : k ≤ (ps[l.val]'hl').r := Nat.le_of_not_lt hnot
+      have hφle : φ k ≤ φ ((ps[l.val]'hl').r) :=
+        le_of_monoOn hmono k (List.mem_cons_self ..) ((ps[l.val]'hl').r)
+          (List.mem_cons_of_mem _ (List.mem_map.mpr
+            ⟨ps[l.val]'hl', List.getElem_mem hl', rfl⟩)) hle
+      exact absurd hl (Nat.not_lt.mpr hφle)
+    have hrcast : (ps[Fin.cast (by rw [List.length_map]) l]'
+        (Fin.cast (by rw [List.length_map]) l).isLt).r < k :=
+      show (ps[l.val]'hl').r < k from hr
+    have hgrp : σ.grp (Fin.cast (by rw [List.length_map]) i) =
+        σ.grp (Fin.cast (by rw [List.length_map]) l) := hi
+    have hres := σ.lt_k_single (Fin.cast (by rw [List.length_map]) l)
+      hrcast (Fin.cast (by rw [List.length_map]) i) hgrp
+    simpa only [Fin.val_cast] using hres
+  eq_k_right := by
+    intro l hl i hli
+    have hl' : l.val < ps.length := by
+      simpa only [List.length_map] using l.isLt
+    simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r] at hl
+    have hr : (ps[l.val]'hl').r = k :=
+      eq_of_monoOn hmono
+        (List.mem_cons_of_mem _ (List.mem_map.mpr
+          ⟨ps[l.val]'hl', List.getElem_mem hl', rfl⟩))
+        (List.mem_cons_self ..) hl
+    have hrcasteq : (ps[Fin.cast (by rw [List.length_map]) l]'
+        (Fin.cast (by rw [List.length_map]) l).isLt).r = k :=
+      show (ps[l.val]'hl').r = k from hr
+    intro hgrp
+    have hli' : (Fin.cast (by rw [List.length_map]) l : Fin ps.length) <
+        Fin.cast (by rw [List.length_map]) i := by
+      simpa using hli
+    exact σ.eq_k_right (Fin.cast (by rw [List.length_map]) l)
+      hrcasteq (Fin.cast (by rw [List.length_map]) i)
+      hli' (by simpa using hgrp)
+
+/-- The group label of a relabeled spec is the original one at the cast index. -/
+lemma MergeSpec.relabel_grp {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
+    (i : Fin (ps.map (PreEntry.relabel φ)).length) :
+    (σ.relabel φ hmono).grp i = σ.grp (Fin.cast (by rw [List.length_map]) i) := rfl
+
+/-- The number of merged groups is unchanged by relabeling. -/
+lemma MergeSpec.grpMax_relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b) :
+    (σ.relabel φ hmono).grpMax = σ.grpMax := by
+  have hpos : 0 < (ps.map (PreEntry.relabel φ)).length := by
+    simpa only [List.length_map] using σ.ps_ne
+  change σ.grp (Fin.cast (by rw [List.length_map])
+      (⟨(ps.map (PreEntry.relabel φ)).length - 1, by omega⟩ :
+        Fin (ps.map (PreEntry.relabel φ)).length))
+    = σ.grp ⟨ps.length - 1, by have h := σ.ps_ne; omega⟩
+  congr 1
+  apply Fin.ext
+  change (ps.map (PreEntry.relabel φ)).length - 1 = ps.length - 1
+  rw [List.length_map]
+
+/-- Successor form of `grpMax_relabel`, convenient for `Fin.cast`. -/
+lemma MergeSpec.grpMax_relabel_succ {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b) :
+    (σ.relabel φ hmono).grpMax + 1 = σ.grpMax + 1 :=
+  congrArg (· + 1) (MergeSpec.grpMax_relabel σ φ hmono)
+
+/-- **A merged group's entry is the relabeled base entry.**  The group label
+    function is shared, the union is unchanged, and the group's minimum rank
+    `sInf` is mapped to `φ` of the base minimum. -/
+lemma mergedEntry_relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
+    (j : Fin (σ.grpMax + 1)) :
+    mergedEntry (ps.map (PreEntry.relabel φ)) (σ.relabel φ hmono)
+        (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j) =
+      (mergedEntry ps σ j).relabel φ := by
+  have hv : ((Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j :
+      Fin ((σ.relabel φ hmono).grpMax + 1)) : ℕ) = (j : ℕ) := rfl
+  rw [PreEntry.mk.injEq]
+  constructor
+  · ext q
+    rw [PreEntry.relabel_s, mem_mergedEntry_s, mem_mergedEntry_s]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      have hi' : i.val < ps.length := by
+        simpa only [List.length_map] using i.isLt
+      have hci : (Fin.cast (by rw [List.length_map]) i : Fin ps.length) =
+          ⟨i.val, hi'⟩ := Fin.ext rfl
+      refine ⟨Fin.cast (by rw [List.length_map]) i, ?_, ?_⟩
+      · exact hi
+      · rw [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_s] at hq
+        rw [show (Fin.cast (by rw [List.length_map]) i : Fin ps.length) =
+          ⟨i.val, hi'⟩ from Fin.ext rfl]
+        exact hq
+    · rintro ⟨i, hi, hq⟩
+      refine ⟨⟨i.val, by simpa only [List.length_map] using i.isLt⟩, ?_, ?_⟩
+      · exact hi
+      · rw [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_s]
+        simpa only [Fin.getElem_fin, List.length_map] using hq
+  · apply le_antisymm
+    · obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ j
+      let i' : Fin (ps.map (PreEntry.relabel φ)).length :=
+        ⟨i.val, by simpa only [List.length_map] using i.isLt⟩
+      have hci : (Fin.cast (by rw [List.length_map]) i' : Fin ps.length) = i := Fin.ext rfl
+      have hgrp : (σ.relabel φ hmono).grp i' =
+          (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j : ℕ) := by
+        rw [MergeSpec.relabel_grp, hci, hv]
+        exact hi
+      have hle := mergedEntry_rank_le_of_grp' (σ.relabel φ hmono) i'
+        (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j) hgrp
+      calc (mergedEntry (ps.map (PreEntry.relabel φ)) (σ.relabel φ hmono)
+              (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j)).r
+          ≤ ((ps.map (PreEntry.relabel φ))[i']'i'.isLt).r := hle
+        _ = φ ((ps[i]).r) := by
+            simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r]
+            exact congrArg φ (congrArg PreEntry.r
+              (getElem_congr_idx (c := ps) (i := i'.val) (j := i.val) rfl))
+        _ = φ ((mergedEntry ps σ j).r) := by rw [← hr]
+    · obtain ⟨i', hi', hr'⟩ := mergedEntry_rank_mem (σ.relabel φ hmono)
+        (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j)
+      let i : Fin ps.length := ⟨i'.val, by simpa only [List.length_map] using i'.isLt⟩
+      have hci : (Fin.cast (by rw [List.length_map]) i' : Fin ps.length) = i := Fin.ext rfl
+      have hgrp : σ.grp i = (j : ℕ) := by
+        rw [MergeSpec.relabel_grp, hci, hv] at hi'
+        exact hi'
+      have hbase_le : (mergedEntry ps σ j).r ≤ (ps[i]).r :=
+        mergedEntry_rank_le_of_grp' σ i j hgrp
+      obtain ⟨i₀, _, hr₀⟩ := mergedEntry_rank_mem σ j
+      have hmem₀ : (mergedEntry ps σ j).r ∈ ps.map (·.r) :=
+        List.mem_map.mpr ⟨ps[i₀]'i₀.isLt, List.getElem_mem i₀.isLt, hr₀.symm⟩
+      have hmem₁ : (ps[i]).r ∈ ps.map (·.r) :=
+        List.mem_map.mpr ⟨ps[i]'i.isLt, List.getElem_mem i.isLt, rfl⟩
+      have hφle : φ ((mergedEntry ps σ j).r) ≤ φ ((ps[i]).r) :=
+        le_of_monoOn hmono (mergedEntry ps σ j).r (List.mem_cons_of_mem _ hmem₀)
+          (ps[i]).r (List.mem_cons_of_mem _ hmem₁) hbase_le
+      calc φ ((mergedEntry ps σ j).r) ≤ φ ((ps[i]).r) := hφle
+        _ = ((ps.map (PreEntry.relabel φ))[i']'i'.isLt).r := by
+            simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r]
+            exact congrArg φ (congrArg PreEntry.r
+              (getElem_congr_idx (c := ps) (i := i'.val) (j := i.val) rfl))
+        _ = (mergedEntry (ps.map (PreEntry.relabel φ)) (σ.relabel φ hmono)
+              (Fin.cast (MergeSpec.grpMax_relabel_succ σ φ hmono).symm j)).r := hr'.symm
+
+/-- **`mergeSlice` is equivariant under rank relabeling** (opt:246–249):
+    merging commutes with a strict order embedding of the ranks, keeping the
+    same group labels. -/
+lemma mergeSlice_relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b) :
+    mergeSlice (ps.map (PreEntry.relabel φ)) (σ.relabel φ hmono)
+      = (mergeSlice ps σ).map (PreEntry.relabel φ) := by
+  rw [mergeSlice_eq, mergeSlice_eq, List.map_ofFn]
+  rw [List.ofFn_congr (MergeSpec.grpMax_relabel_succ σ φ hmono)]
+  apply List.ofFn_inj.mpr
+  funext j
+  exact mergedEntry_relabel σ φ hmono j
 
 end LeanNbadet.Determinize
