@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RankEmbedding
+import LeanNbadet.Determinize.Modular.RankPrune
 import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
