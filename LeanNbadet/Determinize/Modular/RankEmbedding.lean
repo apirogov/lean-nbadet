@@ -82,4 +82,23 @@ lemma List.minD_map_of_monoOn {d : ℕ} {l : List ℕ} {φ : ℕ → ℕ}
       (fun a ha b hb hab =>
         hmono a (List.mem_cons_of_mem d ha) b (List.mem_cons_of_mem d hb) hab)
 
+namespace PreEntry
+
+/-- Relabel the rank of a pre-slice entry; the set is untouched. -/
+def relabel (φ : ℕ → ℕ) (e : PreEntry Q) : PreEntry Q :=
+  ⟨e.s, φ e.r⟩
+
+@[simp] lemma relabel_s (φ : ℕ → ℕ) (e : PreEntry Q) : (e.relabel φ).s = e.s := rfl
+
+@[simp] lemma relabel_r (φ : ℕ → ℕ) (e : PreEntry Q) : (e.relabel φ).r = φ e.r := rfl
+
+/-- Relabeling commutes with taking the rank list. -/
+lemma relabel_ranks (φ : ℕ → ℕ) (ps : PreSlice Q) :
+    (ps.map (relabel φ)).map (·.r) = ps.map (fun e => φ e.r) := by
+  induction ps with
+  | nil => rfl
+  | cons e es ih => simp [ih]
+
+end PreEntry
+
 end LeanNbadet.Determinize
