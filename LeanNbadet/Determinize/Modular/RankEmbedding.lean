@@ -73,16 +73,15 @@ lemma foldl_min_map_of_monoOn {d : ℕ} {l : List ℕ} {φ : ℕ → ℕ}
         hmono a (List.mem_cons_of_mem d ha) b (List.mem_cons_of_mem d hb) hab)
 
 /-- `List.minD` commutes with a relabeling `φ` that is strictly increasing on
-    the ranks of `d :: l` (rank consolidation in `pruneWalk` is order-only). -/
+    the ranks of `l` (rank consolidation in `pruneWalk` is order-only; the
+    default is only used when `l` is empty). -/
 lemma List.minD_map_of_monoOn {d : ℕ} {l : List ℕ} {φ : ℕ → ℕ}
-    (hmono : ∀ a ∈ d :: l, ∀ b ∈ d :: l, a < b → φ a < φ b) :
+    (hmono : ∀ a ∈ l, ∀ b ∈ l, a < b → φ a < φ b) :
     (l.map φ).minD (φ d) = φ (l.minD d) := by
   cases l with
   | nil => rfl
   | cons x xs =>
-    exact foldl_min_map_of_monoOn (d := x)
-      (fun a ha b hb hab =>
-        hmono a (List.mem_cons_of_mem d ha) b (List.mem_cons_of_mem d hb) hab)
+    exact foldl_min_map_of_monoOn (d := x) hmono
 
 /-- `minD` of a cons after relabeling: the consolidated rank maps. -/
 lemma List.minD_cons_map_of_monoOn {h : ℕ} {trailing : List ℕ} {φ : ℕ → ℕ}

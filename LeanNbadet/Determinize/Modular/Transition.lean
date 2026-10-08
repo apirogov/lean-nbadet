@@ -333,19 +333,11 @@ lemma pointwise_ne_of_nodup {l : List ℕ} (h : l.Nodup) (a b : ℕ)
     is brick 1 of the relabel-invariance library applied to the modular
     construction's `rankShift` (`RankEmbedding.lean`). -/
 lemma List.minD_map_rankShift {ranks l : List ℕ} {d : ℕ}
-    (hd : d ∈ ranks) (hl : ∀ x ∈ l, x ∈ ranks) :
+    (hl : ∀ x ∈ l, x ∈ ranks) :
     (l.map (rankShift ranks)).minD (rankShift ranks d)
       = rankShift ranks (l.minD d) :=
-  List.minD_map_of_monoOn (fun a ha b hb hab => by
-    have ha' : a ∈ ranks := by
-      rcases List.mem_cons.mp ha with rfl | ha'
-      · exact hd
-      · exact hl a ha'
-    have hb' : b ∈ ranks := by
-      rcases List.mem_cons.mp hb with rfl | hb'
-      · exact hd
-      · exact hl b hb'
-    exact rankShift_lt_of_lt_of_mem ha' hab)
+  List.minD_map_of_monoOn (fun a ha _ _ hab =>
+    rankShift_lt_of_lt_of_mem (hl a ha) hab)
 
 /-- Filter of a map: `(ps.map (·.r)).filter p = (ps.filter (p ·.r)).map (·.r)`. -/
 lemma map_filter_map (p : ℕ → Bool) (ps : PreSlice Q) :

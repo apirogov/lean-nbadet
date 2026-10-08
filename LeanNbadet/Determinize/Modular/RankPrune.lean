@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Modular.Transition
 
 /-!
@@ -207,5 +208,222 @@ lemma prune_red_relabel (ps : PreSlice Q) [Fintype Q]
   intro x
   simp only [prune_red, Set.mem_ofPred_eq, hslice_map, hIA]
   exact mem_filter_notMem_map_iff hmono' x
+
+/-- `List.minD` is independent of its default on a nonempty list. -/
+lemma List.minD_eq_of_ne_nil {l : List ℕ} (h : l ≠ []) (d d' : ℕ) :
+    l.minD d = l.minD d' := by
+  cases l with
+  | nil => exact absurd rfl h
+  | cons x xs => rfl
+
+/-- List-level filter membership under relabeling (`green`-style). -/
+lemma filter_map_of_monoOn {l m : List ℕ} {φ : ℕ → ℕ}
+    (hmono : ∀ a ∈ l ++ m, ∀ b ∈ l ++ m, a < b → φ a < φ b) :
+    (l.map φ).filter (fun y => decide (y ∈ m.map φ))
+      = (l.filter (fun y => decide (y ∈ m))).map φ := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    have hiff : (φ a ∈ m.map φ) ↔ a ∈ m := by
+      constructor
+      · intro hc
+        obtain ⟨z, hz, hza⟩ := List.mem_map.mp hc
+        have hza' : z = a := eq_of_monoOn hmono (List.mem_append_right _ hz)
+          (List.mem_append_left _ (List.mem_cons_self ..)) hza
+        rwa [hza'] at hz
+      · intro h
+        exact List.mem_map.mpr ⟨a, h, rfl⟩
+    have hlift : ∀ x, x ∈ t ++ m → x ∈ (a :: t) ++ m := by
+      intro x hx
+      rcases List.mem_append.mp hx with hx | hx
+      · exact List.mem_append_left _ (List.mem_cons_of_mem a hx)
+      · exact List.mem_append_right _ hx
+    have hrec := ih (fun x hx y hy hxy => hmono x (hlift x hx) y (hlift y hy) hxy)
+    by_cases h : a ∈ m
+    · have h' : φ a ∈ m.map φ := hiff.mpr h
+      rw [List.map_cons,
+        List.filter_cons_of_pos (p := fun y => decide (y ∈ m.map φ)) (decide_eq_true h'),
+        List.filter_cons_of_pos (p := fun y => decide (y ∈ m)) (decide_eq_true h),
+        List.map_cons, hrec]
+    · have h' : ¬ φ a ∈ m.map φ := fun hc => h (hiff.mp hc)
+      rw [List.map_cons,
+        List.filter_cons_of_neg (p := fun y => decide (y ∈ m.map φ))
+          (by rw [decide_eq_false h']; exact Bool.false_ne_true),
+        List.filter_cons_of_neg (p := fun y => decide (y ∈ m))
+          (by rw [decide_eq_false h]; exact Bool.false_ne_true), hrec]
+
+/-- List-level filter complement membership under relabeling (`red`-style). -/
+lemma filter_notMem_map_of_monoOn {l m : List ℕ} {φ : ℕ → ℕ}
+    (hmono : ∀ a ∈ l ++ m, ∀ b ∈ l ++ m, a < b → φ a < φ b) :
+    (m.map φ).filter (fun y => decide (y ∉ l.map φ))
+      = (m.filter (fun y => decide (y ∉ l))).map φ := by
+  induction m with
+  | nil => rfl
+  | cons a t ih =>
+    have hiff : (φ a ∉ l.map φ) ↔ a ∉ l := by
+      constructor
+      · intro hc hl
+        exact hc (List.mem_map.mpr ⟨a, hl, rfl⟩)
+      · intro hc hcl
+        obtain ⟨z, hz, hza⟩ := List.mem_map.mp hcl
+        have hza' : z = a := eq_of_monoOn hmono (List.mem_append_left _ hz)
+          (List.mem_append_right _ (List.mem_cons_self ..)) hza
+        exact hc (hza' ▸ hz)
+    have hlift : ∀ x, x ∈ l ++ t → x ∈ l ++ a :: t := by
+      intro x hx
+      rcases List.mem_append.mp hx with hx | hx
+      · exact List.mem_append_left _ hx
+      · exact List.mem_append_right _ (List.mem_cons_of_mem a hx)
+    have hrec := ih (fun x hx y hy hxy => hmono x (hlift x hx) y (hlift y hy) hxy)
+    by_cases h : a ∉ l
+    · have h' : φ a ∉ l.map φ := hiff.mpr h
+      rw [List.map_cons,
+        List.filter_cons_of_pos (p := fun y => decide (y ∉ l.map φ)) (decide_eq_true h'),
+        List.filter_cons_of_pos (p := fun y => decide (y ∉ l)) (decide_eq_true h),
+        List.map_cons, hrec]
+    · have h' : ¬ φ a ∉ l.map φ := fun hc => h (hiff.mp hc)
+      rw [List.map_cons,
+        List.filter_cons_of_neg (p := fun y => decide (y ∉ l.map φ))
+          (by rw [decide_eq_false h']; exact Bool.false_ne_true),
+        List.filter_cons_of_neg (p := fun y => decide (y ∉ l))
+          (by rw [decide_eq_false h]; exact Bool.false_ne_true), hrec]
+
+/-- Every rank of `pruneA` comes from the input. -/
+lemma pruneA_mem_ranks (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    ∀ x ∈ pruneA ps, x ∈ ps.map (·.r) := by
+  intro x hx
+  rw [pruneA, List.mem_append] at hx
+  rcases hx with hx | hx
+  · simp only [pruneG] at hx
+    rw [List.mem_filter] at hx
+    exact prune_slice_ranks_subset ps x hx.1
+  · simp only [pruneR] at hx
+    rw [List.mem_filter] at hx
+    have h := pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ x hx.1
+    simpa using h
+
+/-- The signal list `A` is the image of the base signal list under a rank
+    relabeling strictly increasing on the input ranks. -/
+lemma pruneA_map_relabel (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ ps.map (·.r), ∀ b ∈ ps.map (·.r), a < b → φ a < φ b) :
+    pruneA (ps.map (PreEntry.relabel φ)) = (pruneA ps).map φ := by
+  have hslice := prune_slice_relabel ps φ hmono
+  have hw := pruneWalk_relabel ps none [] ⟨[], [], []⟩ (ps.map (·.r)) φ
+    (fun e he => List.mem_map.mpr ⟨e, he, rfl⟩)
+    (by intro h hh; cases hh) (by simp) hmono
+  simp only [PruneWalkResult.relabel, List.map_nil, Option.map_none] at hw
+  have hslice_map : ((prune (ps.map (PreEntry.relabel φ))).slice.map (·.r))
+      = ((prune ps).slice.map (·.r)).map φ := by
+    rw [hslice, PreEntry.relabel_ranks, List.map_map]
+    rfl
+  have hRA : (pruneWalk (ps.map (PreEntry.relabel φ)) none [] ⟨[], [], []⟩).ranksAtEmpty
+      = (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty.map φ := by
+    rw [hw]
+  have hIA : (pruneWalk (ps.map (PreEntry.relabel φ)) none [] ⟨[], [], []⟩).imgAlphaHat
+      = (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.map φ := by
+    rw [hw]
+  have hmem : ∀ x ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty, x ∈ ps.map (·.r) := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact prune_slice_ranks_subset ps x hx
+    · have h := pruneWalk_ranksAtEmpty_subset ps none [] ⟨[], [], []⟩ x hx
+      simpa using h
+  have hmono' : ∀ a ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty,
+      ∀ b ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty, a < b → φ a < φ b :=
+    fun a ha b hb hab => hmono a (hmem a ha) b (hmem b hb) hab
+  have hmem' : ∀ x ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat, x ∈ ps.map (·.r) := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact prune_slice_ranks_subset ps x hx
+    · have h := pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ x hx
+      simpa using h
+  have hmono'' : ∀ a ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat,
+      ∀ b ∈ (prune ps).slice.map (·.r)
+      ++ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat, a < b → φ a < φ b :=
+    fun a ha b hb hab => hmono a (hmem' a ha) b (hmem' b hb) hab
+  rw [pruneA, pruneA, List.map_append]
+  congr 1
+  · simp only [pruneG]
+    rw [hslice_map, hRA]
+    exact filter_map_of_monoOn hmono'
+  · simp only [pruneR]
+    rw [hIA, hslice_map]
+    exact filter_notMem_map_of_monoOn hmono''
+
+/-- **`prune`'s dominating rank is mapped by the relabeling** (when the base
+    transition has a genuine event, i.e. `A ≠ ∅`). -/
+lemma prune_domRank_relabel (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ ps.map (·.r), ∀ b ∈ ps.map (·.r), a < b → φ a < φ b)
+    (hA : pruneA ps ≠ []) :
+    (prune (ps.map (PreEntry.relabel φ))).domRank = φ ((prune ps).domRank) := by
+  have hmap := pruneA_map_relabel ps φ hmono
+  have hmonoA : ∀ a ∈ pruneA ps, ∀ b ∈ pruneA ps, a < b → φ a < φ b :=
+    fun a ha b hb hab => hmono a (pruneA_mem_ranks ps a ha) b (pruneA_mem_ranks ps b hb) hab
+  have hne' : (pruneA ps).map φ ≠ [] := fun hnil => hA (List.map_eq_nil_iff.mp hnil)
+  rw [prune_domRank', prune_domRank', hmap]
+  rw [List.minD_eq_of_ne_nil hne' (2 * Fintype.card Q + 1) (φ (2 * Fintype.card Q + 1))]
+  exact List.minD_map_of_monoOn (d := 2 * Fintype.card Q + 1) hmonoA
+
+/-- **Priority parity is invariant under rank relabeling** — the
+    acceptance-relevant part of `prune` (det:428–429). -/
+lemma prune_priority_even_relabel (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ ps.map (·.r), ∀ b ∈ ps.map (·.r), a < b → φ a < φ b) :
+    Even (prune (ps.map (PreEntry.relabel φ))).priority
+      ↔ Even (prune ps).priority := by
+  have hmonoA : ∀ a ∈ pruneA ps, ∀ b ∈ pruneA ps, a < b → φ a < φ b :=
+    fun a ha b hb hab =>
+      hmono a (pruneA_mem_ranks ps a ha) b (pruneA_mem_ranks ps b hb) hab
+  have hA' : pruneA (ps.map (PreEntry.relabel φ)) = (pruneA ps).map φ :=
+    pruneA_map_relabel ps φ hmono
+  by_cases hA : pruneA ps = []
+  · have hA'' : pruneA (ps.map (PreEntry.relabel φ)) = [] := by
+      rw [hA', hA]; rfl
+    have hgreen : (prune ps).green = ∅ := by
+      ext n
+      constructor
+      · intro hn
+        simp only [prune_green, Set.mem_ofPred_eq] at hn
+        have hG : pruneG ps = [] := (List.append_eq_nil_iff.mp hA).1
+        simp only [hG, List.not_mem_nil] at hn
+      · intro hn
+        simp only [Set.mem_empty_iff_false] at hn
+    have hgreen' : (prune (ps.map (PreEntry.relabel φ))).green = ∅ := by
+      ext n
+      constructor
+      · intro hn
+        simp only [prune_green, Set.mem_ofPred_eq] at hn
+        have hG : pruneG (ps.map (PreEntry.relabel φ)) = [] :=
+          (List.append_eq_nil_iff.mp hA'').1
+        simp only [hG, List.not_mem_nil] at hn
+      · intro hn
+        simp only [Set.mem_empty_iff_false] at hn
+    rw [priority_even_iff_green, priority_even_iff_green, hgreen, hgreen']
+    exact iff_of_false (Set.notMem_empty _) (Set.notMem_empty _)
+  · rw [priority_even_iff_green, priority_even_iff_green,
+      prune_domRank_relabel ps φ hmono hA]
+    constructor
+    · intro hmem'
+      rw [prune_green_relabel ps φ hmono] at hmem'
+      obtain ⟨g, hg, hgk⟩ := hmem'
+      have hgA : g ∈ pruneA ps := by
+        simp only [prune_green, Set.mem_ofPred_eq] at hg
+        exact List.mem_append_left _ (by simpa only [pruneG] using hg)
+      have hkA : (prune ps).domRank ∈ pruneA ps := by
+        rw [prune_domRank']
+        exact minD_mem_of_ne_nil (d := 2 * Fintype.card Q + 1) hA
+      have hgk' : g = (prune ps).domRank := eq_of_monoOn hmonoA hgA hkA hgk
+      rwa [hgk'] at hg
+    · intro hk
+      rw [prune_green_relabel ps φ hmono]
+      exact ⟨(prune ps).domRank, hk, rfl⟩
 
 end LeanNbadet.Determinize
