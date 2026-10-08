@@ -1,16 +1,23 @@
 name = "LeanNbadet"
 version = "0.1.0"
 defaultTargets = ["LeanNbadet"]
+testDriver = "LeanNbadetTests"
 
-# CSLib-standard strict linters; kept on so WP-UPSTREAM's count is visible
-# in the build log until the cleanup lands.
+# CSLib-standard strict linters (pinned quality gate; see AGENTS.md).
 [leanOptions]
 weak.linter.mathlibStandardSet = true
 
 [[lean_lib]]
 name = "LeanNbadet"
-# Build every module (the root cannot import the non-`module` demo leaf).
+# Build every library module (the test-driver files live outside this tree).
 globs = ["LeanNbadet", "LeanNbadet.+"]
+
+# Test driver: the non-`module` leaf with the `#eval` demos (and future
+# regression tests).  Kept out of the shipped library; see PLAN WP-UPSTREAM U8.
+[[lean_lib]]
+name = "LeanNbadetTests"
+globs = ["LeanNbadetTests.+"]
+allowNonModules = true
 
 # Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,
 # ωSequence — the foundation we build the NBA→DPA construction on.

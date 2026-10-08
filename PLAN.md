@@ -229,12 +229,13 @@ hypotheses, 25 flexible `simp`, 10 missing `end`, 2 `open Classical`,
 inductive docs; no copyright headers; `#eval` demos in the library; and the
 API/branding/scope review is outstanding.
 
-Progress (2026-10-07/08): **U1–U7 complete.**  Strict lints
+Progress (2026-10-07/08): **U1–U8 complete.**  Strict lints
 (`mathlibStandardSet`) are at **0 warnings**; `lake exe runLinter LeanNbadet`
 reports **0 findings**; full build 1838 jobs, 0 errors/0 sorries.  The
 standard is pinned in `AGENTS.md` and enforced by `scripts/check-quality.sh`
-+ the pre-commit hook.  Remaining: U8 (demos → `CslibTest`-style target) and
-U9 (API/branding/scope).
++ the pre-commit hook.  The `#eval` demos now live in the
+`LeanNbadetTests` test-driver library (`testDriver` in `lakefile.toml`),
+outside the shipped library.  Remaining: U9 (API/branding/scope).
 
 Phases (each ends with `lake build` 0 errors and a decreasing strict-lint
 count; strict lints are enabled in `lakefile.toml` while the cleanup is
@@ -254,8 +255,8 @@ active so the build log is the audit report):
   rename the 5 underscore names (`Qt`, `Qs`, …); re-run `runLinter` to 0.
 - **U7 long tail:** `open Classical` (2), any residual lints; decide on
   narrow `@[nolint]`/`set_option ... false` only where justified.
-- **U8 demos:** move `ExecDemo` (`#eval` leaf) into a `CslibTest`-style test
-  target (`testDriver`), out of the shipped library.
+- **U8 demos: DONE.**  `LeanNbadetTests/ExecDemo.lean` (non-`module` leaf)
+  is the `testDriver` library; `scripts/check-quality.sh` builds it too.
 - **U9 API/branding (needs maintainer discussion):** namespace/module move
   `LeanNbadet.*` → `Cslib.*`, naming conventions (σ/thesis-specific API),
   public surface decision (Set pipeline vs executable mirror), splitting
@@ -313,7 +314,7 @@ lean-nbadet/
         ├── ComponentOf.lean           # component view, transSliceM, priority bound
         ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
         ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G
-        ├── ExecDemo.lean              # non-module leaf: `#eval` demos
+        ├── ExecDemo.lean              # moved to LeanNbadetTests (U8)
         ├── Examples.lean              # thesis trace + fig:concreteex/e2e machine checks
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut,Order,Monotone,Measure,Boundaries,Level}
