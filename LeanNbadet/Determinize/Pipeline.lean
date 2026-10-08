@@ -90,7 +90,7 @@ rank tree (and hence multi-element rank profiles) survives.
 - **`priority_even_iff_green`**: `Even(priority) ↔ domRank ∈ green`
   (det:428–429). Proved by case-split on `k ∈ G`: `2*k` is even, `2*max 1 k - 1`
   is odd.
-- `preSliceToComponent_normalize` consumes `prune_slice_pairwise_disjoint`
+- `preSliceToComponentNormalize` consumes `prune_slice_pairwise_disjoint`
   (from `step_pairwise_disjoint`) and `prune_keeps_nonempty` +
   `normalize_keeps_nonempty`.
 -/
@@ -290,7 +290,9 @@ variable {Q Symbol : Type*}
 
 /-- A pre-slice entry: a set paired with its tentative rank (before pruning). -/
 structure PreEntry (Q : Type*) where
+  /-- The set at this position. -/
   s : Set Q
+  /-- Its tentative rank before pruning. -/
   r : ℕ
 
 /-- A pre-slice: the result of `step`, before pruning. -/
@@ -355,19 +357,19 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   exact hqSj.2 (h_img_mono (Set.sdiff_subset hqSi))
 
 
-/-- The union of all reduced successors equals the full image of `Q_t` (det:391).
+/-- The union of all reduced successors equals the full image of `Qt` (det:391).
 
-    `∪_j Δ_t(S_j, x) = Δ(∪_k S_k, x) = setImage(Q_t, x)`.
+    `∪_j Δ_t(S_j, x) = Δ(∪_k S_k, x) = setImage(Qt, x)`.
 
     This is the key fact that makes the run-containment invariant work:
-    every successor of every state in `Q_t` ends up in some child set
+    every successor of every state in `Qt` ends up in some child set
     after `step`. -/
 lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) :
-    (⋃ j : Fin c.arity, reducedSucc nba c j x) = nba.setImage c.Q_t x := by
-  -- Forward: reducedSucc(S_j) ⊆ setImage(S_j) ⊆ setImage(Q_t).
-  -- Reverse: q' ∈ setImage(Q_t) → ∃ q ∈ Q_t with Tr(q, x, q').
-  -- Q_t = ∪_k S_k, so q ∈ S_j for some j.
+    (⋃ j : Fin c.arity, reducedSucc nba c j x) = nba.setImage c.Qt x := by
+  -- Forward: reducedSucc(S_j) ⊆ setImage(S_j) ⊆ setImage(Qt).
+  -- Reverse: q' ∈ setImage(Qt) → ∃ q ∈ Qt with Tr(q, x, q').
+  -- Qt = ∪_k S_k, so q ∈ S_j for some j.
   -- If q is in the leftmost S_j that reaches q', then q' ∈ Δ_t(S_j).
   -- Otherwise, q' was already reached by some S_k with k < j, so q' ∈ Δ(∪_{k<j} S_k)
   -- and hence q' ∉ Δ_t(S_j). But q' IS in some Δ_t(S_m) (the leftmost that reaches it).
@@ -377,11 +379,11 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     simp only [Set.mem_iUnion] at hq'
     obtain ⟨j, hj⟩ := hq'
     have h_img : q' ∈ nba.setImage (c.sets j) x := Set.sdiff_subset hj
-    have h_Si_Qt : c.sets j ⊆ c.Q_t := by
+    have h_Si_Qt : c.sets j ⊆ c.Qt := by
       intro q hq
-      simp only [Component.Q_t, Set.mem_iUnion]
+      simp only [Component.Qt, Set.mem_iUnion]
       exact ⟨j, hq⟩
-    have h_mono : nba.setImage (c.sets j) x ⊆ nba.setImage c.Q_t x := by
+    have h_mono : nba.setImage (c.sets j) x ⊆ nba.setImage c.Qt x := by
       intro q'' hq''
       rw [LTS.mem_setImage] at hq'' ⊢
       obtain ⟨s, hs, htr⟩ := hq''
@@ -390,7 +392,7 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   · intro hq'
     rw [LTS.mem_setImage] at hq'
     obtain ⟨q, hq_qt, hq_tr⟩ := hq'
-    simp only [Component.Q_t, Set.mem_iUnion] at hq_qt
+    simp only [Component.Qt, Set.mem_iUnion] at hq_qt
     obtain ⟨j, hj⟩ := hq_qt
     have hq_img_j : q' ∈ nba.setImage (c.sets j) x :=
       LTS.tr_setImage hj hq_tr
@@ -514,10 +516,16 @@ The thesis algorithm:
 
 /-- The result of `prune`: cleaned-up pre-slice plus signal data. -/
 structure PruneResult (Q : Type*) where
+  /-- The consolidated slice: empty sets dropped, ranks merged (det:411–414). -/
   slice : PreSlice Q
+  /-- Green ranks `G`: surviving ranks that marked empty positions (det:421–422). -/
   green : Set ℕ
+  /-- Red ranks `R`: ranks that disappeared (det:424–425). -/
   red : Set ℕ
+  /-- The dominating rank `k = min (G ∪ R)`, or the sentinel when `G ∪ R = ∅`
+      (det:426–427). -/
   domRank : ℕ
+  /-- The emitted parity priority (det:428–429). -/
   priority : ℕ
 
 /-- Output of `pruneWalk`: the consolidated slice plus bookkeeping needed to
@@ -528,8 +536,11 @@ structure PruneResult (Q : Type*) where
     - `ranksAtEmpty`: `α̂(j)` for every empty position `j` encountered.
     - `imgAlphaHat`: every rank appearing in the pre-slice (= `img(α̂)`). -/
 structure PruneWalkResult (Q : Type*) where
+  /-- Surviving entries with consolidated ranks, in reverse order. -/
   sliceRev : List (PreEntry Q)
+  /-- The ranks seen at empty positions (det:413–414, 421–422). -/
   ranksAtEmpty : List ℕ
+  /-- Every rank occurring in the input pre-slice (det:424–425). -/
   imgAlphaHat  : List ℕ
 
 /-- Walk the pre-slice left-to-right, holding a non-empty entry until the next

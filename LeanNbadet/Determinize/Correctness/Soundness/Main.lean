@@ -87,7 +87,7 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i₀ : ℕ)
@@ -130,7 +130,7 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             (acceptingRun nba w haccept j₀) = some pos ∧
         acceptingRun nba w haccept j₀
           ∈ (macroStateSeqσ nba σs ms0 w htrans j₀).comp.sets pos := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc
+    rw [Component.Qt, Set.mem_iUnion] at h_rc
     obtain ⟨pos, hpos⟩ := h_rc
     refine ⟨pos, ?_, hpos⟩
     have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans j₀).comp.arity,
@@ -197,7 +197,7 @@ theorem poolSize_ge_k_eventuallyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ)
@@ -745,7 +745,7 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ)
@@ -914,7 +914,7 @@ theorem nba_to_dpaσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∃ m, (∀ j, ∃ i ≥ j,

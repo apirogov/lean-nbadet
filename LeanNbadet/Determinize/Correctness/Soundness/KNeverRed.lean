@@ -64,7 +64,7 @@ private lemma k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i i₀ : ℕ) (hi : i ≥ i₀)
@@ -248,7 +248,7 @@ private lemma k_never_red_res (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ) (i₀ : ℕ) (hi₀_pos : 1 ≤ i₀)
@@ -830,7 +830,7 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -955,7 +955,7 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -1113,7 +1113,7 @@ private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -1199,7 +1199,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i₀ : ℕ) (hi₀_pos : 1 ≤ i₀)
@@ -1377,7 +1377,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact absurd hcontra (Nat.lt_irrefl _)
     exact lt_of_le_of_ne hge (Ne.symm hne)
   have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
-  rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
+  rw [Component.Qt, Set.mem_iUnion] at h_rc_i1
   obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
   obtain ⟨e_s, he_s_mem, he_s_s⟩ :=
     nonempty_entry_survives_prune
@@ -1647,7 +1647,7 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i₀ : ℕ) (hi₀_pos : 1 ≤ i₀)
@@ -1682,7 +1682,7 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             = some pos_i ∧
           acceptingRun nba w haccept i
             ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
-          rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+          rw [Component.Qt, Set.mem_iUnion] at h_rc_i
           obtain ⟨pos_i, hpos_i⟩ := h_rc_i
           refine ⟨pos_i, ?_, hpos_i⟩
           have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,

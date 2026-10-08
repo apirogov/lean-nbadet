@@ -81,18 +81,18 @@ noncomputable def rankProfile {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : List ℕ :=
   (walkUp c c.arity i).reverse
 
-/-- The rank-profile of a state `q` (requires `q ∈ Q_t`). -/
+/-- The rank-profile of a state `q` (requires `q ∈ Qt`). -/
 noncomputable def rankProfileOf {poolSize : ℕ} (c : Component Q poolSize)
-    (q : Q) (_hq : q ∈ c.Q_t) : List ℕ :=
+    (q : Q) (_hq : q ∈ c.Qt) : List ℕ :=
   match c.idxOf q with
   | some i => rankProfile c i
-  | none => []  -- unreachable since q ∈ Q_t
+  | none => []  -- unreachable since q ∈ Qt
 
 /-- The profile-of-state equals the profile at its (unique) position — the
     `idxOf` plumbing idiom (M4.4c G7, deduped: four identical copies lived
     inside `step_profile_mono`). -/
 lemma rankProfileOf_eq_of_mem {poolSize : ℕ} (c : Component Q poolSize)
-    (q : Q) (hq : q ∈ c.Q_t) (i : Fin c.arity) (hi : q ∈ c.sets i) :
+    (q : Q) (hq : q ∈ c.Qt) (i : Fin c.arity) (hi : q ∈ c.sets i) :
     rankProfileOf c q hq = rankProfile c i := by
   have hidx : c.idxOf q = some i := by
     have h : ∃ j : Fin c.arity, q ∈ c.sets j := ⟨i, hi⟩
@@ -1258,7 +1258,7 @@ lemma rp_idx {poolSize : ℕ} (c : Component Q poolSize)
     comes from `rp_idx` + pipeline position tracking. -/
 lemma profile_monotone {poolSize : ℕ}
     (c : Component Q poolSize) (ki : ℕ)
-    {q q' : Q} (hq : q ∈ c.Q_t) (hq' : q' ∈ c.Q_t)
+    {q q' : Q} (hq : q ∈ c.Qt) (hq' : q' ∈ c.Qt)
     (i : Fin c.arity) (hi : q ∈ c.sets i)
     (j : Fin c.arity) (hj : q' ∈ c.sets j)
     (hji : (j : ℕ) ≤ (i : ℕ)) :

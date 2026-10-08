@@ -115,7 +115,7 @@ lemma k_never_red_dropσ
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (_haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w _haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w _haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -286,7 +286,7 @@ lemma k_never_red_landing
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (_haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w _haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w _haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -354,7 +354,7 @@ lemma k_never_red_rc_rank
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -599,7 +599,7 @@ lemma k_never_red_res3
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -724,7 +724,7 @@ lemma k_never_red_survivor_gt
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i : ℕ)
@@ -772,7 +772,7 @@ lemma k_never_red_survivor_gt
       (acceptingRun nba w haccept (i + 1)) h_rho_pruned
     -- pos_{i+1} and its idxOf form
     have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i1
+    rw [Component.Qt, Set.mem_iUnion] at h_rc_i1
     obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
     have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
         (acceptingRun nba w haccept (i + 1)) = some pos_i1 :=

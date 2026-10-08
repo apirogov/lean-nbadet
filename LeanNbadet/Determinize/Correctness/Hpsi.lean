@@ -58,7 +58,9 @@ attribute [local instance] Classical.propDecidable
     The macro-state's arity changes at each step (prune may drop entries),
     so we use `∃ n, Component Q n` to package the component with its pool size. -/
 structure MacroStateAt (Q : Type*) where
+  /-- Size of the component's rank pool. -/
   poolSize : ℕ
+  /-- The successor component. -/
   comp : Component Q poolSize
 
 /-- Tree-preserving `macroTransition` (R4): wraps `msComponentTransition`
@@ -81,7 +83,7 @@ noncomputable def macroTransition (nba : NA.Buchi Q Symbol) [Fintype Q]
     NOT the flat model's `rank = id`. Since the slice's ranks are distinct and
     `< ps.length`, the rank tree (`parent i = nearest j > i with rank j < rank i`)
     is non-trivial and `rankProfile` is a multi-element path. Proven by `rfl`
-    (`macroTransition` via `preSliceToComponent_normalize`). -/
+    (`macroTransition` via `preSliceToComponentNormalize`). -/
 lemma macroTransition_rank_eq_r (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol) (σ : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length)

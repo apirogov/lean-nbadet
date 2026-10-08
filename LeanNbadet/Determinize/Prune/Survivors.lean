@@ -213,6 +213,8 @@ noncomputable def mergeSlotMapω {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps 
     (a : ℕ) : ℕ :=
   if h : a < ps.length then σ.grp ⟨a, h⟩ else σ.grpMax
 
+/-- The slot of each pruned position after the merge: `mergeSlotMapω` bundled
+    with its monotonicity (a `SlotMap`). -/
 noncomputable def mergeSlotMap {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
     (hle : k ≤ K) : SlotMap ps k where
   ω := mergeSlotMapω σ
@@ -272,7 +274,7 @@ noncomputable def mergeSlotMap {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps 
     their values survive the merge as `k` distinct merged values strictly
     below the slot's value; the tie term of the dense reranking only adds
     (`normalize_rank_ge_count`, duplicate-tolerant). -/
-lemma merged_normalize_rank_ge_k [Finite Q] {ps : PreSlice Q} {k K : ℕ}
+lemma merged_normalize_rank_ge_k {ps : PreSlice Q} {k K : ℕ}
     (σ : MergeSpec ps K) (hle : k ≤ K)
     (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (j' : Fin (σ.grpMax + 1))
@@ -309,7 +311,7 @@ lemma merged_normalize_rank_ge_k [Finite Q] {ps : PreSlice Q} {k K : ℕ}
     other member has rank `≥ k` (a `< k` member would be a C1 singleton,
     forcing it to be `m`), so M1 gives the merged value `≥ k` and S1 gives
     the dense rank.  This is the per-site glue for the σ survivor floor. -/
-lemma merged_normalize_rank_ge_k_of_group_ge [Finite Q] {ps : PreSlice Q} {k K : ℕ}
+lemma merged_normalize_rank_ge_k_of_group_ge {ps : PreSlice Q} {k K : ℕ}
     (σ : MergeSpec ps K) (hle : k ≤ K)
     (hquiet : ∀ v : ℕ, v < k → v ∈ ps.map (·.r))
     (m : ℕ) (hm : m < ps.length)

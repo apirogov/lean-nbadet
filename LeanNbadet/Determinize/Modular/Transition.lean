@@ -579,21 +579,21 @@ noncomputable def finalComp (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x :
     · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
 
 omit [Fintype Q] in
-/-- The union of a component's pre-slice sets is its tracked set `Q_t`. -/
-lemma toPreSlice_Q_t {poolSize : ℕ} (c : MComponent Q poolSize) :
-    (⋃ i : Fin c.toPreSlice.length, (c.toPreSlice.get i).s) = c.Q_t := by
+/-- The union of a component's pre-slice sets is its tracked set `Qt`. -/
+lemma toPreSlice_Qt {poolSize : ℕ} (c : MComponent Q poolSize) :
+    (⋃ i : Fin c.toPreSlice.length, (c.toPreSlice.get i).s) = c.Qt := by
   ext q
   constructor
   · intro hq
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
-    rw [MComponent.Q_t]
+    rw [MComponent.Qt]
     refine Set.mem_iUnion.mpr
       ⟨⟨i.1, by simpa [MComponent.toPreSlice] using i.2⟩, ?_⟩
     rw [List.get_eq_getElem] at hi
     simp only [toPreSlice_getElem] at hi ⊢
     exact hi
   · intro hq
-    rw [MComponent.Q_t] at hq
+    rw [MComponent.Qt] at hq
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
     refine Set.mem_iUnion.mpr
       ⟨⟨i.1, Nat.lt_of_lt_of_eq i.2 (MComponent.toPreSlice_length c).symm⟩, ?_⟩
@@ -603,15 +603,15 @@ lemma toPreSlice_Q_t {poolSize : ℕ} (c : MComponent Q poolSize) :
 
 /-- The successor tuple's tracked states stay inside the relocated tuple's
     tracked states (sets only shrink/unite along prune/merge). -/
-lemma finalComp_Q_t_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+lemma finalComp_Qt_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
-    (finalComp nba s x dec σs i).Q_t ⊆ ((mReloc nba s x).comps i).Q_t := by
-  rw [MComponent.Q_t]
+    (finalComp nba s x dec σs i).Qt ⊆ ((mReloc nba s x).comps i).Qt := by
+  rw [MComponent.Qt]
   refine Set.iUnion_subset (fun l => ?_)
   exact Set.Subset.trans
     (mergedSlices_mem_s_subset nba s x dec σs i (List.get_mem _ _))
     (Set.Subset.trans (Set.iUnion_subset (fun l' => prune_slice_entry_s_subset _ l'))
-      (le_of_eq (toPreSlice_Q_t ((mReloc nba s x).comps i))))
+      (le_of_eq (toPreSlice_Qt ((mReloc nba s x).comps i))))
 
 /-- **The modular transition** (opt:216–251): `step` on every tuple plus the
     buffer image, `relocate`, per-tuple `prune`, per-tuple `merge` at the
@@ -645,16 +645,16 @@ noncomputable def mTransition (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x
       ⟨p, rfl⟩) (by rw [hpq]; exact ⟨q, rfl⟩)
   sets_disjoint := by
     intro i j hij
-    exact Disjoint.mono (finalComp_Q_t_subset nba s x dec σs i)
-      (finalComp_Q_t_subset nba s x dec σs j)
+    exact Disjoint.mono (finalComp_Qt_subset nba s x dec σs i)
+      (finalComp_Qt_subset nba s x dec σs j)
       ((mReloc nba s x).sets_disjoint i j hij)
   tracked_subset := by
     intro i
-    exact (finalComp_Q_t_subset nba s x dec σs i).trans
+    exact (finalComp_Qt_subset nba s x dec σs i).trans
       ((mReloc nba s x).tracked_subset i)
   buffer_disjoint := by
     intro i
-    exact Disjoint.mono le_rfl (finalComp_Q_t_subset nba s x dec σs i)
+    exact Disjoint.mono le_rfl (finalComp_Qt_subset nba s x dec σs i)
       ((mReloc nba s x).buffer_disjoint i)
   buffer_subset := (mReloc nba s x).buffer_subset
 

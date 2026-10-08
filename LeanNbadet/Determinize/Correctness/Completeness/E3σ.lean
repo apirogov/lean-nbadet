@@ -33,6 +33,8 @@ variable {Q Symbol : Type*}
 
 attribute [local instance] Classical.propDecidable
 
+/-- σ-general reachability of position-indexed run segments through the
+    pipeline's macrostates (E3σ). -/
 inductive Reachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t j₀ : ℕ)
@@ -559,6 +561,9 @@ theorem left_no_entryσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrate
     exact not_badFrom_of_rank_eq_kσ nba σs hne htotal w R (by omega)
       (⟨p 1, hp 1⟩ : Fin (pipeSeqσ nba σs hne htotal w (t + 1)).comp.arity) hp1_rank htail
 
+/-- Unrestricted reachability of position-indexed run segments: the `Reachσ`
+    relation of E3σ with every step allowed (the "any prefix" companion of
+    `BadReachσ`). -/
 abbrev UReachσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (t j₀ : ℕ) : ℕ → ℕ → Prop :=

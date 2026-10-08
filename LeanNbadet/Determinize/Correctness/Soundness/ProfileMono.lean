@@ -42,7 +42,7 @@ private lemma step3_4_r_ge_k_contradictionσ
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q)
     (w : Cslib.ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w)
-    (ms0 : MacroStateAt Q) (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (ms0 : MacroStateAt Q) (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k i₀ j : ℕ) (hj_i₀ : i₀ ≤ j) (i : ℕ) (_hi_ge : i₀ ≤ i) (hij : i ≤ j)
@@ -250,7 +250,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i : ℕ) (hi1 : 0 < i)
@@ -474,8 +474,8 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         u_lc rfl
     have h_at_i1_lc : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
         = rankProfile c_i1.comp u_lc := by
-      have h_qt : ρ (i+1) ∈ c_i1.comp.Q_t := by
-        rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, h_rho_lc⟩
+      have h_qt : ρ (i+1) ∈ c_i1.comp.Qt := by
+        rw [Component.Qt, Set.mem_iUnion]; exact ⟨u_lc, h_rho_lc⟩
       unfold profileAtσ
       exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_qt u_lc h_rho_lc
     rw [h_at_i1_lc]
@@ -536,8 +536,8 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
         u rfl
     have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
         = rankProfile c_i1.comp u := by
-      have h_qt : ρ (i+1) ∈ c_i1.comp.Q_t := by
-        rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u, h_rho_u⟩
+      have h_qt : ρ (i+1) ∈ c_i1.comp.Qt := by
+        rw [Component.Qt, Set.mem_iUnion]; exact ⟨u, h_rho_u⟩
       unfold profileAtσ
       exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_qt u h_rho_u
     rw [h_at_i1]
@@ -673,7 +673,7 @@ lemma step3_4_combinedσ
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i₀ : ℕ)
@@ -1027,7 +1027,7 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ) :
@@ -1049,7 +1049,7 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           (acceptingRun nba w haccept i) = some pos_i ∧
       acceptingRun nba w haccept i
         ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    rw [Component.Qt, Set.mem_iUnion] at h_rc_i
     obtain ⟨pos_i, hpos_i⟩ := h_rc_i
     refine ⟨pos_i, ?_, hpos_i⟩
     have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
@@ -1072,12 +1072,12 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact ⟨acceptingRun nba w haccept i, h_rho_in_pos_i, h_tr⟩
   -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i.
   have h_img_qt : acceptingRun nba w haccept (i + 1)
-      ∈ nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) := by
+      ∈ nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Qt (w i) := by
     rw [LTS.mem_setImage]
     exact ⟨acceptingRun nba w haccept i, h_rc_i, h_tr⟩
   have h_eq_union : (⋃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
       reducedSucc nba (macroStateSeqσ nba σs ms0 w htrans i).comp j (w i))
-      = nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t (w i) :=
+      = nba.setImage (macroStateSeqσ nba σs ms0 w htrans i).comp.Qt (w i) :=
     reducedSucc_union_eq_image nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
   rw [← h_eq_union] at h_img_qt
   simp only [Set.mem_iUnion] at h_img_qt
@@ -1296,7 +1296,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (i : ℕ) (hi1 : 0 < i)
@@ -1314,7 +1314,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Step 1: ρ(i) is at position pos_i in c_i
   have h_pos_i : ∃ pos_i : Fin c_i.arity,
       c_i.idxOf (ρ i) = some pos_i ∧ ρ i ∈ c_i.sets pos_i := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc_i
+    rw [Component.Qt, Set.mem_iUnion] at h_rc_i
     obtain ⟨pos_i, hpos_i⟩ := h_rc_i
     refine ⟨pos_i, ?_, hpos_i⟩
     have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
@@ -1334,11 +1334,11 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [LTS.mem_setImage]
     exact ⟨ρ i, h_rho_in_pos_i, h_tr⟩
   -- Step 3: ρ(i+1) ∈ reducedSucc(c_i, p, w i) for some p ≤ pos_i
-  have h_img_qt : ρ (i+1) ∈ nba.setImage c_i.Q_t (w i) := by
+  have h_img_qt : ρ (i+1) ∈ nba.setImage c_i.Qt (w i) := by
     rw [LTS.mem_setImage]
     exact ⟨ρ i, h_rc_i, h_tr⟩
   have h_eq_union : (⋃ j : Fin c_i.arity, reducedSucc nba c_i j (w i))
-      = nba.setImage c_i.Q_t (w i) :=
+      = nba.setImage c_i.Qt (w i) :=
     reducedSucc_union_eq_image nba c_i (w i)
   rw [← h_eq_union] at h_img_qt
   simp only [Set.mem_iUnion] at h_img_qt
@@ -1376,8 +1376,8 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     -- Need: profileLEk k (rankProfile c_i p) (profileAtσ i)
     -- profileAtσ i = rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i
     obtain ⟨q_p, hq_p_mem⟩ := Component.nonempty c_i p
-    have hq_p_qt : q_p ∈ c_i.Q_t := by
-      rw [Component.Q_t, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
+    have hq_p_qt : q_p ∈ c_i.Qt := by
+      rw [Component.Qt, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
     have h_at_q_p : rankProfileOf c_i q_p hq_p_qt = rankProfile c_i p :=
       rankProfileOf_eq_of_mem c_i q_p hq_p_qt p hq_p_mem
     have h_at_rho : rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i := by

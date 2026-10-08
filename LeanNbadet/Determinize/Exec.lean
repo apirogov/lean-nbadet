@@ -57,7 +57,9 @@ variable {Q : Type*} {Symbol : Type*}
 
 /-- Executable pre-slice entry: a finite set + tentative rank. -/
 structure EEntry (Q : Type*) where
+  /-- The finite set at this position. -/
   s : Finset Q
+  /-- Its tentative rank before pruning. -/
   r : ℕ
 deriving DecidableEq
 
@@ -66,8 +68,11 @@ abbrev ESlice (Q : Type*) := List (EEntry Q)
 
 /-- Executable component (no proof fields needed for execution). -/
 structure EComponent (Q : Type*) (poolSize : ℕ) where
+  /-- Tuple length. -/
   arity : ℕ
+  /-- The ordered tuple of finite sets. -/
   sets : Fin arity → Finset Q
+  /-- The ranking into the shared pool. -/
   rank : Fin arity → Fin poolSize
 
 /-! ## `step` mirror (det:389–400), with an explicit image function -/
@@ -79,30 +84,30 @@ def imageE [DecidableEq Q] (δ : Q → Symbol → Finset Q) (S : Finset Q)
   S.biUnion (fun q => δ q x)
 
 /-- Union of the sets strictly left of `i` (mirror of `leftUnion`). -/
-def leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
+def leftUnionE [DecidableEq Q] {poolSize : ℕ}
     (c : EComponent Q poolSize) (i : Fin c.arity) : Finset Q :=
   (Finset.univ.filter (fun j : Fin c.arity => (j : ℕ) < (i : ℕ))).biUnion c.sets
 
 /-- Reduced successors (mirror of `reducedSucc`, det:391). -/
-def reducedSuccE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+def reducedSuccE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     {poolSize : ℕ} (c : EComponent Q poolSize) (i : Fin c.arity)
     (x : Symbol) : Finset Q :=
   imageE δ (c.sets i) x \ imageE δ (leftUnionE c i) x
 
 /-- Left child (accepting reduced successors). -/
-def leftChildE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+def leftChildE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
     (i : Fin c.arity) (x : Symbol) : Finset Q :=
   reducedSuccE δ c i x ∩ F
 
 /-- Right child (non-accepting reduced successors). -/
-def rightChildE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+def rightChildE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
     (i : Fin c.arity) (x : Symbol) : Finset Q :=
   reducedSuccE δ c i x \ F
 
 /-- `stepE`: mirror of `step` (D6 fresh ranks `poolSize + n`). -/
-def stepE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+def stepE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
     (x : Symbol) : ESlice Q :=
   (List.range c.arity).flatMap fun n =>
@@ -116,8 +121,11 @@ def stepE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
 
 /-- Walk result mirror (same bookkeeping as `PruneWalkResult`). -/
 structure PruneWalkResultE (Q : Type*) where
+  /-- Surviving entries with consolidated ranks, in reverse order. -/
   sliceRev : List (EEntry Q)
+  /-- Ranks seen at empty positions. -/
   ranksAtEmpty : List ℕ
+  /-- Every rank occurring in the input. -/
   imgAlphaHat  : List ℕ
 
 /-- `pruneWalkE`: the hold/trailing walk, verbatim from `pruneWalk` with
@@ -149,10 +157,15 @@ def pruneWalkE (ps : ESlice Q) (held : Option (EEntry Q)) (trailing : List ℕ)
 
 /-- Prune result mirror (same fields as `PruneResult`). -/
 structure PruneResultE (Q : Type*) where
+  /-- The consolidated slice. -/
   slice : ESlice Q
+  /-- Green ranks. -/
   green    : List ℕ
+  /-- Red ranks. -/
   red      : List ℕ
+  /-- The dominating rank. -/
   domRank  : ℕ
+  /-- The emitted priority. -/
   priority : ℕ
 
 /-- `pruneE`: mirror of `prune` (same signal computation — the original
@@ -370,7 +383,7 @@ structure ComponentCorr {poolSize poolSizeE : ℕ} (c : Component Q poolSize)
 
 /-- `leftUnionE` computes `leftUnion` (the Finset-filter biUnion is the
     finite enumeration of the abstract subtype-indexed iUnion). -/
-lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
+lemma coe_leftUnionE [DecidableEq Q] {poolSize : ℕ}
     {poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
     (h : ComponentCorr c cE) (i : Fin cE.arity) :
     ↑(leftUnionE cE i) = leftUnion c (Fin.cast h.arity_eq.symm i) := by
@@ -397,7 +410,7 @@ lemma coe_leftUnionE [Fintype Q] [DecidableEq Q] {poolSize : ℕ}
 
 /-- `reducedSuccE` computes `reducedSucc` (image of the set minus image of
     the left union, both transported). -/
-lemma coe_reducedSuccE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+lemma coe_reducedSuccE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
@@ -412,7 +425,7 @@ lemma coe_reducedSuccE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
 
 /-- `leftChildE` computes `leftChild` (under the accept-set correspondence
     `↑F = nba.accept`). -/
-lemma coe_leftChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+lemma coe_leftChildE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
@@ -423,7 +436,7 @@ lemma coe_leftChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
   rw [Finset.coe_inter, coe_reducedSuccE δ hδ c cE h i x, hF]
 
 /-- `rightChildE` computes `rightChild`. -/
-lemma coe_rightChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+lemma coe_rightChildE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
@@ -437,7 +450,7 @@ lemma coe_rightChildE [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     the arity ranges corresponds pointwise: the left/right children transport
     by `coe_leftChildE`/`coe_rightChildE`, the fresh ranks agree
     syntactically, the inherited ranks by `ComponentCorr.rank_eq`. -/
-theorem step_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+theorem step_bridge [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
@@ -575,6 +588,7 @@ theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
 /-- Executable merge spec: the `Finset`-world mirror of `MergeSpec`. -/
 structure EMergeSpec (ps : ESlice Q) (k : ℕ) where
   ps_ne : 0 < ps.length
+  /-- The group index of each position (monotone, 0-based, gapless). -/
   grp : Fin ps.length → ℕ
   mono : ∀ (i j : Fin ps.length), (i : ℕ) ≤ j → grp i ≤ grp j
   start0 : grp ⟨0, ps_ne⟩ = 0
@@ -1094,12 +1108,12 @@ theorem prune_step_slice_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ s : Set Q, Decidable s.Nonempty) :
     0 < (prune (step nba c x) (dec := dec)).slice.length := by
   -- a state of the component
-  have hQt : c.Q_t.Nonempty :=
+  have hQt : c.Qt.Nonempty :=
     ⟨(c.nonempty ⟨0, c.arity_pos⟩).choose,
       Set.mem_iUnion.mpr ⟨⟨0, c.arity_pos⟩, (c.nonempty ⟨0, c.arity_pos⟩).choose_spec⟩⟩
   obtain ⟨q, hq⟩ := hQt
   obtain ⟨q', hq'⟩ := htotal q x
-  have hq'img : q' ∈ nba.setImage c.Q_t x := by
+  have hq'img : q' ∈ nba.setImage c.Qt x := by
     rw [LTS.mem_setImage]
     exact ⟨q, hq, hq'⟩
   have hq'union : q' ∈ ⋃ j : Fin c.arity, reducedSucc nba c j x := by
@@ -1358,6 +1372,7 @@ lemma maxCollapseGrp_eq_count (ps : ESlice Q) (k : ℕ) (i : Fin ps.length) :
 
 /-- An executable merge strategy: a total choice of `EMergeSpec`. -/
 structure EMergeStrategy (Q : Type*) where
+  /-- Choose a merge spec for a nonempty finite slice. -/
   choose : (ps : ESlice Q) → (k : ℕ) → (G : List ℕ) → 0 < ps.length → EMergeSpec ps k
 
 /-- The identity (Muller–Schupp) executable strategy. -/

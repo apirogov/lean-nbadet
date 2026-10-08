@@ -137,14 +137,14 @@ namespace MComponent
 variable {poolSize : ℕ} (c : MComponent Q poolSize)
 
 /-- Union of all sets — the states tracked by this component. -/
-def Q_t : Set Q := ⋃ i, c.sets i
+def Qt : Set Q := ⋃ i, c.sets i
 
 /-- The ranks reserved by this component (a subset of the global pool). -/
 def rankSet : Set (Fin poolSize) := Set.range c.rank
 
-/-- Membership characterization of `Q_t`. -/
-lemma mem_Q_t {q : Q} : q ∈ c.Q_t ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
-  simp [Q_t]
+/-- Membership characterization of `Qt`. -/
+lemma mem_Qt {q : Q} : q ∈ c.Qt ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
+  simp [Qt]
 
 /-- Forget the non-emptiness invariants of a `Component`. -/
 def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
@@ -160,8 +160,8 @@ def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
 @[simp] lemma ofComponent_sets (c : Component Q poolSize) (i : Fin c.arity) :
     (ofComponent c).sets i = c.sets i := rfl
 
-@[simp] lemma ofComponent_Q_t (c : Component Q poolSize) :
-    (ofComponent c).Q_t = c.Q_t := rfl
+@[simp] lemma ofComponent_Qt (c : Component Q poolSize) :
+    (ofComponent c).Qt = c.Qt := rfl
 
 /-! ### `step` for a modular component (opt:216, det:389–400) -/
 
@@ -382,11 +382,11 @@ structure MacroState (Q : Type*) (σ : ModularSetup Q) where
   /-- Global rank injectivity. -/
   rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
   /-- Tracked sets are pairwise disjoint across components. -/
-  sets_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).Q_t (comps j).Q_t
+  sets_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).Qt (comps j).Qt
   /-- Tuple `i` only tracks states in its responsibility. -/
-  tracked_subset : ∀ i, (comps i).Q_t ⊆ σ.prt i
+  tracked_subset : ∀ i, (comps i).Qt ⊆ σ.prt i
   /-- The buffer is disjoint from every tuple. -/
-  buffer_disjoint : ∀ i, Disjoint buffer (comps i).Q_t
+  buffer_disjoint : ∀ i, Disjoint buffer (comps i).Qt
   /-- The buffer holds only unassigned states. -/
   buffer_subset : buffer ⊆ (⋃ i, σ.prt i)ᶜ
 
@@ -395,16 +395,16 @@ namespace MacroState
 variable {σ : ModularSetup Q} (s : MacroState Q σ)
 
 /-- All states tracked by the macro-state: buffer plus all components. -/
-def Q_s : Set Q := s.buffer ∪ ⋃ i, (s.comps i).Q_t
+def Qs : Set Q := s.buffer ∪ ⋃ i, (s.comps i).Qt
 
-/-- Membership in `Q_s`. -/
-lemma mem_Q_s {q : Q} :
-    q ∈ s.Q_s ↔ q ∈ s.buffer ∨ ∃ i : Fin σ.m, q ∈ (s.comps i).Q_t := by
-  simp [Q_s]
+/-- Membership in `Qs`. -/
+lemma mem_Qs {q : Q} :
+    q ∈ s.Qs ↔ q ∈ s.buffer ∨ ∃ i : Fin σ.m, q ∈ (s.comps i).Qt := by
+  simp [Qs]
 
 /-- A state is tracked by at most one component (disjointness). -/
 lemma comp_unique {q : Q} {i j : Fin σ.m}
-    (hi : q ∈ (s.comps i).Q_t) (hj : q ∈ (s.comps j).Q_t) : i = j := by
+    (hi : q ∈ (s.comps i).Qt) (hj : q ∈ (s.comps j).Qt) : i = j := by
   by_contra hne
   exact (Set.disjoint_left.mp (s.sets_disjoint i j hne) hi) hj
 
@@ -451,7 +451,7 @@ def W0 (σ : ModularSetup Q) (Btilde : Set Q) : Set Q := Btilde ∩ U σ
 
 /-- `Wᵢ := Q_{t̃ᵢ} \ prt(i)`: wrongly placed states of tuple `i` (opt:223). -/
 def Wi (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
-    (i : Fin σ.m) : Set Q := (comps i).Q_t \ σ.prt i
+    (i : Fin σ.m) : Set Q := (comps i).Qt \ σ.prt i
 
 /-- `W := W₀ ∪ ⋃ᵢ Wᵢ`: all reached states to (re)place. -/
 def Wall (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
@@ -465,7 +465,7 @@ def Bcircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
 
 /-- `Wᵢ` as a complement intersection. -/
 lemma Wi_eq (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m) :
-    Wi σ comps i = (comps i).Q_t ∩ (σ.prt i)ᶜ := by
+    Wi σ comps i = (comps i).Qt ∩ (σ.prt i)ᶜ := by
   ext q; simp [Wi]
 
 /-- Membership in `W₀`. -/
@@ -496,28 +496,28 @@ def Scircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     `prt(i)` that tuple `i` does not already track. -/
 def Snew (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (Btilde : Set Q) (i : Fin σ.m) : Set Q :=
-  (Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Q_t
+  (Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Qt
 
 /-- **Tuple identity (opt:227–230):** after relocate, tuple `i` tracks exactly
     `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` — its own states in `prt(i)` plus the placed
     states of `W` that belong to `prt(i)`. -/
-lemma Q_t_after (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q)
+lemma Qt_after (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q)
     (i : Fin σ.m) :
     (⋃ j, Scircle σ comps i j) ∪ Snew σ comps Btilde i
-      = ((comps i).Q_t ∪ Wall σ comps Btilde) ∩ σ.prt i := by
-  have h1 : (⋃ j, Scircle σ comps i j) = (comps i).Q_t \ Wi σ comps i := by
+      = ((comps i).Qt ∪ Wall σ comps Btilde) ∩ σ.prt i := by
+  have h1 : (⋃ j, Scircle σ comps i j) = (comps i).Qt \ Wi σ comps i := by
     ext q
-    simp only [Scircle, Set.mem_iUnion, Set.mem_sdiff, MComponent.mem_Q_t]
+    simp only [Scircle, Set.mem_iUnion, Set.mem_sdiff, MComponent.mem_Qt]
     constructor
     · rintro ⟨j, hq, hnot⟩; exact ⟨⟨j, hq⟩, hnot⟩
     · rintro ⟨⟨j, hq⟩, hnot⟩; exact ⟨j, hq, hnot⟩
-  have h2 : (comps i).Q_t \ Wi σ comps i = (comps i).Q_t ∩ σ.prt i := by
+  have h2 : (comps i).Qt \ Wi σ comps i = (comps i).Qt ∩ σ.prt i := by
     ext q
     simp only [Wi, Set.mem_sdiff, Set.mem_inter_iff]
     tauto
-  have h3 : ((comps i).Q_t ∩ σ.prt i) ∪
-        ((Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Q_t)
-      = ((comps i).Q_t ∪ Wall σ comps Btilde) ∩ σ.prt i := by
+  have h3 : ((comps i).Qt ∩ σ.prt i) ∪
+        ((Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Qt)
+      = ((comps i).Qt ∪ Wall σ comps Btilde) ∩ σ.prt i := by
     ext q
     simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
     tauto
@@ -535,8 +535,11 @@ end Relocate
     ranks globally).  Cross-tuple set disjointness is *not* assumed — the
     same state can be reached from different tuples. -/
 structure StepState (Q : Type*) (σ : ModularSetup Q) where
+  /-- Size of the shared rank pool after `step`. -/
   poolSize : ℕ
+  /-- The stepped components, before relocation. -/
   comps : Fin σ.m → MComponent Q poolSize
+  /-- The step image of the buffer, `B̃`. -/
   buffer : Set Q
   rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
 
@@ -613,7 +616,7 @@ def relocatedComp (i : Fin σ.m) : MComponent Q (t.poolSize + σ.m) where
         rw [hjk]
   disjoint := by
     intro j k hjk
-    have hbase : Disjoint (t.comps i).Q_t (t.comps i).Q_tᶜ := by
+    have hbase : Disjoint (t.comps i).Qt (t.comps i).Qtᶜ := by
       rw [Set.disjoint_left]
       intro q hq hq'
       exact hq' hq
@@ -641,11 +644,11 @@ def relocatedComp (i : Fin σ.m) : MComponent Q (t.poolSize + σ.m) where
         exact (t.comps i).disjoint j' k' (fun heq => hjk (by rw [heq]))
 
 /-- Membership in a relocated component's tracked set. -/
-lemma mem_relocatedComp_Q_t {i : Fin σ.m} {q : Q} :
-    q ∈ (t.relocatedComp i).Q_t ↔
+lemma mem_relocatedComp_Qt {i : Fin σ.m} {q : Q} :
+    q ∈ (t.relocatedComp i).Qt ↔
       q ∈ (⋃ j' : Fin (t.comps i).arity, Relocate.Scircle σ t.comps i j') ∨
         q ∈ Relocate.Snew σ t.comps t.buffer i := by
-  rw [MComponent.mem_Q_t]
+  rw [MComponent.mem_Qt]
   constructor
   · rintro ⟨j, hj⟩
     cases j using Fin.lastCases with
@@ -657,12 +660,12 @@ lemma mem_relocatedComp_Q_t {i : Fin σ.m} {q : Q} :
     · exact ⟨Fin.last _, by simpa only [relocatedComp, relocatedSets_last] using hnew⟩
 
 /-- **Tuple identity:** after relocate, tuple `i` tracks exactly
-    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` (`Relocate.Q_t_after`). -/
-lemma relocatedComp_Q_t (i : Fin σ.m) :
-    (t.relocatedComp i).Q_t =
-      ((t.comps i).Q_t ∪ Relocate.Wall σ t.comps t.buffer) ∩ σ.prt i := by
+    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` (`Relocate.Qt_after`). -/
+lemma relocatedComp_Qt (i : Fin σ.m) :
+    (t.relocatedComp i).Qt =
+      ((t.comps i).Qt ∪ Relocate.Wall σ t.comps t.buffer) ∩ σ.prt i := by
   ext q
-  rw [mem_relocatedComp_Q_t, ← Relocate.Q_t_after, Set.mem_union]
+  rw [mem_relocatedComp_Qt, ← Relocate.Qt_after, Set.mem_union]
 
 end StepState
 
@@ -714,11 +717,11 @@ def relocate (t : StepState Q σ) : MacroState Q σ where
   sets_disjoint := by
     intro i j hij
     refine Disjoint.mono ?_ ?_ (σ.prt_disjoint i j hij)
-    · rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
-    · rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
+    · rw [t.relocatedComp_Qt]; exact Set.inter_subset_right
+    · rw [t.relocatedComp_Qt]; exact Set.inter_subset_right
   tracked_subset := by
     intro i
-    rw [t.relocatedComp_Q_t]; exact Set.inter_subset_right
+    rw [t.relocatedComp_Qt]; exact Set.inter_subset_right
   buffer_disjoint := by
     intro i
     have hbase : Disjoint (Relocate.U σ)ᶜ (Relocate.U σ) := by
@@ -727,7 +730,7 @@ def relocate (t : StepState Q σ) : MacroState Q σ where
       exact hq
     refine Disjoint.mono ?_ ?_ hbase
     · rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right
-    · rw [t.relocatedComp_Q_t]
+    · rw [t.relocatedComp_Qt]
       exact Set.Subset.trans Set.inter_subset_right (Set.subset_iUnion σ.prt i)
   buffer_subset := by
     rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right

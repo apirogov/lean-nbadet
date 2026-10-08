@@ -52,6 +52,7 @@ def imageNacc (nba : NA.Buchi Q Symbol) (P : Set Q) (a : Symbol) : Set Q :=
     do not occur in any earlier position. -/
 def dedupLeft (L : List (Set Q)) : List (Set Q) := go ∅ L
 where
+  /-- Remove from each set the elements already seen at earlier positions. -/
   go (seen : Set Q) : List (Set Q) → List (Set Q)
     | [] => []
     | P :: Ps => (P \ seen) :: go (seen ∪ P) Ps

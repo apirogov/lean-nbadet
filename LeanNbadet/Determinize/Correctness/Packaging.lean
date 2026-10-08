@@ -83,7 +83,7 @@ lemma startSlice_get [Fintype Q] (nba : NA.Buchi Q Symbol) (i : Fin (startSlice 
 
 /-- The canonical initial macro-state: one set holding the NBA's start
     states with the fresh rank `0` (the abstract mirror of `startSlice`). -/
-noncomputable def initialMacroState [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def initialMacroState (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty) : MacroStateAt Q :=
   ⟨1, { arity := 1
       , arity_pos := Nat.one_pos
@@ -110,9 +110,9 @@ lemma initialMacroState_corr [Fintype Q] (nba : NA.Buchi Q Symbol)
       change (((startSlice nba).get ⟨j, hjE⟩).r) = 0
       rw [startSlice_get] }
 
-lemma initialMacroState_hinit [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma initialMacroState_hinit (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty) {q : Q} (hq : q ∈ nba.start) :
-    q ∈ (initialMacroState nba hne).comp.Q_t :=
+    q ∈ (initialMacroState nba hne).comp.Qt :=
   Set.mem_iUnion.mpr ⟨⟨0, by simp [initialMacroState]⟩, hq⟩
 
 /-! ## The generic language-level correctness (`determinizeG`) -/
@@ -143,7 +143,7 @@ lemma componentCorr_transSliceM_gen [Fintype Q] {nba : NA.Buchi Q Symbol}
     (hsl : ps.map toPre = normalize (mergeSlice (prune (step nba c x)).slice
       (absSpec nba c x σsAbs hpos))) :
     ComponentCorr (msComponentTransition nba c x σsAbs hpos) (componentOfE ps hpr) := by
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
+  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
   refine ⟨?_, ?_, ?_⟩
   · change (normalize (mergeSlice (prune (step nba c x)).slice
         (absSpec nba c x σsAbs hpos))).length = (componentOfE ps hpr).arity

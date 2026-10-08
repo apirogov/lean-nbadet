@@ -101,7 +101,7 @@ results.
   `Modular/State.lean`.
 - **M2 — `relocate`: DONE (Oct 4).**  `StepState` (post-`step` data with
   global rank injectivity), `Relocate.{U,W0,Wi,Wall,Bcircle,Scircle,Snew}`
-  with the identities `Bcircle_eq`/`Q_t_after`, and
+  with the identities `Bcircle_eq`/`Qt_after`, and
   `MacroState.relocate : StepState → MacroState` (fresh rightmost rank per
   tuple, all invariants proven: rank injectivity, disjointness,
   `tracked_subset`, buffer invariants).  All in `Modular/State.lean`.
@@ -229,12 +229,11 @@ hypotheses, 25 flexible `simp`, 10 missing `end`, 2 `open Classical`,
 inductive docs; no copyright headers; `#eval` demos in the library; and the
 API/branding/scope review is outstanding.
 
-Progress (2026-10-07): U2 and U3 done, U4a done (`show`→`change`, 145
-sites); strict-lint warnings **559 → 262**, 0 errors throughout.
-Remaining: 185 long lines, 35 unused hypotheses, ~20 flexible `simp`
-(needs manual proof edits — the linter's `simp?` suggestions are incomplete),
-2 `open Classical`; then the default-`runLinter` items (~35 docstrings,
-~15 unused arguments, 5 underscore names) and headers.
+Progress (2026-10-07): U1–U6 done (headers+LICENSE, module doc/ends,
+whitespace, `show`→`change`, flexible `simp`, unused hypotheses/Classical
+scoping, docstrings/renames/unused arguments).  `lake exe runLinter` is now
+**0 findings**; strict lints are down to **186 long lines** (the only
+remaining category); 0 errors throughout.
 
 Phases (each ends with `lake build` 0 errors and a decreasing strict-lint
 count; strict lints are enabled in `lakefile.toml` while the cleanup is
@@ -251,7 +250,7 @@ active so the build log is the audit report):
 - **U5 unused binders:** unused hypotheses in statements (33) and unused
   arguments (15): remove the binders, fix call sites.
 - **U6 docs/names:** docstrings for public declarations (35 + 2 inductive);
-  rename the 5 underscore names (`Q_t`, `Q_s`, …); re-run `runLinter` to 0.
+  rename the 5 underscore names (`Qt`, `Qs`, …); re-run `runLinter` to 0.
 - **U7 long tail:** `open Classical` (2), any residual lints; decide on
   narrow `@[nolint]`/`set_option ... false` only where justified.
 - **U8 demos:** move `ExecDemo` (`#eval` leaf) into a `CslibTest`-style test

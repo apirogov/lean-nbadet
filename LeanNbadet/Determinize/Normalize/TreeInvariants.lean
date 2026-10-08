@@ -688,7 +688,7 @@ lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
   exact (Set.inter_union_sdiff _ _).symm
 
 
-/-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
+/-- **B2:** If an accepting state `q'` is in the image of `Qt` under `x`,
     then it lies in some left child (`reducedSucc ∩ accept`).
 
     *Proof:* `reducedSucc_union_eq_image` gives `∃ k, q' ∈ reducedSucc(c, k, x)`.
@@ -696,13 +696,13 @@ lemma reducedSucc_eq_leftChild_union_rightChild {poolSize : ℕ}
 lemma accepting_successor_in_some_leftChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (q' : Q) (hq' : q' ∈ nba.accept)
-    (himg : q' ∈ nba.setImage c.Q_t x) :
+    (himg : q' ∈ nba.setImage c.Qt x) :
     ∃ k : Fin c.arity, q' ∈ leftChild nba c k x := by
   rw [← reducedSucc_union_eq_image nba c x] at himg
   simp only [Set.mem_iUnion] at himg
   obtain ⟨k, hk⟩ := himg
   exact ⟨k, ⟨hk, hq'⟩⟩
-/-- **B2:** If an accepting state `q'` is in the image of `Q_t` under `x`,
+/-- **B2:** If an accepting state `q'` is in the image of `Qt` under `x`,
     then it lies in some left child (`reducedSucc ∩ accept`).
 
     *Proof:* `reducedSucc_union_eq_image` gives `∃ k, q' ∈ reducedSucc(c, k, x)`.

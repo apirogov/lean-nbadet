@@ -1084,6 +1084,8 @@ lemma maxGrp_eq_count (ps : PreSlice Q) (k : ℕ) (hne : 0 < ps.length)
     the green set `G` (the Safra-style subtree collapse needs `G`,
     det:1273–1281). -/
 structure MergeStrategy (Q : Type*) where
+  /-- Choose a merge spec for a nonempty pruned slice, given the dominating
+      rank `k` and the green set `G`. -/
   choose : (ps : PreSlice Q) → (k : ℕ) → (G : Set ℕ) → 0 < ps.length →
     MergeSpec ps k
 

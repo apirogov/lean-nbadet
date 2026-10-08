@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E1
 (det:1691–1913)
 
 ## Contents
-- The rank-`k` set exists at every time (`preSliceToComponent_normalize_rank_surjective`,
+- The rank-`k` set exists at every time (`preSliceToComponentNormalize_rank_surjective`,
   `rank_exists`, `rankIdx_spec`).
 - `BadFrom`, `goodLeft` and `goodSet` (the maximal bad-path prefix and
   `good(i)`).
@@ -41,16 +41,16 @@ attribute [local instance] Classical.propDecidable
 The rank-k set exists at every time `i ≥ i₀`; `good(i)` is the union of the
 nodes from the maximal bad-path starting index up to the rank-k set. -/
 
-/-- **Rank surjectivity for `preSliceToComponent_normalize` outputs:** the
+/-- **Rank surjectivity for `preSliceToComponentNormalize` outputs:** the
     dense normalized ranks hit every value below the arity. -/
-lemma preSliceToComponent_normalize_rank_surjective (ps : PreSlice Q)
+lemma preSliceToComponentNormalize_rank_surjective (ps : PreSlice Q)
     (hpos : 0 < (normalize ps).length)
     (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
     (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
       Disjoint ((normalize ps).get i).s ((normalize ps).get j).s)
-    {k : ℕ} (hk : k < (preSliceToComponent_normalize ps hpos hne hdj).arity) :
-    ∃ j : Fin (preSliceToComponent_normalize ps hpos hne hdj).arity,
-      ((preSliceToComponent_normalize ps hpos hne hdj).rank j : ℕ) = k := by
+    {k : ℕ} (hk : k < (preSliceToComponentNormalize ps hpos hne hdj).arity) :
+    ∃ j : Fin (preSliceToComponentNormalize ps hpos hne hdj).arity,
+      ((preSliceToComponentNormalize ps hpos hne hdj).rank j : ℕ) = k := by
   have hk' : k < (normalize ps).length := hk
   obtain ⟨j, hj, hjr⟩ := normalize_rank_surjective ps k (by rw [← normalize_length]; exact hk')
   refine ⟨⟨j, ?_⟩, ?_⟩
@@ -101,8 +101,8 @@ lemma msComponentTransition_rank_surjective [Fintype Q] (nba : NA.Buchi Q Symbol
     {k : ℕ} (hk : k < (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity) :
     ∃ j : Fin (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity,
       ((msComponentTransition nba c x (identityMergeStrategy Q) hpos).rank j : ℕ) = k := by
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
-  exact preSliceToComponent_normalize_rank_surjective _ _ _ _ hk
+  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
+  exact preSliceToComponentNormalize_rank_surjective _ _ _ _ hk
 
 /-- **The rank-`k` set exists at time `i ≥ 1` whenever `k` is below the
     arity** (the macro-state ranks are dense). -/
@@ -257,6 +257,9 @@ lemma goodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
 The hypotheses extracted in E0, bundled: the rank-`k` set exists from `i₀`
 on, no rank `< k` is ever active again, and `k` is never red. -/
 
+/-- The eventual regime of the dominating events along an accepting run:
+    the rank-`k` set exists from `i₀` on, no rank `< k` is ever active again,
+    and `k` is never red (E2). -/
 structure Regime [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')

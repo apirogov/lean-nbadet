@@ -78,8 +78,8 @@ lemma msComponentTransition_rank_surjectiveσ [Fintype Q] (nba : NA.Buchi Q Symb
     {k : ℕ} (hk : k < (msComponentTransition nba c x σs hpos).arity) :
     ∃ j : Fin (msComponentTransition nba c x σs hpos).arity,
       ((msComponentTransition nba c x σs hpos).rank j : ℕ) = k := by
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
-  exact preSliceToComponent_normalize_rank_surjective _ _ _ _ hk
+  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
+  exact preSliceToComponentNormalize_rank_surjective _ _ _ _ hk
 
 /-- **The rank-`k` set exists at time `i ≥ 1` whenever `k` is below the
     arity** (σ-general). -/
@@ -578,7 +578,7 @@ lemma msComponentTransition_arity_eqσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
     (msComponentTransition nba c x σs hpos).arity
       = (mergeSlice (prune (step nba c x)).slice (pipeSpecσ nba σs c x hpos)).length := by
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
+  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
   change (normalize (mergeSlice (prune (step nba c x)).slice _)).length
     = (mergeSlice (prune (step nba c x)).slice (pipeSpecσ nba σs c x hpos)).length
   rw [normalize_length, mergeSlice_length, mergeSlice_length]

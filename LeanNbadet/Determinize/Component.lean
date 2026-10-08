@@ -67,8 +67,8 @@ namespace Component
 variable {poolSize : ℕ} (c : Component Q poolSize)
 
 /-- Union of all sets — all states tracked by this component.
-    Thesis: `Q_t := ⋃_{j=1}^{n_i} S_j` (det:207–208; opt:164). -/
-def Q_t : Set Q := ⋃ i : Fin c.arity, c.sets i
+    Thesis: `Qt := ⋃_{j=1}^{n_i} S_j` (det:207–208; opt:164). -/
+def Qt : Set Q := ⋃ i : Fin c.arity, c.sets i
 
 /-! ## Derived notions (thesis det:494–516, 602–609)
 
@@ -112,7 +112,7 @@ noncomputable def subtree (i : Fin c.arity) : Set Q :=
       if (j : ℕ) < k ∧ (k : ℕ) ≤ i then c.sets k else (∅ : Set Q)
 
 /-- Find the position of state `q` in the tuple (unique by disjointness).
-    Thesis: `idx : Q_t → [1..n_i]` (det:208–209). -/
+    Thesis: `idx : Qt → [1..n_i]` (det:208–209). -/
 noncomputable def idxOf (q : Q) : Option (Fin c.arity) :=
   if h : ∃ i : Fin c.arity, q ∈ c.sets i
   then some (Classical.choose h) else none

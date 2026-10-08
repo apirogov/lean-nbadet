@@ -41,7 +41,7 @@ lemma arity_doubles_of_red_emptyσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ) (hi1 : 1 ≤ i)
@@ -175,7 +175,7 @@ lemma red_ne_empty_ioσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∀ d, ∃ i ≥ d,
@@ -286,7 +286,7 @@ lemma exists_domRank_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∃ k, (∃ N, ∀ i ≥ N,
@@ -328,7 +328,7 @@ lemma active_below_k_finiteσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (_hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) (N : ℕ)

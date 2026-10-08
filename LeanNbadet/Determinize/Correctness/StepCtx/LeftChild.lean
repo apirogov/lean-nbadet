@@ -494,10 +494,10 @@ lemma left_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
       change q_rc ∈ ((normalize (mergeSlice pr.slice σK))[σK.grp ⟨aR, haR⟩]'hGrn).s
       exact hq_rc_mgns
     -- monotone: rp u_lc ⊴ rp u_rc
-    have h_qt_lc : q ∈ c₁.Q_t := by
-      rw [Component.Q_t, Set.mem_iUnion]; exact ⟨u_lc, hq_lc⟩
-    have h_qt_rc : q_rc ∈ c₁.Q_t := by
-      rw [Component.Q_t, Set.mem_iUnion]
+    have h_qt_lc : q ∈ c₁.Qt := by
+      rw [Component.Qt, Set.mem_iUnion]; exact ⟨u_lc, hq_lc⟩
+    have h_qt_rc : q_rc ∈ c₁.Qt := by
+      rw [Component.Qt, Set.mem_iUnion]
       exact ⟨(⟨σK.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity), hsets_rc⟩
     have h_rp_lc : rankProfileOf c₁ q h_qt_lc = rankProfile c₁ u_lc :=
       rankProfileOf_eq_of_mem c₁ q h_qt_lc u_lc hq_lc

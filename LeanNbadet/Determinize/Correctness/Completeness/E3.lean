@@ -1126,13 +1126,13 @@ theorem goodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- A finite NBA run segment from `p` to `q` over the levels
     `base, …, base + len - 1`. -/
-def RunSeg [Fintype Q] (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+def RunSeg (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
     (base len : ℕ) (p q : Q) : Prop :=
   ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
     ∧ ∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1))
 
 /-- A finite NBA run segment that VISITS an accepting state. -/
-def RunSegAcc [Fintype Q] (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+def RunSegAcc (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
     (base len : ℕ) (p q : Q) : Prop :=
   ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
     ∧ (∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1)))

@@ -41,7 +41,7 @@ attribute [local instance] Classical.propDecidable
     needs).
 
     Requires `h_inj` (ranks pairwise distinct) and `h_lt` (ranks fit in `Fin ps.length`);
-    `preSliceToComponent_normalize` supplies these from the `normalize` lemmas. -/
+    `preSliceToComponentNormalize` supplies these from the `normalize` lemmas. -/
 def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
@@ -65,7 +65,7 @@ def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
 /-- Convenience: `preSliceToComponent` specialized to `normalize ps`'s output,
     supplying `h_inj`/`h_lt` from `normalize_rank_injective`/`_rank_lt_length`.
     Used by `msComponentTransition` (R3). -/
-def preSliceToComponent_normalize (ps : PreSlice Q) (hpos : 0 < (normalize ps).length)
+def preSliceToComponentNormalize (ps : PreSlice Q) (hpos : 0 < (normalize ps).length)
     (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
     (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
       Disjoint ((normalize ps).get i).s ((normalize ps).get j).s) :
@@ -88,6 +88,9 @@ def preSliceToComponent_normalize (ps : PreSlice Q) (hpos : 0 < (normalize ps).l
 
 
 
+/-- The σ-general successor component of the base pipeline
+    (`step → prune → merge → normalize`), using the normalized slice's `.r`
+    values as ranks. -/
 noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
@@ -158,7 +161,7 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
         (prune (step nba c x)).green hne))).length := by
     rw [normalize_length, mergeSlice_length]
     omega
-  exact preSliceToComponent_normalize (mergeSlice (prune (step nba c x)).slice
+  exact preSliceToComponentNormalize (mergeSlice (prune (step nba c x)).slice
     (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
       (prune (step nba c x)).green hne)) hns_pos hne' hdj
 

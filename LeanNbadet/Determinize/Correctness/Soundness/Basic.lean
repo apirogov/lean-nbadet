@@ -29,7 +29,7 @@ and shows the DPA emits even priority infinitely often (det:1423–1537).
 - The accepting run extraction (`acceptingRun`, `acceptingRun_start/trans/inf_accept`).
 - The σ-general construction sequence (`macroStateSeqσ`) and its pool-size facts.
 - The run-containment invariant `run_containmentσ` (det:1432–1433) and the
-  σ transition identity `macroTransition_Q_t_eq`.
+  σ transition identity `macroTransition_Qt_eq`.
 - `profileAt_hboundedσ`, `soundness_conclusion`, and the i.o. left-child visit
   lemma.
 -/
@@ -160,8 +160,8 @@ union of sets of the macro-state `cᵢ` (i.e., `ρᵢ ∈ Q_{cᵢ}`).
 
 **Base case (det:1428):** `ρ₀ ∈ nba.start = Q₀ ⊆ Q_{c₀}`.
 
-**Inductive step:** if `q ∈ Q_t` and `Tr(q, wᵢ, q')`, then `q' ∈ Q_{t'}`.
-Proof: `q' ∈ setImage(Q_t, wᵢ) = ∪_j reducedSucc(S_j)` (by
+**Inductive step:** if `q ∈ Qt` and `Tr(q, wᵢ, q')`, then `q' ∈ Q_{t'}`.
+Proof: `q' ∈ setImage(Qt, wᵢ) = ∪_j reducedSucc(S_j)` (by
 `reducedSucc_union_eq_image`). So `q'` is in some `reducedSucc(S_k)`,
 hence in a left/right child of position `k` in the step output.
 After prune (keeps non-empty children), merge (identity), normalize
@@ -183,15 +183,15 @@ After prune (keeps non-empty children), merge (identity), normalize
     - Step: `ρ_i ∈ Q_{c_i}` and `Tr(ρ_i, w_i, ρ_{i+1})` → `ρ_{i+1} ∈ Q_{c_{i+1}}`.
       Uses `reducedSucc_union_eq_image` to show `ρ_{i+1}` is in some
       child set after `step`, then prune/normalize preserve membership. -/
-private lemma preSliceToComponent_normalize_Q_t_eq
+private lemma preSliceToComponentNormalize_Qt_eq
     (ps : PreSlice Q) (hpos : 0 < (normalize ps).length)
     (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
     (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
       Disjoint ((normalize ps).get i).s ((normalize ps).get j).s) :
-    (preSliceToComponent_normalize ps hpos hne hdj).Q_t =
+    (preSliceToComponentNormalize ps hpos hne hdj).Qt =
       ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
   ext q
-  simp only [Component.Q_t, Set.mem_iUnion]
+  simp only [Component.Qt, Set.mem_iUnion]
   constructor
   · intro ⟨i, hi⟩
     exact ⟨(normalize ps).get i, List.get_mem (normalize ps) i, hi⟩
@@ -200,20 +200,20 @@ private lemma preSliceToComponent_normalize_Q_t_eq
     refine ⟨⟨i, hi⟩, ?_⟩
     subst hi_eq
     exact hq
-/-- **The σ-general transition's `Q_t` is the union of the transition
+/-- **The σ-general transition's `Qt` is the union of the transition
     slice's sets** (the σ-general form of the identity bridge used by
     `run_containment`): the merge only groups sets (their union is kept by
     `mergeSlice_union`), so the successor component's tracked-state carrier
     is the merged-normalized slice's union. -/
-lemma macroTransition_Q_t_eq (nba : NA.Buchi Q Symbol) [Fintype Q]
+lemma macroTransition_Qt_eq (nba : NA.Buchi Q Symbol) [Fintype Q]
     (ms : MacroStateAt Q) (x : Symbol) (σ : MergeStrategy Q)
     (hpos : 0 < (normalize (prune (step nba ms.comp x)).slice).length) :
-    (macroTransition nba ms x σ hpos).comp.Q_t
+    (macroTransition nba ms x σ hpos).comp.Qt
       = ⋃ e ∈ transSliceM nba ms.comp x σ hpos, (e : PreEntry Q).s := by
   have hne : 0 < (prune (step nba ms.comp x)).slice.length := by
     have hlen := normalize_length (prune (step nba ms.comp x)).slice
     omega
-  have h_key := preSliceToComponent_normalize_Q_t_eq
+  have h_key := preSliceToComponentNormalize_Qt_eq
     (mergeSlice (prune (step nba ms.comp x)).slice
       (σ.choose (prune (step nba ms.comp x)).slice (prune (step nba ms.comp x)).domRank
         (prune (step nba ms.comp x)).green hne))
@@ -242,7 +242,7 @@ lemma macroTransition_Q_t_eq (nba : NA.Buchi Q Symbol) [Fintype Q]
 
 
 /-- **The σ-general run containment:** the tracked accepting run stays in the
-    tracked-state set `Q_t` along the σ-general construction — the merge
+    tracked-state set `Qt` along the σ-general construction — the merge
     only groups sets (their union is preserved by `mergeSlice_union`), so
     the identity-pipeline argument transports verbatim. -/
 theorem run_containmentσ
@@ -251,11 +251,11 @@ theorem run_containmentσ
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∀ i, (acceptingRun nba w haccept) i ∈
-        (macroStateSeqσ nba σs ms0 w htrans i).comp.Q_t := by
+        (macroStateSeqσ nba σs ms0 w htrans i).comp.Qt := by
   intro i
   induction i with
   | zero => exact hinit
@@ -264,11 +264,11 @@ theorem run_containmentσ
     let cσ := macroStateSeqσ nba σs ms0 w htrans
     have h_tr := acceptingRun_trans nba w haccept i'
     have h_qt := ih
-    have h_img : ρ (i' + 1) ∈ nba.setImage (cσ i').comp.Q_t (w i') := by
+    have h_img : ρ (i' + 1) ∈ nba.setImage (cσ i').comp.Qt (w i') := by
       rw [LTS.mem_setImage]
       exact ⟨ρ i', h_qt, h_tr⟩
     have h_eq : (⋃ j : Fin (cσ i').comp.arity, reducedSucc nba (cσ i').comp j (w i'))
-              = nba.setImage (cσ i').comp.Q_t (w i') :=
+              = nba.setImage (cσ i').comp.Qt (w i') :=
       reducedSucc_union_eq_image nba (cσ i').comp (w i')
     rw [← h_eq] at h_img
     simp only [Set.mem_iUnion] at h_img
@@ -302,7 +302,7 @@ theorem run_containmentσ
         macroTransition nba (cσ i') (w i') σs (htrans i' (cσ i')) :=
       macroStateSeqσ_succ _ _ _ _ _ _
     rw [h_succ]
-    rw [macroTransition_Q_t_eq nba (cσ i') (w i') σs (htrans i' (cσ i'))]
+    rw [macroTransition_Qt_eq nba (cσ i') (w i') σs (htrans i' (cσ i'))]
     exact h_norm
 
 
@@ -315,7 +315,7 @@ noncomputable def profileAtσ
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (n : ℕ) : List ℕ :=
@@ -337,7 +337,7 @@ lemma profileAt_hboundedσ
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ) :
@@ -353,9 +353,9 @@ lemma profileAt_hboundedσ
   let c := (macroStateSeqσ nba σs ms0 w htrans i).comp
   let pool := (macroStateSeqσ nba σs ms0 w htrans i).poolSize
   let ρ := acceptingRun nba w haccept
-  have h_rc : ρ i ∈ c.Q_t := run_containmentσ nba σs w haccept ms0 hinit htrans i
+  have h_rc : ρ i ∈ c.Qt := run_containmentσ nba σs w haccept ms0 hinit htrans i
   have h_pos : ∃ pos : Fin c.arity, c.idxOf (ρ i) = some pos ∧ ρ i ∈ c.sets pos := by
-    rw [Component.Q_t, Set.mem_iUnion] at h_rc
+    rw [Component.Qt, Set.mem_iUnion] at h_rc
     obtain ⟨pos, hpos⟩ := h_rc
     refine ⟨pos, ?_, hpos⟩
     have h_ex : ∃ j : Fin c.arity, ρ i ∈ c.sets j := ⟨pos, hpos⟩
@@ -430,7 +430,7 @@ lemma accepting_run_visits_leftChild_inf_treeσ
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
     (ms0 : MacroStateAt Q)
-    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Q_t)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
     ∃ᶠ i in Filter.atTop,
@@ -452,7 +452,7 @@ lemma accepting_run_visits_leftChild_inf_treeσ
   refine h_inf_accept_succ.mono ?_
   intro i hi_accept
   have h_tr := acceptingRun_trans nba w haccept i
-  have h_img : ρ (i + 1) ∈ nba.setImage (c i).comp.Q_t (w i) := by
+  have h_img : ρ (i + 1) ∈ nba.setImage (c i).comp.Qt (w i) := by
     rw [LTS.mem_setImage]
     exact ⟨ρ i, h_rc i, h_tr⟩
   exact accepting_successor_in_some_leftChild nba (c i).comp (w i)

@@ -61,7 +61,7 @@ lemma msComponentTransition_arity_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
     (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity
       = (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)).length := by
-  unfold msComponentTransition preSliceToComponent_normalize preSliceToComponent
+  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
   change (normalize (mergeSlice (prune (step nba c x)).slice _)).length
     = (mergeSlice (prune (step nba c x)).slice (pipeSpec nba c x hpos)).length
   rw [normalize_length, mergeSlice_length, mergeSlice_length]
