@@ -426,4 +426,136 @@ lemma prune_priority_even_relabel (ps : PreSlice Q) [Fintype Q]
       rw [prune_green_relabel ps φ hmono]
       exact ⟨(prune ps).domRank, hk, rfl⟩
 
+/-- Filtering a mapped list by a predicate on the values equals filtering the
+    source list by the composed predicate (length form, no injectivity). -/
+lemma length_filter_map_comp {α : Type*} (l : List α) (f : α → ℕ) (p : ℕ → Bool) :
+    ((l.map f).filter p).length = (l.filter (fun x => p (f x))).length := by
+  rw [List.filter_map, List.length_map]
+  rfl
+
+/-- Strict-filter lengths are invariant under a relabeling strictly
+    increasing on the reference element and the list. -/
+lemma filter_length_map_monoOn_lt (l : List ℕ) (φ : ℕ → ℕ) (r : ℕ)
+    (hmono : ∀ a ∈ r :: l, ∀ b ∈ r :: l, a < b → φ a < φ b) :
+    ((l.map φ).filter (fun x => decide (x < φ r))).length
+      = (l.filter (fun x => decide (x < r))).length := by
+  rw [length_filter_map_comp]
+  apply congrArg List.length
+  apply List.filter_congr
+  intro x hx
+  by_cases h : x < r
+  · have h' : φ x < φ r := hmono x (List.mem_cons_of_mem _ hx) r (List.mem_cons_self ..) h
+    simp [h, h']
+  · have h' : ¬ φ x < φ r := by
+      intro hc
+      have hle : r ≤ x := Nat.le_of_not_lt h
+      have hφle : φ r ≤ φ x :=
+        le_of_monoOn hmono r (List.mem_cons_self ..) x (List.mem_cons_of_mem _ hx) hle
+      omega
+    simp [h, h']
+
+/-- Equality-filter lengths are invariant under a relabeling injective on the
+    reference element and the list. -/
+lemma filter_length_map_monoOn_eq (l : List ℕ) (φ : ℕ → ℕ) (r : ℕ)
+    (hmono : ∀ a ∈ r :: l, ∀ b ∈ r :: l, a < b → φ a < φ b) :
+    ((l.map φ).filter (fun x => decide (x = φ r))).length
+      = (l.filter (fun x => decide (x = r))).length := by
+  rw [length_filter_map_comp]
+  apply congrArg List.length
+  apply List.filter_congr
+  intro x hx
+  by_cases h : x = r
+  · subst h; simp
+  · have h' : φ x ≠ φ r := fun hc =>
+      h (eq_of_monoOn hmono (List.mem_cons_of_mem _ hx) (List.mem_cons_self ..) hc)
+    simp [h, h']
+
+/-- **`normalize` is invariant under rank relabeling**: the dense
+    order-preserving rerank of an order-isomorphic slice is the same. -/
+lemma normalize_map_relabel (ps : PreSlice Q) (φ : ℕ → ℕ)
+    (hmono : ∀ a ∈ ps.map (·.r), ∀ b ∈ ps.map (·.r), a < b → φ a < φ b) :
+    normalize (ps.map (PreEntry.relabel φ)) = normalize ps := by
+  set rl := ps.map (PreEntry.relabel φ) with hrl
+  have hlen : rl.length = ps.length := by simp [hrl]
+  have hmono' : ∀ a ∈ ps.map (·.r), ∀ b ∈ ps.map (·.r), a < b → φ a < φ b := hmono
+  apply List.ext_getElem
+  · rw [normalize_length, normalize_length, hlen]
+  · intro i h1 h2
+    have hi : i < ps.length := by rwa [normalize_length, hlen] at h1
+    have hi' : i < rl.length := by rw [hlen]; exact hi
+    have hrr : rl[i]'hi' = (ps[i]'hi).relabel φ := by
+      subst rl
+      simp only [List.getElem_map]
+    have hset : ((normalize rl)[i]'h1).s = ((normalize ps)[i]'h2).s := by
+      rw [normalize_get_s _ _ hi', normalize_get_s _ _ hi, hrr, PreEntry.relabel_s]
+    have hrank : ((normalize rl)[i]'h1).r = ((normalize ps)[i]'h2).r := by
+      have hcountL : ((normalize rl)[i]'h1).r
+          = (rl.filter (fun e' => decide (e'.r < (rl[i]'hi').r))).length
+            + ((rl.take i).filter (fun e' => decide (e'.r = (rl[i]'hi').r))).length := by
+        unfold normalize
+        exact congrArg PreEntry.r (List.getElem_mapIdx)
+      have hcountR : ((normalize ps)[i]'h2).r
+          = (ps.filter (fun e' => decide (e'.r < (ps[i]'hi).r))).length
+            + ((ps.take i).filter (fun e' => decide (e'.r = (ps[i]'hi).r))).length := by
+        unfold normalize
+        exact congrArg PreEntry.r (List.getElem_mapIdx)
+      have hφi : (rl[i]'hi').r = φ (ps[i]'hi).r := by
+        rw [hrr]
+        rfl
+      rw [hcountL, hφi, hcountR]
+      congr 1
+      · -- `<` counts
+        have hmonoCons : ∀ a ∈ (ps[i]'hi).r :: ps.map (·.r),
+            ∀ b ∈ (ps[i]'hi).r :: ps.map (·.r), a < b → φ a < φ b := by
+          intro a ha b hb hab
+          apply hmono' a ?_ b ?_ hab
+          · rcases List.mem_cons.mp ha with rfl | ha
+            · exact List.mem_map.mpr ⟨ps[i], List.getElem_mem hi, rfl⟩
+            · exact ha
+          · rcases List.mem_cons.mp hb with rfl | hb
+            · exact List.mem_map.mpr ⟨ps[i], List.getElem_mem hi, rfl⟩
+            · exact hb
+        calc (rl.filter (fun e' => decide (e'.r < φ (ps[i]'hi).r))).length
+            = ((rl.map (·.r)).filter (fun x => decide (x < φ (ps[i]'hi).r))).length :=
+              (length_filter_map_comp rl (·.r) (fun x => decide (x < φ (ps[i]'hi).r))).symm
+          _ = (((ps.map (·.r)).map φ).filter
+                (fun x => decide (x < φ (ps[i]'hi).r))).length := by
+              rw [show rl.map (·.r) = (ps.map (·.r)).map φ from by
+                rw [hrl, PreEntry.relabel_ranks, List.map_map]
+                rfl]
+          _ = ((ps.map (·.r)).filter (fun x => decide (x < (ps[i]'hi).r))).length :=
+              filter_length_map_monoOn_lt (ps.map (·.r)) φ _ hmonoCons
+          _ = (ps.filter (fun e' => decide (e'.r < (ps[i]'hi).r))).length :=
+              length_filter_map_comp ps (·.r) _
+      · -- `=` counts
+        have hmonoT : ∀ a ∈ (ps[i]'hi).r :: (ps.take i).map (·.r),
+            ∀ b ∈ (ps[i]'hi).r :: (ps.take i).map (·.r), a < b → φ a < φ b := by
+          intro a ha b hb hab
+          apply hmono' a ?_ b ?_ hab
+          · rcases List.mem_cons.mp ha with rfl | ha
+            · exact List.mem_map.mpr ⟨ps[i], List.getElem_mem hi, rfl⟩
+            · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+              exact List.mem_map.mpr ⟨e, List.mem_of_mem_take he, rfl⟩
+          · rcases List.mem_cons.mp hb with rfl | hb
+            · exact List.mem_map.mpr ⟨ps[i], List.getElem_mem hi, rfl⟩
+            · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hb
+              exact List.mem_map.mpr ⟨e, List.mem_of_mem_take he, rfl⟩
+        calc ((rl.take i).filter (fun e' => decide (e'.r = φ (ps[i]'hi).r))).length
+            = (((rl.take i).map (·.r)).filter
+                (fun x => decide (x = φ (ps[i]'hi).r))).length :=
+              (length_filter_map_comp (rl.take i) (·.r)
+                (fun x => decide (x = φ (ps[i]'hi).r))).symm
+          _ = ((((ps.take i).map (·.r)).map φ).filter
+                (fun x => decide (x = φ (ps[i]'hi).r))).length := by
+              rw [show (rl.take i).map (·.r) = ((ps.take i).map (·.r)).map φ from by
+                rw [hrl, ← List.map_take, PreEntry.relabel_ranks, List.map_map]
+                rfl]
+          _ = (((ps.take i).map (·.r)).filter
+                (fun x => decide (x = (ps[i]'hi).r))).length :=
+              filter_length_map_monoOn_eq ((ps.take i).map (·.r)) φ _ hmonoT
+          _ = ((ps.take i).filter (fun e' => decide (e'.r = (ps[i]'hi).r))).length :=
+              length_filter_map_comp (ps.take i) (·.r) _
+    rw [PreEntry.mk.injEq]
+    exact ⟨hset, hrank⟩
+
 end LeanNbadet.Determinize

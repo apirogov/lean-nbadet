@@ -35,7 +35,7 @@ namespace LeanNbadet.Determinize
 
 /-- A relabeling that is strictly increasing on the elements of `d :: l` is
     monotone there. -/
-private lemma le_of_monoOn {d : ℕ} {l : List ℕ} {φ : ℕ → ℕ}
+lemma le_of_monoOn {d : ℕ} {l : List ℕ} {φ : ℕ → ℕ}
     (hmono : ∀ a ∈ d :: l, ∀ b ∈ d :: l, a < b → φ a < φ b) :
     ∀ a ∈ d :: l, ∀ b ∈ d :: l, a ≤ b → φ a ≤ φ b := by
   intro a ha b hb hab
