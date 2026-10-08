@@ -432,6 +432,52 @@ def step (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
         · rw [stepSet_left _ _ _ hk]; exact Set.inter_subset_left
         · rw [stepSet_right _ _ _ hk]; exact Set.sdiff_subset
 
+/-- **`step` covers the successor image**: the tracked set of the stepped
+    component is exactly the image of the original tracked set under `x`.
+    This is the step-coverage fact used by the run-tracking invariant. -/
+lemma step_Qt (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    (c.step nba x off poolSize' h).Qt = nba.setImage c.Qt x := by
+  rw [MComponent.Qt]
+  change (⋃ j : Fin (c.arity * 2), c.stepSet nba x j) = nba.setImage c.Qt x
+  rw [← c.reducedSucc_union_eq_image nba x]
+  apply Set.Subset.antisymm
+  · intro q' hq'
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hq'
+    by_cases hpar : (c.stepSplit j).2.val = 0
+    · simp only [stepSet, ite_eq_left hpar] at hj
+      exact Set.mem_iUnion.mpr ⟨(c.stepSplit j).1, Set.inter_subset_left hj⟩
+    · simp only [stepSet, ite_eq_right hpar] at hj
+      exact Set.mem_iUnion.mpr ⟨(c.stepSplit j).1, Set.sdiff_subset hj⟩
+  · intro q' hq'
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq'
+    by_cases hacc : q' ∈ nba.accept
+    · refine Set.mem_iUnion.mpr
+        ⟨finProdFinEquiv (m := c.arity) (n := 2) (i, (0 : Fin 2)), ?_⟩
+      have hsplit : c.stepSplit (finProdFinEquiv (m := c.arity) (n := 2)
+          (i, (0 : Fin 2))) = (i, 0) := by
+        simp only [stepSplit]
+        exact Equiv.symm_apply_apply _ _
+      have hpar : (c.stepSplit (finProdFinEquiv (m := c.arity) (n := 2)
+          (i, (0 : Fin 2)))).2.val = 0 := by
+        rw [hsplit]
+        rfl
+      rw [stepSet_left nba c x hpar, hsplit]
+      exact ⟨hi, hacc⟩
+    · refine Set.mem_iUnion.mpr
+        ⟨finProdFinEquiv (m := c.arity) (n := 2) (i, (1 : Fin 2)), ?_⟩
+      have hsplit : c.stepSplit (finProdFinEquiv (m := c.arity) (n := 2)
+          (i, (1 : Fin 2))) = (i, 1) := by
+        simp only [stepSplit]
+        exact Equiv.symm_apply_apply _ _
+      have hpar : ¬ (c.stepSplit (finProdFinEquiv (m := c.arity) (n := 2)
+          (i, (1 : Fin 2)))).2.val = 0 := by
+        rw [hsplit]
+        change ¬ ((1 : Fin 2).val = 0)
+        decide
+      rw [stepSet_right nba c x hpar, hsplit]
+      exact ⟨hi, hacc⟩
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
