@@ -121,4 +121,21 @@ theorem nba_scc_eventually_constant [Finite Q] (nba : NA.Buchi Q Symbol) (u : �
   scc_eventually_constant (instQ := nbaQuiver nba) u fun n =>
     (hstep n).elim fun x hx => ⟨⟨x, hx⟩⟩
 
+/-- **SCC preservation** (the per-instance obligation of the framework): every
+    strongly connected component of the NBA is contained in a single
+    responsibility set `prt i`. -/
+def SCCPreserving (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) : Prop :=
+  ∀ c : NbaSCC nba, ∃ i : Fin σ.m, ∀ q : Q, (q : NbaSCC nba) = c → q ∈ σ.prt i
+
+/-- With SCC preservation, a run eventually lies in a single responsibility set
+    (the responsibility part of `run_final_tuple`; the tuple-`Qt` containment
+    additionally needs the run-tracking invariant). -/
+lemma eventually_mem_prt_of_scc [Finite Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (hSCC : SCCPreserving nba σ) (u : ℕ → Q)
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1))) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N, u n ∈ σ.prt i := by
+  obtain ⟨N, hN⟩ := nba_scc_eventually_constant nba u hstep
+  obtain ⟨i, hi⟩ := hSCC (u N : NbaSCC nba)
+  exact ⟨N, i, fun n hn => hi (u n) (hN n hn)⟩
+
 end LeanNbadet.Determinize
