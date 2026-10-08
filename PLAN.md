@@ -156,10 +156,35 @@ results.
   1. Audit which base lemmas use rank *values* (vs only comparisons):
      `step_getElem_rank_leftChild/rightChild`, `prune` (k/green/red are
      rank-valued), `normalize` ranks, `parent`/`kcut`/`rankProfile`/`profile`.
+     **Done (2026-10-08).**  Relabel-safe modulo `k ↦ φ(k)`: all order-only
+     lemmas — `prune` signals/priority, `normalize`, profile/lex order
+     (`profileLT/LEk/Eqk`, `profile_stabilizes`, `kcutLast_*`), `parent`-tree,
+     `rankProfile`, `hmono_stepσ`/`step_profile_monoσ`/`step3_4_combinedσ`/
+     `k_never_redσ`/`soundness_conclusion`, E1/E3 DAG lemmas, and
+     `MergeSpec.mono`/`lt_k_single` reasoning.  Value-dependent and hence NOT
+     transportable: `step` itself (`poolSize + i`), `green_lt_poolSize`,
+     `zero_not_red`, `mem_step_rank_lt`/`active_rank_lt_step`/
+     `domRank_le_poolSize_plus_arity`, `priority_gt_double_poolSize_of_A_empty`,
+     `domRank_eq_default_of_no_active`/`le_domRank_of_not_active_below` (sentinel
+     `2|Q|+1`), `Regime.hk_card`, `exists_rank_witness(σ)`, `rankIdx`/`kSlot*`/
+     `leftBound_*`, StepCtx seam (`RightChild`/`LeftChild`), and
+     `regime_of_witness`/`arity_succ_gt_of`.  Consequence for Layer 3: the
+     terminal-tuple transfer must re-establish this value-dependent list in the
+     modular setting (the modular step's fresh ranks are `poolSize + off + i`;
+     `MComponent.toPreSlice` is target-pool independent), rather than reuse the
+     base statements verbatim.
   2. Prove the invariance statement for `step`/`prune`/`mergeSlice`/
      `normalize` outputs under a strictly increasing relabel map.
+     `prune`: done (RankPrune bricks 4–6).  `normalize`: done
+     (`normalize_map_relabel`, brick 7).  `mergeSlice`: done
+     (`MergeSpec.relabel`, `mergedEntry_relabel`, `mergeSlice_relabel`,
+     brick 8).  `step`: no pure relabel statement exists (value-dependent
+     fresh ranks); the modular step bridge is `ofComponent_step_toPreSlice`
+     (off = 0) and Layer 3 handles the general `off` case.
   3. Sanity: re-derive the m=1 language equality (`single` bridge +
      `nba_to_dpaσ`/`determinizeE_complete`) through the relabeled interface.
+     Already proven via the `single_*` bridge (`mDPA_run_apply` +
+     `single_mPrio_even_iff`); kept as the m=1 regression check.
 
   ### Layer 1 — the SCC frame
   `Determinize/Modular/Scc.lean`.
