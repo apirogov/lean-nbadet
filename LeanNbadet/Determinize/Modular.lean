@@ -11,6 +11,7 @@ import LeanNbadet.Determinize.Modular.RankPrune
 import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)

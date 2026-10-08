@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.State
+public import Mathlib.Combinatorics.Quiver.ConnectedComponent
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Fintype.EquivFin
+
+/-!
+# The SCC frame (M5 Layer 1, opt:416–617)
+
+The terminal-transfer argument of the modular construction's correctness proof
+works on the strongly connected components (SCCs) of the NBA: once a run
+enters an SCC it either stays there or moves to a strictly later SCC of the
+condensation, and a run's SCC sequence is therefore eventually constant
+(finitely many components).  `SCCPreserving` (introduced here) says that the
+responsibility sets `prt i` of the modular setup respect the SCC partition;
+it is the only per-instance obligation of the framework.
+
+Mathlib provides the SCCs via `Quiver.StronglyConnectedComponent`; the NBA is
+viewed as the quiver with arrows the labeled transitions (`{x // nba.Tr a x b}`).
+We deliberately avoid a `Fintype`/`DecidableEq` instance on
+`StronglyConnectedComponent Q`: reachability in a finite quiver is not
+decidable by typeclass search, and the eventual-constancy argument only needs
+that the SCCs occurring in a run form a subset of the image of the finite
+vertex set (`Set.Finite`), not a `Finset`.
+
+Thesis references: `opt:NNN` = `optimizations.tex` (§2, thm:inclusions and the
+SCC/breakpoint construction), `det:NNN` = `determinization.tex`.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- The NBA viewed as a quiver: an arrow `a ⟶ b` is a labeled transition
+    `a --x--> b`. -/
+@[instance_reducible]
+def nbaQuiver (nba : NA.Buchi Q Symbol) : Quiver Q :=
+  ⟨fun a b => {x : Symbol // nba.Tr a x b}⟩
+
+/-- The SCCs of the NBA (the `Quiver.StronglyConnectedComponent`s of
+    `nbaQuiver`). -/
+abbrev NbaSCC (nba : NA.Buchi Q Symbol) : Type _ :=
+  @Quiver.StronglyConnectedComponent Q (nbaQuiver nba)
+
+/-- **The SCC sequence of any run is eventually constant.**  Along a path, once
+    the strongly connected component changes it can never be revisited (returning
+    would merge the two components); the components occurring in a run are
+    contained in the image of the finite vertex set, so only finitely many
+    changes are possible. -/
+theorem scc_eventually_constant {V : Type*} [Finite V] [instQ : Quiver V] (u : ℕ → V)
+    (hstep : ∀ n, Nonempty (Quiver.Hom (u n) (u (n + 1)))) :
+    ∃ N, ∀ n ≥ N, (u n : Quiver.StronglyConnectedComponent V) =
+      (u N : Quiver.StronglyConnectedComponent V) := by
+  let f : ℕ → Quiver.StronglyConnectedComponent V :=
+    fun n => (u n : Quiver.StronglyConnectedComponent V)
+  have hpath : ∀ {a b : ℕ}, a ≤ b → Nonempty (Quiver.Path (u a) (u b)) := by
+    intro a b hab
+    exact Nat.le_induction (P := fun b _ => Nonempty (Quiver.Path (u a) (u b)))
+      ⟨Quiver.Path.nil⟩ (fun b _ ih => by
+        obtain ⟨p⟩ := ih
+        obtain ⟨e⟩ := hstep b
+        exact ⟨p.cons e⟩) b hab
+  have hconst : ∀ {n m : ℕ}, n ≤ m → f n = f m →
+      ∀ k, n ≤ k → k ≤ m → f k = f n := by
+    intro n m _ heq k hnk hkm
+    obtain ⟨p1⟩ := hpath hnk
+    obtain ⟨p2⟩ := hpath hkm
+    have hback : Nonempty (Quiver.Path (u m) (u n)) :=
+      ((Quiver.StronglyConnectedComponent.eq (u m) (u n)).1 heq.symm).1
+    refine (Quiver.StronglyConnectedComponent.eq (u k) (u n)).2 ⟨?_, ⟨p1⟩⟩
+    exact ⟨p2.comp hback.some⟩
+  by_contra hnot
+  push Not at hnot
+  choose g hg using hnot
+  let nseq : ℕ → ℕ := fun j => Nat.rec 0 (fun _ p => g p) j
+  have hnseq_mono : Monotone nseq := by
+    apply monotone_nat_of_le_succ
+    intro j
+    change nseq j ≤ g (nseq j)
+    exact (hg (nseq j)).1
+  have hne : ∀ j, f (nseq (j + 1)) ≠ f (nseq j) := fun j => (hg (nseq j)).2
+  have hpair : ∀ {i j : ℕ}, i < j → f (nseq i) ≠ f (nseq j) := by
+    intro i j hij heq
+    have hle : nseq i ≤ nseq j := hnseq_mono (Nat.le_of_lt hij)
+    have hle1 : nseq i ≤ nseq (i + 1) := hnseq_mono (Nat.le_succ i)
+    have hle2 : nseq (i + 1) ≤ nseq j := hnseq_mono hij
+    exact hne i (hconst hle heq (nseq (i + 1)) hle1 hle2)
+  have hinj : Function.Injective fun j => f (nseq j) := by
+    intro i j hij
+    rcases lt_trichotomy i j with h | h | h
+    · exact absurd hij (hpair h)
+    · exact h
+    · exact absurd hij.symm (hpair h)
+  have hinf : (Set.range fun j => f (nseq j)).Infinite :=
+    Set.infinite_range_of_injective hinj
+  have hfin : (Set.range f).Finite := by
+    refine ((Set.finite_univ (α := V)).image (fun q : V =>
+      (q : Quiver.StronglyConnectedComponent V))).subset ?_
+    rintro c ⟨n, rfl⟩
+    exact ⟨u n, trivial, rfl⟩
+  refine hinf (hfin.subset ?_)
+  rintro c ⟨j, rfl⟩
+  exact ⟨nseq j, rfl⟩
+
+/-- `scc_eventually_constant` in the NBA formulation: every NBA run's SCC
+    sequence is eventually constant. -/
+theorem nba_scc_eventually_constant [Finite Q] (nba : NA.Buchi Q Symbol) (u : ℕ → Q)
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1))) :
+    ∃ N, ∀ n ≥ N, (u n : NbaSCC nba) = (u N : NbaSCC nba) :=
+  scc_eventually_constant (instQ := nbaQuiver nba) u fun n =>
+    (hstep n).elim fun x hx => ⟨⟨x, hx⟩⟩
+
+end LeanNbadet.Determinize
