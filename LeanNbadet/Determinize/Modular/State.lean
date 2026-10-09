@@ -1047,6 +1047,22 @@ def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
               = (s.comps j).rank ((s.comps j).stepSplit b).1 from Fin.ext hrank]
           exact ⟨_, rfl⟩)
 
+/-- **`step` tracks every reached state**: the successor of a tracked state is
+    tracked by the stepped tuples or by the buffer image. -/
+lemma mStep_tracks (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    {q q' : Q} (hq : q ∈ s.Qs) (htr : nba.Tr q x q') :
+    q' ∈ (mStep nba s x).buffer ∪ ⋃ j, ((mStep nba s x).comps j).Qt := by
+  rw [MacroState.mem_Qs] at hq
+  rcases hq with hb | hcomp
+  · left
+    exact LTS.tr_setImage hb htr
+  · right
+    obtain ⟨i, hi⟩ := hcomp
+    refine Set.mem_iUnion.mpr ⟨i, ?_⟩
+    unfold mStep
+    rw [MComponent.step_Qt]
+    exact LTS.tr_setImage hi htr
+
 end MacroState
 
 end LeanNbadet.Determinize
