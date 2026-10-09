@@ -10,6 +10,7 @@ public import LeanNbadet.Determinize.Pipeline
 public import LeanNbadet.Determinize.MergeTheory
 public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.PruneFacts
+public import Mathlib.Algebra.BigOperators.Fin
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.State
 
@@ -504,6 +505,20 @@ lemma mergedSlices_pairwise_disjoint (nba : NA.Buchi Q Symbol) (s : MacroState Q
   · rw [mergedSlices_neg nba s x dec σs i hm]
     simp
 
+/-- Every merged set is nonempty (prune keeps only nonempty entries, merging
+    unions nonempty sets). -/
+lemma mergedSlices_entries_nonempty (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    ∀ e ∈ mergedSlices nba s x dec σs i, e.s.Nonempty := by
+  intro e he
+  by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+  · rw [mergedSlices_pos nba s x dec σs i hm] at he
+    exact mergeSlice_keeps_nonempty _
+      (fun e' he' => prune_keeps_nonempty _ (dec := dec) e' he') e he
+  · rw [mergedSlices_neg nba s x dec σs i hm] at he
+    exact absurd he (by simp)
+
 /-- Merged sets are subsets of the pruned tuple's union (membership form). -/
 lemma mergedSlices_mem_s_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -588,6 +603,14 @@ noncomputable def finalComp (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x :
     rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
     · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
     · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+
+/-- The successor component's sets are nonempty (they come from nonempty
+    merged sets). -/
+lemma finalComp_sets_nonempty (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (finalComp nba s x dec σs i).arity) :
+    ((finalComp nba s x dec σs i).sets j).Nonempty :=
+  mergedSlices_entries_nonempty nba s x dec σs i _ (List.get_mem _ _)
 
 omit [Fintype Q] in
 /-- The union of a component's pre-slice sets is its tracked set `Qt`. -/
@@ -720,6 +743,51 @@ lemma mTransition_tracks (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sy
     exact mReloc_Qt_subset_finalComp nba s x dec σs j (h1.1 j hj)
   · intro hnotU
     exact h1.2 hnotU
+
+/-- **The modular transition's rank pool is bounded by `|Q|`**: every merged
+    set is nonempty and the tuples' tracked sets are pairwise disjoint, so
+    representatives of the merged sets inject into `Q`. -/
+lemma mTransition_poolSize_le_card (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (mTransition nba s x dec σs).poolSize ≤ Fintype.card Q := by
+  classical
+  let rep : (Σ i : Fin σ.m, Fin ((finalComp nba s x dec σs i).arity)) → Q :=
+    fun p => Classical.choose (finalComp_sets_nonempty nba s x dec σs p.1 p.2)
+  have hrep : ∀ p, rep p ∈ (finalComp nba s x dec σs p.1).sets p.2 := fun p =>
+    Classical.choose_spec (finalComp_sets_nonempty nba s x dec σs p.1 p.2)
+  have hinj : Function.Injective rep := by
+    rintro ⟨i, j⟩ ⟨i', j'⟩ hpq
+    by_cases hc : i = i'
+    · subst hc
+      have h1 : rep ⟨i, j⟩ ∈ (finalComp nba s x dec σs i).sets j := hrep ⟨i, j⟩
+      have h2 : rep ⟨i, j⟩ ∈ (finalComp nba s x dec σs i).sets j' := by
+        have hq := hrep ⟨i, j'⟩
+        rw [← hpq] at hq
+        exact hq
+      have hjj : j = j' := by
+        by_contra hj
+        exact Set.disjoint_left.mp ((finalComp nba s x dec σs i).disjoint j j' hj) h1 h2
+      subst hjj
+      rfl
+    · have h1 : rep ⟨i, j⟩ ∈ ((finalComp nba s x dec σs i)).Qt :=
+        Set.mem_iUnion.mpr ⟨j, hrep ⟨i, j⟩⟩
+      have h2 : rep ⟨i, j⟩ ∈ ((finalComp nba s x dec σs i')).Qt := by
+        have hq := hrep ⟨i', j'⟩
+        rw [← hpq] at hq
+        exact Set.mem_iUnion.mpr ⟨j', hq⟩
+      have hdisj := (mTransition nba s x dec σs).sets_disjoint i i' hc
+      exact absurd (Set.disjoint_left.mp hdisj h1 h2) not_false
+  calc (mTransition nba s x dec σs).poolSize
+      = (allRanks nba s x dec σs).length := rfl
+    _ = ∑ i : Fin σ.m, (mergedSlices nba s x dec σs i).length := by
+        rw [allRanks, List.length_flatten, List.map_ofFn]
+        simp only [List.sum_ofFn, Function.comp_apply, List.length_map]
+    _ = Fintype.card (Σ i : Fin σ.m, Fin ((finalComp nba s x dec σs i).arity)) := by
+        rw [Fintype.card_sigma]
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        rw [Fintype.card_fin]
+        rfl
+    _ ≤ Fintype.card Q := Fintype.card_le_of_injective rep hinj
 
 /-- **The modular transition's priority** (opt:241–244): `2k` if the global
     dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
