@@ -882,6 +882,56 @@ lemma mK_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
   · rw [dite_eq_right h]
     exact le_max_left _ _
 
+omit [Fintype Q] in
+/-- If every tuple's arity is at most `N`, the offset sum over `n` tuples is
+    at most `n * N`. -/
+lemma offsetNat_le_mul (s : MacroState Q σ) {N : ℕ}
+    (h : ∀ i, (s.comps i).arity ≤ N) :
+    ∀ (n : ℕ) (hn : n ≤ σ.m), s.offsetNat n hn ≤ n * N := by
+  intro n
+  induction n with
+  | zero => intro _; simp
+  | succ n ih =>
+    intro hn
+    rw [MacroState.offsetNat_succ]
+    have h1 := ih (Nat.le_of_succ_le hn)
+    have h2 := h ⟨n, Nat.lt_of_succ_le hn⟩
+    refine (Nat.add_le_add h1 h2).trans ?_
+    rw [Nat.succ_mul]
+
+/-- A successor tuple's arity is at most `|Q|`: its merged sets are nonempty
+    and pairwise disjoint inside the tuple, so they inject into `Q`. -/
+lemma finalComp_arity_le_card (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    (finalComp nba s x dec σs i).arity ≤ Fintype.card Q := by
+  classical
+  have hne : ∀ j : Fin (mergedSlices nba s x dec σs i).length,
+      ((mergedSlices nba s x dec σs i).get j).s.Nonempty :=
+    fun j => mergedSlices_entries_nonempty nba s x dec σs i _ (List.get_mem _ _)
+  have hpair := mergedSlices_pairwise_disjoint nba s x dec σs i
+  let rep : Fin (mergedSlices nba s x dec σs i).length → Q :=
+    fun j => Classical.choose (hne j)
+  have hrep : ∀ j, rep j ∈ ((mergedSlices nba s x dec σs i).get j).s := fun j =>
+    Classical.choose_spec (hne j)
+  have hinj : Function.Injective rep := by
+    intro a b hab
+    by_contra hne_ab
+    rcases Nat.lt_or_gt_of_ne (fun h => hne_ab (Fin.ext h)) with hlt | hgt
+    · have hd := (List.pairwise_iff_getElem.mp hpair) a.val b.val a.isLt b.isLt hlt
+      exact (Set.disjoint_left.mp hd (hrep a)) (by rw [hab]; exact hrep b)
+    · have hd := (List.pairwise_iff_getElem.mp hpair) b.val a.val b.isLt a.isLt hgt
+      exact (Set.disjoint_left.mp hd (hrep b)) (by rw [← hab]; exact hrep a)
+  have := Fintype.card_le_of_injective rep hinj
+  rw [Fintype.card_fin] at this
+  exact this
+
+/-- The modular transition's total arity is at most `m * |Q|`. -/
+lemma mTransition_totalArity_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (mTransition nba s x dec σs).totalArity ≤ σ.m * Fintype.card Q :=
+  offsetNat_le_mul _ (fun i => finalComp_arity_le_card nba s x dec σs i) σ.m le_rfl
+
 /-- **The modular transition's priority** (opt:241–244): `2k` if the global
     dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
     guard is the 0-based convention of `Pipeline.prune`). -/

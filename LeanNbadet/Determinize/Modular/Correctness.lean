@@ -85,6 +85,66 @@ lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x :
   dsimp only
   rw [ite_eq_right h]
 
+/-- The initial macro-state's total arity is at most `m * max 1 |Q|`. -/
+lemma mInit_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
+    (mInit nba σ).totalArity ≤ σ.m * max 1 (Fintype.card Q) := by
+  refine offsetNat_le_mul _ (fun i => ?_) σ.m le_rfl
+  exact (le_of_eq (by simp [MacroState.mInit])).trans (le_max_left 1 _)
+
+/-- Along the modular run (from step 1 on), the rank pool is at most `|Q|`. -/
+lemma mRun_poolSize_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {n : ℕ} (hn : 1 ≤ n) :
+    (mRun nba σs dec (mInit nba σ) w n).poolSize ≤ Fintype.card Q := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [MacroState.mRun_succ]
+  exact mTransition_poolSize_le_card nba _ (w k) dec σs
+
+/-- Along the modular run (from step 1 on), the total arity is at most `m|Q|`. -/
+lemma mRun_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {n : ℕ} (hn : 1 ≤ n) :
+    (mRun nba σs dec (mInit nba σ) w n).totalArity ≤ σ.m * Fintype.card Q := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [MacroState.mRun_succ]
+  exact mTransition_totalArity_le nba _ (w k) dec σs
+
+/-- **A uniform bound on the dominating rank along the run** (the finite
+    priority range used by the soundness transfer). -/
+theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (n : ℕ) :
+    mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+      ≤ 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) := by
+  rcases n with _ | k
+  · have hpool : (mInit nba σ).poolSize = σ.m := rfl
+    have htot : (mInit nba σ).totalArity ≤ σ.m * max 1 (Fintype.card Q) :=
+      mInit_totalArity_le nba σ
+    have hN : max 1 (Fintype.card Q) ≤ Fintype.card Q + 1 := by omega
+    have hstep : (mInit nba σ).stepPool + σ.m
+        ≤ 3 * (σ.m + 1) * (Fintype.card Q + 1) := by
+      rw [MacroState.stepPool, hpool]
+      have htot' : (mInit nba σ).totalArity ≤ σ.m * (Fintype.card Q + 1) :=
+        htot.trans (Nat.mul_le_mul_left _ hN)
+      nlinarith
+    refine (mK_le nba (mInit nba σ) (w 0) dec).trans (max_le ?_ ?_)
+    · omega
+    · exact hstep.trans (by omega)
+  · have hpool : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).poolSize
+        ≤ Fintype.card Q := mTransition_poolSize_le_card nba _ (w k) dec σs
+    have htot : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).totalArity
+        ≤ σ.m * Fintype.card Q := mTransition_totalArity_le nba _ (w k) dec σs
+    have hstep : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).stepPool
+          + σ.m ≤ 3 * (σ.m + 1) * (Fintype.card Q + 1) := by
+      rw [MacroState.stepPool]
+      have htot' : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).totalArity
+          ≤ σ.m * (Fintype.card Q + 1) := htot.trans (Nat.mul_le_mul_left _ (Nat.le_succ _))
+      nlinarith
+    rw [MacroState.mRun_succ]
+    refine (mK_le nba _ (w (k + 1)) dec).trans (max_le ?_ ?_)
+    · omega
+    · exact hstep.trans (by omega)
+
 end MacroState
 
 open MacroState
@@ -113,6 +173,55 @@ def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   (∃ᶠ n in atTop, mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r) ∧
   (∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p)
+
+/-- A frequently-membership statement over a finite value set yields a
+    frequently-equal specific value (finite pigeonhole). -/
+private lemma exists_frequently_eq_of_frequently_mem_finset {p : ℕ → ℕ} (s : Finset ℕ)
+    (h : ∃ᶠ n in atTop, p n ∈ s) : ∃ a ∈ s, ∃ᶠ n in atTop, p n = a := by
+  induction s using Finset.induction with
+  | empty => simp at h
+  | insert a t _ ih =>
+    have h' : ∃ᶠ n in atTop, (p n = a ∨ p n ∈ t) :=
+      h.mono fun n hn => by simpa [Finset.mem_insert] using hn
+    rcases Filter.frequently_or_distrib.mp h' with hlt | hrt
+    · exact ⟨a, Finset.mem_insert_self a t, hlt⟩
+    · obtain ⟨b, hb, hf⟩ := ih hrt
+      exact ⟨b, Finset.mem_insert_of_mem hb, hf⟩
+
+/-- **Soundness transfer** (one of the four Layer-2 obligations): eventual
+    eventual-always-green dominating rank ⟹ the min-i.o. priority is even. -/
+theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}
+    (h : TailSound nba σ dec σs w i N) :
+    ωAcceptor.Accepts (mDPA nba σ dec σs) w := by
+  rcases h with ⟨u, _hstart, _hrun, _hacc, _htrack, L, hL⟩
+  have hev : ∀ᶠ n in atTop,
+      (mDPA nba σ dec σs).prioSeq w n ∈ Finset.range (2 * (2 * Fintype.card Q + 1
+        + 3 * (σ.m + 1) * (Fintype.card Q + 1)) + 1) :=
+    Filter.eventually_atTop.mpr ⟨L, fun n hn => by
+      rw [MacroState.mDPA_prioSeq,
+        MacroState.mPrio_eq_of_green nba _ (w n) dec (hL n hn)]
+      exact Finset.mem_range.mpr (by
+        have hb := mK_run_le nba σ σs dec w n
+        omega)⟩
+  obtain ⟨e, _, he_freq⟩ :=
+    exists_frequently_eq_of_frequently_mem_finset _ hev.frequently
+  set T : Set ℕ := {v | ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = v} with hTdef
+  have hTne : T.Nonempty := ⟨e, he_freq⟩
+  have heT : sInf T ∈ T := Nat.sInf_mem hTne
+  have heven : Even (sInf T) := by
+    have heT' : ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = sInf T := heT
+    have hcomb := heT'.and_eventually (Filter.eventually_ge_atTop L)
+    obtain ⟨n, hn_eq, hn_ge⟩ := hcomb.exists
+    rw [← hn_eq, MacroState.mDPA_prioSeq,
+      MacroState.mPrio_eq_of_green nba _ (w n) dec (hL n hn_ge)]
+    exact ⟨mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec, by omega⟩
+  have hmin : ∀ p < sInf T, ¬ ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = p := by
+    intro p hp hf
+    have hpT : p ∈ T := hf
+    exact absurd (Nat.sInf_le hpT) (by omega)
+  exact ⟨sInf T, heven, heT, hmin⟩
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
