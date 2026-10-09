@@ -212,16 +212,21 @@ results.
      `N` all run states lie in the same tuple's tracked set `Qt`.
 
   ### Layer 2 — the tail interface (statements only)
-  `Determinize/Modular/Correctness.lean`.
-  1. Define `TailSound nba σ s w i j` (accepting run's states in tuple `i`
-     from `j`; tuple-i dominating rank eventually always green) and
-     `TailComplete nba σ s w i j` (global min-i.o. green rank carried by
-     tuple `i` from `j`).
-  2. State `terminal_transfer_sound`/`terminal_transfer_complete` as the
-     generic lemmas to prove; state `modular_complete` (`Accepts (mDPA…) w ↔
-     Accepts nba w`) as a theorem parameterized by them; prove the capstone
-     *from* the transfer lemmas (so once Layer 3 lands, nothing else
-     changes).
+  `Determinize/Modular/Correctness.lean`.  **Done (2026-10-08).**
+  1. Defined `TailSound nba σ dec σs w i N` (an accepting NBA run stays in
+     tuple `i` from `N`; the global dominating rank `mK` is eventually always
+     in `mGreen`) and `TailComplete nba σ dec σs w i j r` (the green rank `r`
+     is in tuple `i`'s per-tuple prune signal from `j`; priority `2r` occurs
+     i.o.; every smaller priority only finitely often), plus the parity
+     lemmas `MacroState.mPrio_even_iff` / `mPrio_eq_of_green` /
+     `mPrio_eq_of_not_green`.
+  2. `modular_complete` (`Accepts (mDPA…) w ↔ Accepts nba w`) is proven from
+     the four Layer-3 obligations: soundness analysis
+     (`Accepts nba w → ∃ i N, TailSound …`), soundness transfer
+     (`TailSound … → Accepts (mDPA…) w`), completeness analysis
+     (`Accepts (mDPA…) w → ∃ i j r, TailComplete …`) and completeness
+     transfer (`TailComplete … → Accepts nba w`).  Filling these in later
+     does not change the capstone.
 
   ### Layer 3 — the generic transfer (the hard part)
   1. Soundness: multi-tuple profile measure; lift `k_never_redσ` /
