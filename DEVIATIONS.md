@@ -105,3 +105,19 @@ defined here.  Thesis locations use the project's citation prefixes:
   the dominating rank is unaffected.  Explained in `Examples.lean`.
 - **`prelim:` prefix.**  Used for citations into `preliminaries.tex` (e.g.
   `prelim:601–604` for the state-based parity colouring).
+- **Modular `A = ∅` priority deviation (design note, 2026-10-08).**  For the
+  single-tuple modular setup the per-step slice agrees with the base pipeline
+  (`single_finalComp_toPreSlice_identity`, identity strategy), but the
+  *priority values* agree only in the genuine-event regime (`A ≠ ∅`, i.e.
+  `pruneA ≠ []`): there `mK = domRank` and `mPrio = priority`.  In the
+  `A = ∅` regime the base emits the odd `2·(max img(α̂)+1)+1` while the modular
+  transition emits the odd `2·max 1 (poolSize+arity) − 1` (the fresh rank left
+  in `red` by `relocate`); both are odd but the values differ.  This is the
+  sentinel deviation already recorded for the single bridge; the m=1
+  language-equivalence through `determinizeG_language` therefore cannot be
+  closed by pointwise priority equality — it needs the sentinel-role argument
+  (`A = ∅` transitions never supply the smallest infinitely-occurring rank,
+  cf. the base C1 left-visit-growth argument, `Pipeline.prune`'s comment and
+  the `hnd` hypotheses of `single_mPrio_even_iff`/`single_mK`).  The
+  modular correctness theorems (M5 Layer 3) route around this via the global
+  `mK`/`mPrio` acceptance analysis rather than comparison with the base.

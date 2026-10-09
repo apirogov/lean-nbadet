@@ -10,6 +10,7 @@ public import LeanNbadet.Determinize.Pipeline
 public import LeanNbadet.Determinize.MergeTheory
 public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.ComponentOf
 public import Mathlib.Algebra.BigOperators.Fin
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.State
@@ -1733,9 +1734,48 @@ theorem single_finalComp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q p
       rfl
     rw [hlhs, allRanks_single, hrank, ← normalize_get_s _ _ hn]
 
-/-- **The single-setup successor is the base pipeline on the same tuple**: its
-    list is the base `normalize ∘ mergeSlice ∘ prune ∘ step` (the `transSliceM`
-    output), in the genuine-event regime. -/
+/-- The identity strategy's merge is the identity on the slice. -/
+lemma identityMergeStrategy_mergeSlice (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
+    (hne : 0 < ps.length) :
+    mergeSlice ps ((identityMergeStrategy Q).choose ps k G hne) = ps := by
+  rw [show (identityMergeStrategy Q).choose ps k G hne = identityMergeSpec ps k hne from rfl]
+  exact mergeSlice_identity hne
+
+/-- **One-step slice bridge for the identity strategy**: the modular single
+    successor is `normalize ∘ mergeSlice ∘ prune ∘ step` at any dominating
+    rank (the identity merge ignores the rank), for any `Decidable` oracle. -/
+theorem single_finalComp_toPreSlice_identity (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) [Fintype Q]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hpos : 0 < (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length) :
+    (finalComp nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q) 0).toPreSlice
+      = normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice
+          ((identityMergeStrategy Q).choose
+            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice
+            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).domRank
+            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).green
+            (by simpa only [normalize_length] using hpos))) := by
+  rw [single_finalComp_toPreSlice]
+  by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
+  · have h1 : mergeSlice (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+          ((identityMergeStrategy Q).choose
+            (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+            (mK nba (MacroState.single poolSize c) x dec)
+            (mGreen nba (MacroState.single poolSize c) x dec) hm)
+          = (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice :=
+      identityMergeStrategy_mergeSlice _ _ _ hm
+    rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q) 0 hm,
+      h1,
+      show (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+          = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice from
+        (single_mPruneOf_slice_green nba c x (dec := dec)).1,
+      identityMergeStrategy_mergeSlice]
+  · have hzero : (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length = 0 := by
+      rw [← (single_mPruneOf_slice_green nba c x (dec := dec)).1]
+      exact Nat.eq_zero_of_not_pos hm
+    exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
+
+/-- The **successor-is-base** bridge. -/
 theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] (σs : MergeStrategy Q)
