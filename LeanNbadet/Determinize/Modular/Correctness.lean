@@ -221,6 +221,45 @@ theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
     intro n hn
     rwa [← MacroState.mDPA_prioSeq] at hn
 
+/-- Frequent existence over a finite index set yields a frequently-occurring
+    index (finite pigeonhole, index version). -/
+private lemma exists_frequently_of_frequently_exists_finset {ι : Type*} (s : Finset ι)
+    {p : ι → ℕ → Prop} (h : ∃ᶠ n in atTop, ∃ i ∈ s, p i n) :
+    ∃ i ∈ s, ∃ᶠ n in atTop, p i n := by
+  classical
+  induction s using Finset.induction with
+  | empty =>
+    obtain ⟨n, hn⟩ := h.exists
+    simp at hn
+  | insert a t _ ih =>
+    have h' : ∃ᶠ n in atTop, p a n ∨ (∃ i ∈ t, p i n) :=
+      h.mono fun n hn => by
+        obtain ⟨i, hi, hpi⟩ := hn
+        rcases Finset.mem_insert.mp hi with rfl | hit
+        · exact Or.inl hpi
+        · exact Or.inr ⟨i, hit, hpi⟩
+    rcases Filter.frequently_or_distrib.mp h' with ha | ht
+    · exact ⟨a, Finset.mem_insert_self a t, ha⟩
+    · obtain ⟨i, hi, hf⟩ := ih ht
+      exact ⟨i, Finset.mem_insert_of_mem hi, hf⟩
+
+/-- If the dominating rank `r` is globally green infinitely often, one tuple
+    carries it as a green rank infinitely often (finitely many tuples). -/
+lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {r : ℕ}
+    (h : ∃ᶠ n in atTop,
+      r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) :
+    ∃ i : Fin σ.m, ∃ᶠ n in atTop,
+      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+  have h' : ∃ᶠ n in atTop, ∃ i ∈ (Finset.univ : Finset (Fin σ.m)),
+      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
+    h.mono fun n hn => by
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hn
+      exact ⟨i, Finset.mem_univ i, hi⟩
+  obtain ⟨i, _, hfreq⟩ := exists_frequently_of_frequently_exists_finset _ h'
+  exact ⟨i, hfreq⟩
+
 /-- A frequently-membership statement over a finite value set yields a
     frequently-equal specific value (finite pigeonhole). -/
 private lemma exists_frequently_eq_of_frequently_mem_finset {p : ℕ → ℕ} (s : Finset ℕ)
