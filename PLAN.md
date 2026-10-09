@@ -187,17 +187,29 @@ results.
      `single_mPrio_even_iff`); kept as the m=1 regression check.
 
   ### Layer 1 — the SCC frame
-  `Determinize/Modular/Scc.lean`.
-  1. `Quiver` instance for the NBA (`Hom a b := ∃ x, nba.Tr a x b`, or
-     cslib `CanReach`); SCCs as `Quiver.StronglyConnectedComponent`;
-     `Fintype`/`DecidableEq` for finite `Q` via `Quotient.fintype`.
-  2. `scc_eventually_constant`: any run's SCC sequence is eventually constant
-     (no SCC can be revisited along a path unless equal; finitely many SCCs).
-  3. `SCCPreserving (nba) (σ) : Prop` (every SCC ⊆ some `prt i`).
-  4. `run_tracked`: every run state is tracked by its responsibility tuple
-     (induction via `reducedSucc_union_eq_image` + `Relocate` identities).
-  5. `run_final_tuple`: with `SCCPreserving`, from some `j` all run states
-     lie in the same tuple `i`.
+  `Determinize/Modular/Scc.lean`.  **Done (2026-10-08).**
+  1. `Quiver` instance for the NBA: `nbaQuiver` (arrows = labeled transitions
+     `{x // nba.Tr a x b}`), SCCs as `Quiver.StronglyConnectedComponent` via
+     the `NbaSCC` abbrev.  Deliberately NO `Fintype`/`DecidableEq` on SCCs:
+     reachability in a finite quiver is not decidable by typeclass search, and
+     the eventual-constancy argument only needs `Set.Finite` of the run's SCC
+     image (finitely many vertices), not a `Finset`/`Fintype`.
+  2. `scc_eventually_constant` (generic `[Finite V] [Quiver V]`) and
+     `nba_scc_eventually_constant`: any run's SCC sequence is eventually
+     constant (change is irreversible; range is finite).
+  3. `SCCPreserving (nba) (σ) : Prop` (every SCC ⊆ some `prt i`), plus
+     `eventually_mem_prt_of_scc`: under it a run eventually lies in a single
+     `prt i`.
+  4. `run_tracked`: `mRun_tracks` — every run state is tracked (`Qs`) and
+     tracked by its responsibility tuple.  Built from
+     `MComponent.step_Qt` (step covers the successor image),
+     `mStep_tracks` (via `reducedSucc_union_eq_image` for `MComponent`),
+     `StepState.relocate_tracks` (`relocatedComp_Qt` / `Relocate.Qt_after`),
+     `mReloc_Qt_subset_finalComp` (states survive prune/merge; converse of
+     `finalComp_Qt_subset`; required generalizing `prune_preserves_union` to
+     an explicit `Decidable` instance), and `mTransition_tracks`.
+  5. `run_final_tuple`: `mRun_final_tuple` — with `SCCPreserving`, from some
+     `N` all run states lie in the same tuple's tracked set `Qt`.
 
   ### Layer 2 — the tail interface (statements only)
   `Determinize/Modular/Correctness.lean`.
