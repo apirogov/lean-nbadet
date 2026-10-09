@@ -789,6 +789,99 @@ lemma mTransition_poolSize_le_card (nba : NA.Buchi Q Symbol) (s : MacroState Q �
         rfl
     _ ≤ Fintype.card Q := Fintype.card_le_of_injective rep hinj
 
+omit [Fintype Q] in
+/-- A stepped component's rank values stay below the step pool. -/
+lemma mComponent_step_rank_lt_stepPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (i : Fin σ.m)
+    (h : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool)
+    (j : Fin ((MComponent.step nba (s.comps i) x (s.offset i) s.stepPool h).arity)) :
+    (((MComponent.step nba (s.comps i) x (s.offset i) s.stepPool h).rank j)).val
+      < s.stepPool := by
+  change ((s.comps i).stepRank (s.offset i) s.stepPool h j).val < s.stepPool
+  by_cases hj : ((s.comps i).stepSplit j).2.val = 0
+  · rw [MComponent.stepRank_left (s.comps i) (s.offset i) s.stepPool h hj]
+    have h1 := ((s.comps i).stepSplit j).1.isLt
+    have h2 := s.offset_add_arity_le_total i
+    have h3 : s.stepPool = s.poolSize + s.totalArity := rfl
+    omega
+  · rw [MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool h hj]
+    have h1 := ((s.comps i).rank ((s.comps i).stepSplit j).1).isLt
+    have h2 : s.poolSize ≤ s.stepPool := by
+      have h3 : s.stepPool = s.poolSize + s.totalArity := rfl
+      omega
+    omega
+
+omit [Fintype Q] in
+/-- The stepped tuple's ranks are below the step pool. -/
+lemma mStep_rank_lt_stepPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (j : Fin ((mStep nba s x).comps i).arity) :
+    (((mStep nba s x).comps i).rank j).val < s.stepPool :=
+  mComponent_step_rank_lt_stepPool nba s x i _ j
+
+omit [Fintype Q] in
+/-- A relocated component's rank values stay below `stepPool + m`. -/
+lemma StepState.relocatedRank_lt (t : StepState Q σ) (i : Fin σ.m)
+    (j : Fin (t.relocatedComp i).arity) :
+    ((t.relocatedComp i).rank j).val < t.poolSize + σ.m := by
+  change (StepState.relocatedRank t i j).val < t.poolSize + σ.m
+  cases j using Fin.lastCases with
+  | last =>
+    rw [StepState.relocatedRank_last]
+    have := i.isLt
+    omega
+  | cast j' =>
+    rw [StepState.relocatedRank_castSucc]
+    have := ((t.comps i).rank j').isLt
+    omega
+
+omit [Fintype Q] in
+/-- The relocated tuple's ranks are below `stepPool + m`. -/
+lemma mReloc_rank_lt (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) :
+    ∀ r ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r), r < s.stepPool + σ.m := by
+  intro r hr
+  rw [MComponent.toPreSlice, List.mem_map] at hr
+  obtain ⟨e, he, her⟩ := hr
+  rw [List.mem_ofFn] at he
+  obtain ⟨j, rfl⟩ := he
+  rw [← her]
+  exact StepState.relocatedRank_lt (mStep nba s x) i j
+
+/-- Every event rank (green or red) is below `stepPool + m`: green ranks are
+    surviving slice ranks, red ranks are input ranks, and both are relocated
+    ranks. -/
+lemma mEvents_lt (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (hr : r ∈ mEvents nba s x dec) : r < s.stepPool + σ.m := by
+  rw [mEvents, Set.mem_union] at hr
+  rcases hr with hg | hred
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hg
+    have hgi : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).green := hi
+    have hslice := (green_iff_in_slice_and_ranksAtEmpty
+      ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hgi |>.1
+    exact mReloc_rank_lt nba s x i r
+      (prune_slice_ranks_subset _ (dec := dec) r hslice)
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hred
+    have hri : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).red := hi
+    have hhat := (red_iff ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hri |>.1
+    obtain ⟨e, he, her⟩ :=
+      imgAlphaHat_rank_of_entry ((mReloc nba s x).comps i).toPreSlice (dec := dec) r hhat
+    exact mReloc_rank_lt nba s x i r (List.mem_map.mpr ⟨e, he, her⟩)
+
+/-- The global dominating rank is bounded by the step pool plus `m` (or by the
+    `2|Q|+1` sentinel when there is no event). -/
+lemma mK_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    mK nba s x dec ≤ max (2 * Fintype.card Q + 1) (s.stepPool + σ.m) := by
+  unfold mK
+  by_cases h : (mEvents nba s x dec).Nonempty
+  · rw [dite_eq_left h]
+    have hmem := Nat.sInf_mem h
+    have hlt := mEvents_lt nba s x dec hmem
+    exact (Nat.sInf_le hmem).trans (le_trans (le_of_lt hlt) (le_max_right _ _))
+  · rw [dite_eq_right h]
+    exact le_max_left _ _
+
 /-- **The modular transition's priority** (opt:241–244): `2k` if the global
     dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
     guard is the 0-based convention of `Pipeline.prune`). -/
