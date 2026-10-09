@@ -1523,6 +1523,13 @@ theorem single_mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q pool
   rw [show (mStep nba (MacroState.single poolSize c) x).poolSize = poolSize + c.arity
       from single_stepPool c]
 
+/-- The identity strategy's merge is the identity on the slice. -/
+lemma identityMergeStrategy_mergeSlice (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
+    (hne : 0 < ps.length) :
+    mergeSlice ps ((identityMergeStrategy Q).choose ps k G hne) = ps := by
+  rw [show (identityMergeStrategy Q).choose ps k G hne = identityMergeSpec ps k hne from rfl]
+  exact mergeSlice_identity hne
+
 /-- The single setup has exactly one tuple index. -/
 lemma single_fin_eq_zero (i : Fin (ModularSetup.single (Q := Q)).m) :
     i = 0 := by
@@ -1734,13 +1741,6 @@ theorem single_finalComp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q p
       rfl
     rw [hlhs, allRanks_single, hrank, ← normalize_get_s _ _ hn]
 
-/-- The identity strategy's merge is the identity on the slice. -/
-lemma identityMergeStrategy_mergeSlice (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
-    (hne : 0 < ps.length) :
-    mergeSlice ps ((identityMergeStrategy Q).choose ps k G hne) = ps := by
-  rw [show (identityMergeStrategy Q).choose ps k G hne = identityMergeSpec ps k hne from rfl]
-  exact mergeSlice_identity hne
-
 /-- **One-step slice bridge for the identity strategy**: the modular single
     successor is `normalize ∘ mergeSlice ∘ prune ∘ step` at any dominating
     rank (the identity merge ignores the rank), for any `Decidable` oracle. -/
@@ -1774,6 +1774,95 @@ theorem single_finalComp_toPreSlice_identity (nba : NA.Buchi Q Symbol)
       rw [← (single_mPruneOf_slice_green nba c x (dec := dec)).1]
       exact Nat.eq_zero_of_not_pos hm
     exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
+
+/-- The start component of the single setup: one set `nba.start` with rank 0. -/
+def startComponent (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty) : Component Q 1 where
+  arity := 1
+  arity_pos := Nat.one_pos
+  sets := fun _ => nba.start
+  rank := fun _ => 0
+  rank_injective := fun i j _ => Subsingleton.elim i j
+  disjoint := fun i j hij => absurd (Subsingleton.elim i j) hij
+  nonempty := fun _ => hne
+
+/-- **One-step shape: the modular single transition is again a single
+    macro-state** with a `Component` built from the successor tuple. -/
+lemma mTransition_single_eq_single (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hpos : 0 < (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length) :
+    ∃ c' : Component Q
+        (mPool nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q)),
+      mTransition nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q)
+          = MacroState.single
+              (mPool nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q)) c'
+        ∧ MComponent.ofComponent c'
+          = finalComp nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q) 0 := by
+  have hslice : (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+      = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice :=
+    (single_mPruneOf_slice_green nba c x (dec := dec)).1
+  have har : 0 < (finalComp nba (MacroState.single poolSize c) x dec
+      (identityMergeStrategy Q) 0).arity := by
+    change 0 < (mergedSlices nba (MacroState.single poolSize c) x dec
+      (identityMergeStrategy Q) 0).length
+    by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
+    · rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec
+          (identityMergeStrategy Q) 0 hm, identityMergeStrategy_mergeSlice]
+      exact hm
+    · have hzero : (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length = 0 := by
+        rw [← hslice]
+        exact Nat.eq_zero_of_not_pos hm
+      exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
+  let c' : Component Q (mPool nba (MacroState.single poolSize c) x dec
+      (identityMergeStrategy Q)) :=
+    { arity := (finalComp nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0).arity
+      arity_pos := har
+      sets := (finalComp nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0).sets
+      rank := (finalComp nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0).rank
+      rank_injective := (finalComp nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0).rank_injective
+      disjoint := (finalComp nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0).disjoint
+      nonempty := fun j => finalComp_sets_nonempty nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q) 0 j }
+  have hcomp : MComponent.ofComponent c' = finalComp nba (MacroState.single poolSize c) x dec
+      (identityMergeStrategy Q) 0 := rfl
+  refine ⟨c', ?_, hcomp⟩
+  have hbuf : (mStep nba (MacroState.single poolSize c) x).buffer = ∅ := by
+    change nba.setImage (∅ : Set Q) x = ∅
+    ext q
+    simp [LTS.mem_setImage]
+  have hWi : ∀ i : Fin (ModularSetup.single (Q := Q)).m,
+      Relocate.Wi (ModularSetup.single (Q := Q))
+        (mStep nba (MacroState.single poolSize c) x).comps i = ∅ := by
+    intro i
+    rw [Relocate.Wi]
+    ext q
+    simp [ModularSetup.single]
+  have hbcirc : (mReloc nba (MacroState.single poolSize c) x).buffer = ∅ := by
+    rw [MacroState.mReloc]
+    change Relocate.Bcircle (ModularSetup.single (Q := Q))
+      (mStep nba (MacroState.single poolSize c) x).comps
+      (mStep nba (MacroState.single poolSize c) x).buffer = ∅
+    rw [Relocate.Bcircle, hbuf]
+    simp [hWi]
+  apply MacroState.ext
+  · rfl
+  · exact heq_of_eq (by
+      funext i
+      have hi : i = 0 := by
+        apply Fin.ext
+        have := i.isLt
+        simp [ModularSetup.single] at this ⊢
+        omega
+      subst hi
+      exact hcomp.symm)
+  · rw [show (mTransition nba (MacroState.single poolSize c) x dec
+        (identityMergeStrategy Q)).buffer
+        = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
+    rfl
 
 /-- The **successor-is-base** bridge. -/
 theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)

@@ -122,7 +122,7 @@ managed by any tuple.  The basic construction is the `m = 1`,
     opt:167–168).  This is the shape during `step`/`relocate`, before `prune`
     removes the empty sets (opt:216–234); ranks are injective into the shared
     pool. -/
-structure MComponent (Q : Type*) (poolSize : ℕ) where
+@[ext] structure MComponent (Q : Type*) (poolSize : ℕ) where
   /-- Tuple length `n_i` (may be `0`). -/
   arity : ℕ
   /-- The ordered tuple `S₀, …, S_{n-1}` (sets may be empty). -/
@@ -513,7 +513,7 @@ end ModularSetup
     Construction-specific facts (`poolSize` = total arity after `normalize`,
     dense ranks, one component for the basic construction) are *not*
     type-level constraints — they are hypothesized where needed (D4/D11). -/
-structure MacroState (Q : Type*) (σ : ModularSetup Q) where
+@[ext] structure MacroState (Q : Type*) (σ : ModularSetup Q) where
   /-- Size of the shared rank pool. -/
   poolSize : ℕ
   /-- The `m` components. -/

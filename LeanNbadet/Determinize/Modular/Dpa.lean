@@ -91,6 +91,34 @@ noncomputable def mInit (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
     intro q hq
     exact hq.2
 
+omit [Fintype Q] in
+/-- `mInit` of the single setup is the single macro-state of the start
+    component. -/
+lemma mInit_single_eq (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty) :
+    mInit nba (ModularSetup.single (Q := Q)) = MacroState.single 1 (startComponent nba hne) := by
+  apply MacroState.ext
+  · rfl
+  · exact heq_of_eq (by
+      funext i
+      have hi : i = 0 := by
+        apply Fin.ext
+        have := i.isLt
+        simp [ModularSetup.single] at this ⊢
+        omega
+      subst hi
+      apply MComponent.ext
+      · rfl
+      · exact heq_of_eq (by funext k; exact Set.inter_univ _)
+      · exact heq_of_eq (by funext k; exact Fin.ext rfl))
+  · have hU : (⋃ _ : Fin (ModularSetup.single (Q := Q)).m, (Set.univ : Set Q)) = Set.univ := by
+      ext q
+      simp only [Set.mem_iUnion, Set.mem_univ]
+      exact ⟨fun _ => trivial, fun _ => ⟨0, trivial⟩⟩
+    change nba.start \ ⋃ _ : Fin (ModularSetup.single (Q := Q)).m, (Set.univ : Set Q)
+      = (MacroState.single 1 (startComponent nba hne)).buffer
+    rw [hU]
+    simp [MacroState.single]
+
 /-- The modular run: iterate `mTransition` (opt:216–251) from the initial
     macro-state on the letters of `w`. -/
 noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
