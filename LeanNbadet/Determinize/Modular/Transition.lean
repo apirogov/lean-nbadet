@@ -624,6 +624,42 @@ lemma finalComp_Qt_subset (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : S
     (Set.Subset.trans (Set.iUnion_subset (fun l' => prune_slice_entry_s_subset _ l'))
       (le_of_eq (toPreSlice_Qt ((mReloc nba s x).comps i))))
 
+/-- **Every tracked state of the relocated tuple survives `prune`/`merge`**: the
+    successor tuple still contains the states of the relocated tuple (empty
+    entries contribute nothing; merging unions sets).  This is the converse
+    membership direction needed by the run-tracking invariant. -/
+lemma mReloc_Qt_subset_finalComp (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    ((mReloc nba s x).comps i).Qt ⊆ (finalComp nba s x dec σs i).Qt := by
+  intro q hq
+  have hq' : q ∈ ⋃ e ∈ ((mReloc nba s x).comps i).toPreSlice, (e : PreEntry Q).s := by
+    have hq0 : q ∈ ⋃ j : Fin ((mReloc nba s x).comps i).toPreSlice.length,
+        (((mReloc nba s x).comps i).toPreSlice.get j).s := by
+      rw [toPreSlice_Qt]
+      exact hq
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hq0
+    exact Set.mem_iUnion.mpr ⟨_, Set.mem_iUnion.mpr ⟨List.get_mem _ _, hj⟩⟩
+  have h2 : q ∈ ⋃ e ∈ (mPruneOf nba s x dec i).slice, (e : PreEntry Q).s :=
+    prune_preserves_union _ (dec := dec) hq'
+  have h4 : q ∈ ⋃ e ∈ mergedSlices nba s x dec σs i, (e : PreEntry Q).s := by
+    by_cases hm : 0 < (mPruneOf nba s x dec i).slice.length
+    · rw [mergedSlices_pos nba s x dec σs i hm]
+      exact mergeSlice_union _ q h2
+    · rw [mergedSlices_neg nba s x dec σs i hm]
+      exfalso
+      have hnil : (mPruneOf nba s x dec i).slice = [] :=
+        List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
+      rw [hnil] at h2
+      simp at h2
+  rw [MComponent.Qt]
+  change q ∈ ⋃ j : Fin (mergedSlices nba s x dec σs i).length,
+    ((mergedSlices nba s x dec σs i).get j).s
+  simp only [Set.mem_iUnion] at h4 ⊢
+  obtain ⟨e, he, hqe⟩ := h4
+  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp he
+  exact ⟨⟨j, hj⟩, hqe⟩
+
 /-- **The modular transition** (opt:216–251): `step` on every tuple plus the
     buffer image, `relocate`, per-tuple `prune`, per-tuple `merge` at the
     global dominating rank, and the global order-preserving `normalize` (as

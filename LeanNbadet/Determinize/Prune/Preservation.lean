@@ -32,7 +32,7 @@ section classical
 
 attribute [local instance] Classical.propDecidable
 
-private lemma pruneWalk_union_backward :
+private lemma pruneWalk_union_backward [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)
       (acc : PruneWalkResult Q),
     q ∈ (⋃ e ∈ acc.sliceRev, (e : PreEntry Q).s) ∪
@@ -250,9 +250,9 @@ private lemma pruneWalk_union_backward :
     witness `q`) that `q ∈ ⋃ e ∈ ps, if e.s.Nonempty then e.s else ∅`, and
     the two other union components are empty by initialization. -/
 lemma prune_preserves_union (ps : PreSlice Q)
-    [Fintype Q]
+    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
-    q ∈ ⋃ e ∈ (prune ps).slice, (e : PreEntry Q).s := by
+    q ∈ ⋃ e ∈ (prune ps (dec := dec)).slice, (e : PreEntry Q).s := by
   -- Instantiate pruneWalk_union_backward with the initial configuration:
   --   held = none, trailing = [], acc = ⟨[], [], []⟩
   -- pruneWalk ps none [] ⟨[], [], []⟩
