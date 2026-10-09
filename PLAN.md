@@ -243,6 +243,46 @@ results.
   3. Both use Layer-0 embedding to apply base lemmas inside the terminal
      tuple, not re-derive them.
 
+  ### Layer 3 — progress (2026-10-08)
+
+  In place (all green):
+  * bounds: `mTransition_poolSize_le_card`, `mTransition_totalArity_le`,
+    `mK_le`, `mK_run_le` (uniform priority bound along the run);
+  * parity: `mPrio_even_iff`, `mK_eq_of_mPrio_eq`;
+  * soundness transfer **done**: `accepts_of_tailSound`
+    (`TailSound → Accepts (mDPA …)`), via finite pigeonhole + `Nat.sInf`;
+  * completeness parity: `exists_green_frequently_of_accepts`
+    (`Accepts (mDPA …) → ∃ᶠ n, mK n = r ∧ r ∈ mGreen n` + smaller priorities
+    finitely often), `exists_slice_entry_of_green`,
+    `exists_tuple_green_frequently` (one tuple carries `r` green i.o.);
+  * König path: `mTransition_Qs_subset_image` (backward coverage),
+    `exists_nonempty_succComp_of_green`, `Qs_nonempty_of_tailComplete`,
+    `exists_tracked_run(_of_tailComplete)` (an NBA run along the tail stays
+    tracked).
+
+  Remaining (the deep core):
+  1. **Acceptance witness** (completeness transfer): the tracked run of
+     `exists_tracked_run_of_tailComplete` must visit `nba.accept` i.o.  Note
+     the modular green rank does NOT mean "the rank-`r` right child is empty"
+     as in the base (`k_not_green_of_rightChild_nonempty`): a relocated set
+     can be emptied by responsibility (`Scircle = sets j \ Wᵢ`).  The argument
+     must use the settled tuple (run stays in the SCC ⊆ `prt i`, so relocation
+     no longer empties the lineage) and then reduce to the base acceptance
+     argument (`goodpieces`/`k_lineage_step`) on the tuple's sequence, via the
+     Layer-0 embedding.
+  2. **Rank stabilization** (completeness analysis): from
+     `exists_tuple_green_frequently`, upgrade "green i.o. in tuple `i`" to
+     "green eventually always in `i`" (profile/multi-tuple measure; needs the
+     settled tuple and SCC preservation).  `TailComplete`'s rank domain is
+     pre-`rankShift`; confirm/extend it to the stabilized post-`rankShift`
+     value.
+  3. **Soundness analysis** (`Accepts nba → ∃ i N, TailSound`):
+     `mRun_final_tuple` + eventual-always-green global dominating rank
+     (densification gap: a foreign event below the stable value would shift
+     the terminal rank).  This is the hard core; Layer-0 embedding is meant to
+     let the base `k_never_redσ`-style arguments run inside the terminal
+     tuple.
+
   ### Layer 4 — per-instance obligations (M6 connects here)
   For each instance (SCC partition, breakpoint, rejecting-SCC buffer, …):
   prove `SCCPreserving`, the framework invariants, and local extras; then
