@@ -810,6 +810,40 @@ lemma relocatedComp_Qt (i : Fin σ.m) :
   ext q
   rw [mem_relocatedComp_Qt, ← Relocate.Qt_after, Set.mem_union]
 
+/-- **`relocate` tracks every reached state**: a state of the stepped tuples or
+    of the buffer image ends up in its responsible tuple's relocated component,
+    and in the new buffer if it belongs to no responsibility. -/
+lemma relocate_tracks (t : StepState Q σ) {q' : Q}
+    (hq' : q' ∈ t.buffer ∪ ⋃ j, (t.comps j).Qt) :
+    (∀ j : Fin σ.m, q' ∈ σ.prt j → q' ∈ (t.relocatedComp j).Qt) ∧
+    (q' ∉ Relocate.U σ → q' ∈ Relocate.Bcircle σ t.comps t.buffer) := by
+  rw [Set.mem_union] at hq'
+  constructor
+  · intro j hj
+    rw [t.relocatedComp_Qt]
+    refine ⟨?_, hj⟩
+    rcases hq' with hb | hcomp
+    · right
+      exact Or.inl ⟨hb, Set.mem_iUnion.mpr ⟨j, hj⟩⟩
+    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hcomp
+      by_cases hij : i = j
+      · left
+        subst hij
+        exact hi
+      · right
+        refine Or.inr (Set.mem_iUnion.mpr ⟨i, hi, ?_⟩)
+        intro hpi
+        exact (Set.disjoint_left.mp (σ.prt_disjoint i j hij) hpi) hj
+  · intro hnotU
+    rcases hq' with hb | hcomp
+    · left
+      exact ⟨hb, fun hw0 => hnotU hw0.2⟩
+    · right
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hcomp
+      refine ⟨Set.mem_iUnion.mpr ⟨i, hi, ?_⟩, hnotU⟩
+      intro hpi
+      exact hnotU (Set.mem_iUnion.mpr ⟨i, hpi⟩)
+
 end StepState
 
 namespace MacroState
