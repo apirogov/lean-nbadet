@@ -419,6 +419,18 @@ noncomputable def mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sy
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
   ⋃ i, (mPruneOf nba s x dec i).green
 
+/-- A green rank of a tuple's prune is the rank of a nonempty entry of the
+    pruned slice (the rank survives and marked an emptied position). -/
+lemma exists_slice_entry_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
+    (h : r ∈ (mPruneOf nba s x dec i).green) :
+    ∃ e ∈ (mPruneOf nba s x dec i).slice, e.r = r ∧ e.s.Nonempty := by
+  have hgi : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).green := h
+  have hslice := (green_iff_in_slice_and_ranksAtEmpty
+    ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hgi |>.1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
+  exact ⟨e, he, her, prune_keeps_nonempty _ (dec := dec) e he⟩
+
 /-- Global red ranks `R = ⋃ᵢ Rᵢ` (opt:238–241). -/
 noncomputable def mRed (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
