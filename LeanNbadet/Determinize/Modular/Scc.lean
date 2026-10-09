@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Modular.Dpa
 public import Mathlib.Combinatorics.Quiver.ConnectedComponent
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.EquivFin
@@ -137,5 +137,56 @@ lemma eventually_mem_prt_of_scc [Finite Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨N, hN⟩ := nba_scc_eventually_constant nba u hstep
   obtain ⟨i, hi⟩ := hSCC (u N : NbaSCC nba)
   exact ⟨N, i, fun n hn => hi (u n) (hN n hn)⟩
+
+/-- **Run tracking (Layer 1):** every state of an NBA run is tracked by the
+    modular run (buffer or some component), and if it belongs to a
+    responsibility `prt j` it is tracked by tuple `j`. -/
+theorem mRun_tracks (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {u : ℕ → Q} {w : ωSequence Symbol} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    (∀ n, u n ∈ (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).Qs) ∧
+    (∀ n (j : Fin σ.m), u n ∈ σ.prt j →
+      u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps j).Qt) := by
+  have hP : ∀ n, u n ∈
+      (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).Qs ∧
+      ∀ j : Fin σ.m, u n ∈ σ.prt j →
+        u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps j).Qt := by
+    intro n
+    induction n with
+    | zero =>
+      constructor
+      · by_cases hU : ∃ j : Fin σ.m, u 0 ∈ σ.prt j
+        · obtain ⟨j, hj⟩ := hU
+          right
+          exact Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hstart, hj⟩⟩⟩
+        · left
+          exact ⟨hstart, fun hmem => hU (Set.mem_iUnion.mp hmem)⟩
+      · intro j hj
+        exact Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hstart, hj⟩⟩
+    | succ n ih =>
+      have htracks := MacroState.mTransition_tracks nba
+        (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n) (w n) dec σs ih.1 (hrun n)
+      constructor
+      · by_cases hU : ∃ j : Fin σ.m, u (n + 1) ∈ σ.prt j
+        · obtain ⟨j, hj⟩ := hU
+          right
+          exact Set.mem_iUnion.mpr ⟨j, htracks.1 j hj⟩
+        · left
+          exact htracks.2 (fun hmem => hU (Set.mem_iUnion.mp hmem))
+      · intro j hj
+        simpa only [MacroState.mRun_succ] using htracks.1 j hj
+  exact ⟨fun n => (hP n).1, fun n j hj => (hP n).2 j hj⟩
+
+/-- **The final tuple (Layer 1):** under SCC preservation, an NBA run
+    eventually stays inside one tuple's tracked set `Qt`. -/
+theorem mRun_final_tuple (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hSCC : SCCPreserving nba σ) {u : ℕ → Q} {w : ωSequence Symbol}
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N,
+      u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps i).Qt := by
+  obtain ⟨N, i, hN⟩ := eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
+  exact ⟨N, i, fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
 
 end LeanNbadet.Determinize
