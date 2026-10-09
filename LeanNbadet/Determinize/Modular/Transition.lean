@@ -944,6 +944,54 @@ lemma mTransition_totalArity_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (mTransition nba s x dec σs).totalArity ≤ σ.m * Fintype.card Q :=
   offsetNat_le_mul _ (fun i => finalComp_arity_le_card nba s x dec σs i) σ.m le_rfl
 
+/-- **Backward coverage of the modular transition**: every tracked state of
+    the successor is the `x`-successor of a tracked state of the current
+    macro-state (the reverse of `mTransition_tracks`, used by the König
+    extraction). -/
+lemma mTransition_Qs_subset_image (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (mTransition nba s x dec σs).Qs ⊆ nba.setImage s.Qs x := by
+  have hbuf : nba.setImage s.buffer x ⊆ nba.setImage s.Qs x := by
+    intro q' hq'
+    rw [LTS.mem_setImage] at hq' ⊢
+    obtain ⟨q, hq, htr⟩ := hq'
+    exact ⟨q, Set.mem_union_left _ hq, htr⟩
+  have hcomp : ∀ i : Fin σ.m, nba.setImage ((s.comps i).Qt) x ⊆ nba.setImage s.Qs x := by
+    intro i q' hq'
+    rw [LTS.mem_setImage] at hq' ⊢
+    obtain ⟨q, hq, htr⟩ := hq'
+    exact ⟨q, Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, hq⟩), htr⟩
+  have hstep : ∀ i : Fin σ.m, ((mStep nba s x).comps i).Qt ⊆ nba.setImage s.Qs x := by
+    intro i
+    unfold mStep
+    rw [MComponent.step_Qt]
+    exact hcomp i
+  intro q' hq'
+  rw [MacroState.mem_Qs] at hq'
+  rcases hq' with hb | hcomp'
+  · have hb' : q' ∈ Relocate.Bcircle σ (mStep nba s x).comps (mStep nba s x).buffer := hb
+    rw [Relocate.Bcircle, Set.mem_union] at hb'
+    rcases hb' with hbt | hwu
+    · exact hbuf hbt.1
+    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hwu.1
+      exact hstep i hi.1
+  · obtain ⟨i, hi⟩ := hcomp'
+    have h1 := finalComp_Qt_subset nba s x dec σs i hi
+    have h2 : q' ∈ ((mStep nba s x).comps i).Qt
+        ∪ Relocate.Wall σ (mStep nba s x).comps (mStep nba s x).buffer := by
+      have h := h1
+      change q' ∈ ((mStep nba s x).relocatedComp i).Qt at h
+      rw [StepState.relocatedComp_Qt] at h
+      exact h.1
+    rw [Set.mem_union] at h2
+    rcases h2 with hs | hw
+    · exact hstep i hs
+    · rw [Relocate.Wall, Set.mem_union] at hw
+      rcases hw with hw0 | hwi
+      · exact hbuf hw0.1
+      · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hwi
+        exact hstep j hj.1
+
 /-- **The modular transition's priority** (opt:241–244): `2k` if the global
     dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
     guard is the 0-based convention of `Pipeline.prune`). -/

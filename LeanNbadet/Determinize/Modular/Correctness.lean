@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Prelim.Konig
 
 /-!
 # The tail interface (M5 Layer 2, opt:252–273)
@@ -268,6 +269,38 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
     have hpT : p ∈ T := hf
     exact absurd (Nat.sInf_le hpT) (by omega)
   exact ⟨sInf T, heven, heT, hmin⟩
+
+/-- **König extraction (completeness-transfer groundwork)**: if every level of
+    the tail of the modular run tracks a state, then there is an NBA run along
+    that tail whose states stay tracked. -/
+theorem exists_tracked_run (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (n0 : ℕ)
+    (hne : ∀ i, ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs).Nonempty) :
+    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (n0 + k)) (u (k + 1))) ∧
+      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (n0 + k)).Qs := by
+  have hR : ∀ i q', q' ∈ (mRun nba σs dec (mInit nba σ) w (n0 + (i + 1))).Qs →
+      ∃ q ∈ (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs,
+        nba.Tr q (w (n0 + i)) q' := by
+    intro i q' hq'
+    have hsub := mTransition_Qs_subset_image nba
+      (mRun nba σs dec (mInit nba σ) w (n0 + i)) (w (n0 + i)) dec σs
+    have hmem : q' ∈ nba.setImage
+        ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs) (w (n0 + i)) := by
+      apply hsub
+      have hidx : n0 + (i + 1) = n0 + i + 1 := by omega
+      rw [hidx, MacroState.mRun_succ] at hq'
+      exact hq'
+    rw [LTS.mem_setImage] at hmem
+    obtain ⟨q, hq, htr⟩ := hmem
+    exact ⟨q, hq, htr⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite
+    (fun i => (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs)
+    (fun i q q' => nba.Tr q (w (n0 + i)) q')
+    hne
+    (fun _ => (Set.finite_univ (α := Q)).subset (Set.subset_univ _))
+    hR
+  exact ⟨f, hfR, hfS⟩
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
