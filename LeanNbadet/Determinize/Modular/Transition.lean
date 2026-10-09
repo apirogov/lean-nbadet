@@ -705,6 +705,22 @@ noncomputable def mTransition (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x
       ((mReloc nba s x).buffer_disjoint i)
   buffer_subset := (mReloc nba s x).buffer_subset
 
+/-- **The modular transition tracks every reached state**: a successor of a
+    tracked state is tracked by the responsible tuple's successor component,
+    and lands in the new buffer if it belongs to no responsibility. -/
+lemma mTransition_tracks (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q q' : Q}
+    (hq : q ∈ s.Qs) (htr : nba.Tr q x q') :
+    (∀ j : Fin σ.m, q' ∈ σ.prt j →
+      q' ∈ ((mTransition nba s x dec σs).comps j).Qt) ∧
+    (q' ∉ Relocate.U σ → q' ∈ (mTransition nba s x dec σs).buffer) := by
+  have h1 := StepState.relocate_tracks (mStep nba s x) (mStep_tracks nba s x hq htr)
+  constructor
+  · intro j hj
+    exact mReloc_Qt_subset_finalComp nba s x dec σs j (h1.1 j hj)
+  · intro hnotU
+    exact h1.2 hnotU
+
 /-- **The modular transition's priority** (opt:241–244): `2k` if the global
     dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
     guard is the 0-based convention of `Pipeline.prune`). -/
