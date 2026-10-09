@@ -174,6 +174,52 @@ def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   (∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p)
 
+/-- If the emitted priority is `2r`, the dominating rank is exactly `r` (and
+    green). -/
+lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (h : mPrio nba s x dec = 2 * r) :
+    mK nba s x dec = r ∧ mK nba s x dec ∈ mGreen nba s x dec := by
+  have heven : Even (mPrio nba s x dec) := ⟨r, by omega⟩
+  have hg := (mPrio_even_iff nba s x dec).mp heven
+  have h2 := mPrio_eq_of_green nba s x dec hg
+  exact ⟨by omega, hg⟩
+
+/-- **Completeness analysis, parity part**: if the modular DPA accepts `w`,
+    then the even min-i.o. priority is `2r` where the dominating rank `r` is
+    globally green infinitely often, and every smaller priority occurs only
+    finitely often. -/
+theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w) :
+    ∃ r : ℕ,
+      (∃ᶠ n in atTop,
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+          ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
+        mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) := by
+  obtain ⟨e, heven, hefreq, hemin⟩ := hacc
+  obtain ⟨r, hr⟩ := heven
+  subst hr
+  have hfreq : ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r := by
+    apply hefreq.mono
+    intro n hn
+    rw [MacroState.mDPA_prioSeq] at hn
+    omega
+  refine ⟨r, ?_, ?_⟩
+  · apply hfreq.mono
+    intro n hn
+    exact mK_eq_of_mPrio_eq nba σ _ (w n) dec hn
+  · intro p hp hf
+    apply hemin p (by omega)
+    apply hf.mono
+    intro n hn
+    rwa [← MacroState.mDPA_prioSeq] at hn
+
 /-- A frequently-membership statement over a finite value set yields a
     frequently-equal specific value (finite pigeonhole). -/
 private lemma exists_frequently_eq_of_frequently_mem_finset {p : ℕ → ℕ} (s : Finset ℕ)
