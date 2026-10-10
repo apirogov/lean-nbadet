@@ -283,6 +283,47 @@ results.
      let the base `k_never_redσ`-style arguments run inside the terminal
      tuple.
 
+  ### Layer 3 — cheap validation of the Layer-2 predicates (2026-10-08)
+
+  Checked the actual conclusions of the already-proven base engines to decide
+  whether the Layer-2 tail predicates are the right interface.
+
+  Findings:
+  * `Soundness.k_never_redσ` (KNeverRed.lean:1676) delivers: for the
+    extracted smallest-i.o. rank `k` — eventual domination (`k ≤ domRank`
+    eventually), i.o. hits (`domRank = k` infinitely often), and
+    "when domRank = k, then k ∉ red" on the stabilized tail.  It does NOT
+    give that `domRank` is eventually always green: at times with
+    `domRank > k` the dominating rank can be red, emitting an odd priority
+    `> 2k`, harmless for min-i.o. evenness but fatal for eventual-always-green.
+  * Consequently `TailSound`'s "global `mK` eventually always green" is
+    STRICTLY STRONGER than what the proven base engine (and even its m=1
+    instance) establishes.  Obligation #1 as currently stated is not derivable
+    from the existing base facts and is most likely the wrong interface.
+  * Likewise the thesis's completeness sentence is "from some point this rank
+    must always be ASSIGNED TO A SET inside the same tuple" — not "green at
+    every step" as `TailComplete` currently demands; `TailComplete` should
+    encode the rank-slot/assignment stabilization (rank carried by tuple `i`
+    from `j` on, green i.o.), matching the base completeness engine.
+
+  Decision (refactor, localized to `Modular/Correctness.lean`; the capstone is
+  parameterized, so no machinery changes):
+  1. Restate `TailSound` in the base-engine form: accepting run tracked in
+     tuple `i` from `N`, plus an extracted `k` with (a) eventual domination of
+     tuple `i`'s `domRank`, (b) i.o. hits at `k`, (c) `k ∉ red` whenever
+     `domRank = k`.  The transfer lemma then reproduces the base
+     `soundness_conclusion` argument lifted to the global priority.
+  2. Restate `TailComplete` as: from `j` on the rank `r` is carried by a set
+     of tuple `i` (rank-slot stabilization; `r` green infinitely often, red
+     only finitely often), with `2r` the min-i.o. priority.  The König
+     extraction and `exists_tracked_run_of_tailComplete` stay as-is once the
+     nonemptiness hypothesis is derived from carrying rather than from
+     step-by-step greenness.
+  3. `accepts_of_tailSound` must be re-proved against the new `TailSound`
+     (it is self-contained), and the two-line capstone updated.
+  Note: the single-setup correspondence work (`mRun_single_corr` etc.) is
+  independent of the tail predicates and is unaffected by this refactor.
+
   ### Layer 4 — per-instance obligations (M6 connects here)
   For each instance (SCC partition, breakpoint, rejecting-SCC buffer, …):
   prove `SCCPreserving`, the framework invariants, and local extras; then
