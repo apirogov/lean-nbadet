@@ -1775,6 +1775,35 @@ theorem single_finalComp_toPreSlice_identity (nba : NA.Buchi Q Symbol)
       exact Nat.eq_zero_of_not_pos hm
     exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
 
+/-- **Component equality from data** (same pool): arity, pointwise set equality
+    and pointwise rank-value equality determine the component. -/
+lemma component_eq_of_data {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}
+    (har : c₁.arity = c₂.arity)
+    (hsets : ∀ (j : ℕ) (h₁ : j < c₁.arity) (h₂ : j < c₂.arity),
+      c₁.sets ⟨j, h₁⟩ = c₂.sets ⟨j, h₂⟩)
+    (hrank : ∀ (j : ℕ) (h₁ : j < c₁.arity) (h₂ : j < c₂.arity),
+      (c₁.rank ⟨j, h₁⟩ : ℕ) = (c₂.rank ⟨j, h₂⟩ : ℕ)) :
+    c₁ = c₂ := by
+  obtain ⟨a₁, hp₁, s₁, r₁, ri₁, d₁, ne₁⟩ := c₁
+  obtain ⟨a₂, hp₂, s₂, r₂, ri₂, d₂, ne₂⟩ := c₂
+  simp only at har hsets hrank
+  subst har
+  congr 1
+  · funext j
+    simpa using hsets j.1 j.2 j.2
+  · funext j
+    exact Fin.ext (by simpa using hrank j.1 j.2 j.2)
+
+/-- Two components with the same data have the same `step` slice. -/
+lemma step_eq_of_compData {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}
+    (har : c₁.arity = c₂.arity)
+    (hsets : ∀ (j : ℕ) (h₁ : j < c₁.arity) (h₂ : j < c₂.arity),
+      c₁.sets ⟨j, h₁⟩ = c₂.sets ⟨j, h₂⟩)
+    (hrank : ∀ (j : ℕ) (h₁ : j < c₁.arity) (h₂ : j < c₂.arity),
+      (c₁.rank ⟨j, h₁⟩ : ℕ) = (c₂.rank ⟨j, h₂⟩ : ℕ)) (x : Symbol) :
+    LeanNbadet.Determinize.step nba c₁ x = LeanNbadet.Determinize.step nba c₂ x := by
+  rw [component_eq_of_data har hsets hrank]
+
 /-- The start component of the single setup: one set `nba.start` with rank 0. -/
 def startComponent (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty) : Component Q 1 where
   arity := 1
