@@ -282,6 +282,95 @@ lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   obtain ⟨i, _, hfreq⟩ := exists_frequently_of_frequently_exists_finset _ h'
   exact ⟨i, hfreq⟩
 
+/-- A green rank at time `n` yields a nonempty successor component at time
+    `n + 1`: the nonempty pruned entry's states survive prune/merge into the
+    successor tuple. -/
+lemma exists_nonempty_succComp_of_green (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) {n : ℕ}
+    {i : Fin σ.m} {r : ℕ}
+    (h : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) :
+    ((mRun nba σs dec (mInit nba σ) w (n + 1)).comps i).Qt.Nonempty := by
+  obtain ⟨e, he, _, hne⟩ := exists_slice_entry_of_green nba _ (w n) dec i h
+  obtain ⟨q, hq⟩ := hne
+  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
+  have hj' : j < (prune (((mReloc nba (mRun nba σs dec (mInit nba σ) w n)
+      (w n)).comps i).toPreSlice) (dec := dec)).slice.length := by
+    simpa only [MacroState.mPruneOf, MComponent.mPrune] using hj
+  have hq_in : q ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Qt := by
+    have hsub := prune_slice_entry_s_subset
+      (((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice)
+      (dec := dec) ⟨j, hj'⟩
+    rw [← hje] at hq
+    have := hsub hq
+    rwa [toPreSlice_Qt] at this
+  have hq_final := mReloc_Qt_subset_finalComp nba
+    (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i hq_in
+  refine ⟨q, ?_⟩
+  rw [MacroState.mRun_succ]
+  exact hq_final
+
+
+/-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
+    its tail. -/
+lemma Qs_nonempty_of_tailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {i : Fin σ.m} {j r : ℕ}
+    (hT : TailComplete nba σ dec σs w i j r) :
+    ∀ k : ℕ, ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs).Nonempty := by
+  intro k
+  have hg := hT.1 (j + k) (by omega)
+  have hne := exists_nonempty_succComp_of_green nba σ σs dec w (i := i) (r := r) hg
+  refine ⟨hne.choose, Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, ?_⟩)⟩
+  show hne.choose ∈ ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).comps i).Qt
+  rw [show j + 1 + k = j + k + 1 from by omega]
+  exact hne.choose_spec
+
+
+/-- **König extraction (completeness-transfer groundwork)**: if every level of
+    the tail of the modular run tracks a state, then there is an NBA run along
+    that tail whose states stay tracked. -/
+theorem exists_tracked_run (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (n0 : ℕ)
+    (hne : ∀ i, ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs).Nonempty) :
+    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (n0 + k)) (u (k + 1))) ∧
+      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (n0 + k)).Qs := by
+  have hR : ∀ i q', q' ∈ (mRun nba σs dec (mInit nba σ) w (n0 + (i + 1))).Qs →
+      ∃ q ∈ (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs,
+        nba.Tr q (w (n0 + i)) q' := by
+    intro i q' hq'
+    have hsub := mTransition_Qs_subset_image nba
+      (mRun nba σs dec (mInit nba σ) w (n0 + i)) (w (n0 + i)) dec σs
+    have hmem : q' ∈ nba.setImage
+        ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs) (w (n0 + i)) := by
+      apply hsub
+      have hidx : n0 + (i + 1) = n0 + i + 1 := by omega
+      rw [hidx, MacroState.mRun_succ] at hq'
+      exact hq'
+    rw [LTS.mem_setImage] at hmem
+    obtain ⟨q, hq, htr⟩ := hmem
+    exact ⟨q, hq, htr⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite
+    (fun i => (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs)
+    (fun i q q' => nba.Tr q (w (n0 + i)) q')
+    hne
+    (fun _ => (Set.finite_univ (α := Q)).subset (Set.subset_univ _))
+    hR
+  exact ⟨f, hfR, hfS⟩
+
+
+/-- The tracked NBA run extracted from a `TailComplete` tail. -/
+theorem exists_tracked_run_of_tailComplete (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    {i : Fin σ.m} {j r : ℕ} (hT : TailComplete nba σ dec σs w i j r) :
+    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (j + 1 + k)) (u (k + 1))) ∧
+      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs :=
+  exists_tracked_run nba σ σs dec w (j + 1)
+    (Qs_nonempty_of_tailComplete nba σ σs dec w hT)
+
+
 /-- **Soundness transfer** (one of the four Layer-2 obligations): eventual
     eventual-always-green dominating rank ⟹ the min-i.o. priority is even. -/
 theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
