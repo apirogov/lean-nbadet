@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Automata.Dpa
 
 /-!
@@ -135,6 +136,23 @@ noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) :
     mRun nba σs dec s0 w (n + 1)
       = mTransition nba (mRun nba σs dec s0 w n) (w n) dec σs := rfl
+
+/-- **Run shape invariant (single setup, identity strategy):** every state of
+    the modular run is a single macro-state. -/
+lemma mRun_single_isSingle (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∀ n, ∃ (p : ℕ) (c : Component Q p),
+      mRun nba (identityMergeStrategy Q) dec (mInit nba (ModularSetup.single (Q := Q))) w n
+        = MacroState.single p c := by
+  intro n
+  induction n with
+  | zero => exact ⟨1, startComponent nba hne, mInit_single_eq nba hne⟩
+  | succ n ih =>
+    obtain ⟨p, c, hc⟩ := ih
+    obtain ⟨c', heq, _⟩ := mTransition_single_eq_single nba c (w n) dec
+      (LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal c (w n) dec)
+    exact ⟨_, c', by rw [MacroState.mRun_succ, hc]; exact heq⟩
 
 end MacroState
 
