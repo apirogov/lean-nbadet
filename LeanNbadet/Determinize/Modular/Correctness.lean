@@ -151,19 +151,26 @@ end MacroState
 
 open MacroState
 
-/-- **Soundness tail condition**: some accepting NBA run stays in tuple `i`
-    from time `N` on, and the global dominating rank of the modular run is
-    eventually always green. -/
+/-- **Soundness tail condition, base-engine form**: the accepting run stays in
+    tuple `i` from `N` on, and there is an extracted rank `k` (below the
+    sentinel) with: the global dominating rank is eventually `≥ k`, equals `k`
+    infinitely often, and is never red when it equals `k` (the modular
+    `k_never_red` shape). -/
 def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ) : Prop :=
-  ∃ u : ℕ → Q,
+  (∃ u : ℕ → Q,
     (u 0 ∈ nba.start) ∧
     (∀ n, nba.Tr (u n) (w n) (u (n + 1))) ∧
     (∃ᶠ n in atTop, u n ∈ nba.accept) ∧
-    (∀ n ≥ N, u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt) ∧
-    ∃ L, ∀ n ≥ L, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-      ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+    (∀ n ≥ N, u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt))
+  ∧ ∃ k : ℕ,
+      k < 2 * Fintype.card Q + 1 ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop,
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+          k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 /-- **Completeness tail condition**: from time `j` on, the even priority `2r`
     is emitted and everything smaller only finitely often, and the green rank
@@ -187,6 +194,20 @@ lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype
   have hg := (mPrio_even_iff nba s x dec).mp heven
   have h2 := mPrio_eq_of_green nba s x dec hg
   exact ⟨by omega, hg⟩
+
+/-- A dominating rank `k` below the sentinel is an event (green or red) when
+    `mK = k`: the event set is nonempty, so `mK` is its infimum. -/
+lemma mem_events_of_mK_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
+    (hk : k < 2 * Fintype.card Q + 1) (h : mK nba s x dec = k) :
+    k ∈ mEvents nba s x dec := by
+  by_contra hne
+  unfold mK at h
+  by_cases hev : (mEvents nba s x dec).Nonempty
+  · rw [dite_eq_left hev] at h
+    exact hne (h ▸ Nat.sInf_mem hev)
+  · rw [dite_eq_right hev] at h
+    omega
 
 /-- **Completeness analysis, parity part**: if the modular DPA accepts `w`,
     then the even min-i.o. priority is `2r` where the dominating rank `r` is
@@ -261,20 +282,6 @@ lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   obtain ⟨i, _, hfreq⟩ := exists_frequently_of_frequently_exists_finset _ h'
   exact ⟨i, hfreq⟩
 
-/-- A frequently-membership statement over a finite value set yields a
-    frequently-equal specific value (finite pigeonhole). -/
-private lemma exists_frequently_eq_of_frequently_mem_finset {p : ℕ → ℕ} (s : Finset ℕ)
-    (h : ∃ᶠ n in atTop, p n ∈ s) : ∃ a ∈ s, ∃ᶠ n in atTop, p n = a := by
-  induction s using Finset.induction with
-  | empty => simp at h
-  | insert a t _ ih =>
-    have h' : ∃ᶠ n in atTop, (p n = a ∨ p n ∈ t) :=
-      h.mono fun n hn => by simpa [Finset.mem_insert] using hn
-    rcases Filter.frequently_or_distrib.mp h' with hlt | hrt
-    · exact ⟨a, Finset.mem_insert_self a t, hlt⟩
-    · obtain ⟨b, hb, hf⟩ := ih hrt
-      exact ⟨b, Finset.mem_insert_of_mem hb, hf⟩
-
 /-- **Soundness transfer** (one of the four Layer-2 obligations): eventual
     eventual-always-green dominating rank ⟹ the min-i.o. priority is even. -/
 theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
@@ -282,244 +289,49 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
     (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}
     (h : TailSound nba σ dec σs w i N) :
     ωAcceptor.Accepts (mDPA nba σ dec σs) w := by
-  rcases h with ⟨u, _hstart, _hrun, _hacc, _htrack, L, hL⟩
-  have hev : ∀ᶠ n in atTop,
-      (mDPA nba σ dec σs).prioSeq w n ∈ Finset.range (2 * (2 * Fintype.card Q + 1
-        + 3 * (σ.m + 1) * (Fintype.card Q + 1)) + 1) :=
-    Filter.eventually_atTop.mpr ⟨L, fun n hn => by
-      rw [MacroState.mDPA_prioSeq,
-        MacroState.mPrio_eq_of_green nba _ (w n) dec (hL n hn)]
-      exact Finset.mem_range.mpr (by
-        have hb := mK_run_le nba σ σs dec w n
-        omega)⟩
-  obtain ⟨e, _, he_freq⟩ :=
-    exists_frequently_eq_of_frequently_mem_finset _ hev.frequently
-  set T : Set ℕ := {v | ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = v} with hTdef
-  have hTne : T.Nonempty := ⟨e, he_freq⟩
-  have heT : sInf T ∈ T := Nat.sInf_mem hTne
-  have heven : Even (sInf T) := by
-    have heT' : ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = sInf T := heT
-    have hcomb := heT'.and_eventually (Filter.eventually_ge_atTop L)
-    obtain ⟨n, hn_eq, hn_ge⟩ := hcomb.exists
-    rw [← hn_eq, MacroState.mDPA_prioSeq,
-      MacroState.mPrio_eq_of_green nba _ (w n) dec (hL n hn_ge)]
-    exact ⟨mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec, by omega⟩
-  have hmin : ∀ p < sInf T, ¬ ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = p := by
-    intro p hp hf
-    have hpT : p ∈ T := hf
-    exact absurd (Nat.sInf_le hpT) (by omega)
-  exact ⟨sInf T, heven, heT, hmin⟩
-
-/-- A green rank at time `n` yields a nonempty successor component at time
-    `n + 1`: the nonempty pruned entry's states survive prune/merge into the
-    successor tuple. -/
-lemma exists_nonempty_succComp_of_green (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) {n : ℕ}
-    {i : Fin σ.m} {r : ℕ}
-    (h : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) :
-    ((mRun nba σs dec (mInit nba σ) w (n + 1)).comps i).Qt.Nonempty := by
-  obtain ⟨e, he, _, hne⟩ := exists_slice_entry_of_green nba _ (w n) dec i h
-  obtain ⟨q, hq⟩ := hne
-  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
-  have hj' : j < (prune (((mReloc nba (mRun nba σs dec (mInit nba σ) w n)
-      (w n)).comps i).toPreSlice) (dec := dec)).slice.length := by
-    simpa only [MacroState.mPruneOf, MComponent.mPrune] using hj
-  have hq_in : q ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Qt := by
-    have hsub := prune_slice_entry_s_subset
-      (((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice)
-      (dec := dec) ⟨j, hj'⟩
-    rw [← hje] at hq
-    have := hsub hq
-    rwa [toPreSlice_Qt] at this
-  have hq_final := mReloc_Qt_subset_finalComp nba
-    (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i hq_in
-  refine ⟨q, ?_⟩
-  rw [MacroState.mRun_succ]
-  exact hq_final
-
-/-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
-    its tail. -/
-lemma Qs_nonempty_of_tailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {i : Fin σ.m} {j r : ℕ}
-    (hT : TailComplete nba σ dec σs w i j r) :
-    ∀ k : ℕ, ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs).Nonempty := by
-  intro k
-  have hg := hT.1 (j + k) (by omega)
-  have hne := exists_nonempty_succComp_of_green nba σ σs dec w (i := i) (r := r) hg
-  refine ⟨hne.choose, Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, ?_⟩)⟩
-  show hne.choose ∈ ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).comps i).Qt
-  rw [show j + 1 + k = j + k + 1 from by omega]
-  exact hne.choose_spec
-
-/-- **König extraction (completeness-transfer groundwork)**: if every level of
-    the tail of the modular run tracks a state, then there is an NBA run along
-    that tail whose states stay tracked. -/
-theorem exists_tracked_run (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (n0 : ℕ)
-    (hne : ∀ i, ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs).Nonempty) :
-    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (n0 + k)) (u (k + 1))) ∧
-      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (n0 + k)).Qs := by
-  have hR : ∀ i q', q' ∈ (mRun nba σs dec (mInit nba σ) w (n0 + (i + 1))).Qs →
-      ∃ q ∈ (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs,
-        nba.Tr q (w (n0 + i)) q' := by
-    intro i q' hq'
-    have hsub := mTransition_Qs_subset_image nba
-      (mRun nba σs dec (mInit nba σ) w (n0 + i)) (w (n0 + i)) dec σs
-    have hmem : q' ∈ nba.setImage
-        ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs) (w (n0 + i)) := by
-      apply hsub
-      have hidx : n0 + (i + 1) = n0 + i + 1 := by omega
-      rw [hidx, MacroState.mRun_succ] at hq'
-      exact hq'
-    rw [LTS.mem_setImage] at hmem
-    obtain ⟨q, hq, htr⟩ := hmem
-    exact ⟨q, hq, htr⟩
-  obtain ⟨f, hfS, hfR⟩ := konig_finite
-    (fun i => (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs)
-    (fun i q q' => nba.Tr q (w (n0 + i)) q')
-    hne
-    (fun _ => (Set.finite_univ (α := Q)).subset (Set.subset_univ _))
-    hR
-  exact ⟨f, hfR, hfS⟩
-
-/-- The tracked NBA run extracted from a `TailComplete` tail. -/
-theorem exists_tracked_run_of_tailComplete (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    {i : Fin σ.m} {j r : ℕ} (hT : TailComplete nba σ dec σs w i j r) :
-    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (j + 1 + k)) (u (k + 1))) ∧
-      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs :=
-  exists_tracked_run nba σ σs dec w (j + 1)
-    (Qs_nonempty_of_tailComplete nba σ σs dec w hT)
-
-/-- **The base correspondence invariant** (part 2b): every modular single-setup
-    run state (identity strategy, classical oracle) is the abstract base
-    `macroStateSeqσ` state, with matching component data. -/
-theorem mRun_single_corr (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ∀ n, ∃ (p : ℕ) (c : Component Q p),
-      mRun nba (identityMergeStrategy Q)
-          (fun s => Classical.propDecidable s.Nonempty)
-          (mInit nba (ModularSetup.single (Q := Q))) w n
-        = MacroState.single p c
-      ∧ p = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-            (Packaging.initialMacroState nba hne) w
-            (Packaging.htrans_of_total nba htotal w) n).poolSize)
-      ∧ c.arity = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-          (Packaging.initialMacroState nba hne) w
-          (Packaging.htrans_of_total nba htotal w) n).comp).arity
-      ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-            (Packaging.initialMacroState nba hne) w
-            (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-            (Packaging.initialMacroState nba hne) w
-            (Packaging.htrans_of_total nba htotal w) n).comp).sets ⟨j, h₂⟩)
-      ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-            (Packaging.initialMacroState nba hne) w
-            (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-            (Packaging.initialMacroState nba hne) w
-            (Packaging.htrans_of_total nba htotal w) n).comp).rank ⟨j, h₂⟩ : ℕ)) := by
-  set base := Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
-    (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) with hbase
-  intro n
-  induction n with
-  | zero =>
-    refine ⟨1, startComponent nba hne, mInit_single_eq nba hne, rfl, rfl, ?_, ?_⟩
-    · intro j h₁ h₂; rfl
-    · intro j h₁ h₂; rfl
-  | succ n ih =>
-    obtain ⟨p, c, hrun, hp, har, hsets, hrank⟩ := ih
-    subst hp
-    have hstepEq : LeanNbadet.Determinize.step nba c (w n)
-        = LeanNbadet.Determinize.step nba (base n).comp (w n) :=
-      step_eq_of_compData har hsets hrank (w n)
-    have hposM : 0 < (prune (LeanNbadet.Determinize.step nba c (w n))
-        (dec := fun s => Classical.propDecidable s.Nonempty)).slice.length := by
-      have h := Packaging.htrans_of_total nba htotal w n (base n)
-      rw [normalize_length, ← hstepEq] at h
-      exact h
-    obtain ⟨c', heq', hcomp'⟩ := mTransition_single_eq_single nba c (w n)
-      (fun s => Classical.propDecidable s.Nonempty) hposM
-    have hbaseSucc : base (n + 1)
-        = Soundness.macroTransition nba (base n) (w n) (identityMergeStrategy Q)
-          (Packaging.htrans_of_total nba htotal w n (base n)) := by
-      rw [hbase]
-      exact Soundness.macroStateSeqσ_succ nba (identityMergeStrategy Q)
-        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
-    have hps : (MComponent.ofComponent c').toPreSlice
-        = transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
-          (Packaging.htrans_of_total nba htotal w n (base n)) := by
-      rw [hcomp', single_finalComp_toPreSlice]
-      have hsliceM := (single_mPruneOf_slice_green nba c (w n)
-        (dec := fun s => Classical.propDecidable s.Nonempty)).1
-      have hm : 0 < (mPruneOf nba (MacroState.single (base n).poolSize c) (w n)
-          (fun s => Classical.propDecidable s.Nonempty) 0).slice.length := by
-        rw [hsliceM]
-        exact hposM
-      rw [mergedSlices_pos nba (MacroState.single (base n).poolSize c) (w n)
-          (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0 hm,
-        identityMergeStrategy_mergeSlice, hsliceM, hstepEq]
-      unfold transSliceM
-      rw [identityMergeStrategy_mergeSlice]
-    have hlenT : (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
-        (Packaging.htrans_of_total nba htotal w n (base n))).length = c'.arity := by
-      rw [← hps, MComponent.toPreSlice_length]
-      rfl
-    have hpoolEq : mPool nba (MacroState.single (base n).poolSize c) (w n)
-        (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q)
-        = (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
-          (Packaging.htrans_of_total nba htotal w n (base n))).length := by
-      rw [MacroState.mPool, allRanks_single, List.length_map]
-      have h2 : (mergedSlices nba (MacroState.single (base n).poolSize c) (w n)
-          (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).length
-          = c'.arity := by
-        rw [show (mergedSlices nba (MacroState.single (base n).poolSize c) (w n)
-            (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).length
-            = (finalComp nba (MacroState.single (base n).poolSize c) (w n)
-              (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).arity
-            from rfl,
-          ← congrArg MComponent.arity hcomp', MComponent.ofComponent_arity]
-      rw [h2, hlenT]
-    refine ⟨_, c', ?_, ?_, ?_, ?_, ?_⟩
-    · rw [MacroState.mRun_succ, hrun, heq']
-    · rw [hbaseSucc]
-      exact hpoolEq
-    · rw [hbaseSucc]
-      change c'.arity = (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
-        (Packaging.htrans_of_total nba htotal w n (base n))).length
-      exact hlenT.symm
-    · intro j h₁ h₂
-      change c'.sets ⟨j, h₁⟩ = ((transSliceM nba (base n).comp (w n)
-        (identityMergeStrategy Q)
-        (Packaging.htrans_of_total nba htotal w n (base n))).get ⟨j, hlenT ▸ h₁⟩).s
-      have hget := congrArg (fun l => l[j]?) hps
-      rw [List.getElem?_eq_getElem (l := transSliceM nba (base n).comp (w n)
-            (identityMergeStrategy Q) (Packaging.htrans_of_total nba htotal w n (base n)))
-          (hlenT ▸ h₁),
-        List.getElem?_eq_getElem (l := (MComponent.ofComponent c').toPreSlice)
-          (by rw [MComponent.toPreSlice_length]; exact h₁),
-        Option.some.injEq] at hget
-      rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
-      exact congrArg PreEntry.s hget
-    · intro j h₁ h₂
-      change (c'.rank ⟨j, h₁⟩ : ℕ) = (((transSliceM nba (base n).comp (w n)
-        (identityMergeStrategy Q)
-        (Packaging.htrans_of_total nba htotal w n (base n))).get ⟨j, hlenT ▸ h₁⟩).r : ℕ)
-      have hget := congrArg (fun l => l[j]?) hps
-      rw [List.getElem?_eq_getElem (l := transSliceM nba (base n).comp (w n)
-            (identityMergeStrategy Q) (Packaging.htrans_of_total nba htotal w n (base n)))
-          (hlenT ▸ h₁),
-        List.getElem?_eq_getElem (l := (MComponent.ofComponent c').toPreSlice)
-          (by rw [MComponent.toPreSlice_length]; exact h₁),
-        Option.some.injEq] at hget
-      rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
-      exact congrArg PreEntry.r hget
+  obtain ⟨⟨u, _hstart, _hrun, _hacc, _htrack⟩, k, hk_lt, hdom, hhits, hnr⟩ := h
+  refine ⟨2 * k, ⟨k, by omega⟩, ?_, ?_⟩
+  · -- the even priority `2k` occurs infinitely often
+    have hfreq2 : ∃ᶠ n in atTop,
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
+          ∧ k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+      refine (hhits.and_eventually hnr).mono ?_
+      rintro n ⟨hmeq, hnrn⟩
+      refine ⟨hmeq, ?_⟩
+      have hev := mem_events_of_mK_eq (nba := nba)
+        (s := mRun nba σs dec (mInit nba σ) w n) (x := w n) dec hk_lt hmeq
+      rw [mEvents, Set.mem_union] at hev
+      rcases hev with hg | hr
+      · exact hg
+      · exact absurd hr (hnrn hmeq)
+    refine hfreq2.mono ?_
+    rintro n ⟨hmeq, hg⟩
+    rw [MacroState.mDPA_prioSeq,
+      MacroState.mPrio_eq_of_green nba _ (w n) dec (hmeq ▸ hg), hmeq]
+  · -- no smaller priority occurs infinitely often
+    intro p hp hp_freq
+    have hevent : ∀ᶠ n in atTop,
+        (mDPA nba σ dec σs).prioSeq w n ≠ p := by
+      refine (hdom.and hnr).mono ?_
+      rintro n ⟨hdomn, hnrn⟩ hpeq
+      rw [MacroState.mDPA_prioSeq] at hpeq
+      by_cases hkg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+          ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+      · rw [MacroState.mPrio_eq_of_green nba _ (w n) dec hkg] at hpeq
+        omega
+      · rw [MacroState.mPrio_eq_of_not_green nba _ (w n) dec hkg] at hpeq
+        by_cases hmk : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
+        · have hev := mem_events_of_mK_eq (nba := nba)
+            (s := mRun nba σs dec (mInit nba σ) w n) (x := w n) dec hk_lt hmk
+          rw [mEvents, Set.mem_union] at hev
+          rw [hmk] at hkg
+          exact absurd (hev.resolve_left hkg) (hnrn hmk)
+        · have hmax : max 1 (mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+              = mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by omega
+          rw [hmax] at hpeq
+          omega
+    obtain ⟨n, hn1, hn2⟩ := (hp_freq.and_eventually hevent).exists
+    exact hn2 hn1
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
