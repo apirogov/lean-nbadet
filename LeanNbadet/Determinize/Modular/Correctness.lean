@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 
 /-!
@@ -393,6 +394,132 @@ theorem exists_tracked_run_of_tailComplete (nba : NA.Buchi Q Symbol)
       ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs :=
   exists_tracked_run nba σ σs dec w (j + 1)
     (Qs_nonempty_of_tailComplete nba σ σs dec w hT)
+
+/-- **The base correspondence invariant** (part 2b): every modular single-setup
+    run state (identity strategy, classical oracle) is the abstract base
+    `macroStateSeqσ` state, with matching component data. -/
+theorem mRun_single_corr (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∀ n, ∃ (p : ℕ) (c : Component Q p),
+      mRun nba (identityMergeStrategy Q)
+          (fun s => Classical.propDecidable s.Nonempty)
+          (mInit nba (ModularSetup.single (Q := Q))) w n
+        = MacroState.single p c
+      ∧ p = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w
+            (Packaging.htrans_of_total nba htotal w) n).poolSize)
+      ∧ c.arity = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w
+          (Packaging.htrans_of_total nba htotal w) n).comp).arity
+      ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
+          (h₂ : j < ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w
+            (Packaging.htrans_of_total nba htotal w) n).comp).arity),
+          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w
+            (Packaging.htrans_of_total nba htotal w) n).comp).sets ⟨j, h₂⟩)
+      ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
+          (h₂ : j < ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w
+            (Packaging.htrans_of_total nba htotal w) n).comp).arity),
+          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w
+            (Packaging.htrans_of_total nba htotal w) n).comp).rank ⟨j, h₂⟩ : ℕ)) := by
+  set base := Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+    (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) with hbase
+  intro n
+  induction n with
+  | zero =>
+    refine ⟨1, startComponent nba hne, mInit_single_eq nba hne, rfl, rfl, ?_, ?_⟩
+    · intro j h₁ h₂; rfl
+    · intro j h₁ h₂; rfl
+  | succ n ih =>
+    obtain ⟨p, c, hrun, hp, har, hsets, hrank⟩ := ih
+    subst hp
+    have hstepEq : LeanNbadet.Determinize.step nba c (w n)
+        = LeanNbadet.Determinize.step nba (base n).comp (w n) :=
+      step_eq_of_compData har hsets hrank (w n)
+    have hposM : 0 < (prune (LeanNbadet.Determinize.step nba c (w n))
+        (dec := fun s => Classical.propDecidable s.Nonempty)).slice.length := by
+      have h := Packaging.htrans_of_total nba htotal w n (base n)
+      rw [normalize_length, ← hstepEq] at h
+      exact h
+    obtain ⟨c', heq', hcomp'⟩ := mTransition_single_eq_single nba c (w n)
+      (fun s => Classical.propDecidable s.Nonempty) hposM
+    have hbaseSucc : base (n + 1)
+        = Soundness.macroTransition nba (base n) (w n) (identityMergeStrategy Q)
+          (Packaging.htrans_of_total nba htotal w n (base n)) := by
+      rw [hbase]
+      exact Soundness.macroStateSeqσ_succ nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
+    have hps : (MComponent.ofComponent c').toPreSlice
+        = transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
+          (Packaging.htrans_of_total nba htotal w n (base n)) := by
+      rw [hcomp', single_finalComp_toPreSlice]
+      have hsliceM := (single_mPruneOf_slice_green nba c (w n)
+        (dec := fun s => Classical.propDecidable s.Nonempty)).1
+      have hm : 0 < (mPruneOf nba (MacroState.single (base n).poolSize c) (w n)
+          (fun s => Classical.propDecidable s.Nonempty) 0).slice.length := by
+        rw [hsliceM]
+        exact hposM
+      rw [mergedSlices_pos nba (MacroState.single (base n).poolSize c) (w n)
+          (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0 hm,
+        identityMergeStrategy_mergeSlice, hsliceM, hstepEq]
+      unfold transSliceM
+      rw [identityMergeStrategy_mergeSlice]
+    have hlenT : (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
+        (Packaging.htrans_of_total nba htotal w n (base n))).length = c'.arity := by
+      rw [← hps, MComponent.toPreSlice_length]
+      rfl
+    have hpoolEq : mPool nba (MacroState.single (base n).poolSize c) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q)
+        = (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
+          (Packaging.htrans_of_total nba htotal w n (base n))).length := by
+      rw [MacroState.mPool, allRanks_single, List.length_map]
+      have h2 : (mergedSlices nba (MacroState.single (base n).poolSize c) (w n)
+          (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).length
+          = c'.arity := by
+        rw [show (mergedSlices nba (MacroState.single (base n).poolSize c) (w n)
+            (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).length
+            = (finalComp nba (MacroState.single (base n).poolSize c) (w n)
+              (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).arity
+            from rfl,
+          ← congrArg MComponent.arity hcomp', MComponent.ofComponent_arity]
+      rw [h2, hlenT]
+    refine ⟨_, c', ?_, ?_, ?_, ?_, ?_⟩
+    · rw [MacroState.mRun_succ, hrun, heq']
+    · rw [hbaseSucc]
+      exact hpoolEq
+    · rw [hbaseSucc]
+      change c'.arity = (transSliceM nba (base n).comp (w n) (identityMergeStrategy Q)
+        (Packaging.htrans_of_total nba htotal w n (base n))).length
+      exact hlenT.symm
+    · intro j h₁ h₂
+      change c'.sets ⟨j, h₁⟩ = ((transSliceM nba (base n).comp (w n)
+        (identityMergeStrategy Q)
+        (Packaging.htrans_of_total nba htotal w n (base n))).get ⟨j, hlenT ▸ h₁⟩).s
+      have hget := congrArg (fun l => l[j]?) hps
+      rw [List.getElem?_eq_getElem (l := transSliceM nba (base n).comp (w n)
+            (identityMergeStrategy Q) (Packaging.htrans_of_total nba htotal w n (base n)))
+          (hlenT ▸ h₁),
+        List.getElem?_eq_getElem (l := (MComponent.ofComponent c').toPreSlice)
+          (by rw [MComponent.toPreSlice_length]; exact h₁),
+        Option.some.injEq] at hget
+      rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
+      exact congrArg PreEntry.s hget
+    · intro j h₁ h₂
+      change (c'.rank ⟨j, h₁⟩ : ℕ) = (((transSliceM nba (base n).comp (w n)
+        (identityMergeStrategy Q)
+        (Packaging.htrans_of_total nba htotal w n (base n))).get ⟨j, hlenT ▸ h₁⟩).r : ℕ)
+      have hget := congrArg (fun l => l[j]?) hps
+      rw [List.getElem?_eq_getElem (l := transSliceM nba (base n).comp (w n)
+            (identityMergeStrategy Q) (Packaging.htrans_of_total nba htotal w n (base n)))
+          (hlenT ▸ h₁),
+        List.getElem?_eq_getElem (l := (MComponent.ofComponent c').toPreSlice)
+          (by rw [MComponent.toPreSlice_length]; exact h₁),
+        Option.some.injEq] at hget
+      rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
+      exact congrArg PreEntry.r hget
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
