@@ -688,6 +688,157 @@ lemma single_mRed_base (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Sym
   rw [hrun, single_mRed nba c (w n)
       (dec := (fun s => Classical.propDecidable s.Nonempty)), hstep, har]
 
+/-- **Single-setup k-conjunct of `TailSound`**: the extracted rank `k` (below the
+    sentinel) dominates the modular global `mK` eventually, `mK = k`
+    infinitely often, and whenever `mK = k` the rank `k` is not red.  Combines
+    `Soundness.exists_k_never_redσ` with the regime case split
+    (`single_mK_base` vs `single_mK_of_A_empty`) and `single_mRed_base`. -/
+theorem single_k_conjunct (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (haccept : ωAcceptor.Accepts nba w) :
+    ∃ k : ℕ, k < 2 * Fintype.card Q + 1 ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty)) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) = k) ∧
+      (∀ᶠ n in atTop, mK nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) = k →
+        k ∉ mRed nba (mRun nba (identityMergeStrategy Q)
+          (fun s => Classical.propDecidable s.Nonempty)
+          (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+          (fun s => Classical.propDecidable s.Nonempty)) := by
+  classical
+  obtain ⟨k, N₁, hN₁, hdom, hhits, hnr⟩ :=
+    Soundness.exists_k_never_redσ nba (identityMergeStrategy Q) w haccept
+      (Packaging.initialMacroState nba hne)
+      (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
+      (Packaging.htrans_of_total nba htotal w)
+  have hdomB : ∀ i ≥ N₁, k ≤
+      (prune (step nba ((singleBase nba w hne htotal i).comp) (w i))).domRank := hdom
+  have hhitsB : ∀ d, ∃ i ≥ d,
+      (prune (step nba ((singleBase nba w hne htotal i).comp) (w i))).domRank = k := hhits
+  have hhitsF : ∃ᶠ n in atTop,
+      (prune (step nba ((singleBase nba w hne htotal n).comp) (w n))).domRank = k :=
+    (Filter.frequently_atTop).2 hhitsB
+  have hnrB : ∀ i ≥ N₁,
+      (prune (step nba ((singleBase nba w hne htotal i).comp) (w i))).domRank = k →
+      k ∉ (prune (step nba ((singleBase nba w hne htotal i).comp) (w i))).red := hnr
+  obtain ⟨N₂, hpool⟩ :=
+    Soundness.poolSize_ge_k_eventuallyσ nba (identityMergeStrategy Q) w haccept
+      (Packaging.initialMacroState nba hne)
+      (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
+      (Packaging.htrans_of_total nba htotal w) k ⟨N₁, hdom⟩
+  have hk_lt : k < 2 * Fintype.card Q + 1 := by
+    obtain ⟨i, hi_ge, hredne⟩ :=
+      Soundness.red_ne_empty_ioσ nba (identityMergeStrategy Q) w haccept
+        (Packaging.initialMacroState nba hne)
+        (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
+        (Packaging.htrans_of_total nba htotal w) (max N₁ 1)
+    have hi1 : 1 ≤ i := by omega
+    have hle : (prune (step nba ((singleBase nba w hne htotal i).comp) (w i))).domRank
+        ≤ (singleBase nba w hne htotal i).poolSize
+          + ((singleBase nba w hne htotal i).comp).arity :=
+      domRank_le_poolSize_plus_arity_of_red_ne nba
+        (singleBase nba w hne htotal i).comp (w i) hredne
+    have hpc : (singleBase nba w hne htotal i).poolSize ≤ Fintype.card Q :=
+      Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) i hi1
+    have har : ((singleBase nba w hne htotal i).comp).arity ≤ Fintype.card Q :=
+      Component.arity_le_card (singleBase nba w hne htotal i).comp
+    have hdomi := hdomB i (by omega)
+    omega
+  refine ⟨k, hk_lt, ?_, ?_, ?_⟩
+  · refine (eventually_ge_atTop (max N₁ N₂)).mono ?_
+    intro n hn
+    have hn1 : N₁ ≤ n := le_trans (le_max_left _ _) hn
+    have hn2 : N₂ ≤ n := le_trans (le_max_right _ _) hn
+    by_cases hA : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) = []
+    · obtain ⟨p, c, hrun, hpool', har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+      have hpoolB : p = (singleBase nba w hne htotal n).poolSize := hpool'
+      subst hpoolB
+      have hc : c = (singleBase nba w hne htotal n).comp :=
+        component_eq_of_data har hsets hrank
+      have hAc : pruneA (step nba c (w n)) = [] := by rw [hc]; exact hA
+      rw [hrun, single_mK_of_A_empty nba c (w n)
+        (dec := fun s => Classical.propDecidable s.Nonempty) hAc]
+      have := hpool n hn2
+      omega
+    · have hne' : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) ≠ [] := hA
+      have hpa : (singleBase nba w hne htotal n).poolSize
+          + ((singleBase nba w hne htotal n).comp).arity ≤ 2 * Fintype.card Q := by
+        have hpc : (singleBase nba w hne htotal n).poolSize ≤ Fintype.card Q :=
+          Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+            n (by omega)
+        have har := Component.arity_le_card (singleBase nba w hne htotal n).comp
+        omega
+      have hnd := domRank_lt_sentinel_of_pruneA_ne_nil nba
+        ((singleBase nba w hne htotal n).comp) (w n) hne' hpa
+      rw [single_mK_base nba w hne htotal n hnd]
+      exact hdomB n hn1
+  · refine ((hhitsF.and_eventually (eventually_ge_atTop N₁))).mono ?_
+    rintro n ⟨hdom_eq, hn1⟩
+    by_cases hA : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) = []
+    · exfalso
+      rw [prune_domRank', hA] at hdom_eq
+      change 2 * Fintype.card Q + 1 = k at hdom_eq
+      omega
+    · have hne' : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) ≠ [] := hA
+      have hpa : (singleBase nba w hne htotal n).poolSize
+          + ((singleBase nba w hne htotal n).comp).arity ≤ 2 * Fintype.card Q := by
+        have hpc : (singleBase nba w hne htotal n).poolSize ≤ Fintype.card Q :=
+          Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+            n (by omega)
+        have har := Component.arity_le_card (singleBase nba w hne htotal n).comp
+        omega
+      have hnd := domRank_lt_sentinel_of_pruneA_ne_nil nba
+        ((singleBase nba w hne htotal n).comp) (w n) hne' hpa
+      rw [single_mK_base nba w hne htotal n hnd]
+      exact hdom_eq
+  · refine (eventually_ge_atTop (max N₁ N₂)).mono ?_
+    intro n hn hmk
+    have hn1 : N₁ ≤ n := le_trans (le_max_left _ _) hn
+    have hn2 : N₂ ≤ n := le_trans (le_max_right _ _) hn
+    rw [single_mRed_base nba w hne htotal n]
+    rw [Set.mem_union]
+    rintro (hred | hfresh)
+    · by_cases hA : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) = []
+      · have hmem := (mem_pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) k).mpr
+          (Or.inr hred)
+        rw [hA] at hmem
+        exact nomatch hmem
+      · have hne' : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) ≠ [] := hA
+        have hpa : (singleBase nba w hne htotal n).poolSize
+            + ((singleBase nba w hne htotal n).comp).arity ≤ 2 * Fintype.card Q := by
+          have hpc : (singleBase nba w hne htotal n).poolSize ≤ Fintype.card Q :=
+            Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+              (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+              n (by omega)
+          have har := Component.arity_le_card (singleBase nba w hne htotal n).comp
+          omega
+        have hnd := domRank_lt_sentinel_of_pruneA_ne_nil nba
+          ((singleBase nba w hne htotal n).comp) (w n) hne' hpa
+        rw [single_mK_base nba w hne htotal n hnd] at hmk
+        exact hnrB n hn1 hmk hred
+    · rw [Set.mem_singleton_iff] at hfresh
+      have hpk : k ≤ (Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).poolSize := hpool n hn2
+      have har1 : 1 ≤ ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp).arity :=
+        ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp).arity_pos
+      omega
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
