@@ -602,3 +602,12 @@ completed.  Candidate routes: (a) prove that if `r = 0` is the green i.o.
 witness then rank 0's set is nonempty i.o., and use monotonicity/stabilization
 to get red-finitely-often; or (b) route the general transfer through the
 priority-parity argument instead of the per-rank red signal.
+
+Route (a) detail: rank 0's set is non-increasing along the run.  In
+`MComponent.step`, a set's right child (states that stay) keeps the parent's
+rank; so rank 0's set at step n+1 is the right child of rank 0's set at n,
+hence a subset (via the tracking identification).  Therefore once rank 0's
+set is empty it stays empty.  If `r = 0` is the green i.o. witness then rank
+0's set is nonempty i.o.; by non-increasingness it is nonempty at every step,
+so `0 ∉ red` always.  Formalizing this needs the per-set child/tracking
+invariant of `MComponent.step` + `normalize` (the rank-0 set's right child).
