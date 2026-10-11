@@ -569,3 +569,17 @@ no cycle — Completeness does not import Modular).
   run tracking `Qs`; acceptance from green i.o. needs SCC eventual constancy
   (`Scc.lean`) plus the per-tuple lineage argument (Layer 4 `SCCPreserving`
   instances, M6).
+
+### General-m obligation #3 — blocker identified
+
+General parity part: `exists_green_frequently_of_accepts` (general).
+Per-tuple green/red disjointness: `mPruneOf_not_mem_green_of_mem_red` (general,
+done).  Red-finitely-often generalizes to the case `0 < r` directly (if
+`r ∈ red_i` i.o. and no smaller events, then `mK = r`, `r ∉ green_i`, so
+`mPrio = 2·max 1 r − 1 < 2r` i.o., contradicting minimality).
+
+The `r = 0` case needs a modular rank-0-never-red invariant: rank 0 is the
+start set's rank (initialMacroState), and its set must stay nonempty under
+`mStep` + `rankShift` (the left/right child of a nonempty set under a total
+NBA is nonempty).  Formalizing this invariant through `mStep`/`relocate`/
+`normalize` is the remaining piece for general obligation #3.
