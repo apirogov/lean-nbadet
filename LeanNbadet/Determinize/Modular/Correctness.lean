@@ -551,6 +551,30 @@ theorem mRun_single_corr (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
       rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
       exact congrArg PreEntry.r hget
 
+/-- **Single-setup tracking conjunct**: the accepting run's states are tracked
+    by the single tuple of the modular run (identity strategy, classical
+    oracle), at every step.  This is the run-containment part of
+    `TailSound` for `σ = single`, via `mRun_single_corr` + `run_containmentσ`. -/
+lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (haccept : ωAcceptor.Accepts nba w) :
+    ∀ n, (Soundness.acceptingRun nba w haccept) n ∈
+      ((mRun nba (identityMergeStrategy Q) (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n).comps 0).Qt := by
+  intro n
+  obtain ⟨p, c, hrun, -, har, hsets, -⟩ := mRun_single_corr nba w hne htotal n
+  have hbase := Soundness.run_containmentσ nba (identityMergeStrategy Q) w haccept
+    (Packaging.initialMacroState nba hne)
+    (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
+    (Packaging.htrans_of_total nba htotal w) n
+  rw [Component.Qt, Set.mem_iUnion] at hbase
+  rw [hrun, MComponent.mem_Qt]
+  obtain ⟨j, hj⟩ := hbase
+  have h₁ : (j : ℕ) < c.arity := by omega
+  refine ⟨⟨(j : ℕ), h₁⟩, ?_⟩
+  rw [← hsets (j : ℕ) h₁ j.isLt] at hj
+  exact hj
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
