@@ -575,6 +575,36 @@ lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol
   rw [← hsets (j : ℕ) h₁ j.isLt] at hj
   exact hj
 
+/-- **Single-setup `mK` in the `A = ∅` regime**: when the base transition has no
+    genuine event (`pruneA = []`), the modular global `mK` is the fresh rank
+    `ps + arity` left in red by `relocate`'s appended empty set. -/
+lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hA : pruneA (LeanNbadet.Determinize.step nba c x) = []) :
+    mK nba (MacroState.single ps c) x dec = ps + c.arity := by
+  classical
+  have hg : (prune (LeanNbadet.Determinize.step nba c x)).green = ∅ := by
+    rw [← not_nonempty_iff_eq_empty]
+    rintro ⟨a, ha⟩
+    have hmem := (mem_pruneA (LeanNbadet.Determinize.step nba c x) a).mpr (Or.inl ha)
+    rw [hA] at hmem
+    exact nomatch hmem
+  have hr : (prune (LeanNbadet.Determinize.step nba c x)).red = ∅ := by
+    rw [← not_nonempty_iff_eq_empty]
+    rintro ⟨a, ha⟩
+    have hmem := (mem_pruneA (LeanNbadet.Determinize.step nba c x) a).mpr (Or.inr ha)
+    rw [hA] at hmem
+    exact nomatch hmem
+  have hgreen := single_mGreen nba c x (dec := dec)
+  have hred := single_mRed nba c x (dec := dec)
+  have hset : mEvents nba (MacroState.single ps c) x dec = {ps + c.arity} := by
+    rw [mEvents, hgreen, hred, hg, hr]
+    simp
+  rw [mK]
+  rw [dite_eq_left (show (mEvents nba (MacroState.single ps c) x dec).Nonempty from
+      ⟨ps + c.arity, by rw [hset]; simp⟩)]
+  rw [hset, csInf_singleton]
+
 /-- **Single-setup dominating-rank bridge (genuine-event regime)**: when the
     base transition on the σ-general sequence has a genuine event
     (`domRank < 2|Q|+1`), the modular single run's global `mK` equals that
