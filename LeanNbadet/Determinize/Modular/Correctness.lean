@@ -575,6 +575,14 @@ lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol
   rw [← hsets (j : ℕ) h₁ j.isLt] at hj
   exact hj
 
+/-- The base macro-state sequence for the single setup (identity strategy,
+    initial macro-state, totalized transition oracle), as a named function. -/
+noncomputable def singleBase (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ℕ → Soundness.MacroStateAt Q :=
+  fun i => Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+    (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) i
+
 /-- **Genuine-event ⟹ genuine dominating rank**: if the base transition has an
     event (`pruneA ≠ []`) and the rank range fits the sentinel
     (`poolSize + arity ≤ 2|Q|`), then `domRank < 2|Q|+1`. -/
