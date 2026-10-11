@@ -611,3 +611,21 @@ set is empty it stays empty.  If `r = 0` is the green i.o. witness then rank
 0's set is nonempty i.o.; by non-increasingness it is nonempty at every step,
 so `0 ∉ red` always.  Formalizing this needs the per-set child/tracking
 invariant of `MComponent.step` + `normalize` (the rank-0 set's right child).
+
+### General-m obligation #3 — rank bound is single-specific
+
+`TailSound`/`TailComplete` are stated with the bound `r < 2|Q|+1` (the base
+sentinel).  For `σ = single` this is tight (`mK ≤ poolSize + arity ≤ 2|Q|`,
+`single_mK_le_card`).  For general `m` the genuine rank range is
+`stepPool + m = poolSize + totalArity + m ≤ (m+1)|Q| + m` (via
+`mTransition_poolSize_le_card`/`mTransition_totalArity_le`), which EXCEEDS
+`2|Q|+1` for `m ≥ 2`.  So the general `TailComplete` analysis needs a
+setup-dependent sentinel/bound (e.g. `(m+1)|Q| + m + 1`) rather than the
+constant `2|Q|+1`; the modular `mK` default `2|Q|+1` is likewise only
+appropriate for `m = 1` (for `m ≥ 2` it can lie inside the genuine range).
+
+Consequence: general-m obligation #3 (and the capstone's `TailComplete`
+interface) must be re-parameterized over the setup's rank bound.  The single
+proofs (`single_mK_le_card`, `tailComplete_single_of_accepts`) are correct for
+`m = 1`; the general versions need this adjustment before the `r = 0` invariant
+work is worth doing.
