@@ -455,3 +455,45 @@ submodule is covered by the root build.
 
 Build: `lake build` (root).  The pre-commit hook runs the full build and
 blocks on errors or any `sorry`.
+
+## WP-MOD M5 Layer 3 — obligation #1 route (decided)
+
+Status of the tail-predicate refactor: DONE (`e3328db`, `b730e4e`,
+`c818a3b`).  `TailSound` and `TailComplete` are now in the base-engine forms
+(extracted rank, eventual domination, i.o. hits, never-red-when-dominant;
+resp. carried rank green i.o. / red finitely often, tail levels nonempty,
+2r min-i.o.), and the transfer `accepts_of_tailSound` is proved from the new
+`TailSound`.
+
+Obligation #1 (`Accepts nba w → ∃ i N, TailSound …`) — route:
+
+1. **Export a packaged k-with-never-red lemma from the base engine.**  The
+   base `soundnessσ` (`Soundness/Main.lean`) internally derives, for the
+   smallest i.o. dominating rank `k` of `macroStateSeqσ`, BOTH the i.o.-even
+   priority conclusion AND (via `k_never_redσ` at line ~883) the fact that
+   from some point `domRank = k → k ∉ red`.  `k_never_redσ` itself is
+   standalone but needs profile-stability/room hypotheses that `soundnessσ`
+   establishes internally (`exists_domRank_kσ` + `ProfileMono`).  So the
+   right refactor is to factor the middle of `soundnessσ` into an exported
+   `exists_k_domRank_soundσ : ∃ k N, (∀ i ≥ N, k ≤ domRank i) ∧
+   (∀ d, ∃ i ≥ d, domRank i = k) ∧ (∀ᶠ i, domRank i = k → k ∉ red i)` and
+   re-derive `soundnessσ` from it (pure proof reorganisation, statements
+   unchanged).
+2. **Single instance.**  Combine that lemma with the existing single-setup
+   glue: `single_mGreen` / `single_mRed` / `single_mK` /
+   `single_mPrio_even_iff` (`Modular/Transition.lean`) and
+   `mRun_single_corr` (`Modular/Dpa.lean`) for the tracking conjunct
+   (`run_containmentσ` gives the accepting state in the base component's
+   `Qt`; `mRun_single_corr` transports it to `comps 0`).  Case split on the
+   `A = ∅` sentinel regime (`domRank = 2|Q|+1`): there `single_mK` does not
+   apply, and the argument goes through `single_mPrio_even_iff` / the
+   sentinel-role deviation note (`DEVIATIONS.md`), not pointwise `mK`
+   equality.
+3. **m = 1 language theorem** then follows by feeding the single `TailSound`
+   to `accepts_of_tailSound`, and the single `TailComplete` (obligation #3,
+   to be stated from the completeness engine) to `modular_complete`, giving
+   `Accepts (mDPA nba single identity) w ↔ Accepts nba w` — the regression
+   gate for Layers 1–2.
+4. **General m** needs the densification (opt:209–252): the accepting run's
+   state is tracked in SOME tuple eventually (obligation #1's `i`), which is
+   the Layer-3 deep core.
