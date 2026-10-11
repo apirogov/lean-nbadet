@@ -79,6 +79,46 @@ lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   dsimp only
   rw [ite_eq_left h]
 
+/-- A red rank of a component's prune is the rank of one of its positions. -/
+lemma mPrune_red_rank_of (c : MComponent Q ps)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (MComponent.mPrune c).red) : ∃ k : Fin c.arity, (c.rank k).val = r := by
+  have hmem : r ∈ (pruneWalk c.toPreSlice none [] ⟨[], [], []⟩).imgAlphaHat := by
+    rw [MComponent.mPrune, prune_red, Set.mem_ofPred_eq] at hr
+    exact (List.mem_filter.mp hr).1
+  obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry c.toPreSlice r hmem
+  rw [MComponent.toPreSlice] at he
+  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
+  exact ⟨k, by rw [← her, ← hk]⟩
+
+/-- A green rank of a component's prune is the rank of one of its positions. -/
+lemma mPrune_green_rank_of (c : MComponent Q ps)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (MComponent.mPrune c).green) : ∃ k : Fin c.arity, (c.rank k).val = r := by
+  have hmem : r ∈ c.toPreSlice.map (·.r) := by
+    rw [MComponent.mPrune, prune_green, Set.mem_ofPred_eq] at hr
+    exact prune_slice_ranks_subset c.toPreSlice r (List.mem_filter.mp hr).1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
+  rw [MComponent.toPreSlice] at he
+  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
+  exact ⟨k, by rw [← her, ← hk]⟩
+
+/-- **Cross-tuple green/red disjointness** (general σ): a rank red in tuple `i`
+    is never green in a different tuple `j`, because both would be ranks of
+    positions in the two relocated components, whose rank sets are disjoint. -/
+lemma mPruneOf_not_green_of_red_of_ne (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin σ.m} (hij : i ≠ j)
+    {r : ℕ} (hred : r ∈ (mPruneOf nba s x dec i).red) :
+    r ∉ (mPruneOf nba s x dec j).green := by
+  intro hgreen
+  obtain ⟨a, ha⟩ := mPrune_red_rank_of ((mReloc nba s x).comps i) hred
+  obtain ⟨b, hb⟩ := mPrune_green_rank_of ((mReloc nba s x).comps j) hgreen
+  have heq : ((mReloc nba s x).comps i).rank a = ((mReloc nba s x).comps j).rank b := by
+    apply Fin.ext
+    omega
+  exact (Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij))
+    (Set.mem_range.mpr ⟨a, heq⟩) (Set.mem_range.mpr ⟨b, rfl⟩)
+
 /-- **Per-tuple green/red disjointness** (general σ): a rank cannot be both
     green and red in the same tuple's prune (the relocated component's
     pre-slice). -/
