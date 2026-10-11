@@ -575,6 +575,37 @@ lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol
   rw [← hsets (j : ℕ) h₁ j.isLt] at hj
   exact hj
 
+/-- **Single-setup dominating-rank bridge (genuine-event regime)**: when the
+    base transition on the σ-general sequence has a genuine event
+    (`domRank < 2|Q|+1`), the modular single run's global `mK` equals that
+    base `domRank`.  Transports `single_mK` across `mRun_single_corr` via
+    `step_eq_of_compData`. -/
+lemma single_mK_base (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (n : ℕ)
+    (hnd : (prune (step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+        n).comp) (w n))
+        (dec := (fun s => Classical.propDecidable s.Nonempty))).domRank
+        < 2 * Fintype.card Q + 1) :
+    mK nba (mRun nba (identityMergeStrategy Q) (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty)
+      = (prune (step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp) (w n)) (dec := (fun s => Classical.propDecidable s.Nonempty))).domRank := by
+  obtain ⟨p, c, hrun, hpool, har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+  subst hpool
+  have hstep : LeanNbadet.Determinize.step nba c (w n)
+      = LeanNbadet.Determinize.step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp) (w n) := step_eq_of_compData har hsets hrank (w n)
+  have hnd' : (prune (LeanNbadet.Determinize.step nba c (w n))
+      (dec := (fun s => Classical.propDecidable s.Nonempty))).domRank
+      < 2 * Fintype.card Q + 1 := by rw [hstep]; exact hnd
+  rw [hrun, single_mK nba c (w n) (dec := (fun s => Classical.propDecidable s.Nonempty)) hnd']
+  rw [hstep]
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
