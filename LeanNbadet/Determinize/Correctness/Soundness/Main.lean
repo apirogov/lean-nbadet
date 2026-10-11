@@ -745,32 +745,13 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
           omega
 
 
-/-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
-
-    This theorem assembles the four proof steps:
-    1. Profile monotonicity (`hmono`): profiles get lex-smaller at each step.
-    2. Profile stabilization (`profileAt_stabilizes`): k-cuts stabilize after `i₀`.
-    3. Last rank ≥ k (`step3_4_combined`): after stabilization, the last rank
-       in the k-cut is ≥ k (the rank is "active").
-    4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
-       red → priority `2k` is the smallest i.o. priority → DPA accepts.
-
-    `hmono` is discharged from `hmono_lemma` (room-free: needs only
-    `hdomrank_ge_k`); the two room bounds are supplied INSIDE (thesis step 3:
-    `poolSize_ge_k_eventuallyσ` — the regime kill — derives the pool bound
-    from the eventual domination, and `frozen_of_arity_geσ` converts it to
-    the frozen count), so the
-    remaining hypotheses are exactly the thesis's: the eventual
-    `domRank ≥ k` and `k` being the *smallest infinitely-occurring dominating
-    rank* (det:1441).  No positivity hypothesis on `k` is needed — the engine
-    is uniform in `k` (the thesis's 1-based ranks make `k ≥ 1` definitional
-    there; our 0-based model covers `k = 0` through the same machinery).
-    The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
-    would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
-    `i ≥ 1` bounds `k ≤ 2|Q|`), so `k = min A ∈ A`; `k ∈ red` is killed by
-    the k-never-red engine; hence `k ∈ green` and priority `2k`.
-    The theorem is fully proven (0 errors, 0 `sorry`s). -/
-theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+/-- **The never-red half of soundness, packaged:** the k-never-red core
+    (`det:1518–1532`) together with its profile-stabilization and room setup,
+    exported for reuse by the modular Layer-3 transfer.  Given the smallest
+    i.o. dominating rank `k` (eventual domination + i.o. hits), from some
+    `N' ≥ 1` on, `k` dominates the dominating rank and no step with
+    `domRank = k` has `k` in the red signal. -/
+lemma k_never_red_packσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q)
     (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -780,17 +761,13 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (k : ℕ)
     (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
-      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank)
-    -- k is the smallest infinitely-occurring dominating rank (thesis
-    -- det:1441): it occurs as the dominating rank infinitely often.
-    (hk_hits : ∀ d, ∃ i ≥ d,
-      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k) :
-    -- The smallest infinitely-often priority is even.
-    ∃ m, (∀ j, ∃ i ≥ j,
-      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority = m) ∧
-      Even m ∧
-      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
-        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority ≠ m' := by
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank) :
+    ∃ N', 1 ≤ N' ∧
+      (∀ i ≥ N', k ≤
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank) ∧
+      (∀ i ≥ N',
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
+        k ∉ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red) := by
   have ⟨N₁, hdom_ev⟩ := hdomrank_ge_k
   -- the regime kill: poolSize ≥ k eventually (thesis step 3)
   have hpool := poolSize_ge_k_eventuallyσ nba σs w haccept ms0 hinit htrans
@@ -873,9 +850,6 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Bridge: hgreen_io (no priority < 2k after i₀) + hgreen (priority 2k i.o.)
   -- → soundness_conclusion.
 
-  -- The priority sequence.
-  let priority :=
-      fun i => (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority
   -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k,
   -- and (2) if priority ≠ 2k then priority > 2k.
   -- The k-never-red core (det:1518–1532), GENERALIZED over i so that the
@@ -884,8 +858,76 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     hstable (fun i hi => hdom_ev i (by omega))
       (fun i hi => hpool_ev i (by omega))
       (fun i hi => hfrozen_ev i (by omega)) h_step3_4
+  exact ⟨max i₀ N₁, by omega, fun i hi => hdom_ev i (by omega),
+    fun i hi hdom hred => h_kill_red_gen i (by omega) hdom hred⟩
+
+/-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
+
+    This theorem assembles the four proof steps:
+    1. Profile monotonicity (`hmono`): profiles get lex-smaller at each step.
+    2. Profile stabilization (`profileAt_stabilizes`): k-cuts stabilize after `i₀`.
+    3. Last rank ≥ k (`step3_4_combined`): after stabilization, the last rank
+       in the k-cut is ≥ k (the rank is "active").
+    4. Conclusion (`soundness_conclusion`): rank `k` is active i.o. and never
+       red → priority `2k` is the smallest i.o. priority → DPA accepts.
+
+    `hmono` is discharged from `hmono_lemma` (room-free: needs only
+    `hdomrank_ge_k`); the two room bounds are supplied INSIDE (thesis step 3:
+    `poolSize_ge_k_eventuallyσ` — the regime kill — derives the pool bound
+    from the eventual domination, and `frozen_of_arity_geσ` converts it to
+    the frozen count), so the
+    remaining hypotheses are exactly the thesis's: the eventual
+    `domRank ≥ k` and `k` being the *smallest infinitely-occurring dominating
+    rank* (det:1441).  No positivity hypothesis on `k` is needed — the engine
+    is uniform in `k` (the thesis's 1-based ranks make `k ≥ 1` definitional
+    there; our 0-based model covers `k = 0` through the same machinery).
+    The "k is active i.o." half runs on the i.o.-hits: at a hit, `A = ∅`
+    would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
+    `i ≥ 1` bounds `k ≤ 2|Q|`), so `k = min A ∈ A`; `k ∈ red` is killed by
+    the k-never-red engine; hence `k ∈ green` and priority `2k`.
+    The theorem is fully proven (0 errors, 0 `sorry`s). -/
+theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
+    (k : ℕ)
+    (hdomrank_ge_k : ∃ N, ∀ i ≥ N,
+      k ≤ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank)
+    -- k is the smallest infinitely-occurring dominating rank (thesis
+    -- det:1441): it occurs as the dominating rank infinitely often.
+    (hk_hits : ∀ d, ∃ i ≥ d,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k) :
+    -- The smallest infinitely-often priority is even.
+    ∃ m, (∀ j, ∃ i ≥ j,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority = m) ∧
+      Even m ∧
+      ∀ m' < m, ∃ i₀, ∀ i ≥ i₀,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority ≠ m' := by
+  obtain ⟨N₁, hN₁_pos, hdom_ev, hnr_ev⟩ :=
+    k_never_red_packσ nba σs w haccept ms0 hinit htrans k hdomrank_ge_k
+  obtain ⟨N₂, hpool_ev⟩ := poolSize_ge_k_eventuallyσ nba σs w haccept ms0 hinit htrans
+    k hdomrank_ge_k
+  obtain ⟨i₀, hi₀_N₁, hi₀_N₂⟩ : ∃ i₀, N₁ ≤ i₀ ∧ N₂ ≤ i₀ :=
+    ⟨max N₁ N₂, le_max_left _ _, le_max_right _ _⟩
+  have hi₀_pos : 1 ≤ i₀ := by omega
+  have hdom_ev' : ∀ i ≥ i₀, k ≤
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank :=
+    fun i hi => hdom_ev i (by omega)
+  have hpool_ev' : ∀ i ≥ i₀, k ≤ (macroStateSeqσ nba σs ms0 w htrans i).poolSize :=
+    fun i hi => hpool_ev i (by omega)
+  have h_kill_red_gen : ∀ i ≥ i₀,
+      (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
+      k ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red →
+      False :=
+    fun i hi hdom hred => hnr_ev i (by omega) hdom hred
+  let priority :=
+      fun i => (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority
   have hgreen_pre := soundness_green_pre nba σs w ms0 htrans k i₀ hi₀_pos
-    h_kill_red_gen (fun i hi => hdom_ev i (by omega)) (fun i hi => hpool_ev i (by omega))
+    h_kill_red_gen (fun i hi => hdom_ev' i (by omega)) (fun i hi => hpool_ev' i (by omega))
     priority (fun i => rfl)
   obtain ⟨i₀', hpre⟩ := hgreen_pre
   -- hgreen: priority 2k appears infinitely often — at a late HIT
