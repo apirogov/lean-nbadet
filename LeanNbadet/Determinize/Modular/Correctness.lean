@@ -79,6 +79,15 @@ lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   dsimp only
   rw [ite_eq_left h]
 
+/-- **Per-tuple green/red disjointness** (general σ): a rank cannot be both
+    green and red in the same tuple's prune (the relocated component's
+    pre-slice). -/
+lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
+    (h : r ∈ (mPruneOf nba s x dec i).red) :
+    r ∉ (mPruneOf nba s x dec i).green :=
+  not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
+
 /-- **Green/red disjointness for the single setup**: the fresh rank left in red
     by `relocate` is not a base green rank (green ranks are ranks of the base
     step, all below `ps + arity`). -/
