@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
+public import LeanNbadet.Determinize.Correctness.Completeness.E0
 
 /-!
 # The tail interface (M5 Layer 2, opt:252–273)
@@ -767,6 +768,31 @@ lemma single_mRed_base (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Sym
           n).comp) (w n) := step_eq_of_compData har hsets hrank (w n)
   rw [hrun, single_mRed nba c (w n)
       (dec := (fun s => Classical.propDecidable s.Nonempty)), hstep, har]
+
+/-- **The rank `0` is never red in the single setup**: the base red signal
+    never contains `0` (`zero_not_red`), and the fresh rank `poolSize + arity`
+    is positive. -/
+lemma single_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (n : ℕ) :
+    0 ∉ mRed nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) := by
+  classical
+  rw [single_mRed_base nba w hne htotal n, Set.mem_union]
+  rintro (hbase | hfresh)
+  · exact Completeness.zero_not_red nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+      (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+      n).comp) (w n) htotal hbase
+  · rw [Set.mem_singleton_iff] at hfresh
+    have har : 1 ≤ ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+        n).comp).arity :=
+      ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+        n).comp).arity_pos
+    omega
 
 /-- **Single-setup k-conjunct of `TailSound`**: the extracted rank `k` (below the
     sentinel) dominates the modular global `mK` eventually, `mK = k`
