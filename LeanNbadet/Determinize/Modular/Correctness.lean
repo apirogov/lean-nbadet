@@ -839,6 +839,23 @@ theorem single_k_conjunct (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence 
           n).comp).arity_pos
       omega
 
+/-- **Single-setup `TailSound`** (obligation #1 for `σ = single`, identity
+    strategy): an accepting word yields the soundness tail condition with the
+    accepting run tracked by tuple `0` from the start, and the k-conjunct from
+    `single_k_conjunct`. -/
+theorem tailSound_single (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (haccept : ωAcceptor.Accepts nba w) :
+    ∃ N : ℕ, TailSound nba (ModularSetup.single (Q := Q))
+      (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) w
+      (0 : Fin (ModularSetup.single (Q := Q)).m) N := by
+  obtain ⟨k, hk_lt, hdom, hhits, hnr⟩ := single_k_conjunct nba w hne htotal haccept
+  refine ⟨0, ?_, ?_⟩
+  · exact ⟨Soundness.acceptingRun nba w haccept, Soundness.acceptingRun_start nba w haccept,
+      Soundness.acceptingRun_trans nba w haccept, Soundness.acceptingRun_inf_accept nba w haccept,
+      fun n _ => single_tracks nba w hne htotal haccept n⟩
+  · exact ⟨k, hk_lt, hdom, hhits, hnr⟩
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
