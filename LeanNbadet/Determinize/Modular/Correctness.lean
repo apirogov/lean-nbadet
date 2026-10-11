@@ -78,6 +78,33 @@ lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   dsimp only
   rw [ite_eq_left h]
 
+/-- The global dominating rank is at most any event rank (it is the infimum of
+    the event set). -/
+lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (h : r ∈ mEvents nba s x dec) :
+    mK nba s x dec ≤ r := by
+  unfold mK
+  rw [dite_eq_left ⟨r, h⟩]
+  exact Nat.sInf_le h
+
+/-- An event rank below `k` yields a priority at most `2k+1` (so it can never
+    be the even min-i.o. witness `2r` with `r > k`). -/
+lemma mPrio_le_two_mul_add_one_of_mem_events (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {r : ℕ} (h : r ∈ mEvents nba s x dec) :
+    mPrio nba s x dec ≤ 2 * r + 1 := by
+  have hk := mK_le_of_mem_events nba s x dec h
+  have hm : max 1 (mK nba s x dec) ≤ max 1 r := max_le_max_left _ hk
+  have hr : max 1 r ≤ r + 1 := by omega
+  unfold mPrio
+  dsimp only
+  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  · rw [ite_eq_left hg]
+    omega
+  · rw [ite_eq_right hg]
+    omega
+
 /-- The modular priority when `k` is not green: `2·max 1 k − 1` (odd). -/
 lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
