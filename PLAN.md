@@ -497,3 +497,39 @@ Obligation #1 (`Accepts nba w → ∃ i N, TailSound …`) — route:
 4. **General m** needs the densification (opt:209–252): the accepting run's
    state is tracked in SOME tuple eventually (obligation #1's `i`), which is
    the Layer-3 deep core.
+
+## WP-MOD M5 Layer 3 — single-setup progress (updated)
+
+DONE for `σ = single`, identity strategy:
+- Obligation #1: `tailSound_single` (tracking + k-conjunct).  Helpers:
+  `single_tracks`, `single_k_conjunct`, `single_mK_base`,
+  `single_mK_of_A_empty`, `single_mRed_base`,
+  `domRank_lt_sentinel_of_pruneA_ne_nil`, `singleBase`.
+- Obligation #2: `mDPA_single_accepts` (`Accepts nba w → Accepts mDPA w`).
+
+Key insight (A = ∅ handling): for `n` with base `poolSize ≥ k`
+(`Soundness.poolSize_ge_k_eventuallyσ`), the modular fresh rank
+`poolSize + arity` is `≥ k+1 > k`, so whenever `mK = k` the step is in the
+genuine-event regime (`pruneA ≠ []`); the never-red/dominance conjuncts then
+reduce to `single_mK_base`/`single_mRed_base` + the base `hnr`.  No deep
+sentinel argument is needed for the soundness side.
+
+REMAINING for the m=1 language theorem `Accepts (mDPA nba single) w ↔
+Accepts nba w`:
+- Obligation #3 (`TailComplete` analysis): `Accepts (mDPA …) w →
+  ∃ i j r, TailComplete …`.  The base completeness engine
+  (`Completeness/Main.lean`) is LANGUAGE-level (`determinizeG_complete :
+  Accepts detG → Accepts nba`), NOT structural (no exported "min i.o. even
+  priority" theorem).  So #3 must be proved for the modular `mK`/`mPrio`
+  directly, mirroring the base completeness proof.
+- Obligation #4 (`TailComplete` transfer): `TailComplete … → Accepts nba w`.
+  `exists_tracked_run_of_tailComplete` already builds a run tracking `Qs`
+  (König); the missing part is "green rank i.o. ⇒ accepting state i.o."
+  (SCC eventual constancy + the base `goodpieces`/lineage argument).
+
+Alternative for m=1: relate `Accepts (mDPA nba single identity) w` to
+`Accepts (determinizeG nba identity) w` by the sentinel-role argument (both
+priority sequences are odd in `A = ∅` and agree elsewhere, so the min-i.o.
+even-priority witness coincides), then apply `determinizeG_language`.  This
+avoids #3/#4 but needs the i.o.-priority bisimulation
+(`single_mPrio_base` in the genuine regime + the odd `A = ∅` value).
