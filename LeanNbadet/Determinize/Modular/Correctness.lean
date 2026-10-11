@@ -606,6 +606,35 @@ lemma single_mK_base (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbo
   rw [hrun, single_mK nba c (w n) (dec := (fun s => Classical.propDecidable s.Nonempty)) hnd']
   rw [hstep]
 
+/-- **Single-setup red-signal bridge**: the modular single run's global `mRed`
+    is the base red signal plus the fresh rank `poolSize + arity` left in red
+    by `relocate`'s appended empty set.  Transports `single_mRed` across
+    `mRun_single_corr`. -/
+lemma single_mRed_base (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (n : ℕ) :
+    mRed nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty)
+      = (prune (step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp) (w n)) (dec := (fun s => Classical.propDecidable s.Nonempty))).red
+        ∪ {(Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+            n).poolSize
+          + ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+            (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+            n).comp).arity} := by
+  obtain ⟨p, c, hrun, hpool, har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+  subst hpool
+  have hstep : LeanNbadet.Determinize.step nba c (w n)
+      = LeanNbadet.Determinize.step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp) (w n) := step_eq_of_compData har hsets hrank (w n)
+  rw [hrun, single_mRed nba c (w n)
+      (dec := (fun s => Classical.propDecidable s.Nonempty)), hstep, har]
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
