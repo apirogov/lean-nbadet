@@ -1468,6 +1468,87 @@ theorem tailComplete_transfer_single (nba : NA.Buchi Q Symbol) [Fintype Q]
     , hgreen := by
         simpa only [Completeness.pipePruneσ] using hgreenBase }
 
+set_option maxHeartbeats 1000000 in
+-- The explicit `mRun` terms are large; this proof needs a higher heartbeat limit.
+/-- **General red stabilization (`0 < r`)** for obligation #3: for a fixed tuple
+    `i`, if no priority below `2r` occurs infinitely often (`r > 0`), then the
+    rank `r` is red only finitely often in tuple `i`. -/
+lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {i : Fin σ.m} {r : ℕ} (hrpos : 0 < r)
+    (hno : ∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
+    ∀ᶠ n in atTop,
+      r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red := by
+  classical
+  have hno_small : ∀ s < r, ¬ ∃ᶠ n in atTop,
+      s ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+    intro s hsr hf
+    have hshort : ∃ᶠ n in atTop,
+        mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec < 2 * r := by
+      refine hf.mono ?_
+      intro n hn
+      have hle := mPrio_le_two_mul_add_one_of_mem_events nba
+        (mRun nba σs dec (mInit nba σ) w n) (w n) dec hn
+      omega
+    have hge := Completeness.eventually_ge_of_no_iio
+      (fun n => mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) (2 * r) hno
+    obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
+    omega
+  have hno_active : ∀ᶠ n in atTop,
+      ∀ s, s ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec → r ≤ s := by
+    have key : ∀ m, (∀ s < m, ¬ ∃ᶠ n in atTop,
+          s ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) →
+        ∀ᶠ n in atTop,
+          ∀ s < m, s ∉ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        exact Filter.Eventually.of_forall (fun n s hs => absurd hs (Nat.not_lt_zero s))
+      | succ m ih =>
+        intro hm
+        have h1 := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs))
+        have h2 : ∀ᶠ n in atTop,
+            m ∉ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
+          Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+        exact (h1.and h2).mono (fun n hn s hs =>
+          match Nat.lt_succ_iff_lt_or_eq.mp hs with
+          | Or.inl hlt => hn.1 s hlt
+          | Or.inr heq => heq ▸ hn.2)
+    exact (key r hno_small).mono (fun n hn s hs => le_of_not_gt (fun hlt => hn s hlt hs))
+  by_contra h
+  have hfreq : ∃ᶠ n in atTop,
+      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red :=
+    (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
+  have hodd : ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * max 1 r - 1 := by
+    refine (hfreq.and_eventually hno_active).mono ?_
+    intro n hn
+    obtain ⟨hred, hna⟩ := hn
+    have hmem : r ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+      rw [mEvents, Set.mem_union]
+      exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
+    have hmkeq : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r := by
+      unfold mK
+      rw [dite_eq_left (show (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n)
+          dec).Nonempty from ⟨r, hmem⟩)]
+      exact le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨r, hmem⟩ (fun b hb => hna b hb))
+    have hnotg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        ∉ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+      rw [hmkeq]
+      intro hg
+      rw [mGreen, Set.mem_iUnion] at hg
+      obtain ⟨j, hj⟩ := hg
+      by_cases hji : j = i
+      · rw [hji] at hj
+        exact mPruneOf_not_mem_green_of_mem_red nba
+          (mRun nba σs dec (mInit nba σ) w n) (w n) dec i hred hj
+      · exact mPruneOf_not_green_of_red_of_ne nba
+          (mRun nba σs dec (mInit nba σ) w n) (w n) dec (Ne.symm hji) hred hj
+    rw [mPrio_eq_of_not_green nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec hnotg, hmkeq]
+  exact hno (2 * max 1 r - 1) (by omega) hodd
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
