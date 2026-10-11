@@ -533,3 +533,39 @@ priority sequences are odd in `A = ∅` and agree elsewhere, so the min-i.o.
 even-priority witness coincides), then apply `determinizeG_language`.  This
 avoids #3/#4 but needs the i.o.-priority bisimulation
 (`single_mPrio_base` in the genuine regime + the odd `A = ∅` value).
+
+## WP-MOD M5 Layer 3 — single setup COMPLETE (m = 1 language theorem)
+
+`mDPA_single_language` (Correctness.lean): `Accepts (mDPA nba single identity)
+w ↔ Accepts nba w`, the regression gate for the Layer 1–2 interface.  All four
+capstone obligations are proven for `σ = single` (identity strategy):
+
+1. `tailSound_single` (tracking + k-conjunct; helpers `single_tracks`,
+   `single_k_conjunct`, `single_mK_base`, `single_mK_of_A_empty`,
+   `single_mRed_base`, `single_mPrio_base`, `single_mK_le_card`, ...).
+2. `accepts_of_tailSound` (general σ, already had).
+3. `tailComplete_single_of_accepts` (helpers `single_green_frequently_of_accepts`,
+   `single_red_fin_of_accepts`, `single_not_mem_mGreen_of_mem_mRed`,
+   `single_zero_not_mem_mRed`, `single_mK_le_card`; compact `singleRun`/`singleDec`).
+4. `tailComplete_transfer_single` (transports the modular tail facts to the
+   base pipeline via `single_mPruneOf_*`, reconstructs the base `Regimeσ`
+   using `Completeness.arity_succ_gt_ofσ`/`green_lt_poolSize`, and applies
+   `Completeness.exists_accepting_runσ`).
+
+Import note: Modular/Correctness.lean now imports
+`Correctness.Completeness.Main` (needed for `Regimeσ`/`exists_accepting_runσ`;
+no cycle — Completeness does not import Modular).
+
+## Next: general m
+
+- Obligation #2 is already general.  Obligation #1 needs the densification
+  (opt:209–252): the accepting run is tracked in SOME tuple eventually.
+- Obligation #3 (general): the parity part is `exists_green_frequently_of_accepts`
+  (general).  Red-finitely-often generalizes via PER-TUPLE green/red
+  disjointness (`not_mem_green_of_mem_red` on the tuple's relocated prune),
+  since `TailComplete` fixes one tuple `i`.  The `r = 0` case needs a modular
+  rank-0-never-red argument (the start set never empties).
+- Obligation #4 (general): `exists_tracked_run_of_tailComplete` (König) gives a
+  run tracking `Qs`; acceptance from green i.o. needs SCC eventual constancy
+  (`Scc.lean`) plus the per-tuple lineage argument (Layer 4 `SCCPreserving`
+  instances, M6).
