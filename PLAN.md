@@ -583,3 +583,22 @@ start set's rank (initialMacroState), and its set must stay nonempty under
 `mStep` + `rankShift` (the left/right child of a nonempty set under a total
 NBA is nonempty).  Formalizing this invariant through `mStep`/`relocate`/
 `normalize` is the remaining piece for general obligation #3.
+
+#### Update: rank 0 can be empty in general m
+
+`mInit` gives tuple `i` the single set `nba.start ∩ σ.prt i` with rank `i.val`.
+So for general σ, tuple 0 has rank 0 with set `nba.start ∩ prt 0`, which can be
+EMPTY (if `prt 0` contains no start state).  Hence the modular rank-0-never-red
+invariant is FALSE in general: rank 0 can be red from the start.  Consequently
+the `r = 0` case of general obligation #3 does not follow from a simple
+zero-never-red; it needs the thesis's stabilization argument (the most
+important rank is green i.o. and red finitely often), or a restriction on the
+setup.  For the single setup `prt 0 = univ`, so `nba.start ∩ prt 0 = nba.start`
+is nonempty and rank 0 never empties (base `zero_not_red` via the bridge) —
+which is why the single-setup proof went through.
+
+This is the key subtlety to resolve before general-m obligation #3 can be
+completed.  Candidate routes: (a) prove that if `r = 0` is the green i.o.
+witness then rank 0's set is nonempty i.o., and use monotonicity/stabilization
+to get red-finitely-often; or (b) route the general transfer through the
+priority-parity argument instead of the per-rank red signal.
