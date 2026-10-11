@@ -172,13 +172,22 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
         mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
           k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
-/-- **Completeness tail condition**: from time `j` on, the even priority `2r`
-    is emitted and everything smaller only finitely often, and the green rank
-    `r` is carried by tuple `i` (its per-tuple prune signal). -/
+/-- **Completeness tail condition, base-engine form**: the rank `r` (below the
+    sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
+    red only finitely often), every tail level tracks a state, and `2r` is the
+    min-i.o. priority.  This mirrors the thesis's "the most important rank is
+    green infinitely often and red only finitely often, hence from some point
+    it is always assigned to a set inside the same tuple", without demanding
+    greenness at every single step (which `rankShift` would not preserve). -/
 def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ) : Prop :=
-  (∀ n ≥ j, r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) ∧
+  r < 2 * Fintype.card Q + 1 ∧
+  (∀ n ≥ j, ((mRun nba σs dec (mInit nba σ) w n).Qs).Nonempty) ∧
+  (∀ᶠ n in atTop,
+    r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) ∧
+  (∃ᶠ n in atTop,
+    r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) ∧
   (∃ᶠ n in atTop, mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r) ∧
   (∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p)
@@ -317,14 +326,8 @@ lemma Qs_nonempty_of_tailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
     [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) {i : Fin σ.m} {j r : ℕ}
     (hT : TailComplete nba σ dec σs w i j r) :
-    ∀ k : ℕ, ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs).Nonempty := by
-  intro k
-  have hg := hT.1 (j + k) (by omega)
-  have hne := exists_nonempty_succComp_of_green nba σ σs dec w (i := i) (r := r) hg
-  refine ⟨hne.choose, Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, ?_⟩)⟩
-  show hne.choose ∈ ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).comps i).Qt
-  rw [show j + 1 + k = j + k + 1 from by omega]
-  exact hne.choose_spec
+    ∀ k : ℕ, ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs).Nonempty :=
+  fun k => hT.2.1 (j + 1 + k) (by omega)
 
 
 /-- **König extraction (completeness-transfer groundwork)**: if every level of
