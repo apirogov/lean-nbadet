@@ -794,6 +794,67 @@ lemma single_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) [Fintype Q]
         n).comp).arity_pos
     omega
 
+/-- **Single-setup dominating-rank bound**: the modular global `mK` of the
+    single run is at most `2|Q|` (below the sentinel).  Both regimes: genuine
+    gives `mK = domRank ≤ poolSize + arity`, the `A = ∅` regime gives the fresh
+    rank `poolSize + arity`; both bounded by `|Q| + |Q|`. -/
+lemma single_mK_le_card (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (n : ℕ) :
+    mK nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) ≤ 2 * Fintype.card Q := by
+  classical
+  have hcard : 1 ≤ Fintype.card Q := by
+    obtain ⟨q, -⟩ := hne
+    exact Fintype.card_pos_iff.mpr ⟨q⟩
+  have hpcAll : ∀ m, (singleBase nba w hne htotal m).poolSize ≤ Fintype.card Q := by
+    intro m
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · have hpool0 : (singleBase nba w hne htotal 0).poolSize = 1 := by
+        change (Packaging.initialMacroState nba hne).poolSize = 1
+        rw [Packaging.initialMacroState_poolSize]
+        rfl
+      omega
+    · exact Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) m hm
+  by_cases hA : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) = []
+  · obtain ⟨p, c, hrun, hpool', har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+    have hpoolB : p = (singleBase nba w hne htotal n).poolSize := hpool'
+    subst hpoolB
+    have hc : c = (singleBase nba w hne htotal n).comp := component_eq_of_data har hsets hrank
+    have hAc : pruneA (step nba c (w n)) = [] := by rw [hc]; exact hA
+    rw [hrun, single_mK_of_A_empty nba c (w n)
+      (dec := fun s => Classical.propDecidable s.Nonempty) hAc]
+    have har' : c.arity ≤ Fintype.card Q := Component.arity_le_card c
+    have hpc := hpcAll n
+    omega
+  · have hpa : (singleBase nba w hne htotal n).poolSize
+        + ((singleBase nba w hne htotal n).comp).arity ≤ 2 * Fintype.card Q := by
+      have hpc := hpcAll n
+      have har' : ((singleBase nba w hne htotal n).comp).arity ≤ Fintype.card Q :=
+        Component.arity_le_card _
+      omega
+    have hnd := domRank_lt_sentinel_of_pruneA_ne_nil nba
+      ((singleBase nba w hne htotal n).comp) (w n) hA hpa
+    rw [single_mK_base nba w hne htotal n hnd]
+    have hpaE : (Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).poolSize
+        + ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp).arity ≤ 2 * Fintype.card Q := hpa
+    have hndE : (prune (step nba ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+          (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+          n).comp) (w n))).domRank < 2 * Fintype.card Q + 1 := hnd
+    rcases domRank_le_poolSize_plus_arity nba
+      ((Soundness.macroStateSeqσ nba (identityMergeStrategy Q)
+        (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w)
+        n).comp) (w n) with h | h
+    · omega
+    · omega
+
 /-- **Single-setup k-conjunct of `TailSound`**: the extracted rank `k` (below the
     sentinel) dominates the modular global `mK` eventually, `mK = k`
     infinitely often, and whenever `mK = k` the rank `k` is not red.  Combines
