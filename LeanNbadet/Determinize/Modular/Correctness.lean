@@ -598,6 +598,34 @@ lemma domRank_lt_sentinel_of_pruneA_ne_nil (nba : NA.Buchi Q Symbol)
   rw [prune_domRank']
   exact lt_of_le_of_lt (List.minD_le_of_mem _ _ _ hmem) (by omega)
 
+/-- **Single-setup priority bridge (genuine-event regime)**: when the base
+    transition has a genuine event, the modular single priority equals the base
+    priority. -/
+lemma single_mPrio_base (nba : NA.Buchi Q Symbol) (c : Component Q ps)
+    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      < 2 * Fintype.card Q + 1) :
+    mPrio nba (MacroState.single ps c) x dec
+      = (prune (LeanNbadet.Determinize.step nba c x)).priority := by
+  unfold mPrio
+  rw [single_mK nba c x (dec := dec) hnd, single_mGreen nba c x (dec := dec),
+    prune_priority]
+  have hnil : pruneA (LeanNbadet.Determinize.step nba c x) ≠ [] := by
+    intro h
+    rw [prune_domRank', h] at hnd
+    change 2 * Fintype.card Q + 1 < 2 * Fintype.card Q + 1 at hnd
+    omega
+  rw [ite_eq_right hnil]
+  have hmem : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+        ∈ pruneG (LeanNbadet.Determinize.step nba c x)
+      ↔ (prune (LeanNbadet.Determinize.step nba c x)).domRank
+          ∈ (prune (LeanNbadet.Determinize.step nba c x)).green := by
+    rw [prune_green, Set.mem_ofPred_eq]
+  by_cases hg : (prune (LeanNbadet.Determinize.step nba c x)).domRank
+      ∈ (prune (LeanNbadet.Determinize.step nba c x)).green
+  · rw [ite_eq_left hg, ite_eq_left (hmem.mpr hg)]
+  · rw [ite_eq_right hg, ite_eq_right (fun h => hg (hmem.mp h))]
+
 /-- **Single-setup `mK` in the `A = ∅` regime**: when the base transition has no
     genuine event (`pruneA = []`), the modular global `mK` is the fresh rank
     `ps + arity` left in red by `relocate`'s appended empty set. -/
