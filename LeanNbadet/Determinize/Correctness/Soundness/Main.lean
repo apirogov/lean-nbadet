@@ -861,6 +861,32 @@ lemma k_never_red_packσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   exact ⟨max i₀ N₁, by omega, fun i hi => hdom_ev i (by omega),
     fun i hi hdom hred => h_kill_red_gen i (by omega) hdom hred⟩
 
+/-- **The full k-package for obligation #1:** the smallest i.o. dominating rank
+    `k` of the σ-general sequence, with a common threshold `N ≥ 1` for eventual
+    domination and never-red-when-dominant, plus i.o. hits.  k-free: the
+    extraction is `exists_domRank_kσ`, the never-red core is
+    `k_never_red_packσ`. -/
+theorem exists_k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (σs : MergeStrategy Q)
+    (w : Cslib.ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w)
+    (ms0 : MacroStateAt Q)
+    (hinit : (acceptingRun nba w haccept) 0 ∈ ms0.comp.Qt)
+    (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
+      0 < (normalize (prune (step nba ms.comp (w i))).slice).length) :
+    ∃ k N, 1 ≤ N ∧
+      (∀ i ≥ N, k ≤
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank) ∧
+      (∀ d, ∃ i ≥ d,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k) ∧
+      (∀ i ≥ N,
+        (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
+        k ∉ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red) := by
+  obtain ⟨k, ⟨N, hdom⟩, hhits⟩ := exists_domRank_kσ nba σs w haccept ms0 hinit htrans
+  obtain ⟨N', hN'pos, hdom', hnr⟩ :=
+    k_never_red_packσ nba σs w haccept ms0 hinit htrans k ⟨N, hdom⟩
+  exact ⟨k, N', hN'pos, hdom', hhits, hnr⟩
+
 /-- **Soundness (det:1454–1536): if the NBA accepts `w`, the DPA accepts `w`.**
 
     This theorem assembles the four proof steps:
