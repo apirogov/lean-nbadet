@@ -1443,4 +1443,33 @@ theorem modular_complete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     obtain ⟨i, N, hS⟩ := hSoundAnalysis hacc
     exact hSoundTransfer i N hS
 
+/-- **The m = 1 language theorem** (thesis regression gate): the modular DPA
+    for the single setup and the identity strategy accepts exactly the NBA's
+    language.  Instance of the capstone with the four single-setup
+    obligations. -/
+theorem mDPA_single_language (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q)) (singleDec Q)
+        (identityMergeStrategy Q)) w
+      ↔ ωAcceptor.Accepts nba w := by
+  refine modular_complete nba (ModularSetup.single (Q := Q)) (singleDec Q)
+    (identityMergeStrategy Q) w ?_ ?_ ?_ ?_
+  · intro hacc
+    obtain ⟨N, hT⟩ := tailSound_single nba w hne htotal hacc
+    exact ⟨0, N, hT⟩
+  · intro i N hT
+    exact accepts_of_tailSound nba (ModularSetup.single (Q := Q))
+      (identityMergeStrategy Q) (singleDec Q) w hT
+  · intro hacc
+    obtain ⟨j, r, hT⟩ := tailComplete_single_of_accepts nba w hne htotal hacc
+    exact ⟨0, j, r, hT⟩
+  · intro i j r hT
+    have hi : i = 0 := by
+      apply Fin.ext
+      have hm : (ModularSetup.single (Q := Q)).m = 1 := rfl
+      omega
+    rw [hi] at hT
+    exact tailComplete_transfer_single nba w hne htotal hT
+
 end LeanNbadet.Determinize
