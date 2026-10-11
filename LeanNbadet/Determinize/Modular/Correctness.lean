@@ -575,6 +575,21 @@ lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol
   rw [← hsets (j : ℕ) h₁ j.isLt] at hj
   exact hj
 
+/-- **Genuine-event ⟹ genuine dominating rank**: if the base transition has an
+    event (`pruneA ≠ []`) and the rank range fits the sentinel
+    (`poolSize + arity ≤ 2|Q|`), then `domRank < 2|Q|+1`. -/
+lemma domRank_lt_sentinel_of_pruneA_ne_nil (nba : NA.Buchi Q Symbol)
+    (c : Component Q ps) (x : Symbol) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hne : pruneA (LeanNbadet.Determinize.step nba c x) ≠ [])
+    (hpa : ps + c.arity ≤ 2 * Fintype.card Q) :
+    (prune (LeanNbadet.Determinize.step nba c x)).domRank < 2 * Fintype.card Q + 1 := by
+  have hmem := minD_mem_of_ne_nil (d := 2 * Fintype.card Q + 1) hne
+  have hgr := (mem_pruneA (LeanNbadet.Determinize.step nba c x) _).mp hmem
+  have hlt := active_rank_lt_step nba c x _ hgr
+  rw [prune_domRank']
+  exact lt_of_le_of_lt (List.minD_le_of_mem _ _ _ hmem) (by omega)
+
 /-- **Single-setup `mK` in the `A = ∅` regime**: when the base transition has no
     genuine event (`pruneA = []`), the modular global `mK` is the fresh rank
     `ps + arity` left in red by `relocate`'s appended empty set. -/
