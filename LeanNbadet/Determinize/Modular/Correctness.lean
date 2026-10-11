@@ -478,6 +478,36 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
     obtain ⟨n, hn1, hn2⟩ := (hp_freq.and_eventually hevent).exists
     exact hn2 hn1
 
+/-- The classical nonemptiness oracle, as a named function. -/
+noncomputable def singleDec (Q : Type*) : ∀ s : Set Q, Decidable s.Nonempty :=
+  fun s => Classical.propDecidable s.Nonempty
+
+/-- The modular single run (identity strategy, classical oracle), as a named
+    function, for compact statement terms. -/
+noncomputable def singleRun (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) : ℕ → MacroState Q (ModularSetup.single (Q := Q)) :=
+  fun n => mRun nba (identityMergeStrategy Q) (singleDec Q)
+    (mInit nba (ModularSetup.single (Q := Q))) w n
+
+/-- **Parity part for the single setup** (compact form of
+    `exists_green_frequently_of_accepts`): an accepting modular single run has
+    the even min-i.o. rank `r` green infinitely often, with no smaller
+    priority infinitely often. -/
+theorem single_green_frequently_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol)
+    (hacc : ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q))
+      (singleDec Q) (identityMergeStrategy Q)) w) :
+    ∃ r : ℕ,
+      (∃ᶠ n in atTop,
+        mK nba (singleRun nba w n) (w n) (singleDec Q) = r ∧
+        mK nba (singleRun nba w n) (w n) (singleDec Q)
+          ∈ mGreen nba (singleRun nba w n) (w n) (singleDec Q)) ∧
+      (∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
+        mPrio nba (singleRun nba w n) (w n) (singleDec Q) = p) := by
+  simpa only [singleRun, singleDec] using
+    exists_green_frequently_of_accepts nba (ModularSetup.single (Q := Q))
+      (identityMergeStrategy Q) (singleDec Q) w hacc
+
 /-- **The base correspondence invariant** (part 2b): every modular single-setup
     run state (identity strategy, classical oracle) is the abstract base
     `macroStateSeqσ` state, with matching component data. -/
