@@ -856,6 +856,17 @@ theorem tailSound_single (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
       fun n _ => single_tracks nba w hne htotal haccept n⟩
   · exact ⟨k, hk_lt, hdom, hhits, hnr⟩
 
+/-- **Single-setup soundness** (obligation #2 for `σ = single`): every word
+    accepted by the NBA is accepted by the modular DPA. -/
+theorem mDPA_single_accepts (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q))
+      (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q)) w := by
+  obtain ⟨N, h⟩ := tailSound_single nba w hne htotal haccept
+  exact accepts_of_tailSound nba (ModularSetup.single (Q := Q))
+    (identityMergeStrategy Q) (fun s => Classical.propDecidable s.Nonempty) w h
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
