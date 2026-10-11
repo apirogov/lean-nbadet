@@ -78,6 +78,31 @@ lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   dsimp only
   rw [ite_eq_left h]
 
+/-- **Green/red disjointness for the single setup**: the fresh rank left in red
+    by `relocate` is not a base green rank (green ranks are ranks of the base
+    step, all below `ps + arity`). -/
+lemma single_not_mem_mGreen_of_mem_mRed (nba : NA.Buchi Q Symbol)
+    (c : Component Q ps) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hred : r ∈ mRed nba (MacroState.single ps c) x dec) :
+    r ∉ mGreen nba (MacroState.single ps c) x dec := by
+  rw [single_mRed] at hred
+  rw [single_mGreen]
+  rw [Set.mem_union] at hred
+  rcases hred with hbase | hfresh
+  · exact not_mem_green_of_mem_red (LeanNbadet.Determinize.step nba c x) hbase
+  · rw [Set.mem_singleton_iff] at hfresh
+    rw [hfresh]
+    intro hg
+    have hmem : ps + c.arity
+        ∈ (prune (LeanNbadet.Determinize.step nba c x)).slice.map (·.r) := by
+      rw [prune_green] at hg
+      rw [Set.mem_ofPred_eq] at hg
+      exact (List.mem_filter.mp hg).1
+    have hlt := prune_slice_ranks_lt (LeanNbadet.Determinize.step nba c x) (ps + c.arity)
+      (step_ranks_lt nba c x) (ps + c.arity) hmem
+    omega
+
 /-- The global dominating rank is at most any event rank (it is the infimum of
     the event set). -/
 lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
