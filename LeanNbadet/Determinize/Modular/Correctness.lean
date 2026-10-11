@@ -824,6 +824,17 @@ lemma single_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) [Fintype Q]
         n).comp).arity_pos
     omega
 
+/-- Compact-form rank-0-never-red for the single run. -/
+lemma single_zero_not_mem_mRed' (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (n : ℕ) :
+    (0 : ℕ) ∉ mRed nba (singleRun nba w n) (w n) (singleDec Q) := by
+  change (0 : ℕ) ∉ mRed nba (mRun nba (identityMergeStrategy Q)
+    (fun s => Classical.propDecidable s.Nonempty)
+    (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+    (fun s => Classical.propDecidable s.Nonempty)
+  exact single_zero_not_mem_mRed nba w hne htotal n
+
 /-- **Single-setup dominating-rank bound**: the modular global `mK` of the
     single run is at most `2|Q|` (below the sentinel).  Both regimes: genuine
     gives `mK = domRank ≤ poolSize + arity`, the `A = ∅` regime gives the fresh
@@ -1063,6 +1074,86 @@ theorem mDPA_single_accepts (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequenc
   obtain ⟨N, h⟩ := tailSound_single nba w hne htotal haccept
   exact accepts_of_tailSound nba (ModularSetup.single (Q := Q))
     (identityMergeStrategy Q) (fun s => Classical.propDecidable s.Nonempty) w h
+
+/-- **Single-setup red stabilization** (the red-finitely-often part of
+    obligation #3): the green i.o. rank `r` with no smaller priority i.o. is
+    red only finitely often. -/
+lemma single_red_fin_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {r : ℕ}
+    (hno : ∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
+      mPrio nba (singleRun nba w n) (w n) (singleDec Q) = p) :
+    ∀ᶠ n in atTop, r ∉ mRed nba (singleRun nba w n) (w n) (singleDec Q) := by
+  classical
+  have hno_small : ∀ s < r, ¬ ∃ᶠ n in atTop,
+      s ∈ mEvents nba (singleRun nba w n) (w n) (singleDec Q) := by
+    intro s hsr hf
+    have hshort : ∃ᶠ n in atTop,
+        mPrio nba (singleRun nba w n) (w n) (singleDec Q) < 2 * r := by
+      refine hf.mono ?_
+      intro n hn
+      have hle := mPrio_le_two_mul_add_one_of_mem_events nba
+        (singleRun nba w n) (w n) (singleDec Q) hn
+      omega
+    have hge := Completeness.eventually_ge_of_no_iio
+      (fun n => mPrio nba (singleRun nba w n) (w n) (singleDec Q)) (2 * r) hno
+    obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
+    omega
+  have hno_active : ∀ᶠ n in atTop,
+      ∀ s, s ∈ mEvents nba (singleRun nba w n) (w n) (singleDec Q) → r ≤ s := by
+    have key : ∀ m, (∀ s < m, ¬ ∃ᶠ n in atTop,
+          s ∈ mEvents nba (singleRun nba w n) (w n) (singleDec Q)) →
+        ∀ᶠ n in atTop,
+          ∀ s < m, s ∉ mEvents nba (singleRun nba w n) (w n) (singleDec Q) := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        exact Filter.Eventually.of_forall (fun n s hs => absurd hs (Nat.not_lt_zero s))
+      | succ m ih =>
+        intro hm
+        have h1 := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs))
+        have h2 : ∀ᶠ n in atTop,
+            m ∉ mEvents nba (singleRun nba w n) (w n) (singleDec Q) :=
+          Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+        exact (h1.and h2).mono (fun n hn s hs =>
+          match Nat.lt_succ_iff_lt_or_eq.mp hs with
+          | Or.inl hlt => hn.1 s hlt
+          | Or.inr heq => heq ▸ hn.2)
+    exact (key r hno_small).mono (fun n hn s hs => le_of_not_gt (fun hlt => hn s hlt hs))
+  rcases Nat.eq_zero_or_pos r with hr0 | hrpos
+  · rw [hr0]
+    exact Filter.Eventually.of_forall (fun n => single_zero_not_mem_mRed' nba w hne htotal n)
+  · by_contra h
+    have hfreq : ∃ᶠ n in atTop,
+        r ∈ mRed nba (singleRun nba w n) (w n) (singleDec Q) :=
+      (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
+    have hodd : ∃ᶠ n in atTop,
+        mPrio nba (singleRun nba w n) (w n) (singleDec Q) = 2 * max 1 r - 1 := by
+      refine (hfreq.and_eventually hno_active).mono ?_
+      intro n hn
+      obtain ⟨hred, hna⟩ := hn
+      have hmkeq : mK nba (singleRun nba w n) (w n) (singleDec Q) = r := by
+        unfold mK
+        rw [dite_eq_left (show (mEvents nba (singleRun nba w n) (w n)
+            (singleDec Q)).Nonempty from ⟨r, Or.inr hred⟩)]
+        exact le_antisymm (Nat.sInf_le (Or.inr hred))
+          (le_csInf ⟨r, Or.inr hred⟩ (fun b hb => hna b hb))
+      have hnotg : mK nba (singleRun nba w n) (w n) (singleDec Q)
+          ∉ mGreen nba (singleRun nba w n) (w n) (singleDec Q) := by
+        obtain ⟨p, c, hrun, -, -, -, -⟩ := mRun_single_corr nba w hne htotal n
+        have hredc : r ∈ mRed nba (MacroState.single p c) (w n) (singleDec Q) := by
+          change r ∈ mRed nba (mRun nba (identityMergeStrategy Q)
+            (fun s => Classical.propDecidable s.Nonempty)
+            (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+            (fun s => Classical.propDecidable s.Nonempty) at hred
+          rw [hrun] at hred
+          exact hred
+        rw [hmkeq]
+        rw [show singleRun nba w n = MacroState.single p c from hrun]
+        exact single_not_mem_mGreen_of_mem_mRed nba c (w n) (dec := singleDec Q) hredc
+      rw [mPrio_eq_of_not_green nba (singleRun nba w n) (w n) (singleDec Q) hnotg, hmkeq]
+    exact hno (2 * max 1 r - 1) (by omega) hodd
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
