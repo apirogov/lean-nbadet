@@ -1155,6 +1155,86 @@ lemma single_red_fin_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
       rw [mPrio_eq_of_not_green nba (singleRun nba w n) (w n) (singleDec Q) hnotg, hmkeq]
     exact hno (2 * max 1 r - 1) (by omega) hodd
 
+/-- **Single-setup `TailComplete` analysis** (obligation #3 for `σ = single`):
+    if the modular single DPA accepts `w`, then the completeness tail condition
+    holds with tuple `0`, start `0`, and the extracted rank `r`. -/
+theorem tailComplete_single_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hacc : ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q))
+      (singleDec Q) (identityMergeStrategy Q)) w) :
+    ∃ j r : ℕ, TailComplete nba (ModularSetup.single (Q := Q))
+      (singleDec Q) (identityMergeStrategy Q) w
+      (0 : Fin (ModularSetup.single (Q := Q)).m) j r := by
+  classical
+  obtain ⟨r, hgreen_io, hno⟩ := single_green_frequently_of_accepts nba w hacc
+  have hred_fin := single_red_fin_of_accepts nba w hne htotal hno
+  have hr_lt : r < 2 * Fintype.card Q + 1 := by
+    obtain ⟨n, hn⟩ := hgreen_io.exists
+    have hn1' : mK nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty) = r := hn.1
+    have hle := single_mK_le_card nba w hne htotal n
+    rw [hn1'] at hle
+    omega
+  have hgreen0_io : ∃ᶠ n in atTop,
+      r ∈ (mPruneOf nba (singleRun nba w n) (w n) (singleDec Q) 0).green := by
+    refine hgreen_io.mono ?_
+    intro n hn
+    have hmem := hn.2
+    rw [mGreen] at hmem
+    rw [Set.mem_iUnion] at hmem
+    obtain ⟨i, hi⟩ := hmem
+    have hi0 : i = 0 := by
+      apply Fin.ext
+      have hm : (ModularSetup.single (Q := Q)).m = 1 := rfl
+      omega
+    rw [hi0] at hi
+    rw [hn.1] at hi
+    exact hi
+  have hprio_io : ∃ᶠ n in atTop,
+      mPrio nba (singleRun nba w n) (w n) (singleDec Q) = 2 * r := by
+    refine hgreen_io.mono ?_
+    intro n hn
+    rw [mPrio_eq_of_green nba (singleRun nba w n) (w n) (singleDec Q) hn.2, hn.1]
+  have hQs : ∀ n, ((singleRun nba w n).Qs).Nonempty := by
+    intro n
+    obtain ⟨p, c, hrun, -, -, -, -⟩ := mRun_single_corr nba w hne htotal n
+    rw [show singleRun nba w n = MacroState.single p c from hrun]
+    obtain ⟨j⟩ : Nonempty (Fin c.arity) := Fin.pos_iff_nonempty.mp c.arity_pos
+    obtain ⟨q, hq⟩ := c.nonempty j
+    refine ⟨q, ?_⟩
+    rw [MacroState.mem_Qs]
+    exact Or.inr ⟨0, (MComponent.mem_Qt (MComponent.ofComponent c)).mpr ⟨j, hq⟩⟩
+  have hred_finE : ∀ᶠ n in atTop, r ∉ mRed nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) := hred_fin
+  have hgreen0_ioE : ∃ᶠ n in atTop, r ∈ (mPruneOf nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) 0).green := hgreen0_io
+  have hprio_ioE : ∃ᶠ n in atTop, mPrio nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) = 2 * r := hprio_io
+  have hnoE : ∀ p < 2 * r, ¬ ∃ᶠ n in atTop, mPrio nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) = p := hno
+  have hQsE : ∀ n, ((mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n).Qs).Nonempty := hQs
+  have hred0 : ∀ᶠ n in atTop, r ∉ (mPruneOf nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) 0).red := by
+    refine hred_finE.mono ?_
+    intro n hn hmem
+    exact hn (Set.mem_iUnion.mpr ⟨0, hmem⟩)
+  exact ⟨0, r, hr_lt, fun n _ => hQsE n, hred0, hgreen0_ioE, hprio_ioE, hnoE⟩
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
