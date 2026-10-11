@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
-public import LeanNbadet.Determinize.Correctness.Completeness.E0
+public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
 # The tail interface (M5 Layer 2, opt:252–273)
@@ -1234,6 +1234,190 @@ theorem tailComplete_single_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
     intro n hn hmem
     exact hn (Set.mem_iUnion.mpr ⟨0, hmem⟩)
   exact ⟨0, r, hr_lt, fun n _ => hQsE n, hred0, hgreen0_ioE, hprio_ioE, hnoE⟩
+
+/-- **Single-setup completeness transfer** (obligation #4 for `σ = single`):
+    `TailComplete` for the modular single run yields an accepting run of the
+    NBA, by reconstructing the base `Regimeσ` for the identity strategy and
+    applying the σ-general accepting-run construction
+    (`Completeness.exists_accepting_runσ`). -/
+theorem tailComplete_transfer_single (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {j r : ℕ} (hT : TailComplete nba (ModularSetup.single (Q := Q)) (singleDec Q)
+      (identityMergeStrategy Q) w (0 : Fin (ModularSetup.single (Q := Q)).m) j r) :
+    ωAcceptor.Accepts nba w := by
+  classical
+  have hredT := hT.2.2.1
+  have hgreenT := hT.2.2.2.1
+  have hnoT := hT.2.2.2.2.2
+  have hgreenBase : ∃ᶠ n in atTop,
+      r ∈ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green := by
+    refine hgreenT.mono ?_
+    intro n hn
+    obtain ⟨p, c, hrun, hpool', har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+    have hpoolB : p = (singleBase nba w hne htotal n).poolSize := hpool'
+    subst hpoolB
+    have hc : c = (singleBase nba w hne htotal n).comp := component_eq_of_data har hsets hrank
+    change r ∈ (mPruneOf nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) 0).green at hn
+    rw [hrun] at hn
+    have hg := (single_mPruneOf_slice_green nba c (w n)
+      (dec := fun s => Classical.propDecidable s.Nonempty)).2
+    rw [hg] at hn
+    change r ∈ (prune (step nba (singleBase nba w hne htotal n).comp (w n))).green
+    rw [← hc]
+    exact hn
+  have hredBase : ∀ᶠ n in atTop,
+      r ∉ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red := by
+    refine hredT.mono ?_
+    intro n hn hmem
+    obtain ⟨p, c, hrun, hpool', har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+    have hpoolB : p = (singleBase nba w hne htotal n).poolSize := hpool'
+    subst hpoolB
+    have hc : c = (singleBase nba w hne htotal n).comp := component_eq_of_data har hsets hrank
+    change r ∉ (mPruneOf nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty) 0).red at hn
+    rw [hrun] at hn
+    have hr' := (single_mPruneOf_red nba c (w n)
+      (dec := fun s => Classical.propDecidable s.Nonempty))
+    rw [hr'] at hn
+    change r ∈ (prune (step nba (singleBase nba w hne htotal n).comp (w n))).red at hmem
+    rw [← hc] at hmem
+    exact hn (by rw [Set.mem_union]; exact Or.inl hmem)
+  have hno_small_io : ∀ s < r, ¬ ∃ᶠ n in atTop,
+      s ∈ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+        ∪ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red := by
+    intro s hsr hf
+    have hfM : ∃ᶠ n in atTop, s ∈ mEvents nba (mRun nba (identityMergeStrategy Q)
+        (singleDec Q) (mInit nba (ModularSetup.single (Q := Q))) w n) (w n) (singleDec Q) := by
+      refine hf.mono ?_
+      intro n hn
+      obtain ⟨p, c, hrun, hpool', har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+      have hpoolB : p = (singleBase nba w hne htotal n).poolSize := hpool'
+      subst hpoolB
+      have hc : c = (singleBase nba w hne htotal n).comp := component_eq_of_data har hsets hrank
+      change s ∈ (prune (step nba (singleBase nba w hne htotal n).comp (w n))).green
+        ∪ (prune (step nba (singleBase nba w hne htotal n).comp (w n))).red at hn
+      rw [← hc] at hn
+      change s ∈ mEvents nba (mRun nba (identityMergeStrategy Q)
+        (fun s => Classical.propDecidable s.Nonempty)
+        (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (fun s => Classical.propDecidable s.Nonempty)
+      rw [hrun, mEvents,
+        single_mGreen nba c (w n) (dec := fun s => Classical.propDecidable s.Nonempty),
+        single_mRed nba c (w n) (dec := fun s => Classical.propDecidable s.Nonempty)]
+      rw [Set.mem_union] at hn ⊢
+      rcases hn with hg | hr
+      · exact Or.inl hg
+      · exact Or.inr (Or.inl hr)
+    have hshort : ∃ᶠ n in atTop, mPrio nba (mRun nba (identityMergeStrategy Q)
+        (singleDec Q) (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+        (singleDec Q) < 2 * r := by
+      refine hfM.mono ?_
+      intro n hn
+      have hle := mPrio_le_two_mul_add_one_of_mem_events nba
+        (mRun nba (identityMergeStrategy Q) (singleDec Q)
+          (mInit nba (ModularSetup.single (Q := Q))) w n) (w n) (singleDec Q) hn
+      omega
+    have hge := Completeness.eventually_ge_of_no_iio (fun n => mPrio nba
+        (mRun nba (identityMergeStrategy Q) (singleDec Q)
+          (mInit nba (ModularSetup.single (Q := Q))) w n) (w n) (singleDec Q)) (2 * r) hnoT
+    obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
+    omega
+  have hno_active : ∀ᶠ n in atTop, ∀ s,
+      s ∈ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+        ∪ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red → r ≤ s := by
+    have key : ∀ m, (∀ s < m, ¬ ∃ᶠ n in atTop,
+          s ∈ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+            ∪ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red) →
+        ∀ᶠ n in atTop, ∀ s < m,
+          s ∉ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+            ∪ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        exact Filter.Eventually.of_forall (fun n s hs => absurd hs (Nat.not_lt_zero s))
+      | succ m ih =>
+        intro hm
+        have h1 := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs))
+        have h2 : ∀ᶠ n in atTop, m ∉
+            (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+              ∪ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).red :=
+          Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+        exact (h1.and h2).mono (fun n hn s hs =>
+          match Nat.lt_succ_iff_lt_or_eq.mp hs with
+          | Or.inl hlt => hn.1 s hlt
+          | Or.inr heq => heq ▸ hn.2)
+    exact (key r hno_small_io).mono (fun n hn s hs => le_of_not_gt (fun hlt => hn s hlt hs))
+  obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.mp hno_active
+  obtain ⟨N₄, hN₄⟩ := Filter.eventually_atTop.mp hredBase
+  have hfreq : ∃ᶠ n in atTop,
+      r ∈ (Completeness.pipePruneσ nba (identityMergeStrategy Q) hne htotal w n).green
+        ∧ max (max N₂ N₄) 1 ≤ n :=
+    hgreenBase.and_eventually
+      (Filter.eventually_atTop.mpr ⟨max (max N₂ N₄) 1, fun n hn => hn⟩)
+  obtain ⟨i₀, hgreen0, hi₀_ge⟩ := hfreq.exists
+  have hi₀ : 1 ≤ i₀ := le_trans (Nat.le_max_right (max N₂ N₄) 1) hi₀_ge
+  have hi₀N₂ : N₂ ≤ i₀ :=
+    le_trans (le_trans (Nat.le_max_left N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
+  have hi₀N₄ : N₄ ≤ i₀ :=
+    le_trans (le_trans (Nat.le_max_right N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
+  have hk_pool : r < (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w
+      i₀).poolSize :=
+    Completeness.green_lt_poolSize nba
+      (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w i₀).comp (w i₀) hgreen0
+  have hpar : (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w i₀).comp.arity
+      = (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w i₀).poolSize :=
+    Soundness.macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+      (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) i₀ hi₀
+  have hk_card : r < Fintype.card Q := by
+    have hle := Component.arity_le_card
+      (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w i₀).comp
+    omega
+  have hlt0 : r < (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w
+      i₀).comp.arity := by
+    omega
+  have hlt : ∀ i ≥ i₀, r < (Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w
+      i).comp.arity := by
+    intro i hi
+    obtain ⟨d, rfl⟩ : ∃ d, i = i₀ + d := ⟨i - i₀, by omega⟩
+    induction d with
+    | zero => simpa using hlt0
+    | succ d ih =>
+      have hno : ∀ s, s < r →
+          s ∉ (prune (step nba
+            ((Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w (i₀ + d)).comp)
+            (w (i₀ + d)))).green
+            ∪ (prune (step nba
+            ((Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w (i₀ + d)).comp)
+            (w (i₀ + d)))).red := by
+        intro s hs hmem
+        have := hN₂ (i₀ + d) (by omega) s (by simpa only [Completeness.pipePruneσ] using hmem)
+        omega
+      have hk_nred : r ∉ (prune (step nba
+          ((Completeness.pipeSeqσ nba (identityMergeStrategy Q) hne htotal w (i₀ + d)).comp)
+          (w (i₀ + d)))).red :=
+        hN₄ (i₀ + d) (by omega)
+      have hstep := Completeness.arity_succ_gt_ofσ nba (identityMergeStrategy Q) hne htotal w
+        (k := r) (i := i₀ + d) (by omega)
+        (by simpa only [Completeness.pipePruneσ] using hno)
+        (by simpa only [Completeness.pipePruneσ] using hk_nred) (ih (by omega))
+      simpa only [Nat.add_succ] using hstep
+  exact Completeness.exists_accepting_runσ nba (identityMergeStrategy Q) hne htotal w
+    { hi₀ := hi₀
+    , hlt := hlt
+    , hk_card := hk_card
+    , hno_small := fun i hi s hs hmem => by
+        have := hN₂ i (by omega) s (by simpa only [Completeness.pipePruneσ] using hmem)
+        omega
+    , hk_nred := fun i hi => hN₄ i (by omega)
+    , hgreen := by
+        simpa only [Completeness.pipePruneσ] using hgreenBase }
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
