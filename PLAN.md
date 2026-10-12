@@ -914,6 +914,19 @@ in tuple `i` only finitely often, then `TailComplete … i 0`.  Together with
 is now fully reduced to supplying the `r = 0` red-finite fact for the
 green-witness tuple — i.e. exactly the settled-tuple argument above.
 
+#### Brick 1 result 5: obligation #3 fully packaged (DONE, conditional)
+
+`tailComplete_of_accepts_of_settled` (`Modular/Correctness.lean`): from DPA
+acceptance and the single hypothesis
+
+`hzero_red : ∀ i, (0 ∈ green_i i.o.) → (0 ∉ red_i eventually)`
+
+derive `∃ i j r, TailComplete`.  The `r > 0` case is unconditional; the green
+part of the `r = 0` case is derived from acceptance
+(`exists_green_frequently_of_accepts` + `exists_tuple_green_frequently`), so
+the **sole remaining gap of obligation #3 is exactly `hzero_red`**.  This is
+the settled-tuple fact (see the open point above).
+
 
 
 
