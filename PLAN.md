@@ -897,7 +897,6 @@ Remaining: discharge the hypothesis from the run (`harS` from `Qt`-tracking,
 **Open conceptual point (must resolve before finishing #3).**  The remaining
 `hΔ` (`reducedSucc(0) ∩ prt i ≠ ∅`) is *not* a state invariant: successors of
 `prt i`-states can leave `prt i` unless the run is settled (SCC ⊆ `prt i`).
-`tracked_subset` gives `sets 0 ⊆ prt i`, but the successors are the issue.
 Moreover, obligation #3 (`Accepts mDPA → TailComplete`) has **no accepting run
 in hand**, so the settled condition cannot be obtained from
 `mRun_final_tuple`/`SCCPreserving` a priori — it would have to come from the
@@ -905,6 +904,15 @@ green witness itself.  This confirms the earlier plan note that the `r = 0`
 red conjunct of `TailComplete` is not derivable from DPA acceptance alone, and
 that a witness reformulation (min-i.o. rank only when it is a *carried* rank
 that stabilizes) or a different completeness-transfer argument is required.
+
+#### Brick 1 result 4: the `r = 0` packaging (DONE)
+
+`tailComplete_of_green_zero_of_settled` (`Modular/Correctness.lean`): if rank
+`0` is green in tuple `i` infinitely often (with `mK = 0`) and rank `0` is red
+in tuple `i` only finitely often, then `TailComplete … i 0`.  Together with
+`tailComplete_of_green_pos` (the `r > 0` case, already proven), obligation #3
+is now fully reduced to supplying the `r = 0` red-finite fact for the
+green-witness tuple — i.e. exactly the settled-tuple argument above.
 
 
 

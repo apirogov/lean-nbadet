@@ -1753,6 +1753,43 @@ theorem tailComplete_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
   have hQs := mRun_Qs_nonempty nba σ σs dec w hne htotal
   exact ⟨i, 0, hr_lt, fun n _ => hQs n, hred, hi, hprio, hno⟩
 
+/-- **General obligation #3, green-witness case `r = 0`**: if rank `0` is green
+    in tuple `i` infinitely often (with `mK = 0`) and rank `0` is red in tuple
+    `i` only finitely often, then `TailComplete` holds for `i`, `r = 0`.  The
+    red-finite hypothesis is the part not derivable from DPA acceptance alone
+    (see the PLAN note); it is supplied by the settled-tuple argument. -/
+theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
+    (hgreen_i : ∃ᶠ n in atTop,
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
+      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
+    (hred : ∀ᶠ n in atTop,
+      0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+    ∃ j : ℕ, TailComplete nba σ dec σs w i j 0 := by
+  classical
+  have hr_lt : 0 < rankBound Q σ := by
+    obtain ⟨n, hn⟩ := hgreen_i.exists
+    have hle := mK_run_le nba σ σs dec w n
+    rw [hn.1] at hle
+    have hb : rankBound Q σ
+        = 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1 := rfl
+    omega
+  have hQs := mRun_Qs_nonempty nba σ σs dec w hne htotal
+  have hgreen' : ∃ᶠ n in atTop,
+      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
+    hgreen_i.mono (fun _ hn => hn.2)
+  have hprio : ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * 0 := by
+    refine hgreen_i.mono ?_
+    rintro n ⟨hmk, hg⟩
+    have hmg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+      rw [hmk]; exact Set.mem_iUnion.mpr ⟨i, hg⟩
+    rw [mPrio_eq_of_green nba _ (w n) dec hmg, hmk]
+  exact ⟨0, hr_lt, fun n _ => hQs n, hred, hgreen', hprio, fun p hp => by omega⟩
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
