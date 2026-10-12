@@ -1803,6 +1803,26 @@ def SettledAt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (mRun nba σs dec (mInit nba σ) w n).poolSize
       + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0
 
+/-- **`SettledAt` for a closed tuple:** if every successor of a `prt i`-state
+    stays in `prt i` (a sink tuple, e.g. a sink SCC in `sccSetup`), and tuple
+    `i` is non-empty with a positive pool at every step, then `i` is settled at
+    every step. -/
+lemma settledAt_of_closed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : ∀ n, 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hne : ∀ n, (((mRun nba σs dec (mInit nba σ) w n).comps i).sets
+      ⟨0, har n⟩).Nonempty)
+    (hpool : ∀ n, (mRun nba σs dec (mInit nba σ) w n).poolSize
+      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0) :
+    ∀ n, SettledAt nba σ σs dec w i n :=
+  fun n => ⟨har n,
+    reducedSucc_zero_inter_prt_nonempty nba σ (mRun nba σs dec (mInit nba σ) w n)
+      i (w n) hclosed (har n) (hne n) htotal,
+    hpool n⟩
+
 /-- **`hzero_red` from eventual settledness:** if tuple `i` is settled at all
     but finitely many steps, then rank `0` is red in tuple `i` only finitely
     often. -/
@@ -1816,6 +1836,24 @@ lemma hzero_red_of_eventually_settled (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rintro n ⟨harS, hΔ, hpool⟩
   exact mPruneOf_zero_not_red_of_settled nba σ
     (mRun nba σs dec (mInit nba σ) w n) (w n) i harS hΔ hpool
+
+/-- **`hzero_red` for a closed tuple:** under the closed-tuple and state
+    invariants, rank `0` is red in tuple `i` only finitely often. -/
+lemma hzero_red_of_closed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : ∀ n, 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hne : ∀ n, (((mRun nba σs dec (mInit nba σ) w n).comps i).sets
+      ⟨0, har n⟩).Nonempty)
+    (hpool : ∀ n, (mRun nba σs dec (mInit nba σ) w n).poolSize
+      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0) :
+    ∀ᶠ n in atTop,
+      0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red :=
+  hzero_red_of_eventually_settled nba σ σs dec w i
+    (Filter.Eventually.of_forall
+      (settledAt_of_closed nba σ σs dec w i hclosed htotal har hne hpool))
 
 /-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
     DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —

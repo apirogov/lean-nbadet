@@ -585,6 +585,30 @@ lemma comp_unique {q : Q} {i j : Fin σ.m}
   by_contra hne
   exact (Set.disjoint_left.mp (s.sets_disjoint i j hne) hi) hj
 
+/-- **`hΔ` for a closed responsibility:** if every successor of a `prt i`-state
+    stays in `prt i` and the leftmost set of tuple `i` is non-empty, then some
+    reduced successor of the leftmost set stays in `prt i`.  This is the
+    settled-tuple condition `hΔ` discharged for a *closed* tuple (e.g. a sink
+    SCC in `sccSetup`). -/
+lemma reducedSucc_zero_inter_prt_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (i : Fin σ.m) (x : Symbol)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
+    (har : 0 < (s.comps i).arity)
+    (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    (((s.comps i).reducedSucc nba ⟨0, har⟩ x) ∩ σ.prt i).Nonempty := by
+  obtain ⟨q, hq⟩ := hne
+  obtain ⟨q', hq'⟩ := htotal q x
+  refine ⟨q', ?_, ?_⟩
+  · refine ⟨?_, ?_⟩
+    · rw [LTS.mem_setImage]; exact ⟨q, hq, hq'⟩
+    · rw [MComponent.leftUnion_zero (s.comps i) har]
+      intro hmem
+      rw [LTS.mem_setImage] at hmem
+      obtain ⟨r, hr, -⟩ := hmem
+      exact hr
+  · exact hclosed q (s.tracked_subset i (Set.mem_iUnion.mpr ⟨⟨0, har⟩, hq⟩)) x q' hq'
+
 /-- The basic-case macro-state: one component, empty buffer, everything
     assigned to tuple `0`. -/
 def single (poolSize : ℕ) (c : Component Q poolSize) :
