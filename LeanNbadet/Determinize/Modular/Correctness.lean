@@ -249,6 +249,56 @@ end MacroState
 
 open MacroState
 
+/-- **The modular transition preserves `Qs`-nonemptiness**: any state of `s.Qs`
+    has a successor (totality) which is tracked in the successor's tuples or
+    buffer (`mTransition_tracks`). -/
+lemma mTransition_Qs_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (h : s.Qs.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    (mTransition nba s x dec σs).Qs.Nonempty := by
+  obtain ⟨q, hq⟩ := h
+  obtain ⟨q', htr⟩ := htotal q x
+  have ht := mTransition_tracks nba s x dec σs hq htr
+  by_cases hU : q' ∈ Relocate.U σ
+  · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hU
+    exact ⟨q', Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨j, ht.1 j hj⟩)⟩
+  · exact ⟨q', Set.mem_union_left _ (ht.2 hU)⟩
+
+/-- **The modular run's `Qs` is always nonempty** (from the nonempty start set
+    by the transition invariant). -/
+theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∀ n, ((mRun nba σs dec (mInit nba σ) w n).Qs).Nonempty := by
+  intro n
+  induction n with
+  | zero =>
+    have hinit : (mInit nba σ).Qs = nba.start := by
+      ext q
+      rw [MacroState.mem_Qs]
+      constructor
+      · rintro (hb | ⟨i, hi⟩)
+        · exact hb.1
+        · obtain ⟨k, hk⟩ := (MComponent.mem_Qt (c := (mInit nba σ).comps i)).mp hi
+          simp only [MacroState.mInit] at hk
+          exact hk.1
+      · intro hq
+        by_cases hU : q ∈ Relocate.U σ
+        · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hU
+          exact Or.inr ⟨i, (MComponent.mem_Qt (c := (mInit nba σ).comps i)).mpr
+            ⟨⟨0, by simp only [MacroState.mInit]; omega⟩, by
+              simp only [MacroState.mInit]
+              exact ⟨hq, hi⟩⟩⟩
+        · exact Or.inl ⟨hq, hU⟩
+    change (mInit nba σ).Qs.Nonempty
+    rw [hinit]
+    exact hne
+  | succ n ih =>
+    rw [MacroState.mRun_succ]
+    exact mTransition_Qs_nonempty nba _ (w n) dec σs ih htotal
+
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
     sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
