@@ -354,7 +354,7 @@ lemma ranksAtEmpty_exists_empty (ps : PreSlice Q)
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
     sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
-  2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1)
+  2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1
 
 /-- **Soundness tail condition, base-engine form**: the accepting run stays in
     tuple `i` from `N` on, and there is an extracted rank `k` (below the
@@ -1221,7 +1221,7 @@ theorem tailSound_single (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
   obtain ⟨k, hk_lt, hdom, hhits, hnr⟩ := single_k_conjunct nba w hne htotal haccept
   have hk_ltB : k < rankBound Q (ModularSetup.single (Q := Q)) := by
     have hb : rankBound Q (ModularSetup.single (Q := Q))
-        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) := rfl
+        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) + 1 := rfl
     omega
   have hgen : ∀ᶠ n in atTop,
       mK nba (singleRun nba w n) (w n) (singleDec Q) = k →
@@ -1360,7 +1360,7 @@ theorem tailComplete_single_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hle := single_mK_le_card nba w hne htotal n
     rw [hn1'] at hle
     have hb : rankBound Q (ModularSetup.single (Q := Q))
-        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) := rfl
+        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) + 1 := rfl
     omega
   have hgreen0_io : ∃ᶠ n in atTop,
       r ∈ (mPruneOf nba (singleRun nba w n) (w n) (singleDec Q) 0).green := by
@@ -1683,6 +1683,44 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
           (mRun nba σs dec (mInit nba σ) w n) (w n) dec (Ne.symm hji) hred hj
     rw [mPrio_eq_of_not_green nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec hnotg, hmkeq]
   exact hno (2 * max 1 r - 1) (by omega) hodd
+
+/-- **General obligation #3, green-witness case `0 < r`**: if the even min-i.o.
+    rank `r` is green infinitely often and no smaller priority occurs i.o.,
+    then `TailComplete` holds for a tuple `i` (chosen by finite pigeonhole) and
+    `r`.  The `r = 0` case is handled separately (rank-0 non-increasingness). -/
+theorem tailComplete_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {r : ℕ} (hrpos : 0 < r)
+    (hgreen_io : ∃ᶠ n in atTop,
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+      r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hno : ∀ p < 2 * r, ¬ ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
+    ∃ i : Fin σ.m, ∃ j : ℕ, TailComplete nba σ dec σs w i j r := by
+  classical
+  have hfreq : ∃ᶠ n in atTop, ∃ i : Fin σ.m,
+      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+    refine hgreen_io.mono ?_
+    rintro n ⟨-, hg⟩
+    rw [mGreen, Set.mem_iUnion] at hg
+    exact hg
+  obtain ⟨i, hi⟩ := Filter.frequently_exists.mp hfreq
+  have hr_lt : r < rankBound Q σ := by
+    obtain ⟨n, hn⟩ := hgreen_io.exists
+    have hle := mK_run_le nba σ σs dec w n
+    rw [hn.1] at hle
+    have hb : rankBound Q σ
+        = 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1 := rfl
+    omega
+  have hred := red_fin_of_no_smaller nba σ σs dec w (i := i) hrpos hno
+  have hprio : ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r := by
+    refine hgreen_io.mono ?_
+    rintro n ⟨hmeq, hg⟩
+    rw [mPrio_eq_of_green nba _ (w n) dec (hmeq ▸ hg), hmeq]
+  have hQs := mRun_Qs_nonempty nba σ σs dec w hne htotal
+  exact ⟨i, 0, hr_lt, fun n _ => hQs n, hred, hi, hprio, hno⟩
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
