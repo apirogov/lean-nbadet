@@ -694,3 +694,16 @@ membership lemmas for `ranksAtEmpty` (empty positions) and the slice
 Fixed-tuple selection for general #3 is EASY via finiteness:
 `Filter.frequently_exists` (`[Finite ι]`) turns `∃ᶠ n, ∃ i, r ∈ green_i n`
 into `∃ i, ∃ᶠ n, r ∈ green_i n` — no stabilization argument needed.
+
+#### CORRECTION: r = 0 is NOT impossible
+
+The earlier claim that rank `0` is never green is WRONG.  In `prune`,
+`green = img(α̃) ∩ ranksAtEmpty`, and a *nonempty* survivor can be assigned the
+consolidated rank `0` when a following empty entry has rank `0`
+(`newRank = minD (held.r :: trailing)`); then `0 ∈ slice` (nonempty survivor)
+and `0 ∈ ranksAtEmpty` (the empty rank-0 entry) → `0 ∈ green`.  So the green
+witness `r` can be `0`, and the `r = 0` case of general obligation #3 is real:
+it needs the rank-0 non-increasingness invariant (once rank 0's set is empty it
+stays empty; if `r = 0` is the green i.o. witness then rank 0's set is
+nonempty at every step, so `0 ∉ red`).  `ranksAtEmpty_exists_empty` is a valid
+building block regardless.
