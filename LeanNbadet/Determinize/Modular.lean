@@ -12,6 +12,7 @@ import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Correctness
 
@@ -31,6 +32,8 @@ framework.  Contents:
   bridge back to the basic pipeline (M3c).
 - `Modular/RankZero`: rank-`0` red elimination through `step`/`relocate`
   (`mPruneOf_zero_not_red_of_settled`), the `r = 0` core of obligation #3.
+- `Modular/Settled`: the `SettledAt` condition, `hzero_red_of_eventually_settled`
+  and its closed-tuple discharge.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
 -/
