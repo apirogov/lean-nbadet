@@ -720,3 +720,16 @@ minimum infinitely-occurring rank (the same machinery the base completeness
 uses via `exists_rank_witnessσ`/`regime_of_witnessσ`, ported to the modular
 run).  This is the genuine remaining core of general obligation #3 and of the
 general completeness transfer.
+
+#### CORRECTION 3: r = 0 red-finitely-often IS provable (consolidation)
+
+The base `zero_not_red` (Completeness/E0.lean:72) shows `0 ∉ red` always, and
+its proof does NOT use rank-0 monotonicity: if rank 0's entry is nonempty it
+survives with rank 0; if empty, a preceding nonempty entry absorbs rank 0 via
+`newRank = minD (held.r :: trailing)` (consolidation picks up 0), so rank 0 is
+always in the slice and never red.  Hence `0 ∉ red_i` for every tuple `i` (for
+tuples not containing rank 0, rank 0 is not in their pre-slice at all).  So the
+`r = 0` red conjunct of `TailComplete` is provable after all — the missing
+piece is a modular port of `zero_not_red` to `mPruneOf` (the relocated
+component's pre-slice, using the step/consolidation structure and totality),
+NOT a monotonicity invariant.  This supersedes CORRECTION 2.
