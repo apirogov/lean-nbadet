@@ -885,5 +885,25 @@ Remaining: discharge the hypotheses from the run (`harS` from `Qt`-tracking,
 `hΔsub`/`hΔne` from `SCCPreserving` + totality in the settled tuple,
 `hoff` from `stepPool > 0`), then close the `r = 0` case of obligation #3.
 
+#### Brick 1 result 3: unconditional hypothesis discharge helpers (partial)
+
+* `MComponent.leftUnion_zero`, `MComponent.reducedSucc_zero_nonempty`
+  (`Modular/State.lean`): `leftUnion 0 = ∅` and `reducedSucc 0` is non-empty
+  when `sets 0` is non-empty and the NBA is total — discharges `hΔne`
+  unconditionally.
+
+**Open conceptual point (must resolve before finishing #3).**  The remaining
+`hΔsub` (`reducedSucc(0) ⊆ prt i`) is *not* a state invariant: successors of
+`prt i`-states can leave `prt i` unless the run is settled (SCC ⊆ `prt i`).
+`tracked_subset` gives `sets 0 ⊆ prt i`, but the successors are the issue.
+Moreover, obligation #3 (`Accepts mDPA → TailComplete`) has **no accepting run
+in hand**, so the settled condition cannot be obtained from
+`mRun_final_tuple`/`SCCPreserving` a priori — it would have to come from the
+green witness itself.  This confirms the earlier plan note that the `r = 0`
+red conjunct of `TailComplete` is not derivable from DPA acceptance alone, and
+that a witness reformulation (min-i.o. rank only when it is a *carried* rank
+that stabilizes) or a different completeness-transfer argument is required.
+
+
 
 

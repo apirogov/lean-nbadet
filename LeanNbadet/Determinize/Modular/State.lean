@@ -204,6 +204,32 @@ lemma reducedSucc_disjoint (nba : NA.Buchi Q Symbol)
   · exact c.reducedSucc_disjoint_of_lt nba i j x hlt
   · exact Disjoint.symm (c.reducedSucc_disjoint_of_lt nba j i x hgt)
 
+/-- The left union of the leftmost position is empty (no positions to its left). -/
+lemma leftUnion_zero (c : MComponent Q poolSize) (h : 0 < c.arity) :
+    c.leftUnion ⟨0, h⟩ = ∅ := by
+  rw [MComponent.leftUnion]
+  ext q
+  simp only [Set.mem_iUnion, Set.mem_empty_iff_false, iff_false, not_exists]
+  intro j
+  omega
+
+/-- The reduced successors of the leftmost position are nonempty when the
+    leftmost set is nonempty and the NBA is total (`leftUnion 0 = ∅`, so
+    `reducedSucc 0 = setImage(sets 0, x)`). -/
+lemma reducedSucc_zero_nonempty (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (h : 0 < c.arity) (x : Symbol) (hne : (c.sets ⟨0, h⟩).Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    (c.reducedSucc nba ⟨0, h⟩ x).Nonempty := by
+  obtain ⟨q, hq⟩ := hne
+  obtain ⟨q', hq'⟩ := htotal q x
+  refine ⟨q', ?_, ?_⟩
+  · rw [LTS.mem_setImage]; exact ⟨q, hq, hq'⟩
+  · rw [leftUnion_zero c h]
+    intro hmem
+    rw [LTS.mem_setImage] at hmem
+    obtain ⟨r, hr, -⟩ := hmem
+    exact hr
+
 /-- The union of all reduced successors equals the full image of `Qt` (det:391):
 
     `∪_j Δ_t(S_j, x) = Δ(∪_k S_k, x) = setImage(Qt, x)`.
