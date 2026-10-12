@@ -851,15 +851,23 @@ stated for an arbitrary pre-slice (not the concrete `step` shape):
   leftmost parent, whose ranks are `poolSize+off` (fresh, `≠ 0`) and the
   parent's rank.
 
-This isolates the *only* remaining obligation for `r = 0`: supply the prefix
-hypothesis in the settled regime.  Concretely, in the modular `step` the rank-`0`
-entry is always a **right child** (left-child ranks are the fresh `poolSize+…`,
-strictly positive), at flat position `2·p₀+1`, preceded by the left child at
-`2·p₀`.  So the prefix is non-empty whenever the leftmost parent's reduced
-successors are non-empty — exactly the base `reducedSucc_zero_nonempty` fact —
-which holds in the settled tuple once `Wᵢ` no longer removes tuple-`i` states
-(the `SCCPreserving` regime).  Next brick: formalize "leftmost parent's
-`reducedSucc` non-empty ⇒ prefix non-empty" through `relocate` (the
-`S_circle = sets \ W` subtraction), then discharge `W`-inertness under
-`SCCPreserving`.
+* `MacroState.mComponent_step_zero_not_red` (`Modular/Transition.lean`): after a
+  modular step of one component, if the leftmost parent has a reduced successor
+  and the fresh left-child rank `pool + off` is positive, then rank `0` is not
+  red in the step output.  Proved by decomposing the step `toPreSlice` into its
+  first two entries (`stepSplit_zero`/`stepSplit_one`) and applying the two-head
+  lemma.
+* `Relocate.Scircle_eq_inter_prt` / `Scircle_subset` (`Modular/State.lean`):
+  `S_circle i j = sets j ∩ prt i` — the kept part of a set is exactly its
+  `prt i`-states (the W-inertness simplification).
+
+This isolates the *only* remaining obligation for `r = 0`: supply the two-head
+hypothesis for the **relocated** component (`mReloc`), i.e. show that the
+leftmost parent's `reducedSucc` is non-empty and contained in `prt i`.  Under
+`SCCPreserving` (settled tuple) the successors of tuple-`i` states stay in
+`prt i`, so `S_circle` keeps them.  Next brick: `relocatedComp` two-head bridge
+— `reducedSucc(0) ⊆ prt i` + `reducedSucc(0).Nonempty` ⇒ `0 ∉ red`, via
+`S_circle_eq_inter_prt` and the step-set identification; then discharge the
+subset/nonempty hypotheses from `SCCPreserving` and totality.
+
 

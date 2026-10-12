@@ -633,6 +633,29 @@ def Scircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (i : Fin σ.m) (j : Fin (comps i).arity) : Set Q :=
   (comps i).sets j \ Wi σ comps i
 
+/-- **`S_circle` as a responsibility intersection:** the kept part of a set is
+    exactly its states in `prt i` (states outside the responsibility are the
+    wrongly-placed ones removed by `Wᵢ`). -/
+lemma Scircle_eq_inter_prt (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m)
+    (j : Fin (comps i).arity) :
+    Scircle σ comps i j = (comps i).sets j ∩ σ.prt i := by
+  ext q
+  rw [Scircle, Wi_eq]
+  simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_compl_iff]
+  constructor
+  · rintro ⟨hq, hnot⟩
+    refine ⟨hq, ?_⟩
+    by_contra hprt
+    exact hnot ⟨Set.mem_iUnion.mpr ⟨j, hq⟩, hprt⟩
+  · rintro ⟨hq, hprt⟩
+    exact ⟨hq, fun h => h.2 hprt⟩
+
+/-- The kept part of a set is a subset of the original set. -/
+lemma Scircle_subset (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m)
+    (j : Fin (comps i).arity) :
+    Scircle σ comps i j ⊆ (comps i).sets j := by
+  rw [Scircle_eq_inter_prt]; exact Set.inter_subset_left
+
 /-- The fresh rightmost set of tuple `i` (opt:229–230): reached states of
     `prt(i)` that tuple `i` does not already track. -/
 def Snew (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
