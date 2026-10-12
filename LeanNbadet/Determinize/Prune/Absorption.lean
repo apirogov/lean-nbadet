@@ -128,6 +128,33 @@ lemma pruneWalk_absorb_of_later_empty (front back : PreSlice Q)
         { ac with ranksAtEmpty := f.r :: ac.ranksAtEmpty, imgAlphaHat := f.r :: ac.imgAlphaHat }
         hfront'
 
+/-- **Rank-`0` red elimination (prefix form):** if the pre-slice splits as
+    `front ++ e₀ :: back` with `e₀.r = 0` and a non-empty entry somewhere in
+    `front`, then rank `0` is not red.  The minimum rank is either the entry
+    `e₀` itself (surviving) or absorbed into a surviving entry to its left
+    (`pruneWalk_absorb_of_later_empty`).  This is the reusable core of the base
+    `zero_not_red`, stated for an arbitrary pre-slice rather than the concrete
+    `step` shape. -/
+lemma prune_zero_not_red_of_prefix (front back : PreSlice Q) (e0 : PreEntry Q)
+    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (he0 : e0.r = 0) (hfront : ∃ x ∈ front, x.s.Nonempty) :
+    0 ∉ (prune (front ++ e0 :: back)).red := by
+  intro hred
+  rw [prune_red, Set.mem_ofPred_eq] at hred
+  obtain ⟨-, hdec⟩ := List.mem_filter.mp hred
+  have hnot : 0 ∉ (prune (front ++ e0 :: back)).slice.map (·.r) :=
+    of_decide_eq_true hdec
+  have hsurv : ∃ x ∈ (prune (front ++ e0 :: back)).slice, x.r = 0 := by
+    by_cases hne : e0.s.Nonempty
+    · obtain ⟨e', he', -, hle⟩ :=
+        nonempty_entry_survives_prune_rank_le (front ++ e0 :: back) e0
+          (List.mem_append_right _ (List.mem_cons_self)) hne
+      exact ⟨e', he', by omega⟩
+    · obtain ⟨x, hx, hle⟩ :=
+        pruneWalk_absorb_of_later_empty front back none [] ⟨[], [], []⟩ e0 hne hfront
+      exact ⟨x, by rwa [prune_slice], by omega⟩
+  obtain ⟨x, hx, hxr⟩ := hsurv
+  exact hnot (List.mem_map.mpr ⟨x, hx, hxr⟩)
 
 end classical
 

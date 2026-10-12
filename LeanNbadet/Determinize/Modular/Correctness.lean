@@ -128,6 +128,22 @@ lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroStat
     r ∉ (mPruneOf nba s x dec i).green :=
   not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
 
+/-- **Modular rank-`0` red elimination (prefix form):** if the relocated
+    component of tuple `i` splits as `front ++ e₀ :: back` with `e₀.r = 0` and
+    a non-empty entry somewhere in `front`, then rank `0` is not red in tuple
+    `i`'s prune.  This is the modular wrapper around
+    `prune_zero_not_red_of_prefix`; the settled-tuple regime supplies the
+    prefix hypothesis (a non-empty left child precedes the rank-`0` right
+    child). -/
+lemma mPruneOf_zero_not_red_of_prefix (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (front back : PreSlice Q) (e0 : PreEntry Q)
+    (hps : ((mReloc nba s x).comps i).toPreSlice = front ++ e0 :: back)
+    (he0 : e0.r = 0) (hfront : ∃ y ∈ front, y.s.Nonempty) :
+    0 ∉ (mPruneOf nba s x dec i).red := by
+  rw [mPruneOf, MComponent.mPrune, hps]
+  exact prune_zero_not_red_of_prefix front back e0 he0 hfront
+
 /-- **Green/red disjointness for the single setup**: the fresh rank left in red
     by `relocate` is not a base green rank (green ranks are ranks of the base
     step, all below `ps + arity`). -/

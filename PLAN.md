@@ -830,3 +830,29 @@ general obligation #3 therefore genuinely requires the stabilization argument
 a witness reformulation that avoids `r = 0`.  Recommendation: strengthen the
 witness extraction to produce the min-i.o. rank only when it is a carried rank
 that stabilizes, following the base completeness structure.
+
+#### Brick 1 result: the reusable prefix lemma (DONE, machine-checked)
+
+The structural core of the `r = 0` case is now a standalone prune-level lemma,
+stated for an arbitrary pre-slice (not the concrete `step` shape):
+
+* `Prune.prune_zero_not_red_of_prefix` (`Prune/Absorption.lean`): if
+  `ps = front ++ e₀ :: back` with `e₀.r = 0` and some non-empty entry in
+  `front`, then `0 ∉ (prune ps).red`.  Proof: `e₀` survives directly if
+  non-empty, otherwise `pruneWalk_absorb_of_later_empty` dominates its rank
+  (`0`) by a surviving entry to the left.
+* `mPruneOf_zero_not_red_of_prefix` (`Modular/Correctness.lean`): the modular
+  wrapper for the relocated component of a tuple.
+
+This isolates the *only* remaining obligation for `r = 0`: supply the prefix
+hypothesis in the settled regime.  Concretely, in the modular `step` the rank-`0`
+entry is always a **right child** (left-child ranks are the fresh `poolSize+…`,
+strictly positive), at flat position `2·p₀+1`, preceded by the left child at
+`2·p₀`.  So the prefix is non-empty whenever the leftmost parent's reduced
+successors are non-empty — exactly the base `reducedSucc_zero_nonempty` fact —
+which holds in the settled tuple once `Wᵢ` no longer removes tuple-`i` states
+(the `SCCPreserving` regime).  Next brick: formalize "leftmost parent's
+`reducedSucc` non-empty ⇒ prefix non-empty" through `relocate` (the
+`S_circle = sets \ W` subtraction), then discharge `W`-inertness under
+`SCCPreserving`.
+
