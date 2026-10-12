@@ -843,6 +843,13 @@ stated for an arbitrary pre-slice (not the concrete `step` shape):
   (`0`) by a surviving entry to the left.
 * `mPruneOf_zero_not_red_of_prefix` (`Modular/Correctness.lean`): the modular
   wrapper for the relocated component of a tuple.
+* `Prune.prune_zero_not_red_of_two_head` + its modular wrapper
+  `mPruneOf_zero_not_red_of_two_head`: if the pre-slice begins
+  `e₀ :: e₁ :: rest`, rank `0` is not the head (`e₀.r ≠ 0`), and one of the
+  first two entries is non-empty, then `0 ∉ red`.  This is the exact shape the
+  modular `step` produces: positions `0`/`1` are the left/right children of the
+  leftmost parent, whose ranks are `poolSize+off` (fresh, `≠ 0`) and the
+  parent's rank.
 
 This isolates the *only* remaining obligation for `r = 0`: supply the prefix
 hypothesis in the settled regime.  Concretely, in the modular `step` the rank-`0`

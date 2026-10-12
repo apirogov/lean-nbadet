@@ -144,6 +144,21 @@ lemma mPruneOf_zero_not_red_of_prefix (nba : NA.Buchi Q Symbol) (s : MacroState 
   rw [mPruneOf, MComponent.mPrune, hps]
   exact prune_zero_not_red_of_prefix front back e0 he0 hfront
 
+/-- **Modular rank-`0` red elimination (two-head form):** if the relocated
+    component of tuple `i` begins `e₀ :: e₁ :: rest`, with `e₀.r ≠ 0` (the
+    rank-`0` entry is a right child, so not the head) and one of the first two
+    entries non-empty, then rank `0` is not red.  The two-head shape is what the
+    modular `step` produces (position `0`/`1` are the left/right children of the
+    leftmost parent), so this is the form the settled-regime argument targets. -/
+lemma mPruneOf_zero_not_red_of_two_head (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (e0 e1 : PreEntry Q) (rest : PreSlice Q)
+    (hps : ((mReloc nba s x).comps i).toPreSlice = e0 :: e1 :: rest)
+    (he0 : e0.r ≠ 0) (h : e0.s.Nonempty ∨ e1.s.Nonempty) :
+    0 ∉ (mPruneOf nba s x dec i).red := by
+  rw [mPruneOf, MComponent.mPrune, hps]
+  exact prune_zero_not_red_of_two_head e0 e1 rest he0 h
+
 /-- **Green/red disjointness for the single setup**: the fresh rank left in red
     by `relocate` is not a base green rank (green ranks are ranks of the base
     step, all below `ps + arity`). -/
