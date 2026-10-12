@@ -809,3 +809,11 @@ E0.lean:72):
   a small invariant to add: rank `0`'s set is the tracked start set and stays
   nonempty because every state has a successor (`htotal`) and the tracked set
   is closed under `mTransition`).
+
+Refinement of the brick-1 sketch: the consolidation only puts rank 0 in the
+slice if a nonempty entry PRECEDES the rank-0 entry in the relocated pre-slice
+(absorb), or if a nonempty entry follows it and the trailing list is not reset
+(but `pruneWalk` resets `tr` to `[]` when the first nonempty is held).  So if
+the rank-0 empty entry precedes all nonempty entries, `0 ∈ red`.  Hence the
+`r = 0` case genuinely requires the rank-0-set persistence/stabilization of the
+base (`regime_of_witnessσ` machinery), not just a consolidation lemma.
