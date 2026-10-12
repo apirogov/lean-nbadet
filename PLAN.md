@@ -19,8 +19,8 @@ build log may list style warnings until that work package lands.  Every theorem 
 demo — is checked by the kernel with only the three standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`); the project has **zero
 `native_decide`**.  The pre-commit hook blocks any `sorry` (baseline 0).
-All files are under the 2000-line cap (largest: `Soundness/KNeverRed` 1724,
-`Exec` 1795).
+All files are under the 2000-line cap (largest: `Modular/Correctness` 1999,
+`Modular/Transition` 1940, `Exec` 1821).
 
 **The thesis statement is proven, for all merge strategies.**  Soundness
 `nba_to_dpaσ` holds for an arbitrary `MergeStrategy`; completeness
