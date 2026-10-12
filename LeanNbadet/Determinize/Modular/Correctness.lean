@@ -299,6 +299,58 @@ theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     rw [MacroState.mRun_succ]
     exact mTransition_Qs_nonempty nba _ (w n) dec σs ih htotal
 
+/-- **Converse of `ranksAtEmpty_mem_of_empty`**: every rank recorded in
+    `ranksAtEmpty` is the rank of an empty entry of the pre-slice. -/
+lemma ranksAtEmpty_exists_empty (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty) :
+    ∃ e ∈ ps, e.r = r ∧ ¬ e.s.Nonempty := by
+  have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q),
+      r ∈ (pruneWalk l held tr ac).ranksAtEmpty →
+      r ∈ ac.ranksAtEmpty ∨ r ∈ tr ∨ ∃ e ∈ l, e.r = r ∧ ¬ e.s.Nonempty := by
+    intro l held tr ac
+    induction l generalizing held tr ac with
+    | nil =>
+      intro h
+      cases held with
+      | none => exact Or.inl (by simpa only [pruneWalk] using h)
+      | some e => exact Or.inl (by simpa only [pruneWalk] using h)
+    | cons hd tl ih =>
+      simp only [pruneWalk]
+      by_cases hhd : hd.s.Nonempty
+      · rw [ite_eq_left hhd]
+        cases held with
+        | none =>
+          intro h
+          rcases ih (some hd) [] _ h with a | b | c
+          · exact Or.inl a
+          · exact absurd b (by simp)
+          · obtain ⟨e, he, her, hne⟩ := c
+            exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
+        | some hh =>
+          intro h
+          rcases ih (some hd) [] _ h with a | b | c
+          · exact Or.inl a
+          · exact absurd b (by simp)
+          · obtain ⟨e, he, her, hne⟩ := c
+            exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
+      · rw [ite_eq_right hhd]
+        intro h
+        rcases ih held (hd.r :: tr) _ h with a | b | c
+        · rcases List.mem_cons.mp a with rfl | a'
+          · exact Or.inr (Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩)
+          · exact Or.inl a'
+        · rcases List.mem_cons.mp b with rfl | b'
+          · exact Or.inr (Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩)
+          · exact Or.inr (Or.inl b')
+        · obtain ⟨e, he, her, hne⟩ := c
+          exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
+  rcases key ps none [] _ hr with a | b | c
+  · exact absurd a (by simp)
+  · exact absurd b (by simp)
+  · exact c
+
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
     sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
