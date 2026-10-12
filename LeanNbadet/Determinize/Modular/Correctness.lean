@@ -1855,6 +1855,26 @@ lemma hzero_red_of_closed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finty
     (Filter.Eventually.of_forall
       (settledAt_of_closed nba σ σs dec w i hclosed htotal har hne hpool))
 
+/-- **Obligation #3, `r = 0` case for a closed tuple:** given green-`0`
+    infinitely often in a successor-closed tuple, `TailComplete` holds there
+    with `r = 0`. -/
+theorem tailComplete_of_closed_zero (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
+    (hgreen_i : ∃ᶠ n in atTop,
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
+      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
+    (har : ∀ n, 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hne' : ∀ n, (((mRun nba σs dec (mInit nba σ) w n).comps i).sets
+      ⟨0, har n⟩).Nonempty)
+    (hpool : ∀ n, (mRun nba σs dec (mInit nba σ) w n).poolSize
+      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0) :
+    ∃ j : ℕ, TailComplete nba σ dec σs w i j 0 :=
+  tailComplete_of_green_zero_of_settled nba σ σs dec w hne htotal i hgreen_i
+    (hzero_red_of_closed nba σ σs dec w i hclosed htotal har hne' hpool)
+
 /-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
     DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —
     *given* the `r = 0` red-finiteness hypothesis `hzero_red` (for any tuple in
