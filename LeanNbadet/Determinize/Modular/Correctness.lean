@@ -1790,6 +1790,56 @@ theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : Mo
     rw [mPrio_eq_of_green nba _ (w n) dec hmg, hmk]
   exact ⟨0, hr_lt, fun n _ => hQs n, hred, hgreen', hprio, fun p hp => by omega⟩
 
+/-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
+    DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —
+    *given* the `r = 0` red-finiteness hypothesis `hzero_red` (for any tuple in
+    which rank `0` is green i.o., rank `0` is red only finitely often; supplied
+    by the settled-tuple argument).  For `r > 0` the red-finiteness is proven
+    (`tailComplete_of_green_pos`), so only the `r = 0` fact is assumed. -/
+theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w)
+    (hzero_red : ∀ i : Fin σ.m,
+      (∃ᶠ n in atTop,
+        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+    ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r := by
+  classical
+  obtain ⟨r, hgreen_io, hno⟩ := exists_green_frequently_of_accepts nba σ σs dec w hacc
+  rcases Nat.eq_zero_or_pos r with hr | hrpos
+  · subst hr
+    have hgreen0 : ∃ᶠ n in atTop,
+        0 ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
+      hgreen_io.mono (fun _ hn => hn.1 ▸ hn.2)
+    obtain ⟨i, hgi⟩ := exists_tuple_green_frequently nba σ σs dec w hgreen0
+    have hri := hzero_red i hgi
+    have hgi' : ∃ᶠ n in atTop,
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
+        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+      refine hgi.mono ?_
+      intro n hg
+      refine ⟨?_, hg⟩
+      have hmem : 0 ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+        rw [mEvents, Set.mem_union]
+        exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+      unfold mK
+      rw [dite_eq_left (show (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n)
+        dec).Nonempty from ⟨0, hmem⟩)]
+      exact le_antisymm (Nat.sInf_le hmem) (Nat.zero_le _)
+    obtain ⟨j, hT⟩ :=
+      tailComplete_of_green_zero_of_settled nba σ σs dec w hne htotal i hgi' hri
+    exact ⟨i, j, 0, hT⟩
+  · have hgreen_io' : ∃ᶠ n in atTop,
+        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+        r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
+      hgreen_io.mono (fun _ hn => ⟨hn.1, hn.1 ▸ hn.2⟩)
+    obtain ⟨i, j, hT⟩ :=
+      tailComplete_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
+    exact ⟨i, j, r, hT⟩
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
