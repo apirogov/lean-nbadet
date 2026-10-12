@@ -231,9 +231,7 @@ theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       have htot' : (mInit nba σ).totalArity ≤ σ.m * (Fintype.card Q + 1) :=
         htot.trans (Nat.mul_le_mul_left _ hN)
       nlinarith
-    refine (mK_le nba (mInit nba σ) (w 0) dec).trans (max_le ?_ ?_)
-    · omega
-    · exact hstep.trans (by omega)
+    exact (mK_le nba (mInit nba σ) (w 0) dec).trans (by omega)
   · have hpool : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).poolSize
         ≤ Fintype.card Q := mTransition_poolSize_le_card nba _ (w k) dec σs
     have htot : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).totalArity
@@ -245,19 +243,21 @@ theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           ≤ σ.m * (Fintype.card Q + 1) := htot.trans (Nat.mul_le_mul_left _ (Nat.le_succ _))
       nlinarith
     rw [MacroState.mRun_succ]
-    refine (mK_le nba _ (w (k + 1)) dec).trans (max_le ?_ ?_)
-    · omega
-    · exact hstep.trans (by omega)
+    exact (mK_le nba _ (w (k + 1)) dec).trans (by omega)
 
 end MacroState
 
 open MacroState
 
+/-- A uniform bound on the modular dominating rank along a run: it exceeds the
+    sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
+noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
+  2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1)
+
 /-- **Soundness tail condition, base-engine form**: the accepting run stays in
     tuple `i` from `N` on, and there is an extracted rank `k` (below the
-    sentinel) with: the global dominating rank is eventually `≥ k`, equals `k`
-    infinitely often, and is never red when it equals `k` (the modular
-    `k_never_red` shape). -/
+    uniform bound) with: the global dominating rank is eventually `≥ k`, equals
+    `k` infinitely often, and whenever it equals `k` the rank `k` is green. -/
 def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ) : Prop :=
@@ -267,12 +267,12 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (∃ᶠ n in atTop, u n ∈ nba.accept) ∧
     (∀ n ≥ N, u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt))
   ∧ ∃ k : ℕ,
-      k < 2 * Fintype.card Q + 1 ∧
+      k < rankBound Q σ ∧
       (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
       (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
       (∀ᶠ n in atTop,
         mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-          k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+          k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
@@ -284,7 +284,7 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
 def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ) : Prop :=
-  r < 2 * Fintype.card Q + 1 ∧
+  r < rankBound Q σ ∧
   (∀ n ≥ j, ((mRun nba σs dec (mInit nba σ) w n).Qs).Nonempty) ∧
   (∀ᶠ n in atTop,
     r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) ∧
@@ -310,7 +310,7 @@ lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype
     `mK = k`: the event set is nonempty, so `mK` is its infimum. -/
 lemma mem_events_of_mK_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (hk : k < 2 * Fintype.card Q + 1) (h : mK nba s x dec = k) :
+    (hk : k < s.stepPool + σ.m + 1) (h : mK nba s x dec = k) :
     k ∈ mEvents nba s x dec := by
   by_contra hne
   unfold mK at h
@@ -483,21 +483,13 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
     (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}
     (h : TailSound nba σ dec σs w i N) :
     ωAcceptor.Accepts (mDPA nba σ dec σs) w := by
-  obtain ⟨⟨u, _hstart, _hrun, _hacc, _htrack⟩, k, hk_lt, hdom, hhits, hnr⟩ := h
+  obtain ⟨⟨u, _hstart, _hrun, _hacc, _htrack⟩, k, hk_lt, hdom, hhits, hgen⟩ := h
   refine ⟨2 * k, ⟨k, by omega⟩, ?_, ?_⟩
   · -- the even priority `2k` occurs infinitely often
     have hfreq2 : ∃ᶠ n in atTop,
         mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
-          ∧ k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
-      refine (hhits.and_eventually hnr).mono ?_
-      rintro n ⟨hmeq, hnrn⟩
-      refine ⟨hmeq, ?_⟩
-      have hev := mem_events_of_mK_eq (nba := nba)
-        (s := mRun nba σs dec (mInit nba σ) w n) (x := w n) dec hk_lt hmeq
-      rw [mEvents, Set.mem_union] at hev
-      rcases hev with hg | hr
-      · exact hg
-      · exact absurd hr (hnrn hmeq)
+          ∧ k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
+      (hhits.and_eventually hgen).mono (fun n hn => ⟨hn.1, hn.2 hn.1⟩)
     refine hfreq2.mono ?_
     rintro n ⟨hmeq, hg⟩
     rw [MacroState.mDPA_prioSeq,
@@ -506,8 +498,8 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
     intro p hp hp_freq
     have hevent : ∀ᶠ n in atTop,
         (mDPA nba σ dec σs).prioSeq w n ≠ p := by
-      refine (hdom.and hnr).mono ?_
-      rintro n ⟨hdomn, hnrn⟩ hpeq
+      refine (hdom.and hgen).mono ?_
+      rintro n ⟨hdomn, hgenn⟩ hpeq
       rw [MacroState.mDPA_prioSeq] at hpeq
       by_cases hkg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
           ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
@@ -515,11 +507,8 @@ theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
         omega
       · rw [MacroState.mPrio_eq_of_not_green nba _ (w n) dec hkg] at hpeq
         by_cases hmk : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
-        · have hev := mem_events_of_mK_eq (nba := nba)
-            (s := mRun nba σs dec (mInit nba σ) w n) (x := w n) dec hk_lt hmk
-          rw [mEvents, Set.mem_union] at hev
-          rw [hmk] at hkg
-          exact absurd (hev.resolve_left hkg) (hnrn hmk)
+        · rw [hmk] at hkg
+          exact absurd (hgenn hmk) hkg
         · have hmax : max 1 (mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
               = mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by omega
           rw [hmax] at hpeq
@@ -945,6 +934,27 @@ lemma single_mK_le_card (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Sy
     · omega
     · omega
 
+/-- **The single-setup event set is always nonempty**: the modular red signal
+    always contains the fresh rank `poolSize + arity` left by `relocate`. -/
+lemma single_mEvents_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (n : ℕ) :
+    (mEvents nba (singleRun nba w n) (w n) (singleDec Q)).Nonempty := by
+  classical
+  obtain ⟨p, c, hrun, -, -, -, -⟩ := mRun_single_corr nba w hne htotal n
+  have hm : mRed nba (singleRun nba w n) (w n) (singleDec Q)
+      = (prune (LeanNbadet.Determinize.step nba c (w n))).red ∪ {p + c.arity} := by
+    change mRed nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n)
+      (fun s => Classical.propDecidable s.Nonempty)
+      = (prune (LeanNbadet.Determinize.step nba c (w n))).red ∪ {p + c.arity}
+    rw [hrun]
+    exact single_mRed nba c (w n) (dec := fun s => Classical.propDecidable s.Nonempty)
+  refine ⟨p + c.arity, ?_⟩
+  rw [mEvents, hm]
+  exact Or.inr (Set.mem_union_right _ (Set.mem_singleton _))
+
 /-- **Single-setup k-conjunct of `TailSound`**: the extracted rank `k` (below the
     sentinel) dominates the modular global `mK` eventually, `mK = k`
     infinitely often, and whenever `mK = k` the rank `k` is not red.  Combines
@@ -1107,11 +1117,32 @@ theorem tailSound_single (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
       (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) w
       (0 : Fin (ModularSetup.single (Q := Q)).m) N := by
   obtain ⟨k, hk_lt, hdom, hhits, hnr⟩ := single_k_conjunct nba w hne htotal haccept
+  have hk_ltB : k < rankBound Q (ModularSetup.single (Q := Q)) := by
+    have hb : rankBound Q (ModularSetup.single (Q := Q))
+        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) := rfl
+    omega
+  have hgen : ∀ᶠ n in atTop,
+      mK nba (singleRun nba w n) (w n) (singleDec Q) = k →
+        k ∈ mGreen nba (singleRun nba w n) (w n) (singleDec Q) := by
+    refine hnr.mono ?_
+    intro n himp hmk
+    have hmk' : mK nba (singleRun nba w n) (w n) (singleDec Q) = k := hmk
+    have hn' : k ∉ mRed nba (singleRun nba w n) (w n) (singleDec Q) := himp hmk
+    have hev := single_mEvents_nonempty nba w hne htotal n
+    have hmem : k ∈ mEvents nba (singleRun nba w n) (w n) (singleDec Q) := by
+      rw [← hmk']
+      unfold mK
+      rw [dite_eq_left hev]
+      exact Nat.sInf_mem hev
+    rw [mEvents, Set.mem_union] at hmem
+    rcases hmem with hg | hr
+    · exact hg
+    · exact absurd hr hn'
   refine ⟨0, ?_, ?_⟩
   · exact ⟨Soundness.acceptingRun nba w haccept, Soundness.acceptingRun_start nba w haccept,
       Soundness.acceptingRun_trans nba w haccept, Soundness.acceptingRun_inf_accept nba w haccept,
       fun n _ => single_tracks nba w hne htotal haccept n⟩
-  · exact ⟨k, hk_lt, hdom, hhits, hnr⟩
+  · exact ⟨k, hk_ltB, hdom, hhits, hgen⟩
 
 /-- **Single-setup soundness** (obligation #2 for `σ = single`): every word
     accepted by the NBA is accepted by the modular DPA. -/
@@ -1218,7 +1249,7 @@ theorem tailComplete_single_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
   classical
   obtain ⟨r, hgreen_io, hno⟩ := single_green_frequently_of_accepts nba w hacc
   have hred_fin := single_red_fin_of_accepts nba w hne htotal hno
-  have hr_lt : r < 2 * Fintype.card Q + 1 := by
+  have hr_lt : r < rankBound Q (ModularSetup.single (Q := Q)) := by
     obtain ⟨n, hn⟩ := hgreen_io.exists
     have hn1' : mK nba (mRun nba (identityMergeStrategy Q)
         (fun s => Classical.propDecidable s.Nonempty)
@@ -1226,6 +1257,8 @@ theorem tailComplete_single_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
         (fun s => Classical.propDecidable s.Nonempty) = r := hn.1
     have hle := single_mK_le_card nba w hne htotal n
     rw [hn1'] at hle
+    have hb : rankBound Q (ModularSetup.single (Q := Q))
+        = 2 * Fintype.card Q + 1 + 3 * 2 * (Fintype.card Q + 1) := rfl
     omega
   have hgreen0_io : ∃ᶠ n in atTop,
       r ∈ (mPruneOf nba (singleRun nba w n) (w n) (singleDec Q) 0).green := by

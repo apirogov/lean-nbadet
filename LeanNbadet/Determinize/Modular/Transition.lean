@@ -449,7 +449,7 @@ noncomputable def mK (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact if h : (mEvents nba s x dec).Nonempty then sInf (mEvents nba s x dec)
-    else 2 * Fintype.card Q + 1
+    else s.stepPool + σ.m + 1
 
 /-- Per-tuple merged slices at the global dominating rank (opt:246–249); an
     empty tuple stays empty (opt:167–168). -/
@@ -882,18 +882,17 @@ lemma mEvents_lt (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     exact mReloc_rank_lt nba s x i r (List.mem_map.mpr ⟨e, he, her⟩)
 
 /-- The global dominating rank is bounded by the step pool plus `m` (or by the
-    `2|Q|+1` sentinel when there is no event). -/
+    `s.stepPool + σ.m + 1` sentinel when there is no event). -/
 lemma mK_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    mK nba s x dec ≤ max (2 * Fintype.card Q + 1) (s.stepPool + σ.m) := by
+    mK nba s x dec ≤ s.stepPool + σ.m + 1 := by
   unfold mK
   by_cases h : (mEvents nba s x dec).Nonempty
   · rw [dite_eq_left h]
     have hmem := Nat.sInf_mem h
     have hlt := mEvents_lt nba s x dec hmem
-    exact (Nat.sInf_le hmem).trans (le_trans (le_of_lt hlt) (le_max_right _ _))
+    exact le_trans (Nat.sInf_le hmem) (by omega)
   · rw [dite_eq_right h]
-    exact le_max_left _ _
 
 omit [Fintype Q] in
 /-- If every tuple's arity is at most `N`, the offset sum over `n` tuples is
