@@ -817,3 +817,16 @@ slice if a nonempty entry PRECEDES the rank-0 entry in the relocated pre-slice
 the rank-0 empty entry precedes all nonempty entries, `0 ∈ red`.  Hence the
 `r = 0` case genuinely requires the rank-0-set persistence/stabilization of the
 base (`regime_of_witnessσ` machinery), not just a consolidation lemma.
+
+#### Brick 1 correction (found while writing it): modular zero_not_red is FALSE unconditionally
+
+`pruneWalk` resets `trailing` when the first nonempty entry becomes `held`, so
+an empty rank-`0` entry that precedes all nonempty entries is genuinely red
+(`0 ∈ red`), and this is realizable in the modular relocated component when the
+step's rank-`0` kept set is emptied by the move-set `W`.  Hence
+`0 ∉ (mPruneOf … i).red` does NOT hold unconditionally.  The `r = 0` case of
+general obligation #3 therefore genuinely requires the stabilization argument
+(port of `regime_of_witnessσ`/`exists_accepting_runσ` to the modular run), or
+a witness reformulation that avoids `r = 0`.  Recommendation: strengthen the
+witness extraction to produce the min-i.o. rank only when it is a carried rank
+that stabilizes, following the base completeness structure.
