@@ -873,27 +873,27 @@ subset/nonempty hypotheses from `SCCPreserving` and totality.
 #### Brick 1 result 2: the relocated-component bridge (DONE)
 
 * `MacroState.mStep_relocatedComp_zero_not_red` (`Modular/Transition.lean`):
-  after `relocate`, if the step input's leftmost parent has a reduced successor
-  contained in `prt i` and non-empty, and the fresh rank `stepPool + offset i`
-  is positive, then rank `0` is not red in the relocated component.  Proved via
-  the set identifications `((mStep…).comps i).sets 0 = leftChild` and
-  `.sets 1 = rightChild` (using `stepSplit_zero`/`stepSplit_one`), then
-  `S_circle_eq_inter_prt` and `prune_zero_not_red_of_two_head`.
+  after `relocate`, if some reduced successor of the step input's leftmost
+  parent stays in `prt i` (`reducedSucc(0) ∩ prt i ≠ ∅`) and the fresh rank
+  `stepPool + offset i` is positive, then rank `0` is not red in the relocated
+  component.  Proved via the set identifications `((mStep…).comps i).sets 0 =
+  leftChild` and `.sets 1 = rightChild` (using
+  `stepSplit_zero`/`stepSplit_one`), then `S_circle_eq_inter_prt` and
+  `prune_zero_not_red_of_two_head`.
 * `MacroState.mPruneOf_zero_not_red_of_settled`: the `mPruneOf` form.
 
-Remaining: discharge the hypotheses from the run (`harS` from `Qt`-tracking,
-`hΔsub`/`hΔne` from `SCCPreserving` + totality in the settled tuple,
-`hoff` from `stepPool > 0`), then close the `r = 0` case of obligation #3.
+Remaining: discharge the hypothesis from the run (`harS` from `Qt`-tracking,
+`hΔ : reducedSucc(0) ∩ prt i ≠ ∅` from the settled tuple, `hoff` from
+`stepPool > 0`), then close the `r = 0` case of obligation #3.
 
 #### Brick 1 result 3: unconditional hypothesis discharge helpers (partial)
 
 * `MComponent.leftUnion_zero`, `MComponent.reducedSucc_zero_nonempty`
   (`Modular/State.lean`): `leftUnion 0 = ∅` and `reducedSucc 0` is non-empty
-  when `sets 0` is non-empty and the NBA is total — discharges `hΔne`
-  unconditionally.
+  when `sets 0` is non-empty and the NBA is total.
 
 **Open conceptual point (must resolve before finishing #3).**  The remaining
-`hΔsub` (`reducedSucc(0) ⊆ prt i`) is *not* a state invariant: successors of
+`hΔ` (`reducedSucc(0) ∩ prt i ≠ ∅`) is *not* a state invariant: successors of
 `prt i`-states can leave `prt i` unless the run is settled (SCC ⊆ `prt i`).
 `tracked_subset` gives `sets 0 ⊆ prt i`, but the successors are the issue.
 Moreover, obligation #3 (`Accepts mDPA → TailComplete`) has **no accepting run

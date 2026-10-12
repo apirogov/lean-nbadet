@@ -900,18 +900,17 @@ lemma mComponent_step_zero_not_red {pool : ℕ} (nba : NA.Buchi Q Symbol)
   rw [hdecomp]
   exact prune_zero_not_red_of_two_head _ _ _ he0r hne
 
-/-- **Rank `0` is not red after `relocate`** when the leftmost parent of the
-    step input has a reduced successor contained in `prt i` (the settled-tuple
+/-- **Rank `0` is not red after `relocate`** when some reduced successor of the
+    leftmost parent of the step input stays in `prt i` (the settled-tuple
     regime) and the fresh left-child rank is positive.  The relocated
     component's first two entries are `S_circle` of the step's left/right child
-    of position `0`, which by `Scircle_eq_inter_prt` are `leftChild ∩ prt i`
-    and `rightChild ∩ prt i`; the subset hypothesis makes these the full
-    children, so `prune_zero_not_red_of_two_head` applies. -/
+    of position `0`, i.e. `leftChild ∩ prt i` and `rightChild ∩ prt i`; their
+    union is `reducedSucc(0) ∩ prt i`, non-empty by hypothesis, so
+    `prune_zero_not_red_of_two_head` applies. -/
 lemma mStep_relocatedComp_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [dec : ∀ s : Set Q, Decidable s.Nonempty] (s : MacroState Q σ)
     (x : Symbol) (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
-    (hΔsub : (s.comps i).reducedSucc nba ⟨0, harS⟩ x ⊆ σ.prt i)
-    (hΔne : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x).Nonempty)
+    (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ σ.prt i).Nonempty)
     (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity)
     (hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0) :
     0 ∉ (prune ((MacroState.mStep nba s x).relocatedComp i).toPreSlice).red := by
@@ -961,10 +960,6 @@ lemma mStep_relocatedComp_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSe
     simp only [MComponent.stepSet]
     rw [hsp1]
     simp
-  have hleft : (s.comps i).leftChild nba ⟨0, harS⟩ x ⊆ σ.prt i :=
-    (Set.subset_union_left.trans (le_of_eq hun)).trans hΔsub
-  have hright : (s.comps i).rightChild nba ⟨0, harS⟩ x ⊆ σ.prt i :=
-    (Set.subset_union_right.trans (le_of_eq hun)).trans hΔsub
   have he0r : (((MacroState.mStep nba s x).relocatedComp i).toPreSlice[0]'h0).r ≠ 0 := by
     rw [toPreSlice_getElem]
     simp only [StepState.relocatedComp]
@@ -982,26 +977,26 @@ lemma mStep_relocatedComp_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSe
         (Fin.castSucc (⟨1, har2⟩ : Fin ((MacroState.mStep nba s x).comps i).arity))).Nonempty
     rw [StepState.relocatedSets_castSucc, StepState.relocatedSets_castSucc,
       Relocate.Scircle_eq_inter_prt, Relocate.Scircle_eq_inter_prt]
-    rw [hsetid0, hsetid1, Set.inter_eq_left.mpr hleft, Set.inter_eq_left.mpr hright]
-    have hpos : ((s.comps i).leftChild nba ⟨0, harS⟩ x ∪
-        (s.comps i).rightChild nba ⟨0, harS⟩ x).Nonempty := by
-      rw [hun]; exact hΔne
+    rw [hsetid0, hsetid1]
+    have hpos : (((s.comps i).leftChild nba ⟨0, harS⟩ x ∩ σ.prt i) ∪
+        ((s.comps i).rightChild nba ⟨0, harS⟩ x ∩ σ.prt i)).Nonempty := by
+      rw [← Set.union_inter_distrib_right, hun]
+      exact hΔ
     exact Set.union_nonempty.mp hpos
   rw [hdecomp]
   exact prune_zero_not_red_of_two_head _ _ _ he0r hne
 
-/-- **`mPruneOf` rank-`0` not red under the settled-tuple hypotheses:** the
+/-- **`mPruneOf` rank-`0` not red under the settled-tuple hypothesis:** the
     relocated-component form of `mStep_relocatedComp_zero_not_red`. -/
 lemma mPruneOf_zero_not_red_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [dec : ∀ s : Set Q, Decidable s.Nonempty] (s : MacroState Q σ) (x : Symbol)
     (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
-    (hΔsub : (s.comps i).reducedSucc nba ⟨0, harS⟩ x ⊆ σ.prt i)
-    (hΔne : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x).Nonempty)
+    (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ σ.prt i).Nonempty)
     (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity)
     (hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0) :
     0 ∉ (mPruneOf nba s x dec i).red := by
   rw [mPruneOf, mReloc]
-  exact mStep_relocatedComp_zero_not_red nba σ s x i harS hΔsub hΔne harStep hoff
+  exact mStep_relocatedComp_zero_not_red nba σ s x i harS hΔ harStep hoff
 
 omit [Fintype Q] in
 /-- A relocated component's rank values stay below `stepPool + m`. -/
