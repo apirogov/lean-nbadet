@@ -563,6 +563,24 @@ no cycle — Completeness does not import Modular).
 
 ## Next: general m
 
+**Status (2026-10-12):** obligation #2 is general and done; obligation #3 is
+fully packaged down to a single hypothesis — `tailComplete_of_accepts_of_eventually_settled`
+(DPA acceptance + "the green-`0` tuple is eventually settled" ⇒ `TailComplete`),
+with the `r > 0` case unconditional and the whole `r = 0` chain proven
+(`Modular/RankZero.lean`, `Modular/Correctness.lean`).  Obligation #1 and #4
+remain.
+
+**The single blocking fact:** eventual settledness of the green-`0` tuple
+(`SettledAt`, `Modular/Correctness.lean`).  It is *not* a `MacroState`
+invariant and *not* derivable from DPA acceptance alone (obligation #3 has no
+accepting run in hand), so it requires one of: (1) a witness/`TailComplete`
+reformulation; (2) the full Layer-3 lineage/settled-tuple framework
+(multi-week); (3) an explicit `Settled` hypothesis in the capstone (M6
+supplies it per instance).  Partial discharge is proven for *successor-closed*
+(sink) tuples: `hzero_red_of_closed`, `tailComplete_of_closed_zero`.
+
+Historical detail follows.
+
 - Obligation #2 is already general.  Obligation #1 needs the densification
   (opt:209–252): the accepting run is tracked in SOME tuple eventually.
 - Obligation #3 (general): the parity part is `exists_green_frequently_of_accepts`
