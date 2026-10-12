@@ -394,6 +394,11 @@ of M5; the mechanical phases run first so M5 does not accrete lint debt.
   language-inclusion pruning and smart successor selection
   (`validMerge`), powerset/topological reduction, Mealy minimization and
   edge redirection (the last two include algorithm/complexity claims).
+  *First instance DONE (2026-10-12):* `sccSetup` (one tuple per SCC) with
+  `sccSetup_sccPreserving` (`Modular/Scc.lean`), the canonical concrete
+  witness of the per-instance obligation `SCCPreserving`; plus the
+  `nbaSCCFinite`/`nbaSCCFintype` instances (SCCs of a finite NBA are
+  finite).
 
 **Declined items:** none (the former WP-CERT/dedup backlog was dropped;
 history in git).
