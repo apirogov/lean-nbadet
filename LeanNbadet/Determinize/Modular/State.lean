@@ -148,6 +148,16 @@ def rankSet : Set (Fin poolSize) := Set.range c.rank
 lemma mem_Qt {q : Q} : q ∈ c.Qt ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
   simp [Qt]
 
+/-- A component with nonempty tracked set has positive arity. -/
+lemma arity_pos_of_Qt_nonempty (h : c.Qt.Nonempty) : 0 < c.arity := by
+  by_contra h0
+  push Not at h0
+  have har : c.arity = 0 := by omega
+  obtain ⟨q, hq⟩ := h
+  rw [Qt, Set.mem_iUnion] at hq
+  obtain ⟨j, -⟩ := hq
+  exact absurd j.isLt (by omega)
+
 /-- Forget the non-emptiness invariants of a `Component`. -/
 def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
   arity := c.arity
