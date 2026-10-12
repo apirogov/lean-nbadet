@@ -870,4 +870,20 @@ leftmost parent's `reducedSucc` is non-empty and contained in `prt i`.  Under
 `S_circle_eq_inter_prt` and the step-set identification; then discharge the
 subset/nonempty hypotheses from `SCCPreserving` and totality.
 
+#### Brick 1 result 2: the relocated-component bridge (DONE)
+
+* `MacroState.mStep_relocatedComp_zero_not_red` (`Modular/Transition.lean`):
+  after `relocate`, if the step input's leftmost parent has a reduced successor
+  contained in `prt i` and non-empty, and the fresh rank `stepPool + offset i`
+  is positive, then rank `0` is not red in the relocated component.  Proved via
+  the set identifications `((mStep…).comps i).sets 0 = leftChild` and
+  `.sets 1 = rightChild` (using `stepSplit_zero`/`stepSplit_one`), then
+  `S_circle_eq_inter_prt` and `prune_zero_not_red_of_two_head`.
+* `MacroState.mPruneOf_zero_not_red_of_settled`: the `mPruneOf` form.
+
+Remaining: discharge the hypotheses from the run (`harS` from `Qt`-tracking,
+`hΔsub`/`hΔne` from `SCCPreserving` + totality in the settled tuple,
+`hoff` from `stepPool > 0`), then close the `r = 0` case of obligation #3.
+
+
 

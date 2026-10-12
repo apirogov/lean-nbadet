@@ -900,6 +900,109 @@ lemma mComponent_step_zero_not_red {pool : ℕ} (nba : NA.Buchi Q Symbol)
   rw [hdecomp]
   exact prune_zero_not_red_of_two_head _ _ _ he0r hne
 
+/-- **Rank `0` is not red after `relocate`** when the leftmost parent of the
+    step input has a reduced successor contained in `prt i` (the settled-tuple
+    regime) and the fresh left-child rank is positive.  The relocated
+    component's first two entries are `S_circle` of the step's left/right child
+    of position `0`, which by `Scircle_eq_inter_prt` are `leftChild ∩ prt i`
+    and `rightChild ∩ prt i`; the subset hypothesis makes these the full
+    children, so `prune_zero_not_red_of_two_head` applies. -/
+lemma mStep_relocatedComp_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] (s : MacroState Q σ)
+    (x : Symbol) (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
+    (hΔsub : (s.comps i).reducedSucc nba ⟨0, harS⟩ x ⊆ σ.prt i)
+    (hΔne : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x).Nonempty)
+    (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity)
+    (hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0) :
+    0 ∉ (prune ((MacroState.mStep nba s x).relocatedComp i).toPreSlice).red := by
+  classical
+  have har : 0 < ((MacroState.mStep nba s x).comps i).arity := harStep
+  have har2 : 1 < ((MacroState.mStep nba s x).comps i).arity := by
+    have h : ((MacroState.mStep nba s x).comps i).arity = (s.comps i).arity * 2 := rfl
+    omega
+  have hlen : 2 ≤ ((MacroState.mStep nba s x).relocatedComp i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length]
+    change 2 ≤ ((MacroState.mStep nba s x).comps i).arity + 1
+    omega
+  have h0 : 0 < ((MacroState.mStep nba s x).relocatedComp i).toPreSlice.length := by omega
+  have h1 : 1 < ((MacroState.mStep nba s x).relocatedComp i).toPreSlice.length := by omega
+  have hdecomp : ((MacroState.mStep nba s x).relocatedComp i).toPreSlice =
+      ((MacroState.mStep nba s x).relocatedComp i).toPreSlice[0]'h0 ::
+      ((MacroState.mStep nba s x).relocatedComp i).toPreSlice[1]'h1 ::
+      ((MacroState.mStep nba s x).relocatedComp i).toPreSlice.drop 2 := by
+    conv_lhs => rw [← List.drop_zero
+      (l := ((MacroState.mStep nba s x).relocatedComp i).toPreSlice)]
+    rw [List.drop_eq_getElem_cons h0, List.drop_eq_getElem_cons h1]
+  have hun : (s.comps i).leftChild nba ⟨0, harS⟩ x ∪ (s.comps i).rightChild nba ⟨0, harS⟩ x =
+      (s.comps i).reducedSucc nba ⟨0, harS⟩ x := by
+    rw [MComponent.leftChild, MComponent.rightChild]
+    exact Set.inter_union_sdiff _ _
+  have hsetid0 : ((MacroState.mStep nba s x).comps i).sets (⟨0, har⟩ :
+      Fin ((MacroState.mStep nba s x).comps i).arity) = (s.comps i).leftChild nba ⟨0, harS⟩ x := by
+    rw [show ((MacroState.mStep nba s x).comps i).sets = (s.comps i).stepSet nba x from rfl]
+    change (s.comps i).stepSet nba x (⟨0, har⟩ : Fin ((s.comps i).arity * 2)) =
+      (s.comps i).leftChild nba ⟨0, harS⟩ x
+    have hsp0 : (s.comps i).stepSplit (⟨0, har⟩ : Fin ((s.comps i).arity * 2)) =
+        ((⟨0, harS⟩ : Fin (s.comps i).arity), (⟨0, by omega⟩ : Fin 2)) := by
+      simp only [MComponent.stepSplit]
+      ext <;> simp [finProdFinEquiv]
+    simp only [MComponent.stepSet]
+    rw [hsp0]
+    simp
+  have hsetid1 : ((MacroState.mStep nba s x).comps i).sets (⟨1, har2⟩ :
+      Fin ((MacroState.mStep nba s x).comps i).arity) = (s.comps i).rightChild nba ⟨0, harS⟩ x := by
+    rw [show ((MacroState.mStep nba s x).comps i).sets = (s.comps i).stepSet nba x from rfl]
+    change (s.comps i).stepSet nba x (⟨1, har2⟩ : Fin ((s.comps i).arity * 2)) =
+      (s.comps i).rightChild nba ⟨0, harS⟩ x
+    have hsp1 : (s.comps i).stepSplit (⟨1, har2⟩ : Fin ((s.comps i).arity * 2)) =
+        ((⟨0, harS⟩ : Fin (s.comps i).arity), (⟨1, by omega⟩ : Fin 2)) := by
+      simp only [MComponent.stepSplit]
+      ext <;> simp [finProdFinEquiv]
+    simp only [MComponent.stepSet]
+    rw [hsp1]
+    simp
+  have hleft : (s.comps i).leftChild nba ⟨0, harS⟩ x ⊆ σ.prt i :=
+    (Set.subset_union_left.trans (le_of_eq hun)).trans hΔsub
+  have hright : (s.comps i).rightChild nba ⟨0, harS⟩ x ⊆ σ.prt i :=
+    (Set.subset_union_right.trans (le_of_eq hun)).trans hΔsub
+  have he0r : (((MacroState.mStep nba s x).relocatedComp i).toPreSlice[0]'h0).r ≠ 0 := by
+    rw [toPreSlice_getElem]
+    simp only [StepState.relocatedComp]
+    change (StepState.relocatedRank (MacroState.mStep nba s x) i
+      (Fin.castSucc (⟨0, har⟩ : Fin ((MacroState.mStep nba s x).comps i).arity))).val ≠ 0
+    rw [StepState.relocatedRank_castSucc, Fin.val_castLE]
+    exact hoff
+  have hne : (((MacroState.mStep nba s x).relocatedComp i).toPreSlice[0]'h0).s.Nonempty ∨
+      (((MacroState.mStep nba s x).relocatedComp i).toPreSlice[1]'h1).s.Nonempty := by
+    rw [toPreSlice_getElem, toPreSlice_getElem]
+    simp only [StepState.relocatedComp]
+    change (StepState.relocatedSets (MacroState.mStep nba s x) i
+        (Fin.castSucc (⟨0, har⟩ : Fin ((MacroState.mStep nba s x).comps i).arity))).Nonempty ∨
+      (StepState.relocatedSets (MacroState.mStep nba s x) i
+        (Fin.castSucc (⟨1, har2⟩ : Fin ((MacroState.mStep nba s x).comps i).arity))).Nonempty
+    rw [StepState.relocatedSets_castSucc, StepState.relocatedSets_castSucc,
+      Relocate.Scircle_eq_inter_prt, Relocate.Scircle_eq_inter_prt]
+    rw [hsetid0, hsetid1, Set.inter_eq_left.mpr hleft, Set.inter_eq_left.mpr hright]
+    have hpos : ((s.comps i).leftChild nba ⟨0, harS⟩ x ∪
+        (s.comps i).rightChild nba ⟨0, harS⟩ x).Nonempty := by
+      rw [hun]; exact hΔne
+    exact Set.union_nonempty.mp hpos
+  rw [hdecomp]
+  exact prune_zero_not_red_of_two_head _ _ _ he0r hne
+
+/-- **`mPruneOf` rank-`0` not red under the settled-tuple hypotheses:** the
+    relocated-component form of `mStep_relocatedComp_zero_not_red`. -/
+lemma mPruneOf_zero_not_red_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
+    (hΔsub : (s.comps i).reducedSucc nba ⟨0, harS⟩ x ⊆ σ.prt i)
+    (hΔne : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x).Nonempty)
+    (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity)
+    (hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0) :
+    0 ∉ (mPruneOf nba s x dec i).red := by
+  rw [mPruneOf, mReloc]
+  exact mStep_relocatedComp_zero_not_red nba σ s x i harS hΔsub hΔne harStep hoff
+
 omit [Fintype Q] in
 /-- A relocated component's rank values stay below `stepPool + m`. -/
 lemma StepState.relocatedRank_lt (t : StepState Q σ) (i : Fin σ.m)
