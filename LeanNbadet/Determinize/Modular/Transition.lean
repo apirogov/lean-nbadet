@@ -832,6 +832,75 @@ lemma mStep_rank_lt_stepPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x 
   mComponent_step_rank_lt_stepPool nba s x i _ j
 
 omit [Fintype Q] in
+/-- The flat step position `0` decodes to `(0, 0)` (left child of position `0`). -/
+lemma stepSplit_zero {pool : ℕ} (c : MComponent Q pool) (har : 0 < c.arity) :
+    c.stepSplit (⟨0, by omega⟩ : Fin (c.arity * 2)) =
+      ((⟨0, by omega⟩ : Fin c.arity), (⟨0, by omega⟩ : Fin 2)) := by
+  simp only [MComponent.stepSplit]
+  ext <;> simp [finProdFinEquiv]
+
+omit [Fintype Q] in
+/-- The flat step position `1` decodes to `(0, 1)` (right child of position `0`). -/
+lemma stepSplit_one {pool : ℕ} (c : MComponent Q pool) (har : 0 < c.arity) :
+    c.stepSplit (⟨1, by omega⟩ : Fin (c.arity * 2)) =
+      ((⟨0, by omega⟩ : Fin c.arity), (⟨1, by omega⟩ : Fin 2)) := by
+  simp only [MComponent.stepSplit]
+  ext <;> simp [finProdFinEquiv]
+
+/-- **Rank `0` is not red after a modular step** when the leftmost parent has a
+    reduced successor and the fresh left-child rank `pool + off` is positive.
+    The rank-`0` entry is the right child of the rank-`0` parent (left-child
+    ranks are fresh, hence positive), so the leftmost parent's children provide
+    the non-empty prefix required by `prune_zero_not_red_of_two_head`. -/
+lemma mComponent_step_zero_not_red {pool : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : MComponent Q pool)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] (x : Symbol) (off poolSize' : ℕ)
+    (h : pool + off + c.arity ≤ poolSize')
+    (har : 0 < c.arity) (hΔ : (c.reducedSucc nba ⟨0, har⟩ x).Nonempty)
+    (hoff : pool + off ≠ 0) :
+    0 ∉ (prune (MComponent.step nba c x off poolSize' h).toPreSlice).red := by
+  classical
+  have hlen : 2 ≤ (MComponent.step nba c x off poolSize' h).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length]
+    change 2 ≤ c.arity * 2
+    omega
+  have h0 : 0 < (MComponent.step nba c x off poolSize' h).toPreSlice.length := by omega
+  have h1 : 1 < (MComponent.step nba c x off poolSize' h).toPreSlice.length := by omega
+  have hdecomp : (MComponent.step nba c x off poolSize' h).toPreSlice =
+      (MComponent.step nba c x off poolSize' h).toPreSlice[0]'h0 ::
+      (MComponent.step nba c x off poolSize' h).toPreSlice[1]'h1 ::
+      (MComponent.step nba c x off poolSize' h).toPreSlice.drop 2 := by
+    conv_lhs => rw [← List.drop_zero (l := (MComponent.step nba c x off poolSize' h).toPreSlice)]
+    rw [List.drop_eq_getElem_cons h0, List.drop_eq_getElem_cons h1]
+  have hget0 : (MComponent.step nba c x off poolSize' h).toPreSlice[0]'h0 =
+      (⟨c.leftChild nba ⟨0, har⟩ x, pool + off⟩ : PreEntry Q) := by
+    rw [toPreSlice_getElem]
+    simp only [MComponent.step, MComponent.stepSet, MComponent.stepRank,
+      stepSplit_zero c har]
+    simp
+  have hget1 : (MComponent.step nba c x off poolSize' h).toPreSlice[1]'h1 =
+      (⟨c.rightChild nba ⟨0, har⟩ x, (c.rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
+    rw [toPreSlice_getElem]
+    simp only [MComponent.step, MComponent.stepSet, MComponent.stepRank,
+      stepSplit_one c har]
+    simp
+  have he0r : ((MComponent.step nba c x off poolSize' h).toPreSlice[0]'h0).r ≠ 0 := by
+    rw [hget0]; simpa using hoff
+  have hne : ((MComponent.step nba c x off poolSize' h).toPreSlice[0]'h0).s.Nonempty ∨
+      ((MComponent.step nba c x off poolSize' h).toPreSlice[1]'h1).s.Nonempty := by
+    rw [hget0, hget1]
+    have hun : c.reducedSucc nba ⟨0, har⟩ x =
+        c.leftChild nba ⟨0, har⟩ x ∪ c.rightChild nba ⟨0, har⟩ x := by
+      rw [MComponent.leftChild, MComponent.rightChild]
+      exact (Set.inter_union_sdiff _ _).symm
+    rw [hun] at hΔ
+    rcases Set.union_nonempty.mp hΔ with hL | hR
+    · exact Or.inl hL
+    · exact Or.inr hR
+  rw [hdecomp]
+  exact prune_zero_not_red_of_two_head _ _ _ he0r hne
+
+omit [Fintype Q] in
 /-- A relocated component's rank values stay below `stepPool + m`. -/
 lemma StepState.relocatedRank_lt (t : StepState Q σ) (i : Fin σ.m)
     (j : Fin (t.relocatedComp i).arity) :
