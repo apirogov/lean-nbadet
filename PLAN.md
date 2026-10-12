@@ -707,3 +707,16 @@ it needs the rank-0 non-increasingness invariant (once rank 0's set is empty it
 stays empty; if `r = 0` is the green i.o. witness then rank 0's set is
 nonempty at every step, so `0 ∉ red`).  `ranksAtEmpty_exists_empty` is a valid
 building block regardless.
+
+#### CORRECTION 2: rank-0 monotonicity is FALSE (renumbering reassigns rank 0)
+
+The proposed rank-0 non-increasingness is WRONG: `normalize`/`rankShift`
+renumbers the smallest surviving rank to `0`, so when rank 0's set becomes
+empty it is pruned and rank `0` is REASSIGNED to the next surviving set.
+Hence "rank 0's set empty ⇒ empty forever" does not hold, and `0 ∈ red_i` is
+not monotone.  The `r = 0` case therefore does not reduce to a simple rank-0
+invariant; it needs the thesis's actual stabilization argument for the
+minimum infinitely-occurring rank (the same machinery the base completeness
+uses via `exists_rank_witnessσ`/`regime_of_witnessσ`, ported to the modular
+run).  This is the genuine remaining core of general obligation #3 and of the
+general completeness transfer.
