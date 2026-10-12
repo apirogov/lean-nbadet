@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
