@@ -880,11 +880,13 @@ subset/nonempty hypotheses from `SCCPreserving` and totality.
   leftChild` and `.sets 1 = rightChild` (using
   `stepSplit_zero`/`stepSplit_one`), then `S_circle_eq_inter_prt` and
   `prune_zero_not_red_of_two_head`.
-* `MacroState.mPruneOf_zero_not_red_of_settled`: the `mPruneOf` form.
+* `MacroState.mPruneOf_zero_not_red_of_settled`: the `mPruneOf` form, with the
+  positivity hypothesis `poolSize + offset i ≠ 0` and `harStep` discharged via
+  `mStep_rank_zero`.
 
 Remaining: discharge the hypothesis from the run (`harS` from `Qt`-tracking,
-`hΔ : reducedSucc(0) ∩ prt i ≠ ∅` from the settled tuple, `hoff` from
-`stepPool > 0`), then close the `r = 0` case of obligation #3.
+`hΔ : reducedSucc(0) ∩ prt i ≠ ∅` from the settled tuple, `hpool` from
+`poolSize ≥ 1`), then close the `r = 0` case of obligation #3.
 
 #### Brick 1 result 3: unconditional hypothesis discharge helpers (partial)
 

@@ -986,15 +986,36 @@ lemma mStep_relocatedComp_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSe
   rw [hdecomp]
   exact prune_zero_not_red_of_two_head _ _ _ he0r hne
 
+omit [Fintype Q] in
+/-- The fresh rank of the left child at flat position `0` is `poolSize + offset i`. -/
+lemma mStep_rank_zero (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (s : MacroState Q σ)
+    (x : Symbol) (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
+    (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity) :
+    ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val
+      = s.poolSize + s.offset i := by
+  simp only [MacroState.mStep, MComponent.step]
+  have hsp0 : (s.comps i).stepSplit (⟨0, harStep⟩ : Fin ((s.comps i).arity * 2)) =
+      ((⟨0, harS⟩ : Fin (s.comps i).arity), (⟨0, by omega⟩ : Fin 2)) := by
+    simp only [MComponent.stepSplit]
+    ext <;> simp [finProdFinEquiv]
+  simp only [MComponent.stepRank, hsp0]
+  simp
+
 /-- **`mPruneOf` rank-`0` not red under the settled-tuple hypothesis:** the
-    relocated-component form of `mStep_relocatedComp_zero_not_red`. -/
+    relocated-component form of `mStep_relocatedComp_zero_not_red`, with the
+    positivity and arity hypotheses discharged (`harStep` from `harS`,
+    `hoff` from `mStep_rank_zero`). -/
 lemma mPruneOf_zero_not_red_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [dec : ∀ s : Set Q, Decidable s.Nonempty] (s : MacroState Q σ) (x : Symbol)
     (i : Fin σ.m) (harS : 0 < (s.comps i).arity)
     (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ σ.prt i).Nonempty)
-    (harStep : 0 < ((MacroState.mStep nba s x).comps i).arity)
-    (hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0) :
+    (hpool : s.poolSize + s.offset i ≠ 0) :
     0 ∉ (mPruneOf nba s x dec i).red := by
+  have harStep : 0 < ((MacroState.mStep nba s x).comps i).arity := by
+    have h : ((MacroState.mStep nba s x).comps i).arity = (s.comps i).arity * 2 := rfl
+    omega
+  have hoff : ((((MacroState.mStep nba s x).comps i).rank ⟨0, harStep⟩)).val ≠ 0 := by
+    rw [mStep_rank_zero nba σ s x i harS harStep]; exact hpool
   rw [mPruneOf, mReloc]
   exact mStep_relocatedComp_zero_not_red nba σ s x i harS hΔ harStep hoff
 
