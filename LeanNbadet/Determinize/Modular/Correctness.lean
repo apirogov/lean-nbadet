@@ -1867,6 +1867,23 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
       tailComplete_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
     exact ⟨i, j, r, hT⟩
 
+/-- **Obligation #3 from eventual settledness:** if every tuple carrying green
+    rank `0` infinitely often is eventually settled, then DPA acceptance yields
+    `TailComplete`.  This is `tailComplete_of_accepts_of_settled` with
+    `hzero_red` discharged by `hzero_red_of_eventually_settled`. -/
+theorem tailComplete_of_accepts_of_eventually_settled (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w)
+    (hsettled : ∀ i : Fin σ.m,
+      (∃ᶠ n in atTop,
+        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
+      ∀ᶠ n in atTop, SettledAt nba σ σs dec w i n) :
+    ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r :=
+  tailComplete_of_accepts_of_settled nba σ σs dec w hne htotal hacc
+    (fun i hgi => hzero_red_of_eventually_settled nba σ σs dec w i (hsettled i hgi))
+
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
