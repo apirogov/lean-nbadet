@@ -672,3 +672,25 @@ Deliverables still open for `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`:
    the per-tuple lineage argument (Layer 4 `SCCPreserving` instances, M6).
 
 Obligation #2 (`accepts_of_tailSound`) is general and done.
+
+### General #3: r = 0 is impossible (green witness has r > 0)
+
+Key observation: rank `0` is never GREEN in the modular construction.  In
+`prune`, `green = img(α̃) ∩ ranksAtEmpty`: a rank is green iff it is in the
+(final, nonempty) slice AND was recorded at an empty position.  Rank `0` has a
+unique position (rank injectivity of the component's `toPreSlice`), so it
+cannot be simultaneously nonempty (to be in the slice) and empty (to be in
+`ranksAtEmpty`); if its set is empty it is red, not green.  Hence
+`0 ∉ mGreen`, and since the witness `r` from
+`exists_green_frequently_of_accepts` satisfies `r ∈ mGreen`, automatically
+`r > 0` — so `red_fin_of_no_smaller` (which needs `0 < r`) applies and the
+`r = 0` case of general obligation #3 never arises.
+
+To formalize: a prune-level lemma `0 ∉ (prune ps).green` under
+`(ps.map (·.r)).Nodup`, using `green_iff_in_slice_and_ranksAtEmpty` plus
+membership lemmas for `ranksAtEmpty` (empty positions) and the slice
+(nonempty survivors).
+
+Fixed-tuple selection for general #3 is EASY via finiteness:
+`Filter.frequently_exists` (`[Finite ι]`) turns `∃ᶠ n, ∃ i, r ∈ green_i n`
+into `∃ i, ∃ᶠ n, r ∈ green_i n` — no stabilization argument needed.
