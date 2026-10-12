@@ -647,3 +647,28 @@ steps (rankShift renumbers globally).  `TailComplete` fixes ONE tuple `i`, so
 general #3 additionally needs the thesis's stabilization: eventually the
 green rank `r` is carried by a single tuple.  This (with the `r = 0` case and
 general Qs-nonempty invariant) is the remaining content of general #3.
+
+## General-m roadmap (post sentinel fix)
+
+Deliverables still open for `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`:
+
+1. **General Qs-nonempty invariant** `∀ n, (mRun … n).Qs.Nonempty`: from
+   `mInit` (Qs = nba.start) by induction, using the successor-tracking of
+   `mTransition` (`mTransition_tracks`) plus totality (`htotal`).  Needed for
+   `TailComplete`'s second conjunct and the König extraction.
+2. **Fixed-tuple stabilization** for the green rank `r`
+   (`exists_green_frequently_of_accepts` gives i.o. `mK = r ∧ r ∈ mGreen`, but
+   `mGreen = ⋃ i green_i` and the tuple carrying rank `r` can change across
+   steps because `rankShift` renumbers globally).  Need: eventually the green
+   rank is carried by a single tuple `i`; likely via `Scc.lean` eventual
+   constancy / `rankSet` disjointness of the relocated components.  This
+   yields general obligation #3 (`TailComplete` analysis).
+3. **`r = 0` case** of red-finitely-often: rank-0 set non-increasingness (right
+   child keeps the parent rank) through `MComponent.step` + `normalize`.
+4. **Obligation #1 (densification)**: `Accepts nba w → ∃ i N, TailSound`.  The
+   accepting run is eventually tracked in SOME tuple (opt:209–252).
+5. **Obligation #4 (general transfer)**: `TailComplete → Accepts nba` via
+   `exists_tracked_run_of_tailComplete` (König) + SCC eventual constancy +
+   the per-tuple lineage argument (Layer 4 `SCCPreserving` instances, M6).
+
+Obligation #2 (`accepts_of_tailSound`) is general and done.
