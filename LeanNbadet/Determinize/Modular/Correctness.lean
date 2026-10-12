@@ -1790,6 +1790,33 @@ theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : Mo
     rw [mPrio_eq_of_green nba _ (w n) dec hmg, hmk]
   exact ⟨0, hr_lt, fun n _ => hQs n, hred, hgreen', hprio, fun p hp => by omega⟩
 
+/-- **The settled-tuple condition at step `n`** for tuple `i`: tuple `i` is
+    non-empty, some reduced successor of its leftmost set stays in `prt i`, and
+    its rank pool is non-trivial.  This is the per-step hypothesis under which
+    rank `0` is not red in tuple `i` (`mPruneOf_zero_not_red_of_settled`). -/
+def SettledAt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m) (n : ℕ) : Prop :=
+  ∃ (h : 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity),
+    (((mRun nba σs dec (mInit nba σ) w n).comps i).reducedSucc nba ⟨0, h⟩ (w n)
+        ∩ σ.prt i).Nonempty ∧
+    (mRun nba σs dec (mInit nba σ) w n).poolSize
+      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0
+
+/-- **`hzero_red` from eventual settledness:** if tuple `i` is settled at all
+    but finitely many steps, then rank `0` is red in tuple `i` only finitely
+    often. -/
+lemma hzero_red_of_eventually_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (h : ∀ᶠ n in atTop, SettledAt nba σ σs dec w i n) :
+    ∀ᶠ n in atTop,
+      0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red := by
+  refine h.mono ?_
+  rintro n ⟨harS, hΔ, hpool⟩
+  exact mPruneOf_zero_not_red_of_settled nba σ
+    (mRun nba σs dec (mInit nba σ) w n) (w n) i harS hΔ hpool
+
 /-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
     DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —
     *given* the `r = 0` red-finiteness hypothesis `hzero_red` (for any tuple in
