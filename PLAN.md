@@ -629,3 +629,21 @@ interface) must be re-parameterized over the setup's rank bound.  The single
 proofs (`single_mK_le_card`, `tailComplete_single_of_accepts`) are correct for
 `m = 1`; the general versions need this adjustment before the `r = 0` invariant
 work is worth doing.
+
+### Sentinel fixed for general m (commit a15b8f2)
+
+`mK`'s no-event default is now `s.stepPool + σ.m + 1` (correct for all m);
+`rankBound Q σ = 2|Q|+1+3(m+1)(|Q|+1)` is the uniform run bound; `TailSound`/
+`TailComplete` use `rankBound`.  `TailSound`'s k-conjunct now asserts eventual
+greenness (`mK = k → k ∈ mGreen`) rather than never-red, so
+`accepts_of_tailSound` needs no per-step bound and handles the empty-events
+case.  m = 1 language theorem still holds.
+
+### General obligation #3 — remaining subtlety: fixed-tuple stabilization
+
+`exists_green_frequently_of_accepts` gives i.o. `mK = r ∧ r ∈ mGreen`, but
+`mGreen = ⋃ i green_i`, and the tuple carrying rank `r` can change across
+steps (rankShift renumbers globally).  `TailComplete` fixes ONE tuple `i`, so
+general #3 additionally needs the thesis's stabilization: eventually the
+green rank `r` is carried by a single tuple.  This (with the `r = 0` case and
+general Qs-nonempty invariant) is the remaining content of general #3.
