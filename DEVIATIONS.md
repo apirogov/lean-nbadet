@@ -121,3 +121,17 @@ defined here.  Thesis locations use the project's citation prefixes:
   the `hnd` hypotheses of `single_mPrio_even_iff`/`single_mK`).  The
   modular correctness theorems (M5 Layer 3) route around this via the global
   `mK`/`mPrio` acceptance analysis rather than comparison with the base.
+
+- **Modular sentinel for general `m` (design note, 2026-10-11).**  The modular
+  global dominating rank `mK` defaults (when the event set is empty) to
+  `s.stepPool + σ.m + 1` — the state's step pool plus one fresh rank per tuple
+  plus one — which strictly exceeds every genuine event rank (`mEvents_lt`:
+  events are `< s.stepPool + σ.m`).  The earlier choice `2|Q|+1` is only above
+  all genuine ranks for `m = 1` (there `stepPool + 1 ≤ 2|Q|`); for `m ≥ 2` the
+  genuine rank range reaches `stepPool + m = poolSize + totalArity + m`, which
+  exceeds `2|Q|+1`.  The tail predicates therefore use the uniform run bound
+  `rankBound Q σ = 2|Q|+1+3(σ.m+1)(|Q|+1)+1` (`mK_run_le`) instead of the
+  constant `2|Q|+1`, and `TailSound`'s k-conjunct asserts eventual GREENNESS
+  (`mK = k → k ∈ mGreen`) rather than never-red, so the soundness transfer
+  needs no per-step bound and is correct even when the event set is empty.
+  For `m = 1` all previous results (the m=1 language theorem) still hold.
