@@ -786,3 +786,26 @@ Prerequisites noted: all current lemmas build cleanly with the corrected
 sentinel; `red_fin_of_no_smaller`, `tailComplete_of_green_pos`,
 `exists_tracked_run_of_tailComplete`, `mRun_tracks`/`mRun_final_tuple`,
 `nba_scc_eventually_constant`, `SCCPreserving` are in place.
+
+#### Brick 1 proof sketch (modular zero_not_red)
+
+Target: `0 ∉ (mPruneOf nba s x dec i).red` for the tuple `i` whose relocated
+component carries rank `0`.  Approach (mirror of `Completeness.zero_not_red`,
+E0.lean:72):
+- `mPruneOf = prune (toPreSlice (relocatedComp i))`; the rank-`0` entry of the
+  relocated pre-slice is a `castSucc` entry with set `Scircle σ (mStep).comps i j`
+  for the step-output position `j` with rank `0` (if any); the appended fresh
+  rank is `poolSize + i > 0`.
+- If that rank-`0` entry is nonempty, it survives in the slice (its rank `0`
+  is minimal, so consolidation leaves it `0`), hence `0 ∈ imgAlphaTilde`,
+  contradicting `0 ∈ red` (red = `imgAlphaHat \ imgAlphaTilde`).
+- If it is empty, a preceding nonempty entry (or the following nonempty entry
+  via the trailing consolidation) absorbs rank `0`: `minD (held.r :: trailing)
+  = 0` when `0 ∈ trailing`.  Need: the tuple `i` has some nonempty entry at
+  that step (`Qt` nonempty) so consolidation fires.  If the tuple is entirely
+  empty, `0 ∈ red` is possible — hence `zero_not_red` is stated for tuples with
+  `Qt` nonempty, and the `r = 0` handling in the analysis must supply that
+  (from the green-i.o. witness + the rank-`0` set persistence, which is itself
+  a small invariant to add: rank `0`'s set is the tracked start set and stays
+  nonempty because every state has a successor (`htotal`) and the tracked set
+  is closed under `mTransition`).
