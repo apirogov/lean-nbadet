@@ -733,3 +733,56 @@ tuples not containing rank 0, rank 0 is not in their pre-slice at all).  So the
 piece is a modular port of `zero_not_red` to `mPruneOf` (the relocated
 component's pre-slice, using the step/consolidation structure and totality),
 NOT a monotonicity invariant.  This supersedes CORRECTION 2.
+
+# WP-MOD general-m completeness — the full port (decided, route A)
+
+Goal: `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w` for every `σ`.  The
+capstone `modular_complete` needs four obligations; #2 is general and done
+(`accepts_of_tailSound`).  The rest is a modular port of the base completeness
+chain.  Concrete staging:
+
+## Obligation #3 (`TailComplete` analysis): Accepts mDPA → ∃ i j r, TailComplete
+Building blocks DONE: parity part (`exists_green_frequently_of_accepts`),
+red-fin.o. for `0 < r` (`red_fin_of_no_smaller` + per-tuple/cross-tuple
+disjointness), bound (`mK_run_le`/`rankBound`), tuple selection
+(`Filter.frequently_exists`), Qs (`mRun_Qs_nonempty`).
+
+OPEN: the `r = 0` case.  Analysis (corrected): rank `0` can be green
+(consolidation), so `r = 0` is possible; `red_fin_of_no_smaller` needs `0 < r`.
+For `r = 0`, TailComplete needs `0 ∉ red_i` eventually.  Work:
+- Prove a modular `zero_not_red` (`0 ∉ (mPruneOf … i).red`): the base
+  `Completeness.zero_not_red` consolidates an empty rank-0 set into a preceding
+  nonempty entry (so `0` lands in the slice).  Needs a modular port for the
+  relocated pre-slice (`mPruneOf = prune (toPreSlice (relocatedComp i))`),
+  handling the `i ≠ 0` case trivially (rank 0 is not in tuple i's pre-slice)
+  and the `i = 0` case via consolidation.  Realistic; bounded.
+
+## Obligation #1 (densification): Accepts nba → ∃ i N, TailSound
+The accepting run is eventually tracked in SOME tuple (opt:209–252).  Work:
+- `mRun_tracks` (Scc.lean) already tracks the run in Qs / tuples.
+- `nba_scc_eventually_constant` + `SCCPreserving` (when present) pins the tuple.
+- Need: the tracked tuple carries the accepting SCC; the dominating-rank k with
+  domination/i.o.-hits/green-when-dominant from the base `exists_k_never_redσ`
+  ported (or re-derived for the modular global signals).  Large.
+
+## Obligation #4 (general transfer): TailComplete → Accepts nba
+Modular port of `exists_accepting_runσ` (regime + goodpieces + left-visit
+growth).  Work:
+- Modular regime reconstruction: from `TailComplete` (r green i.o. in tuple i,
+  red fin.o., no smaller events, arity growth via a modular
+  `arity_succ_gt`-style lemma), derive a modular stabilized regime.
+- Modular `exists_accepting_run`: build the run in tuple i (König over the
+  tuple's tracked sets, already have `exists_tracked_run`/`exists_tracked_run_of_
+  tailComplete`), with acceptance from green i.o. + `SCCPreserving`
+  (`nba_scc_eventually_constant`).  Largest piece.
+
+## Order of implementation
+1. Modular `zero_not_red` + close the `r = 0` case of #3 (finish #3).
+2. Modular regime + accepting-run transfer (#4).
+3. Densification (#1).
+4. Assemble general capstone + general language theorem.
+
+Prerequisites noted: all current lemmas build cleanly with the corrected
+sentinel; `red_fin_of_no_smaller`, `tailComplete_of_green_pos`,
+`exists_tracked_run_of_tailComplete`, `mRun_tracks`/`mRun_final_tuple`,
+`nba_scc_eventually_constant`, `SCCPreserving` are in place.
