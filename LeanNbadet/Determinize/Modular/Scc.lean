@@ -24,11 +24,10 @@ it is the only per-instance obligation of the framework.
 
 Mathlib provides the SCCs via `Quiver.StronglyConnectedComponent`; the NBA is
 viewed as the quiver with arrows the labeled transitions (`{x // nba.Tr a x b}`).
-We deliberately avoid a `Fintype`/`DecidableEq` instance on
-`StronglyConnectedComponent Q`: reachability in a finite quiver is not
-decidable by typeclass search, and the eventual-constancy argument only needs
-that the SCCs occurring in a run form a subset of the image of the finite
-vertex set (`Set.Finite`), not a `Finset`.
+The eventual-constancy argument only needs that the SCCs occurring in a run
+form a subset of the image of the finite vertex set (`Set.Finite`), not a
+`Finset`; for the concrete `sccSetup` instance we additionally derive a
+`Fintype` from `Finite` (noncomputably, via the surjective SCC map).
 
 Thesis references: `opt:NNN` = `optimizations.tex` (§2, thm:inclusions and the
 SCC/breakpoint construction), `det:NNN` = `determinization.tex`.
@@ -52,6 +51,16 @@ def nbaQuiver (nba : NA.Buchi Q Symbol) : Quiver Q :=
     `nbaQuiver`). -/
 abbrev NbaSCC (nba : NA.Buchi Q Symbol) : Type _ :=
   @Quiver.StronglyConnectedComponent Q (nbaQuiver nba)
+
+/-- The SCCs of a finite NBA form a finite type (the SCC map is surjective). -/
+instance nbaSCCFinite [Finite Q] (nba : NA.Buchi Q Symbol) : Finite (NbaSCC nba) :=
+  Finite.of_surjective (fun q : Q => (q : NbaSCC nba))
+    (fun c => Quotient.inductionOn c (fun q => ⟨q, rfl⟩))
+
+/-- The SCCs of a finite NBA form a `Fintype` (noncomputably, via `Finite`). -/
+noncomputable instance nbaSCCFintype [Finite Q] (nba : NA.Buchi Q Symbol) :
+    Fintype (NbaSCC nba) :=
+  Fintype.ofFinite _
 
 /-- **The SCC sequence of any run is eventually constant.**  Along a path, once
     the strongly connected component changes it can never be revisited (returning
@@ -126,6 +135,31 @@ theorem nba_scc_eventually_constant [Finite Q] (nba : NA.Buchi Q Symbol) (u : �
     responsibility set `prt i`. -/
 def SCCPreserving (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) : Prop :=
   ∀ c : NbaSCC nba, ∃ i : Fin σ.m, ∀ q : Q, (q : NbaSCC nba) = c → q ∈ σ.prt i
+
+/-- The **SCC-partition modular setup**: one tuple per strongly connected
+    component of the NBA, with `prt i` the states of the `i`-th component.
+    This is the canonical concrete instance of the framework's per-instance
+    obligation (`SCCPreserving`). -/
+noncomputable def sccSetup (nba : NA.Buchi Q Symbol) [Finite Q] : ModularSetup Q where
+  m := Fintype.card (NbaSCC nba)
+  prt := fun i => {q | (q : NbaSCC nba) = (Fintype.equivFin (NbaSCC nba)).symm i}
+  prt_disjoint := by
+    intro i j hij
+    rw [Set.disjoint_left]
+    intro q hqi hqj
+    simp only [Set.mem_ofPred_eq] at hqi hqj
+    exact hij ((Fintype.equivFin (NbaSCC nba)).symm.injective (by rw [← hqi, ← hqj]))
+
+/-- The SCC-partition setup satisfies its per-instance obligation
+    `SCCPreserving`. -/
+theorem sccSetup_sccPreserving (nba : NA.Buchi Q Symbol) [Finite Q] :
+    SCCPreserving nba (sccSetup nba) := by
+  intro c
+  refine ⟨Fintype.equivFin (NbaSCC nba) c, ?_⟩
+  intro q hq
+  simp only [sccSetup, Set.mem_ofPred_eq]
+  rw [hq]
+  exact (Equiv.symm_apply_apply _ _).symm
 
 /-- With SCC preservation, a run eventually lies in a single responsibility set
     (the responsibility part of `run_final_tuple`; the tuple-`Qt` containment
