@@ -434,6 +434,8 @@ lean-nbadet/
         ├── Modular/                   # optimizing construction (opt:145–252)
         │   ├── State.lean             # macro-states, relocate, step
         │   ├── Transition.lean        # prune/merge/rerank/signals/bridge
+        │   ├── RankZero.lean          # rank-0 red elimination (step/relocate)
+        │   ├── Settled.lean           # SettledAt, hzero_red (r = 0 case)
         │   └── Dpa.lean               # modular DPA packaging (M4)
         ├── Pipeline.lean              # PreSlice / step / prune / reducedSucc
         ├── MergeTheory.lean           # MergeSpec / mergeSlice / strategies
