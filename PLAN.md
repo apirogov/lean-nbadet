@@ -927,6 +927,14 @@ part of the `r = 0` case is derived from acceptance
 the **sole remaining gap of obligation #3 is exactly `hzero_red`**.  This is
 the settled-tuple fact (see the open point above).
 
+`SettledAt` + `hzero_red_of_eventually_settled` (`Modular/Correctness.lean`)
+discharge `hzero_red` from *eventual settledness* of the green-`0` tuple:
+`SettledAt … i n` is the per-step condition (tuple non-empty,
+`reducedSucc(0) ∩ prt i ≠ ∅`, `poolSize + offset i ≠ 0`), and eventual
+settledness gives `0 ∉ red_i` eventually via
+`mPruneOf_zero_not_red_of_settled`.  So obligation #3 is now conditional on
+the single, checkable fact "the green-`0` tuple is eventually settled".
+
 
 
 
