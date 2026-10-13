@@ -514,6 +514,49 @@ lemma step_Qt (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
       rw [stepSet_right nba c x hpar, hsplit]
       exact ⟨hi, hacc⟩
 
+/-! ### The rank-tree structure of a component (det:494–516)
+
+The modular component carries the same rank-tree structure as the basic
+`Component`; these mirror `Component.parent`/`leftBound`/`idxOf` so the
+rank-profile argument of the base correctness proof can be reused. -/
+
+attribute [local instance] Classical.propDecidable
+
+/-- The **parent** of position `i` (det:496): the nearest position `j > i` (to
+    the right) with `rank j < rank i`; `none` for a root/rootless sibling. -/
+noncomputable def parent (i : Fin c.arity) : Option (Fin c.arity) :=
+  if h : ∃ j : Fin c.arity, (i : ℕ) < j ∧ c.rank j < c.rank i ∧
+         ∀ k : Fin c.arity, (i : ℕ) < k → (k : ℕ) < j → c.rank i ≤ c.rank k
+  then some (Classical.choose h) else none
+
+/-- The **left subtree boundary** of position `i` (det:508): the nearest position
+    `j < i` (to the left) with `rank j ≤ rank i`; `none` if none exists. -/
+noncomputable def leftBound (i : Fin c.arity) : Option (Fin c.arity) :=
+  if h : ∃ j : Fin c.arity, (j : ℕ) < i ∧ c.rank j ≤ c.rank i ∧
+         ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < i → c.rank i < c.rank k
+  then some (Classical.choose h) else none
+
+/-- Find the position of a state in the tuple (unique by disjointness)
+    (det:208–209). -/
+noncomputable def idxOf (q : Q) : Option (Fin c.arity) :=
+  if h : ∃ i : Fin c.arity, q ∈ c.sets i
+  then some (Classical.choose h) else none
+
+/-- A state belongs to at most one set (by disjointness). -/
+lemma idxOf_unique {q : Q} {i j : Fin c.arity}
+    (hi : q ∈ c.sets i) (hj : q ∈ c.sets j) : i = j := by
+  by_contra hne
+  exact (Set.disjoint_left.mp (c.disjoint i j hne) hi) hj
+
+/-- The index of a member is its position. -/
+lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
+    c.idxOf q = some j := by
+  change (if h' : ∃ i : Fin c.arity, q ∈ c.sets i
+        then some (Classical.choose h') else none) = some j
+  rw [dite_eq_left ⟨j, h⟩]
+  have hs := Classical.choose_spec (show ∃ i : Fin c.arity, q ∈ c.sets i from ⟨j, h⟩)
+  exact congrArg some (c.idxOf_unique hs h)
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
