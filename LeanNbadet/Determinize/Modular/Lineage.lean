@@ -152,4 +152,30 @@ def mBadPath (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (∀ i, mDagEdge nba σ σs dec w i i' ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
     ∧ (∀ i, ¬ mDagMarked nba σ σs dec w i i' ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
 
+/-! ## The rank-`r` slot (modular `kSlot`) -/
+
+/-- The position of the rank-`r` entry in the pruned slice of tuple `i'` at
+    step `t` (the modular analogue of `kSlot`). -/
+noncomputable def mSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
+    (hr : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
+      (·.r)) :
+    Fin ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.length) :=
+  ⟨Classical.choose (List.mem_iff_getElem.mp hr),
+    by simpa [List.length_map] using (Classical.choose_spec (List.mem_iff_getElem.mp hr)).1⟩
+
+/-- The slot's rank is `r`. -/
+lemma mSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
+    (hr : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
+      (·.r)) :
+    ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get
+      (mSlot nba σ σs dec w t i' r hr)).r = r := by
+  have h := (Classical.choose_spec (List.mem_iff_getElem.mp hr)).2
+  rw [List.getElem_map] at h
+  rw [List.get_eq_getElem]
+  exact h
+
 end LeanNbadet.Determinize
