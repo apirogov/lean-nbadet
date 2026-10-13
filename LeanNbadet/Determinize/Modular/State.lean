@@ -669,6 +669,39 @@ lemma walkUp_stable :
         exact congrArg _ (ih p this)
       · rw [ite_eq_right hjp, ite_eq_right hjp]
 
+/-- Walking `d` steps with `d ≥ arity - j` reaches the full chain. -/
+lemma walkUp_stable_ge {j : Fin c.arity} {d : ℕ} (hd : c.arity ≤ (j : ℕ) + d) (n : ℕ) :
+    c.walkUp d j = c.walkUp (d + n) j := by
+  induction n with
+  | zero => rw [Nat.add_zero]
+  | succ n ih =>
+    have h2 : d + (n + 1) = (d + n) + 1 := by omega
+    rw [h2, ← walkUp_stable c (d + n) j (by omega)]
+    exact ih
+
+/-- Every rank on the walk-up chain is `≤ rank j`. -/
+lemma walkUp_rank_le_head :
+    ∀ (fuel : ℕ) (j : Fin c.arity), ∀ y ∈ c.walkUp fuel j, y ≤ (c.rank j).val := by
+  intro fuel
+  induction fuel with
+  | zero => intro j y hy; simp [MComponent.walkUp] at hy
+  | succ f ih =>
+    intro j y hy
+    rw [MComponent.walkUp_succ] at hy
+    rcases List.mem_cons.mp hy with hy_head | hy_tail
+    · rw [hy_head]
+    · cases hpar : c.parent j with
+      | none => simp [hpar] at hy_tail
+      | some p =>
+        simp only [hpar] at hy_tail
+        by_cases hjp : (j : ℕ) < (p : ℕ)
+        · rw [ite_eq_left hjp] at hy_tail
+          have h1 := ih p y hy_tail
+          have h2 := parent_rank_lt c hpar
+          omega
+        · rw [ite_eq_right hjp] at hy_tail
+          simp at hy_tail
+
 
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
