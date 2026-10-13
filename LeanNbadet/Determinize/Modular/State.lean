@@ -702,6 +702,26 @@ lemma walkUp_rank_le_head :
         · rw [ite_eq_right hjp] at hy_tail
           simp at hy_tail
 
+/-- Walk-up decomposition at a parent. -/
+lemma walkUp_cons (fuel : ℕ) (j p : Fin c.arity) (hpar : c.parent j = some p) :
+    c.walkUp (fuel + 1) j = (c.rank j).val :: c.walkUp fuel p := by
+  have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
+  rw [MComponent.walkUp_succ]
+  simp only [hpar, ite_eq_left hjp]
+
+/-- Walk-up decomposition at a root. -/
+lemma walkUp_cons_none (fuel : ℕ) (j : Fin c.arity) (hpar : c.parent j = none) :
+    c.walkUp (fuel + 1) j = [(c.rank j).val] := by
+  rw [MComponent.walkUp_succ]
+  simp [hpar]
+
+/-- Position-aware fuel-monotonicity of `walkUp`. -/
+lemma walkUp_extra_left (extra : ℕ) (k : Fin c.arity) :
+    c.walkUp (c.arity + extra - (k : ℕ)) k = c.walkUp (c.arity - (k : ℕ)) k := by
+  have h := walkUp_stable_ge c (j := k) (d := c.arity - (k : ℕ)) (by omega) extra
+  rw [show c.arity - (k : ℕ) + extra = c.arity + extra - (k : ℕ) from by omega] at h
+  exact h.symm
+
 
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
