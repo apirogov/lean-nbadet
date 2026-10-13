@@ -629,6 +629,11 @@ noncomputable def toComponent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).None
 @[simp] lemma toComponent_Qt (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
     (c.toComponent hpos hne).Qt = c.Qt := rfl
 
+/-- `toComponent` commutes with the rank-tree parent. -/
+lemma toComponent_parent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
+    (i : Fin c.arity) :
+    (c.toComponent hpos hne).parent i = c.parent i := rfl
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
