@@ -143,4 +143,13 @@ lemma mDagPiece_predecessor (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
   rw [MComponent.reducedSucc, Set.mem_sdiff, LTS.mem_setImage] at h
   exact h.1
 
+/-- A bad path of the modular run-DAG: every edge along it is unmarked. -/
+def mBadPath (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i' : Fin σ.m) : Prop :=
+  ∃ (p : ℕ → ℕ)
+    (hp : ∀ i, p i < ((mRun nba σs dec (mInit nba σ) w i).comps i').arity),
+    (∀ i, mDagEdge nba σ σs dec w i i' ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
+    ∧ (∀ i, ¬ mDagMarked nba σ σs dec w i i' ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
+
 end LeanNbadet.Determinize
