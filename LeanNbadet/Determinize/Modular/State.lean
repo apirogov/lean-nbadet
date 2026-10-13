@@ -799,6 +799,68 @@ lemma rankProfile_cons_parent (hpos : 0 < c.arity) {j p : Fin c.arity}
     exact walkUp_extra_left c p p
   rw [h_lhs, h_rhs]
 
+/-- A rank on the profile's chain comes from a node at position `≥` the start. -/
+lemma rankProfile_mem_pos (i : Fin c.arity) (r : ℕ) (hr : r ∈ c.rankProfile i) :
+    ∃ u : Fin c.arity, (c.rank u).val = r ∧ (i : ℕ) ≤ (u : ℕ) := by
+  rw [MComponent.rankProfile, List.mem_reverse] at hr
+  exact walkUp_mem_rank_pos c c.arity i r hr
+
+/-- The last element of the rank-profile is the position's rank. -/
+lemma rankProfile_last (hpos : 0 < c.arity) (i : Fin c.arity) :
+    (c.rankProfile i).getLast? = some (c.rank i) := by
+  change (c.walkUp c.arity i).reverse.getLast? = some (c.rank i)
+  rw [List.getLast?_reverse]
+  cases h : c.arity
+  · omega
+  · simp [MComponent.walkUp]
+
+/-- **Profile prefix:** a rank on `i`'s chain means `i`'s profile extends that
+    node's profile. -/
+lemma rankProfile_prefix_of_mem {i u : Fin c.arity}
+    (h : (c.rank u).val ∈ c.rankProfile i) :
+    ∃ rest, c.rankProfile i = c.rankProfile u ++ rest := by
+  have key : ∀ (fuel : ℕ) (i' u' : Fin c.arity), (c.rank u').val ∈ c.walkUp fuel i' →
+      ∃ pre : List ℕ, pre.length ≤ fuel ∧ ((i' : ℕ) + pre.length ≤ (u' : ℕ)) ∧
+        c.walkUp fuel i' = pre ++ c.walkUp (fuel - pre.length) u' := by
+    intro fuel
+    induction fuel with
+    | zero => intro i' u' hr; cases hr
+    | succ fuel ih =>
+      intro i' u' hr
+      rw [MComponent.walkUp_succ] at hr
+      rcases List.mem_cons.mp hr with hr_eq | hm
+      · have hval : c.rank u' = c.rank i' := Fin.val_injective hr_eq
+        have hue : u' = i' := c.rank_injective hval
+        subst hue
+        exact ⟨[], by simp, by simp, by simp⟩
+      · cases hc : c.parent i' with
+        | none => simp [hc] at hm
+        | some p =>
+          simp only [hc] at hm
+          by_cases hjp : (i' : ℕ) < (p : ℕ)
+          · rw [ite_eq_left hjp] at hm
+            obtain ⟨pre, hplen, hidx, hpre⟩ := ih p u' hm
+            have hlen' : ((c.rank i').val :: pre).length = pre.length + 1 := by simp
+            refine ⟨(c.rank i').val :: pre, ?_, ?_, ?_⟩
+            · simp only [hlen']; omega
+            · simp only [hlen']
+              have := parent_right_of c hc
+              omega
+            · have hfu : fuel + 1 - ((c.rank i').val :: pre).length = fuel - pre.length := by
+                rw [hlen']; omega
+              rw [MComponent.walkUp_succ, hfu]
+              simp only [hc, ite_eq_left hjp, hpre, List.cons_append]
+          · rw [ite_eq_right hjp] at hm; simp at hm
+  rw [MComponent.rankProfile, List.mem_reverse] at h
+  obtain ⟨pre, hplen, hidx, hsplit⟩ := key c.arity i u h
+  have hconv : c.walkUp (c.arity - pre.length) u = c.walkUp c.arity u := by
+    have h1 : c.arity ≤ (u : ℕ) + (c.arity - pre.length) := by omega
+    have h2 := walkUp_stable_ge (c := c) (j := u) (d := c.arity - pre.length) h1 pre.length
+    rw [show (c.arity - pre.length) + pre.length = c.arity from by omega] at h2
+    exact h2
+  refine ⟨pre.reverse, ?_⟩
+  rw [MComponent.rankProfile, hsplit, hconv, List.reverse_append, MComponent.rankProfile]
+
 
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
