@@ -834,6 +834,84 @@ lemma consolidated_lt_original_in_ranksAtEmpty (ps : PreSlice Q)
   · -- r ∈ ranksAtEmpty
     exact h_in_empty
 
+/-- A rank recorded at an empty position comes from an EMPTY entry. -/
+lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty) :
+    ∃ e ∈ ps, e.r = r ∧ ¬ e.s.Nonempty := by
+  have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
+      (ac : PruneWalkResult Q), r ∈ (pruneWalk l held tr ac).ranksAtEmpty →
+      r ∈ ac.ranksAtEmpty ∨ ∃ e ∈ l, e.r = r ∧ ¬ e.s.Nonempty := by
+    intro l held tr ac
+    induction l generalizing held tr ac with
+    | nil =>
+      simp only [pruneWalk]
+      cases held with
+      | none => intro h'; exact Or.inl h'
+      | some e => intro h'; exact Or.inl h'
+    | cons hd tl ih =>
+      by_cases hhd : hd.s.Nonempty
+      · simp only [pruneWalk, ite_eq_left hhd]
+        cases held with
+        | none =>
+          intro hr'
+          rcases ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
+            hmem | ⟨e, hem, her, hne⟩
+          · exact Or.inl hmem
+          · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
+        | some h =>
+          intro hr'
+          rcases ih (some hd) []
+            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+                      imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
+            hmem | ⟨e, hem, her, hne⟩
+          · exact Or.inl hmem
+          · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
+      · simp only [pruneWalk, ite_eq_right hhd]
+        intro hr'
+        rcases ih held (hd.r :: tr)
+          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
+                    imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
+          hmem | ⟨e, hem, her, hne⟩
+        · rcases List.mem_cons.mp hmem with rfl | hmem'
+          · exact Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩
+          · exact Or.inl hmem'
+        · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
+  rcases key ps none [] ⟨[], [], []⟩ hr with hmem | hex
+  · simp at hmem
+  · exact hex
+
+/-- A non-empty entry of a pre-slice with distinct ranks is not green (green
+    requires an empty entry of the same rank, unique by distinctness). -/
+lemma not_green_of_nonempty_entry (ps : PreSlice Q) (e : PreEntry Q)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (he : e ∈ ps) (hne : e.s.Nonempty) (hnd : (ps.map (·.r)).Nodup) {r : ℕ} (hr : e.r = r) :
+    r ∉ (prune ps).green := by
+  intro hgreen
+  have hrae : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty :=
+    (green_iff_in_slice_and_ranksAtEmpty ps r).mp hgreen |>.2
+  obtain ⟨e', he', he'r, hemp⟩ := exists_empty_of_mem_ranksAtEmpty ps hrae
+  have her : e'.r = e.r := by rw [he'r, hr]
+  obtain ⟨a, ha, hea⟩ := List.mem_iff_getElem.mp he'
+  obtain ⟨b, hb, hrb⟩ := List.mem_iff_getElem.mp he
+  have hab : a = b := by
+    by_contra hne'
+    have hpw : (ps.map (·.r)).Pairwise (· ≠ ·) := List.nodup_iff_pairwise_ne.mp hnd
+    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+    · have h := List.pairwise_iff_getElem.mp hpw a b
+        (by rw [List.length_map]; exact ha) (by rw [List.length_map]; exact hb) hlt
+      rw [List.getElem_map, List.getElem_map, hea, hrb] at h
+      exact h her
+    · have h := List.pairwise_iff_getElem.mp hpw b a
+        (by rw [List.length_map]; exact hb) (by rw [List.length_map]; exact ha) hgt
+      rw [List.getElem_map, List.getElem_map, hrb, hea] at h
+      exact h her.symm
+  have hee : e' = e := by
+    rw [← hea, ← hrb]
+    subst hab
+    rfl
+  exact hemp (by rw [hee]; exact hne)
+
 end classical
 
 end LeanNbadet.Determinize

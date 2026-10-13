@@ -172,52 +172,6 @@ lemma leftBound_lt_rankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
       (rankIdx nba hne htotal w k i hi hklt) = some j) :
     (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) :=
   (leftBound_spec nba hne htotal w hi hklt hj).1
-/-- A rank recorded at an empty position comes from an EMPTY entry. -/
-lemma exists_empty_of_mem_ranksAtEmpty (ps : PreSlice Q)
-    [dec : ∀ s : Set Q, Decidable s.Nonempty] {r : ℕ}
-    (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty) :
-    ∃ e ∈ ps, e.r = r ∧ ¬ e.s.Nonempty := by
-  have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-      (ac : PruneWalkResult Q), r ∈ (pruneWalk l held tr ac).ranksAtEmpty →
-      r ∈ ac.ranksAtEmpty ∨ ∃ e ∈ l, e.r = r ∧ ¬ e.s.Nonempty := by
-    intro l held tr ac
-    induction l generalizing held tr ac with
-    | nil =>
-      simp only [pruneWalk]
-      cases held with
-      | none => intro h'; exact Or.inl h'
-      | some e => intro h'; exact Or.inl h'
-    | cons hd tl ih =>
-      by_cases hhd : hd.s.Nonempty
-      · simp only [pruneWalk, ite_eq_left hhd]
-        cases held with
-        | none =>
-          intro hr'
-          rcases ih (some hd) [] { ac with imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
-            hmem | ⟨e, hem, her, hne⟩
-          · exact Or.inl hmem
-          · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
-        | some h =>
-          intro hr'
-          rcases ih (some hd) []
-            { ac with sliceRev := ⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
-                      imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
-            hmem | ⟨e, hem, her, hne⟩
-          · exact Or.inl hmem
-          · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
-      · simp only [pruneWalk, ite_eq_right hhd]
-        intro hr'
-        rcases ih held (hd.r :: tr)
-          { ac with ranksAtEmpty := hd.r :: ac.ranksAtEmpty,
-                    imgAlphaHat := hd.r :: ac.imgAlphaHat } hr' with
-          hmem | ⟨e, hem, her, hne⟩
-        · rcases List.mem_cons.mp hmem with rfl | hmem'
-          · exact Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩
-          · exact Or.inl hmem'
-        · exact Or.inr ⟨e, List.mem_cons_of_mem _ hem, her, hne⟩
-  rcases key ps none [] ⟨[], [], []⟩ hr with hmem | hex
-  · simp at hmem
-  · exact hex
 
 /-- **Green ranks are below the pool size** (a fresh left-child rank is never
     green): with the D6 *distinct* fresh ranks, the rank `poolSize + p` occurs
