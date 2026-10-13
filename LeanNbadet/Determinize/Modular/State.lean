@@ -583,6 +583,28 @@ lemma rankProfileOf_eq_of_mem {q : Q} (_hq : q ∈ c.Qt) (i : Fin c.arity)
   unfold rankProfileOf
   rw [c.idxOf_eq_some_of_mem hi]
 
+/-- A parent is strictly to the right. -/
+lemma parent_right_of {i j : Fin c.arity} (h : c.parent i = some j) :
+    (i : ℕ) < j := by
+  rw [MComponent.parent] at h
+  split at h
+  · have hs := Classical.choose_spec ‹_›
+    rw [Option.some_inj] at h
+    rw [← h]
+    exact hs.1
+  · simp at h
+
+/-- A parent has a smaller rank. -/
+lemma parent_rank_lt {i j : Fin c.arity} (h : c.parent i = some j) :
+    c.rank j < c.rank i := by
+  rw [MComponent.parent] at h
+  split at h
+  · have hs := Classical.choose_spec ‹_›
+    rw [Option.some_inj] at h
+    rw [← h]
+    exact hs.2.1
+  · simp at h
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
