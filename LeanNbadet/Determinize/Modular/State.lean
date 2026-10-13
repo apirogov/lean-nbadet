@@ -621,6 +621,55 @@ lemma parent_rank_lt {i j : Fin c.arity} (h : c.parent i = some j) :
     exact hs.2.1
   · simp at h
 
+/-- The `walkUp` succ equation. -/
+@[simp] theorem walkUp_succ (fuel : ℕ) (j : Fin c.arity) :
+    c.walkUp (fuel + 1) j = (c.rank j).val :: match c.parent j with
+                | none => ([] : List ℕ)
+                | some p => if (j : ℕ) < (p : ℕ) then c.walkUp fuel p else [] := rfl
+
+/-- Every rank on the walk-up comes from a position at or after the start. -/
+lemma walkUp_mem_rank_pos :
+    ∀ (fuel : ℕ) (i : Fin c.arity) (r : ℕ), r ∈ c.walkUp fuel i →
+      ∃ u : Fin c.arity, (c.rank u).val = r ∧ (i : ℕ) ≤ (u : ℕ) := by
+  intro fuel
+  induction fuel with
+  | zero => intro i r hr; cases hr
+  | succ fuel ih =>
+    intro i r hr
+    rw [MComponent.walkUp_succ] at hr
+    rcases List.mem_cons.mp hr with rfl | hm
+    · exact ⟨i, rfl, Nat.le_refl _⟩
+    · cases hc : c.parent i with
+      | none => simp [hc] at hm
+      | some p =>
+        simp only [hc] at hm
+        split at hm
+        · obtain ⟨u, hu_rank, hu_ge⟩ := ih p r hm
+          exact ⟨u, hu_rank, Nat.le_trans (Nat.le_of_lt (parent_right_of c hc)) hu_ge⟩
+        · simp at hm
+
+/-- The walk stabilizes once the fuel covers the remaining index range. -/
+lemma walkUp_stable :
+    ∀ (n : ℕ) (j : Fin c.arity), c.arity ≤ (j : ℕ) + n →
+      c.walkUp n j = c.walkUp (n + 1) j := by
+  intro n
+  induction n with
+  | zero => intro j h; exact absurd h (by have := j.isLt; omega)
+  | succ n ih =>
+    intro j h
+    rw [MComponent.walkUp_succ, MComponent.walkUp_succ]
+    cases hpar : c.parent j with
+    | none => simp
+    | some p =>
+      simp only []
+      by_cases hjp : (j : ℕ) < (p : ℕ)
+      · rw [ite_eq_left hjp, ite_eq_left hjp]
+        have : c.arity ≤ (p : ℕ) + n := by
+          have := parent_right_of c hpar; omega
+        exact congrArg _ (ih p this)
+      · rw [ite_eq_right hjp, ite_eq_right hjp]
+
+
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
 noncomputable def toComponent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
