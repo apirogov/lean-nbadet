@@ -231,4 +231,32 @@ lemma mSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   rw [List.get_eq_getElem]
   exact h
 
+/-- The rank-`r` carrier of tuple `i'` at step `t`: the union of the pruned
+    slice entries with rank `r` (at most one, by rank injectivity). -/
+noncomputable def mRankSet (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ) : Set Q :=
+  ⋃ e : Fin ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.length),
+    if ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get e).r = r
+      then ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get e).s
+      else ∅
+
+/-- The rank-`r` carrier lies in the successor tuple's tracked set. -/
+lemma mRankSet_subset_finalComp_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ) :
+    mRankSet nba σ σs dec w t i' r ⊆
+      (finalComp nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec σs i').Qt := by
+  intro q hq
+  rw [mRankSet, Set.mem_iUnion] at hq
+  obtain ⟨e, he⟩ := hq
+  by_cases h : ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get e).r = r
+  · rw [ite_eq_left h] at he
+    exact mPruneOf_slice_entry_subset_finalComp_Qt nba σ
+      (mRun nba σs dec (mInit nba σ) w t) (w t) dec σs i'
+      ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get e)
+      (List.get_mem _ _) he
+  · rw [ite_eq_right h] at he
+    exact absurd he (Set.notMem_empty q)
+
 end LeanNbadet.Determinize
