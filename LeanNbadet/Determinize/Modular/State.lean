@@ -681,6 +681,46 @@ lemma parent_interval_strict {i p k : Fin c.arity} (hpar : c.parent i = some p)
   have : i = k := c.rank_injective hfin_eq
   omega
 
+/-- If `i < j < parent i`, then `j`'s parent is `≤ parent i`. -/
+lemma parent_in_interval {i p j : Fin c.arity} (hpar : c.parent i = some p)
+    (hij : (i : ℕ) < j) (hjp : (j : ℕ) < (p : ℕ)) :
+    ∃ r : Fin c.arity, c.parent j = some r ∧ (j : ℕ) < (r : ℕ) ∧ (r : ℕ) ≤ (p : ℕ) := by
+  have hrank_p_lt_i : c.rank p < c.rank i := parent_rank_lt c hpar
+  have hrank_i_le_j : c.rank i ≤ c.rank j := parent_interval c hpar hij hjp
+  have hrank_p_lt_j : (c.rank p : ℕ) < c.rank j := by omega
+  have aux : ∀ (d : ℕ) (w : Fin c.arity), (w : ℕ) - j = d →
+      (j : ℕ) < w → (c.rank w : ℕ) < c.rank j →
+      ∃ m : Fin c.arity, (j : ℕ) < m ∧ (c.rank m : ℕ) < c.rank j ∧
+        ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < m → c.rank j ≤ c.rank k := by
+    intro d
+    refine Nat.strongRecOn d ?_
+    intro d' hd' w _ hjw hrw
+    by_cases h3 : ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < w → c.rank j ≤ c.rank k
+    · exact ⟨w, hjw, hrw, h3⟩
+    · push Not at h3
+      obtain ⟨k, hkj, hkw, hklt⟩ := h3
+      exact hd' ((k : ℕ) - j) (by omega) k (by rfl) hkj hklt
+  obtain ⟨r, hrj, hrr_lt, hr_interval⟩ :=
+    aux ((p : ℕ) - j) p (by rfl) (by omega) (by omega : (c.rank p : ℕ) < c.rank j)
+  have h_ex : ∃ m : Fin c.arity, (j : ℕ) < m ∧ (c.rank m : ℕ) < c.rank j ∧
+      ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < m → c.rank j ≤ c.rank k :=
+    ⟨r, hrj, hrr_lt, hr_interval⟩
+  set r' := Classical.choose h_ex
+  have hr'_spec : (j : ℕ) < r' ∧ (c.rank r' : ℕ) < c.rank j ∧
+      ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < r' → c.rank j ≤ c.rank k :=
+    Classical.choose_spec h_ex
+  have hpar_j : c.parent j = some r' := by
+    rw [MComponent.parent]
+    split
+    · rfl
+    · rename_i hneg
+      exact absurd h_ex hneg
+  refine ⟨r', hpar_j, hr'_spec.1, ?_⟩
+  by_contra hcontr
+  have hrp : (p : ℕ) < (r' : ℕ) := by omega
+  have hle := hr'_spec.2.2 p (by omega) hrp
+  omega
+
 /-- The `walkUp` succ equation. -/
 @[simp] theorem walkUp_succ (fuel : ℕ) (j : Fin c.arity) :
     c.walkUp (fuel + 1) j = (c.rank j).val :: match c.parent j with
