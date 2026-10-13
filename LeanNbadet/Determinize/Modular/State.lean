@@ -605,6 +605,30 @@ lemma parent_rank_lt {i j : Fin c.arity} (h : c.parent i = some j) :
     exact hs.2.1
   · simp at h
 
+/-- View a non-empty `MComponent` as a basic `Component`, so the base
+    rank-tree/profile machinery can be reused on the modular terminal tuple. -/
+noncomputable def toComponent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    Component Q poolSize where
+  arity := c.arity
+  arity_pos := hpos
+  sets := c.sets
+  rank := c.rank
+  rank_injective := c.rank_injective
+  disjoint := c.disjoint
+  nonempty := hne
+
+@[simp] lemma toComponent_arity (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    (c.toComponent hpos hne).arity = c.arity := rfl
+
+@[simp] lemma toComponent_sets (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    (c.toComponent hpos hne).sets = c.sets := rfl
+
+@[simp] lemma toComponent_rank (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    (c.toComponent hpos hne).rank = c.rank := rfl
+
+@[simp] lemma toComponent_Qt (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    (c.toComponent hpos hne).Qt = c.Qt := rfl
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
