@@ -621,6 +621,66 @@ lemma parent_rank_lt {i j : Fin c.arity} (h : c.parent i = some j) :
     exact hs.2.1
   · simp at h
 
+/-- The parent is the nearest right-smaller rank: strictly-intermediate ranks
+    are `≥ rank i`. -/
+lemma parent_interval {i j : Fin c.arity} (h : c.parent i = some j)
+    {k : Fin c.arity} (hki : (i : ℕ) < k) (hkj : (k : ℕ) < j) :
+    c.rank i ≤ c.rank k := by
+  rw [MComponent.parent] at h
+  split at h
+  · have hs := Classical.choose_spec ‹_›
+    rw [Option.some_inj] at h
+    subst h
+    exact hs.2.2 k hki hkj
+  · simp at h
+
+/-- A root has no right-smaller rank. -/
+lemma parent_none_no_smaller {i : Fin c.arity} (h : c.parent i = none)
+    {j : Fin c.arity} (hij : (i : ℕ) < j) :
+    c.rank i ≤ c.rank j := by
+  rw [MComponent.parent] at h
+  split at h
+  · simp at h
+  · by_contra hlt
+    have aux : ∀ (d : ℕ) (w : Fin c.arity), (w : ℕ) - i = d →
+        (i : ℕ) < w → c.rank w < c.rank i →
+        ∃ m : Fin c.arity, (i : ℕ) < m ∧ c.rank m < c.rank i ∧
+        ∀ k : Fin c.arity, (i : ℕ) < k → (k : ℕ) < m → c.rank i ≤ c.rank k := by
+      intro d
+      refine Nat.strongRecOn d ?_
+      intro d' hd' w _ hiw hrw
+      by_cases h3 : ∀ k : Fin c.arity, (i : ℕ) < k → (k : ℕ) < w → c.rank i ≤ c.rank k
+      · exact ⟨w, hiw, hrw, h3⟩
+      · push Not at h3
+        obtain ⟨k, hki, hkw, hklt⟩ := h3
+        exact hd' ((k : ℕ) - i) (by omega) k (by rfl) hki hklt
+    have hrj : c.rank j < c.rank i := by omega
+    exact absurd (aux ((j : ℕ) - i) j (by rfl) hij hrj) ‹_›
+
+/-- A root's right ranks are strictly larger. -/
+lemma parent_strict_rank {i j : Fin c.arity} (hpi : c.parent i = none)
+    (hij : (i : ℕ) < (j : ℕ)) :
+    (c.rank i).val < c.rank j := by
+  have hle : (c.rank i).val ≤ c.rank j := parent_none_no_smaller c hpi hij
+  by_contra hcontr
+  push Not at hcontr
+  have heq : (c.rank i).val = (c.rank j : ℕ) := Nat.le_antisymm hle hcontr
+  have hfin_eq : c.rank i = c.rank j := Fin.eq_of_val_eq heq
+  have hij' : i = j := c.rank_injective hfin_eq
+  omega
+
+/-- Strictly-intermediate ranks exceed the source's. -/
+lemma parent_interval_strict {i p k : Fin c.arity} (hpar : c.parent i = some p)
+    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
+    (c.rank i).val < c.rank k := by
+  have hle : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
+  by_contra hcontr
+  push Not at hcontr
+  have heq : (c.rank i).val = (c.rank k : ℕ) := Nat.le_antisymm hle hcontr
+  have hfin_eq : c.rank i = c.rank k := Fin.eq_of_val_eq heq
+  have : i = k := c.rank_injective hfin_eq
+  omega
+
 /-- The `walkUp` succ equation. -/
 @[simp] theorem walkUp_succ (fuel : ℕ) (j : Fin c.arity) :
     c.walkUp (fuel + 1) j = (c.rank j).val :: match c.parent j with
