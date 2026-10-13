@@ -110,6 +110,35 @@ lemma mPruneOf_not_green_of_nonempty_entry (nba : NA.Buchi Q Symbol) (σ : Modul
     r ∉ (mPruneOf nba s x dec i).green :=
   not_green_of_nonempty_entry _ e he hne (toPreSlice_ranks_nodup _) hr
 
+/-- **A non-empty right child is not green:** if the rank-`r` right child of
+    tuple `i`'s component (at the step symbol `x`) has a state in `prt i`, then
+    `r ∉ green_i` (the modular `k_not_green_of_rightChild_nonempty`). -/
+lemma mPruneOf_not_green_of_rightChild_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (j : Fin (s.comps i).arity) {q : Q}
+    (hq : q ∈ MComponent.rightChild nba (s.comps i) j x) (hqprt : q ∈ σ.prt i) :
+    ((s.comps i).rank j : ℕ) ∉ (mPruneOf nba s x dec i).green := by
+  set p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (⟨1, by omega⟩ : Fin 2)) with hp
+  have hsplit : (s.comps i).stepSplit p = (j, (⟨1, by omega⟩ : Fin 2)) := by
+    rw [hp, MComponent.stepSplit, Equiv.symm_apply_apply]
+  have hset : ((mReloc nba s x).comps i).sets (Fin.castSucc p) =
+      MComponent.rightChild nba (s.comps i) j x ∩ σ.prt i := by
+    simp only [mReloc, relocate, StepState.relocatedComp, StepState.relocatedSets_castSucc,
+      mStep, MComponent.step, MComponent.stepSet, hsplit, Relocate.Scircle_eq_inter_prt]
+    simp
+  have hrank : (((mReloc nba s x).comps i).rank (Fin.castSucc p)).val
+      = ((s.comps i).rank j : ℕ) := by
+    simp only [mReloc, relocate, StepState.relocatedComp, StepState.relocatedRank_castSucc,
+      Fin.val_castLE, mStep, MComponent.step, MComponent.stepRank, hsplit]
+    simp
+  have hmem : (⟨MComponent.rightChild nba (s.comps i) j x ∩ σ.prt i,
+      ((s.comps i).rank j : ℕ)⟩ : PreEntry Q) ∈ ((mReloc nba s x).comps i).toPreSlice := by
+    rw [MComponent.toPreSlice]
+    refine List.mem_ofFn.mpr ⟨Fin.castSucc p, ?_⟩
+    rw [hset, hrank]
+  have hne : (MComponent.rightChild nba (s.comps i) j x ∩ σ.prt i).Nonempty := ⟨q, hq, hqprt⟩
+  exact mPruneOf_not_green_of_nonempty_entry nba σ s x dec i _ hmem hne rfl
+
 /-! ## The run-DAG edge (modular) -/
 
 /-- The modular run-DAG piece: the reduced successors of position `j` of tuple
