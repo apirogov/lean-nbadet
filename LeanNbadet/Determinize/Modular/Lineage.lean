@@ -86,4 +86,19 @@ lemma mRun_succ_mem_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype 
   rw [LTS.mem_setImage]
   exact ⟨u n, hu, hrun n⟩
 
+/-- **Not-red means carried:** if a rank `r` of tuple `i`'s relocated component
+    is not red at step `n`, then the rank-`r` set is a non-empty survivor in the
+    pruned slice.  So `r ∉ red_i` eventually (the `TailComplete` conjunct) says
+    the rank-`r` lineage is carried. -/
+lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) {r : ℕ} (hr : r ∈ (((mReloc nba s x).comps i).toPreSlice.map (·.r)))
+    (h : r ∉ (mPruneOf nba s x dec i).red) :
+    r ∈ (mPruneOf nba s x dec i).slice.map (·.r) := by
+  by_contra hc
+  refine h ((red_iff _ r).mpr ⟨?_, hc⟩)
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  have hmem := imgAlphaHat_mem_of_mem ((mReloc nba s x).comps i).toPreSlice e he
+  rwa [her] at hmem
+
 end LeanNbadet.Determinize
