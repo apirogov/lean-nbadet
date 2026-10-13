@@ -133,6 +133,21 @@ lemma rp_idx {p q : Fin c.arity} :
       have hrev := aux ((p : ℕ) - (q : ℕ) - 1) q p hqp (by rfl)
       exact profileLT_asymm hrev hprof
 
+/-- **Within-component profile monotonicity:** if `q'` is at a position `≤ q`'s
+    in the same component, then `q'`'s rank-profile is `≤_ki` `q`'s. -/
+lemma profile_monotone (ki : ℕ) {q q' : Q} (hq : q ∈ c.Qt) (hq' : q' ∈ c.Qt)
+    (i : Fin c.arity) (hi : q ∈ c.sets i) (j : Fin c.arity) (hj : q' ∈ c.sets j)
+    (hji : (j : ℕ) ≤ (i : ℕ)) :
+    profileLEk ki (c.rankProfileOf q' hq') (c.rankProfileOf q hq) := by
+  have hidx_q : c.idxOf q = some i := c.idxOf_eq_some_of_mem hi
+  have hidx_q' : c.idxOf q' = some j := c.idxOf_eq_some_of_mem hj
+  unfold MComponent.rankProfileOf
+  simp only [hidx_q, hidx_q']
+  rcases Nat.lt_or_eq_of_le hji with hj_lt_i | hj_eq_i
+  · exact profileLEk_of_profileLT ((rp_idx (c := c)).mp hj_lt_i)
+  · right
+    rw [Fin.eq_of_val_eq hj_eq_i]
+
 end MComponent
 
 end LeanNbadet.Determinize
