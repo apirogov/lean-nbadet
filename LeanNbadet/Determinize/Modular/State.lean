@@ -930,6 +930,46 @@ lemma rankProfile_strictly_increasing (i : Fin c.arity) :
         · rw [ite_eq_right hjp]; simp
   exact aux c.arity i
 
+/-- In a strictly-increasing list every element is `≤` the last. -/
+private lemma pairwise_lt_le_getLast {l : List ℕ} (h : l.Pairwise (· < ·)) :
+    ∀ x ∈ l, x ≤ l.getLast?.getD 0 := by
+  induction l with
+  | nil => intro x hx; simp at hx
+  | cons a rest ih =>
+    intro x hx
+    simp only [List.pairwise_cons] at h
+    obtain ⟨hall, hrest⟩ := h
+    rcases List.mem_cons.mp hx with rfl | hx_rest
+    · cases rest with
+      | nil => simp
+      | cons b t =>
+        have hmem_b : b ∈ b :: t := by simp
+        have hab : x < b := hall b hmem_b
+        have hle := ih hrest b hmem_b
+        change x ≤ (b :: t).getLast?.getD 0
+        omega
+    · have hle := ih hrest x hx_rest
+      obtain ⟨z, hz⟩ : ∃ z, rest.getLast? = some z := by
+        cases rest with
+        | nil => exact absurd hx_rest (by simp)
+        | cons b t => exact ⟨t.getLast?.getD b, by simp [List.getLast?_cons]⟩
+      rw [hz] at hle
+      have hle' : x ≤ z := by simpa using hle
+      have hEq : (a :: rest).getLast?.getD 0 = z := by
+        rw [List.getLast?_cons, hz]
+        simp
+      omega
+
+/-- Every element of the rank-profile is at most its last element. -/
+lemma rankProfile_elems_le (i : Fin c.arity) :
+    ∀ x ∈ c.rankProfile i, x ≤ (c.rank i).val := by
+  have hpair := rankProfile_strictly_increasing c i
+  have hlast := rankProfile_last c (hpos := by have := i.isLt; omega) i
+  intro x hx
+  have hxl := pairwise_lt_le_getLast hpair x hx
+  rw [hlast] at hxl
+  simpa using hxl
+
 /-- A root's rank is a strict lower bound for ranks on any strictly-right
     profile. -/
 lemma rankProfile_elements_strict_bound {i m : Fin c.arity} (hpi : c.parent i = none)
