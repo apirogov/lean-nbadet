@@ -722,6 +722,23 @@ lemma walkUp_extra_left (extra : ℕ) (k : Fin c.arity) :
   rw [show c.arity - (k : ℕ) + extra = c.arity + extra - (k : ℕ) from by omega] at h
   exact h.symm
 
+/-- A parent extends the rank-profile by the child's rank. -/
+lemma rankProfile_cons_parent (hpos : 0 < c.arity) {j p : Fin c.arity}
+    (hpar : c.parent j = some p) :
+    c.rankProfile j = c.rankProfile p ++ [(c.rank j).val] := by
+  have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
+  change (c.walkUp c.arity j).reverse = (c.walkUp c.arity p).reverse ++ [(c.rank j).val]
+  rw [show c.arity = (c.arity - 1) + 1 from by omega,
+      walkUp_cons c (c.arity - 1) j p hpar, List.reverse_cons]
+  congr 1
+  have h_lhs : c.walkUp (c.arity - 1) p = c.walkUp (c.arity - (p : ℕ)) p := by
+    conv_lhs => arg 2; rw [show c.arity - 1 = c.arity + (p - 1) - (p : ℕ) from by omega]
+    exact walkUp_extra_left c (p - 1) p
+  have h_rhs : c.walkUp (c.arity - 1 + 1) p = c.walkUp (c.arity - (p : ℕ)) p := by
+    conv_lhs => arg 2; rw [show c.arity - 1 + 1 = c.arity + p - (p : ℕ) from by omega]
+    exact walkUp_extra_left c p p
+  rw [h_lhs, h_rhs]
+
 
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
