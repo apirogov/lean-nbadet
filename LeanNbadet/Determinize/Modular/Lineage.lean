@@ -52,6 +52,19 @@ lemma finalComp_Qt_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   simp only [mStep]
   exact MComponent.step_Qt nba (s.comps i) x (s.offset i) s.stepPool _
 
+/-- **`relocate` keeps correctly-placed states in place:** a `prt i`-state that
+    is in a step-output set of tuple `i` survives into the relocated tuple at
+    the same position (with the same rank).  This is the invariant behind
+    "`relocate` cannot worsen the rank-profile of the run's states" (Q2): the
+    run's states are in `prt i` once settled, so `relocate` leaves them alone. -/
+lemma mem_relocatedComp_sets_of_mem_prt (t : StepState Q σ) (i : Fin σ.m)
+    (j : Fin (t.comps i).arity) {q : Q} (hq : q ∈ (t.comps i).sets j)
+    (hprt : q ∈ σ.prt i) :
+    q ∈ (t.relocatedComp i).sets (Fin.castSucc j) := by
+  change q ∈ StepState.relocatedSets t i (Fin.castSucc j)
+  rw [StepState.relocatedSets_castSucc, Relocate.Scircle_eq_inter_prt]
+  exact ⟨hq, hprt⟩
+
 /-- The successor tracked set is contained in the successor image unioned with
     the wrongly-placed states. -/
 lemma finalComp_Qt_subset_union (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
