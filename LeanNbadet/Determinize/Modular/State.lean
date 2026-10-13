@@ -901,6 +901,35 @@ lemma rankProfile_prefix_of_mem {i u : Fin c.arity}
   refine ⟨pre.reverse, ?_⟩
   rw [MComponent.rankProfile, hsplit, hconv, List.reverse_append, MComponent.rankProfile]
 
+/-- The rank-profile is strictly increasing. -/
+lemma rankProfile_strictly_increasing (i : Fin c.arity) :
+    List.Pairwise (· < ·) (c.rankProfile i) := by
+  change List.Pairwise (· < ·) (c.walkUp c.arity i).reverse
+  rw [List.pairwise_reverse]
+  have aux : ∀ (fuel : ℕ) (j : Fin c.arity),
+      List.Pairwise (fun x y => y < x) (c.walkUp fuel j) := by
+    intro fuel
+    induction fuel with
+    | zero => intro j; simp [MComponent.walkUp]
+    | succ fuel ih =>
+      intro j
+      cases hpar : c.parent j with
+      | none =>
+        simp only [MComponent.walkUp_succ, hpar]
+        simp
+      | some p =>
+        simp only [MComponent.walkUp_succ, hpar]
+        by_cases hjp : (j : ℕ) < (p : ℕ)
+        · rw [ite_eq_left hjp]
+          apply List.Pairwise.cons
+          · intro y hy
+            have hpar_lt : c.rank p < c.rank j := parent_rank_lt c hpar
+            have h_bound := walkUp_rank_le_head c fuel p y hy
+            omega
+          · exact ih p
+        · rw [ite_eq_right hjp]; simp
+  exact aux c.arity i
+
 /-- A root's rank is a strict lower bound for ranks on any strictly-right
     profile. -/
 lemma rankProfile_elements_strict_bound {i m : Fin c.arity} (hpi : c.parent i = none)
