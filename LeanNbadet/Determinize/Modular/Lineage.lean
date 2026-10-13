@@ -290,4 +290,29 @@ lemma mK_eq_of_green_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   exact le_antisymm (Nat.sInf_le hmem)
     (le_csInf ⟨r, hmem⟩ (fun b hb => le_of_not_gt (fun hlt => hno b hlt hb)))
 
+/-- **The rank-`r` merged group has rank `r`** at a green-`r` time (with no
+    smaller event): the merge threshold is `r`, so `mergedEntry_rank_eq_of_member`
+    applies to the rank-`r` slot. -/
+lemma mergedEntry_mSlot_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) {r : ℕ}
+    (hgreen : r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec)
+    (hno : ∀ s < r, s ∉ mEvents nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec)
+    (hr : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
+      (·.r))
+    (hpos : 0 < (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.length) :
+    (mergedEntry (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice
+      (σs.choose (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice
+        (mK nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec)
+        (mGreen nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec) hpos)
+      ⟨(σs.choose (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice
+          (mK nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec)
+          (mGreen nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec) hpos).grp
+          (mSlot nba σ σs dec w t i' r hr),
+        mergeSlotOf_lt_grpMax _ _⟩).r = r := by
+  have hmK := mK_eq_of_green_of_no_smaller nba σ
+    (mRun nba σs dec (mInit nba σ) w t) (w t) dec hgreen hno
+  exact mergedEntry_rank_eq_of_member _ (by rw [hmK])
+    (mSlot nba σ σs dec w t i' r hr) (mSlot_spec nba σ σs dec w t i' r hr)
+
 end LeanNbadet.Determinize
