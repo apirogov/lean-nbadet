@@ -557,6 +557,32 @@ lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
   have hs := Classical.choose_spec (show ∃ i : Fin c.arity, q ∈ c.sets i from ⟨j, h⟩)
   exact congrArg some (c.idxOf_unique hs h)
 
+/-- Walk from position `j` up to the root via `parent`, collecting ranks. -/
+noncomputable def walkUp : ℕ → Fin c.arity → List ℕ
+  | 0, _ => []
+  | fuel + 1, j =>
+    (c.rank j).val :: match c.parent j with
+                | none => []
+                | some p => if (j : ℕ) < (p : ℕ) then walkUp fuel p else []
+
+/-- The **rank-profile** of position `i`: the ranks from the root down to `i`
+    (det:1348). -/
+noncomputable def rankProfile (i : Fin c.arity) : List ℕ :=
+  (walkUp c c.arity i).reverse
+
+/-- The rank-profile of a state `q` (requires `q ∈ Qt`). -/
+noncomputable def rankProfileOf (q : Q) (_hq : q ∈ c.Qt) : List ℕ :=
+  match c.idxOf q with
+  | some i => rankProfile c i
+  | none => []  -- unreachable since q ∈ Qt
+
+/-- The profile of a state equals the profile at its position. -/
+lemma rankProfileOf_eq_of_mem {q : Q} (_hq : q ∈ c.Qt) (i : Fin c.arity)
+    (hi : q ∈ c.sets i) :
+    rankProfileOf c q _hq = rankProfile c i := by
+  unfold rankProfileOf
+  rw [c.idxOf_eq_some_of_mem hi]
+
 end MComponent
 
 /-- **Fixed construction parameters** (opt:146–158): `m` determinization
