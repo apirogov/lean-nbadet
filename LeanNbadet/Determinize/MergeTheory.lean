@@ -489,6 +489,26 @@ lemma mergedEntry_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps
     (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = (ps[l]'l.isLt).r := by
   rw [mergedEntry_of_lt_k σ le_rfl l hlt]
 
+/-- The merged rank of a group equals a member's rank when that rank is `≤ K`
+    (the group's inf is the member's rank, since all lower members would have
+    to be singleton groups with the same rank). -/
+lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {v : ℕ} (hvK : v ≤ K) (l : Fin ps.length) (hl : (ps[l]'l.isLt).r = v) :
+    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = v := by
+  refine le_antisymm (Nat.sInf_le ⟨l, rfl, hl⟩) ?_
+  by_contra hcon
+  push Not at hcon
+  obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩
+  have hsingle := σ.lt_k_single i (by rw [← hr]; exact lt_of_lt_of_le hcon hvK) l hi.symm
+  have heq : (ps[i]'i.isLt).r = v := by
+    have hfi : (⟨i, i.isLt⟩ : Fin ps.length) = ⟨l, l.isLt⟩ := Fin.ext hsingle.symm
+    have he : ps.get ⟨i, i.isLt⟩ = ps.get ⟨l, l.isLt⟩ :=
+      congrArg (fun f => ps.get f) hfi
+    change (ps.get ⟨i, i.isLt⟩).r = v
+    rw [he]
+    exact hl
+  omega
+
 /-! ### the identity spec (M1.4) -/
 
 /-- The identity (Muller–Schupp) merge spec: every position is its own group

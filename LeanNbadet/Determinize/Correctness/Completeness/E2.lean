@@ -1058,25 +1058,6 @@ lemma count_le_kSlot_of_nonempty_lt [Fintype Q] (ps : PreSlice Q)
     exact le_of_lt hlt'
   · rw [heq, hcount]
 
-/-- **The merged rank of a rank-`k` member's group is `k`** (for a threshold
-    `≥ k`): no group member has a smaller rank (C1 singletons). -/
-lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
-    {v : ℕ} (hvK : v ≤ K) (l : Fin ps.length) (hl : (ps[l]'l.isLt).r = v) :
-    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = v := by
-  refine le_antisymm (Nat.sInf_le ⟨l, rfl, hl⟩) ?_
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩
-  have hsingle := σ.lt_k_single i (by rw [← hr]; exact lt_of_lt_of_le hcon hvK) l hi.symm
-  have heq : (ps[i]'i.isLt).r = v := by
-    have hfi : (⟨i, i.isLt⟩ : Fin ps.length) = ⟨l, l.isLt⟩ := Fin.ext hsingle.symm
-    have he : ps.get ⟨i, i.isLt⟩ = ps.get ⟨l, l.isLt⟩ :=
-      congrArg (fun f => ps.get f) hfi
-    change (ps.get ⟨i, i.isLt⟩).r = v
-    rw [he]
-    exact hl
-  omega
-
 /-- **The count of merged ranks below `k` equals `k`** when every value below
     `k` occurs in the (distinct-rank) pre-slice and the threshold is `≥ k`. -/
 lemma merged_lt_k_count_eq {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
