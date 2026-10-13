@@ -71,6 +71,21 @@ lemma image_inter_prt_subset_finalComp_Qt (nba : NA.Buchi Q Symbol) (σ : Modula
   rw [finalComp_Qt_eq nba σ s x dec σs i]
   exact Set.subset_inter (fun _ h => Or.inl h.1) (fun _ h => h.2)
 
+/-- Every entry of the pruned relocated slice is contained in the successor
+    tuple's tracked set. -/
+lemma mPruneOf_slice_entry_subset_finalComp_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ (mPruneOf nba s x dec i).slice) :
+    e.s ⊆ (finalComp nba s x dec σs i).Qt := by
+  obtain ⟨k, hk, hke⟩ := List.mem_iff_getElem.mp he
+  have h1 : ((mPruneOf nba s x dec i).slice.get ⟨k, hk⟩).s
+      ⊆ ((mReloc nba s x).comps i).Qt := by
+    refine (prune_slice_entry_s_subset ((mReloc nba s x).comps i).toPreSlice ⟨k, hk⟩).trans ?_
+    exact (toPreSlice_Qt ((mReloc nba s x).comps i)).le
+  rw [List.get_eq_getElem, hke] at h1
+  exact h1.trans (mReloc_Qt_subset_finalComp nba s x dec σs i)
+
 /-- **Run advance:** a run state tracked by tuple `i` whose successor stays in
     `prt i` is tracked by tuple `i` at the next step. -/
 lemma mRun_succ_mem_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
