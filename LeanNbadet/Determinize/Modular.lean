@@ -15,6 +15,7 @@ public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.Correctness
 
 /-!

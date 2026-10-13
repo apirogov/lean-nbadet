@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Correctness.ProfileTheory
+
+/-!
+# Modular rank-profile order (M5 Layer 3, route B)
+
+The `profileLT`-order on `MComponent` rank-profiles corresponds to the
+left-to-right position order (`rp_idx`), mirroring the base `RankTree.rp_idx`.
+This is the key lemma for the soundness monotonicity (`profile_monotone`).
+
+Thesis references: `det:1367–1372`, `det:1454–1532`.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open LeanNbadet.Determinize.Soundness
+
+namespace MComponent
+
+variable {Q : Type*} {pool : ℕ} (c : MComponent Q pool)
+
+attribute [local instance] Classical.propDecidable
+
+/-- **`lem:rp_idx`:** position order is profile order. -/
+lemma rp_idx {p q : Fin c.arity} :
+    (p : ℕ) < q ↔ profileLT (c.rankProfile p) (c.rankProfile q) := by
+  have aux : ∀ (d : ℕ) (a b : Fin c.arity),
+      (a : ℕ) < (b : ℕ) → (b : ℕ) - (a : ℕ) - 1 = d →
+      profileLT (c.rankProfile a) (c.rankProfile b) := by
+    intro d
+    refine Nat.strongRecOn d ?_
+    intro d' hd' a b hab hdeq
+    by_cases hpar : c.parent a = none
+    · have hrp_a : c.rankProfile a = [(c.rank a).val] :=
+        rankProfile_root c (hpos := by have := a.isLt; omega) hpar
+      have hbound : ∀ x, x ∈ c.rankProfile b → (c.rank a).val < x :=
+        rankProfile_elements_strict_bound c hpar hab
+      rw [hrp_a]
+      cases hrp_b : c.rankProfile b with
+      | nil =>
+        rw [List.eq_nil_iff_length_eq_zero] at hrp_b
+        have := rankProfile_nonempty c (hpos := by have := a.isLt; omega) b
+        omega
+      | cons first_elem rest =>
+        have hmem : first_elem ∈ c.rankProfile b := by rw [hrp_b]; simp [List.mem_cons]
+        have hlt : (c.rank a).val < first_elem := hbound first_elem hmem
+        exact @profileLT_prefix_diverge [] _ _ rest hlt
+    · obtain ⟨r, hpar_r⟩ := Option.ne_none_iff_exists.mp hpar
+      have hpar_r : c.parent a = some r := hpar_r.symm
+      have har : (a : ℕ) < (r : ℕ) := parent_right_of c hpar_r
+      have hrp_a : c.rankProfile a = c.rankProfile r ++ [(c.rank a).val] :=
+        rankProfile_cons_parent c (hpos := by have := a.isLt; omega) hpar_r
+      by_cases hr_eq_q : (r : ℕ) = (b : ℕ)
+      · have hr_fin_eq : r = b := Fin.eq_of_val_eq hr_eq_q
+        rw [hr_fin_eq] at hrp_a
+        rw [hrp_a]
+        have hlen_a : (c.rankProfile b ++ [(c.rank a).val]).length
+            = (c.rankProfile b).length + 1 := by simp [List.length_append]
+        have hm : min (c.rankProfile b ++ [(c.rank a).val]).length (c.rankProfile b).length
+            = (c.rankProfile b).length := by rw [hlen_a]; omega
+        have htake_left : (c.rankProfile b ++ [(c.rank a).val]).take
+            (c.rankProfile b).length = c.rankProfile b := by
+          rw [List.take_append_of_le_length (Nat.le_refl _),
+              (List.take_eq_self_iff _).mpr (Nat.le_refl _)]
+        have htake_right : (c.rankProfile b).take (c.rankProfile b).length
+            = c.rankProfile b :=
+          (List.take_eq_self_iff _).mpr (Nat.le_refl _)
+        right
+        show (c.rankProfile b ++ [(c.rank a).val]).take
+            (min (c.rankProfile b ++ [(c.rank a).val]).length (c.rankProfile b).length) =
+            (c.rankProfile b).take
+            (min (c.rankProfile b ++ [(c.rank a).val]).length (c.rankProfile b).length)
+            ∧ (c.rankProfile b ++ [(c.rank a).val]).length > (c.rankProfile b).length
+        rw [hm, htake_left, htake_right]
+        exact ⟨rfl, by omega⟩
+      · by_cases hrb : (r : ℕ) < (b : ℕ)
+        · have hd'' : (b : ℕ) - (r : ℕ) - 1 < d' := by omega
+          have hih := hd' ((b : ℕ) - (r : ℕ) - 1) hd'' r b hrb (by rfl)
+          rw [hrp_a]
+          exact profileLT_append_left hih
+        · have hqr : (b : ℕ) < (r : ℕ) := by omega
+          obtain ⟨s, hpar_s, hqs, hsr⟩ := parent_in_interval c hpar_r hab hqr
+          have hrp_b : c.rankProfile b = c.rankProfile s ++ [(c.rank b).val] :=
+            rankProfile_cons_parent c (hpos := by have := a.isLt; omega) hpar_s
+          by_cases hsr_eq : (s : ℕ) = (r : ℕ)
+          · have hrank_lt : (c.rank a).val < (c.rank b : ℕ) :=
+              parent_interval_strict c hpar_r hab hqr
+            rw [hrp_a, hrp_b]
+            have hs_fin : s = r := Fin.eq_of_val_eq hsr_eq
+            rw [hs_fin]
+            exact profileLT_append_last hrank_lt
+          · have h_extends : ∃ middle, c.rankProfile s = c.rankProfile r ++ middle ∧
+                ∀ x ∈ middle, (c.rank a).val < x :=
+              rankProfile_extends c hpar_r (by omega) (by omega)
+            obtain ⟨middle, hrp_s_extends, hmiddle_gt⟩ := h_extends
+            have hrank_lt : (c.rank a).val < (c.rank b : ℕ) :=
+              parent_interval_strict c hpar_r hab hqr
+            rw [hrp_a, hrp_b, hrp_s_extends]
+            by_cases h_middle : middle = []
+            · rw [h_middle, List.append_nil]
+              exact profileLT_append_last hrank_lt
+            · obtain ⟨c1, rest, h_middle_decomp⟩ : ∃ c1 rest, middle = c1 :: rest := by
+                cases middle with
+                | nil => exact absurd rfl h_middle
+                | cons hd tl => exact ⟨hd, tl, rfl⟩
+              have hc1_gt : (c.rank a).val < c1 := by
+                rw [h_middle_decomp] at hmiddle_gt
+                exact hmiddle_gt c1 (by simp)
+              rw [h_middle_decomp, List.append_assoc]
+              exact @profileLT_prefix_diverge (c.rankProfile r) _ _
+                (rest ++ [(c.rank b).val]) hc1_gt
+  constructor
+  · intro hpq
+    exact aux ((q : ℕ) - (p : ℕ) - 1) p q hpq (by rfl)
+  · intro hprof
+    by_contra hnpq
+    push Not at hnpq
+    by_cases hp_eq : (p : ℕ) = (q : ℕ)
+    · have : p = q := Fin.eq_of_val_eq hp_eq
+      subst this
+      exact profileLT_irrefl _ hprof
+    · have hqp : (q : ℕ) < (p : ℕ) := by omega
+      have hrev := aux ((p : ℕ) - (q : ℕ) - 1) q p hqp (by rfl)
+      exact profileLT_asymm hrev hprof
+
+end MComponent
+
+end LeanNbadet.Determinize
