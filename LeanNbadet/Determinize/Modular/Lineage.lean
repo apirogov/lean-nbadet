@@ -101,4 +101,46 @@ lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) 
   have hmem := imgAlphaHat_mem_of_mem ((mReloc nba s x).comps i).toPreSlice e he
   rwa [her] at hmem
 
+/-! ## The run-DAG edge (modular) -/
+
+/-- The modular run-DAG piece: the reduced successors of position `j` of tuple
+    `i'` at step `i` that land in position `j'` of the next component. -/
+def mDagPiece (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : ℕ) (i' : Fin σ.m)
+    (j : Fin ((mRun nba σs dec (mInit nba σ) w i).comps i').arity)
+    (j' : Fin ((mRun nba σs dec (mInit nba σ) w (i + 1)).comps i').arity) : Set Q :=
+  ((mRun nba σs dec (mInit nba σ) w i).comps i').reducedSucc nba j (w i)
+    ∩ ((mRun nba σs dec (mInit nba σ) w (i + 1)).comps i').sets j'
+
+/-- A modular run-DAG edge: the piece is nonempty. -/
+def mDagEdge (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : ℕ) (i' : Fin σ.m)
+    (j : Fin ((mRun nba σs dec (mInit nba σ) w i).comps i').arity)
+    (j' : Fin ((mRun nba σs dec (mInit nba σ) w (i + 1)).comps i').arity) : Prop :=
+  (mDagPiece nba σ σs dec w i i' j j').Nonempty
+
+/-- A marked modular edge: only accepting reduced successors land in the target. -/
+def mDagMarked (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : ℕ) (i' : Fin σ.m)
+    (j : Fin ((mRun nba σs dec (mInit nba σ) w i).comps i').arity)
+    (j' : Fin ((mRun nba σs dec (mInit nba σ) w (i + 1)).comps i').arity) : Prop :=
+  mDagPiece nba σ σs dec w i i' j j' ⊆ nba.accept
+
+/-- Every state of a run-DAG piece has a predecessor in the source position's
+    set (via the transition at step `i`). -/
+lemma mDagPiece_predecessor (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : ℕ) (i' : Fin σ.m)
+    (j : Fin ((mRun nba σs dec (mInit nba σ) w i).comps i').arity)
+    (j' : Fin ((mRun nba σs dec (mInit nba σ) w (i + 1)).comps i').arity) {q : Q}
+    (hq : q ∈ mDagPiece nba σ σs dec w i i' j j') :
+    ∃ p ∈ ((mRun nba σs dec (mInit nba σ) w i).comps i').sets j,
+      nba.Tr p (w i) q := by
+  have h := hq.1
+  rw [MComponent.reducedSucc, Set.mem_sdiff, LTS.mem_setImage] at h
+  exact h.1
+
 end LeanNbadet.Determinize
