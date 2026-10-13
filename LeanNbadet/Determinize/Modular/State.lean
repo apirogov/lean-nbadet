@@ -591,6 +591,14 @@ lemma rankProfile_nonempty (hpos : 0 < c.arity) (i : Fin c.arity) :
   · omega
   · simp [MComponent.walkUp, List.length_reverse]
 
+/-- A root's rank-profile is the singleton of its rank. -/
+lemma rankProfile_root (hpos : 0 < c.arity) {i : Fin c.arity} (hpar : c.parent i = none) :
+    c.rankProfile i = [(c.rank i).val] := by
+  change (c.walkUp c.arity i).reverse = [(c.rank i).val]
+  cases h : c.arity
+  · omega
+  · simp [MComponent.walkUp, hpar]
+
 /-- A parent is strictly to the right. -/
 lemma parent_right_of {i j : Fin c.arity} (h : c.parent i = some j) :
     (i : ℕ) < j := by
