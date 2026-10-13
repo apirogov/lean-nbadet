@@ -861,6 +861,74 @@ lemma rankProfile_prefix_of_mem {i u : Fin c.arity}
   refine ⟨pre.reverse, ?_⟩
   rw [MComponent.rankProfile, hsplit, hconv, List.reverse_append, MComponent.rankProfile]
 
+/-- A root's rank is a strict lower bound for ranks on any strictly-right
+    profile. -/
+lemma rankProfile_elements_strict_bound {i m : Fin c.arity} (hpi : c.parent i = none)
+    (him : (i : ℕ) < (m : ℕ)) (x : ℕ) (hx : x ∈ c.rankProfile m) :
+    (c.rank i).val < x := by
+  obtain ⟨u, hu, _⟩ := rankProfile_mem_pos c m x hx
+  rw [← hu]
+  exact parent_strict_rank c hpi (by omega)
+
+/-- **Profile extension:** if `k` is strictly between `i` and its parent `p`,
+    then `k`'s profile extends `p`'s by a tail all `> rank i`. -/
+lemma rankProfile_extends {i p : Fin c.arity} (hpar : c.parent i = some p)
+    {k : Fin c.arity} (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
+    ∃ middle : List ℕ, c.rankProfile k = c.rankProfile p ++ middle ∧
+      ∀ x ∈ middle, (c.rank i).val < x := by
+  have hrank_p_lt_i : c.rank p < c.rank i := parent_rank_lt c hpar
+  have aux : ∀ (d : ℕ) (k : Fin c.arity),
+      (i : ℕ) < (k : ℕ) → (k : ℕ) < (p : ℕ) → (p : ℕ) - (k : ℕ) - 1 = d →
+      ∃ middle : List ℕ, c.rankProfile k = c.rankProfile p ++ middle ∧
+        ∀ x ∈ middle, (c.rank i).val < x := by
+    intro d
+    refine Nat.strongRecOn d ?_
+    intro d' hd' k hik hkp hdeq
+    have hrank_i_le_k : c.rank i ≤ c.rank k := parent_interval c hpar hik hkp
+    have hrank_p_lt_k : (c.rank p : ℕ) < (c.rank k : ℕ) := by omega
+    by_cases hpar_k : c.parent k = none
+    · have : (c.rank k : ℕ) ≤ (c.rank p : ℕ) := parent_none_no_smaller c hpar_k (by omega)
+      omega
+    · obtain ⟨t, hpar_t⟩ := Option.ne_none_iff_exists.mp hpar_k
+      have hpar_t : c.parent k = some t := hpar_t.symm
+      have hkt : (k : ℕ) < (t : ℕ) := parent_right_of c hpar_t
+      have ht_le_p : (t : ℕ) ≤ (p : ℕ) := by
+        by_contra hgt
+        have hp_lt_t : (p : ℕ) < t := by omega
+        have hle := parent_interval c hpar_t (by omega) hp_lt_t
+        omega
+      have hrp_k : c.rankProfile k = c.rankProfile t ++ [(c.rank k).val] :=
+        rankProfile_cons_parent c (hpos := by omega) hpar_t
+      have hrank_i_lt_k : (c.rank i).val < (c.rank k : ℕ) := by
+        have hne : k ≠ i := by omega
+        have hne_rank : c.rank k ≠ c.rank i := fun h => hne (c.rank_injective h)
+        omega
+      by_cases hteq : (t : ℕ) = (p : ℕ)
+      · have : t = p := Fin.eq_of_val_eq hteq
+        subst this
+        refine ⟨[(c.rank k).val], ⟨?_, ?_⟩⟩
+        · rw [hrp_k]
+        · intro x hx
+          rw [List.mem_cons] at hx
+          cases hx with
+          | inl h => rw [h]; exact hrank_i_lt_k
+          | inr h => simp at h
+      · have htp : (t : ℕ) < (p : ℕ) := by omega
+        have hd'' : (p : ℕ) - (t : ℕ) - 1 < d' := by omega
+        have hih := hd' ((p : ℕ) - (t : ℕ) - 1) hd'' t (by omega) htp (by rfl)
+        obtain ⟨middle', hih_eq, hih_lt⟩ := hih
+        refine ⟨middle' ++ [(c.rank k).val], ⟨?_, ?_⟩⟩
+        · rw [hrp_k, hih_eq, List.append_assoc]
+        · intro x hx
+          rw [List.mem_append, List.mem_cons] at hx
+          cases hx with
+          | inl hx_mid => exact hih_lt x hx_mid
+          | inr h => cases h with
+            | inl heq => rw [heq]; exact hrank_i_lt_k
+            | inr h => simp at h
+  obtain ⟨middle, h_eq, h_lt⟩ := aux ((p : ℕ) - (k : ℕ) - 1) k hik hkp (by rfl)
+  exact ⟨middle, h_eq, h_lt⟩
+
 
 /-- View a non-empty `MComponent` as a basic `Component`, so the base
     rank-tree/profile machinery can be reused on the modular terminal tuple. -/
