@@ -970,6 +970,62 @@ lemma rankProfile_elems_le (i : Fin c.arity) :
   rw [hlast] at hxl
   simpa using hxl
 
+/-- The head of the rank-profile (the chain root's rank) is at most every rank
+    at or after `u`. -/
+lemma rankProfile_head_le (u : Fin c.arity) :
+    ∃ (h : ℕ) (t : List ℕ) (j₀ : Fin c.arity),
+      c.rankProfile u = h :: t ∧ (u : ℕ) ≤ (j₀ : ℕ) ∧
+      h = (c.rank j₀).val ∧
+      ∀ z : Fin c.arity, (u : ℕ) ≤ (z : ℕ) → h ≤ (c.rank z : ℕ) := by
+  have main : ∀ (m : ℕ) (u : Fin c.arity), (c.arity : ℕ) - (u : ℕ) = m →
+      ∃ (h : ℕ) (t : List ℕ) (j₀ : Fin c.arity),
+        c.rankProfile u = h :: t ∧ (u : ℕ) ≤ (j₀ : ℕ) ∧
+        h = (c.rank j₀).val ∧
+        ∀ z : Fin c.arity, (u : ℕ) ≤ (z : ℕ) → h ≤ (c.rank z : ℕ) := by
+    intro m
+    refine Nat.strongRecOn m ?_
+    intro m' ih u hmu
+    by_cases hp : c.parent u = none
+    · have hrp : c.rankProfile u = [(c.rank u).val] :=
+        rankProfile_root c (hpos := by have := u.isLt; omega) hp
+      refine ⟨(c.rank u).val, [], u, hrp, le_refl _, rfl, ?_⟩
+      intro z huz
+      rcases Nat.lt_or_eq_of_le huz with hlt | heq
+      · exact parent_none_no_smaller c hp hlt
+      · have huz' : u = z := Fin.ext heq
+        subst huz'
+        exact le_refl _
+    · obtain ⟨y, hy⟩ := Option.ne_none_iff_exists.mp hp
+      have hpar : c.parent u = some y := hy.symm
+      have hlt : (u : ℕ) < (y : ℕ) := parent_right_of c hpar
+      have hrp : c.rankProfile u = c.rankProfile y ++ [(c.rank u).val] :=
+        rankProfile_cons_parent c (hpos := by have := u.isLt; omega) hpar
+      have h_y_lt : (c.rank y : ℕ) < (c.rank u : ℕ) := parent_rank_lt c hpar
+      obtain ⟨hy₀, ty₀, jy, hyt, hjy, hjy_eq, hbound⟩ := ih (c.arity - y) (by omega) y rfl
+      have hpair := rankProfile_strictly_increasing c y
+      have hlast := rankProfile_last c (hpos := by have := u.isLt; omega) y
+      have hxl := pairwise_lt_le_getLast hpair hy₀ (by rw [hyt]; exact List.mem_cons_self)
+      have h_head_y : hy₀ ≤ (c.rank y : ℕ) := by
+        rw [hlast] at hxl
+        exact hxl
+      have hu_eq : c.rankProfile u = hy₀ :: (ty₀ ++ [(c.rank u).val]) := by
+        rw [hrp, hyt, List.cons_append]
+      refine ⟨hy₀, ty₀ ++ [(c.rank u).val], jy, hu_eq, by omega, hjy_eq, ?_⟩
+      intro z huz
+      rcases Nat.lt_trichotomy (z : ℕ) (y : ℕ) with hzy | heqzy | hzy
+      · rcases Nat.lt_or_eq_of_le huz with hzz | hzz
+        · have h_int : (c.rank u : ℕ) ≤ (c.rank z : ℕ) := parent_interval c hpar hzz hzy
+          omega
+        · have hzz' : u = z := Fin.ext hzz
+          subst hzz'
+          omega
+      · have hzy' : y = z := Fin.ext heqzy.symm
+        subst hzy'
+        exact h_head_y
+      · exact hbound z (by omega)
+  obtain ⟨h, t, j₀, hrp, hj₀, hj₀_eq, hh⟩ := main ((c.arity : ℕ) - (u : ℕ)) u rfl
+  exact ⟨h, t, j₀, hrp, hj₀, hj₀_eq, hh⟩
+
 /-- A root's rank is a strict lower bound for ranks on any strictly-right
     profile. -/
 lemma rankProfile_elements_strict_bound {i m : Fin c.arity} (hpi : c.parent i = none)
