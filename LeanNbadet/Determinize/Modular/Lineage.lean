@@ -277,4 +277,17 @@ lemma mRankSet_nonempty_of_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   exact ⟨q, Set.mem_iUnion.mpr
     ⟨mSlot nba σ σs dec w t i' r hslice, by rw [ite_eq_left hslot]; exact hq⟩⟩
 
+/-- **The dominating rank is `r` at a green-`r` time** when no smaller rank is
+    an event. -/
+lemma mK_eq_of_green_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (hgreen : r ∈ mGreen nba s x dec) (hno : ∀ s' < r, s' ∉ mEvents nba s x dec) :
+    mK nba s x dec = r := by
+  have hmem : r ∈ mEvents nba s x dec := by
+    rw [mEvents]; exact Or.inl hgreen
+  unfold mK
+  rw [dite_eq_left (show (mEvents nba s x dec).Nonempty from ⟨r, hmem⟩)]
+  exact le_antisymm (Nat.sInf_le hmem)
+    (le_csInf ⟨r, hmem⟩ (fun b hb => le_of_not_gt (fun hlt => hno b hlt hb)))
+
 end LeanNbadet.Determinize
