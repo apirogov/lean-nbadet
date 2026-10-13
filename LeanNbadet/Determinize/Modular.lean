@@ -14,6 +14,7 @@ public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.Correctness
 
 /-!
@@ -34,6 +35,8 @@ framework.  Contents:
   (`mPruneOf_zero_not_red_of_settled`), the `r = 0` core of obligation #3.
 - `Modular/Settled`: the `SettledAt` condition, `hzero_red_of_eventually_settled`
   and its closed-tuple discharge.
+- `Modular/Lineage`: the tracked-set advance identity (`finalComp_Qt_eq`) and
+  its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
 -/
