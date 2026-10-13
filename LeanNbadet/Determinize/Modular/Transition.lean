@@ -194,6 +194,26 @@ lemma rankShift_lt_length {ranks : List ℕ} {r : ℕ} (hr : r ∈ ranks) :
         simp only [List.length_cons]
         omega
 
+/-- **`rankShift` fixes `r` under rank density:** if every value `< r` occurs in
+    `ranks` (and ranks are distinct), then the rank-`r` entry keeps rank `r`. -/
+lemma rankShift_eq_of_density {ranks : List ℕ} {r : ℕ}
+    (hdense : ∀ v < r, v ∈ ranks) (hnod : ranks.Nodup) :
+    rankShift ranks r = r := by
+  unfold rankShift
+  have hnodf : (ranks.filter (fun x => decide (x < r))).Nodup :=
+    hnod.sublist (List.filter_sublist)
+  have hsub : (ranks.filter (fun x => decide (x < r))).toFinset ⊆ Finset.range r := by
+    intro x hx
+    rw [Finset.mem_range]
+    exact decide_eq_true_iff.mp (List.mem_filter.mp (List.mem_toFinset.mp hx)).2
+  have hsup : Finset.range r ⊆ (ranks.filter (fun x => decide (x < r))).toFinset := by
+    intro x hx
+    rw [List.mem_toFinset, List.mem_filter]
+    exact ⟨hdense x (Finset.mem_range.mp hx),
+      by rw [decide_eq_true_iff]; exact Finset.mem_range.mp hx⟩
+  have heq := Finset.Subset.antisymm hsub hsup
+  rw [← List.toFinset_card_of_nodup hnodf, heq, Finset.card_range]
+
 /-! ### Rank/set provenance through `prune` and `merge`
 
 These let us transfer the joint invariants of the modular macrostate (ranks
