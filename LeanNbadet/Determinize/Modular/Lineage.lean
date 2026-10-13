@@ -259,4 +259,22 @@ lemma mRankSet_subset_finalComp_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   · rw [ite_eq_right h] at he
     exact absurd he (Set.notMem_empty q)
 
+/-- The rank-`r` carrier is non-empty when `r` is not red (the rank-`r` set is
+    a non-empty survivor). -/
+lemma mRankSet_nonempty_of_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) {r : ℕ}
+    (hr : r ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w t) (w t)).comps i').toPreSlice.map
+      (·.r))
+    (h : r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').red) :
+    (mRankSet nba σ σs dec w t i' r).Nonempty := by
+  have hslice := not_red_mem_slice_of_rank nba σ
+    (mRun nba σs dec (mInit nba σ) w t) (w t) dec i' hr h
+  have hslot := mSlot_spec nba σ σs dec w t i' r hslice
+  obtain ⟨q, hq⟩ := prune_keeps_nonempty _ (dec := dec)
+    ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get
+      (mSlot nba σ σs dec w t i' r hslice)) (List.get_mem _ _)
+  exact ⟨q, Set.mem_iUnion.mpr
+    ⟨mSlot nba σ σs dec w t i' r hslice, by rw [ite_eq_left hslot]; exact hq⟩⟩
+
 end LeanNbadet.Determinize
