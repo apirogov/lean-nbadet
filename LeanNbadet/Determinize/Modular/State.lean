@@ -583,6 +583,14 @@ lemma rankProfileOf_eq_of_mem {q : Q} (_hq : q ∈ c.Qt) (i : Fin c.arity)
   unfold rankProfileOf
   rw [c.idxOf_eq_some_of_mem hi]
 
+/-- The rank-profile at any position is nonempty. -/
+lemma rankProfile_nonempty (hpos : 0 < c.arity) (i : Fin c.arity) :
+    (c.rankProfile i).length ≥ 1 := by
+  change (c.walkUp c.arity i).reverse.length ≥ 1
+  cases h : c.arity
+  · omega
+  · simp [MComponent.walkUp, List.length_reverse]
+
 /-- A parent is strictly to the right. -/
 lemma parent_right_of {i j : Fin c.arity} (h : c.parent i = some j) :
     (i : ℕ) < j := by
