@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
 # The lineage framework (M5 Layer 3)
@@ -69,5 +70,20 @@ lemma image_inter_prt_subset_finalComp_Qt (nba : NA.Buchi Q Symbol) (σ : Modula
     nba.setImage ((s.comps i).Qt) x ∩ σ.prt i ⊆ (finalComp nba s x dec σs i).Qt := by
   rw [finalComp_Qt_eq nba σ s x dec σs i]
   exact Set.subset_inter (fun _ h => Or.inl h.1) (fun _ h => h.2)
+
+/-- **Run advance:** a run state tracked by tuple `i` whose successor stays in
+    `prt i` is tracked by tuple `i` at the next step. -/
+lemma mRun_succ_mem_Qt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m) (u : ℕ → Q)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hu : u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt)
+    (hu' : u (n + 1) ∈ σ.prt i) :
+    u (n + 1) ∈ ((mRun nba σs dec (mInit nba σ) w (n + 1)).comps i).Qt := by
+  rw [MacroState.mRun_succ]
+  refine image_inter_prt_subset_finalComp_Qt nba σ
+    (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i ⟨?_, hu'⟩
+  rw [LTS.mem_setImage]
+  exact ⟨u n, hu, hrun n⟩
 
 end LeanNbadet.Determinize
