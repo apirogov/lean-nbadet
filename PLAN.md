@@ -960,6 +960,82 @@ settledness gives `0 ∉ red_i` eventually via
 `mPruneOf_zero_not_red_of_settled`.  So obligation #3 is now conditional on
 the single, checkable fact "the green-`0` tuple is eventually settled".
 
+---
+
+# WP-MOD general-m completeness — refined plan (2026-10-12, after re-reading
+# the thesis chapters 3 and 4)
+
+The thesis's chapter-4 correctness proof (`optimizations.tex` thm at lines
+273–304) reduces to the base correctness applied to the **terminal tuple**,
+via the run's rank-profile:
+
+- **Soundness** (NBA accepts ⇒ DPA accepts): the accepting run eventually
+  stays in one tuple `i` (SCC-preserving + `nba_scc_eventually_constant`), and
+  `relocate` does not worsen the run's rank-profile after that point because
+  the run's states are already correctly placed (in `prt(i)`).  Then apply the
+  base `lem:nba_to_dpa` (the rank-profile monotonicity/stabilization argument)
+  to the sequence `t_{i,k}`.
+- **Completeness** (DPA accepts ⇒ NBA accepts): the witness rank `k` (smallest
+  rank green-i.o. and red-finitely-often) is eventually always assigned to a
+  set in one tuple; then apply the base `lem:dpa_to_nba` (the `goodpieces`
+  checkpoint/König argument) to `t_{i,k}`.
+
+User clarifications (2026-10-12):
+- **Q2 (rank-profile preservation).**  Confirmed: after the run settles in
+  tuple `i`, its states are already in `prt(i)`, so `relocate` (which only
+  moves wrongly-placed states) does not touch them.  The invariant to prove is
+  exactly "the run's states in tuple `i` are unaffected by `relocate`" — the
+  *run's lineage*, not the whole tracked set `Qt_i`.  (So `QtClosedAt`-style
+  whole-set closure is NOT needed; that was too strong.)
+- **Q3 (stabilization to one tuple).**  Confirmed: the SCC of an infinite run
+  is eventually constant, and from then on the basic-construction reasoning
+  applies — a rank "latches onto" the run after finitely many SCC switches.
+
+## The refined route for the obligations
+
+The thesis's argument is: **in the terminal tuple, the run's lineage behaves
+like the basic construction.**  This is the "terminal-regime reduction", now
+sharpened to *the run's lineage* (not the whole `Qt_i`):
+
+1. **Soundness (#1):** prove that after the accepting run settles in tuple
+   `i`, `relocate` is inert on the run's states (they're already in
+   `prt(i)`), so the tuple's `step/prune/merge/normalize` restricted to the
+   run's lineage equals the base construction.  Then `lem:nba_to_dpa`'s
+   argument (rank-profile monotonicity + `k` cannot be red after
+   stabilization) gives eventual-always-green dominating rank ⇒
+   `accepts_of_tailSound`.
+2. **Completeness (#3):** from DPA acceptance, extract the witness rank `k`
+   (min-i.o. even priority).  Show the rank-`k` set's lineage latches onto
+   the (extracted) run's tuple eventually, and apply `lem:dpa_to_nba`
+   (`goodpieces` + König) to that tuple.
+3. **Transfer (#4):** port `exists_accepting_runσ` to the terminal tuple's
+   sequence.
+
+## The one Lean-side issue (Q1, mine to resolve)
+
+For `k = 0`, the base `lem:nba_to_dpa` step 4 uses `zero_not_red` (rank 0's
+set is the initial set, never empty).  In the modular construction, the
+initial state assigns tuple `i` the set `start ∩ prt(i)` with rank `i`, so
+**rank 0 = `start ∩ prt(0)` can be empty**, making rank 0 red from the start.
+The thesis's initial ranking is "arbitrary different ranks", so this is a
+formalization choice, not a thesis gap.  Options to resolve:
+- (a) prove that in the modular construction the witness rank `k` is never
+  `0` (e.g. rank 0 is never green i.o., or the carried rank is always
+  positive);
+- (b) change the initial ranking so rank 0 is always a nonempty set (and keep
+  the deviation documented);
+- (c) port the modular `zero_not_red` via the settled-tuple fact
+  (`mPruneOf_zero_not_red_of_settled` + eventual settledness), which is what
+  the current `SettledAt` machinery targets.
+
+Current stance: try (a) first — if the green witness can only be `0` when the
+rank-`0` set is carried, then the red-finiteness of `0` follows from
+carriedness, and the problem reduces to the lineage argument.  `Modular/Lineage.lean`
+has the bricks: `finalComp_Qt_eq`, `mRun_succ_mem_Qt`, `not_red_mem_slice_of_rank`,
+`mSlot`, the modular run-DAG, `mRankSet`, `mergedEntry_mSlot_rank`,
+`rankShift_eq_of_density`, and the `k_not_green_of_rightChild_nonempty` port.
+
+
 
 
 
