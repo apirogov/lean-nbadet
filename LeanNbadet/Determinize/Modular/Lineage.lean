@@ -101,6 +101,15 @@ lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) 
   have hmem := imgAlphaHat_mem_of_mem ((mReloc nba s x).comps i).toPreSlice e he
   rwa [her] at hmem
 
+/-- **A non-empty relocated entry is not green:** if a non-empty entry of tuple
+    `i`'s relocated pre-slice has rank `r`, then `r ∉ green_i`. -/
+lemma mPruneOf_not_green_of_nonempty_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (e : PreEntry Q) (he : e ∈ ((mReloc nba s x).comps i).toPreSlice)
+    (hne : e.s.Nonempty) {r : ℕ} (hr : e.r = r) :
+    r ∉ (mPruneOf nba s x dec i).green :=
+  not_green_of_nonempty_entry _ e he hne (toPreSlice_ranks_nodup _) hr
+
 /-! ## The run-DAG edge (modular) -/
 
 /-- The modular run-DAG piece: the reduced successors of position `j` of tuple
