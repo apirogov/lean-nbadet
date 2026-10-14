@@ -770,7 +770,7 @@ theorem mRun_single_corr (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
             = (finalComp nba (MacroState.single (base n).poolSize c) (w n)
               (fun s => Classical.propDecidable s.Nonempty) (identityMergeStrategy Q) 0).arity
             from rfl,
-          ← congrArg MComponent.arity hcomp', MComponent.ofComponent_arity]
+          ← hcomp', MComponent.ofComponent_arity]
       rw [h2, hlenT]
     refine ⟨_, c', ?_, ?_, ?_, ?_, ?_⟩
     · rw [MacroState.mRun_succ, hrun, heq']
