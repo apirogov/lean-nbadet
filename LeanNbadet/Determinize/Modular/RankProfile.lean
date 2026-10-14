@@ -25,6 +25,44 @@ namespace LeanNbadet.Determinize
 
 open LeanNbadet.Determinize.Soundness
 
+/-- Lexicographic order on `ℕ`-lists is preserved by a map that is strictly
+    increasing on the elements of the two lists. -/
+lemma lex_map_of_strictOn (l₁ : List ℕ) {l₂ : List ℕ} {φ : ℕ → ℕ}
+    (w : ∀ x ∈ l₁, ∀ y ∈ l₂, x < y → φ x < φ y) (h : l₁ < l₂) :
+    l₁.map φ < l₂.map φ := by
+  induction l₁ generalizing l₂ with
+  | nil => cases h with | nil => exact List.Lex.nil
+  | cons a l₁ ih =>
+    cases h with
+    | rel hab =>
+      exact List.Lex.rel (w a (List.mem_cons_self ..) _ (List.mem_cons_self ..) hab)
+    | cons htl =>
+      exact List.Lex.cons (ih (fun x hx y hy hxy =>
+        w x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy) hxy) htl)
+
+/-- `profileLT` is preserved by a map that is strictly increasing on the two
+    lists' elements (rank relabeling invariance). -/
+lemma profileLT_map_of_strictOn {a b : List ℕ} {φ : ℕ → ℕ}
+    (hmono : ∀ x ∈ a, ∀ y ∈ b, x < y → φ x < φ y)
+    (h : profileLT a b) : profileLT (a.map φ) (b.map φ) := by
+  unfold profileLT at h ⊢
+  dsimp only at h ⊢
+  rw [List.length_map, List.length_map]
+  have ha : (a.map φ).take (min a.length b.length)
+      = (a.take (min a.length b.length)).map φ :=
+    (List.map_take (l := a) (i := min a.length b.length) (f := φ)).symm
+  have hb : (b.map φ).take (min a.length b.length)
+      = (b.take (min a.length b.length)).map φ :=
+    (List.map_take (l := b) (i := min a.length b.length) (f := φ)).symm
+  rw [ha, hb]
+  rcases h with hlex | ⟨heq, hlen⟩
+  · left
+    exact lex_map_of_strictOn _
+      (fun x hx y hy hxy => hmono x (List.mem_of_mem_take hx) y (List.mem_of_mem_take hy) hxy)
+      hlex
+  · right
+    exact ⟨by rw [heq], hlen⟩
+
 namespace MComponent
 
 variable {Q : Type*} {pool : ℕ} (c : MComponent Q pool)
