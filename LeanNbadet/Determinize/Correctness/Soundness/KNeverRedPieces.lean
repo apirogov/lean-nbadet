@@ -784,7 +784,7 @@ lemma k_never_red_survivor_gt
       (acceptingRun nba w haccept (i + 1)) h_rho_pruned
     -- pos_{i+1} and its idxOf form
     have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
-    rw [Component.Qt, Set.mem_iUnion] at h_rc_i1
+    rw [RankTuple.Qt, Set.mem_iUnion] at h_rc_i1
     obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
     have h_idx_i1 : (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf
         (acceptingRun nba w haccept (i + 1)) = some pos_i1 :=

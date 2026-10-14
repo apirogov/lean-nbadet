@@ -191,7 +191,7 @@ private lemma preSliceToComponentNormalize_Qt_eq
     (preSliceToComponentNormalize ps hpos hne hdj).Qt =
       ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
   ext q
-  simp only [Component.Qt, Set.mem_iUnion]
+  simp only [RankTuple.Qt, Set.mem_iUnion]
   constructor
   · intro ⟨i, hi⟩
     exact ⟨(normalize ps).get i, List.get_mem (normalize ps) i, hi⟩
@@ -355,7 +355,7 @@ lemma profileAt_hboundedσ
   let ρ := acceptingRun nba w haccept
   have h_rc : ρ i ∈ c.Qt := run_containmentσ nba σs w haccept ms0 hinit htrans i
   have h_pos : ∃ pos : Fin c.arity, c.idxOf (ρ i) = some pos ∧ ρ i ∈ c.sets pos := by
-    rw [Component.Qt, Set.mem_iUnion] at h_rc
+    rw [RankTuple.Qt, Set.mem_iUnion] at h_rc
     obtain ⟨pos, hpos⟩ := h_rc
     refine ⟨pos, ?_, hpos⟩
     have h_ex : ∃ j : Fin c.arity, ρ i ∈ c.sets j := ⟨pos, hpos⟩
@@ -363,7 +363,7 @@ lemma profileAt_hboundedσ
       apply c.idxOf_unique
       · exact Classical.choose_spec h_ex
       · exact hpos
-    rw [Component.idxOf, dite_eq_left h_ex, h_choose_eq]
+    rw [RankTuple.idxOf, dite_eq_left h_ex, h_choose_eq]
   obtain ⟨pos, h_idxOf, h_pos_mem⟩ := h_pos
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans i = rankProfile c pos := by
     change rankProfileOf c (ρ i) h_rc = rankProfile c pos

@@ -1391,7 +1391,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact absurd hcontra (Nat.lt_irrefl _)
     exact lt_of_le_of_ne hge (Ne.symm hne)
   have h_rc_i1 := run_containmentσ nba σs w haccept ms0 hinit htrans (i + 1)
-  rw [Component.Qt, Set.mem_iUnion] at h_rc_i1
+  rw [RankTuple.Qt, Set.mem_iUnion] at h_rc_i1
   obtain ⟨pos_i1, h_rho_i1⟩ := h_rc_i1
   obtain ⟨e_s, he_s_mem, he_s_s⟩ :=
     nonempty_entry_survives_prune
@@ -1713,7 +1713,7 @@ lemma k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             = some pos_i ∧
           acceptingRun nba w haccept i
             ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
-          rw [Component.Qt, Set.mem_iUnion] at h_rc_i
+          rw [RankTuple.Qt, Set.mem_iUnion] at h_rc_i
           obtain ⟨pos_i, hpos_i⟩ := h_rc_i
           refine ⟨pos_i, ?_, hpos_i⟩
           have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,

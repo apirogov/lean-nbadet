@@ -130,7 +130,7 @@ private lemma regkill_m_lt_kσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             (acceptingRun nba w haccept j₀) = some pos ∧
         acceptingRun nba w haccept j₀
           ∈ (macroStateSeqσ nba σs ms0 w htrans j₀).comp.sets pos := by
-    rw [Component.Qt, Set.mem_iUnion] at h_rc
+    rw [RankTuple.Qt, Set.mem_iUnion] at h_rc
     obtain ⟨pos, hpos⟩ := h_rc
     refine ⟨pos, ?_, hpos⟩
     have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans j₀).comp.arity,

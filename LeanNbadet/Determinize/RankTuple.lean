@@ -34,7 +34,7 @@ open Set Cslib Automata
 variable {Q : Type*}
 
 /-- The ranked-tuple data shared by `Component` and `MComponent`. -/
-structure RankTuple (Q : Type*) (poolSize : ℕ) where
+@[ext] structure RankTuple (Q : Type*) (poolSize : ℕ) where
   /-- Tuple length `n_i` (may be `0`). -/
   arity : ℕ
   /-- The ordered tuple `S₀, S₁, …, S_{n-1}` (left to right). -/

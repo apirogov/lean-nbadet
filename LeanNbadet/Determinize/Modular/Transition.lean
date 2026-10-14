@@ -1803,15 +1803,18 @@ lemma component_eq_of_data {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}
     (hrank : ∀ (j : ℕ) (h₁ : j < c₁.arity) (h₂ : j < c₂.arity),
       (c₁.rank ⟨j, h₁⟩ : ℕ) = (c₂.rank ⟨j, h₂⟩ : ℕ)) :
     c₁ = c₂ := by
-  obtain ⟨a₁, hp₁, s₁, r₁, ri₁, d₁, ne₁⟩ := c₁
-  obtain ⟨a₂, hp₂, s₂, r₂, ri₂, d₂, ne₂⟩ := c₂
-  simp only at har hsets hrank
-  subst har
-  congr 1
-  · funext j
-    simpa using hsets j.1 j.2 j.2
-  · funext j
-    exact Fin.ext (by simpa using hrank j.1 j.2 j.2)
+  obtain ⟨rt₁, hp₁, ne₁⟩ := c₁
+  obtain ⟨rt₂, hp₂, ne₂⟩ := c₂
+  have hrt : rt₁ = rt₂ := by
+    cases rt₁
+    cases rt₂
+    simp only at har hsets hrank
+    cases har
+    congr 1
+    · funext j; exact hsets j.1 j.2 j.2
+    · funext j; exact Fin.ext (hrank j.1 j.2 j.2)
+  subst hrt
+  rfl
 
 /-- Two components with the same data have the same `step` slice. -/
 lemma step_eq_of_compData {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}

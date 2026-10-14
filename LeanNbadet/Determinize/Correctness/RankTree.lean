@@ -6,111 +6,71 @@ Authors: Anton Pirogov
 
 module
 
-public import Cslib.Computability.Automata.NA.Basic
-public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.RankTuple
+public import LeanNbadet.Determinize.Correctness.RankTreeCore
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
-public import Mathlib.Data.List.TakeWhile
 
 /-!
-# Rank-tree theory: parent structure and rank profiles of components
+# Rank-tree theory for `Component` (wrappers over `RankTuple`)
 
-The **rank tree** of a `Component` (thesis det:494–516): each position's parent
-is the nearest position to the right with a strictly smaller rank. This module
-provides:
+The generic rank-tree / rank-profile theory lives in `RankTreeCore.lean` over
+the shared `RankTuple` structure.  This module re-exposes it with the
+`Component` binder so the basic-construction proofs and call sites are
+unchanged.  Most lemmas delegate to `RankTuple`; the `walkUp`-consuming ones
+are re-proved because `RankTuple.walkUp`'s recursive `match` does not reduce
+under the `Component`/`RankTuple` projection.
 
-- The **`walkUp` / `rankProfile`** definitions (det:1348–1355): the sequence of
-  ranks along the parent path from a position's root to the position itself.
-- The **parent properties**: `parent_right_of` (parent to the right),
-  `parent_rank_lt`, `parent_interval` (minimality), `parent_eq_some`
-  (existence+sufficiency), `parent_none_no_smaller`, and interval lemmas.
-- **Rank-profile laws**: nonemptiness, last element, `rankProfile_cons_parent`
-  (det:1367), prefix/suffix bounds along the tree, `rankProfile_extends`,
-  and `rp_idx` — the profile order matches the left-to-right position order
-  (lem:rp_idx, det:1367–1372).
-- The **within-component monotonicity lemma** `profile_monotone`, the
-  left-child assembly (`leftChild_profileLEk`), the **normalize**
-  monotonicity (det:1462–1466), and the
-  **cross-component profileLEk** machinery used by `hmono` (det:1479).
-
-Depends on: `MacroState` (Component structure), `ProfileTheory` (profile
-orderings + kcuts). It mentions no run-tracking or pipeline lemmas.
+Thesis references: `det:494–516`, `det:1348–1372`.
 -/
-
 @[expose] public section
 
 namespace LeanNbadet.Determinize.Soundness
 
-open Set Cslib Automata Determinize
+open Set Cslib Automata Determinize RankTuple
 variable {Q Symbol : Type*}
 
 attribute [local instance] Classical.propDecidable
 
-/-! ## Rank-profiles (det:1348–1355) -/
-
-/-- Walk from position `i` up to the root via `parent`, collecting ranks.
-    Helper for `rankProfile` (extracted to top level so lemmas can reason
-    about it directly). -/
+/-- Walk from position `i` up to the root via `parent`, collecting ranks. -/
 noncomputable def walkUp {poolSize : ℕ} (c : Component Q poolSize) :
     ℕ → Fin c.arity → List ℕ
   | 0, _ => []
   | fuel + 1, j =>
-    c.rank j :: match c.parent j with
+    (c.rank j : ℕ) :: match c.parent j with
                 | none => []
                 | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else []
-                -- guard: only recurse when parent is strictly to the right
-                -- (always holds by `parent_right_of`); breaks potential cycles.
 
-/-- `walkUp` on `fuel + 1` unfolds to `c.rank j :: match c.parent j with ...`.
-    Equation lemma for the `succ` case (avoids simp recursion issues). -/
-@[simp] theorem walkUp_succ {poolSize : ℕ} (c : Component Q poolSize) (fuel : ℕ) (j : Fin c.arity) :
+/-- `walkUp` on `fuel + 1` unfolds. -/
+@[simp] theorem walkUp_succ {poolSize : ℕ} (c : Component Q poolSize) (fuel : ℕ)
+    (j : Fin c.arity) :
     walkUp c (fuel + 1) j = (c.rank j : ℕ) :: match c.parent j with
                 | none => ([] : List ℕ)
-                | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else [] := by
+                | some p => if (j : ℕ) < (p : ℕ) then walkUp c fuel p else [] :=
   rfl
 
-/-- The **rank-profile** of position `i` in a `Component`: the sequence of ranks
-    along the path from the root to position `i` in the rank tree.
-
-    Thesis (det:1348–1350): `a₁ = rank(root)`, `aₘ = rank(i)`, with each step
-    being a parent-to-child edge.
-
-    *Full implementation* walks from `i` up to the root via `parent`, collecting
-    ranks, then reverses. Requires the rank-tree to be well-founded (no cycles)
-    — a Phase 4 invariant. Here we use a classical specification. -/
+/-- The **rank-profile** of position `i` (thesis det:1348–1350). -/
 noncomputable def rankProfile {poolSize : ℕ} (c : Component Q poolSize)
-    (i : Fin c.arity) : List ℕ :=
-  (walkUp c c.arity i).reverse
+    (i : Fin c.arity) : List ℕ := (walkUp c c.arity i).reverse
 
 /-- The rank-profile of a state `q` (requires `q ∈ Qt`). -/
 noncomputable def rankProfileOf {poolSize : ℕ} (c : Component Q poolSize)
     (q : Q) (_hq : q ∈ c.Qt) : List ℕ :=
   match c.idxOf q with
   | some i => rankProfile c i
-  | none => []  -- unreachable since q ∈ Qt
+  | none => []
 
-/-- The profile-of-state equals the profile at its (unique) position — the
-    `idxOf` plumbing idiom (M4.4c G7, deduped: four identical copies lived
-    inside `step_profile_mono`). -/
+/-- The profile-of-state equals the profile at its (unique) position. -/
 lemma rankProfileOf_eq_of_mem {poolSize : ℕ} (c : Component Q poolSize)
     (q : Q) (hq : q ∈ c.Qt) (i : Fin c.arity) (hi : q ∈ c.sets i) :
     rankProfileOf c q hq = rankProfile c i := by
-  have hidx : c.idxOf q = some i := by
-    have h : ∃ j : Fin c.arity, q ∈ c.sets j := ⟨i, hi⟩
-    change (if h : ∃ j : Fin c.arity, q ∈ c.sets j
-          then some (Classical.choose h) else none) = some i
-    rw [dite_eq_left h]
-    apply congrArg
-    exact c.idxOf_unique (Classical.choose_spec h) hi
+  have hidx : c.idxOf q = some i := c.idxOf_eq_some_of_mem hi
   unfold rankProfileOf
   rw [hidx]
 
-/-! ### Properties of `parent` and the rank tree (det:494–516) -/
-
-/-- If `parent i = some j`, then `j > i` (parent is to the right). -/
 lemma parent_right_of {poolSize : ℕ} (c : Component Q poolSize)
     {i j : Fin c.arity} (h : c.parent i = some j) :
     (i : ℕ) < j := by
-  rw [Component.parent] at h
+  rw [RankTuple.parent] at h
   split at h
   · have hs := Classical.choose_spec ‹_›
     rw [Option.some_inj] at h
@@ -122,7 +82,7 @@ lemma parent_right_of {poolSize : ℕ} (c : Component Q poolSize)
 lemma parent_rank_lt {poolSize : ℕ} (c : Component Q poolSize)
     {i j : Fin c.arity} (h : c.parent i = some j) :
     c.rank j < c.rank i := by
-  rw [Component.parent] at h
+  rw [RankTuple.parent] at h
   split at h
   · have hs := Classical.choose_spec ‹_›
     rw [Option.some_inj] at h
@@ -137,7 +97,7 @@ lemma parent_interval {poolSize : ℕ} (c : Component Q poolSize)
     {i j : Fin c.arity} (h : c.parent i = some j)
     {k : Fin c.arity} (hki : (i : ℕ) < k) (hkj : (k : ℕ) < j) :
     c.rank i ≤ c.rank k := by
-  rw [Component.parent] at h
+  rw [RankTuple.parent] at h
   split at h
   · have hs := Classical.choose_spec ‹_›
     rw [Option.some_inj] at h
@@ -154,7 +114,7 @@ lemma parent_eq_some {poolSize : ℕ} (c : Component Q poolSize)
     (hij : (i : ℕ) < j) (hr : c.rank j < c.rank i)
     (hmin : ∀ k' : Fin c.arity, (i : ℕ) < k' → (k' : ℕ) < j → c.rank i ≤ c.rank k') :
     c.parent i = some j := by
-  rw [Component.parent]
+  rw [RankTuple.parent]
   have hex : ∃ m : Fin c.arity, (i : ℕ) < m ∧ c.rank m < c.rank i ∧
       ∀ k' : Fin c.arity, (i : ℕ) < k' → (k' : ℕ) < m → c.rank i ≤ c.rank k' :=
     ⟨j, hij, hr, hmin⟩
@@ -180,7 +140,7 @@ lemma parent_none_no_smaller {poolSize : ℕ} (c : Component Q poolSize)
     {i : Fin c.arity} (h : c.parent i = none)
     {j : Fin c.arity} (hij : (i : ℕ) < j) :
     c.rank i ≤ c.rank j := by
-  rw [Component.parent] at h
+  rw [RankTuple.parent] at h
   split at h
   · -- Impossible: parent = some, but h says = none
     simp at h
@@ -241,7 +201,7 @@ lemma parent_interval_strict {poolSize : ℕ} (c : Component Q poolSize)
 lemma rankProfile_nonempty {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : (rankProfile c i).length ≥ 1 := by
   change (walkUp c c.arity i).reverse.length ≥ 1
-  have hpos : 0 < c.arity := c.arity_pos
+  have hpos : 0 < c.arity := by have := i.isLt; omega
   cases h : c.arity
   · omega
   · simp [walkUp,  List.length_reverse]
@@ -253,7 +213,7 @@ lemma rankProfile_last {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : (rankProfile c i).getLast? = some (c.rank i) := by
   change (walkUp c c.arity i).reverse.getLast? = some (c.rank i)
   rw [List.getLast?_reverse]
-  have hpos : 0 < c.arity := c.arity_pos
+  have hpos : 0 < c.arity := by have := i.isLt; omega
   cases h : c.arity
   · omega
   · simp [walkUp]
@@ -488,6 +448,7 @@ lemma rankProfile_elements_lt_poolSize {poolSize : ℕ} (c : Component Q poolSiz
   obtain ⟨u, hu, -⟩ := rankProfile_mem_pos c i x hx
   rw [← hu]
   exact Fin.isLt _
+
 lemma rankProfile_strictly_increasing {poolSize : ℕ} (c : Component Q poolSize)
     (i : Fin c.arity) : List.Pairwise (· < ·) (rankProfile c i) := by
   change List.Pairwise (· < ·) (walkUp c c.arity i).reverse
@@ -673,7 +634,7 @@ lemma parent_in_interval {poolSize : ℕ} (c : Component Q poolSize)
     Classical.choose_spec h_ex
   -- Prove c.parent j = some r'
   have hpar_j : c.parent j = some r' := by
-    rw [Component.parent]
+    rw [RankTuple.parent]
     -- split on the if: isTrue gives goal "some (choose h✝) = some r'"
     -- isFalse gives "none = some r'" which is impossible (h_ex contradicts ¬h✝)
     split
@@ -732,7 +693,7 @@ lemma rankProfile_cons_parent {poolSize : ℕ} (c : Component Q poolSize)
     {j p : Fin c.arity} (hpar : c.parent j = some p) :
     rankProfile c j = (rankProfile c p) ++ [(c.rank j : ℕ)] := by
   have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
-  have hpos : 0 < c.arity := c.arity_pos
+  have hpos : 0 < c.arity := by have := j.isLt; omega
   change (walkUp c c.arity j).reverse = (walkUp c c.arity p).reverse ++ [(c.rank j : ℕ)]
   rw [show c.arity = (c.arity - 1) + 1 from by omega,
       walkUp_cons c (c.arity - 1) j p hpar, List.reverse_cons]
@@ -872,7 +833,7 @@ lemma rankProfile_root {poolSize : ℕ} (c : Component Q poolSize)
     {i : Fin c.arity} (hpar : c.parent i = none) :
     rankProfile c i = [(c.rank i : ℕ)] := by
   change (walkUp c c.arity i).reverse = [(c.rank i : ℕ)]
-  have hpos : 0 < c.arity := c.arity_pos
+  have hpos : 0 < c.arity := by have := i.isLt; omega
   cases h : c.arity
   · omega
   · simp [walkUp,  hpar]

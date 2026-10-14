@@ -517,7 +517,7 @@ lemma step_Qt (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
 /-! ### The rank-tree structure of a component (det:494–516)
 
 The modular component carries the same rank-tree structure as the basic
-`Component`; these mirror `Component.parent`/`leftBound`/`idxOf` so the
+`Component`; these mirror `RankTuple.parent`/`leftBound`/`idxOf` so the
 rank-profile argument of the base correctness proof can be reused. -/
 
 attribute [local instance] Classical.propDecidable

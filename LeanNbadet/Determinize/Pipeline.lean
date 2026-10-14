@@ -383,7 +383,7 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     have h_img : q' ∈ nba.setImage (c.sets j) x := Set.sdiff_subset hj
     have h_Si_Qt : c.sets j ⊆ c.Qt := by
       intro q hq
-      simp only [Component.Qt, Set.mem_iUnion]
+      simp only [RankTuple.Qt, Set.mem_iUnion]
       exact ⟨j, hq⟩
     have h_mono : nba.setImage (c.sets j) x ⊆ nba.setImage c.Qt x := by
       intro q'' hq''
@@ -394,7 +394,7 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   · intro hq'
     rw [LTS.mem_setImage] at hq'
     obtain ⟨q, hq_qt, hq_tr⟩ := hq'
-    simp only [Component.Qt, Set.mem_iUnion] at hq_qt
+    simp only [RankTuple.Qt, Set.mem_iUnion] at hq_qt
     obtain ⟨j, hj⟩ := hq_qt
     have hq_img_j : q' ∈ nba.setImage (c.sets j) x :=
       LTS.tr_setImage hj hq_tr

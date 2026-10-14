@@ -161,7 +161,7 @@ private lemma step3_4_r_ge_k_contradictionσ
     have h_choose : Classical.choose h_ex
         = ⟨mergeSlotOf SPEC ifin, huar⟩ :=
       ms_j1.comp.idxOf_unique (Classical.choose_spec h_ex) hrho_sets
-    rw [Component.idxOf, dite_eq_left h_ex, h_choose]
+    rw [RankTuple.idxOf, dite_eq_left h_ex, h_choose]
   have h_profile : profileAtσ nba σs w haccept ms0 hinit htrans (j + 1)
       = rankProfile ms_j1.comp ⟨mergeSlotOf SPEC ifin, huar⟩ := by
     have hrc := run_containmentσ nba σs w haccept ms0 hinit htrans (j + 1)
@@ -475,7 +475,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_at_i1_lc : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
         = rankProfile c_i1.comp u_lc := by
       have h_qt : ρ (i+1) ∈ c_i1.comp.Qt := by
-        rw [Component.Qt, Set.mem_iUnion]; exact ⟨u_lc, h_rho_lc⟩
+        rw [RankTuple.Qt, Set.mem_iUnion]; exact ⟨u_lc, h_rho_lc⟩
       unfold profileAtσ
       exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_qt u_lc h_rho_lc
     rw [h_at_i1_lc]
@@ -537,7 +537,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_at_i1 : profileAtσ nba σs w haccept ms0 hinit htrans (i + 1)
         = rankProfile c_i1.comp u := by
       have h_qt : ρ (i+1) ∈ c_i1.comp.Qt := by
-        rw [Component.Qt, Set.mem_iUnion]; exact ⟨u, h_rho_u⟩
+        rw [RankTuple.Qt, Set.mem_iUnion]; exact ⟨u, h_rho_u⟩
       unfold profileAtσ
       exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_qt u h_rho_u
     rw [h_at_i1]
@@ -1053,7 +1053,7 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           (acceptingRun nba w haccept i) = some pos_i ∧
       acceptingRun nba w haccept i
         ∈ (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i := by
-    rw [Component.Qt, Set.mem_iUnion] at h_rc_i
+    rw [RankTuple.Qt, Set.mem_iUnion] at h_rc_i
     obtain ⟨pos_i, hpos_i⟩ := h_rc_i
     refine ⟨pos_i, ?_, hpos_i⟩
     have h : ∃ j : Fin (macroStateSeqσ nba σs ms0 w htrans i).comp.arity,
@@ -1321,7 +1321,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Step 1: ρ(i) is at position pos_i in c_i
   have h_pos_i : ∃ pos_i : Fin c_i.arity,
       c_i.idxOf (ρ i) = some pos_i ∧ ρ i ∈ c_i.sets pos_i := by
-    rw [Component.Qt, Set.mem_iUnion] at h_rc_i
+    rw [RankTuple.Qt, Set.mem_iUnion] at h_rc_i
     obtain ⟨pos_i, hpos_i⟩ := h_rc_i
     refine ⟨pos_i, ?_, hpos_i⟩
     have h : ∃ j : Fin c_i.arity, ρ i ∈ c_i.sets j := ⟨pos_i, hpos_i⟩
@@ -1384,7 +1384,7 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     -- profileAtσ i = rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i
     obtain ⟨q_p, hq_p_mem⟩ := Component.nonempty c_i p
     have hq_p_qt : q_p ∈ c_i.Qt := by
-      rw [Component.Qt, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
+      rw [RankTuple.Qt, Set.mem_iUnion]; exact ⟨p, hq_p_mem⟩
     have h_at_q_p : rankProfileOf c_i q_p hq_p_qt = rankProfile c_i p :=
       rankProfileOf_eq_of_mem c_i q_p hq_p_qt p hq_p_mem
     have h_at_rho : rankProfileOf c_i (ρ i) h_rc_i = rankProfile c_i pos_i := by

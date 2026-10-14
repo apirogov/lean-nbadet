@@ -369,7 +369,7 @@ lemma leftBound_specσ [Fintype Q] (nba : NA.Buchi Q Symbol)
       (pipeSeqσ nba σs hne htotal w i).comp.rank
         (rankIdxσ nba σs hne htotal w k i hi hklt) <
         (pipeSeqσ nba σs hne htotal w i).comp.rank k' := by
-  unfold Component.leftBound at hj
+  unfold RankTuple.leftBound at hj
   by_cases h : ∃ j' : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity,
       (j' : ℕ) < (rankIdxσ nba σs hne htotal w k i hi hklt : Fin _) ∧
       (pipeSeqσ nba σs hne htotal w i).comp.rank j' ≤

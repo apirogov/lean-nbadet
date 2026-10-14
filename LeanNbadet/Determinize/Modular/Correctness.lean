@@ -823,7 +823,7 @@ lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol
     (Packaging.initialMacroState nba hne)
     (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
     (Packaging.htrans_of_total nba htotal w) n
-  rw [Component.Qt, Set.mem_iUnion] at hbase
+  rw [RankTuple.Qt, Set.mem_iUnion] at hbase
   rw [hrun, MComponent.mem_Qt]
   obtain ⟨j, hj⟩ := hbase
   have h₁ : (j : ℕ) < c.arity := by omega
