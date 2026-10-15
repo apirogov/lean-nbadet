@@ -126,6 +126,47 @@ noncomputable def stepMergeSpec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fint
   σs.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
     (prune (step nba c x)).green hne
 
+/-- **The generic position map ψ (det:1482–1490 under merge):** for a `< k`
+    position `j`, ψ j is the slot-map image of the surviving pruned position of
+    `rightChild c j x`, for an **arbitrary** merge spec `σ` (not just
+    `stepMergeSpec … σs …`).  Codomain: the merged-normalized slice's index
+    space.  This is the `MergeSpec`-generic form of `hpsiσ`, so the same
+    rank-profile argument applies to any merge (in particular the modular
+    global-signal merge). -/
+noncomputable def hpsi {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) :
+    Fin c.arity → Fin (normalize (mergeSlice (prune (step nba c x)).slice σ)).length :=
+  fun j =>
+    if hjk : (c.rank j : ℕ) < k then
+      have h_surv := rc_survives_position nba c x k j hdom hjk
+      have hb : (σ.grp ⟨h_surv.choose, h_surv.choose_spec.choose⟩ : ℕ)
+          < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+        rw [normalize_length, mergeSlice_length]
+        exact Nat.lt_succ_of_le
+          (σ.grp_le_grpMax ⟨h_surv.choose, h_surv.choose_spec.choose⟩)
+      ⟨σ.grp ⟨h_surv.choose, h_surv.choose_spec.choose⟩, hb⟩
+    else
+      have hb : (0 : ℕ) < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+        rw [normalize_length, mergeSlice_length]; omega
+      ⟨0, hb⟩
+
+/-- ψ j at a `< k` position is the slot-map image of the `rc_survives_position`
+    witness (generic form). -/
+lemma hpsi_val {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    (hpsi nba c x σ k hdom j).val =
+      σ.grp ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ := by
+  unfold hpsi
+  rw [dite_eq_left hjk]
+
 /-- **The σ-general position map ψσ (det:1482–1490 under merge):** for a
     `< k` position `j`, ψσ j is the slot-map image of the surviving pruned
     position of `rightChild c j x` — the σ-component's index of the same
