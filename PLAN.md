@@ -1037,5 +1037,65 @@ has the bricks: `finalComp_Qt_eq`, `mRun_succ_mem_Qt`, `not_red_mem_slice_of_ran
 
 
 
+# WP-MOD M5 Layer 3 — shared RankTuple refactor + modular profile bricks (2026-10-15)
+
+## Done (merged to master)
+
+* **Shared `RankTuple` layer** (`d9e0cb5`): `Determinize/RankTuple.lean` (the
+  5-field ranked-tuple structure + all rank-tree/rank-profile defs) and
+  `Correctness/RankTreeCore.lean` (the 39 generic rank-tree lemmas over
+  `RankTuple`).  `Component extends RankTuple` (with `arity_pos`/`nonempty`)
+  and `MComponent extends RankTuple`; both reuse the shared theory via a
+  coercion.  `Correctness/RankTree.lean` re-exposes it with the `Component`
+  binder (delegating to `RankTreeCore`; the 8 `walkUp`-consuming lemmas are
+  re-proved because `RankTuple.walkUp`'s recursive `match` does not reduce
+  under the projection).  `MComponent`'s ~580-line duplicate rank-tree section
+  and `Modular/RankProfile.lean`'s `MComponent.rp_idx`/`profile_monotone` were
+  deleted.  No rank-tree proof is duplicated.
+
+* **Modular soundness analysis** (`Modular/ProfileMono.lean`):
+  * `MacroState.profileAt` — the tracked run-state's rank-profile in its tuple
+    (mirrors base `profileAtσ`); `profileAt_eq_rankProfile` (modular `h_at_i`).
+  * `hmono_step` — the run's rank-profile is `profileLEk`-non-increasing along
+    the modular run, porting base `hmono_stepσ`.  **Takes the `finalComp`
+    pipeline monotonicity `step_profile_mono` as a hypothesis.**
+  * `hmono` — iterates `hmono_step` over a range.
+
+## The single remaining crux: modular `step_profile_mono`
+
+`hmono_step`'s only hypothesis is the modular analogue of
+`step_profile_monoσ` (base: `Correctness/Soundness/ProfileMono.lean:248–670`):
+for the run's reduced-successor position `p` in tuple `i`,
+
+  `profileLEk k (profileAt (n+1)) (rankProfile c_i p)`
+
+where the `finalComp` pipeline is `step → relocate → mPruneOf → mergedSlices
+→ rankShift`.
+
+The base proof rests on the helper family
+`hpsiσ_rank` / `hpsiσ_parent` / `hpsiσ_val` / `macroTransition_rank_eq_r` /
+`rc_survives_position(_exact)` (`Hpsi.lean`, `Prune/Survivors.lean`), which has
+**no modular analogue yet**.  Two routes:
+
+1. **Full port.**  Create `Modular/Hpsi.lean`: port the `hpsi`/survivor
+   helpers to the modular `mPruneOf`/`mergedSlices`/`rankShift` pipeline, then
+   `step_profile_mono`, then make `hmono_step` unconditional, then densification
+   (obligation #1).  Largest but most direct.
+
+2. **Terminal-regime reduction.**  Prove that for the settled tuple
+   (`SCC ⊆ prt i`) the modular `mPruneOf`/`mergedSlices`/`rankShift` pipeline on
+   the run's lineage equals the base `prune`/`mergeSlice`/`normalize` (up to the
+   Layer-0 rank embedding, `profileLEk_map_of_strictOn` / `kcut_map_of_strictOn`
+   / `prune_slice_relabel`), then reuse base `step_profile_monoσ` directly.
+   Less new proof, but needs the settled-tuple equivalence.
+
+Both are multi-week.  Prerequisite bricks already in place: the shared
+`RankTuple` theory (so `rp_idx`/`profile_monotone` apply to `MComponent`), the
+Layer-0 relabel lemmas in `Modular/RankProfile.lean`, and
+`MComponent.reducedSucc_union_eq_image`/`leftUnion`/`S_circle_eq_inter_prt`.
+
+
+
+
 
 
