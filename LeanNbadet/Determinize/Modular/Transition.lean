@@ -1424,6 +1424,24 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
         rfl
       rw [hs, hr]
 
+/-- **General `toComponent` step bridge:** for an arbitrary `MComponent` `c`
+    viewed as a base `Component`, the modular `step` at offset `0` produces the
+    base `step` list.  Generalises `ofComponent_step_toPreSlice` (which covers
+    only `ofComponent c`). -/
+lemma toComponent_step (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
+    (poolSize' : ℕ) (h : poolSize + 0 + c.arity ≤ poolSize') :
+    (MComponent.step nba c x 0 poolSize' h).toPreSlice
+      = LeanNbadet.Determinize.step nba (c.toComponent hpos hne) x := by
+  have h' : poolSize + 0 + (MComponent.ofComponent (c.toComponent hpos hne)).arity
+      ≤ poolSize' := by
+    simpa using h
+  have heq : MComponent.step nba c x 0 poolSize' h
+      = MComponent.step nba (MComponent.ofComponent (c.toComponent hpos hne)) x 0
+          poolSize' h' := rfl
+  rw [heq]
+  exact ofComponent_step_toPreSlice nba (c.toComponent hpos hne) x poolSize' h'
+
 /-- **Offset bridge:** the `MComponent.step` list of `ofComponent c` at offset
     `off` equals the base `step` list with the fresh left-child ranks shifted by
     `off` (right-child ranks are unchanged). -/
