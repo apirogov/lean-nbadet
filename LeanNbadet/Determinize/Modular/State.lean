@@ -820,6 +820,12 @@ def relocatedRank (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) :
   simp only [relocatedSets]
   rw [Fin.lastCases_castSucc]
 
+/-- The kept sets of the relocated tuple are the responsibility intersections
+    `S_j ∩ prt i`. -/
+lemma relocatedSets_castSucc_eq_inter (i : Fin σ.m) (j : Fin (t.comps i).arity) :
+    t.relocatedSets i (Fin.castSucc j) = (t.comps i).sets j ∩ σ.prt i := by
+  rw [StepState.relocatedSets_castSucc, Relocate.Scircle_eq_inter_prt]
+
 @[simp] lemma relocatedRank_last (i : Fin σ.m) :
     relocatedRank t i (Fin.last (t.comps i).arity) =
       ⟨t.poolSize + i, by have := i.isLt; omega⟩ := by
