@@ -1671,6 +1671,18 @@ lemma mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   unfold mReloc
   exact relocatedComp_toPreSlice (mStep nba s x) i
 
+/-- **`mPruneOf` slice unfold:** tuple `i`'s pruned slice is the `prune` of the
+    relocated list (step output with `\ Wᵢ` sets plus the trailing `S_new`). -/
+lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) :
+    (mPruneOf nba s x dec i).slice
+      = (prune (((mStep nba s x).comps i).toPreSlice.map
+            (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+          ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+              (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
+  unfold mPruneOf MComponent.mPrune
+  rw [mReloc_toPreSlice]
+
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
