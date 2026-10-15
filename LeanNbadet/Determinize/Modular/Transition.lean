@@ -1830,6 +1830,33 @@ lemma mStep_comps_eq_relabel (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x 
         omega)]
       rfl
 
+/-- **Settled prune bridge:** in the settled regime, tuple `i`'s pruned slice is
+    the base `step`-prune's slice with the fresh left-child ranks shifted by
+    `offset i`. -/
+lemma mPruneOf_slice_settled (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i) :
+    (mPruneOf nba s x dec i).slice
+      = ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := dec)).slice).map
+          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)) := by
+  rw [mPruneOf_slice_settled_step nba s x dec i hsub hSnew,
+      mStep_comps_eq_relabel nba s x i hpos hne]
+  rw [(prune_snoc_empty_slice_green
+        ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
+        ((mStep nba s x).poolSize + i) hbig).1]
+  exact prune_slice_relabel _ _
+    (fun a ha b hb hab =>
+      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
+        ha hb hab)
+
 /-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
 lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :
