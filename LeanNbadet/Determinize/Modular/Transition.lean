@@ -1726,6 +1726,23 @@ lemma mPruneOf_green_settled_step (nba : NA.Buchi Q Symbol) [Fintype Q]
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice, map_sdiff_eq_self hsub, hSnew]
 
+/-- **Settled prune bridge (domRank, step form):** in the settled regime, tuple
+    `i`'s pruned dominating rank is the `prune` of the stepped list (the
+    trailing empty entry is rank-dominated). -/
+lemma mPruneOf_domRank_settled_step (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice, e.r < (mStep nba s x).poolSize + i)
+    (hnd : (prune ((mStep nba s x).comps i).toPreSlice (dec := dec)).domRank
+      < 2 * Fintype.card Q + 1) :
+    (mPruneOf nba s x dec i).domRank
+      = (prune ((mStep nba s x).comps i).toPreSlice (dec := dec)).domRank := by
+  unfold mPruneOf MComponent.mPrune
+  rw [mReloc_toPreSlice, map_sdiff_eq_self hsub, hSnew,
+      prune_snoc_empty_domRank _ _ hbig hnd]
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
