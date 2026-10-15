@@ -1775,6 +1775,61 @@ lemma mStep_comps_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x 
     (s.offset i) s.stepPool hfit
   simpa only [mStep] using h
 
+/-- **`mStep` tuple relabel form:** the stepped tuple `i` of `mStep` is the base
+    `step` of the tuple's `toComponent` view with the fresh left-child ranks
+    shifted by `offset i` (the relabel `φ`). -/
+lemma mStep_comps_eq_relabel (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
+    ((mStep nba s x).comps i).toPreSlice
+      = (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+          (PreEntry.relabel
+            (fun r => if s.poolSize ≤ r then r + s.offset i else r)) := by
+  rw [mStep_comps_toPreSlice nba s x i hpos hne]
+  apply List.ext_getElem
+  · rw [List.length_ofFn, List.length_map, step_length, MComponent.toComponent_arity]
+    omega
+  · intro n h1 h2
+    rw [List.getElem_ofFn, List.getElem_map]
+    have hn : n < (s.comps i).arity * 2 := by rwa [List.length_ofFn] at h1
+    have h2' : n < (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).length :=
+      by rwa [List.length_map] at h2
+    have hmm : n / 2 < (s.comps i).arity := by omega
+    have hmmc : n / 2 < ((s.comps i).toComponent hpos hne).arity := by
+      rw [MComponent.toComponent_arity]; exact hmm
+    rcases Nat.mod_two_eq_zero_or_one n with hmod | hmod
+    · have hget : (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)[n]'h2'
+          = (⟨LeanNbadet.Determinize.leftChild nba ((s.comps i).toComponent hpos hne)
+              ⟨n / 2, hmmc⟩ x, s.poolSize + n / 2⟩ : PreEntry Q) := by
+        have hbase := step_getElem?_leftChild nba ((s.comps i).toComponent hpos hne) x
+          ⟨n / 2, hmmc⟩
+        rw [show 2 * (⟨n / 2, hmmc⟩ : Fin ((s.comps i).toComponent hpos hne).arity).val = n
+            from by dsimp only; omega] at hbase
+        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
+        exact hg
+      rw [hget, ite_eq_left (show n % 2 = 0 from hmod)]
+      congr 1
+      dsimp only
+      rw [ite_eq_left (by omega : s.poolSize ≤ s.poolSize + n / 2)]
+      omega
+    · have hget : (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)[n]'h2'
+          = (⟨LeanNbadet.Determinize.rightChild nba ((s.comps i).toComponent hpos hne)
+              ⟨n / 2, hmmc⟩ x,
+              (((s.comps i).toComponent hpos hne).rank ⟨n / 2, hmmc⟩ : ℕ)⟩ : PreEntry Q) := by
+        have hbase := step_getElem?_rightChild nba ((s.comps i).toComponent hpos hne) x
+          ⟨n / 2, hmmc⟩
+        rw [show 2 * (⟨n / 2, hmmc⟩ : Fin ((s.comps i).toComponent hpos hne).arity).val + 1 = n
+            from by dsimp only; omega] at hbase
+        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
+        exact hg
+      rw [hget, ite_eq_right (by rw [hmod]; decide)]
+      congr 1
+      dsimp only
+      rw [ite_eq_right (by
+        have h := (((s.comps i).toComponent hpos hne).rank ⟨n / 2, hmmc⟩).isLt
+        omega)]
+      rfl
+
 /-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
 lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :
