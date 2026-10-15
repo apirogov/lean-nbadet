@@ -1424,6 +1424,93 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
         rfl
       rw [hs, hr]
 
+/-- **Offset bridge:** the `MComponent.step` list of `ofComponent c` at offset
+    `off` equals the base `step` list with the fresh left-child ranks shifted by
+    `off` (right-child ranks are unchanged). -/
+lemma ofComponent_step_toPreSlice_off (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    (MComponent.step nba (MComponent.ofComponent c) x off poolSize' h).toPreSlice
+      = List.ofFn (fun j : Fin (c.arity * 2) =>
+          if j.val % 2 = 0
+          then (⟨LeanNbadet.Determinize.leftChild nba c
+              ⟨j.val / 2, by have := j.isLt; omega⟩ x,
+            poolSize + off + j.val / 2⟩ : PreEntry Q)
+          else (⟨LeanNbadet.Determinize.rightChild nba c
+              ⟨j.val / 2, by have := j.isLt; omega⟩ x,
+            (c.rank ⟨j.val / 2, by have := j.isLt; omega⟩ : ℕ)⟩ : PreEntry Q)) := by
+  apply List.ext_getElem
+  · rw [MComponent.toPreSlice_length, List.length_ofFn]
+    change (MComponent.ofComponent c).arity * 2 = c.arity * 2
+    rw [MComponent.ofComponent_arity]
+  · intro n h1 h2
+    have hn : n < c.arity * 2 := by
+      have h' := h1
+      rw [MComponent.toPreSlice_length] at h'
+      simp only [MComponent.step, MComponent.ofComponent] at h'
+      exact h'
+    have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x off
+        poolSize' h).toPreSlice)[n]'h1 =
+        (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,
+          ((MComponent.ofComponent c).stepRank off poolSize' h
+            ⟨n, hn⟩).val⟩ : PreEntry Q) :=
+      toPreSlice_getElem _ _ _
+    rw [hlhs]
+    have h2' : n < c.arity * 2 := by rwa [List.length_ofFn] at h2
+    rw [List.getElem_ofFn]
+    rcases Nat.mod_two_eq_zero_or_one n with hmod | hmod
+    · have hn_eq : n = 2 * (n / 2) := by omega
+      have hmm : n / 2 < c.arity := by omega
+      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
+          (⟨n / 2, hmm⟩, (0 : Fin 2)) := by
+        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (0 : Fin 2))
+        change n = 0 + 2 * (n / 2)
+        omega
+      have hpar : ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
+        rw [hsplit]
+        change ((0 : Fin 2).val = 0)
+        decide
+      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
+          LeanNbadet.Determinize.leftChild nba c ⟨n / 2, hmm⟩ x := by
+        rw [MComponent.stepSet_left _ _ _ hpar, hsplit]
+        rfl
+      have hr : ((MComponent.ofComponent c).stepRank off poolSize' h
+          ⟨n, hn⟩).val = poolSize + off + n / 2 := by
+        have hrank := congrArg Fin.val (MComponent.stepRank_left
+          (c := MComponent.ofComponent c) (off := off) (poolSize' := poolSize')
+          (h := h) (hj := hpar))
+        rw [hrank]
+        change poolSize + off + ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1.val
+          = poolSize + off + n / 2
+        rw [hsplit]
+      rw [ite_eq_left (show n % 2 = 0 from hmod), hs, hr]
+    · have hn_eq : n = 2 * (n / 2) + 1 := by omega
+      have hmm : n / 2 < c.arity := by omega
+      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
+          (⟨n / 2, hmm⟩, (1 : Fin 2)) := by
+        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (1 : Fin 2))
+        change n = 1 + 2 * (n / 2)
+        omega
+      have hpar : ¬ ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
+        rw [hsplit]
+        change ¬ ((1 : Fin 2).val = 0)
+        decide
+      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
+          LeanNbadet.Determinize.rightChild nba c ⟨n / 2, hmm⟩ x := by
+        rw [MComponent.stepSet_right _ _ _ hpar, hsplit]
+        rfl
+      have hr : ((MComponent.ofComponent c).stepRank off poolSize' h
+          ⟨n, hn⟩).val = (c.rank ⟨n / 2, hmm⟩ : ℕ) := by
+        have hrank := congrArg Fin.val (MComponent.stepRank_right
+          (c := MComponent.ofComponent c) (off := off) (poolSize' := poolSize')
+          (h := h) (hj := hpar))
+        rw [hrank]
+        change ((MComponent.ofComponent c).rank
+          ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1).val
+          = (c.rank ⟨n / 2, hmm⟩ : ℕ)
+        rw [hsplit]
+        rfl
+      rw [ite_eq_right (by rw [hmod]; decide), hs, hr]
+
 end MComponent
 
 namespace MacroState
