@@ -196,6 +196,27 @@ lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : S
   rw [dite_eq_left ⟨r, h⟩]
   exact Nat.sInf_le h
 
+/-- The global dominating rank is at most tuple `i`'s own dominating rank
+    (a genuine event, i.e. the `A ≠ ∅` regime). -/
+lemma mK_le_mPruneOf_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hA : pruneA ((mReloc nba s x).comps i).toPreSlice ≠ []) :
+    mK nba s x dec ≤ (mPruneOf nba s x dec i).domRank := by
+  apply mK_le_of_mem_events
+  rw [mEvents, Set.mem_union, mGreen, mRed]
+  have hmem : (mPruneOf nba s x dec i).domRank
+      ∈ (mPruneOf nba s x dec i).green ∪ (mPruneOf nba s x dec i).red := by
+    have h1 : (mPruneOf nba s x dec i).domRank
+        ∈ pruneA ((mReloc nba s x).comps i).toPreSlice := by
+      rw [show (mPruneOf nba s x dec i).domRank
+          = (pruneA ((mReloc nba s x).comps i).toPreSlice).minD (2 * Fintype.card Q + 1)
+          from prune_domRank' _]
+      exact minD_mem_of_ne_nil hA
+    exact (mem_pruneA ((mReloc nba s x).comps i).toPreSlice _).mp h1
+  rcases hmem with hg | hr
+  · left; rw [Set.mem_iUnion]; exact ⟨i, hg⟩
+  · right; rw [Set.mem_iUnion]; exact ⟨i, hr⟩
+
 /-- An event rank below `k` yields a priority at most `2k+1` (so it can never
     be the even min-i.o. witness `2r` with `r > k`). -/
 lemma mPrio_le_two_mul_add_one_of_mem_events (nba : NA.Buchi Q Symbol)
