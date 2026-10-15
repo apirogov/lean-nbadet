@@ -1710,6 +1710,31 @@ lemma single_mStep_comp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q po
   simpa [MacroState.mStep, MacroState.single, MacroState.offset, MacroState.offsetNat]
     using h
 
+/-- **`mStep` tuple bridge:** the stepped tuple `i` of `mStep` is the base
+    `step` of the tuple's `toComponent` view, with fresh left-child ranks
+    shifted by `offset i`. -/
+lemma mStep_comps_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
+    ((mStep nba s x).comps i).toPreSlice
+      = List.ofFn (fun j : Fin ((s.comps i).arity * 2) =>
+          if j.val % 2 = 0
+          then (⟨LeanNbadet.Determinize.leftChild nba ((s.comps i).toComponent hpos hne)
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) x,
+            s.poolSize + s.offset i + j.val / 2⟩ : PreEntry Q)
+          else (⟨LeanNbadet.Determinize.rightChild nba ((s.comps i).toComponent hpos hne)
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) x,
+            (((s.comps i).toComponent hpos hne).rank
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) : ℕ)⟩
+              : PreEntry Q)) := by
+  have hfit : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    simp only [stepPool]
+    omega
+  have h := MComponent.toComponent_step_off nba (s.comps i) x hpos hne
+    (s.offset i) s.stepPool hfit
+  simpa only [mStep] using h
+
 /-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
 lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :
