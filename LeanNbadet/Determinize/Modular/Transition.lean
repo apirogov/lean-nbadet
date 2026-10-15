@@ -1500,6 +1500,18 @@ lemma relocatedComp_toPreSlice (t : StepState Q σ) (i : Fin σ.m) :
       = ⟨Relocate.Snew σ t.comps t.buffer i, t.poolSize + i⟩
     rw [StepState.relocatedSets_last, StepState.relocatedRank_last]
 
+/-- **Relocate bridge for `mReloc`:** tuple `i`'s relocated list is the step
+    output with `S_j ∩ prt i` sets plus the trailing `S_new`. -/
+lemma mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) :
+    ((mReloc nba s x).comps i).toPreSlice
+      = ((mStep nba s x).comps i).toPreSlice.map
+          (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+        ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+            (mStep nba s x).poolSize + i⟩] := by
+  unfold mReloc
+  exact relocatedComp_toPreSlice (mStep nba s x) i
+
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
