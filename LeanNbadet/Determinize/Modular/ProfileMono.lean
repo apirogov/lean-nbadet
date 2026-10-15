@@ -142,6 +142,29 @@ theorem hmono_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   rw [← h_at_n] at h_pos_mono
   exact profileLEk_trans k h_step_mono h_pos_mono
 
+/-- **Modular `hmono`:** iterating `hmono_step`, the run's rank-profile at any
+    later time is `profileLEk k`-dominated by its profile at time `N`. -/
+theorem hmono (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (k N : ℕ)
+    (hstep_mono : ∀ n p, u (n + 1) ∈ MComponent.reducedSucc nba
+        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) →
+        profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1))
+          (RankTuple.rankProfile
+            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple p)) :
+    ∀ m, profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (N + m))
+      (profileAt nba σ σs dec w u i hstart hrun hprt N) := by
+  intro m
+  induction m with
+  | zero => exact Or.inr rfl
+  | succ m ih =>
+    exact profileLEk_trans k
+      (hmono_step nba σ σs dec w u i hstart hrun hprt k (N + m)
+        (hstep_mono (N + m))) ih
+
 end MacroState
 
 end LeanNbadet.Determinize
