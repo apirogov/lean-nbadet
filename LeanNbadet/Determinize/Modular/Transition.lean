@@ -1475,6 +1475,31 @@ lemma single_Snew (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symb
       (mStep nba (MacroState.single poolSize c) x).buffer 0 = ∅ := by
   rw [Relocate.Snew, single_Wall, Set.empty_inter, Set.empty_sdiff]
 
+/-- **Relocate bridge (general):** the relocated tuple's list is the stepped
+    tuple's list with each set intersected away from `Wᵢ`, plus one trailing
+    set `S_new` with fresh rank `t.poolSize + i`. -/
+lemma relocatedComp_toPreSlice (t : StepState Q σ) (i : Fin σ.m) :
+    (t.relocatedComp i).toPreSlice
+      = (t.comps i).toPreSlice.map
+          (fun e => (⟨e.s \ Relocate.Wi σ t.comps i, e.r⟩ : PreEntry Q))
+        ++ [⟨Relocate.Snew σ t.comps t.buffer i, t.poolSize + i⟩] := by
+  change List.ofFn (fun j : Fin ((t.comps i).arity + 1) =>
+      (⟨(t.relocatedComp i).sets j, ((t.relocatedComp i).rank j).val⟩ : PreEntry Q)) = _
+  rw [List.ofFn_succ', List.concat_eq_append, MComponent.toPreSlice, List.map_ofFn]
+  congr 1
+  · apply List.ofFn_inj.mpr
+    funext j
+    change (⟨t.relocatedSets i j.castSucc, (t.relocatedRank i j.castSucc).val⟩ : PreEntry Q)
+      = (⟨(t.comps i).sets j \ Relocate.Wi σ t.comps i,
+          ((t.comps i).rank j).val⟩ : PreEntry Q)
+    rw [StepState.relocatedSets_castSucc, StepState.relocatedRank_castSucc]
+    rfl
+  · rw [List.singleton_inj]
+    change (⟨t.relocatedSets i (Fin.last (t.comps i).arity),
+        (t.relocatedRank i (Fin.last (t.comps i).arity)).val⟩ : PreEntry Q)
+      = ⟨Relocate.Snew σ t.comps t.buffer i, t.poolSize + i⟩
+    rw [StepState.relocatedSets_last, StepState.relocatedRank_last]
+
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
