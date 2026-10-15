@@ -1872,6 +1872,7 @@ lemma mPruneOf_slice_settled (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroSta
       MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
         ha hb hab)
 
+
 /-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
 lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :

@@ -30,6 +30,8 @@ the base `prune` reasoning on relabeled ranks.
 
 namespace LeanNbadet.Determinize
 
+open MacroState
+
 /-- A relabeling strictly increasing on the elements of a list is injective
     there. -/
 lemma eq_of_monoOn {R : List ℕ} {φ : ℕ → ℕ}
@@ -751,5 +753,32 @@ lemma mergeSlice_relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ :
   apply List.ofFn_inj.mpr
   funext j
   exact mergedEntry_relabel σ φ hmono j
+
+/-- **Settled green bridge:** in the settled regime, tuple `i`'s pruned green
+    signal is the `φ`-image of the base `step`-prune's green signal. -/
+lemma mPruneOf_green_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (s : MacroState Q σ)
+    (x : A) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i) :
+    ∀ y, y ∈ (mPruneOf nba s x dec i).green
+      ↔ ∃ g ∈ (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+          (dec := dec)).green,
+          (fun r => if s.poolSize ≤ r then r + s.offset i else r) g = y := by
+  intro y
+  rw [mPruneOf_green_settled_step nba s x dec i hsub hSnew,
+      mStep_comps_eq_relabel nba s x i hpos hne]
+  rw [(prune_snoc_empty_slice_green
+        ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
+        ((mStep nba s x).poolSize + i) hbig).2]
+  exact prune_green_relabel _ _
+    (fun a ha b hb hab =>
+      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
+        ha hb hab) y
 
 end LeanNbadet.Determinize
