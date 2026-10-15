@@ -1511,6 +1511,34 @@ lemma ofComponent_step_toPreSlice_off (nba : NA.Buchi Q Symbol) (c : Component Q
         rfl
       rw [ite_eq_right (by rw [hmod]; decide), hs, hr]
 
+/-- The offset relabel `φ r = if poolSize ≤ r then r + off else r` is strictly
+    increasing on the ranks appearing in the base `step nba c x` list: fresh
+    left-child ranks (`poolSize + p`) are shifted by `off`, inherited
+    right-child ranks (`c.rank p`, all `< poolSize`) are fixed. -/
+lemma step_rank_relabel_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) (off : ℕ) {a b : ℕ}
+    (ha : a ∈ (LeanNbadet.Determinize.step nba c x).map (·.r))
+    (hb : b ∈ (LeanNbadet.Determinize.step nba c x).map (·.r)) (hab : a < b) :
+    (if poolSize ≤ a then a + off else a) < (if poolSize ≤ b then b + off else b) := by
+  have key : ∀ {r : ℕ}, r ∈ (LeanNbadet.Determinize.step nba c x).map (·.r) →
+      (∃ p : Fin c.arity, r = poolSize + (p : ℕ))
+        ∨ (∃ p : Fin c.arity, r = (c.rank p : ℕ)) := by
+    intro r hr
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hr
+    rcases step_entry_shape nba c x e he with ⟨p, rfl⟩ | ⟨p, rfl⟩
+    · exact Or.inl ⟨p, rfl⟩
+    · exact Or.inr ⟨p, rfl⟩
+  obtain ⟨p, hap⟩ | ⟨p, hap⟩ := key ha <;> obtain ⟨q, hbq⟩ | ⟨q, hbq⟩ := key hb
+  · rw [hap, hbq]
+    split <;> split <;> omega
+  · rw [hap, hbq]
+    exact absurd hab (by have := (c.rank q).isLt; omega)
+  · rw [hap, hbq]
+    have := (c.rank p).isLt
+    split <;> split <;> omega
+  · rw [hap, hbq]
+    split <;> split <;> omega
+
 end MComponent
 
 namespace MacroState
