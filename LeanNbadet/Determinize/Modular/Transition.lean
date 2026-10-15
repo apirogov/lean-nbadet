@@ -1683,6 +1683,20 @@ lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q 
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice]
 
+/-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
+    `W` (the settled regime: entries already lie in `prt i`). -/
+lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆ Wᶜ) :
+    ps.map (fun e => (⟨e.s \ W, e.r⟩ : PreEntry Q)) = ps := by
+  induction ps with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [List.map_cons, List.cons.injEq]
+    refine ⟨?_, ih (fun e' he' => h e' (List.mem_cons_of_mem e he'))⟩
+    rw [PreEntry.mk.injEq]
+    refine ⟨?_, rfl⟩
+    exact Set.Subset.antisymm Set.sdiff_subset
+      (fun q hq => ⟨hq, h e List.mem_cons_self hq⟩)
+
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
