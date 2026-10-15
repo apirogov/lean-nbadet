@@ -263,6 +263,95 @@ lemma rc_survivor_rank {poolSize : ℕ}
       Fin (prune (step nba c x)).slice.length) = ⟨idx, hidx⟩ := Fin.ext hsurv_eq
   rw [hfe]; exact hidx_r
 
+/-- The generic merged-then-normalized slice `normalize ∘ merge ∘ prune ∘ step`
+    for an arbitrary merge spec `σ` (the `MergeSpec`-generic `transSliceM`). -/
+noncomputable def mergeNormSlice {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank) :
+    PreSlice Q :=
+  normalize (mergeSlice (prune (step nba c x)).slice σ)
+
+/-- **Generic σ-transition keeps `< k` sets and ranks:** at the slot-map image
+    `ψ j` of a `< k` position, the merged-normalized slice carries the right
+    child's set exactly and the same dense rank as the identity pipeline
+    (`MergeSpec`-generic form of `hpsiσ_trans_lt_k`). -/
+lemma hpsi_trans_lt_k {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r)) :
+    ((mergeNormSlice nba c x σ)[(hpsi nba c x σ k hdom j : ℕ)]'
+      (hpsi nba c x σ k hdom j).isLt).s = rightChild nba c j x
+    ∧ ((mergeNormSlice nba c x σ)[(hpsi nba c x σ k hdom j : ℕ)]'
+      (hpsi nba c x σ k hdom j).isLt).r
+      = ((normalize (prune (step nba c x)).slice).get
+        ⟨(rc_survives_position nba c x k j hdom hjk).choose, by
+          rw [normalize_length]
+          exact (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r := by
+  obtain ⟨idx, hidx, hidx_s, hidx_r⟩ :=
+    rc_survives_position_exact nba c x k j hdom hjk
+  have hinj := prune_slice_set_injective (step nba c x)
+    (step_pairwise_disjoint nba c x)
+  have hsurv_s : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).s
+      = rightChild nba c j x :=
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose_spec.1
+  have hsurv_eq : (rc_survives_position nba c x k j hdom hjk).choose = idx :=
+    hinj _ idx _ hidx (hsurv_s.trans hidx_s.symm)
+  have hpk : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r < k := by
+    rw [rc_survivor_rank nba c x k hdom hjk]; exact hjk
+  have hps_nodup : ((step nba c x).map (·.r)).Nodup := step_ranks_nodup_gen nba c x
+  have hpr_nodup : (((prune (step nba c x)).slice).map (·.r)).Nodup :=
+    prune_ranks_nodup _ hps_nodup
+  have h_inj := ranks_injective_of_map_nodup hpr_nodup
+  have hpk_dr : (((prune (step nba c x)).slice).get
+      ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+      < (prune (step nba c x)).domRank := by
+    have h1 := hpk; have h2 := hdom; omega
+  have hkey := mergeSlice_trans_lt_k_get σ h_inj
+    (rc_survives_position nba c x k j hdom hjk).choose
+    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose hpk_dr
+    (by
+      intro v hv
+      have h1 : (((prune (step nba c x)).slice).get
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+          = (c.rank j : ℕ) := rc_survivor_rank nba c x k hdom hjk
+      have h2 : (((prune (step nba c x)).slice).get
+          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
+          = ((prune (step nba c x)).slice[
+            (rc_survives_position nba c x k j hdom hjk).choose]'
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose).r := rfl
+      exact h_val v (by omega))
+  have hj := hpsi_val nba c x σ k hdom hjk
+  have hdefeq : ((mergeNormSlice nba c x σ)[(hpsi nba c x σ k hdom j : ℕ)]'
+      (hpsi nba c x σ k hdom j).isLt)
+      = (mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j) := rfl
+  have hts_get : (mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j)
+      = (normalize (mergeSlice (prune (step nba c x)).slice σ)).get
+        ⟨(σ.grp ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ : ℕ),
+          (by
+            rw [normalize_length, mergeSlice_length]
+            exact Nat.lt_succ_of_le (σ.grp_le_grpMax
+              ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+                (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩))⟩ := by
+    refine congrArg (mergeNormSlice nba c x σ).get ?_
+    exact Fin.ext hj
+  refine ⟨?_, ?_⟩
+  · rw [hdefeq, hts_get]
+    exact hkey.1.trans hsurv_s
+  · rw [hdefeq, hts_get]
+    exact hkey.2
+
 /-- **The σ-transition keeps `< k` sets and ranks (M4.4b, engine-facing):**
     at the slot-map image ψσ j of a `< k` position, the merged-normalized
     transition slice carries the right child's set exactly and the same dense
