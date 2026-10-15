@@ -826,6 +826,13 @@ lemma relocatedSets_castSucc_eq_inter (i : Fin σ.m) (j : Fin (t.comps i).arity)
     t.relocatedSets i (Fin.castSucc j) = (t.comps i).sets j ∩ σ.prt i := by
   rw [StepState.relocatedSets_castSucc, Relocate.Scircle_eq_inter_prt]
 
+/-- When tuple `i` has no wrongly-placed states (`Wᵢ = ∅`, the settled regime),
+    the relocated kept sets are the original sets unchanged. -/
+lemma relocatedSets_castSucc_of_Wi_eq_empty (i : Fin σ.m)
+    (hW : Relocate.Wi σ t.comps i = ∅) (j : Fin (t.comps i).arity) :
+    t.relocatedSets i (Fin.castSucc j) = (t.comps i).sets j := by
+  rw [StepState.relocatedSets_castSucc, Relocate.Scircle, hW, Set.sdiff_empty]
+
 @[simp] lemma relocatedRank_last (i : Fin σ.m) :
     relocatedRank t i (Fin.last (t.comps i).arity) =
       ⟨t.poolSize + i, by have := i.isLt; omega⟩ := by
