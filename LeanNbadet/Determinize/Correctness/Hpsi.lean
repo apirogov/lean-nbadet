@@ -494,6 +494,24 @@ lemma hpsi_pos_lt {poolSize : ℕ}
   rw [hv₁, hv₂]
   omega
 
+/-- **Order reflection for ψ:** on `< k` positions, `ψ j < ψ m` implies `j < m`
+    (`MergeSpec`-generic `lt_of_hpsiσ_lt`). -/
+lemma lt_of_hpsi_lt {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j m : Fin c.arity} (hj : (c.rank j : ℕ) < k) (hm : (c.rank m : ℕ) < k)
+    (h : (hpsi nba c x σ k hdom j : ℕ) < (hpsi nba c x σ k hdom m : ℕ)) :
+    (j : ℕ) < (m : ℕ) := by
+  by_contra hne_jm
+  rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+  · have := hpsi_pos_lt nba c x σ k hdom m j hm hj hmlt
+    omega
+  · have hmj : m = j := Fin.ext hmeq
+    subst hmj
+    omega
+
 
 /-- **The σ-transition keeps `< k` sets and ranks (M4.4b, engine-facing):**
     at the slot-map image ψσ j of a `< k` position, the merged-normalized
