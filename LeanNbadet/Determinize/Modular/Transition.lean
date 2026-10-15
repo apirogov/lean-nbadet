@@ -1697,6 +1697,20 @@ lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆
     exact Set.Subset.antisymm Set.sdiff_subset
       (fun q hq => ⟨hq, h e List.mem_cons_self hq⟩)
 
+/-- **Settled prune bridge (step form):** in the settled regime (`Wᵢ` avoided by
+    every stepped entry, `S_new = ∅`), tuple `i`'s pruned slice is the `prune`
+    of the stepped list with a trailing empty entry. -/
+lemma mPruneOf_slice_settled_step (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
+    (mPruneOf nba s x dec i).slice
+      = (prune (((mStep nba s x).comps i).toPreSlice
+          ++ [⟨∅, (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
+  rw [mPruneOf_slice_eq, map_sdiff_eq_self hsub, hSnew]
+
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
