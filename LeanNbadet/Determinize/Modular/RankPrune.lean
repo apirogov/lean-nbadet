@@ -781,4 +781,28 @@ lemma mPruneOf_green_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (s 
       MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
         ha hb hab) y
 
+/-- **Settled domRank bridge:** in the settled regime, tuple `i`'s pruned
+    dominating rank is the `φ`-image of the base `step`-prune's dominating
+    rank. -/
+lemma mPruneOf_domRank_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (s : MacroState Q σ)
+    (x : A) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice, e.r < (mStep nba s x).poolSize + i)
+    (hnd : (prune ((mStep nba s x).comps i).toPreSlice (dec := dec)).domRank
+      < 2 * Fintype.card Q + 1)
+    (hA : pruneA (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x) ≠ []) :
+    (mPruneOf nba s x dec i).domRank
+      = (fun r => if s.poolSize ≤ r then r + s.offset i else r)
+          ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := dec)).domRank) := by
+  rw [mPruneOf_domRank_settled_step nba s x dec i hsub hSnew hbig hnd,
+      mStep_comps_eq_relabel nba s x i hpos hne]
+  exact prune_domRank_relabel _ _
+    (fun a ha b hb hab =>
+      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
+        ha hb hab) hA
+
 end LeanNbadet.Determinize
