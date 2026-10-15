@@ -1557,6 +1557,32 @@ lemma step_rank_relabel_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
   · rw [hap, hbq]
     split <;> split <;> omega
 
+/-- **General `toComponent` offset bridge:** as `toComponent_step`, at arbitrary
+    offset `off` (fresh left-child ranks shifted by `off`).  Generalises
+    `ofComponent_step_toPreSlice_off`. -/
+lemma toComponent_step_off (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    (MComponent.step nba c x off poolSize' h).toPreSlice
+      = List.ofFn (fun j : Fin (c.arity * 2) =>
+          if j.val % 2 = 0
+          then (⟨LeanNbadet.Determinize.leftChild nba (c.toComponent hpos hne)
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) x,
+            poolSize + off + j.val / 2⟩ : PreEntry Q)
+          else (⟨LeanNbadet.Determinize.rightChild nba (c.toComponent hpos hne)
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) x,
+            ((c.toComponent hpos hne).rank
+              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) : ℕ)⟩
+              : PreEntry Q)) := by
+  have h' : poolSize + off + (MComponent.ofComponent (c.toComponent hpos hne)).arity
+      ≤ poolSize' := by
+    simpa using h
+  have heq : MComponent.step nba c x off poolSize' h
+      = MComponent.step nba (MComponent.ofComponent (c.toComponent hpos hne)) x off
+          poolSize' h' := rfl
+  rw [heq]
+  exact ofComponent_step_toPreSlice_off nba (c.toComponent hpos hne) x off poolSize' h'
+
 end MComponent
 
 namespace MacroState
