@@ -805,6 +805,40 @@ lemma hpsiσ_val_count {poolSize : ℕ}
     (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp f) ?_
   exact Fin.ext hsurv_count
 
+lemma hpsi_val_count {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (hm : (((step nba c x).take (2 * (j : ℕ) + 1)).filter
+      (·.s.Nonempty)).length < (prune (step nba c x)).slice.length) :
+    (hpsi nba c x σ k hdom j).val =
+      σ.grp ⟨(((step nba c x).take (2 * (j : ℕ) + 1)).filter (·.s.Nonempty)).length, hm⟩ := by
+  have hj := hpsi_val nba c x σ k hdom hjk
+  have hsurv := rc_survives_position nba c x k j hdom hjk
+  obtain ⟨h2j1, hstep_rc⟩ := List.getElem?_eq_some_iff.mp
+    (step_getElem?_rightChild nba c x j)
+  have hstep_get : (step nba c x)[2 * (j : ℕ) + 1]'h2j1
+      = ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ := hstep_rc
+  have hsurv_count := prune_slice_slot_eq_filter_count (step nba c x)
+    (step_pairwise_disjoint nba c x)
+    (2 * (j : ℕ) + 1) h2j1
+    (by
+      rw [hstep_get]
+      refine nonempty_of_rank_lt_domRank (step nba c x)
+        ⟨rightChild nba c j x, (c.rank j : ℕ)⟩ ?_ ?_
+      · exact rightChild_rank_is_original nba c j x
+      · exact hjk.trans_le hdom)
+    hsurv.choose hsurv.choose_spec.choose
+    (by rw [hstep_get]; exact (hsurv.choose_spec.choose_spec.1).trans (by simp))
+  -- the ψσ value is the slot-map image of the survivor (hpsiσ_val); the
+  -- survivor is the count; transport through the plain grp function by
+  -- Fin.ext (no motives)
+  rw [hj]
+  refine congrArg (fun f => σ.grp f) ?_
+  exact Fin.ext hsurv_count
+
 /-- **The ψσ-parent correspondence (the identity proof's `h_ψ_parent`
     under merge):** the σ-parent of a ψσ-image slot is the ψσ-image of the
     old parent.  None-case: a would-be σ-parent `z'` has smaller σ-rank, hence
