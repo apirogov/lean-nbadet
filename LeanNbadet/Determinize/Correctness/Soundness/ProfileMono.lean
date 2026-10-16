@@ -676,8 +676,8 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     regime supplies them from the settled-tuple bridges. -/
 lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     (p : Fin c.arity)
     (q : Q) (hmem : q ∈ reducedSucc nba c p x)
     (hq_qt : q ∈ (hcomp nba c x σ).Qt)
@@ -732,10 +732,10 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
   -- the ψ-package
   have h_ψ_rank : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
       ((hcomp nba c x σ).rank (ψ j) : ℕ) ≤ (c.rank j : ℕ) :=
-    fun j hjk => hpsi_rank nba c x σ k hdom_ps hjk (hquiet_j j hjk)
+    fun j hjk => hpsi_rank nba c x σ k hdom_ps hkt hjk (hquiet_j j hjk)
   have h_ψ_parent : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
       (hcomp nba c x σ).parent (ψ j) = Option.map ψ (c.parent j) :=
-    fun j hjk => hpsi_parent nba c x σ k hdom_ps hjk (hquiet_j j hjk) h_inj
+    fun j hjk => hpsi_parent nba c x σ k hdom_ps hkt hjk (hquiet_j j hjk) h_inj
   have h_ψ_valσ : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
       (ψ j').val = (σ).grp
         ⟨(rc_survives_position nba c x k j' hdom_ps hjk').choose,
@@ -854,12 +854,12 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
       rankProfileOf_eq_of_mem (hcomp nba c x σ) q hq_qt u_lc h_rho_lc
     rw [h_at_i1_lc]
     by_cases hp_rank : (c.rank p : ℕ) < k
-    · exact left_child_lt_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ
+    · exact left_child_lt_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ hkt
         h_arityσ h_c1_rank_nsσ ψ (fun j => h_ψ_rank j) (fun j => h_ψ_parent j)
         h_parent_stays (fun j' hjk' => h_ψ_img j' hjk') p hp_rank u_lc
         h_lc_nonempty hslot_lc
     · have h_ge : k ≤ (c.rank p : ℕ) := Nat.not_lt.mp hp_rank
-      exact left_child_ge_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ
+      exact left_child_ge_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ hkt
         h_arityσ h_c1_rank_nsσ h_c1_setsσ ψ (fun j' hjk' => h_ψ_valσ j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays h_classify
         hquiet p u_lc q h_rho_lc h_lc_nonempty hslot_lc h_ge
@@ -915,7 +915,7 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
         omega
       have hme' : mergedEntry (prune (step nba c x)).slice σ ⟨u.val, hGFin⟩
           = ((prune ps).slice[u_raw]'hu_raw_mem) :=
-        mergedEntry_of_lt_k σ hdom_ps ⟨u_raw, hu_raw_mem⟩ hr_lt
+        mergedEntry_of_lt_k σ hkt ⟨u_raw, hu_raw_mem⟩ hr_lt
       have hmg_len : u.val < (mergeSlice (prune (step nba c x)).slice σ).length := by
         have h1 : u.val < (hcomp nba c x σ).arity := u.isLt
         have h2 : (hcomp nba c x σ).arity = (normalize (mergeSlice
@@ -942,7 +942,7 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
           σ))[u.val]'hmgn_len).s = rightChild nba c p x
         rw [hnsE, hmgE, hme']
         exact hu_raw_s
-      exact right_child_lt_k_step nba c (hcomp nba c x σ) x k hdom_ps σ
+      exact right_child_lt_k_step nba c (hcomp nba c x σ) x k hdom_ps σ hkt
         h_arityσ ψ (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
         (fun j' hjk' => h_ψ_img j' hjk') p hp_rank u hu_s
     · -- the RC ≥k case: the survivor floor + the seam master at J = 2p+1
@@ -970,7 +970,7 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
         have h1 := (σ).grp_le_grpMax ⟨u_raw, hu_raw_mem⟩
         omega
       have hge₁ : k ≤ ((hcomp nba c x σ).rank u : ℕ) := by
-        have hrank := merged_normalize_rank_ge_k_of_group_ge σ hdom_ps hquiet
+        have hrank := merged_normalize_rank_ge_k_of_group_ge σ hkt hquiet
           u_raw hu_raw_mem hpr_ge_k hGFinR
         have h1 := h_c1_rank_nsσ u
         rw [h1]
@@ -1005,7 +1005,7 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
             _ = ((prune ps).slice[u_raw]'hu_raw_mem).r := rfl
         rw [hget2]
         exact hu_raw_r
-      exact right_child_ge_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ
+      exact right_child_ge_k_step nba c (hcomp nba c x σ) x k hdom_ps h_inj σ hkt
         h_arityσ h_c1_rank_nsσ ψ (fun j' hjk' => h_ψ_valσ j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays h_classify
         hquiet p u h_ge hge₁ hp21 h_rc_ps_nonempty hw_raw_r hslot_u

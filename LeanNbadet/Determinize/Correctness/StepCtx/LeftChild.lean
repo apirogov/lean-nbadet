@@ -295,7 +295,7 @@ lemma left_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
       ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t) (hkt : k ≤ t)
     (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
       (σ))).length)
     (hc1_rank_nsσ : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
@@ -390,8 +390,8 @@ lemma left_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     have heq : σ.grp ⟨aL, haL⟩ = σ.grp ⟨aR, haR⟩ :=
       Nat.le_antisymm hmono (Nat.not_lt.mp hge)
     have hsingle := σ.lt_k_single ⟨aR, haR⟩
-      (by have h := hdom; omega : ((prune (step nba c x)).slice[aR]'haR).r
-          < (prune (step nba c x)).domRank) ⟨aL, haL⟩ heq
+      (by have h := hkt; omega : ((prune (step nba c x)).slice[aR]'haR).r
+          < t) ⟨aL, haL⟩ heq
     have hsingle' : (aL : ℕ) = aR := hsingle
     omega
   have hulc_urc : u_lc.val < (ψ p).val := by
@@ -417,7 +417,7 @@ lemma left_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     have h1 := u_lc.isLt
     have h2 := hArM
     omega
-  have hme := mergedEntry_of_lt_k σ hdom ⟨aR, haR⟩ hanchor
+  have hme := mergedEntry_of_lt_k σ hkt ⟨aR, haR⟩ hanchor
   have hFinEq3 : (⟨(ψ p).val, hurcb⟩ : Fin (σ.grpMax + 1))
       = ⟨σ.grp ⟨aR, haR⟩, Nat.lt_succ_of_le (σ.grp_le_grpMax ⟨aR, haR⟩)⟩ :=
     Fin.ext hurc_grp
@@ -461,7 +461,7 @@ lemma left_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
         omega
     · -- i ≠ aL: rank < k would make i a C1 singleton → i = aL — contra
       by_cases hlt : ((prune (step nba c x)).slice[i]'i.isLt).r < k
-      · have hsingle := σ.lt_k_single i (Nat.lt_of_lt_of_le hlt hdom) ⟨aL, haL⟩ hi.symm
+      · have hsingle := σ.lt_k_single i (Nat.lt_of_lt_of_le hlt hkt) ⟨aL, haL⟩ hi.symm
         have heq' : aL = (i : ℕ) := hsingle
         omega
       · omega
@@ -874,9 +874,8 @@ lemma left_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     (hdom : k ≤ (prune (step nba c x)).domRank)
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠
-        ((prune (step nba c x)).slice[b]'hb).r)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t) (hkt : k ≤ t)
     (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
       (σ))).length)
     (hc1_rank_nsσ : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
@@ -1010,7 +1009,7 @@ lemma left_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     have hge₁_rc : k ≤ (c₁.rank (⟨σ.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity) : ℕ) := by
       have h1 := hc1_rank_nsσ (⟨σ.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity)
       rw [h1]
-      exact merged_normalize_rank_ge_k_of_group_ge σ hdom hquietσ aR haR
+      exact merged_normalize_rank_ge_k_of_group_ge σ hkt hquietσ aR haR
         hpr_ge_k hGFinR
     -- the slot form of u_rc at the RC count
     have hcR : (((step nba c x).take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length
@@ -1085,7 +1084,7 @@ lemma left_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
           exact h2)
     rw [h_rp_lc, h_rp_rc] at hmono_step
     -- the σ right-child ≥k step at u_rc
-    have h_gek_rc := right_child_ge_k_step nba c c₁ x k hdom h_inj σ
+    have h_gek_rc := right_child_ge_k_step nba c c₁ x k hdom h_inj σ hkt
       h_arityσ hc1_rank_nsσ ψ hψ_valσ hψ_rank hψ_parent h_parent_stays
       hclassify hquietσ p (⟨σ.grp ⟨aR, haR⟩, hu_rc_bnd⟩ : Fin c₁.arity)
       hge hge₁_rc hp21 hne_rc hw_raw_r_rc hslot_rc
@@ -1171,7 +1170,7 @@ lemma left_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
           = ((normalize (mergeSlice (prune (step nba c x)).slice σ)).get ⟨u_lc.val, hnLC⟩ :
               PreEntry Q).r from rfl]
       rw [hget, List.get_eq_getElem]
-      exact merged_normalize_rank_ge_k_of_group_ge σ hdom hquietσ aL haL
+      exact merged_normalize_rank_ge_k_of_group_ge σ hkt hquietσ aL haL
         hpr_ge_k_l hGFinL
     -- the count-form bound at u_lc's count and the σ seam master at J = 2p
     have hw_raw_r_lc : ∀ (hcnt : (((step nba c x).take (2 * (p:ℕ))).filter
@@ -1189,7 +1188,7 @@ lemma left_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
         rw [congrArg (prune (step nba c x)).slice.get hFe, List.get_eq_getElem]
       rw [hget]
       exact hpr_le_l
-    exact gek_seam_profileLEk_spec nba c c₁ x k p u_lc (2 * (p:ℕ)) hdom h_inj σ
+    exact gek_seam_profileLEk_spec nba c c₁ x k p u_lc (2 * (p:ℕ)) hdom h_inj σ hkt
       h_arityσ hc1_rank_nsσ ψ hψ_valσ hψ_rank hψ_parent h_parent_stays
       hclassify hquietσ hge hge₁_lc hw_raw_r_lc hslot_lc hp2 hne_lc2
       (by omega) (by omega)

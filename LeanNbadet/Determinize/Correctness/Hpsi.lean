@@ -278,8 +278,8 @@ noncomputable def mergeNormSlice {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fin
 lemma hpsi_trans_lt_k {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
     (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r)) :
@@ -313,8 +313,8 @@ lemma hpsi_trans_lt_k {poolSize : ℕ}
   have hpk_dr : (((prune (step nba c x)).slice).get
       ⟨(rc_survives_position nba c x k j hdom hjk).choose,
         (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r
-      < (prune (step nba c x)).domRank := by
-    have h1 := hpk; have h2 := hdom; omega
+      < t := by
+    have h1 := hpk; have h2 := hkt; omega
   have hkey := mergeSlice_trans_lt_k_get σ h_inj
     (rc_survives_position nba c x k j hdom hjk).choose
     (rc_survives_position nba c x k j hdom hjk).choose_spec.choose hpk_dr
@@ -408,13 +408,13 @@ lemma hcomp_rank_eq_r {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
 lemma hpsi_rank {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
     (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r)) :
     ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ) ≤ (c.rank j : ℕ) := by
-  have hset_part := (hpsi_trans_lt_k nba c x σ k hdom hjk h_val).2
+  have hset_part := (hpsi_trans_lt_k nba c x σ k hdom hkt hjk h_val).2
   have hrank_def : ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ)
       = ((mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j)).r := rfl
   have hgetdefeq : ((mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j))
@@ -440,8 +440,8 @@ lemma hpsi_rank {poolSize : ℕ}
 lemma hpsi_pos_lt {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     (j₁ j₂ : Fin c.arity) (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
     (hjj : (j₁ : ℕ) < (j₂ : ℕ)) :
     (hpsi nba c x σ k hdom j₁ : ℕ) < (hpsi nba c x σ k hdom j₂ : ℕ) := by
@@ -480,20 +480,20 @@ lemma hpsi_pos_lt {poolSize : ℕ}
   have hr₁' : ((prune (step nba c x)).slice[
       (⟨hs₁.choose, hs₁.choose_spec.choose⟩ :
         Fin (prune (step nba c x)).slice.length)]'hs₁.choose_spec.choose).r
-      < (prune (step nba c x)).domRank := by
+      < t := by
     have h1 : ((prune (step nba c x)).slice[
         (⟨hs₁.choose, hs₁.choose_spec.choose⟩ :
           Fin (prune (step nba c x)).slice.length)]'hs₁.choose_spec.choose).r < k := hr₁
-    have h2 := hdom
+    have h2 := hkt
     omega
   have hr₂' : ((prune (step nba c x)).slice[
       (⟨hs₂.choose, hs₂.choose_spec.choose⟩ :
         Fin (prune (step nba c x)).slice.length)]'hs₂.choose_spec.choose).r
-      < (prune (step nba c x)).domRank := by
+      < t := by
     have h1 : ((prune (step nba c x)).slice[
         (⟨hs₂.choose, hs₂.choose_spec.choose⟩ :
           Fin (prune (step nba c x)).slice.length)]'hs₂.choose_spec.choose).r < k := hr₂
-    have h2 := hdom
+    have h2 := hkt
     omega
   have hne_slots : σ.grp ⟨hs₁.choose, hs₁.choose_spec.choose⟩
       ≠ σ.grp ⟨hs₂.choose, hs₂.choose_spec.choose⟩ := by
@@ -514,14 +514,14 @@ lemma hpsi_pos_lt {poolSize : ℕ}
 lemma lt_of_hpsi_lt {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     {j m : Fin c.arity} (hj : (c.rank j : ℕ) < k) (hm : (c.rank m : ℕ) < k)
     (h : (hpsi nba c x σ k hdom j : ℕ) < (hpsi nba c x σ k hdom m : ℕ)) :
     (j : ℕ) < (m : ℕ) := by
   by_contra hne_jm
   rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
-  · have := hpsi_pos_lt nba c x σ k hdom m j hm hj hmlt
+  · have := hpsi_pos_lt nba c x σ k hdom hkt m j hm hj hmlt
     omega
   · have hmj : m = j := Fin.ext hmeq
     subst hmj
@@ -823,7 +823,7 @@ lemma hpsiσ_val_count {poolSize : ℕ}
 lemma hpsi_val_count {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
     (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
     (hm : (((step nba c x).take (2 * (j : ℕ) + 1)).filter
@@ -1110,8 +1110,8 @@ lemma hpsiσ_parent {poolSize : ℕ}
 lemma hpsi_parent {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
     (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r))
@@ -1120,7 +1120,7 @@ lemma hpsi_parent {poolSize : ℕ}
       ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
     (hcomp nba c x σ).parent (hpsi nba c x σ k hdom j)
       = Option.map (hpsi nba c x σ k hdom) (c.parent j) := by
-  have hlej := hpsi_rank nba c x σ k hdom hjk h_val
+  have hlej := hpsi_rank nba c x σ k hdom hkt hjk h_val
   -- bound transports: the component arity IS the merged-normalized length
   -- (defeq chain), stated in both bound forms (the slot space and the list)
   have hbnd : ∀ (n : ℕ), n < (hcomp nba c x σ).arity →
@@ -1142,9 +1142,9 @@ lemma hpsi_parent {poolSize : ℕ}
     have hsurv₀ := rc_survives_position nba c x k j₀ hdom hj₀
     have hpk₀ : (((prune (step nba c x)).slice).get
         ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩).r
-        < (prune (step nba c x)).domRank := by
+        < t := by
       rw [rc_survivor_rank nba c x k hdom hj₀]
-      exact Nat.lt_of_lt_of_le hj₀ hdom
+      exact Nat.lt_of_lt_of_le hj₀ hkt
     have hkey := mergedEntry_rank_eq_of_lt_k σ
       ⟨hsurv₀.choose, hsurv₀.choose_spec.choose⟩ hpk₀
     have hfeq : (⟨(hpsi nba c x σ k hdom j₀ : ℕ),
@@ -1164,7 +1164,7 @@ lemma hpsi_parent {poolSize : ℕ}
       (i : Fin (prune (step nba c x)).slice.length)
       (hi_grp : σ.grp i = (g : ℕ))
       (hi_lt : ((prune (step nba c x)).slice[i]'i.isLt).r
-        < (prune (step nba c x)).domRank),
+        < t),
       (mergedEntry (prune (step nba c x)).slice σ g).r
         = ((prune (step nba c x)).slice[i]'i.isLt).r := by
     intro g i hi_grp hi_lt
@@ -1247,7 +1247,7 @@ lemma hpsi_parent {poolSize : ℕ}
           < (hpsi nba c x σ k hdom m : ℕ) := by
         rw [hz_is_psim]; exact h_psi_lt_z
       have h_j_lt_m : (j : ℕ) < m :=
-        lt_of_hpsi_lt nba c x σ k hdom hjk hm_lt_k h_psi_j_lt_m
+        lt_of_hpsi_lt nba c x σ k hdom hkt hjk hm_lt_k h_psi_j_lt_m
       have hn := Fin.le_def.mp (parent_none_no_smaller c hpar h_j_lt_m)
       omega
     · -- fresh: poolSize ≤ merged(z') < c.rank j < poolSize
@@ -1262,7 +1262,7 @@ lemma hpsi_parent {poolSize : ℕ}
     have hq_lt_k : (c.rank q : ℕ) < k := by have := hjk; omega
     have h_psi_lt : (hpsi nba c x σ k hdom j : ℕ)
         < (hpsi nba c x σ k hdom q : ℕ) :=
-      hpsi_pos_lt nba c x σ k hdom j q hjk hq_lt_k hj_lt_q
+      hpsi_pos_lt nba c x σ k hdom hkt j q hjk hq_lt_k hj_lt_q
     have hrank_j : ((hcomp nba c x σ).rank
         (hpsi nba c x σ k hdom j) : ℕ)
         = ((normalize (mergeSlice (prune (step nba c x)).slice
@@ -1312,8 +1312,8 @@ lemma hpsi_parent {poolSize : ℕ}
       rw [hmerged_at j hjk] at hlt_dense
       have hmerged_k' : (mergedEntry (prune (step nba c x)).slice
           σ ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩).r
-          < (prune (step nba c x)).domRank := by
-        have h1 := hlt_dense; have h2 := hjk; have h3 := hdom; omega
+          < t := by
+        have h1 := hlt_dense; have h2 := hjk; have h3 := hkt; omega
       -- the k' group contains a < k member (sInf bridge), classified
       obtain ⟨i, hi_grp, hi_lt⟩ := (mergedEntry_rank_lt_iff_exists_lt
         σ ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩).mp hmerged_k'
@@ -1331,10 +1331,10 @@ lemma hpsi_parent {poolSize : ℕ}
           hslot_image ⟨(k' : ℕ), hbndg k'.val k'.isLt⟩ m hm_lt_k
             (by rw [hz_c1]; exact hm_rk)
         have h_j_lt_m : (j : ℕ) < m :=
-          lt_of_hpsi_lt nba c x σ k hdom hjk hm_lt_k
+          lt_of_hpsi_lt nba c x σ k hdom hkt hjk hm_lt_k
             (by rw [hk'_is_psim]; exact hkj')
         have h_m_lt_q : m < q :=
-          lt_of_hpsi_lt nba c x σ k hdom hm_lt_k hq_lt_k
+          lt_of_hpsi_lt nba c x σ k hdom hkt hm_lt_k hq_lt_k
             (by rw [hk'_is_psim]; exact hkq')
         have hn := Fin.le_def.mp (parent_interval c hpar_eq h_j_lt_m h_m_lt_q)
         omega

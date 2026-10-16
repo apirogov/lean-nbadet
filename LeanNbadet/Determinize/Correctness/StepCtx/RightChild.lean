@@ -158,7 +158,7 @@ lemma survivor_slot_eq_grp_of_rightChild {poolSize poolSize₁ : ℕ} [Fintype Q
     (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
     (hdom : k ≤ (prune (step nba c x)).domRank)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t) (hkt : k ≤ t)
     (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
       (σ))).length)
     (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
@@ -216,7 +216,7 @@ lemma survivor_slot_eq_grp_of_rightChild {poolSize poolSize₁ : ℕ} [Fintype Q
         hcnt_len⟩ : Fin (prune (step nba c x)).slice.length)]'hcnt_len).r = (c.rank p : ℕ)
             := hrank_cnt
     omega
-  have hc1 := mergedEntry_of_lt_k σ hdom
+  have hc1 := mergedEntry_of_lt_k σ hkt
     ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩ hltK
   -- the merged-normalized entry at the image slot carries the same set
   have hgrp : σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length,
@@ -316,7 +316,7 @@ lemma right_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
     (hdom : k ≤ (prune (step nba c x)).domRank)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t) (hkt : k ≤ t)
     (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
       (σ))).length)
     (ψ : Fin c.arity → Fin c₁.arity)
@@ -334,7 +334,7 @@ lemma right_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
       (σ)))[u.val]'(by rw [← h_arityσ]; exact u.isLt)).s
         = rightChild nba c p x) :
     profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
-  have hu_grp := survivor_slot_eq_grp_of_rightChild nba c c₁ x k hdom σ
+  have hu_grp := survivor_slot_eq_grp_of_rightChild nba c c₁ x k hdom σ hkt
     h_arityσ p hp_rank u hu_s
   have hψp_val := hψ_img p hp_rank
   have hψp : ψ p = u := Fin.ext (by rw [hψp_val, hu_grp])
@@ -401,7 +401,7 @@ lemma right_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
       (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
       ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
-    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t) (hkt : k ≤ t)
     (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
       (σ))).length)
     (hc1_rank_nsσ : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
@@ -436,7 +436,7 @@ lemma right_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
     (hslot_ω : u.val = mergeSlotMapω (σ)
       (((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length) :
     profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
-  exact gek_seam_profileLEk_spec nba c c₁ x k p u (2 * (p : ℕ) + 1) hdom h_inj σ
+  exact gek_seam_profileLEk_spec nba c c₁ x k p u (2 * (p : ℕ) + 1) hdom h_inj σ hkt
     h_arityσ hc1_rank_nsσ ψ hψ_valσ hψ_rank hψ_parent h_parent_stays hclassify
     hquietσ hge hge₁ hw_raw_r hslot_ω hp21 hJne (by omega) (by omega)
 
