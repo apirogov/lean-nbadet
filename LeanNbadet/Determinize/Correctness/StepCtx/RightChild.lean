@@ -154,6 +154,129 @@ lemma survivor_slot_eq_grp_of_rightChildσ {poolSize poolSize₁ : ℕ} [Fintype
   rw [dite_eq_left hcnt_len]
   exact hinj
 
+lemma survivor_slot_eq_grp_of_rightChild {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ))).length)
+    (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
+    (u : Fin c₁.arity)
+    (hu_s : ((normalize (mergeSlice (prune (step nba c x)).slice
+      (σ)))[u.val]'(by rw [← h_arityσ]; exact u.isLt)).s
+        = rightChild nba c p x) :
+    u.val = mergeSlotMapω (σ)
+      (((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length := by
+  have hmg_len : (mergeSlice (prune (step nba c x)).slice σ).length = σ.grpMax + 1 :=
+    mergeSlice_length σ
+  have hArM : c₁.arity = (mergeSlice (prune (step nba c x)).slice σ).length :=
+    h_arityσ.trans (normalize_length _)
+  -- the RC(p) step entry is nonempty (rank p < k ≤ domRank)
+  have hp21 : 2 * (p : ℕ) + 1 < (step nba c x).length := by
+    rw [step_length nba c x]; omega
+  have hrc_s : ((step nba c x)[2 * (p : ℕ) + 1]'hp21).s = rightChild nba c p x :=
+    congrArg PreEntry.s (step_entry_rightChild nba c x p hp21)
+  have hrj : ((step nba c x)[2 * (p : ℕ) + 1]'hp21).r = (c.rank p : ℕ) :=
+    congrArg PreEntry.r (step_entry_rightChild nba c x p hp21)
+  have hmem_rc : ((step nba c x)[2 * (p : ℕ) + 1]'hp21) ∈ (step nba c x) := List.getElem_mem hp21
+  have hne_rc : ((step nba c x)[2 * (p : ℕ) + 1]'hp21).s.Nonempty := by
+    have h := nonempty_of_rank_lt_domRank (step nba c x) ((step nba c x)[2 * (p : ℕ) +
+        1]'hp21) hmem_rc
+      (by rw [hrj]; exact hp_rank.trans_le hdom)
+    rw [hrc_s] at h ⊢
+    exact h
+  -- the survivor position of RC(p): its pruned entry carries the set and
+  -- the exact rank
+  obtain ⟨idx, hidx, hs, hr⟩ := rc_survives_position_exact nba c x k p hdom hp_rank
+  have hpos : idx = (((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count (step nba c x) (step_pairwise_disjoint nba c x)
+      (2 * (p : ℕ) + 1) hp21 hne_rc idx hidx (hs.trans hrc_s.symm)
+  have hcnt_len : (((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length
+      < (prune (step nba c x)).slice.length := hpos ▸ hidx
+  have hFinEq : (⟨idx, hidx⟩ : Fin (prune (step nba c x)).slice.length)
+      = (⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩ :
+          Fin (prune (step nba c x)).slice.length) := Fin.ext hpos
+  have hent : ((prune (step nba c x)).slice.get ⟨idx, hidx⟩ : PreEntry Q)
+      = ((prune (step nba c x)).slice.get ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter
+          (·.s.Nonempty)).length,
+          hcnt_len⟩) := by rw [hFinEq]
+  have hset_cnt : ((prune (step nba c x)).slice.get
+      ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩).s
+      = rightChild nba c p x := by rw [← hent]; exact hs
+  have hrank_cnt : ((prune (step nba c x)).slice.get
+      ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩).r
+      = (c.rank p : ℕ) := by rw [← hent]; exact hr
+  -- the survivor's group is the C1 singleton at the count position
+  have hltK : ((prune (step nba c x)).slice[(⟨(((step nba c x).take (2 * (p : ℕ) +
+      1)).filter (·.s.Nonempty)).length,
+      hcnt_len⟩ : Fin (prune (step nba c x)).slice.length)]'hcnt_len).r < k := by
+    have h1 : ((prune (step nba c x)).slice[(⟨(((step nba c x).take (2 * (p : ℕ) +
+        1)).filter (·.s.Nonempty)).length,
+        hcnt_len⟩ : Fin (prune (step nba c x)).slice.length)]'hcnt_len).r = (c.rank p : ℕ)
+            := hrank_cnt
+    omega
+  have hc1 := mergedEntry_of_lt_k σ hdom
+    ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩ hltK
+  -- the merged-normalized entry at the image slot carries the same set
+  have hgrp : σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length,
+      hcnt_len⟩ < (mergeSlice (prune (step nba c x)).slice σ).length := by
+    have h1 := σ.grp_le_grpMax ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter
+      (·.s.Nonempty)).length, hcnt_len⟩
+    omega
+  have hGFin : σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length,
+      hcnt_len⟩ < σ.grpMax + 1 := by
+    have h1 := hmg_len
+    omega
+  have hs1 := normalize_get_s (mergeSlice (prune (step nba c x)).slice σ)
+    (σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩)
+    hgrp
+  have hs2 : ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp ⟨(((step nba c x).take (2 *
+      (p : ℕ) + 1)).filter
+      (·.s.Nonempty)).length, hcnt_len⟩]'hgrp).s
+      = (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp ⟨(((step nba c x).take (2 * (p :
+          ℕ) + 1)).filter
+          (·.s.Nonempty)).length, hcnt_len⟩, hGFin⟩).s :=
+    congrArg (fun e => (e : PreEntry Q).s)
+      (mergeSlice_getElem σ ⟨σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter
+        (·.s.Nonempty)).length, hcnt_len⟩, hGFin⟩ hgrp)
+  have hgrpN : σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length,
+      hcnt_len⟩ < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+    have h1 := hgrp
+    have h2 := normalize_length (mergeSlice (prune (step nba c x)).slice σ)
+    omega
+  have hset_img : ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp
+      ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩]'hgrpN).s
+      = rightChild nba c p x := by
+    rw [hs1, hs2, hc1]
+    exact hset_cnt
+  -- position uniqueness on the merged-normalized slice
+  have hmgn_pair : (normalize (mergeSlice (prune (step nba c x)).slice σ)).Pairwise
+      (fun e₁ e₂ => Disjoint e₁.s e₂.s) :=
+    normalize_preserves_pairwise_s _ (mergeSlice_pairwise_disjoint σ
+      (prune_slice_pairwise_disjoint (step nba c x) (step_pairwise_disjoint nba c x)))
+  have hmgn_ne : ∀ (i : ℕ) (hi : i < (normalize (mergeSlice (prune (step nba c x)).slice
+      σ)).length),
+      ((normalize (mergeSlice (prune (step nba c x)).slice σ))[i]'hi).s.Nonempty := by
+    intro i hi
+    have hpr_ne : ∀ e ∈ (prune (step nba c x)).slice, e.s.Nonempty := prune_keeps_nonempty
+        (step nba c x)
+    have hmg_ne := mergeSlice_keeps_nonempty σ hpr_ne
+    have hnorm_ne := normalize_keeps_nonempty (mergeSlice (prune (step nba c x)).slice σ) hmg_ne
+    exact hnorm_ne _ (List.getElem_mem hi)
+  have hu_len : u.val < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+    have h1 := u.isLt
+    have h2 : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := h_arityσ
+    omega
+  have hinj := slice_set_injective (normalize (mergeSlice (prune (step nba c x)).slice σ))
+    hmgn_pair hmgn_ne u.val
+    (σ.grp ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length, hcnt_len⟩)
+    hu_len hgrpN (by rw [hu_s]; exact hset_img.symm)
+  change u.val = mergeSlotMapω σ _
+  unfold mergeSlotMapω
+  rw [dite_eq_left hcnt_len]
+  exact hinj
+
 /-- **The σ right-child `< k` step (M4.4c C1', the σ mirror of
     `right_child_lt_k_step`).**  Rank `p < k` makes the RC(p) survivor's
     group a C1 singleton, so the slot carrying the rightChild set IS `ψ p`;
