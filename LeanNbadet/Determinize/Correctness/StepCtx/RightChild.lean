@@ -394,4 +394,51 @@ lemma right_child_ge_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
     hquietσ hge hge₁ hw_raw_r hslot_ω hp21 hJne (by omega) (by omega)
 
 
+lemma right_child_ge_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ))).length)
+    (hc1_rank_nsσ : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (mergeSlice (prune (step nba c x)).slice
+        (σ))).get
+        ⟨i'.val, (by rw [← h_arityσ]; exact i'.isLt)⟩).r)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_valσ : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (σ).grp
+        ⟨(rc_survives_position nba c x k j' hdom hjk').choose,
+         (rc_survives_position nba c x k j' hdom hjk').choose_spec.choose⟩)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hclassify : ∀ (z : ℕ) (hz : z < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice[z]'hz).r < k →
+      (∃ m : Fin c.arity, ((prune (step nba c x)).slice[z]'hz).r = (c.rank m : ℕ))
+        ∨ poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r)
+    (hquietσ : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (p : Fin c.arity) (u : Fin c₁.arity)
+    (hge : k ≤ (c.rank p : ℕ))
+    (hge₁ : k ≤ (c₁.rank u : ℕ))
+    (hp21 : 2 * (p : ℕ) + 1 < (step nba c x).length)
+    (hJne : ((step nba c x)[2 * (p : ℕ) + 1]'hp21).s.Nonempty)
+    (hw_raw_r : ∀ (hcnt : (((step nba c x).take (2 * (p : ℕ) + 1)).filter
+        (·.s.Nonempty)).length < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice.get
+        ⟨(((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length,
+          hcnt⟩).r ≤ (c.rank p : ℕ))
+    (hslot_ω : u.val = mergeSlotMapω (σ)
+      (((step nba c x).take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  exact gek_seam_profileLEk_spec nba c c₁ x k p u (2 * (p : ℕ) + 1) hdom h_inj σ
+    h_arityσ hc1_rank_nsσ ψ hψ_valσ hψ_rank hψ_parent h_parent_stays hclassify
+    hquietσ hge hge₁ hw_raw_r hslot_ω hp21 hJne (by omega) (by omega)
+
+
 end LeanNbadet.Determinize.Soundness
