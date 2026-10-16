@@ -1072,27 +1072,50 @@ for the run's reduced-successor position `p` in tuple `i`,
 where the `finalComp` pipeline is `step → relocate → mPruneOf → mergedSlices
 → rankShift`.
 
-The base proof rests on the helper family
-`hpsiσ_rank` / `hpsiσ_parent` / `hpsiσ_val` / `macroTransition_rank_eq_r` /
-`rc_survives_position(_exact)` (`Hpsi.lean`, `Prune/Survivors.lean`), which has
-**no modular analogue yet**.  Two routes:
+**Route chosen: terminal-regime reduction via a `MergeSpec`-generic base
+lemma.**  Instead of porting the `hpsi` helper family to the modular pipeline
+(route 1), we generalized the base proof itself to an arbitrary `MergeSpec`
+and arbitrary threshold `k ≤ domRank`, so the base proof *logic* is reused with
+the modular **global** merge spec.
 
-1. **Full port.**  Create `Modular/Hpsi.lean`: port the `hpsi`/survivor
-   helpers to the modular `mPruneOf`/`mergedSlices`/`rankShift` pipeline, then
-   `step_profile_mono`, then make `hmono_step` unconditional, then densification
-   (obligation #1).  Largest but most direct.
+### Done (merged to master)
 
-2. **Terminal-regime reduction.**  Prove that for the settled tuple
-   (`SCC ⊆ prt i`) the modular `mPruneOf`/`mergedSlices`/`rankShift` pipeline on
-   the run's lineage equals the base `prune`/`mergeSlice`/`normalize` (up to the
-   Layer-0 rank embedding, `profileLEk_map_of_strictOn` / `kcut_map_of_strictOn`
-   / `prune_slice_relabel`), then reuse base `step_profile_monoσ` directly.
-   Less new proof, but needs the settled-tuple equivalence.
+* **Generic `MergeSpec` machinery** (`Correctness/Hpsi.lean`): `hpsi`,
+  `hpsi_val`, `hpsi_val_count`, `mergeNormSlice` (= `normalize (mergeSlice …)`),
+  `hpsi_trans_lt_k`, `hcomp` (the generic merged component), `hcomp_arity_eq`,
+  `hcomp_rank_eq_r`, `hpsi_rank`, `hpsi_pos_lt`, `lt_of_hpsi_lt`, `hpsi_parent`.
+* **Generic `StepCtx` chain** (`Correctness/StepCtx/`): `left_child_lt_k_step`,
+  `left_child_ge_k_step`, `right_child_lt_k_step`, `right_child_ge_k_step`,
+  `survivor_slot_eq_grp_of_rightChild`, `boundary_facts_of_survivor_slot`,
+  `gek_seam_profileLEk_spec` — all parameterized by an arbitrary `MergeSpec`.
+* **Settled-tuple / threshold bridges** (`Modular/Transition.lean`,
+  `Modular/RankPrune.lean`): `mPruneOf_slice_settled`, `mPruneOf_green_settled`,
+  `mPruneOf_domRank_settled`, `mK_le_mPruneOf_domRank`.
+* **`step_profile_mono_spec`** (`ce8ca09`,
+  `Correctness/Soundness/ProfileMono.lean`): the `MergeSpec`-generic form of
+  `step_profile_monoσ`.  For an arbitrary `c`, `x`, `σ`, and `k ≤ domRank`,
+  concludes `profileLEk k (rankProfileOf (hcomp nba c x σ) q ·) (rankProfile c p)`.
+  The base-sequence facts (`hquiet`, `hdensity`, `har`, `hne`) are taken as
+  **hypotheses** so the modular terminal regime can supply them from the
+  settled-tuple bridges; it dispatches to the generic `StepCtx` lemmas.
 
-Both are multi-week.  Prerequisite bricks already in place: the shared
-`RankTuple` theory (so `rp_idx`/`profile_monotone` apply to `MComponent`), the
-Layer-0 relabel lemmas in `Modular/RankProfile.lean`, and
-`MComponent.reducedSucc_union_eq_image`/`leftUnion`/`S_circle_eq_inter_prt`.
+### Remaining
+
+The bridge from the **modular successor component** to the `hcomp`-based
+conclusion.  `finalComp nba s x dec σs i` uses **global** `rankShift (allRanks)`
+ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
+**local** per-tuple ranks.  Needed:
+
+1. The pipeline correspondence: track the relabel `φ` and the global↔local
+   spec through `mStep_comps_eq_relabel` → `mPruneOf_*_settled` → `mergedSlices`
+   → `rankShift`, to show the settled tuple's successor agrees with `hcomp`
+   below `mK` (the Layer-0 `profileLEk_map_of_strictOn` / `kcut_map_of_strictOn`
+   / `prune_slice_relabel` / `MergeSpec.relabel*` lemmas).
+2. Supply `hquiet`/`hdensity`/`har`/`hne` for `c := (comps i).toComponent` from
+   the terminal regime, with `k := mK` (legal via `mK_le_mPruneOf_domRank`).
+3. Transport `step_profile_mono_spec`'s conclusion to `profileAt (n+1)` (via
+   `profileAt_eq_rankProfile` + the RankTuple-level correspondence), discharging
+   `hmono_step`'s `hstep_mono` hypothesis, then densification (obligation #1).
 
 
 
