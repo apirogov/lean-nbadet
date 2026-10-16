@@ -312,6 +312,36 @@ lemma right_child_lt_k_stepσ {poolSize poolSize₁ : ℕ} [Fintype Q]
   exact cross_component_profileLEk_chain c c₁ ψ
     (fun j => (c.rank j : ℕ) < k) hψ_rank hψ_parent h_parent_stays k p hp_rank
 
+lemma right_child_lt_k_step {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ))).length)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hψ_img : ∀ j' (_hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = mergeSlotMapω (σ)
+        (((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length)
+    (p : Fin c.arity) (hp_rank : (c.rank p : ℕ) < k)
+    (u : Fin c₁.arity)
+    (hu_s : ((normalize (mergeSlice (prune (step nba c x)).slice
+      (σ)))[u.val]'(by rw [← h_arityσ]; exact u.isLt)).s
+        = rightChild nba c p x) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  have hu_grp := survivor_slot_eq_grp_of_rightChild nba c c₁ x k hdom σ
+    h_arityσ p hp_rank u hu_s
+  have hψp_val := hψ_img p hp_rank
+  have hψp : ψ p = u := Fin.ext (by rw [hψp_val, hu_grp])
+  rw [← hψp]
+  exact cross_component_profileLEk_chain c c₁ ψ
+    (fun j => (c.rank j : ℕ) < k) hψ_rank hψ_parent h_parent_stays k p hp_rank
+
 /-- **The σ right-child `≥ k` step (M4.4c C2', the σ mirror of
     `right_child_ge_k_step`).**  The RC(p) survivor slot's step-entry sits at
     `2p+1` (nonempty); the survivor floor `k ≤ c₁.rank u` arrives as a
