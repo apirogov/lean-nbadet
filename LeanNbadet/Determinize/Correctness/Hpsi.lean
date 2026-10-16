@@ -388,6 +388,21 @@ noncomputable def hcomp {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
   exact preSliceToComponentNormalize (mergeSlice (prune (step nba c x)).slice σ)
     hns_pos hne' hdj
 
+/-- `hcomp`'s arity is `mergeNormSlice`'s length. -/
+lemma hcomp_arity_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank) :
+    (hcomp nba c x σ).arity = (mergeNormSlice nba c x σ).length := rfl
+
+/-- The generic merged component's rank is the merged-normalized slice's `.r`
+    field (the `MergeSpec`-generic `macroTransition_rank_eq_r`). -/
+lemma hcomp_rank_eq_r {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (i : Fin (hcomp nba c x σ).arity) :
+    ((hcomp nba c x σ).rank i : ℕ) =
+      ((mergeNormSlice nba c x σ).get i : PreEntry Q).r := rfl
+
 /-- **The generic σ-component's rank at ψ j is at most the old rank**
     (`MergeSpec`-generic `hpsiσ_rank`). -/
 lemma hpsi_rank {poolSize : ℕ}
