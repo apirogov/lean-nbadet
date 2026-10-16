@@ -821,4 +821,254 @@ lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     hpre_lt_k hslot_ω hψ_img hu_lt_ψ hmin_window hJ hJne hJp₁ hJp₂
 
 
+lemma gek_seam_profileLEk_spec {poolSize poolSize₁ : ℕ} [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
+    (p : Fin c.arity) (u : Fin c₁.arity) (J : ℕ)
+    (hdom : k ≤ (prune (step nba c x)).domRank)
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r)
+    (σ : MergeSpec (prune (step nba c x)).slice (prune (step nba c x)).domRank)
+    (h_arityσ : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice
+      (σ))).length)
+    (hc1_rank_nsσ : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      ((normalize (mergeSlice (prune (step nba c x)).slice
+        (σ))).get
+        ⟨i'.val, (by rw [← h_arityσ]; exact i'.isLt)⟩).r)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_valσ : ∀ j' (hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (σ).grp
+        ⟨(rc_survives_position nba c x k j' hdom hjk').choose,
+         (rc_survives_position nba c x k j' hdom hjk').choose_spec.choose⟩)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hclassify : ∀ (z : ℕ) (hz : z < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice[z]'hz).r < k →
+      (∃ m : Fin c.arity, ((prune (step nba c x)).slice[z]'hz).r = (c.rank m : ℕ))
+        ∨ poolSize ≤ ((prune (step nba c x)).slice[z]'hz).r)
+    (hquietσ : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (hge : k ≤ (c.rank p : ℕ))
+    (hge₁ : k ≤ (c₁.rank u : ℕ))
+    (hw_raw_r : ∀ (hcnt : (((step nba c x).take J).filter (·.s.Nonempty)).length
+        < (prune (step nba c x)).slice.length),
+      ((prune (step nba c x)).slice.get
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcnt⟩).r
+      ≤ (c.rank p : ℕ))
+    (hslot_ω : u.val = mergeSlotMapω (σ)
+      (((step nba c x).take J).filter (·.s.Nonempty)).length)
+    (hJ : J < (step nba c x).length)
+    (hJne : ((step nba c x)[J]'hJ).s.Nonempty)
+    (hJp₁ : 2 * (p:ℕ) ≤ J)
+    (hJp₂ : J ≤ 2 * (p:ℕ)+1) :
+    profileLEk k (rankProfile c₁ u) (rankProfile c p) := by
+  -- the display slice and its length chain (set-form atoms)
+  have hAr : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := h_arityσ
+  have hmg_len : (mergeSlice (prune (step nba c x)).slice σ).length = σ.grpMax + 1 :=
+    mergeSlice_length σ
+  have hArM : c₁.arity = (mergeSlice (prune (step nba c x)).slice σ).length :=
+    hAr.trans (normalize_length _)
+  -- the merged ranks are pairwise distinct (for the dense-rank bridge)
+  have hmg_inj := ranks_injective_of_map_nodup (mergeSlice_ranks_nodup σ h_inj)
+  -- the dense-rank bound c₁.rank u ≤ c.rank p: u's slot is the σ(J) group,
+  -- whose dense rank is ≤ its merged value ≤ the survivor's pruned rank
+  have hcntJ : (((step nba c x).take J).filter (·.s.Nonempty)).length < (prune (step nba c
+      x)).slice.length := by
+    obtain ⟨a, ha, -, hacnt⟩ := prune_slice_getElem_of_nonempty (step nba c x) J hJ hJne
+    rw [hacnt] at ha
+    exact ha
+  have hu_grp : u.val = σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length,
+      hcntJ⟩ := by
+    rw [hslot_ω]
+    exact dite_eq_left hcntJ
+  have hle₁ : (c₁.rank u : ℕ) ≤ (c.rank p : ℕ) := by
+    have hGn : u.val < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+      have h1 := u.isLt
+      omega
+    have hGn' : σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩
+        < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+      have h1 := hGn
+      rw [hu_grp] at h1
+      exact h1
+    have hGM : σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩
+        < (mergeSlice (prune (step nba c x)).slice σ).length := by
+      have h1 := hGn'
+      have h2 := normalize_length (mergeSlice (prune (step nba c x)).slice σ)
+      omega
+    have hGFin : σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩
+        < σ.grpMax + 1 := by
+      have h1 := hmg_len
+      omega
+    have hFinEq : (⟨u.val, hGn⟩ : Fin (normalize (mergeSlice (prune (step nba c x)).slice
+        σ)).length)
+        = (⟨σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩, hGn'⟩ :
+            Fin (normalize (mergeSlice (prune (step nba c x)).slice σ)).length) := Fin.ext hu_grp
+    have hget : ((normalize (mergeSlice (prune (step nba c x)).slice σ)).get ⟨u.val, hGn⟩ :
+        PreEntry Q).r
+        = ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGn').r := by
+      rw [congrArg (normalize (mergeSlice (prune (step nba c x)).slice σ)).get hFinEq,
+        List.get_eq_getElem]
+    have hdense : ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGn').r
+        ≤ ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGM).r :=
+      normalize_dense_rank_le (mergeSlice (prune (step nba c x)).slice σ)
+        (σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩) hGM hmg_inj
+    have hgeM : ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGM).r
+        = (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩, hGFin⟩).r :=
+      congrArg (fun e => (e : PreEntry Q).r)
+        (mergeSlice_getElem σ ⟨σ.grp ⟨(((step nba c x).take J).filter
+          (·.s.Nonempty)).length, hcntJ⟩, hGFin⟩ hGM)
+    have hvv : (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩, hGFin⟩).r
+        ≤ ((prune (step nba c x)).slice.get
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩).r :=
+      mergedEntry_rank_le_of_grp' σ
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩
+        ⟨σ.grp ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩, hGFin⟩ rfl
+    have hwr : ((prune (step nba c x)).slice.get
+        ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩).r
+        ≤ (c.rank p : ℕ) := hw_raw_r hcntJ
+    calc (c₁.rank u : ℕ)
+        = ((normalize (mergeSlice (prune (step nba c x)).slice σ)).get ⟨u.val, hGn⟩).r :=
+          hc1_rank_nsσ u
+      _ = ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGn').r := hget
+      _ ≤ ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩]'hGM).r := hdense
+      _ = (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩, hGFin⟩).r := hgeM
+      _ ≤ ((prune (step nba c x)).slice.get
+            ⟨(((step nba c x).take J).filter (·.s.Nonempty)).length, hcntJ⟩).r := hvv
+      _ ≤ (c.rank p : ℕ) := hwr
+  -- the slot map and its ω-bound
+  have hω_lt : ∀ m : ℕ, m < (prune (step nba c x)).slice.length →
+      (mergeSlotMap σ hdom).ω m < c₁.arity := by
+    intro m hm
+    change mergeSlotMapω σ m < c₁.arity
+    unfold mergeSlotMapω
+    rw [dite_eq_left hm]
+    have h1 := σ.grp_le_grpMax ⟨m, hm⟩
+    omega
+  -- the display-slice bridge pair
+  have hD_le : ∀ (m : ℕ) (hm : m < (prune (step nba c x)).slice.length),
+      ((normalize (mergeSlice (prune (step nba c x)).slice σ)).get
+        ⟨(mergeSlotMap σ hdom).ω m, (by
+          have h1 := hω_lt m hm
+          have h2 : c₁.arity
+              = (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := hAr
+          omega)⟩).r
+        ≤ ((prune (step nba c x)).slice[m]'hm).r := by
+    intro m hm
+    have hωm : (mergeSlotMap σ hdom).ω m = σ.grp ⟨m, hm⟩ := by
+      change mergeSlotMapω σ m = σ.grp ⟨m, hm⟩
+      unfold mergeSlotMapω
+      rw [dite_eq_left hm]
+    have hGb : (mergeSlotMap σ hdom).ω m
+        < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+      have h1 := hω_lt m hm
+      have h2 : c₁.arity = (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := hAr
+      omega
+    have hG : σ.grp ⟨m, hm⟩ < (mergeSlice (prune (step nba c x)).slice σ).length := by
+      have h1 := σ.grp_le_grpMax ⟨m, hm⟩
+      have h2 := hmg_len
+      omega
+    have hGn : σ.grp ⟨m, hm⟩ < (normalize (mergeSlice (prune (step nba c x)).slice σ)).length := by
+      have h1 := normalize_length (mergeSlice (prune (step nba c x)).slice σ)
+      omega
+    have hGFin : σ.grp ⟨m, hm⟩ < σ.grpMax + 1 := by
+      have h1 := hmg_len
+      omega
+    have hFinEq : (⟨(mergeSlotMap σ hdom).ω m, hGb⟩ :
+        Fin (normalize (mergeSlice (prune (step nba c x)).slice σ)).length)
+        = (⟨σ.grp ⟨m, hm⟩, hGn⟩ :
+            Fin (normalize (mergeSlice (prune (step nba c x)).slice σ)).length) := Fin.ext hωm
+    have hget : ((normalize (mergeSlice (prune (step nba c x)).slice σ)).get
+        ⟨(mergeSlotMap σ hdom).ω m, hGb⟩ : PreEntry Q).r
+        = ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp ⟨m, hm⟩]'hGn).r := by
+      rw [congrArg (normalize (mergeSlice (prune (step nba c x)).slice σ)).get hFinEq,
+        List.get_eq_getElem]
+    have hdense : ((normalize (mergeSlice (prune (step nba c x)).slice σ))[σ.grp ⟨m, hm⟩]'hGn).r
+        ≤ ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp ⟨m, hm⟩]'hG).r :=
+      normalize_dense_rank_le (mergeSlice (prune (step nba c x)).slice σ) (σ.grp ⟨m, hm⟩) hG
+        hmg_inj
+    have hgeM : ((mergeSlice (prune (step nba c x)).slice σ)[σ.grp ⟨m, hm⟩]'hG).r
+        = (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp ⟨m, hm⟩, hGFin⟩).r :=
+      congrArg (fun e => (e : PreEntry Q).r)
+        (mergeSlice_getElem σ ⟨σ.grp ⟨m, hm⟩, hGFin⟩ hG)
+    have hvv : (mergedEntry (prune (step nba c x)).slice σ ⟨σ.grp ⟨m, hm⟩, hGFin⟩).r
+        ≤ ((prune (step nba c x)).slice[m]'hm).r :=
+      mergedEntry_rank_le_of_grp' σ ⟨m, hm⟩ ⟨σ.grp ⟨m, hm⟩, hGFin⟩ rfl
+    exact le_of_eq_of_le hget (Nat.le_trans hdense (le_of_eq_of_le hgeM hvv))
+  -- the σ prelude
+  have hpre_lt_k : ∀ j' : Fin c₁.arity, (c₁.rank j' : ℕ) < k →
+      ∃ (l : ℕ) (hl : l < (prune (step nba c x)).slice.length),
+        (mergeSlotMap σ hdom).ω l = (j' : ℕ) ∧
+        ((prune (step nba c x)).slice.get ⟨l, hl⟩).r < k := by
+    intro j' hj'k
+    obtain ⟨l, hl, hgrp, hrank⟩ :=
+      merged_prelude_of_lt_k σ hdom hquietσ c₁ hAr hc1_rank_nsσ j' hj'k
+    refine ⟨l, hl, ?_, ?_⟩
+    · change mergeSlotMapω σ l = (j':ℕ)
+      unfold mergeSlotMapω
+      rw [dite_eq_left hl]
+      exact hgrp
+    · exact hrank
+  -- the ψ-image identifications (choose-form → count-form → slot-map form)
+  have hψ_img : ∀ j' (_hjk' : (c.rank j' : ℕ) < k),
+      (ψ j').val = (mergeSlotMap σ hdom).ω
+        (((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length := by
+    intro j' _hjk'
+    have hj21 : 2 * (j':ℕ)+1 < (step nba c x).length := by
+      rw [step_length nba c x]; omega
+    have hrc_s : ((step nba c x)[2 * (j':ℕ)+1]'hj21).s = rightChild nba c j' x :=
+      congrArg PreEntry.s (step_entry_rightChild nba c x j' hj21)
+    obtain ⟨idx, hidx, hs, -⟩ := rc_survives_position_exact nba c x k j' hdom _hjk'
+    have hne : ((step nba c x)[2 * (j':ℕ)+1]'hj21).s.Nonempty := by
+      rw [hrc_s, ← hs]
+      exact prune_keeps_nonempty (step nba c x) _ (List.get_mem _ _)
+    have hch := rc_survives_position nba c x k j' hdom _hjk'
+    have hchoose_eq : hch.choose =
+        (((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length :=
+      prune_slice_slot_eq_filter_count (step nba c x)
+        (step_pairwise_disjoint nba c x) (2 * (j':ℕ)+1) hj21 hne hch.choose
+        hch.choose_spec.choose
+        ((hch.choose_spec.choose_spec.1).trans hrc_s.symm)
+    have hcntlen : (((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length
+        < (prune (step nba c x)).slice.length := hchoose_eq ▸ hch.choose_spec.choose
+    have hFinEq : (⟨hch.choose, hch.choose_spec.choose⟩ :
+        Fin (prune (step nba c x)).slice.length)
+        = (⟨(((step nba c x).take (2 * (j':ℕ)+1)).filter (·.s.Nonempty)).length,
+            hcntlen⟩ : Fin (prune (step nba c x)).slice.length) :=
+      Fin.ext hchoose_eq
+    change (ψ j').val = mergeSlotMapω σ _
+    unfold mergeSlotMapω
+    rw [hψ_valσ j' _hjk', hFinEq, dite_eq_left hcntlen]
+  -- the per-parent boundary facts
+  have hu_lt_ψ : ∀ q : Fin c.arity, c.parent p = some q → (c.rank q : ℕ) < k →
+      u.val < (ψ q).val :=
+    fun q hpar hq_k =>
+      (boundary_facts_of_survivor_slot nba c c₁ x k p u J hdom σ
+        h_arityσ hc1_rank_nsσ ψ hψ_valσ hw_raw_r hslot_ω hJ hJne hJp₁ hJp₂
+        q hpar hq_k).1
+  have hmin_window : ∀ q : Fin c.arity, c.parent p = some q → (c.rank q : ℕ) < k →
+      ∀ k' : Fin c₁.arity, (u:ℕ) < (k':ℕ) → (k':ℕ) < (ψ q).val →
+      (c₁.rank u : ℕ) ≤ (c₁.rank k' : ℕ) :=
+    fun q hpar hq_k =>
+      (boundary_facts_of_survivor_slot nba c c₁ x k p u J hdom σ
+        h_arityσ hc1_rank_nsσ ψ hψ_valσ hw_raw_r hslot_ω hJ hJne hJp₁ hJp₂
+        q hpar hq_k).2
+  exact gek_seam_profileLEk nba c c₁ x k p u J hdom h_inj
+    (mergeSlotMap σ hdom) hω_lt
+    (normalize (mergeSlice (prune (step nba c x)).slice σ)) h_arityσ hc1_rank_nsσ hD_le
+    ψ hψ_rank hψ_parent h_parent_stays hclassify hge hge₁ hle₁
+    hpre_lt_k hslot_ω hψ_img hu_lt_ψ hmin_window hJ hJne hJp₁ hJp₂
+
+
 end LeanNbadet.Determinize.Soundness
