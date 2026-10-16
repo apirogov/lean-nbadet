@@ -1106,6 +1106,26 @@ conclusion.  `finalComp nba s x dec σs i` uses **global** `rankShift (allRanks)
 ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
 **local** per-tuple ranks.  Needed:
 
+0. **Threshold generalization (discovered 2026-10-16).**  The modular merge
+   spec is `σs.choose (mPruneOf i).slice (mK) (mGreen) h : MergeSpec _ mK`
+   (threshold = global `mK`), but the whole generic chain (`hpsi`, `hcomp`,
+   `mergeNormSlice`, the `StepCtx` lemmas, `step_profile_mono_spec`) pins the
+   spec's threshold to `(prune (step nba c x)).domRank`.  Since `mK ≤ domRank_i`
+   (not `=`), and ranks in `[mK, domRank_i)` are *merged* (so `lt_k_single`
+   fails at `domRank_i`), the modular spec **cannot** be re-packaged at
+   `domRank_i`.  Fix: generalize the generic chain's σ-type from threshold
+   `domRank` to an arbitrary `t`, adding `(t : ℕ)` before `σ` and
+   `(hkt : k ≤ t)` after `hdom` (keep `hdom : k ≤ domRank` — it is used by
+   `rc_survives_position`/density).  The underlying merge lemmas are already
+   threshold-generic (`mergedEntry_of_lt_k`/`merged_normalize_rank_ge_k_of_group_ge
+   : (σ : MergeSpec ps K) (hle : k ≤ K)`), so the change is: σ-type threshold
+   → `t`, and replace each `hpk_dr : rank < domRank` derivation (fed to a merge
+   lemma) with `hpk_t : rank < t` via `hkt`.  Base instantiates `t := domRank`,
+   `hkt := hdom`; modular `t := mK`, `k := mK`, `hkt := le_refl _`.
+   CAUTION: in `Hpsi.lean` the generic `hpsi*` family is interleaved with the
+   `hpsiσ*` family — only touch the explicit-`(σ : …)` lemmas (lines ~139–1113),
+   never the `stepMergeSpec`-based `hpsiσ*` ones.  ~20 sites across
+   `Hpsi.lean`, `StepCtx/*.lean`, `ProfileMono.lean`.
 1. The pipeline correspondence: track the relabel `φ` and the global↔local
    spec through `mStep_comps_eq_relabel` → `mPruneOf_*_settled` → `mergedSlices`
    → `rankShift`, to show the settled tuple's successor agrees with `hcomp`
