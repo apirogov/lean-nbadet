@@ -121,6 +121,62 @@ lemma parent_eq_some {poolSize : ℕ} (c : RankTuple Q poolSize)
   have heq := huniq _ _ (Classical.choose_spec hex) ⟨hij, hr, hmin⟩
   rw [heq]
 
+/-- **`parent` commutes with casting between `RankTuple`s with the same arity
+    and rank values** (the pool sizes may differ).  Used to compare the modular
+    and base local-dense views. -/
+lemma parent_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
+    (i : Fin c₁.arity) :
+    c₁.parent i = (c₂.parent (Fin.cast har i)).map (Fin.cast har.symm) := by
+  have key : ∀ (x : Fin c₁.arity) (y : Fin c₂.arity), y = Fin.cast har x →
+      (c₂.rank y).val = (c₁.rank x).val := by
+    intro x y hy; subst hy; exact (hrank x).symm
+  have keyv : ∀ (y : Fin c₂.arity), (c₂.rank y).val = (c₁.rank (Fin.cast har.symm y)).val := by
+    intro y; rw [key (Fin.cast har.symm y) y (by simp only [Fin.cast_cast, Fin.cast_eq_self])]
+  cases h2 : c₂.parent (Fin.cast har i) with
+  | none =>
+    rw [Option.map_none]
+    by_contra hne
+    obtain ⟨j1, hj1⟩ := Option.ne_none_iff_exists.mp hne
+    have hj1' : c₁.parent i = some j1 := hj1.symm
+    have hlt : (i : ℕ) < (j1 : ℕ) := parent_right_of c₁ hj1'
+    have hr : c₁.rank j1 < c₁.rank i := parent_rank_lt c₁ hj1'
+    have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ) < (Fin.cast har j1 : ℕ) := by
+      simp only [Fin.val_cast]; exact hlt
+    have hr2 : c₂.rank (Fin.cast har j1) < c₂.rank (Fin.cast har i) := by
+      rw [Fin.lt_def] at hr ⊢
+      rw [key j1 _ rfl, key i _ rfl]; exact hr
+    have hmin2 : ∀ k' : Fin c₂.arity, ((Fin.cast har i : Fin c₂.arity) : ℕ) < k' →
+        (k' : ℕ) < (Fin.cast har j1 : ℕ) → c₂.rank (Fin.cast har i) ≤ c₂.rank k' := by
+      intro k' hk1 hk2
+      have hk1' : (i : ℕ) < ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) := by
+        simp only [Fin.val_cast]; exact hk1
+      have hk2' : ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) < (j1 : ℕ) := by
+        simp only [Fin.val_cast]; exact hk2
+      have hle := parent_interval c₁ hj1' hk1' hk2'
+      rw [Fin.le_def] at hle ⊢
+      rw [key i _ rfl, keyv k']; exact hle
+    rw [parent_eq_some c₂ hlt2 hr2 hmin2] at h2
+    exact absurd h2 (by simp)
+  | some j2 =>
+    rw [Option.map_some]
+    apply parent_eq_some c₁
+    · have := parent_right_of c₂ h2
+      simp only [Fin.val_cast] at this ⊢; exact this
+    · have := parent_rank_lt c₂ h2
+      rw [Fin.lt_def] at this ⊢
+      rw [key (Fin.cast har.symm j2) j2 (by simp only [Fin.cast_cast, Fin.cast_eq_self]),
+        key i _ rfl] at this
+      exact this
+    · intro k' hk1 hk2
+      have hle := parent_interval c₂ h2
+        (k := Fin.cast har k') (by simp only [Fin.val_cast]; exact hk1)
+        (by simp only [Fin.val_cast]; exact hk2)
+      rw [Fin.le_def] at hle ⊢
+      rw [key i _ rfl, key k' _ rfl] at hle
+      exact hle
+
 /-- If `parent i = none`, then no position `j > i` has `rank j < rank i`.
     Equivalently, for all `j > i`, `rank i ≤ rank j`. -/
 lemma parent_none_no_smaller {poolSize : ℕ} (c : RankTuple Q poolSize)
