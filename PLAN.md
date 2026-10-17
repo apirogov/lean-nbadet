@@ -1160,19 +1160,25 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    = `hcomp nba ((comps i).toComponent …) (w n) σloc`, with
    `σloc := (globalSpec).unrelabel φ` and `sl := (prune (step nba ((comps i).toComponent …) (w n))).slice`
    (`mergedSlices_eq_map_relabel` + `normalize_dense_rank_eq_count`).
-   REMAINING WRINKLE: `hcomp`'s output `poolSize = (mergeNormSlice …).length` vs
-   `toRankTupleLocal (comps i at n+1)`'s `poolSize = (comps i at n+1).arity`
-   (= `(mergedSlices i).length`), equal only by `normalize_length` — not
-   definitionally.  Cleanest resolution: a **"same tree data ⟹ same profile"**
-   lemma `rankProfile_eq_of_data {p₁ p₂} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
-   (har : c₁.arity = c₂.arity) (hsets : ∀ i, c₁.sets i = c₂.sets (cast har i))
-   (hrank : ∀ i, (c₁.rank i).val = (c₂.rank (cast har i)).val) : c₁.rankProfile i = c₂.rankProfile (cast har i)`
-   (then `rankProfileOf`), since `walkUp`/`rankProfile` depend only on the rank
-   VALUES and sets.  CAUTION: `RankTuple.parent` uses `Classical.choose`, so the
-   proof needs the parent's UNIQUENESS (nearest `j > i` with smaller rank is
-   unique) to identify the chosen witnesses across `c₁`/`c₂`.  Alternatively, give
-   both views a common fixed `poolSize` by embedding the local-dense ranks
-   (`< arity ≤ poolSize`) into `Fin poolSize`.
+   WRINKLE RESOLVED (`65c3824`, `23f37c1`): the "same tree data ⟹ same profile"
+   lemma is built — `RankTuple.parent_cast_eq`, `walkUp_cast_eq`,
+   `rankProfile_cast_eq`, and `rankProfileOf_cast_eq {p₁ p₂} (c₁ : RankTuple Q p₁)
+   (c₂ : RankTuple Q p₂) (har : c₁.arity = c₂.arity) (hsets : ∀ i, c₁.sets i =
+   c₂.sets (Fin.cast har i)) (hrank : ∀ i, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val) :
+   c₁.rankProfileOf q _ = c₂.rankProfileOf q _` (`Correctness/RankTreeCore.lean`).
+   REMAINING for (b): establish the arity/sets/rank-value agreement between
+   `hcomp nba ((comps i at n).toComponent …) (w n) σloc` and
+   `toRankTupleLocal (finalComp … i)`, then apply `rankProfileOf_cast_eq`:
+   * arity: `(mergeNormSlice …).length = (mergedSlices i).length` via
+     `mergedSlices_eq_map_relabel` + `normalize_length`;
+   * sets: `(mergeSlice sl σloc_loc)[j].s` (= `hcomp` sets) `= (mergedSlices i)[j].s`
+     (`mergedSlices_eq_map_relabel`, `PreEntry.relabel` keeps sets);
+   * rank values: `hcomp`'s rank `= rankShift (mergeSlice sl σloc_loc ranks) (…)`
+     (`normalize_dense_rank_eq_count`) `= rankShift (finalComp ranks) (finalComp.rank j)`
+     (`rankShift_map_of_monoOn` on `rankShift (allRanks) ∘ φ`).
+   NOTE: this needs a module importing both `Correctness/Hpsi.lean` (`hcomp`) and
+   `Modular/RankPrune.lean` (`mergedSlices_eq_map_relabel`) — add it to
+   `Modular/ProfileMono.lean` (or a new `Modular/TerminalRegime.lean`).
    (c) supply `hquiet`/`hdensity`/`har`/`hne` for
    `c := (comps i).toComponentLocal …` from the terminal regime, with the cut
    = local-dense image of `mK` (`mK_le_mPruneOf_domRank` + the settled bridges).
