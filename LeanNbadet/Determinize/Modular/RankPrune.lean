@@ -906,4 +906,41 @@ lemma mPruneOf_domRank_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (
       MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
         ha hb hab) hA
 
+/-- **Merged-slice correspondence for a settled tuple** (the merge step of the
+    terminal-regime reduction): `mergedSlices i` (merged under the global spec at
+    threshold `mK`) is the base `mergeSlice` of tuple `i`'s `toComponent` pruned
+    slice under the pulled-back local spec, with ranks relabeled by `φ`.  The
+    threshold match `hκ : φ k = mK` and strictness `hmono` are supplied by the
+    terminal regime. -/
+lemma mergedSlices_eq_map_relabel (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q]
+    (s : MacroState Q σ) (x : A) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x dec i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x dec)
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) :
+    mergedSlices nba s x dec σs i
+      = (mergeSlice ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+            hpos hne) x) (dec := dec)).slice)
+          (((mPruneOf_slice_settled nba s x dec i hpos hne hsub hSnew hbig) ▸
+            σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+              (mGreen nba s x dec) hlen).unrelabel hmono hκ)).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)) := by
+  rw [mergedSlices_pos nba s x dec σs i hlen]
+  rw [mergeSlice_transport
+    (mPruneOf_slice_settled nba s x dec i hpos hne hsub hSnew hbig) _]
+  exact mergeSlice_unrelabel_map_relabel _ hmono hκ
+
 end LeanNbadet.Determinize

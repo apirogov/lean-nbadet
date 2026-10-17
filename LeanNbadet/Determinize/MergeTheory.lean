@@ -161,6 +161,13 @@ lemma mergeSlice_getElem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   have hjo : (j : ℕ) < (List.ofFn (mergedEntry ps σ)).length := hj
   exact List.getElem_ofFn hjo
 
+/-- **`mergeSlice` respects a slice equality** (the spec is transported along). -/
+lemma mergeSlice_transport {ps ps' : PreSlice Q} {k : ℕ} (h : ps = ps')
+    (σ : MergeSpec ps k) :
+    mergeSlice ps σ = mergeSlice ps' (h ▸ σ) := by
+  cases h
+  rfl
+
 /-- `mergeSlice` depends only on the group-label function. -/
 lemma mergeSlice_congr_grp {k₁ k₂ : ℕ} {ps : PreSlice Q}
     (σ₁ : MergeSpec ps k₁) (σ₂ : MergeSpec ps k₂)
