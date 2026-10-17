@@ -44,6 +44,54 @@ def toPreSlice (c : MComponent Q poolSize) : PreSlice Q :=
     c.toPreSlice.length = c.arity := by
   simp [toPreSlice]
 
+/-- **Local-dense view of an `MComponent`:** the same sets as `c`, with ranks
+    re-densified (`normalize`) to `0 .. arity-1` — the scale in which the base
+    pipeline (`step`/`prune`/`merge`/`normalize`) is scale-coherent, unlike the
+    global-dense `c.rank` of the modular construction. -/
+noncomputable def toComponentLocal (c : MComponent Q poolSize) (hpos : 0 < c.arity)
+    (hne : ∀ i, (c.sets i).Nonempty) :
+    Component Q (normalize c.toPreSlice).length :=
+  preSliceToComponentNormalize c.toPreSlice
+    (by rw [normalize_length, toPreSlice_length]; exact hpos)
+    (fun i => by
+      have hlen : i.val < c.toPreSlice.length := by simpa only [normalize_length] using i.isLt
+      have hi : i.val < c.arity := by simpa only [toPreSlice_length] using hlen
+      change ((normalize c.toPreSlice)[i.val]'i.isLt).s.Nonempty
+      rw [normalize_get_s c.toPreSlice i.val hlen]
+      simp only [toPreSlice, List.getElem_ofFn]
+      exact hne ⟨i.val, hi⟩)
+    (fun i j hij => by
+      have hleni : i.val < c.toPreSlice.length := by simpa only [normalize_length] using i.isLt
+      have hlenj : j.val < c.toPreSlice.length := by simpa only [normalize_length] using j.isLt
+      have hi : i.val < c.arity := by simpa only [toPreSlice_length] using hleni
+      have hj : j.val < c.arity := by simpa only [toPreSlice_length] using hlenj
+      change Disjoint ((normalize c.toPreSlice)[i.val]'i.isLt).s
+        ((normalize c.toPreSlice)[j.val]'j.isLt).s
+      rw [normalize_get_s c.toPreSlice i.val hleni, normalize_get_s c.toPreSlice j.val hlenj]
+      simp only [toPreSlice, List.getElem_ofFn]
+      exact c.disjoint ⟨i.val, hi⟩ ⟨j.val, hj⟩
+        (fun he => hij (Fin.ext (by simpa using congrArg (fun k : Fin c.arity => (k : ℕ)) he))))
+
+@[simp] lemma toComponentLocal_arity (c : MComponent Q poolSize) (hpos : 0 < c.arity)
+    (hne : ∀ i, (c.sets i).Nonempty) :
+    (c.toComponentLocal hpos hne).arity = c.arity := by
+  simp only [toComponentLocal, preSliceToComponentNormalize, preSliceToComponent,
+    normalize_length, toPreSlice_length]
+
+/-- `toComponentLocal` has the same sets as `c` (position-wise). -/
+lemma toComponentLocal_sets (c : MComponent Q poolSize) (hpos : 0 < c.arity)
+    (hne : ∀ i, (c.sets i).Nonempty) (i : Fin (c.toComponentLocal hpos hne).arity) :
+    (c.toComponentLocal hpos hne).sets i
+      = c.sets ⟨i.val, by simpa only [toComponentLocal_arity] using i.isLt⟩ := by
+  have hlen : i.val < c.toPreSlice.length := by
+    rw [toPreSlice_length]
+    simpa only [toComponentLocal_arity] using i.isLt
+  have h1 : ((normalize c.toPreSlice)[i.val]'i.isLt).s = (c.toPreSlice[i.val]'hlen).s :=
+    normalize_get_s c.toPreSlice i.val hlen
+  change ((normalize c.toPreSlice)[i.val]'i.isLt).s = _
+  rw [h1]
+  simp only [toPreSlice, List.getElem_ofFn]
+
 /-- Per-tuple `prune` (det:402–429; opt:236–238): consolidate the component's
     tuple and collect its green/red signal ranks and its (tuple-local)
     priority.  The global signals are the unions of these over the tuples
