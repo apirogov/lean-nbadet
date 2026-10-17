@@ -1162,10 +1162,17 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    (`mergedSlices_eq_map_relabel` + `normalize_dense_rank_eq_count`).
    REMAINING WRINKLE: `hcomp`'s output `poolSize = (mergeNormSlice …).length` vs
    `toRankTupleLocal (comps i at n+1)`'s `poolSize = (comps i at n+1).arity`
-   (= `(mergedSlices i).length`), equal only by `normalize_length` — so the
-   RankTuple equality needs a poolSize cast, OR restate the successor
-   correspondence at the **profile** (`List ℕ`) level via `rankProfileOf`, which
-   depends only on the sets/ranks (poolSize-agnostic).
+   (= `(mergedSlices i).length`), equal only by `normalize_length` — not
+   definitionally.  Cleanest resolution: a **"same tree data ⟹ same profile"**
+   lemma `rankProfile_eq_of_data {p₁ p₂} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+   (har : c₁.arity = c₂.arity) (hsets : ∀ i, c₁.sets i = c₂.sets (cast har i))
+   (hrank : ∀ i, (c₁.rank i).val = (c₂.rank (cast har i)).val) : c₁.rankProfile i = c₂.rankProfile (cast har i)`
+   (then `rankProfileOf`), since `walkUp`/`rankProfile` depend only on the rank
+   VALUES and sets.  CAUTION: `RankTuple.parent` uses `Classical.choose`, so the
+   proof needs the parent's UNIQUENESS (nearest `j > i` with smaller rank is
+   unique) to identify the chosen witnesses across `c₁`/`c₂`.  Alternatively, give
+   both views a common fixed `poolSize` by embedding the local-dense ranks
+   (`< arity ≤ poolSize`) into `Fin poolSize`.
    (c) supply `hquiet`/`hdensity`/`har`/`hne` for
    `c := (comps i).toComponentLocal …` from the terminal regime, with the cut
    = local-dense image of `mK` (`mK_le_mPruneOf_domRank` + the settled bridges).
