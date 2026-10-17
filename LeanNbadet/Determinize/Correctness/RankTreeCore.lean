@@ -177,6 +177,62 @@ lemma parent_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTup
       rw [key i _ rfl, key k' _ rfl] at hle
       exact hle
 
+/-- **`walkUp` commutes with casting between `RankTuple`s with the same arity
+    and rank values** (the pool sizes may differ). -/
+lemma walkUp_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val) :
+    ∀ (fuel : ℕ) (i : Fin c₁.arity),
+      c₁.walkUp fuel i = c₂.walkUp fuel (Fin.cast har i) := by
+  intro fuel
+  induction fuel with
+  | zero => intro i; rfl
+  | succ fuel ih =>
+    intro i
+    rw [RankTuple.walkUp_succ, RankTuple.walkUp_succ]
+    congr 1
+    · exact hrank i
+    · rw [parent_cast_eq c₁ c₂ har hrank i]
+      cases h2 : c₂.parent (Fin.cast har i) with
+      | none => rfl
+      | some p =>
+        simp only [Option.map_some]
+        by_cases hlt : (i : ℕ) < ((Fin.cast har.symm p : Fin c₁.arity) : ℕ)
+        · have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ) < (p : ℕ) := by
+            simp only [Fin.val_cast] at hlt ⊢; exact hlt
+          rw [ite_eq_left hlt, ite_eq_left hlt2]
+          have hih := ih (Fin.cast har.symm p)
+          simpa only [show Fin.cast har (Fin.cast har.symm p) = p from by
+            simp only [Fin.cast_cast, Fin.cast_eq_self]] using hih
+        · have hlt2 : ¬ ((Fin.cast har i : Fin c₂.arity) : ℕ) < (p : ℕ) := by
+            simp only [Fin.val_cast] at hlt ⊢; exact hlt
+          rw [ite_eq_right hlt, ite_eq_right hlt2]
+
+/-- **`rankProfile` commutes with casting** (same arity and rank values). -/
+lemma rankProfile_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
+    (i : Fin c₁.arity) :
+    c₁.rankProfile i = c₂.rankProfile (Fin.cast har i) := by
+  unfold RankTuple.rankProfile
+  rw [walkUp_cast_eq c₁ c₂ har hrank c₁.arity i]
+  congr 1
+  exact congrArg (fun f => f (Fin.cast har i)) (congrArg (RankTuple.walkUp c₂) har)
+
+/-- **`rankProfileOf` is determined by arity, sets and rank values** (pool sizes
+    may differ) — the resolution of the successor-correspondence wrinkle. -/
+lemma rankProfileOf_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hsets : ∀ i : Fin c₁.arity, c₁.sets i = c₂.sets (Fin.cast har i))
+    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
+    (q : Q) (hq₁ : q ∈ c₁.Qt) (hq₂ : q ∈ c₂.Qt) :
+    c₁.rankProfileOf q hq₁ = c₂.rankProfileOf q hq₂ := by
+  obtain ⟨i, hi⟩ := (RankTuple.mem_Qt (c := c₁)).mp hq₁
+  have hi2 : q ∈ c₂.sets (Fin.cast har i) := (hsets i) ▸ hi
+  rw [RankTuple.rankProfileOf_eq_of_mem c₁ q hq₁ i hi,
+      RankTuple.rankProfileOf_eq_of_mem c₂ q hq₂ (Fin.cast har i) hi2]
+  exact rankProfile_cast_eq c₁ c₂ har hrank i
+
 /-- If `parent i = none`, then no position `j > i` has `rank j < rank i`.
     Equivalently, for all `j > i`, `rank i ≤ rank j`. -/
 lemma parent_none_no_smaller {poolSize : ℕ} (c : RankTuple Q poolSize)
