@@ -637,6 +637,84 @@ def MergeSpec.relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : �
       hrcasteq (Fin.cast (by rw [List.length_map]) i)
       hli' (by simpa using hgrp)
 
+/-- **Inverse relabel of a merge spec (pullback along a rank embedding):** a spec
+    on the relabeled slice `ps.map (relabel φ)` pulls back to a spec on `ps` with
+    the same group labels (the slices have equal length).  The threshold matches
+    via `hκ : φ k = K` together with the strict monotonicity `hmono` on the ranks
+    in play.  This is the inverse of `MergeSpec.relabel`. -/
+def MergeSpec.unrelabel {ps : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (ps.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) :
+    MergeSpec ps k where
+  ps_ne := by
+    have h := σg.ps_ne
+    simpa only [List.length_map] using h
+  grp := fun i => σg.grp (Fin.cast (by rw [List.length_map]) i)
+  mono := by
+    intro i j hij
+    exact σg.mono (Fin.cast (by rw [List.length_map]) i)
+      (Fin.cast (by rw [List.length_map]) j) (by simpa using hij)
+  start0 := by
+    change σg.grp (Fin.cast (by rw [List.length_map])
+      (⟨0, by simpa only [List.length_map] using σg.ps_ne⟩ : Fin ps.length)) = 0
+    rw [show (Fin.cast (by rw [List.length_map])
+        (⟨0, by simpa only [List.length_map] using σg.ps_ne⟩ : Fin ps.length) :
+          Fin (ps.map (PreEntry.relabel φ)).length)
+        = (⟨0, σg.ps_ne⟩ : Fin (ps.map (PreEntry.relabel φ)).length) from Fin.ext rfl]
+    exact σg.start0
+  noSkip := by
+    intro i h
+    have h' : (i : ℕ) + 1 < (ps.map (PreEntry.relabel φ)).length := by
+      simpa only [List.length_map] using h
+    have hi : (i : ℕ) < (ps.map (PreEntry.relabel φ)).length := by
+      simpa only [List.length_map] using i.isLt
+    change σg.grp (Fin.cast (by rw [List.length_map]) (⟨(i:ℕ)+1, h⟩ : Fin ps.length))
+      ≤ σg.grp (Fin.cast (by rw [List.length_map]) i) + 1
+    rw [show (Fin.cast (by rw [List.length_map]) (⟨(i:ℕ)+1, h⟩ : Fin ps.length) :
+          Fin (ps.map (PreEntry.relabel φ)).length) = ⟨(i:ℕ)+1, h'⟩ from Fin.ext rfl,
+      show (Fin.cast (by rw [List.length_map]) i :
+          Fin (ps.map (PreEntry.relabel φ)).length)
+          = ⟨(i:ℕ), hi⟩ from Fin.ext rfl]
+    exact σg.noSkip ⟨(i:ℕ), hi⟩ h'
+  lt_k_single := by
+    intro l hl i hi
+    have hr_mem : (ps[l]'l.isLt).r ∈ ps.map (·.r) :=
+      List.mem_map.mpr ⟨ps[l]'l.isLt, List.getElem_mem l.isLt, rfl⟩
+    have hφlt : φ ((ps[l]'l.isLt).r) < K := by
+      rw [← hκ]
+      exact hmono _ (List.mem_cons_of_mem _ hr_mem) _ (List.mem_cons_self ..) hl
+    have hgl : ((ps.map (PreEntry.relabel φ))[Fin.cast (by rw [List.length_map]) l]'
+        (Fin.cast (by rw [List.length_map]) l).isLt).r < K := by
+      have heq : ((ps.map (PreEntry.relabel φ))[Fin.cast (by rw [List.length_map]) l]'
+          (Fin.cast (by rw [List.length_map]) l).isLt).r = φ ((ps[l]'l.isLt).r) := by
+        have h2 : (Fin.cast (by rw [List.length_map]) l :
+            Fin (ps.map (PreEntry.relabel φ)).length)
+            = ⟨l.val, by simpa only [List.length_map] using l.isLt⟩ := Fin.ext rfl
+        rw [h2]
+        simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r]
+      rw [heq]; exact hφlt
+    have hres := σg.lt_k_single (Fin.cast (by rw [List.length_map]) l) hgl
+      (Fin.cast (by rw [List.length_map]) i) hi
+    simpa only [Fin.val_cast] using hres
+  eq_k_right := by
+    intro l hl i hli hgrp
+    have hgl : ((ps.map (PreEntry.relabel φ))[Fin.cast (by rw [List.length_map]) l]'
+        (Fin.cast (by rw [List.length_map]) l).isLt).r = K := by
+      have heq : ((ps.map (PreEntry.relabel φ))[Fin.cast (by rw [List.length_map]) l]'
+          (Fin.cast (by rw [List.length_map]) l).isLt).r = φ ((ps[l]'l.isLt).r) := by
+        have h2 : (Fin.cast (by rw [List.length_map]) l :
+            Fin (ps.map (PreEntry.relabel φ)).length)
+            = ⟨l.val, by simpa only [List.length_map] using l.isLt⟩ := Fin.ext rfl
+        rw [h2]
+        simp only [Fin.getElem_fin, List.getElem_map, PreEntry.relabel_r]
+      rw [heq, hl]; exact hκ
+    have hli' : (Fin.cast (by rw [List.length_map]) l : Fin (ps.map (PreEntry.relabel φ)).length)
+        < Fin.cast (by rw [List.length_map]) i := by
+      simpa only [Fin.lt_def, Fin.val_cast] using hli
+    exact σg.eq_k_right (Fin.cast (by rw [List.length_map]) l) hgl
+      (Fin.cast (by rw [List.length_map]) i) hli' hgrp
+
 /-- The group label of a relabeled spec is the original one at the cast index. -/
 lemma MergeSpec.relabel_grp {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
     (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
