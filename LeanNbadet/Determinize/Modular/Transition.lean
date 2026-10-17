@@ -196,6 +196,22 @@ lemma rankShift_lt_length {ranks : List ℕ} {r : ℕ} (hr : r ∈ ranks) :
         simp only [List.length_cons]
         omega
 
+/-- **`rankShift` is invariant under an order embedding of the ranks:** for `φ`
+    strictly increasing and reflecting on `l`, `rankShift` of `φ r` in `l.map φ`
+    equals `rankShift` of `r` in `l`. -/
+lemma rankShift_map_of_monoOn {l : List ℕ} {φ : ℕ → ℕ} {r : ℕ} (hr : r ∈ l)
+    (hmono : ∀ a ∈ l, ∀ b ∈ l, a < b → φ a < φ b)
+    (hreflect : ∀ a ∈ l, ∀ b ∈ l, φ a < φ b → a < b) :
+    rankShift (l.map φ) (φ r) = rankShift l r := by
+  rw [rankShift, rankShift, List.filter_map, List.length_map]
+  congr 1
+  apply List.filter_congr
+  intro y hy
+  change decide (φ y < φ r) = decide (y < r)
+  by_cases h : y < r
+  · rw [decide_eq_true (hmono y hy r hr h), decide_eq_true h]
+  · rw [decide_eq_false (fun hlt => h (hreflect y hy r hr hlt)), decide_eq_false h]
+
 namespace MComponent
 
 /-- A component's rank value is a rank in its pre-slice. -/
