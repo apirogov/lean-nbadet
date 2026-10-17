@@ -715,6 +715,13 @@ def MergeSpec.unrelabel {ps : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
     exact σg.eq_k_right (Fin.cast (by rw [List.length_map]) l) hgl
       (Fin.cast (by rw [List.length_map]) i) hli' hgrp
 
+/-- The pulled-back spec's group label is the global one at the cast index. -/
+lemma MergeSpec.unrelabel_grp {ps : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (ps.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) (i : Fin ps.length) :
+    (σg.unrelabel hmono hκ).grp i = σg.grp (Fin.cast (by rw [List.length_map]) i) := rfl
+
 /-- The group label of a relabeled spec is the original one at the cast index. -/
 lemma MergeSpec.relabel_grp {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ : ℕ → ℕ)
     (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
@@ -831,6 +838,22 @@ lemma mergeSlice_relabel {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) (φ :
   apply List.ofFn_inj.mpr
   funext j
   exact mergedEntry_relabel σ φ hmono j
+
+/-- **Merge of a relabeled slice under a spec equals the relabel of the merge under
+    the pulled-back spec** (`unrelabel` then `relabel` is the identity on group
+    labels, and `mergeSlice` depends only on `grp`).  This is the merge-step
+    correspondence for the terminal-regime reduction. -/
+lemma mergeSlice_unrelabel_map_relabel {ps : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (ps.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: ps.map (·.r), ∀ b ∈ k :: ps.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) :
+    mergeSlice (ps.map (PreEntry.relabel φ)) σg
+      = (mergeSlice ps (σg.unrelabel hmono hκ)).map (PreEntry.relabel φ) := by
+  rw [← mergeSlice_relabel (σg.unrelabel hmono hκ) φ hmono]
+  apply mergeSlice_congr_grp
+  intro j
+  rw [MergeSpec.relabel_grp, MergeSpec.unrelabel_grp]
+  congr 1
 
 /-- **Settled green bridge:** in the settled regime, tuple `i`'s pruned green
     signal is the `φ`-image of the base `step`-prune's green signal. -/
