@@ -1147,15 +1147,20 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    to use `toRankTupleLocal`.  So the modular profile is now LOCAL-dense and
    `step_profile_mono_spec` is scale-coherent with it.
    **Remaining:**
-   (a) `(c.toComponentLocal …).toRankTuple = c.toRankTupleLocal` (both local-dense
-   with the same sets — RankTuple ext);
-   (b) **successor correspondence**
+   (a) **DONE (`9d1fad5`):** `toComponentLocal` redefined directly with
+   `arity := c.arity`, `rank := toRankTupleLocal.rank`, so
+   `(c.toComponentLocal …).toRankTuple = c.toRankTupleLocal` by `rfl`
+   (`toComponentLocal_toRankTuple`).
+   (b) **successor correspondence (the crux)**
    `toRankTupleLocal (finalComp … i) = hcomp nba ((comps i).toComponentLocal …) (w n) σloc`
-   (up to RankTuple): assemble from `mergedSlices_eq_map_relabel` + the
-   `normalize`/`rankShift`/relabel correspondence
-   (`normalize_dense_rank_eq_count`; the local rerank of `rankShift (allRanks)`
-   ranks = the local rerank of the pre-global ranks, since `rankShift`/`φ` are
-   order-preserving and injective on the relevant values);
+   (up to RankTuple).  Key fact needed: the LOCAL rerank of an order-preserving
+   injective rerank is unchanged, i.e. `localDense ∘ (rankShift (allRanks)) ∘ φ
+   = localDense` on the relevant ranks, so
+   `toRankTupleLocal (finalComp … i)` (= local rerank of `rankShift`/`φ` of the
+   merged slice) = `normalize (mergeSlice sl σloc)` = `hcomp …`.  Assemble from
+   `mergedSlices_eq_map_relabel` (sets) + `normalize_dense_rank_eq_count` (ranks)
+   + a `rankShift`/`φ`-invariance-of-localDense lemma; note `sl` (the global-dense
+   `step`-prune slice) vs the local-dense `step`-prune slice agree on sets.
    (c) supply `hquiet`/`hdensity`/`har`/`hne` for
    `c := (comps i).toComponentLocal …` from the terminal regime, with the cut
    = local-dense image of `mK` (`mK_le_mPruneOf_domRank` + the settled bridges).
