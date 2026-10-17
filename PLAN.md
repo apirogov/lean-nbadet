@@ -1121,16 +1121,37 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    explicit `(hkt : k ≤ t)` (keeping `hdom : k ≤ domRank` for survivors/density).
    `{t}` is inferred from `σ`, so base callers are unchanged (`t = domRank`,
    `hkt = hdom`); the modular case uses `t := mK`, `k := mK`, `hkt := le_refl _`.
-1. The pipeline correspondence: track the relabel `φ` and the global↔local
-   spec through `mStep_comps_eq_relabel` → `mPruneOf_*_settled` → `mergedSlices`
-   → `rankShift`, to show the settled tuple's successor agrees with `hcomp`
-   below `mK` (the Layer-0 `profileLEk_map_of_strictOn` / `kcut_map_of_strictOn`
-   / `prune_slice_relabel` / `MergeSpec.relabel*` lemmas).
-2. Supply `hquiet`/`hdensity`/`har`/`hne` for `c := (comps i).toComponent` from
-   the terminal regime, with `k := mK` (legal via `mK_le_mPruneOf_domRank`).
-3. Transport `step_profile_mono_spec`'s conclusion to `profileAt (n+1)` (via
-   `profileAt_eq_rankProfile` + the RankTuple-level correspondence), discharging
-   `hmono_step`'s `hstep_mono` hypothesis, then densification (obligation #1).
+1. **Merge-spec correspondence (slice + spec).**  For the settled tuple,
+   `mPruneOf_slice_settled` gives `(mPruneOf i).slice = sl.map (relabel φ)` where
+   `sl := (prune (step nba ((comps i).toComponent …) (w n))).slice` and
+   `φ r = if poolSize ≤ r then r + offset i else r`.  The modular merge is
+   `mergedSlices i = mergeSlice (sl.map φ) (σs.choose (sl.map φ) mK mGreen h)`.
+   To relate to the base `mergeSlice sl σloc` (via the existing
+   `mergeSlice_relabel`), build **`MergeSpec.unrelabel`**: pull a spec on
+   `ps.map (relabel φ)` back to one on `ps` (same `grp`, via `Fin.cast` since
+   `map` preserves length), mirroring the forward `MergeSpec.relabel`
+   (`Modular/RankPrune.lean:567`).  Its `lt_k_single`/`eq_k_right` need a
+   threshold-matching hypothesis `hκ : φ k = K` + strictness `hmono` on
+   `k :: ps.map (·.r)`; NOTE the φ-scale subtlety: `mK` lives in the φ-shifted
+   scale, so the local cut is `k` with `φ k = mK` (`k = mK` if `mK < poolSize`,
+   else `mK - offset i`).  Decide this rank-scale correspondence FIRST.
+2. **Rank-scale transport.**  `hcomp` ranks are *local* dense (`normalize`
+   within tuple i); `finalComp` ranks are *global* dense (`rankShift (allRanks)`,
+   counting across all tuples).  These differ numerically, so
+   `step_profile_mono_spec`'s conclusion (local-dense profiles) must be
+   transported to the modular (global-dense) `profileAt` via the Layer-0
+   `profileLEk_map_of_strictOn` (`Modular/RankProfile.lean:93`): the rerank map
+   is strictly increasing on the profile elements + cut (both are
+   order-respecting dense rankings of the same underlying merged ranks), and
+   maps the local cut to `mK`.
+3. Supply `hquiet`/`hdensity`/`har`/`hne` for `c := (comps i).toComponent` from
+   the terminal regime, with `k := mK` (legal via `mK_le_mPruneOf_domRank`),
+   then assemble 1–2 to discharge `hmono_step`'s `hstep_mono` hypothesis
+   (`Modular/ProfileMono.lean:70`), then densification (obligation #1).
+   TEMPLATE: the m=1 case (`mRun_single_corr`, `Modular/Correctness.lean:708`)
+   proves full structural equality to the base `macroStateSeqσ` — degenerate for
+   m=1 (no relocation / global-local split); the general case needs the
+   per-tuple terminal-regime correspondence above.
 
 
 
