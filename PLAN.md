@@ -1151,16 +1151,21 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    `arity := c.arity`, `rank := toRankTupleLocal.rank`, so
    `(c.toComponentLocal …).toRankTuple = c.toRankTupleLocal` by `rfl`
    (`toComponentLocal_toRankTuple`).
-   (b) **successor correspondence (the crux)**
-   `toRankTupleLocal (finalComp … i) = hcomp nba ((comps i).toComponentLocal …) (w n) σloc`
-   (up to RankTuple).  Key fact needed: the LOCAL rerank of an order-preserving
-   injective rerank is unchanged, i.e. `localDense ∘ (rankShift (allRanks)) ∘ φ
-   = localDense` on the relevant ranks, so
-   `toRankTupleLocal (finalComp … i)` (= local rerank of `rankShift`/`φ` of the
-   merged slice) = `normalize (mergeSlice sl σloc)` = `hcomp …`.  Assemble from
-   `mergedSlices_eq_map_relabel` (sets) + `normalize_dense_rank_eq_count` (ranks)
-   + a `rankShift`/`φ`-invariance-of-localDense lemma; note `sl` (the global-dense
-   `step`-prune slice) vs the local-dense `step`-prune slice agree on sets.
+   (b) **successor correspondence (the crux)**  Goal (up to poolSize):
+   `toRankTupleLocal (finalComp … i) = hcomp nba ((comps i).toComponent …) (w n) σloc`.
+   KEY FACT DONE (`ffe101a`): `rankShift_map_of_monoOn` —
+   `rankShift (l.map φ) (φ r) = rankShift l r` for an order embedding `φ`.  This
+   gives `toRankTupleLocal (finalComp … i)` (= local rerank of the
+   `rankShift (allRanks) ∘ φ`-reranked merged slice) = `normalize (mergeSlice sl σloc)`
+   = `hcomp nba ((comps i).toComponent …) (w n) σloc`, with
+   `σloc := (globalSpec).unrelabel φ` and `sl := (prune (step nba ((comps i).toComponent …) (w n))).slice`
+   (`mergedSlices_eq_map_relabel` + `normalize_dense_rank_eq_count`).
+   REMAINING WRINKLE: `hcomp`'s output `poolSize = (mergeNormSlice …).length` vs
+   `toRankTupleLocal (comps i at n+1)`'s `poolSize = (comps i at n+1).arity`
+   (= `(mergedSlices i).length`), equal only by `normalize_length` — so the
+   RankTuple equality needs a poolSize cast, OR restate the successor
+   correspondence at the **profile** (`List ℕ`) level via `rankProfileOf`, which
+   depends only on the sets/ranks (poolSize-agnostic).
    (c) supply `hquiet`/`hdensity`/`har`/`hne` for
    `c := (comps i).toComponentLocal …` from the terminal regime, with the cut
    = local-dense image of `mK` (`mK_le_mPruneOf_domRank` + the settled bridges).
