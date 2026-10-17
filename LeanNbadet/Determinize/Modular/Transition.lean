@@ -214,6 +214,11 @@ lemma rankShift_map_of_monoOn {l : List ℕ} {φ : ℕ → ℕ} {r : ℕ} (hr : 
 
 namespace MComponent
 
+/-- An `MComponent`'s arity is at most its pool size (ranks are injective into
+    `Fin poolSize`). -/
+lemma arity_le_poolSize (c : MComponent Q poolSize) : c.arity ≤ poolSize := by
+  simpa only [Fintype.card_fin] using Fintype.card_le_of_injective c.rank c.rank_injective
+
 /-- A component's rank value is a rank in its pre-slice. -/
 lemma mem_ranks_toPreSlice (c : MComponent Q poolSize) (i : Fin c.arity) :
     (c.rank i).val ∈ c.toPreSlice.map (·.r) := by
@@ -227,13 +232,15 @@ lemma mem_ranks_toPreSlice (c : MComponent Q poolSize) (i : Fin c.arity) :
     `toComponentLocal`, this needs no positivity/non-emptiness hypotheses — it is
     the scale in which the modular `profileAt` is tracked for the terminal-regime
     reduction. -/
-noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q c.arity where
+noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q poolSize where
   arity := c.arity
   sets := c.sets
   rank := fun i =>
     ⟨rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val), by
-      simpa only [List.length_map, toPreSlice_length] using
-        rankShift_lt_length (mem_ranks_toPreSlice c i)⟩
+      have h1 : rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val) < c.arity := by
+        simpa only [List.length_map, toPreSlice_length] using
+          rankShift_lt_length (mem_ranks_toPreSlice c i)
+      exact lt_of_lt_of_le h1 (arity_le_poolSize c)⟩
   rank_injective := by
     intro i j hij
     have hval : (c.rank i).val = (c.rank j).val :=
@@ -261,7 +268,7 @@ noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q c.a
     global-dense `c.rank` of the modular construction.  Its `RankTuple` is
     definitionally `c.toRankTupleLocal`. -/
 noncomputable def toComponentLocal (c : MComponent Q poolSize) (hpos : 0 < c.arity)
-    (hne : ∀ i, (c.sets i).Nonempty) : Component Q c.arity where
+    (hne : ∀ i, (c.sets i).Nonempty) : Component Q poolSize where
   arity := c.arity
   arity_pos := hpos
   sets := c.sets
