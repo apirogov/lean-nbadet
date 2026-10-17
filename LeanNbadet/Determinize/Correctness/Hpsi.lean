@@ -403,6 +403,13 @@ lemma hcomp_rank_eq_r {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     ((hcomp nba c x σ).rank i : ℕ) =
       ((mergeNormSlice nba c x σ).get i : PreEntry Q).r := rfl
 
+/-- `hcomp`'s sets are the merged-normalized slice's sets. -/
+lemma hcomp_sets_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (i : Fin (hcomp nba c x σ).arity) :
+    (hcomp nba c x σ).sets i = ((mergeNormSlice nba c x σ).get i).s := rfl
+
 /-- **The generic σ-component's rank at ψ j is at most the old rank**
     (`MergeSpec`-generic `hpsiσ_rank`). -/
 lemma hpsi_rank {poolSize : ℕ}
