@@ -92,6 +92,7 @@ lemma toComponentLocal_sets (c : MComponent Q poolSize) (hpos : 0 < c.arity)
   rw [h1]
   simp only [toPreSlice, List.getElem_ofFn]
 
+
 /-- Per-tuple `prune` (det:402–429; opt:236–238): consolidate the component's
     tuple and collect its green/red signal ranks and its (tuple-local)
     priority.  The global signals are the unions of these over the tuples
@@ -241,6 +242,48 @@ lemma rankShift_lt_length {ranks : List ℕ} {r : ℕ} (hr : r ∈ ranks) :
         rw [rankShift] at this
         simp only [List.length_cons]
         omega
+
+namespace MComponent
+
+/-- A component's rank value is a rank in its pre-slice. -/
+lemma mem_ranks_toPreSlice (c : MComponent Q poolSize) (i : Fin c.arity) :
+    (c.rank i).val ∈ c.toPreSlice.map (·.r) := by
+  refine List.mem_map.mpr ⟨⟨c.sets i, (c.rank i).val⟩, ?_, rfl⟩
+  rw [toPreSlice, List.mem_ofFn]
+  exact ⟨i, rfl⟩
+
+/-- **Local-dense `RankTuple` view of an `MComponent`:** the same sets as `c`,
+    with ranks re-densified to `0 .. arity-1` (via `rankShift`, equal to
+    `normalize`'s dense rank by `normalize_dense_rank_eq_count`).  Unlike
+    `toComponentLocal`, this needs no positivity/non-emptiness hypotheses — it is
+    the scale in which the modular `profileAt` is tracked for the terminal-regime
+    reduction. -/
+noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q c.arity where
+  arity := c.arity
+  sets := c.sets
+  rank := fun i =>
+    ⟨rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val), by
+      simpa only [List.length_map, toPreSlice_length] using
+        rankShift_lt_length (mem_ranks_toPreSlice c i)⟩
+  rank_injective := by
+    intro i j hij
+    have hval : (c.rank i).val = (c.rank j).val :=
+      rankShift_inj_of_mem (mem_ranks_toPreSlice c i) (mem_ranks_toPreSlice c j)
+        (by simpa using congrArg Fin.val hij)
+    exact c.rank_injective (Fin.ext hval)
+  disjoint := c.disjoint
+
+@[simp] lemma toRankTupleLocal_arity (c : MComponent Q poolSize) :
+    c.toRankTupleLocal.arity = c.arity := rfl
+
+@[simp] lemma toRankTupleLocal_sets (c : MComponent Q poolSize) :
+    c.toRankTupleLocal.sets = c.sets := rfl
+
+@[simp] lemma toRankTupleLocal_rank_val (c : MComponent Q poolSize) (i : Fin c.arity) :
+    ((c.toRankTupleLocal).rank i).val
+      = rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val) := rfl
+
+end MComponent
 
 /-- **`rankShift` fixes `r` under rank density:** if every value `< r` occurs in
     `ranks` (and ranks are distinct), then the rank-`r` entry keeps rank `r`. -/
