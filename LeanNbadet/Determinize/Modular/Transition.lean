@@ -1960,6 +1960,56 @@ lemma mStep_comps_eq_relabel (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x 
         omega)]
       rfl
 
+/-- `leftUnion` is invariant under a set-preserving rank relabel of a component. -/
+lemma leftUnion_cast_eq {poolSize : ℕ} (c c' : Component Q poolSize)
+    (har : c.arity = c'.arity)
+    (hsets : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i)
+    (i : Fin c.arity) :
+    leftUnion c' (Fin.cast har i) = leftUnion c i := by
+  ext q
+  simp only [leftUnion, Set.mem_iUnion, Subtype.exists, exists_prop]
+  constructor
+  · rintro ⟨j, hj, hq⟩
+    have hj' : (j : ℕ) < i := by simpa only [Fin.val_cast] using hj
+    refine ⟨⟨j.val, by omega⟩, hj', ?_⟩
+    rw [← hsets ⟨j.val, by omega⟩]
+    exact hq
+  · rintro ⟨j, hj, hq⟩
+    have hjc' : (j : ℕ) < c'.arity := by rw [← har]; exact j.isLt
+    refine ⟨⟨j.val, hjc'⟩, by simpa only [Fin.val_cast] using hj, ?_⟩
+    rw [show (⟨j.val, hjc'⟩ : Fin c'.arity) = Fin.cast har j from Fin.ext rfl, hsets j]
+    exact hq
+
+/-- **`step` commutes with a set-preserving rank relabel.** -/
+lemma step_map_relabel (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c c' : Component Q poolSize) (x : Symbol) (ρ : ℕ → ℕ)
+    (har : c.arity = c'.arity)
+    (hsets : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i)
+    (hrank : ∀ i : Fin c.arity, (c'.rank (Fin.cast har i)).val = ρ (c.rank i).val)
+    (hfresh : ∀ n, ρ (poolSize + n) = poolSize + n) :
+    step nba c' x = (step nba c x).map (PreEntry.relabel ρ) := by
+  have hLU : ∀ i : Fin c.arity, leftUnion c' (Fin.cast har i) = leftUnion c i :=
+    fun i => leftUnion_cast_eq c c' har hsets i
+  have hset : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i := hsets
+  unfold step
+  rw [List.map_flatMap]
+  rw [show List.range c'.arity = List.range c.arity from by rw [har.symm]]
+  apply List.flatMap_congr
+  intro n hn
+  rw [List.mem_range] at hn
+  have hn' : n < c'.arity := by rw [← har]; exact hn
+  rw [dite_eq_left hn', dite_eq_left hn, List.map_cons, List.map_cons, List.map_nil]
+  have hset_n : c'.sets (Fin.cast har ⟨n, hn⟩) = c.sets ⟨n, hn⟩ := hset ⟨n, hn⟩
+  have hLU_n : leftUnion c' (Fin.cast har ⟨n, hn⟩) = leftUnion c ⟨n, hn⟩ := hLU ⟨n, hn⟩
+  have hLC : leftChild nba c' (Fin.cast har ⟨n, hn⟩) x = leftChild nba c ⟨n, hn⟩ x := by
+    unfold leftChild reducedSucc
+    rw [hset_n, hLU_n]
+  have hRC : rightChild nba c' (Fin.cast har ⟨n, hn⟩) x = rightChild nba c ⟨n, hn⟩ x := by
+    unfold rightChild reducedSucc
+    rw [hset_n, hLU_n]
+  rw [show (⟨n, hn'⟩ : Fin c'.arity) = Fin.cast har ⟨n, hn⟩ from Fin.ext rfl]
+  simp only [PreEntry.relabel, hLC, hRC, hrank ⟨n, hn⟩, hfresh n]
+
 /-- **Settled prune bridge:** in the settled regime, tuple `i`'s pruned slice is
     the base `step`-prune's slice with the fresh left-child ranks shifted by
     `offset i`. -/
