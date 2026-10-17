@@ -1121,7 +1121,21 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    explicit `(hkt : k ≤ t)` (keeping `hdom : k ≤ domRank` for survivors/density).
    `{t}` is inferred from `σ`, so base callers are unchanged (`t = domRank`,
    `hkt = hdom`); the modular case uses `t := mK`, `k := mK`, `hkt := le_refl _`.
-1. **Merge-spec correspondence (slice + spec).**  For the settled tuple,
+1. **Merge-spec correspondence (slice + spec) — primitives DONE (`93844b4`,
+   `461bf84`).**  Built `MergeSpec.unrelabel` (pull a spec on `ps.map (relabel φ)`
+   back to `ps`, same `grp`, threshold match `hκ : φ k = K`) and
+   `mergeSlice_unrelabel_map_relabel` (`mergeSlice (ps.map φ) σg
+   = (mergeSlice ps (σg.unrelabel hmono hκ)).map φ`, since `mergeSlice` depends
+   only on `grp` via `mergeSlice_congr_grp`).  `normalize_dense_rank_eq_count`
+   (`Normalize/Ranks.lean:570`) gives `normalize ps[i].r = rankShift (ps.map
+   (·.r)) (ps[i].r)` for rank-injective slices — the bridge between base
+   `normalize` (local-dense) and modular `rankShift` (global-dense).  Ranks are
+   global-dense and bounded (`(comps i).rank j : Fin poolSize`, `< poolSize`), so
+   `φ` fixes inherited (rightChild) ranks and only shifts fresh ones.  REMAINING
+   here: assemble `mergedSlices i = (mergeSlice sl σloc).map φ` (via
+   `mPruneOf_slice_settled` + `mergeSlice_unrelabel_map_relabel`; needs the
+   dependent slice transport `(mPruneOf i).slice = sl.map φ` inside the spec's
+   type — use `▸` or restate with the spec on the mapped slice directly).
    `mPruneOf_slice_settled` gives `(mPruneOf i).slice = sl.map (relabel φ)` where
    `sl := (prune (step nba ((comps i).toComponent …) (w n))).slice` and
    `φ r = if poolSize ≤ r then r + offset i else r`.  The modular merge is
