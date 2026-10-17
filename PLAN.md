@@ -1138,15 +1138,23 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    `(comps i).toComponent` is GLOBAL-dense (`rankShift` over `allRanks`), and
    `finalComp` keeps global-dense — so the base pipeline applied directly to
    `(comps i).toComponent` resets the scale and the conclusion is
-   scale-incoherent.  RESOLUTION: build a **local-dense view** of tuple `i`
-   (rerank `(comps i)` along the order-isomorphism between its global-dense ranks
-   and `0 .. arity_i - 1`; `normalize_dense_rank_eq_count`,
-   `Normalize/Ranks.lean:570`, bridges `normalize`/`rankShift`), apply
-   `step_profile_mono_spec` to the local-dense view, then transport the
-   `profileLEk` conclusion back to the global-dense modular `profileAt` via
-   `profileLEk_map_of_strictOn` (`Modular/RankProfile.lean:93`).  Both rerankings
-   are order-respecting dense rankings of the same merged ranks, so the map is
-   strictly increasing on the profile elements + cut.
+   scale-incoherent.
+   **Local-dense view DONE (`c3be24e`):** `MComponent.toComponentLocal`
+   (`Modular/Transition.lean`) — the same sets as `c`, ranks re-densified via
+   `normalize` to `0..arity-1` (with `toComponentLocal_arity`/`_sets`).
+   **Remaining design:** the naive transport via `profileLEk_map_of_strictOn`
+   needs ONE `ψ : local-dense → global-dense`, but `ψ` is *per-component*
+   (`localDense` counts tuple `i`'s ranks, which differ between the current and
+   successor slices).  **Chosen route (Option B):** redefine the modular
+   `MacroState.profileAt` (and `hmono_step`'s RHS) to use `toComponentLocal`, so
+   the modular profile is tracked in the LOCAL-dense scale and
+   `step_profile_mono_spec` applies *directly* with `c := (comps i).toComponentLocal`
+   (no transport).  Then the successor correspondence is
+   `toComponentLocal (finalComp … i) = hcomp nba ((comps i).toComponentLocal …) (w n) σloc`
+   (assemble from `mergedSlices_eq_map_relabel` + the `normalize`/relabel
+   correspondence; `normalize_dense_rank_eq_count`, `Normalize/Ranks.lean:570`,
+   bridges `normalize`/`rankShift`).  The cut becomes the local-dense image of
+   `mK`; `profileLEk` stabilization is order-based, so the scale is immaterial.
 3. Supply `hquiet`/`hdensity`/`har`/`hne` for the local-dense view from the
    terminal regime, then assemble 1–2 to discharge `hmono_step`'s `hstep_mono`
    hypothesis (`Modular/ProfileMono.lean:70`), then densification (obligation #1).
