@@ -62,6 +62,26 @@ def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
     disjoint := hdj
     nonempty := hne }
 
+/-- The `RankTuple` structure of a pre-slice (no positivity / non-emptiness).
+    Used to read a `Component`'s rank-tree data off its (merged-normalized)
+    slice, avoiding dependent-index casts in the successor correspondence. -/
+def preSliceToRankTuple (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    RankTuple Q ps.length :=
+  { arity := ps.length
+    sets := fun i => (ps.get i).s
+    rank := fun i => ⟨(ps.get i).r, h_lt i⟩
+    rank_injective := by
+      intro i j h
+      by_contra hne
+      have h_r : (ps.get i).r = (ps.get j).r := by
+        have hval := congrArg Fin.val h
+        simpa using hval
+      exact h_inj i j hne h_r
+    disjoint := hdj }
+
 /-- Convenience: `preSliceToComponent` specialized to `normalize ps`'s output,
     supplying `h_inj`/`h_lt` from `normalize_rank_injective`/`_rank_lt_length`.
     Used by `msComponentTransition` (R3). -/
