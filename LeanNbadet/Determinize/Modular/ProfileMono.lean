@@ -8,7 +8,9 @@ module
 
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Modular.RankPrune
 public import LeanNbadet.Determinize.Correctness.RankTree
+public import LeanNbadet.Determinize.Correctness.Hpsi
 
 /-!
 # Modular profile monotonicity (M5 Layer 3)
