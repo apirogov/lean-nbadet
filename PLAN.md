@@ -1139,22 +1139,26 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    `finalComp` keeps global-dense — so the base pipeline applied directly to
    `(comps i).toComponent` resets the scale and the conclusion is
    scale-incoherent.
-   **Local-dense view DONE (`c3be24e`):** `MComponent.toComponentLocal`
-   (`Modular/Transition.lean`) — the same sets as `c`, ranks re-densified via
-   `normalize` to `0..arity-1` (with `toComponentLocal_arity`/`_sets`).
-   **Remaining design:** the naive transport via `profileLEk_map_of_strictOn`
-   needs ONE `ψ : local-dense → global-dense`, but `ψ` is *per-component*
-   (`localDense` counts tuple `i`'s ranks, which differ between the current and
-   successor slices).  **Chosen route (Option B):** redefine the modular
-   `MacroState.profileAt` (and `hmono_step`'s RHS) to use `toComponentLocal`, so
-   the modular profile is tracked in the LOCAL-dense scale and
-   `step_profile_mono_spec` applies *directly* with `c := (comps i).toComponentLocal`
-   (no transport).  Then the successor correspondence is
-   `toComponentLocal (finalComp … i) = hcomp nba ((comps i).toComponentLocal …) (w n) σloc`
-   (assemble from `mergedSlices_eq_map_relabel` + the `normalize`/relabel
-   correspondence; `normalize_dense_rank_eq_count`, `Normalize/Ranks.lean:570`,
-   bridges `normalize`/`rankShift`).  The cut becomes the local-dense image of
-   `mK`; `profileLEk` stabilization is order-based, so the scale is immaterial.
+   **Option B DONE (`c3be24e`, `8b4fbf8`, `67746df`):** built the local-dense
+   views — `MComponent.toComponentLocal` (a `Component`, needs `hpos`/`hne`) and
+   `MComponent.toRankTupleLocal` (a `RankTuple`, no hypotheses; same sets, ranks
+   = `rankShift`/`normalize` dense to `0..arity-1`) — and refactored
+   `MacroState.profileAt` / `profileAt_eq_rankProfile` / `hmono_step` / `hmono`
+   to use `toRankTupleLocal`.  So the modular profile is now LOCAL-dense and
+   `step_profile_mono_spec` is scale-coherent with it.
+   **Remaining:**
+   (a) `(c.toComponentLocal …).toRankTuple = c.toRankTupleLocal` (both local-dense
+   with the same sets — RankTuple ext);
+   (b) **successor correspondence**
+   `toRankTupleLocal (finalComp … i) = hcomp nba ((comps i).toComponentLocal …) (w n) σloc`
+   (up to RankTuple): assemble from `mergedSlices_eq_map_relabel` + the
+   `normalize`/`rankShift`/relabel correspondence
+   (`normalize_dense_rank_eq_count`; the local rerank of `rankShift (allRanks)`
+   ranks = the local rerank of the pre-global ranks, since `rankShift`/`φ` are
+   order-preserving and injective on the relevant values);
+   (c) supply `hquiet`/`hdensity`/`har`/`hne` for
+   `c := (comps i).toComponentLocal …` from the terminal regime, with the cut
+   = local-dense image of `mK` (`mK_le_mPruneOf_domRank` + the settled bridges).
 3. Supply `hquiet`/`hdensity`/`har`/`hne` for the local-dense view from the
    terminal regime, then assemble 1–2 to discharge `hmono_step`'s `hstep_mono`
    hypothesis (`Modular/ProfileMono.lean:70`), then densification (obligation #1).
