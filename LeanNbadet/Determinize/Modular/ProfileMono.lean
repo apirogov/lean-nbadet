@@ -175,4 +175,24 @@ theorem hmono (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
 
 end MacroState
 
+open LeanNbadet.Determinize.Soundness
+
+attribute [local instance] Classical.propDecidable
+
+/-- **`mergeNormSlice` is invariant under a set-preserving rank relabel** (the
+    spec is transported along the slice equality). -/
+lemma mergeNormSlice_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize : ℕ}
+    (c c' : Component Q poolSize) (x : Symbol) (ρ : ℕ → ℕ)
+    (h : (prune (step nba c' x)).slice = ((prune (step nba c x)).slice).map (PreEntry.relabel ρ))
+    {K : ℕ} (σ : MergeSpec (prune (step nba c x)).slice K)
+    (hmono_pr : ∀ a ∈ K :: ((prune (step nba c x)).slice).map (·.r),
+      ∀ b ∈ K :: ((prune (step nba c x)).slice).map (·.r), a < b → ρ a < ρ b)
+    (hmono_mg : ∀ a ∈ (mergeSlice (prune (step nba c x)).slice σ).map (·.r),
+      ∀ b ∈ (mergeSlice (prune (step nba c x)).slice σ).map (·.r), a < b → ρ a < ρ b) :
+    mergeNormSlice nba c' x (h.symm ▸ σ.relabel ρ hmono_pr) = mergeNormSlice nba c x σ := by
+  unfold mergeNormSlice
+  rw [← mergeSlice_transport h.symm (σ.relabel ρ hmono_pr)]
+  rw [mergeSlice_relabel σ ρ hmono_pr]
+  exact normalize_map_relabel (mergeSlice (prune (step nba c x)).slice σ) ρ hmono_mg
+
 end LeanNbadet.Determinize
