@@ -39,8 +39,9 @@ noncomputable def profileAt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) : List ℕ :=
-  RankTuple.rankProfileOf ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple (u n)
-    ((mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n))
+  RankTuple.rankProfileOf ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal (u n)
+    (by rw [MComponent.toRankTupleLocal_Qt]
+        exact (mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n))
 
 /-- **`h_at_i` for the modular sequence:** `profileAt n` is the rank-profile at
     the (unique) position of `u n` in tuple `i`. -/
@@ -52,15 +53,16 @@ lemma profileAt_eq_rankProfile (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [
     ∃ pos : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity,
       ((mRun nba σs dec (mInit nba σ) w n).comps i).idxOf (u n) = some pos ∧
       profileAt nba σ σs dec w u i hstart hrun hprt n
-        = RankTuple.rankProfile ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple pos := by
+        = RankTuple.rankProfile ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal
+            pos := by
   let c := (mRun nba σs dec (mInit nba σ) w n).comps i
   have hmem : u n ∈ c.Qt := (mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n)
   rw [MComponent.mem_Qt] at hmem
   obtain ⟨pos, hpos⟩ := hmem
   refine ⟨pos, ?_, ?_⟩
-  · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
+  · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTupleLocal) hpos
   · unfold profileAt
-    exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) _ pos hpos
+    exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTupleLocal) (u n) _ pos hpos
 
 open LeanNbadet.Determinize.Soundness
 
@@ -78,7 +80,7 @@ theorem hmono_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
           ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) →
         profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1))
           (RankTuple.rankProfile
-            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple p)) :
+            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal p)) :
     profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1))
       (profileAt nba σ σs dec w u i hstart hrun hprt n) := by
   let c := (mRun nba σs dec (mInit nba σ) w n).comps i
@@ -89,7 +91,7 @@ theorem hmono_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   have h_pos_i : u n ∈ c.sets pos_n := by
     rw [MComponent.mem_Qt] at h_rc_i
     obtain ⟨j, hj⟩ := h_rc_i
-    have h1 := RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hj
+    have h1 := RankTuple.idxOf_eq_some_of_mem (c := c.toRankTupleLocal) hj
     have h2 : j = pos_n := Option.some.inj (h1.symm.trans hidx_n)
     rwa [h2] at hj
   have h_img_pos : u (n + 1) ∈ nba.setImage (c.sets pos_n) (w n) := by
@@ -128,15 +130,19 @@ theorem hmono_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   obtain ⟨q_p, hq_p_mem⟩ := hq_p_mem
   have hq_p_qt : q_p ∈ c.Qt := by
     rw [MComponent.mem_Qt]; exact ⟨p, hq_p_mem⟩
-  have h_at_q_p : RankTuple.rankProfileOf c.toRankTuple q_p hq_p_qt
-      = RankTuple.rankProfile c.toRankTuple p :=
-    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) q_p hq_p_qt p hq_p_mem
-  have h_at_rho : RankTuple.rankProfileOf c.toRankTuple (u n) h_rc_i
-      = RankTuple.rankProfile c.toRankTuple pos_n :=
-    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) h_rc_i pos_n h_pos_i
-  have h_pos_mono : profileLEk k (RankTuple.rankProfile c.toRankTuple p)
-      (RankTuple.rankProfile c.toRankTuple pos_n) := by
-    have h_mono := RankTuple.profile_monotone c.toRankTuple k h_rc_i hq_p_qt
+  have h_rc_i' : u n ∈ c.toRankTupleLocal.Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]; exact h_rc_i
+  have hq_p_qt' : q_p ∈ c.toRankTupleLocal.Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]; exact hq_p_qt
+  have h_at_q_p : RankTuple.rankProfileOf c.toRankTupleLocal q_p hq_p_qt'
+      = RankTuple.rankProfile c.toRankTupleLocal p :=
+    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTupleLocal) q_p hq_p_qt' p hq_p_mem
+  have h_at_rho : RankTuple.rankProfileOf c.toRankTupleLocal (u n) h_rc_i'
+      = RankTuple.rankProfile c.toRankTupleLocal pos_n :=
+    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTupleLocal) (u n) h_rc_i' pos_n h_pos_i
+  have h_pos_mono : profileLEk k (RankTuple.rankProfile c.toRankTupleLocal p)
+      (RankTuple.rankProfile c.toRankTupleLocal pos_n) := by
+    have h_mono := RankTuple.profile_monotone c.toRankTupleLocal k h_rc_i' hq_p_qt'
       pos_n h_pos_i p hq_p_mem hp_le
     rwa [h_at_rho, h_at_q_p] at h_mono
   rw [← h_at_n] at h_pos_mono
@@ -154,7 +160,7 @@ theorem hmono (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
         ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) →
         profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1))
           (RankTuple.rankProfile
-            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple p)) :
+            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal p)) :
     ∀ m, profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (N + m))
       (profileAt nba σ σs dec w u i hstart hrun hprt N) := by
   intro m

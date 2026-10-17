@@ -283,6 +283,9 @@ noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q c.a
     ((c.toRankTupleLocal).rank i).val
       = rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val) := rfl
 
+@[simp] lemma toRankTupleLocal_Qt (c : MComponent Q poolSize) :
+    c.toRankTupleLocal.Qt = c.Qt := rfl
+
 end MComponent
 
 /-- **`rankShift` fixes `r` under rank density:** if every value `< r` occurs in
