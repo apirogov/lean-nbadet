@@ -1228,19 +1228,16 @@ base chain is generalized over `dec`), the `maxHeartbeats` bumps can be removed.
   chaining `hcomp_map_relabel_profile` (local↔global) with
   `hcomp_toComponent_profile` (global↔modular).  It takes `hρ` (monotonicity of
   `localDenseRelabel` on `k ::` the global pruned ranks, to be supplied from the
-  terminal regime) and an extra `hqMid : q ∈ (hcomp (toComponent) …).Qt`
-  (bridging the two `Qt`s; a `Qt`-equality lemma is the next small brick).
+  terminal regime); the `hqMid` bridge is derived internally from
+  `hcomp_Qt_eq_of_mergeNormSlice_eq` (the `Qt`-equality brick, also added).
 
 ### NEXT
 
-1. Prove `Qt`-equality `(hcomp c' x σ').Qt = (hcomp c x σ).Qt` from
-   `mergeNormSlice` equality, so `hcomp_toComponentLocal_profile` can drop
-   `hqMid`.
-2. Discharge `MacroState.hmono_step`'s `hstep_mono` using
+1. Discharge `MacroState.hmono_step`'s `hstep_mono` using
    `step_profile_mono_spec` with `c := toComponentLocal`, `σ := settledSpecLocal`,
    threshold `ρ k`; supply `hρ`, `hquiet`, `hdensity`, `har`, `hne` from the
    terminal regime.
-3. Densification (obligation #1).
+2. Densification (obligation #1).
 
 
 

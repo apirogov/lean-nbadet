@@ -495,6 +495,36 @@ lemma prune_slice_relabel_step (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroS
   exact prune_slice_relabel (LeanNbadet.Determinize.step nba c x) (localDenseRelabel c)
     (fun a ha b hb hab => step_rank_localRelabel_lt nba c x ha hb hab)
 
+/-- **`hcomp`'s tracked set is invariant under a merge-normalized-slice equality**
+    (the sets only change by the rank relabel, which preserves `.s`). -/
+lemma hcomp_Qt_eq_of_mergeNormSlice_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    [Fintype Q] (c c' : Component Q poolSize) (x : Symbol) {t t' : ℕ}
+    (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
+    (σ' : MergeSpec (prune (LeanNbadet.Determinize.step nba c' x)).slice t')
+    (hMN : mergeNormSlice nba c' x σ' = mergeNormSlice nba c x σ) :
+    (hcomp nba c' x σ').Qt = (hcomp nba c x σ).Qt := by
+  have har : (hcomp nba c' x σ').arity = (hcomp nba c x σ).arity := by
+    rw [hcomp_arity_eq, hcomp_arity_eq]
+    exact congrArg List.length hMN
+  have hsets : ∀ i : Fin (hcomp nba c' x σ').arity,
+      (hcomp nba c' x σ').sets i = (hcomp nba c x σ).sets (Fin.cast har i) := by
+    intro i
+    rw [hcomp_sets_eq, hcomp_sets_eq]
+    change ((mergeNormSlice nba c' x σ')[i.val]'i.isLt).s
+      = ((mergeNormSlice nba c x σ)[(Fin.cast har i).val]'(Fin.cast har i).isLt).s
+    exact congrArg PreEntry.s (getElem_congr_coll hMN)
+  ext q
+  simp only [RankTuple.Qt, Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    exact ⟨Fin.cast har i, (hsets i) ▸ hi⟩
+  · rintro ⟨i, hi⟩
+    refine ⟨Fin.cast har.symm i, ?_⟩
+    have hidx : (Fin.cast har (Fin.cast har.symm i) : Fin (hcomp nba c x σ).arity) = i := by
+      simp only [Fin.cast_cast, Fin.cast_eq_self]
+    rw [hsets (Fin.cast har.symm i), hidx]
+    exact hi
+
 set_option maxHeartbeats 1000000 in
 -- Pulling `settledSpec` back along `localDenseRelabel` crosses the
 -- `dec`/ambient-`Decidable` boundary; the defeq check needs a higher limit.
@@ -572,8 +602,6 @@ lemma hcomp_toComponentLocal_profile (nba : NA.Buchi Q Symbol) [Fintype Q]
     (q : Q)
     (hq1 : q ∈ (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocal nba s x dec σs i hpos hne hsub hSnew hbig hlen k hκ hmono hρ)).Qt)
-    (hqMid : q ∈ (hcomp nba ((s.comps i).toComponent hpos hne) x
-        (settledSpec nba s x dec σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).Qt)
     (hq2 : q ∈ ((finalComp nba s x dec σs i).toRankTupleLocal).Qt) :
     (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocal nba s x dec σs i hpos hne hsub hSnew hbig hlen k hκ hmono hρ)
@@ -601,6 +629,11 @@ lemma hcomp_toComponentLocal_profile (nba : NA.Buchi Q Symbol) [Fintype Q]
     intro a ha b hb hab
     exact hρ a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ a ha)) b
       (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ b hb)) hab
+  have hMN : mergeNormSlice nba c' x σ' = mergeNormSlice nba c x σ := by
+    rw [hσ']
+    exact mergeNormSlice_map_relabel nba c c' x ρ h σ hρ hρmg
+  have hqMid : q ∈ (hcomp nba c x σ).Qt :=
+    (hcomp_Qt_eq_of_mergeNormSlice_eq nba c c' x σ σ' hMN) ▸ hq1
   exact (hcomp_map_relabel_profile nba c c' x ρ h σ hρ hρmg σ' hσ' q hq1 hqMid).trans
     (hcomp_toComponent_profile nba s x dec0 σs i hpos hne hsub hSnew hbig hlen k hκ hmono
       q hqMid hq2)
