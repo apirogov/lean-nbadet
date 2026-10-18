@@ -256,7 +256,7 @@ noncomputable def settledSpec (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroSt
       (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
         < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) :
     MergeSpec ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x) (dec := dec)).slice) k :=
+        x)).slice) k :=
   ((mPruneOf_slice_settled nba s x dec i hpos hne hsub hSnew hbig) ▸
     σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hlen
     ).unrelabel hmono hκ
