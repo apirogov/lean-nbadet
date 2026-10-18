@@ -671,7 +671,7 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     form of `step_profile_monoσ` — for an arbitrary component `c`, letter `x`,
     merge spec `σ`, threshold `k ≤ domRank`, and next state `q` in `p`'s reduced
     successor, the merged component's profile at `q` is `≤_k` the profile at
-    `p`.  `hquiet`/`hdensity`/`har`/`hne` are the base-sequence facts that the
+    `p`.  `hquiet`/`hdensity`/`hne` are the base-sequence facts that the
     identity pipeline discharges from `macroStateSeqσ`; the modular terminal
     regime supplies them from the settled-tuple bridges. -/
 lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
@@ -684,7 +684,6 @@ lemma step_profile_mono_spec {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
     (hquiet : ∀ v : ℕ, v < k → v ∈ (prune (step nba c x)).slice.map (·.r))
     (hdensity : ∀ (j : Fin c.arity), (c.rank j : ℕ) < k →
       ∀ v : ℕ, v < (c.rank j : ℕ) → v ∈ (prune (step nba c x)).slice.map (·.r))
-    (har : c.arity = poolSize)
     (_hne : 0 < (prune (step nba c x)).slice.length) :
     profileLEk k (rankProfileOf (hcomp nba c x σ) q hq_qt) (rankProfile c p) := by
   have hdom_i : k ≤ (prune (step nba c x)).domRank := hdom
