@@ -1190,6 +1190,29 @@ ranks, whereas `hcomp nba ((comps i).toComponent …) (w n) globalSpec` uses
    m=1 (no relocation / global-local split); the general case needs the
    per-tuple terminal-regime correspondence above.
 
+### (b) DONE (2026-10-18): clean part `hcomp_toComponent_profile`
+
+`hcomp_toComponent_profile` (`Modular/ProfileMono.lean`) now proves
+`(hcomp nba ((comps i).toComponent …) (w n) (settledSpec …)).rankProfileOf q _
+= ((finalComp … i).toRankTupleLocal).rankProfileOf q _`
+via `RankTuple.rankProfileOf_cast_eq` with arity `(mergeNormSlice …).length =
+(mergedSlices i).length`, sets from `normalize_get_s`/`getElem_congr_coll hmr`
+(`hmr := mergedSlices_eq_map_relabel`), and rank values
+`rankShift_map_eq_normalize` on the LHS and `finalComp_toPreSlice_ranks` +
+`finalComp_rank_val` + `rankShift_map_of_monoOn` (with `ψ := rankShift allRanks ∘ φ`)
+on the RHS.  Together with `hcomp_map_relabel_profile` this is the successor
+correspondence.
+
+**Decidable-instance wrinkle (resolved):** `hcomp`/`step_profile_mono_spec` bake
+in the ambient `Classical.propDecidable`, while the modular pipeline threads an
+explicit `dec`.  Since `Subsingleton (Decidable p)`, `settledSpec`'s return type
+is annotated over the ambient instance and both `settledSpec` and the clean part
+`subst` the explicit `dec` to `dec0 := fun s => Classical.propDecidable s.Nonempty`
+(defeq).  The two declarations need `set_option maxHeartbeats 1000000` (documented
+inline) because the defeq check crosses this boundary and the two rank scales.
+FOLLOW-UP: once the modular pipeline is re-based on the ambient instance (or the
+base chain is generalized over `dec`), the `maxHeartbeats` bumps can be removed.
+
 
 
 

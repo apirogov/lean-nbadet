@@ -236,6 +236,10 @@ lemma hcomp_map_relabel_profile (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize 
   exact RankTuple.rankProfile_cast_eq (hcomp nba c' x σ').toRankTuple
     (hcomp nba c x σ).toRankTuple har hrank i
 
+set_option maxHeartbeats 1000000 in
+-- `settledSpec` unifies `MergeSpec` types across the explicit `dec` and the
+-- ambient `Classical.propDecidable`; the dependent defeq check needs a higher
+-- heartbeat limit.
 /-- The settled-tuple merge spec (global spec pulled back to the local slice). -/
 noncomputable def settledSpec (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -256,9 +260,146 @@ noncomputable def settledSpec (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroSt
       (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
         < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) :
     MergeSpec ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x)).slice) k :=
-  ((mPruneOf_slice_settled nba s x dec i hpos hne hsub hSnew hbig) ▸
-    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hlen
+        x) (dec := (fun s : Set Q => Classical.propDecidable s.Nonempty))).slice) k := by
+  -- `hcomp`'s `prune` uses the ambient `Classical.propDecidable`; since `Decidable`
+  -- is a subsingleton we may replace the explicit `dec` by it definitionally.
+  let dec0 : ∀ t : Set Q, Decidable t.Nonempty := fun s => Classical.propDecidable s.Nonempty
+  have hdec : dec = dec0 := funext fun s => Subsingleton.elim _ _
+  subst dec
+  exact ((mPruneOf_slice_settled nba s x dec0 i hpos hne hsub hSnew hbig) ▸
+    σs.choose (mPruneOf nba s x dec0 i).slice (mK nba s x dec0) (mGreen nba s x dec0) hlen
     ).unrelabel hmono hκ
+
+set_option maxHeartbeats 1000000 in
+-- The successor-correspondence defeq check crosses the `dec`/ambient-`Decidable`
+-- boundary and the two rank scales; it needs a higher heartbeat limit.
+/-- **Clean part of the successor correspondence** (terminal regime): the base
+    pipeline's `hcomp` of the local-dense `toComponent` under the pulled-back
+    `settledSpec` has the same rank-profile as the modular `finalComp`'s
+    local-dense `RankTuple`.  Combined with `hcomp_map_relabel_profile` this is
+    `hcomp (toComponentLocal) = toRankTupleLocal (finalComp … i)`. -/
+lemma hcomp_toComponent_profile (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x dec i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x dec)
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (q : Q)
+    (hq1 : q ∈ (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x dec σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).Qt)
+    (hq2 : q ∈ ((finalComp nba s x dec σs i).toRankTupleLocal).Qt) :
+    (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x dec σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).rankProfileOf
+        q hq1
+      = ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfileOf q hq2 := by
+  -- Specialize to the ambient `Decidable` instance (defeq to it by the subsingleton
+  -- of `Decidable _`), so the base `hcomp` pipeline and the modular `finalComp`
+  -- live over the same `prune`.
+  let dec0 : ∀ t : Set Q, Decidable t.Nonempty := fun s => Classical.propDecidable s.Nonempty
+  have hdec : dec = dec0 := funext fun s => Subsingleton.elim _ _
+  subst dec
+  let c : Component Q s.poolSize := (s.comps i).toComponent hpos hne
+  let sl : PreSlice Q := (prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice
+  let σl : MergeSpec sl k :=
+    settledSpec nba s x dec0 σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  let φ : ℕ → ℕ := fun r => if s.poolSize ≤ r then r + s.offset i else r
+  let lm : PreSlice Q := mergeSlice sl σl
+  have hmr : mergedSlices nba s x dec0 σs i = lm.map (PreEntry.relabel φ) :=
+    mergedSlices_eq_map_relabel nba s x dec0 σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  have hrk : (mergedSlices nba s x dec0 σs i).map (·.r) = (lm.map (·.r)).map φ := by
+    rw [hmr, List.map_map, List.map_map]
+    apply List.map_congr_left
+    intro e _
+    rfl
+  have hall : ∀ r ∈ (mergedSlices nba s x dec0 σs i).map (·.r),
+      r ∈ allRanks nba s x dec0 σs := by
+    intro r hr
+    rw [allRanks]
+    exact List.mem_flatten.mpr ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hr⟩
+  have hφmem : ∀ a ∈ lm.map (·.r), φ a ∈ allRanks nba s x dec0 σs := by
+    intro a ha
+    exact hall (φ a) (hrk.symm ▸ List.mem_map.mpr ⟨a, ha, rfl⟩)
+  have hφmono : ∀ a ∈ lm.map (·.r), ∀ b ∈ lm.map (·.r), a < b → φ a < φ b := by
+    intro a ha b hb hab
+    exact hmono a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σl a ha)) b
+      (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σl b hb)) hab
+  have hnodup_sl : (sl.map (·.r)).Nodup :=
+    prune_ranks_nodup (LeanNbadet.Determinize.step nba c x) (step_ranks_nodup_gen nba c x)
+  have hnodup : (lm.map (·.r)).Nodup :=
+    mergeSlice_ranks_nodup σl (ranks_injective_of_map_nodup hnodup_sl)
+  have har_len : (hcomp nba c x σl).arity = lm.length := by
+    rw [hcomp_arity_eq, mergeNormSlice, normalize_length]
+  have har : (hcomp nba c x σl).arity
+      = (mergedSlices nba s x dec0 σs i).length := by
+    rw [har_len, hmr, List.length_map]
+  have hsets : ∀ i' : Fin (hcomp nba c x σl).arity,
+      (hcomp nba c x σl).sets i'
+        = ((finalComp nba s x dec0 σs i).toRankTupleLocal).sets (Fin.cast har i') := by
+    intro i'
+    have hi' : (i' : ℕ) < lm.length := by rw [← har_len]; exact i'.isLt
+    have hiN : (i' : ℕ) < (normalize lm).length := by rw [normalize_length]; exact hi'
+    change ((normalize lm)[(i' : ℕ)]'hiN).s
+      = ((mergedSlices nba s x dec0 σs i)[(i' : ℕ)]'(Fin.cast har i').isLt).s
+    rw [getElem_congr_coll hmr, List.getElem_map, PreEntry.relabel_s,
+      normalize_get_s lm (i' : ℕ) hi']
+  have hrank : ∀ i' : Fin (hcomp nba c x σl).arity,
+      ((hcomp nba c x σl).rank i').val
+        = (((finalComp nba s x dec0 σs i).toRankTupleLocal).rank (Fin.cast har i')).val := by
+    intro i'
+    have hi' : (i' : ℕ) < lm.length := by rw [← har_len]; exact i'.isLt
+    have hiN : (i' : ℕ) < (normalize lm).length := by rw [normalize_length]; exact hi'
+    have hL : ((hcomp nba c x σl).rank i').val
+        = rankShift (lm.map (·.r)) ((lm[(i' : ℕ)]'hi').r) := by
+      change ((normalize lm)[(i' : ℕ)]'hiN).r = _
+      exact (rankShift_map_eq_normalize lm hnodup (i' : ℕ) hi').symm
+    have hlist : ((lm.map (PreEntry.relabel φ)).map
+          (fun e => rankShift (allRanks nba s x dec0 σs) e.r))
+        = (lm.map (·.r)).map (fun r => rankShift (allRanks nba s x dec0 σs) (φ r)) := by
+      rw [List.map_map, List.map_map]
+      apply List.map_congr_left
+      intro e _
+      rfl
+    have hget : ((mergedSlices nba s x dec0 σs i).get (Fin.cast har i')).r
+        = φ ((lm[(i' : ℕ)]'hi').r) := by
+      change ((mergedSlices nba s x dec0 σs i)[(i' : ℕ)]'(Fin.cast har i').isLt).r
+        = φ ((lm[(i' : ℕ)]'hi').r)
+      rw [getElem_congr_coll hmr, List.getElem_map, PreEntry.relabel_r]
+    have hR : (((finalComp nba s x dec0 σs i).toRankTupleLocal).rank (Fin.cast har i')).val
+        = rankShift ((lm.map (·.r)).map (fun r => rankShift (allRanks nba s x dec0 σs) (φ r)))
+            ((fun r => rankShift (allRanks nba s x dec0 σs) (φ r))
+              ((lm[(i' : ℕ)]'hi').r)) := by
+      change rankShift ((finalComp nba s x dec0 σs i).toPreSlice.map (·.r))
+          (rankShift (allRanks nba s x dec0 σs)
+            ((mergedSlices nba s x dec0 σs i).get (Fin.cast har i')).r)
+        = rankShift ((lm.map (·.r)).map (fun r => rankShift (allRanks nba s x dec0 σs) (φ r)))
+            ((fun r => rankShift (allRanks nba s x dec0 σs) (φ r))
+              ((lm[(i' : ℕ)]'hi').r))
+      rw [finalComp_toPreSlice_ranks, hget, hmr, hlist]
+    rw [hL, hR]
+    exact (rankShift_map_of_monoOn (l := lm.map (·.r))
+      (φ := fun r => rankShift (allRanks nba s x dec0 σs) (φ r)) (r := (lm[(i' : ℕ)]'hi').r)
+      (List.mem_map.mpr ⟨_, List.getElem_mem hi', rfl⟩)
+      (fun a ha b hb hab =>
+        rankShift_lt_of_lt_of_mem (hφmem a ha) (hφmono a ha b hb hab))
+      (fun a ha b hb hlt => by
+        by_contra hnab
+        rcases lt_or_eq_of_le (Nat.le_of_not_lt hnab) with hba | heq
+        · exact absurd (rankShift_lt_of_lt_of_mem (hφmem b hb) (hφmono b hb a ha hba))
+            (not_lt.mpr (le_of_lt hlt))
+        · subst heq; exact absurd hlt (lt_irrefl _))).symm
+  exact RankTuple.rankProfileOf_cast_eq (hcomp nba c x σl).toRankTuple
+    ((finalComp nba s x dec0 σs i).toRankTupleLocal) har hsets hrank q hq1 hq2
 
 end LeanNbadet.Determinize
