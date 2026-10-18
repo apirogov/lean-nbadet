@@ -402,4 +402,97 @@ lemma hcomp_toComponent_profile (nba : NA.Buchi Q Symbol) [Fintype Q] (s : Macro
   exact RankTuple.rankProfileOf_cast_eq (hcomp nba c x σl).toRankTuple
     ((finalComp nba s x dec0 σs i).toRankTupleLocal) har hsets hrank q hq1 hq2
 
+/-- The **local-densification relabel** of a component: global-dense ranks are
+    re-densified (`rankShift`), while ranks `≥ poolSize` (the fresh `step` ranks)
+    are fixed. -/
+noncomputable def localDenseRelabel {poolSize : ℕ} {Q : Type*} (c : Component Q poolSize) :
+    ℕ → ℕ :=
+  fun r => if r < poolSize then rankShift (List.ofFn fun j : Fin c.arity => (c.rank j : ℕ)) r
+    else r
+
+/-- The local-densification relabel fixes the fresh `step` ranks and is strictly
+    increasing on the ranks produced by the base `step`. -/
+lemma step_rank_localRelabel_lt (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) {a b : ℕ}
+    (ha : a ∈ (LeanNbadet.Determinize.step nba c x).map (·.r))
+    (hb : b ∈ (LeanNbadet.Determinize.step nba c x).map (·.r)) (hab : a < b) :
+    localDenseRelabel c a < localDenseRelabel c b := by
+  classical
+  unfold localDenseRelabel
+  have key : ∀ {r : ℕ}, r ∈ (LeanNbadet.Determinize.step nba c x).map (·.r) →
+      (∃ p : Fin c.arity, r = poolSize + (p : ℕ))
+        ∨ (∃ p : Fin c.arity, r = (c.rank p : ℕ)) := by
+    intro r hr
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hr
+    rcases step_entry_shape nba c x e he with ⟨p, rfl⟩ | ⟨p, rfl⟩
+    · exact Or.inl ⟨p, rfl⟩
+    · exact Or.inr ⟨p, rfl⟩
+  have harity : c.arity ≤ poolSize := by
+    simpa using Fintype.card_le_of_injective c.rank c.rank_injective
+  have hmem : ∀ p : Fin c.arity,
+      (c.rank p : ℕ) ∈ List.ofFn fun j : Fin c.arity => (c.rank j : ℕ) :=
+    fun p => List.mem_ofFn.mpr ⟨p, rfl⟩
+  obtain ⟨p, hap⟩ | ⟨p, hap⟩ := key ha <;> obtain ⟨q, hbq⟩ | ⟨q, hbq⟩ := key hb
+  · rw [hap, hbq] at hab ⊢
+    rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+    omega
+  · rw [hap, hbq] at hab
+    have := (c.rank q).isLt
+    omega
+  · rw [hap, hbq]
+    rw [ite_eq_left (by have := (c.rank p).isLt; omega), ite_eq_right (by omega)]
+    have h1 : rankShift (List.ofFn fun j : Fin c.arity => (c.rank j : ℕ)) ((c.rank p : ℕ))
+        < c.arity := by
+      simpa only [List.length_ofFn] using rankShift_lt_length (hmem p)
+    omega
+  · rw [hap, hbq] at hab ⊢
+    rw [ite_eq_left (by have := (c.rank p).isLt; omega),
+      ite_eq_left (by have := (c.rank q).isLt; omega)]
+    exact rankShift_lt_of_lt_of_mem (hmem p) hab
+
+set_option maxHeartbeats 1000000 in
+-- `step_map_relabel` and `prune_slice_relabel` meet at the local/global rank
+-- scales; the dependent defeq check needs a higher heartbeat limit.
+/-- **Step/prune slice relabel** between the global-dense `toComponent` and the
+    local-dense `toComponentLocal`: the pruned base-step slice of the local view is
+    the global one with ranks re-densified by `localDenseRelabel`. -/
+lemma prune_slice_relabel_step (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
+    (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponentLocal hpos hne) x)).slice
+      = ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)).slice).map
+          (PreEntry.relabel (localDenseRelabel ((s.comps i).toComponent hpos hne))) := by
+  let m := s.comps i
+  let c : Component Q s.poolSize := m.toComponent hpos hne
+  let c' : Component Q s.poolSize := m.toComponentLocal hpos hne
+  have hlist : m.toPreSlice.map (·.r) = List.ofFn fun j : Fin c.arity => (c.rank j : ℕ) := by
+    rw [MComponent.toPreSlice, List.map_ofFn]
+    rfl
+  have har : c.arity = c'.arity := rfl
+  have hsets : ∀ j : Fin c.arity, c'.sets (Fin.cast har j) = c.sets j := by
+    intro j
+    change m.sets (Fin.cast har j) = m.sets j
+    congr 1
+  have hrank : ∀ j : Fin c.arity, (c'.rank (Fin.cast har j)).val
+      = localDenseRelabel c (c.rank j).val := by
+    intro j
+    have hval : (c'.rank (Fin.cast har j)).val
+        = rankShift (m.toPreSlice.map (·.r)) ((m.rank j).val) := rfl
+    rw [hval]
+    unfold localDenseRelabel
+    rw [ite_eq_left (by exact (m.rank j).isLt), ← hlist]
+    rfl
+  have hfresh : ∀ n, localDenseRelabel c (s.poolSize + n) = s.poolSize + n := by
+    intro n
+    unfold localDenseRelabel
+    rw [ite_eq_right (by omega)]
+  have hstep : LeanNbadet.Determinize.step nba c' x
+      = (LeanNbadet.Determinize.step nba c x).map
+          (PreEntry.relabel (localDenseRelabel c)) :=
+    step_map_relabel nba c c' x (localDenseRelabel c) har hsets hrank hfresh
+  rw [show m.toComponentLocal hpos hne = c' from rfl,
+    show m.toComponent hpos hne = c from rfl, hstep]
+  exact prune_slice_relabel (LeanNbadet.Determinize.step nba c x) (localDenseRelabel c)
+    (fun a ha b hb hab => step_rank_localRelabel_lt nba c x ha hb hab)
+
 end LeanNbadet.Determinize
