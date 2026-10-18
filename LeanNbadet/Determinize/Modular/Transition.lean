@@ -750,6 +750,19 @@ lemma finalComp_sets_nonempty (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     ((finalComp nba s x dec σs i).rank j).val
       = rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i).get j).r := rfl
 
+/-- `finalComp`'s rank list is `rankShift` applied to the merged slice's ranks. -/
+lemma finalComp_toPreSlice_ranks (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (finalComp nba s x dec σs i).toPreSlice.map (·.r)
+      = (mergedSlices nba s x dec σs i).map (fun e => rankShift (allRanks nba s x dec σs) e.r) := by
+  apply List.ext_getElem
+  · rw [List.length_map, List.length_map, MComponent.toPreSlice_length]; rfl
+  · intro n h1 h2
+    rw [List.getElem_map, List.getElem_map]
+    simp only [MComponent.toPreSlice, List.getElem_ofFn, finalComp_rank_val]
+    rfl
+
 omit [Fintype Q] in
 /-- The union of a component's pre-slice sets is its tracked set `Qt`. -/
 lemma toPreSlice_Qt {poolSize : ℕ} (c : MComponent Q poolSize) :
