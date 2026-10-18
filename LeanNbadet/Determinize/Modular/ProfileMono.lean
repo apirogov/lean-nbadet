@@ -195,4 +195,45 @@ lemma mergeNormSlice_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize
   rw [mergeSlice_relabel σ ρ hmono_pr]
   exact normalize_map_relabel (mergeSlice (prune (step nba c x)).slice σ) ρ hmono_mg
 
+/-- **`hcomp`'s profile is invariant under a set-preserving rank relabel** (the
+    `c'`-side spec is passed explicitly with its transport equation). -/
+lemma hcomp_map_relabel_profile (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize : ℕ}
+    (c c' : Component Q poolSize) (x : Symbol) (ρ : ℕ → ℕ)
+    (h : (prune (step nba c' x)).slice = ((prune (step nba c x)).slice).map (PreEntry.relabel ρ))
+    {K : ℕ} (σ : MergeSpec (prune (step nba c x)).slice K)
+    (hmono_pr : ∀ a ∈ K :: ((prune (step nba c x)).slice).map (·.r),
+      ∀ b ∈ K :: ((prune (step nba c x)).slice).map (·.r), a < b → ρ a < ρ b)
+    (hmono_mg : ∀ a ∈ (mergeSlice (prune (step nba c x)).slice σ).map (·.r),
+      ∀ b ∈ (mergeSlice (prune (step nba c x)).slice σ).map (·.r), a < b → ρ a < ρ b)
+    (σ' : MergeSpec (prune (step nba c' x)).slice (ρ K))
+    (hσ' : σ' = h.symm ▸ σ.relabel ρ hmono_pr)
+    (q : Q) (hq1 : q ∈ (hcomp nba c' x σ').Qt) (hq2 : q ∈ (hcomp nba c x σ).Qt) :
+    (hcomp nba c' x σ').rankProfileOf q hq1
+      = (hcomp nba c x σ).rankProfileOf q hq2 := by
+  have hMN : mergeNormSlice nba c' x σ' = mergeNormSlice nba c x σ := by
+    rw [hσ']; exact mergeNormSlice_map_relabel nba c c' x ρ h σ hmono_pr hmono_mg
+  have har : (hcomp nba c' x σ').arity = (hcomp nba c x σ).arity := by
+    rw [hcomp_arity_eq, hcomp_arity_eq]; exact congrArg List.length hMN
+  have hsets : ∀ i : Fin (hcomp nba c' x σ').arity,
+      (hcomp nba c' x σ').sets i = (hcomp nba c x σ).sets (Fin.cast har i) := by
+    intro i
+    rw [hcomp_sets_eq, hcomp_sets_eq]
+    change ((mergeNormSlice nba c' x σ')[i.val]'i.isLt).s
+      = ((mergeNormSlice nba c x σ)[(Fin.cast har i).val]'(Fin.cast har i).isLt).s
+    exact congrArg PreEntry.s (getElem_congr_coll hMN)
+  have hrank : ∀ i : Fin (hcomp nba c' x σ').arity,
+      ((hcomp nba c' x σ').rank i).val = ((hcomp nba c x σ).rank (Fin.cast har i)).val := by
+    intro i
+    rw [hcomp_rank_eq_r, hcomp_rank_eq_r]
+    change ((mergeNormSlice nba c' x σ')[i.val]'i.isLt).r
+      = ((mergeNormSlice nba c x σ)[(Fin.cast har i).val]'(Fin.cast har i).isLt).r
+    exact congrArg PreEntry.r (getElem_congr_coll hMN)
+  obtain ⟨i, hi⟩ := (RankTuple.mem_Qt (c := (hcomp nba c' x σ').toRankTuple)).mp hq1
+  have hi2 : q ∈ (hcomp nba c x σ).sets (Fin.cast har i) := (hsets i) ▸ hi
+  rw [RankTuple.rankProfileOf_eq_of_mem (c := (hcomp nba c' x σ').toRankTuple) q hq1 i hi,
+      RankTuple.rankProfileOf_eq_of_mem (c := (hcomp nba c x σ).toRankTuple) q hq2
+        (Fin.cast har i) hi2]
+  exact RankTuple.rankProfile_cast_eq (hcomp nba c' x σ').toRankTuple
+    (hcomp nba c x σ).toRankTuple har hrank i
+
 end LeanNbadet.Determinize
