@@ -175,7 +175,7 @@ theorem hmono (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
 
 end MacroState
 
-open LeanNbadet.Determinize.Soundness
+open LeanNbadet.Determinize.Soundness MacroState
 
 attribute [local instance] Classical.propDecidable
 
@@ -235,5 +235,30 @@ lemma hcomp_map_relabel_profile (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize 
         (Fin.cast har i) hi2]
   exact RankTuple.rankProfile_cast_eq (hcomp nba c' x σ').toRankTuple
     (hcomp nba c x σ).toRankTuple har hrank i
+
+/-- The settled-tuple merge spec (global spec pulled back to the local slice). -/
+noncomputable def settledSpec (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x dec i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x dec)
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) :
+    MergeSpec ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
+        x) (dec := dec)).slice) k :=
+  ((mPruneOf_slice_settled nba s x dec i hpos hne hsub hSnew hbig) ▸
+    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hlen
+    ).unrelabel hmono hκ
 
 end LeanNbadet.Determinize
