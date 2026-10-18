@@ -1213,6 +1213,35 @@ inline) because the defeq check crosses this boundary and the two rank scales.
 FOLLOW-UP: once the modular pipeline is re-based on the ambient instance (or the
 base chain is generalized over `dec`), the `maxHeartbeats` bumps can be removed.
 
+### (b) DONE (2026-10-18): full successor correspondence
+
+`Modular/ProfileMono.lean` now also has:
+* `localDenseRelabel` + `step_rank_localRelabel_lt` (strict monotonicity of the
+  global→local rank re-densification on `step` ranks; fresh `poolSize+n` fixed);
+* `prune_slice_relabel_step` — `(prune (step toComponentLocal x)).slice` is the
+  `toComponent` one relabelled by `localDenseRelabel`
+  (`step_map_relabel` + `prune_slice_relabel`);
+* `settledSpecLocal` — `settledSpec` pulled back along `localDenseRelabel`;
+* `hcomp_toComponentLocal_profile` — the full correspondence
+  `(hcomp (toComponentLocal) x (settledSpecLocal …)).rankProfileOf q _ =
+   ((finalComp … i).toRankTupleLocal).rankProfileOf q _`,
+  chaining `hcomp_map_relabel_profile` (local↔global) with
+  `hcomp_toComponent_profile` (global↔modular).  It takes `hρ` (monotonicity of
+  `localDenseRelabel` on `k ::` the global pruned ranks, to be supplied from the
+  terminal regime) and an extra `hqMid : q ∈ (hcomp (toComponent) …).Qt`
+  (bridging the two `Qt`s; a `Qt`-equality lemma is the next small brick).
+
+### NEXT
+
+1. Prove `Qt`-equality `(hcomp c' x σ').Qt = (hcomp c x σ).Qt` from
+   `mergeNormSlice` equality, so `hcomp_toComponentLocal_profile` can drop
+   `hqMid`.
+2. Discharge `MacroState.hmono_step`'s `hstep_mono` using
+   `step_profile_mono_spec` with `c := toComponentLocal`, `σ := settledSpecLocal`,
+   threshold `ρ k`; supply `hρ`, `hquiet`, `hdensity`, `har`, `hne` from the
+   terminal regime.
+3. Densification (obligation #1).
+
 
 
 
