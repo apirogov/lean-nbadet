@@ -196,4 +196,73 @@ lemma rankShift_append_of_lt {l : List ℕ} {r v : ℕ} (hvr : v < r) :
     simp [show ¬ r < v by omega]
   rw [hnil, List.length_nil, Nat.add_zero]
 
+/-- Extensionality for `PreEntry` (no global `@[ext]`). -/
+private lemma preEntry_ext {a b : PreEntry Q} (hs : a.s = b.s) (hr : a.r = b.r) : a = b := by
+  cases a; cases b; simp_all
+
+/-- `normalize` appends a fresh above-all entry at the end, keeping all earlier
+    positions' dense ranks. -/
+lemma normalize_append_of_lt (ps : PreSlice Q) (e : PreEntry Q)
+    (hnodup : (ps.map (·.r)).Nodup)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    normalize (ps ++ [e]) = normalize ps ++ [⟨e.s, ps.length⟩] := by
+  have hps_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r := ranks_injective_of_map_nodup hnodup
+  have hext_nodup : ((ps ++ [e]).map (·.r)).Nodup := by
+    rw [List.map_append, List.map_cons, List.map_nil, List.nodup_append]
+    refine ⟨hnodup, by simp, ?_⟩
+    intro a ha b hb
+    simp only [List.mem_singleton] at hb
+    subst hb
+    obtain ⟨e', he', rfl⟩ := List.mem_map.mp ha
+    have := hbig e' he'
+    omega
+  have hext_inj : ∀ (a b : ℕ) (ha : a < (ps ++ [e]).length) (hb : b < (ps ++ [e]).length),
+      a ≠ b → ((ps ++ [e])[a]'ha).r ≠ ((ps ++ [e])[b]'hb).r :=
+    ranks_injective_of_map_nodup hext_nodup
+  have hget : (ps ++ [e])[ps.length]'(by simp [List.length_append]) = e := by
+    rw [List.getElem_append_right (le_refl ps.length)]
+    simp
+  apply List.ext_getElem
+  · rw [List.length_append, normalize_length, normalize_length]; simp
+  · intro i h1 h2
+    by_cases hi : i < ps.length
+    · have hright : (normalize ps ++ [⟨e.s, ps.length⟩])[i]'
+          (by simp [List.length_append, normalize_length]; omega) =
+            (normalize ps)[i]'(by rw [normalize_length]; exact hi) :=
+        List.getElem_append_left (by rw [normalize_length]; exact hi)
+      have hleft : (ps ++ [e])[i]'(by simp [List.length_append]; omega) = ps[i]'hi :=
+        List.getElem_append_left hi
+      rw [hright]
+      refine preEntry_ext ?_ ?_
+      · rw [normalize_get_s (ps ++ [e]) i (by simp [List.length_append]; omega),
+          normalize_get_s ps i hi]
+        exact congrArg PreEntry.s hleft
+      · rw [normalize_dense_rank_eq_count (ps ++ [e]) hext_inj i
+            (by simp [List.length_append]; omega),
+          normalize_dense_rank_eq_count ps hps_inj i hi]
+        rw [hleft, List.filter_append]
+        have hnot : List.filter (fun x => x.r < (ps[i]'hi).r) [e] = [] := by
+          simp [show ¬ e.r < (ps[i]'hi).r by
+            have := hbig _ (List.getElem_mem hi); omega]
+        rw [hnot, List.append_nil]
+    · have hip : i = ps.length := by
+        simp only [normalize_length, List.length_append, List.length_cons,
+          List.length_nil] at h1
+        omega
+      subst hip
+      have hR : (normalize ps ++ [⟨e.s, ps.length⟩])[ps.length]'
+          (by simp [List.length_append, normalize_length]) = ⟨e.s, ps.length⟩ := by
+        rw [List.getElem_append_right (by rw [normalize_length])]
+        simp
+      rw [hR]
+      refine preEntry_ext ?_ ?_
+      · rw [normalize_get_s (ps ++ [e]) ps.length (by simp [List.length_append]), hget]
+      · rw [normalize_dense_rank_eq_count (ps ++ [e]) hext_inj ps.length
+          (by simp [List.length_append]), hget, List.filter_append]
+        have hfil : List.filter (fun x => x.r < e.r) ps = ps :=
+          List.filter_eq_self.mpr (fun a ha => decide_eq_true (hbig a ha))
+        have hnil : List.filter (fun x => x.r < e.r) [e] = [] := by simp
+        rw [hfil, hnil, List.append_nil]
+
 end LeanNbadet.Determinize
