@@ -1328,6 +1328,15 @@ Remaining (c):
    `rankProfile_cast_eq`; then bridge to `toRankTupleLocal (finalComp)` via
    `toRankTupleLocal_rank_val_eq_normalize`/`rankProfileOf_cast_eq`.
    DONE general tool:
+   **Dense case-(B) lemma — attempted, observed cast fixes for resumption:**
+   state `hrank` with `j : Fin (normalize (ps++[e])).length` (never `.arity`);
+   for `Fin.cast hBar ⟨j, hj⟩` use `⟨j, by rw [← hBar]; exact hj⟩`; qualify
+   `RankTuple.snoc_rank_castSucc`/`RankTuple.snoc_rank_last`; introduce
+   `hsnocAr : (B.snoc …).arity = (normalize ps).length + 1` and
+   `hlenT' := hlenT.trans hsnocAr.symm`, then use `Fin.cast hlenT'` (the `snoc`
+   index is at `(B.snoc …).arity`, not `+1`); use `change` rather than `show`;
+   the final `Fin.cast_cast`/`Fin.cast_eq_self` reassociation must be applied to
+   the exact `Fin.cast (hEar.trans hlenT') (Fin.cast …)` form.
    `RankTuple.eq_snoc_of_fields` (+ `snoc_sets_last`, `snoc_rank_last`) turns
    value-level `arity`/`sets`/`rank` data (with `Fin.cast` through a
    propositional arity equality) into `T' = T.snoc …` via `Fin.heq_fun_iff`
