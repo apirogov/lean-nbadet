@@ -1344,6 +1344,12 @@ Remaining (c):
    unchanged, no `hsep`).  Refined: the run's *full* profile is unchanged, not
    just its K-cut — lower-group entries (sets and ranks) are identical, and the
    `Snew` group has larger rank, hence is never an ancestor in `walkUp`.
+   **Already available:** `RankTreeCore.lean` has `parent_cast_eq`,
+   `walkUp_cast_eq`, `rankProfile_cast_eq` (position-level, needs only same
+   arity + rank-value equality, *no sets*) and `rankProfileOf_cast_eq`
+   (state-level, also needs matching sets).  So case (A)'s generic profile
+   comparison is **free** once the same-arity/rank-value facts for the two
+   `toRankTupleLocal`s are established — no new dependent-type lemma needed.
    Key fact simplifying this: `RankTuple.parent` depends **only on ranks and
    position indices**, never on `sets` (`if ∃ j, i < j ∧ rank j < rank i ∧ …`).
    So the lower group's entry change (its set can grow when `Snew` joins the top
