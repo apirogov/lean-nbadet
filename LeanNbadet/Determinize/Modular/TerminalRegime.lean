@@ -753,4 +753,20 @@ lemma mergeSlice_restrict_unrelabel {base : PreSlice Q} {e : PreEntry Q} {k K : 
   congr 1
   exact mergeSlice_unrelabel_map_relabel (σg.restrictPrefix hne) hmono hκ
 
+/-- **`toRankTupleLocal` ranks are `normalize`'s dense ranks:** the local view of
+    an `MComponent` has, at each position, the same dense rank that `normalize`
+    assigns to its pre-slice. -/
+lemma toRankTupleLocal_rank_val_eq_normalize {poolSize : ℕ} (c : MComponent Q poolSize)
+    (i : Fin c.arity) :
+    ((c.toRankTupleLocal).rank i).val
+      = ((normalize c.toPreSlice)[(i : ℕ)]'(by
+          rw [normalize_length, MComponent.toPreSlice_length]; exact i.isLt)).r := by
+  rw [MComponent.toRankTupleLocal_rank_val]
+  have hi : (i : ℕ) < c.toPreSlice.length := by
+    rw [MComponent.toPreSlice_length]; exact i.isLt
+  have hgi : ((c.rank i).val) = (c.toPreSlice[(i : ℕ)]'hi).r := by
+    rw [toPreSlice_getElem]
+  rw [hgi]
+  exact rankShift_map_eq_normalize c.toPreSlice (toPreSlice_ranks_nodup c) (i : ℕ) hi
+
 end LeanNbadet.Determinize
