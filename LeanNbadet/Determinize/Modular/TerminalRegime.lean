@@ -1427,4 +1427,18 @@ lemma finalComp_toPreSlice_eq_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q]
       finalComp_rank_val]
     rfl
 
+/-- `toRankTupleLocal` rank value at its own arity, equal to `normalize`'s dense
+    rank of the component's pre-slice. -/
+lemma toRankTupleLocal_rank_val_eq_normalize' {poolSize : ℕ} (c : MComponent Q poolSize)
+    (i : Fin c.toRankTupleLocal.arity) :
+    ((c.toRankTupleLocal).rank i).val
+      = ((normalize c.toPreSlice)[(i : ℕ)]'(by
+          rw [normalize_length, MComponent.toPreSlice_length]
+          exact lt_of_lt_of_eq i.2 (MComponent.toRankTupleLocal_arity c))).r := by
+  have hi : (i : ℕ) < c.arity := lt_of_lt_of_eq i.2 (MComponent.toRankTupleLocal_arity c)
+  have h := toRankTupleLocal_rank_val_eq_normalize c (⟨(i : ℕ), hi⟩ : Fin c.arity)
+  have hidx : (⟨(i : ℕ), hi⟩ : Fin c.arity) = i := Fin.ext rfl
+  rw [hidx] at h
+  exact h
+
 end LeanNbadet.Determinize
