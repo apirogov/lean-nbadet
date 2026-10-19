@@ -1247,4 +1247,42 @@ lemma mergedEntry_rank_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
         _ = ((ps ++ [e])[i]).r := hext.symm
         _ = (mergedEntry (ps ++ [e]) σ je).r := hr.symm
 
+/-- **Case (A) rank-list equality:** if the appended entry joins the top prefix
+    group, the merged rank list is unchanged. -/
+lemma mergeSlice_ranks_eq_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hjoin : (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
+      = (σ.restrictPrefix hne).grpMax)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    (mergeSlice (ps ++ [e]) σ).map (·.r) = (mergeSlice ps (σ.restrictPrefix hne)).map (·.r) := by
+  have hgmax : σ.grpMax = (σ.restrictPrefix hne).grpMax := by
+    have h1 : σ.grpMax = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+      simp only [MergeSpec.grpMax]
+      congr 1
+      exact Fin.ext (by simp)
+    rw [h1]; exact hjoin
+  apply List.ext_getElem
+  · rw [List.length_map, List.length_map, mergeSlice_length, mergeSlice_length, hgmax]
+  · intro i hi1 hi2
+    rw [List.getElem_map, List.getElem_map]
+    have hlen1 : i < (mergeSlice (ps ++ [e]) σ).length := by
+      rw [List.length_map] at hi1; exact hi1
+    have hlen2 : i < (mergeSlice ps (σ.restrictPrefix hne)).length := by
+      rw [List.length_map] at hi2; exact hi2
+    have hi_lt : i < (σ.restrictPrefix hne).grpMax + 1 := by
+      rw [← mergeSlice_length (σ.restrictPrefix hne)]; exact hlen2
+    by_cases hlt : i < (σ.restrictPrefix hne).grpMax
+    · -- lower group: entry unchanged
+      rw [mergeSlice_getElem σ ⟨i, by rw [hgmax]; exact hi_lt⟩ hlen1,
+        mergeSlice_getElem (σ.restrictPrefix hne) ⟨i, hi_lt⟩ hlen2]
+      exact congrArg PreEntry.r
+        (mergedEntry_restrict σ hne ⟨i, hi_lt⟩ ⟨i, by rw [hgmax]; exact hi_lt⟩ rfl
+          (by rw [hjoin]; exact hlt))
+    · -- top group: rank unchanged
+      have hiv : i = (σ.restrictPrefix hne).grpMax := by omega
+      rw [mergeSlice_getElem σ ⟨i, by rw [hgmax]; exact hi_lt⟩ hlen1,
+        mergeSlice_getElem (σ.restrictPrefix hne) ⟨i, hi_lt⟩ hlen2]
+      exact mergedEntry_rank_restrict σ hne ⟨i, hi_lt⟩ ⟨i, by rw [hgmax]; exact hi_lt⟩
+        rfl hbig
+
 end LeanNbadet.Determinize
