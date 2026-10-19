@@ -1308,4 +1308,58 @@ lemma normalize_map_ranks_congr {a b : PreSlice Q}
       simpa only [List.getElem_map] using hh
     rw [h, hri]
 
+/-- **Equal rank lists ⇒ equal normalized profiles (raw dense).** -/
+lemma preSliceToRankTuple_profile_of_ranks_eq {a b : PreSlice Q}
+    (h1 : ∀ i j : Fin (normalize a).length, i ≠ j →
+      Disjoint ((normalize a).get i).s ((normalize a).get j).s)
+    (h2 : ∀ i j : Fin (normalize a).length, i ≠ j →
+      ((normalize a).get i).r ≠ ((normalize a).get j).r)
+    (h3 : ∀ i : Fin (normalize a).length, ((normalize a).get i).r < (normalize a).length)
+    (h1' : ∀ i j : Fin (normalize b).length, i ≠ j →
+      Disjoint ((normalize b).get i).s ((normalize b).get j).s)
+    (h2' : ∀ i j : Fin (normalize b).length, i ≠ j →
+      ((normalize b).get i).r ≠ ((normalize b).get j).r)
+    (h3' : ∀ i : Fin (normalize b).length, ((normalize b).get i).r < (normalize b).length)
+    (hnd : (a.map (·.r)).Nodup) (hlen : a.length = b.length)
+    (hranks : a.map (·.r) = b.map (·.r)) (i : Fin (normalize a).length) :
+    (preSliceToRankTuple (normalize a) h1 h2 h3).rankProfile i
+      = (preSliceToRankTuple (normalize b) h1' h2' h3').rankProfile
+          (Fin.cast (by
+            show (normalize a).length
+              = (preSliceToRankTuple (normalize b) h1' h2' h3').arity
+            rw [show (preSliceToRankTuple (normalize b) h1' h2' h3').arity
+              = (normalize b).length from rfl]
+            rw [normalize_length, normalize_length, hlen]) i) := by
+  let A := preSliceToRankTuple (normalize a) h1 h2 h3
+  let B := preSliceToRankTuple (normalize b) h1' h2' h3'
+  have hAar : A.arity = (normalize a).length := rfl
+  have hBar : B.arity = (normalize b).length := rfl
+  have hranksn : (normalize a).map (·.r) = (normalize b).map (·.r) :=
+    normalize_map_ranks_congr hnd hranks
+  have har : A.arity = B.arity := by
+    calc A.arity = (normalize a).length := hAar
+      _ = a.length := normalize_length a
+      _ = b.length := hlen
+      _ = (normalize b).length := (normalize_length b).symm
+      _ = B.arity := hBar.symm
+  have hrank : ∀ j : Fin A.arity,
+      (A.rank j).val = (B.rank (Fin.cast har j)).val := by
+    intro j
+    have hja : (j : ℕ) < (normalize a).length := by have h := hAar; have := j.2; omega
+    have hjb : ((Fin.cast har j : Fin B.arity) : ℕ) < (normalize b).length := by
+      have h := hBar; have := (Fin.cast har j).2; omega
+    have hA : (A.rank j).val = ((normalize a).get ⟨(j : ℕ), hja⟩).r :=
+      preSliceToRankTuple_rank_val h1 h2 h3 ⟨(j : ℕ), hja⟩
+    have hB : (B.rank (Fin.cast har j)).val
+        = ((normalize b).get ⟨((Fin.cast har j : Fin B.arity) : ℕ), hjb⟩).r :=
+      preSliceToRankTuple_rank_val h1' h2' h3' ⟨((Fin.cast har j : Fin B.arity) : ℕ), hjb⟩
+    rw [hA, hB]
+    have hh := getElem_congr_coll (c := (normalize a).map (·.r))
+      (d := (normalize b).map (·.r)) (i := (j : ℕ))
+      (w := by rw [List.length_map]; exact hja) hranksn
+    simpa only [List.get_eq_getElem, List.getElem_map, Fin.val_cast,
+      List.length_map] using hh
+  have hres := RankTuple.rankProfile_cast_eq A B har hrank i
+  exact hres
+
 end LeanNbadet.Determinize
