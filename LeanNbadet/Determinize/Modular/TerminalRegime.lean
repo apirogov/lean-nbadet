@@ -372,6 +372,44 @@ lemma snoc_parent {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
         simp only [snoc, Fin.lastCases_castSucc]
         exact parent_interval T h2 (by simpa using hk1) (by simpa using hk2)
 
+/-- Appending a max-rank position leaves `walkUp` of earlier positions unchanged. -/
+lemma snoc_walkUp {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    ∀ (fuel : ℕ) (i : Fin T.arity),
+      (T.snoc s r hdisj hmax).walkUp fuel (Fin.castSucc i) = T.walkUp fuel i := by
+  intro fuel
+  induction fuel with
+  | zero => intro i; rfl
+  | succ n ih =>
+    intro i
+    rw [RankTuple.walkUp_succ (T.snoc s r hdisj hmax) n (Fin.castSucc i),
+      RankTuple.walkUp_succ T n i]
+    congr 1
+    · rw [snoc_rank_castSucc]
+      rfl
+    · rw [snoc_parent]
+      cases h : T.parent i with
+      | none => rfl
+      | some p =>
+        simp only [Option.map_some]
+        by_cases hlt : (i : ℕ) < (p : ℕ)
+        · rw [ite_eq_left hlt, ite_eq_left (by simpa using hlt)]
+          exact ih p
+        · rw [ite_eq_right hlt, ite_eq_right (by simpa using hlt)]
+
+/-- Appending a max-rank position leaves `rankProfile` of earlier positions
+    unchanged. -/
+lemma snoc_rankProfile {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).rankProfile (Fin.castSucc i) = T.rankProfile i := by
+  unfold RankTuple.rankProfile
+  change ((T.snoc s r hdisj hmax).walkUp (T.arity + 1) (Fin.castSucc i)).reverse
+    = (T.walkUp T.arity i).reverse
+  rw [snoc_walkUp]
+  rw [← walkUp_stable_ge T (j := i) (d := T.arity) (by have := i.isLt; omega) 1]
+
 end RankTuple
 
 end LeanNbadet.Determinize
