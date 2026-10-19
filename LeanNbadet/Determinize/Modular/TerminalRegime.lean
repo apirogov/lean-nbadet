@@ -122,4 +122,20 @@ lemma profileLEk_finalComp (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState
       q hq_qt hq2
   exact profileLEk_congr_left hcr' hsp'
 
+/-- **The thesis's settled-SCC condition** for the soundness direction: the run
+    `u` stays in tuple `i`'s responsibility from `N` on (it has settled in a
+    closed SCC `C ⊆ prt i`; `optimizations.tex`, proof of the main theorem). -/
+def PrtStable (σ : ModularSetup Q) (u : ℕ → Q) (i : Fin σ.m) (N : ℕ) : Prop :=
+  ∀ n, N ≤ n → u n ∈ σ.prt i
+
+/-- A run that is `PrtStable` in tuple `i` from `N` is tracked by tuple `i` from
+    `N` on (the first conjunct of `TailSound`). -/
+lemma tracked_of_prtStable (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {u : ℕ → Q} {w : ωSequence Symbol} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) {i : Fin σ.m} {N : ℕ}
+    (hstable : PrtStable σ u i N) :
+    ∀ n, N ≤ n → u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt :=
+  fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hstable n hn)
+
 end LeanNbadet.Determinize

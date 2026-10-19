@@ -1246,6 +1246,33 @@ terminal-regime hypotheses (`hsub`/`hSnew`/`hbig`/`hlen`/`κ`/`hmono`/`hρ`/`K`/
 
 ### NEXT
 
+### Terminal-regime design (chosen from the thesis)
+
+`optimizations.tex` (proof of the main theorem) splits into the two directions:
+* **Soundness** (`w ∈ L(A) ⇒ w ∈ L(B)`): the accepting run `ρ` stays in some
+  closed SCC `C ⊆ prt i` from time `j` on, so its states are in tuple `i` from
+  then on; `relocate` "cannot make the rank-profile of states along the run worse
+  after time j, as it only does this during transitions between different SCCs
+  handled by different tuples"; then **apply `lem:nba_to_dpa` to the tuple
+  sequence `t_{i,k}`**.
+* **Completeness**: the most-important rank is green i.o. / red f.o., so it is
+  carried by one tuple `i` from some `j`; then König + `lem:dpa_to_nba` on
+  `t_{i,k}`.
+
+**Chosen interface:** use *`PrtStable`* = "the run stays in `σ.prt i` from `N`
+on" (the `C ⊆ prt i` settled-SCC condition), and reduce to the base
+`lem:nba_to_dpa`/`hmono` applied to the suffix of the run starting at `N`
+(re-indexed).  Do **not** use `QtClosedAt`/`SettledAt` for soundness (those are
+the `r = 0` completeness predicates).  The remaining formal core is exactly the
+thesis's "`relocate` cannot worsen the run's profile": the run's lineage lies in
+tuple `i` and its states are never relocated out, while newly relocated sets get
+fresh ranks (handled via `hbig`/`hρ`/the cut, i.e. they sit above the relevant
+rank-profile prefix).  So `hsub`/`hSnew` in `settledSpec` should be derived from
+`PrtStable` + the SCC-preserving partition, not assumed for the whole tuple.
+First bricks: `PrtStable` definition; tracking of the run in tuple `i` from `N`
+(via `mRun_tracks`); then the profile-invariance-under-`relocate` lemma.
+
+
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
    before heuristics).  The two parallel `walkUp`/`rankProfile`/`rankProfileOf`
    implementations (`Soundness.*` in `Correctness/RankTree.lean`, `RankTuple.*`
