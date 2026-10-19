@@ -844,4 +844,31 @@ lemma mergeSlice_getElem_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   rw [mergeSlice_getElem σ je hj1, mergeSlice_getElem (σ.restrictPrefix hne) j hj2]
   exact mergedEntry_restrict σ hne j je hjeval hlt
 
+/-- **The lower part of the merge is identical:** for a prefix length `n` all of
+    whose group indices lie strictly below the appended entry's group, the first
+    `n` merged entries agree between the extended and restricted merges. -/
+lemma mergeSlice_take_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length) (n : ℕ)
+    (hn : n ≤ (σ.restrictPrefix hne).grpMax + 1)
+    (hlt : ∀ j, j < n →
+      j < (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    (mergeSlice (ps ++ [e]) σ).take n
+      = (mergeSlice ps (σ.restrictPrefix hne)).take n := by
+  have hmono : (σ.restrictPrefix hne).grpMax ≤ σ.grpMax := by
+    have h := σ.mono (Fin.castLE (by simp) (⟨ps.length - 1, by omega⟩ : Fin ps.length))
+      (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) (by simp)
+    simpa [MergeSpec.grpMax, MergeSpec.restrictPrefix] using h
+  apply List.ext_getElem
+  · rw [List.length_take, List.length_take, mergeSlice_length, mergeSlice_length]
+    rw [Nat.min_eq_left (by omega), Nat.min_eq_left (by omega)]
+  · intro i hi1 hi2
+    rw [List.getElem_take, List.getElem_take]
+    have hn1 : i < n := by rw [List.length_take] at hi1; omega
+    have hlen1 : i < (mergeSlice (ps ++ [e]) σ).length := by
+      rw [mergeSlice_length]; omega
+    have hlen2 : i < (mergeSlice ps (σ.restrictPrefix hne)).length := by
+      rw [mergeSlice_length]; omega
+    exact mergeSlice_getElem_restrict σ hne ⟨i, by omega⟩ ⟨i, by omega⟩ rfl (hlt i hn1)
+      hlen1 hlen2
+
 end LeanNbadet.Determinize
