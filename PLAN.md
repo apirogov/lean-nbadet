@@ -1318,11 +1318,17 @@ Remaining (c):
 2. Connect to `toRankTupleLocal` via `rankShift_map_eq_normalize` /
    `rankShift_append_of_lt` / `rankShift_append_of_big`.  DONE bridge:
    `toRankTupleLocal_rank_val_eq_normalize` (a local view's rank is
-   `normalize`'s dense rank of the pre-slice).  Remaining: `RankTuple.ext`
-   over the appended slice gives
-   `toRankTupleLocal (… ++ Snew) = (toRankTupleLocal …).snoc Snew.s fresh`
-   (`arity`/`sets`/`rank` fields); then `snoc_rankProfile` gives the `K`-cut
-   profile invariance.
+   `normalize`'s dense rank of the pre-slice).  DONE general tool:
+   `RankTuple.eq_snoc_of_fields` (+ `snoc_sets_last`, `snoc_rank_last`) turns
+   value-level `arity`/`sets`/`rank` data (with `Fin.cast` through a
+   propositional arity equality) into `T' = T.snoc …` via `Fin.heq_fun_iff`
+   (no dependent elimination).  Remaining: instantiate it for the modular
+   `toRankTupleLocal`s — prefix `sets`/`rank` unchanged
+   (`mergeSlice_restrict` / `rankShift_append_of_lt` /
+   `toRankTupleLocal_rank_val_eq_normalize`), last `sets = Snew`, last `rank`
+   = the fresh max (`rankShift_append_of_big`) — giving
+   `toRankTupleLocal (… ++ Snew) = (toRankTupleLocal …).snoc Snew.s fresh`;
+   then `snoc_rankProfile` gives the `K`-cut profile invariance.
 3. Re-prove `settledSpec`/`hcomp_toComponent_profile` with `Snew ≠ ∅` (only
    `K < poolSize + i`), and wire into `hstep_mono` via `profileLEk_finalComp`.
 
