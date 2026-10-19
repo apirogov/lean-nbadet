@@ -1334,6 +1334,11 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **DONE (case A, rank level):** `mergedEntry_rank_restrict` (`4f8fa4c`: merged
+   rank of a prefix group unchanged by an appended max-rank entry, both cases,
+   via `mergedEntry_rank_mem` + `sInf_insert_of_le`) and
+   `mergeSlice_ranks_eq_of_join` (`34c8865`: if the appended entry joins the top
+   prefix group, the whole merged rank list is unchanged).
    **Dense case-(B) lemma — attempted, observed cast fixes for resumption:**
    state `hrank` with `j : Fin (normalize (ps++[e])).length` (never `.arity`);
    for `Fin.cast hBar ⟨j, hj⟩` use `⟨j, by rw [← hBar]; exact hj⟩`; qualify
