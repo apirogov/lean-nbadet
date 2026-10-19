@@ -633,3 +633,49 @@ lemma hcomp_toComponentLocal_profile (nba : NA.Buchi Q Symbol) [Fintype Q]
       q hqMid hq2)
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open LeanNbadet.Determinize.Soundness
+
+/-- The `Component`-specific `walkUp` (base pipeline) agrees with the shared
+    `RankTuple.walkUp` (modular correspondence).  This is the one bridge between
+    the two profile APIs; the full API de-duplication is tracked in `PLAN.md`. -/
+lemma walkUp_eq_rankTuple {poolSize : ℕ} (c : Component Q poolSize) (fuel : ℕ)
+    (j : Fin c.arity) :
+    LeanNbadet.Determinize.Soundness.walkUp c fuel j
+      = RankTuple.walkUp c.toRankTuple fuel j := by
+  induction fuel generalizing j with
+  | zero => rfl
+  | succ fuel ih =>
+    rw [LeanNbadet.Determinize.Soundness.walkUp_succ, RankTuple.walkUp_succ]
+    rw [show c.toRankTuple.parent j = c.parent j from rfl]
+    cases hp : c.parent j with
+    | none => rfl
+    | some p =>
+      by_cases h : (j : ℕ) < (p : ℕ)
+      · simp [h, ih p]
+      · simp [h]
+
+/-- The `Component`-specific `rankProfile` agrees with the shared one. -/
+lemma rankProfile_eq_rankTuple {poolSize : ℕ} (c : Component Q poolSize)
+    (i : Fin c.arity) :
+    LeanNbadet.Determinize.Soundness.rankProfile c i
+      = RankTuple.rankProfile c.toRankTuple i := by
+  unfold LeanNbadet.Determinize.Soundness.rankProfile RankTuple.rankProfile
+  rw [walkUp_eq_rankTuple]
+
+/-- The `Component`-specific `rankProfileOf` agrees with the shared one. -/
+lemma rankProfileOf_eq_rankTuple {poolSize : ℕ} (c : Component Q poolSize) (q : Q)
+    (hq : q ∈ c.Qt) :
+    LeanNbadet.Determinize.Soundness.rankProfileOf c q hq
+      = RankTuple.rankProfileOf c.toRankTuple q hq := by
+  unfold LeanNbadet.Determinize.Soundness.rankProfileOf RankTuple.rankProfileOf
+  rw [show c.toRankTuple.idxOf q = c.idxOf q from rfl]
+  cases h : c.idxOf q with
+  | none => rfl
+  | some i =>
+    simp only []
+    exact rankProfile_eq_rankTuple c i
+
+end LeanNbadet.Determinize

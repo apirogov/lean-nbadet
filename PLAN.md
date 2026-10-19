@@ -1233,32 +1233,18 @@ base chain is generalized over `dec`), the `maxHeartbeats` bumps can be removed.
 
 ### NEXT
 
-0. **REQUIRED PREREQUISITE — de-duplicate the rank-profile API.**  There are two
-   parallel `walkUp`/`rankProfile`/`rankProfileOf` implementations:
-   `Soundness.*` in `Correctness/RankTree.lean` (used by the base pipeline and
-   `step_profile_mono_spec`) and `RankTuple.*` in `RankTuple.lean` (used by the
-   modular terminal-regime correspondence).  They are propositionally equal but
-   not definitionally composable: the bridge
-   `Soundness.rankProfileOf c q hq = RankTuple.rankProfileOf c.toRankTuple q hq`
-   needs the `walkUp` induction, which fails because the recursive `match`
-   scrutinees are `c.parent` (Component) vs `c.toRankTuple.parent` (RankTuple)
-   and `split`/`cases` will not align them (tried `rw [show … from rfl]`,
-   `simp only`, `abbrev`/`@[reducible]` aliases — all leave a display-identical
-   but non-defeq goal).  This is on the critical path: the `hstep_mono`
-   assembly must compose the base monotonicity (`Soundness` forms) with
-   `hcomp_toComponentLocal_profile` (`RankTuple` forms).  **Decision: the cheap bridge route will keep biting, so do the de-duplication** as a focused
-   refactor *before* step 1:
-   * make `RankTuple.walkUp` the single canonical definition and ensure it
-     reduces (explicit `c`, as now possible);
-   * delete `Soundness.walkUp`/`walkUp_succ`/`rankProfile`/`rankProfileOf` from
-     `RankTree.lean` and fix the ~15 `walkUp`-consuming proofs to use the
-     `RankTuple` equation lemmas (dot notation `c.walkUp`/`c.rankProfile`,
-     `RankTuple.walkUp_succ`);
-   * also de-duplicate the overlapping lemmas between `RankTreeCore.lean` and
-     `RankTree.lean` (alias or delete), so future terminal-regime/densification
-     work has a single profile API.
-   The dedup must land before heuristics (it is not postponable past the
-   terminal-regime assembly).
+0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
+   before heuristics).  The two parallel `walkUp`/`rankProfile`/`rankProfileOf`
+   implementations (`Soundness.*` in `Correctness/RankTree.lean`, `RankTuple.*`
+   in `RankTuple.lean`) are bridged one-off by `walkUp_eq_rankTuple`,
+   `rankProfile_eq_rankTuple`, `rankProfileOf_eq_rankTuple` in
+   `Modular/ProfileMono.lean`.  These are sufficient for the terminal-regime
+   assembly (so it does not block correctness work), but the duplicate
+   definitions/lemmas should still be merged eventually: make `RankTuple.*`
+   canonical and turn the `Soundness.*` names into transparent aliases, then
+   de-duplicate the overlapping lemmas in `RankTreeCore.lean`/`RankTree.lean`.
+   Do this **before implementing heuristics** (it keeps the profile interface
+   single-sourced for that phase).
 
 1. Discharge `MacroState.hmono_step`'s `hstep_mono` using
    `step_profile_mono_spec` with `c := toComponentLocal`, `σ := settledSpecLocal`,
