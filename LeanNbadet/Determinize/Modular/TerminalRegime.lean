@@ -1005,4 +1005,17 @@ lemma normalize_append_length_of_lt (ps : PreSlice Q) (e : PreEntry Q)
   rw [normalize_append_of_lt ps e hnodup hbig, List.length_append, List.length_singleton,
     normalize_length]
 
+/-- Rank injectivity gives distinctness of the rank list. -/
+lemma nodup_map_ranks_of_inj (ps : PreSlice Q)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r) :
+    (ps.map (·.r)).Nodup := by
+  rw [List.nodup_iff_pairwise_ne, List.pairwise_map, List.pairwise_iff_getElem]
+  intro i j hi hj hij
+  have hi' : i < ps.length := by simpa using hi
+  have hj' : j < ps.length := by simpa using hj
+  exact hinj ⟨i, hi'⟩ ⟨j, hj'⟩ (fun h => by
+    have hv : i = j := by
+      simpa using congrArg (fun x : Fin ps.length => (x : ℕ)) h
+    omega)
+
 end LeanNbadet.Determinize
