@@ -1299,15 +1299,28 @@ exactly the appended entry); `mergeSlice_ranks_lt_of_big`; and the composition
  normalize (mergeSlice ps σr) ++ [⟨e.s, (mergeSlice ps σr).length⟩]`
 (for distinct `ps` ranks, all `ps` ranks `< e.r`).
 
-Remaining (c): connect `normalize_mergeSlice_restrict` to the modular
-`toRankTupleLocal` (`rankShift` re-densification; bridge via
-`rankShift_map_eq_normalize`) to obtain `toRankTupleLocal (… ++ Snew) =
-(toRankTupleLocal …).snoc Snew.s fresh`, then `snoc_rankProfile` gives the
-`K`-cut profile invariance.  Finally re-prove
-`mergedSlices_eq_map_relabel`/`settledSpec` with the trailing `Snew` set
-(using `mPruneOf_slice_general` instead of `mPruneOf_slice_settled`), requiring
-only `K < poolSize + i` (plus `hsub`), and obtain the `K`-cut profile equality
-needed by `profileLEk_finalComp`.
+DONE (prune/merge decomposition with non-empty `Snew`):
+`mPruneOf_slice_general_relabel`
+(`(mPruneOf … i).slice = ((prune baseStep).slice).map φ ++ [⟨Snew, poolSize+i⟩]`
+for `Snew.Nonempty`, no `hbig` needed); `mergeSlice_restrict_last`
+(`mergeSlice (ps++[e]) σ = mergeSlice ps σr ++ [e]` under `hsep`);
+`mergeSlice_restrict_unrelabel` (composes the former with
+`mergeSlice_unrelabel_map_relabel`); and `rankShift_append_of_big`.
+
+Remaining (c):
+1. State/prove `mergedSlices_eq_map_relabel_general` by transporting
+   `mPruneOf_slice_general_relabel` into
+   `mergeSlice_restrict_unrelabel`, yielding
+   `mergedSlices … i = (mergeSlice baseStep σr).map φ ++ [⟨Snew, poolSize+i⟩]`
+   with `σr := ((σg).restrictPrefix hprefix).unrelabel hmono hκ`
+   (needs `hsep` for the chosen spec, to be discharged from the rank order:
+   `Snew.r = poolSize+i` is above all base ranks, so it starts a new top group).
+2. Connect to `toRankTupleLocal` via `rankShift_map_eq_normalize` /
+   `rankShift_append_of_lt` / `rankShift_append_of_big`, giving
+   `toRankTupleLocal (… ++ Snew) = (toRankTupleLocal …).snoc Snew.s fresh`;
+   then `snoc_rankProfile` gives the `K`-cut profile invariance.
+3. Re-prove `settledSpec`/`hcomp_toComponent_profile` with `Snew ≠ ∅` (only
+   `K < poolSize + i`), and wire into `hstep_mono` via `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
