@@ -736,4 +736,21 @@ lemma mergeSlice_restrict_last {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   obtain ⟨lastEntry, hmerge, hlastEntry⟩ := mergeSlice_restrict σ hne hsep
   rw [hmerge, hlastEntry, mergedEntry_last_eq_e σ hne hsep _ hsep]
 
+/-- **Merge decomposition under relabel + a fresh last group:** the merge of the
+    relabeled base slice with a fresh last entry is the relabeled merge of the
+    base slice, with the entry appended unchanged. -/
+lemma mergeSlice_restrict_unrelabel {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ}
+    {φ : ℕ → ℕ} (σg : MergeSpec (base.map (PreEntry.relabel φ) ++ [e]) K)
+    (hne : 0 < (base.map (PreEntry.relabel φ)).length)
+    (hsep : (σg.restrictPrefix hne).grpMax + 1
+      = (σg.grp ⟨(base.map (PreEntry.relabel φ)).length, by simp⟩ : ℕ))
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) :
+    mergeSlice (base.map (PreEntry.relabel φ) ++ [e]) σg
+      = (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).map
+          (PreEntry.relabel φ) ++ [e] := by
+  rw [mergeSlice_restrict_last σg hne hsep]
+  congr 1
+  exact mergeSlice_unrelabel_map_relabel (σg.restrictPrefix hne) hmono hκ
+
 end LeanNbadet.Determinize
