@@ -1378,4 +1378,35 @@ lemma preSliceToRankTupleNormalize_profile_of_ranks_eq {a b : PreSlice Q}
             rw [normalize_length, normalize_length, hlen]) i) :=
   preSliceToRankTuple_profile_of_ranks_eq _ _ _ _ _ _ hnd hlen hranks i
 
+/-- **Case (A) merged profile invariance:** if the appended entry joins the top
+    prefix group, the merged slices have equal rank lists, hence equal profiles. -/
+lemma mergeSlice_profile_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hdja : ∀ i j : Fin (mergeSlice (ps ++ [e]) σ).length, i ≠ j →
+      Disjoint ((mergeSlice (ps ++ [e]) σ).get i).s ((mergeSlice (ps ++ [e]) σ).get j).s)
+    (hdjb : ∀ i j : Fin (mergeSlice ps (σ.restrictPrefix hne)).length, i ≠ j →
+      Disjoint ((mergeSlice ps (σ.restrictPrefix hne)).get i).s
+        ((mergeSlice ps (σ.restrictPrefix hne)).get j).s)
+    (hinj : ∀ (a b : ℕ) (ha : a < (ps ++ [e]).length) (hb : b < (ps ++ [e]).length),
+      a ≠ b → ((ps ++ [e])[a]'ha).r ≠ ((ps ++ [e])[b]'hb).r)
+    (hjoin : (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
+      = (σ.restrictPrefix hne).grpMax)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r)
+    (hlen : (mergeSlice (ps ++ [e]) σ).length
+      = (mergeSlice ps (σ.restrictPrefix hne)).length)
+    (i : Fin (normalize (mergeSlice (ps ++ [e]) σ)).length) :
+    (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σ) hdja).rankProfile i
+      = (preSliceToRankTupleNormalize (mergeSlice ps (σ.restrictPrefix hne)) hdjb).rankProfile
+          (Fin.cast (by
+            show (normalize (mergeSlice (ps ++ [e]) σ)).length
+              = (preSliceToRankTupleNormalize (mergeSlice ps (σ.restrictPrefix hne))
+                  hdjb).arity
+            rw [show (preSliceToRankTupleNormalize (mergeSlice ps (σ.restrictPrefix hne))
+                hdjb).arity = (normalize (mergeSlice ps (σ.restrictPrefix hne))).length
+              from preSliceToRankTupleNormalize_arity _ _]
+            rw [normalize_length, normalize_length, hlen]) i) := by
+  have hnd := mergeSlice_ranks_nodup σ hinj
+  have hranks := mergeSlice_ranks_eq_of_join σ hne hjoin hbig
+  exact preSliceToRankTupleNormalize_profile_of_ranks_eq hdja hdjb hnd hlen hranks i
+
 end LeanNbadet.Determinize
