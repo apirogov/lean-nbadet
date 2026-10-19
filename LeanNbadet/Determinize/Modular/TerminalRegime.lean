@@ -970,4 +970,31 @@ noncomputable def preSliceToRankTupleNormalize (ps : PreSlice Q)
       have h := normalize_rank_lt_length ps i.1 hi
       rw [hlen]; exact h)
 
+/-- Disjointness extends from `ps` to `ps ++ [e]` given `e` is disjoint from all
+    of `ps`'s sets. -/
+lemma preSlice_append_disjoint {ps : PreSlice Q} {e : PreEntry Q}
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hdisj : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s) :
+    ∀ i j : Fin (ps ++ [e]).length, i ≠ j →
+      Disjoint ((ps ++ [e]).get i).s ((ps ++ [e]).get j).s := by
+  intro i j hij
+  rw [List.get_eq_getElem, List.get_eq_getElem]
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  by_cases hi : (i : ℕ) < ps.length
+  · by_cases hj : (j : ℕ) < ps.length
+    · rw [List.getElem_append_left hi, List.getElem_append_left hj]
+      exact hdj ⟨i.1, hi⟩ ⟨j.1, hj⟩ (fun h => hij (Fin.ext (by
+        have := congrArg (fun x : Fin ps.length => (x : ℕ)) h; simpa using this)))
+    · have hjv : (j : ℕ) = ps.length := by omega
+      rw [List.getElem_append_left hi, List.getElem_append_right (by omega)]
+      rw [List.getElem_singleton (by omega)]
+      exact (hdisj ⟨i.1, hi⟩).symm
+  · have hiv : (i : ℕ) = ps.length := by omega
+    by_cases hj : (j : ℕ) < ps.length
+    · rw [List.getElem_append_left hj, List.getElem_append_right (by omega)]
+      rw [List.getElem_singleton (by omega)]
+      exact hdisj ⟨j.1, hj⟩
+    · have hjv : (j : ℕ) = ps.length := by omega
+      exact absurd (Fin.ext (by omega)) hij
+
 end LeanNbadet.Determinize
