@@ -138,4 +138,18 @@ lemma tracked_of_prtStable (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fint
     ∀ n, N ≤ n → u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt :=
   fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hstable n hn)
 
+/-- **General settled-prune bridge (thesis "relocate cannot worsen the profile"):**
+    with `Wᵢ` avoided (`hsub`) but *without* requiring `S_new = ∅`, tuple `i`'s
+    pruned slice is the `prune` of the stepped list with the trailing relocated
+    set at the fresh rank `poolSize + i`. -/
+lemma mPruneOf_slice_general (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ) :
+    (mPruneOf nba s x dec i).slice
+      = (prune (((mStep nba s x).comps i).toPreSlice
+          ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+                (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
+  rw [mPruneOf_slice_eq, map_sdiff_eq_self hsub]
+
 end LeanNbadet.Determinize
