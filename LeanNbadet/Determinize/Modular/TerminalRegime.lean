@@ -656,4 +656,31 @@ lemma mergeSlice_ranks_lt_of_big {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps 
   exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi)
     (hbig (ps[i]) (List.getElem_mem i.isLt))
 
+/-- **Normalized merge with an appended fresh-rank entry:** if the appended entry
+    forms a new last group (`hsep`) and every prefix rank is below `e.r`, then the
+    normalized merge is the prefix merge with `e` appended at a fresh last rank. -/
+lemma normalize_mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (hinj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    normalize (mergeSlice (ps ++ [e]) σ)
+      = normalize (mergeSlice ps (σ.restrictPrefix hne)) ++
+          [⟨e.s, (mergeSlice ps (σ.restrictPrefix hne)).length⟩] := by
+  have hgm : σ.grpMax
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+    simp only [MergeSpec.grpMax]
+    congr 1
+    exact Fin.ext (by simp)
+  obtain ⟨lastEntry, hmerge, hlastEntry⟩ := mergeSlice_restrict σ hne hsep
+  have hlast : lastEntry = e := by
+    rw [hlastEntry]
+    exact mergedEntry_last_eq_e σ hne hsep _ hsep
+  rw [hmerge, hlast]
+  exact normalize_append_of_lt (mergeSlice ps (σ.restrictPrefix hne)) e
+    (mergeSlice_ranks_nodup (σ.restrictPrefix hne) hinj)
+    (mergeSlice_ranks_lt_of_big (σ.restrictPrefix hne) hbig)
+
 end LeanNbadet.Determinize
