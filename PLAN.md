@@ -1328,6 +1328,12 @@ Remaining (c):
    `rankProfile_cast_eq`; then bridge to `toRankTupleLocal (finalComp)` via
    `toRankTupleLocal_rank_val_eq_normalize`/`rankProfileOf_cast_eq`.
    DONE general tool:
+   **DONE (dense case B):** `preSliceToRankTuple_profile_append` (`9d352f7`,
+   raw form with explicit side conditions, using `getElem_congr_coll`,
+   `snoc_rankProfile`, `rankProfile_cast_eq`) and its normalized bridge
+   `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
+   `normalize_append_of_lt`, appending a fresh above-all entry leaves every
+   existing position's `rankProfile` unchanged.
    **Dense case-(B) lemma — attempted, observed cast fixes for resumption:**
    state `hrank` with `j : Fin (normalize (ps++[e])).length` (never `.arity`);
    for `Fin.cast hBar ⟨j, hj⟩` use `⟨j, by rw [← hBar]; exact hj⟩`; qualify
