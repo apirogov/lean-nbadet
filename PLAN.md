@@ -1339,10 +1339,15 @@ Remaining (c):
    so `mergedEntry_restrict` gives unchanged lower-group entries.  Hence the
    terminal-regime conclusion must be the **`K`-cut profile** (`profileLEk`,
    as in `profileLEk_finalComp`), not the full profile: the `Snew` group lies
-   above `K` and cannot change the run's profile below the cut.  Next concrete
-   lemma: a `profileLEk`/`normalize`-cut version of the append equality for the
-   groups `j < σ.grp last`, then the general `hcomp_toComponentLocal_profile`
-   and `profileLEk_finalComp`.
+   above `K` and cannot change the run's profile below the cut.  DONE:
+   `mergeSlice_getElem_restrict` (lower merged groups `j < σ.grp last` are
+   unchanged, no `hsep`).  Refined: the run's *full* profile is unchanged, not
+   just its K-cut — lower-group entries (sets and ranks) are identical, and the
+   `Snew` group has larger rank, hence is never an ancestor in `walkUp`.
+   Next concrete lemma: a generic `RankTuple` "lower-rank sub-tuple profile
+   invariance" (if `T'` agrees with `T` on all positions of rank `< R`, then a
+   position of rank `< R` has the same `rankProfile`), then the general
+   `hcomp_toComponentLocal_profile` and `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
