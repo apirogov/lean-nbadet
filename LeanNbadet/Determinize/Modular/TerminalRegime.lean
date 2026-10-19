@@ -1198,4 +1198,53 @@ lemma sInf_insert_of_le {S : Set ℕ} {m : ℕ} (hS : S.Nonempty) (hle : sInf S 
   rw [csInf_insert (OrderBot.bddBelow S) hS]
   exact Nat.min_eq_right hle
 
+/-- **Lower merged ranks are unchanged by an appended max-rank entry:** for a
+    group whose label matches a prefix group, the merged rank is the same. -/
+lemma mergedEntry_rank_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (j : Fin ((σ.restrictPrefix hne).grpMax + 1)) (je : Fin (σ.grpMax + 1))
+    (hjeval : (je : ℕ) = (j : ℕ))
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    (mergedEntry (ps ++ [e]) σ je).r = (mergedEntry ps (σ.restrictPrefix hne) j).r := by
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  have hle : ps.length ≤ (ps ++ [e]).length := by rw [hlen]; exact Nat.le_succ _
+  refine le_antisymm ?_ ?_
+  · obtain ⟨m, hm, hr⟩ := mergedEntry_rank_mem (σ.restrictPrefix hne) j
+    have hi : σ.grp (Fin.castLE hle m) = (je : ℕ) := by
+      rw [show σ.grp (Fin.castLE hle m) = (σ.restrictPrefix hne).grp m from rfl,
+        hm, ← hjeval]
+    have hget : ((ps ++ [e])[Fin.castLE hle m]).r = ps[m].r := by
+      congr 1
+      exact List.getElem_append_left (by simp)
+    calc (mergedEntry (ps ++ [e]) σ je).r
+        ≤ ((ps ++ [e])[Fin.castLE hle m]).r :=
+          mergedEntry_rank_le_of_grp' σ (Fin.castLE hle m) je hi
+      _ = ps[m].r := hget
+      _ = (mergedEntry ps (σ.restrictPrefix hne) j).r := hr.symm
+  · obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ je
+    by_cases hil : (i : ℕ) < ps.length
+    · have hi' : (σ.restrictPrefix hne).grp (⟨(i : ℕ), hil⟩ : Fin ps.length) = (j : ℕ) := by
+        rw [show (σ.restrictPrefix hne).grp (⟨(i : ℕ), hil⟩ : Fin ps.length) = σ.grp i
+          from rfl, hi, ← hjeval]
+      have hget : ps[(⟨(i : ℕ), hil⟩ : Fin ps.length)].r = ((ps ++ [e])[i]).r := by
+        congr 1
+        exact (List.getElem_append_left (by simpa using hil)).symm
+      calc (mergedEntry ps (σ.restrictPrefix hne) j).r
+          ≤ ps[(⟨(i : ℕ), hil⟩ : Fin ps.length)].r :=
+            mergedEntry_rank_le_of_grp' (σ.restrictPrefix hne)
+              (⟨(i : ℕ), hil⟩ : Fin ps.length) j hi'
+        _ = ((ps ++ [e])[i]).r := hget
+        _ = (mergedEntry (ps ++ [e]) σ je).r := hr.symm
+    · have hiv : (i : ℕ) = ps.length := by
+        have := i.isLt; simp [List.length_append] at this; omega
+      have hext : ((ps ++ [e])[i]).r = e.r := by
+        change ((ps ++ [e])[(i : ℕ)]'i.isLt).r = e.r
+        rw [List.getElem_append_right (by omega), List.getElem_singleton (by omega)]
+      obtain ⟨m, _hm, hr'⟩ := mergedEntry_rank_mem (σ.restrictPrefix hne) j
+      have hlt : ps[m].r < e.r := hbig _ (List.getElem_mem m.isLt)
+      calc (mergedEntry ps (σ.restrictPrefix hne) j).r = ps[m].r := hr'
+        _ ≤ e.r := le_of_lt hlt
+        _ = ((ps ++ [e])[i]).r := hext.symm
+        _ = (mergedEntry (ps ++ [e]) σ je).r := hr.symm
+
 end LeanNbadet.Determinize
