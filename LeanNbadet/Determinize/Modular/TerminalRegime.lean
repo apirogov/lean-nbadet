@@ -997,4 +997,12 @@ lemma preSlice_append_disjoint {ps : PreSlice Q} {e : PreEntry Q}
     · have hjv : (j : ℕ) = ps.length := by omega
       exact absurd (Fin.ext (by omega)) hij
 
+/-- **Length of a normalized append:** appending a fresh above-all entry adds one
+    position to the normalized slice. -/
+lemma normalize_append_length_of_lt (ps : PreSlice Q) (e : PreEntry Q)
+    (hnodup : (ps.map (·.r)).Nodup) (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    (normalize (ps ++ [e])).length = (normalize ps).length + 1 := by
+  rw [normalize_append_of_lt ps e hnodup hbig, List.length_append, List.length_singleton,
+    normalize_length]
+
 end LeanNbadet.Determinize
