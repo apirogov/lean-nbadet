@@ -1085,4 +1085,97 @@ lemma Qt_preSliceToRankTuple (ps : PreSlice Q)
   rw [RankTuple.Qt]
   rfl
 
+lemma preSliceToRankTuple_profile_append {ps : PreSlice Q} {e : PreEntry Q}
+    (h1 : ∀ i j : Fin (normalize ps).length, i ≠ j →
+      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s)
+    (h2 : ∀ i j : Fin (normalize ps).length, i ≠ j →
+      ((normalize ps).get i).r ≠ ((normalize ps).get j).r)
+    (h3 : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).r < (normalize ps).length)
+    (h1' : ∀ i j : Fin (normalize (ps ++ [e])).length, i ≠ j →
+      Disjoint ((normalize (ps ++ [e])).get i).s ((normalize (ps ++ [e])).get j).s)
+    (h2' : ∀ i j : Fin (normalize (ps ++ [e])).length, i ≠ j →
+      ((normalize (ps ++ [e])).get i).r ≠ ((normalize (ps ++ [e])).get j).r)
+    (h3' : ∀ i : Fin (normalize (ps ++ [e])).length,
+      ((normalize (ps ++ [e])).get i).r < (normalize (ps ++ [e])).length)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) (hdisjps : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s)
+    (i : Fin (normalize ps).length) :
+    (preSliceToRankTuple (normalize ps) h1 h2 h3).rankProfile i
+      = (preSliceToRankTuple (normalize (ps ++ [e])) h1' h2' h3').rankProfile
+          (Fin.cast (by
+            rw [← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig]; rfl)
+            (Fin.castSucc i)) := by
+  have hnodup := nodup_map_ranks_of_inj ps hinj
+  have hlenT := normalize_append_length_of_lt ps e hnodup hbig
+  have hnorm : normalize (ps ++ [e]) = normalize ps ++ [⟨e.s, ps.length⟩] :=
+    normalize_append_of_lt ps e hnodup hbig
+  let T := preSliceToRankTuple (normalize ps) h1 h2 h3
+  let E := preSliceToRankTuple (normalize (ps ++ [e])) h1' h2' h3'
+  have hTar : T.arity = (normalize ps).length := rfl
+  have hEar : E.arity = (normalize (ps ++ [e])).length := rfl
+  let r : Fin ((normalize ps).length + 1) := ⟨T.arity, by have h := hTar; omega⟩
+  have hdisj' : Disjoint e.s T.Qt := by
+    have hQt : T.Qt = ⋃ i : Fin (normalize ps).length, ((normalize ps).get i).s := by
+      rw [show T = preSliceToRankTuple (normalize ps) h1 h2 h3 from rfl,
+        Qt_preSliceToRankTuple]
+    rw [hQt]
+    refine Set.disjoint_iUnion_right.mpr (fun j => ?_)
+    have hj : (j : ℕ) < ps.length := by have hlen := normalize_length ps; omega
+    rw [show ((normalize ps).get j).s = (ps.get ⟨(j : ℕ), hj⟩).s from by
+      rw [List.get_eq_getElem, List.get_eq_getElem, normalize_get_s ps j.1 hj]]
+    exact hdisjps ⟨(j : ℕ), hj⟩
+  have hmax : ∀ j : Fin T.arity, (T.rank j).val < r.val := by
+    intro j
+    have hjlen : (j : ℕ) < (normalize ps).length := by have := j.2; have h := hTar; omega
+    have hval : (T.rank j).val = ((normalize ps)[(j : ℕ)]'hjlen).r :=
+      preSliceToRankTuple_rank_val h1 h2 h3 ⟨(j : ℕ), hjlen⟩
+    change (T.rank j).val < T.arity
+    rw [hval]
+    have hlt := normalize_rank_lt_length ps (j : ℕ)
+      (by have := hjlen; have hlen := normalize_length ps; omega)
+    have hTt : (normalize ps).length = T.arity := hTar.symm
+    omega
+  have har : E.arity = (T.snoc e.s r hdisj' hmax).arity := by
+    rw [hEar, show (T.snoc e.s r hdisj' hmax).arity = T.arity + 1 from rfl, hTar]
+    exact hlenT
+  have hrank : ∀ j : Fin E.arity,
+      (E.rank j).val = ((T.snoc e.s r hdisj' hmax).rank (Fin.cast har j)).val := by
+    intro j
+    have hjlen : (j : ℕ) < (normalize (ps ++ [e])).length := by
+      have := j.2; have h := hEar; omega
+    have hval : (E.rank j).val = ((normalize (ps ++ [e]))[(j : ℕ)]'hjlen).r :=
+      preSliceToRankTuple_rank_val h1' h2' h3' ⟨(j : ℕ), hjlen⟩
+    rw [hval]
+    by_cases hj : (j : ℕ) < (normalize ps).length
+    · have hjlt : (j : ℕ) < T.arity := by have h := hTar; omega
+      have hcast : Fin.cast har j = Fin.castSucc (⟨(j : ℕ), hjlt⟩ : Fin T.arity) := Fin.ext rfl
+      rw [hcast, RankTuple.snoc_rank_castSucc, Fin.val_castLE]
+      have hval2 : (T.rank ⟨(j : ℕ), hj⟩).val = ((normalize ps)[(j : ℕ)]'hj).r :=
+        preSliceToRankTuple_rank_val h1 h2 h3 ⟨(j : ℕ), hj⟩
+      rw [show (T.rank ⟨(j : ℕ), hjlt⟩).val = ((normalize ps)[(j : ℕ)]'hj).r from hval2]
+      rw [getElem_congr_coll (i := (j : ℕ)) hnorm]
+      rw [List.getElem_append_left (by omega)]
+    · have hjv : (j : ℕ) = (normalize ps).length := by have := j.isLt; omega
+      have hjlt : (j : ℕ) = T.arity := by have h := hTar; omega
+      have hcast : Fin.cast har j = Fin.last T.arity := Fin.ext (by simp [hjlt])
+      rw [hcast, RankTuple.snoc_rank_last]
+      rw [getElem_congr_coll (i := (j : ℕ)) hnorm]
+      rw [List.getElem_append_right (by omega), List.getElem_singleton (by omega)]
+      have hlen := normalize_length ps
+      have h := hTar
+      simp only [r]
+      omega
+  have hsnoc := RankTuple.snoc_rankProfile T e.s r hdisj' hmax (Fin.cast hTar.symm i)
+  have hcast := RankTuple.rankProfile_cast_eq E (T.snoc e.s r hdisj' hmax) har hrank
+    (Fin.cast hEar.symm (Fin.cast hlenT.symm (Fin.castSucc (Fin.cast hTar.symm i))))
+  rw [show (Fin.cast har
+        (Fin.cast hEar.symm (Fin.cast hlenT.symm (Fin.castSucc (Fin.cast hTar.symm i)))) :
+          Fin (T.snoc e.s r hdisj' hmax).arity)
+      = (Fin.castSucc (Fin.cast hTar.symm i) : Fin (T.snoc e.s r hdisj' hmax).arity)
+        from Fin.ext rfl] at hcast
+  change T.rankProfile (Fin.cast hTar.symm i)
+      = E.rankProfile (Fin.cast hEar.symm
+          (Fin.cast hlenT.symm (Fin.castSucc (Fin.cast hTar.symm i))))
+  rw [← hsnoc, ← hcast]
+
 end LeanNbadet.Determinize
