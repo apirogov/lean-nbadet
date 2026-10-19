@@ -152,4 +152,38 @@ lemma mPruneOf_slice_general (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroSta
                 (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
   rw [mPruneOf_slice_eq, map_sdiff_eq_self hsub]
 
+/-- Appending a non-empty entry to the right prepends it to the pruned
+    `sliceRev` (it is walked last and emitted last).  This is the non-empty
+    analogue of `prune_snoc_empty_slice_green`, needed for the relocated `Snew`
+    set in the terminal regime. -/
+lemma pruneWalk_append_nonempty_sliceRev (ps : PreSlice Q) (e : PreEntry Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hne : e.s.Nonempty) :
+    ∀ (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q),
+      (pruneWalk (ps ++ [e]) held trailing acc).sliceRev
+        = e :: (pruneWalk ps held trailing acc).sliceRev := by
+  induction ps with
+  | nil =>
+    intro held trailing acc
+    cases held with
+    | none => simp [pruneWalk, hne, List.minD]
+    | some h => simp [pruneWalk, hne, List.minD]
+  | cons a rest ih =>
+    intro held trailing acc
+    by_cases ha : a.s.Nonempty
+    · simp only [List.cons_append, pruneWalk, ite_eq_left ha]
+      cases held with
+      | none => exact ih (some a) [] _
+      | some h => exact ih (some a) [] _
+    · simp only [List.cons_append, pruneWalk, ite_eq_right ha]
+      exact ih held (a.r :: trailing) _
+
+/-- Appending a non-empty entry to the right adds it at the end of the pruned
+    slice (no rank consolidation, since it is walked last). -/
+lemma prune_snoc_nonempty_slice (ps : PreSlice Q) (e : PreEntry Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hne : e.s.Nonempty) :
+    (prune (ps ++ [e])).slice = (prune ps).slice ++ [e] := by
+  rw [prune_slice, prune_slice,
+    pruneWalk_append_nonempty_sliceRev ps e hne none [] ⟨[], [], []⟩,
+    List.reverse_cons]
+
 end LeanNbadet.Determinize
