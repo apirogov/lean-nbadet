@@ -945,4 +945,29 @@ lemma mergeSlice_take_general {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ} {
     (hlt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (i : Fin ps.length) :
     ((preSliceToRankTuple ps hdj hinj hlt).rank i).val = (ps.get i).r := rfl
 
+/-- **Dense `RankTuple` of a pre-slice:** `normalize` supplies the rank-side
+    side conditions automatically; only disjointness of the input is needed. -/
+noncomputable def preSliceToRankTupleNormalize (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    RankTuple Q (normalize ps).length :=
+  preSliceToRankTuple (normalize ps)
+    (fun i j hij => by
+      have hlen : (normalize ps).length = ps.length := normalize_length ps
+      have hi : (i : ℕ) < ps.length := by omega
+      have hj : (j : ℕ) < ps.length := by omega
+      rw [List.get_eq_getElem, List.get_eq_getElem,
+        normalize_get_s ps i.1 hi, normalize_get_s ps j.1 hj]
+      refine hdj ⟨i.1, hi⟩ ⟨j.1, hj⟩ (fun h => hij ?_)
+      exact Fin.ext (congrArg (fun x : Fin ps.length => (x : ℕ)) h))
+    (fun i j hij => by
+      have hlen : (normalize ps).length = ps.length := normalize_length ps
+      have hi : (i : ℕ) < ps.length := by omega
+      have hj : (j : ℕ) < ps.length := by omega
+      exact normalize_rank_injective ps i.1 j.1 hi hj (fun h => hij (Fin.ext h)))
+    (fun i => by
+      have hlen : (normalize ps).length = ps.length := normalize_length ps
+      have hi : (i : ℕ) < ps.length := by omega
+      have h := normalize_rank_lt_length ps i.1 hi
+      rw [hlen]; exact h)
+
 end LeanNbadet.Determinize
