@@ -871,4 +871,33 @@ lemma mergeSlice_take_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
     exact mergeSlice_getElem_restrict σ hne ⟨i, by omega⟩ ⟨i, by omega⟩ rfl (hlt i hn1)
       hlen1 hlen2
 
+/-- **General settled spec (non-empty `Snew`):** restrict the merge strategy's
+    choice on the *relocated* pruned slice to its base part, then pull it back
+    along the rank relabel.  This is the `Snew ≠ ∅` analogue of
+    `Modular.settledSpec`, used for the thesis's "relocate cannot worsen the
+    profile" reduction. -/
+noncomputable def settledSpecGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hprefix : 0 < ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).length) :
+    MergeSpec ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
+        x)).slice) k :=
+  (((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+    σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+      (mGreen nba s x (ambientDec Q)) hlen
+    ).restrictPrefix (by rw [List.length_map]; exact hprefix)).unrelabel hmono hκ
+
 end LeanNbadet.Determinize
