@@ -1288,12 +1288,26 @@ DONE (a): `RankTuple.snoc` + `snoc_parent` + `snoc_walkUp` + `snoc_rankProfile`
 (appending a max-rank position leaves `parent`/`walkUp`/`rankProfile` of earlier
 positions unchanged).
 
-Remaining: (b) `mergeSlice` append — appending a fresh max-rank entry forms the
-last merged group without changing the lower-rank groups (`MergeSpec`
-restriction to the base part); (c) re-prove
-`mergedSlices_eq_map_relabel`/`settledSpec` with the trailing `Snew` set,
-requiring only `K < poolSize + i` (plus `hsub`), and obtain the `K`-cut profile
-equality needed by `profileLEk_finalComp`.
+DONE (b): `MergeSpec.restrictPrefix` + `iUnion_fin_succ` + `mergedEntry_restrict`
+(the appended entry never joins a group strictly below the last position's
+group); `mergeSlice_restrict` (under `hsep : grpMax_prefix + 1 = grp last`,
+`mergeSlice (ps ++ [e]) σ = mergeSlice ps (σ.restrictPrefix hne) ++ [lastGroup]`);
+`mergedEntry_eq_of_single_group` + `mergedEntry_last_eq_e` (the last group is
+exactly the appended entry); `mergeSlice_ranks_lt_of_big`; and the composition
+`normalize_mergeSlice_restrict`:
+`normalize (mergeSlice (ps ++ [e]) σ) =
+ normalize (mergeSlice ps σr) ++ [⟨e.s, (mergeSlice ps σr).length⟩]`
+(for distinct `ps` ranks, all `ps` ranks `< e.r`).
+
+Remaining (c): connect `normalize_mergeSlice_restrict` to the modular
+`toRankTupleLocal` (`rankShift` re-densification; bridge via
+`rankShift_map_eq_normalize`) to obtain `toRankTupleLocal (… ++ Snew) =
+(toRankTupleLocal …).snoc Snew.s fresh`, then `snoc_rankProfile` gives the
+`K`-cut profile invariance.  Finally re-prove
+`mergedSlices_eq_map_relabel`/`settledSpec` with the trailing `Snew` set
+(using `mPruneOf_slice_general` instead of `mPruneOf_slice_settled`), requiring
+only `K < poolSize + i` (plus `hsub`), and obtain the `K`-cut profile equality
+needed by `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
