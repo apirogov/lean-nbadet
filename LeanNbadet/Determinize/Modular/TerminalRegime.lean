@@ -683,4 +683,17 @@ lemma normalize_mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
     (mergeSlice_ranks_nodup (σ.restrictPrefix hne) hinj)
     (mergeSlice_ranks_lt_of_big (σ.restrictPrefix hne) hbig)
 
+/-- **`rankShift` of an appended maximum:** if every value of `l` is below `r`,
+    appending `r` shifts `r` to `l.length` (the fresh last rank). -/
+lemma rankShift_append_of_big {l : List ℕ} {r : ℕ} (hbig : ∀ x ∈ l, x < r) :
+    rankShift (l ++ [r]) r = l.length := by
+  unfold rankShift
+  rw [List.filter_append]
+  have hfil : l.filter (fun x => decide (x < r)) = l := by
+    apply List.filter_eq_self.mpr
+    intro x hx
+    exact decide_eq_true (hbig x hx)
+  rw [hfil]
+  simp
+
 end LeanNbadet.Determinize
