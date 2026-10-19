@@ -900,4 +900,31 @@ noncomputable def settledSpecGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
       (mGreen nba s x (ambientDec Q)) hlen
     ).restrictPrefix (by rw [List.length_map]; exact hprefix)).unrelabel hmono hκ
 
+/-- **Lower merge prefix in terms of the base merge:** for `n` below the
+    appended entry's group, the first `n` entries of the extended merge are the
+    relabeled first `n` entries of the base merge with the restricted spec. -/
+lemma mergeSlice_take_general {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (base.map (PreEntry.relabel φ) ++ [e]) K)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) (hb : 0 < base.length) (n : ℕ)
+    (hn : n ≤ (mergeSlice base
+      ((σg.restrictPrefix (by rw [List.length_map]; exact hb)).unrelabel hmono hκ)).length)
+    (hlt : ∀ j, j < n → j < (σg.grp
+      (⟨(base.map (PreEntry.relabel φ)).length, by simp⟩ :
+        Fin ((base.map (PreEntry.relabel φ) ++ [e]).length)))) :
+    (mergeSlice (base.map (PreEntry.relabel φ) ++ [e]) σg).take n
+      = ((mergeSlice base
+          ((σg.restrictPrefix (by rw [List.length_map]; exact hb)).unrelabel hmono hκ)).take n).map
+        (PreEntry.relabel φ) := by
+  have hne : 0 < (base.map (PreEntry.relabel φ)).length := by
+    rw [List.length_map]; exact hb
+  have hlen1 : (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).length
+      = (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).length := by
+    rw [mergeSlice_unrelabel_map_relabel (σg.restrictPrefix hne) hmono hκ, List.length_map]
+  have hn' : n ≤ (σg.restrictPrefix hne).grpMax + 1 := by
+    rw [← mergeSlice_length (σg.restrictPrefix hne), hlen1]; exact hn
+  rw [mergeSlice_take_restrict σg hne n hn' hlt]
+  rw [mergeSlice_unrelabel_map_relabel (σg.restrictPrefix hne) hmono hκ]
+  rw [← List.map_take]
+
 end LeanNbadet.Determinize
