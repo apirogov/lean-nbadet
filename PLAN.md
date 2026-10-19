@@ -1316,9 +1316,13 @@ Remaining (c):
    (needs `hsep` for the chosen spec, to be discharged from the rank order:
    `Snew.r = poolSize+i` is above all base ranks, so it starts a new top group).
 2. Connect to `toRankTupleLocal` via `rankShift_map_eq_normalize` /
-   `rankShift_append_of_lt` / `rankShift_append_of_big`, giving
-   `toRankTupleLocal (… ++ Snew) = (toRankTupleLocal …).snoc Snew.s fresh`;
-   then `snoc_rankProfile` gives the `K`-cut profile invariance.
+   `rankShift_append_of_lt` / `rankShift_append_of_big`.  DONE bridge:
+   `toRankTupleLocal_rank_val_eq_normalize` (a local view's rank is
+   `normalize`'s dense rank of the pre-slice).  Remaining: `RankTuple.ext`
+   over the appended slice gives
+   `toRankTupleLocal (… ++ Snew) = (toRankTupleLocal …).snoc Snew.s fresh`
+   (`arity`/`sets`/`rank` fields); then `snoc_rankProfile` gives the `K`-cut
+   profile invariance.
 3. Re-prove `settledSpec`/`hcomp_toComponent_profile` with `Snew ≠ ∅` (only
    `K < poolSize + i`), and wire into `hstep_mono` via `profileLEk_finalComp`.
 
