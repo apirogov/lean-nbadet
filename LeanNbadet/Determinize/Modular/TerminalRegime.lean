@@ -643,4 +643,17 @@ lemma mergedEntry_last_eq_e {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   rw [List.getElem_append_right (Nat.le_refl ps.length)]
   simp
 
+/-- **Merged ranks stay below `e.r`:** if every position of `ps` has rank `< e.r`,
+    then so does every merged entry of `ps`. -/
+lemma mergeSlice_ranks_lt_of_big {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {e : PreEntry Q} (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    ∀ e' ∈ mergeSlice ps σ, e'.r < e.r := by
+  intro e' he'
+  rw [mergeSlice_eq, List.mem_ofFn] at he'
+  obtain ⟨j, hj⟩ := he'
+  obtain ⟨i, hi⟩ := σ.grp_surj (j : ℕ) (by have := j.isLt; omega)
+  rw [← hj]
+  exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi)
+    (hbig (ps[i]) (List.getElem_mem i.isLt))
+
 end LeanNbadet.Determinize
