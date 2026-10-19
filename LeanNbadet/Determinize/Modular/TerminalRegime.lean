@@ -696,4 +696,34 @@ lemma rankShift_append_of_big {l : List ℕ} {r : ℕ} (hbig : ∀ x ∈ l, x < 
   rw [hfil]
   simp
 
+/-- **Pruned-slice decomposition with a non-empty `Snew`:** in the general
+    terminal regime the relocated `Snew` set is non-empty, so `prune` keeps it as
+    the trailing entry.  This is the `Snew ≠ ∅` analogue of
+    `mPruneOf_slice_settled` (which needs `hbig`); here the fresh rank is
+    `poolSize + i`, so no rank-consolidation hypothesis is required. -/
+lemma mPruneOf_slice_general_relabel (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty) :
+    (mPruneOf nba s x dec i).slice
+      = ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := dec)).slice).map
+          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+        ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+              (mStep nba s x).poolSize + i⟩] := by
+  rw [mPruneOf_slice_general nba s x dec i hsub]
+  rw [mStep_comps_eq_relabel nba s x i hpos hne]
+  rw [prune_snoc_nonempty_slice
+    ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+      (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
+    ⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+      (mStep nba s x).poolSize + i⟩ hneed]
+  rw [prune_slice_relabel _ _
+    (fun a ha b hb hab =>
+      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
+        ha hb hab)]
+
 end LeanNbadet.Determinize
