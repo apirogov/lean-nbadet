@@ -1276,10 +1276,18 @@ DONE: `PrtStable` + `tracked_of_prtStable` (tracked in tuple `i` from `N`).
 so `prune` drops it; in a general SCC-preserving partition other tuples' states
 can be relocated into `prt i` (`Snew ≠ ∅`).  The thesis handles this via "new
 sets get fresh ranks above all current ranks", so they lie **above the cut `K`**
-and do not affect the run's `K`-cut profile.  Next brick: weaken
-`mPruneOf_slice_settled`/`mergedSlices_eq_map_relabel`/`settledSpec` to allow a
-trailing `Snew` set at rank `poolSize + i`, requiring only `K < poolSize + i`
-(plus `hsub` for the removed-`Wi` part), and prove the cut profile is unchanged.
+and do not affect the run's `K`-cut profile.  DONE so far: `PrtStable` + `tracked_of_prtStable`; `mPruneOf_slice_general`
+(the settled prune bridge with `Snew` allowed); `pruneWalk_append_nonempty_sliceRev`
+and `prune_snoc_nonempty_slice` (a non-empty trailing entry lands at the end of
+the pruned slice).
+
+Remaining (in order): (a) rank-tree invariance — appending a max-rank entry at
+the right does not change `parent`/`walkUp`/`rankProfile` of earlier positions
+(it is never a parent); (b) `mergeSlice`/`normalize` append a max-rank group at
+the end without changing the lower-rank groups (spec restriction to the base
+part); (c) re-prove `mergedSlices_eq_map_relabel`/`settledSpec` with the trailing
+`Snew` set, requiring only `K < poolSize + i` (plus `hsub`), and obtain the
+`K`-cut profile equality needed by `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
