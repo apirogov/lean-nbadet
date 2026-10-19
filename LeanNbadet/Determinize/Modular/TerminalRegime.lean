@@ -529,4 +529,57 @@ lemma mergedEntry_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
       · rw [hgrp, hjeval]; exact hi
       · rw [hgetR]; exact hx
 
+/-- **Merge slice decomposition:** if the appended entry forms the last, new group
+    (`hsep`), then the merge of `ps ++ [e]` is the merge of `ps` followed by that
+    last group's entry. -/
+lemma mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    ∃ lastEntry : PreEntry Q,
+      mergeSlice (ps ++ [e]) σ = mergeSlice ps (σ.restrictPrefix hne) ++ [lastEntry] ∧
+      lastEntry = mergedEntry (ps ++ [e]) σ
+        (⟨(σ.restrictPrefix hne).grpMax + 1, by
+          have hgm : σ.grpMax
+              = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+            simp only [MergeSpec.grpMax]
+            congr 1
+            exact Fin.ext (by simp)
+          omega⟩ : Fin (σ.grpMax + 1)) := by
+  have hgm : σ.grpMax
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+            simp only [MergeSpec.grpMax]
+            congr 1
+            exact Fin.ext (by simp)
+  have hgrpMax : σ.grpMax = (σ.restrictPrefix hne).grpMax + 1 := by omega
+  let lastEntry := mergedEntry (ps ++ [e]) σ
+    (⟨(σ.restrictPrefix hne).grpMax + 1, by omega⟩ : Fin (σ.grpMax + 1))
+  have hlen : (mergeSlice (ps ++ [e]) σ).length
+      = (mergeSlice ps (σ.restrictPrefix hne) ++ [lastEntry]).length := by
+    rw [mergeSlice_length, List.length_append, mergeSlice_length, List.length_singleton]
+    omega
+  refine ⟨lastEntry, ?_, rfl⟩
+  apply List.ext_getElem
+  · exact hlen
+  · intro i hi1 hi2
+    have hi1g : i < σ.grpMax + 1 := by simpa [mergeSlice_length] using hi1
+    have hi2g : i < (σ.restrictPrefix hne).grpMax + 1 + 1 := by
+      simpa [mergeSlice_length, List.length_append, List.length_singleton] using hi2
+    by_cases hip : i < (σ.restrictPrefix hne).grpMax + 1
+    · rw [mergeSlice_getElem σ ⟨i, hi1g⟩ hi1]
+      rw [List.getElem_append_left (by rw [mergeSlice_length]; omega)]
+      rw [mergeSlice_getElem (σ.restrictPrefix hne) ⟨i, hip⟩
+        (by rw [mergeSlice_length]; exact hip)]
+      exact mergedEntry_restrict σ hne ⟨i, hip⟩ ⟨i, hi1g⟩ rfl (by omega)
+    · have hieq : i = (σ.restrictPrefix hne).grpMax + 1 := by omega
+      rw [mergeSlice_getElem σ ⟨i, hi1g⟩ hi1]
+      rw [List.getElem_append_right (by rw [mergeSlice_length]; omega)]
+      have hz : i - List.length (mergeSlice ps (σ.restrictPrefix hne)) = 0 := by
+        rw [mergeSlice_length]; omega
+      rw [List.getElem_singleton (by omega)]
+      change mergedEntry (ps ++ [e]) σ ⟨i, hi1g⟩ = lastEntry
+      simp only [lastEntry]
+      congr 1
+      exact Fin.ext (by omega)
+
 end LeanNbadet.Determinize
