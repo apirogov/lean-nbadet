@@ -338,6 +338,54 @@ noncomputable def snoc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
     (T.snoc s r hdisj hmax).rank (Fin.last T.arity) = r := by
   simp [snoc]
 
+/-- **`RankTuple` equality with `snoc` from field data:** if `T'` has one more
+    position than `T`, with the same prefix `sets`/`rank`s and the fresh last
+    position, then `T' = T.snoc …`.  Stated with `Fin.cast` so it applies to
+    arities that agree only propositionally. -/
+lemma eq_snoc_of_fields {poolSize : ℕ} (T : RankTuple Q poolSize)
+    (T' : RankTuple Q (poolSize + 1)) (s : Set Q)
+    (r : Fin (poolSize + 1)) (harity : T'.arity = T.arity + 1)
+    (hsets : ∀ i : Fin T.arity, T'.sets (Fin.cast harity.symm (Fin.castSucc i)) = T.sets i)
+    (hsets_last : T'.sets (Fin.cast harity.symm (Fin.last T.arity)) = s)
+    (hrank : ∀ i : Fin T.arity,
+      T'.rank (Fin.cast harity.symm (Fin.castSucc i))
+        = Fin.castLE (Nat.le_succ poolSize) (T.rank i))
+    (hrank_last : T'.rank (Fin.cast harity.symm (Fin.last T.arity)) = r)
+    (hdisj : Disjoint s T.Qt) (hmax : ∀ i, (T.rank i).val < r.val) :
+    T' = T.snoc s r hdisj hmax := by
+  have harity' : T'.arity = (T.snoc s r hdisj hmax).arity := harity
+  refine RankTuple.ext harity ?_ ?_
+  · rw [Fin.heq_fun_iff harity']
+    intro i
+    by_cases hip : (i : ℕ) < T.arity
+    · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
+        Fin.ext (by simp)
+      rw [hi, hsets]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp), snoc_sets_castSucc]
+    · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
+      have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
+      rw [hi, hsets_last]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.last T.arity)), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.last T.arity from Fin.ext (by simp), snoc_sets_last]
+  · rw [Fin.heq_fun_iff harity']
+    intro i
+    by_cases hip : (i : ℕ) < T.arity
+    · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
+        Fin.ext (by simp)
+      rw [hi, hrank]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp), snoc_rank_castSucc]
+    · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
+      have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
+      rw [hi, hrank_last]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.last T.arity)), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.last T.arity from Fin.ext (by simp), snoc_rank_last]
+
 /-- Appending a max-rank position does not change `parent` of earlier positions. -/
 lemma snoc_parent {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
     (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
