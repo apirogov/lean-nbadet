@@ -1441,4 +1441,53 @@ lemma toRankTupleLocal_rank_val_eq_normalize' {poolSize : ℕ} (c : MComponent Q
   rw [hidx] at h
   exact h
 
+/-- **Step 1 bridge:** the `finalComp` local `RankTuple` profile at a position
+    equals the raw normalized pre-slice `RankTuple` profile. -/
+lemma toRankTupleLocal_finalComp_profile_eq_raw (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (h1 : ∀ a b : Fin (normalize (finalComp nba s x dec σs i).toPreSlice).length, a ≠ b →
+      Disjoint ((normalize (finalComp nba s x dec σs i).toPreSlice).get a).s
+        ((normalize (finalComp nba s x dec σs i).toPreSlice).get b).s)
+    (h2 : ∀ a b : Fin (normalize (finalComp nba s x dec σs i).toPreSlice).length, a ≠ b →
+      ((normalize (finalComp nba s x dec σs i).toPreSlice).get a).r
+        ≠ ((normalize (finalComp nba s x dec σs i).toPreSlice).get b).r)
+    (h3 : ∀ a : Fin (normalize (finalComp nba s x dec σs i).toPreSlice).length,
+      ((normalize (finalComp nba s x dec σs i).toPreSlice).get a).r
+        < (normalize (finalComp nba s x dec σs i).toPreSlice).length)
+    (l : Fin ((finalComp nba s x dec σs i).toRankTupleLocal).arity) :
+    ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfile l
+      = (preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice)
+          h1 h2 h3).rankProfile
+          (Fin.cast (by
+            rw [preSliceToRankTuple_arity, normalize_length, MComponent.toPreSlice_length,
+              MComponent.toRankTupleLocal_arity]) l) := by
+  have hAar : ((finalComp nba s x dec σs i).toRankTupleLocal).arity
+      = (normalize (finalComp nba s x dec σs i).toPreSlice).length := by
+    calc ((finalComp nba s x dec σs i).toRankTupleLocal).arity
+        = (finalComp nba s x dec σs i).arity := MComponent.toRankTupleLocal_arity _
+      _ = (finalComp nba s x dec σs i).toPreSlice.length :=
+          (MComponent.toPreSlice_length _).symm
+      _ = (normalize (finalComp nba s x dec σs i).toPreSlice).length := (normalize_length _).symm
+  have har : ((finalComp nba s x dec σs i).toRankTupleLocal).arity
+      = (preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice) h1 h2 h3).arity :=
+    hAar.trans (preSliceToRankTuple_arity h1 h2 h3).symm
+  have hrank : ∀ j : Fin ((finalComp nba s x dec σs i).toRankTupleLocal).arity,
+      (((finalComp nba s x dec σs i).toRankTupleLocal).rank j).val
+        = ((preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice)
+            h1 h2 h3).rank (Fin.cast har j)).val := by
+    intro j
+    have hA := toRankTupleLocal_rank_val_eq_normalize' (finalComp nba s x dec σs i) j
+    have hB := preSliceToRankTuple_rank_val h1 h2 h3 (Fin.cast har j)
+    calc (((finalComp nba s x dec σs i).toRankTupleLocal).rank j).val
+        = ((normalize (finalComp nba s x dec σs i).toPreSlice)[(j : ℕ)]'_).r := hA
+      _ = ((normalize (finalComp nba s x dec σs i).toPreSlice).get (Fin.cast har j)).r := by
+          rw [List.get_eq_getElem]
+          congr 1
+      _ = ((preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice)
+            h1 h2 h3).rank (Fin.cast har j)).val := hB.symm
+  exact RankTuple.rankProfile_cast_eq ((finalComp nba s x dec σs i).toRankTupleLocal)
+    (preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice) h1 h2 h3)
+    har hrank l
+
 end LeanNbadet.Determinize
