@@ -1362,4 +1362,20 @@ lemma preSliceToRankTuple_profile_of_ranks_eq {a b : PreSlice Q}
   have hres := RankTuple.rankProfile_cast_eq A B har hrank i
   exact hres
 
+/-- **Equal rank lists ⇒ equal normalized profiles (wrapper form).** -/
+lemma preSliceToRankTupleNormalize_profile_of_ranks_eq {a b : PreSlice Q}
+    (hdja : ∀ i j : Fin a.length, i ≠ j → Disjoint (a.get i).s (a.get j).s)
+    (hdjb : ∀ i j : Fin b.length, i ≠ j → Disjoint (b.get i).s (b.get j).s)
+    (hnd : (a.map (·.r)).Nodup) (hlen : a.length = b.length)
+    (hranks : a.map (·.r) = b.map (·.r)) (i : Fin (normalize a).length) :
+    (preSliceToRankTupleNormalize a hdja).rankProfile i
+      = (preSliceToRankTupleNormalize b hdjb).rankProfile
+          (Fin.cast (by
+            show (normalize a).length
+              = (preSliceToRankTupleNormalize b hdjb).arity
+            rw [show (preSliceToRankTupleNormalize b hdjb).arity
+              = (normalize b).length from preSliceToRankTupleNormalize_arity b hdjb]
+            rw [normalize_length, normalize_length, hlen]) i) :=
+  preSliceToRankTuple_profile_of_ranks_eq _ _ _ _ _ _ hnd hlen hranks i
+
 end LeanNbadet.Determinize
