@@ -1285,4 +1285,27 @@ lemma mergeSlice_ranks_eq_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
       exact mergedEntry_rank_restrict σ hne ⟨i, hi_lt⟩ ⟨i, by rw [hgmax]; exact hi_lt⟩
         rfl hbig
 
+/-- **`normalize` depends on the rank list only** (for its ranks): if two
+    pre-slices have the same distinct rank list, their normalized rank lists
+    agree. -/
+lemma normalize_map_ranks_congr {a b : PreSlice Q}
+    (hnd : (a.map (·.r)).Nodup) (h : a.map (·.r) = b.map (·.r)) :
+    (normalize a).map (·.r) = (normalize b).map (·.r) := by
+  have hndb : (b.map (·.r)).Nodup := h ▸ hnd
+  apply List.ext_getElem
+  · rw [List.length_map, List.length_map, normalize_length, normalize_length]
+    have := congrArg List.length h
+    rwa [List.length_map, List.length_map] at this
+  · intro i hi1 hi2
+    rw [List.length_map] at hi1 hi2
+    have ha : i < a.length := by rw [normalize_length] at hi1; exact hi1
+    have hb : i < b.length := by rw [normalize_length] at hi2; exact hi2
+    rw [List.getElem_map, List.getElem_map]
+    rw [← rankShift_map_eq_normalize a hnd i ha, ← rankShift_map_eq_normalize b hndb i hb]
+    have hri : (a[i]'ha).r = (b[i]'hb).r := by
+      have hh := getElem_congr_coll (c := a.map (·.r)) (d := b.map (·.r)) (i := i)
+        (w := by rw [List.length_map]; exact ha) h
+      simpa only [List.getElem_map] using hh
+    rw [h, hri]
+
 end LeanNbadet.Determinize
