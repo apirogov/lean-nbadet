@@ -186,4 +186,14 @@ lemma prune_snoc_nonempty_slice (ps : PreSlice Q) (e : PreEntry Q) [Fintype Q]
     pruneWalk_append_nonempty_sliceRev ps e hne none [] ⟨[], [], []⟩,
     List.reverse_cons]
 
+/-- Appending a rank above `v` does not change `rankShift` at `v` (so the
+    local-dense rank of an existing position is unchanged by a fresh max-rank
+    `Snew` entry). -/
+lemma rankShift_append_of_lt {l : List ℕ} {r v : ℕ} (hvr : v < r) :
+    rankShift (l ++ [r]) v = rankShift l v := by
+  simp only [rankShift, List.filter_append, List.length_append]
+  have hnil : List.filter (fun x => decide (x < v)) [r] = [] := by
+    simp [show ¬ r < v by omega]
+  rw [hnil, List.length_nil, Nat.add_zero]
+
 end LeanNbadet.Determinize
