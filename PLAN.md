@@ -1318,7 +1318,16 @@ Remaining (c):
 2. Connect to `toRankTupleLocal` via `rankShift_map_eq_normalize` /
    `rankShift_append_of_lt` / `rankShift_append_of_big`.  DONE bridge:
    `toRankTupleLocal_rank_val_eq_normalize` (a local view's rank is
-   `normalize`'s dense rank of the pre-slice).  DONE general tool:
+   `normalize`'s dense rank of the pre-slice).  **Canonical dense
+   `RankTuple` builder:** `preSliceToRankTuple` (`ComponentOf.lean`) builds a
+   `RankTuple Q ps.length` from a normalized pre-slice.  Plan: build
+   `TS := preSliceToRankTuple (normalize (mergeSlice base σr))`,
+   `TE := preSliceToRankTuple (normalize (mergeSlice ext σg))`; case (B) ⇒
+   `TE = TS.snoc e.s ⟨|base|,_⟩` (`normalize_mergeSlice_restrict` +
+   `eq_snoc_of_fields`) ⇒ `snoc_rankProfile`; case (A) ⇒ same ranks ⇒
+   `rankProfile_cast_eq`; then bridge to `toRankTupleLocal (finalComp)` via
+   `toRankTupleLocal_rank_val_eq_normalize`/`rankProfileOf_cast_eq`.
+   DONE general tool:
    `RankTuple.eq_snoc_of_fields` (+ `snoc_sets_last`, `snoc_rank_last`) turns
    value-level `arity`/`sets`/`rank` data (with `Fin.cast` through a
    propositional arity equality) into `T' = T.snoc …` via `Fin.heq_fun_iff`
