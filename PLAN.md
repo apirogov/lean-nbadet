@@ -1331,6 +1331,18 @@ Remaining (c):
    then `snoc_rankProfile` gives the `K`-cut profile invariance.
 3. Re-prove `settledSpec`/`hcomp_toComponent_profile` with `Snew ≠ ∅` (only
    `K < poolSize + i`), and wire into `hstep_mono` via `profileLEk_finalComp`.
+   **Important:** `hsep` (Snew forms its own *last* merged group) can FAIL when
+   the base slice has quiet (`≥ mK`) positions that merge into the same top
+   group as `Snew`.  Then `mergeSlice_restrict`/`normalize_mergeSlice_restrict`
+   (full-profile tools) do not apply verbatim.  What always holds is that the
+   run's `K`-cut groups are *strictly below* the `Snew` group (`j < σ.grp last`),
+   so `mergedEntry_restrict` gives unchanged lower-group entries.  Hence the
+   terminal-regime conclusion must be the **`K`-cut profile** (`profileLEk`,
+   as in `profileLEk_finalComp`), not the full profile: the `Snew` group lies
+   above `K` and cannot change the run's profile below the cut.  Next concrete
+   lemma: a `profileLEk`/`normalize`-cut version of the append equality for the
+   groups `j < σ.grp last`, then the general `hcomp_toComponentLocal_profile`
+   and `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
