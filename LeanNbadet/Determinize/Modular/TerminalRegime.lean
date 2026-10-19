@@ -265,4 +265,67 @@ lemma normalize_append_of_lt (ps : PreSlice Q) (e : PreEntry Q)
         have hnil : List.filter (fun x => x.r < e.r) [e] = [] := by simp
         rw [hfil, hnil, List.append_nil]
 
+namespace RankTuple
+
+/-- Extend a rank tuple by a new last position of maximal rank. -/
+noncomputable def snoc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) : RankTuple Q (poolSize + 1) where
+  arity := T.arity + 1
+  sets := Fin.lastCases s T.sets
+  rank := Fin.lastCases r (fun i => Fin.castLE (Nat.le_succ poolSize) (T.rank i))
+  rank_injective := by
+    intro j k h
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => rfl
+      | cast k' =>
+        exfalso
+        have hv : r.val = (T.rank k').val := by simpa using congrArg Fin.val h
+        have := hmax k'
+        omega
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        exfalso
+        have hv : (T.rank j').val = r.val := by simpa using congrArg Fin.val h
+        have := hmax j'
+        omega
+      | cast k' =>
+        have hv : (T.rank j').val = (T.rank k').val := by simpa using congrArg Fin.val h
+        rw [T.rank_injective (Fin.ext hv)]
+  disjoint := by
+    intro j k hjk
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => exact absurd rfl hjk
+      | cast k' =>
+        simp only [Fin.lastCases_castSucc, Fin.lastCases_last]
+        exact hdisj.mono_right (Set.subset_iUnion (fun i => T.sets i) k')
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        simp only [Fin.lastCases_castSucc, Fin.lastCases_last]
+        exact (hdisj.mono_right (Set.subset_iUnion (fun i => T.sets i) j')).symm
+      | cast k' =>
+        simp only [Fin.lastCases_castSucc]
+        exact T.disjoint j' k' (fun hh => hjk (by rw [hh]))
+
+@[simp] lemma snoc_sets_castSucc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).sets (Fin.castSucc i) = T.sets i := by
+  simp [snoc]
+
+@[simp] lemma snoc_rank_castSucc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).rank (Fin.castSucc i)
+      = Fin.castLE (Nat.le_succ poolSize) (T.rank i) := by
+  simp [snoc]
+
+end RankTuple
+
 end LeanNbadet.Determinize
