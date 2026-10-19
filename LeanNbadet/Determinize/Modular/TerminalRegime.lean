@@ -450,4 +450,18 @@ def restrictPrefix {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
 
 end MergeSpec
 
+/-- Union over `Fin (n+1)` splits into the `castSucc` prefix and the last. -/
+lemma iUnion_fin_succ {α : Type*} {n : ℕ} {f : Fin (n + 1) → Set α} :
+    (⋃ i, f i) = (⋃ i : Fin n, f (Fin.castSucc i)) ∪ f (Fin.last n) := by
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_union]
+  constructor
+  · rintro ⟨i, hi⟩
+    cases i using Fin.lastCases with
+    | last => exact Or.inr hi
+    | cast i => exact Or.inl ⟨i, hi⟩
+  · rintro (⟨i, hi⟩ | hi)
+    · exact ⟨Fin.castSucc i, hi⟩
+    · exact ⟨Fin.last n, hi⟩
+
 end LeanNbadet.Determinize
