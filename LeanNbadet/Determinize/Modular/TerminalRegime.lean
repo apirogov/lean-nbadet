@@ -1504,4 +1504,21 @@ lemma preSliceToRankTuple_heq {a b : PreSlice Q} (h : a = b)
   intro h1 h2 h3 h1' h2' h3'
   rfl
 
+/-- `preSliceToRankTuple`'s `rankProfile` respects equality of the underlying
+    pre-slice (the index is cast along the resulting length equality). -/
+lemma preSliceToRankTuple_rankProfile_eq_of_eq {a b : PreSlice Q} (h : a = b)
+    (h1 : ∀ i j : Fin a.length, i ≠ j → Disjoint (a.get i).s (a.get j).s)
+    (h2 : ∀ i j : Fin a.length, i ≠ j → (a.get i).r ≠ (a.get j).r)
+    (h3 : ∀ i : Fin a.length, (a.get i).r < a.length)
+    (h1' : ∀ i j : Fin b.length, i ≠ j → Disjoint (b.get i).s (b.get j).s)
+    (h2' : ∀ i j : Fin b.length, i ≠ j → (b.get i).r ≠ (b.get j).r)
+    (h3' : ∀ i : Fin b.length, (b.get i).r < b.length)
+    (i : Fin a.length) :
+    (preSliceToRankTuple a h1 h2 h3).rankProfile i
+      = (preSliceToRankTuple b h1' h2' h3').rankProfile (Fin.cast (congrArg List.length h) i) := by
+  revert h1 h2 h3 h1' h2' h3'
+  subst b
+  intro h1 h2 h3 h1' h2' h3'
+  simp
+
 end LeanNbadet.Determinize
