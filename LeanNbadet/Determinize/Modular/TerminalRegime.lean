@@ -829,4 +829,19 @@ lemma toRankTupleLocal_rank_val_eq_normalize {poolSize : ℕ} (c : MComponent Q 
   rw [hgi]
   exact rankShift_map_eq_normalize c.toPreSlice (toPreSlice_ranks_nodup c) (i : ℕ) hi
 
+/-- **Access to an unchanged lower merged group:** for a group index below the
+    appended entry's group, the extended merge's entry equals the prefix merge's
+    entry. -/
+lemma mergeSlice_getElem_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (j : Fin ((σ.restrictPrefix hne).grpMax + 1)) (je : Fin (σ.grpMax + 1))
+    (hjeval : (je : ℕ) = (j : ℕ))
+    (hlt : (j : ℕ) < (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (hj1 : (je : ℕ) < (mergeSlice (ps ++ [e]) σ).length)
+    (hj2 : (j : ℕ) < (mergeSlice ps (σ.restrictPrefix hne)).length) :
+    (mergeSlice (ps ++ [e]) σ)[(je : ℕ)]'hj1
+      = (mergeSlice ps (σ.restrictPrefix hne))[(j : ℕ)]'hj2 := by
+  rw [mergeSlice_getElem σ je hj1, mergeSlice_getElem (σ.restrictPrefix hne) j hj2]
+  exact mergedEntry_restrict σ hne j je hjeval hlt
+
 end LeanNbadet.Determinize
