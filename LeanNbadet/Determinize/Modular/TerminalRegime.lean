@@ -326,6 +326,52 @@ noncomputable def snoc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
       = Fin.castLE (Nat.le_succ poolSize) (T.rank i) := by
   simp [snoc]
 
+/-- Appending a max-rank position does not change `parent` of earlier positions. -/
+lemma snoc_parent {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).parent (Fin.castSucc i)
+      = Option.map Fin.castSucc (T.parent i) := by
+  cases h2 : T.parent i with
+  | none =>
+    rw [Option.map_none]
+    by_contra hne
+    obtain ⟨j', hj'⟩ := Option.ne_none_iff_exists.mp hne
+    have hlt : (Fin.castSucc i : Fin (T.arity + 1)) < j' := parent_right_of _ hj'.symm
+    have hr : (T.snoc s r hdisj hmax).rank j'
+        < (T.snoc s r hdisj hmax).rank (Fin.castSucc i) :=
+      parent_rank_lt (T.snoc s r hdisj hmax) hj'.symm
+    rw [snoc_rank_castSucc] at hr
+    cases j' using Fin.lastCases with
+    | last =>
+      have := hmax i
+      simp only [snoc, Fin.lastCases_last] at hr
+      rw [Fin.lt_def] at hr
+      simp only [Fin.val_castLE] at hr
+      omega
+    | cast j =>
+      have hlt2 : (i : ℕ) < (j : ℕ) := by simpa using hlt
+      have := parent_none_no_smaller T h2 hlt2
+      simp only [snoc, Fin.lastCases_castSucc] at hr
+      rw [Fin.lt_def] at hr
+      simp only [Fin.val_castLE] at hr
+      omega
+  | some p =>
+    rw [Option.map_some]
+    apply parent_eq_some
+    · simp only [Fin.val_castSucc]; exact parent_right_of T h2
+    · rw [snoc_rank_castSucc, snoc_rank_castSucc]; exact parent_rank_lt T h2
+    · intro k' hk1 hk2
+      rw [snoc_rank_castSucc]
+      cases k' using Fin.lastCases with
+      | last =>
+        simp only [Fin.val_castSucc, Fin.val_last] at hk2
+        have := p.isLt
+        omega
+      | cast k =>
+        simp only [snoc, Fin.lastCases_castSucc]
+        exact parent_interval T h2 (by simpa using hk1) (by simpa using hk2)
+
 end RankTuple
 
 end LeanNbadet.Determinize
