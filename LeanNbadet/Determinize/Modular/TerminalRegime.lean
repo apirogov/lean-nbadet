@@ -1018,4 +1018,18 @@ lemma nodup_map_ranks_of_inj (ps : PreSlice Q)
       simpa using congrArg (fun x : Fin ps.length => (x : ℕ)) h
     omega)
 
+@[simp] lemma preSliceToRankTupleNormalize_arity (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    (preSliceToRankTupleNormalize ps hdj).arity = (normalize ps).length := rfl
+
+@[simp] lemma preSliceToRankTupleNormalize_sets (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (i : Fin (normalize ps).length) :
+    (preSliceToRankTupleNormalize ps hdj).sets i = ((normalize ps).get i).s := rfl
+
+@[simp] lemma preSliceToRankTupleNormalize_rank_val (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (i : Fin (normalize ps).length) :
+    ((preSliceToRankTupleNormalize ps hdj).rank i).val = ((normalize ps).get i).r := rfl
+
 end LeanNbadet.Determinize
