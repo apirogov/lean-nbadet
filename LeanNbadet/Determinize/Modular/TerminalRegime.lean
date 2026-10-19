@@ -1192,4 +1192,10 @@ lemma preSliceToRankTupleNormalize_profile_append {ps : PreSlice Q} {e : PreEntr
             (Fin.castSucc i)) := by
   exact preSliceToRankTuple_profile_append _ _ _ _ _ _ hinj hbig hdisj i
 
+/-- Adding a value above an existing `sInf` does not change the `sInf`. -/
+lemma sInf_insert_of_le {S : Set ℕ} {m : ℕ} (hS : S.Nonempty) (hle : sInf S ≤ m) :
+    sInf (insert m S) = sInf S := by
+  rw [csInf_insert (OrderBot.bddBelow S) hS]
+  exact Nat.min_eq_right hle
+
 end LeanNbadet.Determinize
