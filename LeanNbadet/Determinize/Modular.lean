@@ -18,6 +18,7 @@ public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.ProfileMono
+public import LeanNbadet.Determinize.Modular.TerminalRegime
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)

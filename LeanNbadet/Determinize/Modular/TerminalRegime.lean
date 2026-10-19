@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.ProfileMono
+public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+
+/-!
+# Modular terminal-regime assembly (M5 Layer 3)
+
+Leaf module for the `hstep_mono` assembly brick: it composes the base pipeline's
+`step_profile_mono_spec` with the full successor correspondence
+(`hcomp_toComponentLocal_profile`) to bound the modular successor tuple's
+rank-profile by the predecessor position's local-dense profile.
+
+The final composition uses the `Soundness`/`RankTuple` profile-API bridges from
+`Modular/ProfileMono.lean`, and the forms are chosen so the dependent defeq
+checks stay cheap (default heartbeat limit).  It is a **leaf** (imported only by
+the `Modular` barrel), so it is checked once and then cached; editing it does not
+rebuild any other module.
+
+Thesis references: `opt:216–273`, `det:1348–1372`.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+open LeanNbadet.Determinize.Soundness MacroState
+
+attribute [local instance] Classical.propDecidable
+
+/-- `profileLEk` is invariant under replacing the left profile by an equal list
+    (stated over variables so the rewrite does not unfold `kcut` on large terms). -/
+lemma profileLEk_congr_left {k : ℕ} {a a' b : List ℕ} (h : a = a')
+    (hle : profileLEk k a b) : profileLEk k a' b := by
+  rw [h] at hle
+  exact hle
+
+/-- The modular `reducedSucc` of an `MComponent` is the base `reducedSucc` of its
+    local-dense `Component` view (same sets and order). -/
+lemma reducedSucc_toComponentLocal (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : MComponent Q poolSize) (hpos : 0 < c.arity) (hne : ∀ j, (c.sets j).Nonempty)
+    (p : Fin c.arity) (x : Symbol) :
+    MComponent.reducedSucc nba c p x
+      = reducedSucc nba (c.toComponentLocal hpos hne) p x := rfl
+
+/-- **`hstep_mono` core brick:** combining `step_profile_mono_spec` (base pipeline
+    monotonicity) with the full successor correspondence gives, for a state `q` of
+    `p`'s reduced successor, `profileLEk K` of the successor tuple's local-dense
+    profile over the predecessor position's local-dense profile. -/
+lemma profileLEk_finalComp (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+    (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (ks : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) ks
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      localDenseRelabel ((s.comps i).toComponent hpos hne) a
+        < localDenseRelabel ((s.comps i).toComponent hpos hne) b)
+    (K : ℕ)
+    (hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
+      ((s.comps i).toComponentLocal hpos hne) x)).domRank)
+    (hkt : K ≤ localDenseRelabel ((s.comps i).toComponent hpos hne) ks)
+    (hquiet : ∀ v : ℕ, v < K →
+      v ∈ (prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponentLocal hpos hne) x)).slice.map (·.r))
+    (hdensity : ∀ (j : Fin ((s.comps i).toComponentLocal hpos hne).arity),
+      (((s.comps i).toComponentLocal hpos hne).rank j : ℕ) < K →
+      ∀ v : ℕ, v < (((s.comps i).toComponentLocal hpos hne).rank j : ℕ) →
+        v ∈ (prune (LeanNbadet.Determinize.step nba
+          ((s.comps i).toComponentLocal hpos hne) x)).slice.map (·.r))
+    (hne' : 0 < (prune (LeanNbadet.Determinize.step nba
+      ((s.comps i).toComponentLocal hpos hne) x)).slice.length)
+    (p : Fin (s.comps i).arity) (q : Q)
+    (hmem : q ∈ MComponent.reducedSucc nba (s.comps i) p x)
+    (hq_qt : q ∈ (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)).Qt)
+    (hq2 : q ∈ ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).Qt) :
+    profileLEk K
+      (((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).rankProfileOf q hq2)
+      (rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
+  have hmem' : q ∈ reducedSucc nba ((s.comps i).toComponentLocal hpos hne) p x :=
+    reducedSucc_toComponentLocal nba (s.comps i) hpos hne p x ▸ hmem
+  have hsp := step_profile_mono_spec nba ((s.comps i).toComponentLocal hpos hne) x
+    (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
+    K hdom hkt p q hmem' hq_qt hquiet hdensity hne'
+  have hsp' : profileLEk K
+      (((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
+        ).toRankTuple).rankProfileOf q hq_qt)
+      (rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
+    simpa only [rankProfileOf_eq_rankTuple] using hsp
+  have hcr' : ((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
+        ).toRankTuple).rankProfileOf q hq_qt
+      = (((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).rankProfileOf q hq2) :=
+    hcomp_toComponentLocal_profile nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ
+      q hq_qt hq2
+  exact profileLEk_congr_left hcr' hsp'
+
+end LeanNbadet.Determinize

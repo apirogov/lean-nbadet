@@ -1231,6 +1231,19 @@ base chain is generalized over `dec`), the `maxHeartbeats` bumps can be removed.
   terminal regime); the `hqMid` bridge is derived internally from
   `hcomp_Qt_eq_of_mergeNormSlice_eq` (the `Qt`-equality brick, also added).
 
+### DONE (2026-10-18): `hstep_mono` assembly brick
+
+`Modular/TerminalRegime.lean` (leaf module) proves `profileLEk_finalComp`:
+for a settled tuple `i` and `q` in `p`'s reduced successor,
+`profileLEk K (((finalComp …).toRankTupleLocal).rankProfileOf q _)
+ (rankProfile ((comps i).toComponentLocal …) p)` (the RHS is in `Soundness`
+form; convert with `rankProfile_eq_rankTuple` + `toComponentLocal_toRankTuple`
+at the use site).  It composes `step_profile_mono_spec` with
+`hcomp_toComponentLocal_profile` via `profileLEk_congr_left` and the profile-API
+bridges, at the **default** heartbeat limit.  Remaining: discharge its
+terminal-regime hypotheses (`hsub`/`hSnew`/`hbig`/`hlen`/`κ`/`hmono`/`hρ`/`K`/
+`hdom`/`hkt`/`hquiet`/`hdensity`) and wire it into `hmono_step`.
+
 ### NEXT
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
