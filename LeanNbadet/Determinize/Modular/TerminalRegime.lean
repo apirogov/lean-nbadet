@@ -582,4 +582,34 @@ lemma mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
       congr 1
       exact Fin.ext (by omega)
 
+/-- **Singleton-group merged entry:** if `last` is the only position of its group,
+    the merged entry of that group is `last` itself. -/
+lemma mergedEntry_eq_of_single_group {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    (last : Fin ps.length) (j : Fin (σ.grpMax + 1))
+    (hj : (j : ℕ) = σ.grp last)
+    (hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp last → i = last) :
+    mergedEntry ps σ j = ps[last] := by
+  refine preEntry_ext ?_ ?_
+  · simp only [mergedEntry]
+    rw [hj]
+    ext q
+    simp only [Set.mem_iUnion, Set.mem_ite_empty_right]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      rw [hsingle i hi] at hq
+      exact hq
+    · intro hq
+      exact ⟨last, rfl, hq⟩
+  · simp only [mergedEntry]
+    rw [hj]
+    have hset : {x | ∃ i : Fin ps.length, σ.grp i = σ.grp last ∧ (ps[i]'i.isLt).r = x}
+        = {(ps[last]'last.isLt).r} := by
+      ext x
+      constructor
+      · rintro ⟨i, hi, rfl⟩
+        simp [hsingle i hi]
+      · rintro rfl
+        exact ⟨last, rfl, rfl⟩
+    rw [hset, csInf_singleton]
+
 end LeanNbadet.Determinize
