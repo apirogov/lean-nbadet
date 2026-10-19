@@ -1178,4 +1178,18 @@ lemma preSliceToRankTuple_profile_append {ps : PreSlice Q} {e : PreEntry Q}
           (Fin.cast hlenT.symm (Fin.castSucc (Fin.cast hTar.symm i))))
   rw [← hsnoc, ← hcast]
 
+/-- **Case-(B) profile invariance for the normalized-slice `RankTuple`.** -/
+lemma preSliceToRankTupleNormalize_profile_append {ps : PreSlice Q} {e : PreEntry Q}
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hdisj : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) (i : Fin (normalize ps).length) :
+    (preSliceToRankTupleNormalize ps hdj).rankProfile i
+      = (preSliceToRankTupleNormalize (ps ++ [e]) (preSlice_append_disjoint hdj hdisj)).rankProfile
+          (Fin.cast (by
+            rw [preSliceToRankTupleNormalize_arity,
+              ← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig])
+            (Fin.castSucc i)) := by
+  exact preSliceToRankTuple_profile_append _ _ _ _ _ _ hinj hbig hdisj i
+
 end LeanNbadet.Determinize
