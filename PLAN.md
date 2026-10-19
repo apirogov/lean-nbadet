@@ -1334,6 +1334,13 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **DONE (generic equal-ranks profile lemma):**
+   `preSliceToRankTuple_profile_of_ranks_eq` (`f06c160`) and its wrapper
+   `preSliceToRankTupleNormalize_profile_of_ranks_eq` (`4c65a12`): equal
+   (distinct) rank lists ⇒ equal normalized `rankProfile` at corresponding
+   positions.  With `normalize_map_ranks_congr` (`144175e`) this closes case
+   (A) at the profile level.  Both profile cases are now done:
+   (B) append `9d352f7`/`1b024bd`; (A) equal-ranks `f06c160`/`4c65a12`.
    **DONE (case A, rank level):** `mergedEntry_rank_restrict` (`4f8fa4c`: merged
    rank of a prefix group unchanged by an appended max-rank entry, both cases,
    via `mergedEntry_rank_mem` + `sInf_insert_of_le`) and
