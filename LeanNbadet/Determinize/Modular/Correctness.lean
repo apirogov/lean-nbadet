@@ -1657,8 +1657,6 @@ theorem tailComplete_transfer_single (nba : NA.Buchi Q Symbol) [Fintype Q]
     , hgreen := by
         simpa only [Completeness.pipePruneσ] using hgreenBase }
 
-set_option maxHeartbeats 1000000 in
--- The explicit `mRun` terms are large; this proof needs a higher heartbeat limit.
 /-- **General red stabilization (`0 < r`)** for obligation #3: for a fixed tuple
     `i`, if no priority below `2r` occurs infinitely often (`r > 0`), then the
     rank `r` is red only finitely often in tuple `i`. -/
