@@ -927,4 +927,22 @@ lemma mergeSlice_take_general {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ} {
   rw [mergeSlice_unrelabel_map_relabel (σg.restrictPrefix hne) hmono hκ]
   rw [← List.map_take]
 
+@[simp] lemma preSliceToRankTuple_arity {ps : PreSlice Q}
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hlt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    (preSliceToRankTuple ps hdj hinj hlt).arity = ps.length := rfl
+
+@[simp] lemma preSliceToRankTuple_sets {ps : PreSlice Q}
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hlt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (i : Fin ps.length) :
+    (preSliceToRankTuple ps hdj hinj hlt).sets i = (ps.get i).s := rfl
+
+@[simp] lemma preSliceToRankTuple_rank_val {ps : PreSlice Q}
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hlt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (i : Fin ps.length) :
+    ((preSliceToRankTuple ps hdj hinj hlt).rank i).val = (ps.get i).r := rfl
+
 end LeanNbadet.Determinize
