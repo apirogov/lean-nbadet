@@ -412,4 +412,42 @@ lemma snoc_rankProfile {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
 
 end RankTuple
 
+namespace MergeSpec
+
+/-- Restrict a merge spec to a prefix of its pre-slice (the appended entry `e`
+    lies beyond the prefix). -/
+def restrictPrefix {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length) : MergeSpec ps K where
+  ps_ne := hne
+  grp := fun i => σ.grp (Fin.castLE (by simp) i)
+  mono := by
+    intro i j hij
+    exact σ.mono (Fin.castLE (by simp) i) (Fin.castLE (by simp) j) (by simpa using hij)
+  start0 := by
+    have h := σ.start0
+    simpa using h
+  noSkip := by
+    intro i h
+    exact σ.noSkip (Fin.castLE (by simp) i) (by
+      simp only [Fin.val_castLE]
+      have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+      omega)
+  lt_k_single := by
+    intro l hl i hi
+    have hl' : ((ps ++ [e])[Fin.castLE (by simp) l]'(Fin.castLE (by simp) l).isLt).r < K := by
+      simpa using hl
+    have h := σ.lt_k_single (Fin.castLE (by simp) l) hl' (Fin.castLE (by simp) i)
+      (by simpa using hi)
+    simpa using h
+  eq_k_right := by
+    intro l hl i hli hgrp
+    have hl' : ((ps ++ [e])[Fin.castLE (by simp) l]'(Fin.castLE (by simp) l).isLt).r = K := by
+      simpa using hl
+    have hli' : (Fin.castLE (by simp) l : Fin (ps ++ [e]).length) < Fin.castLE (by simp) i := by
+      simpa using hli
+    exact σ.eq_k_right (Fin.castLE (by simp) l) hl' (Fin.castLE (by simp) i) hli'
+      (by simpa using hgrp)
+
+end MergeSpec
+
 end LeanNbadet.Determinize
