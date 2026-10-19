@@ -612,4 +612,35 @@ lemma mergedEntry_eq_of_single_group {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec
         exact ⟨last, rfl, rfl⟩
     rw [hset, csInf_singleton]
 
+/-- **The appended entry is its own (last) group:** under `hsep` the last group
+    contains only the appended entry, so its merged entry is `e`. -/
+lemma mergedEntry_last_eq_e {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (j : Fin (σ.grpMax + 1))
+    (hj : (j : ℕ) = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    mergedEntry (ps ++ [e]) σ j = e := by
+  have hsingle : ∀ i : Fin (ps ++ [e]).length,
+      σ.grp i = σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) →
+        i = ⟨ps.length, by simp⟩ := by
+    intro i hi
+    have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+    by_cases hip : (i : ℕ) < ps.length
+    · exfalso
+      have hle : σ.grp i ≤ (σ.restrictPrefix hne).grpMax := by
+        have h : (σ.restrictPrefix hne).grp ⟨(i : ℕ), hip⟩ = σ.grp i := rfl
+        rw [← h]
+        exact (σ.restrictPrefix hne).grp_le_grpMax ⟨(i : ℕ), hip⟩
+      omega
+    · have hge : ps.length ≤ (i : ℕ) := Nat.le_of_not_lt hip
+      have hlt : (i : ℕ) ≤ ps.length := by have := i.isLt; omega
+      exact Fin.ext (Nat.le_antisymm hlt hge)
+  have heq := mergedEntry_eq_of_single_group σ
+    (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) j hj hsingle
+  rw [heq]
+  change (ps ++ [e])[ps.length]'(by simp) = e
+  rw [List.getElem_append_right (Nat.le_refl ps.length)]
+  simp
+
 end LeanNbadet.Determinize
