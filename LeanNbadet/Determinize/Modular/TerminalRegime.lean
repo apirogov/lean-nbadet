@@ -464,4 +464,69 @@ lemma iUnion_fin_succ {α : Type*} {n : ℕ} {f : Fin (n + 1) → Set α} :
     · exact ⟨Fin.castSucc i, hi⟩
     · exact ⟨Fin.last n, hi⟩
 
+/-- **Merged entry of a prefix group** (strictly below the last position's group):
+    the appended entry does not belong to it, so the merged entry is unchanged.
+    `je` is the extended spec's group index with `je.val = j.val`; `hlt` places
+    `j` below the last position's group label. -/
+lemma mergedEntry_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (j : Fin ((σ.restrictPrefix hne).grpMax + 1)) (je : Fin (σ.grpMax + 1))
+    (hjeval : (je : ℕ) = (j : ℕ))
+    (hlt : (j : ℕ) < (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    mergedEntry (ps ++ [e]) σ je = mergedEntry ps (σ.restrictPrefix hne) j := by
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  have hlast_ne : (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) ≠ (je : ℕ) := by
+    omega
+  have hgrp : ∀ i : Fin ps.length,
+      σ.grp (⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)
+        = (σ.restrictPrefix hne).grp i := fun i => rfl
+  have hgetS : ∀ i : Fin ps.length,
+      ((ps ++ [e])[(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)]).s = (ps[i]).s := by
+    intro i
+    exact congrArg PreEntry.s (List.getElem_append_left i.isLt)
+  have hgetR : ∀ i : Fin ps.length,
+      ((ps ++ [e])[(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)]).r = (ps[i]).r := by
+    intro i
+    exact congrArg PreEntry.r (List.getElem_append_left i.isLt)
+  refine preEntry_ext ?_ ?_
+  · simp only [mergedEntry]
+    ext q
+    simp only [Set.mem_iUnion, Set.mem_ite_empty_right]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      by_cases hip : (i : ℕ) < ps.length
+      · refine ⟨⟨(i : ℕ), hip⟩, ?_, ?_⟩
+        · have hcast : (⟨((⟨(i : ℕ), hip⟩ : Fin ps.length) : ℕ), by omega⟩ :
+              Fin (ps ++ [e]).length) = i := Fin.ext rfl
+          rw [← hgrp, hcast, hi, hjeval]
+        · rw [← hgetS]; exact hq
+      · have hival : (i : ℕ) = ps.length := by have := i.isLt; omega
+        have hieq : i = (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) := Fin.ext hival
+        rw [hieq] at hi
+        exact absurd hi hlast_ne
+    · rintro ⟨i, hi, hq⟩
+      refine ⟨(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length), ?_, ?_⟩
+      · rw [hgrp, hjeval]; exact hi
+      · rw [hgetS]; exact hq
+  · simp only [mergedEntry]
+    congr 1
+    ext x
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨i, hi, hx⟩
+      by_cases hip : (i : ℕ) < ps.length
+      · refine ⟨⟨(i : ℕ), hip⟩, ?_, ?_⟩
+        · have hcast : (⟨((⟨(i : ℕ), hip⟩ : Fin ps.length) : ℕ), by omega⟩ :
+              Fin (ps ++ [e]).length) = i := Fin.ext rfl
+          rw [← hgrp, hcast, hi, hjeval]
+        · rw [← hgetR]; exact hx
+      · have hival : (i : ℕ) = ps.length := by have := i.isLt; omega
+        have hieq : i = (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) := Fin.ext hival
+        rw [hieq] at hi
+        exact absurd hi hlast_ne
+    · rintro ⟨i, hi, hx⟩
+      refine ⟨(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length), ?_, ?_⟩
+      · rw [hgrp, hjeval]; exact hi
+      · rw [hgetR]; exact hx
+
 end LeanNbadet.Determinize
