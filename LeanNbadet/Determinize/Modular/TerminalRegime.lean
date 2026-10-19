@@ -726,4 +726,14 @@ lemma mPruneOf_slice_general_relabel (nba : NA.Buchi Q Symbol) [Fintype Q]
       MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
         ha hb hab)]
 
+/-- **Merge with a fresh last group:** if the appended entry forms the new last
+    group, the merge is the prefix merge with `e` appended unchanged. -/
+lemma mergeSlice_restrict_last {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    mergeSlice (ps ++ [e]) σ = mergeSlice ps (σ.restrictPrefix hne) ++ [e] := by
+  obtain ⟨lastEntry, hmerge, hlastEntry⟩ := mergeSlice_restrict σ hne hsep
+  rw [hmerge, hlastEntry, mergedEntry_last_eq_e σ hne hsep _ hsep]
+
 end LeanNbadet.Determinize
