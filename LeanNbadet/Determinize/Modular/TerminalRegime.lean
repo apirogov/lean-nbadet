@@ -1032,4 +1032,23 @@ lemma nodup_map_ranks_of_inj (ps : PreSlice Q)
     (i : Fin (normalize ps).length) :
     ((preSliceToRankTupleNormalize ps hdj).rank i).val = ((normalize ps).get i).r := rfl
 
+@[simp] lemma Qt_preSliceToRankTupleNormalize (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    (preSliceToRankTupleNormalize ps hdj).Qt
+      = ⋃ i : Fin (normalize ps).length, ((normalize ps).get i).s := by
+  rw [RankTuple.Qt]
+  rfl
+
+/-- The dense rank of every position is below the normalized arity. -/
+lemma rank_val_preSliceToRankTupleNormalize_lt (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (j : Fin (normalize ps).length) :
+    ((preSliceToRankTupleNormalize ps hdj).rank j).val < (normalize ps).length := by
+  have hlen : (normalize ps).length = ps.length := normalize_length ps
+  have hj : (j : ℕ) < ps.length := by omega
+  have h := normalize_rank_lt_length ps j.1 hj
+  rw [preSliceToRankTupleNormalize_rank_val]
+  rw [List.get_eq_getElem]
+  omega
+
 end LeanNbadet.Determinize
