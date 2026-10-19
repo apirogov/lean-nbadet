@@ -1076,4 +1076,13 @@ lemma preSliceToRankTupleNormalize_def (ps : PreSlice Q)
             have h := normalize_rank_lt_length ps i.1 hi
             rw [hlen]; exact h) := rfl
 
+/-- The `Qt` of a raw `preSliceToRankTuple` is the union of the slice's sets. -/
+lemma Qt_preSliceToRankTuple (ps : PreSlice Q)
+    (h1 : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h2 : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h3 : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    (preSliceToRankTuple ps h1 h2 h3).Qt = ⋃ i : Fin ps.length, (ps.get i).s := by
+  rw [RankTuple.Qt]
+  rfl
+
 end LeanNbadet.Determinize
