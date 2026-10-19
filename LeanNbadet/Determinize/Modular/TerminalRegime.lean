@@ -326,6 +326,18 @@ noncomputable def snoc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
       = Fin.castLE (Nat.le_succ poolSize) (T.rank i) := by
   simp [snoc]
 
+@[simp] lemma snoc_sets_last {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    (T.snoc s r hdisj hmax).sets (Fin.last T.arity) = s := by
+  simp [snoc]
+
+@[simp] lemma snoc_rank_last {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    (T.snoc s r hdisj hmax).rank (Fin.last T.arity) = r := by
+  simp [snoc]
+
 /-- Appending a max-rank position does not change `parent` of earlier positions. -/
 lemma snoc_parent {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
     (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
