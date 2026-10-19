@@ -1269,8 +1269,17 @@ tuple `i` and its states are never relocated out, while newly relocated sets get
 fresh ranks (handled via `hbig`/`hρ`/the cut, i.e. they sit above the relevant
 rank-profile prefix).  So `hsub`/`hSnew` in `settledSpec` should be derived from
 `PrtStable` + the SCC-preserving partition, not assumed for the whole tuple.
-First bricks: `PrtStable` definition; tracking of the run in tuple `i` from `N`
-(via `mRun_tracks`); then the profile-invariance-under-`relocate` lemma.
+DONE: `PrtStable` + `tracked_of_prtStable` (tracked in tuple `i` from `N`).
+**Precise remaining gap:** `relocatedComp i` always appends the (possibly empty)
+`Snew` set as the rightmost position with the *fresh* rank `t.poolSize + i`
+(`Modular/State.lean:800–814`).  The current `settledSpec` assumes `hSnew = ∅`
+so `prune` drops it; in a general SCC-preserving partition other tuples' states
+can be relocated into `prt i` (`Snew ≠ ∅`).  The thesis handles this via "new
+sets get fresh ranks above all current ranks", so they lie **above the cut `K`**
+and do not affect the run's `K`-cut profile.  Next brick: weaken
+`mPruneOf_slice_settled`/`mergedSlices_eq_map_relabel`/`settledSpec` to allow a
+trailing `Snew` set at rank `poolSize + i`, requiring only `K < poolSize + i`
+(plus `hsub` for the removed-`Wi` part), and prove the cut profile is unchanged.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
