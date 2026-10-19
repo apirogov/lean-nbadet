@@ -1344,10 +1344,16 @@ Remaining (c):
    unchanged, no `hsep`).  Refined: the run's *full* profile is unchanged, not
    just its K-cut — lower-group entries (sets and ranks) are identical, and the
    `Snew` group has larger rank, hence is never an ancestor in `walkUp`.
-   Next concrete lemma: a generic `RankTuple` "lower-rank sub-tuple profile
-   invariance" (if `T'` agrees with `T` on all positions of rank `< R`, then a
-   position of rank `< R` has the same `rankProfile`), then the general
-   `hcomp_toComponentLocal_profile` and `profileLEk_finalComp`.
+   Key fact simplifying this: `RankTuple.parent` depends **only on ranks and
+   position indices**, never on `sets` (`if ∃ j, i < j ∧ rank j < rank i ∧ …`).
+   So the lower group's entry change (its set can grow when `Snew` joins the top
+   prefix group) is irrelevant; what matters is that lower `rank`s are unchanged
+   and every new/higher-rank position has larger rank (hence is never a
+   `parent`).  Next concrete lemma: a generic `RankTuple` "lower-rank profile
+   invariance" (if `T'` agrees with `T` on the ranks of positions with
+   `rank < R` and all new positions have rank `≥ R`, then a position of rank
+   `< R` has the same `walkUp`/`rankProfile`), adapting `snoc_walkUp`; then the
+   general `hcomp_toComponentLocal_profile` and `profileLEk_finalComp`.
 
 
 0. **Profile-API de-duplication — POSTPONED** (after the modular machinery,
