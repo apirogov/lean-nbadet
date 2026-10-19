@@ -1409,4 +1409,22 @@ lemma mergeSlice_profile_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   have hranks := mergeSlice_ranks_eq_of_join σ hne hjoin hbig
   exact preSliceToRankTupleNormalize_profile_of_ranks_eq hdja hdjb hnd hlen hranks i
 
+/-- `finalComp`'s pre-slice is the merged slice with ranks relabeled by the
+    global `rankShift`. -/
+lemma finalComp_toPreSlice_eq_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (finalComp nba s x dec σs i).toPreSlice
+      = (mergedSlices nba s x dec σs i).map
+          (PreEntry.relabel (fun r => rankShift (allRanks nba s x dec σs) r)) := by
+  apply List.ext_getElem
+  · rw [MComponent.toPreSlice_length, List.length_map]
+    rfl
+  · intro n h1 h2
+    rw [List.length_map] at h2
+    have hn : n < (mergedSlices nba s x dec σs i).length := h2
+    simp only [MComponent.toPreSlice, List.getElem_ofFn, List.getElem_map,
+      finalComp_rank_val]
+    rfl
+
 end LeanNbadet.Determinize
