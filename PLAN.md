@@ -1284,11 +1284,13 @@ the pruned slice).
 DONE: `normalize_append_of_lt` (`normalize (ps ++ [e]) = normalize ps ++
 [⟨e.s, |ps|⟩]` for `e.r` above all `ps` ranks, distinct `ps` ranks).
 
-Remaining (in order): (a) rank-tree invariance — appending a max-rank entry at
-the right does not change `parent`/`walkUp`/`rankProfile` of earlier positions
-(it is never a parent); (b) `mergeSlice` append — appending a fresh max-rank
-entry forms the last merged group without changing the lower-rank groups
-(`MergeSpec` restriction to the base part); (c) re-prove
+DONE (a): `RankTuple.snoc` + `snoc_parent` + `snoc_walkUp` + `snoc_rankProfile`
+(appending a max-rank position leaves `parent`/`walkUp`/`rankProfile` of earlier
+positions unchanged).
+
+Remaining: (b) `mergeSlice` append — appending a fresh max-rank entry forms the
+last merged group without changing the lower-rank groups (`MergeSpec`
+restriction to the base part); (c) re-prove
 `mergedSlices_eq_map_relabel`/`settledSpec` with the trailing `Snew` set,
 requiring only `K < poolSize + i` (plus `hsub`), and obtain the `K`-cut profile
 equality needed by `profileLEk_finalComp`.
