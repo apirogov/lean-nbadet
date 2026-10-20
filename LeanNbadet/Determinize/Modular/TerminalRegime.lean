@@ -1820,4 +1820,16 @@ lemma hcomp_rankProfileOf_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
           (Fin.cast har i)).r
     congr 1
 
+/-- `finalComp`'s local-view sets are the merged slice's sets (at the matching
+    index). -/
+lemma finalComp_toRankTupleLocal_sets_apply (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (a : Fin ((finalComp nba s x dec σs i).toRankTupleLocal).arity) :
+    ((finalComp nba s x dec σs i).toRankTupleLocal).sets a
+      = ((mergedSlices nba s x dec σs i).get ⟨a.val, by
+          exact lt_of_lt_of_eq a.2 (show
+            ((finalComp nba s x dec σs i).toRankTupleLocal).arity
+              = (mergedSlices nba s x dec σs i).length from rfl)⟩).s := rfl
+
 end LeanNbadet.Determinize
