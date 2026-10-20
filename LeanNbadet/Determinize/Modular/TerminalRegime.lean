@@ -1616,4 +1616,36 @@ lemma normalize_mergeSlice_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ
   rw [mergeSlice_unrelabel_map_relabel σg hmono hκ]
   exact normalize_map_relabel (mergeSlice base (σg.unrelabel hmono hκ)) φ hmono'
 
+/-- **Merge is relabel-invariant (profile level).** -/
+lemma mergeSlice_map_relabel_profile_eq {base : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (base.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K)
+    (h1 : ∀ i j : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length,
+      i ≠ j → Disjoint ((normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).get i).s
+        ((normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).get j).s)
+    (h2 : ∀ i j : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length,
+      i ≠ j → ((normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).get i).r
+        ≠ ((normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).get j).r)
+    (h3 : ∀ i : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length,
+      ((normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).get i).r
+        < (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length)
+    (h1' : ∀ i j : Fin (normalize (mergeSlice base (σg.unrelabel hmono hκ))).length,
+      i ≠ j → Disjoint ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get i).s
+        ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get j).s)
+    (h2' : ∀ i j : Fin (normalize (mergeSlice base (σg.unrelabel hmono hκ))).length,
+      i ≠ j → ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get i).r
+        ≠ ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get j).r)
+    (h3' : ∀ i : Fin (normalize (mergeSlice base (σg.unrelabel hmono hκ))).length,
+      ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get i).r
+        < (normalize (mergeSlice base (σg.unrelabel hmono hκ))).length)
+    (i : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length) :
+    (preSliceToRankTuple (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg))
+        h1 h2 h3).rankProfile i
+      = (preSliceToRankTuple (normalize (mergeSlice base (σg.unrelabel hmono hκ)))
+          h1' h2' h3').rankProfile (Fin.cast (congrArg List.length
+            (normalize_mergeSlice_map_relabel σg hmono hκ)) i) :=
+  preSliceToRankTuple_rankProfile_eq_of_eq
+    (normalize_mergeSlice_map_relabel σg hmono hκ) h1 h2 h3 h1' h2' h3' i
+
 end LeanNbadet.Determinize
