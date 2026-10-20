@@ -1601,4 +1601,19 @@ lemma mergedSlices_eq_mergeSlice_general (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [mergedSlices_pos nba s x dec σs i hz]
   exact mergeSlice_transport (mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) _
 
+/-- **Merge is relabel-invariant under normalization.** -/
+lemma normalize_mergeSlice_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (base.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K) :
+    normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+      = normalize (mergeSlice base (σg.unrelabel hmono hκ)) := by
+  have hmono' : ∀ a ∈ (mergeSlice base (σg.unrelabel hmono hκ)).map (·.r),
+      ∀ b ∈ (mergeSlice base (σg.unrelabel hmono hκ)).map (·.r), a < b → φ a < φ b := by
+    intro a ha b hb hab
+    exact hmono a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset _ a ha))
+      b (List.mem_cons_of_mem _ (mergeSlice_ranks_subset _ b hb)) hab
+  rw [mergeSlice_unrelabel_map_relabel σg hmono hκ]
+  exact normalize_map_relabel (mergeSlice base (σg.unrelabel hmono hκ)) φ hmono'
+
 end LeanNbadet.Determinize
