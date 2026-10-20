@@ -1334,6 +1334,9 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **Resolution of the arity note:** the case lemmas already give *exact*
+   profile equalities (at the appropriate indices), so the K-cut comparison is
+   immediate via `profileLEk_of_eq` (`5f71351`) — no `kcut_append` needed.
    **KEY structural note for the final assembly:** case B (`hsep`) has
    `ext.arity = base.arity + 1` (new group), case A has `ext.arity = base.arity`
    (joined group).  There is no single position-index convention unifying them;
