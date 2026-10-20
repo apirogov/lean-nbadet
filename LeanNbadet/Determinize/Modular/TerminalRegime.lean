@@ -1872,6 +1872,48 @@ lemma profile_of_join_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K : 
     exact Fin.ext hidx
   · exact profile_map_relabel_normalize (σg.restrictPrefix hne) hmono hκ hdj_rel hdj_base j
 
+/-- **State-level merge relabel invariance.**  State-level form of
+    `profile_map_relabel_normalize`: merging the relabeled base slice gives `q`
+    the same rank-profile as merging the unrelabeled base slice. -/
+lemma rankProfileOf_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (base.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K)
+    (hdj_rel : ∀ a b : Fin (mergeSlice (base.map (PreEntry.relabel φ)) σg).length, a ≠ b →
+      Disjoint ((mergeSlice (base.map (PreEntry.relabel φ)) σg).get a).s
+        ((mergeSlice (base.map (PreEntry.relabel φ)) σg).get b).s)
+    (hdj_base : ∀ a b : Fin (mergeSlice base (σg.unrelabel hmono hκ)).length, a ≠ b →
+      Disjoint ((mergeSlice base (σg.unrelabel hmono hκ)).get a).s
+        ((mergeSlice base (σg.unrelabel hmono hκ)).get b).s)
+    (q : Q) (j : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)).length)
+    (hqj : q ∈ (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+      hdj_rel).sets j)
+    (hq_rel : q ∈ (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+      hdj_rel).Qt)
+    (hq_base : q ∈ (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ))
+      hdj_base).Qt) :
+    (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+        hdj_rel).rankProfileOf q hq_rel
+      = (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ))
+          hdj_base).rankProfileOf q hq_base := by
+  have hN : normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+      = normalize (mergeSlice base (σg.unrelabel hmono hκ)) :=
+    normalize_mergeSlice_map_relabel σg hmono hκ
+  rw [RankTuple.rankProfileOf_eq_of_mem
+    (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σg) hdj_rel)
+    q hq_rel j hqj]
+  have hqj' : q ∈ (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ))
+      hdj_base).sets (Fin.cast (congrArg List.length hN) j) := by
+    rw [preSliceToRankTupleNormalize_sets] at hqj
+    change q ∈ ((normalize (mergeSlice base (σg.unrelabel hmono hκ))).get
+      (Fin.cast (congrArg List.length hN) j)).s
+    rw [List.get_eq_getElem, getElem_congr_coll hN.symm]
+    exact hqj
+  rw [RankTuple.rankProfileOf_eq_of_mem
+    (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ)) hdj_base)
+    q hq_base _ hqj']
+  exact profile_map_relabel_normalize σg hmono hκ hdj_rel hdj_base j
+
 /-- `preSliceToRankTuple` is independent of its side-condition proofs. -/
 lemma preSliceToRankTuple_proof_irrel {ps : PreSlice Q}
     (h1 : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
