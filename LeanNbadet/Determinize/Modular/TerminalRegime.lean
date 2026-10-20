@@ -1914,6 +1914,46 @@ lemma rankProfileOf_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ → �
     q hq_base _ hqj']
   exact profile_map_relabel_normalize σg hmono hκ hdj_rel hdj_base j
 
+/-- **State-level generic case-B composition.**  If `m` decomposes as the
+    relabeled base merge plus a fresh above-all entry `e` (`hdecomp`), then a
+    state `q` living below `e` (at position `j` of the base merge) has the same
+    rank-profile in `m` as in the *unrelabeled* base merge.  State-level form of
+    `profile_of_decomp_map_relabel`. -/
+lemma rankProfileOf_decomp_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K : ℕ}
+    {φ : ℕ → ℕ} {σr' : MergeSpec (base.map (PreEntry.relabel φ)) K}
+    (hdecomp : m = mergeSlice (base.map (PreEntry.relabel φ)) σr' ++ [e])
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K)
+    (hdj_m : ∀ a b : Fin m.length, a ≠ b → Disjoint (m.get a).s (m.get b).s)
+    (hdj_rel : ∀ a b : Fin (mergeSlice (base.map (PreEntry.relabel φ)) σr').length, a ≠ b →
+      Disjoint ((mergeSlice (base.map (PreEntry.relabel φ)) σr').get a).s
+        ((mergeSlice (base.map (PreEntry.relabel φ)) σr').get b).s)
+    (hinj_rel : ∀ a b : Fin (mergeSlice (base.map (PreEntry.relabel φ)) σr').length, a ≠ b →
+      ((mergeSlice (base.map (PreEntry.relabel φ)) σr').get a).r
+        ≠ ((mergeSlice (base.map (PreEntry.relabel φ)) σr').get b).r)
+    (hdisj : ∀ a : Fin (mergeSlice (base.map (PreEntry.relabel φ)) σr').length,
+      Disjoint e.s ((mergeSlice (base.map (PreEntry.relabel φ)) σr').get a).s)
+    (hbig : ∀ e' ∈ mergeSlice (base.map (PreEntry.relabel φ)) σr', e'.r < e.r)
+    (hdj_base : ∀ a b : Fin (mergeSlice base (σr'.unrelabel hmono hκ)).length, a ≠ b →
+      Disjoint ((mergeSlice base (σr'.unrelabel hmono hκ)).get a).s
+        ((mergeSlice base (σr'.unrelabel hmono hκ)).get b).s)
+    (q : Q) (j : Fin (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σr')).length)
+    (hqj : q ∈ (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σr')
+      hdj_rel).sets j)
+    (hq_m : q ∈ (preSliceToRankTupleNormalize m hdj_m).Qt)
+    (hq_rel : q ∈ (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σr')
+      hdj_rel).Qt)
+    (hq_base : q ∈ (preSliceToRankTupleNormalize (mergeSlice base (σr'.unrelabel hmono hκ))
+      hdj_base).Qt) :
+    (preSliceToRankTupleNormalize m hdj_m).rankProfileOf q hq_m
+      = (preSliceToRankTupleNormalize (mergeSlice base (σr'.unrelabel hmono hκ))
+          hdj_base).rankProfileOf q hq_base := by
+  subst hdecomp
+  trans (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σr')
+    hdj_rel).rankProfileOf q hq_rel
+  · exact rankProfileOf_append_right hdj_rel hinj_rel hdisj hbig q j hqj hq_rel hq_m
+  · exact rankProfileOf_map_relabel σr' hmono hκ hdj_rel hdj_base q j hqj hq_rel hq_base
+
 /-- `preSliceToRankTuple` is independent of its side-condition proofs. -/
 lemma preSliceToRankTuple_proof_irrel {ps : PreSlice Q}
     (h1 : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
