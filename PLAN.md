@@ -36,6 +36,57 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ---
 
+## Lean gotchas & techniques (living reference)
+
+Consolidated from the WP-MOD Layer-3 work; keep this current as new ones are
+found.  (Workflow rules — build after every `.lean` edit, never `lake clean`,
+quality gate — live in `AGENTS.md`, not here.)
+
+* **Dependent-index `rw` "motive is not type correct":** rewriting a term like
+  `mergeNormSlice c' x σ'` to `mergeNormSlice c x σ` *under* `List.get`/`getElem`
+  fails because the index type depends on the list.  Fix: `getElem_congr_coll h`
+  transports the element across a list equality `h` without `rw`.
+* **`Fin` / `.arity` dependent-index opacity:** never state an index as
+  `Fin T.arity` and then `rw` on it.  State it as `Fin (normalize ps).length`
+  and transfer **by value**: pass `hidx : (idx : ℕ) = (j : ℕ)` and use
+  `Fin.ext hidx`, instead of baking a `Fin.cast (by … hdecomp …)` into the
+  statement (a cast proof that references a hypothesis blocks `subst`).
+* **`hcomp … (h.symm ▸ σ.relabel ρ hmono)` in a statement → `whnf` timeout:**
+  pass `σ'` explicitly with an `hσ'` hypothesis; do not transport inside the
+  statement.
+* **`simp` on `i < … + 1`** rewrites it to `i ≤ …` and stalls; finish with
+  `omega`.
+* **Parse error `l[i](proof)`:** the side condition goes inside as `l[i]'proof`.
+* **`PreEntry` has no `@[ext]`:** use a local `preEntry_ext` (`cases; simp_all`).
+* **`Fin.cast` source inference:** ascribe the cast's equality explicitly
+  (e.g. `Fin.cast hlenT'`) to stop inconsistent cast-source inference.
+* **Raw vs normalized `RankTuple` builder:** state profile lemmas at the raw
+  `preSliceToRankTuple (normalize ps) h1 h2 h3` level with *explicit* side
+  conditions (avoids `.arity` opacity), then bridge to the
+  `preSliceToRankTupleNormalize` wrapper via
+  `preSliceToRankTupleNormalize_eq_raw` / `preSliceToRankTuple_proof_irrel` —
+  the side-condition proofs are interchangeable by proof irrelevance.
+* **Side-condition extraction:** `preSliceToRankTupleNormalize` derives its three
+  normalized side conditions from a single disjointness hypothesis `hdj`; these
+  are the named lemmas `normalize_pairwise_disjoint_of` / `normalize_rank_ne_of`
+  / `normalize_rank_lt_of`, so callers supply only `hdj`.  Reuse them; do not
+  re-inline the lambda proofs.
+* **`RankTuple` equality without dependent elimination:** use `Fin.heq_fun_iff`
+  (via `RankTuple.eq_snoc_of_fields`) to turn value-level `arity`/`sets`/`rank`
+  data into a `RankTuple` equality.
+* **`rfl`-based `sets` reduction:** `toRankTupleLocal.sets ⟨a.val, _⟩` reduces
+  by `rfl` (`finalComp_toRankTupleLocal_sets_apply`).
+* **`RankTuple.parent` / `walkUp` / `rankProfile` depend only on ranks and
+  position indices, never on `sets`** (`if ∃ j, i < j ∧ rank j < rank i ∧ …`).
+  So a merged group's *set* growth is irrelevant to profile invariance; only
+  rank preservation matters.
+* **`maxHeartbeats` bumps are a symptom, not a fix.**  The root cause was a
+  `dec` / ambient-`Classical.propDecidable` mismatch, fixed via `ambientDec`
+  (`Modular/ProfileMono.lean`).  Repo-wide there are **zero** `maxHeartbeats`;
+  restructure rather than bump.
+
+---
+
 ## Deliverables (theorem inventory)
 
 | Result | Where |
@@ -1376,10 +1427,33 @@ Remaining (c):
    Side conditions from `mergeSlice_pairwise_disjoint` (hdj_*),
    `mergeSlice_ranks_nodup` (hnodup), `Relocate.Snew` disjointness (hdisj),
    and `hbig`.
-   **DONE (case-B decomposition):** `mergedSlices_eq_map_relabel_general`
-   (`5471e47`): under `hsep`, `mergedSlices = mergeSlice (base.map φ) σr' ++
-   [⟨Snew, poolSize+i⟩]` (via `mergedSlices_pos` + `mPruneOf_slice_general_relabel`
-   + `mergeSlice_restrict_last`).
+    **DONE (case-B decomposition):** `mergedSlices_eq_map_relabel_general`
+    (`5471e47`): under `hsep`, `mergedSlices = mergeSlice (base.map φ) σr' ++
+    [⟨Snew, poolSize+i⟩]` (via `mergedSlices_pos` + `mPruneOf_slice_general_relabel`
+    + `mergeSlice_restrict_last`).
+    **UPDATE (2026-10-20) — case-B composition done the *decomposed* way.**  The
+    first attempt at a monolithic `mergedSlices_profile_of_general` (a dozen
+    inlined side conditions) hit Lean parse errors and was reverted.  Replaced by
+    small composed lemmas (per the "no proofs-from-hell" rule):
+    - **DONE (side-condition extraction):** `normalize_pairwise_disjoint_of` /
+      `normalize_rank_ne_of` / `normalize_rank_lt_of` — the three normalized side
+      conditions, derived once from a single `hdj`; `preSliceToRankTupleNormalize`
+      now *calls* them (def refactored, proof irrelevance keeps the `rfl`-based
+      `preSliceToRankTupleNormalize_def` valid).  Callers now supply only `hdj`.
+    - **DONE (generic case-B / B1):** `profile_append_right_of_eq` — from a
+      decomposition `m = ps ++ [e]` (taken as a hypothesis, so the structural
+      `mergedSlices_eq_map_relabel_general` hypotheses stay out of the signature)
+      plus `hdj_*`/`hinj`/`hdisj`/`hbig`, conclude `profile(m) idx = profile(ps) j`
+      for `(idx : ℕ) = (j : ℕ)` (the `hidx`-by-value interface; see the gotchas
+      section).  Proof is `subst` + `preSliceToRankTupleNormalize_profile_append`.
+    - **NEXT (B2):** generic `profile_map_relabel_normalize` — the
+      `preSliceToRankTupleNormalize`-level wrapper of
+      `mergeSlice_map_relabel_profile_eq` (bridge via
+      `preSliceToRankTupleNormalize_eq_raw` + the extractors).
+    - **THEN:** `mergedSlices_profile_of_general = B1.trans B2` (thin), mirroring
+      case A via `mergeSlice_profile_of_join`, then the general
+      `hcomp_toComponent_profile` (`Snew ≠ ∅`) → `profileLEk_finalComp_general`
+      → `hstep_mono`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
