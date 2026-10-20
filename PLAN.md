@@ -1334,6 +1334,18 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **Remaining concrete work (state-level bridges + assembly):**
+   `hcomp_rankProfileOf_eq` (`b7ac059`) is DONE.  The analogous
+   `finalComp_rankProfileOf_bridge` needs, for `rankProfileOf_cast_eq`:
+   `har := (toRankTupleLocal).arity = (preSlice).arity` (via
+   `MComponent.toRankTupleLocal_arity` + `preSliceToRankTupleNormalize_arity` +
+   `normalize_length`); `hsets a` proved by `change`-unfolding
+   `(toRankTupleLocal).sets a` to `(mergedSlices.get ⟨a.val, _⟩).s` and
+   `(preSlice).sets (Fin.cast har a)` to `((normalize mergedSlices).get
+   (Fin.cast har a)).s` then `normalize_get_s` + `Fin.ext`; `hrank a` via
+   `toRankTupleLocal_rank_val_eq_normalize'` + `preSliceToRankTupleNormalize_rank_val`
+   + `hnorm` (from `finalComp_toPreSlice_eq_map_relabel` + `normalize_map_relabel`)
+   + `Fin.ext`.  Then concrete `σg'`/case-split assembly.
    **Resolution of the arity note:** the case lemmas already give *exact*
    profile equalities (at the appropriate indices), so the K-cut comparison is
    immediate via `profileLEk_of_eq` (`5f71351`) — no `kcut_append` needed.
