@@ -1579,4 +1579,26 @@ lemma finalComp_toRankTupleLocal_profile_bridge (nba : NA.Buchi Q Symbol) [Finty
         (hnorm ▸ h1) (hnorm ▸ h2) (hnorm ▸ h3) _
     · congr 1
 
+/-- **`mergedSlices` as a merge of the decomposed (relabeled base ++ Snew) slice.** -/
+lemma mergedSlices_eq_mergeSlice_general (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hz : 0 < (mPruneOf nba s x dec i).slice.length) :
+    mergedSlices nba s x dec σs i
+      = mergeSlice
+          (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+              (dec := dec)).slice).map
+            (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+            ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+                  (mStep nba s x).poolSize + i⟩])
+          ((mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) ▸
+            σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+              (mGreen nba s x dec) hz) := by
+  rw [mergedSlices_pos nba s x dec σs i hz]
+  exact mergeSlice_transport (mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) _
+
 end LeanNbadet.Determinize
