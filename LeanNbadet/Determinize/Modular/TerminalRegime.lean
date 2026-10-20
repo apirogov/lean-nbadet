@@ -1049,6 +1049,14 @@ lemma pairwise_disjoint_fin (ps : PreSlice Q)
   · exact List.pairwise_iff_getElem.mp h a.val b.val a.isLt b.isLt hlt
   · exact Disjoint.symm (List.pairwise_iff_getElem.mp h b.val a.val b.isLt a.isLt hgt)
 
+/-- `PreEntry.relabel` preserves the sets, hence pairwise disjointness. -/
+lemma pairwise_disjoint_map_relabel (ps : PreSlice Q) (φ : ℕ → ℕ)
+    (h : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
+    (ps.map (PreEntry.relabel φ)).Pairwise (fun a b => Disjoint a.s b.s) := by
+  rw [List.pairwise_map]
+  simp only [PreEntry.relabel_s]
+  exact h
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
