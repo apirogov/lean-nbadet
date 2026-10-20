@@ -1648,4 +1648,20 @@ lemma mergeSlice_map_relabel_profile_eq {base : PreSlice Q} {k K : ℕ} {φ : �
   preSliceToRankTuple_rankProfile_eq_of_eq
     (normalize_mergeSlice_map_relabel σg hmono hκ) h1 h2 h3 h1' h2' h3' i
 
+/-- `preSliceToRankTuple` is independent of its side-condition proofs. -/
+lemma preSliceToRankTuple_proof_irrel {ps : PreSlice Q}
+    (h1 : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h2 : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h3 : ∀ i : Fin ps.length, (ps.get i).r < ps.length)
+    (h1' : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h2' : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h3' : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    preSliceToRankTuple ps h1 h2 h3 = preSliceToRankTuple ps h1' h2' h3' := by
+  apply RankTuple.ext rfl
+  · apply heq_of_eq
+    rfl
+  · apply heq_of_eq
+    funext i
+    exact Fin.ext rfl
+
 end LeanNbadet.Determinize
