@@ -1376,6 +1376,10 @@ Remaining (c):
    Side conditions from `mergeSlice_pairwise_disjoint` (hdj_*),
    `mergeSlice_ranks_nodup` (hnodup), `Relocate.Snew` disjointness (hdisj),
    and `hbig`.
+   **DONE (case-B decomposition):** `mergedSlices_eq_map_relabel_general`
+   (`5471e47`): under `hsep`, `mergedSlices = mergeSlice (base.map φ) σr' ++
+   [⟨Snew, poolSize+i⟩]` (via `mergedSlices_pos` + `mPruneOf_slice_general_relabel`
+   + `mergeSlice_restrict_last`).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
