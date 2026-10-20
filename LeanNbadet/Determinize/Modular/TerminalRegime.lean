@@ -1787,4 +1787,37 @@ lemma hcomp_toRankTuple_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q
     funext i
     exact Fin.ext rfl
 
+/-- State-level `rankProfileOf` bridge for `hcomp`. -/
+lemma hcomp_rankProfileOf_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+        ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s)
+    (q : Q) (hq1 : q ∈ (hcomp nba c x σ).Qt)
+    (hq2 : q ∈ (preSliceToRankTupleNormalize
+      (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ) hdj).Qt) :
+    (hcomp nba c x σ).rankProfileOf q hq1
+      = (preSliceToRankTupleNormalize
+          (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)
+          hdj).rankProfileOf q hq2 := by
+  have har : (hcomp nba c x σ).toRankTuple.arity
+      = (preSliceToRankTupleNormalize
+          (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)
+          hdj).arity := by
+    rw [hcomp_arity_eq, preSliceToRankTupleNormalize_arity]
+    rfl
+  refine RankTuple.rankProfileOf_cast_eq (hcomp nba c x σ).toRankTuple _
+    har ?_ ?_ q hq1 hq2
+  · intro i
+    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get i).s
+      = ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
+          (Fin.cast har i)).s
+    congr 1
+  · intro i
+    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get i).r
+      = ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
+          (Fin.cast har i)).r
+    congr 1
+
 end LeanNbadet.Determinize
