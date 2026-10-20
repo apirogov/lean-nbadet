@@ -1676,4 +1676,33 @@ lemma preSliceToRankTupleNormalize_eq_raw (ps : PreSlice Q)
     preSliceToRankTupleNormalize ps hdj = preSliceToRankTuple (normalize ps) h1 h2 h3 :=
   preSliceToRankTuple_proof_irrel _ _ _ _ _ _
 
+/-- `preSliceToRankTupleNormalize`'s `rankProfile` respects equality of the
+    underlying pre-slice (with explicit normalized side conditions). -/
+lemma preSliceToRankTupleNormalize_rankProfile_congr {a b : PreSlice Q} (h : a = b)
+    (hdja : ∀ i j : Fin a.length, i ≠ j → Disjoint (a.get i).s (a.get j).s)
+    (hdjb : ∀ i j : Fin b.length, i ≠ j → Disjoint (b.get i).s (b.get j).s)
+    (h1 : ∀ i j : Fin (normalize a).length, i ≠ j →
+      Disjoint ((normalize a).get i).s ((normalize a).get j).s)
+    (h2 : ∀ i j : Fin (normalize a).length, i ≠ j →
+      ((normalize a).get i).r ≠ ((normalize a).get j).r)
+    (h3 : ∀ i : Fin (normalize a).length, ((normalize a).get i).r < (normalize a).length)
+    (h1' : ∀ i j : Fin (normalize b).length, i ≠ j →
+      Disjoint ((normalize b).get i).s ((normalize b).get j).s)
+    (h2' : ∀ i j : Fin (normalize b).length, i ≠ j →
+      ((normalize b).get i).r ≠ ((normalize b).get j).r)
+    (h3' : ∀ i : Fin (normalize b).length, ((normalize b).get i).r < (normalize b).length)
+    (l : Fin (normalize a).length) :
+    (preSliceToRankTupleNormalize a hdja).rankProfile l
+      = (preSliceToRankTupleNormalize b hdjb).rankProfile
+          (Fin.cast (by
+            show (normalize a).length = (preSliceToRankTupleNormalize b hdjb).arity
+            rw [show (preSliceToRankTupleNormalize b hdjb).arity
+              = (normalize b).length from preSliceToRankTupleNormalize_arity _ _]
+            rw [normalize_length, normalize_length, h]) l) := by
+  have hnorm : normalize a = normalize b := congrArg normalize h
+  change (preSliceToRankTuple (normalize a) h1 h2 h3).rankProfile l
+      = (preSliceToRankTuple (normalize b) h1' h2' h3').rankProfile
+          (Fin.cast (congrArg List.length hnorm) l)
+  exact preSliceToRankTuple_rankProfile_eq_of_eq hnorm h1 h2 h3 h1' h2' h3' l
+
 end LeanNbadet.Determinize
