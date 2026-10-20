@@ -1446,14 +1446,40 @@ Remaining (c):
       plus `hdj_*`/`hinj`/`hdisj`/`hbig`, conclude `profile(m) idx = profile(ps) j`
       for `(idx : ℕ) = (j : ℕ)` (the `hidx`-by-value interface; see the gotchas
       section).  Proof is `subst` + `preSliceToRankTupleNormalize_profile_append`.
-    - **NEXT (B2):** generic `profile_map_relabel_normalize` — the
+    - **DONE (B2):** `profile_map_relabel_normalize` (`b2a8591`) — the
       `preSliceToRankTupleNormalize`-level wrapper of
-      `mergeSlice_map_relabel_profile_eq` (bridge via
-      `preSliceToRankTupleNormalize_eq_raw` + the extractors).
-    - **THEN:** `mergedSlices_profile_of_general = B1.trans B2` (thin), mirroring
-      case A via `mergeSlice_profile_of_join`, then the general
-      `hcomp_toComponent_profile` (`Snew ≠ ∅`) → `profileLEk_finalComp_general`
-      → `hstep_mono`.
+      `mergeSlice_map_relabel_profile_eq` (via `change`-unfolding to the raw form
+      + the extractors; the cast is `congrArg List.length
+      (normalize_mergeSlice_map_relabel …)`, which typechecks because
+      `preSliceToRankTupleNormalize_arity` is `rfl`).
+    - **DONE (generic case-B composition):** `profile_of_decomp_map_relabel`
+      (`b2a8591`) — `B1.trans B2`, fully generic in `m`/`base`/`φ`/`σr'`/`e` with
+      the decomposition `m = mergeSlice (base.map φ) σr' ++ [e]` as a *hypothesis*
+      (so the structural `mergedSlices_eq_map_relabel_general` hypotheses stay out
+      of the signature).  **KEY: this subsumes the concrete
+      `mergedSlices_profile_of_general`** — `settledSpecGeneral` is *defined* as
+      `((… ▸ σs.choose …).restrictPrefix …).unrelabel hmono hκ`, so the generic
+      RHS `mergeSlice base (σr'.unrelabel hmono hκ)` is already
+      `mergeSlice base settledSpecGeneral` by definition.  No monolithic concrete
+      lemma is needed.
+    - **DONE (discharge helpers):** `pairwise_disjoint_fin` + `inj_ranks_of_nodup`
+      (`c55d52e`, bridge the existing `mergedSlices_pairwise_disjoint` /
+      `mergeSlice_ranks_nodup` facts to the `Fin`-indexed `hdj_*`/`hinj_*`
+      hypotheses) and `pairwise_disjoint_map_relabel` (`c603e4d`, relabel
+      preserves sets hence disjointness).
+    - **Inputs vs internal side conditions (from the settled-case template
+      `hcomp_toComponent_profile`):** `hbig`/`hmono`/`hκ`/`hsub`/`hsep` are
+      terminal-regime *inputs* (already taken by `settledSpec`/`settledSpecGeneral`);
+      the internal side conditions `hdj_ms`/`hinj_rel` are free
+      (`mergedSlices_pairwise_disjoint`, `mergeSlice_ranks_nodup`),
+      `hdj_rel`/`hdj_base` come from base pairwise-disjointness
+      (`prune_slice_pairwise_disjoint` + `pairwise_disjoint_map_relabel`), and
+      `hdisj` (Snew disjoint from merged sets) needs `Snew ⊆ Wi` + merged sets
+      `⊆ ⋃` base sets `⊆ Wiᶜ`.
+    - **NEXT:** case-A generic composition (parallel, via
+      `mergeSlice_profile_of_join` + B2), then the general
+      `hcomp_toComponent_profile` (`Snew ≠ ∅`) discharging the above →
+      `profileLEk_finalComp_general` → `hstep_mono`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
