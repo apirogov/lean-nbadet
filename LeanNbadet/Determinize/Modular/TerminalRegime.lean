@@ -1788,6 +1788,53 @@ lemma profile_of_decomp_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K 
   · exact profile_append_right_of_eq hdecomp hdj_m hdj_rel hinj_rel hdisj hbig j idx hidx
   · exact profile_map_relabel_normalize σr' hmono hκ hdj_rel hdj_base j
 
+/-- **Generic case-A composition.**  If `m` is the relabeled base merge with the
+    fresh entry `e` *joining the top prefix group* (`hdecomp`, `hjoin`), then
+    `m`'s profile at an index equals the *unrelabeled* base merge's profile: the
+    join leaves the merged rank list unchanged (`mergeSlice_profile_of_join`),
+    and the relabel is profile-invariant (`profile_map_relabel_normalize`). -/
+lemma profile_of_join_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K : ℕ}
+    {φ : ℕ → ℕ} {σg : MergeSpec ((base.map (PreEntry.relabel φ)) ++ [e]) K}
+    (hdecomp : m = mergeSlice ((base.map (PreEntry.relabel φ)) ++ [e]) σg)
+    (hne : 0 < (base.map (PreEntry.relabel φ)).length)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K)
+    (hdj_m : ∀ a b : Fin m.length, a ≠ b → Disjoint (m.get a).s (m.get b).s)
+    (hdj_rel : ∀ a b : Fin (mergeSlice (base.map (PreEntry.relabel φ))
+        (σg.restrictPrefix hne)).length, a ≠ b →
+      Disjoint ((mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).get a).s
+        ((mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).get b).s)
+    (hinj : ∀ (a b : ℕ) (ha : a < ((base.map (PreEntry.relabel φ)) ++ [e]).length)
+      (hb : b < ((base.map (PreEntry.relabel φ)) ++ [e]).length), a ≠ b →
+      (((base.map (PreEntry.relabel φ)) ++ [e])[a]'ha).r
+        ≠ (((base.map (PreEntry.relabel φ)) ++ [e])[b]'hb).r)
+    (hjoin : (σg.grp (⟨(base.map (PreEntry.relabel φ)).length, by simp⟩ :
+        Fin (((base.map (PreEntry.relabel φ)) ++ [e]).length)) : ℕ)
+      = (σg.restrictPrefix hne).grpMax)
+    (hbig : ∀ e' ∈ base.map (PreEntry.relabel φ), e'.r < e.r)
+    (hlen : (mergeSlice ((base.map (PreEntry.relabel φ)) ++ [e]) σg).length
+      = (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).length)
+    (hdj_base : ∀ a b : Fin (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).length,
+      a ≠ b → Disjoint ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get a).s
+        ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get b).s)
+    (j : Fin (normalize
+      (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne))).length)
+    (idx : Fin (preSliceToRankTupleNormalize m hdj_m).arity)
+    (hidx : (idx : ℕ) = (j : ℕ)) :
+    (preSliceToRankTupleNormalize m hdj_m).rankProfile idx
+      = (preSliceToRankTupleNormalize
+          (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)) hdj_base).rankProfile
+          (Fin.cast (congrArg List.length
+            (normalize_mergeSlice_map_relabel (σg.restrictPrefix hne) hmono hκ)) j) := by
+  subst hdecomp
+  trans (preSliceToRankTupleNormalize
+    (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)) hdj_rel).rankProfile j
+  · have hA := mergeSlice_profile_of_join σg hne hdj_m hdj_rel hinj hjoin hbig hlen idx
+    rw [hA]
+    congr 1
+    exact Fin.ext hidx
+  · exact profile_map_relabel_normalize (σg.restrictPrefix hne) hmono hκ hdj_rel hdj_base j
+
 /-- `preSliceToRankTuple` is independent of its side-condition proofs. -/
 lemma preSliceToRankTuple_proof_irrel {ps : PreSlice Q}
     (h1 : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
