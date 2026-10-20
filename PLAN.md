@@ -1334,6 +1334,13 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **KEY structural note for the final assembly:** case B (`hsep`) has
+   `ext.arity = base.arity + 1` (new group), case A has `ext.arity = base.arity`
+   (joined group).  There is no single position-index convention unifying them;
+   the final statement must be the **`profileLEk` (K-cut)** comparison (which
+   tolerates the extra max-rank position), matching `profileLEk_finalComp_general`.
+   Both case lemmas already give the *exact* profile equality, so the K-cut
+   follows by `profileLEk_of_eq`/congruence.
    **DONE (case-B merged profile):** `mergeSlice_append_profile_B` (`19776ec`):
    under `hsep`, the base merge's profile equals the extended merge's profile,
    via `preSliceToRankTupleNormalize_profile_append` + `rankProfile_congr`.
