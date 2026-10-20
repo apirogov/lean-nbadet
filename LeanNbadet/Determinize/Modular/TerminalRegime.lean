@@ -1268,6 +1268,43 @@ lemma profile_append_right_of_eq {m ps : PreSlice Q} {e : PreEntry Q}
   rw [hidx2]
   exact (preSliceToRankTupleNormalize_profile_append hdj_ps hinj_ps hdisj hbig j).symm
 
+/-- **State-level case-B (append-right) profile invariance.**  For `q` living in
+    `ps` below the fresh above-all entry `e`, appending `e` does not change `q`'s
+    rank-profile.  State-level form of `profile_append_right_of_eq`. -/
+lemma rankProfileOf_append_right {ps : PreSlice Q} {e : PreEntry Q}
+    (hdj_ps : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj_ps : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hdisj : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r)
+    (q : Q) (j : Fin (normalize ps).length)
+    (hqj : q ∈ (preSliceToRankTupleNormalize ps hdj_ps).sets j)
+    (hq_ps : q ∈ (preSliceToRankTupleNormalize ps hdj_ps).Qt)
+    (hq_pspe : q ∈ (preSliceToRankTupleNormalize (ps ++ [e])
+      (preSlice_append_disjoint hdj_ps hdisj)).Qt) :
+    (preSliceToRankTupleNormalize (ps ++ [e])
+        (preSlice_append_disjoint hdj_ps hdisj)).rankProfileOf q hq_pspe
+      = (preSliceToRankTupleNormalize ps hdj_ps).rankProfileOf q hq_ps := by
+  have happ : normalize (ps ++ [e]) = normalize ps ++ [⟨e.s, ps.length⟩] :=
+    normalize_append_of_lt ps e (nodup_map_ranks_of_inj ps hinj_ps) hbig
+  rw [RankTuple.rankProfileOf_eq_of_mem (preSliceToRankTupleNormalize ps hdj_ps) q hq_ps j hqj]
+  have hjlt : (j : ℕ) < (normalize (ps ++ [e])).length := by
+    rw [happ, List.length_append, List.length_singleton]
+    exact Nat.lt_succ_of_lt j.isLt
+  have hget : (normalize (ps ++ [e])).get ⟨j.val, hjlt⟩ = (normalize ps).get j := by
+    rw [List.get_eq_getElem, List.get_eq_getElem, getElem_congr_coll happ,
+      List.getElem_append_left j.isLt]
+  have hqj' : q ∈ (preSliceToRankTupleNormalize (ps ++ [e])
+      (preSlice_append_disjoint hdj_ps hdisj)).sets ⟨j.val, hjlt⟩ := by
+    rw [preSliceToRankTupleNormalize_sets] at hqj
+    change q ∈ ((normalize (ps ++ [e])).get ⟨j.val, hjlt⟩).s
+    rw [hget]
+    exact hqj
+  rw [RankTuple.rankProfileOf_eq_of_mem
+    (preSliceToRankTupleNormalize (ps ++ [e]) (preSlice_append_disjoint hdj_ps hdisj))
+    q hq_pspe _ hqj']
+  exact profile_append_right_of_eq rfl
+    (preSlice_append_disjoint hdj_ps hdisj) hdj_ps hinj_ps hdisj hbig j ⟨j.val, hjlt⟩ rfl
+
 /-- Adding a value above an existing `sInf` does not change the `sInf`. -/
 lemma sInf_insert_of_le {S : Set ℕ} {m : ℕ} (hS : S.Nonempty) (hle : sInf S ≤ m) :
     sInf (insert m S) = sInf S := by
