@@ -1879,4 +1879,32 @@ lemma finalComp_rankProfileOf_bridge_raw (nba : NA.Buchi Q Symbol) [Fintype Q]
         (d := normalize (mergedSlices nba s x dec σs i)) hnorm]
     congr 1
 
+/-- State-level `rankProfileOf` bridge for `finalComp` (normalized form). -/
+lemma finalComp_rankProfileOf_bridge (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hnorm : normalize (finalComp nba s x dec σs i).toPreSlice
+      = normalize (mergedSlices nba s x dec σs i))
+    (hdj : ∀ a b : Fin (mergedSlices nba s x dec σs i).length, a ≠ b →
+      Disjoint ((mergedSlices nba s x dec σs i).get a).s
+        ((mergedSlices nba s x dec σs i).get b).s)
+    (h1 : ∀ a b : Fin (normalize (mergedSlices nba s x dec σs i)).length, a ≠ b →
+      Disjoint ((normalize (mergedSlices nba s x dec σs i)).get a).s
+        ((normalize (mergedSlices nba s x dec σs i)).get b).s)
+    (h2 : ∀ a b : Fin (normalize (mergedSlices nba s x dec σs i)).length, a ≠ b →
+      ((normalize (mergedSlices nba s x dec σs i)).get a).r
+        ≠ ((normalize (mergedSlices nba s x dec σs i)).get b).r)
+    (h3 : ∀ a : Fin (normalize (mergedSlices nba s x dec σs i)).length,
+      ((normalize (mergedSlices nba s x dec σs i)).get a).r
+        < (normalize (mergedSlices nba s x dec σs i)).length)
+    (q : Q) (hq1 : q ∈ ((finalComp nba s x dec σs i).toRankTupleLocal).Qt)
+    (hq2 : q ∈ (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).Qt) :
+    ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfileOf q hq1
+      = (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).rankProfileOf q hq2 := by
+  change ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfileOf q hq1
+      = (preSliceToRankTuple (normalize (mergedSlices nba s x dec σs i)) h1 h2 h3).rankProfileOf
+          q hq2
+  exact finalComp_rankProfileOf_bridge_raw nba s x dec σs i hnorm
+    h1 h2 h3 q hq1 hq2
+
 end LeanNbadet.Determinize
