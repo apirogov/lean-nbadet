@@ -1038,6 +1038,29 @@ lemma nodup_map_ranks_of_inj (ps : PreSlice Q)
       simpa using congrArg (fun x : Fin ps.length => (x : ℕ)) h
     omega)
 
+/-- `Pairwise Disjoint` on a pre-slice gives the `Fin`-indexed disjointness used
+    by the dense `RankTuple` builders. -/
+lemma pairwise_disjoint_fin (ps : PreSlice Q)
+    (h : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
+    ∀ a b : Fin ps.length, a ≠ b → Disjoint (ps.get a).s (ps.get b).s := by
+  intro a b hab
+  rw [List.get_eq_getElem, List.get_eq_getElem]
+  rcases Nat.lt_or_gt_of_ne (fun heq => hab (Fin.ext heq)) with hlt | hgt
+  · exact List.pairwise_iff_getElem.mp h a.val b.val a.isLt b.isLt hlt
+  · exact Disjoint.symm (List.pairwise_iff_getElem.mp h b.val a.val b.isLt a.isLt hgt)
+
+/-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
+lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
+    ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
+  intro a b hab heq
+  have hne : a.val ≠ b.val := fun hv => hab (Fin.ext hv)
+  have heq' : (ps.map (·.r))[a.val]'(by rw [List.length_map]; exact a.isLt)
+      = (ps.map (·.r))[b.val]'(by rw [List.length_map]; exact b.isLt) := by
+    rw [List.getElem_map, List.getElem_map]
+    exact heq
+  exact pointwise_ne_of_nodup h a.val b.val
+    (by rw [List.length_map]; exact a.isLt) (by rw [List.length_map]; exact b.isLt) hne heq'
+
 @[simp] lemma preSliceToRankTupleNormalize_arity (ps : PreSlice Q)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
     (preSliceToRankTupleNormalize ps hdj).arity = (normalize ps).length := rfl
