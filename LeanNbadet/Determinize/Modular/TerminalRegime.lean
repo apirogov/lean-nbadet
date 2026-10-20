@@ -1907,4 +1907,48 @@ lemma finalComp_rankProfileOf_bridge (nba : NA.Buchi Q Symbol) [Fintype Q]
   exact finalComp_rankProfileOf_bridge_raw nba s x dec σs i hnorm
     h1 h2 h3 q hq1 hq2
 
+/-- **Case-B decomposition of `mergedSlices`.** Under `hsep`, the appended
+    `Snew` entry forms its own last merged group. -/
+lemma mergedSlices_eq_map_relabel_general (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hlen : 0 < (mPruneOf nba s x dec i).slice.length)
+    (hprefix : 0 < (List.map (PreEntry.relabel
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+      (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := dec)).slice).length)
+    (hsep : (((mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hlen).restrictPrefix hprefix).grpMax + 1
+      = (((mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hlen).grp
+          (⟨List.length (List.map (PreEntry.relabel
+            (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+            (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+              (dec := dec)).slice), by
+            rw [List.length_append, List.length_singleton]
+            exact Nat.lt_succ_self _⟩))) :
+    mergedSlices nba s x dec σs i
+      = mergeSlice (List.map (PreEntry.relabel
+        (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+        (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+          (dec := dec)).slice)
+          (((mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) ▸
+            σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+              (mGreen nba s x dec) hlen).restrictPrefix hprefix)
+        ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+              (mStep nba s x).poolSize + i⟩] := by
+  rw [mergedSlices_pos nba s x dec σs i hlen]
+  rw [mergeSlice_transport
+    (mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) _]
+  exact mergeSlice_restrict_last
+    (((mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) ▸
+      σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hlen)) hprefix hsep
+
 end LeanNbadet.Determinize
