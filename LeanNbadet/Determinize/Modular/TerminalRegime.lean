@@ -1762,4 +1762,12 @@ lemma mergeSlice_append_profile_B {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   exact preSliceToRankTupleNormalize_rankProfile_congr
     (mergeSlice_restrict_last σg hne hsep).symm hdj_bpe hdj_ext h1' h2' h3' h1 h2 h3 _
 
+/-- `profileLEk` is reflexive. -/
+lemma profileLEk_refl (k : ℕ) (a : List ℕ) : profileLEk k a a := Or.inr rfl
+
+/-- Equal profiles satisfy `profileLEk` at every cut. -/
+lemma profileLEk_of_eq {a b : List ℕ} {k : ℕ} (h : a = b) : profileLEk k a b := by
+  subst h
+  exact profileLEk_refl k a
+
 end LeanNbadet.Determinize
