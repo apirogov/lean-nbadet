@@ -1770,4 +1770,21 @@ lemma profileLEk_of_eq {a b : List ℕ} {k : ℕ} (h : a = b) : profileLEk k a b
   subst h
   exact profileLEk_refl k a
 
+/-- `hcomp`'s `RankTuple` equals the raw normalized merge-slice builder. -/
+lemma hcomp_toRankTuple_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+        ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s) :
+    (hcomp nba c x σ).toRankTuple
+      = preSliceToRankTupleNormalize
+          (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ) hdj := by
+  apply RankTuple.ext rfl
+  · apply heq_of_eq
+    rfl
+  · apply heq_of_eq
+    funext i
+    exact Fin.ext rfl
+
 end LeanNbadet.Determinize
