@@ -45,7 +45,16 @@ quality gate — live in `AGENTS.md`, not here.)
 * **Dependent-index `rw` "motive is not type correct":** rewriting a term like
   `mergeNormSlice c' x σ'` to `mergeNormSlice c x σ` *under* `List.get`/`getElem`
   fails because the index type depends on the list.  Fix: `getElem_congr_coll h`
-  transports the element across a list equality `h` without `rw`.
+  transports the element across a list equality `h` without `rw`.  The same
+  failure occurs when the index's *bound proof* depends on the list being
+  rewritten (e.g. `rw [happ]` where `hjlt : i < (normalize (ps ++ [e])).length`);
+  again use `getElem_congr_coll happ` then `List.getElem_append_left`.
+* **`rw` on `.sets`/`.rank` at a `Fin T.arity` index does not match** the
+  `@[simp]` lemmas stated at `Fin (normalize ps).length` (syntactically
+  different, though defeq).  Use `change` to unfold `.sets i` to its getElem form
+  (the `…_sets` lemma is `rfl`), or `getElem_congr_coll`.
+* **`show` must not change the goal** (linter `tactic.show`): `show` is for
+  readability only; use `change` to move to a definitionally-equal goal.
 * **`Fin` / `.arity` dependent-index opacity:** never state an index as
   `Fin T.arity` and then `rw` on it.  State it as `Fin (normalize ps).length`
   and transfer **by value**: pass `hidx : (idx : ℕ) = (j : ℕ)` and use
