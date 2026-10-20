@@ -1705,4 +1705,61 @@ lemma preSliceToRankTupleNormalize_rankProfile_congr {a b : PreSlice Q} (h : a =
           (Fin.cast (congrArg List.length hnorm) l)
   exact preSliceToRankTuple_rankProfile_eq_of_eq hnorm h1 h2 h3 h1' h2' h3' l
 
+/-- **Case-B merged profile invariance (append direction).** -/
+lemma mergeSlice_append_profile_B {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σg : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hdj_bpe : ∀ a b : Fin (mergeSlice ps (σg.restrictPrefix hne) ++ [e]).length, a ≠ b →
+      Disjoint ((mergeSlice ps (σg.restrictPrefix hne) ++ [e]).get a).s
+        ((mergeSlice ps (σg.restrictPrefix hne) ++ [e]).get b).s)
+    (hdj_ext : ∀ a b : Fin (mergeSlice (ps ++ [e]) σg).length, a ≠ b →
+      Disjoint ((mergeSlice (ps ++ [e]) σg).get a).s ((mergeSlice (ps ++ [e]) σg).get b).s)
+    (hdj_base : ∀ a b : Fin (mergeSlice ps (σg.restrictPrefix hne)).length, a ≠ b →
+      Disjoint ((mergeSlice ps (σg.restrictPrefix hne)).get a).s
+        ((mergeSlice ps (σg.restrictPrefix hne)).get b).s)
+    (hinj_base : ∀ a b : Fin (mergeSlice ps (σg.restrictPrefix hne)).length, a ≠ b →
+      ((mergeSlice ps (σg.restrictPrefix hne)).get a).r
+        ≠ ((mergeSlice ps (σg.restrictPrefix hne)).get b).r)
+    (hdisj_base : ∀ a : Fin (mergeSlice ps (σg.restrictPrefix hne)).length,
+      Disjoint e.s ((mergeSlice ps (σg.restrictPrefix hne)).get a).s)
+    (h1' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠ j →
+      Disjoint ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get i).s
+        ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get j).s)
+    (h2' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠ j →
+      ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get i).r
+        ≠ ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get j).r)
+    (h3' : ∀ i : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length,
+      ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get i).r
+        < (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length)
+    (h1 : ∀ i j : Fin (normalize (mergeSlice (ps ++ [e]) σg)).length, i ≠ j →
+      Disjoint ((normalize (mergeSlice (ps ++ [e]) σg)).get i).s
+        ((normalize (mergeSlice (ps ++ [e]) σg)).get j).s)
+    (h2 : ∀ i j : Fin (normalize (mergeSlice (ps ++ [e]) σg)).length, i ≠ j →
+      ((normalize (mergeSlice (ps ++ [e]) σg)).get i).r
+        ≠ ((normalize (mergeSlice (ps ++ [e]) σg)).get j).r)
+    (h3 : ∀ i : Fin (normalize (mergeSlice (ps ++ [e]) σg)).length,
+      ((normalize (mergeSlice (ps ++ [e]) σg)).get i).r
+        < (normalize (mergeSlice (ps ++ [e]) σg)).length)
+    (hsep : (σg.restrictPrefix hne).grpMax + 1
+      = (σg.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (hnodup : ((mergeSlice ps (σg.restrictPrefix hne)).map (·.r)).Nodup)
+    (hbig : ∀ e' ∈ mergeSlice ps (σg.restrictPrefix hne), e'.r < e.r)
+    (i : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne))).length) :
+    (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdj_base).rankProfile i
+      = (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdj_ext).rankProfile
+          (Fin.cast (by
+            have happ : (normalize (mergeSlice ps (σg.restrictPrefix hne))).length + 1
+                = (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length :=
+              (normalize_append_length_of_lt
+                (mergeSlice ps (σg.restrictPrefix hne)) e hnodup hbig).symm
+            have hext : (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length
+                = (normalize (mergeSlice (ps ++ [e]) σg)).length :=
+              congrArg List.length (congrArg normalize
+                (mergeSlice_restrict_last σg hne hsep).symm)
+            exact (happ.trans hext).trans (preSliceToRankTupleNormalize_arity _ _).symm)
+            (Fin.castSucc i)) := by
+  have hb := preSliceToRankTupleNormalize_profile_append hdj_base hinj_base hdisj_base hbig i
+  rw [hb]
+  exact preSliceToRankTupleNormalize_rankProfile_congr
+    (mergeSlice_restrict_last σg hne hsep).symm hdj_bpe hdj_ext h1' h2' h3' h1 h2 h3 _
+
 end LeanNbadet.Determinize
