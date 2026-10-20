@@ -1664,4 +1664,16 @@ lemma preSliceToRankTuple_proof_irrel {ps : PreSlice Q}
     funext i
     exact Fin.ext rfl
 
+/-- The wrapper `preSliceToRankTupleNormalize` equals the raw builder at any
+    explicit normalized side conditions (proof-irrelevant). -/
+lemma preSliceToRankTupleNormalize_eq_raw (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h1 : ∀ i j : Fin (normalize ps).length, i ≠ j →
+      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s)
+    (h2 : ∀ i j : Fin (normalize ps).length, i ≠ j →
+      ((normalize ps).get i).r ≠ ((normalize ps).get j).r)
+    (h3 : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).r < (normalize ps).length) :
+    preSliceToRankTupleNormalize ps hdj = preSliceToRankTuple (normalize ps) h1 h2 h3 :=
+  preSliceToRankTuple_proof_irrel _ _ _ _ _ _
+
 end LeanNbadet.Determinize
