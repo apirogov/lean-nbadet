@@ -945,30 +945,50 @@ lemma mergeSlice_take_general {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ} {
     (hlt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) (i : Fin ps.length) :
     ((preSliceToRankTuple ps hdj hinj hlt).rank i).val = (ps.get i).r := rfl
 
+/-- `normalize` preserves pairwise disjointness of the sets (first side
+    condition of the dense `RankTuple`). -/
+lemma normalize_pairwise_disjoint_of (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
+    ∀ i j : Fin (normalize ps).length, i ≠ j →
+      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s := by
+  intro i j hij
+  have hlen : (normalize ps).length = ps.length := normalize_length ps
+  have hi : (i : ℕ) < ps.length := by omega
+  have hj : (j : ℕ) < ps.length := by omega
+  rw [List.get_eq_getElem, List.get_eq_getElem,
+    normalize_get_s ps i.1 hi, normalize_get_s ps j.1 hj]
+  refine hdj ⟨i.1, hi⟩ ⟨j.1, hj⟩ (fun h => hij ?_)
+  exact Fin.ext (congrArg (fun x : Fin ps.length => (x : ℕ)) h)
+
+/-- `normalize` reranks injectively (second side condition). -/
+lemma normalize_rank_ne_of (ps : PreSlice Q) :
+    ∀ i j : Fin (normalize ps).length, i ≠ j →
+      ((normalize ps).get i).r ≠ ((normalize ps).get j).r := by
+  intro i j hij
+  have hlen : (normalize ps).length = ps.length := normalize_length ps
+  have hi : (i : ℕ) < ps.length := by omega
+  have hj : (j : ℕ) < ps.length := by omega
+  exact normalize_rank_injective ps i.1 j.1 hi hj (fun h => hij (Fin.ext h))
+
+/-- `normalize`'s ranks stay below the arity (third side condition). -/
+lemma normalize_rank_lt_of (ps : PreSlice Q) :
+    ∀ i : Fin (normalize ps).length,
+      ((normalize ps).get i).r < (normalize ps).length := by
+  intro i
+  have hlen : (normalize ps).length = ps.length := normalize_length ps
+  have hi : (i : ℕ) < ps.length := by omega
+  have h := normalize_rank_lt_length ps i.1 hi
+  rw [hlen]; exact h
+
 /-- **Dense `RankTuple` of a pre-slice:** `normalize` supplies the rank-side
     side conditions automatically; only disjointness of the input is needed. -/
 noncomputable def preSliceToRankTupleNormalize (ps : PreSlice Q)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s) :
     RankTuple Q (normalize ps).length :=
   preSliceToRankTuple (normalize ps)
-    (fun i j hij => by
-      have hlen : (normalize ps).length = ps.length := normalize_length ps
-      have hi : (i : ℕ) < ps.length := by omega
-      have hj : (j : ℕ) < ps.length := by omega
-      rw [List.get_eq_getElem, List.get_eq_getElem,
-        normalize_get_s ps i.1 hi, normalize_get_s ps j.1 hj]
-      refine hdj ⟨i.1, hi⟩ ⟨j.1, hj⟩ (fun h => hij ?_)
-      exact Fin.ext (congrArg (fun x : Fin ps.length => (x : ℕ)) h))
-    (fun i j hij => by
-      have hlen : (normalize ps).length = ps.length := normalize_length ps
-      have hi : (i : ℕ) < ps.length := by omega
-      have hj : (j : ℕ) < ps.length := by omega
-      exact normalize_rank_injective ps i.1 j.1 hi hj (fun h => hij (Fin.ext h)))
-    (fun i => by
-      have hlen : (normalize ps).length = ps.length := normalize_length ps
-      have hi : (i : ℕ) < ps.length := by omega
-      have h := normalize_rank_lt_length ps i.1 hi
-      rw [hlen]; exact h)
+    (normalize_pairwise_disjoint_of ps hdj)
+    (normalize_rank_ne_of ps)
+    (normalize_rank_lt_of ps)
 
 /-- Disjointness extends from `ps` to `ps ++ [e]` given `e` is disjoint from all
     of `ps`'s sets. -/
@@ -1191,6 +1211,31 @@ lemma preSliceToRankTupleNormalize_profile_append {ps : PreSlice Q} {e : PreEntr
               ← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig])
             (Fin.castSucc i)) := by
   exact preSliceToRankTuple_profile_append _ _ _ _ _ _ hinj hbig hdisj i
+
+/-- **Generic case-B (append-right) profile invariance.** If `m` decomposes as
+    `ps ++ [e]` with `e` a fresh above-all entry disjoint from `ps`, then the
+    profile of `m` at an old index `idx` (with value `j`) equals the profile of
+    `ps` at `j`. The index is transferred by value to keep the statement free of
+    dependent casts. -/
+lemma profile_append_right_of_eq {m ps : PreSlice Q} {e : PreEntry Q}
+    (hdecomp : m = ps ++ [e])
+    (hdj_m : ∀ i j : Fin m.length, i ≠ j → Disjoint (m.get i).s (m.get j).s)
+    (hdj_ps : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (hinj_ps : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (hdisj : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r)
+    (j : Fin (normalize ps).length)
+    (idx : Fin (preSliceToRankTupleNormalize m hdj_m).arity)
+    (hidx : (idx : ℕ) = (j : ℕ)) :
+    (preSliceToRankTupleNormalize m hdj_m).rankProfile idx
+      = (preSliceToRankTupleNormalize ps hdj_ps).rankProfile j := by
+  subst hdecomp
+  have hidx2 : idx = Fin.cast (by
+      rw [preSliceToRankTupleNormalize_arity,
+        ← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj_ps) hbig])
+      (Fin.castSucc j) := Fin.ext hidx
+  rw [hidx2]
+  exact (preSliceToRankTupleNormalize_profile_append hdj_ps hinj_ps hdisj hbig j).symm
 
 /-- Adding a value above an existing `sInf` does not change the `sInf`. -/
 lemma sInf_insert_of_le {S : Set ℕ} {m : ℕ} (hS : S.Nonempty) (hle : sInf S ≤ m) :
