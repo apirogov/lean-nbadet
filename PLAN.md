@@ -1362,6 +1362,12 @@ Remaining (c):
    **DONE (relabel invariance):** `normalize_mergeSlice_map_relabel` (`4f4c5b4`)
    and `mergeSlice_map_relabel_profile_eq` (`da9b5f6`): normalizing/merging the
    relabeled base slice equals the base merge's normalized profile.
+   **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
+   side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
+   raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
+   `rfl`-based `sets` reduction (`finalComp_toRankTupleLocal_sets_apply`
+   `e8ccb5c`) and `getElem_congr_coll` for `hnorm` (avoiding `rw` on the
+   `.arity`-sensitive slice).
    **DONE (finalComp bridge):** `finalComp_toRankTupleLocal_profile_bridge`
    (`6f05e9f`): `toRankTupleLocal (finalComp …)`'s profile at a position equals
    `preSliceToRankTupleNormalize (mergedSlices …)`'s profile (combining Step 1
