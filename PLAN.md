@@ -1334,6 +1334,11 @@ Remaining (c):
    `preSliceToRankTupleNormalize_profile_append` (`1b024bd`).  With
    `normalize_append_of_lt`, appending a fresh above-all entry leaves every
    existing position's `rankProfile` unchanged.
+   **DONE (finalComp bridge):** `finalComp_toRankTupleLocal_profile_bridge`
+   (`6f05e9f`): `toRankTupleLocal (finalComp …)`'s profile at a position equals
+   `preSliceToRankTupleNormalize (mergedSlices …)`'s profile (combining Step 1
+   `27dd25e`, Step 2 `af7db49`, `finalComp_toPreSlice_eq_map_relabel` `bed2c94`,
+   `normalize_map_relabel`; explicit `Fin.cast` ascriptions were the key).
    **DONE (case-A merged application):** `mergeSlice_profile_of_join` (`39edb26`):
    if the appended entry joins the top prefix group, the merged slices' profiles
    agree (instantiates `preSliceToRankTupleNormalize_profile_of_ranks_eq` with
