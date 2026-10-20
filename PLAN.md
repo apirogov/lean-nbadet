@@ -1362,6 +1362,20 @@ Remaining (c):
    **DONE (relabel invariance):** `normalize_mergeSlice_map_relabel` (`4f4c5b4`)
    and `mergeSlice_map_relabel_profile_eq` (`da9b5f6`): normalizing/merging the
    relabeled base slice equals the base merge's normalized profile.
+   **Remaining concrete composition (mirrors `mergedSlices_eq_map_relabel`):**
+   `mergedSlices = mergeSlice (base.map φ ++ [⟨Snew, poolSize+i⟩]) σg'`
+   (`mergedSlices_eq_mergeSlice_general` `2d34b1b`), then case split:
+   - **B** (`hsep : (σg'.restrictPrefix).grpMax + 1 = σg'.grp last`):
+     `mergeSlice_restrict_last` gives `= mergeSlice (base.map φ) σr' ++ [e]`;
+     `mergeSlice_append_profile_B` gives
+     `mergeSlice (base.map φ) σr'.profile = mergedSlices.profile`.
+   - **A** (`hjoin : σg'.grp last = (σg'.restrictPrefix).grpMax`):
+     `mergeSlice_profile_of_join`.
+   then `mergeSlice_map_relabel_profile_eq` (`σr'.unrelabel = settledSpecGeneral`)
+   to reach `mergeSlice baseStep settledSpecGeneral`.
+   Side conditions from `mergeSlice_pairwise_disjoint` (hdj_*),
+   `mergeSlice_ranks_nodup` (hnodup), `Relocate.Snew` disjointness (hdisj),
+   and `hbig`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
