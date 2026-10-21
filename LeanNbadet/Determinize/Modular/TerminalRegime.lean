@@ -969,6 +969,30 @@ noncomputable def settledSpecLocalGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
     (settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono hprefix).relabel
       (localDenseRelabel ((s.comps i).toComponent hpos hne)) hρ
 
+/-- **Group-gap lemma:** the appended entry's group is either the prefix's top group
+    (`hjoin`) or one above it (`hsep`).  Stated for an abstract `MergeSpec` so it
+    never forces reduction of a transported spec. -/
+lemma grp_last_gap {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length) :
+    (σ.restrictPrefix hne).grpMax ≤ (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
+    ∧ (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
+        ≤ (σ.restrictPrefix hne).grpMax + 1 := by
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  have hle1 : ps.length - 1 < (ps ++ [e]).length := by rw [hlen]; omega
+  have hgm : (σ.restrictPrefix hne).grpMax
+      = (σ.grp (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+    simp only [MergeSpec.grpMax, MergeSpec.restrictPrefix]
+    exact congrArg σ.grp (Fin.ext rfl)
+  have hsub : (ps.length - 1) + 1 = ps.length := by omega
+  constructor
+  · rw [hgm]
+    exact σ.mono (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length)
+      (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) (by change ps.length - 1 ≤ ps.length; omega)
+  · rw [hgm]
+    have hskip := σ.noSkip (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length)
+      (by change ps.length - 1 + 1 < (ps ++ [e]).length; omega)
+    simpa [hsub] using hskip
+
 /-- **Lower merge prefix in terms of the base merge:** for `n` below the
     appended entry's group, the first `n` entries of the extended merge are the
     relabeled first `n` entries of the base merge with the restricted spec. -/
