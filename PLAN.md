@@ -1553,10 +1553,25 @@ Remaining (c):
         The one hard blocker was the `rw [hsg]` whnf-timeout on the `▸`-transported
         spec — solved by using `σr'.unrelabel` uniformly + defeq bridging (see the
         gotchas section).
-      - **Then:** case A (state-level join lift, mirroring
-        `rankProfileOf_decomp_map_relabel`) + the `hsep`/`hjoin` case split;
-        `profileLEk_finalComp_general` (mirroring `profileLEk_finalComp`) →
-        `hstep_mono`.
+      - **Remaining — case A (`Snew` joins the top prefix group, `hjoin`), then
+        the `hsep`/`hjoin` split:** build a state-level join lift
+        (`rankProfileOf` version of `mergeSlice_profile_of_join`, mirroring
+        `rankProfileOf_append_right`/`rankProfileOf_decomp_map_relabel`), then
+        `hcomp_toComponent_profile_of_join` (mirror of `…_of_sep`).  **Specific
+        challenge (the set correspondence):** in case A the arity/rank list is
+        *unchanged* (`mergeSlice_ranks_eq_of_join`), so the two merges differ only
+        in *sets* — the top group's set grows by `Snew`.  For `q` a run state
+        (`q ∈ base`, `q ∉ Snew` by `hdisj`), one needs: `q ∈ join-merge set at
+        position j` ⟹ `q ∈ prefix-merge set at (the value-equal) position j`.
+        Lower groups are identical (`mergeSlice_getElem_restrict`); the top group
+        is a superset but `q ∉ Snew` keeps `q` in the old set.  Route via
+        `mem_mergedEntry_s` (q comes from a prefix index `i < ps.length`, since
+        `i = ps.length` ⟹ `q ∈ Snew`, excluded) + `restrictPrefix` grp
+        preservation + `mergeSlice_profile_of_join` for the profile equality.
+      - **Then:** `profileLEk_finalComp_general` (mirroring
+        `profileLEk_finalComp`, using `step_profile_mono_spec` +
+        `hcomp_toComponent_profile_of_sep`/`…_of_join`) → `hstep_mono`; then
+        densification (obligation #1).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
