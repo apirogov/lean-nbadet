@@ -1074,6 +1074,15 @@ lemma hbig_map_relabel_of_map_relabel {ps ps' : PreSlice Q} {φ : ℕ → ℕ} {
   rw [PreEntry.relabel_r, hxr] at h
   exact h
 
+/-- The freshly-relocated set `Snew` is disjoint from tuple `i`'s tracked set
+    `Qt` (it is defined as the *new* states, outside `Qt`). -/
+lemma Snew_subset_compl_Qt {poolSize : ℕ} (σ : ModularSetup Q)
+    (comps : Fin σ.m → MComponent Q poolSize) (B : Set Q) (i : Fin σ.m) :
+    Relocate.Snew σ comps B i ⊆ ((comps i).Qt)ᶜ := by
+  intro q hq
+  simp only [Relocate.Snew, Set.mem_sdiff, Set.mem_inter_iff] at hq
+  exact hq.2
+
 /-- A merged entry's set is a union of base-entry sets, hence is contained in
     their total union. -/
 lemma mergeSlice_get_s_subset_iUnion {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
