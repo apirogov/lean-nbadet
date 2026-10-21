@@ -1561,16 +1561,25 @@ Remaining (c):
         plus `get_singleton` + `ranks_injective_append_of_lt` (`346fd6c`, the
         ℕ-indexed append rank injectivity — used for the join's `hinj`).
       - **DEFERRED — `hcomp_toComponent_profile_of_join` (the case-A assembly,
-        mirror of `…_of_sep`):** drafted but hit a **`whnf` timeout** accessing
-        the `▸`-transported `σg`'s fields (`σg.grpMax`/`σg.grp`) in `hlen`
-        (the join preserves arity, `σg.grpMax = σr'.grpMax` from `hjoin`+`grpMax`)
-        and the `MergeSpec.grpMax` unfold.  `…_of_sep` avoided this by never
-        touching `σg`'s fields (only `σr'.unrelabel` + defeq bridging).  **Fix
-        route:** restructure to avoid `σg.grpMax` — e.g. prove the length equality
-        from a *transported-free* spec, or restate `hjoin`/`gard` in terms of
-        `σr'` only; do NOT bump heartbeats (repo has zero).  Draft (with the
-        `hdj_join` literal-vs-`mergedSlices` type issue) was removed from
-        `TerminalRegime.lean`; re-apply from the PLAN recipe.
+        mirror of `…_of_sep`):** drafted (type-correct, all side conditions
+        discharged) but hits a **`whnf` timeout** at the lemma level.  Attempted
+        fixes: (a) inline terms, (b) `let σg`/`let σr'`/`let bapp`, (c)
+        `hdecomp' : mergedSlices = mergeSlice bapp σg`, (d) `hlen` via
+        `mergeSlice_ranks_eq_of_join` + `List.length` (avoiding `σg.grpMax`).
+        All still time out.  `set_option diagnostics true` shows the culprit:
+        **~210k `MComponent.toComponent` unfolds** (and ~36k each of
+        `mStep`/`relocate`/`MComponent.step`) during defeq unification — the
+        `▸`-transported `σg` (from `mPruneOf_slice_general_relabel ▸ σs.choose`)
+        plus `(s.comps i).toComponent hpos hne` in `base` are whnf'd repeatedly.
+        `…_of_sep` avoided this because its composition (`…_decomp_map_relabel`)
+        needs **no `hlen`** and never forces `base`/`σg` resolution.  **Fix route
+        (next attempt):** lift to a *transported-free* spec early via
+        `mergeSlice_transport` (so no `▸` under `toComponent`), or prove the
+        case-A `hcomp_toComponent_profile` through a different decomposition that
+        avoids unifying `base = (prune (step nba (toComponent …) x)).slice`;
+        do **not** bump heartbeats (repo has zero).  The draft is removed from
+        `TerminalRegime.lean` (tree green at `1c22ead`+); re-derive from this
+        recipe.
       - **Then:** `profileLEk_finalComp_general` (mirroring
         `profileLEk_finalComp`, using `step_profile_mono_spec` +
         `hcomp_toComponent_profile_of_sep`/`…_of_join`) → `hstep_mono`; then
