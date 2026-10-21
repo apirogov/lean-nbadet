@@ -1579,16 +1579,22 @@ Remaining (c):
         and `profileLEk_finalComp_general_{sep,join}` (`0805341`, mirroring
         `profileLEk_finalComp` with `step_profile_mono_spec` +
         `settledSpecLocalGeneral` + the local bridges).
-      - **Then:** discharge `hmono_step`/`hmono`'s `hstep_mono` hypothesis
-        (per-step `profileLEk`) by case-splitting each step on the group
-        condition `σg.grp last = σr'.grpMax (hjoin)` vs `= σr'.grpMax + 1 (hsep)`
-        — from `MergeSpec.mono` (`σr'.grpMax ≤ σg.grp last`) + `noSkip`
-        (`σg.grp last ≤ σr'.grpMax + 1`, via `prune_slice_relabel_step`'s
-        `((base.map φ)++[e])`).  **Caution:** the split hypothesis mentions
-        `σg.grp` of the `▸`-transported spec — supply it as an *input* / derived
-        cheaply, do not `rw`/`simp` it (the 210k-`toComponent` whnf).  Then
-        densification (obligation #1, `hquiet`/`hdensity` from the run's base
-        pipeline density invariant).
+      - **DONE — per-step case-split enabler:** `grp_last_gap` (`288b976`):
+        `σr'.grpMax ≤ σg.grp last ∧ σg.grp last ≤ σr'.grpMax + 1` for an
+        *abstract* `MergeSpec`, via `mono` + `noSkip` (+ `grpMax`/`restrictPrefix`
+        defs).  Combined with `omega` this yields `hjoin ∨ hsep` **without**
+        reducing the `▸`-transported spec (`omega` treats `σg.grp last` as an ℕ
+        atom).  Tactic gotcha in this lemma: the `Fin` index `⟨ps.length-1, ・⟩`
+        makes `rw [hlen]` fail with "motive not type correct" — use `by change
+        <val-form>; omega` instead (and `Nat.sub_add_cancel hne` for `(n-1)+1`).
+      - **Then (final assembly):** discharge `hmono_step`/`hmono`'s `hstep_mono`
+        hypothesis (per-step `profileLEk`) by, for each step, deriving
+        `hjoin ∨ hsep` from `grp_last_gap` and dispatching to
+        `profileLEk_finalComp_general_sep`/`_join`.  The step's `σg` is the
+        concrete `settledSpecGeneral`/`settledSpecLocalGeneral`; the disjunction
+        is an ℕ-level fact (no `▸`-whnf).  Then densification (obligation #1,
+        `hquiet`/`hdensity` from the run's base-pipeline density invariant —
+        `macroStateSeqσ_quiet_of_rank_ge`'s modular analogue still to port).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
