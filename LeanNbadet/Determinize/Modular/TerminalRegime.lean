@@ -3530,4 +3530,22 @@ lemma hquiet_hdensity_of_domRank {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fin
     (toComponentLocal_rank_surj c hpos hne)
   exact ⟨hq, fun j hj v hv => hq v (by omega)⟩
 
+/-- **`profileAt` at `n+1` is the `finalComp` local profile:** the run state
+    `u (n+1)` in tuple `i` has the rank-profile of `finalComp`'s local-dense
+    `RankTuple`.  (`mRun_succ` + `mTransition.comps`.) -/
+lemma profileAt_succ_eq_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    profileAt nba σ σs dec w u i hstart hrun hprt (n + 1)
+      = RankTuple.rankProfileOf
+          (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTupleLocal
+          (u (n + 1))
+          (by rw [MComponent.toRankTupleLocal_Qt]
+              have h := (mRun_tracks nba σ σs dec hstart hrun).2 (n + 1) i (hprt (n + 1))
+              rwa [mRun_succ] at h) := by
+  unfold profileAt
+  rfl
+
 end LeanNbadet.Determinize
