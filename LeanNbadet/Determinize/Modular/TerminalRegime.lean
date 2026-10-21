@@ -3850,4 +3850,14 @@ lemma mStep_hsub_of_closed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [Relocate.Wi, Set.mem_compl_iff, Set.mem_sdiff]
   exact fun h => h.2 (hQt_sub hq_Qt)
 
+/-- **`StepRegime.hpos`:** a tracked run state (`hprt`) makes the component
+    nonempty, hence its arity is positive. -/
+lemma mState_comps_arity_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    0 < ((mState nba σ σs w n).comps i).arity :=
+  MComponent.arity_pos_of_Qt_nonempty (c := (mState nba σ σs w n).comps i)
+    ⟨u n, (mRun_tracks nba σ σs (ambientDec Q) hstart hrun).2 n i (hprt n)⟩
+
 end LeanNbadet.Determinize
