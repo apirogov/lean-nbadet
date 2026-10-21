@@ -1587,14 +1587,31 @@ Remaining (c):
         atom).  Tactic gotcha in this lemma: the `Fin` index `⟨ps.length-1, ・⟩`
         makes `rw [hlen]` fail with "motive not type correct" — use `by change
         <val-form>; omega` instead (and `Nat.sub_add_cancel hne` for `(n-1)+1`).
-      - **Then (final assembly):** discharge `hmono_step`/`hmono`'s `hstep_mono`
-        hypothesis (per-step `profileLEk`) by, for each step, deriving
-        `hjoin ∨ hsep` from `grp_last_gap` and dispatching to
-        `profileLEk_finalComp_general_sep`/`_join`.  The step's `σg` is the
-        concrete `settledSpecGeneral`/`settledSpecLocalGeneral`; the disjunction
-        is an ℕ-level fact (no `▸`-whnf).  Then densification (obligation #1,
-        `hquiet`/`hdensity` from the run's base-pipeline density invariant —
-        `macroStateSeqσ_quiet_of_rank_ge`'s modular analogue still to port).
+      - **Then (final assembly) — `hstep_mono_general` recipe (bridges verified):**
+        discharge `hmono_step`/`hmono`'s `hstep_mono` (per step `n`, `∀ p,
+        u(n+1) ∈ reducedSucc c_n p (w n) → profileLEk k (profileAt (n+1))
+        (rankProfile c_n.toRankTupleLocal p)`).  With `s := mRun … n`,
+        `c_n := s.comps i`, `x := w n`, `dec := ambientDec Q`, `q := u(n+1)`:
+        - LHS bridge: `profileAt (n+1) = finalComp.toRankTupleLocal.rankProfileOf
+          q` via `MacroState.mRun_succ` + `mTransition.comps` (`= finalComp …`)
+          (`Transition.lean:845`).
+        - RHS bridge: `Soundness.rankProfile (c_n.toComponentLocal) p =
+          RankTuple.rankProfile c_n.toRankTupleLocal p` via
+          `rankProfile_eq_rankTuple` + `toComponentLocal_toRankTuple` (`rfl`,
+          `Transition.lean:289`).
+        - Case split: `have hgap := grp_last_gap σg hprefix; rcases (by omega :
+          σg.grp last = grpMax ∨ σg.grp last = grpMax+1)`; dispatch to
+          `profileLEk_finalComp_general_sep`/`_join` (σg abstract ⇒ no `▸`-whnf).
+        - **REMAINING input gap:** `profileLEk_finalComp_general` needs
+          `hq_qt : q ∈ (hcomp (toComponentLocal) (settledSpecLocalGeneral …)).Qt`
+          — must be derived from `q ∈ reducedSucc c_n p x` (route:
+          `reducedSucc ⊆ nba.setImage c_n.Qt x` + `hcomp.Qt ⊇` the stepped union;
+          not yet built) — and `hq2 : q ∈ finalComp.toRankTupleLocal.Qt` (from
+          `mRun_tracks` at `n+1`).  This `hq_qt` derivation is the one open
+          sub-lemma for `hstep_mono`.
+      - **Then:** densification (obligation #1, `hquiet`/`hdensity` from the run's
+        base-pipeline density invariant — `macroStateSeqσ_quiet_of_rank_ge`'s
+        modular analogue still to port).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
