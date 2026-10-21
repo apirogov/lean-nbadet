@@ -3882,4 +3882,26 @@ lemma stepRegime_hprefix (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   rw [List.length_map]
   exact LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal _ x (ambientDec Q)
 
+/-- **`StepRegime.hlen`:** the pruned merged slice is nonempty, else `finalComp`
+    would have arity `0` (`mergedSlices` falls back to `[]`) and could not track
+    the run's successor. -/
+lemma stepRegime_hlen (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    0 < (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).slice.length := by
+  have hq2 : u (n + 1) ∈
+      ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
+        i).toRankTupleLocal).Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]
+    have h := (mRun_tracks nba σ σs (ambientDec Q) hstart hrun).2 (n + 1) i (hprt (n + 1))
+    rwa [mRun_succ] at h
+  by_contra h
+  rw [MComponent.toRankTupleLocal_Qt, MComponent.mem_Qt] at hq2
+  obtain ⟨j, _⟩ := hq2
+  have har : (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity = 0 := by
+    simp [finalComp, mergedSlices, h]
+  rw [har] at j
+  exact Fin.elim0 j
+
 end LeanNbadet.Determinize
