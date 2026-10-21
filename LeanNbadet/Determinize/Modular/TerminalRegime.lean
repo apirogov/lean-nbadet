@@ -3444,4 +3444,21 @@ lemma reducedSucc_subset_hcomp_Qt {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fi
     i]'hi).s
   exact hqe
 
+/-- **Pruned ranks are dense below `k` (below-`k` variant):** if every `v < k` is a
+    rank of `c`, then every `v < k` occurs in the pruned step's ranks.  Unlike
+    `pruned_ranks_dense_of_lt_k`, only density up to `k` is required (modular
+    `toComponentLocal` has a rank gap above the cut). -/
+lemma pruned_ranks_dense_of_lt_k_below {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    (k : ℕ) (hdom : k ≤ (prune (LeanNbadet.Determinize.step nba c x)).domRank)
+    (hsurj : ∀ v : ℕ, v < k → ∃ j : Fin c.arity, (c.rank j : ℕ) = v) :
+    ∀ v : ℕ, v < k → v ∈ (prune (LeanNbadet.Determinize.step nba c x)).slice.map (·.r) := by
+  intro v hv
+  obtain ⟨j, hj⟩ := hsurj v hv
+  have hjk : (c.rank j : ℕ) < k := by rw [hj]; omega
+  obtain ⟨idx, hidx, _, hidx_r⟩ := rc_survives_position_exact nba c x k j hdom hjk
+  exact List.mem_map.mpr ⟨(prune (LeanNbadet.Determinize.step nba c x)).slice.get ⟨idx, hidx⟩,
+    List.get_mem _ ⟨idx, hidx⟩, hidx_r.trans hj⟩
+
 end LeanNbadet.Determinize
