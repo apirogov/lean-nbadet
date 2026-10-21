@@ -1505,13 +1505,23 @@ Remaining (c):
       (`(rankProfileOf_decomp_map_relabel …).symm`, with `m := mergedSlices`,
       `hdecomp := mergedSlices_eq_map_relabel_general …`;
       `σr'.unrelabel = settledSpecGeneral` by def) `= finalComp.rankProfileOf q`
-      (`finalComp_rankProfileOf_bridge`).  **Crux still open:** deriving `q`'s
-      position `j` and set-membership `hqj` in `mergeSlice (base.map φ) σr'`
-      from `hq2 : q ∈ finalComp.Qt` (q is a run state, so *not* in `Snew`, hence
-      its position lies in the prefix `mergeSlice (base.map φ) σr'`); and the
-      `hsep`/`hjoin` case split (case A still needs the state-level
-      `rankProfileOf_of_ranks_eq`/join lift).  Then `profileLEk_finalComp_general`
-      (mirroring `profileLEk_finalComp`) → `hstep_mono`.
+      (`finalComp_rankProfileOf_bridge`).  **DONE (membership bricks):**
+      `Qt_map_relabel_merge` (`58bca9c`, prefix `Qt` = base-merge `Qt`, so
+      `hq_rel` follows from `hq_base` — *no* append/`Snew` `Qt` split needed) and
+      `exists_sets_of_mem_Qt` (`f19d419`, position-finding: `q ∈ Qt → ∃ j, q ∈
+      sets j`, giving `hqj`).  **Remaining discharge (modular-specific):**
+      - `hbig` (`∀ e' ∈ mergeSlice (base.map φ) σr', e'.r < poolSize+i`): from
+        the `settledSpec` `hbig` *input* (base-step relabeled ranks `< poolSize+i`)
+        via prune-slice `⊆` step + `mergeSlice_ranks_lt_of_big`.
+      - `hdisj` (`∀ a, Disjoint Snew (mergeSlice (base.map φ) σr' sets)`): from
+        `Snew ⊆ prt i` + `Snew ∩ (comps i).Qt = ∅` (`State.lean:745`) and the
+        base-merge sets `⊆ (comps i).Qt`/tracked (needs the base-step vs `mStep`
+        component relationship); both `Snew` and base sets sit in `Wiᶜ`, so the
+        disjointness must come from `Snew ⊆ (comps i).Qtᶜ`, not `Wi`.
+      - the `hsep`/`hjoin` case split (case A still needs the state-level
+        `rankProfileOf_of_ranks_eq`/join lift, mirroring `rankProfileOf_decomp_map_relabel`).
+      Then `profileLEk_finalComp_general` (mirroring `profileLEk_finalComp`) →
+      `hstep_mono`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
