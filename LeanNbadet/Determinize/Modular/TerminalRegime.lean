@@ -3809,4 +3809,13 @@ theorem hmono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   intro n p hp
   exact hstep_mono_of_regime nba σ σs w u i hstart hrun hprt n K (hd n) p hp
 
+/-- Every set of a run component is nonempty (the modular pipeline only keeps
+    nonempty entries; for `n ≥ 1` this is `finalComp_sets_nonempty`). -/
+lemma mState_comps_sets_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (n : ℕ) (hn : 0 < n)
+    (j : Fin ((mState nba σ σs w n).comps i).arity) :
+    (((mState nba σ σs w n).comps i).sets j).Nonempty := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact finalComp_sets_nonempty nba (mState nba σ σs w m) (w m) (ambientDec Q) σs i j
+
 end LeanNbadet.Determinize
