@@ -1090,6 +1090,16 @@ lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
   rw [RankTuple.Qt]
   rfl
 
+/-- A state of the dense `RankTuple` lives in some position's set. -/
+lemma exists_sets_of_mem_Qt (ps : PreSlice Q)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (q : Q) (hq : q ∈ (preSliceToRankTupleNormalize ps hdj).Qt) :
+    ∃ i : Fin (normalize ps).length, q ∈ (preSliceToRankTupleNormalize ps hdj).sets i := by
+  rw [Qt_preSliceToRankTupleNormalize] at hq
+  rw [Set.mem_iUnion] at hq
+  obtain ⟨i, hi⟩ := hq
+  exact ⟨i, by rwa [preSliceToRankTupleNormalize_sets]⟩
+
 /-- The dense rank of every position is below the normalized arity. -/
 lemma rank_val_preSliceToRankTupleNormalize_lt (ps : PreSlice Q)
     (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
