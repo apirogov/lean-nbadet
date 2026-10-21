@@ -1212,6 +1212,56 @@ lemma relabel_ranks_injective {ps : PreSlice Q} {k : ℕ} {φ : ℕ → ℕ}
   · exact h
   · exact absurd hcon.symm (ne_of_lt (hmono _ hy_mem _ hx_mem h))
 
+/-- A singleton pre-slice's only entry is `e` (at any valid `Fin` index). -/
+lemma get_singleton (e : PreEntry Q) (j : Fin ([e] : PreSlice Q).length) : [e].get j = e := by
+  have h0 : j = ⟨0, by simp⟩ := Fin.ext (Nat.lt_one_iff.mp j.isLt)
+  subst h0
+  rfl
+
+/-- Appending a fresh above-all entry preserves rank injectivity. -/
+lemma ranks_injective_append_of_lt {ps : PreSlice Q} {e : PreEntry Q}
+    (hinj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    ∀ (a b : ℕ) (ha : a < (ps ++ [e]).length) (hb : b < (ps ++ [e]).length), a ≠ b →
+      (((ps ++ [e])[a]'ha).r) ≠ (((ps ++ [e])[b]'hb).r) := by
+  intro a b ha hb hab
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  by_cases hla : a < ps.length
+  · by_cases hlb : b < ps.length
+    · rw [List.getElem_append_left hla, List.getElem_append_left hlb]
+      exact hinj a b hla hlb hab
+    · have hlb' : b = ps.length := by
+        have := hb; rw [hlen] at this; omega
+      rw [List.getElem_append_left hla]
+      have hbget : (ps ++ [e])[b]'hb = e := by
+        have hlb' : b = ps.length := by
+          have h2 : b < ps.length + 1 := lt_of_lt_of_eq hb hlen
+          omega
+        rw [List.getElem_append_right (by omega : ps.length ≤ b)]
+        exact get_singleton e ⟨b - ps.length, _⟩
+      rw [hbget]
+      exact ne_of_lt (hbig (ps[a]'hla) (List.getElem_mem hla))
+  · by_cases hlb : b < ps.length
+    · have hla' : a = ps.length := by
+        have := ha; rw [hlen] at this; omega
+      rw [List.getElem_append_left hlb]
+      have hag : (ps ++ [e])[a]'ha = e := by
+        have hla' : a = ps.length := by
+          have h2 : a < ps.length + 1 := lt_of_lt_of_eq ha hlen
+          omega
+        rw [List.getElem_append_right (by omega : ps.length ≤ a)]
+        exact get_singleton e ⟨a - ps.length, _⟩
+      rw [hag]
+      exact (ne_of_lt (hbig (ps[b]'hlb) (List.getElem_mem hlb))).symm
+    · have hla' : a = ps.length := by
+        have h2 : a < ps.length + 1 := lt_of_lt_of_eq ha hlen
+        omega
+      have hlb' : b = ps.length := by
+        have h2 : b < ps.length + 1 := lt_of_lt_of_eq hb hlen
+        omega
+      exact absurd (hla'.trans hlb'.symm) hab
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
