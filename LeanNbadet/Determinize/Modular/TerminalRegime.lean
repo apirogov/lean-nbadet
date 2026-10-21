@@ -361,9 +361,11 @@ lemma eq_snoc_of_fields {poolSize : ℕ} (T : RankTuple Q poolSize)
     · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
         Fin.ext (by simp)
       rw [hi, hsets]
-      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by omega⟩ :
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by
+          omega⟩ :
           Fin (T.snoc s r hdisj hmax).arity)
-          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp), snoc_sets_castSucc]
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp),
+              snoc_sets_castSucc]
     · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
       have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
       rw [hi, hsets_last]
@@ -376,9 +378,11 @@ lemma eq_snoc_of_fields {poolSize : ℕ} (T : RankTuple Q poolSize)
     · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
         Fin.ext (by simp)
       rw [hi, hrank]
-      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by omega⟩ :
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by
+          omega⟩ :
           Fin (T.snoc s r hdisj hmax).arity)
-          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp), snoc_rank_castSucc]
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp),
+              snoc_rank_castSucc]
     · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
       have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
       rw [hi, hrank_last]
@@ -973,10 +977,10 @@ noncomputable def settledSpecLocalGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
     (`hjoin`) or one above it (`hsep`).  Stated for an abstract `MergeSpec` so it
     never forces reduction of a transported spec. -/
 lemma grp_last_gap {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
-    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length) :
-    (σ.restrictPrefix hne).grpMax ≤ (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
-    ∧ (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
-        ≤ (σ.restrictPrefix hne).grpMax + 1 := by
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (i : Fin (ps ++ [e]).length) (hi : (i : ℕ) = ps.length) :
+    (σ.restrictPrefix hne).grpMax ≤ (σ.grp i : ℕ)
+    ∧ (σ.grp i : ℕ) ≤ (σ.restrictPrefix hne).grpMax + 1 := by
   have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
   have hle1 : ps.length - 1 < (ps ++ [e]).length := by rw [hlen]; omega
   have hgm : (σ.restrictPrefix hne).grpMax
@@ -986,11 +990,14 @@ lemma grp_last_gap {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   have hsub : (ps.length - 1) + 1 = ps.length := by omega
   constructor
   · rw [hgm]
-    exact σ.mono (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length)
-      (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) (by change ps.length - 1 ≤ ps.length; omega)
+    exact σ.mono (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length) i
+      (by change ps.length - 1 ≤ (i : ℕ); omega)
   · rw [hgm]
     have hskip := σ.noSkip (⟨ps.length - 1, hle1⟩ : Fin (ps ++ [e]).length)
       (by change ps.length - 1 + 1 < (ps ++ [e]).length; omega)
+    have hi' : i = (⟨ps.length, by rw [← hi]; exact i.isLt⟩ : Fin (ps ++ [e]).length) :=
+      Fin.ext hi
+    rw [hi']
     simpa [hsub] using hskip
 
 /-- **Lower merge prefix in terms of the base merge:** for `n` below the
@@ -1007,7 +1014,8 @@ lemma mergeSlice_take_general {base : PreSlice Q} {e : PreEntry Q} {k K : ℕ} {
         Fin ((base.map (PreEntry.relabel φ) ++ [e]).length)))) :
     (mergeSlice (base.map (PreEntry.relabel φ) ++ [e]) σg).take n
       = ((mergeSlice base
-          ((σg.restrictPrefix (by rw [List.length_map]; exact hb)).unrelabel hmono hκ)).take n).map
+          ((σg.restrictPrefix (by rw [List.length_map]; exact hb)).unrelabel hmono hκ)).take
+              n).map
         (PreEntry.relabel φ) := by
   have hne : 0 < (base.map (PreEntry.relabel φ)).length := by
     rw [List.length_map]; exact hb
@@ -1229,7 +1237,8 @@ lemma Snew_disjoint_mergeSlice_baseRelabel (nba : NA.Buchi Q Symbol) [Fintype Q]
         (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) K)
     (a : Fin (mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
         hpos hne) x) (dec := dec)).slice).map
-        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) σr').length) :
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
+            σr').length) :
     Disjoint (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i)
       ((mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
         hpos hne) x) (dec := dec)).slice).map
@@ -1237,7 +1246,8 @@ lemma Snew_disjoint_mergeSlice_baseRelabel (nba : NA.Buchi Q Symbol) [Fintype Q]
         σr').get a).s := by
   have hsub : ((mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
         hpos hne) x) (dec := dec)).slice).map
-        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) σr').get a).s
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) σr').get
+            a).s
       ⊆ ((mStep nba s x).comps i).Qt :=
     Set.Subset.trans (mergeSlice_get_s_subset_iUnion σr' a)
       (iUnion_baseRelabel_sets_subset_Qt nba s x dec i hpos hne)
@@ -1425,7 +1435,8 @@ lemma preSliceToRankTuple_profile_append {ps : PreSlice Q} {e : PreEntry Q}
     (preSliceToRankTuple (normalize ps) h1 h2 h3).rankProfile i
       = (preSliceToRankTuple (normalize (ps ++ [e])) h1' h2' h3').rankProfile
           (Fin.cast (by
-            rw [← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig]; rfl)
+            rw [← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig];
+                rfl)
             (Fin.castSucc i)) := by
   have hnodup := nodup_map_ranks_of_inj ps hinj
   have hlenT := normalize_append_length_of_lt ps e hnodup hbig
@@ -1507,7 +1518,8 @@ lemma preSliceToRankTupleNormalize_profile_append {ps : PreSlice Q} {e : PreEntr
     (hdisj : ∀ i : Fin ps.length, Disjoint e.s (ps.get i).s)
     (hbig : ∀ e' ∈ ps, e'.r < e.r) (i : Fin (normalize ps).length) :
     (preSliceToRankTupleNormalize ps hdj).rankProfile i
-      = (preSliceToRankTupleNormalize (ps ++ [e]) (preSlice_append_disjoint hdj hdisj)).rankProfile
+      = (preSliceToRankTupleNormalize (ps ++ [e]) (preSlice_append_disjoint hdj
+          hdisj)).rankProfile
           (Fin.cast (by
             rw [preSliceToRankTupleNormalize_arity,
               ← normalize_append_length_of_lt ps e (nodup_map_ranks_of_inj ps hinj) hbig])
@@ -1638,7 +1650,8 @@ lemma mergeSlice_ranks_eq_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
     (hjoin : (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
       = (σ.restrictPrefix hne).grpMax)
     (hbig : ∀ e' ∈ ps, e'.r < e.r) :
-    (mergeSlice (ps ++ [e]) σ).map (·.r) = (mergeSlice ps (σ.restrictPrefix hne)).map (·.r) := by
+    (mergeSlice (ps ++ [e]) σ).map (·.r) = (mergeSlice ps (σ.restrictPrefix hne)).map (·.r) :=
+        by
   have hgmax : σ.grpMax = (σ.restrictPrefix hne).grpMax := by
     have h1 : σ.grpMax = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
       simp only [MergeSpec.grpMax]
@@ -1814,9 +1827,11 @@ lemma rankProfileOf_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
     (j : Fin (normalize (mergeSlice (ps ++ [e]) σg)).length)
     (hqj : q ∈ (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).sets j)
     (hq_a : q ∈ (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).Qt)
-    (hq_b : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).Qt) :
+    (hq_b : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne))
+        hdjb).Qt) :
     (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).rankProfileOf q hq_a
-      = (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).rankProfileOf
+      = (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne))
+          hdjb).rankProfileOf
           q hq_b := by
   rw [RankTuple.rankProfileOf_eq_of_mem _ q hq_a j hqj]
   -- `q` also sits at the value-corresponding position of the restricted merge
@@ -1837,17 +1852,20 @@ lemma rankProfileOf_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   have hjl : (j : ℕ) < (mergeSlice ps (σg.restrictPrefix hne)).length := by
     have h1 := mergeSlice_length (σg.restrictPrefix hne)
     omega
-  have hqj' : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).sets
+  have hqj' : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne))
+      hdjb).sets
       (Fin.cast (by
         show (normalize (mergeSlice (ps ++ [e]) σg)).length
           = (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).arity
-        rw [show (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).arity
+        rw [show (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne))
+            hdjb).arity
           = (normalize (mergeSlice ps (σg.restrictPrefix hne))).length
           from preSliceToRankTupleNormalize_arity _ _]
         rw [normalize_length, normalize_length, hlen]) j) := by
     change q ∈ ((normalize (mergeSlice ps (σg.restrictPrefix hne)))[j.val]'
       (lt_of_lt_of_eq hjl (normalize_length _).symm)).s
-    rw [normalize_get_s _ j.val hjl, mergeSlice_getElem (σg.restrictPrefix hne) ⟨j.val, hjp'⟩ hjl]
+    rw [normalize_get_s _ j.val hjl, mergeSlice_getElem (σg.restrictPrefix hne) ⟨j.val, hjp'⟩
+        hjl]
     exact hcor
   rw [RankTuple.rankProfileOf_eq_of_mem _ q hq_b _ hqj']
   exact mergeSlice_profile_of_join σg hne hdja hdjb hinj hjoin hbig hlen j
@@ -1911,9 +1929,11 @@ lemma toRankTupleLocal_finalComp_profile_eq_raw (nba : NA.Buchi Q Symbol) [Finty
         = (finalComp nba s x dec σs i).arity := MComponent.toRankTupleLocal_arity _
       _ = (finalComp nba s x dec σs i).toPreSlice.length :=
           (MComponent.toPreSlice_length _).symm
-      _ = (normalize (finalComp nba s x dec σs i).toPreSlice).length := (normalize_length _).symm
+      _ = (normalize (finalComp nba s x dec σs i).toPreSlice).length := (normalize_length
+          _).symm
   have har : ((finalComp nba s x dec σs i).toRankTupleLocal).arity
-      = (preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice) h1 h2 h3).arity :=
+      = (preSliceToRankTuple (normalize (finalComp nba s x dec σs i).toPreSlice) h1 h2
+          h3).arity :=
     hAar.trans (preSliceToRankTuple_arity h1 h2 h3).symm
   have hrank : ∀ j : Fin ((finalComp nba s x dec σs i).toRankTupleLocal).arity,
       (((finalComp nba s x dec σs i).toRankTupleLocal).rank j).val
@@ -1958,7 +1978,8 @@ lemma preSliceToRankTuple_rankProfile_eq_of_eq {a b : PreSlice Q} (h : a = b)
     (h3' : ∀ i : Fin b.length, (b.get i).r < b.length)
     (i : Fin a.length) :
     (preSliceToRankTuple a h1 h2 h3).rankProfile i
-      = (preSliceToRankTuple b h1' h2' h3').rankProfile (Fin.cast (congrArg List.length h) i) := by
+      = (preSliceToRankTuple b h1' h2' h3').rankProfile (Fin.cast (congrArg List.length h) i)
+          := by
   revert h1 h2 h3 h1' h2' h3'
   subst b
   intro h1 h2 h3 h1' h2' h3'
@@ -2042,7 +2063,8 @@ lemma mergedSlices_eq_mergeSlice_general (nba : NA.Buchi Q Symbol) [Fintype Q]
             σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
               (mGreen nba s x dec) hz) := by
   rw [mergedSlices_pos nba s x dec σs i hz]
-  exact mergeSlice_transport (mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub hneed) _
+  exact mergeSlice_transport (mPruneOf_slice_general_relabel nba s x dec i hpos hne hsub
+      hneed) _
 
 /-- **Merge is relabel-invariant under normalization.** -/
 lemma normalize_mergeSlice_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
@@ -2110,7 +2132,8 @@ lemma profile_map_relabel_normalize {base : PreSlice Q} {k K : ℕ} {φ : ℕ �
         hdj_rel).rankProfile i
       = (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ))
           hdj_base).rankProfile
-          (Fin.cast (congrArg List.length (normalize_mergeSlice_map_relabel σg hmono hκ)) i) := by
+          (Fin.cast (congrArg List.length (normalize_mergeSlice_map_relabel σg hmono hκ)) i)
+              := by
   change (preSliceToRankTuple (normalize (mergeSlice (base.map (PreEntry.relabel φ)) σg))
       (normalize_pairwise_disjoint_of _ hdj_rel) (normalize_rank_ne_of _)
       (normalize_rank_lt_of _)).rankProfile i
@@ -2181,7 +2204,8 @@ lemma profile_of_join_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K : 
     (hbig : ∀ e' ∈ base.map (PreEntry.relabel φ), e'.r < e.r)
     (hlen : (mergeSlice ((base.map (PreEntry.relabel φ)) ++ [e]) σg).length
       = (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).length)
-    (hdj_base : ∀ a b : Fin (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).length,
+    (hdj_base : ∀ a b : Fin (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono
+        hκ)).length,
       a ≠ b → Disjoint ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get a).s
         ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get b).s)
     (j : Fin (normalize
@@ -2331,7 +2355,8 @@ lemma rankProfileOf_join_map_relabel {m base : PreSlice Q} {e : PreEntry Q} {k K
     (hbig : ∀ e' ∈ base.map (PreEntry.relabel φ), e'.r < e.r)
     (hlen : (mergeSlice ((base.map (PreEntry.relabel φ)) ++ [e]) σg).length
       = (mergeSlice (base.map (PreEntry.relabel φ)) (σg.restrictPrefix hne)).length)
-    (hdj_base : ∀ a b : Fin (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).length,
+    (hdj_base : ∀ a b : Fin (mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono
+        hκ)).length,
       a ≠ b → Disjoint ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get a).s
         ((mergeSlice base ((σg.restrictPrefix hne).unrelabel hmono hκ)).get b).s)
     (q : Q) (hqne : q ∉ e.s)
@@ -2427,10 +2452,12 @@ lemma mergeSlice_append_profile_B {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
         ≠ ((mergeSlice ps (σg.restrictPrefix hne)).get b).r)
     (hdisj_base : ∀ a : Fin (mergeSlice ps (σg.restrictPrefix hne)).length,
       Disjoint e.s ((mergeSlice ps (σg.restrictPrefix hne)).get a).s)
-    (h1' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠ j →
+    (h1' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠
+        j →
       Disjoint ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get i).s
         ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get j).s)
-    (h2' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠ j →
+    (h2' : ∀ i j : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length, i ≠
+        j →
       ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get i).r
         ≠ ((normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).get j).r)
     (h3' : ∀ i : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne) ++ [e])).length,
@@ -2450,7 +2477,8 @@ lemma mergeSlice_append_profile_B {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
     (hnodup : ((mergeSlice ps (σg.restrictPrefix hne)).map (·.r)).Nodup)
     (hbig : ∀ e' ∈ mergeSlice ps (σg.restrictPrefix hne), e'.r < e.r)
     (i : Fin (normalize (mergeSlice ps (σg.restrictPrefix hne))).length) :
-    (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdj_base).rankProfile i
+    (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne))
+        hdj_base).rankProfile i
       = (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdj_ext).rankProfile
           (Fin.cast (by
             have happ : (normalize (mergeSlice ps (σg.restrictPrefix hne))).length + 1
@@ -2480,8 +2508,10 @@ lemma profileLEk_of_eq {a b : List ℕ} {k : ℕ} (h : a = b) : profileLEk k a b
 lemma hcomp_toRankTuple_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) {t : ℕ}
     (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
-    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
-      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
+        σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get
+          i).s
         ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s) :
     (hcomp nba c x σ).toRankTuple
       = preSliceToRankTupleNormalize
@@ -2498,8 +2528,10 @@ lemma hcomp_toRankTuple_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q
 lemma hcomp_Qt_eq_preSlice {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) {t : ℕ}
     (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
-    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
-      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
+        σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get
+          i).s
         ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s) :
     (hcomp nba c x σ).Qt
       = (preSliceToRankTupleNormalize
@@ -2511,8 +2543,10 @@ lemma hcomp_Qt_eq_preSlice {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q
 lemma hcomp_rankProfileOf_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) {t : ℕ}
     (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
-    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
-      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
+        σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get
+          i).s
         ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s)
     (q : Q) (hq1 : q ∈ (hcomp nba c x σ).Qt)
     (hq2 : q ∈ (preSliceToRankTupleNormalize
@@ -2530,12 +2564,14 @@ lemma hcomp_rankProfileOf_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype
   refine RankTuple.rankProfileOf_cast_eq (hcomp nba c x σ).toRankTuple _
     har ?_ ?_ q hq1 hq2
   · intro i
-    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get i).s
+    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
+        i).s
       = ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
           (Fin.cast har i)).s
     congr 1
   · intro i
-    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get i).r
+    change ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
+        i).r
       = ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ)).get
           (Fin.cast har i)).r
     congr 1
@@ -2577,7 +2613,8 @@ lemma finalComp_rankProfileOf_bridge_raw (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [MComponent.toRankTupleLocal_arity, normalize_length]
     rfl
   refine RankTuple.rankProfileOf_cast_eq ((finalComp nba s x dec σs i).toRankTupleLocal)
-    (preSliceToRankTuple (normalize (mergedSlices nba s x dec σs i)) h1 h2 h3) har ?_ ?_ q hq1 hq2
+    (preSliceToRankTuple (normalize (mergedSlices nba s x dec σs i)) h1 h2 h3) har ?_ ?_ q hq1
+        hq2
   · intro a
     rw [finalComp_toRankTupleLocal_sets_apply]
     rw [show (preSliceToRankTuple
@@ -2656,7 +2693,8 @@ lemma finalComp_rankProfileOf_bridge (nba : NA.Buchi Q Symbol) [Fintype Q]
     (q : Q) (hq1 : q ∈ ((finalComp nba s x dec σs i).toRankTupleLocal).Qt)
     (hq2 : q ∈ (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).Qt) :
     ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfileOf q hq1
-      = (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).rankProfileOf q hq2 := by
+      = (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).rankProfileOf q hq2
+          := by
   change ((finalComp nba s x dec σs i).toRankTupleLocal).rankProfileOf q hq1
       = (preSliceToRankTuple (normalize (mergedSlices nba s x dec σs i)) h1 h2 h3).rankProfileOf
           q hq2
@@ -3127,7 +3165,8 @@ lemma hcomp_toComponentLocal_profile_general_sep (nba : NA.Buchi Q Symbol) [Fint
   let σ : MergeSpec ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice) k :=
     settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix)
-  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ k) :=
+  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ
+      k) :=
     settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix) hρ
   have h : ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice)
@@ -3211,7 +3250,8 @@ lemma hcomp_toComponentLocal_profile_general_join (nba : NA.Buchi Q Symbol) [Fin
   let σ : MergeSpec ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice) k :=
     settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix)
-  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ k) :=
+  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ
+      k) :=
     settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix) hρ
   have h : ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice)
@@ -3547,5 +3587,124 @@ lemma profileAt_succ_eq_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
               rwa [mRun_succ] at h) := by
   unfold profileAt
   rfl
+
+/-- **Per-step modular profile monotonicity (general regime).**  For a run step
+    `u n → u (n+1)`, the successor's profile is `profileLEk K`-dominated by the
+    base local profile at the reduced successor's position `p`.  Assembled from
+    `profileLEk_finalComp_general_{sep,join}` (case split via `grp_last_gap`),
+    `reducedSucc_subset_hcomp_Qt` (`hq_qt`), `hquiet_hdensity_of_domRank`
+    (`hquiet`/`hdensity`), and `profileAt_succ_eq_finalComp`. -/
+lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ)
+    (hpos : 0 < ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).arity)
+    (hne : ∀ j, (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)).comps
+        i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w
+          n)).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w
+        n)).comps
+      (nba.setImage (mRun nba σs (ambientDec Q) (mInit nba σ) w n).buffer (w n)) i).Nonempty)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba
+        (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponent hpos hne) (w
+            n)).map
+        (PreEntry.relabel (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize
+            ≤ r then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r)),
+        e.r < (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)).poolSize + i)
+    (hlen : 0 < (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec
+        Q) i).slice.length)
+    (hprefix : 0 < (List.map (PreEntry.relabel (fun r => if (mRun nba σs (ambientDec Q) (mInit
+        nba σ) w n).poolSize ≤ r then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w
+            n).offset i else r))
+      (prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q) (mInit nba σ) w
+          n).comps i).toComponent hpos hne) (w n)) (dec := ambientDec Q)).slice).length)
+    (ks : ℕ) (hκ : (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r
+        then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) ks = mK nba
+            (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q))
+    (hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec
+        Q) (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
+          (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
+              (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r then r
+              + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) a < (fun r =>
+              if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r then r + (mRun
+              nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) b)
+    (hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
+        (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
+          (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
+              localDenseRelabel (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps
+              i).toComponent hpos hne) a < localDenseRelabel (((mRun nba σs (ambientDec Q)
+              (mInit nba σ) w n).comps i).toComponent hpos hne) b)
+    (K : ℕ)
+    (hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal hpos hne) (w
+          n))).domRank)
+    (hk_arity : K ≤ (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal
+        hpos hne).arity)
+    (hkt : K ≤ localDenseRelabel (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps
+        i).toComponent hpos hne) ks)
+    (hne' : 0 < (prune (LeanNbadet.Determinize.step nba
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal hpos hne) (w
+          n))).slice.length) :
+    ∀ p : Fin (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i)).arity,
+      u (n + 1) ∈ MComponent.reducedSucc nba
+        ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i) p (w n) →
+      profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (n + 1))
+        (RankTuple.rankProfile
+          ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toRankTupleLocal p) := by
+  intro p hp
+  let s := mRun nba σs (ambientDec Q) (mInit nba σ) w n
+  let x := w n
+  let q := u (n + 1)
+  have hq2 : q ∈ ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]
+    have h := (mRun_tracks nba σ σs (ambientDec Q) hstart hrun).2 (n + 1) i (hprt (n + 1))
+    rwa [mRun_succ] at h
+  have hq_qt : q ∈ (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+      (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
+        (by rw [List.length_map] at hprefix; exact hprefix) hρ)).Qt :=
+    reducedSucc_subset_hcomp_Qt nba ((s.comps i).toComponentLocal hpos hne) x _
+      p (reducedSucc_toComponentLocal nba (s.comps i) hpos hne p x ▸ hp)
+  obtain ⟨hquiet, hdensity⟩ :=
+    hquiet_hdensity_of_domRank nba (s.comps i) hpos hne x K hdom hk_arity
+  have hfinal : profileLEk K
+      (RankTuple.rankProfileOf (finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal q hq2)
+      (Soundness.rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
+    let σg := ((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+      σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+        (mGreen nba s x (ambientDec Q)) hlen)
+    have hgap := grp_last_gap σg hprefix
+      (⟨List.length (List.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset
+          i else r))
+          (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := ambientDec Q)).slice),
+         by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) (by simp)
+    have hcase : (σg.grp (⟨List.length (List.map (PreEntry.relabel (fun r => if s.poolSize ≤ r
+        then r + s.offset i else r))
+          (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := ambientDec Q)).slice),
+         by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) : ℕ) =
+             (σg.restrictPrefix hprefix).grpMax
+        ∨ (σg.restrictPrefix hprefix).grpMax + 1 = (σg.grp (⟨List.length (List.map
+            (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+          (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+            (dec := ambientDec Q)).slice),
+         by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) : ℕ) :=
+             by
+      omega
+    rcases hcase with hj | hs
+    · exact profileLEk_finalComp_general_join nba s x σs i hpos hne hsub hneed hbig hlen
+        hprefix ks hκ hmono hρ hj K hdom hkt hquiet hdensity hne' p q hp hq_qt hq2
+    · exact profileLEk_finalComp_general_sep nba s x σs i hpos hne hsub hneed hbig hlen
+        hprefix ks hκ hmono hρ hs K hdom hkt hquiet hdensity hne' p q hp hq_qt hq2
+  rw [profileAt_succ_eq_finalComp nba σ σs (ambientDec Q) w u i hstart hrun hprt n]
+  have hR : RankTuple.rankProfile (s.comps i).toRankTupleLocal p
+      = Soundness.rankProfile ((s.comps i).toComponentLocal hpos hne) p :=
+    (rankProfile_eq_rankTuple ((s.comps i).toComponentLocal hpos hne) p).symm
+  rw [hR]
+  exact hfinal
 
 end LeanNbadet.Determinize
