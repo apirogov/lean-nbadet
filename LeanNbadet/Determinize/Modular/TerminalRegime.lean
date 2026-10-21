@@ -3904,4 +3904,25 @@ lemma stepRegime_hlen (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   rw [har] at j
   exact Fin.elim0 j
 
+/-- **`StepRegime.hbig`:** every relabelled base-step rank is below Snew's fresh
+    rank `stepPool + i`.  Base step ranks are `< poolSize + arity`
+    (`step_ranks_lt`); `φ` adds `offset i` only to ranks `≥ poolSize`, and
+    `offset i + arity ≤ totalArity`, so they stay `≤ poolSize + totalArity`. -/
+lemma stepRegime_hbig (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
+    ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+      e.r < (mStep nba s x).poolSize + i := by
+  intro e' he'
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp he'
+  rw [PreEntry.relabel_r]
+  have hlt : e.r < s.poolSize + (s.comps i).arity :=
+    step_ranks_lt nba ((s.comps i).toComponent hpos hne) x e he
+  have hoff := s.offset_add_arity_le_total i
+  change (if s.poolSize ≤ e.r then e.r + s.offset i else e.r) < s.poolSize + s.totalArity + i
+  split_ifs with h
+  · omega
+  · omega
+
 end LeanNbadet.Determinize
