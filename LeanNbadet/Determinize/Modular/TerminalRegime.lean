@@ -1074,6 +1074,17 @@ lemma hbig_map_relabel_of_map_relabel {ps ps' : PreSlice Q} {φ : ℕ → ℕ} {
   rw [PreEntry.relabel_r, hxr] at h
   exact h
 
+/-- A merged entry's set is a union of base-entry sets, hence is contained in
+    their total union. -/
+lemma mergeSlice_get_s_subset_iUnion {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (a : Fin (mergeSlice ps σ).length) :
+    ((mergeSlice ps σ).get a).s ⊆ ⋃ i : Fin ps.length, (ps.get i).s := by
+  intro q hq
+  have ha : a.val < σ.grpMax + 1 := lt_of_lt_of_eq a.isLt (mergeSlice_length σ)
+  rw [List.get_eq_getElem, mergeSlice_getElem σ ⟨a.val, ha⟩ a.isLt] at hq
+  obtain ⟨im, _, hqim⟩ := (mem_mergedEntry_s σ ⟨a.val, ha⟩ q).mp hq
+  exact Set.mem_iUnion.mpr ⟨im, hqim⟩
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
