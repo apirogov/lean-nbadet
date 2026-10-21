@@ -1094,6 +1094,37 @@ lemma mergeSlice_get_s_subset_iUnion {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec
   obtain ⟨im, _, hqim⟩ := (mem_mergedEntry_s σ ⟨a.val, ha⟩ q).mp hq
   exact Set.mem_iUnion.mpr ⟨im, hqim⟩
 
+/-- The relabeled base-slice sets are contained in tuple `i`'s stepped tracked
+    set `Qt`: they come from the stepped component's pre-slice (via
+    `mStep_comps_eq_relabel`), whose union is `Qt` (`toPreSlice_Qt`). -/
+lemma iUnion_baseRelabel_sets_subset_Qt (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
+    (⋃ j : Fin (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))).length,
+      ((((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))).get j).s)
+      ⊆ ((mStep nba s x).comps i).Qt := by
+  intro q hq
+  rw [Set.mem_iUnion] at hq
+  obtain ⟨j, hj⟩ := hq
+  rw [List.get_eq_getElem, List.getElem_map, PreEntry.relabel_s] at hj
+  have hjlt : j.val < (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+      hpos hne) x) (dec := dec)).slice.length :=
+    lt_of_lt_of_eq j.isLt (List.length_map ..)
+  have hq_step : q ∈ ⋃ l : Fin (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+      hpos hne) x).length,
+      ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).get l).s :=
+    prune_slice_entry_s_subset _ ⟨j.val, hjlt⟩ hj
+  rw [← toPreSlice_Qt ((mStep nba s x).comps i), mStep_comps_eq_relabel nba s x i hpos hne]
+  rw [Set.mem_iUnion] at hq_step ⊢
+  obtain ⟨l, hl⟩ := hq_step
+  refine ⟨⟨l.val, by rw [List.length_map]; exact l.isLt⟩, ?_⟩
+  rw [List.get_eq_getElem, List.getElem_map, PreEntry.relabel_s]
+  exact hl
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
