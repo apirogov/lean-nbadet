@@ -1571,10 +1571,24 @@ Remaining (c):
         `▸`-transported `σg`; the `let bapp` + dropped `hdj_join` avoid that.
         **Both case-A and case-B `hcomp_toComponent_profile` (`Snew ≠ ∅`) are now
         proven.**
-      - **Then:** `profileLEk_finalComp_general` (mirroring
-        `profileLEk_finalComp`, using `step_profile_mono_spec` +
-        `hcomp_toComponent_profile_of_sep`/`…_of_join`) → `hstep_mono`; then
-        densification (obligation #1).
+      - **DONE — local-dense general bridges + K-cut bricks:**
+        `settledSpecLocalGeneral` (`1f6a494`, the local-dense pull-back of
+        `settledSpecGeneral`), `hcomp_toComponentLocal_profile_general_{sep,join}`
+        (`858c026`, via `hcomp_map_relabel_profile` + `…_of_sep`/`…_of_join`,
+        taking the case as an input — no internal split, avoiding the `▸`-whnf),
+        and `profileLEk_finalComp_general_{sep,join}` (`0805341`, mirroring
+        `profileLEk_finalComp` with `step_profile_mono_spec` +
+        `settledSpecLocalGeneral` + the local bridges).
+      - **Then:** discharge `hmono_step`/`hmono`'s `hstep_mono` hypothesis
+        (per-step `profileLEk`) by case-splitting each step on the group
+        condition `σg.grp last = σr'.grpMax (hjoin)` vs `= σr'.grpMax + 1 (hsep)`
+        — from `MergeSpec.mono` (`σr'.grpMax ≤ σg.grp last`) + `noSkip`
+        (`σg.grp last ≤ σr'.grpMax + 1`, via `prune_slice_relabel_step`'s
+        `((base.map φ)++[e])`).  **Caution:** the split hypothesis mentions
+        `σg.grp` of the `▸`-transported spec — supply it as an *input* / derived
+        cheaply, do not `rw`/`simp` it (the 210k-`toComponent` whnf).  Then
+        densification (obligation #1, `hquiet`/`hdensity` from the run's base
+        pipeline density invariant).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
