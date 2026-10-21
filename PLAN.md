@@ -1602,16 +1602,23 @@ Remaining (c):
         - Case split: `have hgap := grp_last_gap σg hprefix; rcases (by omega :
           σg.grp last = grpMax ∨ σg.grp last = grpMax+1)`; dispatch to
           `profileLEk_finalComp_general_sep`/`_join` (σg abstract ⇒ no `▸`-whnf).
-        - **REMAINING input gap:** `profileLEk_finalComp_general` needs
-          `hq_qt : q ∈ (hcomp (toComponentLocal) (settledSpecLocalGeneral …)).Qt`
-          — must be derived from `q ∈ reducedSucc c_n p x` (route:
-          `reducedSucc ⊆ nba.setImage c_n.Qt x` + `hcomp.Qt ⊇` the stepped union;
-          not yet built) — and `hq2 : q ∈ finalComp.toRankTupleLocal.Qt` (from
-          `mRun_tracks` at `n+1`).  This `hq_qt` derivation is the one open
-          sub-lemma for `hstep_mono`.
-      - **Then:** densification (obligation #1, `hquiet`/`hdensity` from the run's
-        base-pipeline density invariant — `macroStateSeqσ_quiet_of_rank_ge`'s
-        modular analogue still to port).
+         - **`hq_qt` is a CLEAN union-preservation chain — NOT densification:**
+           `q ∈ reducedSucc c_n p x` ⟹ `q ∈ ⋃ j, reducedSucc c_n j x
+           = nba.setImage c_n.Qt x` (`reducedSucc_union_eq_image`) ⟹
+           `q ∈ ⋃ e ∈ step nba c_n x, e.s` (since `step`'s entries are
+           leftChild/rightChild and `leftChild ∪ rightChild = reducedSucc`) ⟹
+           via `prune_preserves_union` (prune drops only *empty* entries, so the
+           union is unchanged) ⟹ `mergeSlice_union` ⟹ `normalize_preserves_union`
+           ⟹ `q ∈ (hcomp …).Qt` (`hcomp_Qt_eq_preSlice` +
+           `Qt_preSliceToRankTupleNormalize`).  So a `reducedSucc_subset_hcomp_Qt`
+           bridge suffices (the only fiddly bit: `⋃ e ∈ step, e.s` via
+           `List.mem_flatMap` and `e ∈ [left,right]`).  `hq2` from
+           `mRun_tracks` at `n+1`.
+      - **Then (the real remaining crux):** densification (obligation #1) —
+        `hquiet`/`hdensity` for the `profileLEk` bricks from the run's
+        base-pipeline density invariant (`macroStateSeqσ_quiet_of_rank_ge`'s
+        modular analogue still to port).  This is the only place the
+        `hquiet`/`hdensity` inputs come from.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
