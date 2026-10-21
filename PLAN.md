@@ -1647,7 +1647,25 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
-        **PROGRESS on the derivation (8f3d656, 3038c23):** `hsub` is fully
+        **PROGRESS (through 84ade54):** 6/14 `StepRegime` fields done —
+        `hsub` (closed-`prt i` + `tracked_subset` + `step_Qt`),
+        `hpos` (`arity_pos_of_Qt_nonempty`), `hne` (`n≥1`,
+        `finalComp_sets_nonempty`), `hne'`/`hprefix`
+        (`prune_step_slice_nonempty`), `hlen` (`mergedSlices` falls back to `[]`
+        when `¬ 0 < slice.length`, contradicting the tracked successor).
+
+        **REMAINING fields:** `hne` at `n=0` (`mInit` sets = `start ∩ prt i`;
+        needs `N ≥ 1`); `hbig` — the "Snew rank `stepPool + i` above all
+        relabelled step ranks" property; note `φ` adds `offset i` to any rank
+        `≥ poolSize`, and left-child step ranks are already `poolSize + offset i
+        + k`, so `hbig` wants `2·offset i + k < totalArity + i` — a genuine
+        setup property (may need the concrete `offset`/arity bound or to be an
+        explicit soundness hypothesis).  `K`/`ks` core: `mK` is
+        `sInf (mEvents …)` (fallback `stepPool + m + 1`); `ks` must be the
+        preimage of `mK` under `φ` (injective on the relevant ranks) — needs the
+        `mEvents`/green-red event structure.
+
+        **ORIGINAL PROGRESS NOTE (8f3d656, 3038c23):** `hsub` is fully
         discharged from the closed-SCC condition: `MacroState.tracked_subset`
         (`(comps i).Qt ⊆ prt i`, a structure field!) + `prt i`-successor-closure
         give `mStep`-`Qt ⊆ prt i` (`mStep_Qt_subset_prt`, via `step_Qt`), hence
