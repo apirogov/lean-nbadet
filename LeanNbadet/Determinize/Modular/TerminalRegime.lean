@@ -3588,73 +3588,59 @@ lemma profileAt_succ_eq_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
   unfold profileAt
   rfl
 
-/-- **Per-step modular profile monotonicity (general regime).**  For a run step
-    `u n → u (n+1)`, the successor's profile is `profileLEk K`-dominated by the
-    base local profile at the reduced successor's position `p`.  Assembled from
-    `profileLEk_finalComp_general_{sep,join}` (case split via `grp_last_gap`),
-    `reducedSucc_subset_hcomp_Qt` (`hq_qt`), `hquiet_hdensity_of_domRank`
-    (`hquiet`/`hdensity`), and `profileAt_succ_eq_finalComp`. -/
+/-- The modular run's state after `n` steps from the modular initial state. -/
+noncomputable abbrev mState (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) : MacroState Q σ :=
+  mRun nba σs (ambientDec Q) (mInit nba σ) w n
+
 lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ)
-    (hpos : 0 < ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).arity)
-    (hne : ∀ j, (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).sets j).Nonempty)
-    (hsub : ∀ e ∈ ((mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)).comps
-        i).toPreSlice,
-      e.s ⊆ (Relocate.Wi σ (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w
-          n)).comps i)ᶜ)
-    (hneed : (Relocate.Snew σ (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w
-        n)).comps
-      (nba.setImage (mRun nba σs (ambientDec Q) (mInit nba σ) w n).buffer (w n)) i).Nonempty)
+    (hpos : 0 < ((mState nba σ σs w n).comps i).arity)
+    (hne : ∀ j, (((mState nba σ σs w n).comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba (mState nba σ σs w n) (w n)).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba (mState nba σ σs w n) (w n)).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba (mState nba σ σs w n) (w n)).comps
+      (nba.setImage (mState nba σ σs w n).buffer (w n)) i).Nonempty)
     (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba
-        (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponent hpos hne) (w
-            n)).map
-        (PreEntry.relabel (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize
-            ≤ r then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r)),
-        e.r < (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)).poolSize + i)
-    (hlen : 0 < (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec
-        Q) i).slice.length)
-    (hprefix : 0 < (List.map (PreEntry.relabel (fun r => if (mRun nba σs (ambientDec Q) (mInit
-        nba σ) w n).poolSize ≤ r then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w
-            n).offset i else r))
-      (prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q) (mInit nba σ) w
-          n).comps i).toComponent hpos hne) (w n)) (dec := ambientDec Q)).slice).length)
-    (ks : ℕ) (hκ : (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r
-        then r + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) ks = mK nba
-            (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q))
-    (hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec
-        Q) (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r),
-      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
-          (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
-              (fun r => if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r then r
-              + (mRun nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) a < (fun r =>
-              if (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize ≤ r then r + (mRun
-              nba σs (ambientDec Q) (mInit nba σ) w n).offset i else r) b)
-    (hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
-        (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r),
-      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mRun nba σs (ambientDec Q)
-          (mInit nba σ) w n).comps i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
-              localDenseRelabel (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps
-              i).toComponent hpos hne) a < localDenseRelabel (((mRun nba σs (ambientDec Q)
-              (mInit nba σ) w n).comps i).toComponent hpos hne) b)
+        (((mState nba σ σs w n).comps i).toComponent hpos hne) (w n)).map
+        (PreEntry.relabel (fun r => if (mState nba σ σs w n).poolSize ≤ r then r + (mState nba σ
+            σs w n).offset i else r)),
+        e.r < (mStep nba (mState nba σ σs w n) (w n)).poolSize + i)
+    (hlen : 0 < (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).slice.length)
+    (hprefix : 0 < (List.map (PreEntry.relabel (fun r => if (mState nba σ σs w n).poolSize ≤ r
+        then r + (mState nba σ σs w n).offset i else r))
+      (prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps i).toComponent hpos
+          hne) (w n)) (dec := ambientDec Q)).slice).length)
+    (ks : ℕ) (hκ : (fun r => if (mState nba σ σs w n).poolSize ≤ r then r + (mState nba σ σs w
+        n).offset i else r) ks = mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent hpos hne) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+          i).toComponent hpos hne) (w n))).slice).map (·.r), a < b → (fun r => if (mState nba σ
+              σs w n).poolSize ≤ r then r + (mState nba σ σs w n).offset i else r) a < (fun r =>
+              if (mState nba σ σs w n).poolSize ≤ r then r + (mState nba σ σs w n).offset i else
+              r) b)
+    (hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent hpos hne) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+          i).toComponent hpos hne) (w n))).slice).map (·.r), a < b → localDenseRelabel (((mState
+              nba σ σs w n).comps i).toComponent hpos hne) a < localDenseRelabel (((mState nba σ
+              σs w n).comps i).toComponent hpos hne) b)
     (K : ℕ)
     (hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
-      (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal hpos hne) (w
-          n))).domRank)
-    (hk_arity : K ≤ (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal
-        hpos hne).arity)
-    (hkt : K ≤ localDenseRelabel (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps
-        i).toComponent hpos hne) ks)
+      (((mState nba σ σs w n).comps i).toComponentLocal hpos hne) (w n))).domRank)
+    (hk_arity : K ≤ (((mState nba σ σs w n).comps i).toComponentLocal hpos hne).arity)
+    (hkt : K ≤ localDenseRelabel (((mState nba σ σs w n).comps i).toComponent hpos hne) ks)
     (hne' : 0 < (prune (LeanNbadet.Determinize.step nba
-      (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toComponentLocal hpos hne) (w
-          n))).slice.length) :
-    ∀ p : Fin (((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i)).arity,
+      (((mState nba σ σs w n).comps i).toComponentLocal hpos hne) (w n))).slice.length) :
+    ∀ p : Fin (((mState nba σ σs w n).comps i)).arity,
       u (n + 1) ∈ MComponent.reducedSucc nba
-        ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i) p (w n) →
+        ((mState nba σ σs w n).comps i) p (w n) →
       profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (n + 1))
         (RankTuple.rankProfile
-          ((mRun nba σs (ambientDec Q) (mInit nba σ) w n).comps i).toRankTupleLocal p) := by
+          ((mState nba σ σs w n).comps i).toRankTupleLocal p) := by
   intro p hp
   let s := mRun nba σs (ambientDec Q) (mInit nba σ) w n
   let x := w n
@@ -3677,8 +3663,8 @@ lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
       σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
         (mGreen nba s x (ambientDec Q)) hlen)
     have hgap := grp_last_gap σg hprefix
-      (⟨List.length (List.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset
-          i else r))
+      (⟨List.length (List.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i
+          else r))
           (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
             (dec := ambientDec Q)).slice),
          by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) (by simp)
@@ -3692,8 +3678,7 @@ lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
             (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))
           (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
             (dec := ambientDec Q)).slice),
-         by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) : ℕ) :=
-             by
+         by rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_self _⟩) : ℕ) := by
       omega
     rcases hcase with hj | hs
     · exact profileLEk_finalComp_general_join nba s x σs i hpos hne hsub hneed hbig hlen
