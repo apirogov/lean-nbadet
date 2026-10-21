@@ -3994,4 +3994,25 @@ noncomputable def stepRegimeOf (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [
       (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
       (fun j => mState_comps_sets_nonempty nba σ σs w i n hn j) htotal }
 
+/-- **Modular `hmono` from `N`.**  Like `MacroState.hmono`, but the per-step
+    monotonicity is only required for `n ≥ N` (so `StepRegime`-style data valid
+    from the settling time `N` suffices). -/
+theorem hmono_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (N K : ℕ)
+    (hstep : ∀ n, N ≤ n → ∀ p : Fin ((mState nba σ σs w n).comps i).arity,
+        u (n + 1) ∈ MComponent.reducedSucc nba ((mState nba σ σs w n).comps i) p (w n) →
+        profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (n + 1))
+          (RankTuple.rankProfile ((mState nba σ σs w n).comps i).toRankTupleLocal p)) :
+    ∀ m, profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (N + m))
+      (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt N) := by
+  intro m
+  induction m with
+  | zero => exact Or.inr rfl
+  | succ m ih =>
+    exact profileLEk_trans K
+      (MacroState.hmono_step nba σ σs (ambientDec Q) w u i hstart hrun hprt K (N + m)
+        (hstep (N + m) (by omega))) ih
+
 end LeanNbadet.Determinize
