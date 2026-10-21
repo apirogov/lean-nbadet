@@ -3461,4 +3461,27 @@ lemma pruned_ranks_dense_of_lt_k_below {poolSize : ℕ}
   exact List.mem_map.mpr ⟨(prune (LeanNbadet.Determinize.step nba c x)).slice.get ⟨idx, hidx⟩,
     List.get_mem _ ⟨idx, hidx⟩, hidx_r.trans hj⟩
 
+/-- **`rankShift` is onto `0..length-1`** on a `Nodup` rank list: every value below
+    the length occurs as `rankShift ranks r` for some `r ∈ ranks`. -/
+lemma rankShift_surj {ranks : List ℕ} (hnodup : ranks.Nodup) :
+    ∀ v < ranks.length, ∃ r ∈ ranks, rankShift ranks r = v := by
+  intro v hv
+  have hcard_ts : ranks.toFinset.card = ranks.length := List.toFinset_card_of_nodup hnodup
+  have hinj : Set.InjOn (rankShift ranks) ↑ranks.toFinset := by
+    intro a ha b hb h
+    exact rankShift_inj_of_mem (by simpa using ha) (by simpa using hb) h
+  have hcard_img : ((ranks.toFinset).image (rankShift ranks)).card = ranks.length := by
+    rw [Finset.card_image_of_injOn hinj, hcard_ts]
+  have hsub : (ranks.toFinset).image (rankShift ranks) ⊆ Finset.range ranks.length := by
+    intro x hx
+    obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_range.mpr (rankShift_lt_length (by simpa using hr))
+  have heq : (ranks.toFinset).image (rankShift ranks) = Finset.range ranks.length := by
+    apply Finset.eq_of_subset_of_card_le hsub
+    rw [Finset.card_range, hcard_img]
+  have hmem : v ∈ (ranks.toFinset).image (rankShift ranks) := by
+    rw [heq]; exact Finset.mem_range.mpr hv
+  obtain ⟨r, hr, hrv⟩ := Finset.mem_image.mp hmem
+  exact ⟨r, by simpa using hr, hrv⟩
+
 end LeanNbadet.Determinize
