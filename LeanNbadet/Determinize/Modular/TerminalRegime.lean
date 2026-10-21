@@ -3043,4 +3043,172 @@ lemma hcomp_toComponent_profile_of_join (nba : NA.Buchi Q Symbol) [Fintype Q]
     (normalize_rank_lt_of _) q hq2 hq_m
   exact h1.trans (h2.trans h3.symm)
 
+/-- General local-dense successor bridge (case B): `hcomp` of `toComponentLocal`
+    under `settledSpecLocalGeneral` has the same profile as `finalComp`'s local
+    `RankTuple`.  Chains `hcomp_map_relabel_profile` with
+    `hcomp_toComponent_profile_of_sep`. -/
+lemma hcomp_toComponentLocal_profile_general_sep (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (hprefix : 0 < (List.map (PreEntry.relabel
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+      (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := ambientDec Q)).slice).length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hρ : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      localDenseRelabel ((s.comps i).toComponent hpos hne) a
+        < localDenseRelabel ((s.comps i).toComponent hpos hne) b)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hsep : (((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+          (mGreen nba s x (ambientDec Q)) hlen).restrictPrefix hprefix).grpMax + 1
+      = (((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+          (mGreen nba s x (ambientDec Q)) hlen).grp
+          (⟨List.length (List.map (PreEntry.relabel
+            (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+            (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+              (dec := ambientDec Q)).slice), by
+            rw [List.length_append, List.length_singleton]
+            exact Nat.lt_succ_self _⟩)))
+    (q : Q)
+    (hq1 : q ∈ (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+          (by rw [List.length_map] at hprefix; exact hprefix) hρ)).Qt)
+    (hq2 : q ∈ ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).Qt) :
+    (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+          (by rw [List.length_map] at hprefix; exact hprefix) hρ)).rankProfileOf q hq1
+      = ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).rankProfileOf q hq2 := by
+  let dec0 : ∀ t : Set Q, Decidable t.Nonempty := ambientDec Q
+  let c : Component Q s.poolSize := (s.comps i).toComponent hpos hne
+  let c' : Component Q s.poolSize := (s.comps i).toComponentLocal hpos hne
+  let ρ : ℕ → ℕ := localDenseRelabel c
+  let σ : MergeSpec ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice) k :=
+    settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+      (by rw [List.length_map] at hprefix; exact hprefix)
+  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ k) :=
+    settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+      (by rw [List.length_map] at hprefix; exact hprefix) hρ
+  have h : ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice)
+      = ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice).map
+          (PreEntry.relabel ρ) :=
+    prune_slice_relabel_step nba s x i hpos hne
+  have hσ' : σ' = h.symm ▸ σ.relabel ρ hρ := rfl
+  have hρmg : ∀ a ∈ (mergeSlice ((prune (LeanNbadet.Determinize.step nba c x)
+          (dec := dec0)).slice) σ).map (·.r),
+      ∀ b ∈ (mergeSlice ((prune (LeanNbadet.Determinize.step nba c x)
+          (dec := dec0)).slice) σ).map (·.r), a < b → ρ a < ρ b := by
+    intro a ha b hb hab
+    exact hρ a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ a ha)) b
+      (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ b hb)) hab
+  have hMN : mergeNormSlice nba c' x σ' = mergeNormSlice nba c x σ := by
+    rw [hσ']
+    exact mergeNormSlice_map_relabel nba c c' x ρ h σ hρ hρmg
+  have hqMid : q ∈ (hcomp nba c x σ).Qt :=
+    (hcomp_Qt_eq_of_mergeNormSlice_eq nba c c' x σ σ' hMN) ▸ hq1
+  exact (hcomp_map_relabel_profile nba c c' x ρ h σ hρ hρmg σ' hσ' q hq1 hqMid).trans
+    (hcomp_toComponent_profile_of_sep nba s x σs i hpos hne hsub hneed hlen hprefix hsep
+      hbig k hκ hmono q hqMid hq2)
+
+/-- General local-dense successor bridge (case A): `hcomp` of `toComponentLocal`
+    under `settledSpecLocalGeneral` has the same profile as `finalComp`'s local
+    `RankTuple`.  Chains `hcomp_map_relabel_profile` with
+    `hcomp_toComponent_profile_of_join`. -/
+lemma hcomp_toComponentLocal_profile_general_join (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (hprefix : 0 < (List.map (PreEntry.relabel
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+      (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := ambientDec Q)).slice).length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hρ : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      localDenseRelabel ((s.comps i).toComponent hpos hne) a
+        < localDenseRelabel ((s.comps i).toComponent hpos hne) b)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hjoin : (((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+          (mGreen nba s x (ambientDec Q)) hlen).grp
+          (⟨List.length (List.map (PreEntry.relabel
+            (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+            (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+              (dec := ambientDec Q)).slice), by
+            rw [List.length_append, List.length_singleton]
+            exact Nat.lt_succ_self _⟩) : ℕ)
+      = (((mPruneOf_slice_general_relabel nba s x (ambientDec Q) i hpos hne hsub hneed) ▸
+        σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+          (mGreen nba s x (ambientDec Q)) hlen).restrictPrefix hprefix).grpMax)
+    (q : Q)
+    (hq1 : q ∈ (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+          (by rw [List.length_map] at hprefix; exact hprefix) hρ)).Qt)
+    (hq2 : q ∈ ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).Qt) :
+    (hcomp nba ((s.comps i).toComponentLocal hpos hne) x
+        (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+          (by rw [List.length_map] at hprefix; exact hprefix) hρ)).rankProfileOf q hq1
+      = ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).rankProfileOf q hq2 := by
+  let dec0 : ∀ t : Set Q, Decidable t.Nonempty := ambientDec Q
+  let c : Component Q s.poolSize := (s.comps i).toComponent hpos hne
+  let c' : Component Q s.poolSize := (s.comps i).toComponentLocal hpos hne
+  let ρ : ℕ → ℕ := localDenseRelabel c
+  let σ : MergeSpec ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice) k :=
+    settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+      (by rw [List.length_map] at hprefix; exact hprefix)
+  let σ' : MergeSpec ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice) (ρ k) :=
+    settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono
+      (by rw [List.length_map] at hprefix; exact hprefix) hρ
+  have h : ((prune (LeanNbadet.Determinize.step nba c' x) (dec := dec0)).slice)
+      = ((prune (LeanNbadet.Determinize.step nba c x) (dec := dec0)).slice).map
+          (PreEntry.relabel ρ) :=
+    prune_slice_relabel_step nba s x i hpos hne
+  have hσ' : σ' = h.symm ▸ σ.relabel ρ hρ := rfl
+  have hρmg : ∀ a ∈ (mergeSlice ((prune (LeanNbadet.Determinize.step nba c x)
+          (dec := dec0)).slice) σ).map (·.r),
+      ∀ b ∈ (mergeSlice ((prune (LeanNbadet.Determinize.step nba c x)
+          (dec := dec0)).slice) σ).map (·.r), a < b → ρ a < ρ b := by
+    intro a ha b hb hab
+    exact hρ a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ a ha)) b
+      (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σ b hb)) hab
+  have hMN : mergeNormSlice nba c' x σ' = mergeNormSlice nba c x σ := by
+    rw [hσ']
+    exact mergeNormSlice_map_relabel nba c c' x ρ h σ hρ hρmg
+  have hqMid : q ∈ (hcomp nba c x σ).Qt :=
+    (hcomp_Qt_eq_of_mergeNormSlice_eq nba c c' x σ σ' hMN) ▸ hq1
+  exact (hcomp_map_relabel_profile nba c c' x ρ h σ hρ hρmg σ' hσ' q hq1 hqMid).trans
+    (hcomp_toComponent_profile_of_join nba s x σs i hpos hne hsub hneed hlen hprefix hjoin
+      hbig k hκ hmono q hqMid hq2)
+
 end LeanNbadet.Determinize
