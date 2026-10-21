@@ -844,6 +844,43 @@ lemma mergeSlice_getElem_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   rw [mergeSlice_getElem σ je hj1, mergeSlice_getElem (σ.restrictPrefix hne) j hj2]
   exact mergedEntry_restrict σ hne j je hjeval hlt
 
+/-- **Set-membership correspondence for the join (case A):** a state of a merged
+    group of the extended merge that is *not* in the appended entry `e` comes from
+    a prefix index, hence lies in the corresponding restricted-merge group.  This
+    holds uniformly (the appended entry only ever *adds* `e.s` to its group). -/
+lemma mem_prefix_merge_of_mem_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (q : Q) (hqne : q ∉ e.s)
+    (j : Fin ((σ.restrictPrefix hne).grpMax + 1)) (je : Fin (σ.grpMax + 1))
+    (hjeval : (je : ℕ) = (j : ℕ))
+    (hq : q ∈ (mergedEntry (ps ++ [e]) σ je).s) :
+    q ∈ (mergedEntry ps (σ.restrictPrefix hne) j).s := by
+  obtain ⟨i, hgi, hqi⟩ := (mem_mergedEntry_s σ je q).mp hq
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  by_cases hi : (i : ℕ) < ps.length
+  · have hget : ((ps ++ [e])[i]'i.isLt).s = (ps[i.val]'hi).s := by
+      congr 1; exact List.getElem_append_left hi
+    rw [hget] at hqi
+    have hgrp : (σ.restrictPrefix hne).grp ⟨i.val, hi⟩ = (j : ℕ) := by
+      have hcast : (Fin.castLE (by rw [hlen]; exact Nat.le_succ _) ⟨i.val, hi⟩)
+          = ⟨i.val, i.isLt⟩ := Fin.ext rfl
+      have h1 : σ.grp (Fin.castLE (by rw [hlen]; exact Nat.le_succ _) ⟨i.val, hi⟩)
+          = (je : ℕ) := by rw [hcast]; exact hgi
+      rw [hjeval] at h1
+      exact h1
+    exact (mem_mergedEntry_s (σ.restrictPrefix hne) j q).mpr ⟨⟨i.val, hi⟩, hgrp, hqi⟩
+  · have hiv : (i : ℕ) = ps.length := by
+      have hlt : (i : ℕ) < ps.length + 1 := lt_of_lt_of_eq i.isLt hlen
+      omega
+    have hie : i = ⟨ps.length, by rw [hlen]; omega⟩ := Fin.ext hiv
+    have hentry : (ps ++ [e])[i]'i.isLt = e := by
+      have h : (ps ++ [e]).get i = e := by
+        rw [hie, List.get_eq_getElem, List.getElem_append_right (Nat.le_refl _)]
+        simp
+      rwa [List.get_eq_getElem] at h
+    rw [hentry] at hqi
+    exact absurd hqi hqne
+
 /-- **The lower part of the merge is identical:** for a prefix length `n` all of
     whose group indices lie strictly below the appended entry's group, the first
     `n` merged entries agree between the extended and restricted merges. -/
