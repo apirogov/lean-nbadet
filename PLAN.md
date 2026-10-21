@@ -1628,6 +1628,21 @@ Remaining (c):
         (`rankProfile_eq_rankTuple` + `toComponentLocal_toRankTuple`), dispatching
         to `profileLEk_finalComp_general_{sep,join}`; then `hmono` → modular
         soundness (apply base `lem:nba_to_dpa` to the tuple sequence).
+
+        **Status (26e17ed):** `profileAt_succ_eq_finalComp` is committed
+        (`profileAt … (n+1) = RankTuple.rankProfileOf (finalComp …).toRankTupleLocal (u(n+1))`,
+        proved `rfl`; `rw [mRun_succ]` hits a dependent motive).  The
+        `hstep_mono_general` assembly was drafted and compiles down to **one
+        blocker**: `hcase : grp last = grpMax ∨ grpMax+1 = grp last` by `omega`
+        fails because `grp_last_gap`'s internal `last` index
+        `⟨ps.length, by simp⟩` and the hcase's `⟨(map(s.comps i)).length, by simp⟩`
+        have **different Fin proof terms**, so omega treats `↑(σg.grp ·)` as two
+        atoms.  Fix: bridge with `Fin.ext rfl` (or `set`/`generalize` the
+        pre-slice `ps` before calling `grp_last_gap` so the indices share a
+        proof term).  All other fixes are known: `reducedSucc_toComponentLocal ▸ hp`
+        (not `rw`; target already shows the local form); wrap `c`-dependent args
+        in `(by simpa [c] using …)` (the `let c := s.comps i` is not
+        zeta-reduced by `exact`); `hR` via `(rankProfile_eq_rankTuple …).symm`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
