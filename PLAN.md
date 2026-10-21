@@ -1647,7 +1647,20 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
-        **NEXT — derive `StepRegime` from the run (`hd : ∀ n, StepRegime …`):**
+        **PROGRESS on the derivation (8f3d656, 3038c23):** `hsub` is fully
+        discharged from the closed-SCC condition: `MacroState.tracked_subset`
+        (`(comps i).Qt ⊆ prt i`, a structure field!) + `prt i`-successor-closure
+        give `mStep`-`Qt ⊆ prt i` (`mStep_Qt_subset_prt`, via `step_Qt`), hence
+        `Wi = Qt \ prt i = ∅` and `hsub` (`mStep_hsub_of_closed`).  Also done:
+        `hpos` (`mState_comps_arity_pos`), `hne` for `n ≥ 1`
+        (`mState_comps_sets_nonempty`), `hne'`/`hprefix`
+        (`prune_step_slice_nonempty`).  Remaining fields: `hbig`
+        (`hbig_map_relabel_of_map_relabel`), `hlen` (`mPruneOf` slice
+        nonempty), and the cut-design core (`hdom`/`hk_arity` are terminal
+        assumptions like base's `hdomrank_ge_k`; `ks`/`hκ`/`hmono`/`hρ`/`hkt`
+        derive from `mK`/`φ`/`localDenseRelabel`).
+
+        **ORIGINAL ROADMAP — derive `StepRegime` from the run (`hd : ∀ n, StepRegime …`):**
         key missing invariant is `(mState n).comps i).Qt ⊆ σ.prt i` (the
         SCC-preserving partition: tuple `i` only tracks states in its region).
         Given it, `hsub` follows from `iUnion_baseRelabel_sets_subset_Qt`
