@@ -1125,6 +1125,32 @@ lemma iUnion_baseRelabel_sets_subset_Qt (nba : NA.Buchi Q Symbol) [Fintype Q]
   rw [List.get_eq_getElem, List.getElem_map, PreEntry.relabel_s]
   exact hl
 
+/-- **`hdisj` discharge (case B):** the freshly-relocated `Snew` is disjoint from
+    every merged base-relabel set, because each merged set lies in tuple `i`'s
+    tracked `Qt` while `Snew` lies outside it. -/
+lemma Snew_disjoint_mergeSlice_baseRelabel (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    {K : ℕ} (σr' : MergeSpec (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) K)
+    (a : Fin (mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) σr').length) :
+    Disjoint (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i)
+      ((mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
+        σr').get a).s := by
+  have hsub : ((mergeSlice (((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x) (dec := dec)).slice).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))) σr').get a).s
+      ⊆ ((mStep nba s x).comps i).Qt :=
+    Set.Subset.trans (mergeSlice_get_s_subset_iUnion σr' a)
+      (iUnion_baseRelabel_sets_subset_Qt nba s x dec i hpos hne)
+  have hSnew := Snew_subset_compl_Qt σ (mStep nba s x).comps (nba.setImage s.buffer x) i
+  exact Set.disjoint_left.mpr (fun q hqS hqM => hSnew hqS (hsub hqM))
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
