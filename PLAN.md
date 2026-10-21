@@ -1629,7 +1629,29 @@ Remaining (c):
         to `profileLEk_finalComp_general_{sep,join}`; then `hmono` → modular
         soundness (apply base `lem:nba_to_dpa` to the tuple sequence).
 
-        **Status (26e17ed):** `profileAt_succ_eq_finalComp` is committed
+        **DONE (c2a225f):** `hstep_mono_general` is proved and quality-clean
+        (0 warnings).  `grp_last_gap` was **generalized** to take the
+        appended-entry index `i` and `(i:ℕ) = ps.length`, eliminating the
+        `Fin`-proof-term mismatch that blocked `omega` (both the gap and the
+        case split now share one index atom).  Assembly: `hq2` via
+        `mRun_tracks`+`mRun_succ`; `hq_qt` via `reducedSucc_subset_hcomp_Qt`;
+        `hquiet`/`hdensity` via `hquiet_hdensity_of_domRank`; case split via
+        `grp_last_gap`; dispatch to `profileLEk_finalComp_general_{sep,join}`;
+        RHS bridge via `rankProfile_eq_rankTuple`+`toComponentLocal_toRankTuple`.
+
+        **NEXT (only wiring left):**
+        1. `hmono_general`: feed `hstep_mono_general` (with `k := K`) into
+           `MacroState.hmono` — the per-step terminal-regime bundle
+           (`hpos hne hsub hneed hbig hlen hprefix ks hκ hmono hρ K hdom
+           hk_arity hkt hne'`) becomes `∀ n, …` hypotheses.
+        2. Derive that per-step bundle from `PrtStable` (the DONE bricks:
+           `Snew_subset_compl_Qt`/`iUnion_baseRelabel_sets_subset_Qt` for
+           `hsub`, `hbig_map_relabel_of_map_relabel` for `hbig`,
+           `Snew_disjoint_mergeSlice_baseRelabel` for the merge disjointness,
+           `mK_le_mPruneOf_domRank` for `hdom`, etc.).
+        3. Apply base `lem:nba_to_dpa` to the suffix run at `N` (re-indexed).
+
+        **Status (26e17ed, historical):** `profileAt_succ_eq_finalComp` is committed
         (`profileAt … (n+1) = RankTuple.rankProfileOf (finalComp …).toRankTupleLocal (u(n+1))`,
         proved `rfl`; `rw [mRun_succ]` hits a dependent motive).  The
         `hstep_mono_general` assembly was drafted and compiles down to **one
