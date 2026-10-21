@@ -3509,4 +3509,25 @@ lemma toComponentLocal_rank_surj {poolSize : ℕ} (c : MComponent Q poolSize)
   refine ⟨⟨i, hi''⟩, ?_⟩
   change rankShift (c.toPreSlice.map (·.r)) ((c.rank ⟨i, hi''⟩).val) = v
   rw [hrank]; exact hrv
+/-- **Modular densification (`hquiet` + `hdensity`):** below the cut `K`, the
+    pruned step's ranks are dense, because `toComponentLocal`'s ranks are exactly
+    `0..arity-1` (`toComponentLocal_rank_surj`) and `pruned_ranks_dense_of_lt_k`
+    turns rank density below `domRank` into pruned-step rank density. -/
+lemma hquiet_hdensity_of_domRank {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : MComponent Q poolSize) (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
+    (x : Symbol) (K : ℕ)
+    (hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
+      (c.toComponentLocal hpos hne) x)).domRank)
+    (hk_arity : K ≤ (c.toComponentLocal hpos hne).arity) :
+    (∀ v : ℕ, v < K → v ∈ (prune (LeanNbadet.Determinize.step nba
+        (c.toComponentLocal hpos hne) x)).slice.map (·.r))
+    ∧ (∀ (j : Fin (c.toComponentLocal hpos hne).arity),
+        ((c.toComponentLocal hpos hne).rank j : ℕ) < K →
+        ∀ v : ℕ, v < ((c.toComponentLocal hpos hne).rank j : ℕ) →
+          v ∈ (prune (LeanNbadet.Determinize.step nba
+            (c.toComponentLocal hpos hne) x)).slice.map (·.r)) := by
+  have hq := pruned_ranks_dense_of_lt_k nba (c.toComponentLocal hpos hne) x K hdom hk_arity
+    (toComponentLocal_rank_surj c hpos hne)
+  exact ⟨hq, fun j hj v hv => hq v (by omega)⟩
+
 end LeanNbadet.Determinize
