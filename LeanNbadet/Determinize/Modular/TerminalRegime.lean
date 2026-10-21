@@ -2323,6 +2323,42 @@ lemma finalComp_rankProfileOf_bridge_raw (nba : NA.Buchi Q Symbol) [Fintype Q]
         (d := normalize (mergedSlices nba s x dec σs i)) hnorm]
     congr 1
 
+/-- `finalComp`'s local-view total state set is the normalized `mergedSlices`'s
+    (both are the union of the `mergedSlices` sets). -/
+lemma finalComp_Qt_eq_preSlice (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hdj : ∀ a b : Fin (mergedSlices nba s x dec σs i).length, a ≠ b →
+      Disjoint ((mergedSlices nba s x dec σs i).get a).s
+        ((mergedSlices nba s x dec σs i).get b).s) :
+    ((finalComp nba s x dec σs i).toRankTupleLocal).Qt
+      = (preSliceToRankTupleNormalize (mergedSlices nba s x dec σs i) hdj).Qt := by
+  have har : ((finalComp nba s x dec σs i).toRankTupleLocal).arity
+      = (normalize (mergedSlices nba s x dec σs i)).length := by
+    rw [MComponent.toRankTupleLocal_arity, normalize_length]
+    rfl
+  rw [Qt_preSliceToRankTupleNormalize, RankTuple.Qt]
+  ext q
+  simp only [Set.mem_iUnion]
+  constructor
+  · rintro ⟨a, ha⟩
+    rw [finalComp_toRankTupleLocal_sets_apply] at ha
+    have haM : a.val < (mergedSlices nba s x dec σs i).length :=
+      lt_of_lt_of_eq (lt_of_lt_of_eq a.isLt har) (normalize_length _)
+    refine ⟨⟨a.val, lt_of_lt_of_eq a.isLt har⟩, ?_⟩
+    change q ∈ ((normalize (mergedSlices nba s x dec σs i))[
+      a.val]'(lt_of_lt_of_eq a.isLt har)).s
+    rw [normalize_get_s _ a.val haM]
+    exact ha
+  · rintro ⟨a, ha⟩
+    have haM : a.val < (mergedSlices nba s x dec σs i).length :=
+      lt_of_lt_of_eq a.isLt (normalize_length _)
+    refine ⟨⟨a.val, lt_of_lt_of_eq a.isLt har.symm⟩, ?_⟩
+    rw [finalComp_toRankTupleLocal_sets_apply]
+    change q ∈ ((mergedSlices nba s x dec σs i)[a.val]'haM).s
+    rw [← normalize_get_s _ a.val haM]
+    exact ha
+
 /-- State-level `rankProfileOf` bridge for `finalComp` (normalized form). -/
 lemma finalComp_rankProfileOf_bridge (nba : NA.Buchi Q Symbol) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
