@@ -3484,4 +3484,29 @@ lemma rankShift_surj {ranks : List ℕ} (hnodup : ranks.Nodup) :
   obtain ⟨r, hr, hrv⟩ := Finset.mem_image.mp hmem
   exact ⟨r, by simpa using hr, hrv⟩
 
+/-- **`toComponentLocal`'s ranks are exactly `0..arity-1`** (density/surjectivity):
+    every value below the arity is the local-dense rank of some position. -/
+lemma toComponentLocal_rank_surj {poolSize : ℕ} (c : MComponent Q poolSize)
+    (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
+    ∀ v : ℕ, v < (c.toComponentLocal hpos hne).arity →
+      ∃ j : Fin (c.toComponentLocal hpos hne).arity,
+        ((c.toComponentLocal hpos hne).rank j : ℕ) = v := by
+  intro v hv
+  have hnodup : (c.toPreSlice.map (·.r)).Nodup := toPreSlice_ranks_nodup c
+  have hv' : v < (c.toPreSlice.map (·.r)).length := by
+    rw [List.length_map, MComponent.toPreSlice_length]; exact hv
+  obtain ⟨r, hr, hrv⟩ := rankShift_surj hnodup v hv'
+  obtain ⟨i, hi, hir⟩ := List.mem_iff_getElem.mp hr
+  have hi' : i < c.toPreSlice.length := by rwa [List.length_map] at hi
+  have hri : (c.toPreSlice[i]'hi').r = r := by
+    rw [← List.getElem_map (f := (·.r)) (l := c.toPreSlice)]
+    exact hir
+  have hi'' : i < c.arity := by rw [← MComponent.toPreSlice_length c]; exact hi'
+  have hrank : (c.rank ⟨i, hi''⟩).val = r := by
+    rw [show (c.rank ⟨i, hi''⟩).val = (c.toPreSlice[i]'hi').r from by
+      rw [toPreSlice_getElem]]
+    exact hri
+  refine ⟨⟨i, hi''⟩, ?_⟩
+  change rankShift (c.toPreSlice.map (·.r)) ((c.rank ⟨i, hi''⟩).val) = v
+  rw [hrank]; exact hrv
 end LeanNbadet.Determinize
