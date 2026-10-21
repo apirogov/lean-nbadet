@@ -1602,18 +1602,13 @@ Remaining (c):
         - Case split: `have hgap := grp_last_gap σg hprefix; rcases (by omega :
           σg.grp last = grpMax ∨ σg.grp last = grpMax+1)`; dispatch to
           `profileLEk_finalComp_general_sep`/`_join` (σg abstract ⇒ no `▸`-whnf).
-         - **`hq_qt` is a CLEAN union-preservation chain — NOT densification:**
-           `q ∈ reducedSucc c_n p x` ⟹ `q ∈ ⋃ j, reducedSucc c_n j x
-           = nba.setImage c_n.Qt x` (`reducedSucc_union_eq_image`) ⟹
-           `q ∈ ⋃ e ∈ step nba c_n x, e.s` (since `step`'s entries are
-           leftChild/rightChild and `leftChild ∪ rightChild = reducedSucc`) ⟹
-           via `prune_preserves_union` (prune drops only *empty* entries, so the
-           union is unchanged) ⟹ `mergeSlice_union` ⟹ `normalize_preserves_union`
-           ⟹ `q ∈ (hcomp …).Qt` (`hcomp_Qt_eq_preSlice` +
-           `Qt_preSliceToRankTupleNormalize`).  So a `reducedSucc_subset_hcomp_Qt`
-           bridge suffices (the only fiddly bit: `⋃ e ∈ step, e.s` via
-           `List.mem_flatMap` and `e ∈ [left,right]`).  `hq2` from
-           `mRun_tracks` at `n+1`.
+         - **DONE — `hq_qt` brick:** `reducedSucc_subset_hcomp_Qt` (`7236f45`):
+           `q ∈ reducedSucc c p x ⟹ q ∈ (hcomp c x σ).Qt`, via
+           `reducedSucc ⊆ ⋃ step` (leftChild/rightChild = reducedSucc) +
+           `prune_preserves_union` (prune drops only empties) +
+           `mergeSlice_union` + `normalize_preserves_union` +
+           `RankTuple.Qt`/`hcomp_arity_eq`.  So the `hq_qt` input of
+           `profileLEk_finalComp_general` is now dischargeable.
       - **Then (the real remaining crux):** densification (obligation #1) —
         `hquiet`/`hdensity` for the `profileLEk` bricks from the run's
         base-pipeline density invariant (`macroStateSeqσ_quiet_of_rank_ge`'s
