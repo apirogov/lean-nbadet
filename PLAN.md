@@ -1647,6 +1647,22 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **SOUNDNESS ANALYSIS (`Accepts nba w → ∃ i N, TailSound`):** `TailSound`
+        = (tracked accepting run) ∧ (event conjunct
+        `∀ᶠ k ≤ mK` / `mK = k` i.o. / `k ∈ mGreen` when `mK = k`).
+        Tracking conjunct is DONE via `mRun_final_tuple` (`Scc.lean`, uses
+        `eventually_mem_prt_of_scc` + `mRun_tracks`, under `SCCPreserving`).
+        Event conjunct: the single-setup template is `single_k_conjunct`
+        (`Correctness.lean:1120`) which applies BASE
+        `Soundness.exists_k_never_redσ` to `singleBase` and converts via
+        `single_mK_base`/`single_mRed_base` — `mK(single) = domRank(base)`.
+        GENERAL `m` has no such closed form; instead use `hmono_from`
+        (non-increasing `profileLEk k`) + a modular **`regkill`** brick:
+        `mK < k` ⇒ *strict* `profileLEk k` decrease (base `regkill_m_lt_k`
+        analogue), so infinite descent forces `∀ᶠ k ≤ mK`; then `mK = k` i.o.
+        and green from the accepting-run/profile-stabilization argument.
+        **This modular `regkill` + event-conjunct is the remaining large piece.**
+
         **PROGRESS (through d594767, 3473fd8):** 7/14 `StepRegime` fields done
         + **`stepRegimeOf` constructor** (all structural fields derived from
         closed-`prt i` + totality; cut fields supplied like the base's
