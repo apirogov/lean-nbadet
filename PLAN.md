@@ -1647,6 +1647,28 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **PROGRESS (through d594767, 3473fd8):** 7/14 `StepRegime` fields done
+        + **`stepRegimeOf` constructor** (all structural fields derived from
+        closed-`prt i` + totality; cut fields supplied like the base's
+        `k`/`hdomrank_ge_k`) + **`hmono_from`** (iterate `hmono_step` from `N`,
+        per-step data only for `n ≥ N`).  `hbig` turned out **derivable**:
+        it uses the *base* `step` (no offset), whose ranks are `< poolSize+arity`
+        (`step_ranks_lt`), and `φ` adds `offset i` with
+        `offset i + arity ≤ totalArity`, so relabelled ranks are
+        `≤ poolSize + totalArity ≤ stepPool + i` (`stepRegime_hbig`).  So the
+        earlier "hbig may be false" note was wrong — it was the offset-shifted
+        `MComponent.step` that misled; `settledSpec`'s `hbig` is about the base
+        `step`.
+
+        **Where `hmono`/`StepRegime` plug in:** `TailSound`'s event conjunct
+        (`∀ᶠ n, k ≤ mK …`, `mK = k` i.o., `k ∈ mGreen` when `mK = k`) — a
+        `mK < k` step gives a *strict* `profileLEk k` decrease, contradicting
+        `hmono_from` (non-increasing profile) + no infinite ℕ descent.  This is
+        the modular port of the base `regkill_m_lt_k` argument; the remaining
+        analysis is `Accepts nba w → ∃ i N, TailSound`, i.e. (a) the run settles
+        in tuple `i` (SCC-preserving partition ⇒ `PrtStable`, done via
+        `tracked_of_prtStable`), (b) the `k`/`mK`/`mGreen` event facts above.
+
         **PROGRESS (through 84ade54):** 6/14 `StepRegime` fields done —
         `hsub` (closed-`prt i` + `tracked_subset` + `step_Qt`),
         `hpos` (`arity_pos_of_Qt_nonempty`), `hne` (`n≥1`,
