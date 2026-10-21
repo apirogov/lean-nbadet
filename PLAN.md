@@ -1553,21 +1553,24 @@ Remaining (c):
         The one hard blocker was the `rw [hsg]` whnf-timeout on the `▸`-transported
         spec — solved by using `σr'.unrelabel` uniformly + defeq bridging (see the
         gotchas section).
-      - **Remaining — case A (`Snew` joins the top prefix group, `hjoin`), then
-        the `hsep`/`hjoin` split:** build a state-level join lift
-        (`rankProfileOf` version of `mergeSlice_profile_of_join`, mirroring
-        `rankProfileOf_append_right`/`rankProfileOf_decomp_map_relabel`), then
-        `hcomp_toComponent_profile_of_join` (mirror of `…_of_sep`).  **Specific
-        challenge (the set correspondence):** in case A the arity/rank list is
-        *unchanged* (`mergeSlice_ranks_eq_of_join`), so the two merges differ only
-        in *sets* — the top group's set grows by `Snew`.  For `q` a run state
-        (`q ∈ base`, `q ∉ Snew` by `hdisj`), one needs: `q ∈ join-merge set at
-        position j` ⟹ `q ∈ prefix-merge set at (the value-equal) position j`.
-        Lower groups are identical (`mergeSlice_getElem_restrict`); the top group
-        is a superset but `q ∉ Snew` keeps `q` in the old set.  Route via
-        `mem_mergedEntry_s` (q comes from a prefix index `i < ps.length`, since
-        `i = ps.length` ⟹ `q ∈ Snew`, excluded) + `restrictPrefix` grp
-        preservation + `mergeSlice_profile_of_join` for the profile equality.
+      - **DONE — case A state-level machinery (`Snew` joins the top prefix
+        group, `hjoin`):** `mem_prefix_merge_of_mem_join` (`c431106`, the set
+        correspondence: `q ∈ join-merge ∧ q ∉ Snew → q ∈ prefix-merge`, uniform via
+        `mem_mergedEntry_s`), `rankProfileOf_join` (`69909d2`, state-level join
+        invariance), `rankProfileOf_join_map_relabel` (`bb0b3ce`, `join.trans B2`),
+        plus `get_singleton` + `ranks_injective_append_of_lt` (`346fd6c`, the
+        ℕ-indexed append rank injectivity — used for the join's `hinj`).
+      - **DEFERRED — `hcomp_toComponent_profile_of_join` (the case-A assembly,
+        mirror of `…_of_sep`):** drafted but hit a **`whnf` timeout** accessing
+        the `▸`-transported `σg`'s fields (`σg.grpMax`/`σg.grp`) in `hlen`
+        (the join preserves arity, `σg.grpMax = σr'.grpMax` from `hjoin`+`grpMax`)
+        and the `MergeSpec.grpMax` unfold.  `…_of_sep` avoided this by never
+        touching `σg`'s fields (only `σr'.unrelabel` + defeq bridging).  **Fix
+        route:** restructure to avoid `σg.grpMax` — e.g. prove the length equality
+        from a *transported-free* spec, or restate `hjoin`/`gard` in terms of
+        `σr'` only; do NOT bump heartbeats (repo has zero).  Draft (with the
+        `hdj_join` literal-vs-`mergedSlices` type issue) was removed from
+        `TerminalRegime.lean`; re-apply from the PLAN recipe.
       - **Then:** `profileLEk_finalComp_general` (mirroring
         `profileLEk_finalComp`, using `step_profile_mono_spec` +
         `hcomp_toComponent_profile_of_sep`/`…_of_join`) → `hstep_mono`; then
