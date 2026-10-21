@@ -3925,4 +3925,73 @@ lemma stepRegime_hbig (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · omega
   · omega
 
+/-- **`StepRegime` constructor (for `n ≥ 1`).**  All structural fields are
+    discharged from the closed-SCC condition + totality; the cut-design fields
+    (`ks`, `hκ`, `hmono`, `hρ`, `hdom`, `hk_arity`, `hkt`) are supplied by the
+    terminal-regime event argument, exactly as the base takes `k` and
+    `hdomrank_ge_k` as hypotheses. -/
+noncomputable def stepRegimeOf (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n K : ℕ) (hn : 0 < n)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (ks : ℕ)
+    (hκ : (fun r => if (mState nba σ σs w n).poolSize ≤ r
+        then r + (mState nba σ σs w n).offset i else r) ks
+        = mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) (w n))).slice).map (·.r),
+        a < b → (fun r => if (mState nba σ σs w n).poolSize ≤ r
+          then r + (mState nba σ σs w n).offset i else r) a
+          < (fun r => if (mState nba σ σs w n).poolSize ≤ r
+            then r + (mState nba σ σs w n).offset i else r) b)
+    (hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) (w n))).slice).map (·.r),
+      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+        i).toComponent (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) (w n))).slice).map (·.r),
+        a < b → localDenseRelabel (((mState nba σ σs w n).comps i).toComponent
+          (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) a
+          < localDenseRelabel (((mState nba σ σs w n).comps i).toComponent
+          (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+          (mState_comps_sets_nonempty nba σ σs w i n hn)) b)
+    (hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
+      (((mState nba σ σs w n).comps i).toComponentLocal
+        (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+        (mState_comps_sets_nonempty nba σ σs w i n hn)) (w n))).domRank)
+    (hk_arity : K ≤ (((mState nba σ σs w n).comps i).toComponentLocal
+        (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+        (mState_comps_sets_nonempty nba σ σs w i n hn)).arity)
+    (hkt : K ≤ localDenseRelabel (((mState nba σ σs w n).comps i).toComponent
+        (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+        (mState_comps_sets_nonempty nba σ σs w i n hn)) ks) :
+    StepRegime nba σ σs w i n K :=
+  { hpos := mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n
+    hne := fun j => mState_comps_sets_nonempty nba σ σs w i n hn j
+    hsub := mStep_hsub_of_closed nba σ i (mState nba σ σs w n) (w n) hclosed
+    hbig := stepRegime_hbig nba σ i (mState nba σ σs w n) (w n)
+      (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+      (fun j => mState_comps_sets_nonempty nba σ σs w i n hn j)
+    hlen := stepRegime_hlen nba σ σs w u i hstart hrun hprt n
+    hprefix := stepRegime_hprefix nba σ i (mState nba σ σs w n) (w n)
+      (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+      (fun j => mState_comps_sets_nonempty nba σ σs w i n hn j) htotal
+    ks := ks
+    hκ := hκ
+    hmono := hmono
+    hρ := hρ
+    hdom := hdom
+    hk_arity := hk_arity
+    hkt := hkt
+    hne' := stepRegime_hne' nba σ i (mState nba σ σs w n) (w n)
+      (mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n)
+      (fun j => mState_comps_sets_nonempty nba σ σs w i n hn j) htotal }
+
 end LeanNbadet.Determinize
