@@ -1914,6 +1914,26 @@ lemma rankProfileOf_map_relabel {base : PreSlice Q} {k K : ℕ} {φ : ℕ → �
     q hq_base _ hqj']
   exact profile_map_relabel_normalize σg hmono hκ hdj_rel hdj_base j
 
+/-- **Merge relabel preserves `Qt`:** merging the relabeled base slice and the
+    unrelabeled base slice have the same total state set (relabeling preserves
+    sets, and the normalized merged slices are equal). -/
+lemma Qt_map_relabel_merge {base : PreSlice Q} {k K : ℕ} {φ : ℕ → ℕ}
+    (σg : MergeSpec (base.map (PreEntry.relabel φ)) K)
+    (hmono : ∀ a ∈ k :: base.map (·.r), ∀ b ∈ k :: base.map (·.r), a < b → φ a < φ b)
+    (hκ : φ k = K)
+    (hdj_rel : ∀ a b : Fin (mergeSlice (base.map (PreEntry.relabel φ)) σg).length, a ≠ b →
+      Disjoint ((mergeSlice (base.map (PreEntry.relabel φ)) σg).get a).s
+        ((mergeSlice (base.map (PreEntry.relabel φ)) σg).get b).s)
+    (hdj_base : ∀ a b : Fin (mergeSlice base (σg.unrelabel hmono hκ)).length, a ≠ b →
+      Disjoint ((mergeSlice base (σg.unrelabel hmono hκ)).get a).s
+        ((mergeSlice base (σg.unrelabel hmono hκ)).get b).s) :
+    (preSliceToRankTupleNormalize (mergeSlice (base.map (PreEntry.relabel φ)) σg)
+        hdj_rel).Qt
+      = (preSliceToRankTupleNormalize (mergeSlice base (σg.unrelabel hmono hκ))
+          hdj_base).Qt := by
+  rw [Qt_preSliceToRankTupleNormalize, Qt_preSliceToRankTupleNormalize,
+    normalize_mergeSlice_map_relabel σg hmono hκ]
+
 /-- **State-level generic case-B composition.**  If `m` decomposes as the
     relabeled base merge plus a fresh above-all entry `e` (`hdecomp`), then a
     state `q` living below `e` (at position `j` of the base merge) has the same
