@@ -3860,4 +3860,26 @@ lemma mState_comps_arity_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fi
   MComponent.arity_pos_of_Qt_nonempty (c := (mState nba σ σs w n).comps i)
     ⟨u n, (mRun_tracks nba σ σs (ambientDec Q) hstart hrun).2 n i (hprt n)⟩
 
+/-- **`StepRegime.hne'`:** with totality, the pruned step slice of the local view
+    is nonempty. -/
+lemma stepRegime_hne' (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    0 < (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponentLocal hpos hne) x)
+      (dec := ambientDec Q)).slice.length :=
+  LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal _ x (ambientDec Q)
+
+/-- **`StepRegime.hprefix`:** the same for the relabelled global view (length is
+    preserved by `List.map`). -/
+lemma stepRegime_hprefix (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
+    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    0 < (List.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r))
+      (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+        (dec := ambientDec Q)).slice).length := by
+  rw [List.length_map]
+  exact LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal _ x (ambientDec Q)
+
 end LeanNbadet.Determinize
