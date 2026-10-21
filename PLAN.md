@@ -1560,26 +1560,17 @@ Remaining (c):
         invariance), `rankProfileOf_join_map_relabel` (`bb0b3ce`, `join.trans B2`),
         plus `get_singleton` + `ranks_injective_append_of_lt` (`346fd6c`, the
         ℕ-indexed append rank injectivity — used for the join's `hinj`).
-      - **DEFERRED — `hcomp_toComponent_profile_of_join` (the case-A assembly,
-        mirror of `…_of_sep`):** drafted (type-correct, all side conditions
-        discharged) but hits a **`whnf` timeout** at the lemma level.  Attempted
-        fixes: (a) inline terms, (b) `let σg`/`let σr'`/`let bapp`, (c)
-        `hdecomp' : mergedSlices = mergeSlice bapp σg`, (d) `hlen` via
-        `mergeSlice_ranks_eq_of_join` + `List.length` (avoiding `σg.grpMax`).
-        All still time out.  `set_option diagnostics true` shows the culprit:
-        **~210k `MComponent.toComponent` unfolds** (and ~36k each of
-        `mStep`/`relocate`/`MComponent.step`) during defeq unification — the
-        `▸`-transported `σg` (from `mPruneOf_slice_general_relabel ▸ σs.choose`)
-        plus `(s.comps i).toComponent hpos hne` in `base` are whnf'd repeatedly.
-        `…_of_sep` avoided this because its composition (`…_decomp_map_relabel`)
-        needs **no `hlen`** and never forces `base`/`σg` resolution.  **Fix route
-        (next attempt):** lift to a *transported-free* spec early via
-        `mergeSlice_transport` (so no `▸` under `toComponent`), or prove the
-        case-A `hcomp_toComponent_profile` through a different decomposition that
-        avoids unifying `base = (prune (step nba (toComponent …) x)).slice`;
-        do **not** bump heartbeats (repo has zero).  The draft is removed from
-        `TerminalRegime.lean` (tree green at `1c22ead`+); re-derive from this
-        recipe.
+      - **DONE — `hcomp_toComponent_profile_of_join` (the case-A assembly,
+        mirror of `…_of_sep`):** (`3e2d29a`).  The `whnf` timeout was resolved by
+        (i) simplifying the generic composition `rankProfileOf_join_map_relabel`
+        to drop its redundant `hdj_join` (after `subst hdecomp`, `hdj_m` *is* the
+        join merge's disjointness) and (ii) writing the appended list `bapp` as a
+        single `let` reused in `hinj`/`hlen` (no fragile inline re-nesting, no
+        `hdecomp ▸`).  Diagnostics had shown ~210k `MComponent.toComponent`
+        unfolds from zeta-unifying an inline `(base.map φ)++[e]` against the
+        `▸`-transported `σg`; the `let bapp` + dropped `hdj_join` avoid that.
+        **Both case-A and case-B `hcomp_toComponent_profile` (`Snew ≠ ∅`) are now
+        proven.**
       - **Then:** `profileLEk_finalComp_general` (mirroring
         `profileLEk_finalComp`, using `step_profile_mono_spec` +
         `hcomp_toComponent_profile_of_sep`/`…_of_join`) → `hstep_mono`; then
