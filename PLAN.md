@@ -1513,15 +1513,39 @@ Remaining (c):
       - `hbig` (`∀ e' ∈ mergeSlice (base.map φ) σr', e'.r < poolSize+i`): from
         the `settledSpec` `hbig` *input* (base-step relabeled ranks `< poolSize+i`)
         via prune-slice `⊆` step + `mergeSlice_ranks_lt_of_big`.
-      - `hdisj` (`∀ a, Disjoint Snew (mergeSlice (base.map φ) σr' sets)`): from
-        `Snew ⊆ prt i` + `Snew ∩ (comps i).Qt = ∅` (`State.lean:745`) and the
-        base-merge sets `⊆ (comps i).Qt`/tracked (needs the base-step vs `mStep`
-        component relationship); both `Snew` and base sets sit in `Wiᶜ`, so the
-        disjointness must come from `Snew ⊆ (comps i).Qtᶜ`, not `Wi`.
-      - the `hsep`/`hjoin` case split (case A still needs the state-level
-        `rankProfileOf_of_ranks_eq`/join lift, mirroring `rankProfileOf_decomp_map_relabel`).
-      Then `profileLEk_finalComp_general` (mirroring `profileLEk_finalComp`) →
-      `hstep_mono`.
+      - **DONE (`hdisj`, case B):** `Snew_disjoint_mergeSlice_baseRelabel`
+        (`0f04471`) — the route is `Snew ⊆ (comps i).Qtᶜ` (`Snew_subset_compl_Qt`
+        `981a687`, NOT `Wi`: both `Snew` and base sets sit in `Wiᶜ`, so `Wi` is
+        the wrong complement) with merged sets `⊆ ⋃` base sets
+        (`mergeSlice_get_s_subset_iUnion` `ddc0f75`) `⊆ ⋃` base-relabel sets
+        `⊆ ⋃` step sets (`prune_slice_entry_s_subset`) `= ⋃ (mStep comps
+        i).toPreSlice` sets (`mStep_comps_eq_relabel`) `= (mStep comps i).Qt`
+        (`toPreSlice_Qt`), composed in `iUnion_baseRelabel_sets_subset_Qt`
+        (`7a34f82`).
+      - **DONE (`hbig`, case B):** `hbig_map_relabel_of_map_relabel` (`7e96ac2`)
+        — the `settledSpec` `hbig` input (base-step relabeled ranks `< poolSize+i`)
+        transfers across the prune-slice ranks subset (`prune_slice_ranks_subset`)
+        to `base.map φ`, then `mergeSlice_ranks_lt_of_big` lifts to the merge.
+      - **DONE (pairwise/nodup discharge):** `hdj_ms` from
+        `mergedSlices_pairwise_disjoint` + `pairwise_disjoint_fin`; `hdj_rel` /
+        `hdj_base` from `mergeSlice_pairwise_disjoint` + `prune_slice_pairwise_disjoint`
+        (+ `pairwise_disjoint_map_relabel` for the relabeled one); `hinj_rel` from
+        `mergeSlice_ranks_nodup` + `inj_ranks_of_nodup`.
+      - **Remaining (the general `hcomp_toComponent_profile`, case B):** assemble
+        `(hcomp base settledSpecGeneral).rankProfileOf q hq1`
+        `= preSlice(base).rankProfileOf q hq_base` (`hcomp_rankProfileOf_eq`)
+        `= preSlice(mergedSlices).rankProfileOf q hq_m`
+        (`(rankProfileOf_decomp_map_relabel …).symm`, `hdecomp :=
+        mergedSlices_eq_map_relabel_general … hsep`) `= finalComp.rankProfileOf q`
+        (`finalComp_rankProfileOf_bridge`), discharging the side conditions above
+        and the `Qt` transports (`hcomp.Qt = preSlice base.Qt`,
+        `finalComp.toRankTupleLocal.Qt = preSlice mergedSlices.Qt`,
+        `hq_rel` from `hq_base` via `Qt_map_relabel_merge`,
+        `⟨j, hqj⟩` from `hq_rel` via `exists_sets_of_mem_Qt`).
+      - **Then:** case A (state-level join lift, mirroring
+        `rankProfileOf_decomp_map_relabel`) + the `hsep`/`hjoin` case split;
+        `profileLEk_finalComp_general` (mirroring `profileLEk_finalComp`) →
+        `hstep_mono`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
