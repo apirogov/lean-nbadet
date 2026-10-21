@@ -3692,4 +3692,107 @@ lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   rw [hR]
   exact hfinal
 
+/-- **Per-step terminal-regime bundle.**  Everything the two `profileLEk_finalComp`
+    variants need from one run step, abstracted so it can be produced once and
+    consumed per step (no giant duplicated signature).  Covers both the
+    `Snew = ∅` (`profileLEk_finalComp`) and `Snew ≠ ∅` (`hstep_mono_general`)
+    cases; the case itself is decided by `Set.eq_empty_or_nonempty`. -/
+structure StepRegime (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (n K : ℕ) where
+  /-- the component is nonempty -/
+  hpos : 0 < ((mState nba σ σs w n).comps i).arity
+  /-- every set of the component is nonempty -/
+  hne : ∀ j, (((mState nba σ σs w n).comps i).sets j).Nonempty
+  /-- step entries avoid the relocate index set -/
+  hsub : ∀ e ∈ ((mStep nba (mState nba σ σs w n) (w n)).comps i).toPreSlice,
+    e.s ⊆ (Relocate.Wi σ (mStep nba (mState nba σ σs w n) (w n)).comps i)ᶜ
+  /-- relabelled step ranks stay below the fresh rank -/
+  hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba
+      (((mState nba σ σs w n).comps i).toComponent hpos hne) (w n)).map
+      (PreEntry.relabel (fun r => if (mState nba σ σs w n).poolSize ≤ r
+        then r + (mState nba σ σs w n).offset i else r)),
+      e.r < (mStep nba (mState nba σ σs w n) (w n)).poolSize + i
+  /-- the pruned merged slice is nonempty -/
+  hlen : 0 < (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).slice.length
+  /-- the relabelled base slice is nonempty -/
+  hprefix : 0 < (List.map (PreEntry.relabel (fun r => if (mState nba σ σs w n).poolSize ≤ r
+      then r + (mState nba σ σs w n).offset i else r))
+      (prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps i).toComponent
+        hpos hne) (w n)) (dec := ambientDec Q)).slice).length
+  /-- the base (pre-relabel) cut -/
+  ks : ℕ
+  /-- `ks` maps to the merged rank `mK` -/
+  hκ : (fun r => if (mState nba σ σs w n).poolSize ≤ r
+      then r + (mState nba σ σs w n).offset i else r) ks = mK nba (mState nba σ σs w n) (w n)
+        (ambientDec Q)
+  /-- the relabel is strictly monotone on base ranks -/
+  hmono : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+      i).toComponent hpos hne) (w n))).slice).map (·.r),
+    ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+      i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
+      (fun r => if (mState nba σ σs w n).poolSize ≤ r then r + (mState nba σ σs w n).offset i
+        else r) a < (fun r => if (mState nba σ σs w n).poolSize ≤ r
+          then r + (mState nba σ σs w n).offset i else r) b
+  /-- `localDenseRelabel` is strictly monotone on base ranks -/
+  hρ : ∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+      i).toComponent hpos hne) (w n))).slice).map (·.r),
+    ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba (((mState nba σ σs w n).comps
+      i).toComponent hpos hne) (w n))).slice).map (·.r), a < b →
+      localDenseRelabel (((mState nba σ σs w n).comps i).toComponent hpos hne) a
+        < localDenseRelabel (((mState nba σ σs w n).comps i).toComponent hpos hne) b
+  /-- the cut is at most the pruned slice's `domRank` -/
+  hdom : K ≤ (prune (LeanNbadet.Determinize.step nba
+      (((mState nba σ σs w n).comps i).toComponentLocal hpos hne) (w n))).domRank
+  /-- the cut is at most the local arity -/
+  hk_arity : K ≤ (((mState nba σ σs w n).comps i).toComponentLocal hpos hne).arity
+  /-- the cut is dominated by the relabelled base cut -/
+  hkt : K ≤ localDenseRelabel (((mState nba σ σs w n).comps i).toComponent hpos hne) ks
+  /-- the pruned step slice is nonempty -/
+  hne' : 0 < (prune (LeanNbadet.Determinize.step nba
+      (((mState nba σ σs w n).comps i).toComponentLocal hpos hne) (w n))).slice.length
+
+/-- **Per-step profile monotonicity from a `StepRegime`.**  Case-splits on
+    `Snew = ∅` (`profileLEk_finalComp`) vs `Snew ≠ ∅` (`hstep_mono_general`).
+    The conclusion is exactly the `hstep_mono` shape consumed by `hmono`. -/
+lemma hstep_mono_of_regime (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n K : ℕ) (d : StepRegime nba σ σs w i n K) :
+    ∀ p : Fin ((mState nba σ σs w n).comps i).arity,
+      u (n + 1) ∈ MComponent.reducedSucc nba ((mState nba σ σs w n).comps i) p (w n) →
+      profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (n + 1))
+        (RankTuple.rankProfile ((mState nba σ σs w n).comps i).toRankTupleLocal p) := by
+  intro p hp
+  have hq2 : u (n + 1) ∈ ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
+      i).toRankTupleLocal).Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]
+    have h := (mRun_tracks nba σ σs (ambientDec Q) hstart hrun).2 (n + 1) i (hprt (n + 1))
+    rwa [mRun_succ] at h
+  obtain ⟨hquiet, hdensity⟩ :=
+    hquiet_hdensity_of_domRank nba ((mState nba σ σs w n).comps i) d.hpos d.hne (w n) K
+      d.hdom d.hk_arity
+  rcases Set.eq_empty_or_nonempty
+    (Relocate.Snew σ (mStep nba (mState nba σ σs w n) (w n)).comps
+      (nba.setImage (mState nba σ σs w n).buffer (w n)) i) with hSnew | hneed
+  · have hq_qt : u (n + 1) ∈ (hcomp nba
+        (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) (w n)
+        (settledSpecLocal nba (mState nba σ σs w n) (w n) σs i d.hpos d.hne d.hsub hSnew
+          d.hbig d.hlen d.ks d.hκ d.hmono d.hρ)).Qt :=
+      reducedSucc_subset_hcomp_Qt nba
+        (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) (w n) _ p
+        (reducedSucc_toComponentLocal nba ((mState nba σ σs w n).comps i) d.hpos d.hne p
+          (w n) ▸ hp)
+    have h := profileLEk_finalComp nba (mState nba σ σs w n) (w n) σs i d.hpos d.hne d.hsub
+      hSnew d.hbig d.hlen d.ks d.hκ d.hmono d.hρ K d.hdom d.hkt hquiet hdensity d.hne'
+      p (u (n + 1)) hp hq_qt hq2
+    rw [← profileAt_succ_eq_finalComp nba σ σs (ambientDec Q) w u i hstart hrun hprt n] at h
+    have hR : Soundness.rankProfile
+        (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) p
+        = RankTuple.rankProfile ((mState nba σ σs w n).comps i).toRankTupleLocal p :=
+      rankProfile_eq_rankTuple (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) p
+    rw [hR] at h
+    exact h
+  · exact hstep_mono_general nba σ σs w u i hstart hrun hprt n d.hpos d.hne d.hsub hneed
+      d.hbig d.hlen d.hprefix d.ks d.hκ d.hmono d.hρ K d.hdom d.hk_arity d.hkt d.hne' p hp
+
 end LeanNbadet.Determinize
