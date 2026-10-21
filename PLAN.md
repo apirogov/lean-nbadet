@@ -62,7 +62,14 @@ quality gate — live in `AGENTS.md`, not here.)
   statement (a cast proof that references a hypothesis blocks `subst`).
 * **`hcomp … (h.symm ▸ σ.relabel ρ hmono)` in a statement → `whnf` timeout:**
   pass `σ'` explicitly with an `hσ'` hypothesis; do not transport inside the
-  statement.
+  statement.  **Corollary (`rw` on a `▸`-containing spec times out):** rewriting
+  `settledSpecGeneral …` (which internally is `(mPruneOf_slice_general_relabel …
+  ▸ σs.choose …).restrictPrefix … .unrelabel …`) via `rw [hsg]` whnf's the `▸`
+  transport and times out — even though the *defeq* `settledSpecGeneral =
+  σr'.unrelabel` is `rfl`-fast.  Fix: **don't `rw`;** use `σr'.unrelabel`
+  uniformly in the proof body and let `exact`/`trans` bridge
+  `settledSpecGeneral ≡ σr'.unrelabel` by defeq.  Also `set σg := (… ▸ …)` whnf's
+  the `▸` (use `let` or explicit terms).
 * **`simp` on `i < … + 1`** rewrites it to `i ≤ …` and stalls; finish with
   `omega`.
 * **Parse error `l[i](proof)`:** the side condition goes inside as `l[i]'proof`.
@@ -1531,17 +1538,21 @@ Remaining (c):
         `hdj_base` from `mergeSlice_pairwise_disjoint` + `prune_slice_pairwise_disjoint`
         (+ `pairwise_disjoint_map_relabel` for the relabeled one); `hinj_rel` from
         `mergeSlice_ranks_nodup` + `inj_ranks_of_nodup`.
-      - **Remaining (the general `hcomp_toComponent_profile`, case B):** assemble
+      - **DONE (the general `hcomp_toComponent_profile`, case B):**
+        `hcomp_toComponent_profile_of_sep` (`a98f763`) — the full chain
         `(hcomp base settledSpecGeneral).rankProfileOf q hq1`
         `= preSlice(base).rankProfileOf q hq_base` (`hcomp_rankProfileOf_eq`)
         `= preSlice(mergedSlices).rankProfileOf q hq_m`
-        (`(rankProfileOf_decomp_map_relabel …).symm`, `hdecomp :=
-        mergedSlices_eq_map_relabel_general … hsep`) `= finalComp.rankProfileOf q`
-        (`finalComp_rankProfileOf_bridge`), discharging the side conditions above
-        and the `Qt` transports (`hcomp.Qt = preSlice base.Qt`,
-        `finalComp.toRankTupleLocal.Qt = preSlice mergedSlices.Qt`,
-        `hq_rel` from `hq_base` via `Qt_map_relabel_merge`,
-        `⟨j, hqj⟩` from `hq_rel` via `exists_sets_of_mem_Qt`).
+        (`(rankProfileOf_decomp_map_relabel …).symm`) `= finalComp.rankProfileOf q`
+        (`finalComp_rankProfileOf_bridge`), with all side conditions discharged
+        (`hinj_rel` via `relabel_ranks_injective` + `prune_ranks_nodup` +
+        `step_ranks_nodup_gen`; `hbig_merge` via `mergeSlice_ranks_lt_of_big` with
+        explicit `e`; `hdisj`/`hbig`/pairwise as above) and the `Qt` transports
+        (`hcomp_Qt_eq_preSlice` `3258de6`, `finalComp_Qt_eq_preSlice` `b9ed0a6`,
+        `hq_rel` via `Qt_map_relabel_merge`, `⟨j, hqj⟩` via `exists_sets_of_mem_Qt`).
+        The one hard blocker was the `rw [hsg]` whnf-timeout on the `▸`-transported
+        spec — solved by using `σr'.unrelabel` uniformly + defeq bridging (see the
+        gotchas section).
       - **Then:** case A (state-level join lift, mirroring
         `rankProfileOf_decomp_map_relabel`) + the `hsep`/`hjoin` case split;
         `profileLEk_finalComp_general` (mirroring `profileLEk_finalComp`) →
