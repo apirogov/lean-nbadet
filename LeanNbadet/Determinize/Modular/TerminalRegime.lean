@@ -3413,4 +3413,35 @@ lemma profileLEk_finalComp_general_join (nba : NA.Buchi Q Symbol) [Fintype Q]
       ks hκ hmono hρ hbig hjoin q hq_qt hq2
   exact profileLEk_congr_left hcr' hsp'
 
+/-- **The run's successors survive the base merge:** a reduced successor of `c`
+    under `x` lies in `hcomp`'s tracked set.  (`prune` drops only empty entries,
+    so it preserves the successor union; `mergeSlice`/`normalize` preserve unions.) -/
+lemma reducedSucc_subset_hcomp_Qt {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
+    (p : Fin c.arity) {q : Q} (hq : q ∈ LeanNbadet.Determinize.reducedSucc nba c p x) :
+    q ∈ (hcomp nba c x σ).Qt := by
+  have h2 : q ∈ ⋃ e ∈ LeanNbadet.Determinize.step nba c x, (e : PreEntry Q).s := by
+    rw [LeanNbadet.Determinize.step]
+    simp only [Set.mem_iUnion, List.mem_flatMap, List.mem_range]
+    by_cases hacc : q ∈ nba.accept
+    · refine ⟨⟨LeanNbadet.Determinize.leftChild nba c p x, poolSize + p.val⟩, ?_, ?_⟩
+      · exact ⟨p.val, p.isLt, by simp⟩
+      · exact ⟨hq, hacc⟩
+    · refine ⟨⟨LeanNbadet.Determinize.rightChild nba c p x, (c.rank p : ℕ)⟩, ?_, ?_⟩
+      · exact ⟨p.val, p.isLt, by simp⟩
+      · exact ⟨hq, hacc⟩
+  have h3 := prune_preserves_union (LeanNbadet.Determinize.step nba c x) (q := q) h2
+  have h4 := mergeSlice_union σ q h3
+  have h5 := normalize_preserves_union
+    (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ) q h4
+  rw [RankTuple.Qt]
+  simp only [Set.mem_iUnion, List.mem_iff_getElem] at h5 ⊢
+  obtain ⟨e, ⟨i, hi, he⟩, hqe⟩ := h5
+  subst he
+  refine ⟨⟨i, hi⟩, ?_⟩
+  change q ∈ ((normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ))[
+    i]'hi).s
+  exact hqe
+
 end LeanNbadet.Determinize
