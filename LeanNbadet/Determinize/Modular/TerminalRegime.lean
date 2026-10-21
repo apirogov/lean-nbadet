@@ -1687,6 +1687,65 @@ lemma mergeSlice_profile_of_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
   have hranks := mergeSlice_ranks_eq_of_join σ hne hjoin hbig
   exact preSliceToRankTupleNormalize_profile_of_ranks_eq hdja hdjb hnd hlen hranks i
 
+/-- **State-level case-A (join) profile invariance.**  For `q` a run state (not
+    in the appended entry `e`), joining `e` into the top prefix group does not
+    change `q`'s rank-profile.  State-level form of `mergeSlice_profile_of_join`,
+    via the set-membership correspondence `mem_prefix_merge_of_mem_join`. -/
+lemma rankProfileOf_join {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σg : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hdja : ∀ i j : Fin (mergeSlice (ps ++ [e]) σg).length, i ≠ j →
+      Disjoint ((mergeSlice (ps ++ [e]) σg).get i).s ((mergeSlice (ps ++ [e]) σg).get j).s)
+    (hdjb : ∀ i j : Fin (mergeSlice ps (σg.restrictPrefix hne)).length, i ≠ j →
+      Disjoint ((mergeSlice ps (σg.restrictPrefix hne)).get i).s
+        ((mergeSlice ps (σg.restrictPrefix hne)).get j).s)
+    (hinj : ∀ (a b : ℕ) (ha : a < (ps ++ [e]).length) (hb : b < (ps ++ [e]).length), a ≠ b →
+      ((ps ++ [e])[a]'ha).r ≠ ((ps ++ [e])[b]'hb).r)
+    (hjoin : (σg.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)
+      = (σg.restrictPrefix hne).grpMax)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r)
+    (hlen : (mergeSlice (ps ++ [e]) σg).length = (mergeSlice ps (σg.restrictPrefix hne)).length)
+    (q : Q) (hqne : q ∉ e.s)
+    (j : Fin (normalize (mergeSlice (ps ++ [e]) σg)).length)
+    (hqj : q ∈ (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).sets j)
+    (hq_a : q ∈ (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).Qt)
+    (hq_b : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).Qt) :
+    (preSliceToRankTupleNormalize (mergeSlice (ps ++ [e]) σg) hdja).rankProfileOf q hq_a
+      = (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).rankProfileOf
+          q hq_b := by
+  rw [RankTuple.rankProfileOf_eq_of_mem _ q hq_a j hqj]
+  -- `q` also sits at the value-corresponding position of the restricted merge
+  have hjM : (j : ℕ) < (mergeSlice (ps ++ [e]) σg).length :=
+    lt_of_lt_of_eq j.isLt (normalize_length _)
+  have hjp : (j : ℕ) < σg.grpMax + 1 := lt_of_lt_of_eq hjM (mergeSlice_length σg)
+  have hgrp : σg.grpMax = (σg.restrictPrefix hne).grpMax := by
+    have h1 := mergeSlice_length σg
+    have h2 := mergeSlice_length (σg.restrictPrefix hne)
+    omega
+  have hjp' : (j : ℕ) < (σg.restrictPrefix hne).grpMax + 1 := by omega
+  have hqe : q ∈ (mergedEntry (ps ++ [e]) σg ⟨j.val, hjp⟩).s := by
+    rw [preSliceToRankTupleNormalize_sets, List.get_eq_getElem, normalize_get_s _ j.val hjM,
+      mergeSlice_getElem σg ⟨j.val, hjp⟩ hjM] at hqj
+    exact hqj
+  have hcor := mem_prefix_merge_of_mem_join σg hne q hqne
+    ⟨j.val, hjp'⟩ ⟨j.val, hjp⟩ rfl hqe
+  have hjl : (j : ℕ) < (mergeSlice ps (σg.restrictPrefix hne)).length := by
+    have h1 := mergeSlice_length (σg.restrictPrefix hne)
+    omega
+  have hqj' : q ∈ (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).sets
+      (Fin.cast (by
+        show (normalize (mergeSlice (ps ++ [e]) σg)).length
+          = (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).arity
+        rw [show (preSliceToRankTupleNormalize (mergeSlice ps (σg.restrictPrefix hne)) hdjb).arity
+          = (normalize (mergeSlice ps (σg.restrictPrefix hne))).length
+          from preSliceToRankTupleNormalize_arity _ _]
+        rw [normalize_length, normalize_length, hlen]) j) := by
+    change q ∈ ((normalize (mergeSlice ps (σg.restrictPrefix hne)))[j.val]'
+      (lt_of_lt_of_eq hjl (normalize_length _).symm)).s
+    rw [normalize_get_s _ j.val hjl, mergeSlice_getElem (σg.restrictPrefix hne) ⟨j.val, hjp'⟩ hjl]
+    exact hcor
+  rw [RankTuple.rankProfileOf_eq_of_mem _ q hq_b _ hqj']
+  exact mergeSlice_profile_of_join σg hne hdja hdjb hinj hjoin hbig hlen j
+
 /-- `finalComp`'s pre-slice is the merged slice with ranks relabeled by the
     global `rankShift`. -/
 lemma finalComp_toPreSlice_eq_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q]
