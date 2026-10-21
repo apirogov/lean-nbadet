@@ -3795,4 +3795,18 @@ lemma hstep_mono_of_regime (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fint
   · exact hstep_mono_general nba σ σs w u i hstart hrun hprt n d.hpos d.hne d.hsub hneed
       d.hbig d.hlen d.hprefix d.ks d.hκ d.hmono d.hρ K d.hdom d.hk_arity d.hkt d.hne' p hp
 
+/-- **Modular `hmono` from per-step `StepRegime` data.**  Feeds
+    `hstep_mono_of_regime` into `MacroState.hmono`: the run's rank-profile at any
+    later time is `profileLEk K`-dominated by its profile at `N`. -/
+theorem hmono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (N K : ℕ)
+    (hd : ∀ n, StepRegime nba σ σs w i n K) :
+    ∀ m, profileLEk K (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt (N + m))
+      (profileAt nba σ σs (ambientDec Q) w u i hstart hrun hprt N) := by
+  refine MacroState.hmono nba σ σs (ambientDec Q) w u i hstart hrun hprt K N ?_
+  intro n p hp
+  exact hstep_mono_of_regime nba σ σs w u i hstart hrun hprt n K (hd n) p hp
+
 end LeanNbadet.Determinize
