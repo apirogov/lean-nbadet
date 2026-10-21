@@ -1609,11 +1609,25 @@ Remaining (c):
            `mergeSlice_union` + `normalize_preserves_union` +
            `RankTuple.Qt`/`hcomp_arity_eq`.  So the `hq_qt` input of
            `profileLEk_finalComp_general` is now dischargeable.
-      - **Then (the real remaining crux):** densification (obligation #1) —
-        `hquiet`/`hdensity` for the `profileLEk` bricks from the run's
-        base-pipeline density invariant (`macroStateSeqσ_quiet_of_rank_ge`'s
-        modular analogue still to port).  This is the only place the
-        `hquiet`/`hdensity` inputs come from.
+      - **DONE — modular densification (obligation #1):** `pruned_ranks_dense_of_lt_k_below`
+        (`e50d520`) — a below-`k` variant of `pruned_ranks_dense_of_lt_k` (only
+        density up to `k` needed, since `toComponentLocal` has a rank gap above
+        the cut); `rankShift_surj` (`a44868e`) — `rankShift` is onto
+        `0..length-1` on a `Nodup` rank list (injective-image/cardinality);
+        `toComponentLocal_rank_surj` (`6afe9da`) — `toComponentLocal`'s ranks are
+        exactly `0..arity-1`; and `hquiet_hdensity_of_domRank` (`fcc62fa`) —
+        bundles `hquiet` and `hdensity` for the modular step.  **So the
+        `hquiet`/`hdensity` inputs of the `profileLEk` bricks are now
+        dischargeable (with `hdom` and `hk_arity` from the terminal regime).**
+      - **Remaining — final wiring only (no new mathematics):** assemble
+        `hstep_mono_general` from `reducedSucc_subset_hcomp_Qt` (`hq_qt`),
+        `hquiet_hdensity_of_domRank` (`hquiet`/`hdensity`), `grp_last_gap` (case
+        split), the `profileAt (n+1) = finalComp.toRankTupleLocal.rankProfileOf q`
+        bridge (`MacroState.mRun_succ` + `mTransition.comps`) and the
+        `Soundness.rankProfile = RankTuple.rankProfile` bridge
+        (`rankProfile_eq_rankTuple` + `toComponentLocal_toRankTuple`), dispatching
+        to `profileLEk_finalComp_general_{sep,join}`; then `hmono` → modular
+        soundness (apply base `lem:nba_to_dpa` to the tuple sequence).
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
