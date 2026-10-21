@@ -3818,4 +3818,36 @@ lemma mState_comps_sets_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   exact finalComp_sets_nonempty nba (mState nba σ σs w m) (w m) (ambientDec Q) σs i j
 
+/-- **`mStep`'s tracked set stays in `prt i`** when `prt i` is successor-closed
+    (the terminal-regime "closed SCC" condition): the component tracks states in
+    `prt i` (`tracked_subset`) and `step` takes successors. -/
+lemma mStep_Qt_subset_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i) :
+    ((mStep nba s x).comps i).Qt ⊆ σ.prt i := by
+  rw [show ((mStep nba s x).comps i).Qt = nba.setImage ((s.comps i).Qt) x from
+    MComponent.step_Qt nba (s.comps i) x (s.offset i) s.stepPool _]
+  intro q' hq'
+  rw [LTS.mem_setImage] at hq'
+  obtain ⟨q, hq, htr⟩ := hq'
+  exact hclosed q (s.tracked_subset i hq) x q' htr
+
+/-- **`StepRegime.hsub` from the closed-SCC condition:** every stepped entry's set
+    lies in `mStep`'s `Qt ⊆ prt i`, while `Wi = Qt \ prt i`. -/
+lemma mStep_hsub_of_closed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
+    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i) :
+    ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ := by
+  have hQt_sub := mStep_Qt_subset_prt nba σ i s x hclosed
+  intro e he q hq
+  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
+  have hq_Qt : q ∈ ((mStep nba s x).comps i).Qt := by
+    rw [← toPreSlice_Qt ((mStep nba s x).comps i)]
+    refine Set.mem_iUnion.mpr ⟨⟨j, hj⟩, ?_⟩
+    rw [List.get_eq_getElem, hje]
+    exact hq
+  rw [Relocate.Wi, Set.mem_compl_iff, Set.mem_sdiff]
+  exact fun h => h.2 (hQt_sub hq_Qt)
+
 end LeanNbadet.Determinize
