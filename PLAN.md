@@ -1485,10 +1485,33 @@ Remaining (c):
       (`prune_slice_pairwise_disjoint` + `pairwise_disjoint_map_relabel`), and
       `hdisj` (Snew disjoint from merged sets) needs `Snew ⊆ Wi` + merged sets
       `⊆ ⋃` base sets `⊆ Wiᶜ`.
-    - **NEXT:** case-A generic composition (parallel, via
-      `mergeSlice_profile_of_join` + B2), then the general
-      `hcomp_toComponent_profile` (`Snew ≠ ∅`) discharging the above →
-      `profileLEk_finalComp_general` → `hstep_mono`.
+    - **DONE (case-A generic composition):** `profile_of_join_map_relabel`
+      (`f98751d`) — `mergeSlice_profile_of_join` + B2, with the `hidx`-by-value
+      interface (applying `mergeSlice_profile_of_join` at `idx` *directly* so its
+      LHS matches the goal syntactically — no fragile `rw` on the cast index).
+    - **DONE (state-level lifts):** `rankProfileOf_append_right` (`33d3292`,
+      state-level B1), `rankProfileOf_map_relabel` (`080c216`, state-level B2),
+      and `rankProfileOf_decomp_map_relabel` (`e53a22e`, state-level case-B
+      composition `state-B1.trans state-B2`).  Each lifts the position-level
+      lemma to `rankProfileOf q` via `RankTuple.rankProfileOf_eq_of_mem` (which
+      takes the `RankTuple` *explicitly* as its first arg) plus the set-membership
+      correspondence (`change`-unfolding `.sets` + `getElem_congr_coll` through
+      `normalize_append_of_lt` / `normalize_mergeSlice_map_relabel`).
+    - **Remaining (the general `hcomp_toComponent_profile`, `Snew ≠ ∅`):**
+      state-level chain
+      `(hcomp base settledSpecGeneral).rankProfileOf q`
+      `= preSlice(mergeSlice base settledSpecGeneral).rankProfileOf q`
+      (`hcomp_rankProfileOf_eq`) `= preSlice(mergedSlices).rankProfileOf q`
+      (`(rankProfileOf_decomp_map_relabel …).symm`, with `m := mergedSlices`,
+      `hdecomp := mergedSlices_eq_map_relabel_general …`;
+      `σr'.unrelabel = settledSpecGeneral` by def) `= finalComp.rankProfileOf q`
+      (`finalComp_rankProfileOf_bridge`).  **Crux still open:** deriving `q`'s
+      position `j` and set-membership `hqj` in `mergeSlice (base.map φ) σr'`
+      from `hq2 : q ∈ finalComp.Qt` (q is a run state, so *not* in `Snew`, hence
+      its position lies in the prefix `mergeSlice (base.map φ) σr'`); and the
+      `hsep`/`hjoin` case split (case A still needs the state-level
+      `rankProfileOf_of_ranks_eq`/join lift).  Then `profileLEk_finalComp_general`
+      (mirroring `profileLEk_finalComp`) → `hstep_mono`.
    **DONE (state-level bridges):** `hcomp_rankProfileOf_eq` (`b7ac059`, hcomp
    side) and `finalComp_rankProfileOf_bridge` (`a7416e7`, finalComp side, via
    raw form `cc99f2b` + `preSliceToRankTupleNormalize_eq_raw`).  The key was the
