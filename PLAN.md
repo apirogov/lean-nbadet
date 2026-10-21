@@ -1639,7 +1639,28 @@ Remaining (c):
         `grp_last_gap`; dispatch to `profileLEk_finalComp_general_{sep,join}`;
         RHS bridge via `rankProfile_eq_rankTuple`+`toComponentLocal_toRankTuple`.
 
-        **NEXT (only wiring left):**
+        **DONE (170fbfa, 9988435, 1480f38):** `mState` abbrev (readable
+        signatures); `StepRegime` bundle (union of both variants' per-step
+        hypotheses, as a `Type` since it carries `ks`); `hstep_mono_of_regime`
+        (case-splits `Snew = ∅` via `profileLEk_finalComp` vs `Snew ≠ ∅` via
+        `hstep_mono_general`, using `Set.eq_empty_or_nonempty`); `hmono_general`
+        (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
+        (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
+
+        **NEXT — derive `StepRegime` from the run (`hd : ∀ n, StepRegime …`):**
+        key missing invariant is `(mState n).comps i).Qt ⊆ σ.prt i` (the
+        SCC-preserving partition: tuple `i` only tracks states in its region).
+        Given it, `hsub` follows from `iUnion_baseRelabel_sets_subset_Qt`
+        (`e.s ⊆ Qt ⊆ prt i`, and `Wi = Qt \ prt i`); `hne`/`hpos` from
+        `mState_comps_sets_nonempty`/`arity_pos_of_Qt_nonempty`; `hbig` from
+        `hbig_map_relabel_of_map_relabel`; `hdom` from
+        `mK_le_mPruneOf_domRank`; `hlen`/`hprefix`/`hne'` from nonemptiness of
+        the pruned step slice; `ks`/`hκ`/`hmono`/`hρ`/`hkt` from `mK`/`green`’s
+        rank-image (choose `ks` as the base preimage of `mK` under `φ`, with
+        `hκ` by `φ`-injectivity).  Then apply base `lem:nba_to_dpa` to the
+        suffix run at `N`.
+
+        **Historical (superseded):**
         1. `hmono_general`: feed `hstep_mono_general` (with `k := K`) into
            `MacroState.hmono` — the per-step terminal-regime bundle
            (`hpos hne hsub hneed hbig hlen hprefix ks hκ hmono hρ K hdom
