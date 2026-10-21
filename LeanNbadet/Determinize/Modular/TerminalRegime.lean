@@ -2217,6 +2217,20 @@ lemma hcomp_toRankTuple_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q
     funext i
     exact Fin.ext rfl
 
+/-- `hcomp`'s total state set is the normalized merged slice's (both are the
+    union of the `mergeNormSlice` sets). -/
+lemma hcomp_Qt_eq_preSlice {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (LeanNbadet.Determinize.step nba c x)).slice t)
+    (hdj : ∀ i j : Fin (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).length,
+      i ≠ j → Disjoint ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get i).s
+        ((mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ).get j).s) :
+    (hcomp nba c x σ).Qt
+      = (preSliceToRankTupleNormalize
+          (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σ) hdj).Qt := by
+  rw [Qt_preSliceToRankTupleNormalize, RankTuple.Qt]
+  rfl
+
 /-- State-level `rankProfileOf` bridge for `hcomp`. -/
 lemma hcomp_rankProfileOf_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) {t : ℕ}
