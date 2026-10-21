@@ -1057,6 +1057,23 @@ lemma pairwise_disjoint_map_relabel (ps : PreSlice Q) (φ : ℕ → ℕ)
   simp only [PreEntry.relabel_s]
   exact h
 
+/-- An above-all rank bound on the relabeled entries transfers across a ranks
+    subset (e.g. from a list to its pruned slice). -/
+lemma hbig_map_relabel_of_map_relabel {ps ps' : PreSlice Q} {φ : ℕ → ℕ} {R : ℕ}
+    (hsub : ∀ r ∈ ps.map (·.r), r ∈ ps'.map (·.r))
+    (hbig : ∀ e ∈ ps'.map (PreEntry.relabel φ), e.r < R) :
+    ∀ e' ∈ ps.map (PreEntry.relabel φ), e'.r < R := by
+  intro e' he'
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp he'
+  rw [PreEntry.relabel_r]
+  have hr : e.r ∈ ps'.map (·.r) := hsub e.r (List.mem_map.mpr ⟨e, he, rfl⟩)
+  obtain ⟨x₀, hx₀, hxr⟩ := List.mem_map.mp hr
+  have hmem : x₀.relabel φ ∈ ps'.map (PreEntry.relabel φ) :=
+    List.mem_map.mpr ⟨x₀, hx₀, rfl⟩
+  have h := hbig _ hmem
+  rw [PreEntry.relabel_r, hxr] at h
+  exact h
+
 /-- `Nodup` of the rank list gives the `Fin`-indexed rank injectivity. -/
 lemma inj_ranks_of_nodup (ps : PreSlice Q) (h : (ps.map (·.r)).Nodup) :
     ∀ a b : Fin ps.length, a ≠ b → (ps.get a).r ≠ (ps.get b).r := by
