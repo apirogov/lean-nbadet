@@ -937,6 +937,38 @@ noncomputable def settledSpecGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
       (mGreen nba s x (ambientDec Q)) hlen
     ).restrictPrefix (by rw [List.length_map]; exact hprefix)).unrelabel hmono hκ
 
+/-- The `settledSpecGeneral`, pulled back along `localDenseRelabel` to the
+    local-dense `toComponentLocal` base-step slice. -/
+noncomputable def settledSpecLocalGeneral (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hneed : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hprefix : 0 < ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).length)
+    (hρ : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      localDenseRelabel ((s.comps i).toComponent hpos hne) a
+        < localDenseRelabel ((s.comps i).toComponent hpos hne) b) :
+    MergeSpec ((prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponentLocal hpos hne) x)).slice)
+      (localDenseRelabel ((s.comps i).toComponent hpos hne) k) :=
+  (prune_slice_relabel_step nba s x i hpos hne).symm ▸
+    (settledSpecGeneral nba s x σs i hpos hne hsub hneed hlen k hκ hmono hprefix).relabel
+      (localDenseRelabel ((s.comps i).toComponent hpos hne)) hρ
+
 /-- **Lower merge prefix in terms of the base merge:** for `n` below the
     appended entry's group, the first `n` entries of the extended merge are the
     relabeled first `n` entries of the base merge with the restricted spec. -/
