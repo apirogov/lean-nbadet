@@ -1653,7 +1653,29 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
-        **COMPLICATION (local→global transfer):** `profileAt n =
+        **CORRECTED PLAN (local-dense was the bug):** `toRankTupleLocal` /
+        `toComponentLocal` / `localDenseRelabel` / `settledSpecLocal` are a
+        dense-on-slice view matching the *base* `normalize`/`hcomp` (correct for
+        the base, one tuple).  The modular `normalize` is **global**:
+        `finalComp.rank = rankShift (allRanks …)` — a total order over ALL
+        tuples.  The modular soundness profile MUST be `finalComp.toRankTuple`
+        (global), i.e. `profileAtGlobal`.  The base `step_profile_mono_spec`
+        yields a LOCAL `hcomp` profile, so global Step-1 must be proven directly
+        on `finalComp`'s global ranks with the thesis argument:
+        `normalize = rankShift(allRanks)` only reassigns ranks smaller, `merge`
+        cannot lengthen the `k`-cut, `step` only extends/keeps/moves-left.
+        Rebuild the soundness path (drop the local-dense detour):
+        1. `profileAtGlobal` (DONE);
+        2. global Step-1 `profileLEk k (profileAtGlobal (n+1)) (c_n global profile)`
+           (needs a global `step_profile_mono`/`finalComp` rank-order lemma —
+           the base `step_profile_mono_spec` is the template, with `rankShift
+           allRanks` as normalize);
+        3. global Steps 2–4 ⇒ `k ∉ mRed` (red `k` in any tuple shifts the run's
+           global ranks); then event conjunct ⇒ `modular_language_of_event`.
+        The local-dense `hstep_mono_general`/`profileLEk_finalComp*` remain valid
+        statements but are NOT on the soundness path.
+
+        **COMPLICATION (local→global transfer, historical):** `profileAt n =
         profileAtGlobal n |>.map (localDenseRelabel c_n)` where
         `c_n = (mRun … n).comps i`, and `c_n ≠ c_{n+1}`, so the relabel DIFFERS
         per step.  Hence global `profileLEk k` monotonicity/stability is NOT a
