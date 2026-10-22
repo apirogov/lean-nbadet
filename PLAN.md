@@ -1653,6 +1653,20 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
+        **DONE (8a7c8c1): `profileAtGlobal`** + `profileAtGlobal_eq_rankProfile`
+        (`TerminalRegime.lean`) — the global-dense soundness profile
+        (`MComponent.toRankTuple`, rank = `finalComp.rank = rankShift (allRanks)`,
+        total order over all tuples).  `toRankTupleLocal.rank =
+        localDenseRelabel c (c.rank ·)`, and `localDenseRelabel` is strictly
+        increasing on the tuple's injective ranks, so `profileLEk` in
+        global-dense and local-dense agree up to the cut relabel `ks = φ k` —
+        the proven local `hmono_from`/stabilization therefore transfer to the
+        global scale, while only the GLOBAL profile is shifted by a red rank in
+        another tuple (Step 4).  **Next:** port Steps 3/4 onto `profileAtGlobal`
+        (+ global `hmono`/`profileAtGlobal_hbounded`/stabilization), giving
+        `k ∉ mRed` globally; then `mem_mGreen_of_mK_eq` ⇒ event conjunct ⇒
+        `modular_language_of_event`.
+
         **ROOT CAUSE of the soundness red-killing gap (from re-reading
         `optimizations.tex` §145–255):** the thesis ranks **all sets in the
         whole macrostate in one total order** ("a ranking that totally orders
