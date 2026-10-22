@@ -4059,4 +4059,19 @@ lemma mK_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   rw [dite_eq_left h]
   exact Nat.sInf_mem h
 
+/-- **Green step of `TailSound`:** if the minimum event `mK` equals `k` and `k`
+    is not red, then `k` is green (the event set is nonempty).  Generalizes the
+    `hgen` step of `tailSound_single`. -/
+lemma mem_mGreen_of_mK_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {k : ℕ} (hmk : mK nba s x dec = k) (hred : k ∉ mRed nba s x dec)
+    (hev : (mEvents nba s x dec).Nonempty) :
+    k ∈ mGreen nba s x dec := by
+  have hmem : k ∈ mEvents nba s x dec := by
+    rw [← hmk]; exact mK_mem_mEvents nba σ s x dec hev
+  rw [mEvents, Set.mem_union] at hmem
+  rcases hmem with hg | hr
+  · exact hg
+  · exact absurd hr hred
+
 end LeanNbadet.Determinize
