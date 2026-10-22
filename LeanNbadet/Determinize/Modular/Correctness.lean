@@ -2063,4 +2063,25 @@ theorem modular_language_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
     (fun hacc => tailSound_of_event nba σ σs dec w hSCC hacc hEvent)
     (fun _ _ hT => accepts_of_tailSound nba σ σs dec w hT)
     hCompleteAnalysis hCompleteTransfer
+/-- **The m-general language theorem, modulo the red-killing.**  Given
+    `SCCPreserving`, that `mK` is eventually not red, that the event set is
+    eventually nonempty, and the completeness obligations, the modular DPA is
+    language-equivalent to the NBA.  `hSoundAnalysis` is
+    `tailSound_of_event` fed by `hEvent_of_eventually_not_mRed`. -/
+theorem modular_language_of_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+      ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hev : ∀ᶠ n in atTop,
+      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty)
+    (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ dec σs) w →
+      ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r)
+    (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
+      TailComplete nba σ dec σs w i j r → ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (mDPA nba σ dec σs) w ↔ ωAcceptor.Accepts nba w :=
+  modular_language_of_event nba σ σs dec w hSCC
+    (hEvent_of_eventually_not_mRed nba σ σs dec w hnred hev)
+    hCompleteAnalysis hCompleteTransfer
+
 end LeanNbadet.Determinize
