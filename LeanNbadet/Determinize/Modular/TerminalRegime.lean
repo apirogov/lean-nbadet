@@ -4049,4 +4049,14 @@ lemma hmono_hρ_of_mem_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
       · exact prune_slice_ranks_subset _ b hb'
   · exact localDenseRelabel_lt_of_mem_step nba ((s.comps i).toComponent hpos hne) x hk
 
+/-- **`mK` is the minimum event** when the event set is nonempty (so it is a
+    green or red rank of some tuple's prune). -/
+lemma mK_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h : (mEvents nba s x dec).Nonempty) :
+    mK nba s x dec ∈ mEvents nba s x dec := by
+  unfold mK
+  rw [dite_eq_left h]
+  exact Nat.sInf_mem h
+
 end LeanNbadet.Determinize
