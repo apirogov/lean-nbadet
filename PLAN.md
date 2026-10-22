@@ -1653,6 +1653,26 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
+        **ROOT CAUSE of the soundness red-killing gap (from re-reading
+        `optimizations.tex` §145–255):** the thesis ranks **all sets in the
+        whole macrostate in one total order** ("a ranking that totally orders
+        all the sets regardless of the tuple… less important sets move up
+        whenever a more important rank has a bad event").  A red rank `k` in
+        *any* tuple shifts all ranks `> k` — **including the run's tuple** — so
+        the base Steps 3/4 apply globally.  BUT the Lean `profileAt` uses
+        `toRankTupleLocal` = **local-dense** (`toComponentLocal.rank =
+        toRankTupleLocal.rank`, ranks compressed to `0..arity-1`); the
+        local-dense compression is invariant to a red in another tuple, which
+        is exactly why the `j ≠ i` case looked impossible.  **Fix:** run the
+        soundness profile in the **global-dense** scale (`finalComp.rank =
+        rankShift (allRanks …)`, `allRanks` = union over all tuples), i.e.
+        define `profileAtGlobal` from a `RankTuple` with `rank = c.rank`
+        (global), and port Steps 1–4 there (Step-1 monotonicity and
+        stabilization transfer from the proven local versions via
+        `profileLEk_map_of_strictOn`/`localDenseRelabel` + the global rank
+        order).  Then red `k` in `j` shifts the run's global profile ⇒
+        stabilization contradiction ⇒ `k ∉ mRed` globally.
+
         **DONE (8a44553, 94fb7f3):** `modular_language_of_event` — the full
         m-general language theorem `Accepts (mDPA) w ↔ Accepts nba w`, assembled
         modulo exactly TWO hypotheses: (a) the `mK`/`mGreen` event conjunct, and
