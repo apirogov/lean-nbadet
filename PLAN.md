@@ -1653,6 +1653,21 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
+        **COMPLICATION (local→global transfer):** `profileAt n =
+        profileAtGlobal n |>.map (localDenseRelabel c_n)` where
+        `c_n = (mRun … n).comps i`, and `c_n ≠ c_{n+1}`, so the relabel DIFFERS
+        per step.  Hence global `profileLEk k` monotonicity/stability is NOT a
+        naive image of the proven local relation (which is already cross-step
+        with `φ` baked in).  The clean route is to state the analogue of
+        `profileLEk_finalComp_general` / `hstep_mono_general` on
+        `toRankTuple` (global) instead of `toRankTupleLocal` — i.e. re-run the
+        TerminalRegime chain with the global view.  That is the remaining large
+        block; the base pipeline's *scale-coherence* is in local-dense, so the
+        global monotonicity must come from `finalComp.rank = rankShift(allRanks)`
+        being a monotone image of the same `merged.r` order, with the cross-step
+        relabel factored correctly (the `hκ : φ ks = mK` bridge handles this at
+        the statement level).
+
         **DONE (8a7c8c1): `profileAtGlobal`** + `profileAtGlobal_eq_rankProfile`
         (`TerminalRegime.lean`) — the global-dense soundness profile
         (`MComponent.toRankTuple`, rank = `finalComp.rank = rankShift (allRanks)`,
