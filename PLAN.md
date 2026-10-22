@@ -1647,6 +1647,20 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **CUT CORE progress (5df65de):** `hmono_hρ_of_mem_step` — `hmono`+`hρ`
+        follow from `ks ∈ (step …).map (·.r)` via `MComponent.step_rank_relabel_lt`
+        + `localDenseRelabel_lt_of_mem_step`.  `φ` is injective (`< poolSize`
+        ↦ identity, `≥ poolSize` ↦ `+offset`, regions don't collide), so `ks`
+        (the `φ`-preimage of `mK`) is unique.  **Remaining cut bridge:**
+        `mK ∈ mEvents → mK ∈ φ(step ranks)` (so `ks` is a step rank).  Events
+        are ranks of `mPruneOf i.slice` = `(step i.slice).map φ` (Snew=∅) or
+        `… ++ [Snew]` (Snew≠∅); `hbig` puts Snew above all relabeled step ranks,
+        so `mK` (= min event) is a `φ`-image of a step rank whenever the event
+        set is nonempty (accepting run ⇒ nonempty eventually); sentinel only
+        when no event.  Then `hκ : φ ks = mK` by injectivity; `hdom`/`hk_arity`/
+        `hkt` are the eventual facts from base `exists_k_never_redσ` (fixed
+        `K := k`, `ks := φ⁻¹(mK)` per step).
+
         **SOUNDNESS ANALYSIS (`Accepts nba w → ∃ i N, TailSound`):** `TailSound`
         = (tracked accepting run) ∧ (event conjunct
         `∀ᶠ k ≤ mK` / `mK = k` i.o. / `k ∈ mGreen` when `mK = k`).
