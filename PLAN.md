@@ -1647,6 +1647,20 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **GENERAL-`m` `TailSound` PLAN (from `tailSound_single` template,
+        `Correctness.lean:1269`):** `m=1` uses `single_k_conjunct`:
+        `exists_k_never_redσ` on `singleBase` → `k ≤ mK` ev., `mK = k` i.o.,
+        `mK = k → k ∉ mRed`; then `hgen` via `mEvents` nonempty + `mK = k`.
+        For general `m`, `mK = minⱼ domRankⱼ`, so do it **per tuple**: for each
+        tuple `j` relate the modular tuple sequence to the base pipeline on its
+        region (the `mRun_single_corr`/`single_mK_base` general analogue; needs
+        `Snew = ∅` or the relocate-profile-invariance `hstep_mono_general`),
+        get each `kⱼ` with `domRankⱼ ≥ kⱼ` ev. + `= kⱼ` i.o. + `kⱼ ∉ redⱼ`;
+        then `k := minⱼ kⱼ` gives `mK ≥ k` ev. (`min` of eventually-≥), `mK = k`
+        i.o. (tuple achieving min), and green when `mK = k` (that tuple's
+        `domRank = k`, `k ∉ red` ⇒ green). Combine with `mRun_final_tuple`
+        (tracking) ⇒ `TailSound`.
+
         **CUT CORE progress (5df65de):** `hmono_hρ_of_mem_step` — `hmono`+`hρ`
         follow from `ks ∈ (step …).map (·.r)` via `MComponent.step_rank_relabel_lt`
         + `localDenseRelabel_lt_of_mem_step`.  `φ` is injective (`< poolSize`
