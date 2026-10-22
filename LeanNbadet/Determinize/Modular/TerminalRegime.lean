@@ -4074,4 +4074,42 @@ lemma mem_mGreen_of_mK_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finty
   · exact hg
   · exact absurd hr hred
 
+
+/-- **`profileAt` is bounded:** its `k`-cut has length `≤ k+1` and all its ranks
+    are `< (mRun … n).poolSize ≤ max σ.m |Q|`.  Mirrors `profileAt_hboundedσ`. -/
+lemma profileAt_hbounded (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k : ℕ) :
+    ∃ bound : ℕ, ∀ n,
+      (kcut k (profileAt nba σ σs dec w u i hstart hrun hprt n)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profileAt nba σ σs dec w u i hstart hrun hprt n), r ≤ bound + k := by
+  refine ⟨max (k + 1) (max σ.m (Fintype.card Q)), ?_⟩
+  intro n
+  obtain ⟨pos, _hidx, hprof⟩ := profileAt_eq_rankProfile nba σ σs dec w u i hstart hrun hprt n
+  have hpool : (mRun nba σs dec (mInit nba σ) w n).poolSize ≤ max σ.m (Fintype.card Q) := by
+    rcases Nat.eq_zero_or_pos n with h0 | hp
+    · subst h0
+      change (mInit nba σ).poolSize ≤ max σ.m (Fintype.card Q)
+      rw [show (mInit nba σ).poolSize = σ.m from rfl]
+      exact Nat.le_max_left _ _
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      rw [mRun_succ]
+      exact (mTransition_poolSize_le_card nba (mRun nba σs dec (mInit nba σ) w m)
+        (w m) dec σs).trans (Nat.le_max_right σ.m (Fintype.card Q))
+  constructor
+  · rw [hprof]
+    exact (kcut_length_le_of_pairwise_lt (RankTuple.rankProfile_strictly_increasing
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal pos)).trans
+      (Nat.le_max_left _ _)
+  · intro r hr
+    rw [hprof] at hr
+    have hlt := RankTuple.rankProfile_elements_lt_poolSize
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTupleLocal pos r
+      (kcut_elements_mem r hr)
+    have hle : max σ.m (Fintype.card Q) ≤ max (k + 1) (max σ.m (Fintype.card Q)) :=
+      Nat.le_max_right _ _
+    omega
+
 end LeanNbadet.Determinize
