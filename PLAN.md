@@ -1653,7 +1653,20 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
-        **DONE (5f601b5): `profileAt_hbounded`** (`TerminalRegime.lean`) — the
+        **DONE (8a44553, 94fb7f3):** `modular_language_of_event` — the full
+        m-general language theorem `Accepts (mDPA) w ↔ Accepts nba w`, assembled
+        modulo exactly TWO hypotheses: (a) the `mK`/`mGreen` event conjunct, and
+        (b) the two completeness obligations.  `hSoundAnalysis` is discharged by
+        `tailSound_of_event`; transfer by `accepts_of_tailSound`.  `profileAt
+        _stabilizes` added.  The SOLE remaining soundness gap is the event
+        conjunct's `k ∉ mRed` (global): the base `k_never_redσ` run-position
+        argument only covers the run's tuple `i`; when the min event rank `k`
+        (globally unique by `rank_disjoint`) lives in a non-run tuple `j ≠ i`,
+        there is no `profileAt(j)`/stabilization — needs the thesis's
+        multi-tuple step (open: does red `k` in `j≠i` force `mK < k`, or is the
+        min-event tuple eventually the run's tuple?).
+
+        **DONE (94fb7f3): `profileAt_stabilizes` (`TerminalRegime.lean`) — the
         modular k-cut is bounded (`bound = max (k+1) (max σ.m |Q|)`), so
         `profile_stabilizes` (generic) now applies to `profileAt`.  Remaining:
         the Step-3/4 engine (`step3_4_combinedσ` + `k_never_redσ` ported to
