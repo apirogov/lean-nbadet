@@ -1647,6 +1647,15 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **DONE (163d229): `tailSound_of_event`** — `Accepts nba w → ∃ i N,
+        TailSound` now REDUCES to `SCCPreserving nba σ` + the event conjunct
+        `∃ k, k < rankBound Q σ ∧ (∀ᶠ k ≤ mK) ∧ (∃ᶠ mK = k) ∧
+         (∀ᶠ, mK = k → k ∈ mGreen)`.  Tracking comes from `mRun_final_tuple`
+        (added `public import …Modular.Scc` to `Correctness.lean`, no cycle).
+        So the LAST remaining soundness obligation is exactly the event
+        conjunct for the accepting run (the base `exists_k_never_redσ` analogue
+        for the modular `mK`/`mRed`/`mGreen`), then `modular_complete`.
+
         **GENERAL-`m` `TailSound` PLAN (from `tailSound_single` template,
         `Correctness.lean:1269`):** `m=1` uses `single_k_conjunct`:
         `exists_k_never_redσ` on `singleBase` → `k ≤ mK` ev., `mK = k` i.o.,
