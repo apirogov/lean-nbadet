@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Settled
+public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
@@ -429,6 +430,29 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
       (∀ᶠ n in atTop,
         mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
           k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+
+
+/-- **Soundness-analysis reduction:** under SCC preservation, `TailSound` reduces
+    to the event conjunct (the accepting run supplies tracking via
+    `mRun_final_tuple`).  This isolates `Accepts nba w → ∃ i N, TailSound` to
+    producing the `mK`/`mGreen` event facts. -/
+lemma tailSound_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
+    (haccept : ωAcceptor.Accepts nba w)
+    (hevent : ∃ k : ℕ, k < rankBound Q σ ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+        k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)) :
+    ∃ i : Fin σ.m, ∃ N : ℕ, TailSound nba σ dec σs w i N := by
+  obtain ⟨N, i, htrack⟩ := mRun_final_tuple nba σ σs dec hSCC
+    (Soundness.acceptingRun_start nba w haccept)
+    (fun n => Soundness.acceptingRun_trans nba w haccept n)
+  exact ⟨i, N, ⟨⟨Soundness.acceptingRun nba w haccept,
+    Soundness.acceptingRun_start nba w haccept,
+    fun n => Soundness.acceptingRun_trans nba w haccept n,
+    Soundness.acceptingRun_inf_accept nba w haccept, htrack⟩, hevent⟩⟩
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
