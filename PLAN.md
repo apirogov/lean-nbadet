@@ -1653,10 +1653,17 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
-        **Remaining event piece:** `∀ᶠ n, mK_n = k → k ∈ mGreen_n`, i.e.
-        `k ∉ mRed_n` eventually (modular `k_never_red_packσ`, base
-        `Soundness/Main.lean:754`), then `mem_mGreen_of_mK_eq` (done) finishes
-        it; then `tailSound_of_event` ⇒ `hSoundAnalysis`; then `modular_complete`.
+        **Remaining event piece (the last one):** `∀ᶠ n, mK_n = k → k ∈ mGreen_n`, i.e.
+        `k ∉ mRed_n` eventually.  This is the base engine
+        `Soundness/Main.lean:754–830+` (`k_never_red_packσ`) ported to the
+        modular `mK`/`mRed`: regime kill (`poolSize_ge_k_eventuallyσ`) +
+        `frozen_of_arity_geσ` + `profileAt_hboundedσ` + `profile_stabilizes`
+        + the k-never-red engine (base Steps 3/4).  `mK_run_le`/`mK_le`/the
+        profile infra (`hmono_from`, `profileAt`, `profileLEk`) are ready; the
+        port needs the modular `poolSize`/`arity`-≥-k eventual bounds (analogues
+        of `poolSize_ge_k_eventuallyσ`).  Once done: `mem_mGreen_of_mK_eq`
+        finishes the event conjunct; `tailSound_of_event` ⇒ `hSoundAnalysis`;
+        then `modular_complete`.
 
         **DONE (163d229): `tailSound_of_event`** — `Accepts nba w → ∃ i N,
         TailSound` now REDUCES to `SCCPreserving nba σ` + the event conjunct
