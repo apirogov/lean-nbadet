@@ -11,6 +11,7 @@ public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
@@ -472,6 +473,30 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
   obtain ⟨N, hN⟩ := hdom
   exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
+
+
+/-- **Event conjunct from eventual non-redness.**  Given that the minimum event
+    `mK` is eventually not red and the event set is eventually nonempty, the
+    whole event conjunct follows from `exists_mK_event` + `mem_mGreen_of_mK_eq`.
+    This isolates the entire remaining soundness analysis to
+    `∀ᶠ n, mK n ∉ mRed n`. -/
+lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+      ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hev : ∀ᶠ n in atTop,
+      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
+    ∃ k : ℕ, k < rankBound Q σ ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+        k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) := by
+  obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs dec w
+  refine ⟨k, hklt, hdom, hhits, ?_⟩
+  refine (hnred.and hev).mono ?_
+  rintro n ⟨hnr, hnev⟩ hmk
+  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ hnr) hnev
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
