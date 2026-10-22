@@ -4135,4 +4135,38 @@ lemma profileAt_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fint
   obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
   exact hstab t (by omega)
 
+
+/-- **Global-dense modular `profileAt`.**  Unlike `profileAt` (which uses
+    `toRankTupleLocal`, ranks compressed to `0..arity-1`), this uses
+    `MComponent.toRankTuple` — the ranks are the **global-dense**
+    `finalComp.rank = rankShift (allRanks …)`, a total order over all tuples.
+    This is the scale in which the thesis's Step 3/4 red-killing works: a red
+    rank `k` in *any* tuple shifts the run's ranks. -/
+noncomputable def profileAtGlobal (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) : List ℕ :=
+  RankTuple.rankProfileOf ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple (u n)
+    ((mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n))
+
+/-- `profileAtGlobal n` is the global-dense rank-profile at `u n`'s position. -/
+lemma profileAtGlobal_eq_rankProfile (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    ∃ pos : Fin (((mRun nba σs dec (mInit nba σ) w n).comps i)).arity,
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).idxOf (u n) = some pos ∧
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt n
+        = RankTuple.rankProfile ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple pos := by
+  let c := (mRun nba σs dec (mInit nba σ) w n).comps i
+  have hmem : u n ∈ c.Qt := (mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n)
+  rw [MComponent.mem_Qt] at hmem
+  obtain ⟨pos, hpos⟩ := hmem
+  refine ⟨pos, ?_, ?_⟩
+  · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
+  · unfold profileAtGlobal
+    exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) _ pos hpos
+
 end LeanNbadet.Determinize
