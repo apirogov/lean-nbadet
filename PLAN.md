@@ -1653,7 +1653,14 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
-        **`profileAt_hbounded` recipe (next concrete lemma):** put in
+        **DONE (5f601b5): `profileAt_hbounded`** (`TerminalRegime.lean`) — the
+        modular k-cut is bounded (`bound = max (k+1) (max σ.m |Q|)`), so
+        `profile_stabilizes` (generic) now applies to `profileAt`.  Remaining:
+        the Step-3/4 engine (`step3_4_combinedσ` + `k_never_redσ` ported to
+        `mK`/`mRed`/`profileAt`) ⇒ `k ∉ mRed` ⇒ `mem_mGreen_of_mK_eq` ⇒ event
+        conjunct ⇒ `hSoundAnalysis` ⇒ `modular_complete`.
+
+        **`profileAt_hbounded` recipe (DONE — historical):** put in
         `TerminalRegime` (has `profileAt`); `bound := max (k+1) (max σ.m (|Q|))`.
         Via `profileAt_eq_rankProfile` (`pos : Fin c.arity`,
         `profileAt = RankTuple.rankProfile c.toRankTupleLocal pos`);
