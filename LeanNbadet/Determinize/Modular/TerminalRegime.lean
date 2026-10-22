@@ -4112,4 +4112,27 @@ lemma profileAt_hbounded (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
       Nat.le_max_right _ _
     omega
 
+
+/-- **`profileAt` stabilizes:** given per-step `profileLEk k` monotonicity from
+    `M`, the modular profile's `k`-cut is eventually constant (generic
+    `profile_stabilizes` + `profileAt_hbounded`). -/
+lemma profileAt_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hstep : ∀ n, M ≤ n →
+      profileLEk k (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1))
+        (profileAt nba σ σs dec w u i hstart hrun hprt n)) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k (profileAt nba σ σs dec w u i hstart hrun hprt n)
+        (profileAt nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+  obtain ⟨bound, hbounded⟩ := profileAt_hbounded nba σ σs dec w u i hstart hrun hprt k
+  obtain ⟨i₀', hstab⟩ := profile_stabilizes
+    (fun t => profileAt nba σ σs dec w u i hstart hrun hprt (M + t)) k bound
+    (fun t => hstep (M + t) (by omega)) (fun t => hbounded (M + t))
+  refine ⟨M + i₀', fun n hn => ?_⟩
+  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
+  exact hstab t (by omega)
+
 end LeanNbadet.Determinize
