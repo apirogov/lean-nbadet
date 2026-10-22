@@ -1647,6 +1647,17 @@ Remaining (c):
         (feeds it into `MacroState.hmono`).  `mState_comps_sets_nonempty`
         (`StepRegime.hne`, `n ≥ 1`, via `finalComp_sets_nonempty`).
 
+        **DONE (c7b43e8): `exists_mK_event`** — first half of the event conjunct:
+        `∃ k, k < rankBound Q σ ∧ (∀ᶠ n, k ≤ mK_n) ∧ (∃ᶠ n, mK_n = k)`, via the
+        generic `Soundness.exists_smallest_io_of_bounded` applied to `mK_n`
+        (bounded: `mK_run_le` + `rankBound`).  Also added imports
+        `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
+        `Correctness.Soundness.RoomBound` to `Correctness.lean`.
+        **Remaining event piece:** `∀ᶠ n, mK_n = k → k ∈ mGreen_n`, i.e.
+        `k ∉ mRed_n` eventually (modular `k_never_red_packσ`, base
+        `Soundness/Main.lean:754`), then `mem_mGreen_of_mK_eq` (done) finishes
+        it; then `tailSound_of_event` ⇒ `hSoundAnalysis`; then `modular_complete`.
+
         **DONE (163d229): `tailSound_of_event`** — `Accepts nba w → ∃ i N,
         TailSound` now REDUCES to `SCCPreserving nba σ` + the event conjunct
         `∃ k, k < rankBound Q σ ∧ (∀ᶠ k ≤ mK) ∧ (∃ᶠ mK = k) ∧
