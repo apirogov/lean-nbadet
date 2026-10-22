@@ -10,6 +10,7 @@ public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
@@ -453,6 +454,24 @@ lemma tailSound_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     Soundness.acceptingRun_start nba w haccept,
     fun n => Soundness.acceptingRun_trans nba w haccept n,
     Soundness.acceptingRun_inf_accept nba w haccept, htrack⟩, hevent⟩⟩
+
+
+/-- **Event-conjunct, first half:** the modular dominating-rank sequence has an
+    eventual lower bound `k < rankBound` that it attains infinitely often
+    (`exists_smallest_io_of_bounded` on the bounded `mK` sequence). -/
+lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) :
+    ∃ k : ℕ, k < rankBound Q σ ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) := by
+  have hlt : ∀ n, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec < rankBound Q σ :=
+    fun n => Nat.lt_succ_of_le (mK_run_le nba σ σs dec w n)
+  obtain ⟨k, hdom, hhits⟩ := LeanNbadet.Determinize.Soundness.exists_smallest_io_of_bounded
+    (fun n => mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) (rankBound Q σ) hlt
+  refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
+  obtain ⟨N, hN⟩ := hdom
+  exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
