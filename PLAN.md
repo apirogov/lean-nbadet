@@ -1653,6 +1653,18 @@ Remaining (c):
         (bounded: `mK_run_le` + `rankBound`).  Also added imports
         `Modular.Scc` (for SCCPreserving/mRun_final_tuple) and
         `Correctness.Soundness.RoomBound` to `Correctness.lean`.
+        **`profileAt_hbounded` recipe (next concrete lemma):** put in
+        `TerminalRegime` (has `profileAt`); `bound := max (k+1) (max σ.m (|Q|))`.
+        Via `profileAt_eq_rankProfile` (`pos : Fin c.arity`,
+        `profileAt = RankTuple.rankProfile c.toRankTupleLocal pos`);
+        `kcut_length_le_of_pairwise_lt (RankTuple.rankProfile_strictly_increasing …)`
+        for the length bound; `kcut_elements_mem` +
+        `RankTuple.rankProfile_elements_lt_poolSize` (`r < (mRun n).poolSize`)
+        for the element bound; poolSize bound = `σ.m` (n=0, `mInit`) or
+        `≤ |Q|` (n≥1, `mTransition_poolSize_le_card`).  Then
+        `profile_stabilizes` (generic) gives k-cut stability, and the Step-3/4
+        engine (`Soundness/Main.lean:830+`) gives `k ∉ mRed`.
+
         **Remaining event piece (the last one):** `∀ᶠ n, mK_n = k → k ∈ mGreen_n`, i.e.
         `k ∉ mRed_n` eventually.  This is the base engine
         `Soundness/Main.lean:754–830+` (`k_never_red_packσ`) ported to the
