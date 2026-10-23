@@ -94,22 +94,22 @@ them over an abstract rank bridge, or copy into the new file).
 
 **Sub-tasks, in order (each ends green + commit).**
 
-* **A0 (small, do first).** `mGreen_disjoint_mRed`:
+* **A0 — DONE (`1b16524`).** `mGreen_disjoint_mRed`:
   `mGreen ⋂ mRed = ∅`, via `prune_slice_ranks_subset` (green ⊆ step ranks),
   `pruneWalk_imgAlphaHat_subset` (red ⊆ step ranks), `MacroState.rank_disjoint`
   (tuples' step ranks disjoint) and `mPruneOf_not_mem_green_of_mem_red` (same
   tuple).  Corollary `mK ∈ mGreen → mK ∉ mRed`.  (Note: this alone does *not*
   give `hnred` — it needs `mK` green, which is the profile content.)
-* **A0′ (small/medium).** `hev`: `∀ᶠ n, (mEvents_n).Nonempty`.  Use
+* **A0′ (small/medium).** `hev`: `∀ᶠ n, (mEvents_n).Nonempty`.  **Caveat found:** for an *arbitrary* run events can be empty (both children of a position nonempty ⇒ no green and no red), so `hev` cannot follow from `mK`'s bound alone; it must use the accepting-run structure (it is the event conjunct in disguise at `mK = k` times).  Use
   `mK_run_le` + `exists_mK_event` (eventual constant `k`, attained i.o.); at
   hits `mK = k`, and `k` is a genuine rank (not the `stepPool + m + 1` sentinel)
   once `k < sentinel`, so events are nonempty; combine with eventual constancy.
   Investigate the sentinel/`k` edge case first; if it is genuinely a hard edge,
   keep `hev` as an explicit hypothesis and note it.
 * **A1 (large).** New `Modular/GlobalProfileMono.lean`:
-  1. `rankProfile_map_of_strictOn` (small generic: `rankProfile` is equivariant
-     under a strictly increasing relabel of the ranks in play) — add to
-     `RankProfile.lean` or the new file.
+  1. **DONE (`a96b4f4`)** `RankTuple.parent_relabel` / `walkUp_relabel` /
+     `rankProfile_relabel` in `Modular/RankProfile.lean`: `rankProfile` is
+     equivariant under an order-preserving rank relabel (the local↔global bridge).
   2. `hcomp_toFinalComp_profile` : `rankProfile finalComp u =
      (rankProfile hcomp u).map ψ` (via `RankTuple.rankProfile_cast_eq` and (1)),
      with ψ the `normalize(lm) → rankShift allRanks` relabel.
