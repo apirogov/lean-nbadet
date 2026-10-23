@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.RankProfile
+public import LeanNbadet.Determinize.Modular.TerminalRegime
 
 /-!
 # Global-dense profile monotonicity (M5 Layer 3, soundness)
@@ -83,5 +84,20 @@ lemma finalComp_rank_le_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     have hlt : (finalComp nba s x dec σs i).rank k
         < (finalComp nba s x dec σs i).rank j := lt_of_not_ge hnot
     exact absurd ((finalComp_rank_lt_iff nba s x dec σs i).mp hlt) (not_lt.mpr h)
+
+omit [Fintype Q] in
+/-- **`rankShift` reflects `≤` on present ranks.** -/
+lemma rankShift_le_iff_of_mem {ranks : List ℕ} {r r' : ℕ}
+    (hr : r ∈ ranks) (hr' : r' ∈ ranks) :
+    rankShift ranks r ≤ rankShift ranks r' ↔ r ≤ r' := by
+  rw [le_iff_lt_or_eq, le_iff_lt_or_eq]
+  constructor
+  · rintro (h | h)
+    · exact Or.inl ((rankShift_lt_iff_of_mem hr hr').mp h)
+    · exact Or.inr (rankShift_inj_of_mem hr hr' h)
+  · rintro (h | h)
+    · exact Or.inl ((rankShift_lt_iff_of_mem hr hr').mpr h)
+    · exact Or.inr (by rw [h])
+
 
 end LeanNbadet.Determinize
