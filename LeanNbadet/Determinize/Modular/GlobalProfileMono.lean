@@ -432,4 +432,29 @@ lemma hcomp_finalComp_parent (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact RankTuple.parent_relabel _ _ har key hle i'
 
 end MacroState
+/-- A `Nodup` list has at most `r` elements below `r` (`Fin r` injection). -/
+lemma length_filter_lt_le {l : List ℕ} (hnod : l.Nodup) (r : ℕ) :
+    (l.filter (fun x => decide (x < r))).length ≤ r := by
+  let f := l.filter (fun x => decide (x < r))
+  have hf_nod : f.Nodup := List.filter_sublist.nodup hnod
+  have hinj : Function.Injective
+      (fun i : Fin f.length =>
+        (⟨f[i], by
+          exact of_decide_eq_true (List.mem_filter.mp (List.getElem_mem i.isLt)).2⟩ : Fin r)) := by
+    intro i j hij
+    have hval : f[i] = f[j] := congrArg Fin.val hij
+    exact Fin.ext ((hf_nod.getElem_inj).mp hval)
+  have h := Fintype.card_le_of_injective
+    (fun i : Fin f.length =>
+      (⟨f[i], of_decide_eq_true (List.mem_filter.mp (List.getElem_mem i.isLt)).2⟩ : Fin r)) hinj
+  simpa [Fintype.card_fin] using h
+
+
+/-- **`rankShift` never exceeds the raw rank** on a `Nodup` list (the key
+    inequality for `hψ_rank`: a dense rank bounds the count of smaller ranks). -/
+lemma rankShift_le_self_of_nodup {ranks : List ℕ} (hnod : ranks.Nodup) (r : ℕ) :
+    rankShift ranks r ≤ r := by
+  unfold rankShift
+  exact length_filter_lt_le hnod r
+
 end LeanNbadet.Determinize
