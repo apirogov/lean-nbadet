@@ -265,11 +265,17 @@ theorem guards regressions throughout.
   via `mergeSlice_getElem` + `mergedEntry_of_lt_k` + `rc_survivor_rank`).
   **`hψ_rank` DONE** (`abb697e`: `mergeSlice_hpsi_rank`, `hpsi_finalComp_rank`
   via `finalComp_rank_val_eq` + `mergeSlice_hpsi_rank` + `rankShift_allRanks_le`).
-  **Remaining `hψ_parent`:** the `.map (Fin.cast har)` after the base
-  `hpsi_parent` is ill-typed at hetero `Fin` lengths (`hcomp.arity` vs
-  `(normalize …).length`); fix by defining the ψ with the explicit
-  `har2 : (normalize (mergeSlice …)).length = finalComp.arity` and using
-  `Option.map_map` + `Fin.ext rfl` to move between `har`/`har2` casts.
+  **Remaining `hψ_parent`:** blocked by a genuine Lean dependent-type issue:
+  `hpsi` lands in `Fin (normalize (mergeSlice …)).length` while `hcomp.parent` /
+  the parent bridge's `Fin.cast har` are typed at `Fin hcomp.arity`. These are
+  definitionally equal but Lean refuses `rw`/`Option.map_map`/`Fin.ext rfl`
+  across them ("not type-correct under implicit transparency").  **Concrete
+  plan:** define `hpsiH : Fin c.arity → Fin hcomp.arity` with
+  `(hpsiH j).val = (hpsi … j).val` and `isLt` via `hcomp_arity_eq`, prove
+  `hcomp.parent (hpsiH j) = Option.map hpsiH (c.parent j)` by re-running
+  `hpsi_parent`'s proof at `hpsiH` (or by `parent_eq_some` transfer between the
+  two equal-valued `Fin`s), then `hcomp_finalComp_parent` + `Option.map_map`
+  composes cleanly at `Fin hcomp.arity` (no hetero casts).
   After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
   `step_profile_mono_spec`'s body, calling the four case engines with
   `c₁ := finalComp.toComponent` and the global ψ).
