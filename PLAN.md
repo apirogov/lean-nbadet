@@ -36,101 +36,187 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ---
 
-## Modular soundness — NEXT SESSION HANDOFF (read this first)
+## Modular language (general m) — WORK PLAN (read this first)
 
-**Goal (only remaining work):** finish
-`Accepts nba w → ∃ i N, TailSound …` for the general-`m` modular construction
-(`ModularSetup`, SCC-preserving) — the soundness direction of
-`optimizations.tex` ch.4.  Everything else (all of Layer 1/2, the terminal
-regime profile tools, the completeness direction, the single-setup theorem) is
-done.  `master` compiles with **0 errors / 0 warnings / 0 sorries**.
+**Status.** `master` is green/sorry-free; branch `global-soundness` is green and
+hole-free.  The general-`m` language theorem (`m > 1`) still has **three
+independent deep blocks** (plus assembly); the `m = 1` theorem
+`mDPA_single_language` is already unconditional and is the regression gate.
+Work continues on `global-soundness`; commit after every green build.
 
-### Branch / state
-- `master` @ `cf5c059` — green, sorry-free, no holes.  Has the corrected
-  diagnosis and `profileAtGlobal` / `profileAtGlobal_hbounded`.
-- `global-soundness` @ `d3d46ce` — green, hole-free; adds:
-  - `hEvent_of_eventually_not_mRed` (`2229875`): the `TailSound` event
-    conjunct follows from `∀ᶠ n, mK_n ∉ mRed_n` (uses `exists_mK_event` +
-    `mem_mGreen_of_mK_eq`);
-  - `modular_language_of_not_mRed` (`d3d46ce`): the **full** m-general theorem
-    `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`, hole-free, modulo
-    `SCCPreserving nba σ`, `∀ᶠ n, mK_n ∉ mRed_n`,
-    `∀ᶠ n, (mEvents_n).Nonempty`, and the two completeness obligations
-    (`TailComplete` analysis/transfer — already proven elsewhere).
+### What is already reduced (branch `global-soundness`, HEAD `d4d494b`)
 
-  Work should continue on `global-soundness`.
+`modular_language_of_not_mRed` proves
+`Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`, hole-free, **modulo**:
 
-### The ONE remaining lemma
-```
-∀ᶠ n, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-        ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-```
-(“the minimum event is eventually not red”), plus the easy
-`∀ᶠ n, (mEvents nba (mRun … n) (w n) dec).Nonempty`.
+1. `SCCPreserving nba σ` (per-instance hypothesis; discharged for `sccSetup`);
+2. `hnred : ∀ᶠ n, mK_n ∉ mRed_n`            — Block A (soundness, largest);
+3. `hev   : ∀ᶠ n, (mEvents_n).Nonempty`      — Block A (sub-item A0′);
+4. `hCompleteAnalysis : Accepts (mDPA) w → ∃ i j r, TailComplete …`
+                                              — Block B (analysis);
+5. `hCompleteTransfer : TailComplete … → Accepts nba w`
+                                              — Block C (transfer, large).
 
-### Root-cause reminder (my earlier error — do NOT reintroduce)
-The thesis ranks **all sets of the whole macrostate in one total order**
-(`optimizations.tex` §190–200: “a ranking that totally orders all the sets
-regardless of the tuple… less important sets move up whenever a more important
-rank has a bad event”).  The code realises this as
-`finalComp.rank = rankShift (allRanks …)` — global-dense over **all** tuples.
-`toRankTupleLocal` / `toComponentLocal` / `localDenseRelabel` /
-`settledSpecLocal` are a **local, dense-on-tuple** view that matches the
-*base* `normalize`/`hcomp` (correct for the base, single tuple) but is the
-**wrong scale** for modular soundness: a red rank in tuple `j` shifts the
-run's (tuple `i`) ranks only in the **global** scale.  So the soundness
-profile must be `finalComp.toRankTuple` = `profileAtGlobal`; the local-dense
-chain (`hstep_mono_general`, `profileLEk_finalComp*`, `hmono`, `hmono_from`)
-is valid but **off the soundness path**.
+`hEvent_of_eventually_not_mRed` already turns (2)+(3) into the `mK`/`mGreen`
+event conjunct; `tailSound_of_event` / `accepts_of_tailSound` supply the
+soundness analysis/transfer.
 
-### Exact plan (Path A — the faithful one)
-1. **Global Step 1** (`profileLEk` non-increase of the *global* run profile).
-   Port `step_profile_mono_spec` (`Correctness/Soundness/ProfileMono.lean:677–1011`,
-   ~335 lines) to the global scale: replace `hcomp`/`normalize` with the
-   modular transition `finalComp` (= `mergeSlice` of `mPruneOf.slice` then
-   `rankShift allRanks`), and the `hpsi`/`mergeSlotMapω`/`normalize_*`
-   position-map lemmas with their `rankShift allRanks` analogues.  Conclusion:
-   `profileLEk k (profileAtGlobal (n+1)) (c_n.toRankTuple.rankProfile p)`
-   (with the terminal-regime cut `k` and the `hdom`/`hkt`/`hquiet`/`hdensity`
-   hypotheses **already available globally via `mPruneOf.domRank`**).
-2. **Global Steps 2–4.**  `profile_stabilizes`
-   (`Correctness/Profile/Boundaries.lean:785`, generic over `List ℕ`) +
-   `profileAtGlobal_hbounded` give `profileEqk k` stability from `i₀`; then
-   port `k_never_redσ` (`Correctness/Soundness/KNeverRed.lean:1676`, base
-   Steps 3/4: `kcutLast ≥ k` via the run's position, then `k ∉ red` via the
-   rank-shift contradiction) to the global profile.  Result:
-   `∀ᶠ mK ∉ mRed`.
-3. `mem_mGreen_of_mK_eq` (done) ⇒ event conjunct ⇒
-   `hEvent_of_eventually_not_mRed` (done) ⇒ `tailSound_of_event` (done) ⇒
-   `hSoundAnalysis` ⇒ `modular_language_of_not_mRed` / `modular_complete`.
+---
 
-### Pitfalls already hit (do not re-derive)
-- `red_fin_of_no_smaller` (`Modular/Correctness.lean:1706`, general `σ`,
-  completeness side) **cannot** discharge `∀ᶠ mK ∉ mRed`: its hypothesis
-  `hno : no priority < 2k i.o.` is equivalent to (no event `< k`) ∧ (green
-  when `mK=k`) — it assumes the very greenness to prove (circular).
-- No shortcut from the proven **local** monotonicity: at each step
-  `profileAt n = profileAtGlobal n |>.map (localDenseRelabel c_n)` with
-  `c_n ≠ c_{n+1}`, i.e. the relabel differs per step, so a single
-  `profileLEk_map_of_strictOn` cannot transport local→global (different
-  `ψ_pre`/`ψ_post`; and at global cut `k` the local `kcut` is the whole list,
-  not a prefix).
-- `RankTuple.parent` is a dependent `dite` (`some (Classical.choose h)`);
-  proving a `parent`/`walkUp` local↔global bridge is fiddly
-  (`dite_eq_left`/`split_ifs` don't match cleanly).  Prefer the **direct**
-  global `step_profile_mono` port over that bridge.
-- `MComponent.toComponent` (`Modular/State.lean:514`) is the **global**
-  `Component` view (`rank := c.rank`); `toComponentLocal` is local.
-  `step_profile_mono_spec` can be instantiated at `c := c_n.toComponent`, but
-  its post `hcomp` is still the local `normalize`, so this alone does not give
-  global monotonicity.
-- Useful existing pieces: `exists_mK_event`, `mK_mem_mEvents`,
-  `mem_mGreen_of_mK_eq`, `mK_le_mPruneOf_domRank`, `mK_run_le`,
-  `profileAtGlobal`, `profileAtGlobal_eq_rankProfile`,
-  `profileAtGlobal_hbounded`, `hEvent_of_eventually_not_mRed`,
-  `modular_language_of_not_mRed`; generic `profile_stabilizes`,
-  `exists_smallest_io_of_bounded`; base soundness engine
-  `Correctness/Soundness/ProfileMono.lean` + `KNeverRed.lean` as templates.
+### Block A — Soundness `hnred` (+ `hev`) — global ProfileMono
+
+**Why it is hard (verified).** `finalComp.rank = rankShift (allRanks …)` is
+global-dense, while `hcomp`/`normalize` are local-dense.  `allRanks` is **not**
+globally sorted (fresh `step` ranks sit above *all* old ranks, so tuple `i`'s old
+ranks interleave with earlier tuples' fresh ranks), hence no per-tuple constant
+offset and no naive local→global lift (`profileAt n` and `profileAt (n+1)` are
+relabelled by *different* maps).  The four hard engines
+`left/right_child_{lt,ge}_k_step` (`Correctness/StepCtx/`) are wired to
+`normalize` (`normalize_length`, `normalize_rank_lt_iff`, `mergeSlotMapω`).
+
+**Key planning insight (makes the port mechanical, not a rewrite).**  For a
+settled tuple, the base merged slice `lm = mergeSlice sl σl` (σl =
+`settledSpec`) and the modular merged slice `mergedSlices` satisfy
+`mergedSlices = lm.map (PreEntry.relabel φ)` (`φ = if poolSize ≤ r then r + offset
+else r`); and `hcomp.arity = normalize(lm).length = lm.length =
+finalComp.arity`.  So **`hcomp` and `finalComp` share the same index space and the
+same sets**; they differ *only* in the rank label, and both labels
+(`normalize(lm)[i].r` and `rankShift allRanks (lm[i].r)`) are strictly increasing
+functions of the same `lm[i].r`.  Therefore:
+  * `hpsi` (merged-slot indices) is reused verbatim;
+  * the `sets` bridge is `rfl`-level;
+  * the rank bridge is `finalComp.rank i = rankShift allRanks (lm[i].r)`, and the
+    needed order facts are `rankShift_lt_of_lt_of_mem` / `rankShift_inj_of_mem`
+    on `allRanks` (both exist).
+The right port is thus: keep the ψ package, swap the `normalize` rank bridge for
+the `rankShift allRanks` one, and port the four case engines once (generalise
+them over an abstract rank bridge, or copy into the new file).
+
+**Sub-tasks, in order (each ends green + commit).**
+
+* **A0 (small, do first).** `mGreen_disjoint_mRed`:
+  `mGreen ⋂ mRed = ∅`, via `prune_slice_ranks_subset` (green ⊆ step ranks),
+  `pruneWalk_imgAlphaHat_subset` (red ⊆ step ranks), `MacroState.rank_disjoint`
+  (tuples' step ranks disjoint) and `mPruneOf_not_mem_green_of_mem_red` (same
+  tuple).  Corollary `mK ∈ mGreen → mK ∉ mRed`.  (Note: this alone does *not*
+  give `hnred` — it needs `mK` green, which is the profile content.)
+* **A0′ (small/medium).** `hev`: `∀ᶠ n, (mEvents_n).Nonempty`.  Use
+  `mK_run_le` + `exists_mK_event` (eventual constant `k`, attained i.o.); at
+  hits `mK = k`, and `k` is a genuine rank (not the `stepPool + m + 1` sentinel)
+  once `k < sentinel`, so events are nonempty; combine with eventual constancy.
+  Investigate the sentinel/`k` edge case first; if it is genuinely a hard edge,
+  keep `hev` as an explicit hypothesis and note it.
+* **A1 (large).** New `Modular/GlobalProfileMono.lean`:
+  1. `rankProfile_map_of_strictOn` (small generic: `rankProfile` is equivariant
+     under a strictly increasing relabel of the ranks in play) — add to
+     `RankProfile.lean` or the new file.
+  2. `hcomp_toFinalComp_profile` : `rankProfile finalComp u =
+     (rankProfile hcomp u).map ψ` (via `RankTuple.rankProfile_cast_eq` and (1)),
+     with ψ the `normalize(lm) → rankShift allRanks` relabel.
+  3. `step_profile_mono_global` : port of `step_profile_mono_spec`
+     (`ProfileMono.lean:677–1011`) with `c = toComponent` (global pre) and
+     `c₁ = finalComp`, threshold `mK`; reuse `settledSpec`/`hκ : φ ks = mK`,
+     substitute `rankShift` rank facts for `normalize` ones.
+  4. port the four `{left,right}_child_{lt,ge}_k_step` engines (generalise over a
+     `c₁`-rank bridge `h_arity`/`hc1_rank`; the index space is unchanged).
+  *Result:* `profileLEk mK (profileAtGlobal (n+1)) (c_n.toRankTuple.rankProfile p)`
+  in the terminal regime.
+* **A2 (medium).** `hmono_global_from` / `hmono_global` on `profileAtGlobal`
+  (iterate A1, mirroring `hmono_from`).
+* **A3 (small).** `profileAtGlobal_stabilizes`: generic `profile_stabilizes`
+  (`Profile/Boundaries.lean:785`) + `profileAtGlobal_hbounded` (done).
+* **A4 (large).** Global Steps 3/4: port `k_never_redσ`
+  (`Correctness/Soundness/KNeverRed.lean:1676`, with `regkill_m_lt_kσ` /
+  `k_never_red_packσ` in `Main.lean`) to `profileAtGlobal`; supply the global
+  room/`domRank`/frozen facts from `mK_run_le` + `exists_smallest_io_of_bounded`
+  + `rankBound`.  *Result:* `hnred`.
+* **A5 (small).** `hnred` + `hev` ⟹ `modular_language_of_not_mRed` soundness
+  half (already wired).
+
+### Block B — Completeness analysis: discharge `hsettled` → `hCompleteAnalysis`
+
+Moderate; independent of the global rank order (works per tuple).
+* `hsettled : ∀ i, (∃ᶠ n, 0 ∈ green_i) → ∀ᶠ n, SettledAt nba σ σs dec w i n`.
+  Build on `Settled.settledAt_of_closed` / `settledAt_of_QtClosed`: the rank-`0`
+  set is the tracked lineage of the run's SCC; from green-`0` i.o. and
+  `SCCPreserving`, the tuple becomes `Qt`-closed (`QtClosedAt`) eventually, and
+  `reducedSucc_zero_inter_prt_nonempty` + positive pool give `SettledAt`.
+* Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
+  (`Correctness.lean:1976`) with `hsettled` and the `r = 0` / `r > 0` split
+  already proven.
+* Key existing bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_
+  of_settled`, `reducedSucc_zero_inter_prt_nonempty`, `RankZero.lean`.
+
+### Block C — Completeness transfer: general `tailComplete_transfer`
+
+Large ("the largest piece" in the old PLAN); independent of Block A.
+* `tailComplete_transfer : TailComplete … i j r → Accepts nba w` for general
+  `σ, σs`, `m`.
+* Route: (i) `exists_tracked_run_of_tailComplete` (`Correctness.lean:693`) gives
+  a run `u` through the tracked sets; (ii) reconstruct the accepting regime /
+  good pieces in tuple `i` and use the carried-rank green-i.o./red-f.o. to show
+  `u` hits `nba.accept` infinitely often (modular port of
+  `Completeness.exists_accepting_runσ`, using `Lineage.lean`, `RankPrune.lean`,
+  `RankZero.lean`); (iii) `SCCPreserving` + `nba_scc_eventually_constant` keep
+  the run in the SCC.
+* The single-case proof (`tailComplete_transfer_single`,
+  `Correctness.lean:1549`) is the template (it goes via `mRun_single_corr` +
+  `Completeness.exists_accepting_runσ`).
+
+### Block D — Assembly
+
+`mDPA_language` unconditionally for general `m` (assuming `SCCPreserving`,
+`nba.start.Nonempty`, `htotal` as needed):
+`modular_complete` / `modular_language_of_not_mRed` with A5 (`hnred`, `hev`),
+B (`hCompleteAnalysis`), C (`hCompleteTransfer`).  Then the concrete
+`sccSetup` instance follows from `sccSetup_sccPreserving`.
+
+---
+
+### Recommended order (and why)
+
+1. **A0, A0′** (small soundness foundations) — cheap, reusable, clarifies the
+   green/red geometry; `hev` may need an edge-case check, so do it early.
+2. **Block B** (completeness analysis) — moderate, independent of the global
+   rank order, reuses `Settled`/`RankZero`; closes the analysis half of the
+   reverse direction.
+3. **Block C** (completeness transfer) — large but self-contained; together with
+   B it makes `Accepts nba w → Accepts (mDPA) w` fully unconditional for general
+   `m` (one complete direction, framework validated).
+4. **Block A1–A5** (soundness global engine) — the largest and riskiest block,
+   kept as a focused dedicated effort *after* the completable direction lands, so
+   progress is not gated on it.  (If preferred, A1 can be front-loaded to
+   de-risk; the plan is written so the two directions are independent.)
+5. **Block D** (assembly) — last, mostly wiring.
+
+**Rationale:** completeness has lower architectural risk and more existing
+machinery; the global soundness engine is a genuine multi-session port and
+should get the full budget without blocking the other direction.  The `m = 1`
+theorem guards regressions throughout.
+
+### Milestones (each: `lake build` green, `scripts/check-quality.sh` clean, commit)
+
+- M-A0: `mGreen_disjoint_mRed` + `mK ∈ mGreen → mK ∉ mRed`.
+- M-A0′: `hev` (or documented explicit hypothesis).
+- M-B: `hsettled` + unconditional `hCompleteAnalysis` (general `m`).
+- M-C: `tailComplete_transfer` (general `m`) + `Accepts nba → Accepts (mDPA)`.
+- M-A1: `step_profile_mono_global` (one settled step).
+- M-A2/A3: `hmono_global`, `profileAtGlobal_stabilizes`.
+- M-A4/A5: `hnred`, then the soundness half of `modular_language_of_not_mRed`.
+- M-D: unconditional `mDPA_language` (general `m`) + `sccSetup` instance.
+
+### Risks / open questions
+
+- **A1 detail.** The four engines are the crux; the shared-index-space insight
+  (above) is the reason to expect a mechanical port rather than a rewrite.
+  Verify it first on `left_child_lt_k_step` (smallest).
+- **A0′ sentinel edge.** Whether the eventual constant `mK = k` can equal the
+  `stepPool + m + 1` sentinel at non-empty-event times; if so, split cases.
+- **C regime port.** The modular `exists_accepting_run` is the bulk of C; the
+  `Lineage`/`RankZero` modules were built for it.
+- **Do not** resume the local-dense soundness detour; it is off the soundness
+  path (see `cf5c059`).  Profile-API de-duplication stays postponed until after
+  these blocks.
 
 
 ## Lean gotchas & techniques (living reference)
