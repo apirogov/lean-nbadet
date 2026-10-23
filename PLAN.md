@@ -265,7 +265,15 @@ theorem guards regressions throughout.
   via `mergeSlice_getElem` + `mergedEntry_of_lt_k` + `rc_survivor_rank`).
   **`hψ_rank` DONE** (`abb697e`: `mergeSlice_hpsi_rank`, `hpsi_finalComp_rank`
   via `finalComp_rank_val_eq` + `mergeSlice_hpsi_rank` + `rankShift_allRanks_le`).
-  **Remaining `hψ_parent`:** blocked by a genuine Lean dependent-type issue:
+  **`hψ_parent` DONE** (canonical-arity `hpsiH` + `hpsis_finalComp_parent`, the
+  `hpsiH` defeq trick): the **full global ψ package is now complete**
+  (`hpsiH`, `hpsiH_parent`, `hpsi_finalComp_rank` = hψ_rank,
+  `hpsi_finalComp_parent` = hψ_parent; `hψ_img`/`h_parent_stays` are immediate
+  from the base `hpsi_val`/`parent_rank_lt`).  Remaining A1 core:
+  `step_profile_mono_global` (copy `step_profile_mono_spec`'s body, calling the
+  four `*_k_step` engines at `c₁ := finalComp.toComponent` with
+  `ψ := Fin.cast har ∘ hpsiH` and the bridges above).
+  (Historical blocker, resolved:) blocked by a genuine Lean dependent-type issue:
   `hpsi` lands in `Fin (normalize (mergeSlice …)).length` while `hcomp.parent` /
   the parent bridge's `Fin.cast har` are typed at `Fin hcomp.arity`. These are
   definitionally equal but Lean refuses `rw`/`Option.map_map`/`Fin.ext rfl`
