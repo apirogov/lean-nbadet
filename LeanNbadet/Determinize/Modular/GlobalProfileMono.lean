@@ -653,4 +653,60 @@ lemma hpsiH_parent {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
       = Option.map (hpsiH nba c x σ k hdom) (c.parent j) := by
   exact hpsi_parent nba c x σ k hdom hkt hjk h_val h_inj
 
+/-- **Global ψ parent (`hψ_parent`)**, assembled at the canonical arities. -/
+lemma hpsi_finalComp_parent (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (har : (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity
+      = (finalComp nba s x (ambientDec Q) σs i).arity)
+    (hkt : k ≤ k)
+    (hdom : k ≤ (prune (LeanNbadet.Determinize.step nba
+      ((s.comps i).toComponent hpos hne) x)).domRank)
+    {j : Fin ((s.comps i).toComponent hpos hne).arity}
+    (hjk : (((s.comps i).toComponent hpos hne).rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (((s.comps i).toComponent hpos hne).rank j : ℕ) →
+      v ∈ (((prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x)).slice).map (·.r)))
+    (h_inj : ∀ (a b : ℕ)
+      (ha : a < (prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x)).slice.length)
+      (hb : b < (prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x)).slice.length),
+      a ≠ b →
+      ((prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x)).slice[a]'ha).r
+        ≠ ((prune (LeanNbadet.Determinize.step nba
+          ((s.comps i).toComponent hpos hne) x)).slice[b]'hb).r) :
+    (finalComp nba s x (ambientDec Q) σs i).parent
+        (Fin.cast har (hpsiH nba ((s.comps i).toComponent hpos hne) x
+          (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom j))
+      = Option.map (fun x' => Fin.cast har (hpsiH nba ((s.comps i).toComponent hpos hne) x
+          (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom x'))
+          (((s.comps i).toComponent hpos hne).parent j) := by
+  rw [hcomp_finalComp_parent nba σ s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono har
+    (hpsiH nba ((s.comps i).toComponent hpos hne) x
+      (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom j)]
+  rw [hpsiH_parent nba ((s.comps i).toComponent hpos hne) x
+    (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hkt hdom hjk
+    h_val h_inj]
+  simp only [Option.map_map]
+  rfl
+
 end LeanNbadet.Determinize
