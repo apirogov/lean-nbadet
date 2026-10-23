@@ -92,6 +92,33 @@ The right port is thus: keep the ψ package, swap the `normalize` rank bridge fo
 the `rankShift allRanks` one, and port the four case engines once (generalise
 them over an abstract rank bridge, or copy into the new file).
 
+**Concrete porting recipe (found while starting A1).**  `cross_component_
+profileLEk_chain` (`RankTreeCore.lean:1358`) is fully generic over two
+`RankTuple`s, so it works in the global scale.  The four `*_k_step` case
+engines take `c₁` and ψ **as parameters** and only touch `normalize` in two
+places: `h_arityσ : c₁.arity = (normalize …).length` and the set bridge `hu_s`
+(and `survivor_slot_eq_grp_of_rightChild` uses only `h_arityσ` + `hu_s`).  So
+one can *call the base engines with `c₁ := finalComp.toComponent hpos hne`*
+(global ranks) provided:
+  * `h_arityσ` : `finalComp.arity = (normalize (mergeSlice …)).length`
+    (both `= mergeSlice.length`, via `mergedSlices_eq_map_relabel` +
+    `normalize_length`);
+  * `hu_s` : `finalComp.sets u = rightChild …`, obtained from
+    `mergedSlices = lm.map relabel φ`, `normalize_get_s`, `PreEntry.relabel_s`;
+  * the ψ package `hψ_rank` / `hψ_parent` / `h_parent_stays` for
+    `ψ j := ⟨(hpsi nba c x σ k hdom j).val, _⟩` (same `.val` as `hpsi`, cast to
+    `Fin finalComp.arity`).
+The ψ package is the remaining work:
+  * `hψ_parent`: `finalComp.parent` and `hcomp.parent` are the *same function*
+    on the shared index space (parent is order-only); use
+    `RankTuple.parent_relabel` (`GlobalProfileMono` precursor in
+    `RankProfile.lean`) with the order-equivalence `finalComp.rank_lt_iff` /
+    `normalize_rank_lt_iff`, then the base `hpsi_parent`.
+  * `hψ_rank`: `rankShift allRanks (φ (lm[ψj].r)) ≤ c.rank j`.  For a `< k`
+    position the RC survivor has `φ (c.rank j) = c.rank j` and `allRanks`'
+    elements below it are surviving old ranks, so
+    `rankShift allRanks (c.rank j) ≤ c.rank j` (the pre global rank is dense).
+
 **Sub-tasks, in order (each ends green + commit).**
 
 * **A0 — DONE (`1b16524`).** `mGreen_disjoint_mRed`:
