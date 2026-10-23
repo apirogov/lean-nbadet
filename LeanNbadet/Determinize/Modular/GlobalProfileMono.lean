@@ -28,7 +28,7 @@ Thesis references: `opt:250–251` (global rank order), `det:1444–1532` (the
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
-open MacroState
+open LeanNbadet.Determinize.Soundness MacroState
 
 variable {Q Symbol : Type*} {σ : ModularSetup Q} [Fintype Q]
 
@@ -99,5 +99,31 @@ lemma rankShift_le_iff_of_mem {ranks : List ℕ} {r r' : ℕ}
     · exact Or.inl ((rankShift_lt_iff_of_mem hr hr').mpr h)
     · exact Or.inr (by rw [h])
 
+
+
+omit [Fintype Q] in
+/-- **Global-dense `profileAtGlobal` stabilizes:** given per-step `profileLEk k`
+    monotonicity of the global profile from `M` on, its `k`-cut is eventually
+    constant (generic `profile_stabilizes` + `profileAtGlobal_hbounded`).  This
+    is the global Step 2; it consumes the global Step 1 conclusion. -/
+lemma profileAtGlobal_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hstep : ∀ n, M ≤ n →
+      profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+  obtain ⟨bound, hbounded⟩ :=
+    profileAtGlobal_hbounded nba σ σs dec w u i hstart hrun hprt k
+  obtain ⟨i₀', hstab⟩ := profile_stabilizes
+    (fun t => profileAtGlobal nba σ σs dec w u i hstart hrun hprt (M + t)) k bound
+    (fun t => hstep (M + t) (by omega)) (fun t => hbounded (M + t))
+  refine ⟨M + i₀', fun n hn => ?_⟩
+  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
+  exact hstab t (by omega)
 
 end LeanNbadet.Determinize
