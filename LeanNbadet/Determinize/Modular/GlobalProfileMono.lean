@@ -126,4 +126,32 @@ lemma profileAtGlobal_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
   exact hstab t (by omega)
 
+
+/-- **`finalComp`'s ranks are below the global pool size** (`rankShift` image
+    length). -/
+lemma finalComp_rank_lt_pool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (finalComp nba s x dec σs i).arity) :
+    ((finalComp nba s x dec σs i).rank j).val < mPool nba s x dec σs := by
+  rw [finalComp_rank_val]
+  exact rankShift_lt_length (mem_allRanks_get nba s x dec σs i j)
+
+/-- **`finalComp`'s rank equality reflects merged-rank equality** (the global
+    ranking is injective on the merged slice). -/
+lemma finalComp_rank_eq_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) {j k : Fin (finalComp nba s x dec σs i).arity} :
+    (finalComp nba s x dec σs i).rank j = (finalComp nba s x dec σs i).rank k ↔
+      ((mergedSlices nba s x dec σs i).get j).r
+        = ((mergedSlices nba s x dec σs i).get k).r := by
+  have hj := mem_allRanks_get nba s x dec σs i j
+  have hk := mem_allRanks_get nba s x dec σs i k
+  constructor
+  · intro h
+    exact rankShift_inj_of_mem hj hk (by
+      rw [← finalComp_rank_val, ← finalComp_rank_val]; exact congrArg Fin.val h)
+  · intro h
+    apply Fin.ext
+    rw [finalComp_rank_val, finalComp_rank_val, h]
+
 end LeanNbadet.Determinize
