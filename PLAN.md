@@ -252,6 +252,16 @@ theorem guards regressions throughout.
 - **A0 DONE** `mGreen ∩ mRed = ∅`; **A1.1 DONE** rank-relabel equivariance
   (`rankProfile_relabel`); **A1.2 DONE** `GlobalProfileMono.lean` rank facts;
   **A3 DONE** `profileAtGlobal_stabilizes`.
+- **A1 bridges DONE:** `finalComp_arity_eq_normalize` (arity), `hcomp_sets_eq_
+  finalComp_sets` (`hu_s` set bridge), `preSlice_get_eq_relabel{,_fin}`,
+  `finalComp_rank_val_eq`, `hcomp_rank_val_eq`, and **`hcomp_finalComp_parent`**
+  (the parent bridge, order-only, via `RankTuple.parent_relabel`).  Remaining ψ
+  package: `hψ_rank` (the counting inequality `rankShift allRanks (c.rank j) ≤
+  c.rank j`, needs a `Nodup`-filter length bound) and its assembly with the base
+  `hpsi_parent`/`hpsi_rank` (needs the terminal-regime `hdom`/`hquiet`/`h_inj`).
+  After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
+  `step_profile_mono_spec`'s body, calling the four case engines with
+  `c₁ := finalComp.toComponent` and the global ψ).
 - **Deferred:** the explicit local↔global profile bridge (`profileAt =
   profileAtGlobal.map densify`): it fights the `Fin` arity type-indices
   (`toRankTupleLocal.arity` is not syntactically `c.arity` to `rw`).  Avoid it:
