@@ -237,4 +237,42 @@ lemma hcomp_sets_eq_finalComp_sets (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   rw [getElem_congr_coll hmr, List.getElem_map, PreEntry.relabel_s,
     normalize_get_s lm (i' : ℕ) hi']
 
+
+omit [Fintype Q] in
+/-- **`get` of a relabelled pre-slice:** if `l' = l.map (relabel φ)`, then
+    `l'.get n = relabel φ (l.get n)`. -/
+lemma preSlice_get_eq_relabel {Q : Type*} (l l' : PreSlice Q) (φ : ℕ → ℕ)
+    (hmr : l' = l.map (PreEntry.relabel φ)) (n : ℕ) (hn' : n < l'.length)
+    (hn : n < l.length) :
+    l'.get ⟨n, hn'⟩ = PreEntry.relabel φ (l[n]'hn) := by
+  rw [List.get_eq_getElem]
+  subst hmr
+  rw [List.getElem_map]
+
+
+/-- `Fin`-indexed form of `preSlice_get_eq_relabel`. -/
+lemma preSlice_get_eq_relabel_fin {Q : Type*} (l l' : PreSlice Q) (φ : ℕ → ℕ)
+    (hmr : l' = l.map (PreEntry.relabel φ)) (n : Fin l'.length) (hn : n.val < l.length) :
+    l'.get n = PreEntry.relabel φ (l[n.val]'hn) := by
+  rw [List.get_eq_getElem]
+  subst hmr
+  rw [List.getElem_map]
+
+
+/-- **`finalComp`'s rank value in terms of the merged-slice raw rank:** given
+    `mergedSlices = lm.map (relabel φ)`, the global rank of entry `a` is
+    `rankShift (allRanks) (φ (lm[a].r))`. -/
+lemma finalComp_rank_val_eq (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {lm : PreSlice Q} {φ : ℕ → ℕ}
+    (hmr : mergedSlices nba s x dec σs i = lm.map (PreEntry.relabel φ))
+    (a : Fin (finalComp nba s x dec σs i).arity) (ha : (a : ℕ) < lm.length) :
+    ((finalComp nba s x dec σs i).rank a).val
+      = rankShift (allRanks nba s x dec σs) (φ ((lm[(a : ℕ)]'ha).r)) := by
+  rw [finalComp_rank_val]
+  congr 1
+  rw [preSlice_get_eq_relabel_fin lm (mergedSlices nba s x dec σs i)
+    φ hmr a ha]
+  simp only [PreEntry.relabel_r]
+
 end LeanNbadet.Determinize
