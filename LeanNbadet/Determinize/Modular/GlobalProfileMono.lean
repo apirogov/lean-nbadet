@@ -496,4 +496,14 @@ lemma allRanks_nodup (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     exact (Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint ii jj hne)
       ⟨pi, heq⟩ ⟨pj, rfl⟩)
 
+
+/-- **A global rank shifted by `allRanks` never exceeds its raw value** (the
+    global pool is duplicate-free, so fewer than `r` ranks lie below `r`).  This
+    is the core inequality behind `hψ_rank`. -/
+lemma rankShift_allRanks_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (r : ℕ) :
+    rankShift (allRanks nba s x dec σs) r ≤ r :=
+  rankShift_le_self_of_nodup (allRanks_nodup nba s x dec σs) r
+
 end LeanNbadet.Determinize
