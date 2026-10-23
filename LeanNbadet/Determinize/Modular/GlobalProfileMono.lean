@@ -188,4 +188,53 @@ lemma finalComp_arity_eq_normalize (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
       hlen k hκ hmono, List.length_map, normalize_length]
   rfl
 
+
+/-- **Set bridge to the base engine:** for a settled tuple, the base
+    `hcomp`'s entry `i'` carries the same set as `finalComp`'s (local-dense)
+    `RankTuple` entry `Fin.cast har i'` (given the arity equality `har`). -/
+lemma hcomp_sets_eq_finalComp_sets (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (har : (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity
+      = (mergedSlices nba s x (ambientDec Q) σs i).length)
+    (i' : Fin (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity) :
+    (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).sets i'
+      = ((finalComp nba s x (ambientDec Q) σs i).toRankTupleLocal).sets
+          (Fin.cast har i') := by
+  let σl := settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  let lm := mergeSlice ((prune (LeanNbadet.Determinize.step nba
+    ((s.comps i).toComponent hpos hne) x) (dec := ambientDec Q)).slice) σl
+  have hmr : mergedSlices nba s x (ambientDec Q) σs i
+      = lm.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)) :=
+    mergedSlices_eq_map_relabel nba s x (ambientDec Q) σs i hpos hne hsub hSnew hbig
+      hlen k hκ hmono
+  have hcomp_ar : (hcomp nba ((s.comps i).toComponent hpos hne) x σl).arity = lm.length := by
+    rw [hcomp_arity_eq, mergeNormSlice, normalize_length]
+    rfl
+  have hi' : (i' : ℕ) < lm.length := by rw [← hcomp_ar]; exact i'.isLt
+  have hiN : (i' : ℕ) < (normalize lm).length := by rw [normalize_length]; exact hi'
+  change ((normalize lm)[(i' : ℕ)]'hiN).s
+    = ((mergedSlices nba s x (ambientDec Q) σs i)[(i' : ℕ)]'(Fin.cast har i').isLt).s
+  rw [getElem_congr_coll hmr, List.getElem_map, PreEntry.relabel_s,
+    normalize_get_s lm (i' : ℕ) hi']
+
 end LeanNbadet.Determinize
