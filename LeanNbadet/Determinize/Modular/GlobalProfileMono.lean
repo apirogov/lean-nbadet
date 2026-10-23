@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.RankProfile
+
+/-!
+# Global-dense profile monotonicity (M5 Layer 3, soundness)
+
+The modular soundness analysis uses the **global** rank order
+(`finalComp.rank = rankShift (allRanks …)`, a total order over all tuples).
+This module ports the base profile engine (`Correctness/Soundness/ProfileMono`)
+to that scale.  The first bricks collect the rank-order facts of
+`rankShift (allRanks)` and `finalComp`.
+
+Thesis references: `opt:250–251` (global rank order), `det:1444–1532` (the
+`lem:nba_to_dpa` step analysis).
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+open MacroState
+
+variable {Q Symbol : Type*} {σ : ModularSetup Q} [Fintype Q]
+
+/-- **`rankShift` reflects order on present ranks.**  For `r, r'` in `ranks`,
+    the shifted indices compare exactly as the raw ranks do. -/
+lemma rankShift_lt_iff_of_mem {ranks : List ℕ} {r r' : ℕ}
+    (hr : r ∈ ranks) (hr' : r' ∈ ranks) :
+    rankShift ranks r < rankShift ranks r' ↔ r < r' := by
+  constructor
+  · intro h
+    by_contra hnot
+    rcases lt_or_eq_of_le (le_of_not_gt hnot) with hlt | heq
+    · exact absurd h (not_lt.mpr (le_of_lt (rankShift_lt_of_lt_of_mem hr' hlt)))
+    · subst heq; exact absurd h (lt_irrefl _)
+  · intro h
+    exact rankShift_lt_of_lt_of_mem hr h
+
+/-- **`finalComp`'s ranks compare as the merged slices' raw ranks.**  On the
+    global-dense ranking `rankShift (allRanks …)`, the rank of entry `j` is
+    below that of entry `k` iff the underlying merged rank is. -/
+lemma finalComp_rank_lt_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) {j k : Fin (finalComp nba s x dec σs i).arity} :
+    (finalComp nba s x dec σs i).rank j < (finalComp nba s x dec σs i).rank k ↔
+      ((mergedSlices nba s x dec σs i).get j).r
+        < ((mergedSlices nba s x dec σs i).get k).r := by
+  have hj := mem_allRanks_get nba s x dec σs i j
+  have hk := mem_allRanks_get nba s x dec σs i k
+  constructor
+  · intro h
+    rw [Fin.lt_def, finalComp_rank_val, finalComp_rank_val] at h
+    exact (rankShift_lt_iff_of_mem hj hk).mp h
+  · intro h
+    rw [Fin.lt_def, finalComp_rank_val, finalComp_rank_val]
+    exact (rankShift_lt_iff_of_mem hj hk).mpr h
+
+/-- **`finalComp`'s ranks are non-decreasing along the merged order** (the
+    global ranking preserves the merged-slice order). -/
+lemma finalComp_rank_le_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) {j k : Fin (finalComp nba s x dec σs i).arity} :
+    (finalComp nba s x dec σs i).rank j ≤ (finalComp nba s x dec σs i).rank k ↔
+      ((mergedSlices nba s x dec σs i).get j).r
+        ≤ ((mergedSlices nba s x dec σs i).get k).r := by
+  constructor
+  · intro h
+    by_contra hnot
+    have hlt : ((mergedSlices nba s x dec σs i).get k).r
+        < ((mergedSlices nba s x dec σs i).get j).r := lt_of_not_ge hnot
+    exact absurd ((finalComp_rank_lt_iff nba s x dec σs i).mpr hlt) (not_lt.mpr h)
+  · intro h
+    by_contra hnot
+    have hlt : (finalComp nba s x dec σs i).rank k
+        < (finalComp nba s x dec σs i).rank j := lt_of_not_ge hnot
+    exact absurd ((finalComp_rank_lt_iff nba s x dec σs i).mp hlt) (not_lt.mpr h)
+
+end LeanNbadet.Determinize
