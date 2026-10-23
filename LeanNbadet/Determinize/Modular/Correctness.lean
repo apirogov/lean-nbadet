@@ -133,6 +133,31 @@ lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroStat
     r ∉ (mPruneOf nba s x dec i).green :=
   not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
 
+/-- **Global green/red disjointness:** no rank is both a global green and a
+    global red signal (`mGreen ∩ mRed = ∅`).  Same-tuple collisions are killed
+    by `mPruneOf_not_mem_green_of_mem_red`, cross-tuple ones by
+    `mPruneOf_not_green_of_red_of_ne` (the relocated tuples' rank sets are
+    disjoint). -/
+lemma mGreen_disjoint_mRed (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    Disjoint (mGreen nba s x dec) (mRed nba s x dec) := by
+  refine Set.disjoint_left.mpr ?_
+  intro r hg hr
+  rw [mGreen, Set.mem_iUnion] at hg
+  rw [mRed, Set.mem_iUnion] at hr
+  obtain ⟨i, hgi⟩ := hg
+  obtain ⟨j, hrj⟩ := hr
+  by_cases hij : i = j
+  · subst hij
+    exact mPruneOf_not_mem_green_of_mem_red nba s x dec i hrj hgi
+  · exact mPruneOf_not_green_of_red_of_ne nba s x dec (Ne.symm hij) hrj hgi
+
+/-- **A green rank is never red** (corollary of `mGreen_disjoint_mRed`). -/
+lemma not_mem_mRed_of_mem_mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (h : r ∈ mGreen nba s x dec) : r ∉ mRed nba s x dec :=
+  (Set.disjoint_left.mp (mGreen_disjoint_mRed nba s x dec)) h
+
 /-- **Modular rank-`0` red elimination (prefix form):** if the relocated
     component of tuple `i` splits as `front ++ e₀ :: back` with `e₀.r = 0` and
     a non-empty entry somewhere in `front`, then rank `0` is not red in tuple
