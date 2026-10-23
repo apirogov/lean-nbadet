@@ -506,4 +506,45 @@ lemma rankShift_allRanks_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     rankShift (allRanks nba s x dec σs) r ≤ r :=
   rankShift_le_self_of_nodup (allRanks_nodup nba s x dec σs) r
 
+/-- **The merged slice at the survivor's slot keeps the raw pre rank**: for a
+    `< k` position `j`, the merged entry of `rightChild(j)` is the unmerged
+    survivor entry, carrying rank `c.rank j`. -/
+lemma mergeSlice_survivor_rank (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hkt : k ≤ t) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k) :
+    ((mergeSlice (prune (step nba c x)).slice σ)[
+        (σ.grp ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+          (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩ : ℕ)]'(by
+      have h1 := σ.grp_le_grpMax
+        ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+          (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩
+      have h2 := mergeSlice_length σ
+      omega)).r = (c.rank j : ℕ) := by
+  let l : Fin (prune (step nba c x)).slice.length :=
+    ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+      (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩
+  have hlt : ((prune (step nba c x)).slice[l]'l.isLt).r < k := by
+    rw [show (prune (step nba c x)).slice[l]'l.isLt
+        = (prune (step nba c x)).slice.get l from rfl]
+    rw [rc_survivor_rank nba c x k hdom hjk]; exact hjk
+  have hentry : (mergeSlice (prune (step nba c x)).slice σ)[(σ.grp l : ℕ)]'(by
+      have h1 := σ.grp_le_grpMax l
+      have h2 := mergeSlice_length σ
+      omega) = mergedEntry (prune (step nba c x)).slice σ
+        ⟨σ.grp l, Nat.lt_succ_of_le (σ.grp_le_grpMax l)⟩ :=
+    mergeSlice_getElem σ ⟨σ.grp l, Nat.lt_succ_of_le (σ.grp_le_grpMax l)⟩ (by
+      have h1 := σ.grp_le_grpMax l
+      have h2 := mergeSlice_length σ
+      omega)
+  have hme : mergedEntry (prune (step nba c x)).slice σ
+        ⟨σ.grp l, Nat.lt_succ_of_le (σ.grp_le_grpMax l)⟩
+      = (prune (step nba c x)).slice[l]'l.isLt :=
+    mergedEntry_of_lt_k (k := k) (K := t) σ hkt l hlt
+  rw [hentry, hme]
+  rw [show (prune (step nba c x)).slice[l]'l.isLt
+      = (prune (step nba c x)).slice.get l from rfl]
+  exact rc_survivor_rank nba c x k hdom hjk
+
 end LeanNbadet.Determinize
