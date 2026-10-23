@@ -261,9 +261,15 @@ theorem guards regressions throughout.
   `hpsi_parent`/`hpsi_rank` (needs the terminal-regime `hdom`/`hquiet`/`h_inj`).
   **Counting DONE:** `length_filter_lt_le` (via a `Fin r` injection),
   `rankShift_le_self_of_nodup`, `allRanks_nodup`, `rankShift_allRanks_le`.
-  So `hψ_rank` reduces to the survivor rank equality
-  `merged[ψj].r = c.rank j` (from `rc_survivor_rank`/`mergedEntry_of_lt_k`,
-  mirroring `hpsi_rank`'s proof) + `rankShift_allRanks_le`.
+  **`mergeSlice_survivor_rank` DONE** (`merged[σ.grp survivor].r = c.rank j`,
+  via `mergeSlice_getElem` + `mergedEntry_of_lt_k` + `rc_survivor_rank`).
+  Remaining for `hψ_rank`: combine `finalComp_rank_val` (index needs
+  `Fin finalComp.arity`) with `mergedSlices.get` (needs `Fin mergedSlices.length`)
+  — the two are definitionally equal but `List.get` is picky; use the
+  `Fin`-cast discipline from `hpsi_trans_lt_k`/`hcomp_toComponent_profile`
+  (or state the raw-rank fact directly with index `⟨(hpsi j).val, _⟩ :
+  Fin mergedSlices.length` and `finalComp_rank_val` on the equal-valued
+  `Fin finalComp.arity`).
   After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
   `step_profile_mono_spec`'s body, calling the four case engines with
   `c₁ := finalComp.toComponent` and the global ψ).
