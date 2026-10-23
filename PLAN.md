@@ -263,13 +263,13 @@ theorem guards regressions throughout.
   `rankShift_le_self_of_nodup`, `allRanks_nodup`, `rankShift_allRanks_le`.
   **`mergeSlice_survivor_rank` DONE** (`merged[σ.grp survivor].r = c.rank j`,
   via `mergeSlice_getElem` + `mergedEntry_of_lt_k` + `rc_survivor_rank`).
-  Remaining for `hψ_rank`: combine `finalComp_rank_val` (index needs
-  `Fin finalComp.arity`) with `mergedSlices.get` (needs `Fin mergedSlices.length`)
-  — the two are definitionally equal but `List.get` is picky; use the
-  `Fin`-cast discipline from `hpsi_trans_lt_k`/`hcomp_toComponent_profile`
-  (or state the raw-rank fact directly with index `⟨(hpsi j).val, _⟩ :
-  Fin mergedSlices.length` and `finalComp_rank_val` on the equal-valued
-  `Fin finalComp.arity`).
+  **`hψ_rank` DONE** (`abb697e`: `mergeSlice_hpsi_rank`, `hpsi_finalComp_rank`
+  via `finalComp_rank_val_eq` + `mergeSlice_hpsi_rank` + `rankShift_allRanks_le`).
+  **Remaining `hψ_parent`:** the `.map (Fin.cast har)` after the base
+  `hpsi_parent` is ill-typed at hetero `Fin` lengths (`hcomp.arity` vs
+  `(normalize …).length`); fix by defining the ψ with the explicit
+  `har2 : (normalize (mergeSlice …)).length = finalComp.arity` and using
+  `Option.map_map` + `Fin.ext rfl` to move between `har`/`har2` casts.
   After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
   `step_profile_mono_spec`'s body, calling the four case engines with
   `c₁ := finalComp.toComponent` and the global ψ).
