@@ -275,4 +275,27 @@ lemma finalComp_rank_val_eq (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     φ hmr a ha]
   simp only [PreEntry.relabel_r]
 
+
+/-- **`hcomp`'s rank value in terms of the merged raw rank:** `hcomp` ranks are
+    exactly `normalize`'s dense ranks, i.e. `rankShift` of the merged `.r` list. -/
+lemma hcomp_rank_val_eq (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (lm : PreSlice Q) (hlm : lm = mergeSlice (prune (step nba c x)).slice σ)
+    (a : Fin (hcomp nba c x σ).arity) (ha : (a : ℕ) < lm.length) :
+    ((hcomp nba c x σ).rank a).val
+      = rankShift (lm.map (·.r)) ((lm[(a : ℕ)]'ha).r) := by
+  subst hlm
+  have hnod : ((mergeSlice (prune (step nba c x)).slice σ).map (·.r)).Nodup :=
+    mergeSlice_ranks_nodup σ (ranks_injective_of_map_nodup
+      (prune_ranks_nodup (step nba c x) (step_ranks_nodup_gen nba c x)))
+  rw [hcomp_rank_eq_r]
+  change (List.get (normalize (mergeSlice (prune (step nba c x)).slice σ))
+      ⟨(a : ℕ), by rw [normalize_length]; exact ha⟩).r
+    = rankShift ((mergeSlice (prune (step nba c x)).slice σ).map (·.r))
+        (((mergeSlice (prune (step nba c x)).slice σ)[(a : ℕ)]'ha).r)
+  rw [List.get_eq_getElem]
+  exact (rankShift_map_eq_normalize (mergeSlice (prune (step nba c x)).slice σ)
+    hnod (a : ℕ) ha).symm
+
 end LeanNbadet.Determinize
