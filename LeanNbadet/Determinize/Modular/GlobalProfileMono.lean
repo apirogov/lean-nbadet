@@ -298,4 +298,138 @@ lemma hcomp_rank_val_eq (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
   exact (rankShift_map_eq_normalize (mergeSlice (prune (step nba c x)).slice σ)
     hnod (a : ℕ) ha).symm
 
+namespace MacroState
+
+/-- **Parent of `hcomp` vs `finalComp`** (settled tuple, order-only): both rank
+    labels are strictly increasing images of the merged-slice rank order, so
+    `RankTuple.parent` agrees up to the arity cast. -/
+lemma hcomp_finalComp_parent (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (har : (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity
+      = (finalComp nba s x (ambientDec Q) σs i).arity)
+    (i' : Fin (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity) :
+    (finalComp nba s x (ambientDec Q) σs i).parent (Fin.cast har i')
+      = ((hcomp nba ((s.comps i).toComponent hpos hne) x
+          (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).parent i').map
+        (Fin.cast har) := by
+  let σl := settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  let lm := mergeSlice ((prune (LeanNbadet.Determinize.step nba
+    ((s.comps i).toComponent hpos hne) x) (dec := ambientDec Q)).slice) σl
+  let φ : ℕ → ℕ := fun r => if s.poolSize ≤ r then r + s.offset i else r
+  have hmr : mergedSlices nba s x (ambientDec Q) σs i = lm.map (PreEntry.relabel φ) :=
+    mergedSlices_eq_map_relabel nba s x (ambientDec Q) σs i hpos hne hsub hSnew hbig
+      hlen k hκ hmono
+  have hcomp_ar : (hcomp nba ((s.comps i).toComponent hpos hne) x σl).arity = lm.length := by
+    rw [hcomp_arity_eq, mergeNormSlice, normalize_length]; rfl
+  have hnod : (lm.map (·.r)).Nodup :=
+    mergeSlice_ranks_nodup σl (ranks_injective_of_map_nodup
+      (prune_ranks_nodup (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x) (step_ranks_nodup_gen nba _ x)))
+  have hmem_lm : ∀ (a : ℕ) (ha : a < lm.length), (lm[a]'ha).r ∈ lm.map (·.r) :=
+    fun a ha => List.mem_map.mpr ⟨lm[a]'ha, List.getElem_mem ha, rfl⟩
+  have hφmono : ∀ a b, a ∈ lm.map (·.r) → b ∈ lm.map (·.r) → a < b →
+      φ a < φ b := by
+    intro a b ha hb hab
+    exact hmono a (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σl a ha)) b
+      (List.mem_cons_of_mem _ (mergeSlice_ranks_subset σl b hb)) hab
+  have hmem_all : ∀ a, a ∈ lm.map (·.r) → φ a ∈ allRanks nba s x (ambientDec Q) σs := by
+    intro a ha
+    obtain ⟨e, he, her⟩ := List.mem_map.mp ha
+    rw [allRanks]
+    exact List.mem_flatten.mpr ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩,
+      by rw [hmr]; exact List.mem_map.mpr ⟨PreEntry.relabel φ e,
+        List.mem_map.mpr ⟨e, he, rfl⟩, by rw [PreEntry.relabel_r, her]⟩⟩
+  have key : ∀ a b : Fin (hcomp nba ((s.comps i).toComponent hpos hne) x σl).arity,
+      ((finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har a)
+          < (finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har b))
+        ↔ ((hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank a
+          < (hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank b) := by
+    intro a b
+    have ha : (a : ℕ) < lm.length := by rw [← hcomp_ar]; exact a.isLt
+    have hb : (b : ℕ) < lm.length := by rw [← hcomp_ar]; exact b.isLt
+    rw [Fin.lt_def, Fin.lt_def]
+    have hfa : ((finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har a)).val
+        = rankShift (allRanks nba s x (ambientDec Q) σs) (φ ((lm[(a:ℕ)]'ha).r)) := by
+      rw [finalComp_rank_val_eq nba s x (ambientDec Q) σs i hmr (Fin.cast har a)
+        (by rw [Fin.val_cast]; exact ha)]
+      simp only [Fin.val_cast]
+    have hfb : ((finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har b)).val
+        = rankShift (allRanks nba s x (ambientDec Q) σs) (φ ((lm[(b:ℕ)]'hb).r)) := by
+      rw [finalComp_rank_val_eq nba s x (ambientDec Q) σs i hmr (Fin.cast har b)
+        (by rw [Fin.val_cast]; exact hb)]
+      simp only [Fin.val_cast]
+    have hha : ((hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank a).val
+        = rankShift (lm.map (·.r)) ((lm[(a:ℕ)]'ha).r) :=
+      hcomp_rank_val_eq nba _ x σl lm rfl a ha
+    have hhb : ((hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank b).val
+        = rankShift (lm.map (·.r)) ((lm[(b:ℕ)]'hb).r) :=
+      hcomp_rank_val_eq nba _ x σl lm rfl b hb
+    rw [hfa, hfb, hha, hhb,
+      rankShift_lt_iff_of_mem (hmem_all _ (hmem_lm a ha)) (hmem_all _ (hmem_lm b hb)),
+      rankShift_lt_iff_of_mem (hmem_lm a ha) (hmem_lm b hb)]
+    constructor
+    · intro h
+      by_contra hnot
+      rcases lt_or_eq_of_le (le_of_not_gt hnot) with hba | heq
+      · exact absurd h (not_lt.mpr (le_of_lt (hφmono _ _ (hmem_lm b hb) (hmem_lm a ha) hba)))
+      · rw [heq] at h; exact absurd h (lt_irrefl _)
+    · intro h; exact hφmono _ _ (hmem_lm a ha) (hmem_lm b hb) h
+  have hle : ∀ a b : Fin (hcomp nba ((s.comps i).toComponent hpos hne) x σl).arity,
+      (finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har a)
+        ≤ (finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har b)
+      ↔ (hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank a
+        ≤ (hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank b := by
+    intro a b
+    have ha : (a : ℕ) < lm.length := by rw [← hcomp_ar]; exact a.isLt
+    have hb : (b : ℕ) < lm.length := by rw [← hcomp_ar]; exact b.isLt
+    rw [Fin.le_def, Fin.le_def]
+    have hfa : ((finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har a)).val
+        = rankShift (allRanks nba s x (ambientDec Q) σs) (φ ((lm[(a:ℕ)]'ha).r)) := by
+      rw [finalComp_rank_val_eq nba s x (ambientDec Q) σs i hmr (Fin.cast har a)
+        (by rw [Fin.val_cast]; exact ha)]
+      simp only [Fin.val_cast]
+    have hfb : ((finalComp nba s x (ambientDec Q) σs i).rank (Fin.cast har b)).val
+        = rankShift (allRanks nba s x (ambientDec Q) σs) (φ ((lm[(b:ℕ)]'hb).r)) := by
+      rw [finalComp_rank_val_eq nba s x (ambientDec Q) σs i hmr (Fin.cast har b)
+        (by rw [Fin.val_cast]; exact hb)]
+      simp only [Fin.val_cast]
+    have hha : ((hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank a).val
+        = rankShift (lm.map (·.r)) ((lm[(a:ℕ)]'ha).r) :=
+      hcomp_rank_val_eq nba _ x σl lm rfl a ha
+    have hhb : ((hcomp nba ((s.comps i).toComponent hpos hne) x σl).rank b).val
+        = rankShift (lm.map (·.r)) ((lm[(b:ℕ)]'hb).r) :=
+      hcomp_rank_val_eq nba _ x σl lm rfl b hb
+    rw [hfa, hfb, hha, hhb,
+      rankShift_le_iff_of_mem (hmem_all _ (hmem_lm a ha)) (hmem_all _ (hmem_lm b hb)),
+      rankShift_le_iff_of_mem (hmem_lm a ha) (hmem_lm b hb)]
+    constructor
+    · intro h
+      by_contra hnot
+      exact absurd h (not_le.mpr (hφmono _ _ (hmem_lm b hb) (hmem_lm a ha) (lt_of_not_ge hnot)))
+    · intro h
+      rcases lt_or_eq_of_le h with hlt' | heq
+      · exact le_of_lt (hφmono _ _ (hmem_lm a ha) (hmem_lm b hb) hlt')
+      · rw [heq]
+  exact RankTuple.parent_relabel _ _ har key hle i'
+
+end MacroState
 end LeanNbadet.Determinize
