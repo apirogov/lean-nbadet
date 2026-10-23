@@ -269,10 +269,17 @@ theorem guards regressions throughout.
   `hpsiH` defeq trick): the **full global ψ package is now complete**
   (`hpsiH`, `hpsiH_parent`, `hpsi_finalComp_rank` = hψ_rank,
   `hpsi_finalComp_parent` = hψ_parent; `hψ_img`/`h_parent_stays` are immediate
-  from the base `hpsi_val`/`parent_rank_lt`).  Remaining A1 core:
-  `step_profile_mono_global` (copy `step_profile_mono_spec`'s body, calling the
-  four `*_k_step` engines at `c₁ := finalComp.toComponent` with
-  `ψ := Fin.cast har ∘ hpsiH` and the bridges above).
+  from the base `hpsi_val`/`parent_rank_lt`).  Remaining A1 core (corrected): only `right_child_lt_k_step` is directly
+  reusable at `c₁ := finalComp.toComponent` (it delegates to the order-only
+  `cross_component_profileLEk_chain` + the slot identification, needing only
+  `h_arityσ`/`hu_s`).  The other three (`left_child_{lt,ge}`, `right_child_ge`)
+  use `hc1_rank_nsσ : c₁.rank i = (normalize …).get i .r`, which is false for
+  `finalComp` (rank = `rankShift allRanks ∘ φ`).  So the real remaining work is
+  to generalise those three over an abstract rank bridge `ρ` (both `normalize`
+  and `rankShift allRanks ∘ φ` are strictly increasing relabels of the merged
+  ranks, so the comparisons agree via `normalize_rank_lt_iff` vs
+  `finalComp_rank_lt_iff`), then assemble `step_profile_mono_global` with
+  `ψ := Fin.cast har ∘ hpsiH` and the now-complete ψ package.
   (Historical blocker, resolved:) blocked by a genuine Lean dependent-type issue:
   `hpsi` lands in `Fin (normalize (mergeSlice …)).length` while `hcomp.parent` /
   the parent bridge's `Fin.cast har` are typed at `Fin hcomp.arity`. These are
