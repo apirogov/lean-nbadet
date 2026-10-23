@@ -30,6 +30,8 @@ namespace LeanNbadet.Determinize
 open Set Cslib Automata
 open LeanNbadet.Determinize.Soundness MacroState
 
+attribute [local instance] Classical.propDecidable
+
 variable {Q Symbol : Type*} {σ : ModularSetup Q} [Fintype Q]
 
 /-- **`rankShift` reflects order on present ranks.**  For `r, r'` in `ranks`,
@@ -153,5 +155,37 @@ lemma finalComp_rank_eq_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
   · intro h
     apply Fin.ext
     rw [finalComp_rank_val, finalComp_rank_val, h]
+
+
+/-- **Arity bridge to the base engine:** for a settled tuple, `finalComp` has the
+    same arity as the base `normalize (mergeSlice …)`, so the base case engines
+    can be instantiated at `c₁ := finalComp.toComponent`. -/
+lemma finalComp_arity_eq_normalize (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) :
+    (finalComp nba s x (ambientDec Q) σs i).arity
+      = (normalize (mergeSlice ((prune (LeanNbadet.Determinize.step nba
+          ((s.comps i).toComponent hpos hne) x) (dec := ambientDec Q)).slice)
+          (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono))).length := by
+  change (mergedSlices nba s x (ambientDec Q) σs i).length = _
+  rw [mergedSlices_eq_map_relabel nba s x (ambientDec Q) σs i hpos hne hsub hSnew hbig
+      hlen k hκ hmono, List.length_map, normalize_length]
+  rfl
 
 end LeanNbadet.Determinize
