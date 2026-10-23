@@ -123,9 +123,24 @@ them over an abstract rank bridge, or copy into the new file).
   in the terminal regime.
 * **A2 (medium).** `hmono_global_from` / `hmono_global` on `profileAtGlobal`
   (iterate A1, mirroring `hmono_from`).
-* **A3 (small).** `profileAtGlobal_stabilizes`: generic `profile_stabilizes`
-  (`Profile/Boundaries.lean:785`) + `profileAtGlobal_hbounded` (done).
-* **A4 (large).** Global Steps 3/4: port `k_never_redσ`
+* **A3 — DONE (`9b15efc`-era).** `profileAtGlobal_stabilizes` in
+  `GlobalProfileMono.lean` (generic `profile_stabilizes` + `profileAtGlobal_
+  hbounded`); consumes the A1 Step-1 conclusion.  (`GlobalProfileMono.lean`
+  also has `rankShift_lt/le_iff_of_mem`, `finalComp_rank_lt/le_iff`.)
+* **A4 (large).** Global Steps 3/4.  **Promising shorter route (consider):**
+  use the run's own rank `m_i` (= deepest ancestor = rank of the run-state's
+  set) as a decreasing measure.  If `mK = k` and `k` is red: (i) `k ≠ m_i`
+  (`k = m_i` would empty the run's set, impossible since the run state is
+  tracked / not green); (ii) **Step 3** gives `m_i ≥ k`, so `m_i > k`; (iii) a
+  red `k < m_i` shifts every global rank `> k` down by ≥ 1 after
+  merge/normalize, so `m_i` strictly decreases; (iv) `m_i ≥ 0` is bounded, so
+  `k` is red only finitely often ⇒ `hnred`.  This needs only **Step 3**
+  (`k ≤ m_i` eventually: left-visit growth) + the rank-shift, not the full
+  Steps 1/2 monotonicity.  **Step 3** itself can use the already-proven LOCAL
+  `profileAt` stabilization (`profileAt_stabilizes`) plus a `kcutLast`/
+  `m_i` comparison — investigate.  (Caveat: if `k > m_i` were possible, this
+  route fails; Step 3 is exactly what rules it out.)
+  Fallback: port `k_never_redσ`
   (`Correctness/Soundness/KNeverRed.lean:1676`, with `regkill_m_lt_kσ` /
   `k_never_red_packσ` in `Main.lean`) to `profileAtGlobal`; supply the global
   room/`domRank`/frozen facts from `mK_run_le` + `exists_smallest_io_of_bounded`
@@ -204,6 +219,17 @@ theorem guards regressions throughout.
 - M-A2/A3: `hmono_global`, `profileAtGlobal_stabilizes`.
 - M-A4/A5: `hnred`, then the soundness half of `modular_language_of_not_mRed`.
 - M-D: unconditional `mDPA_language` (general `m`) + `sccSetup` instance.
+
+### Progress log (Block A)
+
+- **A0 DONE** `mGreen ∩ mRed = ∅`; **A1.1 DONE** rank-relabel equivariance
+  (`rankProfile_relabel`); **A1.2 DONE** `GlobalProfileMono.lean` rank facts;
+  **A3 DONE** `profileAtGlobal_stabilizes`.
+- **Deferred:** the explicit local↔global profile bridge (`profileAt =
+  profileAtGlobal.map densify`): it fights the `Fin` arity type-indices
+  (`toRankTupleLocal.arity` is not syntactically `c.arity` to `rw`).  Avoid it:
+  work directly in the global scale (the four engines use an explicit
+  `har : c₁.arity = …` + `Fin.cast`, as the base engines do).
 
 ### Risks / open questions
 
