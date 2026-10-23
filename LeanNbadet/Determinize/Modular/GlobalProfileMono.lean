@@ -623,4 +623,34 @@ lemma hpsi_finalComp_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [mergeSlice_hpsi_rank nba c x σl k le_rfl hdom hjk hgrp_lt, hphi_fix]
   exact rankShift_allRanks_le nba s x (ambientDec Q) σs _
 
+/-- `hpsi` re-typed at `hcomp.arity`. -/
+noncomputable def hpsiH {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (j : Fin c.arity) :
+    Fin (hcomp nba c x σ).arity :=
+  ⟨(hpsi nba c x σ k hdom j).val, by
+    rw [hcomp_arity_eq]
+    exact (hpsi nba c x σ k hdom j).isLt⟩
+
+@[simp] lemma hpsiH_val {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (j : Fin c.arity) :
+    (hpsiH nba c x σ k hdom j).val = (hpsi nba c x σ k hdom j).val := rfl
+
+/-- **Parent of `hpsiH`** (definitionally `hpsi_parent`). -/
+lemma hpsiH_parent {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hkt : k ≤ t) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) → v ∈ (prune (step nba c x)).slice.map (·.r))
+    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
+    (hcomp nba c x σ).parent (hpsiH nba c x σ k hdom j)
+      = Option.map (hpsiH nba c x σ k hdom) (c.parent j) := by
+  exact hpsi_parent nba c x σ k hdom hkt hjk h_val h_inj
+
 end LeanNbadet.Determinize
