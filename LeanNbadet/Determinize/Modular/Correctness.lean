@@ -133,6 +133,15 @@ lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroStat
     r ∉ (mPruneOf nba s x dec i).green :=
   not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
 
+/-- **Rank `0` green forces `mK = 0`** (there is no smaller rank). -/
+lemma mK_eq_zero_of_zero_mem_mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h : 0 ∈ mGreen nba s x dec) : mK nba s x dec = 0 := by
+  have hmem : 0 ∈ mEvents nba s x dec := Or.inl h
+  unfold mK
+  rw [dite_eq_left ⟨0, hmem⟩]
+  exact le_antisymm (Nat.sInf_le hmem) (Nat.zero_le _)
+
 /-- **Global green/red disjointness:** no rank is both a global green and a
     global red signal (`mGreen ∩ mRed = ∅`).  Same-tuple collisions are killed
     by `mPruneOf_not_mem_green_of_mem_red`, cross-tuple ones by
