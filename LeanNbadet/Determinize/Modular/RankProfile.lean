@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
+public import LeanNbadet.Determinize.Correctness.RankTreeCore
 
 /-!
 # Modular rank-profile order (M5 Layer 3, route B)
@@ -124,5 +125,113 @@ lemma profileLEk_map_of_strictOn {a b : List ℕ} {ψ : ℕ → ℕ} {k : ℕ}
       hlt
   · right; rw [heq]
 
+
+namespace RankTuple
+
+variable {Q : Type*} {p₁ p₂ : ℕ}
+
+/-- **`parent` is equivariant under an order-preserving rank relabel.**  If the
+    ranks of `c₂` (cast to `c₁`'s positions) are an order-isomorphic relabel of
+    `c₁`'s ranks (`hlt`/`hle`), then the parents correspond. -/
+lemma parent_relabel (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hlt : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) < c₂.rank (Fin.cast har j) ↔ c₁.rank i < c₁.rank j)
+    (hle : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) ≤ c₂.rank (Fin.cast har j) ↔ c₁.rank i ≤ c₁.rank j)
+    (i : Fin c₁.arity) :
+    c₂.parent (Fin.cast har i) = (c₁.parent i).map (Fin.cast har) := by
+  cases h1 : c₁.parent i with
+  | none =>
+    rw [Option.map_none]
+    by_contra hne
+    obtain ⟨j2, hj2⟩ := Option.ne_none_iff_exists.mp hne
+    have hj2' : c₂.parent (Fin.cast har i) = some j2 := hj2.symm
+    have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ) < (j2 : ℕ) :=
+      parent_right_of c₂ hj2'
+    have hr2 : c₂.rank j2 < c₂.rank (Fin.cast har i) := parent_rank_lt c₂ hj2'
+    have hlt1 : (i : ℕ) < ((Fin.cast har.symm j2 : Fin c₁.arity) : ℕ) := by
+      simp only [Fin.val_cast]; exact hlt2
+    have hr1 : c₁.rank (Fin.cast har.symm j2) < c₁.rank i :=
+      (hlt (Fin.cast har.symm j2) i).mp (by
+        simpa only [Fin.cast_cast, Fin.cast_eq_self] using hr2)
+    have hmin1 : ∀ k' : Fin c₁.arity, (i : ℕ) < k' →
+        (k' : ℕ) < ((Fin.cast har.symm j2 : Fin c₁.arity) : ℕ) →
+        c₁.rank i ≤ c₁.rank k' := by
+      intro k' hk1 hk2
+      have hk1' : ((Fin.cast har i : Fin c₂.arity) : ℕ)
+          < ((Fin.cast har k' : Fin c₂.arity) : ℕ) := by
+        simp only [Fin.val_cast]; exact hk1
+      have hk2' : ((Fin.cast har k' : Fin c₂.arity) : ℕ) < (j2 : ℕ) := by
+        simp only [Fin.val_cast]; exact hk2
+      exact (hle i k').mp (parent_interval c₂ hj2' hk1' hk2')
+    have := parent_eq_some c₁ hlt1 hr1 hmin1
+    rw [h1] at this; simp at this
+  | some j1 =>
+    rw [Option.map_some]
+    apply parent_eq_some c₂
+    · have := parent_right_of c₁ h1
+      simp only [Fin.val_cast]; exact this
+    · exact (hlt j1 i).mpr (parent_rank_lt c₁ h1)
+    · intro k' hk1 hk2
+      have hk1' : (i : ℕ) < ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) := by
+        simp only [Fin.val_cast]; exact hk1
+      have hk2' : ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) < (j1 : ℕ) := by
+        simp only [Fin.val_cast]; exact hk2
+      have hle1 := parent_interval c₁ h1 hk1' hk2'
+      exact (hle i (Fin.cast har.symm k')).mpr (by
+        simpa only [Fin.cast_cast, Fin.cast_eq_self] using hle1)
+
+/-- **`walkUp` is equivariant under an order-preserving rank relabel.** -/
+lemma walkUp_relabel (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hlt : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) < c₂.rank (Fin.cast har j) ↔ c₁.rank i < c₁.rank j)
+    (hle : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) ≤ c₂.rank (Fin.cast har j) ↔ c₁.rank i ≤ c₁.rank j)
+    (φ : ℕ → ℕ)
+    (hrankv : ∀ i : Fin c₁.arity, (c₂.rank (Fin.cast har i)).val = φ ((c₁.rank i).val)) :
+    ∀ (fuel : ℕ) (i : Fin c₁.arity),
+      c₂.walkUp fuel (Fin.cast har i) = (c₁.walkUp fuel i).map φ := by
+  intro fuel
+  induction fuel with
+  | zero => intro i; rfl
+  | succ fuel ih =>
+    intro i
+    rw [RankTuple.walkUp_succ, RankTuple.walkUp_succ, List.map_cons]
+    congr 1
+    · exact hrankv i
+    · rw [parent_relabel c₁ c₂ har hlt hle i]
+      cases h1 : c₁.parent i with
+      | none => simp
+      | some p =>
+        simp only [Option.map_some]
+        by_cases hlt' : (i : ℕ) < (p : ℕ)
+        · have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ)
+              < ((Fin.cast har p : Fin c₂.arity) : ℕ) := by
+            simp only [Fin.val_cast]; exact hlt'
+          rw [ite_eq_left hlt', ite_eq_left hlt2]
+          exact ih p
+        · have hlt2 : ¬ ((Fin.cast har i : Fin c₂.arity) : ℕ)
+              < ((Fin.cast har p : Fin c₂.arity) : ℕ) := by
+            simp only [Fin.val_cast]; exact hlt'
+          rw [ite_eq_right hlt', ite_eq_right hlt2, List.map_nil]
+
+/-- **`rankProfile` is equivariant under an order-preserving rank relabel.** -/
+lemma rankProfile_relabel (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
+    (har : c₁.arity = c₂.arity)
+    (hlt : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) < c₂.rank (Fin.cast har j) ↔ c₁.rank i < c₁.rank j)
+    (hle : ∀ i j : Fin c₁.arity,
+      c₂.rank (Fin.cast har i) ≤ c₂.rank (Fin.cast har j) ↔ c₁.rank i ≤ c₁.rank j)
+    (φ : ℕ → ℕ)
+    (hrankv : ∀ i : Fin c₁.arity, (c₂.rank (Fin.cast har i)).val = φ ((c₁.rank i).val))
+    (i : Fin c₁.arity) :
+    c₂.rankProfile (Fin.cast har i) = (c₁.rankProfile i).map φ := by
+  unfold RankTuple.rankProfile
+  rw [walkUp_relabel c₁ c₂ har hlt hle φ hrankv c₂.arity i,
+    show c₂.arity = c₁.arity from har.symm, List.map_reverse]
+
+end RankTuple
 
 end LeanNbadet.Determinize
