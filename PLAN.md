@@ -259,6 +259,11 @@ theorem guards regressions throughout.
   package: `hψ_rank` (the counting inequality `rankShift allRanks (c.rank j) ≤
   c.rank j`, needs a `Nodup`-filter length bound) and its assembly with the base
   `hpsi_parent`/`hpsi_rank` (needs the terminal-regime `hdom`/`hquiet`/`h_inj`).
+  **Counting DONE:** `length_filter_lt_le` (via a `Fin r` injection),
+  `rankShift_le_self_of_nodup`, `allRanks_nodup`, `rankShift_allRanks_le`.
+  So `hψ_rank` reduces to the survivor rank equality
+  `merged[ψj].r = c.rank j` (from `rc_survivor_rank`/`mergedEntry_of_lt_k`,
+  mirroring `hpsi_rank`'s proof) + `rankShift_allRanks_le`.
   After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
   `step_profile_mono_spec`'s body, calling the four case engines with
   `c₁ := finalComp.toComponent` and the global ψ).
