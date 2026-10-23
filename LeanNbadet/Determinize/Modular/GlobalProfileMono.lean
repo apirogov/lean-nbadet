@@ -457,4 +457,43 @@ lemma rankShift_le_self_of_nodup {ranks : List ℕ} (hnod : ranks.Nodup) (r : �
   unfold rankShift
   exact length_filter_lt_le hnod r
 
+/-- **`allRanks` is duplicate-free.** -/
+lemma allRanks_nodup (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (allRanks nba s x dec σs).Nodup := by
+  rw [allRanks, List.nodup_flatten]
+  constructor
+  · intro l hl
+    rw [List.mem_ofFn] at hl
+    obtain ⟨i, rfl⟩ := hl
+    exact mergedSlices_ranks_nodup nba s x dec σs i
+  · rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    have hi' : i < σ.m := by simpa using hi
+    have hj' : j < σ.m := by simpa using hj
+    obtain ⟨ii, rfl⟩ : ∃ ii : Fin σ.m, (ii : ℕ) = i := ⟨⟨i, hi'⟩, rfl⟩
+    obtain ⟨jj, rfl⟩ : ∃ jj : Fin σ.m, (jj : ℕ) = j := ⟨⟨j, hj'⟩, rfl⟩
+    rw [List.disjoint_left]
+    intro r hr_i hr_j
+    -- `hr_i : r ∈ (mergedSlices ii).map r`
+    have hri : r ∈ ((mergedSlices nba s x dec σs ii).map (·.r)) := by
+      simpa only [List.getElem_ofFn] using hr_i
+    have hrj : r ∈ ((mergedSlices nba s x dec σs jj).map (·.r)) := by
+      simpa only [List.getElem_ofFn] using hr_j
+    obtain ⟨ei, hei, heri⟩ := List.mem_map.mp hri
+    obtain ⟨ki, hki, hkieq⟩ := List.mem_iff_getElem.mp hei
+    obtain ⟨pi, hpi⟩ := merged_rank_mem_reloc nba s x dec σs ii ⟨ki, hki⟩
+    obtain ⟨ej, hej, herj⟩ := List.mem_map.mp hrj
+    obtain ⟨kj, hkj, hkjeq⟩ := List.mem_iff_getElem.mp hej
+    obtain ⟨pj, hpj⟩ := merged_rank_mem_reloc nba s x dec σs jj ⟨kj, hkj⟩
+    have hrank_i : (((mReloc nba s x).comps ii).rank pi).val = r := by
+      rw [hpi, List.get_eq_getElem, hkieq]; exact heri
+    have hrank_j : (((mReloc nba s x).comps jj).rank pj).val = r := by
+      rw [hpj, List.get_eq_getElem, hkjeq]; exact herj
+    have hne : ii ≠ jj := fun h => by rw [h] at hij; exact lt_irrefl _ hij
+    have heq : ((mReloc nba s x).comps ii).rank pi = ((mReloc nba s x).comps jj).rank pj :=
+      Fin.ext (hrank_i.trans hrank_j.symm)
+    exact (Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint ii jj hne)
+      ⟨pi, heq⟩ ⟨pj, rfl⟩)
+
 end LeanNbadet.Determinize
