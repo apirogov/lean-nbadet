@@ -36,6 +36,103 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 
 ---
 
+## Modular soundness — NEXT SESSION HANDOFF (read this first)
+
+**Goal (only remaining work):** finish
+`Accepts nba w → ∃ i N, TailSound …` for the general-`m` modular construction
+(`ModularSetup`, SCC-preserving) — the soundness direction of
+`optimizations.tex` ch.4.  Everything else (all of Layer 1/2, the terminal
+regime profile tools, the completeness direction, the single-setup theorem) is
+done.  `master` compiles with **0 errors / 0 warnings / 0 sorries**.
+
+### Branch / state
+- `master` @ `cf5c059` — green, sorry-free, no holes.  Has the corrected
+  diagnosis and `profileAtGlobal` / `profileAtGlobal_hbounded`.
+- `global-soundness` @ `d3d46ce` — green, hole-free; adds:
+  - `hEvent_of_eventually_not_mRed` (`2229875`): the `TailSound` event
+    conjunct follows from `∀ᶠ n, mK_n ∉ mRed_n` (uses `exists_mK_event` +
+    `mem_mGreen_of_mK_eq`);
+  - `modular_language_of_not_mRed` (`d3d46ce`): the **full** m-general theorem
+    `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`, hole-free, modulo
+    `SCCPreserving nba σ`, `∀ᶠ n, mK_n ∉ mRed_n`,
+    `∀ᶠ n, (mEvents_n).Nonempty`, and the two completeness obligations
+    (`TailComplete` analysis/transfer — already proven elsewhere).
+
+  Work should continue on `global-soundness`.
+
+### The ONE remaining lemma
+```
+∀ᶠ n, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+```
+(“the minimum event is eventually not red”), plus the easy
+`∀ᶠ n, (mEvents nba (mRun … n) (w n) dec).Nonempty`.
+
+### Root-cause reminder (my earlier error — do NOT reintroduce)
+The thesis ranks **all sets of the whole macrostate in one total order**
+(`optimizations.tex` §190–200: “a ranking that totally orders all the sets
+regardless of the tuple… less important sets move up whenever a more important
+rank has a bad event”).  The code realises this as
+`finalComp.rank = rankShift (allRanks …)` — global-dense over **all** tuples.
+`toRankTupleLocal` / `toComponentLocal` / `localDenseRelabel` /
+`settledSpecLocal` are a **local, dense-on-tuple** view that matches the
+*base* `normalize`/`hcomp` (correct for the base, single tuple) but is the
+**wrong scale** for modular soundness: a red rank in tuple `j` shifts the
+run's (tuple `i`) ranks only in the **global** scale.  So the soundness
+profile must be `finalComp.toRankTuple` = `profileAtGlobal`; the local-dense
+chain (`hstep_mono_general`, `profileLEk_finalComp*`, `hmono`, `hmono_from`)
+is valid but **off the soundness path**.
+
+### Exact plan (Path A — the faithful one)
+1. **Global Step 1** (`profileLEk` non-increase of the *global* run profile).
+   Port `step_profile_mono_spec` (`Correctness/Soundness/ProfileMono.lean:677–1011`,
+   ~335 lines) to the global scale: replace `hcomp`/`normalize` with the
+   modular transition `finalComp` (= `mergeSlice` of `mPruneOf.slice` then
+   `rankShift allRanks`), and the `hpsi`/`mergeSlotMapω`/`normalize_*`
+   position-map lemmas with their `rankShift allRanks` analogues.  Conclusion:
+   `profileLEk k (profileAtGlobal (n+1)) (c_n.toRankTuple.rankProfile p)`
+   (with the terminal-regime cut `k` and the `hdom`/`hkt`/`hquiet`/`hdensity`
+   hypotheses **already available globally via `mPruneOf.domRank`**).
+2. **Global Steps 2–4.**  `profile_stabilizes`
+   (`Correctness/Profile/Boundaries.lean:785`, generic over `List ℕ`) +
+   `profileAtGlobal_hbounded` give `profileEqk k` stability from `i₀`; then
+   port `k_never_redσ` (`Correctness/Soundness/KNeverRed.lean:1676`, base
+   Steps 3/4: `kcutLast ≥ k` via the run's position, then `k ∉ red` via the
+   rank-shift contradiction) to the global profile.  Result:
+   `∀ᶠ mK ∉ mRed`.
+3. `mem_mGreen_of_mK_eq` (done) ⇒ event conjunct ⇒
+   `hEvent_of_eventually_not_mRed` (done) ⇒ `tailSound_of_event` (done) ⇒
+   `hSoundAnalysis` ⇒ `modular_language_of_not_mRed` / `modular_complete`.
+
+### Pitfalls already hit (do not re-derive)
+- `red_fin_of_no_smaller` (`Modular/Correctness.lean:1706`, general `σ`,
+  completeness side) **cannot** discharge `∀ᶠ mK ∉ mRed`: its hypothesis
+  `hno : no priority < 2k i.o.` is equivalent to (no event `< k`) ∧ (green
+  when `mK=k`) — it assumes the very greenness to prove (circular).
+- No shortcut from the proven **local** monotonicity: at each step
+  `profileAt n = profileAtGlobal n |>.map (localDenseRelabel c_n)` with
+  `c_n ≠ c_{n+1}`, i.e. the relabel differs per step, so a single
+  `profileLEk_map_of_strictOn` cannot transport local→global (different
+  `ψ_pre`/`ψ_post`; and at global cut `k` the local `kcut` is the whole list,
+  not a prefix).
+- `RankTuple.parent` is a dependent `dite` (`some (Classical.choose h)`);
+  proving a `parent`/`walkUp` local↔global bridge is fiddly
+  (`dite_eq_left`/`split_ifs` don't match cleanly).  Prefer the **direct**
+  global `step_profile_mono` port over that bridge.
+- `MComponent.toComponent` (`Modular/State.lean:514`) is the **global**
+  `Component` view (`rank := c.rank`); `toComponentLocal` is local.
+  `step_profile_mono_spec` can be instantiated at `c := c_n.toComponent`, but
+  its post `hcomp` is still the local `normalize`, so this alone does not give
+  global monotonicity.
+- Useful existing pieces: `exists_mK_event`, `mK_mem_mEvents`,
+  `mem_mGreen_of_mK_eq`, `mK_le_mPruneOf_domRank`, `mK_run_le`,
+  `profileAtGlobal`, `profileAtGlobal_eq_rankProfile`,
+  `profileAtGlobal_hbounded`, `hEvent_of_eventually_not_mRed`,
+  `modular_language_of_not_mRed`; generic `profile_stabilizes`,
+  `exists_smallest_io_of_bounded`; base soundness engine
+  `Correctness/Soundness/ProfileMono.lean` + `KNeverRed.lean` as templates.
+
+
 ## Lean gotchas & techniques (living reference)
 
 Consolidated from the WP-MOD Layer-3 work; keep this current as new ones are
