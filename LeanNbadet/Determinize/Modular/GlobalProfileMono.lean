@@ -547,4 +547,80 @@ lemma mergeSlice_survivor_rank (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
       = (prune (step nba c x)).slice.get l from rfl]
   exact rc_survivor_rank nba c x k hdom hjk
 
+/-- **The merged slice at the `hpsi` slot keeps the raw pre rank.** -/
+lemma mergeSlice_hpsi_rank (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
+    (c : Component Q poolSize) (x : Symbol) {t : ℕ}
+    (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hkt : k ≤ t) (hdom : k ≤ (prune (step nba c x)).domRank)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (hgrp_lt : (hpsi nba c x σ k hdom j).val
+      < (mergeSlice (prune (step nba c x)).slice σ).length) :
+    ((mergeSlice (prune (step nba c x)).slice σ)[(hpsi nba c x σ k hdom j).val]'hgrp_lt).r
+      = (c.rank j : ℕ) := by
+  simp only [hpsi_val nba c x σ k hdom hjk]
+  exact mergeSlice_survivor_rank nba c x σ k hkt hdom hjk
+
+/-- **Global ψ rank bound (`hψ_rank`).** -/
+lemma hpsi_finalComp_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (har : (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity
+      = (finalComp nba s x (ambientDec Q) σs i).arity)
+    (hdom : k ≤ (prune (LeanNbadet.Determinize.step nba
+      ((s.comps i).toComponent hpos hne) x)).domRank)
+    {j : Fin ((s.comps i).toComponent hpos hne).arity}
+    (hjk : (((s.comps i).toComponent hpos hne).rank j : ℕ) < k) :
+    ((finalComp nba s x (ambientDec Q) σs i).rank
+        (Fin.cast har (hpsi nba ((s.comps i).toComponent hpos hne) x
+          (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)
+          k hdom j))).val
+      ≤ (((s.comps i).toComponent hpos hne).rank j : ℕ) := by
+  let σl := settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  let c : Component Q s.poolSize := (s.comps i).toComponent hpos hne
+  let φ : ℕ → ℕ := fun r => if s.poolSize ≤ r then r + s.offset i else r
+  let ps : PreSlice Q := (prune (LeanNbadet.Determinize.step nba c x)).slice
+  let lm : PreSlice Q := mergeSlice ps σl
+  have hmr : mergedSlices nba s x (ambientDec Q) σs i = lm.map (PreEntry.relabel φ) :=
+    mergedSlices_eq_map_relabel nba s x (ambientDec Q) σs i hpos hne hsub hSnew hbig
+      hlen k hκ hmono
+  have hgrp_lt : (hpsi nba c x σl k hdom j).val < lm.length := by
+    rw [hpsi_val nba c x σl k hdom hjk]
+    rw [show lm.length = σl.grpMax + 1 from mergeSlice_length σl]
+    have h1 := σl.grp_le_grpMax ⟨(rc_survives_position nba c x k j hdom hjk).choose,
+      (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩
+    omega
+  have har2 : (normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice σl)).length
+      = (finalComp nba s x (ambientDec Q) σs i).arity :=
+    (hcomp_arity_eq nba c x σl).symm.trans har
+  change ((finalComp nba s x (ambientDec Q) σs i).rank
+      (Fin.cast har2 (hpsi nba c x σl k hdom j))).val ≤ (c.rank j : ℕ)
+  have hphi_fix : φ (c.rank j : ℕ) = (c.rank j : ℕ) := by
+    unfold φ
+    rw [ite_eq_right (by have := (c.rank j).isLt; omega)]
+  have ha : (Fin.cast har2 (hpsi nba c x σl k hdom j)).val < lm.length := by
+    rw [Fin.val_cast]; exact hgrp_lt
+  rw [finalComp_rank_val_eq nba s x (ambientDec Q) σs i hmr
+    (Fin.cast har2 (hpsi nba c x σl k hdom j)) ha]
+  change rankShift (allRanks nba s x (ambientDec Q) σs)
+    (φ ((mergeSlice ps σl)[(hpsi nba c x σl k hdom j).val]'hgrp_lt).r) ≤ (c.rank j : ℕ)
+  rw [mergeSlice_hpsi_rank nba c x σl k le_rfl hdom hjk hgrp_lt, hphi_fix]
+  exact rankShift_allRanks_le nba s x (ambientDec Q) σs _
+
 end LeanNbadet.Determinize
