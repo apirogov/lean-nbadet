@@ -91,6 +91,12 @@ Moderate; independent of the global rank order (works per tuple).
   set is the tracked lineage of the run's SCC; green-`0` i.o. + `SCCPreserving`
   make the tuple `Qt`-closed eventually; `reducedSucc_zero_inter_prt_nonempty`
   + positive pool give `SettledAt`.
+* **Done (reduction):** `settledAt_of_QtClosed_at` + `eventually_settled_of_
+  eventually_QtClosed` (`GlobalProfileMono`) discharge all `SettledAt`
+  conjuncts for `n ≥ 1` from eventual `QtClosedAt` (arity/sets/pool come from
+  `mState_comps_arity_pos`, `mState_comps_sets_nonempty`,
+  `mState_poolSize_add_offset_ne_zero`).  Remaining: eventual `Qt`-closure of
+  the terminal tuple (the closed-SCC / accepting-run argument).
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
@@ -143,6 +149,9 @@ equivariance (`a96b4f4`); `GlobalProfileMono.lean` + rank facts (`23f2744`,
 (`a2d9b60`, `04cc75f`, `74079ef`, `1241bad`, `277f1bc`); survivor rank
 (`7eb4d77`); `hψ_rank` (`abb697e`); `hpsiH`/`hψ_parent` (`691a8b1`, `32c8c2e`);
 `left_child_lt_k_step_global` (`a1490ce`); prelude (`cdb68e5`).
+*2026-10-24 (Block B start):* `mState_poolSize_pos` +
+`mState_poolSize_add_offset_ne_zero` (`67b8688`); `settledAt_of_QtClosed_at` +
+`eventually_settled_of_eventually_QtClosed` (`77d1ec8`).
 
 ### Seam — CORRECTED (master reuse is UNSOUND for fresh slots; do not use)
 
