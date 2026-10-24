@@ -992,4 +992,45 @@ lemma left_child_lt_k_step_global {poolSize poolSize₁ : ℕ}
   exact profileLEk_trans k h_app h_chain
 
 
+
+omit [Fintype Q] in
+/-- **`rankShift` is monotone in the raw rank.** -/
+lemma rankShift_mono {ranks : List ℕ} {a b : ℕ} (hab : a ≤ b) :
+    rankShift ranks a ≤ rankShift ranks b := by
+  unfold rankShift
+  exact filter_length_mono (fun x hx => by
+    rw [decide_eq_true_eq] at hx ⊢; omega) ranks
+
+/-- **Density reflection for `rankShift (allRanks)`:** if all ranks `< k` are
+    present, then a shifted rank `< k` forces the raw rank `< k`.  (Used by the
+    `≥ k` seam port: `finalComp.rank j < k → merged rank < k`.) -/
+lemma rankShift_allRanks_lt_of_lt (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {k xv : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (h : rankShift (allRanks nba s x dec σs) xv < k) : xv < k := by
+  by_contra hnot
+  have hk : rankShift (allRanks nba s x dec σs) k = k :=
+    rankShift_allRanks_eq_of_density nba s x dec σs hdense
+  have hmono : rankShift (allRanks nba s x dec σs) k
+      ≤ rankShift (allRanks nba s x dec σs) xv :=
+    rankShift_mono (le_of_not_gt hnot)
+  omega
+
+/-- **`finalComp`'s rank is `< k` iff the merged rank is `< k`** (under density
+    up to `k`). -/
+lemma finalComp_rank_lt_k_iff (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (j : Fin (finalComp nba s x dec σs i).arity) :
+    ((finalComp nba s x dec σs i).rank j).val < k
+      ↔ ((mergedSlices nba s x dec σs i).get j).r < k := by
+  rw [finalComp_rank_val]
+  constructor
+  · intro h
+    exact rankShift_allRanks_lt_of_lt nba s x dec σs hdense h
+  · intro h
+    exact lt_of_le_of_lt (rankShift_allRanks_le nba s x dec σs _) h
+
 end LeanNbadet.Determinize
