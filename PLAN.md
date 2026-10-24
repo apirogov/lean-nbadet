@@ -327,6 +327,26 @@ the master at `c₁ := finalComp.toComponent`, `D := finalComp.toPreSlice` (then
 `hu_lt_ψ`/`hmin_window` (scale-agnostic slot `.val` facts + ψ values).  Thin
 wrapper, not an 800-line port.
 
+### Seam — CORRECTED (see below)
+
+**SEAM — CORRECTED (master reuse is UNSOUND for fresh slots; do not use).**
+`gek_seam_profileLEk` is rank-source-generic in `D` with `hD_le : D.get (ω m).r
+≤ prune[m].r`.  For `D := normalize(mergeSlice)` this holds (`normalize` is
+dense in-tuple, `≤ merged raw ≤ prune raw`).  For `D := finalComp.toPreSlice`
+it is **FALSE**: at a *fresh* merged slot (`poolSize+p`) in tuple `i>0`,
+`φ_i` shifts it to `poolSize+p+offset_i`, and `rankShift(allRanks)` counts all
+old ranks plus the `offset_i` fresh ranks of earlier tuples below it, so the
+global rank can exceed the raw prune rank `poolSize+p`.  Hence the seam on the
+global scale is a genuinely different analysis (the slot is above the cut `k`,
+and its large global rank may exceed `rank p`), NOT a mechanical port of
+`_σ`/`_spec`.
+**Open research question for the soundness engine:** how to prove global
+Step-1's `≥ k` seam.  The base seam's `hle₁ : rank u ≤ rank p` can fail globally
+for fresh `u`, so the thesis's global-rank-order argument must be re-derived
+directly (likely via `kcut`/`profileLEk` monotonicity under the global renumber,
+not the dense `hD_le`).  Until this is settled, `step_profile_mono_global` (and
+hence `hnred`) cannot be closed by the existing seam lemmas.
+
 ## Lean gotchas & techniques (living reference)
 
 Consolidated from the WP-MOD Layer-3 work; keep this current as new ones are
