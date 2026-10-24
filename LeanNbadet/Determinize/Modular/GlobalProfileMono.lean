@@ -753,4 +753,15 @@ lemma hpsiH_finalComp_img (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact hpsi_val nba ((s.comps i).toComponent hpos hne) x
     (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom hjk
 
+
+/-- **Density fixes a global rank:** if every `v < r` is a present rank and the
+    pool is duplicate-free, then `rankShift (allRanks) r = r` (used for the
+    `≥ k` seam cases: a group rank `≥ k` stays `≥ k` after the global rerank). -/
+lemma rankShift_allRanks_eq_of_density (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {r : ℕ}
+    (hdense : ∀ v : ℕ, v < r → v ∈ allRanks nba s x dec σs) :
+    rankShift (allRanks nba s x dec σs) r = r :=
+  rankShift_eq_of_density hdense (allRanks_nodup nba s x dec σs)
+
 end LeanNbadet.Determinize
