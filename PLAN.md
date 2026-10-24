@@ -41,7 +41,7 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 **Status.** `master` is green/sorry-free; branch `global-soundness` is green and
 hole-free.  The general-`m` language theorem (`m > 1`) still needs **three
 blocks** (plus assembly); `mDPA_single_language` (m = 1) is unconditional and is
-the regression gate.  Blocak A (soundness) prerequisites are **mostly built**
+the regression gate.  Block A (soundness) prerequisites are **mostly built**
 (full global ψ package, bridges, density toolkit, `left_child_lt_k_step_global`,
 `merged_prelude_of_lt_k_global`); its **remaining crux is the global-dense
 `kcut`-based Step-1/2** — see "SEAM — CORRECTED" and the Path-B corrections
