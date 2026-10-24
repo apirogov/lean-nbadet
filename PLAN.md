@@ -347,6 +347,29 @@ directly (likely via `kcut`/`profileLEk` monotonicity under the global renumber,
 not the dense `hD_le`).  Until this is settled, `step_profile_mono_global` (and
 hence `hnred`) cannot be closed by the existing seam lemmas.
 
+### Soundness — Path B (Steps 3/4 on the run's own rank, avoids global Step-1)
+
+Rather than global `profileLEk` monotonicity (Step 1, whose `≥ k` seam is the
+open blocker), prove `hnred : ∀ᶠ mK ∉ mRed` directly:
+
+* Let `m_i n` = the **global rank of the run-state's set** in tuple `i`
+  (`finalComp`/`(mRun n).comps i`), i.e. the deepest ancestor rank (the run
+  state's own position rank), for the settled run.
+* **Step 3** `∀ᶠ n, k ≤ m_i n`: use the proven LOCAL profile stabilization
+  (`profileAt_stabilizes`) + accepting-run left-visit growth (a run accepting
+  state i.o. forces the k-cut to grow, contradicting stability) — the base
+  `lem:nba_to_dpa` Step 3 argument, but only for the run's own rank `m_i`.
+* **Step 4** if `mK = k` and `k ∈ mRed` at `n`: `k ≠ m_i n` (the run's set is
+  nonempty, so `k = m_i` can't be red); with `k ≤ m_i` (Step 3) get `k < m_i`,
+  and removing raw rank `k` lowers `rankShift(allRanks)` of the run's raw rank
+  ⇒ `m_{i,n+1} < m_{i,n}`. Since `m_i ≥ 0`, `k` is red only finitely often ⇒
+  `∀ᶠ mK ∉ mRed`. Then `mGreen_disjoint_mRed` + `hnred` give `mK ∈ mGreen`.
+* Needs: `rankShift` strictly decreases when a smaller present rank is removed
+  (a small lemma), and `m_i` measured from `finalComp.rank`/`comps i`.
+
+This avoids `step_profile_mono_global`/the invalid seam.  The committed ψ
+package and bridges remain useful for the run's-set tracking.
+
 ## Lean gotchas & techniques (living reference)
 
 Consolidated from the WP-MOD Layer-3 work; keep this current as new ones are
