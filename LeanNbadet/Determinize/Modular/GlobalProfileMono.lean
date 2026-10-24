@@ -1145,4 +1145,43 @@ lemma merged_prelude_of_lt_k_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     exact rankShift_allRanks_ge_of_ge nba s x (ambientDec Q) σs hdense hφm
   exact absurd hkge (not_le.mpr hj'k)
 
+/-- **The modular rank pool is positive after the first step** (the `hpool`
+    conjunct of `SettledAt`): a tuple tracking the run is nonempty, so the
+    merged slices — and hence the global rank pool `mPool` — are nonempty. -/
+lemma mState_poolSize_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) {n : ℕ} (hn : 0 < n) :
+    0 < (mState nba σ σs w n).poolSize := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have har : 0 < ((mState nba σ σs w (m + 1)).comps i).arity :=
+    mState_comps_arity_pos nba σ σs w u i hstart hrun hprt (m + 1)
+  have hlen : 0 < (mergedSlices nba (mState nba σ σs w m) (w m)
+      (ambientDec Q) σs i).length := by
+    simpa [mState, mRun_succ, mTransition, finalComp] using har
+  have hsum : (mState nba σ σs w (m + 1)).poolSize
+      = ∑ j : Fin σ.m, (mergedSlices nba (mState nba σ σs w m) (w m)
+          (ambientDec Q) σs j).length := by
+    change (mTransition nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).poolSize = _
+    rw [show (mTransition nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).poolSize
+        = (allRanks nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).length from rfl,
+      allRanks, List.length_flatten, List.map_ofFn]
+    simp only [List.sum_ofFn, Function.comp_apply, List.length_map]
+  rw [hsum]
+  exact lt_of_lt_of_le hlen
+    (Finset.single_le_sum
+      (f := fun j : Fin σ.m => (mergedSlices nba (mState nba σ σs w m) (w m)
+        (ambientDec Q) σs j).length) (fun j _ => Nat.zero_le _) (Finset.mem_univ i))
+
+/-- **`SettledAt`'s pool conjunct for a tracked run:** after the first step the
+    global pool is positive, so `poolSize + offset i` is nonzero. -/
+lemma mState_poolSize_add_offset_ne_zero (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) {n : ℕ} (hn : 0 < n) :
+    (mState nba σ σs w n).poolSize + (mState nba σ σs w n).offset i ≠ 0 := by
+  have h := mState_poolSize_pos nba σ σs w u i hstart hrun hprt hn
+  omega
+
 end LeanNbadet.Determinize
