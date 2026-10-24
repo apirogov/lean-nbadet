@@ -1033,4 +1033,18 @@ lemma finalComp_rank_lt_k_iff (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
   · intro h
     exact lt_of_le_of_lt (rankShift_allRanks_le nba s x dec σs _) h
 
+
+/-- **Density lower bound:** if all ranks `< k` are present and `k ≤ x`, then
+    `k ≤ rankShift (allRanks) x` (used by the seam `≥ k` cases). -/
+lemma rankShift_allRanks_ge_of_ge (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {k xv : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs) (hx : k ≤ xv) :
+    k ≤ rankShift (allRanks nba s x dec σs) xv := by
+  have hk : rankShift (allRanks nba s x dec σs) k = k :=
+    rankShift_allRanks_eq_of_density nba s x dec σs hdense
+  have hmono : rankShift (allRanks nba s x dec σs) k
+      ≤ rankShift (allRanks nba s x dec σs) xv := rankShift_mono hx
+  omega
+
 end LeanNbadet.Determinize
