@@ -39,12 +39,17 @@ optimal `O(n!²)`, weaker in the polynomial factor and documented as such
 ## Modular language (general m) — WORK PLAN (read this first)
 
 **Status.** `master` is green/sorry-free; branch `global-soundness` is green and
-hole-free.  The general-`m` language theorem (`m > 1`) still has **three
-independent deep blocks** (plus assembly); the `m = 1` theorem
-`mDPA_single_language` is already unconditional and is the regression gate.
-Work continues on `global-soundness`; commit after every green build.
+hole-free.  The general-`m` language theorem (`m > 1`) still needs **three
+blocks** (plus assembly); `mDPA_single_language` (m = 1) is unconditional and is
+the regression gate.  Blocak A (soundness) prerequisites are **mostly built**
+(full global ψ package, bridges, density toolkit, `left_child_lt_k_step_global`,
+`merged_prelude_of_lt_k_global`); its **remaining crux is the global-dense
+`kcut`-based Step-1/2** — see "SEAM — CORRECTED" and the Path-B corrections
+below (the naive base-engine/seam reuse is provably unsound on the global
+scale).  Blocks B (completeness `hsettled`) and C (general `tailComplete_
+transfer`) are untouched by this session.  Work continues on `global-soundness`; commit after every green build.
 
-### What is already reduced (branch `global-soundness`, HEAD `d4d494b`)
+### What is already reduced (branch `global-soundness`; run `git log -1` for HEAD)
 
 `modular_language_of_not_mRed` proves
 `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`, hole-free, **modulo**:
@@ -92,7 +97,7 @@ The right port is thus: keep the ψ package, swap the `normalize` rank bridge fo
 the `rankShift allRanks` one, and port the four case engines once (generalise
 them over an abstract rank bridge, or copy into the new file).
 
-**Concrete porting recipe (found while starting A1).**  `cross_component_
+**Concrete porting recipe (SUPERSEDED for the `≥ k` seam — see "SEAM — CORRECTED"; only `right_child_lt` is reusable this way).**  `cross_component_
 profileLEk_chain` (`RankTreeCore.lean:1358`) is fully generic over two
 `RankTuple`s, so it works in the global scale.  The four `*_k_step` case
 engines take `c₁` and ψ **as parameters** and only touch `normalize` in two
@@ -294,6 +299,17 @@ theorem guards regressions throughout.
   After that, the remaining A1 piece is `step_profile_mono_global` (a copy of
   `step_profile_mono_spec`'s body, calling the four case engines with
   `c₁ := finalComp.toComponent` and the global ψ).
+- **LATEST (supersedes the "generalise over ρ / step_profile_mono_global"
+  plan above):** `left_child_lt_k_step_global` DONE (`a1490ce`),
+  `merged_prelude_of_lt_k_global` DONE (`cdb68e5`), density reflection/le/ge
+  DONE (`1241bad`,`277f1bc`).  The `≥ k` seam **cannot** be ported by calling
+  the base engines / the rank-source-generic `gek_seam_profileLEk` at
+  `D = finalComp.toPreSlice`: its `hD_le : D.get (ω m) ≤ prune[m].r` is FALSE
+  globally for fresh slots (`φ_i` shift + earlier-tuple ranks).  The sound route
+  is the thesis's `kcut`-based global Step-1/2 (determinization.tex:1425-1530);
+  Path-B via the run's set rank is also invalid (cut max, not set rank).  See
+  the dedicated sections appended just above `## Lean gotchas`.
+
 - **Deferred:** the explicit local↔global profile bridge (`profileAt =
   profileAtGlobal.map densify`): it fights the `Fin` arity type-indices
   (`toRankTupleLocal.arity` is not syntactically `c.arity` to `rw`).  Avoid it:
