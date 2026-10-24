@@ -314,6 +314,19 @@ theorem guards regressions throughout.
   these blocks.
 
 
+### Seam — KEY DISCOVERY
+
+`gek_seam_profileLEk` (Seam.lean:730) is **already parameterized over the rank
+source** `D : PreSlice Q` (`hD_len : c₁.arity = D.length`, `hrk : c₁.rank i =
+D.get i .r`, `hD_le : D.get (ωs.ω m).r ≤ prune.slice[m].r`) — it is **not**
+normalize-specific.  So do NOT port `_σ`/`_spec`/`boundary_facts`; instantiate
+the master at `c₁ := finalComp.toComponent`, `D := finalComp.toPreSlice` (then
+`hrk`/`hD_len` are `rfl`/`toPreSlice_length.symm`).  Supply for global:
+`hD_le` and `hle₁` (via `rankShift_allRanks_le` + `φ`-fixed since `< poolSize`
++ merged ≤ pruned), `hpre_lt_k` (`merged_prelude_of_lt_k_global`, done), and
+`hu_lt_ψ`/`hmin_window` (scale-agnostic slot `.val` facts + ψ values).  Thin
+wrapper, not an 800-line port.
+
 ## Lean gotchas & techniques (living reference)
 
 Consolidated from the WP-MOD Layer-3 work; keep this current as new ones are
