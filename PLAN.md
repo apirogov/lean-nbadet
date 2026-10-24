@@ -95,8 +95,16 @@ Moderate; independent of the global rank order (works per tuple).
   eventually_QtClosed` (`GlobalProfileMono`) discharge all `SettledAt`
   conjuncts for `n ≥ 1` from eventual `QtClosedAt` (arity/sets/pool come from
   `mState_comps_arity_pos`, `mState_comps_sets_nonempty`,
-  `mState_poolSize_add_offset_ne_zero`).  Remaining: eventual `Qt`-closure of
-  the terminal tuple (the closed-SCC / accepting-run argument).
+  `mState_poolSize_add_offset_ne_zero`).  Remaining: eventual `Qt`-closure /
+  `hΔ` of the terminal tuple.
+* **Why `r = 0` is the real crux (confirmed):** DPA acceptance only fixes the
+  smallest i.o. *priority*; for `r = 0`, `2r = 0` and there is no `2r − 1`
+  below it, so acceptance permits rank `0` green **and** red both i.o.  Hence
+  `red-0 f.o.` is not derivable from acceptance alone (unlike `r > 0` via
+  `red_fin_of_no_smaller`) and genuinely needs the terminal-SCC/lineage
+  argument.  New ingredient: `exists_hom_same_scc_of_ne` (`Scc`) — a state in a
+  non-trivial SCC has an outgoing edge staying in it, so `sets 0 ⊆` a
+  non-trivial SCC gives `hΔ`.
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
