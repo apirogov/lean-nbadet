@@ -1047,4 +1047,102 @@ lemma rankShift_allRanks_ge_of_ge (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q
       ≤ rankShift (allRanks nba s x dec σs) xv := rankShift_mono hx
   omega
 
+/-- **Global merged prelude (seam).** -/
+lemma merged_prelude_of_lt_k_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x (ambientDec Q) σs)
+    (_hquiet : ∀ v : ℕ, v < k →
+      v ∈ (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
+        x)).slice.map (·.r))
+    (j' : Fin (finalComp nba s x (ambientDec Q) σs i).arity)
+    (hj'k : ((finalComp nba s x (ambientDec Q) σs i).rank j').val < k) :
+    ∃ (l : ℕ) (hl : l < (prune (LeanNbadet.Determinize.step nba
+        ((s.comps i).toComponent hpos hne) x)).slice.length),
+      (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono).grp ⟨l, hl⟩
+        = (j' : ℕ) ∧
+      ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)).slice[l]'hl).r
+        < k := by
+  classical
+  let σl := settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono
+  let ps := (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
+    (dec := ambientDec Q)).slice
+  let φ : ℕ → ℕ := fun r => if s.poolSize ≤ r then r + s.offset i else r
+  have hmr : mergedSlices nba s x (ambientDec Q) σs i
+      = (mergeSlice ps σl).map (PreEntry.relabel φ) :=
+    mergedSlices_eq_map_relabel nba s x (ambientDec Q) σs i hpos hne hsub hSnew hbig
+      hlen k hκ hmono
+  have har : (finalComp nba s x (ambientDec Q) σs i).arity = (mergeSlice ps σl).length := by
+    rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+        = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl, hmr, List.length_map]
+  have hj'le : (j' : ℕ) ≤ σl.grpMax := by
+    have h1' : (j' : ℕ) < (mergeSlice ps σl).length := har ▸ j'.isLt
+    have h4 : (mergeSlice ps σl).length = σl.grpMax + 1 := mergeSlice_length σl
+    omega
+  obtain ⟨l, hl⟩ := σl.grp_surj (j' : ℕ) hj'le
+  refine ⟨l.val, l.isLt, hl, ?_⟩
+  by_contra hge'
+  have hge'k : k ≤ (ps[l.val]'l.isLt).r := le_of_not_gt hge'
+  have hmem : ∀ i' : Fin ps.length, σl.grp i' = σl.grp ⟨l.val, l.isLt⟩ →
+      k ≤ (ps[i']'i'.isLt).r := by
+    intro i' hi'
+    by_contra hlt
+    have hlt' : (ps[i']'i'.isLt).r < k := by omega
+    have hsingle := σl.lt_k_single i' (Nat.lt_of_lt_of_le hlt' le_rfl)
+      ⟨l.val, l.isLt⟩ (hi'.symm)
+    have hEq : (⟨l.val, l.isLt⟩ : Fin ps.length) = i' := Fin.ext hsingle
+    subst hEq
+    exact absurd hge'k (not_le.mpr hlt')
+  have hM1 := mergedEntry_ge_of_members_ge σl
+    ⟨σl.grp l, by have h1 := σl.grp_le_grpMax l; omega⟩ k hmem
+  have hgrp_lt : σl.grp l < (mergeSlice ps σl).length := by
+    have h1 := σl.grp_le_grpMax l
+    have h2 := mergeSlice_length σl
+    omega
+  have hn : (j' : ℕ) < (mergeSlice ps σl).length := by rw [hl.symm]; exact hgrp_lt
+  have hj'_val : (j' : ℕ) = σl.grp l := hl.symm
+  have hmerged : ((mergedSlices nba s x (ambientDec Q) σs i).get j').r
+      = φ ((mergeSlice ps σl)[σl.grp l]'hgrp_lt).r := by
+    rw [preSlice_get_eq_relabel_fin (mergeSlice ps σl)
+      (mergedSlices nba s x (ambientDec Q) σs i) φ hmr j' hn]
+    rw [PreEntry.relabel_r]
+    congr 1
+    have hfe : (⟨j'.val, hn⟩ : Fin (mergeSlice ps σl).length) = ⟨σl.grp l, hgrp_lt⟩ :=
+      Fin.ext hj'_val
+    have hcon := congrArg (fun i => ((mergeSlice ps σl).get i).r) hfe
+    simpa only [List.get_eq_getElem] using hcon
+  have hφm : k ≤ φ ((mergeSlice ps σl)[σl.grp l]'hgrp_lt).r := by
+    have h := mergeSlice_getElem σl ⟨σl.grp l, Nat.lt_succ_of_le (σl.grp_le_grpMax l)⟩ (by
+      rw [mergeSlice_length]; have := σl.grp_le_grpMax l; omega)
+    have hr : ((mergeSlice ps σl)[σl.grp l]'hgrp_lt).r
+        = (mergedEntry ps σl ⟨σl.grp l, Nat.lt_succ_of_le (σl.grp_le_grpMax l)⟩).r :=
+      congrArg PreEntry.r h
+    rw [hr]
+    have hφmono : (mergedEntry ps σl
+        ⟨σl.grp l, Nat.lt_succ_of_le (σl.grp_le_grpMax l)⟩).r
+        ≤ φ ((mergedEntry ps σl
+          ⟨σl.grp l, Nat.lt_succ_of_le (σl.grp_le_grpMax l)⟩).r) := by
+      unfold φ; split <;> omega
+    exact le_trans hM1 hφmono
+  have hkge : k ≤ ((finalComp nba s x (ambientDec Q) σs i).rank j').val := by
+    rw [finalComp_rank_val nba s x (ambientDec Q) σs i j', hmerged]
+    exact rankShift_allRanks_ge_of_ge nba s x (ambientDec Q) σs hdense hφm
+  exact absurd hkge (not_le.mpr hj'k)
+
 end LeanNbadet.Determinize
