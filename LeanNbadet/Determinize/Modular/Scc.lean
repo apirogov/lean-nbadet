@@ -223,4 +223,42 @@ theorem mRun_final_tuple (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   obtain ⟨N, i, hN⟩ := eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
   exact ⟨N, i, fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
 
+/-- **A non-empty path starts with an edge.** -/
+theorem path_exists_hom_of_length_ne_zero {V : Type*} [Quiver V] {a b : V}
+    (p : Quiver.Path a b) (h : p.length ≠ 0) :
+    ∃ c : V, Nonempty (Quiver.Hom a c) ∧ Nonempty (Quiver.Path c b) := by
+  revert h
+  induction p with
+  | nil => intro h; exact absurd rfl h
+  | cons p e ih =>
+    intro h
+    by_cases hp : p.length = 0
+    · cases p with
+      | nil => exact ⟨_, ⟨e⟩, ⟨Quiver.Path.nil⟩⟩
+      | cons _ _ => simp only [Quiver.Path.length_cons] at hp; omega
+    · obtain ⟨d, hd, hpath⟩ := ih hp
+      exact ⟨d, hd, ⟨hpath.some.cons e⟩⟩
+
+/-- **A state in a non-trivial strongly connected component has an outgoing edge
+    staying in the component.**  If `u ≠ v` are in the same SCC, the paths
+    `u →* v` and `v →* u` make `u` lie on a cycle; splitting the first path at
+    its first edge gives a successor `w` that reaches back to `u`. -/
+theorem exists_hom_same_scc_of_ne {V : Type*} [Quiver V] {u v : V}
+    (h : (u : Quiver.StronglyConnectedComponent V)
+      = (v : Quiver.StronglyConnectedComponent V)) (hne : u ≠ v) :
+    ∃ w : V, Nonempty (Quiver.Hom u w) ∧
+      (w : Quiver.StronglyConnectedComponent V) =
+        (u : Quiver.StronglyConnectedComponent V) := by
+  obtain ⟨hu, hv⟩ := (Quiver.StronglyConnectedComponent.eq u v).1 h
+  obtain ⟨p⟩ := hu
+  have hlen : p.length ≠ 0 := by
+    intro hp
+    cases p with
+    | nil => exact hne rfl
+    | cons _ _ => simp only [Quiver.Path.length_cons] at hp; omega
+  obtain ⟨w, hedge, hpath⟩ := path_exists_hom_of_length_ne_zero p hlen
+  refine ⟨w, hedge, ?_⟩
+  exact (Quiver.StronglyConnectedComponent.eq w u).2
+    ⟨⟨hpath.some.comp hv.some⟩, ⟨Quiver.Hom.toPath hedge.some⟩⟩
+
 end LeanNbadet.Determinize
