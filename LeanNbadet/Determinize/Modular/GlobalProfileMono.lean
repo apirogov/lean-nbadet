@@ -709,4 +709,48 @@ lemma hpsi_finalComp_parent (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [Option.map_map]
   rfl
 
+omit [Fintype Q] in
+/-- **`h_parent_stays`** for the global ψ package (generic). -/
+lemma h_parent_stays_global {poolSize : ℕ} (c : Component Q poolSize) (k : ℕ) :
+    ∀ j : Fin c.arity, (c.rank j : ℕ) < k → ∀ q : Fin c.arity,
+      c.parent j = some q → (c.rank q : ℕ) < k :=
+  fun j hjk q hq => by have := parent_rank_lt c hq; omega
+
+/-- **`hψ_img` value form** for the global ψ (`Fin.cast har ∘ hpsiH`). -/
+lemma hpsiH_finalComp_img (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
+    (hne : ∀ j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
+    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
+        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
+        e.r < (mStep nba s x).poolSize + i)
+    (hlen : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (k : ℕ) (hκ : (fun r => if s.poolSize ≤ r then r + s.offset i else r) k
+      = mK nba s x (ambientDec Q))
+    (hmono : ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r),
+      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent
+        hpos hne) x)).slice).map (·.r), a < b →
+      (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
+        < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b)
+    (har : (hcomp nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono)).arity
+      = (finalComp nba s x (ambientDec Q) σs i).arity)
+    (hdom : k ≤ (prune (LeanNbadet.Determinize.step nba
+      ((s.comps i).toComponent hpos hne) x)).domRank)
+    {j : Fin ((s.comps i).toComponent hpos hne).arity}
+    (hjk : (((s.comps i).toComponent hpos hne).rank j : ℕ) < k) :
+    ((Fin.cast har (hpsiH nba ((s.comps i).toComponent hpos hne) x
+        (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom j))).val
+      = (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono).grp
+          ⟨(rc_survives_position nba ((s.comps i).toComponent hpos hne) x k j hdom hjk).choose,
+            (rc_survives_position nba ((s.comps i).toComponent hpos hne) x k j hdom
+              hjk).choose_spec.choose⟩ := by
+  rw [Fin.val_cast, hpsiH_val]
+  exact hpsi_val nba ((s.comps i).toComponent hpos hne) x
+    (settledSpec nba s x σs i hpos hne hsub hSnew hbig hlen k hκ hmono) k hdom hjk
+
 end LeanNbadet.Determinize
