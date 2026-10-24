@@ -79,7 +79,7 @@ relabelled by *different* maps).  The four hard engines
 `left/right_child_{lt,ge}_k_step` (`Correctness/StepCtx/`) are wired to
 `normalize` (`normalize_length`, `normalize_rank_lt_iff`, `mergeSlotMapω`).
 
-**Key planning insight (makes the port mechanical, not a rewrite).**  For a
+**Key planning insight — PARTIALLY SUPERSEDED (only the `< k` case; the `≥ k` seam is NOT mechanical, see "SEAM — CORRECTED").**  For a
 settled tuple, the base merged slice `lm = mergeSlice sl σl` (σl =
 `settledSpec`) and the modular merged slice `mergedSlices` satisfy
 `mergedSlices = lm.map (PreEntry.relabel φ)` (`φ = if poolSize ≤ r then r + offset
@@ -387,8 +387,10 @@ open blocker), prove `hnred : ∀ᶠ mK ∉ mRed` directly:
 * Needs: `rankShift` strictly decreases when a smaller present rank is removed
   (a small lemma), and `m_i` measured from `finalComp.rank`/`comps i`.
 
-This avoids `step_profile_mono_global`/the invalid seam.  The committed ψ
-package and bridges remain useful for the run's-set tracking.
+This avoids the specific `hD_le`/seam device of `step_profile_mono_global`, but
+it is an alternative *framing* of the same global `kcut` Step-2 core — **not**
+a way around it (Steps 3/4 still need the global cut-profile stability).  The
+committed ψ package and bridges remain useful for the run's-set tracking.
 
 ## Lean gotchas & techniques (living reference)
 
