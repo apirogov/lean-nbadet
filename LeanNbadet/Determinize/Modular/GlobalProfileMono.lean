@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Determinize.Modular.Settled
 
 /-!
 # Global-dense profile monotonicity (M5 Layer 3, soundness)
@@ -28,7 +29,7 @@ Thesis references: `opt:250–251` (global rank order), `det:1444–1532` (the
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
-open LeanNbadet.Determinize.Soundness MacroState
+open LeanNbadet.Determinize.Soundness MacroState Filter
 
 attribute [local instance] Classical.propDecidable
 
@@ -1183,5 +1184,37 @@ lemma mState_poolSize_add_offset_ne_zero (nba : NA.Buchi Q Symbol)
     (mState nba σ σs w n).poolSize + (mState nba σ σs w n).offset i ≠ 0 := by
   have h := mState_poolSize_pos nba σ σs w u i hstart hrun hprt hn
   omega
+
+/-- **`SettledAt` at a step from a `Qt`-closed tracked set (tracked run):** for
+    `n ≥ 1` the macro-state invariants (positive arity, nonempty sets, positive
+    pool) are discharged from the tracked run, leaving only `Qt`-closure. -/
+lemma settledAt_of_QtClosed_at (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {n : ℕ} (hn : 0 < n)
+    (hclosed : QtClosedAt nba σ σs (ambientDec Q) w i n) :
+    SettledAt nba σ σs (ambientDec Q) w i n := by
+  have har := mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n
+  exact ⟨har,
+    reducedSucc_zero_inter_prt_nonempty nba σ (mState nba σ σs w n) i (w n)
+      hclosed har (mState_comps_sets_nonempty nba σ σs w i n hn ⟨0, har⟩) htotal,
+    mState_poolSize_add_offset_ne_zero nba σ σs w u i hstart hrun hprt hn⟩
+
+/-- **Eventual `SettledAt` from eventual `Qt`-closure** (the `hsettled` shape):
+    once the tracked set is eventually successor-closed within `prt i`, the
+    `SettledAt` conjuncts follow after the first step. -/
+lemma eventually_settled_of_eventually_QtClosed (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q)
+    (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hclosed : ∀ᶠ n in atTop, QtClosedAt nba σ σs (ambientDec Q) w i n) :
+    ∀ᶠ n in atTop, SettledAt nba σ σs (ambientDec Q) w i n := by
+  have hgt : ∀ᶠ n in atTop, 1 ≤ n := Filter.eventually_atTop.mpr ⟨1, fun n hn => hn⟩
+  exact (hclosed.and hgt).mono (fun n hn =>
+    settledAt_of_QtClosed_at nba σ σs w u i hstart hrun hprt htotal (by omega) hn.1)
 
 end LeanNbadet.Determinize
