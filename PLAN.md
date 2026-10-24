@@ -347,14 +347,18 @@ directly (likely via `kcut`/`profileLEk` monotonicity under the global renumber,
 not the dense `hD_le`).  Until this is settled, `step_profile_mono_global` (and
 hence `hnred`) cannot be closed by the existing seam lemmas.
 
-### Soundness — Path B (Steps 3/4 on the run's own rank, avoids global Step-1)
+### Soundness — Path B (Steps 3/4 on the CUT max; still needs global kcut stability)
 
 Rather than global `profileLEk` monotonicity (Step 1, whose `≥ k` seam is the
 open blocker), prove `hnred : ∀ᶠ mK ∉ mRed` directly:
 
-* Let `m_i n` = the **global rank of the run-state's set** in tuple `i`
-  (`finalComp`/`(mRun n).comps i`), i.e. the deepest ancestor rank (the run
-  state's own position rank), for the settled run.
+* Let `m_i n` = `max (kcut k (profile_i n))` — the **largest ancestor rank of
+  the run-state below the cut `k`**, exactly the thesis's `m_i = max c_i`
+  (`c_i = kcut_{k_i}(p_i)`).  NOTE: this is NOT the run's own set rank; at
+  accepting steps the left-child fresh rank would jump the set rank up, but it
+  is above `k` (fresh `≥ poolSize`), so the cut max stays on the RC lineage.
+  Hence this still needs the **global cut-profile** (`kcut`) stability — it
+  does not avoid the global Step-1/2 cut argument.
 * **Step 3** `∀ᶠ n, k ≤ m_i n`: use the proven LOCAL profile stabilization
   (`profileAt_stabilizes`) + accepting-run left-visit growth (a run accepting
   state i.o. forces the k-cut to grow, contradicting stability) — the base
