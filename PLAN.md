@@ -110,11 +110,16 @@ Moderate; independent of the global rank order (works per tuple).
   survives the relocated prune, then `hΔ` (via the two-head contrapositive).
   Caveat: position `0` carrying rank `0` is **not automatic** (ranks are not
   position-sorted), so this is not the general handle for `hsettled`.
-* **Correct handle:** `settledAt_of_live` (`GlobalProfileMono`) — a
-  *successor-live* tuple (`∀ q ∈ prt i, ∃` a successor in `prt i`) is settled
-  at every step `> 0`.  Remaining: show the terminal (green-`0`) tuple's
-  `prt i` is eventually successor-live (nontrivial-SCC / run-lineage
-  argument, using `exists_hom_same_scc_of_ne`).
+* **Chosen route (author): port `lem:dpa_to_nba` (good-pieces/ancestor) to the
+  modular run.**  Foundation already in `Modular/Lineage.lean`: `mDagPiece`/
+  `mDagEdge`/`mDagMarked`/`mBadPath`, `mDagPiece_predecessor`, `mSlot`,
+  `mRankSet`, `mergedEntry_mSlot_rank`; `ancestor`/`konig_finite` are generic
+  (`Prelim/Konig`).
+* **Port started** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`
+  (a green rank's merged carrier is non-empty).  Next bricks: modular
+  `goodSet` (+ non-empty, from `mRankSet_nonempty_of_green`), `good_pred`
+  (from `mDagPiece_predecessor`), `good_reach`/`goodpieces` via `ancestor`,
+  then the accepting-run assembly and `hzero_red` for `r = 0`.
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
