@@ -105,6 +105,12 @@ Moderate; independent of the global rank order (works per tuple).
   argument.  New ingredient: `exists_hom_same_scc_of_ne` (`Scc`) — a state in a
   non-trivial SCC has an outgoing edge staying in it, so `sets 0 ⊆` a
   non-trivial SCC gives `hΔ`.
+* **Done:** `reducedSucc_zero_inter_prt_nonempty_of_green_zero`
+  (`Modular/GreenZeroSettled`) — if position `0` carries rank `0` and rank `0`
+  survives the relocated prune (in particular if it is green), then `hΔ`.  Via
+  the two-head contrapositive `zero_not_mem_slice_of_two_head_empty`.  So
+  `SettledAt` holds at every rank-`0`-surviving step; only the *eventual*
+  rank-`0` survival (red-`0` finite) remains.
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
