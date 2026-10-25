@@ -203,6 +203,100 @@ lemma prune_zero_not_red_of_two_head (e0 e1 : PreEntry Q) (rest : PreSlice Q)
     rw [← hpsplit] at this
     exact this hred
 
+/-- **A held non-empty entry with non-zero rank keeps `pruneWalk`'s emitted
+    ranks non-zero**, provided every (empty) rank added to the trailing list is
+    non-zero. -/
+lemma pruneWalk_some_ranks_ne_zero (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (h : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q)
+    (hh : h.r ≠ 0) (htr : ∀ x ∈ tr, x ≠ 0)
+    (hac : ∀ x ∈ ac.sliceRev.map (·.r), x ≠ 0)
+    (hl : ∀ e ∈ l, e.r ≠ 0) :
+    ∀ x ∈ (pruneWalk l (some h) tr ac).sliceRev.map (·.r), x ≠ 0 := by
+  induction l generalizing h tr ac with
+  | nil =>
+    simp only [pruneWalk, List.map_cons, List.mem_cons]
+    intro x hx
+    rcases hx with rfl | hx
+    · intro h0
+      have hmem : (h.r :: tr).minD h.r ∈ h.r :: tr :=
+        List.minD_mem (d := h.r) (x := h.r) tr
+      rcases List.mem_cons.mp hmem with heq | hin
+      · rw [heq] at h0; exact hh h0
+      · exact htr _ hin h0
+    · exact hac x hx
+  | cons e rest ih =>
+    simp only [pruneWalk]
+    by_cases he : e.s.Nonempty
+    · rw [ite_eq_left he]
+      have her : e.r ≠ 0 := hl e (List.mem_cons_self ..)
+      have htr' : ∀ x ∈ ([] : List ℕ), x ≠ 0 := by simp
+      have hac' : ∀ x ∈ (⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev).map (·.r), x ≠ 0 := by
+        simp only [List.map_cons, List.mem_cons]
+        intro x hx
+        rcases hx with rfl | hx
+        · intro h0
+          have hmem : (h.r :: tr).minD h.r ∈ h.r :: tr :=
+            List.minD_mem (d := h.r) (x := h.r) tr
+          rcases List.mem_cons.mp hmem with heq | hin
+          · rw [heq] at h0; exact hh h0
+          · exact htr _ hin h0
+        · exact hac x hx
+      exact ih e [] _ her htr' hac' (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
+    · rw [ite_eq_right he]
+      have her : e.r ≠ 0 := hl e (List.mem_cons_self ..)
+      have htr' : ∀ x ∈ e.r :: tr, x ≠ 0 := by
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact her
+        · exact htr x hx
+      exact ih h (e.r :: tr) _ hh htr' hac
+        (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
+
+/-- **With no held entry, `pruneWalk`'s emitted ranks are non-zero** whenever
+    every rank of the remaining pre-slice is non-zero (the trailing list is
+    discarded when the first non-empty entry is held, so its contents are
+    irrelevant). -/
+lemma pruneWalk_none_ranks_ne_zero (l : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (tr : List ℕ) (ac : PruneWalkResult Q)
+    (hac : ∀ x ∈ ac.sliceRev.map (·.r), x ≠ 0)
+    (hl : ∀ e ∈ l, e.r ≠ 0) :
+    ∀ x ∈ (pruneWalk l none tr ac).sliceRev.map (·.r), x ≠ 0 := by
+  induction l generalizing tr ac with
+  | nil => simpa only [pruneWalk] using hac
+  | cons e rest ih =>
+    simp only [pruneWalk]
+    by_cases he : e.s.Nonempty
+    · rw [ite_eq_left he]
+      exact pruneWalk_some_ranks_ne_zero rest e [] _
+        (hl e (List.mem_cons_self ..)) (by simp) hac
+        (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
+    · rw [ite_eq_right he]
+      exact ih (e.r :: tr) _
+        hac (fun e' he' => hl e' (List.mem_cons_of_mem _ he'))
+
+/-- **Rank `0` does not survive when the two head entries are empty and the
+    second head carries rank `0`** (and no other entry carries rank `0`).  The
+    rank-`0` empty entry can only be absorbed into a survivor *to its left*;
+    the first head is empty and there is nothing before it, so no survivor can
+    acquire rank `0`. -/
+lemma zero_not_mem_slice_of_two_head_empty (e0 e1 : PreEntry Q) (rest : PreSlice Q)
+    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (he0 : ¬ e0.s.Nonempty) (he1 : ¬ e1.s.Nonempty) (_h1r : e1.r = 0)
+    (hrest : ∀ e ∈ rest, e.r ≠ 0) :
+    0 ∉ (prune (e0 :: e1 :: rest)).slice.map (·.r) := by
+  have hslice : (prune (e0 :: e1 :: rest)).slice
+      = (pruneWalk rest none [e1.r, e0.r]
+          (⟨[], [e1.r, e0.r], [e1.r, e0.r]⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    rw [prune_slice]
+    simp only [pruneWalk, ite_eq_right he0, ite_eq_right he1]
+  rw [hslice, List.map_reverse]
+  intro hmem
+  rw [List.mem_reverse] at hmem
+  exact (pruneWalk_none_ranks_ne_zero rest [e1.r, e0.r]
+    ⟨[], [e1.r, e0.r], [e1.r, e0.r]⟩ (by simp) hrest 0 hmem) rfl
+
 end classical
 
 end LeanNbadet.Determinize
