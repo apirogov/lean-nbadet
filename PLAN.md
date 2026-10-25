@@ -107,10 +107,14 @@ Moderate; independent of the global rank order (works per tuple).
   non-trivial SCC gives `hΔ`.
 * **Done:** `reducedSucc_zero_inter_prt_nonempty_of_green_zero`
   (`Modular/GreenZeroSettled`) — if position `0` carries rank `0` and rank `0`
-  survives the relocated prune (in particular if it is green), then `hΔ`.  Via
-  the two-head contrapositive `zero_not_mem_slice_of_two_head_empty`.  So
-  `SettledAt` holds at every rank-`0`-surviving step; only the *eventual*
-  rank-`0` survival (red-`0` finite) remains.
+  survives the relocated prune, then `hΔ` (via the two-head contrapositive).
+  Caveat: position `0` carrying rank `0` is **not automatic** (ranks are not
+  position-sorted), so this is not the general handle for `hsettled`.
+* **Correct handle:** `settledAt_of_live` (`GlobalProfileMono`) — a
+  *successor-live* tuple (`∀ q ∈ prt i, ∃` a successor in `prt i`) is settled
+  at every step `> 0`.  Remaining: show the terminal (green-`0`) tuple's
+  `prt i` is eventually successor-live (nontrivial-SCC / run-lineage
+  argument, using `exists_hom_same_scc_of_ne`).
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,

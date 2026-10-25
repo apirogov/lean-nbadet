@@ -1217,4 +1217,34 @@ lemma eventually_settled_of_eventually_QtClosed (nba : NA.Buchi Q Symbol)
   exact (hclosed.and hgt).mono (fun n hn =>
     settledAt_of_QtClosed_at nba σ σs w u i hstart hrun hprt htotal (by omega) hn.1)
 
+/-- **`SettledAt` for a successor-live tuple:** if every state in `prt i` has
+    some successor that stays in `prt i`, then the leftmost tracked set (which
+    lies in `prt i`) has a reduced successor in `prt i`, so `i` is settled at
+    every step after the first.  This covers nontrivial SCCs (`sccSetup`), where
+    every state has an internal edge, and is weaker than the closed-tuple
+    condition `settledAt_of_closed`. -/
+lemma settledAt_of_live (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    {n : ℕ} (hn : 0 < n)
+    (hlive : ∀ q ∈ σ.prt i, ∃ q', nba.Tr q (w n) q' ∧ q' ∈ σ.prt i) :
+    SettledAt nba σ σs (ambientDec Q) w i n := by
+  have har := mState_comps_arity_pos nba σ σs w u i hstart hrun hprt n
+  refine ⟨har, ?_, mState_poolSize_add_offset_ne_zero nba σ σs w u i hstart hrun hprt hn⟩
+  obtain ⟨q, hq⟩ := mState_comps_sets_nonempty nba σ σs w i n hn ⟨0, har⟩
+  have hqQt : q ∈ ((mState nba σ σs w n).comps i).Qt :=
+    Set.mem_iUnion.mpr ⟨⟨0, har⟩, hq⟩
+  have hqprt : q ∈ σ.prt i := (mState nba σ σs w n).tracked_subset i hqQt
+  obtain ⟨q', htr, hq'⟩ := hlive q hqprt
+  refine ⟨q', ?_, hq'⟩
+  change q' ∈ nba.setImage (((mState nba σ σs w n).comps i).sets ⟨0, har⟩) (w n)
+      \ nba.setImage (((mState nba σ σs w n).comps i).leftUnion ⟨0, har⟩) (w n)
+  refine ⟨LTS.tr_setImage hq htr, ?_⟩
+  rw [MComponent.leftUnion_zero ((mState nba σ σs w n).comps i) har]
+  intro h
+  rw [LTS.mem_setImage] at h
+  obtain ⟨r, hr, -⟩ := h
+  exact hr
+
 end LeanNbadet.Determinize
