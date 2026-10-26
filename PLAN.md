@@ -125,11 +125,13 @@ Moderate; independent of the global rank order (works per tuple).
   non-empty** — the terminal-SCC/run-lineage step.
 * **Restructured (author-approved):** `Modular/CompleteAnalysis.lean` —
   `tailComplete_of_accepts_of_settled_regime` replaces the unprovable universal
-  `hzero_red` by the **terminal facts** for each green-`0` tuple: eventually
-  settled (`hsub`∧`S_new=∅`) and eventually non-empty.  Rank-`0` non-redness
-  then follows from `eventually_zero_not_red_of_eventually_settled` (no run,
-  no `hsettled`).  Remaining Block B obligation: prove those two terminal facts
-  for the green-`0` tuple (terminal-SCC/lineage).
+  `hzero_red` by: for each green-`0` tuple, it is **eventually settled**
+  (`hsub`∧`S_new=∅`).  Rank-`0` non-redness follows from `eventually_zero_not_
+  red_of_eventually_settled` (no run, no `hsettled`, no non-emptiness: the empty
+  case is handled by `..._arity_zero`; step-pool positivity comes from
+  `SCCPreserving` ⟹ buffer empty ⟹ `mRun_Qs_nonempty` gives a non-empty tuple,
+  `mStep_poolSize_pos_of_scc`).  **Only remaining Block B obligation: eventual
+  settledness of the green-`0` tuple** (terminal-SCC/lineage).
 * **Port progress** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`;
   `mem_mDagPiece_of_mem_finalComp_settled` (run-DAG coverage in the settled
   regime, via `mergedSlices_eq_map_relabel` + `step_entry_shape`);
