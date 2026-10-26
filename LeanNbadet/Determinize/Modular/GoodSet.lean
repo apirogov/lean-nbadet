@@ -135,4 +135,23 @@ lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   exact ⟨q, mRankIdx nba σ σs dec w t i k hk,
     fun l hl => mGoodLeft_lt nba σ σs dec w t i k hk hl, le_rfl, hq⟩
 
+/-- **The `good_pred` split (run-lineage restriction):** a state of the
+    successor component's set either has a **same-tuple** predecessor in `i₂`
+    (the in-`prt` lineage case, where the rank argument applies) or it is an
+    **entrant** from a different tuple (a `S_new`-style lineage restart, with
+    predecessor in `i₁ ≠ i₂`). -/
+lemma pred_split [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) {q : Q}
+    (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
+    (∃ p : Fin (s.comps i2).arity, q ∈ (s.comps i2).reducedSucc nba p x)
+    ∨ (∃ (i1 : Fin σ.m), i1 ≠ i2 ∧
+        ∃ p : Fin (s.comps i1).arity, q ∈ (s.comps i1).reducedSucc nba p x) := by
+  obtain ⟨i1, p, hp⟩ :=
+    mem_reducedSucc_of_mem_finalComp nba σ σs dec s x hbuffer i2 j' hq
+  by_cases h : i1 = i2
+  · subst h; exact Or.inl ⟨p, hp⟩
+  · exact Or.inr ⟨i1, h, p, hp⟩
+
 end LeanNbadet.Determinize
