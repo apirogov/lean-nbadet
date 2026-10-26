@@ -1,0 +1,140 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Scc
+
+/-!
+# The modular run-DAG (cross-tuple)
+
+The faithful `lem:dpa_to_nba` port needs the run-DAG on the **whole** modular
+run, not per tuple: `relocate` moves stepped states to the tuple of their
+responsibility, so an edge can go from tuple `i₁` to a different tuple `i₂`.
+
+This module proves the fundamental structural fact: every state of the next
+component's set has a predecessor in *some* tuple whose reduced successors
+(under the current letter) reach it.  The only ingredient beyond the
+construction is that the buffer is empty — which follows from `SCCPreserving`
+(every state's SCC lies in some `prt`, hence `⋃ prt = Q` and
+`buffer ⊆ (⋃ prt)ᶜ = ∅`).
+
+Thesis references: `det:1530–1560` (run-DAG), `opt:190–255` (`relocate`).
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+open MacroState
+
+variable {Q Symbol : Type*}
+
+/-- `SCCPreserving` covers all states: `⋃ prt = Q`. -/
+lemma sccPreserving_mem_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (hSCC : SCCPreserving nba σ) (q : Q) : q ∈ Relocate.U σ := by
+  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
+  exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
+
+/-- Under `SCCPreserving` the buffer is empty (it must avoid `⋃ prt = Q`). -/
+lemma buffer_eq_empty_of_scc (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (hSCC : SCCPreserving nba σ) (s : MacroState Q σ) : s.buffer = ∅ := by
+  ext q
+  simp only [Set.mem_empty_iff_false, iff_false]
+  intro hq
+  exact (s.buffer_subset hq)
+    (by simpa [Relocate.U] using sccPreserving_mem_prt nba σ hSCC q)
+
+/-- **Cross-tuple coverage:** every state of the successor component's set `j'`
+    (tuple `i₂`) has a predecessor `p` in *some* tuple `i₁` of the current
+    macro-state such that `q` is a reduced successor of `p` under `x`.  This is
+    the faithful modular `pred_of_mem_nextComp`: no `S_new = ∅` assumption; the
+    fresh-set states are chased back to the tuple they were relocated from. -/
+lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
+    {q : Q} (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
+    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
+      q ∈ (s.comps i1).reducedSucc nba p x := by
+  classical
+  have hm : 0 < (mPruneOf nba s x dec i2).slice.length := by
+    by_contra h
+    have hnil : (mPruneOf nba s x dec i2).slice = [] :=
+      List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
+    have har : (finalComp nba s x dec σs i2).arity = 0 := by
+      simp [finalComp, mergedSlices, hnil]
+    exact Fin.elim0 (har ▸ j')
+  let σm := σs.choose (mPruneOf nba s x dec i2).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm
+  have hms : mergedSlices nba s x dec σs i2
+      = mergeSlice (mPruneOf nba s x dec i2).slice σm :=
+    mergedSlices_pos nba s x dec σs i2 hm
+  have har_eq : (finalComp nba s x dec σs i2).arity
+      = (mergeSlice (mPruneOf nba s x dec i2).slice σm).length := by
+    rw [show (finalComp nba s x dec σs i2).arity
+        = (mergedSlices nba s x dec σs i2).length from rfl, hms]
+  have hj'' : j'.val < (mergeSlice (mPruneOf nba s x dec i2).slice σm).length :=
+    har_eq ▸ j'.isLt
+  have h1 : q ∈ ((mergeSlice (mPruneOf nba s x dec i2).slice σm).get ⟨j'.val, hj''⟩).s := by
+    have hq2 : q ∈ ((mergedSlices nba s x dec σs i2).get ⟨j'.val, j'.isLt⟩).s := by
+      change q ∈ (finalComp nba s x dec σs i2).sets j'
+      exact hq
+    rw [List.get_eq_getElem, getElem_congr_coll (i := j'.val) hms] at hq2
+    rw [List.get_eq_getElem]
+    exact hq2
+  obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp
+    (mergeSlice_entry_s_subset σm ⟨j'.val, hj''⟩ h1)
+  -- `hqa : q ∈ (mPruneOf …).slice.get a`; a step-slice pruned entry
+  obtain ⟨k, hqk⟩ := Set.mem_iUnion.mp
+    (prune_slice_entry_s_subset ((mReloc nba s x).comps i2).toPreSlice (dec := dec) a hqa)
+  obtain ⟨e, he, hqe⟩ : ∃ e ∈ ((mReloc nba s x).comps i2).toPreSlice, q ∈ e.s :=
+    ⟨_, List.get_mem _ _, hqk⟩
+  rw [mReloc_toPreSlice] at he
+  rw [List.mem_append] at he
+  rcases he with heL1 | heL2
+  · obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp heL1
+    obtain ⟨k0, hk0, hke0⟩ := List.mem_iff_getElem.mp he0
+    have hq0 : q ∈ e0.s := hqe.1
+    rw [← hke0] at hq0
+    rw [toPreSlice_getElem] at hq0
+    have hk0' : k0 < (s.comps i2).arity * 2 := by
+      simpa only [MComponent.toPreSlice_length, MacroState.mStep, MComponent.step] using hk0
+    have hqstep : q ∈ ((s.comps i2).stepSet nba x ⟨k0, hk0'⟩) := hq0
+    by_cases hb : ((s.comps i2).stepSplit ⟨k0, hk0'⟩).2.val = 0
+    · refine ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
+      rw [MComponent.stepSet, ite_eq_left hb] at hqstep
+      exact hqstep.1
+    · refine ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
+      rw [MComponent.stepSet, ite_eq_right hb] at hqstep
+      exact hqstep.1
+  · rw [List.mem_singleton] at heL2
+    subst heL2
+    have hqS : q ∈ Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i2 := hqe
+    have hqWall : q ∈ Relocate.Wall σ (mStep nba s x).comps (nba.setImage s.buffer x) := hqS.1.1
+    rw [Relocate.Wall, Set.mem_union] at hqWall
+    rcases hqWall with hqW0 | hqWi
+    · rw [Relocate.W0, Set.mem_inter_iff] at hqW0
+      obtain ⟨him, -⟩ := hqW0
+      rw [hbuffer] at him
+      rw [LTS.mem_setImage] at him
+      obtain ⟨r, hr, -⟩ := him
+      exact absurd hr (Set.notMem_empty r)
+    · rw [Set.mem_iUnion] at hqWi
+      obtain ⟨i1, hqWi1⟩ := hqWi
+      have hQt : q ∈ ((mStep nba s x).comps i1).Qt := hqWi1.1
+      have hImg : q ∈ nba.setImage ((s.comps i1).Qt) x := by
+        rw [← MComponent.step_Qt nba (s.comps i1) x (s.offset i1) s.stepPool _]
+        exact hQt
+      rw [← MComponent.reducedSucc_union_eq_image nba (s.comps i1) x] at hImg
+      rw [Set.mem_iUnion] at hImg
+      obtain ⟨p, hp⟩ := hImg
+      exact ⟨i1, p, hp⟩
+
+end LeanNbadet.Determinize

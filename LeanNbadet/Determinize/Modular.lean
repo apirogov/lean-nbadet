@@ -20,6 +20,7 @@ public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono
+public import LeanNbadet.Determinize.Modular.RunDag
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
