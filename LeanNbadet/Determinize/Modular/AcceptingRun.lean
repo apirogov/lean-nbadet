@@ -310,17 +310,38 @@ lemma mPruneOf_zero_not_red_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact hstep h
   · omega
 
-/-- **Eventual rank-`0` non-redness from eventual settlement.**  If tuple `i`
-    is eventually in the settled regime (`Wᵢ` avoided, `S_new = ∅`), then rank
-    `0` is eventually not red in `i`'s prune.  This removes the need for the
-    `hsettled`/`hΔ` hypothesis in the `r = 0` completeness analysis: the only
-    remaining obligation is reaching the settled regime. -/
+/-- **The modular run's pool is positive when a component is non-empty**
+    (no run hypothesis needed): the pool is the total merged length. -/
+lemma mState_poolSize_pos_of_arity [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    {n : ℕ} (hn : 0 < n) (har : 0 < ((mState nba σ σs w n).comps i).arity) :
+    0 < (mState nba σ σs w n).poolSize := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hlen : 0 < (mergedSlices nba (mState nba σ σs w m) (w m) (ambientDec Q) σs i).length := by
+    simpa [mState, mRun_succ, mTransition, finalComp] using har
+  have hsum : (mState nba σ σs w (m + 1)).poolSize
+      = ∑ j : Fin σ.m, (mergedSlices nba (mState nba σ σs w m) (w m)
+          (ambientDec Q) σs j).length := by
+    change (mTransition nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).poolSize = _
+    rw [show (mTransition nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).poolSize
+        = (allRanks nba (mState nba σ σs w m) (w m) (ambientDec Q) σs).length from rfl,
+      allRanks, List.length_flatten, List.map_ofFn]
+    simp only [List.sum_ofFn, Function.comp_apply, List.length_map]
+  rw [hsum]
+  exact lt_of_lt_of_le hlen
+    (Finset.single_le_sum
+      (f := fun j : Fin σ.m => (mergedSlices nba (mState nba σ σs w m) (w m)
+        (ambientDec Q) σs j).length) (fun j _ => Nat.zero_le _) (Finset.mem_univ i))
+
+/-- **Eventual rank-`0` non-redness from eventual settlement.**  If tuple `i` is
+    eventually in the settled regime (`Wᵢ` avoided, `S_new = ∅`) and eventually
+    non-empty, then rank `0` is eventually not red in `i`'s prune.  No NBA run is
+    required; the `r = 0` analysis therefore reduces to eventual settlement. -/
 lemma eventually_zero_not_red_of_eventually_settled [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i)
+    (w : ωSequence Symbol) (i : Fin σ.m)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : ∀ᶠ t in atTop, 0 < ((mState nba σ σs w t).comps i).arity)
     (hsub : ∀ᶠ t in atTop, ∀ e ∈ ((mStep nba (mState nba σ σs w t) (w t)).comps i).toPreSlice,
       e.s ⊆ (Relocate.Wi σ (mStep nba (mState nba σ σs w t) (w t)).comps i)ᶜ)
     (hSnew : ∀ᶠ t in atTop,
@@ -329,14 +350,15 @@ lemma eventually_zero_not_red_of_eventually_settled [Fintype Q]
     ∀ᶠ t in atTop,
       0 ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red := by
   have hge1 : ∀ᶠ t in atTop, 1 ≤ t := Filter.eventually_atTop.mpr ⟨1, fun t ht => ht⟩
-  refine (hsub.and (hSnew.and hge1)).mono ?_
-  rintro t ⟨hsub_t, hSnew_t, ht1⟩
+  refine (hsub.and (hSnew.and (har.and hge1))).mono ?_
+  rintro t ⟨hsub_t, hSnew_t, har_t, ht1⟩
   have hn : 0 < t := lt_of_lt_of_le Nat.zero_lt_one ht1
-  have harS := mState_comps_arity_pos nba σ σs w u i hstart hrun hprt t
+  have hpool : (mState nba σ σs w t).poolSize + (mState nba σ σs w t).offset i ≠ 0 := by
+    have hp := mState_poolSize_pos_of_arity nba σ σs w i hn har_t
+    omega
   exact mPruneOf_zero_not_red_of_settled nba σ (mState nba σ σs w t) (w t)
-    (ambientDec Q) i harS
-    (mState_comps_sets_nonempty nba σ σs w i t hn ⟨0, harS⟩)
-    (mState_poolSize_add_offset_ne_zero nba σ σs w u i hstart hrun hprt hn)
-    htotal hsub_t hSnew_t
+    (ambientDec Q) i har_t
+    (mState_comps_sets_nonempty nba σ σs w i t hn ⟨0, har_t⟩)
+    hpool htotal hsub_t hSnew_t
 
 end LeanNbadet.Determinize
