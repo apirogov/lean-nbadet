@@ -300,4 +300,28 @@ lemma finalComp_ranks_globally_dense [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [List.get_eq_getElem, hje, her]
   exact hrv
 
+/-- **Modular step right-child rank:** the `MComponent.step` pre-slice entry at
+    flat position `finProdFinEquiv (j, 1)` (the right child of position `j`)
+    carries the inherited rank `(s.comps i).rank j`. -/
+lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
+    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val
+        < ((mStep nba s x).comps i).toPreSlice.length),
+      (((mStep nba s x).comps i).toPreSlice[
+          (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val]'h).r
+        = ((s.comps i).rank j).val := by
+  let p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (1 : Fin 2))
+  have hp : p.val < ((mStep nba s x).comps i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length,
+      show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl]
+    exact p.isLt
+  refine ⟨hp, ?_⟩
+  rw [toPreSlice_getElem]
+  change ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val = ((s.comps i).rank j).val
+  have hsplit : (s.comps i).stepSplit p = (j, (1 : Fin 2)) := by
+    simp only [MComponent.stepSplit, p]
+    exact Equiv.symm_apply_apply _ _
+  simp only [MComponent.stepRank, hsplit]
+  simp
+
 end LeanNbadet.Determinize
