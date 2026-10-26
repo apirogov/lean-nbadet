@@ -324,4 +324,15 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MComponent.stepRank, hsplit]
   simp
 
+/-- **A rank below the merge threshold survives the merge with the same rank.**
+    (`MergeSpec`-level, small terms: avoids the `mState`/`mPruneOf` blow-up.) -/
+lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
+    (σ : MergeSpec ps k) {v : ℕ} {sl : Fin ps.length}
+    (hsl : (ps[sl]'sl.isLt).r = v) (hvk : v < k) :
+    (mergedEntry ps σ ⟨σ.grp sl, by have := σ.grp_le_grpMax sl; omega⟩).r = v := by
+  obtain ⟨e, he_grp, he_r⟩ := mergedEntry_rank_mem σ
+    ⟨σ.grp sl, by have := σ.grp_le_grpMax sl; omega⟩
+  have hes : e = sl := Fin.ext (σ.lt_k_single sl (by rw [hsl]; exact hvk) e he_grp)
+  rw [he_r, hes, hsl]
+
 end LeanNbadet.Determinize
