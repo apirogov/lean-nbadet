@@ -7,6 +7,8 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 
 /-!
 # The modular good set on the `k`-cut (good-pieces, `det:1691–1710`)
@@ -271,5 +273,31 @@ lemma prune_slot_lt_of_lt [Fintype Q] (ps : PreSlice Q)
   rw [prune_slice_slot_eq_filter_count (dec := dec) ps hdisj a ha hne_a ma hma hsa,
     prune_slice_slot_eq_filter_count (dec := dec) ps hdisj b hb hne_b mb hmb hsb]
   exact filter_take_length_lt hab (le_of_lt hb) hne_a
+
+
+/-- **The successor ranks are globally dense:** `finalComp`'s ranks, over all
+    tuples, are exactly `0..poolSize-1` (since `finalComp.rank = rankShift
+    allRanks` is a bijection and `rank_disjoint` keeps them distinct). -/
+lemma finalComp_ranks_globally_dense [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    {v : ℕ} (hv : v < mPool nba s x dec σs) :
+    ∃ (i : Fin σ.m) (j : Fin (finalComp nba s x dec σs i).arity),
+      ((finalComp nba s x dec σs i).rank j).val = v := by
+  classical
+  have hnod : (allRanks nba s x dec σs).Nodup := allRanks_nodup nba s x dec σs
+  obtain ⟨r, hr, hrv⟩ := rankShift_surj hnod v hv
+  rw [allRanks, List.mem_flatten] at hr
+  obtain ⟨l, hl, hrl⟩ := hr
+  rw [List.mem_ofFn] at hl
+  obtain ⟨i, rfl⟩ := hl
+  rw [List.mem_map] at hrl
+  obtain ⟨e, he, her⟩ := hrl
+  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
+  refine ⟨i, ⟨j, hj⟩, ?_⟩
+  change rankShift (allRanks nba s x dec σs)
+    ((mergedSlices nba s x dec σs i).get ⟨j, hj⟩).r = v
+  rw [List.get_eq_getElem, hje, her]
+  exact hrv
 
 end LeanNbadet.Determinize
