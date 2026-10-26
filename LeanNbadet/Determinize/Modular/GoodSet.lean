@@ -154,4 +154,24 @@ lemma pred_split [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · subst h; exact Or.inl ⟨p, hp⟩
   · exact Or.inr ⟨i1, h, p, hp⟩
 
+/-- `mGoodLeft` is (the position of) a bad path: this is the modular
+    `goodLeft_bad`, feeding the `left_no_entry` interval argument. -/
+lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
+    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
+    mBadFrom nba σ σs dec w t i
+      ⟨l, lt_trans (mGoodLeft_lt nba σ σs dec w t i k hk hl)
+        (mRankIdx nba σ σs dec w t i k hk).isLt⟩ := by
+  have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
+  rw [mGoodLeftCand, Finset.mem_filter] at hmem
+  by_cases hlt : l < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ)
+  · have := hmem.2
+    simp only [hlt] at this
+    exact this
+  · simp only [hlt, Bool.false_eq_true] at hmem
+    exact absurd hmem.2 (by simp)
+
 end LeanNbadet.Determinize
