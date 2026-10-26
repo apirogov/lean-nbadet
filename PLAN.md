@@ -117,9 +117,15 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   their responsibility, so nodes are `(i', j)` for every tuple and edges may go
   `(i₁,j) → (i₂,j')`.  The bad-path/good-set argument then runs on the full
   `mRun`, exactly as base `E2`/`E3` on `pipeSeq`.
-* Foundation present in `Modular/Lineage.lean` (`mSlot`, `mRankSet`,
-  `mergedEntry_mSlot_rank`, `mDagPiece` — but `mDagPiece` must be generalized to
-  cross-tuple source/target); `ancestor`/`konig_finite` are generic.
+* **Foundation built (`Modular/RunDag.lean`):** `sccPreserving_mem_prt`
+  (`⋃prt=Q`), `buffer_eq_empty_of_scc`, and the faithful **cross-tuple
+  coverage** `mem_reducedSucc_of_mem_finalComp` — every state of the successor
+  component's set has a predecessor in *some* tuple via a reduced-successor
+  edge, with **no `S_new=∅` / bottom-SCC assumption** (fresh-set states are
+  chased to the tuple they were relocated from, using only buffer-emptiness).
+  `Lineage` supplies `mSlot`/`mRankSet`/`mergedEntry_mSlot_rank`;
+  `ancestor`/`konig_finite` generic.  Next: define the cross-tuple DAG edge and
+  port `goodpieces` on it.
 * Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
   `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
 * Template: `tailComplete_transfer_single`.
