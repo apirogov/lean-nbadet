@@ -115,11 +115,15 @@ Moderate; independent of the global rank order (works per tuple).
   `mDagEdge`/`mDagMarked`/`mBadPath`, `mDagPiece_predecessor`, `mSlot`,
   `mRankSet`, `mergedEntry_mSlot_rank`; `ancestor`/`konig_finite` are generic
   (`Prelim/Konig`).
-* **Port started** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`
-  (a green rank's merged carrier is non-empty).  Next bricks: modular
-  `goodSet` (+ non-empty, from `mRankSet_nonempty_of_green`), `good_pred`
-  (from `mDagPiece_predecessor`), `good_reach`/`goodpieces` via `ancestor`,
-  then the accepting-run assembly and `hzero_red` for `r = 0`.
+* **Port progress** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`;
+  `mem_mDagPiece_of_mem_finalComp_settled` (run-DAG coverage in the settled
+  regime, via `mergedSlices_eq_map_relabel` + `step_entry_shape`);
+  `pred_of_mem_finalComp_settled` (modular `pred_of_mem_nextComp`).  Next:
+  modular `goodSet` (`mBadFrom`/`mGoodLeft`), `good_pred`, `good_reach` via
+  `ancestor`, then the accepting-run assembly and `hzero_red` for `r = 0`.
+  Note: the base `rankIdx` relies on *dense* base ranks; the modular Regime
+  must supply that the global rank `k` is present in the tuple (the "same
+  tuple" property), so the modular `goodSet` needs that as a hypothesis/field.
 * Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
   (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
 * Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
