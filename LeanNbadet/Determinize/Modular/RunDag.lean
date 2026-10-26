@@ -254,4 +254,36 @@ def mBadFrom [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
         (i s) (j s) (i (s + 1)) (j (s + 1)))
 
+@[simp] lemma mDagPieceX_subset_source [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) (i2 : Fin σ.m)
+    (j' : Fin (finalComp nba s x dec σs i2).arity) :
+    mDagPieceX nba σ σs dec s x i1 j i2 j'
+      ⊆ (s.comps i1).reducedSucc nba j x :=
+  Set.inter_subset_left
+
+@[simp] lemma mDagPieceX_subset_target [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) (i2 : Fin σ.m)
+    (j' : Fin (finalComp nba s x dec σs i2).arity) :
+    mDagPieceX nba σ σs dec s x i1 j i2 j'
+      ⊆ (finalComp nba s x dec σs i2).sets j' :=
+  Set.inter_subset_right
+
+/-- An unmarked edge's non-accepting witness is a non-accepting reduced
+    successor of the source and lies in the target. -/
+lemma exists_nacc_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
+    (hedge : mDagEdgeX nba σ σs dec s x i1 j i2 j')
+    (hnm : ¬ mDagMarkedX nba σ σs dec s x i1 j i2 j') :
+    ∃ q, q ∈ (s.comps i1).reducedSucc nba j x
+      ∧ q ∈ (finalComp nba s x dec σs i2).sets j' ∧ q ∉ nba.accept := by
+  obtain ⟨q, hq, hna⟩ := exists_nacc_of_not_markedX nba σ σs dec s x i1 j i2 j' hedge hnm
+  exact ⟨q, mDagPieceX_subset_source _ _ _ _ _ _ _ _ _ _ hq,
+    mDagPieceX_subset_target _ _ _ _ _ _ _ _ _ _ hq, hna⟩
+
 end LeanNbadet.Determinize
