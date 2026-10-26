@@ -138,4 +138,24 @@ lemma mem_mDagPiece_of_mem_finalComp_settled [Fintype Q] (nba : NA.Buchi Q Symbo
       exact this.1
     exact ⟨hqred, hq⟩
 
+/-- **Predecessor extraction in the settled regime** (`S_new = ∅`, `StepRegime`):
+    a state of the successor component's set `j'` has a predecessor in a current
+    component set, whose reduced successors (under `w t`) reach it.  Modular
+    analogue of the base `pred_of_mem_nextComp`. -/
+lemma pred_of_mem_finalComp_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (t : ℕ) (i' : Fin σ.m) (K : ℕ) (d : StepRegime nba σ σs w i' t K)
+    (hSnew : Relocate.Snew σ
+      (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w t) (w t)).comps
+      (nba.setImage (mRun nba σs (ambientDec Q) (mInit nba σ) w t).buffer (w t)) i' = ∅)
+    (j' : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i').arity)
+    {q : Q} (hq : q ∈ ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i').sets j') :
+    ∃ (j : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w t).comps i').arity) (p : Q),
+      p ∈ ((mRun nba σs (ambientDec Q) (mInit nba σ) w t).comps i').sets j
+      ∧ nba.Tr p (w t) q
+      ∧ q ∈ ((mRun nba σs (ambientDec Q) (mInit nba σ) w t).comps i').reducedSucc nba j (w t) := by
+  obtain ⟨j, hj⟩ := mem_mDagPiece_of_mem_finalComp_settled nba σ σs w t i' K d hSnew j' hq
+  obtain ⟨p, hp, htr⟩ := mDagPiece_predecessor nba σ σs (ambientDec Q) w t i' j j' hj
+  exact ⟨j, p, hp, htr, hj.1⟩
+
 end LeanNbadet.Determinize
