@@ -124,8 +124,13 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   edge, with **no `S_new=∅` / bottom-SCC assumption** (fresh-set states are
   chased to the tuple they were relocated from, using only buffer-emptiness).
   `Lineage` supplies `mSlot`/`mRankSet`/`mergedEntry_mSlot_rank`;
-  `ancestor`/`konig_finite` generic.  Next: define the cross-tuple DAG edge and
-  port `goodpieces` on it.
+  `ancestor`/`konig_finite` generic.
+  Also in `RunDag`: `mem_finalComp_of_mem_reducedSucc` (successor coverage),
+  `mDagPieceX`/`mDagEdgeX`/`mDagMarkedX`, `exists_nacc_of_not_markedX`
+  (unmarked edge carries a non-accepting successor), and target/source
+  `mDagPieceX` coverage corollaries.  So the cross-tuple run-DAG is complete in
+  both directions.  Next: the bad-path/good-pieces argument on this DAG
+  (`lem:dpa_to_nba`), then the accepting-run assembly (`ancestor`/König).
 * Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
   `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
 * Template: `tailComplete_transfer_single`.
