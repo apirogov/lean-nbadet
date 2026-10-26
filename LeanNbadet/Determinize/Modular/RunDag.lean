@@ -201,4 +201,29 @@ lemma exists_nacc_of_not_markedX [Fintype Q] (nba : NA.Buchi Q Symbol)
   push Not at h
   exact hnm fun q' hq' => h q' hq'
 
+/-- Every state of a target component set lies in some cross-tuple DAG piece
+    (target-side coverage). -/
+lemma mem_mDagPieceX_of_mem_target [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m)
+    (j' : Fin (finalComp nba s x dec σs i2).arity) {q : Q}
+    (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
+    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
+      q ∈ mDagPieceX nba σ σs dec s x i1 p i2 j' := by
+  obtain ⟨i1, p, hp⟩ := mem_reducedSucc_of_mem_finalComp nba σ σs dec s x hbuffer i2 j' hq
+  exact ⟨i1, p, hp, hq⟩
+
+/-- Every reduced successor of a source position lies in some cross-tuple DAG
+    piece (source-side coverage). -/
+lemma mem_mDagPieceX_of_mem_source [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (hSCC : SCCPreserving nba σ) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
+    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
+    ∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
+      q ∈ mDagPieceX nba σ σs dec s x i1 j i2 j' := by
+  obtain ⟨i2, j', hj'⟩ := mem_finalComp_of_mem_reducedSucc nba σ σs dec s x hSCC i1 j hq
+  exact ⟨i2, j', hq, hj'⟩
+
 end LeanNbadet.Determinize
