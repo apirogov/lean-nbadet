@@ -115,6 +115,13 @@ Moderate; independent of the global rank order (works per tuple).
   `mDagEdge`/`mDagMarked`/`mBadPath`, `mDagPiece_predecessor`, `mSlot`,
   `mRankSet`, `mergedEntry_mSlot_rank`; `ancestor`/`konig_finite` are generic
   (`Prelim/Konig`).
+* **`r = 0` reduced (no more `hsettled`/`hΔ` at position 0):**
+  `mPruneOf_zero_not_red_of_settled` (rank `0` not red in the settled regime,
+  unconditional via `mComponent_step_zero_not_red` + `mem_pruneR_snoc_empty`;
+  no relocate-filtering hypothesis), and `eventually_zero_not_red_of_eventually_
+  settled` (eventual settled regime ⟹ eventual rank-`0` non-red).  So the
+  `r = 0` gap is now **exactly: the green-`0` tuple is eventually settled**
+  (reach `hsub`/`S_new = ∅`), the terminal-SCC/run-lineage step.
 * **Port progress** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`;
   `mem_mDagPiece_of_mem_finalComp_settled` (run-DAG coverage in the settled
   regime, via `mergedSlices_eq_map_relabel` + `step_entry_shape`);
