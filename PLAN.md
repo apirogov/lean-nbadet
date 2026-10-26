@@ -29,211 +29,117 @@ hole-free) to the three blocks below; the `m = 1` theorem
 
 ---
 
-## Modular language (general m) — WORK PLAN
+## Modular language (general m) — FAITHFUL WORK PLAN
+
+Guiding principle: this follows `optimizations.tex` (thm, §145–320) and the base
+`determinization.tex` proofs (`lem:nba_to_dpa`, `lem:dpa_to_nba`) **structurally**.
+No assumption may be introduced that is not in the thesis: in particular **no
+"bottom SCC" / `hclosed`**, no tuple-wide "settledness" (`hsub`/`S_new = ∅`),
+no "position `0` carries rank `0`" (`hr0`), and no `Qt`-closure over all tracked
+states. Those are generally false for non-bottom SCCs and are removed.
 
 ### Status: what is reduced
 
-`modular_language_of_not_mRed` (branch `global-soundness`) proves
-`Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w`, hole-free, **modulo**:
+`modular_language_of_not_mRed` proves `Accepts (mDPA nba σ dec σs) w ↔
+Accepts nba w` **modulo**:
+1. `SCCPreserving nba σ` (per-instance; discharged by `sccSetup`);
+2. `hnred` and `hev` (soundness analysis, Block A);
+3. `hCompleteAnalysis` (DPA acceptance → `TailComplete`, Block B);
+4. `hCompleteTransfer` (`TailComplete` → NBA acceptance, Block C).
 
-1. `SCCPreserving nba σ` (per-instance; discharged for `sccSetup`);
-2. `hnred : ∀ᶠ n, mK_n ∉ mRed_n`            — Block A (soundness);
-3. `hev   : ∀ᶠ n, (mEvents_n).Nonempty`      — Block A (sub-item A0′);
-4. `hCompleteAnalysis : Accepts (mDPA) w → ∃ i j r, TailComplete …` — Block B;
-5. `hCompleteTransfer : TailComplete … → Accepts nba w`             — Block C.
+Everything else is wired (`hEvent_of_eventually_not_mRed`, `tailSound_of_event`,
+`accepts_of_tailSound`).  The `m = 1` theorem is unconditional.
 
-`hEvent_of_eventually_not_mRed` turns (2)+(3) into the `mK`/`mGreen` event
-conjunct; `tailSound_of_event` / `accepts_of_tailSound` give the soundness
-analysis/transfer.
+### Removed (incorrect shortcuts — do not reintroduce)
 
-### Block A — Soundness `hnred` (+ `hev`)
+Deleted `Modular/GreenZeroSettled.lean`, `Modular/AcceptingRun.lean`, and the
+`SettledAt`/`Qt`-closure/live lemmas from `GlobalProfileMono`:
+* `settledAt_of_QtClosed_at`, `eventually_settled_of_eventually_QtClosed`
+  (`QtClosedAt` = "every tracked successor stays in `prt i`"); **false for a
+  non-bottom SCC**.
+* `settledAt_of_live` (`hlive` for the actual letter); false when a tracked
+  state has no `w n`-successor in `prt i`.
+* `reducedSucc_zero_inter_prt_nonempty_of_green_zero` (`hr0`); ranks are not
+  position-sorted, so position `0` need not carry rank `0`.
+* `mem_mDagPiece_of_mem_finalComp_settled`, `pred_of_mem_finalComp_settled`
+  (assume `S_new = ∅`); states can enter a tuple from other tuples.
+* `mPruneOf_zero_not_red_of_settled(_arity_zero)`,
+  `eventually_zero_not_red_of_eventually_settled` (assume the settled regime).
+* `Modular/CompleteAnalysis.lean` (`hsettled` capstone restructure).
 
-**Prerequisites are built and committed** (branch `global-soundness`):
-*Full global ψ package* (`hpsiH`, `hpsiH_parent`, `hψ_rank`, `hψ_parent`) and
-all scale bridges (arity `finalComp_arity_eq_normalize`, sets `hcomp_sets_eq_
-finalComp_sets`, rank values `finalComp_rank_val_eq`/`hcomp_rank_val_eq`, parent
-`hcomp_finalComp_parent`, survivor `mergeSlice_survivor_rank`/`mergeSlice_hpsi_
-rank`, get `preSlice_get_eq_relabel{,_fin}`); *density toolkit* (`rankShift_mono`,
-`rankShift_allRanks_le`, `rankShift_allRanks_eq_of_density`,
-`rankShift_allRanks_lt_of_lt`, `rankShift_allRanks_ge_of_ge`,
-`finalComp_rank_lt_k_iff`, `length_filter_lt_le`, `allRanks_nodup`); engine
-`left_child_lt_k_step_global`; prelude `merged_prelude_of_lt_k_global`.
+Kept (genuinely general): `Scc.exists_hom_same_scc_of_ne` /
+`path_exists_hom_of_length_ne_zero`; `Prune/Absorption`
+(`pruneWalk_some/none_ranks_ne_zero`, `zero_not_mem_slice_of_two_head_empty`);
+`GlobalProfileMono.mState_poolSize_pos`, `mState_poolSize_add_offset_ne_zero`.
 
-**Remaining crux: the global-dense `kcut`-based Step-1/2** (thesis
-`determinization.tex:1444–1532`).  The base engine's Step-1 is at the
-*local*-dense scale; the modular `normalize` is **global** (`rankShift
-(allRanks)`), and there is no mechanical port:
-* calling the base case engines / the rank-source-generic
-  `gek_seam_profileLEk` at `D = finalComp.toPreSlice` is **unsound** — its
-  `hD_le : D.get (ω m) ≤ prune[m].r` fails for fresh slots (`φ_i` shift + the
-  `offset_i` fresh ranks of earlier tuples), see *Seam — CORRECTED*;
-* Path B (Steps 3/4 on the cut max) is the same global `kcut` Step-2 core, not
-  a way around it.
+### Block A — Soundness (faithful: run profile, no closed SCC)
 
-**Exact next.** Formalize the thesis's Step-1 (`p_i ⊇_{k_i} p_{i+1}`) and
-Step-2 (stabilization of the `k`-cut) at the global-dense scale via
-`kcut`/`profileLEk` monotonicity under `rankShift (allRanks)`, reusing the ψ
-package and `profileAtGlobal_stabilizes`; then Steps 3/4 (the `kcutLast`/
-red-killing argument) to `hnred`.
+Thesis: an accepting run `ρ` eventually stays in one SCC `C ⊆ prt(i)`; `relocate`
+cannot worsen `ρ`'s rank-profile after that (it only acts across SCC/tuple
+changes); then apply `lem:nba_to_dpa` to the tuples `t_{i,k}`.
+* Tracking is done (`mRun_final_tuple`): `ρ` stays in tuple `i` from some `N`.
+* **Structural crux (replaces `StepRegime.hclosed`):** prove `relocate` **does
+  not worsen `ρ`'s global rank profile** relying only on `ρ`'s states lying in
+  `prt i` (`hprt`) — not on all of `prt i` being closed.  Use
+  `mPruneOf_slice_eq` / the relabel form and show partial `Wᵢ` removal can only
+  make the run's `kcut`/`profileLEk` smaller (delete downward, never extend).
+  This is the only place `hsub` was being abused; do it as a one-sided
+  non-worsening lemma, per thesis, not as equality.
+* Then per-step profile monotonicity of `ρ` (`hmono` on `ρ`'s profile) and the
+  thesis's Step 3/4 (`k = mK` is not red, then green i.o.) give `hnred`/`hev`.
+* Keep the global-rank engine work already done (`GlobalProfileMono` ψ package,
+  density toolkit, `left_child_lt_k_step_global`,
+  `merged_prelude_of_lt_k_global`); it operates on `ρ`'s profile and is
+  unaffected by the removed tuple-wide assumptions.
 
-* **A0 — DONE (`1b16524`).** `mGreen_disjoint_mRed` (`mGreen ∩ mRed = ∅`, via
-  green/red ⊆ per-tuple step ranks + `rank_disjoint`) + `not_mem_mRed_of_mem_
-  mGreen`.
-* **A0′ — `hev`.** For an *arbitrary* run events can be empty (both children
-  nonempty ⇒ no green/red), so `hev` needs the accepting-run structure; keep it
-  explicit until Steps 3/4 land.  `mK_eq_zero_of_zero_mem_mGreen` is committed.
+### Block B — Completeness analysis (faithful: priority + same-tuple)
 
-### Block B — Completeness analysis: discharge `hsettled` → `hCompleteAnalysis`
+Thesis: the most important rank `k` is green i.o. and red f.o.; eventually `k`'s
+set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
+* **Red-`k` finiteness for all `k`** from acceptance's min-i.o.-even priority.
+  Use the thesis's 1-based encoding correctly in 0-based form (trivial, as you
+  said): green `2(k+1)`, red `2(k+1)−1`, so red-`k` `<` green-`k` for **every**
+  `k` (including `0`).  Then `red_fin_of_no_smaller` holds for `k = 0` as well —
+  no settledness, no `hsettled`, no run needed.
+* **Same-tuple property:** from `SCCPreserving` and
+  `nba_scc_eventually_constant`, the important rank's carrier eventually stays
+  in one tuple `i` (the run's terminal SCC tuple).  Formalize as: `mRankSet`/
+  rank-`k` set is eventually in a fixed tuple, green i.o./red f.o. there.
+* Produce `TailComplete` for `(i, j, k)` from these — **using only per-tuple
+  rank facts**, not the old `SettledAt` machinery.
 
-Moderate; independent of the global rank order (works per tuple).
-* `hsettled : ∀ i, (∃ᶠ n, 0 ∈ green_i) → ∀ᶠ n, SettledAt nba σ σs dec w i n`.
-  Build on `Settled.settledAt_of_closed` / `settledAt_of_QtClosed`: the rank-`0`
-  set is the tracked lineage of the run's SCC; green-`0` i.o. + `SCCPreserving`
-  make the tuple `Qt`-closed eventually; `reducedSucc_zero_inter_prt_nonempty`
-  + positive pool give `SettledAt`.
-* **Done (reduction):** `settledAt_of_QtClosed_at` + `eventually_settled_of_
-  eventually_QtClosed` (`GlobalProfileMono`) discharge all `SettledAt`
-  conjuncts for `n ≥ 1` from eventual `QtClosedAt` (arity/sets/pool come from
-  `mState_comps_arity_pos`, `mState_comps_sets_nonempty`,
-  `mState_poolSize_add_offset_ne_zero`).  Remaining: eventual `Qt`-closure /
-  `hΔ` of the terminal tuple.
-* **Why `r = 0` is the real crux (confirmed):** DPA acceptance only fixes the
-  smallest i.o. *priority*; for `r = 0`, `2r = 0` and there is no `2r − 1`
-  below it, so acceptance permits rank `0` green **and** red both i.o.  Hence
-  `red-0 f.o.` is not derivable from acceptance alone (unlike `r > 0` via
-  `red_fin_of_no_smaller`) and genuinely needs the terminal-SCC/lineage
-  argument.  New ingredient: `exists_hom_same_scc_of_ne` (`Scc`) — a state in a
-  non-trivial SCC has an outgoing edge staying in it, so `sets 0 ⊆` a
-  non-trivial SCC gives `hΔ`.
-* **Done:** `reducedSucc_zero_inter_prt_nonempty_of_green_zero`
-  (`Modular/GreenZeroSettled`) — if position `0` carries rank `0` and rank `0`
-  survives the relocated prune, then `hΔ` (via the two-head contrapositive).
-  Caveat: position `0` carrying rank `0` is **not automatic** (ranks are not
-  position-sorted), so this is not the general handle for `hsettled`.
-* **Chosen route (author): port `lem:dpa_to_nba` (good-pieces/ancestor) to the
-  modular run.**  Foundation already in `Modular/Lineage.lean`: `mDagPiece`/
-  `mDagEdge`/`mDagMarked`/`mBadPath`, `mDagPiece_predecessor`, `mSlot`,
-  `mRankSet`, `mergedEntry_mSlot_rank`; `ancestor`/`konig_finite` are generic
-  (`Prelim/Konig`).
-* **`r = 0` reduced (no more `hsettled`/`hΔ` at position 0):**
-  `mPruneOf_zero_not_red_of_settled` (rank `0` not red in the settled regime,
-  unconditional via `mComponent_step_zero_not_red` + `mem_pruneR_snoc_empty`;
-  no relocate-filtering hypothesis), and `eventually_zero_not_red_of_eventually_
-  settled` (eventual settled regime + eventual non-empty ⟹ eventual rank-`0`
-  non-red; **no NBA run needed**).  So the `r = 0` gap is now **exactly: the
-  green-`0` tuple is eventually settled (`hsub`/`S_new = ∅`) and eventually
-  non-empty** — the terminal-SCC/run-lineage step.
-* **REVERTED (wrong shortcut):** the "eventual settledness" restructure
-  (`hsub`/`S_new=∅`) assumed no state crosses tuples — effectively bottom SCCs.
-  The thesis never needs this.  Faithful route: fix the priority encoding so
-  `red_fin_of_no_smaller` holds for `r = 0` too (then `hzero_red` is
-  unconditional from acceptance, no settledness / no bottom SCC), then do the
-  general-`m` completeness **transfer** (`tailComplete_transfer`, the faithful
-  `lem:dpa_to_nba` port) which handles arbitrary SCCs via the run's tracked
-  lineage.
-* **Port progress** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`;
-  `mem_mDagPiece_of_mem_finalComp_settled` (run-DAG coverage in the settled
-  regime, via `mergedSlices_eq_map_relabel` + `step_entry_shape`);
-  `pred_of_mem_finalComp_settled` (modular `pred_of_mem_nextComp`);
-  `mRankIdx`/`mBadFrom`/`mGoodLeftCand`/`mGoodLeft`/`mGoodSet` +
-  `mGoodSet_nonempty` (modular good set).  Next: `mGood_pred` (uses
-  `pred_of_mem_finalComp_settled` + the generic `MergeSpec.grp_lt_of_right`),
-  then `mGood_reach`/`goodpieces` via `ancestor`, accepting-run assembly, and
-  `hzero_red` for `r = 0`.
-  Note: the base `rankIdx` relies on *dense* base ranks; the modular Regime
-  must supply that the global rank `k` is present in the tuple (the "same
-  tuple" property), so the modular `goodSet` needs that as a hypothesis/field.
-* Then `hCompleteAnalysis = tailComplete_of_accepts_of_eventually_settled`
-  (`Correctness.lean:1976`) with the `r = 0` / `r > 0` split (already proven).
-* Bricks: `hzero_red_of_eventually_settled`, `mPruneOf_zero_not_red_of_settled`,
-  `reducedSucc_zero_inter_prt_nonempty`, `RankZero.lean`.
+### Block C — Completeness transfer (faithful: `lem:dpa_to_nba` on `t_{i,k}`)
 
-### Block C — Completeness transfer: general `tailComplete_transfer`
-
-Large; independent of Block A.
-* `tailComplete_transfer : TailComplete … i j r → Accepts nba w` for general
-  `σ, σs, m`.  Route: `exists_tracked_run_of_tailComplete` (`Correctness.lean:
-  693`) gives a tracked run; reconstruct the accepting regime/good pieces in
-  tuple `i` from the carried-rank green-i.o./red-f.o. (modular port of
-  `Completeness.exists_accepting_runσ`, using `Lineage`/`RankPrune`/`RankZero`);
-  `SCCPreserving` + `nba_scc_eventually_constant` keep the run in the SCC.
-* Template: `tailComplete_transfer_single` (`Correctness.lean:1549`).
+* `tailComplete_transfer : TailComplete … i j r → Accepts nba w`, general
+  `σ, σs, m`, **no bottom-SCC assumption**.
+* Port `determinization.tex`'s good-pieces/run-DAG argument to the modular run
+  **with cross-tuple edges**: `relocate` sends stepped states to the tuple of
+  their responsibility, so nodes are `(i', j)` for every tuple and edges may go
+  `(i₁,j) → (i₂,j')`.  The bad-path/good-set argument then runs on the full
+  `mRun`, exactly as base `E2`/`E3` on `pipeSeq`.
+* Foundation present in `Modular/Lineage.lean` (`mSlot`, `mRankSet`,
+  `mergedEntry_mSlot_rank`, `mDagPiece` — but `mDagPiece` must be generalized to
+  cross-tuple source/target); `ancestor`/`konig_finite` are generic.
+* Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
+  `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
+* Template: `tailComplete_transfer_single`.
 
 ### Block D — Assembly
 
-`mDPA_language` unconditionally for general `m` (with `SCCPreserving`,
-`nba.start.Nonempty`, `htotal`): feed A5 (`hnred`, `hev`), B, C into
-`modular_complete` / `modular_language_of_not_mRed`; then `sccSetup` from
-`sccSetup_sccPreserving`.
+Feed A (`hnred`,`hev`), B (`hCompleteAnalysis`), C (`hCompleteTransfer`) into
+`modular_language_of_not_mRed`; then `sccSetup`.
 
-### Recommended order
+### Order / milestones
 
-1. **Block B** (completeness analysis) — moderate, independent, reuses
-   `Settled`/`RankZero`; closes half the reverse direction.
-2. **Block C** (completeness transfer) — large, self-contained; with B makes
-   `Accepts nba → Accepts (mDPA)` fully unconditional (one complete direction).
-3. **Block A** (soundness global `kcut` engine) — largest/riskiest; dedicated
-   effort after the completable direction lands (independent of it).
-4. **Block D** (assembly) — wiring.
-The `m = 1` theorem guards regressions throughout.
-
-### Milestones (each: `lake build` green, `scripts/check-quality.sh` clean, commit)
-
-- M-B: `hsettled` + unconditional `hCompleteAnalysis` (general `m`).
-- M-C: `tailComplete_transfer` (general `m`) + `Accepts nba → Accepts (mDPA)`.
-- M-A1: global Step-1 (`kcut` monotonicity under `rankShift allRanks`).
-- M-A2/A3: global `hmono`, stabilization (Step-2).
-- M-A4/A5: `hnred`, then `modular_language_of_not_mRed` soundness.
-- M-D: unconditional `mDPA_language` (general `m`) + `sccSetup`.
-
-### Progress log (condensed)
-
-*2026-10 (branch `global-soundness`):* A0 (`1b16524`); A1.1 rank-relabel
-equivariance (`a96b4f4`); `GlobalProfileMono.lean` + rank facts (`23f2744`,
-`9b15efc`, `71528f2`); A3 `profileAtGlobal_stabilizes` (`7e0fd3d`); bridges
-(`80527a5`, `c35eb84`, `2daf161`, `75ed31b`, `71dceae`); counting + density
-(`a2d9b60`, `04cc75f`, `74079ef`, `1241bad`, `277f1bc`); survivor rank
-(`7eb4d77`); `hψ_rank` (`abb697e`); `hpsiH`/`hψ_parent` (`691a8b1`, `32c8c2e`);
-`left_child_lt_k_step_global` (`a1490ce`); prelude (`cdb68e5`).
-*2026-10-24 (Block B start):* `mState_poolSize_pos` +
-`mState_poolSize_add_offset_ne_zero` (`67b8688`); `settledAt_of_QtClosed_at` +
-`eventually_settled_of_eventually_QtClosed` (`77d1ec8`).
-
-### Seam — CORRECTED (master reuse is UNSOUND for fresh slots; do not use)
-
-`gek_seam_profileLEk` is rank-source-generic in `D` with `hD_le : D.get (ω m).r
-≤ prune[m].r`.  For `D := normalize(mergeSlice)` this holds (`normalize` dense
-in-tuple, `≤ merged raw ≤ prune raw`).  For `D := finalComp.toPreSlice` it is
-**FALSE**: at a fresh merged slot (`poolSize+p`) in tuple `i>0`, `φ_i` shifts it
-to `poolSize+p+offset_i`, and `rankShift(allRanks)` counts all old ranks plus
-the `offset_i` fresh ranks of earlier tuples below it, so the global rank can
-exceed the raw prune rank.  The base seam's `hle₁ : rank u ≤ rank p` can fail
-globally for fresh `u` — the `≥ k` seam is a genuinely different analysis, not
-a mechanical port of `_σ`/`_spec`.
-
-### Path B (Steps 3/4 on the CUT max; same global `kcut` core)
-
-`m_i n := max (kcut k (profile_i n))` — the largest ancestor rank of the
-run-state below the cut `k` (the thesis's `m_i = max c_i`), **not** the run's
-own set rank (which jumps at accepting steps; the fresh left-child rank is
-above `k`).  Step 3 (`k ≤ m_i` eventually) uses local `profileAt_stabilizes` +
-left-visit growth; Step 4 (red `k < m_i` lowers `rankShift(allRanks)` of the
-run's rank, bounded below ⇒ finitely red) gives `hnred`.  This is an
-alternative *framing* of the same global `kcut` Step-2 core — it does **not**
-avoid it.
-
-### Risks / open
-
-- **The global `kcut` Step-1 is a research-level derivation** (order-based
-  normalize argument; neither the base seam's `hD_le` nor Path B bypasses it).
-- **A0′ sentinel edge:** whether the eventual `mK = k` can equal the sentinel
-  (`stepPool+m+1`) at empty-event times; keep `hev` explicit if so.
-- **Block C regime port** is the bulk of C; `Lineage`/`RankZero` were built for
-  it.
-- Do **not** resume the local-dense soundness detour (off-path, see `cf5c059`).
-  Profile-API de-duplication stays postponed until after these blocks.
-
----
+1. **B red-`k` uniform-in-`k`** (trivial priority normalization) → `hzero_red`
+   without settledness.
+2. **B same-tuple property** → `TailComplete`.
+3. **C good-pieces on the cross-tuple modular run** → `tailComplete_transfer`
+   (general SCC).
+4. **A** run-profile non-worsening under partial `relocate` → `hnred`/`hev`.
+5. **D** assembly + `sccSetup`.
+Each milestone: `lake build` green, `scripts/check-quality.sh` clean, commit.
+The `m = 1` theorem guards regressions.
 
 ## Lean gotchas & techniques (living reference)
 
