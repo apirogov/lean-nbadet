@@ -174,4 +174,13 @@ lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · simp only [hlt, Bool.false_eq_true] at hmem
     exact absurd hmem.2 (by simp)
 
+lemma mGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l j : ℕ}
+    (hl : mGoodLeft nba σ σs dec w t i k hk = some l)
+    (hj : j ∈ mGoodLeftCand nba σ σs dec w t i k hk) : j ≤ l :=
+  (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.2 j hj
+
 end LeanNbadet.Determinize
