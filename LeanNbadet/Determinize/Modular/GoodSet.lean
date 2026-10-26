@@ -183,4 +183,29 @@ lemma mGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSe
     (hj : j ∈ mGoodLeftCand nba σ σs dec w t i k hk) : j ≤ l :=
   (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.2 j hj
 
+/-- **Rank injectivity of a tuple's pruned slice:** two positions whose entries
+    carry the same rank are equal.  This identifies the rank-`k` slot and is the
+    base `prune_step_pos_eq_of_rank_eq` prerequisite, on the modular side. -/
+lemma mPrunedSlice_rank_inj [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) {a b : Fin (mPruneOf nba s x dec i).slice.length}
+    (h : ((mPruneOf nba s x dec i).slice.get a).r
+      = ((mPruneOf nba s x dec i).slice.get b).r) : a = b := by
+  classical
+  have hnod : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).Nodup := by
+    simpa only [mPruneOf, MComponent.mPrune] using
+      prune_ranks_nodup ((mReloc nba s x).comps i).toPreSlice
+        (toPreSlice_ranks_nodup ((mReloc nba s x).comps i)) (dec := dec)
+  have ha : a.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+    rw [List.length_map]; exact a.isLt
+  have hb : b.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+    rw [List.length_map]; exact b.isLt
+  by_contra hab
+  have h' : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[a.val]'ha
+      = ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[b.val]'hb := by
+    rw [List.getElem_map, List.getElem_map]
+    rw [List.get_eq_getElem, List.get_eq_getElem] at h
+    exact h
+  exact pointwise_ne_of_nodup hnod a.val b.val ha hb (by omega) h'
+
 end LeanNbadet.Determinize
