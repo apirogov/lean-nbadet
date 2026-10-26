@@ -22,7 +22,6 @@ public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 public import LeanNbadet.Determinize.Modular.GreenZeroSettled
 public import LeanNbadet.Determinize.Modular.AcceptingRun
-public import LeanNbadet.Determinize.Modular.CompleteAnalysis
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
