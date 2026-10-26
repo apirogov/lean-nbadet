@@ -226,4 +226,16 @@ lemma mem_mDagPieceX_of_mem_source [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨i2, j', hj'⟩ := mem_finalComp_of_mem_reducedSucc nba σ σs dec s x hSCC i1 j hq
   exact ⟨i2, j', hq, hj'⟩
 
+/-- A **bad path** of the modular run-DAG: an infinite path (tuple and position
+    chosen at each level) all of whose cross-tuple edges are unmarked. -/
+def mBadRunPath [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) : Prop :=
+  ∃ (i : ℕ → Fin σ.m)
+    (j : ∀ n, Fin ((mRun nba σs dec (mInit nba σ) w n).comps (i n)).arity),
+    (∀ n, mDagEdgeX nba σ σs dec (mRun nba σs dec (mInit nba σ) w n) (w n)
+      (i n) (j n) (i (n + 1)) (j (n + 1)))
+    ∧ (∀ n, ¬ mDagMarkedX nba σ σs dec (mRun nba σs dec (mInit nba σ) w n) (w n)
+      (i n) (j n) (i (n + 1)) (j (n + 1)))
+
 end LeanNbadet.Determinize
