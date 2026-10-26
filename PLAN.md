@@ -131,9 +131,11 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mDagPieceX` coverage corollaries; `mDagPieceX` source/target projections and
   `exists_nacc_spec`; `mBadRunPath`, `mBadFrom` (infinite unmarked cross-tuple
   paths).  So the cross-tuple run-DAG is complete in both
-  directions, with bad paths.  Next: the good-pieces argument on this DAG
-  (`goodSet`/`good_pred`/`unmarked_length_bound`/`goodpieces`), then
-  accepting-run assembly (`ancestor`/König).
+  directions, with bad paths.
+* **Built (`Modular/GoodSet.lean`):** `mRankIdx`, `mGoodLeftCand`/`mGoodLeft`
+  (+ `_spec`/`_lt`), `mGoodSet` (`good(i)` on the `k`-cut), `mGoodSet_nonempty`.
+  Next: `good_pred` (k-cut stability + same-tuple successors),
+  `unmarked_length_bound`/`goodpieces`, then `ancestor`/König assembly.
 * Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
   `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
 * Template: `tailComplete_transfer_single`.
