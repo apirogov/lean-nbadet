@@ -134,8 +134,19 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   directions, with bad paths.
 * **Built (`Modular/GoodSet.lean`):** `mRankIdx`, `mGoodLeftCand`/`mGoodLeft`
   (+ `_spec`/`_lt`), `mGoodSet` (`good(i)` on the `k`-cut), `mGoodSet_nonempty`.
-  Next: `good_pred` (k-cut stability + same-tuple successors),
-  `unmarked_length_bound`/`goodpieces`, then `ancestor`/König assembly.
+* **Design decision (author): run-lineage restriction for `S_new`.**  States
+  entering a tuple via `relocate`'s `S_new` (predecessor in another tuple, may
+  lie in the `k`-cut) are treated as **starts of other lineages**, not as having
+  a same-tuple predecessor.  Concretely: König runs over the **full cross-tuple
+  DAG** (using the committed `mDagPieceX` coverage both ways), while the
+  rank-`k` non-green / lineage step (`mPruneOf_not_green_of_rightChild_nonempty`)
+  is applied **only to same-tuple, in-`prt i` edges** within the `k`-cut.  Thus
+  `good_pred` is split: same-tuple in-cut edges get a `good(t)` predecessor via
+  the interval argument; `S_new` edges are lineage restarts and are not required
+  to preserve the rank floor.  `exists_tracked_run`/`mRun_final_tuple` supply
+  the coarse tuple-tracking (run stays in `i`).
+* Next: `good_pred` under this split, `unmarked_length_bound`/`goodpieces`,
+  then `ancestor`/König assembly.
 * Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
   `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
 * Template: `tailComplete_transfer_single`.
