@@ -333,15 +333,50 @@ lemma mState_poolSize_pos_of_arity [Fintype Q] (nba : NA.Buchi Q Symbol)
       (f := fun j : Fin σ.m => (mergedSlices nba (mState nba σ σs w m) (w m)
         (ambientDec Q) σs j).length) (fun j _ => Nat.zero_le _) (Finset.mem_univ i))
 
+
+/-- **Rank `0` not red in the settled regime for an empty tuple.**  If the
+    current component is empty (`arity = 0`), the relocated prune consists of
+    the single fresh `S_new` entry with rank `stepPool + i`; this rank is
+    positive whenever the step pool is, so rank `0` is not red. -/
+lemma mPruneOf_zero_not_red_of_settled_arity_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (har : (s.comps i).arity = 0)
+    (hstepPool : 0 < (mStep nba s x).poolSize)
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
+    0 ∉ (mPruneOf nba s x dec i).red := by
+  classical
+  have hlist : ((mReloc nba s x).comps i).toPreSlice
+      = ((mStep nba s x).comps i).toPreSlice ++ [⟨∅, s.stepPool + i⟩] := by
+    rw [mReloc_toPreSlice, map_sdiff_eq_self hsub, hSnew]
+    simp only [MacroState.mStep]
+  have hempty : ((mStep nba s x).comps i).toPreSlice = [] := by
+    apply List.length_eq_zero_iff.mp
+    rw [MComponent.toPreSlice_length]
+    simp only [MacroState.mStep, MComponent.step]
+    omega
+  rw [mPruneOf, MComponent.mPrune, hlist, hempty]
+  rw [mem_pruneR_snoc_empty ([] : PreSlice Q) (s.stepPool + i)
+    (by intro e he; simp at he) 0]
+  rintro (h | h)
+  · simp [prune, pruneWalk] at h
+  · have hr : s.stepPool + i ≠ 0 := by
+      have hp : (mStep nba s x).poolSize = s.stepPool := rfl
+      omega
+    exact hr h.symm
+
 /-- **Eventual rank-`0` non-redness from eventual settlement.**  If tuple `i` is
-    eventually in the settled regime (`Wᵢ` avoided, `S_new = ∅`) and eventually
-    non-empty, then rank `0` is eventually not red in `i`'s prune.  No NBA run is
-    required; the `r = 0` analysis therefore reduces to eventual settlement. -/
+    eventually in the settled regime (`Wᵢ` avoided, `S_new = ∅`) and the step
+    pool is eventually positive, then rank `0` is eventually not red in `i`'s
+    prune.  No NBA run and no eventual non-emptiness are required: an empty
+    tuple is handled by `mPruneOf_zero_not_red_of_settled_arity_zero`. -/
 lemma eventually_zero_not_red_of_eventually_settled [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (har : ∀ᶠ t in atTop, 0 < ((mState nba σ σs w t).comps i).arity)
+    (hstepPool : ∀ᶠ t in atTop, 0 < (mStep nba (mState nba σ σs w t) (w t)).poolSize)
     (hsub : ∀ᶠ t in atTop, ∀ e ∈ ((mStep nba (mState nba σ σs w t) (w t)).comps i).toPreSlice,
       e.s ⊆ (Relocate.Wi σ (mStep nba (mState nba σ σs w t) (w t)).comps i)ᶜ)
     (hSnew : ∀ᶠ t in atTop,
@@ -350,15 +385,19 @@ lemma eventually_zero_not_red_of_eventually_settled [Fintype Q]
     ∀ᶠ t in atTop,
       0 ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red := by
   have hge1 : ∀ᶠ t in atTop, 1 ≤ t := Filter.eventually_atTop.mpr ⟨1, fun t ht => ht⟩
-  refine (hsub.and (hSnew.and (har.and hge1))).mono ?_
-  rintro t ⟨hsub_t, hSnew_t, har_t, ht1⟩
+  refine (hsub.and (hSnew.and (hstepPool.and hge1))).mono ?_
+  rintro t ⟨hsub_t, hSnew_t, hsp_t, ht1⟩
   have hn : 0 < t := lt_of_lt_of_le Nat.zero_lt_one ht1
-  have hpool : (mState nba σ σs w t).poolSize + (mState nba σ σs w t).offset i ≠ 0 := by
-    have hp := mState_poolSize_pos_of_arity nba σ σs w i hn har_t
-    omega
-  exact mPruneOf_zero_not_red_of_settled nba σ (mState nba σ σs w t) (w t)
-    (ambientDec Q) i har_t
-    (mState_comps_sets_nonempty nba σ σs w i t hn ⟨0, har_t⟩)
-    hpool htotal hsub_t hSnew_t
+  by_cases har : 0 < ((mState nba σ σs w t).comps i).arity
+  · have hpool : (mState nba σ σs w t).poolSize + (mState nba σ σs w t).offset i ≠ 0 := by
+      have hp := mState_poolSize_pos_of_arity nba σ σs w i hn har
+      omega
+    exact mPruneOf_zero_not_red_of_settled nba σ (mState nba σ σs w t) (w t)
+      (ambientDec Q) i har
+      (mState_comps_sets_nonempty nba σ σs w i t hn ⟨0, har⟩)
+      hpool htotal hsub_t hSnew_t
+  · have h0 : ((mState nba σ σs w t).comps i).arity = 0 := Nat.eq_zero_of_not_pos har
+    exact mPruneOf_zero_not_red_of_settled_arity_zero nba σ (mState nba σ σs w t) (w t)
+      (ambientDec Q) i h0 hsp_t hsub_t hSnew_t
 
 end LeanNbadet.Determinize
