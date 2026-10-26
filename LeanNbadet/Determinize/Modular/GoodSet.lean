@@ -396,4 +396,18 @@ lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
   rw [allRanks, List.mem_flatten]
   exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
 
+set_option maxHeartbeats 2000000 in
+-- reason: temporary workaround for the large `mState` terms; refactor pending.
+/-- **Fixed important rank:** under frozen-zone density, `rankShift(allRanks) k
+    = k`, so the important rank `k` keeps its integer value across the step. -/
+lemma rankShift_allRanks_eq_of_frozen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
+    (hn : 0 < n) {k : ℕ}
+    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
+    rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k :=
+  rankShift_allRanks_eq_of_density nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
+    (allRanks_dense_below_k nba σ σs w n hn hk hk_pool hno)
+
 end LeanNbadet.Determinize
