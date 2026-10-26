@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 public import LeanNbadet.Prelim.Konig
 
 /-!
@@ -69,5 +70,72 @@ lemma mRankSet_nonempty_of_green (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (dec := dec)
       (by simpa only [mPruneOf, MComponent.mPrune] using hred)
       (by simpa only [mPruneOf, MComponent.mPrune] using hgreen)
+
+
+
+/-- **Run-DAG coverage in the terminal regime** (`S_new = ∅`, `StepRegime`):
+    every state of the successor component's set `j'` lies in a run-DAG piece
+    from some position of the current component. -/
+lemma mem_mDagPiece_of_mem_finalComp_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (t : ℕ) (i' : Fin σ.m) (K : ℕ) (d : StepRegime nba σ σs w i' t K)
+    (hSnew : Relocate.Snew σ
+      (mStep nba (mRun nba σs (ambientDec Q) (mInit nba σ) w t) (w t)).comps
+      (nba.setImage (mRun nba σs (ambientDec Q) (mInit nba σ) w t).buffer (w t)) i' = ∅)
+    (j' : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i').arity)
+    {q : Q} (hq : q ∈ ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i').sets j') :
+    ∃ j : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w t).comps i').arity,
+      q ∈ mDagPiece nba σ σs (ambientDec Q) w t i' j j' := by
+  classical
+  let s := mRun nba σs (ambientDec Q) (mInit nba σ) w t
+  let stepSlice := (prune (LeanNbadet.Determinize.step nba
+    ((s.comps i').toComponent d.hpos d.hne) (w t))).slice
+  let σl := ((mPruneOf_slice_settled nba s (w t) (ambientDec Q) i' d.hpos d.hne d.hsub
+      hSnew d.hbig) ▸ σs.choose (mPruneOf nba s (w t) (ambientDec Q) i').slice
+      (mK nba s (w t) (ambientDec Q)) (mGreen nba s (w t) (ambientDec Q)) d.hlen).unrelabel
+    d.hmono d.hκ
+  let lm := mergeSlice stepSlice σl
+  have hmr : mergedSlices nba s (w t) (ambientDec Q) σs i'
+      = lm.map (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i' else r)) :=
+    mergedSlices_eq_map_relabel nba s (w t) (ambientDec Q) σs i'
+      d.hpos d.hne d.hsub hSnew d.hbig d.hlen d.ks d.hκ d.hmono
+  have har : (finalComp nba s (w t) (ambientDec Q) σs i').arity = lm.length := by
+    rw [show (finalComp nba s (w t) (ambientDec Q) σs i').arity
+        = (mergedSlices nba s (w t) (ambientDec Q) σs i').length from rfl, hmr, List.length_map]
+  have hjlm : j'.val < lm.length := har ▸ j'.isLt
+  have hmlen : j'.val < (mergedSlices nba s (w t) (ambientDec Q) σs i').length := by
+    rw [show (mergedSlices nba s (w t) (ambientDec Q) σs i').length = lm.length from by
+      rw [hmr, List.length_map]]
+    exact hjlm
+  have hq_lm : q ∈ (lm.get ⟨j'.val, hjlm⟩).s := by
+    have h1 : q ∈ ((mergedSlices nba s (w t) (ambientDec Q) σs i').get
+        ⟨j'.val, hmlen⟩).s := hq
+    rw [List.get_eq_getElem] at h1
+    rw [getElem_congr_coll hmr] at h1
+    rw [List.getElem_map, PreEntry.relabel_s] at h1
+    simpa using h1
+  obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp (mergeSlice_entry_s_subset σl ⟨j'.val, hjlm⟩ hq_lm)
+  obtain ⟨k, hqk⟩ := Set.mem_iUnion.mp
+    (prune_slice_entry_s_subset (LeanNbadet.Determinize.step nba
+      ((s.comps i').toComponent d.hpos d.hne) (w t)) (dec := ambientDec Q) a
+      (by simpa only [stepSlice] using hqa))
+  -- the step entry is a left/right child of a current position
+  have hk_mem : (LeanNbadet.Determinize.step nba ((s.comps i').toComponent d.hpos d.hne)
+      (w t)).get k ∈ LeanNbadet.Determinize.step nba ((s.comps i').toComponent d.hpos d.hne)
+      (w t) := List.get_mem _ _
+  rcases step_entry_shape nba ((s.comps i').toComponent d.hpos d.hne) (w t) _ hk_mem with
+    ⟨m, heq⟩ | ⟨m, heq⟩
+  · refine ⟨m, ?_⟩
+    have hqred : q ∈ reducedSucc nba ((s.comps i').toComponent d.hpos d.hne) m (w t) := by
+      have := hqk
+      rw [heq] at this
+      exact this.1
+    exact ⟨hqred, hq⟩
+  · refine ⟨m, ?_⟩
+    have hqred : q ∈ reducedSucc nba ((s.comps i').toComponent d.hpos d.hne) m (w t) := by
+      have := hqk
+      rw [heq] at this
+      exact this.1
+    exact ⟨hqred, hq⟩
 
 end LeanNbadet.Determinize
