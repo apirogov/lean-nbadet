@@ -255,4 +255,18 @@ lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   exact ⟨q, mRankIdx nba σ σs w t i' k hk, fun l hl => mGoodLeft_lt nba σ σs w t i' k hk hl,
     le_rfl, hq⟩
 
+/-- The fresh rank `stepPool + i` of the relocated `S_new` entry is strictly
+    above every stepped rank (needed for `mem_pruneR_snoc_empty`). -/
+lemma mStep_toPreSlice_rank_lt_fresh (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    ∀ e ∈ ((mStep nba s x).comps i).toPreSlice, e.r < (mStep nba s x).poolSize + i := by
+  intro e he
+  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
+  rw [← hje, toPreSlice_getElem]
+  have h := mStep_rank_lt_stepPool nba s x i
+    (⟨j, by simpa [MComponent.toPreSlice_length] using hj⟩ : Fin ((mStep nba s x).comps i).arity)
+  change (((mStep nba s x).comps i).rank _).val < (mStep nba s x).poolSize + i
+  have hpool : (mStep nba s x).poolSize = s.stepPool := rfl
+  omega
+
 end LeanNbadet.Determinize
