@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.RunDag
+
+/-!
+# The modular good set on the `k`-cut (good-pieces, `det:1691–1710`)
+
+The faithful completeness transfer applies `lem:dpa_to_nba` to the tuple
+`t_{i,k}` carrying the important rank `k`.  This module starts the modular
+good-pieces construction: the position of the rank-`k` set, the maximal
+bad-path starting position below it (`goodLeft`), and the good set — the union
+of the tuple's sets from just right of `goodLeft` up to the rank-`k` position.
+
+Everything is stated for a fixed tuple `i` of the run at time `t`, i.e. on the
+same-tuple sub-DAG restricted to the `k`-cut; cross-tuple edges are only used
+for tracking.  No `S_new = ∅` assumption is made.
+
+Thesis references: `det:1691–1710` (`good(i)`), `opt:285–320`.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+open MacroState
+
+attribute [local instance] Classical.propDecidable
+
+variable {Q Symbol : Type*}
+
+/-- The position of a rank-`k` set in the run's tuple `i` at time `t` (requires
+    that such a position exists). -/
+noncomputable def mRankIdx [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) :
+    Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity :=
+  Classical.choose hk
+
+lemma mRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) :
+    (((mRun nba σs dec (mInit nba σ) w t).comps i).rank
+      (mRankIdx nba σ σs dec w t i k hk)).val = k :=
+  Classical.choose_spec hk
+
+/-- Candidate bad-left neighbours: positions below the rank-`k` set that start a
+    bad path (`goodLeftCand`, `det:1701`). -/
+noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Finset ℕ :=
+  (Finset.range (((mRun nba σs dec (mInit nba σ) w t).comps i).arity)).filter
+    (fun j => if hj : j < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ) then
+        mBadFrom nba σ σs dec w t i
+          ⟨j, by have := (mRankIdx nba σ σs dec w t i k hk).isLt; omega⟩
+      else false)
+
+/-- The maximal bad-path starting position below the rank-`k` set (`goodLeft`,
+    `det:1701–1703`). -/
+noncomputable def mGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Option ℕ :=
+  if h : (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty then
+    some ((mGoodLeftCand nba σ σs dec w t i k hk).max' h)
+  else none
+
+lemma mGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
+    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
+    (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty
+    ∧ l ∈ mGoodLeftCand nba σ σs dec w t i k hk
+    ∧ ∀ j ∈ mGoodLeftCand nba σ σs dec w t i k hk, j ≤ l := by
+  unfold mGoodLeft at hl
+  split at hl
+  · rename_i h
+    rw [Option.some.injEq] at hl
+    subst hl
+    exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
+  · exact absurd hl (by simp)
+
+lemma mGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
+    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
+    l < (mRankIdx nba σ σs dec w t i k hk : Fin _) := by
+  have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
+  rw [mGoodLeftCand, Finset.mem_filter] at hmem
+  by_cases hl' : l < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ)
+  · exact hl'
+  · simp only [hl', Bool.false_eq_true] at hmem
+    exact absurd hmem.2 (by simp)
+
+/-- The **good set** `good(t,i)` on the `k`-cut: the union of the tuple's sets
+    from just right of the bad-left neighbour up to the rank-`k` set
+    (`det:1704–1705`). -/
+def mGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Set Q :=
+  {q | ∃ j : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (∀ l, mGoodLeft nba σ σs dec w t i k hk = some l → l < (j : ℕ))
+      ∧ (j : ℕ) ≤ (mRankIdx nba σ σs dec w t i k hk : Fin _)
+      ∧ q ∈ ((mRun nba σs dec (mInit nba σ) w t).comps i).sets j}
+
+/-- The good set is non-empty: it contains the rank-`k` set. -/
+lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
+    (hne : ∀ j, (((mRun nba σs dec (mInit nba σ) w t).comps i).sets j).Nonempty) :
+    (mGoodSet nba σ σs dec w t i k hk).Nonempty := by
+  obtain ⟨q, hq⟩ := hne (mRankIdx nba σ σs dec w t i k hk)
+  exact ⟨q, mRankIdx nba σ σs dec w t i k hk,
+    fun l hl => mGoodLeft_lt nba σ σs dec w t i k hk hl, le_rfl, hq⟩
+
+end LeanNbadet.Determinize
