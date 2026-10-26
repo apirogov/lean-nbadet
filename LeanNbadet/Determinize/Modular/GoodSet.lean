@@ -238,4 +238,38 @@ lemma mem_finalComp_of_mem_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [mergeSlice_getElem]
   exact hq
 
+/-- **Filtered-take strict monotonicity:** if `a < b ≤ l.length` and `l[a]` is
+    non-empty, then `take b` has strictly more non-empty entries than `take a`. -/
+lemma filter_take_length_lt {Q : Type*} [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    {l : List (PreEntry Q)} {a b : ℕ} (hab : a < b) (hb : b ≤ l.length)
+    (hne : (l[a]'(lt_of_lt_of_le hab hb)).s.Nonempty) :
+    ((l.take a).filter (fun e : PreEntry Q => @decide (e.s.Nonempty) (dec e.s))).length
+      < ((l.take b).filter (fun e : PreEntry Q => @decide (e.s.Nonempty) (dec e.s))).length := by
+  rw [show b = a + (b - a) from by omega, List.take_add, List.filter_append,
+    List.length_append]
+  have ha' : a < l.length := lt_of_lt_of_le hab hb
+  have hdrop0 : (l.drop a)[0]'(by rw [List.length_drop]; omega) = l[a]'ha' := by
+    rw [List.getElem_drop]; simp
+  have hpos : 0 < (((l.drop a).take (b - a)).filter
+      (fun e : PreEntry Q => @decide (e.s.Nonempty) (dec e.s))).length := by
+    rw [List.length_pos_iff_exists_mem]
+    refine ⟨l[a]'ha', ?_⟩
+    refine List.mem_filter.mpr ⟨?_, decide_eq_true_iff.mpr hne⟩
+    exact List.mem_take_iff_getElem.mpr ⟨0, by rw [List.length_drop]; omega, hdrop0⟩
+  omega
+
+/-- **Slot monotonicity of a pruned slice:** two non-empty entries at positions
+    `a < b` land at pruned slots `ma < mb`. -/
+lemma prune_slot_lt_of_lt [Fintype Q] (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hdisj : ps.Pairwise (fun x y => Disjoint x.s y.s)) {a b ma mb : ℕ}
+    (ha : a < ps.length) (hb : b < ps.length) (hab : a < b)
+    (hne_a : (ps[a]'ha).s.Nonempty) (hne_b : (ps[b]'hb).s.Nonempty)
+    (hma : ma < (prune ps).slice.length) (hmb : mb < (prune ps).slice.length)
+    (hsa : ((prune ps).slice[ma]'hma).s = (ps[a]'ha).s)
+    (hsb : ((prune ps).slice[mb]'hmb).s = (ps[b]'hb).s) : ma < mb := by
+  rw [prune_slice_slot_eq_filter_count (dec := dec) ps hdisj a ha hne_a ma hma hsa,
+    prune_slice_slot_eq_filter_count (dec := dec) ps hdisj b hb hne_b mb hmb hsb]
+  exact filter_take_length_lt hab (le_of_lt hb) hne_a
+
 end LeanNbadet.Determinize
