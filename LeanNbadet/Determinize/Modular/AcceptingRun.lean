@@ -28,7 +28,7 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
 
-open MacroState
+open MacroState Filter
 
 attribute [local instance] Classical.propDecidable
 
@@ -309,5 +309,34 @@ lemma mPruneOf_zero_not_red_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
   rintro (h | h)
   · exact hstep h
   · omega
+
+/-- **Eventual rank-`0` non-redness from eventual settlement.**  If tuple `i`
+    is eventually in the settled regime (`Wᵢ` avoided, `S_new = ∅`), then rank
+    `0` is eventually not red in `i`'s prune.  This removes the need for the
+    `hsettled`/`hΔ` hypothesis in the `r = 0` completeness analysis: the only
+    remaining obligation is reaching the settled regime. -/
+lemma eventually_zero_not_red_of_eventually_settled [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hsub : ∀ᶠ t in atTop, ∀ e ∈ ((mStep nba (mState nba σ σs w t) (w t)).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba (mState nba σ σs w t) (w t)).comps i)ᶜ)
+    (hSnew : ∀ᶠ t in atTop,
+      Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+        (nba.setImage (mState nba σ σs w t).buffer (w t)) i = ∅) :
+    ∀ᶠ t in atTop,
+      0 ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red := by
+  have hge1 : ∀ᶠ t in atTop, 1 ≤ t := Filter.eventually_atTop.mpr ⟨1, fun t ht => ht⟩
+  refine (hsub.and (hSnew.and hge1)).mono ?_
+  rintro t ⟨hsub_t, hSnew_t, ht1⟩
+  have hn : 0 < t := lt_of_lt_of_le Nat.zero_lt_one ht1
+  have harS := mState_comps_arity_pos nba σ σs w u i hstart hrun hprt t
+  exact mPruneOf_zero_not_red_of_settled nba σ (mState nba σ σs w t) (w t)
+    (ambientDec Q) i harS
+    (mState_comps_sets_nonempty nba σ σs w i t hn ⟨0, harS⟩)
+    (mState_poolSize_add_offset_ne_zero nba σ σs w u i hstart hrun hprt hn)
+    htotal hsub_t hSnew_t
 
 end LeanNbadet.Determinize
