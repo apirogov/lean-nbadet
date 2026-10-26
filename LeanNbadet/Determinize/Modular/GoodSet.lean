@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 
@@ -334,5 +335,65 @@ lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
     ⟨σ.grp sl, by have := σ.grp_le_grpMax sl; omega⟩
   have hes : e = sl := Fin.ext (σ.lt_k_single sl (by rw [hsl]; exact hvk) e he_grp)
   rw [he_r, hes, hsl]
+
+set_option maxHeartbeats 2000000 in
+-- reason: temporary workaround for the large `mState`/`mPruneOf` terms; to be
+-- removed by refactoring over a generic macro-state (see PLAN).
+/-- **Frozen-zone density of `allRanks`** (see plan). -/
+lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
+    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
+    ∀ v < k, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
+  intro v hv
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  let s : MacroState Q σ := mState nba σ σs w (m + 1)
+  let x : Symbol := w (m + 1)
+  have hvp : v < s.poolSize := lt_of_lt_of_le hv hk_pool
+  obtain ⟨i, j, hvj⟩ := finalComp_ranks_globally_dense nba σ σs (ambientDec Q)
+    (mState nba σ σs w m) (w m) (v := v) (by
+      simpa only [s, mState, mRun_succ, mTransition] using hvp)
+  have hvj' : ((s.comps i).rank j).val = v := hvj
+  obtain ⟨hstep, hrank⟩ := mStep_rightChild_rank nba σ s x i j
+  let pp : Fin ((mStep nba s x).comps i).toPreSlice.length :=
+    ⟨(finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val, hstep⟩
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)
+  have hr : v ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) := by
+    rw [mReloc_toPreSlice, List.map_append]
+    apply List.mem_append_left
+    refine List.mem_map.mpr ⟨F (((mStep nba s x).comps i).toPreSlice.get pp),
+      List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩, ?_⟩
+    show (F (((mStep nba s x).comps i).toPreSlice.get pp)).r = v
+    change (((mStep nba s x).comps i).toPreSlice.get pp).r = v
+    rw [List.get_eq_getElem, hrank]; exact hvj'
+  have hvred : v ∉ (mPruneOf nba s x (ambientDec Q) i).red := by
+    intro hred
+    exact (hno v hv) (Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩))
+  have hsl : v ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+    not_red_mem_slice_of_rank nba σ s x (ambientDec Q) i hr hvred
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
+  obtain ⟨sl, hsl_slice, hsl_e⟩ := List.mem_iff_getElem.mp he
+  let slF : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_slice⟩
+  have hsl_r : ((mPruneOf nba s x (ambientDec Q) i).slice[sl]'hsl_slice).r = v := by
+    rw [hsl_e]; exact her
+  have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
+  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hpos
+  have hk' : mK nba s x (ambientDec Q) = k := hk
+  have hvk : v < mK nba s x (ambientDec Q) := by rw [hk']; exact hv
+  have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
+      ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
+    mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
+  have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos
+  have hmm : v ∈ (mergedSlices nba s x (ambientDec Q) σs i).map (·.r) := by
+    rw [hms]
+    refine List.mem_map.mpr ⟨_, ?_, hmerged⟩
+    rw [mergeSlice_eq]
+    exact List.mem_ofFn.mpr ⟨⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩, rfl⟩
+  rw [allRanks, List.mem_flatten]
+  exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
 
 end LeanNbadet.Determinize
