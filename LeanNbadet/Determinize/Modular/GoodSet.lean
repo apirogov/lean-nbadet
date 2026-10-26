@@ -208,4 +208,34 @@ lemma mPrunedSlice_rank_inj [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularS
     exact h
   exact pointwise_ne_of_nodup hnod a.val b.val ha hb (by omega) h'
 
+/-- **`nextComp_sets_mem` (global form, existence):** a state of a merged group
+    of the pruned slice is a state of the corresponding successor component set
+    (`finalComp`).  This is the modular base brick for `nextComp_sets_mem`. -/
+lemma mem_finalComp_of_mem_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (g : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1)) {q : Q}
+    (hq : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm) g).s) :
+    ∃ j' : Fin (finalComp nba s x dec σs i).arity,
+      q ∈ (finalComp nba s x dec σs i).sets j' := by
+  have hms := mergedSlices_pos nba s x dec σs i hm
+  have har : (finalComp nba s x dec σs i).arity
+      = (mergeSlice (mPruneOf nba s x dec i).slice
+          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm)).length := by
+    rw [show (finalComp nba s x dec σs i).arity
+        = (mergedSlices nba s x dec σs i).length from rfl, hms]
+  have hg : (g : ℕ) < (finalComp nba s x dec σs i).arity := by
+    rw [har, mergeSlice_length]; exact g.isLt
+  refine ⟨⟨g, hg⟩, ?_⟩
+  change q ∈ ((mergedSlices nba s x dec σs i).get ⟨(g : ℕ), hg⟩).s
+  rw [List.get_eq_getElem]
+  rw [getElem_congr_coll (i := (g : ℕ)) hms]
+  rw [mergeSlice_getElem]
+  exact hq
+
 end LeanNbadet.Determinize
