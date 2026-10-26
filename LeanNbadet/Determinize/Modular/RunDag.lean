@@ -238,4 +238,20 @@ def mBadRunPath [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     ∧ (∀ n, ¬ mDagMarkedX nba σ σs dec (mRun nba σs dec (mInit nba σ) w n) (w n)
       (i n) (j n) (i (n + 1)) (j (n + 1)))
 
+/-- A **bad path starting at a prescribed node** `(t₀, i₀, j₀)` of the modular
+    run-DAG (the modular `BadFrom`, needed for the good-left neighbour). -/
+def mBadFrom [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m)
+    (j0 : Fin ((mRun nba σs dec (mInit nba σ) w t0).comps i0).arity) : Prop :=
+  ∃ (i : ℕ → Fin σ.m)
+    (j : ∀ s, Fin ((mRun nba σs dec (mInit nba σ) w (t0 + s)).comps (i s)).arity),
+    i 0 = i0 ∧ HEq (j 0) j0
+    ∧ (∀ s, mDagEdgeX nba σ σs dec
+        (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
+        (i s) (j s) (i (s + 1)) (j (s + 1)))
+    ∧ (∀ s, ¬ mDagMarkedX nba σ σs dec
+        (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
+        (i s) (j s) (i (s + 1)) (j (s + 1)))
+
 end LeanNbadet.Determinize
