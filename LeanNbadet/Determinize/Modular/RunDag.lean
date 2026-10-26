@@ -137,4 +137,68 @@ lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
       obtain ⟨p, hp⟩ := hImg
       exact ⟨i1, p, hp⟩
 
+/-- **Successor coverage (cross-tuple):** every reduced successor of a source
+    set reappears in some successor component's set (possibly a different
+    tuple, via `relocate`).  Uses `mTransition_tracks` and that the buffer is
+    empty (`SCCPreserving`). -/
+lemma mem_finalComp_of_mem_reducedSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (hSCC : SCCPreserving nba σ) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
+    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
+    ∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
+      q ∈ (finalComp nba s x dec σs i2).sets j' := by
+  classical
+  obtain ⟨p, hpj, htr⟩ := LTS.mem_setImage.mp hq.1
+  have hpQt : p ∈ (s.comps i1).Qt := Set.mem_iUnion.mpr ⟨j, hpj⟩
+  have hpQs : p ∈ s.Qs := Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i1, hpQt⟩)
+  have hcover : q ∈ Relocate.U σ := sccPreserving_mem_prt nba σ hSCC q
+  obtain ⟨i2, hqprt⟩ := Set.mem_iUnion.mp hcover
+  have hqQt : q ∈ ((mTransition nba s x dec σs).comps i2).Qt :=
+    (mTransition_tracks nba s x dec σs hpQs htr).1 i2 hqprt
+  have hqQt' : q ∈ (finalComp nba s x dec σs i2).Qt := hqQt
+  rw [MComponent.Qt] at hqQt'
+  obtain ⟨j', hj'⟩ := Set.mem_iUnion.mp hqQt'
+  exact ⟨i2, j', hj'⟩
+
+/-- The cross-tuple run-DAG piece: reduced successors of position `j` of tuple
+    `i₁` (current macro-state) landing in position `j'` of tuple `i₂` (next
+    macro-state). -/
+def mDagPieceX [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) : Set Q :=
+  (s.comps i1).reducedSucc nba j x ∩ (finalComp nba s x dec σs i2).sets j'
+
+/-- A cross-tuple run-DAG edge: the piece is non-empty. -/
+def mDagEdgeX [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) : Prop :=
+  (mDagPieceX nba σ σs dec s x i1 j i2 j').Nonempty
+
+/-- A marked cross-tuple edge: only accepting reduced successors land in the
+    target. -/
+def mDagMarkedX [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) : Prop :=
+  mDagPieceX nba σ σs dec s x i1 j i2 j' ⊆ nba.accept
+
+/-- **The content of an unmarked cross-tuple edge:** it carries a non-accepting
+    reduced successor into the target. -/
+lemma exists_nacc_of_not_markedX [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) (i2 : Fin σ.m)
+    (j' : Fin (finalComp nba s x dec σs i2).arity)
+    (hedge : mDagEdgeX nba σ σs dec s x i1 j i2 j')
+    (hnm : ¬ mDagMarkedX nba σ σs dec s x i1 j i2 j') :
+    ∃ q ∈ mDagPieceX nba σ σs dec s x i1 j i2 j', q ∉ nba.accept := by
+  obtain ⟨q, hq⟩ := hedge
+  rw [mDagMarkedX] at hnm
+  by_contra h
+  push Not at h
+  exact hnm fun q' hq' => h q' hq'
+
 end LeanNbadet.Determinize
