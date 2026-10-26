@@ -118,9 +118,12 @@ Moderate; independent of the global rank order (works per tuple).
 * **Port progress** (`Modular/AcceptingRun.lean`): `mRankSet_nonempty_of_green`;
   `mem_mDagPiece_of_mem_finalComp_settled` (run-DAG coverage in the settled
   regime, via `mergedSlices_eq_map_relabel` + `step_entry_shape`);
-  `pred_of_mem_finalComp_settled` (modular `pred_of_mem_nextComp`).  Next:
-  modular `goodSet` (`mBadFrom`/`mGoodLeft`), `good_pred`, `good_reach` via
-  `ancestor`, then the accepting-run assembly and `hzero_red` for `r = 0`.
+  `pred_of_mem_finalComp_settled` (modular `pred_of_mem_nextComp`);
+  `mRankIdx`/`mBadFrom`/`mGoodLeftCand`/`mGoodLeft`/`mGoodSet` +
+  `mGoodSet_nonempty` (modular good set).  Next: `mGood_pred` (uses
+  `pred_of_mem_finalComp_settled` + the generic `MergeSpec.grp_lt_of_right`),
+  then `mGood_reach`/`goodpieces` via `ancestor`, accepting-run assembly, and
+  `hzero_red` for `r = 0`.
   Note: the base `rankIdx` relies on *dense* base ranks; the modular Regime
   must supply that the global rank `k` is present in the tuple (the "same
   tuple" property), so the modular `goodSet` needs that as a hypothesis/field.
