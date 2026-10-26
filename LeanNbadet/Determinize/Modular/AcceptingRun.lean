@@ -269,4 +269,45 @@ lemma mStep_toPreSlice_rank_lt_fresh (nba : NA.Buchi Q Symbol) (σ : ModularSetu
   have hpool : (mStep nba s x).poolSize = s.stepPool := rfl
   omega
 
+/-- **Rank `0` is not red in the settled regime** (`Wᵢ` avoided, `S_new = ∅`):
+    the relocated prune is the prune of the stepped list plus a trailing empty
+    entry at rank `stepPool + i`, and rank `0` is never red in the stepped list
+    (`mComponent_step_zero_not_red`, whose `hΔ` holds because the leftmost set is
+    non-empty and the NBA is total).  No `hsettled`/`hΔ` hypothesis on the
+    relocate filtering is needed here. -/
+lemma mPruneOf_zero_not_red_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (harS : 0 < (s.comps i).arity)
+    (hne0 : ((s.comps i).sets ⟨0, harS⟩).Nonempty)
+    (hpool : s.poolSize + s.offset i ≠ 0)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
+      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
+    0 ∉ (mPruneOf nba s x dec i).red := by
+  classical
+  have hbound : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have := s.offset_add_arity_le_total i
+    have h3 : s.stepPool = s.poolSize + s.totalArity := rfl
+    omega
+  have hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x).Nonempty :=
+    MComponent.reducedSucc_zero_nonempty nba (s.comps i) harS x hne0 htotal
+  have hstep : 0 ∉ (prune ((mStep nba s x).comps i).toPreSlice (dec := dec)).red :=
+    mComponent_step_zero_not_red nba (s.comps i) x (s.offset i) s.stepPool
+      hbound harS hΔ hpool
+  have hlist : ((mReloc nba s x).comps i).toPreSlice
+      = ((mStep nba s x).comps i).toPreSlice ++ [⟨∅, s.stepPool + i⟩] := by
+    rw [mReloc_toPreSlice, map_sdiff_eq_self hsub, hSnew]
+    simp only [MacroState.mStep]
+  rw [mPruneOf, MComponent.mPrune, hlist]
+  rw [mem_pruneR_snoc_empty ((mStep nba s x).comps i).toPreSlice (s.stepPool + i)
+    (by
+      intro e he
+      have := mStep_toPreSlice_rank_lt_fresh nba σ s x i e he
+      simpa only [MacroState.mStep] using this) 0]
+  rintro (h | h)
+  · exact hstep h
+  · omega
+
 end LeanNbadet.Determinize
