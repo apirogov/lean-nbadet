@@ -432,4 +432,48 @@ lemma mergedEntry_r_eq_of_grp {Q : Type*} {ps : PreSlice Q} {k : ℕ}
   rw [he_r]
   exact le_antisymm he_le he_ge
 
+/-- **Per-tuple dominating rank equals the global `mK`** when the important rank
+    `k` is active in that tuple: `(mPruneOf … i).domRank = k`.  Needed to apply
+    the base `consolidated_green_floor` chain per tuple. -/
+lemma mPruneOf_domRank_eq_mK [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) {k : ℕ} (hk : mK nba s x dec = k)
+    (hact : k ∈ (mPruneOf nba s x dec i).green ∪ (mPruneOf nba s x dec i).red) :
+    (mPruneOf nba s x dec i).domRank = k := by
+  classical
+  have hkA : k ∈ pruneA ((mReloc nba s x).comps i).toPreSlice (dec := dec) := by
+    rw [mem_pruneA]; exact hact
+  have hkEv : k ∈ mEvents nba s x dec := by
+    rw [mEvents, Set.mem_union]
+    rw [Set.mem_union] at hact
+    rcases hact with hg | hr
+    · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+    · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr⟩)
+  have hsi : mK nba s x dec = sInf (mEvents nba s x dec) := by
+    unfold mK; rw [dite_eq_left (show (mEvents nba s x dec).Nonempty from ⟨k, hkEv⟩)]
+  have hdom_le : (mPruneOf nba s x dec i).domRank ≤ k := by
+    rw [show (mPruneOf nba s x dec i).domRank
+        = (pruneA ((mReloc nba s x).comps i).toPreSlice (dec := dec)).minD
+            (2 * Fintype.card Q + 1) from rfl]
+    exact List.minD_le_of_mem _ _ _ hkA
+  have hdom_ev : (mPruneOf nba s x dec i).domRank ∈ mEvents nba s x dec := by
+    have hne : pruneA ((mReloc nba s x).comps i).toPreSlice (dec := dec) ≠ [] :=
+      fun hnil => by rw [hnil] at hkA; simp at hkA
+    have hmemA : (mPruneOf nba s x dec i).domRank
+        ∈ pruneA ((mReloc nba s x).comps i).toPreSlice (dec := dec) := by
+      rw [show (mPruneOf nba s x dec i).domRank
+          = (pruneA ((mReloc nba s x).comps i).toPreSlice (dec := dec)).minD
+              (2 * Fintype.card Q + 1) from rfl]
+      exact minD_mem_of_ne_nil hne
+    have hmemU := (mem_pruneA _ _).mp hmemA
+    rw [mEvents, Set.mem_union]
+    rw [Set.mem_union] at hmemU
+    rcases hmemU with hg | hr
+    · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+    · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr⟩)
+  have hk_le : k ≤ (mPruneOf nba s x dec i).domRank := by
+    rw [← hk, hsi]
+    exact Nat.sInf_le hdom_ev
+  exact le_antisymm hdom_le hk_le
+
 end LeanNbadet.Determinize
