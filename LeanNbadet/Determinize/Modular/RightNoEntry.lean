@@ -21,19 +21,18 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
+-- The local `letI` below is needed so that `prune` in the reused base lemma uses
+-- `ambientDec`; the `haveILetI` linter misclassifies it as proof-irrelevant.
+set_option linter.style.haveILetI false
+
 /-- **Access lemma for the relocated pre-slice.**  Positions `n` below the
     step pre-slice length keep their rank; their set is the step set with the
     wrongly-placed part `Wᵢ` removed (`mReloc_toPreSlice`). -/
 lemma mReloc_toPreSlice_getElem_lt (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (n : ℕ)
-    (hn : n < ((mStep nba s x).comps i).toPreSlice.length) :
-    ((mReloc nba s x).comps i).toPreSlice[n]'
-        (by
-          rw [mReloc_toPreSlice, List.length_append]
-          have hmap : ((((mStep nba s x).comps i).toPreSlice).map
-              (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
-              = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
-          omega) =
+    (hn : n < ((mStep nba s x).comps i).toPreSlice.length)
+    (ha : n < ((mReloc nba s x).comps i).toPreSlice.length) :
+    ((mReloc nba s x).comps i).toPreSlice[n]'ha =
       (⟨(((mStep nba s x).comps i).toPreSlice[n]'hn).s
           \ Relocate.Wi σ (mStep nba s x).comps i,
         (((mStep nba s x).comps i).toPreSlice[n]'hn).r⟩ : PreEntry Q) := by
@@ -67,9 +66,278 @@ lemma mReloc_rightChild_rankK (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
         = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
     omega
-  · rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp]
+  · rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp (by
+        rw [mReloc_toPreSlice, List.length_append]
+        have hmap : ((((mStep nba s x).comps i).toPreSlice).map
+            (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
+            = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
+        omega)]
     exact hrank.trans hrIdx
-  · rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp]
+  · rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp (by
+        rw [mReloc_toPreSlice, List.length_append]
+        have hmap : ((((mStep nba s x).comps i).toPreSlice).map
+            (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
+            = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
+        omega)]
     exact congrArg (fun t => t \ Relocate.Wi σ (mStep nba s x).comps i) hset
+
+/-- **The left-child entry of the step pre-slice** (companion of
+    `mStep_rightChild_set`; accepting reduced successors). -/
+lemma mStep_leftChild_set (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
+    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+        < ((mStep nba s x).comps i).toPreSlice.length),
+      (((mStep nba s x).comps i).toPreSlice[
+          (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'h).s
+        = MComponent.leftChild nba (s.comps i) j x := by
+  let p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (0 : Fin 2))
+  have hp : p.val < ((mStep nba s x).comps i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length,
+      show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl]
+    exact p.isLt
+  refine ⟨hp, ?_⟩
+  rw [toPreSlice_getElem]
+  change (s.comps i).stepSet nba x p = MComponent.leftChild nba (s.comps i) j x
+  have hsplit : (s.comps i).stepSplit p = (j, (0 : Fin 2)) := by
+    simp only [MComponent.stepSplit, p]
+    exact Equiv.symm_apply_apply _ _
+  simp only [MComponent.stepSet, hsplit]
+  simp
+
+/-- **A reduced successor lands in a left- or right-child entry of the
+    relocated pre-slice.**  The pre-position is `2j` (left, accepting) or
+    `2j+1` (right, non-accepting), and the state survives the `\ Wᵢ` filter
+    because it lies in `prt i`. -/
+lemma mReloc_child_mem (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    {q : Q} (hqprt : q ∈ σ.prt i)
+    (hq : q ∈ (s.comps i).reducedSucc nba j x) :
+    (∃ (pE : ℕ) (hpE : pE < ((mReloc nba s x).comps i).toPreSlice.length),
+      pE = (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+        ∧ q ∈ (((mReloc nba s x).comps i).toPreSlice[pE]'hpE).s)
+    ∨ (∃ (pE : ℕ) (hpE : pE < ((mReloc nba s x).comps i).toPreSlice.length),
+      pE = (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val
+        ∧ q ∈ (((mReloc nba s x).comps i).toPreSlice[pE]'hpE).s) := by
+  have hbound : ∀ (u : ℕ), u < ((mStep nba s x).comps i).toPreSlice.length →
+      u < ((mReloc nba s x).comps i).toPreSlice.length := by
+    intro u hu
+    rw [mReloc_toPreSlice, List.length_append]
+    have hmap : ((((mStep nba s x).comps i).toPreSlice).map
+        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
+        = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
+    omega
+  by_cases hacc : q ∈ nba.accept
+  · obtain ⟨hp, hset⟩ := mStep_leftChild_set nba σ s x i j
+    have hpE := hbound _ hp
+    refine Or.inl ⟨_, hpE, rfl, ?_⟩
+    have hqstep : q ∈ (((mStep nba s x).comps i).toPreSlice[
+        (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'hp).s := by
+      rw [hset]; exact ⟨hq, hacc⟩
+    rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp hpE]
+    exact ⟨hqstep, fun hw => hw.2 hqprt⟩
+  · obtain ⟨hp, hset⟩ := mStep_rightChild_set nba σ s x i j
+    have hpE := hbound _ hp
+    refine Or.inr ⟨_, hpE, rfl, ?_⟩
+    have hqstep : q ∈ (((mStep nba s x).comps i).toPreSlice[
+        (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val]'hp).s := by
+      rw [hset]; exact ⟨hq, hacc⟩
+    rw [mReloc_toPreSlice_getElem_lt nba σ s x i _ hp hpE]
+    exact ⟨hqstep, fun hw => hw.2 hqprt⟩
+
+/-- **Positional `nextComp_sets_mem`:** if `q` lies in the merged group `g`, it
+    lies in the `finalComp` set at position `g`. -/
+lemma finalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i : Fin σ.m) (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (g : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1)) {q : Q}
+    (hq : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm) g).s) :
+    q ∈ (finalComp nba s x dec σs i).sets
+      ⟨(g : ℕ), by
+        have hms := mergedSlices_pos nba s x dec σs i hm
+        rw [show (finalComp nba s x dec σs i).arity
+            = (mergedSlices nba s x dec σs i).length from rfl, hms, mergeSlice_length]
+        exact g.isLt⟩ := by
+  have hms := mergedSlices_pos nba s x dec σs i hm
+  have hg : (g : ℕ) < (finalComp nba s x dec σs i).arity := by
+    rw [show (finalComp nba s x dec σs i).arity
+        = (mergedSlices nba s x dec σs i).length from rfl, hms, mergeSlice_length]
+    exact g.isLt
+  change q ∈ ((mergedSlices nba s x dec σs i).get ⟨(g : ℕ), hg⟩).s
+  rw [List.get_eq_getElem, getElem_congr_coll (i := (g : ℕ)) hms, mergeSlice_getElem]
+  exact hq
+
+/-- The modular run state at time `t` (canonical `ambientDec`). -/
+noncomputable abbrev mR [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (t : ℕ) : MacroState Q σ :=
+  mRun nba σs (ambientDec Q) (mInit nba σ) w t
+
+lemma finProdFinEquiv_val_zero {m : ℕ} (j : Fin m) :
+    (finProdFinEquiv (m := m) (n := 2) (j, (0 : Fin 2))).val = 2 * (j : ℕ) := by
+  simp [finProdFinEquiv]
+
+lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
+    (finProdFinEquiv (m := m) (n := 2) (j, (1 : Fin 2))).val = 2 * (j : ℕ) + 1 := by
+  simp [finProdFinEquiv]; omega
+
+set_option maxHeartbeats 4000000 in
+-- reason: temporary workaround for the large `mState`/`mSlot` terms; refactor pending.
+/-- **Right-side no-entry** (thesis det:1895–1898, fixed tuple): a state reached
+from a position strictly right of the rank-`k` position lands strictly right of
+the rank-`k` position at the next level. -/
+theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    {t k : ℕ} (i : Fin σ.m)
+    (hk : mK nba (mR nba σ σs w t) (w t) (ambientDec Q) = k)
+    (_hk_pool : k ≤ (mR nba σ σs w t).poolSize)
+    (_hno : ∀ v < k, v ∉ mEvents nba (mR nba σ σs w t) (w t) (ambientDec Q))
+    (hact : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).green
+      ∪ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).red)
+    (hgreen_k : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).green)
+    (hfrozen : rankShift (allRanks nba (mR nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (rIdx : Fin ((mR nba σ σs w t).comps i).arity)
+    (hrIdx : (((mR nba σ σs w t).comps i).rank rIdx).val = k)
+    (j : Fin ((mR nba σ σs w t).comps i).arity)
+    (hj : (rIdx : ℕ) < (j : ℕ))
+    {q : Q} (hq : q ∈ ((mR nba σ σs w t).comps i).reducedSucc nba j (w t))
+    (j' : Fin (finalComp nba (mR nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (mR nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
+    (hk' : ∃ p : Fin ((mR nba σ σs w (t + 1)).comps i).arity,
+      (((mR nba σ σs w (t + 1)).comps i).rank p).val = k) :
+    mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' < j' := by
+  classical
+  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let s : MacroState Q σ := mRun nba σs (ambientDec Q) (mInit nba σ) w t
+  let x : Symbol := w t
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
+  obtain ⟨a, ha, haeq, harank, -⟩ := mReloc_rightChild_rankK nba σ s x i rIdx hrIdx
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    simpa only [ps] using toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  have huniq : ∀ (u v : ℕ) (hu : u < ps.length) (hv : v < ps.length),
+      (ps[u]'hu).r = (ps[v]'hv).r → u = v := by
+    intro u v hu hv huv
+    have hu' : u < ((mReloc nba s x).comps i).arity := by
+      simpa only [ps, MComponent.toPreSlice_length] using hu
+    have hv' : v < ((mReloc nba s x).comps i).arity := by
+      simpa only [ps, MComponent.toPreSlice_length] using hv
+    have e1 : (ps[u]'hu).r = (((mReloc nba s x).comps i).rank ⟨u, hu'⟩).val := by
+      simp only [ps]
+      rw [toPreSlice_getElem]
+    have e2 : (ps[v]'hv).r = (((mReloc nba s x).comps i).rank ⟨v, hv'⟩).val := by
+      simp only [ps]
+      rw [toPreSlice_getElem]
+    rw [e1, e2] at huv
+    exact congrArg Fin.val (((mReloc nba s x).comps i).rank_injective (Fin.ext huv))
+  obtain ⟨e, he, her, -⟩ := exists_slice_entry_of_green nba s x (ambientDec Q) i hgreen_k
+  have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e, he, her⟩
+  have hk_mem' : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).slice.map
+      (·.r) := by simpa only [s, x] using hk_mem
+  let kSlot := mSlot nba σ σs (ambientDec Q) w t i k hk_mem'
+  have hkSl_lt : (kSlot : ℕ) < (mPruneOf nba s x (ambientDec Q) i).slice.length := by
+    simpa only [s, x] using kSlot.isLt
+  have hslot : ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt⟩).r = k := by
+    simpa only [s, x] using mSlot_spec nba σ σs (ambientDec Q) w t i k hk_mem'
+  have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hkSl_lt
+  have hdom : (mPruneOf nba s x (ambientDec Q) i).domRank = k :=
+    mPruneOf_domRank_eq_mK nba σ s x (ambientDec Q) i
+      (by simpa only [s, x] using hk) (by simpa only [s, x] using hact)
+  have hk_s : mK nba s x (ambientDec Q) = k := by simpa only [s, x] using hk
+  have hk_le : k ≤ mK nba s x (ambientDec Q) := le_of_eq hk_s.symm
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hpos
+  -- case on which child `q` is in
+  have hbound : ∀ u : ℕ, u < ((mStep nba s x).comps i).toPreSlice.length →
+      u < ((mReloc nba s x).comps i).toPreSlice.length := by
+    intro u hu
+    rw [mReloc_toPreSlice, List.length_append]
+    have hmap : ((((mStep nba s x).comps i).toPreSlice).map
+        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))).length
+        = ((mStep nba s x).comps i).toPreSlice.length := List.length_map _
+    omega
+  have core : ∀ (pE : ℕ) (hpE : pE < ps.length), a < pE →
+      q ∈ (ps[pE]'hpE).s → mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' < j' := by
+    intro pE hpE hgt hqE
+    -- k-slot is strictly left of q's slot
+    have hkSl_lt' : (kSlot : ℕ) < (prune ps).slice.length := by
+      change (kSlot : ℕ) < (mPruneOf nba s x (ambientDec Q) i).slice.length
+      exact hkSl_lt
+    have hslot' : ((prune ps).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k := by
+      change ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k
+      exact hslot
+    have hcount : (kSlot : ℕ) < ((ps.take pE).filter (·.s.Nonempty)).length :=
+      Completeness.kSlot_lt_count_of_right ps hdisj a
+        (by simpa only [ps, MComponent.toPreSlice_length] using ha)
+        harank huniq (kSlot : ℕ) hkSl_lt' hslot' hpE hgt
+    obtain ⟨u, hu, huset, hucount⟩ := prune_slice_getElem_of_nonempty ps pE hpE ⟨q, hqE⟩
+    have hklt_u : (kSlot : ℕ) < u := by omega
+    have hq_ps : q ∈ ((prune ps).slice[u]'hu).s := by rw [huset]; exact hqE
+    have hqmem : q ∈ ((mPruneOf nba s x (ambientDec Q) i).slice[u]'hu).s := by
+      simpa only [mPruneOf, MComponent.mPrune, ps, ambientDec] using hq_ps
+    have hq' := Completeness.mem_mergedEntry_of_mem (l := ⟨u, hu⟩) sp hqmem
+    have hgrp : sp.grp kSlot < sp.grp ⟨u, hu⟩ :=
+      Completeness.MergeSpec.grp_lt_of_right sp hk_le hslot ⟨u, hu⟩ hklt_u
+    have hgU_lt : (sp.grp ⟨u, hu⟩ : ℕ) < (finalComp nba s x (ambientDec Q) σs i).arity := by
+      rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+          = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl,
+        mergedSlices_pos nba s x (ambientDec Q) σs i hpos, mergeSlice_length]
+      exact Nat.lt_succ_of_le (sp.grp_le_grpMax ⟨u, hu⟩)
+    have hq_comp : q ∈ (finalComp nba s x (ambientDec Q) σs i).sets ⟨sp.grp ⟨u, hu⟩, hgU_lt⟩ :=
+      finalComp_sets_mergedEntry nba σ σs (ambientDec Q) s x i hpos
+        ⟨sp.grp ⟨u, hu⟩, mergeSlotOf_lt_grpMax sp ⟨u, hu⟩⟩ hq'
+    have hj'_eq : j' = ⟨sp.grp ⟨u, hu⟩, hgU_lt⟩ := by
+      by_contra hne
+      exact (Set.disjoint_left.mp
+        ((finalComp nba s x (ambientDec Q) σs i).disjoint j' _ hne) hqj') hq_comp
+    have hslotM : ((mPruneOf nba s x (ambientDec Q) i).slice.get
+        ⟨(kSlot : ℕ), hkSl_lt⟩).r = mK nba s x (ambientDec Q) :=
+      hslot.trans hk_s.symm
+    have hgk_rank : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice sp
+        ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩).r = k :=
+      (mergedEntry_r_eq_of_grp sp hslotM).trans hk_s
+    have hgK_lt : (sp.grp kSlot : ℕ) < (finalComp nba s x (ambientDec Q) σs i).arity := by
+      rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+          = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl,
+        mergedSlices_pos nba s x (ambientDec Q) σs i hpos, mergeSlice_length]
+      exact Nat.lt_succ_of_le (sp.grp_le_grpMax kSlot)
+    have hraw : ((mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩).r = k := by
+      have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos
+      have hget : (mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩
+          = mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice sp
+              ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩ := by
+        rw [List.get_of_eq hms, List.get_eq_getElem]
+        exact mergeSlice_getElem sp (j := ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩)
+          (by rw [mergeSlice_length]; exact Nat.lt_succ_of_le (sp.grp_le_grpMax kSlot))
+      rw [hget]; exact hgk_rank
+    have hrank_g :
+        ((finalComp nba s x (ambientDec Q) σs i).rank ⟨sp.grp kSlot, hgK_lt⟩).val = k := by
+      change rankShift (allRanks nba s x (ambientDec Q) σs)
+        ((mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩).r = k
+      rw [hraw, hfrozen]
+    have hmr_eq : mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk'
+        = ⟨sp.grp kSlot, hgK_lt⟩ := by
+      apply (finalComp nba s x (ambientDec Q) σs i).rank_injective
+      apply Fin.ext
+      exact (show ((finalComp nba s x (ambientDec Q) σs i).rank
+          (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk')).val = k from by
+        simpa only [s, x, mRun_succ, mTransition] using
+          mRankIdx_spec nba σ σs (ambientDec Q) w (t + 1) i k hk').trans hrank_g.symm
+    rw [hj'_eq, hmr_eq]
+    exact Fin.lt_def.mpr hgrp
+  rcases mReloc_child_mem nba σ s x i j hqprt hq with ⟨pE, hpE, hpEeq, hqE⟩
+    | ⟨pE, hpE, hpEeq, hqE⟩
+  · refine core pE (by simpa only [ps, MComponent.toPreSlice_length] using hpE) ?_ hqE
+    have : pE = 2 * (j : ℕ) := by rw [hpEeq, finProdFinEquiv_val_zero]
+    have ha2 : a = 2 * (rIdx : ℕ) + 1 := by rw [haeq, finProdFinEquiv_val_one]
+    omega
+  · refine core pE (by simpa only [ps, MComponent.toPreSlice_length] using hpE) ?_ hqE
+    have : pE = 2 * (j : ℕ) + 1 := by rw [hpEeq, finProdFinEquiv_val_one]
+    have ha2 : a = 2 * (rIdx : ℕ) + 1 := by rw [haeq, finProdFinEquiv_val_one]
+    omega
 
 end LeanNbadet.Determinize
