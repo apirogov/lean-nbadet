@@ -520,4 +520,19 @@ lemma pairwise_disjoint_set_rank {Q : Type*} {l : List (PreEntry Q)}
     obtain ⟨x, hx⟩ := hne
     exact (Set.disjoint_left.mp hd hx) (heq ▸ hx)
 
+/-- **Modular step right-child facts at a fixed bound** (`set` + `rank`), stated
+    with an arbitrary valid bound so it can be reused without proof-irrelevance
+    rewrites. -/
+lemma mStep_rightChild_get (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val
+        < ((mStep nba s x).comps i).toPreSlice.length) :
+    (((mStep nba s x).comps i).toPreSlice.get ⟨_, h⟩).r = ((s.comps i).rank j).val
+    ∧ (((mStep nba s x).comps i).toPreSlice.get ⟨_, h⟩).s
+        = MComponent.rightChild nba (s.comps i) j x := by
+  obtain ⟨h0, hr⟩ := mStep_rightChild_rank nba σ s x i j
+  obtain ⟨h1, hs⟩ := mStep_rightChild_set nba σ s x i j
+  exact ⟨by simpa [List.get_eq_getElem] using hr,
+    by simpa [List.get_eq_getElem] using hs⟩
+
 end LeanNbadet.Determinize
