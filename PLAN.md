@@ -111,40 +111,24 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
 ### Block C — Completeness transfer (faithful: `lem:dpa_to_nba` on `t_{i,k}`)
 
 * `tailComplete_transfer : TailComplete … i j r → Accepts nba w`, general
-  `σ, σs, m`, **no bottom-SCC assumption**.
-* Port `determinization.tex`'s good-pieces/run-DAG argument to the modular run
-  **with cross-tuple edges**: `relocate` sends stepped states to the tuple of
-  their responsibility, so nodes are `(i', j)` for every tuple and edges may go
-  `(i₁,j) → (i₂,j')`.  The bad-path/good-set argument then runs on the full
-  `mRun`, exactly as base `E2`/`E3` on `pipeSeq`.
+  `σ, σs, m`, **no bottom-SCC assumption**, by reducing to the already-proven
+  single-tuple `Completeness/E3σ.exists_accepting_runσ` for the fixed tuple `i`.
 * **Foundation built (`Modular/RunDag.lean`):** `sccPreserving_mem_prt`
-  (`⋃prt=Q`), `buffer_eq_empty_of_scc`, and the faithful **cross-tuple
-  coverage** `mem_reducedSucc_of_mem_finalComp` — every state of the successor
-  component's set has a predecessor in *some* tuple via a reduced-successor
-  edge, with **no `S_new=∅` / bottom-SCC assumption** (fresh-set states are
-  chased to the tuple they were relocated from, using only buffer-emptiness).
-  `Lineage` supplies `mSlot`/`mRankSet`/`mergedEntry_mSlot_rank`;
-  `ancestor`/`konig_finite` generic.
-  Also in `RunDag`: `mem_finalComp_of_mem_reducedSucc` (successor coverage),
+  (`⋃prt=Q`), `buffer_eq_empty_of_scc`, and the faithful cross-tuple
+  *coverage* `mem_reducedSucc_of_mem_finalComp` — every state of a successor
+  set has a predecessor in some tuple via a reduced-successor edge, with **no
+  `S_new=∅` / bottom-SCC assumption** (fresh-set states are chased to the tuple
+  they were relocated from, using only buffer-emptiness).
+  `mem_finalComp_of_mem_reducedSucc` (successor coverage),
   `mDagPieceX`/`mDagEdgeX`/`mDagMarkedX`, `exists_nacc_of_not_markedX`
-  (unmarked edge carries a non-accepting successor), and target/source
-  `mDagPieceX` coverage corollaries; `mDagPieceX` source/target projections and
-  `exists_nacc_spec`; `mBadRunPath`, `mBadFrom` (infinite unmarked cross-tuple
-  paths).  So the cross-tuple run-DAG is complete in both
-  directions, with bad paths.
+  (unmarked edge carries a non-accepting successor), `mDagPieceX` source/target
+  projections and `exists_nacc_spec`.
+* **Cleanup:** the cross-tuple infinite-path definitions (`mBadRunPath`,
+  `mBadFrom`) were removed; the good-left neighbour now uses the faithful
+  same-tuple `mBadFromSame` (bad path inside the fixed tuple `i`).
 * **Built (`Modular/GoodSet.lean`):** `mRankIdx`, `mGoodLeftCand`/`mGoodLeft`
-  (+ `_spec`/`_lt`), `mGoodSet` (`good(i)` on the `k`-cut), `mGoodSet_nonempty`.
-* **Design decision (author): run-lineage restriction for `S_new`.**  States
-  entering a tuple via `relocate`'s `S_new` (predecessor in another tuple, may
-  lie in the `k`-cut) are treated as **starts of other lineages**, not as having
-  a same-tuple predecessor.  Concretely: König runs over the **full cross-tuple
-  DAG** (using the committed `mDagPieceX` coverage both ways), while the
-  rank-`k` non-green / lineage step (`mPruneOf_not_green_of_rightChild_nonempty`)
-  is applied **only to same-tuple, in-`prt i` edges** within the `k`-cut.  Thus
-  `good_pred` is split: same-tuple in-cut edges get a `good(t)` predecessor via
-  the interval argument; `S_new` edges are lineage restarts and are not required
-  to preserve the rank floor.  `exists_tracked_run`/`mRun_final_tuple` supply
-  the coarse tuple-tracking (run stays in `i`).
+  (+ `_spec`/`_lt`), `mGoodSet` (`good(i)` on the `k`-cut), `mGoodSet_nonempty`,
+  `mBadFromSame`-based `mGoodLeft_bad`.
 * **Global-rank foundation complete (`GoodSet`):** `finalComp_ranks_globally_dense`,
   `allRanks_dense_below_k`, `rankShift_allRanks_eq_of_frozen` (`rankShift k = k`),
   `mStep_rightChild_rank`, `mergedEntry_rank_of_lt_k`, `mergedEntry_r_eq_of_grp`,
@@ -153,20 +137,12 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   (`allRanks_dense_below_k`/`rankShift_allRanks_eq_of_frozen` use a temporary
   `maxHeartbeats 2000000` workaround with justification comments; refactor over a
   generic macro-state pending.)
-* **Next lemma (`k_lineage_step` upper half):** for `j` with `rank j = k`, the
-  important-rank regime (`mK = k`, `k ≤ poolSize`, `hno`, `k` active ⇒ `domRank_i
-  = k`), and `q ∈ rightChild j ∩ prt i` landing in `(finalComp … i).sets j'`,
-  show `(finalComp … i).rank j' = k`.  Sub-steps: relocated `⟨rightChild∩prt, k⟩`
-  → `nonempty_entry_survives_prune_rank_le` → `consolidated_green_floor` (+ set
-  uniqueness `huni` from `toPreSlice_pairwise_disjoint`) ⇒ survivor rank `k` →
-  `mergedEntry_r_eq_of_grp` → `nextComp_sets_mem` → `finalComp_rank_val` +
-  `rankShift_allRanks_eq_of_frozen`.  The "`k` not green" half is
-  `mPruneOf_not_green_of_rightChild_nonempty`; together = `k_lineage_step`.
-* Then `good_pred` under this split, `unmarked_length_bound`/`goodpieces`,
-  then `ancestor`/König assembly.
-* Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
-  `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
-* Template: `tailComplete_transfer_single`.
+* **Done (`Modular/LineageStep.lean`):** `finalComp_rank_eq_k_of_rightChild`
+  and `mK_lineage_step_of_rightChild` — the same-tuple, in-`prt i` rank-`k`
+  lineage step (rank preserved + `k` not green), which is the thesis
+  `k_lineage_step` on the fixed tuple.
+* **Next:** `tailComplete_transfer` (general `σ`/`σs`) by reduction to `E3σ`,
+  using the fixed-tuple good-pieces (`good_pred`, `good_reach`, `ancestor`).
 
 ### Block D — Assembly
 
