@@ -410,4 +410,26 @@ lemma rankShift_allRanks_eq_of_frozen [Fintype Q] (nba : NA.Buchi Q Symbol)
   rankShift_allRanks_eq_of_density nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
     (allRanks_dense_below_k nba σ σs w n hn hk hk_pool hno)
 
+/-- **The rank-`mK` merge group has rank `k`:** for `σ : MergeSpec ps k` and an
+    entry `sl` of rank exactly `k`, the merged group at `grp sl` has rank `k`. -/
+lemma mergedEntry_r_eq_of_grp {Q : Type*} {ps : PreSlice Q} {k : ℕ}
+    (σ : MergeSpec ps k) {sl : Fin ps.length} (hsl : (ps[sl]'sl.isLt).r = k) :
+    (mergedEntry ps σ ⟨σ.grp sl, Nat.lt_succ_of_le (σ.grp_le_grpMax sl)⟩).r = k := by
+  have hle : (mergedEntry ps σ
+      ⟨σ.grp sl, Nat.lt_succ_of_le (σ.grp_le_grpMax sl)⟩).r ≤ (ps[sl]'sl.isLt).r :=
+    Nat.sInf_le ⟨sl, rfl, rfl⟩
+  obtain ⟨e, he_grp, he_r⟩ := mergedEntry_rank_mem σ
+    ⟨σ.grp sl, Nat.lt_succ_of_le (σ.grp_le_grpMax sl)⟩
+  have he_ge : k ≤ (ps[e]'e.isLt).r := by
+    by_contra hlt
+    push Not at hlt
+    have hsl_e : sl = e := Fin.ext (σ.lt_k_single e hlt sl he_grp.symm)
+    rw [hsl_e] at hsl
+    omega
+  have he_le : (ps[e]'e.isLt).r ≤ k := by
+    rw [hsl] at hle
+    omega
+  rw [he_r]
+  exact le_antisymm he_le he_ge
+
 end LeanNbadet.Determinize
