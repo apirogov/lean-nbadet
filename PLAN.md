@@ -141,8 +141,28 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   and `mK_lineage_step_of_rightChild` — the same-tuple, in-`prt i` rank-`k`
   lineage step (rank preserved + `k` not green), which is the thesis
   `k_lineage_step` on the fixed tuple.
-* **Next:** `tailComplete_transfer` (general `σ`/`σs`) by reduction to `E3σ`,
-  using the fixed-tuple good-pieces (`good_pred`, `good_reach`, `ancestor`).
+* **Insight (relocated slice structure, for `right_no_entry`/`left_no_entry`).**
+  `mReloc_toPreSlice` decomposes tuple `i`'s pre-slice as
+  `step.toPreSlice.map (e ↦ ⟨e.s \ Wi, e.r⟩) ++ [⟨Snew, poolSize+i⟩]`, with
+  `Wi = (step comps i).Qt \ prt i`.  So the only difference to the base `step`
+  slice is (a) states outside `prt i` are deleted from the first `step.arity`
+  entries (positions/ranks unchanged) and (b) one trailing `Snew` with fresh
+  high rank `poolSize+i > k` (append order).  Consequences:
+  - the unique rank-`k` pre-position is `a = 2·rIdx+1` (right child of the
+    rank-`k` position `rIdx`; left children get fresh ranks `≥ poolSize`), with
+    set `rightChild · \ Wi` and rank `k` (`mStep_rightChild_rank/_set`);
+  - the successor `q`'s entry is at `b = 2j`/`2j+1` with `a < b` when
+    `rIdx < j`, and `q ∈ finalComp ⊆ prt i` keeps it nonempty;
+  - deleting outside-`prt i` states can only drop entries, not reorder them, so
+    the slot order is preserved: `prune_slot_lt_of_lt` gives `slot a < slot b`
+    regardless of `Wi`, then `MergeSpec.grp_lt_of_right` gives
+    `grp(slot a) < grp(slot b)`, and `mergedEntry_r_eq_of_grp` +
+    `rankShift_allRanks_eq_of_frozen` + `finalComp.rank_injective` identify
+    `mRankIdx(t+1) = grp(slot a)`.  This ports `right_core` to the modular
+    prt-intersected slice with no new assumptions.
+* **Next:** `mRightNoEntry` (explicit rank-`k` position form `rIdx`, then
+  specialise to `mRankIdx`) → `mLeftNoEntry` → `mGoodPred` → `mGoodReach`, then
+  `tailComplete_transfer` (general `σ`/`σs`) by reduction to `E3σ`.
 
 ### Block D — Assembly
 
