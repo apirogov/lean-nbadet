@@ -226,33 +226,22 @@ lemma mem_mDagPieceX_of_mem_source [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨i2, j', hj'⟩ := mem_finalComp_of_mem_reducedSucc nba σ σs dec s x hSCC i1 j hq
   exact ⟨i2, j', hq, hj'⟩
 
-/-- A **bad path** of the modular run-DAG: an infinite path (tuple and position
-    chosen at each level) all of whose cross-tuple edges are unmarked. -/
-def mBadRunPath [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) : Prop :=
-  ∃ (i : ℕ → Fin σ.m)
-    (j : ∀ n, Fin ((mRun nba σs dec (mInit nba σ) w n).comps (i n)).arity),
-    (∀ n, mDagEdgeX nba σ σs dec (mRun nba σs dec (mInit nba σ) w n) (w n)
-      (i n) (j n) (i (n + 1)) (j (n + 1)))
-    ∧ (∀ n, ¬ mDagMarkedX nba σ σs dec (mRun nba σs dec (mInit nba σ) w n) (w n)
-      (i n) (j n) (i (n + 1)) (j (n + 1)))
-
-/-- A **bad path starting at a prescribed node** `(t₀, i₀, j₀)` of the modular
-    run-DAG (the modular `BadFrom`, needed for the good-left neighbour). -/
-def mBadFrom [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- A **bad path in the `i`-th tuple's run-DAG** starting at `(t₀, j₀)`: an
+infinite path staying in tuple `i` (the one-tuple run-DAG of the thesis).  This
+is the faithful `BadFrom` for the good-left neighbour after the run has
+stabilised in a single tuple (see `optimizations.tex`, thm proof). -/
+def mBadFromSame [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m)
     (j0 : Fin ((mRun nba σs dec (mInit nba σ) w t0).comps i0).arity) : Prop :=
-  ∃ (i : ℕ → Fin σ.m)
-    (j : ∀ s, Fin ((mRun nba σs dec (mInit nba σ) w (t0 + s)).comps (i s)).arity),
-    i 0 = i0 ∧ HEq (j 0) j0
+  ∃ (j : ∀ s, Fin ((mRun nba σs dec (mInit nba σ) w (t0 + s)).comps i0).arity),
+    HEq (j 0) j0
     ∧ (∀ s, mDagEdgeX nba σ σs dec
         (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
-        (i s) (j s) (i (s + 1)) (j (s + 1)))
+        i0 (j s) i0 (j (s + 1)))
     ∧ (∀ s, ¬ mDagMarkedX nba σ σs dec
         (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
-        (i s) (j s) (i (s + 1)) (j (s + 1)))
+        i0 (j s) i0 (j (s + 1)))
 
 @[simp] lemma mDagPieceX_subset_source [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)

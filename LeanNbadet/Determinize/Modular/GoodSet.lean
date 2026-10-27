@@ -67,7 +67,7 @@ noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Finset ℕ :=
   (Finset.range (((mRun nba σs dec (mInit nba σ) w t).comps i).arity)).filter
     (fun j => if hj : j < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ) then
-        mBadFrom nba σ σs dec w t i
+        mBadFromSame nba σ σs dec w t i
           ⟨j, by have := (mRankIdx nba σ σs dec w t i k hk).isLt; omega⟩
       else false)
 
@@ -165,7 +165,7 @@ lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
     (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
-    mBadFrom nba σ σs dec w t i
+    mBadFromSame nba σ σs dec w t i
       ⟨l, lt_trans (mGoodLeft_lt nba σ σs dec w t i k hk hl)
         (mRankIdx nba σ σs dec w t i k hk).isLt⟩ := by
   have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
