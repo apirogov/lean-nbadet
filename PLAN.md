@@ -160,8 +160,17 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
     `rankShift_allRanks_eq_of_frozen` + `finalComp.rank_injective` identify
     `mRankIdx(t+1) = grp(slot a)`.  This ports `right_core` to the modular
     prt-intersected slice with no new assumptions.
-* **Next:** `mRightNoEntry` (explicit rank-`k` position form `rIdx`, then
-  specialise to `mRankIdx`) → `mLeftNoEntry` → `mGoodPred` → `mGoodReach`, then
+* **Done (`Modular/RightNoEntry.lean`):** `mRightCore` — right-side no-entry
+  on the fixed tuple (states right of the rank-`k` position stay right at the
+  next level), reduced to `mRankIdx`; supporting: relocated-pre-slice accessor,
+  rank-`k` right-child entry, left/right child membership, positional
+  `nextComp_sets_mem`.  Uses `kSlot_lt_count_of_right` + `MergeSpec.grp_lt_of_right`
+  (reused from `Completeness.E2`, generic over the pre-slice) and
+  `rankShift_allRanks_eq_of_frozen`.  Note: `mPruneOf` vs `prune` Decidable
+  instances must coincide — `mRightCore` uses `ambientDec` and a local `letI`
+  (documented exception to `linter.style.haveILetI`).
+* **Next:** `mLeftNoEntry` (bad-path interval argument using `mGoodLeft_bad` +
+  `not_mBadFromSame_of_rank_eq_k`) → `mGoodPred` → `mGoodReach`, then
   `tailComplete_transfer` (general `σ`/`σs`) by reduction to `E3σ`.
 
 ### Block D — Assembly
