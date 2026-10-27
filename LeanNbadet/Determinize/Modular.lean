@@ -24,6 +24,7 @@ public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.LineageStep
 public import LeanNbadet.Determinize.Modular.RightNoEntry
+public import LeanNbadet.Determinize.Modular.LeftNoEntry
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
