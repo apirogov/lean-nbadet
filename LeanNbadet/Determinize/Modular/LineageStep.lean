@@ -132,4 +132,34 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((finalComp nba s x (ambientDec Q) σs i).disjoint j' jj hne) hqj') hq_fc
   rw [hj'_eq]; exact hrank_fc
 
+set_option maxHeartbeats 4000000 in
+-- reason: temporary workaround for the large `mState` terms; refactor pending.
+/-- **The modular rank-`k` lineage step** (same-tuple, in-`prt i`): an unmarked
+edge out of the rank-`k` set lands on the rank-`k` set at the next level and
+keeps `k` from being green.  Together the two halves are the thesis
+`k_lineage_step` under the run-lineage restriction for `S_new`. -/
+lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
+    (hn : 0 < n) {k : ℕ}
+    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (i : Fin σ.m)
+    (hact : k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+      ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+    (j : Fin ((mState nba σ σs w n).comps i).arity)
+    (hj : (((mState nba σ σs w n).comps i).rank j).val = k)
+    (q : Q)
+    (hqr : q ∈ MComponent.rightChild nba ((mState nba σ σs w n).comps i) j (w n))
+    (hqprt : q ∈ σ.prt i)
+    (j' : Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
+    ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k
+    ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
+  refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk hk_pool hno i hact j hj
+    q hqr hqprt j' hqj', ?_⟩
+  rw [← hj]
+  exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
+    (ambientDec Q) i j hqr hqprt
+
 end LeanNbadet.Determinize
