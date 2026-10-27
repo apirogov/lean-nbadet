@@ -145,7 +145,24 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   the interval argument; `S_new` edges are lineage restarts and are not required
   to preserve the rank floor.  `exists_tracked_run`/`mRun_final_tuple` supply
   the coarse tuple-tracking (run stays in `i`).
-* Next: `good_pred` under this split, `unmarked_length_bound`/`goodpieces`,
+* **Global-rank foundation complete (`GoodSet`):** `finalComp_ranks_globally_dense`,
+  `allRanks_dense_below_k`, `rankShift_allRanks_eq_of_frozen` (`rankShift k = k`),
+  `mStep_rightChild_rank`, `mergedEntry_rank_of_lt_k`, `mergedEntry_r_eq_of_grp`,
+  `mPruneOf_domRank_eq_mK` (per-tuple `domRank = mK` when `k` active),
+  `nextComp_sets_mem`, `prune_slot_lt_of_lt`, `mPrunedSlice_rank_inj`.
+  (`allRanks_dense_below_k`/`rankShift_allRanks_eq_of_frozen` use a temporary
+  `maxHeartbeats 2000000` workaround with justification comments; refactor over a
+  generic macro-state pending.)
+* **Next lemma (`k_lineage_step` upper half):** for `j` with `rank j = k`, the
+  important-rank regime (`mK = k`, `k ≤ poolSize`, `hno`, `k` active ⇒ `domRank_i
+  = k`), and `q ∈ rightChild j ∩ prt i` landing in `(finalComp … i).sets j'`,
+  show `(finalComp … i).rank j' = k`.  Sub-steps: relocated `⟨rightChild∩prt, k⟩`
+  → `nonempty_entry_survives_prune_rank_le` → `consolidated_green_floor` (+ set
+  uniqueness `huni` from `toPreSlice_pairwise_disjoint`) ⇒ survivor rank `k` →
+  `mergedEntry_r_eq_of_grp` → `nextComp_sets_mem` → `finalComp_rank_val` +
+  `rankShift_allRanks_eq_of_frozen`.  The "`k` not green" half is
+  `mPruneOf_not_green_of_rightChild_nonempty`; together = `k_lineage_step`.
+* Then `good_pred` under this split, `unmarked_length_bound`/`goodpieces`,
   then `ancestor`/König assembly.
 * Reconstruct the accepting run via `ancestor`/`König` + `goodpieces`, then
   `SCCPreserving` + `nba_scc_eventually_constant` keep it accepting.
