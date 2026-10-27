@@ -499,4 +499,25 @@ lemma mStep_rightChild_set (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MComponent.stepSet, hsplit]
   simp
 
+/-- **Pairwise-disjoint sets are injective on non-empty entries:** if a list's
+    entries have pairwise disjoint sets and two non-empty entries have equal
+    sets, then their ranks agree. -/
+lemma pairwise_disjoint_set_rank {Q : Type*} {l : List (PreEntry Q)}
+    (h : l.Pairwise (fun a b => Disjoint a.s b.s))
+    {a b : PreEntry Q} (ha : a ∈ l) (hb : b ∈ l) (heq : a.s = b.s)
+    (hne : a.s.Nonempty) : a.r = b.r := by
+  obtain ⟨i, hi, hai⟩ := List.mem_iff_getElem.mp ha
+  obtain ⟨j, hj, hbj⟩ := List.mem_iff_getElem.mp hb
+  by_cases hij : i = j
+  · subst hij
+    rw [show a = b from by rw [← hai, hbj]]
+  · exfalso
+    have hd : Disjoint (l[i]'hi).s (l[j]'hj).s := by
+      rcases Nat.lt_or_gt_of_ne hij with hlt | hgt
+      · exact (List.pairwise_iff_getElem.mp h) i j hi hj hlt
+      · exact Disjoint.symm ((List.pairwise_iff_getElem.mp h) j i hj hi hgt)
+    rw [hai, hbj] at hd
+    obtain ⟨x, hx⟩ := hne
+    exact (Set.disjoint_left.mp hd hx) (heq ▸ hx)
+
 end LeanNbadet.Determinize
