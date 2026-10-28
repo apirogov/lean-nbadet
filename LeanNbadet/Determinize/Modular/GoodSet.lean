@@ -273,6 +273,23 @@ lemma prune_slot_lt_of_lt [Fintype Q] (ps : PreSlice Q)
   exact filter_take_length_lt hab (le_of_lt hb) hne_a
 
 
+/-- **Non-strict slot monotonicity:** two non-empty entries at positions
+    `a ≤ b` land at pruned slots `ma ≤ mb`. -/
+lemma prune_slot_le_of_le [Fintype Q] (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hdisj : ps.Pairwise (fun x y => Disjoint x.s y.s)) {a b ma mb : ℕ}
+    (ha : a < ps.length) (hb : b < ps.length) (hab : a ≤ b)
+    (hne_a : (ps[a]'ha).s.Nonempty) (hne_b : (ps[b]'hb).s.Nonempty)
+    (hma : ma < (prune ps).slice.length) (hmb : mb < (prune ps).slice.length)
+    (hsa : ((prune ps).slice[ma]'hma).s = (ps[a]'ha).s)
+    (hsb : ((prune ps).slice[mb]'hmb).s = (ps[b]'hb).s) : ma ≤ mb := by
+  rcases lt_or_eq_of_le hab with hlt | heq
+  · exact le_of_lt (prune_slot_lt_of_lt ps hdisj ha hb hlt hne_a hne_b hma hmb hsa hsb)
+  · subst heq
+    have h1 := prune_slice_slot_eq_filter_count ps hdisj a ha hne_a ma hma hsa
+    have h2 := prune_slice_slot_eq_filter_count ps hdisj a hb hne_b mb hmb hsb
+    omega
+
 /-- **The successor ranks are globally dense:** `finalComp`'s ranks, over all
     tuples, are exactly `0..poolSize-1` (since `finalComp.rank = rankShift
     allRanks` is a bijection and `rank_disjoint` keeps them distinct). -/
