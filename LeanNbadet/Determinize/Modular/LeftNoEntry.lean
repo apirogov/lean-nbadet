@@ -113,4 +113,18 @@ lemma mChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     · rw [hpEeq]; simp [finProdFinEquiv]; omega
     · rw [List.get_eq_getElem, huset]; exact hqE
 
+/-- **The left-child entry of the relocated pre-slice is accepting.** -/
+lemma mReloc_leftChild_subset_accept (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpE : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+      < ((mReloc nba s x).comps i).toPreSlice.length) :
+    (((mReloc nba s x).comps i).toPreSlice[
+        (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'hpE).s
+      ⊆ nba.accept := by
+  obtain ⟨hp, hset⟩ := mStep_leftChild_set nba σ s x i j
+  have hentry := mReloc_toPreSlice_getElem_lt nba σ s x i _ hp hpE
+  rw [hentry]
+  intro y hy
+  exact (hset ▸ hy.1).2
+
 end LeanNbadet.Determinize
