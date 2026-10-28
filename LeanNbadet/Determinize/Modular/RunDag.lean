@@ -226,6 +226,36 @@ lemma mem_mDagPieceX_of_mem_source [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨i2, j', hj'⟩ := mem_finalComp_of_mem_reducedSucc nba σ σs dec s x hSCC i1 j hq
   exact ⟨i2, j', hq, hj'⟩
 
+/-- A **bad path over an abstract run sequence** `v` with letters `x`.  This
+phrases the run-DAG argument without the concrete time index, so its one-step
+tail is definitional (see `BadSeq_tail`); the concrete `mBadFromSame` is the
+instantiation `v s := mRun (t₀+s)`, `x s := w (t₀+s)`. -/
+def BadSeq [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (v : ℕ → MacroState Q σ) (x : ℕ → Symbol)
+    (hv : ∀ n, v (n + 1) = mTransition nba (v n) (x n) dec σs)
+    (i0 : Fin σ.m) (j0 : Fin ((v 0).comps i0).arity) : Prop :=
+  ∃ (j : ∀ s, Fin ((v s).comps i0).arity),
+    HEq (j 0) j0
+    ∧ (∀ s, mDagEdgeX nba σ σs dec (v s) (x s) i0 (j s) i0
+        (Fin.cast (by rw [hv s]; rfl) (j (s + 1))))
+    ∧ (∀ s, ¬ mDagMarkedX nba σ σs dec (v s) (x s) i0 (j s) i0
+        (Fin.cast (by rw [hv s]; rfl) (j (s + 1))))
+
+/-- **One-step tail of an abstract bad path:** definitional, no `mRun`
+time arithmetic. -/
+lemma BadSeq_tail [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (v : ℕ → MacroState Q σ) (x : ℕ → Symbol)
+    (hv : ∀ n, v (n + 1) = mTransition nba (v n) (x n) dec σs)
+    (i0 : Fin σ.m) (j0 : Fin ((v 0).comps i0).arity)
+    (h : BadSeq nba σ σs dec v x hv i0 j0) :
+    ∃ j1, BadSeq nba σ σs dec (fun s => v (s + 1)) (fun s => x (s + 1))
+      (fun n => hv (n + 1)) i0 j1 := by
+  obtain ⟨j, -, hedge, hnm⟩ := h
+  exact ⟨j 1, fun s => j (s + 1), HEq.rfl, fun s => hedge (s + 1),
+    fun s => hnm (s + 1)⟩
+
 /-- A **bad path in the `i`-th tuple's run-DAG** starting at `(t₀, j₀)`: an
 infinite path staying in tuple `i` (the one-tuple run-DAG of the thesis).  This
 is the faithful `BadFrom` for the good-left neighbour after the run has
