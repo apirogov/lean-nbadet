@@ -51,4 +51,37 @@ lemma mGoodLeft_some_of_mem_cand [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [dite_eq_left hne]
   exact ⟨l', hl, mGoodLeft_mem_bounds nba σ σs dec w t i k hk hl hj⟩
 
+/-- **A successor set index is a merge-group index.**  If `q` lies in the
+    pruned-slice slot `u` and in the `finalComp` set at `j'`, then `j'` is the
+    merge group of `u` (`sp.grp u`). -/
+lemma mFinalComp_sets_eq_grp [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (u : Fin (mPruneOf nba s x dec i).slice.length) {q : Q}
+    (hqmem : q ∈ ((mPruneOf nba s x dec i).slice.get u).s)
+    (j' : Fin (finalComp nba s x dec σs i).arity)
+    (hqj' : q ∈ (finalComp nba s x dec σs i).sets j') :
+    ∃ (hg : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp u < (finalComp nba s x dec σs i).arity),
+      j' = ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp u, hg⟩ := by
+  classical
+  let sp := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm
+  have hq' := Completeness.mem_mergedEntry_of_mem sp hqmem
+  have hg : (sp.grp u : ℕ) < (finalComp nba s x dec σs i).arity := by
+    rw [show (finalComp nba s x dec σs i).arity
+        = (mergedSlices nba s x dec σs i).length from rfl,
+      mergedSlices_pos nba s x dec σs i hm, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax u)
+  have hq_comp : q ∈ (finalComp nba s x dec σs i).sets ⟨sp.grp u, hg⟩ := by
+    have h := finalComp_sets_mergedEntry nba σ σs dec s x i hm
+      ⟨sp.grp u, mergeSlotOf_lt_grpMax sp u⟩ hq'
+    simpa only [sp] using h
+  refine ⟨hg, ?_⟩
+  by_contra hne
+  exact (Set.disjoint_left.mp
+    ((finalComp nba s x dec σs i).disjoint j' ⟨sp.grp u, hg⟩ hne) hqj') hq_comp
+
 end LeanNbadet.Determinize
