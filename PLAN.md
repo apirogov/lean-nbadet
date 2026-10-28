@@ -211,6 +211,22 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   6. Then `mLeftNoEntry` (tail + `count_le_kSlot_of_nonempty_lt` + group order),
      `mGoodPred`, `mGoodReach`, `tailComplete_transfer` (reduce to `E3σ`).
 
+  **Blocker hit while executing steps 2–3 (state-equality transport).**  Keeping
+  the concrete `mBadFromSame` and building the tail via state equalities
+  (`mRun (t₀+s+1) = mRun ((t₀+1)+s)` by `congrArg`) still needs to carry the
+  position `j (s+1) : Fin ((mRun …).comps i).arity` to the new state, i.e. a
+  `Fin.cast` over the state equality *inside* `mDagEdgeX` (which has many
+  state-dependent implicit arguments).  `simpa [Fin.cast]` there fails a genuine
+  type mismatch and the elaborator/pretty-printer times out at `whnf`.
+  **Recommended escape (not yet done):** eliminate `Fin` from the run-DAG
+  positions — state edges/positions with `ℕ` plus an explicit bound hypothesis
+  (`j : ℕ`, `hj : j < (v s).comps i |>.arity`), so all transports are `ℕ`
+  equalities (cheap, no `Fin.cast`).  Alternatively, reduce completeness
+  directly to the existing single-tuple `Completeness/E3σ.exists_accepting_runσ`
+  by constructing a `Regimeσ`/`pipeSeqσ` for the stabilised tuple via
+  `GlobalProfileMono`/`RankProfile` (the original "reduction to `E3σ`" plan),
+  avoiding the modular run-DAG tail altogether.
+
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
   via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
   `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
