@@ -179,11 +179,18 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   sequence `τ : ℕ → ℕ` and `∀ s, τ (s+1) = τ s + 1` (plus `τ 0 = t₀`), dropping
   the `t₀+s` arithmetic; then the tail is `τ' s := τ (s+1)` definitionally and
   `mGoodLeftCand`/`mGoodLeft_bad`/`not_mBadFromSame_of_rank_eq_k` adapt by
-  feeding the canonical `τ s = t₀+s`.  Caveat: `not_mBadFromSame` then needs to
-  rewrite `t₀+s` to `τ s` inside `mRun`, which is the same `Nat.rec`-unfolding
-  problem; the robust fix is to phrase that lemma over an arbitrary state
-  sequence `u : ℕ → MacroState` (with `u n = mRun … n` supplied), so time-index
-  rewrites are cheap.
+  feeding the canonical `τ s = t₀+s`.  **Tried and rejected:** `τ (s+1)=τ s+1`
+  is only propositional, while `exists_nacc_spec`/`mK_lineage_step` need the
+  *definitional* successor `n+1`; so the transport just moves into the lineage
+  step (and the def still needs a per-edge `Fin.cast`).  `t₀+s` is good for the
+  lineage step (since `t₀+(s+1)=(t₀+s)+1` is rfl) but bad for the tail;
+  `τ`/`(t₀+1)+s` is good for the tail but bad for the lineage step.  **Robust
+  fix (next, larger refactor):** parameterise the whole bad-path/good-set
+  machinery over an abstract run `v : ℕ → MacroState Q σ` with letters
+  `x : ℕ → Symbol` and `hv : ∀ n, v (n+1) = mTransition (v n) (x n)`; then the
+  tail is `v' s := v (s+1)`, `x' s := x (s+1)` **definitionally**, and all
+  time arithmetic disappears from the run-DAG.  Instantiate at the end with
+  `v s := mRun (t₀+s)`, `x s := w (t₀+s)` (where `hv` is `rfl`).
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
   via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
   `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
