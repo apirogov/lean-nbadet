@@ -85,4 +85,32 @@ lemma mFinalComp_sets_eq_grp [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
   exact (Set.disjoint_left.mp
     ((finalComp nba s x dec σs i).disjoint j' ⟨sp.grp u, hg⟩ hne) hqj') hq_comp
 
+/-- **A reduced successor has a pruned-slice slot.**  There is a child
+pre-position `pE ∈ {2j, 2j+1}` of the relocated pre-slice and a pruned slot `u`
+whose set equals the pre-slice entry at `pE`, and which contains `q`. -/
+lemma mChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    {q : Q} (hqprt : q ∈ σ.prt i) (hq : q ∈ (s.comps i).reducedSucc nba j x) :
+    ∃ (pE : ℕ) (hpE : pE < ((mReloc nba s x).comps i).toPreSlice.length)
+      (u : Fin (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).slice.length),
+      (pE = 2 * (j : ℕ) ∨ pE = 2 * (j : ℕ) + 1)
+      ∧ q ∈ (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).slice.get u).s)
+      ∧ (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).slice.get u).s
+          = (((mReloc nba s x).comps i).toPreSlice[pE]'hpE).s) := by
+  rcases mReloc_child_mem nba σ s x i j hqprt hq with ⟨pE, hpE, hpEeq, hqE⟩
+    | ⟨pE, hpE, hpEeq, hqE⟩
+  · obtain ⟨u, hu, huset, -⟩ :=
+      prune_slice_getElem_of_nonempty (dec := dec) ((mReloc nba s x).comps i).toPreSlice
+        pE hpE ⟨q, hqE⟩
+    refine ⟨pE, hpE, ⟨u, hu⟩, Or.inl ?_, ?_, huset⟩
+    · rw [hpEeq]; simp [finProdFinEquiv]
+    · rw [List.get_eq_getElem, huset]; exact hqE
+  · obtain ⟨u, hu, huset, -⟩ :=
+      prune_slice_getElem_of_nonempty (dec := dec) ((mReloc nba s x).comps i).toPreSlice
+        pE hpE ⟨q, hqE⟩
+    refine ⟨pE, hpE, ⟨u, hu⟩, Or.inr ?_, ?_, huset⟩
+    · rw [hpEeq]; simp [finProdFinEquiv]; omega
+    · rw [List.get_eq_getElem, huset]; exact hqE
+
 end LeanNbadet.Determinize
