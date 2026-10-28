@@ -184,6 +184,71 @@ lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
   simp [finProdFinEquiv]; omega
 
 set_option maxHeartbeats 4000000 in
+-- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
+/-- **The successor rank-`k` index is the merge group of the rank-`k` slot.** -/
+lemma mRankIdx_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k) :
+    ∃ (hg : (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
+          (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+          (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grp kSlot
+        < (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity),
+      mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk'
+        = ⟨(σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
+            (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+            (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grp kSlot, hg⟩ := by
+  classical
+  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let s : MacroState Q σ := mState nba σ σs w t
+  let x : Symbol := w t
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hm
+  have hslot' : ((mPruneOf nba s x (ambientDec Q) i).slice.get kSlot).r = k := by
+    simpa only [s, x] using hslot
+  have hk_s : mK nba s x (ambientDec Q) = k := by simpa only [s, x] using hk
+  have hfrozen' : rankShift (allRanks nba s x (ambientDec Q) σs) k = k := by
+    simpa only [s, x] using hfrozen
+  have hslotM : ((mPruneOf nba s x (ambientDec Q) i).slice.get kSlot).r
+      = mK nba s x (ambientDec Q) :=
+    hslot'.trans hk_s.symm
+  have hgk_rank : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice sp
+      ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩).r = k :=
+    (mergedEntry_r_eq_of_grp sp hslotM).trans hk_s
+  have hgK_lt : (sp.grp kSlot : ℕ) < (finalComp nba s x (ambientDec Q) σs i).arity := by
+    rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+        = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl,
+      mergedSlices_pos nba s x (ambientDec Q) σs i hm, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax kSlot)
+  have hraw : ((mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩).r = k := by
+    have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hm
+    have hget : (mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩
+        = mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice sp
+            ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩ := by
+      rw [List.get_of_eq hms, List.get_eq_getElem]
+      exact mergeSlice_getElem sp (j := ⟨sp.grp kSlot, mergeSlotOf_lt_grpMax sp kSlot⟩)
+        (by rw [mergeSlice_length]; exact Nat.lt_succ_of_le (sp.grp_le_grpMax kSlot))
+    rw [hget]; exact hgk_rank
+  have hrank_g : ((finalComp nba s x (ambientDec Q) σs i).rank ⟨sp.grp kSlot, hgK_lt⟩).val = k := by
+    change rankShift (allRanks nba s x (ambientDec Q) σs)
+      ((mergedSlices nba s x (ambientDec Q) σs i).get ⟨sp.grp kSlot, hgK_lt⟩).r = k
+    rw [hraw, hfrozen']
+  refine ⟨hgK_lt, ?_⟩
+  apply (finalComp nba s x (ambientDec Q) σs i).rank_injective
+  apply Fin.ext
+  exact (show ((finalComp nba s x (ambientDec Q) σs i).rank
+      (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk')).val = k from by
+    simpa only [s, x, mRun_succ, mTransition] using
+      mRankIdx_spec nba σ σs (ambientDec Q) w (t + 1) i k hk').trans hrank_g.symm
+
+set_option maxHeartbeats 4000000 in
 -- reason: temporary workaround for the large `mState`/`mSlot` terms; refactor pending.
 /-- **Right-side no-entry** (thesis det:1895–1898, fixed tuple): a state reached
 from a position strictly right of the rank-`k` position lands strictly right of
