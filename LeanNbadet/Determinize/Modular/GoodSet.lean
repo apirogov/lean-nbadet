@@ -66,9 +66,8 @@ noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Finset ℕ :=
   (Finset.range (((mRun nba σs dec (mInit nba σ) w t).comps i).arity)).filter
-    (fun j => if hj : j < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ) then
-        mBadFromSame nba σ σs dec w t i
-          ⟨j, by have := (mRankIdx nba σ σs dec w t i k hk).isLt; omega⟩
+    (fun j => if j < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ) then
+        mBadFromSameN nba σ σs dec w t i j
       else false)
 
 /-- The maximal bad-path starting position below the rank-`k` set (`goodLeft`,
@@ -165,9 +164,7 @@ lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
     (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
-    mBadFromSame nba σ σs dec w t i
-      ⟨l, lt_trans (mGoodLeft_lt nba σ σs dec w t i k hk hl)
-        (mRankIdx nba σ σs dec w t i k hk).isLt⟩ := by
+    mBadFromSameN nba σ σs dec w t i l := by
   have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
   rw [mGoodLeftCand, Finset.mem_filter] at hmem
   by_cases hlt : l < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ)

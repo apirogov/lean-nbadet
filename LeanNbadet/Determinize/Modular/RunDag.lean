@@ -305,4 +305,88 @@ lemma exists_nacc_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   exact ⟨q, mDagPieceX_subset_source _ _ _ _ _ _ _ _ _ _ hq,
     mDagPieceX_subset_target _ _ _ _ _ _ _ _ _ _ hq, hna⟩
 
+/-! ### Nat-indexed positions
+
+The run-DAG arguments are transported across time, where the *positions* move
+between component arities.  Indexing positions by `ℕ` with an explicit bound
+(as a `Prop`) makes these transports cheap: positions are `ℕ` (definitionally
+preserved), and only bound proofs (proof-irrelevant) change. -/
+
+/-- `mDagPieceX` with natural-number positions and explicit bounds. -/
+def mDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : ℕ)
+    (hj : j < (s.comps i1).arity) (i2 : Fin σ.m) (j' : ℕ)
+    (hj' : j' < (finalComp nba s x dec σs i2).arity) : Set Q :=
+  mDagPieceX nba σ σs dec s x i1 ⟨j, hj⟩ i2 ⟨j', hj'⟩
+
+/-- Cross-tuple run-DAG edge with natural-number positions. -/
+def mDagEdgeXN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : ℕ)
+    (hj : j < (s.comps i1).arity) (i2 : Fin σ.m) (j' : ℕ)
+    (hj' : j' < (finalComp nba s x dec σs i2).arity) : Prop :=
+  (mDagPieceXN nba σ σs dec s x i1 j hj i2 j' hj').Nonempty
+
+/-- Marked cross-tuple edge with natural-number positions. -/
+def mDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : ℕ)
+    (hj : j < (s.comps i1).arity) (i2 : Fin σ.m) (j' : ℕ)
+    (hj' : j' < (finalComp nba s x dec σs i2).arity) : Prop :=
+  mDagPieceXN nba σ σs dec s x i1 j hj i2 j' hj' ⊆ nba.accept
+
+/-- Nat-position version of `exists_nacc_spec`. -/
+lemma exists_nacc_specN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : ℕ)
+    (hj : j < (s.comps i1).arity) (i2 : Fin σ.m) (j' : ℕ)
+    (hj' : j' < (finalComp nba s x dec σs i2).arity)
+    (hedge : mDagEdgeXN nba σ σs dec s x i1 j hj i2 j' hj')
+    (hnm : ¬ mDagMarkedXN nba σ σs dec s x i1 j hj i2 j' hj') :
+    ∃ q, q ∈ (s.comps i1).reducedSucc nba ⟨j, hj⟩ x
+      ∧ q ∈ (finalComp nba s x dec σs i2).sets ⟨j', hj'⟩ ∧ q ∉ nba.accept :=
+  exists_nacc_spec nba σ σs dec s x i1 ⟨j, hj⟩ i2 ⟨j', hj'⟩ hedge hnm
+
+/-- A **bad path over an abstract run sequence** with natural-number positions.
+Contains `h0`/`hx` relating the sequence to the concrete run, but no bound
+equalities on positions. -/
+def mBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m) (j0 : ℕ) : Prop :=
+  ∃ (v : ℕ → MacroState Q σ) (x : ℕ → Symbol)
+    (hv : ∀ n, v (n + 1) = mTransition nba (v n) (x n) dec σs)
+    (h0 : ∀ s, v s = mRun nba σs dec (mInit nba σ) w (t0 + s))
+    (hx : ∀ s, x s = w (t0 + s))
+    (j : ℕ → ℕ) (hj : ∀ s, j s < ((v s).comps i0).arity) (hj0 : j 0 = j0),
+    (∀ s, mDagEdgeXN nba σ σs dec (v s) (x s) i0 (j s) (hj s) i0 (j (s + 1))
+        (by
+          have h := hj (s + 1)
+          rw [hv s] at h
+          exact h))
+    ∧ (∀ s, ¬ mDagMarkedXN nba σ σs dec (v s) (x s) i0 (j s) (hj s) i0 (j (s + 1))
+        (by
+          have h := hj (s + 1)
+          rw [hv s] at h
+          exact h))
+
+/-- **Definitional one-step tail** of a Nat-indexed bad path. -/
+lemma mBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m) (j0 : ℕ)
+    (h : mBadFromSameN nba σ σs dec w t0 i0 j0) :
+    ∃ j1, mBadFromSameN nba σ σs dec w (t0 + 1) i0 j1 := by
+  obtain ⟨v, x, hv, h0, hx, j, hj, hj0, hedge, hnm⟩ := h
+  refine ⟨j 1, fun s => v (s + 1), fun s => x (s + 1), (fun n => hv (n + 1)),
+    ?_, ?_, fun s => j (s + 1), fun s => hj (s + 1), rfl, ?_, ?_⟩
+  · intro s
+    exact (h0 (s + 1)).trans
+      (congrArg (fun n => mRun nba σs dec (mInit nba σ) w n) (by omega))
+  · intro s
+    exact (hx (s + 1)).trans (congrArg w (by omega))
+  · intro s
+    exact hedge (s + 1)
+  · intro s
+    exact hnm (s + 1)
+
 end LeanNbadet.Determinize
