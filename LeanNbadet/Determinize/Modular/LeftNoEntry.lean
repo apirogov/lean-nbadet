@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RightNoEntry
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
 
 /-! # Left-side no-entry on the fixed tuple -/
 
