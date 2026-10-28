@@ -169,9 +169,21 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `rankShift_allRanks_eq_of_frozen`.  Note: `mPruneOf` vs `prune` Decidable
   instances must coincide — `mRightCore` uses `ambientDec` and a local `letI`
   (documented exception to `linter.style.haveILetI`).
-* **Next:** `mLeftNoEntry` (bad-path interval argument using `mGoodLeft_bad` +
-  `not_mBadFromSame_of_rank_eq_k`) → `mGoodPred` → `mGoodReach`, then
-  `tailComplete_transfer` (general `σ`/`σs`) by reduction to `E3σ`.
+* **Built (`Modular/LeftNoEntry.lean`):** `mGoodLeft_none_iff`,
+  `mGoodLeft_some_of_mem_cand` (candidate ⇒ `some` bound).
+* **Obstacle (bad-path tail reindexing):** taking the tail of `mBadFromSame`
+  from `t₀` to `t₀+1` needs the dependent transport across
+  `(t₀+1)+s = t₀+(s+1)` inside `mRun` (`Nat.rec`), which makes `whnf`/`isDefEq`
+  blow up (timeout at 4M heartbeats; `attribute [local irreducible] mRun`
+  insufficient).  **Fix (next):** redefine `mBadFromSame` with an explicit time
+  sequence `τ : ℕ → ℕ` and `∀ s, τ (s+1) = τ s + 1` (plus `τ 0 = t₀`), dropping
+  the `t₀+s` arithmetic; then the tail is `τ' s := τ (s+1)` definitionally and
+  `mGoodLeftCand`/`mGoodLeft_bad`/`not_mBadFromSame_of_rank_eq_k` adapt by
+  feeding the canonical `τ s = t₀+s`.
+* **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
+  via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
+  `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
+  `tailComplete_transfer` (reduction to `E3σ`).
 
 ### Block D — Assembly
 
