@@ -191,6 +191,26 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   tail is `v' s := v (s+1)`, `x' s := x (s+1)` **definitionally**, and all
   time arithmetic disappears from the run-DAG.  Instantiate at the end with
   `v s := mRun (t₀+s)`, `x s := w (t₀+s)` (where `hv` is `rfl`).
+
+  **Execution plan (started):**
+  1. `BadSeq (v x hv) i j0` over an abstract run sequence — **done**
+     (`Modular/RunDag.BadSeq`, with `BadSeq_tail` definitional; commit `5e2681a`).
+  2. Redefine `mBadFromSame t0 i j0` as
+     `∃ v x hv, v 0 = mRun t0 ∧ (∀ s, x s = w (t₀+s)) ∧ BadSeq v x hv i j0`
+     (keep `j0 : Fin ((mRun t0).comps i).arity`, linked by `HEq`).
+  3. `mBadFromSame_tail`: apply `BadSeq_tail` to the witness; the tail
+     `(v' s := v (s+1), x' s := x (s+1))` is a valid witness for `t₀+1`
+     because `v 1 = mRun (t₀+1)` and `x' s = w ((t₀+1)+s)` are **state/letter**
+     equalities (cheap `congrArg` + `omega`), and `j 1` is cast by the state
+     equality.  No `mRun` index rewrite.
+  4. `not_mBadFromSame_of_rank_eq_k`: from `h0`/`hx` prove
+     `∀ s, v s = mState (t₀+s)` by induction (state equality, cheap), transfer
+     `hreg`/`hgreen` along it, then run `mK_lineage_step_of_rightChild` at the
+     state `v s` (regime at `t₀+s`), and contradict `k` green i.o.
+  5. `mGoodLeftCand`/`mGoodLeft_bad` unchanged (they already call `mBadFromSame`).
+  6. Then `mLeftNoEntry` (tail + `count_le_kSlot_of_nonempty_lt` + group order),
+     `mGoodPred`, `mGoodReach`, `tailComplete_transfer` (reduce to `E3σ`).
+
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
   via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
   `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
