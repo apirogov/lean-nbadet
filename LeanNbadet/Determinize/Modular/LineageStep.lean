@@ -228,4 +228,69 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
   exact hng (n - t0) (by rw [show t0 + (n - t0) = n from by omega]; exact hgn)
 
+
+set_option maxHeartbeats 4000000 in
+-- reason: temporary workaround for the large `mState` terms; refactor pending.
+/-- **Nat-indexed `not_badFrom`:** a rank-`k` node starts no Nat-indexed
+same-tuple bad path.  We substitute `v`/`x` by their canonical values
+(`funext` of `h0`/`hx` + `subst`), so `v s`/`x s` are definitionally
+`mState (t₀+s)`/`w (t₀+s)` and no `Fin` transport is needed. -/
+lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
+    (hreg : ∀ n ≥ t0,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+      ∧ k ≤ (mState nba σ σs w n).poolSize
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+    (hgreen : ∃ᶠ n in atTop,
+      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
+    (j0 : ℕ) (hj0 : j0 < ((mState nba σ σs w t0).comps i).arity)
+    (hj0rank : (((mState nba σ σs w t0).comps i).rank ⟨j0, hj0⟩).val = k) :
+    ¬ mBadFromSameN nba σ σs (ambientDec Q) w t0 i j0 := by
+  classical
+  rintro ⟨v, x, hv, h0, hx, j, hj, hj0eq, hedge, hnm⟩
+  have hv_eq : v = fun s => mState nba σ σs w (t0 + s) :=
+    funext (fun s => by simpa [mState] using h0 s)
+  have hx_eq : x = fun s => w (t0 + s) := funext hx
+  subst hv_eq
+  subst hx_eq
+  subst hj0eq
+  have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank ⟨j s, hj s⟩).val = k := by
+    intro s
+    induction s with
+    | zero => simpa using hj0rank
+    | succ s ih =>
+      obtain ⟨q, hqred, hqfc, hqna⟩ :=
+        exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t0 + s))
+          (w (t0 + s)) i (j s) (hj s) i (j (s + 1)) (hj (s + 1)) (hedge s) (hnm s)
+      have hqr : q ∈ MComponent.rightChild nba
+          ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
+        ⟨hqred, hqna⟩
+      obtain ⟨hreg1, hreg2, hreg3, hreg4⟩ := hreg (t0 + s) (by omega)
+      exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
+        hreg1 hreg2 hreg3 i hreg4 (⟨j s, hj s⟩) ih q hqr
+        (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
+  have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
+      (ambientDec Q) i).green := by
+    intro s
+    obtain ⟨q, hqred, hqfc, hqna⟩ :=
+      exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t0 + s))
+        (w (t0 + s)) i (j s) (hj s) i (j (s + 1)) (hj (s + 1)) (hedge s) (hnm s)
+    have hqr : q ∈ MComponent.rightChild nba
+        ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
+      ⟨hqred, hqna⟩
+    obtain ⟨hreg1, hreg2, hreg3, hreg4⟩ := hreg (t0 + s) (by omega)
+    exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
+      hreg1 hreg2 hreg3 i hreg4 (⟨j s, hj s⟩) (hrank s) q hqr
+      (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
+  obtain ⟨n, hgn, hnge⟩ :=
+    (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
+  have hstate : mState nba σ σs w (t0 + (n - t0)) = mState nba σ σs w n :=
+    congrArg (fun z => mState nba σ σs w z) (by omega)
+  have hletter : w (t0 + (n - t0)) = w n := congrArg w (by omega)
+  rw [← hstate, ← hletter] at hgn
+  exact hng (n - t0) hgn
+
 end LeanNbadet.Determinize
