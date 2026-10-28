@@ -179,7 +179,11 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   sequence `τ : ℕ → ℕ` and `∀ s, τ (s+1) = τ s + 1` (plus `τ 0 = t₀`), dropping
   the `t₀+s` arithmetic; then the tail is `τ' s := τ (s+1)` definitionally and
   `mGoodLeftCand`/`mGoodLeft_bad`/`not_mBadFromSame_of_rank_eq_k` adapt by
-  feeding the canonical `τ s = t₀+s`.
+  feeding the canonical `τ s = t₀+s`.  Caveat: `not_mBadFromSame` then needs to
+  rewrite `t₀+s` to `τ s` inside `mRun`, which is the same `Nat.rec`-unfolding
+  problem; the robust fix is to phrase that lemma over an arbitrary state
+  sequence `u : ℕ → MacroState` (with `u n = mRun … n` supplied), so time-index
+  rewrites are cheap.
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
   via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
   `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
