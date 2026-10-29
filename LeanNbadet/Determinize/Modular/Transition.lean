@@ -569,6 +569,20 @@ noncomputable def mK (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol
   exact if h : (mEvents nba s x dec).Nonempty then sInf (mEvents nba s x dec)
     else s.stepPool + σ.m + 1
 
+/-- **`mK` is at least `k`** when no rank `< k` is an event. -/
+lemma le_mK_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
+    (hno : ∀ v < k, v ∉ mEvents nba s x dec) (hkbound : k < s.stepPool + σ.m + 1) :
+    k ≤ mK nba s x dec := by
+  unfold mK
+  by_cases hev : (mEvents nba s x dec).Nonempty
+  · rw [dite_eq_left hev]
+    by_contra hcon
+    push Not at hcon
+    exact hno (sInf (mEvents nba s x dec)) hcon (Nat.sInf_mem hev)
+  · rw [dite_eq_right hev]
+    exact le_of_lt hkbound
+
 /-- Per-tuple merged slices at the global dominating rank (opt:246–249); an
     empty tuple stays empty (opt:167–168). -/
 noncomputable def mergedSlices (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
