@@ -143,4 +143,195 @@ lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rw [hentry]
   exact mReloc_leftChild_subset_accept nba σ s x i j hp
 
+set_option maxHeartbeats 8000000 in
+-- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
+/-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/
+theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
+    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (_hk_pool : k ≤ (mState nba σ σs w t).poolSize)
+    (_hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (_hact : k ∈ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).green
+      ∪ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
+    (hgreen_k : k ∈ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).green)
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
+      (((mState nba σ σs w t).comps i).rank p).val = k)
+    (hk_t1 : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
+    {l : ℕ} (hl : mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l)
+    (j : Fin ((mState nba σ σs w t).comps i).arity) (hjle : (j : ℕ) ≤ l)
+    {q : Q} (hq : q ∈ ((mState nba σ σs w t).comps i).reducedSucc nba j (w t))
+    (j' : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
+    (hreg1 : ∀ n ≥ t + 1,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+      ∧ k ≤ (mState nba σ σs w n).poolSize
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+    (hgreen1 : ∃ᶠ n in atTop,
+      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) :
+    ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
+      ∧ (j' : ℕ) ≤ l' := by
+  classical
+  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let s : MacroState Q σ := mState nba σ σs w t
+  let x : Symbol := w t
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
+  obtain ⟨e, he, her, -⟩ :=
+    exists_slice_entry_of_green nba s x (ambientDec Q) i (by simpa only [s, x] using hgreen_k)
+  have hm : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length := List.length_pos_of_mem he
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hm
+  have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e, he, her⟩
+  let kSlot := mSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+  have hkSl_lt : (kSlot : ℕ) < (mPruneOf nba s x (ambientDec Q) i).slice.length := by
+    simpa only [s, x] using kSlot.isLt
+  have hslot : ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt⟩).r = k := by
+    simpa only [s, x] using
+      mSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+  have hkSl_lt' : (kSlot : ℕ) < (prune ps).slice.length := by
+    change (kSlot : ℕ) < (mPruneOf nba s x (ambientDec Q) i).slice.length; exact hkSl_lt
+  have hslot' : ((prune ps).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k := by
+    change ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k
+    exact hslot
+  obtain ⟨hgK_lt, hmr⟩ :=
+    mRankIdx_eq_grp_kSlot nba σ σs w i hm (by simpa only [s, x] using hk)
+      (by simpa only [s, x] using hfrozen) kSlot hslot hk_t1
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    simpa only [ps] using toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  -- q's slot
+  obtain ⟨pE_q, hpE_q, u_q, hpE_q_eq, hq_slot_q, huset_q⟩ :=
+    mChildSlot nba σ (ambientDec Q) s x i j hqprt hq
+  have hpE_q_lt : pE_q < ps.length := by simpa only [ps] using hpE_q
+  have hne_q : (ps[pE_q]'hpE_q_lt).s.Nonempty := ⟨q, huset_q ▸ hq_slot_q⟩
+  have hqmem_q : q ∈ ((mPruneOf nba s x (ambientDec Q) i).slice.get u_q).s := by
+    simpa only [ps, mPruneOf, MComponent.mPrune] using hq_slot_q
+  obtain ⟨hg_q, hj'_eq⟩ :=
+    mFinalComp_sets_eq_grp nba σ σs (ambientDec Q) s x i hm u_q hqmem_q j' hqj'
+  have hj'_le_grp : (j' : ℕ) ≤ (σs.choose (mPruneOf nba s x (ambientDec Q) i).slice
+      (mK nba s x (ambientDec Q)) (mGreen nba s x (ambientDec Q)) hm).grp u_q := by
+    rw [hj'_eq]
+  -- destruct the bad path from l and canonicalise
+  have hl_bad : mBadFromSameN nba σ σs (ambientDec Q) w t i l :=
+    mGoodLeft_bad nba σ σs (ambientDec Q) w t i k hk_t hl
+  obtain ⟨v, xx, hv, h0, hx, jj, hj, hj0, hedge, hnm⟩ := hl_bad
+  have hv_eq : v = fun r => mState nba σ σs w (t + r) :=
+    funext (fun r => by simpa [mState] using h0 r)
+  have hx_eq : xx = fun r => w (t + r) := funext hx
+  subst hv_eq
+  subst hx_eq
+  have hj0' : jj 0 = l := hj0
+  have hjle' : (j : ℕ) ≤ jj 0 := hj0'.symm ▸ hjle
+  have hl_lt : jj 0 < (s.comps i).arity := by
+    have h3 := mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl
+    have h4 : l < ((mState nba σ σs w t).comps i).arity :=
+      lt_trans h3 (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t).isLt
+    have h5 : jj 0 < ((mState nba σ σs w t).comps i).arity := by rw [hj0']; exact h4
+    simpa only [s] using h5
+  obtain ⟨q_l, hq_l_red, hq_l_fc, hq_l_na⟩ :=
+    exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t + 0)) (w (t + 0))
+      i (jj 0) (hj 0) i (jj 1) (hj 1) (by simpa using hedge 0) (by simpa using hnm 0)
+  have hq_l_red_l : q_l ∈ (s.comps i).reducedSucc nba ⟨jj 0, hl_lt⟩ (w t) := hq_l_red
+  have hq_l_prt : q_l ∈ σ.prt i :=
+    finalComp_sets_subset_prt nba σ σs (mState nba σ σs w t) (w t) (ambientDec Q)
+      i (⟨jj 1, hj 1⟩) hq_l_fc
+  obtain ⟨pE_l, hpE_l, u_l, hpE_l_eq, hq_l_slot, huset_l⟩ :=
+    mChildSlot nba σ (ambientDec Q) s x i ⟨jj 0, hl_lt⟩ hq_l_prt hq_l_red_l
+  have hpE_l_lt : pE_l < ps.length := by simpa only [ps] using hpE_l
+  have hne_l : (ps[pE_l]'hpE_l_lt).s.Nonempty := ⟨q_l, huset_l ▸ hq_l_slot⟩
+  have hpE_l_right : pE_l = 2 * (jj 0) + 1 := by
+    rcases hpE_l_eq with h | h
+    · exfalso
+      have hpE_num : 2 * (jj 0) < ps.length := h ▸ hpE_l
+      have hentry : ps[pE_l]'hpE_l = ps[2 * (jj 0)]'hpE_num := getElem_congr_idx h hpE_l hpE_num
+      have hq : q_l ∈ (ps[2 * (jj 0)]'hpE_num).s := hentry ▸ (huset_l ▸ hq_l_slot)
+      exact hq_l_na (mReloc_leftChild_subset_acceptN nba σ s x i ⟨jj 0, hl_lt⟩ hpE_num hq)
+    · exact h
+  have hu_le : (u_q : ℕ) ≤ (u_l : ℕ) := by
+    have hpE_q_le : pE_q ≤ pE_l := by
+      rw [hpE_l_right]; rcases hpE_q_eq with h | h <;> omega
+    exact prune_slot_le_of_le ps hdisj hpE_q_lt hpE_l_lt hpE_q_le hne_q hne_l
+      u_q.isLt u_l.isLt huset_q huset_l
+  have hgrp_le : sp.grp u_q ≤ sp.grp u_l := sp.mono u_q u_l hu_le
+  have hq_l_fc' : q_l ∈ (finalComp nba s x (ambientDec Q) σs i).sets ⟨jj 1, hj 1⟩ := hq_l_fc
+  have hq_l_mem : q_l ∈ ((mPruneOf nba s x (ambientDec Q) i).slice.get u_l).s := by
+    simpa only [ps, mPruneOf, MComponent.mPrune] using hq_l_slot
+  obtain ⟨hg_l, hj1_eq⟩ :=
+    mFinalComp_sets_eq_grp nba σ σs (ambientDec Q) s x i hm u_l hq_l_mem ⟨jj 1, hj 1⟩ hq_l_fc'
+  have hj'_le_j1 : (j' : ℕ) ≤ jj 1 := by
+    have h1 : (j' : ℕ) = sp.grp u_q := by rw [hj'_eq]
+    have h2 : (jj 1 : ℕ) = sp.grp u_l := by
+      have := congrArg Fin.val hj1_eq; simpa using this
+    omega
+  -- u_l ≤ kSlot
+  have hu_l_le_k : (u_l : ℕ) ≤ (kSlot : ℕ) := by
+    obtain ⟨p_k, hp_k, hp_k_eq, hrank_k, -⟩ :=
+      mReloc_rightChild_rankK nba σ s x i (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t)
+        (mRankIdx_spec nba σ σs (ambientDec Q) w t i k hk_t)
+    have hp_k_lt : p_k < ps.length := by simpa only [ps] using hp_k
+    have hp_k_num : p_k = 2 * ((mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) : ℕ) + 1 :=
+      hp_k_eq.trans (finProdFinEquiv_val_one (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t))
+    have huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
+        (ps[a]'ha).r = (ps[b]'hb).r → a = b := by
+      intro a b ha hb hab
+      have ha' : a < ((mReloc nba s x).comps i).arity := by
+        simpa only [ps, MComponent.toPreSlice_length] using ha
+      have hb' : b < ((mReloc nba s x).comps i).arity := by
+        simpa only [ps, MComponent.toPreSlice_length] using hb
+      have e1 : (ps[a]'ha).r = (((mReloc nba s x).comps i).rank ⟨a, ha'⟩).val := by
+        simp only [ps]; rw [toPreSlice_getElem]
+      have e2 : (ps[b]'hb).r = (((mReloc nba s x).comps i).rank ⟨b, hb'⟩).val := by
+        simp only [ps]; rw [toPreSlice_getElem]
+      rw [e1, e2] at hab
+      exact congrArg Fin.val (((mReloc nba s x).comps i).rank_injective (Fin.ext hab))
+    have hlt : pE_l < p_k := by
+      rw [hpE_l_right, hp_k_num]
+      have hle : (jj 0) < (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) :=
+        hj0'.symm ▸ mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl
+      omega
+    have hle_slot := Completeness.count_le_kSlot_of_nonempty_lt ps hdisj p_k hp_k_lt hrank_k huniq
+      (kSlot : ℕ) hkSl_lt' hslot' (g := pE_l) hpE_l_lt hne_l hlt
+    have hu_l_count : (u_l : ℕ) = ((ps.take pE_l).filter (·.s.Nonempty)).length :=
+      prune_slice_slot_eq_filter_count ps hdisj pE_l hpE_l_lt hne_l u_l u_l.isLt huset_l
+    rw [hu_l_count]; exact hle_slot
+  have hj1_le_mr : (jj 1 : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ) := by
+    have h1 : (jj 1 : ℕ) = sp.grp u_l := by
+      have := congrArg Fin.val hj1_eq; simpa using this
+    have h2 : (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ) = sp.grp kSlot := by
+      rw [hmr]
+    rw [h1, h2]; exact sp.mono u_l kSlot hu_l_le_k
+  have htail : mBadFromSameN nba σ σs (ambientDec Q) w (t + 1) i (jj 1) := by
+    refine ⟨fun r => mState nba σ σs w (t + (r + 1)), fun r => w (t + (r + 1)),
+      fun r => rfl, fun r => ?_, fun r => ?_, fun r => jj (r + 1), fun r => hj (r + 1),
+      rfl, ?_, ?_⟩
+    · exact congrArg (fun n => mState nba σ σs w n) (by omega)
+    · exact congrArg w (by omega)
+    · intro r; exact hedge (r + 1)
+    · intro r; exact hnm (r + 1)
+  by_cases hj1lt : (jj 1 : ℕ) < (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ)
+  · have hcand : jj 1 ∈ mGoodLeftCand nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 := by
+      rw [mGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+      refine ⟨?_, ?_⟩
+      · have := (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1).isLt; omega
+      · rw [ite_eq_left hj1lt]; exact htail
+    obtain ⟨l', hl', hle⟩ :=
+      mGoodLeft_some_of_mem_cand nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 hcand
+    exact ⟨l', hl', le_trans hj'_le_j1 hle⟩
+  · exfalso
+    have hj1eq : (jj 1 : ℕ) = (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ) := by omega
+    have hj0rank : (((mState nba σ σs w (t + 1)).comps i).rank ⟨jj 1, hj 1⟩).val = k := by
+      have hspec := mRankIdx_spec nba σ σs (ambientDec Q) w (t + 1) i k hk_t1
+      have hfin : (⟨jj 1, hj 1⟩ : Fin ((mState nba σ σs w (t + 1)).comps i).arity)
+          = mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 := by
+        apply Fin.ext; simpa using hj1eq
+      rw [hfin]; simpa only [mState] using hspec
+    exact not_mBadFromSameN_of_rank_eq_k nba σ σs w (by omega) i hreg1 hgreen1
+      (jj 1) (hj 1) hj0rank htail
+
 end LeanNbadet.Determinize
