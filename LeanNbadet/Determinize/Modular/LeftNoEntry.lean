@@ -438,4 +438,26 @@ lemma mKSlot_lt_last_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
       intro hv; exact hne_last (Fin.ext hv)
     exact lt_of_le_of_ne (Nat.le_pred_of_lt kSlot.isLt) hval)
 
+/-- **The successor rank-`k` index is below `grpMax` when `S_new` is nonempty**
+(so it is not the last merge group). -/
+lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
+    (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
+    (hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty) :
+    (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
+      < (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
+          (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+          (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
+  mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk hfrozen kSlot hslot hk'
+    (mKSlot_lt_last_of_Snew_hne nba σ (mState nba σ σs w t) (w t) i kSlot hslot hklt hne)
+
 end LeanNbadet.Determinize
