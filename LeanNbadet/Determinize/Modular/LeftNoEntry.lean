@@ -532,4 +532,31 @@ lemma mSnew_mem_implies_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
   change (sp.grp lastFin : ℕ) = sp.grpMax
   rfl
 
+/-- **No `mGoodSet` state is an `S_new` state.**  A `mGoodSet` position is
+`≤ mRankIdx`, while an `S_new` state lives in the last merge group `grpMax`,
+and `mRankIdx < grpMax` when `S_new` is nonempty. -/
+lemma mGoodSet_not_Snew [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
+    (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
+    (j : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hj : (j : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ))
+    {q : Q}
+    (hqj : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
+    q ∉ Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+      (nba.setImage (mState nba σ σs w t).buffer (w t)) i := by
+  intro hqSnew
+  have hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty := ⟨q, hqSnew⟩
+  have hgrp := mSnew_mem_implies_grpMax nba σ σs w i hm hne hqSnew j hqj
+  have hlt := mRankIdx_lt_grpMax_of_Snew_hne nba σ σs w i hm hk hfrozen kSlot hslot hk' hklt hne
+  omega
+
 end LeanNbadet.Determinize
