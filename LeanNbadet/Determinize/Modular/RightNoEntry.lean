@@ -405,4 +405,35 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have ha2 : a = 2 * (rIdx : ℕ) + 1 := by rw [haeq, finProdFinEquiv_val_one]
     omega
 
+/-- **The rank-`k` slice entry exists whenever `k` is not red.**  The rank-`k`
+right-child pre-entry puts `k` in `imgAlphaHat`; if `k` were also absent from
+the slice, `prune` would mark it red. -/
+lemma exists_slice_entry_of_nred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) {k : ℕ}
+    (hk_t : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
+    (hnred : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).red) :
+    ∃ e ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).slice, e.r = k := by
+  classical
+  let s : MacroState Q σ := mRun nba σs dec (mInit nba σ) w t
+  let x : Symbol := w t
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  obtain ⟨rIdx, hrIdx⟩ := hk_t
+  obtain ⟨a, ha, -, harank, -⟩ := mReloc_rightChild_rankK nba σ s x i rIdx hrIdx
+  have hmem : k ∈ ps.map (·.r) :=
+    List.mem_map.mpr ⟨ps[a]'ha, List.getElem_mem ha, harank⟩
+  have himg : k ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
+    have := imgAlphaHat_mem_of_mem ps (ps[a]'ha) (List.getElem_mem ha)
+    rwa [harank] at this
+  have hred := hnred
+  rw [show (mPruneOf nba s x dec i).red = (prune ps).red from rfl, prune_red,
+    Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_iff] at hred
+  by_contra hcon
+  apply hred
+  refine ⟨himg, ?_⟩
+  intro hslice
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
+  exact hcon ⟨e, he, her⟩
+
 end LeanNbadet.Determinize
