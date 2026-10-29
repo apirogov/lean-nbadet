@@ -273,6 +273,32 @@ lemma prune_slot_lt_of_lt [Fintype Q] (ps : PreSlice Q)
   exact filter_take_length_lt hab (le_of_lt hb) hne_a
 
 
+/-- **Prune preserves a trailing nonempty entry** as the head of `sliceRev`
+(no empty entries to its right can be absorbed into it), with its rank
+unchanged. -/
+lemma pruneWalk_append_singleton_head
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (front : PreSlice Q) (e : PreEntry Q) (hne : e.s.Nonempty)
+    (held : Option (PreEntry Q)) (tr : List ℕ) (acc : PruneWalkResult Q) :
+    (pruneWalk (front ++ [e]) held tr acc).sliceRev.head? = some ⟨e.s, e.r⟩ := by
+  induction front generalizing held tr acc with
+  | nil =>
+    simp only [List.nil_append, pruneWalk]
+    rw [ite_eq_left hne]
+    cases held with
+    | none => simp [List.minD]
+    | some h => simp [List.minD]
+  | cons hd tl ih =>
+    rw [List.cons_append]
+    simp only [pruneWalk]
+    by_cases hhd : hd.s.Nonempty
+    · rw [ite_eq_left hhd]
+      cases held with
+      | none => exact ih (some hd) [] _
+      | some h => exact ih (some hd) [] _
+    · rw [ite_eq_right hhd]
+      exact ih held (hd.r :: tr) _
+
 /-- **`List.getElem` congruence in the index** (the bound proofs are
 propositions, so equal indices give the same element). -/
 lemma getElem_congr_idx {α : Type*} {l : List α} {i j : ℕ} (h : i = j)
