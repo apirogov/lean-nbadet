@@ -267,7 +267,17 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
 * **`mUnmarkedLengthBound` DONE** (`Modular/UnmarkedBound.lean`): König
   uniform unmarked bound, using `MReach`/`mUReach`/`mBadRel` and
   `not_mBadFromSameN`.
-* **Next:** `tailComplete_transfer`: from `TailComplete` (rank `r`, green i.o./
+* **KEY design finding (blocker for `tailComplete_transfer`):** the committed
+  no-entry/goodpred/regime lemmas (`mRightCore`, `mLeftNoEntry`, `mGoodPred`,
+  `mRegime`, `mUnmarkedLengthBound`) take **per-step `hgreen_k : k ∈ green`**,
+  but `TailComplete` only gives `k ∉ red` eventually + green **i.o.**.  The base
+  `E3` no-entry lemmas use only **`hk_nred : k ∉ red`** per-step (the rank-`k`
+  slice slot survives `prune` whenever `k ∉ red` — `E2.k_mem_pruned`), which
+  suffices.  **Fix (next):** refactor `mRegime`/`mGoodPred`/`mRightCore`/
+  `mLeftNoEntry`/`mUnmarkedLengthBound` to consume `hk_nred` (+ existence
+  `hk_t`) instead of `hgreen_k`; then `TailComplete` (red f.o. + no-smaller
+  priority i.o.) yields the per-step `hk_nred`/`hno`/`mK=r` regime directly.
+* **Then:** `tailComplete_transfer`: from `TailComplete` (rank `r`, green i.o./
   red f.o.) derive an `mRegime` (with `k = r`) and `k` green i.o., then
   assemble the accepting run via `mGoodReach` + `mUnmarkedLengthBound`
   (goodpieces → König tree of `RunSegAcc` edges), mirroring
