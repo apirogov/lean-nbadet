@@ -197,9 +197,7 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hreg : ∀ n ≥ t0,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
     (hgreen : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (j0 : Fin ((mState nba σ σs w t0).comps i).arity)
@@ -217,7 +215,7 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
         (w (t0 + s)) i (j s) i (j (s + 1)) (hedge s) (hnm s)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) (j s) (w (t0 + s)) := ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
     exact mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
       hreg1 hreg2 hreg3 i (j s) ih q hqr (j (s + 1)) hqfc
   have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank (j s)).val = k := by
@@ -247,9 +245,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hreg : ∀ n ≥ t0,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
     (hgreen : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (j0 : ℕ) (hj0 : j0 < ((mState nba σ σs w t0).comps i).arity)
@@ -274,7 +270,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hqr : q ∈ MComponent.rightChild nba
           ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
-      obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
+      obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
       exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
         hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
@@ -287,7 +283,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
     exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
       hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2

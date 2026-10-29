@@ -153,9 +153,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
     (_hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (_hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (_hact : k ∈ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).green
-      ∪ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
-    (hgreen_k : k ∈ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).green)
+    (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k)
@@ -169,9 +167,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hreg1 : ∀ n ≥ t + 1,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
     (hgreen1 : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) :
     ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
@@ -182,8 +178,8 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   let x : Symbol := w t
   let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
-  obtain ⟨e, he, her, -⟩ :=
-    exists_slice_entry_of_green nba s x (ambientDec Q) i (by simpa only [s, x] using hgreen_k)
+  obtain ⟨e, he, her⟩ :=
+    exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i hk_t (by simpa only [s, x] using hnred)
   have hm : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length := List.length_pos_of_mem he
   let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
     (mGreen nba s x (ambientDec Q)) hm

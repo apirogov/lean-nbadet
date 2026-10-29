@@ -29,7 +29,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
     (hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hgreen_k : k ∈ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).green)
+    (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k)
@@ -38,9 +38,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hreg1 : ∀ n ≥ t + 1,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
     (hgreen1 : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
@@ -63,8 +61,8 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have har : (finalComp nba s x (ambientDec Q) σs i).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
-  obtain ⟨e, he, her, -⟩ :=
-    exists_slice_entry_of_green nba s x (ambientDec Q) i (by simpa only [s, x] using hgreen_k)
+  obtain ⟨e, he, her⟩ :=
+    exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i hk_t (by simpa only [s, x] using hnred)
   have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
   let kSlot := mSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
@@ -83,7 +81,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     by_contra hle
     push Not at hle
     obtain ⟨l', hl', hle'⟩ :=
-      mLeftNoEntry nba σ σs w i hk hk_pool hno (Or.inl hgreen_k) hgreen_k hfrozen hk_t hk_t1
+      mLeftNoEntry nba σ σs w i hk hk_pool hno hnred hfrozen hk_t hk_t1
         hl p hle hqred j' hqj' hreg1 hgreen1
     exact absurd (hcond' l' hl') (not_lt.mpr hle')
   · by_contra hcon
@@ -91,7 +89,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact absurd
       (mRightCore nba σ σs w i (by simpa only [mR, s, x] using hk)
         (by simpa only [mR, s, x] using hk_pool)
-        (by simpa only [mR, s, x] using hno) (Or.inl hgreen_k) hgreen_k
+        (by simpa only [mR, s, x] using hno) (by simpa only [mR, s, x] using hnred)
         (by simpa only [mR, s, x] using hfrozen)
         (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t)
         (mRankIdx_spec nba σ σs (ambientDec Q) w t i k hk_t) p hcon hqred j' hqj' hk_t1)
@@ -120,7 +118,7 @@ def mRegime [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
     ∧ k ≤ (mState nba σ σs w n).poolSize
     ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+    ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red
     ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k
     ∧ (∃ p : Fin ((mState nba σ σs w n).comps i).arity,
         (((mState nba σ σs w n).comps i).rank p).val = k)
@@ -162,19 +160,17 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ∧ nba.Tr p (w (t + r)) q'
   have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
     intro r q' hq'
-    obtain ⟨hk, hk_pool, hno, hgreen_k, hfrozen, -, hbuffer, hklt⟩ := hreg.1 (t + r) (by omega)
+    obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hbuffer, hklt⟩ := hreg.1 (t + r) (by omega)
     have hk_t1 := hkAt (r + 1)
     have hreg1 : ∀ n ≥ (t + r) + 1,
         mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
         ∧ k ≤ (mState nba σ σs w n).poolSize
-        ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-        ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-            ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
+        ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) := by
       intro n hn
-      obtain ⟨a, b, c, d, -, -, -, -⟩ := hreg.1 n (by omega)
-      exact ⟨a, b, c, Or.inl d⟩
+      obtain ⟨a, b, c, -, -, -, -, -⟩ := hreg.1 n (by omega)
+      exact ⟨a, b, c⟩
     obtain ⟨j, p, hpS, hpG, htr, hred⟩ :=
-      mGoodPred nba σ σs w i hk hk_pool hno hgreen_k hfrozen (hkAt r) hk_t1 hreg1 hreg.2
+      mGoodPred nba σ σs w i hk hk_pool hno hnred hfrozen (hkAt r) hk_t1 hreg1 hreg.2
         hklt hbuffer hq'
     exact ⟨p, hpG, j, hpS, hred, htr⟩
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=

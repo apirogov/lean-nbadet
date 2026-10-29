@@ -248,6 +248,37 @@ lemma mRankIdx_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularS
     simpa only [s, x, mRun_succ, mTransition] using
       mRankIdx_spec nba σ σs (ambientDec Q) w (t + 1) i k hk').trans hrank_g.symm
 
+/-- **The rank-`k` slice entry exists whenever `k` is not red.**  The rank-`k`
+right-child pre-entry puts `k` in `imgAlphaHat`; if `k` were also absent from
+the slice, `prune` would mark it red. -/
+lemma exists_slice_entry_of_nred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) {k : ℕ}
+    (hk_t : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
+    (hnred : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).red) :
+    ∃ e ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).slice, e.r = k := by
+  classical
+  let s : MacroState Q σ := mRun nba σs dec (mInit nba σ) w t
+  let x : Symbol := w t
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  obtain ⟨rIdx, hrIdx⟩ := hk_t
+  obtain ⟨a, ha, -, harank, -⟩ := mReloc_rightChild_rankK nba σ s x i rIdx hrIdx
+  have hmem : k ∈ ps.map (·.r) :=
+    List.mem_map.mpr ⟨ps[a]'ha, List.getElem_mem ha, harank⟩
+  have himg : k ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
+    have := imgAlphaHat_mem_of_mem ps (ps[a]'ha) (List.getElem_mem ha)
+    rwa [harank] at this
+  have hred := hnred
+  rw [show (mPruneOf nba s x dec i).red = (prune ps).red from rfl, prune_red,
+    Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_iff] at hred
+  by_contra hcon
+  apply hred
+  refine ⟨himg, ?_⟩
+  intro hslice
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
+  exact hcon ⟨e, he, her⟩
+
 set_option maxHeartbeats 4000000 in
 -- reason: temporary workaround for the large `mState`/`mSlot` terms; refactor pending.
 /-- **Right-side no-entry** (thesis det:1895–1898, fixed tuple): a state reached
@@ -259,9 +290,7 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : mK nba (mR nba σ σs w t) (w t) (ambientDec Q) = k)
     (_hk_pool : k ≤ (mR nba σ σs w t).poolSize)
     (_hno : ∀ v < k, v ∉ mEvents nba (mR nba σ σs w t) (w t) (ambientDec Q))
-    (hact : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).green
-      ∪ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).red)
-    (hgreen_k : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).green)
+    (hnred : k ∉ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).red)
     (hfrozen : rankShift (allRanks nba (mR nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (rIdx : Fin ((mR nba σ σs w t).comps i).arity)
     (hrIdx : (((mR nba σ σs w t).comps i).rank rIdx).val = k)
@@ -297,7 +326,8 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       rw [toPreSlice_getElem]
     rw [e1, e2] at huv
     exact congrArg Fin.val (((mReloc nba s x).comps i).rank_injective (Fin.ext huv))
-  obtain ⟨e, he, her, -⟩ := exists_slice_entry_of_green nba s x (ambientDec Q) i hgreen_k
+  obtain ⟨e, he, her⟩ := exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i
+    ⟨rIdx, hrIdx⟩ (by simpa only [s, x] using hnred)
   have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
   have hk_mem' : k ∈ (mPruneOf nba (mR nba σ σs w t) (w t) (ambientDec Q) i).slice.map
@@ -309,9 +339,6 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     simpa only [s, x] using mSlot_spec nba σ σs (ambientDec Q) w t i k hk_mem'
   have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) hkSl_lt
-  have hdom : (mPruneOf nba s x (ambientDec Q) i).domRank = k :=
-    mPruneOf_domRank_eq_mK nba σ s x (ambientDec Q) i
-      (by simpa only [s, x] using hk) (by simpa only [s, x] using hact)
   have hk_s : mK nba s x (ambientDec Q) = k := by simpa only [s, x] using hk
   have hk_le : k ≤ mK nba s x (ambientDec Q) := le_of_eq hk_s.symm
   let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
@@ -405,35 +432,5 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have ha2 : a = 2 * (rIdx : ℕ) + 1 := by rw [haeq, finProdFinEquiv_val_one]
     omega
 
-/-- **The rank-`k` slice entry exists whenever `k` is not red.**  The rank-`k`
-right-child pre-entry puts `k` in `imgAlphaHat`; if `k` were also absent from
-the slice, `prune` would mark it red. -/
-lemma exists_slice_entry_of_nred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) {k : ℕ}
-    (hk_t : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
-      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
-    (hnred : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).red) :
-    ∃ e ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i).slice, e.r = k := by
-  classical
-  let s : MacroState Q σ := mRun nba σs dec (mInit nba σ) w t
-  let x : Symbol := w t
-  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
-  obtain ⟨rIdx, hrIdx⟩ := hk_t
-  obtain ⟨a, ha, -, harank, -⟩ := mReloc_rightChild_rankK nba σ s x i rIdx hrIdx
-  have hmem : k ∈ ps.map (·.r) :=
-    List.mem_map.mpr ⟨ps[a]'ha, List.getElem_mem ha, harank⟩
-  have himg : k ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
-    have := imgAlphaHat_mem_of_mem ps (ps[a]'ha) (List.getElem_mem ha)
-    rwa [harank] at this
-  have hred := hnred
-  rw [show (mPruneOf nba s x dec i).red = (prune ps).red from rfl, prune_red,
-    Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_iff] at hred
-  by_contra hcon
-  apply hred
-  refine ⟨himg, ?_⟩
-  intro hslice
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
-  exact hcon ⟨e, he, her⟩
 
 end LeanNbadet.Determinize
