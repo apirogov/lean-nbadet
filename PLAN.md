@@ -264,7 +264,14 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `lt_trans hlt mRankIdx.isLt` and reduce the `if` with `hlt`; in the rank-`k`
   trichotomy case apply `not_mBadFromSameN` directly at `mRankIdx`
   (`mRankIdx.isLt`, `mRankIdx_spec`).
-* **Then:** `tailComplete_transfer`.  (Old note:)
+* **`mUnmarkedLengthBound` DONE** (`Modular/UnmarkedBound.lean`): König
+  uniform unmarked bound, using `MReach`/`mUReach`/`mBadRel` and
+  `not_mBadFromSameN`.
+* **Next:** `tailComplete_transfer`: from `TailComplete` (rank `r`, green i.o./
+  red f.o.) derive an `mRegime` (with `k = r`) and `k` green i.o., then
+  assemble the accepting run via `mGoodReach` + `mUnmarkedLengthBound`
+  (goodpieces → König tree of `RunSegAcc` edges), mirroring
+  `E3σ.exists_accepting_runσ`/`tailComplete_transfer_single`.  (Old note:)
   `tailComplete_transfer`.  (Old note:) (König/`ancestor` over `mGoodPred`),
   `tailComplete_transfer` (reduce to `E3σ`).
 
