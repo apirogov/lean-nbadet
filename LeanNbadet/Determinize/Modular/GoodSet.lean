@@ -138,6 +138,16 @@ def mGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ∧ (j : ℕ) ≤ (mRankIdx nba σ σs dec w t i k hk : Fin _)
       ∧ q ∈ ((mRun nba σs dec (mInit nba σ) w t).comps i).sets j}
 
+/-- `mGoodSet` is independent of the rank-`k` existence-witness proof. -/
+lemma mGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk1 hk2 : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) :
+    mGoodSet nba σ σs dec w t i k hk1 = mGoodSet nba σ σs dec w t i k hk2 := by
+  unfold mGoodSet
+  rw [mRankIdx_eq_of_heq nba σ σs dec w t i k hk1 hk2]
+
 /-- The good set is non-empty: it contains the rank-`k` set. -/
 lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
