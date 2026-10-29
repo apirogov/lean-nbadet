@@ -227,6 +227,14 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `GlobalProfileMono`/`RankProfile` (the original "reduction to `E3σ`" plan),
   avoiding the modular run-DAG tail altogether.
 
+* **Done (`Modular/LineageStep`, `RightNoEntry`, `LeftNoEntry`):**
+  `not_mBadFromSameN_of_rank_eq_k`, `mRightCore`, `mLeftNoEntry`,
+  `mRankIdx_eq_grp_kSlot`, plus `getElem_congr_idx` (index congruence),
+  `prune_slot_le_of_le`, `mFinalComp_sets_eq_grp`, `mChildSlot`,
+  `mReloc_leftChild_subset_accept(N)`.
+* **Next:** `mGoodPred` (using `mRightCore`/`mLeftNoEntry`), then `mGoodReach`,
+  `tailComplete_transfer` (reduce to `E3σ`).
+
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
   via `mGoodLeft_bad` + `not_mBadFromSame_of_rank_eq_k` + generic
   `count_le_kSlot_of_nonempty_lt`) → `mGoodPred` → `mGoodReach` →
