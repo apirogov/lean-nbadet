@@ -256,7 +256,15 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
 * **`mGoodReach` DONE** (`Modular/GoodPred.lean`): König/`ancestor` over
   `mGoodPred` with `mRegime`; plus `mUnmarkedRun`, `mRegime`,
   `mRankIdx_eq_of_heq`, `mGoodSet_congr_hk`.
-* **Next:** `mUnmarkedLengthBound` analogue of `E3.unmarked_length_bound`, then
+* **`Modular/UnmarkedBound.lean` built:** `mS`, offset-indexed `MReach`,
+  `mUReach` (+ `.bound`, `.start`), `mBadRel`.  Next: the main
+  `mUnmarkedLengthBound` (port of `E3.unmarked_length_bound`).  Known fixes for
+  the draft: in `hbad` use `x := fun r => w (t+r)` (not `w`); for
+  `mGoodLeftCand` membership supply the `range arity` bound
+  `lt_trans hlt mRankIdx.isLt` and reduce the `if` with `hlt`; in the rank-`k`
+  trichotomy case apply `not_mBadFromSameN` directly at `mRankIdx`
+  (`mRankIdx.isLt`, `mRankIdx_spec`).
+* **Then:** `tailComplete_transfer`.  (Old note:)
   `tailComplete_transfer`.  (Old note:) (König/`ancestor` over `mGoodPred`),
   `tailComplete_transfer` (reduce to `E3σ`).
 
