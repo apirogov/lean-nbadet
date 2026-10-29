@@ -97,4 +97,17 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (mRankIdx_spec nba σ σs (ambientDec Q) w t i k hk_t) p hcon hqred j' hqj' hk_t1)
       (not_lt.mpr hj'r)
 
+/-- A **modular unmarked run of length `S`** starting at level `t` in tuple `i`:
+an unmarked run-DAG path of positions `p r` for `r ≤ S`. -/
+def mUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (_dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t S : ℕ) (i : Fin σ.m) (p : ℕ → ℕ) : Prop :=
+  ∃ (hp : ∀ r ≤ S, p r < ((mState nba σ σs w (t + r)).comps i).arity),
+    (∀ r (hr : r < S), mDagEdgeXN nba σ σs (ambientDec Q) (mState nba σ σs w (t + r))
+        (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i (p (r + 1))
+        (hp (r + 1) (by omega)))
+    ∧ (∀ r (hr : r < S), ¬ mDagMarkedXN nba σ σs (ambientDec Q)
+        (mState nba σ σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i
+        (p (r + 1)) (hp (r + 1) (by omega)))
+
 end LeanNbadet.Determinize
