@@ -253,7 +253,11 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mRankIdx_lt_grpMax_of_slot_lt`, `mRankIdx_lt_grpMax_of_Snew_hne`,
   `mSnew_mem_implies_grpMax`, `mGoodSet_not_Snew`,
   `mem_reducedSucc_same_of_mem_finalComp`.
-* **Next:** `mUnmarkedRun` def + `mGoodReach` (König/`ancestor` over `mGoodPred`),
+* **`mGoodReach` DONE** (`Modular/GoodPred.lean`): König/`ancestor` over
+  `mGoodPred` with `mRegime`; plus `mUnmarkedRun`, `mRegime`,
+  `mRankIdx_eq_of_heq`, `mGoodSet_congr_hk`.
+* **Next:** `mUnmarkedLengthBound` analogue of `E3.unmarked_length_bound`, then
+  `tailComplete_transfer`.  (Old note:) (König/`ancestor` over `mGoodPred`),
   `tailComplete_transfer` (reduce to `E3σ`).
 
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
