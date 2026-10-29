@@ -127,4 +127,20 @@ lemma mReloc_leftChild_subset_accept (nba : NA.Buchi Q Symbol) (σ : ModularSetu
   intro y hy
   exact (hset ▸ hy.1).2
 
+/-- **The left-child entry is accepting, numeric-index form.** -/
+lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpE : 2 * (j : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length) :
+    (((mReloc nba s x).comps i).toPreSlice[2 * (j : ℕ)]'hpE).s ⊆ nba.accept := by
+  have hraw : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+      = 2 * (j : ℕ) := finProdFinEquiv_val_zero j
+  have hp : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+      < ((mReloc nba s x).comps i).toPreSlice.length := hraw.symm ▸ hpE
+  have hentry : ((mReloc nba s x).comps i).toPreSlice[2 * (j : ℕ)]'hpE
+      = ((mReloc nba s x).comps i).toPreSlice[
+          (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'hp :=
+    getElem_congr_idx hraw.symm hpE hp
+  rw [hentry]
+  exact mReloc_leftChild_subset_accept nba σ s x i j hp
+
 end LeanNbadet.Determinize

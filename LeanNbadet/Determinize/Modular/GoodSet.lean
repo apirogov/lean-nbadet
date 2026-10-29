@@ -273,6 +273,14 @@ lemma prune_slot_lt_of_lt [Fintype Q] (ps : PreSlice Q)
   exact filter_take_length_lt hab (le_of_lt hb) hne_a
 
 
+/-- **`List.getElem` congruence in the index** (the bound proofs are
+propositions, so equal indices give the same element). -/
+lemma getElem_congr_idx {α : Type*} {l : List α} {i j : ℕ} (h : i = j)
+    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
+  have h1 : l[i]? = some (l[i]'hi) := List.getElem?_eq_getElem hi
+  have h2 : l[j]? = some (l[j]'hj) := List.getElem?_eq_getElem hj
+  exact Option.some.inj (by rw [← h1, ← h2, h])
+
 /-- **Non-strict slot monotonicity:** two non-empty entries at positions
     `a ≤ b` land at pruned slots `ma ≤ mb`. -/
 lemma prune_slot_le_of_le [Fintype Q] (ps : PreSlice Q)
