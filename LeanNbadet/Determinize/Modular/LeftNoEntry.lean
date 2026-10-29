@@ -392,4 +392,50 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   change sp.grp kSlot < sp.grpMax
   simpa only [MergeSpec.grpMax] using hgrp
 
+/-- **The rank-`k` slot is strictly before the last slot when `S_new` is
+nonempty.**  The trailing `S_new` pre-entry survives as the last slice entry
+with rank `mStep.poolSize + i > k`, so the rank-`k` slot cannot be the last. -/
+lemma mKSlot_lt_last_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {k : ℕ}
+    (kSlot : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length)
+    (hslot : ((mPruneOf nba s x (ambientDec Q) i).slice.get kSlot).r = k)
+    (hklt : k < (mStep nba s x).poolSize + i)
+    (hne : (Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i).Nonempty) :
+    kSlot < ⟨(mPruneOf nba s x (ambientDec Q) i).slice.length - 1, by
+      have := kSlot.isLt; omega⟩ := by
+  classical
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  let e : PreEntry Q := ⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+    (mStep nba s x).poolSize + i⟩
+  let front : PreSlice Q := (((mStep nba s x).comps i).toPreSlice).map
+    (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+  have hps : ps = front ++ [e] := by
+    simpa only [ps, front, e] using mReloc_toPreSlice nba s x i
+  have hhne : e.s.Nonempty := hne
+  have hhead := pruneWalk_append_singleton_head front e hhne none [] ⟨[], [], []⟩
+  have hlast? : (prune ps).slice.getLast? = some e := by
+    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
+    rw [List.getLast?_reverse, hps, hhead]
+  set lastFin : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+    ⟨(mPruneOf nba s x (ambientDec Q) i).slice.length - 1, by have := kSlot.isLt; omega⟩
+  have hlastval : (((mPruneOf nba s x (ambientDec Q) i).slice.get lastFin).r
+      = (mStep nba s x).poolSize + i) := by
+    have h1 : (prune ps).slice.getLast? = some e := hlast?
+    have h2 := List.getLast?_eq_getElem? (l := (mPruneOf nba s x (ambientDec Q) i).slice)
+    have h3 : (mPruneOf nba s x (ambientDec Q) i).slice[lastFin.val]? = some e := by
+      rw [← h2]; exact h1
+    have h4 : (mPruneOf nba s x (ambientDec Q) i).slice[lastFin.val]'lastFin.isLt = e := by
+      have := List.getElem?_eq_getElem lastFin.isLt
+      rw [this] at h3; exact Option.some.inj h3
+    rw [List.get_eq_getElem, h4]
+  have hne_last : kSlot ≠ lastFin := by
+    intro heq
+    have h1 : ((mPruneOf nba s x (ambientDec Q) i).slice.get kSlot).r
+        = (mStep nba s x).poolSize + i := by rw [heq]; exact hlastval
+    rw [hslot] at h1; omega
+  exact Fin.lt_def.mpr (by
+    have hval : (kSlot : ℕ) ≠ (mPruneOf nba s x (ambientDec Q) i).slice.length - 1 := by
+      intro hv; exact hne_last (Fin.ext hv)
+    exact lt_of_le_of_ne (Nat.le_pred_of_lt kSlot.isLt) hval)
+
 end LeanNbadet.Determinize
