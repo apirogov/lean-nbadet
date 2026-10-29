@@ -460,4 +460,76 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
   mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk hfrozen kSlot hslot hk'
     (mKSlot_lt_last_of_Snew_hne nba σ (mState nba σ σs w t) (w t) i kSlot hslot hklt hne)
 
+/-- **A state of `S_new` lies in the last merge group.**  If `S_new` is
+nonempty, it is the last slice entry, hence its merge group is `grpMax`; so any
+`finalComp` set containing a state of `S_new` has index `grpMax`. -/
+lemma mSnew_mem_implies_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t : ℕ}
+    (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty)
+    {q : Q}
+    (hqSnew : q ∈ Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
+      (nba.setImage (mState nba σ σs w t).buffer (w t)) i)
+    (j : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hqj : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
+    (j : ℕ) = (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
+        (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+        (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
+  classical
+  let s : MacroState Q σ := mState nba σ σs w t
+  let x : Symbol := w t
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hm
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  let e : PreEntry Q := ⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+    (mStep nba s x).poolSize + i⟩
+  let front : PreSlice Q := (((mStep nba s x).comps i).toPreSlice).map
+    (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+  have hps : ps = front ++ [e] := by
+    simpa only [ps, front, e, s, x] using mReloc_toPreSlice nba s x i
+  have hhne : e.s.Nonempty := by simpa only [e] using hne
+  have hhead := pruneWalk_append_singleton_head front e hhne none [] ⟨[], [], []⟩
+  have hlast? : (prune ps).slice.getLast? = some e := by
+    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
+    rw [List.getLast?_reverse, hps, hhead]
+  have hm' : 0 < (prune ps).slice.length := hm
+  have hlen_eq : (mPruneOf nba s x (ambientDec Q) i).slice.length = (prune ps).slice.length := rfl
+  set lastFin : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+    ⟨(mPruneOf nba s x (ambientDec Q) i).slice.length - 1,
+      by have h1 := hm; omega⟩
+  have hlast_entry : ((mPruneOf nba s x (ambientDec Q) i).slice.get lastFin) = e := by
+    have h2 : (mPruneOf nba s x (ambientDec Q) i).slice[lastFin.val]? = some e := by
+      rw [← List.getLast?_eq_getElem?]; exact hlast?
+    have h4 : (mPruneOf nba s x (ambientDec Q) i).slice[lastFin.val]'lastFin.isLt = e := by
+      have := List.getElem?_eq_getElem lastFin.isLt
+      rw [this] at h2; exact Option.some.inj h2
+    rw [List.get_eq_getElem, h4]
+  have hqmem : q ∈ ((mPruneOf nba s x (ambientDec Q) i).slice[lastFin.val]'lastFin.isLt).s := by
+    rw [List.get_eq_getElem] at hlast_entry
+    exact hlast_entry ▸ hqSnew
+  have hqmerged := Completeness.mem_mergedEntry_of_mem (l := lastFin) sp hqmem
+  have hg' : ((mPruneOf nba s x (ambientDec Q) i).slice.length
+      < 0 + (mPruneOf nba s x (ambientDec Q) i).slice.length) ∨ True := Or.inr trivial
+  have hq_comp : q ∈ (finalComp nba s x (ambientDec Q) σs i).sets
+      ⟨(sp.grp lastFin : ℕ), by
+        rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+            = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl,
+          mergedSlices_pos nba s x (ambientDec Q) σs i hm, mergeSlice_length]
+        exact Nat.lt_succ_of_le (sp.grp_le_grpMax lastFin)⟩ :=
+    finalComp_sets_mergedEntry nba σ σs (ambientDec Q) s x i hm
+      ⟨sp.grp lastFin, mergeSlotOf_lt_grpMax sp lastFin⟩ hqmerged
+  have hj_eq : j = ⟨(sp.grp lastFin : ℕ), by
+        rw [show (finalComp nba s x (ambientDec Q) σs i).arity
+            = (mergedSlices nba s x (ambientDec Q) σs i).length from rfl,
+          mergedSlices_pos nba s x (ambientDec Q) σs i hm, mergeSlice_length]
+        exact Nat.lt_succ_of_le (sp.grp_le_grpMax lastFin)⟩ := by
+    by_contra hne'
+    exact (Set.disjoint_left.mp
+      ((finalComp nba s x (ambientDec Q) σs i).disjoint j _ hne') hqj) hq_comp
+  rw [hj_eq]
+  change (sp.grp lastFin : ℕ) = sp.grpMax
+  rfl
+
 end LeanNbadet.Determinize
