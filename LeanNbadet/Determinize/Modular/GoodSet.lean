@@ -58,6 +58,19 @@ lemma mRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (mRankIdx nba σ σs dec w t i k hk)).val = k :=
   Classical.choose_spec hk
 
+/-- `mRankIdx` does not depend on the existence-witness proof (the rank-`k`
+position is unique by rank injectivity). -/
+lemma mRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
+    (hk1 hk2 : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
+      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) :
+    mRankIdx nba σ σs dec w t i k hk1 = mRankIdx nba σ σs dec w t i k hk2 := by
+  apply ((mRun nba σs dec (mInit nba σ) w t).comps i).rank_injective
+  apply Fin.ext
+  exact (mRankIdx_spec nba σ σs dec w t i k hk1).trans
+    (mRankIdx_spec nba σ σs dec w t i k hk2).symm
+
 /-- Candidate bad-left neighbours: positions below the rank-`k` set that start a
     bad path (`goodLeftCand`, `det:1701`). -/
 noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
