@@ -27,63 +27,53 @@ noncomputable abbrev mS [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (n : ℕ) : MacroState Q σ :=
   mRun nba σs dec (mInit nba σ) w n
 
-/-- Modular run-DAG prefix reachability, indexed by **absolute level** `L` (so
-`step` uses the definitional successor `L+1`, matching `finalComp`). -/
+/-- Modular run-DAG prefix reachability, indexed by level *offset* `s` from
+`t0` (so `step` uses `t0+(s+1)`, definitionally `(t0+s)+1`). -/
 inductive MReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (L0 j₀ : ℕ) (i : Fin σ.m)
-    (P : (L : ℕ) → Fin ((mS nba σ σs dec w L).comps i).arity → Prop) :
+    (w : ωSequence Symbol) (t0 j₀ : ℕ) (i : Fin σ.m)
+    (P : (s : ℕ) → Fin ((mS nba σ σs dec w (t0 + s)).comps i).arity → Prop) :
     ℕ → ℕ → Prop
-  | zero (hb : j₀ < ((mS nba σ σs dec w L0).comps i).arity) (hr : P L0 ⟨j₀, hb⟩) :
-      MReach nba σ σs dec w L0 j₀ i P L0 j₀
-  | step {L j j'} (h : MReach nba σ σs dec w L0 j₀ i P L j)
-      (hb : j < ((mS nba σ σs dec w L).comps i).arity) (hr : P L ⟨j, hb⟩)
-      (hb' : j' < ((mS nba σ σs dec w (L + 1)).comps i).arity)
-      (hr' : P (L + 1) ⟨j', hb'⟩)
-      (hedge : mDagEdgeXN nba σ σs dec (mS nba σ σs dec w L) (w L) i j hb i j' hb')
-      (hnm : ¬ mDagMarkedXN nba σ σs dec (mS nba σ σs dec w L) (w L) i j hb i j' hb') :
-      MReach nba σ σs dec w L0 j₀ i P (L + 1) j'
+  | zero (hb : j₀ < ((mS nba σ σs dec w (t0 + 0)).comps i).arity) (hr : P 0 ⟨j₀, hb⟩) :
+      MReach nba σ σs dec w t0 j₀ i P 0 j₀
+  | step {s j j'} (h : MReach nba σ σs dec w t0 j₀ i P s j)
+      (hb : j < ((mS nba σ σs dec w (t0 + s)).comps i).arity) (hr : P s ⟨j, hb⟩)
+      (hb' : j' < ((mS nba σ σs dec w (t0 + (s + 1))).comps i).arity)
+      (hr' : P (s + 1) ⟨j', hb'⟩)
+      (hedge : mDagEdgeXN nba σ σs dec (mS nba σ σs dec w (t0 + s)) (w (t0 + s))
+        i j hb i j' hb')
+      (hnm : ¬ mDagMarkedXN nba σ σs dec (mS nba σ σs dec w (t0 + s)) (w (t0 + s))
+        i j hb i j' hb') :
+      MReach nba σ σs dec w t0 j₀ i P (s + 1) j'
 
 abbrev mUReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (L0 j₀ : ℕ) (i : Fin σ.m) : ℕ → ℕ → Prop :=
-  MReach nba σ σs dec w L0 j₀ i (fun _ _ => True)
-
-lemma mUReach.level_ge [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {L0 j₀ L j : ℕ} {i : Fin σ.m}
-    (h : mUReach nba σ σs dec w L0 j₀ i L j) : L0 ≤ L := by
-  induction h with
-  | zero => exact le_rfl
-  | step _ _ _ _ _ _ _ ih => exact le_trans ih (Nat.le_succ _)
+    (w : ωSequence Symbol) (t0 j₀ : ℕ) (i : Fin σ.m) : ℕ → ℕ → Prop :=
+  MReach nba σ σs dec w t0 j₀ i (fun _ _ => True)
 
 lemma mUReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {L0 j₀ L j : ℕ} {i : Fin σ.m}
-    (h : mUReach nba σ σs dec w L0 j₀ i L j) :
-    j < ((mS nba σ σs dec w L).comps i).arity := by
+    (w : ωSequence Symbol) {t0 j₀ s j : ℕ} {i : Fin σ.m}
+    (h : mUReach nba σ σs dec w t0 j₀ i s j) :
+    j < ((mS nba σ σs dec w (t0 + s)).comps i).arity := by
   induction h with
   | zero hb _ => exact hb
   | step _ _ _ hb' _ _ _ => exact hb'
 
 lemma mUReach.start [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {L0 j₀ L j : ℕ} {i : Fin σ.m}
-    (h : mUReach nba σ σs dec w L0 j₀ i L j) (hL : L = L0) : j = j₀ := by
-  subst hL
-  cases h with
-  | zero => rfl
-  | step h _ _ _ _ _ _ =>
-    have := mUReach.level_ge nba σ σs dec w h
-    omega
+    (w : ωSequence Symbol) {t0 j₀ s j : ℕ} {i : Fin σ.m}
+    (h : mUReach nba σ σs dec w t0 j₀ i s j) (h0 : s = 0) : j = j₀ := by
+  subst h0; cases h with | zero => rfl
 
 /-- A modular unmarked edge from level `L` to `L+1`. -/
 def mBadRel [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (L : ℕ) (i : Fin σ.m) (j j' : ℕ) : Prop :=
-  ∃ (hb : j < ((mS nba σ σs dec w L).comps i).arity)
-    (hb' : j' < ((mS nba σ σs dec w (L + 1)).comps i).arity),
-    mDagEdgeXN nba σ σs dec (mS nba σ σs dec w L) (w L) i j hb i j' hb'
-    ∧ ¬ mDagMarkedXN nba σ σs dec (mS nba σ σs dec w L) (w L) i j hb i j' hb'
+    (w : ωSequence Symbol) (t0 s : ℕ) (i : Fin σ.m) (j j' : ℕ) : Prop :=
+  ∃ (hb : j < ((mS nba σ σs dec w (t0 + s)).comps i).arity)
+    (hb' : j' < ((mS nba σ σs dec w (t0 + (s + 1))).comps i).arity),
+    mDagEdgeXN nba σ σs dec (mS nba σ σs dec w (t0 + s)) (w (t0 + s)) i j hb i j' hb'
+    ∧ ¬ mDagMarkedXN nba σ σs dec (mS nba σ σs dec w (t0 + s)) (w (t0 + s))
+        i j hb i j' hb'
 
 end LeanNbadet.Determinize
