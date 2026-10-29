@@ -248,7 +248,12 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mGoodSet` is never an `S_new` state: it lies in the kept part, whose
   predecessor is in the *same* tuple `i`.  So `mGoodPred` is same-tuple after
   all (the cross-tuple/S_new branches are excluded by the position bound).
-* **Next:** `mGoodPred` (using `mRightCore`/`mLeftNoEntry`), then `mGoodReach`,
+* **`mGoodPred` DONE** (`Modular/GoodPred.lean`) after building the `S_new`
+  exclusion: `pruneWalk_append_singleton_head`, `mKSlot_lt_last_of_Snew_hne`,
+  `mRankIdx_lt_grpMax_of_slot_lt`, `mRankIdx_lt_grpMax_of_Snew_hne`,
+  `mSnew_mem_implies_grpMax`, `mGoodSet_not_Snew`,
+  `mem_reducedSucc_same_of_mem_finalComp`.
+* **Next:** `mUnmarkedRun` def + `mGoodReach` (König/`ancestor` over `mGoodPred`),
   `tailComplete_transfer` (reduce to `E3σ`).
 
 * **Next:** that `mBadFromSame` refactor, then `mLeftNoEntry` (interval argument
