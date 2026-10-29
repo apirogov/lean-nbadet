@@ -7,6 +7,8 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.GoodSet
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Modular.Correctness
 
 /-! # The modular rank-`k` lineage step (upper half) -/
 
@@ -45,8 +47,6 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
-    (hact : k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-      ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
     (j : Fin ((mState nba σ σs w n).comps i).arity)
     (hj : (((mState nba σ σs w n).comps i).rank j).val = k)
     (q : Q) (hqr : q ∈ MComponent.rightChild nba ((mState nba σ σs w n).comps i) j (w n))
@@ -59,8 +59,17 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hk' : mK nba s x (ambientDec Q) = k := hk
   have hno' : ∀ v < k, v ∉ mEvents nba s x (ambientDec Q) := hno
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
-  have hdom : (mPruneOf nba s x (ambientDec Q) i).domRank = k :=
-    mPruneOf_domRank_eq_mK nba σ s x (ambientDec Q) i hk' hact
+  have hk_dom : k ≤ (mPruneOf nba s x (ambientDec Q) i).domRank :=
+    Completeness.le_domRank_of_not_active_below _
+      (fun v hv hmem => hno' v hv (by
+        rw [mEvents, Set.mem_union]
+        rcases hmem with hg | hr
+        · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+        · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr⟩)))
+      (by
+        have hcard := mRun_poolSize_le nba σ σs (ambientDec Q) w (n := n) (by omega)
+        have hks : k ≤ Fintype.card Q := le_trans hk_pool hcard
+        omega)
   obtain ⟨hstep, -⟩ := mStep_rightChild_rank nba σ s x i j
   obtain ⟨hrank, hset⟩ := mStep_rightChild_get nba σ s x i j hstep
   let F : PreEntry Q → PreEntry Q :=
@@ -92,8 +101,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
         fun e'' he'' hse => pairwise_disjoint_set_rank hdisj he'' he_mem hse (hse ▸ ⟨q, hq_e⟩)
       have hfloor := consolidated_green_floor ((mReloc nba s x).comps i).toPreSlice
         (dec := ambientDec Q) e he_mem ⟨q, hq_e⟩ huni e' he'_mem he'_s (by rw [he_r]; exact h)
-      rw [show (prune ((mReloc nba s x).comps i).toPreSlice (dec := ambientDec Q)).domRank
-          = (mPruneOf nba s x (ambientDec Q) i).domRank from rfl, hdom] at hfloor
+      have hk_e : k ≤ e'.r := le_trans hk_dom hfloor
       rw [he_r] at he'_le
       omega
   have hk_slice : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
@@ -160,8 +168,6 @@ lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
-    (hact : k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
-      ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red)
     (j : Fin ((mState nba σ σs w n).comps i).arity)
     (hj : (((mState nba σ σs w n).comps i).rank j).val = k)
     (q : Q)
@@ -172,7 +178,7 @@ lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
   have hqprt : q ∈ σ.prt i :=
     finalComp_sets_subset_prt nba σ σs (mState nba σ σs w n) (w n) (ambientDec Q) i j' hqj'
-  refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk hk_pool hno i hact j hj
+  refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk hk_pool hno i j hj
     q hqr j' hqj', ?_⟩
   rw [← hj]
   exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
@@ -211,9 +217,9 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
         (w (t0 + s)) i (j s) i (j (s + 1)) (hedge s) (hnm s)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) (j s) (w (t0 + s)) := ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3, hreg4⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
     exact mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-      hreg1 hreg2 hreg3 i hreg4 (j s) ih q hqr (j (s + 1)) hqfc
+      hreg1 hreg2 hreg3 i (j s) ih q hqr (j (s + 1)) hqfc
   have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank (j s)).val = k := by
     intro s
     induction s with
@@ -268,9 +274,9 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hqr : q ∈ MComponent.rightChild nba
           ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
-      obtain ⟨hreg1, hreg2, hreg3, hreg4⟩ := hreg (t0 + s) (by omega)
+      obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
       exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-        hreg1 hreg2 hreg3 i hreg4 (⟨j s, hj s⟩) ih q hqr
+        hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
   have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
       (ambientDec Q) i).green := by
@@ -281,9 +287,9 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3, hreg4⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3, _⟩ := hreg (t0 + s) (by omega)
     exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-      hreg1 hreg2 hreg3 i hreg4 (⟨j s, hj s⟩) (hrank s) q hqr
+      hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
   obtain ⟨n, hgn, hnge⟩ :=
     (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
