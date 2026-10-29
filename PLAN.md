@@ -285,6 +285,16 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `exists_slice_entry_of_nred` (committed) already supplies the k-slot from
   `k ∉ red`.  Files to touch: `RightNoEntry` (`mRightCore`), `LeftNoEntry`
   (`mLeftNoEntry`), `GoodPred` (`mGoodPred`, `mRegime`).
+* **FINAL refactor detail (`mK=k → k≤mK`), fully traced:** in
+  `finalComp_rank_eq_k_of_rightChild`, replace `hk : mK = k` by
+  `hk_le : k ≤ mK` and add `hfrozen : rankShift (allRanks …) k = k`:
+  - `hmerged := mergedEntry_rank_eq_of_member σg hk_le sl hsl_r` (spec `σg`'s
+    pre-slice is the *pruned slice*, `sl` its rank-`k` position — no `mK=k`);
+  - `hrank_fc := by rw [hget', hmerged]; exact hfrozen`.
+  Then `mK_lineage_step`, `mRightCore`, `mLeftNoEntry`, `not_mBadFromSameN`,
+  `mGoodPred` thread `hk_le`+`hfrozen` (regime already has `hfrozen`; get
+  `k ≤ mK` by `le_mK_of_no_smaller hno hkbound`).  Change `mRegime`'s first
+  field `mK=k` → `k ≤ mK`.  `mUnmarkedLengthBound` similarly.
 * **Then:** `tailComplete_transfer`: from `TailComplete` (rank `r`, green i.o./
   red f.o.) derive an `mRegime` (with `k = r`) and `k` green i.o., then
   assemble the accepting run via `mGoodReach` + `mUnmarkedLengthBound`
