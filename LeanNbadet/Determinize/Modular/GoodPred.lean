@@ -129,4 +129,119 @@ def mRegime [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   ∧ (∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
 
+set_option maxHeartbeats 8000000 in
+-- reason: large `mState`/`mGoodSet`/`mSlot` terms; refactor pending.
+/-- **`mGoodReach`** (thesis `lem:goodpieces` path half): every state of
+`mGoodSet(i+S)` is reached from a state of `mGoodSet(i)` by a length-`S` run
+segment that visits an accepting state. -/
+theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin σ.m)
+    (hreg : mRegime nba σ σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
+    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
+      (((mState nba σ σs w t).comps i).rank p).val = k)
+    (hS : ∀ (p : ℕ → ℕ),
+      p 0 ≤ (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : ℕ) →
+      (∀ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
+      ¬ mUnmarkedRun nba σ σs (ambientDec Q) w t S i p)
+    {q : Q}
+    (hq : q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + S) i k
+      ((hreg.1 (t + S) (by omega)).2.2.2.2.2.1)) :
+    ∃ (p : Q), p ∈ mGoodSet nba σ σs (ambientDec Q) w t i k hk_t ∧
+      ∃ (qs : ℕ → Q), qs 0 = p ∧ qs S = q ∧
+        (∀ r < S, nba.Tr (qs r) (w (t + r)) (qs (r + 1))) ∧
+        ∃ r < S, qs (r + 1) ∈ nba.accept := by
+  classical
+  let hkAt : ∀ r, ∃ p : Fin ((mState nba σ σs w (t + r)).comps i).arity,
+      (((mState nba σ σs w (t + r)).comps i).rank p).val = k :=
+    fun r => (hreg.1 (t + r) (by omega)).2.2.2.2.2.1
+  let G : ℕ → Set Q := fun r => mGoodSet nba σ σs (ambientDec Q) w (t + r) i k (hkAt r)
+  let RR : ℕ → Q → Q → Prop := fun r p q' =>
+    ∃ j : Fin ((mState nba σ σs w (t + r)).comps i).arity,
+      p ∈ ((mState nba σ σs w (t + r)).comps i).sets j
+      ∧ q' ∈ ((mState nba σ σs w (t + r)).comps i).reducedSucc nba j (w (t + r))
+      ∧ nba.Tr p (w (t + r)) q'
+  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
+    intro r q' hq'
+    obtain ⟨hk, hk_pool, hno, hgreen_k, hfrozen, -, hbuffer, hklt⟩ := hreg.1 (t + r) (by omega)
+    have hk_t1 := hkAt (r + 1)
+    have hreg1 : ∀ n ≥ (t + r) + 1,
+        mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+        ∧ k ≤ (mState nba σ σs w n).poolSize
+        ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+        ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+            ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
+      intro n hn
+      obtain ⟨a, b, c, d, -, -, -, -⟩ := hreg.1 n (by omega)
+      exact ⟨a, b, c, Or.inl d⟩
+    obtain ⟨j, p, hpS, hpG, htr, hred⟩ :=
+      mGoodPred nba σ σs w i hk hk_pool hno hgreen_k hfrozen (hkAt r) hk_t1 hreg1 hreg.2
+        hklt hbuffer hq'
+    exact ⟨p, hpG, j, hpS, hred, htr⟩
+  obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
+    ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
+  have hspec : ∀ r, r ≤ S → ∃ j : Fin ((mState nba σ σs w (t + r)).comps i).arity,
+      (∀ l, mGoodLeft nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
+      ∧ (j : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) : ℕ)
+      ∧ pf r ∈ ((mState nba σ σs w (t + r)).comps i).sets j := by
+    intro r hr
+    exact hpfIP.inS r (by omega) hr
+  choose pos hpos using hspec
+  let Qpos : ℕ → ℕ := fun r => if hr : r ≤ S then (pos r hr : ℕ) else 0
+  have hQpos : ∀ r (hr : r ≤ S), Qpos r = (pos r hr : ℕ) := by
+    intro r hr
+    simp only [Qpos]
+    rw [dite_eq_left hr]
+  refine ⟨pf 0, ?_, pf, rfl, hpfS, ?_, ?_⟩
+  · rw [mGoodSet_congr_hk nba σ σs (ambientDec Q) w t i k hk_t (hkAt 0)]
+    exact hpf0
+  · intro r hr
+    exact (hpfIP.step r (by omega) hr).choose_spec.2.2
+  · by_contra hnoacc
+    push Not at hnoacc
+    have hbound : ∀ r ≤ S, Qpos r < ((mState nba σ σs w (t + r)).comps i).arity := by
+      intro r hr
+      rw [hQpos r hr]
+      exact (pos r hr).isLt
+    have hpath : mUnmarkedRun nba σ σs (ambientDec Q) w t S i Qpos := by
+      refine ⟨hbound, ?_, ?_⟩
+      · intro r hr
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((mState nba σ σs w (t + r)).comps i).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        refine ⟨pf (r + 1), ?_, ?_⟩
+        · simpa only [hQpos r (by omega), huniq] using
+            (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · change pf (r + 1) ∈ ((mState nba σ σs w (t + r + 1)).comps i).sets
+            ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
+          rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+                Fin ((mState nba σ σs w (t + r + 1)).comps i).arity)
+              = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
+          exact (hpos (r + 1) (by omega)).2.2
+      · intro r hr hmarked
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((mState nba σ σs w (t + r)).comps i).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        refine hnoacc r hr (hmarked ?_)
+        refine ⟨?_, ?_⟩
+        · simpa only [hQpos r (by omega), huniq] using
+            (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · change pf (r + 1) ∈ ((mState nba σ σs w (t + r + 1)).comps i).sets
+            ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
+          rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+                Fin ((mState nba σ σs w (t + r + 1)).comps i).arity)
+              = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
+          exact (hpos (r + 1) (by omega)).2.2
+    refine hS Qpos ?_ ?_ hpath
+    · rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).2.1
+    · intro l hl
+      rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).1 l hl
+
 end LeanNbadet.Determinize
