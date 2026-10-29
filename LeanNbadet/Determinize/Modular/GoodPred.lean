@@ -110,4 +110,23 @@ def mUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (mState nba σ σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i
         (p (r + 1)) (hp (r + 1) (by omega)))
 
+/-- **Modular regime** on a tail: all per-step facts needed to iterate
+`mGoodPred` from time `t0` in tuple `i` (dominating rank `k`, pool bound, no
+smaller events, `k` green, frozen global rank, rank-`k` position exists, empty
+buffer, room for a fresh rank), plus `k` green infinitely often. -/
+def mRegime [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (k t0 : ℕ) (i : Fin σ.m) : Prop :=
+  (∀ n ≥ t0,
+    mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+    ∧ k ≤ (mState nba σ σs w n).poolSize
+    ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    ∧ k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+    ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k
+    ∧ (∃ p : Fin ((mState nba σ σs w n).comps i).arity,
+        (((mState nba σ σs w n).comps i).rank p).val = k)
+    ∧ (mState nba σ σs w n).buffer = ∅
+    ∧ k < (mStep nba (mState nba σ σs w n) (w n)).poolSize + i)
+  ∧ (∃ᶠ n in atTop,
+      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
+
 end LeanNbadet.Determinize
