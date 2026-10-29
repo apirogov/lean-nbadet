@@ -347,4 +347,49 @@ lemma mReloc_toPreSlice_getElem_last (nba : NA.Buchi Q Symbol) (σ : ModularSetu
   rw [List.getElem_append_right (by rw [List.length_map])]
   simp
 
+/-- **Group order of the rank-`k` slot.**  If the rank-`k` pruned slot is
+strictly before the last slot, then the successor rank-`k` index is strictly
+below `grpMax` (i.e. it is not the last merge group). -/
+lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
+    (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
+      (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
+    (hlt : kSlot < ⟨(mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length - 1,
+      by have := hm; omega⟩) :
+    (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
+      < (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
+          (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+          (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
+  classical
+  let s : MacroState Q σ := mState nba σ σs w t
+  let x : Symbol := w t
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+    (mGreen nba s x (ambientDec Q)) hm
+  obtain ⟨hgK, hmr⟩ := mRankIdx_eq_grp_kSlot nba σ σs w i hm
+    (by simpa only [s, x] using hk) (by simpa only [s, x] using hfrozen)
+    kSlot (by simpa only [s, x] using hslot) hk'
+  have hk_le : k ≤ mK nba s x (ambientDec Q) := by
+    have h : mK nba s x (ambientDec Q) = k := by simpa only [s, x] using hk
+    exact le_of_eq h.symm
+  have hslotE : ((mPruneOf nba s x (ambientDec Q) i).slice[kSlot.val]'kSlot.isLt).r = k := by
+    have h := hslot
+    rw [List.get_eq_getElem] at h
+    simpa only [s, x] using h
+  have hlast_lt : (kSlot : ℕ) < ((mPruneOf nba s x (ambientDec Q) i).slice.length - 1) :=
+    (Fin.lt_def.mp (by simpa only [s, x] using hlt))
+  have hlast_bound : ((mPruneOf nba s x (ambientDec Q) i).slice.length - 1)
+      < (mPruneOf nba s x (ambientDec Q) i).slice.length := by have := hm; omega
+  have hgrp := Completeness.MergeSpec.grp_lt_of_right sp hk_le hslotE
+    ⟨(mPruneOf nba s x (ambientDec Q) i).slice.length - 1, hlast_bound⟩
+    hlast_lt
+  rw [hmr]
+  change sp.grp kSlot < sp.grpMax
+  simpa only [MergeSpec.grpMax] using hgrp
+
 end LeanNbadet.Determinize
