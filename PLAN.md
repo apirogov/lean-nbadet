@@ -277,6 +277,14 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mLeftNoEntry`/`mUnmarkedLengthBound` to consume `hk_nred` (+ existence
   `hk_t`) instead of `hgreen_k`; then `TailComplete` (red f.o. + no-smaller
   priority i.o.) yields the per-step `hk_nred`/`hno`/`mK=r` regime directly.
+
+  **Refactor detail:** `mRightCore` derives `k ≤ mK` from
+  `mPruneOf_domRank_eq_mK` (needs `hact : k ∈ green ∪ red`).  The faithful base
+  route uses `le_domRank_of_not_active_below` (needs only per-step `hno`), so
+  also replace the `hact`→`domRank=k` step by `le_of_...` and drop `hact`.
+  `exists_slice_entry_of_nred` (committed) already supplies the k-slot from
+  `k ∉ red`.  Files to touch: `RightNoEntry` (`mRightCore`), `LeftNoEntry`
+  (`mLeftNoEntry`), `GoodPred` (`mGoodPred`, `mRegime`).
 * **Then:** `tailComplete_transfer`: from `TailComplete` (rank `r`, green i.o./
   red f.o.) derive an `mRegime` (with `k = r`) and `k` green i.o., then
   assemble the accepting run via `mGoodReach` + `mUnmarkedLengthBound`
