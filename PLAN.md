@@ -232,6 +232,15 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mRankIdx_eq_grp_kSlot`, plus `getElem_congr_idx` (index congruence),
   `prune_slot_le_of_le`, `mFinalComp_sets_eq_grp`, `mChildSlot`,
   `mReloc_leftChild_subset_accept(N)`.
+* **S_new-exclusion proof sketch (for `mGoodPred`):** if the `S_new`
+  pre-position is nonempty it survives prune at the *last* slice slot; the
+  rank-`k` slot is different (its slice entry has rank `k`, `S_new` has fresh
+  rank `poolSize+i > k`), so `kSlot < last`; by `MergeSpec.eq_k_right` the
+  rank-`k` entry is the rightmost of its group, hence `grp kSlot < grp last =
+  grpMax`; with `mRankIdx = ⟨grp kSlot,_⟩` this gives `mRankIdx < grpMax`, so
+  any `j ≤ mRankIdx` is not the `S_new` group and the predecessor is same-tuple.
+  If `S_new` is empty it is pruned and cannot carry `q`.  (Needs `mRankIdx <
+  grpMax` lemma + C2.)
 * **`mGoodPred` design insight:** `mem_reducedSucc_of_mem_finalComp` can return a
   predecessor in a *different* tuple (the `S_new`/`Wall` branch, line ~119).  But
   `mGoodSet(t+1,i)` positions are `≤ mRankIdx`, while `S_new` entries have fresh
