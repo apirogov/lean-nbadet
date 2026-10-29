@@ -232,6 +232,13 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
   `mRankIdx_eq_grp_kSlot`, plus `getElem_congr_idx` (index congruence),
   `prune_slot_le_of_le`, `mFinalComp_sets_eq_grp`, `mChildSlot`,
   `mReloc_leftChild_subset_accept(N)`.
+* **`mGoodPred` design insight:** `mem_reducedSucc_of_mem_finalComp` can return a
+  predecessor in a *different* tuple (the `S_new`/`Wall` branch, line ~119).  But
+  `mGoodSet(t+1,i)` positions are `≤ mRankIdx`, while `S_new` entries have fresh
+  high ranks (appended last, positions `> mRankIdx` after merge), so a state of
+  `mGoodSet` is never an `S_new` state: it lies in the kept part, whose
+  predecessor is in the *same* tuple `i`.  So `mGoodPred` is same-tuple after
+  all (the cross-tuple/S_new branches are excluded by the position bound).
 * **Next:** `mGoodPred` (using `mRightCore`/`mLeftNoEntry`), then `mGoodReach`,
   `tailComplete_transfer` (reduce to `E3σ`).
 
