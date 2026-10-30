@@ -480,3 +480,39 @@ submodule is covered by the root build.
 
 Build: `lake build` (root).  The pre-commit hook runs the full build and
 blocks on errors or any `sorry`.
+
+## Modular completeness — status after `mK=k → k≤mK` refactor
+
+DONE (green, committed):
+- `ef20b7f` full `mK=k → k≤mK` refactor: `RightNoEntry` (`mRankIdx_eq_grp_kSlot`,
+  `mRightCore`), `LineageStep` (`finalComp_rank_eq_k_of_rightChild`,
+  `mK_lineage_step`, `not_mBadFromSameN*`), `LeftNoEntry` (`mLeftNoEntry`,
+  `mRankIdx_lt_grpMax_of_slot_lt/_of_Snew_hne`, `mGoodSet_not_Snew`),
+  `GoodPred` (`mGoodPred`, `mRegime` first field `k≤mK`, `mGoodReach`),
+  `UnmarkedBound` (`mUnmarkedLengthBound`).  All use `hfrozen` (threaded) and
+  `mergedEntry_rank_eq_of_member`.
+- `b29b27d` relaxed `allRanks_dense_below_k` / `rankShift_allRanks_eq_of_frozen`
+  to `hk_le : k ≤ mK` (they only need `v < mK` for `v < k`).
+
+NEXT: `mRegime_of_TailComplete` (new file `Modular/Regime.lean`, imported after
+`GoodPred`).  From `TailComplete … i j r`, pick `t0` so that for all `n ≥ t0`:
+`r ∉ red_n` (red f.o.) and `mPrio_n ≥ 2r` (no smaller priority i.o. ⇒ finitely
+many exceptions).  Then:
+- `r ≤ mK_n` and `∀ v<r, v∉mEvents_n`: from `mPrio_n ≥ 2r` (helper
+  `le_mK_of_mPrio_ge` + `not_mem_events_of_mPrio_ge`).
+- `r ≤ poolSize_n`, `r < stepPool_n + i`: from `r < rankBound Q σ`
+  (helper `lt_stepPool_add_of_lt_rankBound`).
+- `buffer = ∅`: `buffer_eq_empty_of_scc` (needs `hSCC : SCCPreserving nba σ`).
+- existence + `rankShift… r = r` (frozen): forward persistence.  Choose a green
+  step `n0 ≥ t0` (`TailComplete` green i.o.); at `n0` use
+  `exists_slice_entry_of_green` + `allRanks_dense_below_k`; then `mStep`'s
+  leftChild keeps rank `r` (`mStep_leftChild_rank`/rank shift identity once
+  frozen), so rank `r` is present and ranks `0..r` dense for all `n ≥ n0`
+  (induction; needs a small `mStep`-rank-persistence lemma).
+- green i.o.: `TailComplete` green i.o. (already).
+
+Then `tailComplete_transfer` (König over `mGoodReach` checkpoints) and Block D.
+
+Subtlety: `mRegime`'s existence field is required for *all* `n ≥ t0`; the
+persistence induction above is what makes this valid (rank `r` never disappears
+once green, because every component spawns a rank-preserving leftChild).
