@@ -84,6 +84,29 @@ lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   dsimp only
   rw [ite_eq_left h]
 
+/-- If every priority `< 2r` occurs only finitely often, then eventually the
+    emitted priority is at least `2r`. -/
+lemma eventually_two_mul_le_of_forall_lt_not_frequently (u : ℕ → ℕ) {r : ℕ}
+    (h : ∀ p < 2 * r, ¬ ∃ᶠ n in atTop, u n = p) :
+    ∀ᶠ n in atTop, 2 * r ≤ u n := by
+  have key : ∀ s : Finset ℕ, (∀ p ∈ s, ∀ᶠ n in atTop, u n ≠ p) →
+      ∀ᶠ n in atTop, ∀ p ∈ s, u n ≠ p := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => intro _; simp
+    | insert a s ha ih =>
+        intro hh
+        rw [Finset.forall_mem_insert] at hh
+        filter_upwards [hh.1, ih hh.2] with n h1 h2
+        rw [Finset.forall_mem_insert]
+        exact ⟨h1, h2⟩
+  have hall := key (Finset.range (2 * r))
+    (fun p hp => Filter.not_frequently.mp (h p (Finset.mem_range.mp hp)))
+  filter_upwards [hall] with n hn
+  by_contra hlt
+  push Not at hlt
+  exact hn (u n) (Finset.mem_range.mpr hlt) rfl
+
 /-- A red rank of a component's prune is the rank of one of its positions. -/
 lemma mPrune_red_rank_of (c : MComponent Q ps)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
