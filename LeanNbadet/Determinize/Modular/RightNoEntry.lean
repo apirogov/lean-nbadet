@@ -179,6 +179,85 @@ lemma finProdFinEquiv_val_zero {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (0 : Fin 2))).val = 2 * (j : ℕ) := by
   simp [finProdFinEquiv]
 
+set_option maxHeartbeats 4000000 in
+-- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
+/-- **Existence of the rank-`r` successor position**: a rank-`r` entry of the
+pruned slice yields a `finalComp` position of rank `r`, provided `r ≤ mK`
+(the merge threshold) and `r` is frozen (`rankShift … r = r`). -/
+lemma finalComp_exists_rank_of_slice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length) {r : ℕ}
+    (hk_le : r ≤ mK nba s x dec)
+    (hfrozen : rankShift (allRanks nba s x dec σs) r = r)
+    (sl : Fin (mPruneOf nba s x dec i).slice.length)
+    (hsl : ((mPruneOf nba s x dec i).slice.get sl).r = r) :
+    ∃ p : Fin (finalComp nba s x dec σs i).arity,
+      ((finalComp nba s x dec σs i).rank p).val = r := by
+  classical
+  let sp := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm
+  have hsl' : ((mPruneOf nba s x dec i).slice[sl.val]'sl.isLt).r = r := by
+    have h := hsl; rw [List.get_eq_getElem] at h; exact h
+  have hmerged : (mergedEntry (mPruneOf nba s x dec i).slice sp
+      ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩).r = r :=
+    mergedEntry_rank_eq_of_member sp hk_le sl hsl'
+  have hgK_lt : (sp.grp sl : ℕ) < (finalComp nba s x dec σs i).arity := by
+    rw [show (finalComp nba s x dec σs i).arity
+        = (mergedSlices nba s x dec σs i).length from rfl,
+      mergedSlices_pos nba s x dec σs i hm, mergeSlice_length]
+    exact Nat.lt_succ_of_le (sp.grp_le_grpMax sl)
+  refine ⟨⟨sp.grp sl, hgK_lt⟩, ?_⟩
+  have hraw : ((mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r := by
+    have hms := mergedSlices_pos nba s x dec σs i hm
+    have hget : (mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩
+        = mergedEntry (mPruneOf nba s x dec i).slice sp
+            ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩ := by
+      rw [List.get_of_eq hms, List.get_eq_getElem]
+      exact mergeSlice_getElem sp (j := ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩)
+        (by rw [mergeSlice_length]; exact Nat.lt_succ_of_le (sp.grp_le_grpMax sl))
+    rw [hget]; exact hmerged
+  change rankShift (allRanks nba s x dec σs)
+    ((mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r
+  rw [hraw, hfrozen]
+
+/-- **Existence persists across a step:** if rank `r` is a component rank at
+state `s` and `r` is not red at the step (`r ∉ red_i`), then rank `r` is again a
+component rank of `finalComp` (the successor component), using `r ≤ mK` and
+frozenness.  (The right child inherits the rank `r`; `r ∉ red` keeps it in the
+pruned slice.) -/
+lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
+    (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
+    (hred : r ∉ (mPruneOf nba s x dec i).red)
+    (hk_le : r ≤ mK nba s x dec)
+    (hfrozen : rankShift (allRanks nba s x dec σs) r = r) :
+    ∃ p : Fin (finalComp nba s x dec σs i).arity,
+      ((finalComp nba s x dec σs i).rank p).val = r := by
+  classical
+  obtain ⟨j, hj⟩ := hex
+  obtain ⟨hstep, hrank⟩ := mStep_rightChild_rank nba σ s x i j
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)
+  have hreloc : r ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) := by
+    rw [mReloc_toPreSlice, List.map_append]
+    apply List.mem_append_left
+    refine List.mem_map.mpr ⟨F (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩),
+      List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩, ?_⟩
+    change (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩).r = r
+    rw [List.get_eq_getElem, hrank, hj]
+  have hsl_mem := not_red_mem_slice_of_rank nba σ s x dec i hreloc hred
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl_mem
+  obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he
+  let slF : Fin (mPruneOf nba s x dec i).slice.length := ⟨sl, hsl_idx⟩
+  have hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨e, he⟩
+  have hsl_r : ((mPruneOf nba s x dec i).slice.get slF).r = r := by
+    change ((mPruneOf nba s x dec i).slice[sl]'hsl_idx).r = r
+    rw [hsl_eq]; exact her
+  exact finalComp_exists_rank_of_slice nba σ σs dec s x i hm hk_le hfrozen slF hsl_r
+
 lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (1 : Fin 2))).val = 2 * (j : ℕ) + 1 := by
   simp [finProdFinEquiv]; omega

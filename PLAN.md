@@ -546,3 +546,34 @@ Existence persistence (the one remaining real lemma):
 
 Needed small lemma: `mem_red_rank_or_exists_comp` (rank r in every preSlice but
 not red ⇒ rank-r component at successor) packaged once.
+
+### BLOCKER for `mRegime_of_TailComplete` (`e743895`+)
+
+The existence-persistence **step** is done:
+- `finalComp_exists_rank_of_slice` (RightNoEntry): rank-`r` pruned-slice entry ⇒
+  a `finalComp` position of rank `r`, given `r ≤ mK` + `rankShift … r = r`.
+- `exists_comp_rank_succ` (RightNoEntry): existence at `s` + `r ∉ red_i` +
+  `r ≤ mK` + frozen ⇒ existence at `finalComp s x` (rightChild inherits the
+  rank; not-red keeps it in the slice).
+
+But the **base case** of the induction is stuck.  Existence of a normalized
+component of rank `r` at `n₀+1` from a green step `n₀` requires
+`rankShift(allRanks_{n₀}) r = r` (frozen at `n₀`), and
+`rankShift_allRanks_eq_of_frozen` needs `r ≤ (mState n₀).poolSize`.  This does
+NOT follow from `TailComplete`: `mGreen` is a *pre-normalization* rank of the
+relocated pre-slice (can be `≥ poolSize`, up to `stepPool + σ.m`).  So `r` may
+exceed the normalized `poolSize` at the first green step, and the induction has
+no base.
+
+Resolution needed (a modeling decision): either
+(a) strengthen `TailComplete` with a per-step invariant that the important rank
+    is a normalized component rank (existence + `r < poolSize`) from the outset,
+    or
+(b) prove a "normalization fixes the important rank from the first green step"
+    lemma — i.e. the eventual `mK = r` (which is a *post*-normalization-compatible
+    value via `mPrio`/`mK_run_le`) coincides with a component rank at green
+    steps.  This needs a base-case density/frozen argument not currently
+    available.
+
+Until resolved, `mRegime_of_TailComplete` cannot be stated for all `n ≥ t0` with
+existence (as `mGoodReach` requires).

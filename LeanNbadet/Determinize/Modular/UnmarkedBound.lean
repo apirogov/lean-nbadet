@@ -46,6 +46,7 @@ inductive MReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         i j hb i j' hb') :
       MReach nba σ σs dec w t0 j₀ i P (s + 1) j'
 
+/-- Unmarked reachability (`P` trivial): a path where no DAG edge is marked. -/
 abbrev mUReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t0 j₀ : ℕ) (i : Fin σ.m) : ℕ → ℕ → Prop :=
