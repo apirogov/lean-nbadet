@@ -413,7 +413,7 @@ set_option maxHeartbeats 2000000 in
 /-- **Frozen-zone density of `allRanks`** (see plan). -/
 lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
-    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
     ∀ v < k, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
@@ -453,8 +453,7 @@ lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
     List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
   let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
     (mGreen nba s x (ambientDec Q)) hpos
-  have hk' : mK nba s x (ambientDec Q) = k := hk
-  have hvk : v < mK nba s x (ambientDec Q) := by rw [hk']; exact hv
+  have hvk : v < mK nba s x (ambientDec Q) := lt_of_lt_of_le hv hk_le
   have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
     mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
@@ -474,12 +473,12 @@ set_option maxHeartbeats 2000000 in
 lemma rankShift_allRanks_eq_of_frozen [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
     rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k :=
   rankShift_allRanks_eq_of_density nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
-    (allRanks_dense_below_k nba σ σs w n hn hk hk_pool hno)
+    (allRanks_dense_below_k nba σ σs w n hn hk_le hk_pool hno)
 
 /-- **The rank-`mK` merge group has rank `k`:** for `σ : MergeSpec ps k` and an
     entry `sl` of rank exactly `k`, the merged group at `grp sl` has rank `k`. -/
