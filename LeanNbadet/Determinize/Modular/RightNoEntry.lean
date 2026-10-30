@@ -221,6 +221,28 @@ lemma finalComp_exists_rank_of_slice [Fintype Q] (nba : NA.Buchi Q Symbol)
     ((mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r
   rw [hraw, hfrozen]
 
+/-- **Every current component rank reappears in the next step's relocated
+pre-slice.**  Each component slot spawns a right child inheriting its rank
+(`mStep_rightChild_rank`), so the rank is present before `prune`.  This is the
+"smaller ranks are all still there" pool used to show the important rank is
+`≤ poolSize` and renormalization fixes it (thesis: the minimum event rank is
+stable). -/
+lemma mem_reloc_preSlice_of_comp_rank (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (j : Fin (s.comps i).arity) :
+    ((s.comps i).rank j).val
+      ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) := by
+  classical
+  obtain ⟨hstep, hrank⟩ := mStep_rightChild_rank nba σ s x i j
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)
+  rw [mReloc_toPreSlice, List.map_append]
+  apply List.mem_append_left
+  refine List.mem_map.mpr ⟨F (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩),
+    List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩, ?_⟩
+  change (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩).r = ((s.comps i).rank j).val
+  rw [List.get_eq_getElem, hrank]
+
 /-- **Existence persists across a step:** if rank `r` is a component rank at
 state `s` and `r` is not red at the step (`r ∉ red_i`), then rank `r` is again a
 component rank of `finalComp` (the successor component), using `r ≤ mK` and
