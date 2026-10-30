@@ -516,3 +516,33 @@ Then `tailComplete_transfer` (König over `mGoodReach` checkpoints) and Block D.
 Subtlety: `mRegime`'s existence field is required for *all* `n ≥ t0`; the
 persistence induction above is what makes this valid (rank `r` never disappears
 once green, because every component spawns a rank-preserving leftChild).
+
+### `mRegime_of_TailComplete` — refined proof sketch (post e743895)
+
+Eventual part (easy, done helpers):
+- `eventually_two_mul_le_of_forall_lt_not_frequently` (e743895) + no-smaller ⇒
+  `∀ᶠ n, 2r ≤ mPrio_n`; then `le_mK_of_mPrio_ge` (1d1ffcb) ⇒ `∀ᶠ n, r ≤ mK_n`.
+- red f.o. ⇒ `∀ᶠ n, r ∉ red_n`.  Take `t0` beyond both via `eventually_atTop`.
+
+Per-step part:
+- `r ≤ poolSize_n` and `r < stepPool_n + i` FOLLOW FROM EXISTENCE: a component
+  rank is `Fin poolSize`, so `r < poolSize_n ≤ stepPool_n` (`stepPool = poolSize
+  + totalArity`).  So only EXISTENCE must be shown per step (not bounds).
+- `buffer = ∅`: `buffer_eq_empty_of_scc`.
+- frozen `rankShift(allRanks_n) r = r`: from `r ≤ mK_n`, `r ≤ poolSize_n`,
+  no-smaller events ⇒ `rankShift_allRanks_eq_of_frozen` (b29b27d).
+
+Existence persistence (the one remaining real lemma):
+- Base: a green step `n0` (`TailComplete` green i.o.) gives a slice entry of
+  rank r (`exists_slice_entry_of_green`), hence `∃ p, comps.rank p = r`.
+- Step: assume `∃ p, (s_n.comps i).rank p = r` and `r ∉ mRed_{n+1}`.  The
+  rightChild of that slot inherits rank r (`mStep_rightChild_rank`, GoodSet:380),
+  lands in `(mStep s_n x).comps i` preSlice; `r ∉ red` ⇒ `not_red_mem_slice_of_rank`
+  puts it in the pruned slice; `mergedEntry_rank_of_lt_k` (r < mK) or
+  `mergedEntry_r_eq_of_grp` (r = mK) gives `mergedEntry.r = r`;
+  `rankShift(r) = r` (frozen) ⇒ rank-r position in `finalComp`.
+- Induct over `n ≥ n0`, using `r ∉ red_n` for all `n ≥ t0`.  Set
+  `t0 := max n0 (red/prio thresholds)`.
+
+Needed small lemma: `mem_red_rank_or_exists_comp` (rank r in every preSlice but
+not red ⇒ rank-r component at successor) packaged once.
