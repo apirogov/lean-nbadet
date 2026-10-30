@@ -577,3 +577,41 @@ Resolution needed (a modeling decision): either
 
 Until resolved, `mRegime_of_TailComplete` cannot be stated for all `n ≥ t0` with
 existence (as `mGoodReach` requires).
+
+## Modular completeness — architecture finding (d45a578..566f804)
+
+The capstone `modular_complete` needs four obligations; the two completeness
+ones are:
+- `hCompleteAnalysis : Accepts (mDPA …) w → ∃ i j r, TailComplete …` — analysis
+  side, largely present (`tailComplete_of_accepts_of_settled`,
+  `tailComplete_of_accepts_of_green` …).
+- `hCompleteTransfer : TailComplete … i j r → Accepts nba w` — THE remaining
+  hard obligation.
+
+Two ways to prove `hCompleteTransfer`, both ultimately the thesis sentence
+"eventually the run stays in tuple i":
+- (A) reduction: show tuple i of the modular run after j equals the single-tuple
+  run, then apply the DONE `tailComplete_transfer_single` (1606). Needs:
+  "eventually only tuple i active" + tuple-i run = single run.
+- (B) low-level re-derivation: `mRegime` + `mGoodReach` + `mUnmarkedLengthBound`
+  then König. Needs the low-level analogue of `green_lt_poolSize`
+  (base: E3.lean:180) so the important rank is a real component rank
+  (`r < poolSize`), which is the crux currently missing.
+
+Facts now proven and committed (green):
+- `comps_rank_dense` (566f804): component ranks are exactly `0..poolSize-1` at
+  every `n > 0`.
+- `mem_reloc_preSlice_of_comp_rank` (d45a578): every component rank reappears in
+  the next step's pre-slice (right child inherits rank).
+- existence-persistence step: `finalComp_exists_rank_of_slice`,
+  `exists_comp_rank_succ` (430b8ab).
+- `mEvents_lt` (Transition.lean): every event rank `< s.stepPool + σ.m` (note:
+  this is the *relocated* bound, weaker than `green_lt_poolSize`'s `< poolSize`).
+
+The pipeline proof exists and is complete: `regime_of_witnessσ` (Main.lean:315)
+uses `green_lt_poolSize`; `determinizeG_complete` (Main.lean:387). But it is a
+*dfiferent* state object (`DState`/`Component` + `EMergeStrategy`), so it cannot
+be reused without the (A) reduction.
+
+DECISION NEEDED: (A) reduction to single-tuple/pipeline, or (B) port
+`green_lt_poolSize` to `mPruneOf` and finish the low-level derivation.
