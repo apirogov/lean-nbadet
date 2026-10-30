@@ -372,6 +372,23 @@ lemma finalComp_ranks_globally_dense [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [List.get_eq_getElem, hje, her]
   exact hrv
 
+
+/-- **Component ranks are dense/contiguous at every positive time:** for `n > 0`
+and every `v < poolSize`, some component of the run has rank `v` (the
+normalized ranks are exactly `0 … poolSize-1`).  This is the `mState`-level form
+of `finalComp_ranks_globally_dense`, and underlies "ranks below the important
+rank are all present". -/
+lemma comps_rank_dense [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {n v : ℕ} (hn : 0 < n)
+    (hv : v < (mState nba σ σs w n).poolSize) :
+    ∃ (i : Fin σ.m) (j : Fin ((mState nba σ σs w n).comps i).arity),
+      (((mState nba σ σs w n).comps i).rank j).val = v := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hv' : v < mPool nba (mState nba σ σs w m) (w m) (ambientDec Q) σs := by
+    simpa only [mState, mRun_succ, mTransition] using hv
+  obtain ⟨i, j, hj⟩ :=
+    finalComp_ranks_globally_dense nba σ σs (ambientDec Q) (mState nba σ σs w m) (w m) hv'
+  exact ⟨i, j, by simpa only [mState, mRun_succ, mTransition] using hj⟩
 /-- **Modular step right-child rank:** the `MComponent.step` pre-slice entry at
     flat position `finProdFinEquiv (j, 1)` (the right child of position `j`)
     carries the inherited rank `(s.comps i).rank j`. -/
