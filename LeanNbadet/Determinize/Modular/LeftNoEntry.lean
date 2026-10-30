@@ -150,7 +150,7 @@ set_option linter.style.haveILetI false in
 /-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/
 theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
-    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (_hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (_hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
@@ -165,9 +165,10 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (j' : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
     (hqj' : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
     (hreg1 : ∀ n ≥ t + 1,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen1 : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) :
     ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
@@ -197,7 +198,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     change ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k
     exact hslot
   obtain ⟨hgK_lt, hmr⟩ :=
-    mRankIdx_eq_grp_kSlot nba σ σs w i hm (by simpa only [s, x] using hk)
+    mRankIdx_eq_grp_kSlot nba σ σs w i hm (by simpa only [s, x] using hk_le)
       (by simpa only [s, x] using hfrozen) kSlot hslot hk_t1
   have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
     simpa only [ps] using toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
@@ -350,7 +351,7 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
@@ -368,11 +369,9 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
     (mGreen nba s x (ambientDec Q)) hm
   obtain ⟨hgK, hmr⟩ := mRankIdx_eq_grp_kSlot nba σ σs w i hm
-    (by simpa only [s, x] using hk) (by simpa only [s, x] using hfrozen)
+    (by simpa only [s, x] using hk_le) (by simpa only [s, x] using hfrozen)
     kSlot (by simpa only [s, x] using hslot) hk'
-  have hk_le : k ≤ mK nba s x (ambientDec Q) := by
-    have h : mK nba s x (ambientDec Q) = k := by simpa only [s, x] using hk
-    exact le_of_eq h.symm
+  have hk_le' : k ≤ mK nba s x (ambientDec Q) := by simpa only [s, x] using hk_le
   have hslotE : ((mPruneOf nba s x (ambientDec Q) i).slice[kSlot.val]'kSlot.isLt).r = k := by
     have h := hslot
     rw [List.get_eq_getElem] at h
@@ -381,7 +380,7 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (Fin.lt_def.mp (by simpa only [s, x] using hlt))
   have hlast_bound : ((mPruneOf nba s x (ambientDec Q) i).slice.length - 1)
       < (mPruneOf nba s x (ambientDec Q) i).slice.length := by have := hm; omega
-  have hgrp := Completeness.MergeSpec.grp_lt_of_right sp hk_le hslotE
+  have hgrp := Completeness.MergeSpec.grp_lt_of_right sp hk_le' hslotE
     ⟨(mPruneOf nba s x (ambientDec Q) i).slice.length - 1, hlast_bound⟩
     hlast_lt
   rw [hmr]
@@ -440,7 +439,7 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
@@ -453,7 +452,7 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
       < (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
           (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
           (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
-  mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk hfrozen kSlot hslot hk'
+  mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk_le hfrozen kSlot hslot hk'
     (mKSlot_lt_last_of_Snew_hne nba σ (mState nba σ σs w t) (w t) i kSlot hslot hklt hne)
 
 /-- **A state of `S_new` lies in the last merge group.**  If `S_new` is
@@ -535,7 +534,7 @@ lemma mGoodSet_not_Snew [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk : mK nba (mState nba σ σs w t) (w t) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
@@ -552,7 +551,7 @@ lemma mGoodSet_not_Snew [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
       (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty := ⟨q, hqSnew⟩
   have hgrp := mSnew_mem_implies_grpMax nba σ σs w i hm hne hqSnew j hqj
-  have hlt := mRankIdx_lt_grpMax_of_Snew_hne nba σ σs w i hm hk hfrozen kSlot hslot hk' hklt hne
+  have hlt := mRankIdx_lt_grpMax_of_Snew_hne nba σ σs w i hm hk_le hfrozen kSlot hslot hk' hklt hne
   omega
 
 end LeanNbadet.Determinize

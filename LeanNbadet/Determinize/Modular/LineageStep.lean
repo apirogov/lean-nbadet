@@ -43,7 +43,8 @@ set_option maxHeartbeats 4000000 in
 lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
@@ -56,7 +57,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   classical
   let s : MacroState Q σ := mState nba σ σs w n
   let x : Symbol := w n
-  have hk' : mK nba s x (ambientDec Q) = k := hk
+  have hk_le' : k ≤ mK nba s x (ambientDec Q) := hk_le
   have hno' : ∀ v < k, v ∉ mEvents nba s x (ambientDec Q) := hno
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
   have hk_dom : k ≤ (mPruneOf nba s x (ambientDec Q) i).domRank :=
@@ -129,8 +130,9 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   let jj : Fin (mergedSlices nba s x (ambientDec Q) σs i).length := ⟨σg.grp sl, hjltM⟩
   have hgs : σg.grp sl < σg.grpMax + 1 := Nat.lt_succ_of_le (σg.grp_le_grpMax sl)
   have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
-      ⟨σg.grp sl, hgs⟩).r = k := by
-    rw [← hk']; exact mergedEntry_r_eq_of_grp (sl := sl) σg (by rw [hk']; exact hsl_r)
+      ⟨σg.grp sl, hgs⟩).r = k :=
+    mergedEntry_rank_eq_of_member σg hk_le' sl
+      (by have h := hsl_r; rw [List.get_eq_getElem] at h; exact h)
   have hq_merged : q ∈ (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp sl, hgs⟩).s :=
     (mem_mergedEntry_s σg ⟨σg.grp sl, hgs⟩ q).mpr ⟨sl, rfl, hq_sl⟩
@@ -148,7 +150,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     change rankShift (allRanks nba s x (ambientDec Q) σs)
       ((mergedSlices nba s x (ambientDec Q) σs i).get jj).r = k
     rw [hget', hmerged]
-    exact rankShift_allRanks_eq_of_frozen nba σ σs w n hn hk hk_pool hno
+    exact hfrozen
   have hj'_eq : j' = jj := by
     by_contra hne
     exact (Set.disjoint_left.mp
@@ -164,7 +166,8 @@ keeps `k` from being green.  Together the two halves are the thesis
 lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
@@ -178,7 +181,7 @@ lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
   have hqprt : q ∈ σ.prt i :=
     finalComp_sets_subset_prt nba σ σs (mState nba σ σs w n) (w n) (ambientDec Q) i j' hqj'
-  refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk hk_pool hno i j hj
+  refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk_le hfrozen hk_pool hno i j hj
     q hqr j' hqj', ?_⟩
   rw [← hj]
   exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
@@ -195,9 +198,10 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
     (hreg : ∀ n ≥ t0,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (j0 : Fin ((mState nba σ σs w t0).comps i).arity)
@@ -215,9 +219,9 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
         (w (t0 + s)) i (j s) i (j (s + 1)) (hedge s) (hnm s)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) (j s) (w (t0 + s)) := ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
     exact mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-      hreg1 hreg2 hreg3 i (j s) ih q hqr (j (s + 1)) hqfc
+      hreg1 hfrozen hreg2 hreg3 i (j s) ih q hqr (j (s + 1)) hqfc
   have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank (j s)).val = k := by
     intro s
     induction s with
@@ -243,9 +247,10 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
     (hreg : ∀ n ≥ t0,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k
+      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)))
+      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (j0 : ℕ) (hj0 : j0 < ((mState nba σ σs w t0).comps i).arity)
@@ -270,9 +275,9 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hqr : q ∈ MComponent.rightChild nba
           ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
-      obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
+      obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
       exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-        hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
+        hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
   have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
       (ambientDec Q) i).green := by
@@ -283,9 +288,9 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hqr : q ∈ MComponent.rightChild nba
         ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3⟩ := hreg (t0 + s) (by omega)
+    obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
     exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-      hreg1 hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
+      hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
   obtain ⟨n, hgn, hnge⟩ :=
     (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
