@@ -1153,6 +1153,25 @@ noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   exact let k := mK nba s x dec
     if k ∈ mGreen nba s x dec then 2 * k else 2 * max 1 k - 1
 
+/-- **`mK` is at least `k` from the emitted priority:** if `2k ≤ mPrio` then
+    `k ≤ mK` (the odd branch is `2·max 1 mK − 1`, still `≥ 2k` only when
+    `mK ≥ k`). -/
+lemma le_mK_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
+    (h : 2 * k ≤ mPrio nba s x dec) : k ≤ mK nba s x dec := by
+  unfold mPrio at h
+  dsimp only at h
+  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  · rw [ite_eq_left hg] at h; omega
+  · rw [ite_eq_right hg] at h
+    by_contra hcon
+    push Not at hcon
+    have hmk : max 1 (mK nba s x dec) ≤ k := by
+      rcases Nat.eq_zero_or_pos k with hk0 | hkpos
+      · omega
+      · exact max_le hkpos (le_of_lt hcon)
+    omega
+
 end MacroState
 
 /-! ## Pruning a trailing empty set (single-bridge, M3c(3))
