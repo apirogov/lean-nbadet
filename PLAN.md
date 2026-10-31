@@ -728,3 +728,31 @@ live in E3 (import `Correctness.Completeness.E3`).
 A sorry-free attempt must be completed in one pass (an intermediate `sorry`
 would violate the quality gate). The König bookkeeping is ~150 lines copied from
 E3 with the modular substitutions above.
+
+## COMPLETENESS TRANSFER DONE (c5a3529)
+
+`tailComplete_transfer` (TailTransfer.lean): `TailComplete … i j r` +
+`nba.start.Nonempty` + `SCCPreserving` ⇒ an accepting NBA run.  Faithful mirror
+of `E3.exists_accepting_run` on modular `G`/`RR`/`ckLen` (checkpoint König), using
+`mGoodpieces` + `mReachFromStart` + `konig_finite`.  In aggregator; full build
+1871 jobs, 0 errors/warnings/sorries, linter clean.
+
+This discharges `hCompleteTransfer` in the capstone (`modular_complete`).
+
+## Remaining to full language theorem
+
+The capstone `modular_language_of_event` / `modular_language_of_not_mRed` still
+take:
+- `hCompleteAnalysis : Accepts mDPA → ∃ TailComplete`.  `tailComplete_of_accepts_of_settled`
+  (Correctness:1985) proves this from `exists_green_frequently_of_accepts`,
+  EXCEPT it needs `hzero_red`: for tuples where rank `0` is green i.o., rank `0`
+  is eventually not red.  This is the `r = 0` "settledness" obligation (the
+  red-finiteness of rank 0), not derivable from DPA acceptance alone in general;
+  it must come from SCC-preservation + the accepting run (the thesis's
+  "relocate cannot worsen the important run's rank-profile after `j`").
+- `hEvent` (soundness analysis): `tailSound_of_event` needs it; `hEvent_of_eventually_not_mRed`
+  exists for the `not_mRed` variant.
+
+So the two hard remaining pieces are the `r = 0` red-finiteness (`hzero_red`) and
+the soundness `hEvent`; the completeness TRANSFER (the hard König construction) is
+finished.
