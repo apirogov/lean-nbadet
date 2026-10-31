@@ -615,3 +615,33 @@ be reused without the (A) reduction.
 
 DECISION NEEDED: (A) reduction to single-tuple/pipeline, or (B) port
 `green_lt_poolSize` to `mPruneOf` and finish the low-level derivation.
+
+## Stabilization insight (user, decisive)
+
+A fresh/S_new rank CAN be the minimum event at a single transition.  But if it is
+the minimum event **infinitely often** while no smaller rank keeps going red,
+all smaller ranks are permanently present ("stabilized"), so renumbering counts
+the same number of smaller ranks and maps it to itself.  Therefore:
+
+- Do NOT need `mGreen_lt_poolSize` (`r < poolSize`) at each step.
+- Instead prove: `(∀ v < r, v ∉ mEvents_n) → rankShift (allRanks_n) r = r`
+  (frozen/stabilized), for `r ≤ mK_n`.
+- Ranks below the threshold `mK` are singleton merge groups (`MergeSpec.lt_k_single`),
+  so `{0..r-1} ⊆ allRanks` if all `0..r-1` occur in the relocated pre-slice.
+- Pre-slice rank coverage:
+  - old ranks `0..poolSize-1`: `comps_rank_dense` + `mem_reloc_preSlice_of_comp_rank`
+    (DONE);
+  - fresh left-child ranks `poolSize..stepPool-1`: `mStep_leftChild_rank` (DONE,
+    `3aac476`) + `offset_cover`;
+  - `S_new` ranks `stepPool..stepPool+σ.m-1`: appended entries in `mReloc_toPreSlice`
+    (always present, empty or not).
+- So the one remaining FOUNDATIONAL lemma is `offset_cover`
+  (`q < totalArity → ∃ i j, offset i + j = q`), then `mReloc_preSlice_rank_mem`,
+  then the frozen lemma, then `mRegime_of_TailComplete` (base at a green time via
+  `finalComp_exists_rank_of_slice`, step via `exists_comp_rank_succ`), then
+  `tailComplete_transfer`, then capstone.
+
+`offset_cover` attempts failed only on `omega` arithmetic (`q - O < A`); the
+mathematics is a standard prefix-sum tiling.  Next implementation should use a
+cleaner arithmetic proof (e.g. explicit `Nat.sub_lt_iff_lt_add` / `Nat.find`),
+not the `set`-based induction currently sketched.
