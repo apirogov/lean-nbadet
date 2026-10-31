@@ -413,6 +413,31 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MComponent.stepRank, hsplit]
   simp
 
+/-- **Modular step left-child rank:** the `MComponent.step` pre-slice entry at
+    flat position `finProdFinEquiv (j, 0)` (the left child of position `j`)
+    carries the fresh rank `poolSize + offset i + j`. -/
+lemma mStep_leftChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
+    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+        < ((mStep nba s x).comps i).toPreSlice.length),
+      (((mStep nba s x).comps i).toPreSlice[
+          (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'h).r
+        = s.poolSize + s.offset i + (j : ℕ) := by
+  let p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (0 : Fin 2))
+  have hp : p.val < ((mStep nba s x).comps i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length,
+      show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl]
+    exact p.isLt
+  refine ⟨hp, ?_⟩
+  rw [toPreSlice_getElem]
+  change ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val
+    = s.poolSize + s.offset i + (j : ℕ)
+  have hsplit : (s.comps i).stepSplit p = (j, (0 : Fin 2)) := by
+    simp only [MComponent.stepSplit, p]
+    exact Equiv.symm_apply_apply _ _
+  simp only [MComponent.stepRank, hsplit]
+  simp
+
 /-- **A rank below the merge threshold survives the merge with the same rank.**
     (`MergeSpec`-level, small terms: avoids the `mState`/`mPruneOf` blow-up.) -/
 lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}

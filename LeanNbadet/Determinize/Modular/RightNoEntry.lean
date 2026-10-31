@@ -530,4 +530,6 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     omega
 
 
+
+
 end LeanNbadet.Determinize
