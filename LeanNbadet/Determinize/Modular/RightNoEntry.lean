@@ -529,4 +529,36 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have ha2 : a = 2 * (rIdx : ℕ) + 1 := by rw [haeq, finProdFinEquiv_val_one]
     omega
 
+/-- **Offset covering:** every `q < totalArity` is `offset i + j` for a position
+`j` in tuple `i`. -/
+lemma offset_cover {s : MacroState Q σ} {q : ℕ} (hq : q < s.totalArity) :
+    ∃ (i : Fin σ.m) (j : Fin (s.comps i).arity), s.offset i + (j : ℕ) = q := by
+  have aux : ∀ (n : ℕ) (hn : n ≤ σ.m), ∀ q, q < s.offsetNat n hn →
+      ∃ (i : Fin σ.m) (_ : (i : ℕ) < n) (j : Fin (s.comps i).arity),
+        s.offset i + (j : ℕ) = q := by
+    intro n
+    induction n with
+    | zero =>
+      intro hn q hq
+      simp only [MacroState.offsetNat_zero] at hq
+      exact absurd hq (Nat.not_lt_zero q)
+    | succ n ih =>
+      intro hn q hq
+      rw [MacroState.offsetNat_succ] at hq
+      set O := s.offsetNat n (Nat.le_of_succ_le hn) with hO
+      set A := (s.comps ⟨n, Nat.lt_of_succ_le hn⟩).arity with hA
+      by_cases hqn : q < O
+      · obtain ⟨i, hin, j, h⟩ := ih (Nat.le_of_succ_le hn) q (hO ▸ hqn)
+        exact ⟨i, Nat.lt_succ_of_lt hin, j, h⟩
+      · have hqn' : O ≤ q := not_lt.mp hqn
+        have harm : q - O < A := by omega
+        refine ⟨⟨n, Nat.lt_of_succ_le hn⟩, Nat.lt_succ_self n, ⟨q - O, harm⟩, ?_⟩
+        have hoff : s.offset ⟨n, Nat.lt_of_succ_le hn⟩ = O := by
+          rw [MacroState.offset, hO]
+        rw [hoff]
+        change O + (q - O) = q
+        omega
+  obtain ⟨i, -, j, h⟩ := aux σ.m le_rfl q (by simpa [MacroState.totalArity] using hq)
+  exact ⟨i, j, h⟩
+
 end LeanNbadet.Determinize
