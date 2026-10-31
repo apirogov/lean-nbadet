@@ -645,3 +645,33 @@ the same number of smaller ranks and maps it to itself.  Therefore:
 mathematics is a standard prefix-sum tiling.  Next implementation should use a
 cleaner arithmetic proof (e.g. explicit `Nat.sub_lt_iff_lt_add` / `Nat.find`),
 not the `set`-based induction currently sketched.
+
+## Stabilization lemma DONE (4abe9d5) — user insight realized
+
+`rankShift_allRanks_eq_of_no_events` (RightNoEntry): for `n>0`, `r < stepPool+σ.m`,
+`r ≤ mK`, and `∀v<r, v ∉ mEvents`, the global renumbering fixes `r`
+(`rankShift (allRanks) r = r`).  Proven via
+`allRanks_dense_below_of_no_events` (new density using
+`mReloc_preSlice_rank_mem`, no `poolSize` bound).  Supporting lemmas committed:
+- `offset_cover` (6ffc6b7)
+- `mReloc_preSlice_rank_mem` (48fed6a)
+- `mStep_leftChild_rank` (3aac476)
+- `comps_rank_dense` (566f804), `mem_reloc_preSlice_of_comp_rank` (d45a578)
+
+So the important rank is stabilized exactly as the thesis/user intuition says —
+no `green < poolSize` needed, no settledness shortcut.
+
+## Remaining: `mRegime_of_TailComplete` (assembly, in progress)
+
+Plan is fully worked out (base existence at a green time via
+`finalComp_exists_rank_of_slice` + this stabilization lemma; induction via
+`exists_comp_rank_succ`; all per-step fields derive from existence + eventual
+priority/red facts + `buffer_eq_empty_of_scc`; add `hSCC : SCCPreserving nba σ`).
+
+Blocked only by a Lean tactic-scoping annoyance: a `have hper : ∀ n ≥ n0+1,
+<big tuple> := by intro n hn ...` where `intro` does not place `n` in scope for
+the body (symptoms: "Unknown identifier n" in the body).  Next attempt should
+state it as a curried function `have hper : ∀ n, n0+1 ≤ n → <tuple>` and prove
+via `fun n hn => by ...`, or prove `<tuple>` as a `have` with `n`/`hn` as
+hypotheses introduced before the big `refine ⟨...⟩`, avoiding the multi-line
+`∀ n ≥ ...` header.
