@@ -241,4 +241,33 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
     rw [show run a = sg (segIdx a) a from rfl, hidx1]
     exact hacc
 
+/-- **The m-general language theorem, modulo the analysis obligations only.**
+The completeness transfer (`hCompleteTransfer`) is now discharged by
+`tailComplete_transfer`; `hCompleteAnalysis` by `tailComplete_of_accepts_of_settled`
+(using `hzero_red`).  What remains are the three analysis facts: `hnred`
+(`mK` eventually not red), `hev` (events eventually nonempty), and `hzero_red`
+(rank `0` red only finitely often in green-`0` tuples). -/
+theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+      (ambientDec Q) ∉ mRed nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+      (ambientDec Q))
+    (hev : ∀ᶠ n in atTop,
+      (mEvents nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+        (ambientDec Q)).Nonempty)
+    (hzero_red : ∀ i : Fin σ.m,
+      (∃ᶠ n in atTop,
+        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) i).red) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w :=
+  modular_language_of_not_mRed nba σ σs (ambientDec Q) w hSCC hnred hev
+    (fun hacc => tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
+      hzero_red)
+    (fun i j r hT => tailComplete_transfer nba σ σs w hne hSCC i j r hT)
+
 end LeanNbadet.Determinize
