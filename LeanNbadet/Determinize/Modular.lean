@@ -29,6 +29,7 @@ public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
 public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.Transfer
+public import LeanNbadet.Determinize.Modular.TailTransfer
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
