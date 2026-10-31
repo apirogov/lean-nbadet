@@ -756,3 +756,20 @@ take:
 So the two hard remaining pieces are the `r = 0` red-finiteness (`hzero_red`) and
 the soundness `hEvent`; the completeness TRANSFER (the hard König construction) is
 finished.
+
+## Capstone wired (7c45c37)
+
+`modular_language` (TailTransfer.lean): the DPA↔NBA language equivalence now
+reduces to just THREE analysis hypotheses about the modular run, with all
+combinatorial parts (good-pieces + König transfer, acceptance analysis
+`exists_green_frequently_of_accepts` + `tailComplete_of_green_pos`,
+`tailComplete_of_accepts_of_settled`) wired in:
+- `hnred`: `mK` eventually ∉ `mRed` (smallest event eventually not red);
+- `hev`: `mEvents` eventually nonempty;
+- `hzero_red`: green-`0` tuples have rank `0` red only finitely often.
+Plus `hne` (start nonempty), `htotal`, `hSCC`.
+
+These three are the thesis's "relocate cannot worsen the accepting run's
+rank-profile" analysis facts (Settled.lean has the `SettledAt`/`QtClosedAt`
+machinery and `hzero_red_of_eventually_settled`), not yet derived from
+acceptance+SCC-preservation. That derivation is the remaining open analysis.
