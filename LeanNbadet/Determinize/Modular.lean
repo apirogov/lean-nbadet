@@ -27,6 +27,7 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
+public import LeanNbadet.Determinize.Modular.Regime
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
