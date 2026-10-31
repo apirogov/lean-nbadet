@@ -675,3 +675,28 @@ state it as a curried function `have hper : ∀ n, n0+1 ≤ n → <tuple>` and p
 via `fun n hn => by ...`, or prove `<tuple>` as a `have` with `n`/`hn` as
 hypotheses introduced before the big `refine ⟨...⟩`, avoiding the multi-line
 `∀ n ≥ ...` header.
+
+## mRegime_of_TailComplete DONE (3a17a2a)
+
+`mRegime_of_TailComplete` (Regime.lean): `TailComplete … i j r` + `SCCPreserving`
+⇒ `∃ t0, mRegime … r t0 i`.  Base existence at a green time
+(`finalComp_exists_rank_of_slice`), induction via `exists_comp_rank_succ` with
+`rankShift_allRanks_eq_of_no_events`.  Refactor: `mRegimeStep` extracted in
+GoodPred so the per-step predicate has a short type (avoids a Lean layout pitfall
+with a giant `∀ n ≥ t0, <tuple>`).  In aggregator; full build 1869 jobs, green.
+
+## Remaining: the final transfer (`TailComplete → Accepts nba`)
+
+Mirror `E3.goodpieces` + checkpoint-König (`E3.exists_accepting_run`) but for the
+modular `mGoodSet`/`mGoodReach`/`mUnmarkedLengthBound`:
+1. `mGoodpieces`: from `mUnmarkedLengthBound` get `S>0` with the unmarked bound,
+   then `mGoodReach` gives, for `q ∈ mGoodSet(t+S)`, a length-`S` accepted
+   segment from some `p ∈ mGoodSet(t)`.  (At each checkpoint the existence
+   witness is `(hreg.1 _ _).2.2.2.2.2.1`.)
+2. Checkpoint-König (`ckLen`/`ckTimes`/`ancestor`) over these segments → an
+   infinite NBA run visiting accept i.o.
+3. A modular `reach_from_start` (start → `mGoodSet`-state at `t0`), then
+   concatenate prefix + tail.
+These are mechanical adaptations of E3 (955–1250); all modular ingredients
+(`mGoodSet`, `mGoodReach`, `mUnmarkedLengthBound`, `mUnmarkedRun`,
+`mDagEdgeXN`, `mRankIdx_spec`, `mGoodLeft_mem_bounds`) are in place.
