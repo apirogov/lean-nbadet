@@ -700,3 +700,31 @@ modular `mGoodSet`/`mGoodReach`/`mUnmarkedLengthBound`:
 These are mechanical adaptations of E3 (955–1250); all modular ingredients
 (`mGoodSet`, `mGoodReach`, `mUnmarkedLengthBound`, `mUnmarkedRun`,
 `mDagEdgeXN`, `mRankIdx_spec`, `mGoodLeft_mem_bounds`) are in place.
+
+## Final transfer — ingredients DONE, König remains (HEAD 4d081e3)
+
+Committed:
+- `mGoodpieces` (9bd1cd0): length `S>0` s.t. every state of `mGoodSet(t+S)` is
+  reached by an accepting length-`S` segment from `mGoodSet(t)`.
+- `mReachFromStart` (4d081e3): every state in `(mState t).comps i`.sets is
+  reachable from `nba.start` over the first `t` letters (uses
+  `mem_reducedSucc_of_mem_finalComp` + `buffer_eq_empty_of_scc`).
+
+Remaining `tailComplete_transfer` (new `Modular/TailTransfer.lean`): a faithful
+mirror of `E3.exists_accepting_run` (E3:1197–end) on modular `G`/`RR`/`ckLen`:
+- start checkpoints at `i0 = t0 + 1` (mGoodpieces needs `0 < t`);
+- `ckLen t := (mGoodpieces … (hkAt t …)).choose`, `ckLen_pos`, `ckLen_spec`;
+- `tsAux`/`ts` over `{t // t0 ≤ t ∧ 0 < t}`; `ts_*` lemmas;
+- `G 0 = nba.start`, `G (j+1) = mGoodSet (ts j) (hkAt …)`; `RR` via RunSeg(Acc);
+- `hS` (needs `nba.start.Nonempty` → ADD `hne` hypothesis), `hSfin`,
+  `hR` (case j=0 uses `mReachFromStart`, case j>0 uses `ckLen_spec`);
+- `konig_finite`, then the segment/`segIdx`/`sg` boundary bookkeeping
+  (copy verbatim from E3 — it is base-agnostic), and `Run`/accept-frequent proof.
+
+IMPORTANT: `hCompleteTransfer` in the capstone must take `hne`/`htotal`; the
+general completeness theorem should carry them. The `RunSeg`/`RunSegAcc` defs
+live in E3 (import `Correctness.Completeness.E3`).
+
+A sorry-free attempt must be completed in one pass (an intermediate `sorry`
+would violate the quality gate). The König bookkeeping is ~150 lines copied from
+E3 with the modular substitutions above.
