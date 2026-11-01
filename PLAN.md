@@ -866,3 +866,19 @@ The weakening lemma is then: induction over the relocated pre-slice; whenever
 emitted rank only decreases (it is absorbed into `trailing`); surviving
 positions keep rank `≤` their un-weakened value.  Combined with the committed
 kernel (`List.minD_cons_append_le`), this yields the one-sided non-worsening.
+
+## Block A weakening — kernel complete (a180643)
+
+`List.minD_le_of_subset`: `List.minD` is anti-monotone under list inclusion
+(nonempty first list).  Combined with the emitted-rank form
+`minD (e.r) (e.r :: trailing)` in `pruneWalk`, this gives:
+**if `trailing ⊆ trailing'` then the weakened emitted rank `≤` original.**
+
+So the one-sided weakening reduces to a single simulation lemma:
+`trailing ⊆ trailing'` at each surviving position, i.e. in `pruneWalk` over the
+`Wi`-weakened relocated pre-slice, the trailing empty-rank list at any surviving
+position contains (as a sub-multiset) the original trailing list — because
+entries that `Wi` turns empty only *add* ranks to `trailing`.  Prove by induction
+on the pre-slice, tracking both walks (the weakened `held`/`trailing` vs the
+original), reusing `Prune/Absorption` lemmas (`pruneWalk_absorb_of_later_empty`,
+`prune_absorb_empty_rank_le`).
