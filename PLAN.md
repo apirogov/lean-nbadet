@@ -851,3 +851,18 @@ of the original with some group ranks lowered — hence every surviving position
 emitted rank is `≤` its un-weakened counterpart, and the run's ancestor ranks
 (and therefore `profileLEk`) only decrease.  This gives the one-sided
 non-worsening with NO `hsub`/`hclosed`.
+
+## Block A weakening — existing machinery to reuse (found)
+
+Absorption lemmas already in repo, directly supporting the weakening:
+- `Prune/Absorption.pruneWalk_absorb_of_later_empty`: absorbing an empty entry
+  `e_b` yields an emitted entry with rank `≤ e_b.r` (so absorbing newly-emptied
+  entries only lowers the previous group's rank).
+- `Prune/Invariants.prune_absorb_empty_rank_le`: a nonempty head `h` followed by
+  empties (including `e`) yields an emitted entry `e'.s = h.s ∧ e'.r ≤ e.r`.
+
+The weakening lemma is then: induction over the relocated pre-slice; whenever
+`Wi` turns a nonempty entry empty, apply the above to show the previous group's
+emitted rank only decreases (it is absorbed into `trailing`); surviving
+positions keep rank `≤` their un-weakened value.  Combined with the committed
+kernel (`List.minD_cons_append_le`), this yields the one-sided non-worsening.
