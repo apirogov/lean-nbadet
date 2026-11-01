@@ -834,3 +834,20 @@ Proof steps (kernel first):
    `prt i`).
 
 This avoids the forbidden `settledSpecLocalGeneral`/`hsub` route entirely.
+
+## Block A weakening — kernel committed (7a34831), weakening structure
+
+`List.foldl_min_le(_append)` / `List.minD_cons_append_le` prove `minD`/fold
+monotone under insertion — the exact fact that, in `pruneWalk`, adding empty
+ranks to `trailing` can only LOWER the emitted group rank, never raise it.
+
+Weakening structure (for the slice-level induction, plan step 2): `W e :=
+⟨e.s \ Wi, e.r⟩` (same rank, smaller set).  When an entry that was nonempty
+becomes empty under `W`, `pruneWalk` no longer "holds" it; its rank is absorbed
+into the previous held entry's `trailing`, so the previous group's emitted rank
+`= minD(prev.r, trailing ∪ {its rank}) ≤ minD(prev.r, trailing)`.  All later
+emitted ranks are unchanged.  Inductively, the weakened slice is a subsequence
+of the original with some group ranks lowered — hence every surviving position's
+emitted rank is `≤` its un-weakened counterpart, and the run's ancestor ranks
+(and therefore `profileLEk`) only decrease.  This gives the one-sided
+non-worsening with NO `hsub`/`hclosed`.
