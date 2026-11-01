@@ -104,6 +104,31 @@ def List.minD (default : ℕ) : List ℕ → ℕ
   | [] => default
   | first :: rest => rest.foldl (fun a b => if a ≤ b then a else b) first
 
+/-- **Left-fold of `min` is non-increasing in the start value. -/
+lemma List.foldl_min_le (l : List ℕ) (b : ℕ) :
+    (l.foldl (fun x y => if x ≤ y then x else y) b) ≤ b := by
+  induction l generalizing b with
+  | nil => simp
+  | cons y ys ih =>
+    rw [List.foldl_cons]
+    by_cases hby : b ≤ y
+    · rw [ite_eq_left hby]; exact ih b
+    · rw [ite_eq_right hby]; exact le_trans (ih y) (le_of_not_ge hby)
+
+/-- **Left-fold of `min` over a concatenated list is `≤` the fold over the
+prefix** (extra elements can only lower the minimum). -/
+lemma List.foldl_min_le_append (l l' : List ℕ) (a : ℕ) :
+    ((l ++ l').foldl (fun x y => if x ≤ y then x else y) a)
+      ≤ l.foldl (fun x y => if x ≤ y then x else y) a := by
+  rw [List.foldl_append]
+  exact List.foldl_min_le l' _
+
+/-- **Appending more candidates to a `List.minD` can only lower the result. -/
+lemma List.minD_cons_append_le (d r : ℕ) (l l' : List ℕ) :
+    List.minD d (r :: (l ++ l')) ≤ List.minD d (r :: l) := by
+  rw [List.minD, List.minD, List.foldl_append]
+  exact List.foldl_min_le l' _
+
 /-- `List.minD d (x :: xs) ≤ x` — the min is at most the first element. -/
 lemma List.minD_cons_le (d : ℕ) (x : ℕ) (xs : List ℕ) :
     List.minD d (x :: xs) ≤ x := by
