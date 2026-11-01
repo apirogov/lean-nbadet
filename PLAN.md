@@ -793,3 +793,44 @@ eventually stays in a fixed tuple `i` (`mRun_final_tuple`), and `relocate`
 cannot worsen the rank-0 set's profile (the Block A one-sided lemma), giving
 rank-0 red only finitely often.  This is the faithful Block A/B argument — same
 0-based shape as the base, no encoding change, no `SettledAt`/`QtClosed`.
+
+## Block A — concrete proof plan for the one-sided lemma (pruneWalk semantics)
+
+`pruneWalk` (Pipeline.lean:559) consolidates: while walking, a nonempty entry is
+"held"; on the next nonempty entry it is EMITTED with rank `minD(own.r, trailing)`
+where `trailing` are the ranks of empty entries seen since it was held.  Empty
+entries are absorbed (dropped, their rank recorded in `trailing`).
+
+Consequence: **deleting states from the entries (the `Wi`-removal in `mReloc`)
+cannot increase any surviving entry's consolidated rank.**  Reason: deletion only
+turns entries *more* empty, which (a) does not change ranks, and (b) only adds
+ranks to `trailing`, and `minD` over a *superset* is `≤` (monotone in the
+rank-list under insertion).  Concretely:
+- A surviving (nonempty) entry's emitted rank is `minD(r, trailing)`; adding
+  elements to `trailing` can only lower (or keep) the minimum — never raise it.
+- A nonempty entry that becomes empty is absorbed into the previous held entry's
+  `trailing`, which again only lowers the previous entry's emitted rank.
+
+So for the run `u` (whose states lie in `prt i`, hence survive), its position's
+emitted rank at `n+1` is `≤` the rank it would have without deletion; and the
+rank-tuple/parent structure used by `profileAt` can only consolidate further (or
+identically), never extend above the cut.  That is exactly the "deletion is
+downward, never extends" one-sided monotonicity.
+
+Proof steps (kernel first):
+1. `minD`/`List.minD` is monotone under list insertion (`minD (x :: l) ≤ minD l`
+   and under weakening) — trivial.
+2. `pruneWalk`-emitted rank of a nonempty entry is non-increasing when a
+   suffix/entry of the pre-slice is weakened (`e.s ↪ e.s \ Wi`): induction on the
+   pre-slice, cases on which entry becomes empty; the emitted `sliceRev` rank of
+   any surviving position only moves to a *smaller-or-equal* group rank
+   (insertion into `trailing` can only add candidates to `minD`).
+3. The run's position `p` survives (its set still has `u n`/`u (n+1)` in
+   `prt i`), and its *rank tuple* (parent chain) after deletion is a
+   refinement/consolidation of the original — giving `profileLEk (n+1) ≤
+   profileAt n`-shaped one-sided bound with **no** `hsub`/`hclosed`.
+4. Feed into `hmono_step` → `hnred`/`hev`; `r = 0` then has red only finitely
+   often (the rank-0 entry survives because `u`'s reduced successors stay in
+   `prt i`).
+
+This avoids the forbidden `settledSpecLocalGeneral`/`hsub` route entirely.
