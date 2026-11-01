@@ -773,3 +773,23 @@ These three are the thesis's "relocate cannot worsen the accepting run's
 rank-profile" analysis facts (Settled.lean has the `SettledAt`/`QtClosedAt`
 machinery and `hzero_red_of_eventually_settled`), not yet derived from
 acceptance+SCC-preservation. That derivation is the remaining open analysis.
+
+## CORRECTION (do NOT change priority encoding)
+
+The 1-based note was a mistake.  The base engine is 0-based (`Pipeline.lean`:
+`2k` green / `2·max 1 k − 1` red), `single_mPrio_base` ties `mPrio` to it, and
+`determinizeG_complete` / `mDPA_single_language` are proven with it.  Keep 0-based.
+
+The base already handles `k = 0` in 0-based: `exists_rank_witnessσ` (E0:256)
+produces `k = 0 → ∀n, 0 ∉ red` via `zero_not_red` (E0:72, rank 0 is the minimum
+and survives `prune (step …)`), then `regime_of_witnessσ` (Main:114) consumes
+`hred0`/`hred_ev`.
+
+Modular `r = 0` differs ONLY because relocation can empty rank `0`: `mPruneOf`
+prunes `map (· \ Wi) (mStep pre-slice) ++ [S_new]`, and deleting wrongly-placed
+states can empty the rank-`0` entry.  So the modular analogue of `zero_not_red`
+must use the accepting run: under `SCCPreserving` the important rank's carrier
+eventually stays in a fixed tuple `i` (`mRun_final_tuple`), and `relocate`
+cannot worsen the rank-0 set's profile (the Block A one-sided lemma), giving
+rank-0 red only finitely often.  This is the faithful Block A/B argument — same
+0-based shape as the base, no encoding change, no `SettledAt`/`QtClosed`.
