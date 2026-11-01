@@ -304,6 +304,14 @@ lemma List.minD_le_of_mem (d : ℕ) (l : List ℕ) (r : ℕ) (hr : r ∈ l) :
     · rw [heq]; exact List.foldl_min_le_acc hd tl
     · exact List.foldl_min_le_of_mem hd tl r htl
 
+/-- **Anti-monotonicity of `List.minD` under list inclusion** (a superset has a
+smaller-or-equal minimum; for nonempty first list).  This is the
+trailing-monotonicity kernel: more empty ranks in `trailing` only lower the
+emitted `minD` rank. -/
+lemma List.minD_le_of_subset {d x : ℕ} {xs m : List ℕ} (h : ∀ y ∈ x :: xs, y ∈ m) :
+    List.minD d m ≤ List.minD d (x :: xs) :=
+  List.minD_le_of_mem d m _ (h _ (List.minD_mem (x := x) xs))
+
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
