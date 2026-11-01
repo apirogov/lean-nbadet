@@ -882,3 +882,19 @@ entries that `Wi` turns empty only *add* ranks to `trailing`.  Prove by inductio
 on the pre-slice, tracking both walks (the weakened `held`/`trailing` vs the
 original), reusing `Prune/Absorption` lemmas (`pruneWalk_absorb_of_later_empty`,
 `prune_absorb_empty_rank_le`).
+
+## Block A weakening — mechanism via `pruneWalk_empties_fold`
+
+`Prune/Absorption.pruneWalk_empties_fold`: a block `empties` of empty entries
+folds into the held entry's `trailing`:
+`pruneWalk (empties ++ rest) (some h) tr acc = pruneWalk rest (some h)
+  ((empties.map ·.r).reverse ++ tr) acc`.
+
+The `Wi` weakening = replacing some nonempty entries by empty ones (same rank).
+Each newly-emptied block folds into the previous held entry's `trailing`
+(`empties.map r ++ trailing`), which by the committed kernel
+(`List.minD_cons_append_le` / `List.minD_le_of_subset`) can only LOWER the
+previous group's emitted `minD` rank.  Subsequent entries then carry the
+extended trailing (only more candidates to `minD`, again only lower).  So the
+weakened slice is the original slice with newly-emptied groups removed and
+neighbouring group ranks lowered — the one-sided non-worsening.
