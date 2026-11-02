@@ -148,4 +148,31 @@ lemma reducedSucc_finalComp_rank (nba : NA.Buchi Q Symbol)
     obtain ⟨g, hgset, hgr⟩ := finalComp_group_rank_of_survivor nba s x dec σs i e' he'
     exact ⟨g, hgset hq', le_trans hgr hle⟩
 
+/-- **Weakened-step survivor position.**  A nonempty entry `e` of tuple `i`'s
+    `Wᵢ`-weakened step pre-slice survives in `mPruneOf.slice` at some position
+    `a`, with the same set and rank `≤ e.r`.  This is the modular (relocate-
+    aware) analogue of `prune_slice_getElem_of_nonempty` with the rank bound,
+    used to build the merge-position ψ. -/
+lemma mPruneOf_survivor_pos (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mStep nba s x).comps i).toPreSlice.map
+        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)))
+    (hne : e.s.Nonempty) :
+    ∃ (a : ℕ) (ha : a < (mPruneOf nba s x dec i).slice.length),
+      ((mPruneOf nba s x dec i).slice[a]'ha).s = e.s ∧
+      ((mPruneOf nba s x dec i).slice[a]'ha).r ≤ e.r := by
+  have hmem : e ∈ (((mStep nba s x).comps i).toPreSlice.map
+      (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+      ++ [(⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+            (mStep nba s x).poolSize + i⟩ : PreEntry Q)]) :=
+    List.mem_append_left _ he
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    nonempty_entry_survives_prune_rank_le _ e hmem hne
+  rw [← mPruneOf_slice_eq] at he'mem
+  obtain ⟨a, ha, hae⟩ := List.mem_iff_getElem.mp he'mem
+  refine ⟨a, ha, ?_, ?_⟩
+  · rw [hae]; exact he's
+  · rw [hae]; exact he'r
+
 end LeanNbadet.Determinize
