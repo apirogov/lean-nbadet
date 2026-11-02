@@ -794,177 +794,39 @@ cannot worsen the rank-0 set's profile (the Block A one-sided lemma), giving
 rank-0 red only finitely often.  This is the faithful Block A/B argument — same
 0-based shape as the base, no encoding change, no `SettledAt`/`QtClosed`.
 
-## Block A — concrete proof plan for the one-sided lemma (pruneWalk semantics)
+## Block A — faithful plan (CHOSEN: direct `finalComp` port, per thesis)
 
-`pruneWalk` (Pipeline.lean:559) consolidates: while walking, a nonempty entry is
-"held"; on the next nonempty entry it is EMITTED with rank `minD(own.r, trailing)`
-where `trailing` are the ranks of empty entries seen since it was held.  Empty
-entries are absorbed (dropped, their rank recorded in `trailing`).
+Thesis (`optimizations.tex`, modular theorem proof): an accepting run `ρ`
+eventually stays in one SCC `C ⊆ prt i`, i.e. one tuple `i`; `relocate` only acts
+on cross-SCC transitions handled by *different* tuples, so from that time it does
+not touch `ρ`'s tracked states or their tree path.  Hence `ρ`'s rank-profile on
+the tail evolves exactly as in the base construction, the only difference being
+the **global rank order** (`rankShift/allRanks`).  Conclusion: apply the base
+step-analysis (`lem:nba_to_dpa`) to the tuple sequence `t_{i,k}`.
 
-Consequence: **deleting states from the entries (the `Wi`-removal in `mReloc`)
-cannot increase any surviving entry's consolidated rank.**  Reason: deletion only
-turns entries *more* empty, which (a) does not change ranks, and (b) only adds
-ranks to `trailing`, and `minD` over a *superset* is `≤` (monotone in the
-rank-list under insertion).  Concretely:
-- A surviving (nonempty) entry's emitted rank is `minD(r, trailing)`; adding
-  elements to `trailing` can only lower (or keep) the minimum — never raise it.
-- A nonempty entry that becomes empty is absorbed into the previous held entry's
-  `trailing`, which again only lowers the previous entry's emitted rank.
+Formal target (**Option 1**): port `step_profile_mono_spec` (stated for
+`Component`/`hcomp`) to the modular `finalComp` / `MComponent.toRankTupleLocal`
+at the global rank scale, giving `hstep_mono` directly on the modular tuple.
+No `settledSpec`, no `hsub`/`hSnew`, no base bridge.
 
-So for the run `u` (whose states lie in `prt i`, hence survive), its position's
-emitted rank at `n+1` is `≤` the rank it would have without deletion; and the
-rank-tuple/parent structure used by `profileAt` can only consolidate further (or
-identically), never extend above the cut.  That is exactly the "deletion is
-downward, never extends" one-sided monotonicity.
+The global-rank ψ-package needed for the port already exists in
+`Modular/GlobalProfileMono.lean`:
+- `hpsiH_rank`, `hpsiH_parent`, `hpsiH_finalComp_img`,
+- `hpsi_finalComp_rank`, `hpsi_finalComp_parent`,
+- `left_child_lt_k_step_global`, `rankShift_allRanks_eq_of_density`,
+- `merged_prelude_of_lt_k_global`, `finalComp_rank_lt_iff` /
+  `finalComp_rank_le_iff`, `finalComp_rank_val`.
 
-Proof steps (kernel first):
-1. `minD`/`List.minD` is monotone under list insertion (`minD (x :: l) ≤ minD l`
-   and under weakening) — trivial.
-2. `pruneWalk`-emitted rank of a nonempty entry is non-increasing when a
-   suffix/entry of the pre-slice is weakened (`e.s ↪ e.s \ Wi`): induction on the
-   pre-slice, cases on which entry becomes empty; the emitted `sliceRev` rank of
-   any surviving position only moves to a *smaller-or-equal* group rank
-   (insertion into `trailing` can only add candidates to `minD`).
-3. The run's position `p` survives (its set still has `u n`/`u (n+1)` in
-   `prt i`), and its *rank tuple* (parent chain) after deletion is a
-   refinement/consolidation of the original — giving `profileLEk (n+1) ≤
-   profileAt n`-shaped one-sided bound with **no** `hsub`/`hclosed`.
-4. Feed into `hmono_step` → `hnred`/`hev`; `r = 0` then has red only finitely
-   often (the rank-0 entry survives because `u`'s reduced successors stay in
-   `prt i`).
+Plan:
+1. State/prove `step_profile_mono_finalComp` (modular analogue of
+   `step_profile_mono_spec`): for the run successor `q = u (n+1)` at a
+   reduced-successor position `p` of `(mState n).comps i`,
+   `profileLEk K (finalComp.rankProfileOf q) ((mState n).comps i .toRankTupleLocal p)`,
+   under `hquiet`/`hdensity` (all ranks `< K` present in the global slice) and
+   `K ≤ mK`-style domination.
+2. Feed it into `MacroState.hmono_step` (already proven) ⇒ `hmono`.
+3. `hmono` + `k_never_red`-engine (global scale) ⇒ `hnred`/`hev`; then
+   `hEvent_of_eventually_not_mRed` ⇒ soundness; `hzero_red` (r=0) uses the
+   single-rank instance at `K=1` plus rank-0 survival (`u n ∈ prt i`).
 
-This avoids the forbidden `settledSpecLocalGeneral`/`hsub` route entirely.
-
-## Block A weakening — kernel committed (7a34831), weakening structure
-
-`List.foldl_min_le(_append)` / `List.minD_cons_append_le` prove `minD`/fold
-monotone under insertion — the exact fact that, in `pruneWalk`, adding empty
-ranks to `trailing` can only LOWER the emitted group rank, never raise it.
-
-Weakening structure (for the slice-level induction, plan step 2): `W e :=
-⟨e.s \ Wi, e.r⟩` (same rank, smaller set).  When an entry that was nonempty
-becomes empty under `W`, `pruneWalk` no longer "holds" it; its rank is absorbed
-into the previous held entry's `trailing`, so the previous group's emitted rank
-`= minD(prev.r, trailing ∪ {its rank}) ≤ minD(prev.r, trailing)`.  All later
-emitted ranks are unchanged.  Inductively, the weakened slice is a subsequence
-of the original with some group ranks lowered — hence every surviving position's
-emitted rank is `≤` its un-weakened counterpart, and the run's ancestor ranks
-(and therefore `profileLEk`) only decrease.  This gives the one-sided
-non-worsening with NO `hsub`/`hclosed`.
-
-## Block A weakening — existing machinery to reuse (found)
-
-Absorption lemmas already in repo, directly supporting the weakening:
-- `Prune/Absorption.pruneWalk_absorb_of_later_empty`: absorbing an empty entry
-  `e_b` yields an emitted entry with rank `≤ e_b.r` (so absorbing newly-emptied
-  entries only lowers the previous group's rank).
-- `Prune/Invariants.prune_absorb_empty_rank_le`: a nonempty head `h` followed by
-  empties (including `e`) yields an emitted entry `e'.s = h.s ∧ e'.r ≤ e.r`.
-
-The weakening lemma is then: induction over the relocated pre-slice; whenever
-`Wi` turns a nonempty entry empty, apply the above to show the previous group's
-emitted rank only decreases (it is absorbed into `trailing`); surviving
-positions keep rank `≤` their un-weakened value.  Combined with the committed
-kernel (`List.minD_cons_append_le`), this yields the one-sided non-worsening.
-
-## Block A weakening — kernel complete (a180643)
-
-`List.minD_le_of_subset`: `List.minD` is anti-monotone under list inclusion
-(nonempty first list).  Combined with the emitted-rank form
-`minD (e.r) (e.r :: trailing)` in `pruneWalk`, this gives:
-**if `trailing ⊆ trailing'` then the weakened emitted rank `≤` original.**
-
-So the one-sided weakening reduces to a single simulation lemma:
-`trailing ⊆ trailing'` at each surviving position, i.e. in `pruneWalk` over the
-`Wi`-weakened relocated pre-slice, the trailing empty-rank list at any surviving
-position contains (as a sub-multiset) the original trailing list — because
-entries that `Wi` turns empty only *add* ranks to `trailing`.  Prove by induction
-on the pre-slice, tracking both walks (the weakened `held`/`trailing` vs the
-original), reusing `Prune/Absorption` lemmas (`pruneWalk_absorb_of_later_empty`,
-`prune_absorb_empty_rank_le`).
-
-## Block A weakening — mechanism via `pruneWalk_empties_fold`
-
-`Prune/Absorption.pruneWalk_empties_fold`: a block `empties` of empty entries
-folds into the held entry's `trailing`:
-`pruneWalk (empties ++ rest) (some h) tr acc = pruneWalk rest (some h)
-  ((empties.map ·.r).reverse ++ tr) acc`.
-
-The `Wi` weakening = replacing some nonempty entries by empty ones (same rank).
-Each newly-emptied block folds into the previous held entry's `trailing`
-(`empties.map r ++ trailing`), which by the committed kernel
-(`List.minD_cons_append_le` / `List.minD_le_of_subset`) can only LOWER the
-previous group's emitted `minD` rank.  Subsequent entries then carry the
-extended trailing (only more candidates to `minD`, again only lower).  So the
-weakened slice is the original slice with newly-emptied groups removed and
-neighbouring group ranks lowered — the one-sided non-worsening.
-
-## Block A weakening — DONE (`pruneWalk_weaken_dominated`)
-
-`Determinize/Prune/Absorption.lean` now proves the one-sided weakening:
-
-- `pruneWalk_weaken_dominated` (the two-walk simulation): for any `Wi`, pre-slice
-  `ps` and state, the `pruneWalk` slice of `ps.map (⟨·.s \ Wi, ·.r⟩)` is pointwise
-  rank-dominated by the `pruneWalk` slice of `ps` (`∀ e ∈ weakened, ∃ e' ∈
-  original, e.r ≤ e'.r`).
-- `prune_weaken_dominated` (Block-A interface): the same for `prune`'s final
-  slice.
-
-Invariant (`SimInv`): (1) accumulator `sliceRev` domination; (2) trailing
-superset `trO ⊆ trW`; (3) the weakened held entry is either the weakened twin
-of the original held entry, or an entry the original walk has already emitted
-(the `Wi`-offset case), witnessed in the original accumulator.  Base case and
-all three per-entry cases (survives / emptied / both-empty) verified; newly
-emptied entries fold into `trailing` and `minD` over a superset is smaller
-(`minD_cons_mono`/`minD_cons_mono_ext`/`minD_insert_le`).
-
-Next: instantiate into `hmono_step` → `hnred`/`hev` (Block A) and the `r = 0`
-argument (Block B), then discharge the analysis hypotheses of
-`modular_language`.
-
-## Block A — relocate non-worsening slice lemma DONE (`mPruneOf_slice_dominated`)
-
-`Modular/Transition.lean` proves: the `Wᵢ`-removed relocated slice of tuple `i`
-(`mPruneOf … i`.slice) is pointwise rank-dominated by `prune (stepPreSlice ++
-[⟨S_new, …⟩])` — the un-relocated step slice with the fresh set appended.  No
-tuple-closure assumption.  Assembled from `mPruneOf_slice_eq` + the weakening
-`prune_weaken_dominated`, plus `S_new ⊆ prt i` so `S_new \ Wᵢ = S_new`.
-
-This is the structural crux ("delete downward, never extend") for `hmono_step`.
-Next: lift this slice dominance to the run's `profileLEk`/`kcut` (Block A
-`hnred`/`hev`) and the `r = 0` non-increasingness (Block B `hzero_red`).
-
-## Block A — faithful one-sided rework (CHOSEN direction)
-
-The existing `hstep_mono_of_regime` / `hmono_general` assembly is complete but
-consumes `StepRegime.hsub` (`∀ e ∈ stepPreSlice, e.s ⊆ Wᵢᶜ`) — the forbidden
-closure shortcut.  The faithful replacement keeps the *same* assembly but
-replaces the equality bridge `hcomp-to-finalComp` (via `settledSpec`, which needs
-`hsub`/`hSnew`) by a **one-sided** `profileLEk` bridge, and constructs the merge
-spec `σs.choose` on the **base** slice `(prune (step c x)).slice` (no `Wᵢ`
-removal), not on the modular slice.
-
-Target lemma chain for the run state `q = u (n+1)` at the reduced-successor
-position `p`:
-
-1. **Base step monotonicity (exists):** `step_profile_mono_spec` with
-   `σ_base := σs.choose ((prune (step c x)).slice) (mK …) …` gives
-   `profileLEk K (hcomp_base.profileOf q) (rankProfile c p)`.
-2. **One-sided successor correspondence (NEW):**
-   `profileLEk K (finalComp.profileOf q) (hcomp_base.profileOf q)`, from
-   `mPruneOf_slice_dominated` and `q ∈ prt i` (so `q ∉ Wᵢ`, `q` survives the
-   slot).  Needs:
-   - a **source-indexed** strengthening of the weakening: the weakened emission
-     for source entry `e` has rank `≤` the base emission for the same source
-     (positional within the surviving subsequence), and the same set minus `Wᵢ`;
-   - a one-sided `rankProfileOf` monotonicity: if two `Component`s have the same
-     set list and pointwise rank `≤`, and all ranks `< K` are quiet/dense, then
-     `rankProfileOf` is `profileLEk K`-dominated.
-3. Chain 1+2 by `profileLEk_trans` ⇒ faithful `hstep_mono` ⇒ `hmono` ⇒
-   `hnred`/`hev` (reuse `hEvent_of_eventually_not_mRed`, `exists_mK_event`).
-
-`hzero_red` (r=0, Block B) uses the same single-rank instance of (2) at `K=1`
-plus rank-0 survival (`q ∉ Wᵢ`).
-
-No `hsub`/`hSnew`/`SettledAt` anywhere in the faithful chain; the only run
-hypothesis is `hprt : ∀ n, u n ∈ σ.prt i` (thesis `C ⊆ prt i`).
+Only run hypothesis: `hprt : ∀ n, u n ∈ σ.prt i` (thesis `C ⊆ prt i`).

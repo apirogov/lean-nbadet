@@ -1834,54 +1834,6 @@ lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q 
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice]
 
-/-- **Relocation cannot raise emitted ranks** (Block-A structural crux): the
-    `Wᵢ`-removed relocated slice of tuple `i` is pointwise rank-dominated by the
-    un-relocated step slice with the fresh `S_new` set appended.  This is the
-    one-sided "delete downward, never extend" fact; it uses no tuple-closure
-    assumption. -/
-lemma mPruneOf_slice_dominated (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (e : PreEntry Q) (he : e ∈ (mPruneOf nba s x dec i).slice) :
-    ∃ e' ∈ (prune (((mStep nba s x).comps i).toPreSlice ++
-        [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-          (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice, e.r ≤ e'.r := by
-  have hSN_prt : Relocate.Snew σ (mStep nba s x).comps
-      (nba.setImage s.buffer x) i ⊆ σ.prt i := by
-    intro q hq
-    simp only [Relocate.Snew, Set.mem_sdiff, Set.mem_inter_iff] at hq
-    exact hq.1.2
-  have hW_prt : Relocate.Wi σ (mStep nba s x).comps i ∩ σ.prt i = ∅ := by
-    ext q
-    simp only [Relocate.Wi_eq, Set.mem_inter_iff, Set.mem_compl_iff,
-      Set.mem_empty_iff_false]
-    tauto
-  have hSN_sdiff : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i
-      \ Relocate.Wi σ (mStep nba s x).comps i
-      = Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i := by
-    ext q
-    rw [Set.mem_sdiff]
-    constructor
-    · exact fun h => h.1
-    · intro hq
-      refine ⟨hq, ?_⟩
-      intro hqW
-      have hm : q ∈ Relocate.Wi σ (mStep nba s x).comps i ∩ σ.prt i := ⟨hqW, hSN_prt hq⟩
-      rw [hW_prt] at hm
-      exact hm
-  have hmap : ((mStep nba s x).comps i).toPreSlice.map
-        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
-        ++ [(⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-              (mStep nba s x).poolSize + i⟩ : PreEntry Q)]
-      = (((mStep nba s x).comps i).toPreSlice
-          ++ [(⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-                (mStep nba s x).poolSize + i⟩ : PreEntry Q)]).map
-        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)) := by
-    rw [List.map_append, List.map_cons, List.map_nil, hSN_sdiff]
-  rw [mPruneOf_slice_eq] at he
-  rw [hmap] at he
-  exact prune_weaken_dominated (Relocate.Wi σ (mStep nba s x).comps i)
-    _ e he
-
 /-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
     `W` (the settled regime: entries already lie in `prt i`). -/
 lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆ Wᶜ) :
