@@ -933,3 +933,38 @@ tuple-closure assumption.  Assembled from `mPruneOf_slice_eq` + the weakening
 This is the structural crux ("delete downward, never extend") for `hmono_step`.
 Next: lift this slice dominance to the run's `profileLEk`/`kcut` (Block A
 `hnred`/`hev`) and the `r = 0` non-increasingness (Block B `hzero_red`).
+
+## Block A — faithful one-sided rework (CHOSEN direction)
+
+The existing `hstep_mono_of_regime` / `hmono_general` assembly is complete but
+consumes `StepRegime.hsub` (`∀ e ∈ stepPreSlice, e.s ⊆ Wᵢᶜ`) — the forbidden
+closure shortcut.  The faithful replacement keeps the *same* assembly but
+replaces the equality bridge `hcomp-to-finalComp` (via `settledSpec`, which needs
+`hsub`/`hSnew`) by a **one-sided** `profileLEk` bridge, and constructs the merge
+spec `σs.choose` on the **base** slice `(prune (step c x)).slice` (no `Wᵢ`
+removal), not on the modular slice.
+
+Target lemma chain for the run state `q = u (n+1)` at the reduced-successor
+position `p`:
+
+1. **Base step monotonicity (exists):** `step_profile_mono_spec` with
+   `σ_base := σs.choose ((prune (step c x)).slice) (mK …) …` gives
+   `profileLEk K (hcomp_base.profileOf q) (rankProfile c p)`.
+2. **One-sided successor correspondence (NEW):**
+   `profileLEk K (finalComp.profileOf q) (hcomp_base.profileOf q)`, from
+   `mPruneOf_slice_dominated` and `q ∈ prt i` (so `q ∉ Wᵢ`, `q` survives the
+   slot).  Needs:
+   - a **source-indexed** strengthening of the weakening: the weakened emission
+     for source entry `e` has rank `≤` the base emission for the same source
+     (positional within the surviving subsequence), and the same set minus `Wᵢ`;
+   - a one-sided `rankProfileOf` monotonicity: if two `Component`s have the same
+     set list and pointwise rank `≤`, and all ranks `< K` are quiet/dense, then
+     `rankProfileOf` is `profileLEk K`-dominated.
+3. Chain 1+2 by `profileLEk_trans` ⇒ faithful `hstep_mono` ⇒ `hmono` ⇒
+   `hnred`/`hev` (reuse `hEvent_of_eventually_not_mRed`, `exists_mK_event`).
+
+`hzero_red` (r=0, Block B) uses the same single-rank instance of (2) at `K=1`
+plus rank-0 survival (`q ∉ Wᵢ`).
+
+No `hsub`/`hSnew`/`SettledAt` anywhere in the faithful chain; the only run
+hypothesis is `hprt : ∀ n, u n ∈ σ.prt i` (thesis `C ⊆ prt i`).
