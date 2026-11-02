@@ -119,4 +119,33 @@ lemma finalComp_group_rank_of_survivor (nba : NA.Buchi Q Symbol)
       exact le_trans h (le_of_eq (congrArg PreEntry.r ha))
     exact le_trans (rankShift_allRanks_le nba s x dec σs _) hle
 
+/-- **Run successor's `finalComp` rank bound.**  Combining survival and the
+    group/rank bound: for an accepting reduced successor the `finalComp` group
+    rank is `≤ poolSize + offset i + p` (fresh child), and for a non-accepting
+    one `≤ (s.comps i).rank p` (inherited right child).  Fully relocate-aware. -/
+lemma reducedSucc_finalComp_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity) (q : Q)
+    (hmem : q ∈ MComponent.reducedSucc nba (s.comps i) p x)
+    (hq_prt : q ∈ σ.prt i) :
+    (q ∈ nba.accept →
+        ∃ g : Fin (finalComp nba s x dec σs i).arity,
+          q ∈ (finalComp nba s x dec σs i).sets g ∧
+          ((finalComp nba s x dec σs i).rank g).val
+            ≤ s.poolSize + s.offset i + (p : ℕ))
+      ∧ (q ∉ nba.accept →
+        ∃ g : Fin (finalComp nba s x dec σs i).arity,
+          q ∈ (finalComp nba s x dec σs i).sets g ∧
+          ((finalComp nba s x dec σs i).rank g).val ≤ ((s.comps i).rank p : ℕ)) := by
+  obtain ⟨hL, hR⟩ := reducedSucc_survivor nba s x dec i p q hmem hq_prt
+  constructor
+  · intro hacc
+    obtain ⟨e', he', hq', hle⟩ := hL hacc
+    obtain ⟨g, hgset, hgr⟩ := finalComp_group_rank_of_survivor nba s x dec σs i e' he'
+    exact ⟨g, hgset hq', le_trans hgr hle⟩
+  · intro hnacc
+    obtain ⟨e', he', hq', hle⟩ := hR hnacc
+    obtain ⟨g, hgset, hgr⟩ := finalComp_group_rank_of_survivor nba s x dec σs i e' he'
+    exact ⟨g, hgset hq', le_trans hgr hle⟩
+
 end LeanNbadet.Determinize
