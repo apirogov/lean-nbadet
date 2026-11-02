@@ -175,4 +175,67 @@ lemma mPruneOf_survivor_pos (nba : NA.Buchi Q Symbol)
   · rw [hae]; exact he's
   · rw [hae]; exact he'r
 
+/-- **Weakened right-child group (ψ-rank core).**  If the `Wᵢ`-weakened right
+    child of position `p` is nonempty, it lies inside a single `finalComp` group
+    whose global rank is `≤ (s.comps i).rank p` (the inherited right-child rank).
+    This is the relocate-aware `hpsi`-rank fact, built from
+    `mPruneOf_survivor_pos` + `finalComp_group_rank_of_survivor`. -/
+lemma rightChild_weakened_group (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    ∃ g : Fin (finalComp nba s x dec σs i).arity,
+      (MComponent.rightChild nba (s.comps i) p x
+          \ Relocate.Wi σ (mStep nba s x).comps i) ⊆
+        (finalComp nba s x dec σs i).sets g ∧
+      ((finalComp nba s x dec σs i).rank g).val ≤ ((s.comps i).rank p : ℕ) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  set jR : Fin ((s.comps i).arity * 2) :=
+    ⟨1 + 2 * (p : ℕ), by have := p.isLt; omega⟩ with hjR
+  have hsplit : (s.comps i).stepSplit jR = (p, ⟨1, by omega⟩) :=
+    MComponent.stepSplit_eq_prod (s.comps i) p p.isLt ⟨1, by omega⟩
+  have hvalR : ¬ ((s.comps i).stepSplit jR).2.val = 0 := by rw [hsplit]; simp
+  have hsetR : (s.comps i).stepSet nba x jR = MComponent.rightChild nba (s.comps i) p x := by
+    rw [MComponent.stepSet_right (nba := nba) (c := s.comps i) (x := x) (j := jR) hvalR, hsplit]
+  have hrankR : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val
+      = ((s.comps i).rank p : ℕ) := by
+    have hp1 : ((s.comps i).stepSplit jR).1 = p := by rw [hsplit]
+    unfold MComponent.stepRank
+    rw [ite_eq_right hvalR]
+    dsimp only
+    rw [hp1]
+  set e0 : PreEntry Q :=
+    ⟨(s.comps i).stepSet nba x jR,
+      ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val⟩ with he0
+  have he0_mem : e0 ∈ ((mStep nba s x).comps i).toPreSlice := by
+    change e0 ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb).toPreSlice
+    rw [MComponent.toPreSlice]
+    exact List.mem_ofFn.mpr ⟨jR, rfl⟩
+  have heW_mem : (⟨e0.s \ Relocate.Wi σ (mStep nba s x).comps i, e0.r⟩ : PreEntry Q)
+      ∈ ((mStep nba s x).comps i).toPreSlice.map
+        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)) :=
+    List.mem_map.mpr ⟨e0, he0_mem, rfl⟩
+  have hne' : (⟨e0.s \ Relocate.Wi σ (mStep nba s x).comps i, e0.r⟩ : PreEntry Q).s.Nonempty := by
+    have hset : e0.s = MComponent.rightChild nba (s.comps i) p x := hsetR
+    change (e0.s \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty
+    rw [hset]; exact hne
+  obtain ⟨a, ha, hsa, hsr⟩ :=
+    mPruneOf_survivor_pos nba s x dec i _ heW_mem hne'
+  obtain ⟨g, hgset, hgr⟩ := finalComp_group_rank_of_survivor nba s x dec σs i
+    ((mPruneOf nba s x dec i).slice[a]'ha) (List.getElem_mem ha)
+  refine ⟨g, ?_, ?_⟩
+  · intro q hq
+    apply hgset
+    rw [hsa]
+    have he0s : e0.s = MComponent.rightChild nba (s.comps i) p x := hsetR
+    change q ∈ (⟨e0.s \ Relocate.Wi σ (mStep nba s x).comps i, e0.r⟩ : PreEntry Q).s
+    rw [he0s]; exact hq
+  · refine le_trans hgr ?_
+    change ((mPruneOf nba s x dec i).slice[a]'ha).r ≤ ((s.comps i).rank p : ℕ)
+    exact le_trans hsr (le_of_eq hrankR)
+
 end LeanNbadet.Determinize
