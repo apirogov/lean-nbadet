@@ -898,3 +898,26 @@ previous group's emitted `minD` rank.  Subsequent entries then carry the
 extended trailing (only more candidates to `minD`, again only lower).  So the
 weakened slice is the original slice with newly-emptied groups removed and
 neighbouring group ranks lowered — the one-sided non-worsening.
+
+## Block A weakening — DONE (`pruneWalk_weaken_dominated`)
+
+`Determinize/Prune/Absorption.lean` now proves the one-sided weakening:
+
+- `pruneWalk_weaken_dominated` (the two-walk simulation): for any `Wi`, pre-slice
+  `ps` and state, the `pruneWalk` slice of `ps.map (⟨·.s \ Wi, ·.r⟩)` is pointwise
+  rank-dominated by the `pruneWalk` slice of `ps` (`∀ e ∈ weakened, ∃ e' ∈
+  original, e.r ≤ e'.r`).
+- `prune_weaken_dominated` (Block-A interface): the same for `prune`'s final
+  slice.
+
+Invariant (`SimInv`): (1) accumulator `sliceRev` domination; (2) trailing
+superset `trO ⊆ trW`; (3) the weakened held entry is either the weakened twin
+of the original held entry, or an entry the original walk has already emitted
+(the `Wi`-offset case), witnessed in the original accumulator.  Base case and
+all three per-entry cases (survives / emptied / both-empty) verified; newly
+emptied entries fold into `trailing` and `minD` over a superset is smaller
+(`minD_cons_mono`/`minD_cons_mono_ext`/`minD_insert_le`).
+
+Next: instantiate into `hmono_step` → `hnred`/`hev` (Block A) and the `r = 0`
+argument (Block B), then discharge the analysis hypotheses of
+`modular_language`.

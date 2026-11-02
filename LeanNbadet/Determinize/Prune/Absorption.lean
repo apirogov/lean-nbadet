@@ -297,6 +297,230 @@ lemma zero_not_mem_slice_of_two_head_empty (e0 e1 : PreEntry Q) (rest : PreSlice
   exact (pruneWalk_none_ranks_ne_zero rest [e1.r, e0.r]
     ⟨[], [e1.r, e0.r], [e1.r, e0.r]⟩ (by simp) hrest 0 hmem) rfl
 
+/-! ## One-sided weakening at the slice level (`Wi`-deletion)
+
+Deleting states `Wi` from every pre-slice entry (`⟨e.s \ Wi, e.r⟩`) can only
+*lower* the consolidated ranks emitted by `pruneWalk`: an entry that becomes
+empty is folded into the surrounding `trailing`, and `minD` over a superset is
+smaller-or-equal (`List.minD_le_of_subset`).  We prove the resulting
+`∀ e ∈ sliceW, ∃ e' ∈ sliceO, e.r ≤ e'.r` dominance by a two-walk simulation. -/
+
+/-- Prepending a common head preserves list inclusion. -/
+private lemma cons_subset_cons {a : ℕ} {l₁ l₂ : List ℕ}
+    (h : ∀ x ∈ l₁, x ∈ l₂) : ∀ x ∈ a :: l₁, x ∈ a :: l₂ := by
+  intro x hx
+  rcases List.mem_cons.mp hx with rfl | hx'
+  · exact List.mem_cons_self ..
+  · exact List.mem_cons_of_mem _ (h x hx')
+
+/-- `minD` over `d :: l₂` is `≤` `minD` over `d :: l₁` when `l₁ ⊆ l₂`. -/
+private lemma minD_cons_mono {d : ℕ} {l₁ l₂ : List ℕ} (h : ∀ x ∈ l₁, x ∈ l₂) :
+    List.minD d (d :: l₂) ≤ List.minD d (d :: l₁) :=
+  List.minD_le_of_subset (d := d) (x := d) (xs := l₁) (m := d :: l₂) (by
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy'
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (h y hy'))
+
+/-- As `minD_cons_mono` but the larger list carries an extra element `a`. -/
+private lemma minD_cons_mono_ext {d a : ℕ} {l₁ l₂ : List ℕ}
+    (h : ∀ x ∈ l₁, x ∈ l₂) :
+    List.minD d (d :: a :: l₂) ≤ List.minD d (d :: l₁) :=
+  List.minD_le_of_subset (d := d) (x := d) (xs := l₁) (m := d :: a :: l₂) (by
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy'
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (h y hy')))
+
+/-- Inserting one more element after `d` can only lower the `minD`. -/
+private lemma minD_insert_le {d : ℕ} {l : List ℕ} (a : ℕ) :
+    List.minD d (d :: a :: l) ≤ List.minD d (d :: l) :=
+  List.minD_le_of_subset (d := d) (x := d) (xs := l) (m := d :: a :: l) (by
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy'
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy'))
+
+/-- Simulation invariant relating the `Wi`-weakened walk to the original walk:
+    the weakened accumulator is dominated, the weakened trailing is a superset,
+    and the weakened held entry is either the weakened twin of the original held
+    entry or an entry the original walk already emitted. -/
+def SimInv (Wi : Set Q) (hW hO : Option (PreEntry Q)) (trW trO : List ℕ)
+    (acW acO : PruneWalkResult Q) : Prop :=
+  (∀ e ∈ acW.sliceRev, ∃ e' ∈ acO.sliceRev, e.r ≤ e'.r) ∧
+  (∀ x ∈ trO, x ∈ trW) ∧
+  (∀ (eW : PreEntry Q), hW = some eW →
+    ∃ eO, hO = some eO ∧
+      ((eW.r = eO.r ∧ eW.s = eO.s \ Wi) ∨
+       (∃ e' ∈ acO.sliceRev, (eW.r :: trW).minD eW.r ≤ e'.r)))
+
+private lemma pruneWalk_nil_none (tr : List ℕ) (ac : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    pruneWalk ([] : PreSlice Q) none tr ac = ac := rfl
+
+private lemma pruneWalk_nil_some (e : PreEntry Q) (tr : List ℕ) (ac : PruneWalkResult Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    pruneWalk ([] : PreSlice Q) (some e) tr ac =
+      { ac with sliceRev := ⟨e.s, (e.r :: tr).minD e.r⟩ :: ac.sliceRev } := rfl
+
+/-- **One-sided weakening (`Wi`-deletion) lowers emitted ranks.**  For any
+    pre-slice `ps`, deleting `Wi` from every entry yields a slice whose emitted
+    ranks are pointwise dominated by the original slice. -/
+theorem pruneWalk_weaken_dominated (Wi : Set Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (ps : PreSlice Q) (hW hO : Option (PreEntry Q)) (trW trO : List ℕ)
+    (acW acO : PruneWalkResult Q) (hinv : SimInv Wi hW hO trW trO acW acO) :
+    ∀ e ∈ (pruneWalk (ps.map (fun x => (⟨x.s \ Wi, x.r⟩ : PreEntry Q))) hW trW acW).sliceRev,
+      ∃ e' ∈ (pruneWalk ps hO trO acO).sliceRev, e.r ≤ e'.r := by
+  induction ps generalizing hW hO trW trO acW acO with
+  | nil =>
+    obtain ⟨hP1, hP2, hHeld⟩ := hinv
+    rw [List.map_nil]
+    cases hW with
+    | none =>
+      rw [pruneWalk_nil_none]
+      intro e he
+      obtain ⟨e', he', hle⟩ := hP1 e he
+      exact ⟨e', sliceRev_subset_pruneWalk _ hO trO acO he', hle⟩
+    | some eW =>
+      obtain ⟨eO, hOeq, hcase⟩ := hHeld eW rfl
+      subst hOeq
+      rw [pruneWalk_nil_some, pruneWalk_nil_some]
+      intro e he
+      rcases List.mem_cons.mp he with rfl | he
+      · rcases hcase with ⟨hr, -⟩ | ⟨e', he', hle⟩
+        · refine ⟨⟨eO.s, (eO.r :: trO).minD eO.r⟩, List.mem_cons_self .., ?_⟩
+          rw [hr]; exact minD_cons_mono hP2
+        · exact ⟨e', List.mem_cons_of_mem _ he', hle⟩
+      · obtain ⟨e', he', hle⟩ := hP1 e he
+        exact ⟨e', List.mem_cons_of_mem _ he', hle⟩
+  | cons e ps ih =>
+    obtain ⟨hP1, hP2, hHeld⟩ := hinv
+    rw [List.map_cons]
+    by_cases he : e.s.Nonempty
+    · by_cases heW : (e.s \ Wi).Nonempty
+      · -- Case 1: `e` survives the weakening (nonempty in both walks).
+        simp only [pruneWalk]
+        rw [ite_eq_left he, ite_eq_left heW]
+        cases hW with
+        | none =>
+          cases hO with
+          | none =>
+            apply ih
+            exact ⟨hP1, (by intro x hx; exact hx),
+              fun eW heq => by cases heq; exact ⟨e, rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
+          | some eO =>
+            apply ih
+            refine ⟨?_, (by intro x hx; exact hx),
+              fun eW heq => by cases heq; exact ⟨e, rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
+            intro x hx
+            obtain ⟨x', hx', hle⟩ := hP1 x hx
+            exact ⟨x', List.mem_cons_of_mem _ hx', hle⟩
+        | some hWv =>
+          cases hO with
+          | none =>
+            obtain ⟨eO, hOeq, -⟩ := hHeld hWv rfl
+            exact absurd hOeq (by simp)
+          | some eO =>
+            obtain ⟨eO', hOeq, hcase⟩ := hHeld hWv rfl
+            rw [Option.some.injEq] at hOeq
+            subst hOeq
+            apply ih
+            refine ⟨?_, (by intro x hx; exact hx),
+              fun eW heq => by cases heq; exact ⟨e, rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
+            intro x hx
+            rcases List.mem_cons.mp hx with rfl | hx
+            · rcases hcase with ⟨hr, -⟩ | ⟨e'', he'', hle⟩
+              · refine ⟨⟨eO.s, (eO.r :: trO).minD eO.r⟩, List.mem_cons_self .., ?_⟩
+                rw [hr]; exact minD_cons_mono hP2
+              · exact ⟨e'', List.mem_cons_of_mem _ he'', hle⟩
+            · obtain ⟨x', hx', hle⟩ := hP1 x hx
+              exact ⟨x', List.mem_cons_of_mem _ hx', hle⟩
+      · -- Case 2: `e` was nonempty but becomes empty under the weakening.
+        simp only [pruneWalk]
+        rw [ite_eq_left he, ite_eq_right heW]
+        cases hW with
+        | none =>
+          cases hO with
+          | none =>
+            apply ih
+            exact ⟨hP1, (fun x hx => absurd hx (by simp)),
+              fun eW heq => absurd heq (by simp)⟩
+          | some eO =>
+            apply ih
+            refine ⟨?_, (fun x hx => absurd hx (by simp)),
+              fun eW heq => absurd heq (by simp)⟩
+            intro x hx
+            obtain ⟨x', hx', hle⟩ := hP1 x hx
+            exact ⟨x', List.mem_cons_of_mem _ hx', hle⟩
+        | some hWv =>
+          cases hO with
+          | none =>
+            obtain ⟨eO, hOeq, -⟩ := hHeld hWv rfl
+            exact absurd hOeq (by simp)
+          | some eO =>
+            obtain ⟨eO', hOeq, hcase⟩ := hHeld hWv rfl
+            rw [Option.some.injEq] at hOeq
+            subst hOeq
+            apply ih
+            refine ⟨?_, (fun x hx => absurd hx (by simp)), ?_⟩
+            · intro x hx
+              obtain ⟨x', hx', hle⟩ := hP1 x hx
+              exact ⟨x', List.mem_cons_of_mem _ hx', hle⟩
+            · intro eW heq
+              cases heq
+              rcases hcase with ⟨hr, -⟩ | ⟨e'', he'', hle⟩
+              · exact ⟨e, rfl, Or.inr ⟨⟨eO.s, (eO.r :: trO).minD eO.r⟩,
+                  List.mem_cons_self .., by rw [hr]; exact minD_cons_mono_ext hP2⟩⟩
+              · exact ⟨e, rfl, Or.inr ⟨e'', List.mem_cons_of_mem _ he'',
+                  le_trans (minD_insert_le e.r) hle⟩⟩
+    · -- Case 3: `e` is empty (hence also empty under the weakening).
+      have hse : e.s = ∅ := Set.not_nonempty_iff_eq_empty.mp he
+      have heW' : ¬ (e.s \ Wi).Nonempty := by rw [hse]; simp
+      simp only [pruneWalk]
+      rw [ite_eq_right he, ite_eq_right heW']
+      cases hW with
+      | none =>
+        cases hO with
+        | none =>
+          apply ih
+          exact ⟨hP1, cons_subset_cons hP2, fun eW heq => absurd heq (by simp)⟩
+        | some eO =>
+          apply ih
+          exact ⟨hP1, cons_subset_cons hP2, fun eW heq => absurd heq (by simp)⟩
+      | some hWv =>
+        cases hO with
+        | none =>
+          obtain ⟨eO, hOeq, -⟩ := hHeld hWv rfl
+          exact absurd hOeq (by simp)
+        | some eO =>
+          obtain ⟨eO', hOeq, hcase⟩ := hHeld hWv rfl
+          rw [Option.some.injEq] at hOeq
+          subst hOeq
+          apply ih
+          refine ⟨hP1, cons_subset_cons hP2, ?_⟩
+          intro eW heq
+          cases heq
+          refine ⟨eO, rfl, ?_⟩
+          rcases hcase with ⟨hr, hs⟩ | ⟨e'', he'', hle⟩
+          · exact Or.inl ⟨hr, hs⟩
+          · exact Or.inr ⟨e'', he'', le_trans (minD_insert_le e.r) hle⟩
+
+/-- **Slice-level weakening** (Block-A interface): deleting `Wi` from every
+    entry of a pre-slice can only decrease the emitted slice ranks. -/
+theorem prune_weaken_dominated (Wi : Set Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (ps : PreSlice Q) (e : PreEntry Q)
+    (he : e ∈ (prune (ps.map (fun x => (⟨x.s \ Wi, x.r⟩ : PreEntry Q)))).slice) :
+    ∃ e' ∈ (prune ps).slice, e.r ≤ e'.r := by
+  have hinv : SimInv Wi none none [] []
+      (⟨[], [], []⟩ : PruneWalkResult Q) (⟨[], [], []⟩ : PruneWalkResult Q) :=
+    ⟨by simp, by simp, fun eW h => absurd h (by simp)⟩
+  rw [prune_slice] at he
+  obtain ⟨e', he', hle⟩ := pruneWalk_weaken_dominated Wi ps none none [] []
+    (⟨[], [], []⟩ : PruneWalkResult Q) (⟨[], [], []⟩ : PruneWalkResult Q) hinv e
+    (List.mem_reverse.mp he)
+  exact ⟨e', by rw [prune_slice]; exact List.mem_reverse.mpr he', hle⟩
+
 end classical
 
 end LeanNbadet.Determinize
