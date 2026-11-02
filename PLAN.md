@@ -921,3 +921,15 @@ emptied entries fold into `trailing` and `minD` over a superset is smaller
 Next: instantiate into `hmono_step` → `hnred`/`hev` (Block A) and the `r = 0`
 argument (Block B), then discharge the analysis hypotheses of
 `modular_language`.
+
+## Block A — relocate non-worsening slice lemma DONE (`mPruneOf_slice_dominated`)
+
+`Modular/Transition.lean` proves: the `Wᵢ`-removed relocated slice of tuple `i`
+(`mPruneOf … i`.slice) is pointwise rank-dominated by `prune (stepPreSlice ++
+[⟨S_new, …⟩])` — the un-relocated step slice with the fresh set appended.  No
+tuple-closure assumption.  Assembled from `mPruneOf_slice_eq` + the weakening
+`prune_weaken_dominated`, plus `S_new ⊆ prt i` so `S_new \ Wᵢ = S_new`.
+
+This is the structural crux ("delete downward, never extend") for `hmono_step`.
+Next: lift this slice dominance to the run's `profileLEk`/`kcut` (Block A
+`hnred`/`hev`) and the `r = 0` non-increasingness (Block B `hzero_red`).
