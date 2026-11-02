@@ -1834,6 +1834,40 @@ lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q 
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice]
 
+/-- **Run-state survivor under relocation:** a state `q ∈ prt i` lying in a step
+    pre-slice entry `e` of tuple `i` survives the `Wᵢ`-removal; the pruned entry
+    still contains `q` and has rank `≤ e.r`.  This is the state-level
+    non-worsening the general (relocate-aware) step analysis needs. -/
+lemma mPruneOf_survivor_of_step_mem (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mStep nba s x).comps i).toPreSlice)
+    (q : Q) (hq : q ∈ e.s) (hq_prt : q ∈ σ.prt i) :
+    ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧ e'.r ≤ e.r := by
+  have hq_notW : q ∉ Relocate.Wi σ (mStep nba s x).comps i := by
+    rw [Relocate.Wi_eq]
+    intro h
+    exact h.2 hq_prt
+  set eW : PreEntry Q :=
+    ⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ with heW
+  have hq_eW : q ∈ eW.s := by
+    rw [heW]; exact ⟨hq, hq_notW⟩
+  have heW_ne : eW.s.Nonempty := ⟨q, hq_eW⟩
+  have heW_mem : eW ∈ (((mStep nba s x).comps i).toPreSlice.map
+      (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))) :=
+    List.mem_map.mpr ⟨e, he, rfl⟩
+  have hmem_reloc : eW ∈ (((mStep nba s x).comps i).toPreSlice.map
+      (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+      ++ [(⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+            (mStep nba s x).poolSize + i⟩ : PreEntry Q)]) :=
+    List.mem_append_left _ heW_mem
+  obtain ⟨e', he'_mem, he'_s, he'_r⟩ :=
+    nonempty_entry_survives_prune_rank_le _ eW hmem_reloc heW_ne
+  refine ⟨e', ?_, ?_, ?_⟩
+  · rw [mPruneOf_slice_eq]; exact he'_mem
+  · rw [he'_s]; exact hq_eW
+  · simpa only [heW] using he'_r
+
 /-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
     `W` (the settled regime: entries already lie in `prt i`). -/
 lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆ Wᶜ) :
