@@ -830,3 +830,17 @@ Plan:
    single-rank instance at `K=1` plus rank-0 survival (`u n ∈ prt i`).
 
 Only run hypothesis: `hprt : ∀ n, u n ∈ σ.prt i` (thesis `C ⊆ prt i`).
+
+## Block A faithful port — progress
+
+- `bc3fce0` `mPruneOf_survivor_of_step_mem`: run state `q ∈ prt i` survives
+  `Wᵢ`-removal; pruned entry contains `q`, rank `≤ e.r`.
+- `dc5e3cf` `reducedSucc_survivor`: run successor's pruned entry rank `≤` the
+  child step rank (fresh for left/accepting, `c.rank p` for right/non-accepting).
+- `finalComp_group_of_survivor` (`Modular/ProfileMonoReloc.lean`): a survivor
+  lies in a single `finalComp` group (relocate-aware, reuses
+  `RightNoEntry.finalComp_sets_mergedEntry`; no `hsub`).
+
+Next: the rank half (group rank ≤ survivor rank below the cut, via
+`mergedEntry_of_lt_k` + `rankShift_allRanks_le`), then the relocate-aware
+left/right child transport and `step_profile_mono_finalComp`.
