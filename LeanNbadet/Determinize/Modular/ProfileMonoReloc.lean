@@ -299,4 +299,37 @@ lemma leftChild_weakened_group (nba : NA.Buchi Q Symbol)
     change ((mPruneOf nba s x dec i).slice[a]'ha).r ≤ s.poolSize + s.offset i + (p : ℕ)
     exact le_trans hsr (le_of_eq hrankL)
 
+/-- **Modular ψ (successor group).**  For a nonempty `Wᵢ`-weakened right child,
+    the canonical `finalComp` group of position `p` (chosen from
+    `rightChild_weakened_group`).  This is the relocate-aware, globally-ranked
+    analogue of `Correctness.Hpsi.hpsi` at a `< k` position. -/
+noncomputable def mhpsi (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    Fin (finalComp nba s x dec σs i).arity :=
+  (rightChild_weakened_group nba s x dec σs i p hne).choose
+
+/-- The modular ψ group contains the whole weakened right child. -/
+lemma mhpsi_subset (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    (MComponent.rightChild nba (s.comps i) p x
+        \ Relocate.Wi σ (mStep nba s x).comps i) ⊆
+      (finalComp nba s x dec σs i).sets (mhpsi nba s x dec σs i p hne) :=
+  (rightChild_weakened_group nba s x dec σs i p hne).choose_spec.1
+
+/-- The modular ψ group's global rank is `≤ (s.comps i).rank p`. -/
+lemma mhpsi_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    ((finalComp nba s x dec σs i).rank (mhpsi nba s x dec σs i p hne)).val
+      ≤ ((s.comps i).rank p : ℕ) :=
+  (rightChild_weakened_group nba s x dec σs i p hne).choose_spec.2
+
 end LeanNbadet.Determinize
