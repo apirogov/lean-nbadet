@@ -1868,6 +1868,91 @@ lemma mPruneOf_survivor_of_step_mem (nba : NA.Buchi Q Symbol) [Fintype Q]
   · rw [he'_s]; exact hq_eW
   · simpa only [heW] using he'_r
 
+/-- **Run successor survives relocation with a child-rank bound.**  If `q` is a
+    reduced successor of position `p` in tuple `i`'s component and `q ∈ prt i`,
+    then its pruned entry in tuple `i` contains `q` and has rank `≤` the step
+    rank of the corresponding child: the fresh `poolSize + offset i + p` for an
+    accepting (left) successor, or the inherited `(s.comps i).rank p` for a
+    non-accepting (right) successor. -/
+lemma reducedSucc_survivor (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (p : Fin (s.comps i).arity) (q : Q)
+    (hmem : q ∈ MComponent.reducedSucc nba (s.comps i) p x)
+    (hq_prt : q ∈ σ.prt i) :
+    (q ∈ nba.accept →
+        ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧
+          e'.r ≤ s.poolSize + s.offset i + (p : ℕ))
+      ∧ (q ∉ nba.accept →
+        ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧
+          e'.r ≤ ((s.comps i).rank p : ℕ)) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  constructor
+  · intro hacc
+    set jL : Fin ((s.comps i).arity * 2) :=
+      ⟨0 + 2 * (p : ℕ), by have := p.isLt; omega⟩ with hjL
+    have hsplit : (s.comps i).stepSplit jL = (p, ⟨0, by omega⟩) :=
+      MComponent.stepSplit_eq_prod (s.comps i) p p.isLt ⟨0, by omega⟩
+    have hvalL : ((s.comps i).stepSplit jL).2.val = 0 := by rw [hsplit]
+    set eL : PreEntry Q :=
+      ⟨(s.comps i).stepSet nba x jL,
+        ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jL).val⟩ with heL
+    have hsetL : eL.s = MComponent.leftChild nba (s.comps i) p x := by
+      rw [heL]
+      dsimp only
+      rw [MComponent.stepSet_left (nba := nba) (c := s.comps i) (x := x) (j := jL) hvalL,
+        hsplit]
+    have hqL : q ∈ eL.s := by rw [hsetL]; exact ⟨hmem, hacc⟩
+    have hrL : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jL).val
+        = s.poolSize + s.offset i + (p : ℕ) := by
+      have hp1 : ((s.comps i).stepSplit jL).1.val = (p : ℕ) := by rw [hsplit]
+      unfold MComponent.stepRank
+      rw [ite_eq_left hvalL]
+      dsimp only
+      rw [hp1]
+    have heL_mem : eL ∈ ((mStep nba s x).comps i).toPreSlice := by
+      change eL ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb).toPreSlice
+      rw [MComponent.toPreSlice]
+      exact List.mem_ofFn.mpr ⟨jL, rfl⟩
+    obtain ⟨e', he'mem, he's, he'r⟩ :=
+      mPruneOf_survivor_of_step_mem nba s x dec i eL heL_mem q hqL hq_prt
+    refine ⟨e', he'mem, ?_, ?_⟩
+    · exact he's
+    · simpa [heL, hrL] using he'r
+  · intro hnacc
+    set jR : Fin ((s.comps i).arity * 2) :=
+      ⟨1 + 2 * (p : ℕ), by have := p.isLt; omega⟩ with hjR
+    have hsplit : (s.comps i).stepSplit jR = (p, ⟨1, by omega⟩) :=
+      MComponent.stepSplit_eq_prod (s.comps i) p p.isLt ⟨1, by omega⟩
+    have hvalR : ¬ ((s.comps i).stepSplit jR).2.val = 0 := by rw [hsplit]; simp
+    set eR : PreEntry Q :=
+      ⟨(s.comps i).stepSet nba x jR,
+        ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val⟩ with heR
+    have hsetR : eR.s = MComponent.rightChild nba (s.comps i) p x := by
+      rw [heR]
+      dsimp only
+      rw [MComponent.stepSet_right (nba := nba) (c := s.comps i) (x := x) (j := jR) hvalR,
+        hsplit]
+    have hqR : q ∈ eR.s := by rw [hsetR]; exact ⟨hmem, hnacc⟩
+    have hrR : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val
+        = ((s.comps i).rank p : ℕ) := by
+      have hp1 : ((s.comps i).stepSplit jR).1 = p := by rw [hsplit]
+      unfold MComponent.stepRank
+      rw [ite_eq_right hvalR]
+      dsimp only
+      rw [hp1]
+    have heR_mem : eR ∈ ((mStep nba s x).comps i).toPreSlice := by
+      change eR ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb).toPreSlice
+      rw [MComponent.toPreSlice]
+      exact List.mem_ofFn.mpr ⟨jR, rfl⟩
+    obtain ⟨e', he'mem, he's, he'r⟩ :=
+      mPruneOf_survivor_of_step_mem nba s x dec i eR heR_mem q hqR hq_prt
+    refine ⟨e', he'mem, ?_, ?_⟩
+    · exact he's
+    · simpa [heR, hrR] using he'r
+
 /-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
     `W` (the settled regime: entries already lie in `prt i`). -/
 lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆ Wᶜ) :
