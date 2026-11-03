@@ -856,4 +856,26 @@ lemma mhpsiR_mergedEntry_rank (nba : NA.Buchi Q Symbol)
   rw [hme, ha_eq]
   exact he'r
 
+/-- **Inverse of `mpsi_pos_lt`:** `mhpsiR j < mhpsiR m` implies `j < m`
+    (for `< k` positions), by trichotomy. -/
+lemma mpsi_lt_of_psi_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (j m : Fin (s.comps i).arity) (hjk : ((s.comps i).rank j : ℕ) < k)
+    (hmk : ((s.comps i).rank m : ℕ) < k)
+    (hne_j : (MComponent.rightChild nba (s.comps i) j x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hne_m : (MComponent.rightChild nba (s.comps i) m x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (h : (mhpsiR nba s x dec σs i j hne_j).val
+      < (mhpsiR nba s x dec σs i m hne_m).val) :
+    (j : ℕ) < (m : ℕ) := by
+  by_contra hne_jm
+  rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne_jm) with hmlt | hmeq
+  · have := mpsi_pos_lt nba s x dec σs i hk m j hmlt hne_m hne_j hmk hjk
+    omega
+  · have hmj : m = j := Fin.ext hmeq
+    subst hmj
+    omega
+
 end LeanNbadet.Determinize
