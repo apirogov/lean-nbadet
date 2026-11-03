@@ -563,4 +563,39 @@ lemma mhpsiR_mergedEntry (nba : NA.Buchi Q Symbol)
     hk ⟨(rightChild_survivor_pos nba s x dec i p hne).choose,
       (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩ hlt
 
+
+omit [Fintype Q] in
+/-- **Relocated right-child set at `2j+1`:** the relocated component's set at the
+    right-child position `2j+1` is `rightChild(j) \ Wᵢ` (via `Fin.castSucc`). -/
+lemma relocated_sets_rightChild (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpos : 1 + 2 * (j : ℕ) < ((mReloc nba s x).comps i).arity) :
+    ((mReloc nba s x).comps i).sets ⟨1 + 2 * (j : ℕ), hpos⟩
+      = MComponent.rightChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hsplit : (s.comps i).stepSplit ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩
+      = (j, ⟨1, by omega⟩) :=
+    MComponent.stepSplit_eq_prod (s.comps i) j j.isLt ⟨1, by omega⟩
+  have hvalR : ¬ ((s.comps i).stepSplit ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩).2.val = 0 := by
+    rw [hsplit]; simp
+  have hsetR : (s.comps i).stepSet nba x ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩
+      = MComponent.rightChild nba (s.comps i) j x := by
+    rw [MComponent.stepSet_right (nba := nba) (c := s.comps i) (x := x)
+      (j := ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩) hvalR, hsplit]
+  have hstep : (mStep nba s x).comps i
+      = MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := rfl
+  have harity : ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 := by rw [hstep]; rfl
+  have hpos' : 1 + 2 * (j : ℕ) < ((mStep nba s x).comps i).arity := by rw [harity]; omega
+  have hcast : (⟨1 + 2 * (j : ℕ), hpos⟩ : Fin (((mStep nba s x).comps i).arity + 1))
+      = Fin.castSucc ⟨1 + 2 * (j : ℕ), hpos'⟩ := Fin.ext rfl
+  change ((mReloc nba s x).comps i).sets ⟨1 + 2 * (j : ℕ), hpos⟩ = _
+  rw [show ((mReloc nba s x).comps i).sets ⟨1 + 2 * (j : ℕ), hpos⟩
+      = StepState.relocatedSets (mStep nba s x) i ⟨1 + 2 * (j : ℕ), hpos⟩ from rfl]
+  rw [hcast, StepState.relocatedSets_castSucc, Relocate.Scircle]
+  rw [show ((mStep nba s x).comps i).sets ⟨1 + 2 * (j : ℕ), hpos'⟩
+      = MComponent.rightChild nba (s.comps i) j x from hsetR]
+
 end LeanNbadet.Determinize
