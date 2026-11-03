@@ -813,4 +813,47 @@ lemma mPruneOf_rc_survivor_rank (nba : NA.Buchi Q Symbol)
         ((s.comps i).rank p : ℕ)⟩ he_mem hne hunique hr_lt
   exact ⟨e', he'mem, he's, he'r⟩
 
+/-- **The merged rank at `mhpsiR p` is EXACTLY `(s.comps i).rank p`** (the modular
+    `hmerged_at`): for `(s.comps i).rank p < k ≤ domRank` and nonempty weakened
+    right child, `mergedEntry (mhpsiR p)` is the survivor entry, whose rank is
+    exactly `(s.comps i).rank p`. -/
+lemma mhpsiR_mergedEntry_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose))
+      (mhpsiR nba s x dec σs i p hne)).r = ((s.comps i).rank p : ℕ) := by
+  classical
+  have hme := mhpsiR_mergedEntry nba s x dec σs i hk p hne hjk
+  obtain ⟨e', he'mem, he's, he'r⟩ := mPruneOf_rc_survivor_rank nba s x dec i k kdom p hjk hne
+  have hsp := rightChild_survivor_pos nba s x dec i p hne
+  have ha_set : ((mPruneOf nba s x dec i).slice[hsp.choose]'hsp.choose_spec.choose).s
+      = (MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i) :=
+    hsp.choose_spec.choose_spec.1
+  have hslice_eq : (mPruneOf nba s x dec i).slice
+      = (prune ((mReloc nba s x).comps i).toPreSlice).slice := rfl
+  have hpw : ((mReloc nba s x).comps i).toPreSlice.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  have ha_eq : ((mPruneOf nba s x dec i).slice[hsp.choose]'hsp.choose_spec.choose) = e' := by
+    obtain ⟨b, hb_len, hb_eq⟩ := List.mem_iff_getElem.mp he'mem
+    have hleft : ((mPruneOf nba s x dec i).slice[hsp.choose]'hsp.choose_spec.choose).s
+        = e'.s := ha_set.trans he's.symm
+    have hright : ((mPruneOf nba s x dec i).slice[b]'hb_len).s = e'.s := congrArg PreEntry.s hb_eq
+    have h : ((prune ((mReloc nba s x).comps i).toPreSlice).slice[hsp.choose]'
+        hsp.choose_spec.choose).s
+        = ((prune ((mReloc nba s x).comps i).toPreSlice).slice[b]'hb_len).s :=
+      hleft.trans hright.symm
+    have hinj := prune_slice_set_injective ((mReloc nba s x).comps i).toPreSlice hpw hsp.choose b
+      hsp.choose_spec.choose hb_len h
+    subst hinj; exact hb_eq
+  rw [hme, ha_eq]
+  exact he'r
+
 end LeanNbadet.Determinize
