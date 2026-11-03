@@ -1050,4 +1050,24 @@ lemma mhpsiF_lt_of_psiF_lt (nba : NA.Buchi Q Symbol)
   rw [mhpsiF_val, mhpsiF_val] at h
   exact mpsi_lt_of_psi_lt nba s x dec σs i hk j m hjk hmk hne_j hne_m h
 
+/-- **Merged position injectivity by rank:** two `finalComp` positions with the
+    same merged rank are equal (merged ranks are distinct). -/
+lemma mergedSlices_get_inj (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    {g₁ g₂ : Fin (finalComp nba s x dec σs i).arity}
+    (h : ((mergedSlices nba s x dec σs i).get g₁).r
+      = ((mergedSlices nba s x dec σs i).get g₂).r) : g₁ = g₂ := by
+  by_contra hne
+  have hnod := mergedSlices_ranks_nodup nba s x dec σs i
+  have hvm : g₁.val ≠ g₂.val := fun hh => hne (Fin.ext hh)
+  have hb₁ : g₁.val < ((mergedSlices nba s x dec σs i).map (·.r)).length := by
+    rw [List.length_map]; exact g₁.isLt
+  have hb₂ : g₂.val < ((mergedSlices nba s x dec σs i).map (·.r)).length := by
+    rw [List.length_map]; exact g₂.isLt
+  have := pointwise_ne_of_nodup hnod g₁.val g₂.val hb₁ hb₂ hvm
+  apply this
+  simp only [List.getElem_map]
+  exact h
+
 end LeanNbadet.Determinize
