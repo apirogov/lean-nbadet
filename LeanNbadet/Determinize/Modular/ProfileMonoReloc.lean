@@ -1019,4 +1019,35 @@ lemma mhpsiF_rank_le (nba : NA.Buchi Q Symbol)
     mhpsiF_mergedEntry_rank nba s x dec σs i hk kdom p hne hjk]
   exact rankShift_allRanks_le nba s x dec σs _
 
+/-- **`mhpsiF` slot monotonicity** (`j < q` ⟹ `mhpsiF j < mhpsiF q`). -/
+lemma mhpsiF_pos_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (j q : Fin (s.comps i).arity) (hjq : (j : ℕ) < (q : ℕ))
+    (hne_j : (MComponent.rightChild nba (s.comps i) j x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hne_q : (MComponent.rightChild nba (s.comps i) q x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hjk : ((s.comps i).rank j : ℕ) < k) (hqk : ((s.comps i).rank q : ℕ) < k) :
+    (mhpsiF nba s x dec σs i j hne_j).val
+      < (mhpsiF nba s x dec σs i q hne_q).val := by
+  rw [mhpsiF_val, mhpsiF_val]
+  exact mpsi_pos_lt nba s x dec σs i hk j q hjq hne_j hne_q hjk hqk
+
+/-- **Inverse `mhpsiF` monotonicity:** `mhpsiF j < mhpsiF m` implies `j < m`. -/
+lemma mhpsiF_lt_of_psiF_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (j m : Fin (s.comps i).arity) (hjk : ((s.comps i).rank j : ℕ) < k)
+    (hmk : ((s.comps i).rank m : ℕ) < k)
+    (hne_j : (MComponent.rightChild nba (s.comps i) j x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hne_m : (MComponent.rightChild nba (s.comps i) m x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (h : (mhpsiF nba s x dec σs i j hne_j).val
+      < (mhpsiF nba s x dec σs i m hne_m).val) :
+    (j : ℕ) < (m : ℕ) := by
+  rw [mhpsiF_val, mhpsiF_val] at h
+  exact mpsi_lt_of_psi_lt nba s x dec σs i hk j m hjk hmk hne_j hne_m h
+
 end LeanNbadet.Determinize
