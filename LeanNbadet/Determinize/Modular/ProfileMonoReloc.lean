@@ -1273,4 +1273,22 @@ lemma step_profile_mono_mhpsiF (nba : NA.Buchi Q Symbol)
       rw [Fin.lt_def] at hlt; omega)
     k p hp
 
+/-- **Successor `profileAtGlobal` in terms of `finalComp`:** at time `n+1` the
+    run component is exactly `finalComp` of the time-`n` macro-state. -/
+lemma profileAtGlobal_succ_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    ∃ (h : u (n + 1) ∈ (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).Qt),
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)
+        = RankTuple.rankProfileOf
+            (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple
+            (u (n + 1)) h := by
+  refine ⟨?_, ?_⟩
+  · have h := (mRun_tracks nba σ σs dec hstart hrun).2 (n + 1) i (hprt (n + 1))
+    simpa only [mRun_succ, mTransition] using h
+  · unfold profileAtGlobal
+    simp only [mRun_succ, mTransition]
+
 end LeanNbadet.Determinize
