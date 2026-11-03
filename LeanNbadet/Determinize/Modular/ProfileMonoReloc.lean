@@ -744,4 +744,35 @@ lemma relocated_rank_rightChild_cs (nba : NA.Buchi Q Symbol)
   rw [StepState.relocatedRank_castSucc, Fin.val_castLE]
   exact hrankR
 
+
+omit [Fintype Q] in
+/-- **Relocated right-child entry at `1+2j`:** the relocated pre-slice's entry at
+    the right-child position `1+2j` is `⟨rightChild(j) \ Wᵢ, (s.comps i).rank j⟩`. -/
+lemma relocated_entry_rightChild (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpos : 1 + 2 * (j : ℕ) < ((mReloc nba s x).comps i).arity) :
+    ((mReloc nba s x).comps i).toPreSlice[1 + 2 * (j : ℕ)]'(
+        by rw [MComponent.toPreSlice_length]; exact hpos)
+      = (⟨MComponent.rightChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i,
+          ((s.comps i).rank j : ℕ)⟩ : PreEntry Q) := by
+  rw [toPreSlice_getElem]
+  have hset : ((mReloc nba s x).comps i).sets
+      ⟨1 + 2 * (j : ℕ), by simpa [MComponent.toPreSlice] using hpos⟩
+      = MComponent.rightChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i :=
+    relocated_sets_rightChild nba s x i j hpos
+  rw [hset]
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hstep : (mStep nba s x).comps i
+      = MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := rfl
+  have harity : ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 := by rw [hstep]; rfl
+  have hpos' : 1 + 2 * (j : ℕ) < ((mStep nba s x).comps i).arity := by rw [harity]; omega
+  have hr : (((mReloc nba s x).comps i).rank
+      ⟨1 + 2 * (j : ℕ), by simpa [MComponent.toPreSlice] using hpos⟩).val
+      = ((s.comps i).rank j : ℕ) :=
+    relocated_rank_rightChild_cs nba s x i j hpos'
+  rw [hr]
+
 end LeanNbadet.Determinize
