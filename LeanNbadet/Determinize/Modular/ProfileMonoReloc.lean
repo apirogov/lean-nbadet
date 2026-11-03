@@ -1246,4 +1246,31 @@ lemma mhpsiF_parent (nba : NA.Buchi Q Symbol)
     exact RankTuple.parent_eq_some (c := (finalComp nba s x dec σs i).toRankTuple)
       h_psi_lt h_rk_q_lt_j hmin
 
+/-- **One-step profile non-worsening via `mhpsiF`** (the faithful, no-`hsub`
+    `step_profile_mono`): the `finalComp` successsor's rank profile at the
+    `mhpsiF`-image of a `< k` position is `profileLEk`-dominated by the original
+    position's rank profile.  Directly from `cross_component_profileLEk_chain`. -/
+lemma step_profile_mono_mhpsiF (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (hne : ∀ p : Fin (s.comps i).arity,
+      (MComponent.rightChild nba (s.comps i) p x
+        \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k) :
+    profileLEk k
+      (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiF nba s x dec σs i p (hne p)))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+  RankTuple.cross_component_profileLEk_chain (s.comps i).toRankTuple
+    (finalComp nba s x dec σs i).toRankTuple
+    (fun q => mhpsiF nba s x dec σs i q (hne q))
+    (fun q => ((s.comps i).rank q : ℕ) < k)
+    (fun q hq => mhpsiF_rank_le nba s x dec σs i hk kdom q (hne q) hq)
+    (fun q hq => mhpsiF_parent nba s x dec σs i hk kdom hne hq)
+    (fun q hq q' hq' => by
+      have hlt := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
+      rw [Fin.lt_def] at hlt; omega)
+    k p hp
+
 end LeanNbadet.Determinize
