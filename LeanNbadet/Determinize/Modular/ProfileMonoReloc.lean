@@ -943,4 +943,16 @@ lemma mPruneOf_pruned_lt_domRank_origin (nba : NA.Buchi Q Symbol)
     simp only [mStep, stepPool]
     omega
 
+/-- **`finalComp` arity vs `grpMax`:** for a nonempty pruned tuple, the
+    `finalComp` arity equals the merge spec's `grpMax + 1` (no `hsub`). -/
+lemma finalComp_arity_eq_grpMax (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length) :
+    (finalComp nba s x dec σs i).arity
+      = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grpMax + 1 := by
+  change (mergedSlices nba s x dec σs i).length = _
+  rw [mergedSlices_pos nba s x dec σs i hm, mergeSlice_length]
+
 end LeanNbadet.Determinize
