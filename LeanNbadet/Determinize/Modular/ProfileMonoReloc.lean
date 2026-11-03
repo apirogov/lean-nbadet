@@ -955,4 +955,68 @@ lemma finalComp_arity_eq_grpMax (nba : NA.Buchi Q Symbol)
   change (mergedSlices nba s x dec σs i).length = _
   rw [mergedSlices_pos nba s x dec σs i hm, mergeSlice_length]
 
+/-- **`mhpsiR` re-typed into `finalComp` arity** (via `finalComp_arity_eq_grpMax`). -/
+noncomputable def mhpsiF (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    Fin (finalComp nba s x dec σs i).arity :=
+  Fin.cast (finalComp_arity_eq_grpMax nba s x dec σs i
+    (Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).symm
+    (mhpsiR nba s x dec σs i p hne)
+
+/-- The value of `mhpsiF` is the merge-spec group value of `mhpsiR`. -/
+@[simp] lemma mhpsiF_val (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    (mhpsiF nba s x dec σs i p hne).val = (mhpsiR nba s x dec σs i p hne).val := rfl
+
+/-- **The merged rank at `mhpsiF p` is EXACTLY `(s.comps i).rank p`** (the
+    `finalComp`-typed `hmerged_at`). -/
+lemma mhpsiF_mergedEntry_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    ((mergedSlices nba s x dec σs i).get (mhpsiF nba s x dec σs i p hne)).r
+      = ((s.comps i).rank p : ℕ) := by
+  set hsp := rightChild_survivor_pos nba s x dec i p hne with hhsp
+  set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1) := mhpsiR nba s x dec σs i p hne with hg0
+  have hgetidx : (mhpsiF nba s x dec σs i p hne
+        : Fin (mergedSlices nba s x dec σs i).length)
+      = (⟨(g0 : ℕ), by
+          have hms := mergedSlices_pos nba s x dec σs i hm
+          rw [hms, mergeSlice_length]
+          exact g0.isLt⟩ : Fin (mergedSlices nba s x dec σs i).length) := by
+    apply Fin.ext
+    rw [mhpsiF_val, hg0]
+  rw [hgetidx, mergedSlices_rank_eq_mergedEntry nba s x dec σs i hm g0, hg0]
+  exact mhpsiR_mergedEntry_rank nba s x dec σs i hk kdom p hne hjk
+
+/-- **`mhpsiF` rank `≤` old rank:** the `finalComp` global rank at `mhpsiF p` is
+    `≤ (s.comps i).rank p` (the `h_rank_le` input for the chain lemma). -/
+lemma mhpsiF_rank_le (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    ((finalComp nba s x dec σs i).rank (mhpsiF nba s x dec σs i p hne)).val
+      ≤ ((s.comps i).rank p : ℕ) := by
+  rw [finalComp_rank_val,
+    mhpsiF_mergedEntry_rank nba s x dec σs i hk kdom p hne hjk]
+  exact rankShift_allRanks_le nba s x dec σs _
+
 end LeanNbadet.Determinize
