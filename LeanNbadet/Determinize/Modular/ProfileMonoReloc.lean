@@ -775,4 +775,42 @@ lemma relocated_entry_rightChild (nba : NA.Buchi Q Symbol)
     relocated_rank_rightChild_cs nba s x i j hpos'
   rw [hr]
 
+/-- **Exact survivor rank of the weakened right child (modular `rc_survivor_rank`).**
+    If `(s.comps i).rank p < k ≤ domRank` and the weakened right child of `p` is
+    nonempty, its survivor has set `rightChild(p) \ Wᵢ` and EXACT rank
+    `(s.comps i).rank p` (rank uniqueness of that set prevents lowering). -/
+lemma mPruneOf_rc_survivor_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (k : ℕ)
+    (hdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (p : Fin (s.comps i).arity) (hjk : ((s.comps i).rank p : ℕ) < k)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    ∃ e' ∈ (mPruneOf nba s x dec i).slice, e'.s
+      = (MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i)
+      ∧ e'.r = ((s.comps i).rank p : ℕ) := by
+  have hpos : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).arity := by
+    rw [show ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 from rfl]; omega
+  have hentry := relocated_entry_rightChild nba s x i p hpos
+  have he_mem : (⟨MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i,
+      ((s.comps i).rank p : ℕ)⟩ : PreEntry Q) ∈ ((mReloc nba s x).comps i).toPreSlice := by
+    rw [← hentry]; exact List.getElem_mem _
+  have hunique : ∀ e' ∈ ((mReloc nba s x).comps i).toPreSlice,
+      e'.s = (MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i) →
+      e'.r = ((s.comps i).rank p : ℕ) := by
+    intro e' he' hs'
+    have heq := pairwise_set_entry_eq ((mReloc nba s x).comps i).toPreSlice
+      (toPreSlice_pairwise_disjoint _)
+      ⟨MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i,
+        ((s.comps i).rank p : ℕ)⟩
+      e' he_mem he' hne hs'.symm
+    rw [← heq]
+  have hr_lt : ((s.comps i).rank p : ℕ) < (prune ((mReloc nba s x).comps i).toPreSlice).domRank :=
+    lt_of_lt_of_le hjk hdom
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    prune_preserves_low_rank_nonempty _
+      ⟨MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i,
+        ((s.comps i).rank p : ℕ)⟩ he_mem hne hunique hr_lt
+  exact ⟨e', he'mem, he's, he'r⟩
+
 end LeanNbadet.Determinize
