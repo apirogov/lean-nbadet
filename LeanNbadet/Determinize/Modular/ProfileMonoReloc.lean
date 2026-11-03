@@ -1291,4 +1291,72 @@ lemma profileAtGlobal_succ_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · unfold profileAtGlobal
     simp only [mRun_succ, mTransition]
 
+/-- **`mhpsiF` group contains the whole weakened right child** (finalComp-typed
+    `mhpsi_subset`): analogous to `mhpsi_subset`, via `mhpsiR_mergedEntry`. -/
+lemma mhpsiF_subset (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    (MComponent.rightChild nba (s.comps i) p x
+        \ Relocate.Wi σ (mStep nba s x).comps i)
+      ⊆ (finalComp nba s x dec σs i).sets (mhpsiF nba s x dec σs i p hne) := by
+  intro q hq
+  set hsp := rightChild_survivor_pos nba s x dec i p hne with hhsp
+  set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1) := mhpsiR nba s x dec σs i p hne with hg0
+  have hq_slice : q ∈ ((mPruneOf nba s x dec i).slice[hsp.choose]'
+      hsp.choose_spec.choose).s := by
+    rw [hsp.choose_spec.choose_spec.1]
+    exact hq
+  have hgrp : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp
+        ⟨hsp.choose, hsp.choose_spec.choose⟩ = (g0 : ℕ) := by
+    rw [hg0]
+    exact (mhpsiR_val nba s x dec σs i p hne).symm
+  have hq_me : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm) g0).s :=
+    (mem_mergedEntry_s _ g0 q).mpr
+      ⟨⟨hsp.choose, hsp.choose_spec.choose⟩, hgrp, hq_slice⟩
+  have := finalComp_sets_mergedEntry nba σ σs dec s x i hm g0 hq_me
+  convert this using 2
+  apply Fin.ext
+  rw [mhpsiF_val, hg0]
+
+/-- **Successor profile: right-child case.**  If `u (n+1)` lies in the weakened
+    right child of `p` (hence is tracked by tuple `i`, so not relocated), then
+    the successor's global profile is exactly the `finalComp` rank profile at
+    `mhpsiF p`. -/
+lemma profileAtGlobal_succ_eq_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ)
+    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hne : (MComponent.rightChild nba
+        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
+      \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Nonempty)
+    (hu : u (n + 1) ∈ MComponent.rightChild nba
+      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n))
+    (huW : u (n + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) :
+    profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)
+      = RankTuple.rankProfile
+          (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple
+          (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) := by
+  obtain ⟨h, heq⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt n
+  rw [heq]
+  have hmem : u (n + 1) ∈
+      (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).sets
+        (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) :=
+    mhpsiF_subset nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne ⟨hu, huW⟩
+  exact RankTuple.rankProfileOf_eq_of_mem
+    (c := (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple)
+    (u (n + 1)) h
+    (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) hmem
+
 end LeanNbadet.Determinize
