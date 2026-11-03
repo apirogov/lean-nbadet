@@ -878,4 +878,69 @@ lemma mpsi_lt_of_psi_lt (nba : NA.Buchi Q Symbol)
     subst hmj
     omega
 
+omit [Fintype Q] in
+/-- **Shape of a modular step pre-slice rank:** any entry of tuple `i`'s
+    `mStep` pre-slice has rank either fresh (`≥ s.poolSize`, left child) or an
+    inherited old rank `(s.comps i).rank p` (right child). -/
+lemma mStep_preSlice_rank_shape (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mStep nba s x).comps i).toPreSlice) :
+    s.poolSize ≤ e.r
+    ∨ ∃ p : Fin (s.comps i).arity, e.r = ((s.comps i).rank p : ℕ) := by
+  obtain ⟨n, hn, rfl⟩ := List.mem_iff_getElem.mp he
+  rw [toPreSlice_getElem]
+  simp only [mStep, MComponent.step]
+  let p : Fin ((s.comps i).arity * 2) := ⟨n, by
+    have h' := hn
+    rw [MComponent.toPreSlice_length,
+      show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl] at h'
+    exact h'⟩
+  change s.poolSize ≤ ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val
+    ∨ ∃ q : Fin (s.comps i).arity,
+        ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val = ((s.comps i).rank q : ℕ)
+  by_cases hb : ((s.comps i).stepSplit p).2.val = 0
+  · left
+    rw [MComponent.stepRank_left (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := _) hb]
+    change s.poolSize ≤ s.poolSize + s.offset i + ↑((s.comps i).stepSplit p).1
+    omega
+  · right
+    rw [MComponent.stepRank_right (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := _) hb]
+    exact ⟨((s.comps i).stepSplit p).1, rfl⟩
+
+/-- **Origin of a low modular pruned rank:** a rank `r < k` in tuple `i`'s
+    modular pruned slice (with `k ≤ domRank`) is either an old component rank
+    `(s.comps i).rank m` or fresh (`s.poolSize ≤ r`).  Modular analogue of
+    `pruned_lt_domRank_origin`, relocate-aware. -/
+lemma mPruneOf_pruned_lt_domRank_origin (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (k : ℕ) (hdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (r : ℕ) (hr_mem : r ∈ (mPruneOf nba s x dec i).slice.map (·.r)) (hrk : r < k) :
+    (∃ m : Fin (s.comps i).arity, r = ((s.comps i).rank m : ℕ)) ∨ s.poolSize ≤ r := by
+  set ps : PreSlice Q :=
+    (((mStep nba s x).comps i).toPreSlice.map
+        (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+      ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+            (mStep nba s x).poolSize + i⟩]) with hps
+  have hprune : mPruneOf nba s x dec i = prune ps (dec := dec) := by
+    unfold mPruneOf MComponent.mPrune
+    rw [hps, mReloc_toPreSlice]
+  rw [hprune] at hdom hr_mem
+  have hr_dom : r < (prune ps (dec := dec)).domRank := hrk.trans_le hdom
+  obtain ⟨e, he_mem, _he_ne, he_r⟩ :=
+    surviving_rank_below_domRank_from_nonempty ps r hr_mem hr_dom
+  rw [hps] at he_mem
+  rcases List.mem_append.mp he_mem with hmap | hsingle
+  · obtain ⟨e0, he0_mem, he0_eq⟩ := List.mem_map.mp hmap
+    have he0_r : e0.r = r := (congrArg PreEntry.r he0_eq).trans he_r
+    rcases mStep_preSlice_rank_shape nba s x i e0 he0_mem with hfresh | hold
+    · right; rw [he0_r] at hfresh; exact hfresh
+    · left; obtain ⟨m, hm⟩ := hold; exact ⟨m, he0_r ▸ hm⟩
+  · rw [List.mem_singleton] at hsingle
+    right
+    rw [← he_r, hsingle]
+    simp only [mStep, stepPool]
+    omega
+
 end LeanNbadet.Determinize
