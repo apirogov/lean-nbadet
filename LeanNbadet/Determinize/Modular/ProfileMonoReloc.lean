@@ -501,4 +501,66 @@ lemma rightChild_survivor_pos (nba : NA.Buchi Q Symbol)
     rw [he0s]
   · exact le_trans hsr (le_of_eq hrankR)
 
+/-- **Modular ψ over an explicit survivor position.**  The `finalComp` group of
+    position `p`'s weakened right child, as the merge spec's group of the
+    canonical survivor position. -/
+noncomputable def mhpsiR (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grpMax + 1) :=
+  ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+      (Nat.lt_of_le_of_lt (Nat.zero_le _)
+        (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp
+    ⟨(rightChild_survivor_pos nba s x dec i p hne).choose,
+      (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩,
+    Nat.lt_succ_of_le
+      ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp_le_grpMax _)⟩
+
+/-- The merge-spec group value of `mhpsiR`. -/
+lemma mhpsiR_val (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    (mhpsiR nba s x dec σs i p hne : ℕ)
+      = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp
+        ⟨(rightChild_survivor_pos nba s x dec i p hne).choose,
+          (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩ := rfl
+
+/-- **`mergedEntry` at `mhpsiR` is the canonical survivor** (below the cut). -/
+lemma mhpsiR_mergedEntry (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    mergedEntry (mPruneOf nba s x dec i).slice
+        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose))
+        (mhpsiR nba s x dec σs i p hne)
+      = (mPruneOf nba s x dec i).slice[(rightChild_survivor_pos nba s x dec i p hne).choose]'
+        (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose := by
+  set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose
+  have hle := (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose_spec.2
+  have hlt : ((mPruneOf nba s x dec i).slice[(rightChild_survivor_pos nba s x dec i p hne).choose]'
+      (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose).r < k :=
+    lt_of_le_of_lt hle hjk
+  rw [mhpsiR]
+  exact mergedEntry_of_lt_k
+    (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm)
+    hk ⟨(rightChild_survivor_pos nba s x dec i p hne).choose,
+      (rightChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩ hlt
+
 end LeanNbadet.Determinize
