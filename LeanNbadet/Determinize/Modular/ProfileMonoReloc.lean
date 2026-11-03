@@ -713,4 +713,35 @@ lemma mpsi_pos_lt (nba : NA.Buchi Q Symbol)
   rw [hv₁, hv₂]
   omega
 
+
+omit [Fintype Q] in
+/-- **Relocated right-child rank (castSucc):** the relocated component's rank at
+    the right-child position is the inherited `(s.comps i).rank j`. -/
+lemma relocated_rank_rightChild_cs (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpos : 1 + 2 * (j : ℕ) < ((mStep nba s x).comps i).arity) :
+    (((mReloc nba s x).comps i).rank (Fin.castSucc ⟨1 + 2 * (j : ℕ), hpos⟩)).val
+      = ((s.comps i).rank j : ℕ) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hsplit : (s.comps i).stepSplit ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩
+      = (j, ⟨1, by omega⟩) :=
+    MComponent.stepSplit_eq_prod (s.comps i) j j.isLt ⟨1, by omega⟩
+  have hvalR : ¬ ((s.comps i).stepSplit ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩).2.val = 0 := by
+    rw [hsplit]; simp
+  have hrankR : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb
+      ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩).val = ((s.comps i).rank j : ℕ) := by
+    have hp1 : ((s.comps i).stepSplit ⟨1 + 2 * (j : ℕ), by have := j.isLt; omega⟩).1 = j := by
+      rw [hsplit]
+    unfold MComponent.stepRank
+    rw [ite_eq_right hvalR]
+    dsimp only
+    rw [hp1]
+  rw [show ((mReloc nba s x).comps i).rank (Fin.castSucc ⟨1 + 2 * (j : ℕ), hpos⟩)
+      = StepState.relocatedRank (mStep nba s x) i (Fin.castSucc ⟨1 + 2 * (j : ℕ), hpos⟩) from rfl]
+  rw [StepState.relocatedRank_castSucc, Fin.val_castLE]
+  exact hrankR
+
 end LeanNbadet.Determinize
