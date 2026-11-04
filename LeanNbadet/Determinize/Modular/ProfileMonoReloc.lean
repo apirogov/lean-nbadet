@@ -2257,4 +2257,53 @@ lemma mReloc_preSlice_rank (nba : NA.Buchi Q Symbol)
   rw [toPreSlice_getElem, toPreSlice_getElem]
   exact congrArg Fin.val (StepState.relocatedRank_castSucc (mStep nba s x) i ⟨m, hm⟩)
 
+omit [Fintype Q] in
+/-- **ζ-phase window rank bound:** every relocated-pre-slice entry strictly
+    between `2p+1` and `2q+1` has rank `≥ c.rank p`. -/
+lemma mReloc_window_rank_ge (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
+    (m : ℕ) (hm1 : 1 + 2 * (p : ℕ) < m) (hm2 : m < 1 + 2 * (q : ℕ))
+    (hmlen : m < ((mReloc nba s x).comps i).toPreSlice.length) :
+    ((s.comps i).rank p : ℕ) ≤ (((mReloc nba s x).comps i).toPreSlice[m]'hmlen).r := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hmstep : m < ((mStep nba s x).comps i).arity := by
+    rw [show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl]
+    have h2 := q.isLt
+    omega
+  rw [mReloc_preSlice_rank nba s x i m hmstep, toPreSlice_getElem]
+  change ((s.comps i).rank p : ℕ)
+    ≤ (((s.comps i).stepRank (s.offset i) s.stepPool hstepb ⟨m, hmstep⟩)).val
+  by_cases hb : ((s.comps i).stepSplit ⟨m, hmstep⟩).2.val = 0
+  · rw [MComponent.stepRank_left (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := hstepb) hb]
+    change ((s.comps i).rank p : ℕ)
+      ≤ s.poolSize + s.offset i + (((s.comps i).stepSplit ⟨m, hmstep⟩).1 : ℕ)
+    have h1 : ((s.comps i).rank p : ℕ) < s.poolSize := ((s.comps i).rank p).isLt
+    omega
+  · rw [MComponent.stepRank_right (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := hstepb) hb]
+    set j := ((s.comps i).stepSplit ⟨m, hmstep⟩).1 with hj
+    set b := ((s.comps i).stepSplit ⟨m, hmstep⟩).2 with hbdef
+    have hb1 : b.val = 1 := by
+      have h2 := b.isLt; omega
+    have hval : m = b.val + 2 * (j : ℕ) := by
+      have hsplit : (s.comps i).stepSplit ⟨m, hmstep⟩ = (j, b) := rfl
+      have h1 : (s.comps i).stepSplit
+          ⟨b.val + 2 * (j : ℕ), by have := b.isLt; have := j.isLt; omega⟩ = (j, b) :=
+        MComponent.stepSplit_eq_prod (s.comps i) (j : ℕ) j.isLt b
+      have heq : (⟨b.val + 2 * (j : ℕ),
+          by have := b.isLt; have := j.isLt; omega⟩ : Fin ((s.comps i).arity * 2))
+          = ⟨m, hmstep⟩ :=
+        MComponent.stepSplit_injective (s.comps i) (h1.trans hsplit.symm)
+      exact (congrArg Fin.val heq).symm
+    have hpl : (p : ℕ) < (j : ℕ) := by omega
+    have hpr : (j : ℕ) < (q : ℕ) := by omega
+    have hle := RankTuple.parent_interval (c := (s.comps i).toRankTuple) hpar hpl hpr
+    change ((s.comps i).rank p : ℕ) ≤ ((s.comps i).rank j : ℕ)
+    exact hle
+
 end LeanNbadet.Determinize
