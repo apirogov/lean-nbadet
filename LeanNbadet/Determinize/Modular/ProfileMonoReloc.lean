@@ -1743,4 +1743,70 @@ lemma leftChild_group_le_mhpsiF (nba : NA.Buchi Q Symbol)
     change (σm.grp ⟨aL, haL⟩ : ℕ) ≤ (mhpsiF nba s x dec σs i p hne_rc : ℕ)
     omega
 
+/-- **Left-child profile bridge (abstract state).**  For a tracked accepting
+    successor `q` of position `p`'s weakened left child, `profileLEk k` holds of
+    (`rankProfileOf q`) vs (`rankProfile (mhpsiFOr p)`) at the global scale. -/
+lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (dflt : Fin (finalComp nba s x dec σs i).arity)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k)
+    (q : Q) (hqt : q ∈ (finalComp nba s x dec σs i).Qt)
+    (hq : q ∈ MComponent.leftChild nba (s.comps i) p x)
+    (hqW : q ∉ Relocate.Wi σ (mStep nba s x).comps i) :
+    profileLEk k
+      (RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple q hqt)
+      (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiFOr nba s x dec σs i dflt p)) := by
+  obtain ⟨elem, helem⟩ := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom p hp
+  obtain ⟨g, hmem_g, hgle⟩ :=
+    leftChild_group_le_mhpsiF nba s x dec σs i kdom p hp q hq hqW
+  have hsub := mhpsiF_subset nba s x dec σs i p ⟨elem, helem⟩
+  have helem_set : elem ∈ (finalComp nba s x dec σs i).sets
+      (mhpsiF nba s x dec σs i p ⟨elem, helem⟩) := hsub helem
+  have helem_qt : elem ∈ (finalComp nba s x dec σs i).Qt := by
+    rw [MComponent.mem_Qt]; exact ⟨_, helem_set⟩
+  have hmono := RankTuple.profile_monotone
+    (finalComp nba s x dec σs i).toRankTuple k helem_qt hqt
+    (mhpsiF nba s x dec σs i p ⟨elem, helem⟩) helem_set g hmem_g hgle
+  have helem_prof : RankTuple.rankProfileOf
+      (finalComp nba s x dec σs i).toRankTuple elem helem_qt
+      = RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiF nba s x dec σs i p ⟨elem, helem⟩) :=
+    RankTuple.rankProfileOf_eq_of_mem
+      (c := (finalComp nba s x dec σs i).toRankTuple) elem helem_qt
+      (mhpsiF nba s x dec σs i p ⟨elem, helem⟩) helem_set
+  have hor : mhpsiFOr nba s x dec σs i dflt p
+      = mhpsiF nba s x dec σs i p ⟨elem, helem⟩ :=
+    mhpsiFOr_of_nonempty nba s x dec σs i dflt p ⟨elem, helem⟩
+  rw [hor, ← helem_prof]
+  exact hmono
+
+set_option maxHeartbeats 1000000 in
+-- The explicit `mRun` terms are large; their elaboration needs more heartbeats.
+/-- **Successor profile after an accepting (left-child) run step.** -/
+lemma profileAtGlobal_succ_le_leftChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (dflt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
+    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hp : (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ) < k)
+    (hu : u (n + 1) ∈ MComponent.leftChild nba
+      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n))
+    (huW : u (n + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) :
+    profileLEk k
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
+      (RankTuple.rankProfile
+        (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple
+        (mhpsiFOr nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i dflt p)) := by
+  obtain ⟨h, heq⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt n
+  rw [heq]
+  exact leftChild_profile_le nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
+    kdom dflt p hp (u (n + 1)) h hu huW
+
 end LeanNbadet.Determinize
