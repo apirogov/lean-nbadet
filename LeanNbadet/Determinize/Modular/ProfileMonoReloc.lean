@@ -2628,4 +2628,23 @@ theorem mhpsiF_profileLEk_ge_parent (nba : NA.Buchi Q Symbol)
     (mhpsiF nba s x dec σs i p hneP) (mhpsiFOr nba s x dec σs i dflt)
     hψ_rank hψ_parent h_parent_stays hqk hge hge₁ hle₁ hu_lt hmin
 
+/-- **Right-child `≥k` seam, root branch:** if `p` is a rank-tree root and
+    `c.rank p ≥ k`, then `profileLEk k (rankProfile finalComp (mhpsiF p))
+    (rankProfile c p)`. -/
+theorem mhpsiF_profileLEk_ge_root (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hpar : (s.comps i).parent p = none)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    profileLEk k
+      (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiF nba s x dec σs i p hneP))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+  profileLEk_root_of_rank_le_rt (s.comps i).toRankTuple
+    (finalComp nba s x dec σs i).toRankTuple k p (mhpsiF nba s x dec σs i p hneP)
+    hpar hge (mhpsiF_rank_le' nba s x dec σs i p hneP)
+
 end LeanNbadet.Determinize
