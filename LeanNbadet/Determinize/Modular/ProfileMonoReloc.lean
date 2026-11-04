@@ -2469,4 +2469,105 @@ lemma mhpsiF_min_window (nba : NA.Buchi Q Symbol)
   rw [hget_me (mhpsiF nba s x dec σs i p hneP), hget_me k']
   exact le_trans hvu hM1
 
+/-- **Rank floor (`≥k`):** for `c.rank p ≥ k`, the `finalComp` rank of the
+    `mhpsiF` group of `p` is `≥ k` (given global density below `k`).  Survivor
+    floor via `consolidated_green_floor`; multi-entry groups have all members
+    `≥ mK ≥ k` by `lt_k_single`; then `rankShift_allRanks_ge_of_ge`. -/
+lemma mhpsiF_rank_ge (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    k ≤ ((finalComp nba s x dec σs i).rank (mhpsiF nba s x dec σs i p hneP)).val := by
+  classical
+  set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
+  have hpos : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).arity := by
+    rw [show ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 from rfl]
+    omega
+  have hentry := relocated_entry_rightChild nba s x i p hpos
+  have he_mem : (⟨MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i,
+      ((s.comps i).rank p : ℕ)⟩ : PreEntry Q) ∈ ps := by
+    rw [hps, ← hentry]; exact List.getElem_mem _
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  have huniq : ∀ e' ∈ ps, e'.s = (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i) → e'.r = ((s.comps i).rank p : ℕ) := by
+    intro e' he' hs'
+    have := pairwise_set_entry_eq ps hdisj
+      ⟨MComponent.rightChild nba (s.comps i) p x
+        \ Relocate.Wi σ (mStep nba s x).comps i, ((s.comps i).rank p : ℕ)⟩
+      e' he_mem he' hneP hs'.symm
+    exact (congrArg PreEntry.r this).symm
+  have haP := (rightChild_survivor_pos nba s x dec i p hneP).choose_spec.choose
+  have haP_s := (rightChild_survivor_pos nba s x dec i p hneP).choose_spec.choose_spec.1
+  have hpr_ge_k : k ≤ ((mPruneOf nba s x dec i).slice[
+      (rightChild_survivor_pos nba s x dec i p hneP).choose]'haP).r := by
+    by_cases hcons : ((mPruneOf nba s x dec i).slice[
+        (rightChild_survivor_pos nba s x dec i p hneP).choose]'haP).r
+        = ((s.comps i).rank p : ℕ)
+    · rw [hcons]; exact hge
+    · have hdom := consolidated_green_floor ps
+        ⟨MComponent.rightChild nba (s.comps i) p x
+          \ Relocate.Wi σ (mStep nba s x).comps i, ((s.comps i).rank p : ℕ)⟩
+        he_mem hneP huniq
+        ((mPruneOf nba s x dec i).slice[
+          (rightChild_survivor_pos nba s x dec i p hneP).choose]'haP)
+        (List.getElem_mem haP) haP_s hcons
+      omega
+  -- merge spec + get bridge
+  set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) haP with hhm
+  set σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+    with hσm
+  have hgtop : ∀ (g : Fin (finalComp nba s x dec σs i).arity), (g : ℕ) < σm.grpMax + 1 := by
+    intro g
+    rw [← finalComp_arity_eq_grpMax nba s x dec σs i hm]
+    exact g.isLt
+  have hget_me : ∀ (g : Fin (finalComp nba s x dec σs i).arity),
+      ((mergedSlices nba s x dec σs i).get g).r
+        = (mergedEntry (mPruneOf nba s x dec i).slice σm ⟨(g : ℕ), hgtop g⟩).r := by
+    intro g
+    have hg_eq : (g : Fin (mergedSlices nba s x dec σs i).length)
+        = (⟨(g : ℕ), by
+              have hms := mergedSlices_pos nba s x dec σs i hm
+              rw [hms, mergeSlice_length]
+              exact hgtop g⟩ : Fin (mergedSlices nba s x dec σs i).length) := by
+      apply Fin.ext; rfl
+    rw [hg_eq]
+    exact mergedSlices_rank_eq_mergedEntry nba s x dec σs i hm ⟨(g : ℕ), hgtop g⟩
+  have hu_val : (mhpsiF nba s x dec σs i p hneP).val
+      = σm.grp ⟨(rightChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ :=
+    (mhpsiF_val nba s x dec σs i p hneP).trans
+      (mhpsiR_val nba s x dec σs i p hneP)
+  -- every member of u's group has rank ≥ k
+  have hmem : ∀ i' : Fin (mPruneOf nba s x dec i).slice.length,
+      σm.grp i' = (mhpsiF nba s x dec σs i p hneP).val →
+      k ≤ ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r := by
+    intro i' hi'
+    by_cases hlt : ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r < mK nba s x dec
+    · have hsingle := σm.lt_k_single i' hlt
+        ⟨(rightChild_survivor_pos nba s x dec i p hneP).choose, haP⟩
+        (by rw [hu_val.symm]; exact hi'.symm)
+      have hEq : i' = (⟨(rightChild_survivor_pos nba s x dec i p hneP).choose, haP⟩
+          : Fin (mPruneOf nba s x dec i).slice.length) := Fin.ext hsingle.symm
+      rw [show ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r
+          = ((mPruneOf nba s x dec i).slice[
+            (rightChild_survivor_pos nba s x dec i p hneP).choose]'haP).r from by
+        rw [hEq]
+        rfl]
+      exact hpr_ge_k
+    · omega
+  have hM1 : k ≤ (mergedEntry (mPruneOf nba s x dec i).slice σm
+      ⟨(mhpsiF nba s x dec σs i p hneP).val, hgtop (mhpsiF nba s x dec σs i p hneP)⟩).r :=
+    mergedEntry_ge_of_members_ge σm
+      ⟨(mhpsiF nba s x dec σs i p hneP).val, hgtop _⟩ k hmem
+  rw [finalComp_rank_val, hget_me (mhpsiF nba s x dec σs i p hneP)]
+  exact rankShift_allRanks_ge_of_ge nba s x dec σs hdense hM1
+
 end LeanNbadet.Determinize
