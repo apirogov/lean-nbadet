@@ -2240,4 +2240,21 @@ lemma mhpsiF_lt_mhpsiFOr_of_parent (nba : NA.Buchi Q Symbol)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
 
+omit [Fintype Q] in
+/-- **Rank preservation under relocation:** a step entry (position `< mStep`
+    arity) keeps its rank in the relocated pre-slice. -/
+lemma mReloc_preSlice_rank (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (m : ℕ)
+    (hm : m < ((mStep nba s x).comps i).arity) :
+    (((mReloc nba s x).comps i).toPreSlice[m]'
+        (by
+          rw [MComponent.toPreSlice_length]
+          rw [show ((mReloc nba s x).comps i).arity
+              = ((mStep nba s x).comps i).arity + 1 from rfl]
+          omega)).r
+      = (((mStep nba s x).comps i).toPreSlice[m]'
+        (by rw [MComponent.toPreSlice_length]; exact hm)).r := by
+  rw [toPreSlice_getElem, toPreSlice_getElem]
+  exact congrArg Fin.val (StepState.relocatedRank_castSucc (mStep nba s x) i ⟨m, hm⟩)
+
 end LeanNbadet.Determinize
