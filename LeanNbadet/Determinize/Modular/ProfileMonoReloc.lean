@@ -1384,4 +1384,28 @@ lemma mhpsiFOr_of_nonempty (nba : NA.Buchi Q Symbol)
   unfold mhpsiFOr
   rw [dite_eq_left h]
 
+/-- **Weakened right child nonempty for rank-`< k` positions.**  Any position of
+    rank `< k` (with `k ≤ domRank`) has a nonempty `Wᵢ`-weakened right child: its
+    entry has rank `< domRank`, so `nonempty_of_rank_lt_domRank` forbids it from
+    being empty.  This discharges the `hne` hypothesis of the ψ machinery on all
+    positions that matter for the `k`-cut profile. -/
+lemma rc_weakened_nonempty_of_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) {k : ℕ}
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k) :
+    (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty := by
+  have hpos : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).arity := by
+    rw [show ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 from rfl]
+    omega
+  have hentry := relocated_entry_rightChild nba s x i p hpos
+  have he_mem : (⟨MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i,
+      ((s.comps i).rank p : ℕ)⟩ : PreEntry Q) ∈ ((mReloc nba s x).comps i).toPreSlice := by
+    rw [← hentry]; exact List.getElem_mem _
+  have hr_dom : ((s.comps i).rank p : ℕ)
+      < (prune ((mReloc nba s x).comps i).toPreSlice).domRank := hp.trans_le kdom
+  exact nonempty_of_rank_lt_domRank _ _ he_mem hr_dom
+
 end LeanNbadet.Determinize
