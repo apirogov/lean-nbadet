@@ -1359,4 +1359,29 @@ lemma profileAtGlobal_succ_eq_rightChild (nba : NA.Buchi Q Symbol) (σ : Modular
     (u (n + 1)) h
     (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) hmem
 
+/-- **Total `mhpsiF` with a default.**  Unlike `mhpsiF` (which needs a proof
+    that the weakened right child is nonempty), this is defined for *every*
+    position by falling back to `dflt` when the weakened right child is empty.
+    On nonempty positions it agrees with `mhpsiF` (`mhpsiFOr_of_nonempty`), so
+    it can serve as a total `ψ` for `cross_component_profileLEk_chain` while the
+    rank-`<k` nonemptiness is discharged via `nonempty_of_rank_lt_domRank`. -/
+noncomputable def mhpsiFOr (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (dflt : Fin (finalComp nba s x dec σs i).arity)
+    (p : Fin (s.comps i).arity) : Fin (finalComp nba s x dec σs i).arity :=
+  if h : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty
+  then mhpsiF nba s x dec σs i p h else dflt
+
+/-- `mhpsiFOr` agrees with `mhpsiF` on nonempty weakened right children. -/
+lemma mhpsiFOr_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) (dflt : Fin (finalComp nba s x dec σs i).arity)
+    (p : Fin (s.comps i).arity)
+    (h : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    mhpsiFOr nba s x dec σs i dflt p = mhpsiF nba s x dec σs i p h := by
+  unfold mhpsiFOr
+  rw [dite_eq_left h]
+
 end LeanNbadet.Determinize
