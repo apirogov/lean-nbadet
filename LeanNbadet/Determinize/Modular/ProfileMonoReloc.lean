@@ -2647,4 +2647,51 @@ theorem mhpsiF_profileLEk_ge_root (nba : NA.Buchi Q Symbol)
     (finalComp nba s x dec σs i).toRankTuple k p (mhpsiF nba s x dec σs i p hneP)
     hpar hge (mhpsiF_rank_le' nba s x dec σs i p hneP)
 
+/-- **Survivor slot witness (generic `PreSlice` port):** a nonempty entry `e'`
+    in the pruned slice carrying `ps[i]`'s set yields a display slot `z ≥ u`, at
+    the slot-map image of `i`, with `c₁.rank z ≤ e'.r`.  Abstract-`ps` form of
+    the base `survivor_slot_witness_ω` (no `step`/`prune`-specific input except
+    the pairwise-disjointness supplied by `hdisj`). -/
+lemma survivor_slot_witness_ps {Q : Type*} [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (ps : PreSlice Q) (k : ℕ) {poolSizeN : ℕ} (c₁ : RankTuple Q poolSizeN)
+    (u : Fin c₁.arity) (i : ℕ)
+    (ωs : SlotMap (prune ps).slice k)
+    (hω_lt : ∀ m : ℕ, m < (prune ps).slice.length → ωs.ω m < c₁.arity)
+    (D : PreSlice Q) (hD_len : c₁.arity = D.length)
+    (hrk : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      (D.get ⟨i'.val, (by rw [← hD_len]; exact i'.isLt)⟩).r)
+    (hD_le : ∀ (m : ℕ) (hm : m < (prune ps).slice.length),
+      (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hω_lt m hm)⟩).r
+        ≤ ((prune ps).slice[m]'hm).r)
+    (hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (hi : i < ps.length) (hne_i : (ps[i]'hi).s.Nonempty)
+    (hu_le : u.val ≤ ωs.ω ((ps.take i).filter (·.s.Nonempty)).length)
+    (e' : PreEntry Q)
+    (he'mem : e' ∈ (prune ps).slice)
+    (he's : e'.s = (ps[i]'hi).s) :
+    ∃ z : Fin c₁.arity, u.val ≤ z.val ∧
+      z.val = ωs.ω ((ps.take i).filter (·.s.Nonempty)).length ∧
+      (c₁.rank z : ℕ) ≤ e'.r := by
+  obtain ⟨a, ha, ha_s, ha_count⟩ := prune_slice_getElem_of_nonempty ps i hi hne_i
+  obtain ⟨m, hm, hme'⟩ := List.mem_iff_getElem.mp he'mem
+  have hsame : ((prune ps).slice[m]'hm).s = ((prune ps).slice[a]'ha).s := by
+    rw [hme', he's, ha_s]
+  have hma : m = a := prune_slice_set_injective ps hdisj m a hm ha hsame
+  subst hma
+  have hz_len : ωs.ω m < c₁.arity := hω_lt m ha
+  refine ⟨⟨ωs.ω m, hz_len⟩, ?_, ?_, ?_⟩
+  · change u.val ≤ ωs.ω m
+    rw [ha_count]
+    exact hu_le
+  · exact congrArg ωs.ω ha_count
+  · have hzr : (c₁.rank (⟨ωs.ω m, hz_len⟩ : Fin c₁.arity) : ℕ)
+        = (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hz_len)⟩).r := hrk _
+    have hD := hD_le m ha
+    have hme'2 : ((prune ps).slice[m]'ha) = e' := hme'
+    calc (c₁.rank (⟨ωs.ω m, hz_len⟩ : Fin c₁.arity) : ℕ)
+        = (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hz_len)⟩).r := hzr
+      _ ≤ ((prune ps).slice[m]'ha).r := hD
+      _ = e'.r := by rw [hme'2]
+
 end LeanNbadet.Determinize
