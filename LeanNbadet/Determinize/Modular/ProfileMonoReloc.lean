@@ -2570,4 +2570,62 @@ lemma mhpsiF_rank_ge (nba : NA.Buchi Q Symbol)
   rw [finalComp_rank_val, hget_me (mhpsiF nba s x dec σs i p hneP)]
   exact rankShift_allRanks_ge_of_ge nba s x dec σs hdense hM1
 
+/-- **Right-child `≥k` seam, `parent < k` branch:** for `c.rank p ≥ k` with parent
+    `q` of rank `< k`, `profileLEk k (rankProfile finalComp (mhpsiF p))
+    (rankProfile c p)`.  Assembles the generic seam lemma with `hu_lt`
+    (`mhpsiF_lt_mhpsiFOr_of_parent`), `hmin_window` (`mhpsiF_min_window`), the
+    floor `hge₁` (`mhpsiF_rank_ge`), `hψ_rank` (`mhpsiF_rank_le'`), and
+    `hψ_parent` (`mhpsiFOr_parent`). -/
+theorem mhpsiF_profileLEk_ge_parent (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (dflt : Fin (finalComp nba s x dec σs i).arity)
+    (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
+    (hqk : ((s.comps i).rank q : ℕ) < k)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    profileLEk k
+      (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiF nba s x dec σs i p hneP))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
+  have hψ_rank : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      ((finalComp nba s x dec σs i).rank (mhpsiFOr nba s x dec σs i dflt j)).val
+        ≤ ((s.comps i).rank j : ℕ) := by
+    intro j hj
+    rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt j
+      (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)]
+    exact mhpsiF_rank_le' nba s x dec σs i j
+      (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)
+  have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dflt j)
+        = Option.map (mhpsiFOr nba s x dec σs i dflt) ((s.comps i).parent j) :=
+    fun j hj => mhpsiFOr_parent nba s x dec σs i hk kdom dflt hj
+  have h_parent_stays : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      ∀ q' : Fin (s.comps i).arity, (s.comps i).parent j = some q' →
+      ((s.comps i).rank q' : ℕ) < k := by
+    intro j hj q' hq'
+    have := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
+    rw [Fin.lt_def] at this
+    omega
+  have hu_lt : (mhpsiF nba s x dec σs i p hneP).val
+      < (mhpsiFOr nba s x dec σs i dflt q).val :=
+    mhpsiF_lt_mhpsiFOr_of_parent nba s x dec σs i hk kdom dflt p q hpar hqk hneP
+  have hmin := mhpsiF_min_window nba s x dec σs i kdom dflt p q hpar hqk hneP
+  have hge₁ : k ≤ ((finalComp nba s x dec σs i).rank
+      (mhpsiF nba s x dec σs i p hneP)).val :=
+    mhpsiF_rank_ge nba s x dec σs i hk kdom hdense p hneP hge
+  have hle₁ : ((finalComp nba s x dec σs i).rank
+      (mhpsiF nba s x dec σs i p hneP)).val ≤ ((s.comps i).rank p : ℕ) :=
+    mhpsiF_rank_le' nba s x dec σs i p hneP
+  rw [show RankTuple.rankProfile (s.comps i).toRankTuple p
+      = RankTuple.rankProfile (s.comps i).toRankTuple q ++ [((s.comps i).rank p : ℕ)] from
+    RankTuple.rankProfile_cons_parent (s.comps i).toRankTuple hpar]
+  exact profileLEk_boundary_of_parent_lt_k_rt (s.comps i).toRankTuple
+    (finalComp nba s x dec σs i).toRankTuple k p q
+    (mhpsiF nba s x dec σs i p hneP) (mhpsiFOr nba s x dec σs i dflt)
+    hψ_rank hψ_parent h_parent_stays hqk hge hge₁ hle₁ hu_lt hmin
+
 end LeanNbadet.Determinize
