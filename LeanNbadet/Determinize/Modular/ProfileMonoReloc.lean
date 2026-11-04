@@ -1851,4 +1851,46 @@ lemma step_profile_mono_succ_of_rank_lt (nba : NA.Buchi Q Symbol) (σ : ModularS
       at hstep
     exact hstep
 
+/-- **`mhpsiF` rank `≤` old rank, unconditionally** (no `< k` hypothesis):
+    the merged rank at `mhpsiF p` is at most the (surviving) old rank
+    `(s.comps i).rank p`.  Needed for the `≥ k` seam. -/
+lemma mhpsiF_rank_le' (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    ((finalComp nba s x dec σs i).rank (mhpsiF nba s x dec σs i p hne)).val
+      ≤ ((s.comps i).rank p : ℕ) := by
+  rw [finalComp_rank_val]
+  set hsp := rightChild_survivor_pos nba s x dec i p hne with hhsp
+  set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1) := mhpsiR nba s x dec σs i p hne with hg0
+  have hgetidx : ((mhpsiF nba s x dec σs i p hne
+        : Fin (mergedSlices nba s x dec σs i).length))
+      = (⟨(g0 : ℕ), by
+          have hms := mergedSlices_pos nba s x dec σs i hm
+          rw [hms, mergeSlice_length]
+          exact g0.isLt⟩ : Fin (mergedSlices nba s x dec σs i).length) := by
+    apply Fin.ext
+    rw [mhpsiF_val, hg0]
+  rw [hgetidx, mergedSlices_rank_eq_mergedEntry nba s x dec σs i hm g0, hg0]
+  calc rankShift (allRanks nba s x dec σs)
+        (mergedEntry (mPruneOf nba s x dec i).slice
+          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm) (mhpsiR nba s x dec σs i p hne)).r
+      ≤ (mergedEntry (mPruneOf nba s x dec i).slice
+          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm) (mhpsiR nba s x dec σs i p hne)).r :=
+        rankShift_allRanks_le nba s x dec σs _
+    _ ≤ ((mPruneOf nba s x dec i).slice[hsp.choose]'hsp.choose_spec.choose).r :=
+        mergedEntry_rank_le_of_grp'
+          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm)
+          ⟨hsp.choose, hsp.choose_spec.choose⟩ (mhpsiR nba s x dec σs i p hne)
+          (mhpsiR_val nba s x dec σs i p hne).symm
+    _ ≤ ((s.comps i).rank p : ℕ) := hsp.choose_spec.choose_spec.2
+
 end LeanNbadet.Determinize
