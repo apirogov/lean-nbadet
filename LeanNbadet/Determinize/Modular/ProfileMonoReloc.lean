@@ -1619,4 +1619,49 @@ lemma step_profile_mono_mhpsiFOr (nba : NA.Buchi Q Symbol)
       rw [Fin.lt_def] at hlt; omega)
     k p hp
 
+omit [Fintype Q] in
+/-- **Relocated component left-child set at `2j`:** `leftChild(j) \ Wᵢ`. -/
+lemma relocated_sets_leftChild (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hpos : 2 * (j : ℕ) < ((mReloc nba s x).comps i).arity) :
+    ((mReloc nba s x).comps i).sets ⟨2 * (j : ℕ), hpos⟩
+      = MComponent.leftChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hsplit : (s.comps i).stepSplit ⟨2 * (j : ℕ), by have := j.isLt; omega⟩
+      = (j, ⟨0, by omega⟩) :=
+    MComponent.stepSplit_eq_of_val (s.comps i) ⟨2 * (j : ℕ), by have := j.isLt; omega⟩
+      (j : ℕ) j.isLt ⟨0, by omega⟩ (by simp)
+  have hvalL : ((s.comps i).stepSplit ⟨2 * (j : ℕ), by have := j.isLt; omega⟩).2.val = 0 := by
+    rw [hsplit]
+  have hsetL : (s.comps i).stepSet nba x ⟨2 * (j : ℕ), by have := j.isLt; omega⟩
+      = MComponent.leftChild nba (s.comps i) j x := by
+    rw [MComponent.stepSet_left (nba := nba) (c := s.comps i) (x := x)
+      (j := ⟨2 * (j : ℕ), by have := j.isLt; omega⟩) hvalL, hsplit]
+  have hstep : (mStep nba s x).comps i
+      = MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := rfl
+  have harity : ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 := by rw [hstep]; rfl
+  have hpos' : 2 * (j : ℕ) < ((mStep nba s x).comps i).arity := by rw [harity]; omega
+  have hcast : (⟨2 * (j : ℕ), hpos⟩ : Fin (((mStep nba s x).comps i).arity + 1))
+      = Fin.castSucc ⟨2 * (j : ℕ), hpos'⟩ := Fin.ext rfl
+  change ((mReloc nba s x).comps i).sets ⟨2 * (j : ℕ), hpos⟩ = _
+  rw [show ((mReloc nba s x).comps i).sets ⟨2 * (j : ℕ), hpos⟩
+      = StepState.relocatedSets (mStep nba s x) i ⟨2 * (j : ℕ), hpos⟩ from rfl]
+  rw [hcast, StepState.relocatedSets_castSucc, Relocate.Scircle]
+  rw [show ((mStep nba s x).comps i).sets ⟨2 * (j : ℕ), hpos'⟩
+      = MComponent.leftChild nba (s.comps i) j x from hsetL]
+
+omit [Fintype Q] in
+/-- **Relocated pre-slice left-child set at `2j`:** `leftChild(j) \ Wᵢ`. -/
+lemma relocated_preSlice_sets_leftChild (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity)
+    (hj : 2 * (j : ℕ) < ((mReloc nba s x).comps i).arity) :
+    (((mReloc nba s x).comps i).toPreSlice[2 * (j : ℕ)]'(
+        by rw [MComponent.toPreSlice_length]; exact hj)).s
+      = MComponent.leftChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i := by
+  rw [toPreSlice_getElem]
+  exact relocated_sets_leftChild nba s x i j hj
+
 end LeanNbadet.Determinize
