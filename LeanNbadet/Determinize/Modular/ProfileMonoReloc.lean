@@ -1945,4 +1945,64 @@ lemma finalComp_rank_ge_k_of_merged_ge (nba : NA.Buchi Q Symbol)
   rw [finalComp_rank_val]
   exact rankShift_allRanks_ge_of_ge nba s x dec σs hdense hg
 
+/-- **Root seam (RankTuple form, faithful reuse):** if `p` is a rank-tree root,
+    `k ≤ c.rank p`, and `c₁.rank u ≤ c.rank p`, then `profileLEk k (rp c₁ u)
+    (rp c p)`.  RankTuple-level port of the generic `Component` lemma so it
+    applies directly to `finalComp`/`(s.comps i)` (which coerce to `RankTuple`). -/
+lemma profileLEk_root_of_rank_le_rt {poolSizeO poolSizeN : ℕ} {Q : Type*}
+    (c : RankTuple Q poolSizeO) (c₁ : RankTuple Q poolSizeN) (k : ℕ)
+    (p : Fin c.arity) (u : Fin c₁.arity)
+    (hpar_p : c.parent p = none)
+    (hge : k ≤ (c.rank p : ℕ))
+    (hle₁ : (c₁.rank u : ℕ) ≤ (c.rank p : ℕ)) :
+    profileLEk k (RankTuple.rankProfile c₁ u) (RankTuple.rankProfile c p) := by
+  rw [RankTuple.rankProfile_root c hpar_p]
+  have h_elems : ∀ x ∈ RankTuple.rankProfile c₁ u, x ≤ (c₁.rank u : ℕ) := by
+    have hpair := RankTuple.rankProfile_strictly_increasing c₁ u
+    have hlast := RankTuple.rankProfile_last c₁ u
+    intro x hx
+    have hxl := pairwise_lt_le_getLast hpair x hx
+    rw [hlast] at hxl
+    simpa using hxl
+  have h_A_ne : RankTuple.rankProfile c₁ u ≠ [] := by
+    have h1 := RankTuple.rankProfile_nonempty c₁ u
+    intro h0
+    rw [h0] at h1
+    simp at h1
+  obtain ⟨a_head, A_rest, hA_cons⟩ := List.exists_cons_of_ne_nil h_A_ne
+  have h_head_le : a_head ≤ (c₁.rank u : ℕ) := h_elems a_head (by rw [hA_cons]; simp)
+  have h_head_le_p : a_head ≤ (c.rank p : ℕ) := h_head_le.trans hle₁
+  rw [hA_cons]
+  by_cases h_head_k : a_head < k
+  · have h_kc_head : (kcut k (a_head :: A_rest)).head? = some a_head := by
+      rw [kcut_head (A := a_head :: A_rest) (by simp)]
+      simp
+    have h_kc_ne : (kcut k (a_head :: A_rest)) ≠ [] :=
+      kcut_ne_nil_of_ne_nil (A := a_head :: A_rest) (by simp)
+    obtain ⟨t, hkc_eq⟩ : ∃ t, kcut k (a_head :: A_rest) = a_head :: t := by
+      cases hkc : kcut k (a_head :: A_rest) with
+      | nil => exact absurd hkc h_kc_ne
+      | cons h t' =>
+        refine ⟨t', ?_⟩
+        have h_h : h = a_head := by
+          have : (h :: t').head? = some a_head := by
+            rw [← hkc]; exact h_kc_head
+          simpa only [List.head?_cons, Option.some.injEq] using this
+        rw [h_h]
+    change profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
+         kcut k (a_head :: A_rest) = kcut k [↑(c.rank p)]
+    rw [kcut_singleton, hkc_eq]
+    exact Or.inl (profileLT_cons_singleton t (by omega))
+  · have h_kc : kcut k (a_head :: A_rest) = [a_head] := by
+      unfold kcut
+      have hd : decide (a_head < k) = false := by simp; omega
+      simp only [List.takeWhile_cons, List.dropWhile_cons, hd]
+      simp
+    change profileLT (kcut k (a_head :: A_rest)) (kcut k [↑(c.rank p)]) ∨
+         kcut k (a_head :: A_rest) = kcut k [↑(c.rank p)]
+    rw [h_kc, kcut_singleton]
+    by_cases h_eq : a_head = (c.rank p : ℕ)
+    · exact Or.inr (by rw [h_eq])
+    · exact Or.inl (profileLT_cons_singleton [] (by omega))
+
 end LeanNbadet.Determinize
