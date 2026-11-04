@@ -2005,4 +2005,66 @@ lemma profileLEk_root_of_rank_le_rt {poolSizeO poolSizeN : ℕ} {Q : Type*}
     · exact Or.inr (by rw [h_eq])
     · exact Or.inl (profileLT_cons_singleton [] (by omega))
 
+/-- **Boundary-parent seam (RankTuple form, faithful reuse):** if `parent_p` has
+    rank `< k`, `k ≤ c₁.rank u ≤ c.rank p`, and `u` sits left of `ψ parent_p`
+    with the window minimality, then `profileLEk k (rp c₁ u) (rp c parent_p ++
+    [c.rank p])`.  RankTuple port of the generic `Component` seam lemma. -/
+lemma profileLEk_boundary_of_parent_lt_k_rt {poolSizeO poolSizeN : ℕ} {Q : Type*}
+    (c : RankTuple Q poolSizeO) (c₁ : RankTuple Q poolSizeN) (k : ℕ)
+    (p parent_p : Fin c.arity) (u : Fin c₁.arity)
+    (ψ : Fin c.arity → Fin c₁.arity)
+    (hψ_rank : ∀ j, (c.rank j : ℕ) < k → (c₁.rank (ψ j) : ℕ) ≤ (c.rank j : ℕ))
+    (hψ_parent : ∀ j, (c.rank j : ℕ) < k →
+      c₁.parent (ψ j) = Option.map ψ (c.parent j))
+    (h_parent_stays : ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      ∀ q : Fin c.arity, c.parent j = some q → (c.rank q : ℕ) < k)
+    (hq_k : (c.rank parent_p : ℕ) < k)
+    (hge : k ≤ (c.rank p : ℕ)) (hge₁ : k ≤ (c₁.rank u : ℕ))
+    (hle₁ : (c₁.rank u : ℕ) ≤ (c.rank p : ℕ))
+    (hu_lt : u.val < (ψ parent_p).val)
+    (hmin_window : ∀ k' : Fin c₁.arity, (u : ℕ) < (k':ℕ) → (k':ℕ) < (ψ parent_p).val →
+      (c₁.rank u : ℕ) ≤ (c₁.rank k' : ℕ)) :
+    profileLEk k (RankTuple.rankProfile c₁ u)
+      (RankTuple.rankProfile c parent_p ++ [(c.rank p : ℕ)]) := by
+  have hpar_u : c₁.parent u = some (ψ parent_p) :=
+    RankTuple.parent_eq_some c₁ hu_lt
+      (by
+        have h1 : (c₁.rank (ψ parent_p) : ℕ) ≤ (c.rank parent_p : ℕ) :=
+          hψ_rank parent_p hq_k
+        have h2 : (c.rank parent_p : ℕ) < k := hq_k
+        have h3 : k ≤ (c₁.rank u : ℕ) := hge₁
+        rw [Fin.lt_def]
+        exact lt_of_le_of_lt h1 (lt_of_lt_of_le h2 h3)) hmin_window
+  have h_chain_q : profileLEk k (RankTuple.rankProfile c₁ (ψ parent_p))
+      (RankTuple.rankProfile c parent_p) :=
+    RankTuple.cross_component_profileLEk_chain c c₁ ψ
+      (fun j => (c.rank j : ℕ) < k) hψ_rank hψ_parent h_parent_stays
+      k parent_p hq_k
+  have hψq_lt_k : (c₁.rank (ψ parent_p) : ℕ) < k := by
+    have := hψ_rank parent_p hq_k
+    omega
+  have hX_all_lt : ∀ x ∈ RankTuple.rankProfile c₁ (ψ parent_p), x < k := by
+    intro x hx
+    have h1 := RankTuple.rankProfile_elems_le c₁ (ψ parent_p) x hx
+    omega
+  have hY_all_lt : ∀ x ∈ RankTuple.rankProfile c parent_p, x < k := by
+    intro x hx
+    have h1 := RankTuple.rankProfile_elems_le c parent_p x hx
+    have h2 : (c.rank parent_p : ℕ) < k := hq_k
+    omega
+  have hkcX : kcut k (RankTuple.rankProfile c₁ (ψ parent_p))
+      = RankTuple.rankProfile c₁ (ψ parent_p) := kcut_of_all_lt hX_all_lt
+  have hkcY : kcut k (RankTuple.rankProfile c parent_p)
+      = RankTuple.rankProfile c parent_p := kcut_of_all_lt hY_all_lt
+  have hkc_chain : profileLT (RankTuple.rankProfile c₁ (ψ parent_p))
+      (RankTuple.rankProfile c parent_p) ∨
+      RankTuple.rankProfile c₁ (ψ parent_p) = RankTuple.rankProfile c parent_p := by
+    have h2' := h_chain_q
+    simp only [profileLEk, hkcX, hkcY] at h2'
+    exact h2'
+  simp only [profileLEk]
+  rw [RankTuple.rankProfile_cons_parent c₁ hpar_u,
+    kcut_append_boundary hX_all_lt hge₁, kcut_append_boundary hY_all_lt hge]
+  exact profileLT_append_boundaries hX_all_lt hY_all_lt hge₁ hge hkc_chain hle₁
+
 end LeanNbadet.Determinize
