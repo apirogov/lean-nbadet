@@ -1893,4 +1893,20 @@ lemma mhpsiF_rank_le' (nba : NA.Buchi Q Symbol)
           (mhpsiR_val nba s x dec σs i p hne).symm
     _ ≤ ((s.comps i).rank p : ℕ) := hsp.choose_spec.choose_spec.2
 
+/-- **Rank identity stability below `k`:** if `allRanks` is dense below `k` (the
+    consequence of "no event below `k`", `allRanks_dense_below_of_no_events`) and
+    a `finalComp` entry's merged rank is `< k`, then its global rank equals the
+    merged rank — the surviving set keeps its rank identity across the step. -/
+lemma finalComp_rank_eq_merged_of_lt_k (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (g : Fin (finalComp nba s x dec σs i).arity)
+    (hg : ((mergedSlices nba s x dec σs i).get g).r < k) :
+    ((finalComp nba s x dec σs i).rank g).val
+      = ((mergedSlices nba s x dec σs i).get g).r := by
+  rw [finalComp_rank_val]
+  exact rankShift_allRanks_eq_of_density nba s x dec σs
+    (fun v hv => hdense v (lt_trans hv hg))
+
 end LeanNbadet.Determinize
