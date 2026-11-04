@@ -2694,4 +2694,119 @@ lemma survivor_slot_witness_ps {Q : Type*} [Fintype Q]
       _ ≤ ((prune ps).slice[m]'ha).r := hD
       _ = e'.r := by rw [hme'2]
 
+/-- **Regime-(ii) seam (`parent` profile all `≥ k`), modular port.**  If every rank
+    in `rankProfile c parent_p` is `≥ k` and `c.rank p ≥ k`, then
+    `profileLEk k (rankProfile c₁ u) (rankProfile c parent_p ++ [c.rank p])`.
+    Adapts the base `gek_regime_all_ge` to the relocate-aware pre-slice. -/
+lemma gek_regime_all_ge_mod {poolSizeN : ℕ}
+    (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (k : ℕ)
+    (c₁ : RankTuple Q poolSizeN)
+    (p parent_p : Fin (s.comps i).arity) (u : Fin c₁.arity) (J : ℕ)
+    (ωs : SlotMap (prune ((mReloc nba s x).comps i).toPreSlice).slice k)
+    (hω_lt : ∀ m : ℕ, m < (prune ((mReloc nba s x).comps i).toPreSlice).slice.length →
+      ωs.ω m < c₁.arity)
+    (D : PreSlice Q) (hD_len : c₁.arity = D.length)
+    (hrk : ∀ i' : Fin c₁.arity, (c₁.rank i' : ℕ) =
+      (D.get ⟨i'.val, (by rw [← hD_len]; exact i'.isLt)⟩).r)
+    (hD_le : ∀ (m : ℕ) (hm : m < (prune ((mReloc nba s x).comps i).toPreSlice).slice.length),
+      (D.get ⟨ωs.ω m, (by rw [← hD_len]; exact hω_lt m hm)⟩).r
+        ≤ ((prune ((mReloc nba s x).comps i).toPreSlice).slice[m]'hm).r)
+    (hpar_p : ((s.comps i).parent p = some parent_p))
+    (hall_ge : ∀ x ∈ RankTuple.rankProfile (s.comps i).toRankTuple parent_p, k ≤ x)
+    (hge : k ≤ ((s.comps i).rank p : ℕ))
+    (hslot_ω : u.val = ωs.ω ((((mReloc nba s x).comps i).toPreSlice.take J).filter
+      (·.s.Nonempty)).length)
+    (hJ : J < ((mReloc nba s x).comps i).toPreSlice.length)
+    (hJne : (((mReloc nba s x).comps i).toPreSlice[J]'hJ).s.Nonempty)
+    (hJp₁ : 2 * (p : ℕ) ≤ J) (hJp₂ : J ≤ 2 * (p : ℕ) + 1) :
+    profileLEk k (RankTuple.rankProfile c₁ u)
+      (RankTuple.rankProfile (s.comps i).toRankTuple parent_p ++ [((s.comps i).rank p : ℕ)]) := by
+  classical
+  let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
+  have hdisj_ps : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  have harity : ps.length = (s.comps i).arity * 2 + 1 := by
+    change ((mReloc nba s x).comps i).toPreSlice.length = (s.comps i).arity * 2 + 1
+    rw [MComponent.toPreSlice_length]; rfl
+  have hp_lt_q : (p : ℕ) < (parent_p : ℕ) :=
+    RankTuple.parent_right_of (c := (s.comps i).toRankTuple) hpar_p
+  obtain ⟨r₀, tR, j₀, hrp_old, hj₀_ge, hr₀_eq, hbound_old⟩ :=
+    RankTuple.rankProfile_head_le (s.comps i).toRankTuple parent_p
+  obtain ⟨h₁, tN, j₁N, hrp_new, hj₁N, hj₁N_eq, hbound_new⟩ :=
+    RankTuple.rankProfile_head_le c₁ u
+  have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < ps.length →
+      ((ps.take j₁).filter (·.s.Nonempty)).length ≤
+        ((ps.take j₂).filter (·.s.Nonempty)).length :=
+    filter_count_mono ps
+  have hj021 : 1 + 2 * (j₀ : ℕ) < ps.length := by rw [harity]; omega
+  have hpos0 : 1 + 2 * (j₀ : ℕ) < ((mReloc nba s x).comps i).arity := by
+    rw [show ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 from rfl]; omega
+  have hrc_j0 : (ps[1 + 2 * (j₀ : ℕ)]'hj021)
+      = ⟨MComponent.rightChild nba (s.comps i) j₀ x
+          \ Relocate.Wi σ (mStep nba s x).comps i, ((s.comps i).rank j₀ : ℕ)⟩ :=
+    relocated_entry_rightChild nba s x i j₀ hpos0
+  have hRC_mem : (⟨MComponent.rightChild nba (s.comps i) j₀ x
+      \ Relocate.Wi σ (mStep nba s x).comps i, ((s.comps i).rank j₀ : ℕ)⟩ : PreEntry Q) ∈ ps := by
+    rw [← hrc_j0]; exact List.getElem_mem _
+  have h₁_le : h₁ ≤ r₀ := by
+    by_cases hne_j0 : (ps[1 + 2 * (j₀ : ℕ)]'hj021).s.Nonempty
+    · obtain ⟨e', he'mem, he's, he'r⟩ :=
+        nonempty_entry_survives_prune_rank_le ps (ps[1 + 2 * (j₀ : ℕ)]'hj021)
+          (List.getElem_mem _) hne_j0
+      have he's' : e'.s = (ps[1 + 2 * (j₀ : ℕ)]'hj021).s := he's
+      obtain ⟨z, hzu, _, hzle⟩ := survivor_slot_witness_ps ps k c₁ u (1 + 2 * (j₀ : ℕ))
+        ωs hω_lt D hD_len hrk hD_le hdisj_ps hj021 hne_j0
+        (by rw [hslot_ω]
+            exact ωs.mono _ _ (hcount_mono J (1 + 2 * (j₀ : ℕ)) (by omega) hj021))
+        e' he'mem he's'
+      have hb := hbound_new z hzu
+      have hrj0 : (ps[1 + 2 * (j₀ : ℕ)]'hj021).r = ((s.comps i).rank j₀ : ℕ) := by
+        rw [hrc_j0]
+      omega
+    · obtain ⟨iM, hiM_len, hiM_ge, hiM_N, hxs_get, hwin_empty⟩ :=
+        last_nonempty_before ps J (1 + 2 * (j₀ : ℕ)) (by omega) hj021 hJ hJne
+      obtain ⟨e', he'mem, he's, he'r⟩ :=
+        prune_absorb_empty_rank_le ps iM (1 + 2 * (j₀ : ℕ))
+          (ps[iM]'hiM_len : PreEntry Q) (ps[1 + 2 * (j₀ : ℕ)]'hj021)
+          (List.getElem?_eq_getElem hiM_len) (List.getElem?_eq_getElem hj021)
+          (by omega) hwin_empty hxs_get hne_j0
+      obtain ⟨z, hzu, _, hzle⟩ := survivor_slot_witness_ps ps k c₁ u iM
+        ωs hω_lt D hD_len hrk hD_le hdisj_ps hiM_len hxs_get
+        (by rw [hslot_ω]
+            exact ωs.mono _ _ (hcount_mono J iM (by omega) hiM_len))
+        e' he'mem he's
+      have hb := hbound_new z hzu
+      have hrj0 : (ps[1 + 2 * (j₀ : ℕ)]'hj021).r = ((s.comps i).rank j₀ : ℕ) := by
+        rw [hrc_j0]
+      omega
+  have hall_p : ∀ x ∈ (RankTuple.rankProfile (s.comps i).toRankTuple parent_p
+      ++ [((s.comps i).rank p : ℕ)]), k ≤ x := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · exact hall_ge x hx
+    · rw [List.mem_singleton] at hx
+      subst hx
+      exact hge
+  have hL_old : (RankTuple.rankProfile (s.comps i).toRankTuple parent_p
+      ++ [((s.comps i).rank p : ℕ)]) = r₀ :: (tR ++ [((s.comps i).rank p : ℕ)]) := by
+    rw [hrp_old, List.cons_append]
+  have hcut_old : kcut k (RankTuple.rankProfile (s.comps i).toRankTuple parent_p
+      ++ [((s.comps i).rank p : ℕ)]) = [r₀] := by
+    rw [hL_old]
+    exact kcut_cons_ge _ (hall_p r₀ (by rw [hL_old]; exact List.mem_cons_self))
+  obtain ⟨t₁, hcut_new⟩ := kcut_cons_head (k := k) (h := h₁) tN
+  simp only [profileLEk]
+  rcases Nat.lt_or_eq_of_le h₁_le with hlt | heq
+  · refine Or.inl ?_
+    rw [hrp_new, hcut_new, hcut_old]
+    exact profileLT_cons_singleton t₁ hlt
+  · refine Or.inr ?_
+    rw [hcut_old, hrp_new]
+    rw [kcut_cons_ge tN (by
+      have hk0 : k ≤ r₀ := hall_p r₀ (by rw [hL_old]; exact List.mem_cons_self)
+      omega)]
+    rw [heq]
+
 end LeanNbadet.Determinize
