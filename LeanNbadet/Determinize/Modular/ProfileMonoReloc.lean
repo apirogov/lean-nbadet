@@ -2809,4 +2809,46 @@ lemma gek_regime_all_ge_mod {poolSizeN : ℕ}
       omega)]
     rw [heq]
 
+/-- **RC survivor exact rank at its filter-count (modular):** for a `< k`
+    position `m`, the pruned entry at `#(nonempty in take (2m+1))` carries
+    exactly the rank `(s.comps i).rank m`. -/
+lemma mhpsiF_rc_survivor_rank_at_count (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) {k : ℕ}
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (m : Fin (s.comps i).arity) (hmk : ((s.comps i).rank m : ℕ) < k) :
+    ∃ (hm : (List.filter (fun e => e.s.Nonempty)
+        (List.take (1 + 2 * (m : ℕ)) (((mReloc nba s x).comps i).toPreSlice))).length
+        < (mPruneOf nba s x dec i).slice.length),
+      ((mPruneOf nba s x dec i).slice.get
+        ⟨(List.filter (fun e => e.s.Nonempty)
+          (List.take (1 + 2 * (m : ℕ)) (((mReloc nba s x).comps i).toPreSlice))).length, hm⟩).r
+        = ((s.comps i).rank m : ℕ) := by
+  classical
+  have hne := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom m hmk
+  obtain ⟨e', he'mem, he's, he'r⟩ := mPruneOf_rc_survivor_rank nba s x dec i k kdom m hmk hne
+  obtain ⟨a, ha, hae⟩ := List.mem_iff_getElem.mp he'mem
+  set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
+  have hpos : 1 + 2 * (m : ℕ) < ((mReloc nba s x).comps i).arity := by
+    rw [show ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 from rfl]; omega
+  have hlen : 1 + 2 * (m : ℕ) < ps.length := by
+    rw [hps, MComponent.toPreSlice_length]; exact hpos
+  have hset : (ps[1 + 2 * (m : ℕ)]'hlen).s
+      = MComponent.rightChild nba (s.comps i) m x \ Relocate.Wi σ (mStep nba s x).comps i :=
+    relocated_preSlice_sets_rightChild nba s x i m hpos
+  have hne' : (ps[1 + 2 * (m : ℕ)]'hlen).s.Nonempty := by rw [hset]; exact hne
+  have ha_s : ((mPruneOf nba s x dec i).slice[a]'ha).s = (ps[1 + 2 * (m : ℕ)]'hlen).s := by
+    rw [hae, he's, hset]
+  have hcnt : a = ((ps.take (1 + 2 * (m : ℕ))).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps (toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i))
+      (1 + 2 * (m : ℕ)) hlen hne' a ha ha_s
+  have hcnt' : a = (List.filter (fun e => e.s.Nonempty)
+      (List.take (1 + 2 * (m : ℕ)) (((mReloc nba s x).comps i).toPreSlice))).length := hcnt
+  refine ⟨hcnt' ▸ ha, ?_⟩
+  have hFin : (⟨(List.filter (fun e => e.s.Nonempty)
+        (List.take (1 + 2 * (m : ℕ)) (((mReloc nba s x).comps i).toPreSlice))).length,
+        hcnt' ▸ ha⟩ : Fin (mPruneOf nba s x dec i).slice.length) = ⟨a, ha⟩ := Fin.ext hcnt'.symm
+  rw [hFin, List.get_eq_getElem, hae]
+  exact he'r
+
 end LeanNbadet.Determinize
