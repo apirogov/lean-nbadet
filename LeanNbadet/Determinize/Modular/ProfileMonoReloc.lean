@@ -3251,4 +3251,50 @@ lemma mhpsiF_slot_prelude (nba : NA.Buchi Q Symbol)
     exact rankShift_allRanks_ge_of_ge nba s x dec σs hdense hM1
   omega
 
+/-- **Survivor slot identification (`hslot_ω`/`hψ_img` bundle field):** the
+    `mhpsiF` group of position `p` equals the merge-slot-map image of the
+    filter-count of its RC position `2p+1`. -/
+lemma mhpsiF_slot_eq (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
+    (mhpsiF nba s x dec σs i p hneP).val
+      = mergeSlotMapω
+          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm)
+          ((((mReloc nba s x).comps i).toPreSlice.take (1 + 2 * (p : ℕ))).filter
+            (·.s.Nonempty)).length := by
+  classical
+  let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+  set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
+  let a := (rightChild_survivor_pos nba s x dec i p hneP).choose
+  let ha := (rightChild_survivor_pos nba s x dec i p hneP).choose_spec.choose
+  have ha_s := (rightChild_survivor_pos nba s x dec i p hneP).choose_spec.choose_spec.1
+  have harity : ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 := rfl
+  have hpos : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).arity := by rw [harity]; omega
+  have hlen : 1 + 2 * (p : ℕ) < ps.length := by
+    rw [hps, MComponent.toPreSlice_length]; exact hpos
+  have hset : (ps[1 + 2 * (p : ℕ)]'hlen).s
+      = MComponent.rightChild nba (s.comps i) p x \ Relocate.Wi σ (mStep nba s x).comps i :=
+    relocated_preSlice_sets_rightChild nba s x i p hpos
+  have hneP' : (ps[1 + 2 * (p : ℕ)]'hlen).s.Nonempty := by rw [hset]; exact hneP
+  have ha_s' : ((prune ps).slice[a]'ha).s = (ps[1 + 2 * (p : ℕ)]'hlen).s :=
+    ha_s.trans hset.symm
+  have hcnt : a = ((ps.take (1 + 2 * (p : ℕ))).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps (toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i))
+      (1 + 2 * (p : ℕ)) hlen hneP' a ha ha_s'
+  have hcnt_len : ((ps.take (1 + 2 * (p : ℕ))).filter (·.s.Nonempty)).length
+      < (mPruneOf nba s x dec i).slice.length := by
+    rw [← hcnt]; exact ha
+  rw [mhpsiF_val]
+  rw [mhpsiR_val]
+  unfold mergeSlotMapω
+  rw [dite_eq_left hcnt_len]
+  apply congrArg σm.grp
+  apply Fin.ext
+  exact hcnt
+
 end LeanNbadet.Determinize
