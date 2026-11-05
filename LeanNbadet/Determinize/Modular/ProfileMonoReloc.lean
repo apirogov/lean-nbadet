@@ -3297,4 +3297,21 @@ lemma mhpsiF_slot_eq (nba : NA.Buchi Q Symbol)
   apply Fin.ext
   exact hcnt
 
+/-- **`hω_lt` bundle field:** the merge-slot-map image of a pruned-slice position
+    lands in `finalComp`'s arity. -/
+lemma mhpsiF_mergeSlotMapω_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (m : ℕ) (hm_len : m < (mPruneOf nba s x dec i).slice.length) :
+    mergeSlotMapω
+        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm) m
+      < (finalComp nba s x dec σs i).arity := by
+  unfold mergeSlotMapω
+  rw [dite_eq_left hm_len]
+  have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm).grp_le_grpMax ⟨m, hm_len⟩
+  have h2 := finalComp_arity_eq_grpMax nba s x dec σs i hm
+  omega
+
 end LeanNbadet.Determinize
