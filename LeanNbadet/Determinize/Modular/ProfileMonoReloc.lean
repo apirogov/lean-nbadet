@@ -3602,4 +3602,49 @@ lemma leftChild_group_le_mhpsiF_of_nonempty (nba : NA.Buchi Q Symbol)
       σm.mono ⟨aL, haL⟩ ⟨aR, haR⟩ (le_of_lt haLR)
     change (σm.grp ⟨aL, haL⟩ : ℕ) ≤ (mhpsiF nba s x dec σs i p hne_rc : ℕ)
     omega
+
+set_option maxHeartbeats 4000000 in
+-- The seam terms are large; elaboration needs more heartbeats.
+/-- **Left-child `≥k` seam:** for an accepting successor `q ∈ leftChild p` (with
+    weakened right child nonempty) and `c.rank p ≥ k`,
+    `profileLEk k (rankProfileOf finalComp q) (rankProfile c p)` — via
+    `leftChild_group_le_mhpsiF_of_nonempty` + `profile_monotone`, then the
+    right-child `≥k` seam `mhpsiF_profileLEk_ge`. -/
+theorem mhpsiF_profileLEk_ge_leftChild (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (dlt : Fin (finalComp nba s x dec σs i).arity)
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
+    (hge : k ≤ ((s.comps i).rank p : ℕ))
+    (q : Q) (hqt : q ∈ (finalComp nba s x dec σs i).Qt)
+    (hq : q ∈ MComponent.leftChild nba (s.comps i) p x)
+    (hqW : q ∉ Relocate.Wi σ (mStep nba s x).comps i) :
+    profileLEk k
+      (RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple q hqt)
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
+  obtain ⟨g, hqmem, hgle⟩ :=
+    leftChild_group_le_mhpsiF_of_nonempty nba s x dec σs i p hneP q hq hqW
+  have hsub := mhpsiF_subset nba s x dec σs i p hneP
+  have hneP' := hneP
+  obtain ⟨elem, helem⟩ := hneP'
+  have helem_set : elem ∈ (finalComp nba s x dec σs i).sets
+      (mhpsiF nba s x dec σs i p hneP) := hsub helem
+  have helem_qt : elem ∈ (finalComp nba s x dec σs i).Qt := by
+    rw [MComponent.mem_Qt]; exact ⟨_, helem_set⟩
+  have hmono := RankTuple.profile_monotone (finalComp nba s x dec σs i).toRankTuple k
+    helem_qt hqt (mhpsiF nba s x dec σs i p hneP) helem_set g hqmem hgle
+  have helem_prof : RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple
+        elem helem_qt
+      = RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiF nba s x dec σs i p hneP) :=
+    RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba s x dec σs i).toRankTuple)
+      elem helem_qt (mhpsiF nba s x dec σs i p hneP) helem_set
+  rw [helem_prof] at hmono
+  exact profileLEk_trans k hmono
+    (mhpsiF_profileLEk_ge nba s x dec σs i hk kdom hdense dlt p hneP hge)
+
 end LeanNbadet.Determinize
