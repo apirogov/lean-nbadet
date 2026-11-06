@@ -3688,4 +3688,33 @@ lemma step_profile_mono_succ_of_rank_ge (nba : NA.Buchi Q Symbol) (σ : ModularS
     exact mhpsiF_profileLEk_ge nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
       hk kdom hdense dlt p hneP hge
 
+set_option maxHeartbeats 4000000 in
+-- The seam terms are large; elaboration needs more heartbeats.
+/-- **Full one-step successor monotonicity** (`<k` + `≥k`), given the weakened
+    right child of `p` nonempty. -/
+lemma step_profile_mono_succ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
+    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (dlt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
+    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+    (hneP : (MComponent.rightChild nba
+        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
+      \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Nonempty)
+    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
+      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)) :
+    profileLEk k
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
+      (RankTuple.rankProfile (((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple) p) := by
+  by_cases hpk : (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ) < k
+  · exact step_profile_mono_succ_of_rank_lt nba σ σs dec w u i hstart hrun hprt n k
+      hk kdom dlt p hpk hu
+  · exact step_profile_mono_succ_of_rank_ge nba σ σs dec w u i hstart hrun hprt n k
+      hk kdom hdense dlt p hneP (Nat.le_of_not_lt hpk) hu
+
 end LeanNbadet.Determinize
