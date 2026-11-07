@@ -4897,4 +4897,27 @@ lemma step_profile_mono_succ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact step_profile_mono_succ_of_rank_ge nba σ σs dec w u i hstart hrun hprt n k
       hk kdom hdense dlt p (Nat.le_of_not_lt hpk) hu
 
+
+/-- **Unconditional global-dense `hmono`:** the per-step successor monotonicity
+    `hstep_mono` is discharged by `step_profile_mono_succ`, so the run's global
+    rank-profile is `profileLEk k`-monotone from time `N` onward, given the
+    per-step domination/density data. -/
+theorem hmono_global_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (k N : ℕ)
+    (hk : ∀ n, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (kdom : ∀ n, k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdense : ∀ n v, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity) :
+    ∀ m, profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (N + m))
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt N) := by
+  apply hmono_global nba σ σs dec w u i hstart hrun hprt k N
+  intro n p hp
+  exact step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
+    (hk n) (kdom n) (hdense n) (dlt n) p hp
+
 end LeanNbadet.Determinize
