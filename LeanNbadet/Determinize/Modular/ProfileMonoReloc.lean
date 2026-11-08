@@ -5297,4 +5297,58 @@ lemma mK_domRank_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     rw [hdr]; omega
   · exact le_trans hk (mK_le_mPruneOf_domRank nba s x dec i hA)
 
+
+set_option maxHeartbeats 1000000 in
+-- Large global profile terms; elaboration needs more heartbeats.
+/-- **Modular regime-kill core (`regkill_m_lt_k` port):** if the `k`-cut has
+    stabilized from `i₀` and the pool is `< k` at some late `j₀ ≥ i₀ ≥ 1`, then
+    the `k`-cut last rank is `< k` at *every* late step.  The run's position rank
+    at `j₀` is `< (mRun j₀).poolSize < k` (`finalComp_rank_lt_pool`), so the whole
+    old profile is `< k`; constancy carries this everywhere. -/
+lemma mRun_regkill_kcutLast_lt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
+    (hstable : ∀ n ≥ i₀,
+      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (j₀ : ℕ) (hj₀ : i₀ ≤ j₀)
+    (hj₀pool : (mRun nba σs dec (mInit nba σ) w j₀).poolSize < k) :
+    ∀ n ≥ i₀, kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) < k := by
+  have hstep : ∀ n, i₀ ≤ n → kcut k
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      = kcut k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) :=
+    fun n hn => hstable n hn
+  have hconst : ∀ (d n : ℕ), i₀ ≤ n → kcut k
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      = kcut k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + d)) := by
+    intro d
+    induction d with
+    | zero => intro n _; rfl
+    | succ d ih =>
+      intro n hn
+      rw [Nat.add_succ, hstep n hn, ih (n + 1) (by omega)]
+      rw [show (n + 1) + d = n + d + 1 from by omega]
+  have hto : ∀ n ≥ i₀, kcut k
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      = kcut k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j₀) := by
+    intro n hn
+    rcases Nat.lt_or_ge n j₀ with hlt | hge
+    · have h1 : n + (j₀ - n) = j₀ := by omega
+      rw [hconst (j₀ - n) n hn, h1]
+    · have h1 : j₀ + (n - j₀) = n := by omega
+      rw [hconst (n - j₀) j₀ hj₀, h1]
+  obtain ⟨pos, _hidx, hprof⟩ :=
+    profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt j₀
+  have hrank_lt : (((mRun nba σs dec (mInit nba σ) w j₀).comps i).rank pos).val < k := by
+    have hlt := (((mRun nba σs dec (mInit nba σ) w j₀).comps i).rank pos).isLt
+    omega
+  have hlt : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j₀) < k := by
+    rw [hprof]
+    exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt pos hrank_lt
+  intro n hn
+  rw [kcutLast_eq_of_profileEqk (hto n hn)]
+  exact hlt
+
 end LeanNbadet.Determinize
