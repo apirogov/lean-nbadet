@@ -5281,4 +5281,20 @@ lemma acceptingRun_inf_accept_succ (nba : NA.Buchi Q Symbol) (w : ωSequence Sym
   · have hk1 : k - 1 + 1 = k := Nat.sub_add_cancel (by omega)
     rw [hk1]; exact hk_acc
 
+
+/-- **`kdom` from the event bound:** if `k ≤ mK` and `k` is below the `A = ∅`
+    sentinel `2|Q|+1`, then `k ≤ tuple i`'s dominating rank (either `pruneA ≠ []`
+    and `mK ≤ domRank`, or `pruneA = []` and `domRank` is the sentinel). -/
+lemma mK_domRank_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {k : ℕ}
+    (hk : k ≤ mK nba s x dec) (hkbound : k < 2 * Fintype.card Q + 1) :
+    k ≤ (mPruneOf nba s x dec i).domRank := by
+  by_cases hA : pruneA ((mReloc nba s x).comps i).toPreSlice = []
+  · have hdr : (mPruneOf nba s x dec i).domRank = 2 * Fintype.card Q + 1 := by
+      change (prune ((mReloc nba s x).comps i).toPreSlice).domRank = _
+      rw [prune_domRank', hA]
+      rfl
+    rw [hdr]; omega
+  · exact le_trans hk (mK_le_mPruneOf_domRank nba s x dec i hA)
+
 end LeanNbadet.Determinize
