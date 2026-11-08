@@ -5709,4 +5709,23 @@ lemma mStep_entry_shape (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     rw [MComponent.stepSet_right nba (s.comps i) x hb,
       MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool hstepb hb]
 
+
+omit [Fintype Q] in
+/-- **`mStep` rank `< poolSize` entries are right-child entries:** an entry of the
+    modular step pre-slice with rank `< s.poolSize` is `⟨rightChild p, (c.rank p)⟩`.
+    Left-child entries have fresh rank `≥ poolSize`, so cannot meet the bound. -/
+lemma mStep_rank_lt_pool_is_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mStep nba s x).comps i).toPreSlice) (hr : e.r < s.poolSize) :
+    ∃ p : Fin (s.comps i).arity,
+      e.s = MComponent.rightChild nba (s.comps i) p x ∧ e.r = ((s.comps i).rank p : ℕ) := by
+  rcases mStep_entry_shape nba σ s x i e he with ⟨p, hpe⟩ | ⟨p, hpe⟩
+  · exfalso
+    rw [hpe] at hr
+    change s.poolSize + s.offset i + (p : ℕ) < s.poolSize at hr
+    omega
+  · refine ⟨p, ?_, ?_⟩
+    · rw [hpe]
+    · rw [hpe]
+
 end LeanNbadet.Determinize
