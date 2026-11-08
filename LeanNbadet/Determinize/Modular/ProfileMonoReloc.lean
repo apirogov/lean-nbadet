@@ -5139,4 +5139,65 @@ lemma mRun_left_visit_kcutLast_ge (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)
 
+
+/-- **Modular Step 3/4:** after the global profile's `k`-cut stabilizes (from
+    `i₀`), the last rank of the cut is `≥ k` at every `n ≥ i₀`, given the
+    eventual domination/domain/density/pool data and C1 (the accepting run visits
+    left children i.o.).  Assembles `mRun_left_visit_kcutLast_ge` with the
+    generic `profile_eq_of_profileEqk_of_kcutLast_lt`. -/
+theorem mRun_step3_4 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
+    (hstable : ∀ n ≥ i₀,
+      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (hk : ∀ n ≥ i₀, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (kdom : ∀ n ≥ i₀,
+      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdense : ∀ n ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (hpool : ∀ n ≥ i₀, k ≤ (mRun nba σs dec (mInit nba σ) w n).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ n ≥ i₀, k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) := by
+  intro n hn
+  by_contra hcontra
+  have hlt : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) < k := by
+    omega
+  -- constancy of the whole profile from `n` on
+  have hconst : ∀ j ≥ n,
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt j
+        = profileAtGlobal nba σ σs dec w u i hstart hrun hprt n := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hn hj'
+      have hstab := hstable j' hj'_i₀
+      have hlt_j' : kcutLast k
+          (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j') < k := by
+        rw [ih]; exact hlt
+      have hthis := profile_eq_of_profileEqk_of_kcutLast_lt hstab hlt_j'
+      rw [← hthis, ih]
+  -- C1: an accepting (left) visit at some j ≥ n
+  have h_visits : ∃ j ≥ n, ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w j).comps i).arity,
+      u (j + 1) ∈ MComponent.leftChild nba
+        ((mRun nba σs dec (mInit nba σ) w j).comps i) p (w j) := by
+    have hfreq := mRun_visits_leftChild_inf nba σ σs dec w u i hstart hrun hprt hinf
+    rw [Filter.frequently_atTop] at hfreq
+    obtain ⟨j, hj_ge, hj_visit⟩ := hfreq n
+    exact ⟨j, hj_ge, hj_visit⟩
+  obtain ⟨j, hj_ge_n, p, hj_lc⟩ := h_visits
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hn hj_ge_n
+  have huW : u (j + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec (mInit nba σ) w j) (w j)).comps i := by
+    rw [Relocate.Wi_eq]
+    exact fun h => h.2 (hprt (j + 1))
+  have hge_j1 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (j + 1)) :=
+    mRun_left_visit_kcutLast_ge nba σ σs dec w u i hstart hrun hprt (hk j hj_i₀)
+      (kdom j hj_i₀) (hdense j hj_i₀) (hpool j hj_i₀) hj_lc huW
+  rw [hconst (j + 1) (by omega)] at hge_j1
+  omega
+
 end LeanNbadet.Determinize
