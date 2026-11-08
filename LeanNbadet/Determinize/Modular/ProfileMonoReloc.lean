@@ -5264,4 +5264,21 @@ theorem mRun_step3_4_of_mK (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   intro n hn v hv
   exact allRanks_dense_below_of_mK nba σ σs w (by omega) (hrB n hn) (hk n hn) v hv
 
+
+omit [Fintype Q] in
+/-- **`hinf` for the accepting run:** the accepting run visits accepting states
+    infinitely often at the successor index.  Discharges the `hinf` input of
+    `mRun_step3_4_of_mK` when `u = acceptingRun`. -/
+lemma acceptingRun_inf_accept_succ (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ∃ᶠ n in Filter.atTop, acceptingRun nba w haccept (n + 1) ∈ nba.accept := by
+  rw [Filter.frequently_atTop]
+  intro N
+  obtain ⟨k, hk_ge, hk_acc⟩ :=
+    (Filter.frequently_atTop.mp (acceptingRun_inf_accept nba w haccept)) (N + 1)
+  refine ⟨k - 1, ?_, ?_⟩
+  · omega
+  · have hk1 : k - 1 + 1 = k := Nat.sub_add_cancel (by omega)
+    rw [hk1]; exact hk_acc
+
 end LeanNbadet.Determinize
