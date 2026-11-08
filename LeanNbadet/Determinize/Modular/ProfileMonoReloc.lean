@@ -5650,4 +5650,28 @@ theorem mRun_poolSize_ge_k_eventually (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rw [heq] at hplt
   exact profileLT_irrefl _ hplt
 
+
+set_option maxHeartbeats 2000000 in
+-- Large global profile terms; elaboration needs more heartbeats.
+/-- **k-never-red, height case (`k = poolSize`):** if `k` equals the run's pool
+    size, then `kcutLast k (profileAtGlobal n) < k` (every profile rank is
+    `< poolSize = k`), contradicting the Step-3/4 lower bound `k ≤ kcutLast`.
+    Faithful `k = poolSize` branch of `k_never_redσ`. -/
+lemma mRun_pool_ne_k_of_step3_4 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) {k n : ℕ}
+    (h34 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+    (hpool_eq : k = (mRun nba σs dec (mInit nba σ) w n).poolSize) :
+    False := by
+  obtain ⟨pos, _hidx, hprof⟩ :=
+    profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt n
+  have hlt : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) < k := by
+    rw [hprof]
+    apply RankTuple.rankProfile_kcutLast_lt_of_rank_lt pos
+    have h := (((mRun nba σs dec (mInit nba σ) w n).comps i).rank pos).isLt
+    omega
+  omega
+
 end LeanNbadet.Determinize
