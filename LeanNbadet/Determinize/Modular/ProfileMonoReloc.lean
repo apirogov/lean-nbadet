@@ -4945,4 +4945,32 @@ theorem profileAtGlobal_stabilizes_of_dense (nba : NA.Buchi Q Symbol) (σ : Modu
     (fun p hp => step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
       (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
 
+
+/-- **Modular C1:** along a run that visits tuple `i` (`hprt`) and is accepting
+    infinitely often, the run visits a left child of tuple `i` infinitely often.
+    Modular analogue of `accepting_run_visits_leftChild_inf_treeσ`, using the
+    relocate-aware `MComponent` directly (no `toComponent`). -/
+lemma mRun_visits_leftChild_inf (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ᶠ n in Filter.atTop,
+      ∃ j : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity,
+        u (n + 1) ∈ MComponent.leftChild nba
+          ((mRun nba σs dec (mInit nba σ) w n).comps i) j (w n) := by
+  refine hinf.mono ?_
+  intro n hn
+  have htrack := (mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n)
+  have himg : u (n + 1) ∈ nba.setImage
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt (w n) := by
+    rw [LTS.mem_setImage]
+    exact ⟨u n, htrack, hrun n⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba
+    ((mRun nba σs dec (mInit nba σ) w n).comps i) (w n)] at himg
+  simp only [Set.mem_iUnion] at himg
+  obtain ⟨j, hj⟩ := himg
+  exact ⟨j, ⟨hj, hn⟩⟩
+
 end LeanNbadet.Determinize
