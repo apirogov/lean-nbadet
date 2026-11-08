@@ -4920,4 +4920,29 @@ theorem hmono_global_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
     (hk n) (kdom n) (hdense n) (dlt n) p hp
 
+
+/-- **Modular Step 2 (profile stabilization) from eventual dense data:** given the
+    per-step domination/domain/density data from threshold `M` on, the global
+    profile's `k`-cut is eventually constant.  Consumes `step_profile_mono_succ`
+    (Step 1) + the generic `profile_stabilizes`. -/
+theorem profileAtGlobal_stabilizes_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+  apply profileAtGlobal_stabilizes nba σ σs dec w u i hstart hrun hprt k M
+  intro n hn
+  exact hmono_step_global nba σ σs dec w u i hstart hrun hprt k n
+    (fun p hp => step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
+      (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
+
 end LeanNbadet.Determinize
