@@ -5227,4 +5227,18 @@ theorem mRun_step3_4_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (fun m hm => kdom m (by omega)) (fun m hm => hdense m (by omega))
       (fun m hm => hpool m (by omega)) hinf n hn⟩
 
+
+/-- **Density of `allRanks` below `k` from `k ≤ mK`:** if `k ≤ mK` then no rank
+    `< k` is an event, so every `v < k` is present (`allRanks_dense_below_of_no_events`).
+    This discharges the Step-1 `hdense` input from the event bound `hk`. -/
+lemma allRanks_dense_below_of_mK (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n k : ℕ}
+    (hn : 0 < n) (hrB : k < (mState nba σ σs w n).stepPool + σ.m)
+    (hk : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
+    ∀ v < k, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
+  apply allRanks_dense_below_of_no_events nba σ σs w hn hrB hk
+  intro v hv hmem
+  have := mK_le_of_mem_events nba (mState nba σ σs w n) (w n) (ambientDec Q) hmem
+  omega
+
 end LeanNbadet.Determinize
