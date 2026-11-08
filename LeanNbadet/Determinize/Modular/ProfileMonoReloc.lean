@@ -5351,4 +5351,59 @@ lemma mRun_regkill_kcutLast_lt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [kcutLast_eq_of_profileEqk (hto n hn)]
   exact hlt
 
+
+
+/-- **Profile transport of the RC `mhpsiFOr` group below `k`** (faithful
+    `hpsiσ_rankProfile_eq` analogue): if `c.rank p < k`, the global-rank profile
+    of `mhpsiFOr dlt p` in `finalComp` equals the old profile of `p`.  Proven by
+    strong induction on `c.rank p`, using `mhpsiFOr_parent` (parent transport) and
+    `mhpsiF_finalComp_rank_eq` (rank value transport). -/
+lemma mhpsiFOr_rankProfile_eq (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (dlt : Fin (finalComp nba s x dec σs i).arity) :
+    ∀ (p : Fin (s.comps i).arity), ((s.comps i).rank p : ℕ) < k →
+      RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiFOr nba s x dec σs i dlt p)
+      = RankTuple.rankProfile (s.comps i).toRankTuple p := by
+  intro p
+  suffices H : ∀ (n : ℕ) (p : Fin (s.comps i).arity), ((s.comps i).rank p : ℕ) = n →
+      ((s.comps i).rank p : ℕ) < k →
+      RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+        (mhpsiFOr nba s x dec σs i dlt p)
+      = RankTuple.rankProfile (s.comps i).toRankTuple p from
+    H _ p rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro p hpn hjk
+    have hne_p := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom p hjk
+    have hpsi_p : mhpsiFOr nba s x dec σs i dlt p = mhpsiF nba s x dec σs i p hne_p :=
+      mhpsiFOr_of_nonempty nba s x dec σs i dlt p hne_p
+    have hrank_p : ((finalComp nba s x dec σs i).rank
+        (mhpsiFOr nba s x dec σs i dlt p)).val = ((s.comps i).rank p : ℕ) := by
+      rw [hpsi_p]
+      exact mhpsiF_finalComp_rank_eq nba s x dec σs i hk kdom hdense p hne_p hjk
+    cases hpar : (s.comps i).parent p with
+    | none =>
+      rw [RankTuple.rankProfile_root (s.comps i).toRankTuple hpar,
+        RankTuple.rankProfile_root (finalComp nba s x dec σs i).toRankTuple
+          (by rw [mhpsiFOr_parent nba s x dec σs i hk kdom dlt hjk, hpar]; rfl)]
+      rw [hrank_p]
+    | some q =>
+      have hqk : ((s.comps i).rank q : ℕ) < k := by
+        have := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hpar
+        rw [Fin.lt_def] at this; omega
+      have hqlt : ((s.comps i).rank q : ℕ) < n := by
+        have := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hpar
+        rw [Fin.lt_def] at this; omega
+      have hparent : (finalComp nba s x dec σs i).parent
+          (mhpsiFOr nba s x dec σs i dlt p) = some (mhpsiFOr nba s x dec σs i dlt q) := by
+        rw [mhpsiFOr_parent nba s x dec σs i hk kdom dlt hjk, hpar]; rfl
+      rw [RankTuple.rankProfile_cons_parent (finalComp nba s x dec σs i).toRankTuple hparent,
+        RankTuple.rankProfile_cons_parent (s.comps i).toRankTuple hpar,
+        ih ((s.comps i).rank q : ℕ) hqlt q rfl hqk, hrank_p]
+
 end LeanNbadet.Determinize
