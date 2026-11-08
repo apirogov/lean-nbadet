@@ -5241,4 +5241,27 @@ lemma allRanks_dense_below_of_mK (nba : NA.Buchi Q Symbol)
   have := mK_le_of_mem_events nba (mState nba σ σs w n) (w n) (ambientDec Q) hmem
   omega
 
+
+/-- **Modular Steps 2+3+4 from an event bound `k ≤ mK`:** as
+    `mRun_step3_4_of_dense` but the density input `hdense` is derived from the
+    event bound `hk` (`allRanks_dense_below_of_mK`), so only the eventual
+    `hk`/`kdom`/`hpool`/`hinf` remain. -/
+theorem mRun_step3_4_of_mK (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
+    (kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank)
+    (dlt : ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
+    (hpool : ∀ n, M ≤ n → k ≤ (mState nba σ σs w n).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ i₀, ∀ n ≥ i₀,
+      k ≤ kcutLast k (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) := by
+  apply mRun_step3_4_of_dense nba σ σs (ambientDec Q) w u i hstart hrun hprt k M
+    hk kdom _ dlt hpool hinf
+  intro n hn v hv
+  exact allRanks_dense_below_of_mK nba σ σs w (by omega) (hrB n hn) (hk n hn) v hv
+
 end LeanNbadet.Determinize
