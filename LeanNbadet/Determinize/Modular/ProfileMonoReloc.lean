@@ -5200,4 +5200,31 @@ theorem mRun_step3_4 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [hconst (j + 1) (by omega)] at hge_j1
   omega
 
+
+/-- **Modular Steps 2+3+4 from eventual dense data:** there is an `i₀` past which
+    the global profile's `k`-cut is stable AND its last rank is `≥ k`.  Composes
+    `profileAtGlobal_stabilizes_of_dense` (Step 2) with `mRun_step3_4`. -/
+theorem mRun_step3_4_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
+    (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs dec (mInit nba σ) w n).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ i₀, ∀ n ≥ i₀,
+      k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) := by
+  obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs dec w u i
+    hstart hrun hprt k M hk kdom hdense dlt
+  refine ⟨max i₁ M, fun n hn =>
+    mRun_step3_4 nba σ σs dec w u i hstart hrun hprt k (max i₁ M)
+      (fun m hm => hstab m (by omega)) (fun m hm => hk m (by omega))
+      (fun m hm => kdom m (by omega)) (fun m hm => hdense m (by omega))
+      (fun m hm => hpool m (by omega)) hinf n hn⟩
+
 end LeanNbadet.Determinize
