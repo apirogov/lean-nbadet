@@ -5674,4 +5674,39 @@ lemma mRun_pool_ne_k_of_step3_4 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     omega
   omega
 
+
+omit [Fintype Q] in
+/-- **`mStep` entry shape:** every entry of the modular step pre-slice is either a
+    left-child entry (fresh rank `poolSize + offset + p`) or a right-child entry
+    (inherited rank `(s.comps i).rank p`).  Mirror of base `step_entry_shape`. -/
+lemma mStep_entry_shape (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mStep nba s x).comps i).toPreSlice) :
+    (∃ p : Fin (s.comps i).arity,
+        e = ⟨MComponent.leftChild nba (s.comps i) p x,
+          s.poolSize + s.offset i + (p : ℕ)⟩)
+    ∨ (∃ p : Fin (s.comps i).arity,
+        e = ⟨MComponent.rightChild nba (s.comps i) p x, ((s.comps i).rank p : ℕ)⟩) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  have hpf : ((mStep nba s x).comps i).toPreSlice
+      = List.ofFn (fun (j : Fin ((s.comps i).arity * 2)) =>
+          (⟨(s.comps i).stepSet nba x j,
+            ((s.comps i).stepRank (s.offset i) s.stepPool hstepb j).val⟩ : PreEntry Q)) := by
+    simp only [MComponent.toPreSlice, mStep, MComponent.step]
+  rw [hpf, List.mem_ofFn] at he
+  obtain ⟨j, hj⟩ := he
+  rw [← hj]
+  by_cases hb : ((s.comps i).stepSplit j).2.val = 0
+  · left
+    refine ⟨((s.comps i).stepSplit j).1, ?_⟩
+    rw [MComponent.stepSet_left nba (s.comps i) x hb,
+      MComponent.stepRank_left (s.comps i) (s.offset i) s.stepPool hstepb hb]
+  · right
+    refine ⟨((s.comps i).stepSplit j).1, ?_⟩
+    rw [MComponent.stepSet_right nba (s.comps i) x hb,
+      MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool hstepb hb]
+
 end LeanNbadet.Determinize
