@@ -895,4 +895,88 @@ lemma mRun_k_never_red_landing (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
   omega
 
+
+set_option maxHeartbeats 3000000 in
+-- Large `mReloc`/`mPruneOf`/`profileAtGlobal` terms; elaboration needs heartbeats.
+/-- **Case-3 residual of the k-never-red endgame (modular `k_never_red_res3`):**
+    if the rank-`mᵢ` entry (slot `1+2B`) is empty and every entry strictly between
+    an `e_star`-slot `lo < 1+2B` and `1+2B` includes a nonempty one, the maximal
+    such nonempty entry's survivor is a witness for the recursive residual `h_res`. -/
+lemma mRun_k_never_red_res3 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k : ℕ) (s : MacroState Q σ) (x : Symbol)
+    (B : Fin (s.comps i).arity)
+    (hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
+    (n_s : ℕ)
+    (h_res : ∀ (t : ℕ)
+      (ht : t < ((mReloc nba s x).comps i).toPreSlice.length)
+      (_htle : t ≤ 1 + 2 * (B : ℕ))
+      (_htne : (((mReloc nba s x).comps i).toPreSlice[t]'ht).s.Nonempty)
+      (n_v : ℕ) (hnv : n_v < ((prune ((mReloc nba s x).comps i).toPreSlice (dec :=
+        dec))).slice.length) (_hnslt : n_s < n_v)
+      (_hrle : (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[n_v]'hnv).r
+        ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt i))
+      (_hset : (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[n_v]'hnv).s
+        = (((mReloc nba s x).comps i).toPreSlice[t]'ht).s),
+      False)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (e_s : PreEntry Q) (he_s_s : e_s.s = e_star.s)
+    (hn_s : n_s < ((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice.length)
+    (hn_s_eq : (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[n_s]'hn_s) = e_s)
+    (hB_r : (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).r
+      = kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt i)) :
+    ∀ lo : ℕ, lo < 1 + 2 * (B : ℕ) →
+      (∃ hlo' : lo < ((mReloc nba s x).comps i).toPreSlice.length,
+        (((mReloc nba s x).comps i).toPreSlice[lo]'hlo') = e_star) →
+      ¬(((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).s.Nonempty →
+      (∃ m, lo < m ∧ m < 1 + 2 * (B : ℕ) ∧
+        ∃ hm : m < ((mReloc nba s x).comps i).toPreSlice.length,
+          (((mReloc nba s x).comps i).toPreSlice[m]'hm).s.Nonempty) → False := by
+  intro lo hlo hlo_star hj_empty hbet
+  have hdesc : ∀ k₀ : ℕ, k₀ ≤ 1 + 2 * (B : ℕ) →
+      (∃ m, lo < m ∧ m ≤ k₀ ∧ ∃ hm : m < ((mReloc nba s x).comps i).toPreSlice.length, (((mReloc
+        nba s x).comps i).toPreSlice[m]'hm).s.Nonempty) →
+      ∃ m, lo < m ∧ m ≤ k₀ ∧ (∃ hm : m < ((mReloc nba s x).comps i).toPreSlice.length, (((mReloc
+        nba s x).comps i).toPreSlice[m]'hm).s.Nonempty) ∧
+        (∀ m', m < m' → m' ≤ k₀ → ∀ hm' : m' < ((mReloc nba s x).comps i).toPreSlice.length,
+          ¬((((mReloc nba s x).comps i).toPreSlice[m']'hm').s.Nonempty)) :=
+    fun k₀ _ hk => exists_max_nonempty_le ((mReloc nba s x).comps i).toPreSlice lo k₀ hk
+  obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2 * (B : ℕ))
+    (by have h := hB_slot_lt; omega)
+    (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
+        exact ⟨m₀, hm01, by omega, hm03⟩)
+  obtain ⟨s', hs_mem, hs_set, hs_rle⟩ :=
+    prune_survivor_le_of_empty_between ((mReloc nba s x).comps i).toPreSlice m (1 + 2 * (B : ℕ)) hm
+      hB_slot_lt
+      (by omega) hmne hj_empty
+      (by intro m'' hm''1 hm''2 hm''len hcon
+          exact hmaxi m'' hm''1 (by omega) hm''len hcon)
+  have hs_prune : s' ∈ ((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice := by
+    rw [prune_slice]; exact List.mem_reverse.mpr hs_mem
+  obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp hs_prune
+  have hv''_ord : n_s < v'' := by
+    have hstep_disj := toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+    have hps_star : (((prune ((mReloc nba s x).comps i).toPreSlice (dec :=
+      dec))).slice[n_s]'hn_s).s = e_star.s :=
+      (congrArg PreEntry.s hn_s_eq).trans he_s_s
+    obtain ⟨hlo'', hlo_get⟩ := hlo_star
+    have hv''_set : (((prune ((mReloc nba s x).comps i).toPreSlice (dec :=
+      dec))).slice[v'']'hv''_lt).s = (((mReloc nba s x).comps i).toPreSlice[m]'hm).s := by
+      rw [hv''_eq]; exact hs_set
+    exact prune_survivor_index_lt ((mReloc nba s x).comps i).toPreSlice hstep_disj hlo'' hm (by
+      omega)
+      (by rw [hlo_get]; exact hne_star) hmne hn_s hv''_lt
+      (by rw [hps_star, hlo_get]) hv''_set
+  have hrle'' : (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[v'']'hv''_lt).r
+      ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt i) := by
+    have h1 := hs_rle
+    have h2 := hB_r
+    have h3 : (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[v'']'hv''_lt).r =
+      s'.r := by rw [hv''_eq]
+    omega
+  exact (h_res m hm (by omega) hmne v'' hv''_lt hv''_ord hrle''
+    (by rw [hv''_eq]; exact hs_set)).elim
+
 end LeanNbadet.Determinize
