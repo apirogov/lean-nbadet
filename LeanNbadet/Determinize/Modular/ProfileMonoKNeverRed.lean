@@ -633,4 +633,37 @@ lemma mRun_k_never_red_merged_missing (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rw [hkey] at hk_mem
   exact h_not_mem hk_mem
 
+
+/-- **Pruned-slot → `finalComp` membership** (modular `comp_sets_of_pruned_slotσ`):
+    a state in pruned slot `n`'s set lies in `finalComp`'s set at the merged
+    position of `n`. -/
+lemma mRun_pruned_slot_mem_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (n : ℕ) (hn : n < (mPruneOf nba s x dec i).slice.length) (q : Q)
+    (hq : q ∈ ((mPruneOf nba s x dec i).slice[n]'hn).s) :
+    q ∈ (finalComp nba s x dec σs i).sets
+      ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp ⟨n, hn⟩,
+        by
+          have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm).grp_le_grpMax ⟨n, hn⟩
+          rw [finalComp_arity_eq_grpMax nba s x dec σs i hm]
+          omega⟩ := by
+  have hgtop : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n, hn⟩
+      < (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).grpMax + 1 :=
+    Nat.lt_succ_of_le ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp_le_grpMax ⟨n, hn⟩)
+  have hq_me : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm)
+      ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp ⟨n, hn⟩, hgtop⟩).s := by
+    rw [mem_mergedEntry_s]
+    exact ⟨⟨n, hn⟩, rfl, hq⟩
+  exact finalComp_sets_mergedEntry nba σ σs dec s x i hm _ hq_me
+
 end LeanNbadet.Determinize
