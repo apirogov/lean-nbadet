@@ -727,4 +727,52 @@ lemma mPruneOf_pruned_lt_pool_origin (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     simp only [mStep, stepPool] at hr_pool
     omega
 
+
+/-- **Merged-slice ranks are pruned-slice ranks:** a rank in
+    `(mergedSlices i).map (·.r)` is a rank of tuple `i`'s pruned slice. -/
+lemma mergedSlices_rank_mem_pruned (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (r : ℕ)
+    (hr : r ∈ (mergedSlices nba s x dec σs i).map (·.r)) :
+    r ∈ (mPruneOf nba s x dec i).slice.map (·.r) := by
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  have hm : 0 < (mPruneOf nba s x dec i).slice.length := by
+    by_contra h0
+    have hnil : mergedSlices nba s x dec σs i = [] := by
+      unfold mergedSlices; rw [dite_eq_right h0]
+    rw [hnil] at he; exact absurd he List.not_mem_nil
+  rw [mergedSlices_pos nba s x dec σs i hm, mergeSlice_eq, List.mem_ofFn] at he
+  obtain ⟨g, rfl⟩ := he
+  obtain ⟨m, _, hmr⟩ := mergedEntry_rank_mem
+    (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm) g
+  exact List.mem_map.mpr ⟨_, List.getElem_mem _, hmr.symm.trans her⟩
+
+/-- **`k` (a dropped old rank of tuple `i`) is absent from `allRanks`:** since
+    per-tuple rank sets are disjoint and `k < poolSize` is an old rank, `k` can
+    only appear in `allRanks` as tuple `i`'s pruned rank — but `hMk` excludes
+    that. -/
+lemma k_not_mem_allRanks_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j₀ : Fin (s.comps i).arity)
+    (hMk : ((s.comps i).rank j₀ : ℕ) ∉ (mPruneOf nba s x dec i).slice.map (·.r)) :
+    ((s.comps i).rank j₀ : ℕ) ∉ allRanks nba s x dec σs := by
+  intro hmem
+  rw [allRanks, List.mem_flatten] at hmem
+  obtain ⟨l, hl_mem, hk_l⟩ := hmem
+  rw [List.mem_ofFn] at hl_mem
+  obtain ⟨i', rfl⟩ := hl_mem
+  have hk_pr : ((s.comps i).rank j₀ : ℕ) ∈ (mPruneOf nba s x dec i').slice.map (·.r) :=
+    mergedSlices_rank_mem_pruned nba σ σs dec s x i' _ hk_l
+  have hk_pool : ((s.comps i).rank j₀ : ℕ) < s.poolSize := ((s.comps i).rank j₀).isLt
+  obtain ⟨m, hm⟩ := mPruneOf_pruned_lt_pool_origin nba σ s x dec i' _ hk_pr hk_pool
+  have hii : i' = i := by
+    by_contra hne
+    have hdisj := s.rank_disjoint i' i hne
+    have hki : (s.comps i).rank j₀ ∈ (s.comps i).rankSet := Set.mem_range.mpr ⟨j₀, rfl⟩
+    have hki' : (s.comps i).rank j₀ ∈ (s.comps i').rankSet := by
+      rw [show (s.comps i).rank j₀ = (s.comps i').rank m from Fin.ext hm]
+      exact Set.mem_range.mpr ⟨m, rfl⟩
+    exact Set.disjoint_left.mp hdisj hki' hki
+  exact hMk (hii ▸ hk_pr)
+
 end LeanNbadet.Determinize
