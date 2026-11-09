@@ -775,4 +775,65 @@ lemma k_not_mem_allRanks_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact Set.disjoint_left.mp hdisj hki' hki
   exact hMk (hii ▸ hk_pr)
 
+
+set_option maxHeartbeats 3000000 in
+-- Large merge/`finalComp` terms; elaboration needs more heartbeats.
+/-- **Dense-rerank drop (modular `k_never_red_dropσ`):** the `finalComp` rank at
+    the merged position of `n_s` (identified by `hpos_val`) is `≤ pr[n_s].r - 1`. -/
+lemma mRun_k_never_red_dropσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (j₀ : Fin (s.comps i).arity) (hrk : ((s.comps i).rank j₀ : ℕ) = k)
+    (hMk : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
+    (hk_lt_merged : k < (mergedEntry (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm)
+      ⟨(mergeSlotOf (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ),
+        mergeSlotOf_lt_grpMax (σs.choose (mPruneOf nba s x dec i).slice
+          (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩⟩).r)
+    (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
+    (hpos_val : (pos_i1 : ℕ) = (mergeSlotOf (σs.choose (mPruneOf nba s x dec i).slice
+        (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ)) :
+    ((finalComp nba s x dec σs i).rank pos_i1).val
+      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r - 1 := by
+  classical
+  have hk_all : k ∉ allRanks nba s x dec σs := by
+    rw [← hrk]
+    exact k_not_mem_allRanks_of_red nba σ σs dec s x i j₀ (hrk ▸ hMk)
+  let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+  let g0 : Fin (σm.grpMax + 1) :=
+    ⟨(mergeSlotOf σm ⟨n_s, hn_s⟩ : ℕ), mergeSlotOf_lt_grpMax σm ⟨n_s, hn_s⟩⟩
+  have hg0v : (g0 : ℕ) = (mergeSlotOf σm ⟨n_s, hn_s⟩ : ℕ) := rfl
+  let gj : Fin (mergedSlices nba s x dec σs i).length :=
+    ⟨(g0 : ℕ), by
+      have hms := mergedSlices_pos nba s x dec σs i hm
+      rw [hms, mergeSlice_length]; exact g0.isLt⟩
+  have hfin : (pos_i1 : Fin (mergedSlices nba s x dec σs i).length) = gj := by
+    apply Fin.ext
+    change (pos_i1 : ℕ) = (g0 : ℕ)
+    rw [hpos_val, hg0v]
+  have hkey : (mergedSlices nba s x dec σs i).get
+        (pos_i1 : Fin (mergedSlices nba s x dec σs i).length)
+      = (mergedSlices nba s x dec σs i).get gj :=
+    congrArg (fun f => (mergedSlices nba s x dec σs i).get f) hfin
+  have hrankval : ((finalComp nba s x dec σs i).rank pos_i1).val
+      = rankShift (allRanks nba s x dec σs)
+        (mergedEntry (mPruneOf nba s x dec i).slice σm g0).r := by
+    rw [finalComp_rank_val, hkey,
+      mergedSlices_rank_eq_mergedEntry nba s x dec σs i hm g0]
+  have hdrop : rankShift (allRanks nba s x dec σs)
+      (mergedEntry (mPruneOf nba s x dec i).slice σm g0).r
+      ≤ (mergedEntry (mPruneOf nba s x dec i).slice σm g0).r - 1 :=
+    rankShift_le_pred_of_missing (allRanks_nodup nba s x dec σs) hk_lt_merged hk_all
+  have hle : (mergedEntry (mPruneOf nba s x dec i).slice σm g0).r
+      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r :=
+    mergedEntry_rank_le_of_grp' σm ⟨n_s, hn_s⟩ g0
+      (by rw [hg0v]; exact (mergeSlotOf_val σm ⟨n_s, hn_s⟩).symm)
+  rw [hrankval]
+  exact hdrop.trans (Nat.pred_le_pred hle)
+
 end LeanNbadet.Determinize
