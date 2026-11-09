@@ -688,4 +688,43 @@ lemma rankShift_le_pred_of_missing {ranks : List ℕ} {k r : ℕ}
     _ = (Finset.Iio r).card - 1 := Finset.card_erase_of_mem (Finset.mem_Iio.mpr hklt)
     _ = r - 1 := by simp
 
+
+/-- **Pruned-slice ranks stay in the pre-slice `imgAlphaHat`:** every rank of a
+    `prune` survivor is a pre-slice entry's rank or a `ranksAtEmpty` value. -/
+lemma prune_slice_rank_mem_imgAlphaHat (ps : PreSlice Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (r : ℕ)
+    (hr : r ∈ (prune ps).slice.map (·.r)) :
+    r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
+  rcases consolidated_rank_tracking ps r hr with hrae | ⟨e, he, _, her⟩
+  · exact ranksAtEmpty_mem_imgAlphaHat ps r hrae
+  · rw [← her]; exact imgAlphaHat_mem_of_mem ps e he
+
+/-- **Origin of a pruned rank below `poolSize`:** a pruned-slice rank `r` with
+    `r < s.poolSize` is an old rank `(s.comps i).rank m`. -/
+lemma mPruneOf_pruned_lt_pool_origin (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (r : ℕ)
+    (hr_mem : r ∈ (mPruneOf nba s x dec i).slice.map (·.r)) (hr_pool : r < s.poolSize) :
+    ∃ m : Fin (s.comps i).arity, r = ((s.comps i).rank m : ℕ) := by
+  set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
+  have hprune : mPruneOf nba s x dec i = prune ps (dec := dec) := by
+    unfold mPruneOf MComponent.mPrune
+    rw [hps, mReloc_toPreSlice]
+  rw [hprune] at hr_mem
+  have hhat : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat :=
+    prune_slice_rank_mem_imgAlphaHat ps r hr_mem
+  obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps r hhat
+  rw [hps, mReloc_toPreSlice] at he_mem
+  rcases List.mem_append.mp he_mem with hmap | hsingle
+  · obtain ⟨e0, he0_mem, he0_eq⟩ := List.mem_map.mp hmap
+    have he0_r : e0.r = r := (congrArg PreEntry.r he0_eq).trans he_r
+    rcases mStep_preSlice_rank_shape nba s x i e0 he0_mem with hfresh | hold
+    · rw [he0_r] at hfresh; omega
+    · obtain ⟨m, hm⟩ := hold
+      exact ⟨m, he0_r ▸ hm⟩
+  · rw [List.mem_singleton] at hsingle
+    rw [← he_r, hsingle] at hr_pool
+    simp only [mStep, stepPool] at hr_pool
+    omega
+
 end LeanNbadet.Determinize
