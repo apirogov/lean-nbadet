@@ -1196,4 +1196,12 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           (lt_of_lt_of_le (Nat.sub_lt hRpos (by omega)) h8)
       exact absurd hcon (Nat.lt_irrefl _)
 
+
+/-- **`mPruneOf` is literally the `prune` of the relocated pre-slice. -/
+lemma mPruneOf_eq_prune (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) :
+    mPruneOf nba s x dec i
+      = prune ((mReloc nba s x).comps i).toPreSlice (dec := dec) := rfl
+
 end LeanNbadet.Determinize
