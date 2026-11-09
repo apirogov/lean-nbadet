@@ -5803,4 +5803,60 @@ lemma mReloc_rank_k_entry_empty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     rw [hdom_eq] at h_dom_le
     omega
 
+
+set_option maxHeartbeats 2000000 in
+-- Explicit `mRun` terms; elaboration needs more heartbeats.
+/-- **Run successor lies in a step entry (modular `run_succ_in_step_entryσ`):**
+    the run's position `pos` has index `idxOf (u n)`, and the successor
+    `u (n+1)` lies in `leftChild` or `rightChild` of a claimer `p ≤ pos`. -/
+lemma mRun_succ_in_step_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    ∃ pos p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity,
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).idxOf (u n) = some pos ∧
+      u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).sets pos ∧
+      (p : ℕ) ≤ (pos : ℕ) ∧
+      (u (n + 1) ∈ MComponent.leftChild nba
+          ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
+        ∨ u (n + 1) ∈ MComponent.rightChild nba
+          ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)) := by
+  have h_rc_qt : u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt :=
+    (mRun_tracks nba σ σs dec hstart hrun).2 n i (hprt n)
+  have h_rc_i := h_rc_qt
+  rw [MComponent.mem_Qt] at h_rc_i
+  obtain ⟨pos, hpos⟩ := h_rc_i
+  have hidx : ((mRun nba σs dec (mInit nba σ) w n).comps i).idxOf (u n) = some pos :=
+    RankTuple.idxOf_eq_some_of_mem
+      (c := ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple) hpos
+  have h_img_pos : u (n + 1) ∈ nba.setImage
+      (((mRun nba σs dec (mInit nba σ) w n).comps i).sets pos) (w n) := by
+    rw [LTS.mem_setImage]; exact ⟨u n, hpos, hrun n⟩
+  have h_img_qt : u (n + 1) ∈ nba.setImage
+      ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt (w n) := by
+    rw [LTS.mem_setImage]; exact ⟨u n, h_rc_qt, hrun n⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba
+    ((mRun nba σs dec (mInit nba σ) w n).comps i) (w n)] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos : ℕ) := by
+    by_contra hnot
+    have hp_gt : (pos : ℕ) < (p : ℕ) := by omega
+    have h_subset : ((mRun nba σs dec (mInit nba σ) w n).comps i).sets pos
+        ⊆ ((mRun nba σs dec (mInit nba σ) w n).comps i).leftUnion p := by
+      intro q hq; exact Set.mem_iUnion.mpr ⟨⟨pos, hp_gt⟩, hq⟩
+    have h_img_sub : nba.setImage
+        (((mRun nba σs dec (mInit nba σ) w n).comps i).sets pos) (w n)
+        ⊆ nba.setImage (((mRun nba σs dec (mInit nba σ) w n).comps i).leftUnion p) (w n) := by
+      intro q' hq'; rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'; exact ⟨s, h_subset hs, htr⟩
+    have hpd := hp_reduced
+    rw [MComponent.reducedSucc] at hpd
+    exact absurd (h_img_sub h_img_pos) hpd.2
+  refine ⟨pos, p, hidx, hpos, hp_le, ?_⟩
+  by_cases hacc : u (n + 1) ∈ nba.accept
+  · exact Or.inl ⟨hp_reduced, hacc⟩
+  · exact Or.inr ⟨hp_reduced, hacc⟩
+
 end LeanNbadet.Determinize
