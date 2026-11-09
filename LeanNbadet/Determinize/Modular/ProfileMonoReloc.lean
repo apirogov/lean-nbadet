@@ -5761,4 +5761,46 @@ lemma mReloc_rank_lt_pool_is_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularS
     change s.stepPool + (i : ℕ) < s.poolSize at hr
     omega
 
+
+/-- **Rank-`k` relocated entries are empty when `domRank = k` and `k` is red**
+    (modular `rank_k_step_entry_empty`): a nonempty rank-`k` entry would survive
+    with rank `≤ k`; rank `= k` contradicts `k ∈ red`, rank `< k` is green and
+    forces `domRank < k`. -/
+lemma mReloc_rank_k_entry_empty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (k : ℕ)
+    (hdom_eq : (mPruneOf nba s x dec i).domRank = k)
+    (hk_red : k ∈ (mPruneOf nba s x dec i).red) :
+    ∀ e ∈ ((mReloc nba s x).comps i).toPreSlice, e.r = k → ¬ e.s.Nonempty := by
+  intro e he hrk hne
+  have hdisj : ((mReloc nba s x).comps i).toPreSlice.Pairwise
+      (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  change (prune ((mReloc nba s x).comps i).toPreSlice).domRank = k at hdom_eq
+  change k ∈ (prune ((mReloc nba s x).comps i).toPreSlice).red at hk_red
+  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
+    nonempty_entry_survives_prune_rank_le ((mReloc nba s x).comps i).toPreSlice e he hne
+  have hle : e'.r ≤ k := by rw [hrk] at he'r_le; exact he'r_le
+  have h_r_map : e'.r ∈ (prune ((mReloc nba s x).comps i).toPreSlice).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e', he'mem, rfl⟩
+  by_cases hr_eq : e'.r = k
+  · rw [hr_eq] at h_r_map
+    obtain ⟨_, h2⟩ := (red_iff ((mReloc nba s x).comps i).toPreSlice k).mp hk_red
+    exact h2 h_r_map
+  · have hlt : e'.r < k := by omega
+    have h_uniq : ∀ e'' ∈ ((mReloc nba s x).comps i).toPreSlice, e''.s = e.s → e''.r = e.r := by
+      intro e'' he'' hs''
+      have heq := pairwise_set_entry_eq _ hdisj e e'' he he'' hne (hs''.symm)
+      exact congrArg PreEntry.r heq.symm
+    have h_rae : e'.r ∈ (pruneWalk ((mReloc nba s x).comps i).toPreSlice none []
+        ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty ((mReloc nba s x).comps i).toPreSlice e he hne
+        h_uniq e'.r ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
+    have h_green : e'.r ∈ (prune ((mReloc nba s x).comps i).toPreSlice).green :=
+      (green_iff_in_slice_and_ranksAtEmpty ((mReloc nba s x).comps i).toPreSlice e'.r).mpr
+        ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green ((mReloc nba s x).comps i).toPreSlice e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    omega
+
 end LeanNbadet.Determinize
