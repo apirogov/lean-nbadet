@@ -5908,4 +5908,80 @@ lemma mRun_death_survivor (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact rankShift_allRanks_eq_of_density nba s x dec σs (fun v hv => hdense v (lt_trans hv hrk))
   exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt g (by rw [hrankval]; exact hrk)
 
+
+set_option maxHeartbeats 3000000 in
+-- Large `mRun`/`finalComp` terms; elaboration needs more heartbeats.
+/-- **k-never-red survivor floor (modular `k_never_red_survivor_gt`):** for a
+    step entry `e_star` containing the run successor `u (i+1)`, every pruned
+    survivor of `e_star`'s set has rank `> k` (given Step-3/4 at `i+1`, `k ≤ mK`,
+    density below `k`, and `k` absent from the slice). -/
+lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k : ℕ)
+    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs)
+    (h34 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (i + 1)))
+    (h_not_mem : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice.map
+      (·.r))
+    (e_star : PreEntry Q) (h_rho_star : u (i + 1) ∈ e_star.s) :
+    ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice,
+      e'.s = e_star.s → k < e'.r := by
+  intro e' he' hs'
+  have hne : e'.r ≠ k := fun hr => h_not_mem (List.mem_map.mpr ⟨e', he', hr⟩)
+  rcases Nat.lt_or_ge e'.r k with hlt | hge
+  · exfalso
+    obtain ⟨n, hn, hn_eq⟩ := List.mem_iff_getElem.mp he'
+    have hm : 0 < (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice.length :=
+      List.length_pos_iff_exists_mem.mpr ⟨e', he'⟩
+    have h_rho_n : u (i + 1)
+        ∈ ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice[n]'hn).s := by
+      rw [hn_eq, hs']; exact h_rho_star
+    have hrk : (((mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice[n]'hn).r)
+        < k := by
+      rw [hn_eq]; exact hlt
+    have hdeath := mRun_death_survivor nba σ σs dec
+      (mRun nba σs dec (mInit nba σ) w i) (w i) i hk hdense hm n hn hrk
+    set gfin : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs i).arity :=
+      ⟨(σs.choose (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice
+          (mK nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec)
+          (mGreen nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec) hm).grp ⟨n, hn⟩,
+        by
+          have h1 := (σs.choose (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice
+            (mK nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec)
+            (mGreen nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec) hm).grp_le_grpMax ⟨n, hn⟩
+          rw [finalComp_arity_eq_grpMax nba _ _ dec σs i hm]; omega⟩ with hgfin
+    have hdeath' : kcutLast k
+        (RankTuple.rankProfile
+          (finalComp nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs i).toRankTuple
+          gfin) < k := hdeath
+    -- profileAtGlobal (i+1) = the profile at g(n)
+    set σm := σs.choose (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice
+      (mK nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec)
+      (mGreen nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec) hm with hσm
+    have hgtop : (σm.grp ⟨n, hn⟩) < σm.grpMax + 1 := Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨n, hn⟩)
+    have hq_me : u (i + 1) ∈ (mergedEntry
+        (mPruneOf nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec i).slice σm
+        ⟨σm.grp ⟨n, hn⟩, hgtop⟩).s := by
+      rw [mem_mergedEntry_s]; exact ⟨⟨n, hn⟩, rfl, h_rho_n⟩
+    have hq_fin : u (i + 1) ∈
+        (finalComp nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs i).sets
+        ⟨σm.grp ⟨n, hn⟩, by rw [finalComp_arity_eq_grpMax nba _ _ dec σs i hm]; exact hgtop⟩ :=
+      finalComp_sets_mergedEntry nba σ σs dec (mRun nba σs dec (mInit nba σ) w i) (w i) i hm
+        ⟨σm.grp ⟨n, hn⟩, hgtop⟩ hq_me
+    obtain ⟨h', heq'⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt i
+    have hprof : profileAtGlobal nba σ σs dec w u i hstart hrun hprt (i + 1)
+        = RankTuple.rankProfile
+          (finalComp nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs i).toRankTuple
+          gfin := by
+      rw [heq']
+      exact RankTuple.rankProfileOf_eq_of_mem
+        (c := (finalComp nba (mRun nba σs dec (mInit nba σ) w i) (w i) dec σs i).toRankTuple)
+        (u (i + 1)) h' gfin (by rw [hgfin]; exact hq_fin)
+    rw [hprof] at h34
+    omega
+  · omega
+
 end LeanNbadet.Determinize
