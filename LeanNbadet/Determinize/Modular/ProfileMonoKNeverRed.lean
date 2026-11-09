@@ -666,4 +666,26 @@ lemma mRun_pruned_slot_mem_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     exact ⟨⟨n, hn⟩, rfl, hq⟩
   exact finalComp_sets_mergedEntry nba σ σs dec s x i hm _ hq_me
 
+
+/-- **`rankShift` drops by one past a missing rank:** if `k < r` and `k` is
+    absent from the (nodup) rank list, then `rankShift ranks r ≤ r - 1`
+    (the present ranks `< r` inject into `{0,…,r-1} \ {k}`). -/
+lemma rankShift_le_pred_of_missing {ranks : List ℕ} {k r : ℕ}
+    (hnd : ranks.Nodup) (hklt : k < r) (hkmiss : k ∉ ranks) :
+    rankShift ranks r ≤ r - 1 := by
+  unfold rankShift
+  set l := ranks.filter (fun x => decide (x < r)) with hl
+  have hndl : l.Nodup := hnd.filter _
+  have hsub : l.toFinset ⊆ (Finset.Iio r).erase k := by
+    intro x hx
+    rw [List.mem_toFinset, hl, List.mem_filter] at hx
+    simp only [decide_eq_true_iff] at hx
+    rw [Finset.mem_erase, Finset.mem_Iio]
+    exact ⟨fun hxk => hkmiss (hxk ▸ hx.1), hx.2⟩
+  rw [← List.toFinset_card_of_nodup hndl]
+  calc (ranks.filter (fun x => decide (x < r))).toFinset.card
+      ≤ ((Finset.Iio r).erase k).card := Finset.card_le_card hsub
+    _ = (Finset.Iio r).card - 1 := Finset.card_erase_of_mem (Finset.mem_Iio.mpr hklt)
+    _ = r - 1 := by simp
+
 end LeanNbadet.Determinize
