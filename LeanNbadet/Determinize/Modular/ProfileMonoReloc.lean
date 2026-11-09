@@ -5859,4 +5859,53 @@ lemma mRun_succ_in_step_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact Or.inl ⟨hp_reduced, hacc⟩
   · exact Or.inr ⟨hp_reduced, hacc⟩
 
+
+set_option maxHeartbeats 2000000 in
+-- Large `mPruneOf`/`finalComp` terms; elaboration needs more heartbeats.
+/-- **Death lemma (modular `kcutLast_lt_of_merged_survivor_rank_lt`):** if a
+    pruned survivor slot `n` has rank `< k` (with `k ≤ mK`) and ranks are dense
+    below `k`, then the `finalComp` profile at `n`'s merged group has `k`-cut
+    last `< k`. -/
+lemma mRun_death_survivor (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {k : ℕ}
+    (hk : k ≤ mK nba s x dec)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (n : ℕ) (hn : n < (mPruneOf nba s x dec i).slice.length)
+    (hrk : ((mPruneOf nba s x dec i).slice[n]'hn).r < k) :
+    kcutLast k (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
+      (⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp ⟨n, hn⟩,
+        by
+          have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+            (mGreen nba s x dec) hm).grp_le_grpMax ⟨n, hn⟩
+          rw [finalComp_arity_eq_grpMax nba s x dec σs i hm]
+          omega⟩)) < k := by
+  classical
+  set σm := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm with hσm
+  set g : Fin (finalComp nba s x dec σs i).arity :=
+    ⟨σm.grp ⟨n, hn⟩, by
+      rw [finalComp_arity_eq_grpMax nba s x dec σs i hm]
+      exact Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨n, hn⟩)⟩ with hg
+  have hgtop : (g : ℕ) < σm.grpMax + 1 := by
+    rw [hg]; exact Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨n, hn⟩)
+  have hmerged : (mergedEntry (mPruneOf nba s x dec i).slice σm ⟨(g : ℕ), hgtop⟩).r
+      = ((mPruneOf nba s x dec i).slice[n]'hn).r := by
+    have h := mergedEntry_rank_of_lt_k σm (sl := ⟨n, hn⟩)
+      (v := ((mPruneOf nba s x dec i).slice[n]'hn).r) rfl (hrk.trans_le hk)
+    simpa only [hg, Fin.val_mk] using h
+  have hget : (mergedSlices nba s x dec σs i).get g
+      = (mergedSlices nba s x dec σs i).get ⟨(g : ℕ), by
+          have hms := mergedSlices_pos nba s x dec σs i hm
+          rw [hms, mergeSlice_length]; exact hgtop⟩ := by
+    congr 1
+  have hrankval : ((finalComp nba s x dec σs i).rank g).val
+      = ((mPruneOf nba s x dec i).slice[n]'hn).r := by
+    rw [finalComp_rank_val, hget,
+      mergedSlices_rank_eq_mergedEntry nba s x dec σs i hm ⟨(g : ℕ), hgtop⟩, hmerged]
+    exact rankShift_allRanks_eq_of_density nba s x dec σs (fun v hv => hdense v (lt_trans hv hrk))
+  exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt g (by rw [hrankval]; exact hrk)
+
 end LeanNbadet.Determinize
