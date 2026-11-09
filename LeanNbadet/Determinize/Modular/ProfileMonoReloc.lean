@@ -5728,4 +5728,37 @@ lemma mStep_rank_lt_pool_is_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularSe
     · rw [hpe]
     · rw [hpe]
 
+
+omit [Fintype Q] in
+/-- **Relocated-pre-slice rank `< poolSize` entries are right-child entries:**
+    an entry of `(mReloc …).toPreSlice` with rank `< s.poolSize` is
+    `⟨rightChild p \ Wᵢ, (c.rank p)⟩`.  Via `mReloc_toPreSlice` (mapped step
+    entries inherit `mStep_rank_lt_pool_is_rightChild`; the `S_new` entry has
+    fresh rank `stepPool + i ≥ poolSize`). -/
+lemma mReloc_rank_lt_pool_is_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (e : PreEntry Q)
+    (he : e ∈ ((mReloc nba s x).comps i).toPreSlice) (hr : e.r < s.poolSize) :
+    ∃ p : Fin (s.comps i).arity,
+      e.s = (MComponent.rightChild nba (s.comps i) p x
+        \ Relocate.Wi σ (mStep nba s x).comps i) ∧ e.r = ((s.comps i).rank p : ℕ) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    have h1 := s.offset_add_arity_le_total i
+    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+    omega
+  rw [mReloc_toPreSlice] at he
+  rcases List.mem_append.mp he with he' | he'
+  · obtain ⟨e0, he0, heeq⟩ := List.mem_map.mp he'
+    rw [← heeq] at hr ⊢
+    have hr0 : e0.r < s.poolSize := hr
+    obtain ⟨p, hsp, hrp⟩ := mStep_rank_lt_pool_is_rightChild nba σ s x i e0 he0 hr0
+    refine ⟨p, ?_, ?_⟩
+    · simpa only [PreEntry.s] using congrArg (fun st => st \ Relocate.Wi σ
+        (mStep nba s x).comps i) hsp
+    · simpa only [PreEntry.r] using hrp
+  · rw [List.mem_singleton] at he'
+    subst he'
+    exfalso
+    change s.stepPool + (i : ℕ) < s.poolSize at hr
+    omega
+
 end LeanNbadet.Determinize
