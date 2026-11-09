@@ -5984,4 +5984,40 @@ lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
     omega
   · omega
 
+
+/-- **RC-case rank constraint (modular `k_never_red_rc_rank`):** if the run's
+    successor entry `e_star` equals `rightChild p \ Wᵢ` and every pruned survivor
+    of `e_star`'s set has rank `> k`, then `k < (s.comps i).rank p`. -/
+lemma mRun_k_never_red_rc_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (_σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (h_gt : ∀ e' ∈ (mPruneOf nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
+    (e_k : PreEntry Q) (_h_empty : ¬ e_k.s.Nonempty)
+    (j₀ : Fin (s.comps i).arity)
+    (hj₀s : e_k.s = (MComponent.rightChild nba (s.comps i) j₀ x
+      \ Relocate.Wi σ (mStep nba s x).comps i))
+    (hj₀r : e_k.r = ((s.comps i).rank j₀ : ℕ))
+    (hr_k : e_k.r = k) (p : Fin (s.comps i).arity) :
+    e_star.s = (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i) → k < ((s.comps i).rank p : ℕ) := by
+  intro hq
+  have hne_RC : (MComponent.rightChild nba (s.comps i) p x
+      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty := by rw [← hq]; exact hne_star
+  by_contra hge
+  rcases Nat.lt_or_ge ((s.comps i).rank p : ℕ) k with hlt | hge2
+  · obtain ⟨e', he'mem, he's, he'r⟩ :=
+      mPruneOf_rc_survivor_rank nba s x dec i k kdom p hlt hne_RC
+    have hgt := h_gt e' he'mem (he's.trans hq.symm)
+    rw [he'r] at hgt
+    omega
+  · have hrp : ((s.comps i).rank p : ℕ) = k :=
+      le_antisymm (Nat.le_of_not_lt hge) hge2
+    have hp_j0 : p = j₀ := (s.comps i).rank_injective
+      (Fin.ext (by rw [hrp]; exact (hj₀r.symm.trans hr_k).symm))
+    rw [hp_j0] at hq
+    rw [hq, ← hj₀s] at hne_star
+    exact _h_empty hne_star
+
 end LeanNbadet.Determinize
