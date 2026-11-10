@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-`lake build` (root target) is green: **1838 jobs, 0 errors, 0 sorries,
+`lake build` (root target) is green: **1873 jobs, 0 errors, 0 sorries,
 0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`).  Every theorem is
 kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**; the pre-commit hook blocks any `sorry` (baseline 0).
@@ -40,12 +40,24 @@ states. Those are generally false for non-bottom SCCs and are removed.
 
 ### Status: what is reduced
 
-`modular_language_of_not_mRed` proves `Accepts (mDPA nba σ dec σs) w ↔
-Accepts nba w` **modulo**:
+`modular_language_of_not_mRed` / `modular_language` prove
+`Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w` **modulo**:
 1. `SCCPreserving nba σ` (per-instance; discharged by `sccSetup`);
-2. `hnred` and `hev` (soundness analysis, Block A);
+2. soundness analysis (Block A): the i.o.-smallest event rank `k` with
+   `hklt`/`hdom`/`hhits` (from `exists_mK_event`), the **weak**
+   `hnred : ∀ᶠ n, mK = k → mK ∉ mRed`, `hev : ∀ᶠ n, mEvents.Nonempty`,
+   and `hzero_red : (∀ᶠ, 0 ∈ green) → (∀ᶠ, 0 ∉ red)`;
 3. `hCompleteAnalysis` (DPA acceptance → `TailComplete`, Block B);
 4. `hCompleteTransfer` (`TailComplete` → NBA acceptance, Block C).
+
+**Weak vs strong `hnred` (commit `704a878`).**  `hnred` is in the weak form
+`∀ᶠ n, mK = k → mK ∉ mRed` (only `= k` steps are not red), not the strong
+all-steps form `∀ᶠ n, mK ∉ mRed`.  The strong form is false: in the terminal
+regime ranks `≤ k` are never red, `= k` is green i.o., and ranks `> k` can be
+red (there exist `mK > k` red transitions), so `mK ∉ mRed` cannot hold at every
+step.  The weak form is what holds and is exactly what the soundness
+monotonicity step consumes (at `mK ≠ k` steps the mono is vacuous; at `mK = k`
+steps it uses `k ∉ mRed` via `mem_mGreen_of_mK_eq`).
 
 Everything else is wired (`hEvent_of_eventually_not_mRed`, `tailSound_of_event`,
 `accepts_of_tailSound`).  The `m = 1` theorem is unconditional.
@@ -78,19 +90,30 @@ Thesis: an accepting run `ρ` eventually stays in one SCC `C ⊆ prt(i)`; `reloc
 cannot worsen `ρ`'s rank-profile after that (it only acts across SCC/tuple
 changes); then apply `lem:nba_to_dpa` to the tuples `t_{i,k}`.
 * Tracking is done (`mRun_final_tuple`): `ρ` stays in tuple `i` from some `N`.
-* **Structural crux (replaces `StepRegime.hclosed`):** prove `relocate` **does
-  not worsen `ρ`'s global rank profile** relying only on `ρ`'s states lying in
-  `prt i` (`hprt`) — not on all of `prt i` being closed.  Use
-  `mPruneOf_slice_eq` / the relabel form and show partial `Wᵢ` removal can only
-  make the run's `kcut`/`profileLEk` smaller (delete downward, never extend).
-  This is the only place `hsub` was being abused; do it as a one-sided
-  non-worsening lemma, per thesis, not as equality.
-* Then per-step profile monotonicity of `ρ` (`hmono` on `ρ`'s profile) and the
-  thesis's Step 3/4 (`k = mK` is not red, then green i.o.) give `hnred`/`hev`.
-* Keep the global-rank engine work already done (`GlobalProfileMono` ψ package,
-  density toolkit, `left_child_lt_k_step_global`,
-  `merged_prelude_of_lt_k_global`); it operates on `ρ`'s profile and is
-  unaffected by the removed tuple-wide assumptions.
+* **Profile engine (DONE):** `relocate` does not worsen `ρ`'s global rank
+  profile (relocate-aware seam: `mhpsiF_profileLEk_ge`,
+  `mhpsiF_profileLEk_ge_leftChild`), and per-step profile monotonicity
+  (`step_profile_mono_succ_of_rank_lt/_ge`, `step_profile_mono_succ`,
+  `hmono_global_of_dense`, `profileAtGlobal_stabilizes_of_dense`) is proved on
+  `ρ`'s global profile with no `hclosed`/`hsub` (the `hsub` abuse is gone; the
+  non-worsening is one-sided, per thesis).
+* **Step 3/4 + regime kill (DONE):** `mRun_step3_4(_of_mK)` (Case b: `k ≤ mK ∧
+  ∀ v < k, v ∉ mEvents` eventually), C1 (`mRun_visits_leftChild_inf`),
+  `mRun_regkill_kcutLast_lt` + `mRun_poolSize_ge_k_eventually` (Case a:
+  `poolSize ≥ k` eventually; the density gate is met at `mK = k` steps).
+* **Case-(b) helper tier (DONE, `ProfileMonoKNeverRed.lean`):** the per-tuple
+  `domRank = k → k ∉ red` machinery — entry/rank tracking, survivors,
+  `mRun_k_never_red_dropσ`/`_landing`/`_res3`/`_case2`/`_tail_ord` (the
+  persistence/landing/endgame engine).
+* **Remaining:** (i) per-tuple `k_never_red_res` + `k_never_red_tail` +
+  `mRun_k_never_red_lt_pool` assembly for the run's tuple `i` — `res` needs a
+  **global-scale density redesign** (its slice-local `h_val : ∀ v < k, v ∈
+  slice_i.map` is false per-tuple in the modular construction; rework to
+  `allRanks_dense_below_k`); (ii) derive the weak `hnred : ∀ᶠ n, mK = k → mK ∉
+  mRed` (at `mK = k` steps, `k` is a rank of the run's tuple `i` via
+  `mPruneOf_domRank_eq_mK` + rank-disjointness, so `mK ∈ mRed ⟺ k ∈ red_i ⟹
+  domRank_i = k`, contradicting per-tuple `k_never_red`; `mK ≠ k` steps are
+  vacuous); (iii) `hev : ∀ᶠ n, mEvents.Nonempty`.
 
 ### Block B — Completeness analysis (faithful: priority + same-tuple)
 
@@ -315,12 +338,15 @@ Feed A (`hnred`,`hev`), B (`hCompleteAnalysis`), C (`hCompleteTransfer`) into
 
 ### Order / milestones
 
-1. **B red-`k` uniform-in-`k`** (trivial priority normalization) → `hzero_red`
+Block A profile engine + Step 3/4 + Case-(b) helper tier are **done** (see Block A
+status).  Remaining:
+1. **A `res`/`tail`/assembly** (global-scale density redesign of `k_never_red_res`)
+   → per-tuple `k_never_red` for the run's tuple → weak `hnred`, then `hev`.
+2. **B red-`k` uniform-in-`k`** (trivial priority normalization) → `hzero_red`
    without settledness.
-2. **B same-tuple property** → `TailComplete`.
-3. **C good-pieces on the cross-tuple modular run** → `tailComplete_transfer`
-   (general SCC).
-4. **A** run-profile non-worsening under partial `relocate` → `hnred`/`hev`.
+3. **B same-tuple property** → `TailComplete` (`hCompleteAnalysis`).
+4. **C good-pieces on the cross-tuple modular run** → `tailComplete_transfer`
+   (`hCompleteTransfer`, general SCC).
 5. **D** assembly + `sccSetup`.
 Each milestone: `lake build` green, `scripts/check-quality.sh` clean, commit.
 The `m = 1` theorem guards regressions.
@@ -753,8 +779,10 @@ take:
 - `hEvent` (soundness analysis): `tailSound_of_event` needs it; `hEvent_of_eventually_not_mRed`
   exists for the `not_mRed` variant.
 
-So the two hard remaining pieces are the `r = 0` red-finiteness (`hzero_red`) and
-the soundness `hEvent`; the completeness TRANSFER (the hard König construction) is
+So the hard remaining pieces are: the soundness `hEvent` (reduced to the **weak**
+`hnred`, which needs the per-tuple `k_never_red_res`/`tail`/assembly with a
+global-scale density redesign, plus `hev`), and the `r = 0` red-finiteness
+(`hzero_red`); the completeness TRANSFER (the hard König construction) is
 finished.
 
 ## Capstone wired (7c45c37)
@@ -764,10 +792,13 @@ reduces to just THREE analysis hypotheses about the modular run, with all
 combinatorial parts (good-pieces + König transfer, acceptance analysis
 `exists_green_frequently_of_accepts` + `tailComplete_of_green_pos`,
 `tailComplete_of_accepts_of_settled`) wired in:
-- `hnred`: `mK` eventually ∉ `mRed` (smallest event eventually not red);
+- `hnred` (**weak form**, commit `704a878`): `∀ᶠ n, mK = k → mK ∉ mRed`
+  (at `mK = k` steps, `k` is not red); the strong all-steps form is false
+  (see *Status: what is reduced* above);
 - `hev`: `mEvents` eventually nonempty;
 - `hzero_red`: green-`0` tuples have rank `0` red only finitely often.
-Plus `hne` (start nonempty), `htotal`, `hSCC`.
+Plus `k` with `hklt`/`hdom`/`hhits` (from `exists_mK_event`), `hne` (start
+nonempty), `htotal`, `hSCC`.
 
 These three are the thesis's "relocate cannot worsen the accepting run's
 rank-profile" analysis facts (Settled.lean has the `SettledAt`/`QtClosedAt`
@@ -817,30 +848,46 @@ The global-rank ψ-package needed for the port already exists in
 - `merged_prelude_of_lt_k_global`, `finalComp_rank_lt_iff` /
   `finalComp_rank_le_iff`, `finalComp_rank_val`.
 
-Plan:
-1. State/prove `step_profile_mono_finalComp` (modular analogue of
-   `step_profile_mono_spec`): for the run successor `q = u (n+1)` at a
-   reduced-successor position `p` of `(mState n).comps i`,
-   `profileLEk K (finalComp.rankProfileOf q) ((mState n).comps i .toRankTupleLocal p)`,
-   under `hquiet`/`hdensity` (all ranks `< K` present in the global slice) and
-   `K ≤ mK`-style domination.
-2. Feed it into `MacroState.hmono_step` (already proven) ⇒ `hmono`.
-3. `hmono` + `k_never_red`-engine (global scale) ⇒ `hnred`/`hev`; then
-   `hEvent_of_eventually_not_mRed` ⇒ soundness; `hzero_red` (r=0) uses the
+Status of this plan (now done): the modular per-step monotonicity is proved
+directly at the global scale (no `settledSpec`/`hsub`/`hSnew`) as
+`step_profile_mono_succ(_of_rank_lt/_ge)` feeding `hmono_global_of_dense` and
+`profileAtGlobal_stabilizes_of_dense` (see Block A status).  Remaining:
+1. `hmono` + `k_never_red`-engine (global scale): helper tier done; the per-tuple
+   `k_never_red_res`/`tail`/assembly for the run's tuple remains (`res` needs a
+   global-scale density redesign) ⇒ weak `hnred`; then `hev`.
+2. `hEvent_of_eventually_not_mRed` ⇒ soundness; `hzero_red` (r=0) uses the
    single-rank instance at `K=1` plus rank-0 survival (`u n ∈ prt i`).
 
 Only run hypothesis: `hprt : ∀ n, u n ∈ σ.prt i` (thesis `C ⊆ prt i`).
 
 ## Block A faithful port — progress
 
-- `bc3fce0` `mPruneOf_survivor_of_step_mem`: run state `q ∈ prt i` survives
-  `Wᵢ`-removal; pruned entry contains `q`, rank `≤ e.r`.
-- `dc5e3cf` `reducedSucc_survivor`: run successor's pruned entry rank `≤` the
-  child step rank (fresh for left/accepting, `c.rank p` for right/non-accepting).
-- `finalComp_group_of_survivor` (`Modular/ProfileMonoReloc.lean`): a survivor
-  lies in a single `finalComp` group (relocate-aware, reuses
-  `RightNoEntry.finalComp_sets_mergedEntry`; no `hsub`).
+Foundations (done): `mPruneOf_survivor_of_step_mem` (`bc3fce0`),
+`reducedSucc_survivor` (`dc5e3cf`), `finalComp_group_of_survivor`.
 
-Next: the rank half (group rank ≤ survivor rank below the cut, via
-`mergedEntry_of_lt_k` + `rankShift_allRanks_le`), then the relocate-aware
-left/right child transport and `step_profile_mono_finalComp`.
+Done (green, committed) — the full Case-(b) helper tier:
+- relocate-aware seam: `mhpsiF_profileLEk_ge` (`b571aba`),
+  `leftChild_group_le_mhpsiF_of_nonempty` (`a8990db`),
+  `mhpsiF_profileLEk_ge_leftChild` (`ebee67d`).
+- one-step / global monotonicity (hneP-free): `step_profile_mono_succ_of_rank_lt`
+  (`570c6ba`), `_of_rank_ge` (`b2502cd`), `step_profile_mono_succ` (`974391d`),
+  `hmono_global_of_dense` (`1fd13bf`), `profileAtGlobal_stabilizes_of_dense`
+  (`0678e06`), C1 `mRun_visits_leftChild_inf` (`43c588d`), `mRun_step3_4`
+  (`3870977`), `_of_dense` (`4576202`), `_of_mK` (`98c49e7`),
+  `allRanks_dense_below_of_mK` (`0edaf65`), `mK_domRank_ge` (`658228b`).
+- regime kill / Case a: `mRun_regkill_kcutLast_lt` (`d79facc`),
+  `mhpsiFOr_rankProfile_eq` (`bc8faa8`), `mlpsiF_lt_mhpsiFOr_of_le` (`1cd429e`),
+  `mRun_left_visit_profileLT` + `mRun_poolSize_ge_k_eventually` (`3224fd6`),
+  `mRun_pool_ne_k_of_step3_4` (`8a00466`).
+- Case-(b) persistence/landing/endgame (`ProfileMonoKNeverRed.lean`):
+  entry-shape/rank tracking (`f0fa55e`–`e98b7e9`), absorb/pos-split/grp-gt
+  (`6f0ec12`–`2987dcc`), pruning/transport (`6a53ac6`–`6da15b7`), and
+  `mRun_k_never_red_dropσ` (`86561d5`) / `_landing` (`966f60b`) / `_res3`
+  (`9b3d5bf`) / `_case2` (`9788058`) / `_tail_ord` (`95fc99b`).
+- build split: `c16fc0e` (`ProfileMonoKNeverRed.lean` off `ProfileMonoReloc`,
+  ~20 s builds for the active file).
+
+Next: per-tuple `k_never_red_res` + `k_never_red_tail` +
+`mRun_k_never_red_lt_pool` assembly for the run's tuple `i` (`res` needs a
+global-scale density redesign — its slice-local `h_val` is false per-tuple),
+then the weak `hnred`, then `hev` and `hzero_red`.
