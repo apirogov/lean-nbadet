@@ -1205,4 +1205,81 @@ lemma mPruneOf_eq_prune (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     mPruneOf nba s x dec i
       = prune ((mReloc nba s x).comps i).toPreSlice (dec := dec) := rfl
 
+
+/-- **Modular `k_never_red_res_jz_gt_B`:** the `< k` landing index `j_z` lies
+    strictly root-side of the cut witness `B`.  A pure rank-profile argument:
+    `rp j_z` is a prefix of `rp B`, so `j_z` is on `B`'s walk (hence `B ≤ j_z`);
+    equality would force `kcutLast = rank j_z < k ≤ kcutLast`. -/
+lemma mRun_k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ) {poolSize : ℕ} (c : RankTuple Q poolSize)
+    (h_step3_4 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+    (pos_i B j_z : Fin c.arity)
+    (hB_rank : (c.rank B : ℕ) =
+      kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+    (h_at' : profileAtGlobal nba σ σs dec w u i hstart hrun hprt n =
+      RankTuple.rankProfile c pos_i)
+    (h_mi_prof : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) ∈
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+    (hjz_prof : (c.rank j_z : ℕ) ∈ RankTuple.rankProfile c pos_i)
+    (hjz_lt_k : (c.rank j_z : ℕ) < k) :
+    (B : ℕ) < (j_z : ℕ) := by
+  obtain ⟨restB, hrestB⟩ := RankTuple.rankProfile_prefix_of_mem c (i := pos_i) (u := B)
+    (by rw [hB_rank, ← h_at']; exact h_mi_prof)
+  obtain ⟨restz, hrestz⟩ := RankTuple.rankProfile_prefix_of_mem c (i := pos_i) (u := j_z)
+    hjz_prof
+  have hlastB := RankTuple.rankProfile_last c B
+  have hlastz := RankTuple.rankProfile_last c j_z
+  rcases Nat.le_total (RankTuple.rankProfile c B).length
+    (RankTuple.rankProfile c j_z).length with hlen | hlen
+  · exfalso
+    have h1 : (RankTuple.rankProfile c j_z ++ restz).take (RankTuple.rankProfile c B).length
+        = RankTuple.rankProfile c B := by
+      rw [← hrestz, hrestB, List.take_append_of_le_length (Nat.le_refl _),
+        List.take_length]
+    have hpfx : RankTuple.rankProfile c B <+: RankTuple.rankProfile c j_z := by
+      rw [← h1, List.take_append_of_le_length hlen]
+      exact List.take_prefix _ _
+    obtain ⟨t', ht'⟩ := hpfx
+    have hmemB : (c.rank B : ℕ) ∈ RankTuple.rankProfile c B :=
+      List.mem_of_getLast? hlastB
+    have hmemB' : (c.rank B : ℕ) ∈ RankTuple.rankProfile c j_z := by
+      rw [← ht']; exact List.mem_append_left _ hmemB
+    have hmemB'' : (c.rank B : ℕ) ∈ RankTuple.walkUp c c.arity j_z := by
+      simp only [RankTuple.rankProfile, List.mem_reverse] at hmemB'
+      exact hmemB'
+    have hle := RankTuple.walkUp_rank_le_head c c.arity j_z _ hmemB''
+    rw [hB_rank] at hle
+    have h1 := hjz_lt_k
+    have h2 := h_step3_4
+    omega
+  · have h1 : (RankTuple.rankProfile c B ++ restB).take (RankTuple.rankProfile c j_z).length
+        = RankTuple.rankProfile c j_z := by
+      rw [← hrestB, hrestz, List.take_append_of_le_length (Nat.le_refl _),
+        List.take_length]
+    have hpfx : RankTuple.rankProfile c j_z <+: RankTuple.rankProfile c B := by
+      rw [← h1, List.take_append_of_le_length hlen]
+      exact List.take_prefix _ _
+    obtain ⟨t', ht'⟩ := hpfx
+    have hmemz : (c.rank j_z : ℕ) ∈ RankTuple.rankProfile c j_z :=
+      List.mem_of_getLast? hlastz
+    have hmemz' : (c.rank j_z : ℕ) ∈ RankTuple.rankProfile c B := by
+      rw [← ht']; exact List.mem_append_left _ hmemz
+    have hmemz'' : (c.rank j_z : ℕ) ∈ RankTuple.walkUp c c.arity B := by
+      simp only [RankTuple.rankProfile, List.mem_reverse] at hmemz'
+      exact hmemz'
+    obtain ⟨u', hu_rk, hu_ge⟩ := RankTuple.walkUp_mem_rank_pos c c.arity B _ hmemz''
+    have hueq : u' = j_z := c.rank_injective (Fin.ext (by rw [hu_rk]))
+    have hne : (j_z : ℕ) ≠ (B : ℕ) := by
+      intro hcon
+      have hcon' : j_z = B := Fin.ext hcon
+      subst hcon'
+      have ha := hjz_lt_k
+      have hb := hB_rank
+      have hc := h_step3_4
+      omega
+    omega
+
 end LeanNbadet.Determinize
