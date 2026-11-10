@@ -539,9 +539,13 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
     `∀ᶠ n, mK n ∉ mRed n`. -/
 lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol)
-    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-      ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (w : ωSequence Symbol) (k : ℕ)
+    (hklt : k < rankBound Q σ)
+    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
     (hev : ∀ᶠ n in atTop,
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
     ∃ k : ℕ, k < rankBound Q σ ∧
@@ -549,11 +553,10 @@ lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
       (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
         k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) := by
-  obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs dec w
   refine ⟨k, hklt, hdom, hhits, ?_⟩
   refine (hnred.and hev).mono ?_
   rintro n ⟨hnr, hnev⟩ hmk
-  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ hnr) hnev
+  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) hnev
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
@@ -2127,9 +2130,13 @@ theorem modular_language_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
     `tailSound_of_event` fed by `hEvent_of_eventually_not_mRed`. -/
 theorem modular_language_of_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
-    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-      ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ) (k : ℕ)
+    (hklt : k < rankBound Q σ)
+    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
     (hev : ∀ᶠ n in atTop,
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty)
     (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ dec σs) w →
@@ -2138,7 +2145,7 @@ theorem modular_language_of_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetu
       TailComplete nba σ dec σs w i j r → ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (mDPA nba σ dec σs) w ↔ ωAcceptor.Accepts nba w :=
   modular_language_of_event nba σ σs dec w hSCC
-    (hEvent_of_eventually_not_mRed nba σ σs dec w hnred hev)
+    (hEvent_of_eventually_not_mRed nba σ σs dec w k hklt hdom hhits hnred hev)
     hCompleteAnalysis hCompleteTransfer
 
 end LeanNbadet.Determinize

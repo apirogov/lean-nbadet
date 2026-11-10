@@ -250,10 +250,16 @@ The completeness transfer (`hCompleteTransfer`) is now discharged by
 theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ)
-    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
-      (ambientDec Q) ∉ mRed nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+    (hSCC : SCCPreserving nba σ) (k : ℕ)
+    (hklt : k < rankBound Q σ)
+    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
       (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+      (ambientDec Q) = k)
+    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+      (ambientDec Q) = k →
+      mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q)
+        ∉ mRed nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q))
     (hev : ∀ᶠ n in atTop,
       (mEvents nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
         (ambientDec Q)).Nonempty)
@@ -265,7 +271,7 @@ theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
         0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
           (ambientDec Q) i).red) :
     ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w :=
-  modular_language_of_not_mRed nba σ σs (ambientDec Q) w hSCC hnred hev
+  modular_language_of_not_mRed nba σ σs (ambientDec Q) w hSCC k hklt hdom hhits hnred hev
     (fun hacc => tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
       hzero_red)
     (fun i j r hT => tailComplete_transfer nba σ σs w hne hSCC i j r hT)
