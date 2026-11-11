@@ -1636,4 +1636,35 @@ lemma mRun_k_never_red_res_survivor_set (nba : NA.Buchi Q Symbol) (σ : ModularS
     rw [hn_eq]; exact hn_z_eq
   exact (congrArg PreEntry.s hz_eq).trans hez_s
 
+
+/-- **Provenance assembly (modular `res`, steps 4σ–7):** from the landing `z` with
+    `< k` merged raw, produce the group member `n'` and the right-child index
+    `j_z` — the ψ-image of a `< k` old-chain member.  Packages:
+    `grp n' = z`, `slice[n'].s = rightChild j_z \ Wᵢ`, and
+    `rank j_z = z`'s raw (hence `< k`). -/
+lemma mRun_k_never_red_res_provenance_jz (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (hpool : k ≤ s.poolSize)
+    (z : Fin (finalComp nba s x dec σs i).arity)
+    (hz_raw : ((mergedSlices nba s x dec σs i).get z).r < k) :
+    ∃ (n' : Fin (mPruneOf nba s x dec i).slice.length) (j_z : Fin (s.comps i).arity),
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).grp n' = (z : ℕ) ∧
+      ((mPruneOf nba s x dec i).slice[n']'n'.isLt).s =
+        (MComponent.rightChild nba (s.comps i) j_z x
+          \ Relocate.Wi σ (mStep nba s x).comps i) ∧
+      (((s.comps i).rank j_z : ℕ) = ((mergedSlices nba s x dec σs i).get z).r) := by
+  obtain ⟨n', hn'grp, hn'r, hn'lt⟩ := mRun_k_never_red_res_group_mem nba σ σs dec s x i k
+    hm z hz_raw
+  obtain ⟨e, he_mem, he_ne, he_r⟩ := mRun_k_never_red_res_provenance_entry nba σ dec s x i k
+    kdom n' hn'lt
+  have he_pool : e.r < s.poolSize := by rw [he_r]; exact lt_of_lt_of_le hn'lt hpool
+  obtain ⟨j_z, he_s, hjz_r⟩ := mReloc_rank_lt_pool_is_rightChild nba σ s x i e he_mem he_pool
+  have hz_set := mRun_k_never_red_res_survivor_set nba σ dec s x i k kdom n' hn'lt e
+    he_mem he_ne he_r
+  refine ⟨n', j_z, hn'grp, by rw [hz_set]; exact he_s, by rw [← hjz_r, he_r, hn'r]⟩
+
 end LeanNbadet.Determinize
