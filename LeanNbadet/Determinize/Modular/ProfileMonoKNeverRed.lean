@@ -1282,4 +1282,21 @@ lemma mRun_k_never_red_res_jz_gt_B (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
       omega
     omega
 
+
+/-- **Modular `hz_raw_lt`:** a `< k` `finalComp` rank has a `< k` merged raw rank
+    (contrapositive of `finalComp_rank_ge_k_of_merged_ge`).  Used in the
+    k-never-red residual to bring the landing rank below `k` before applying
+    `finalComp_rank_eq_merged_of_lt_k`. -/
+lemma finalComp_merged_rank_lt_of_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (g : Fin (finalComp nba s x dec σs i).arity)
+    (hg : ((finalComp nba s x dec σs i).rank g).val < k) :
+    ((mergedSlices nba s x dec σs i).get g).r < k := by
+  by_contra hcon
+  push Not at hcon
+  have := finalComp_rank_ge_k_of_merged_ge nba s x dec σs i hdense g hcon
+  omega
+
 end LeanNbadet.Determinize
