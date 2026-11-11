@@ -1656,7 +1656,8 @@ lemma mRun_k_never_red_res_provenance_jz (nba : NA.Buchi Q Symbol) (σ : Modular
       ((mPruneOf nba s x dec i).slice[n']'n'.isLt).s =
         (MComponent.rightChild nba (s.comps i) j_z x
           \ Relocate.Wi σ (mStep nba s x).comps i) ∧
-      (((s.comps i).rank j_z : ℕ) = ((mergedSlices nba s x dec σs i).get z).r) := by
+      (((s.comps i).rank j_z : ℕ) = ((mergedSlices nba s x dec σs i).get z).r) ∧
+      (((mPruneOf nba s x dec i).slice[n']'n'.isLt).r < k) := by
   obtain ⟨n', hn'grp, hn'r, hn'lt⟩ := mRun_k_never_red_res_group_mem nba σ σs dec s x i k
     hm z hz_raw
   obtain ⟨e, he_mem, he_ne, he_r⟩ := mRun_k_never_red_res_provenance_entry nba σ dec s x i k
@@ -1665,7 +1666,7 @@ lemma mRun_k_never_red_res_provenance_jz (nba : NA.Buchi Q Symbol) (σ : Modular
   obtain ⟨j_z, he_s, hjz_r⟩ := mReloc_rank_lt_pool_is_rightChild nba σ s x i e he_mem he_pool
   have hz_set := mRun_k_never_red_res_survivor_set nba σ dec s x i k kdom n' hn'lt e
     he_mem he_ne he_r
-  refine ⟨n', j_z, hn'grp, by rw [hz_set]; exact he_s, by rw [← hjz_r, he_r, hn'r]⟩
+  exact ⟨n', j_z, hn'grp, by rw [hz_set]; exact he_s, by rw [← hjz_r, he_r, hn'r], hn'lt⟩
 
 
 omit [Fintype Q] in
