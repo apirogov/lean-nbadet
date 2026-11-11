@@ -1090,7 +1090,7 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hB_ge : (pos_i1 : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (mergedSlices nba s x dec σs i).length)
     (hrank_c : ((finalComp nba s x dec σs i).rank pos_i1).val
-      = ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
+      = rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
     (h_fact3 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
       ≤ ((finalComp nba s x dec σs i).rank pos_i1).val)
     (h_meq : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
@@ -1168,12 +1168,14 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         rw [hpe2] at hnE2_eq
         rw [hnE2_eq]
       have hchain1 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) ≤
-          ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r := by
+          rankShift (allRanks nba s x dec σs)
+            ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r := by
         have h1' := h_fact3
         rw [hrank_c] at h1'
         rw [h_meq]
         exact h1'
-      have h_dropσ' : ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r
+      have h_dropσ' : rankShift (allRanks nba s x dec σs)
+            ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r
           ≤ (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[n_s]'hn_s).r - 1 :=
             by
         rw [← hrank_c]; exact h_dropσ
@@ -1881,7 +1883,7 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hB_ge : (pos_i1 : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (mergedSlices nba s x dec σs i).length)
     (hrank_c : ((finalComp nba s x dec σs i).rank pos_i1).val =
-      ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
+      rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
     (h_fact3 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) ≤
       ((finalComp nba s x dec σs i).rank pos_i1).val)
     (h_meq : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) =
