@@ -2014,4 +2014,97 @@ lemma mRun_k_never_redσ_ek (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (w n) dec i k hdom_eq hk_red e_k he_k hr_k
   exact ⟨e_k, j₀, he_k, hj₀s, hj₀r, hr_k, h_empty⟩
 
+
+/-- **The run's successor entry (`e*` construction, modular σ_lt_pool part 2):**
+    the run's successor `u (n+1)` lies in a left/right child of some `p ≤ pos`;
+    that child's relocated pre-slice entry `e*` (slot `2p` / `1+2p`) is nonempty
+    (it contains `u (n+1)`, which is in `prt i` hence not in `Wᵢ`), and every
+    pruned survivor of `e*`'s set has rank `> k` (`survivor_gt`). -/
+lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
+    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (h34 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice.map
+      (·.r)) :
+    ∃ (e_star : PreEntry Q) (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+      (pos : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity),
+      e_star ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice ∧
+      e_star.s.Nonempty ∧ (u (n + 1) ∈ e_star.s) ∧ ((p : ℕ) ≤ (pos : ℕ)) ∧
+      ((∃ h : 2 * (p : ℕ) <
+          ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.length,
+          ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice[2 * (p : ℕ)]'h
+            = e_star) ∨
+       (∃ h : 1 + 2 * (p : ℕ) <
+          ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.length,
+          ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice[
+            1 + 2 * (p : ℕ)]'h = e_star)) ∧
+      (∀ e' ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice,
+        e'.s = e_star.s → k < e'.r) := by
+  obtain ⟨pos, p, _hidx, _hpos_mem, hp_le, hp_lr⟩ := mRun_succ_in_step_entry nba σ σs dec w u i
+    hstart hrun hprt n
+  have hprt' := hprt (n + 1)
+  rcases hp_lr with hL | hR
+  · obtain ⟨h_lc, hset_lc⟩ := mReloc_toPreSlice_leftChild_set nba σ
+      (mRun nba σs dec (mInit nba σ) w n) (w n) i p
+    have hval := finProdFinEquiv_val_zero p
+    have h2p : 2 * (p : ℕ) <
+        ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.length := by
+      rw [← hval]; exact h_lc
+    set e_star : PreEntry Q :=
+      ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice[
+        2 * (p : ℕ)]'h2p with he_star
+    have he_s : e_star.s = (MComponent.leftChild nba ((mRun nba σs dec (mInit nba σ) w n).comps i) p
+        (w n) \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) := by
+      rw [he_star]
+      have hget : ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.get
+          ⟨2 * (p : ℕ), h2p⟩ =
+        ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.get
+          ⟨(finProdFinEquiv (m := ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+            (n := 2) (p, (0 : Fin 2))).val, h_lc⟩ := congrArg _ (Fin.ext hval.symm)
+      exact (congrArg PreEntry.s hget).trans hset_lc
+    have hnotW : u (n + 1) ∉ Relocate.Wi σ
+        (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i := by
+      rw [Relocate.Wi_eq]; exact fun h => h.2 hprt'
+    have hmem : u (n + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hL, hnotW⟩
+    have hs_ne : e_star.s.Nonempty := ⟨u (n + 1), hmem⟩
+    have h_gt : ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice,
+        e'.s = e_star.s → k < e'.r :=
+      mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
+        h_hat_not e_star hmem
+    exact ⟨e_star, p, pos, List.getElem_mem h2p, hs_ne, hmem, hp_le, Or.inl ⟨h2p, rfl⟩, h_gt⟩
+  · obtain ⟨h_rc, hset_rc⟩ := mReloc_toPreSlice_rightChild_set nba σ
+      (mRun nba σs dec (mInit nba σ) w n) (w n) i p
+    have hval := finProdFinEquiv_val_one p
+    have h2p1 : 1 + 2 * (p : ℕ) <
+        ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.length := by
+      rw [hval] at h_rc; omega
+    set e_star : PreEntry Q :=
+      ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice[
+        1 + 2 * (p : ℕ)]'h2p1 with he_star
+    have he_s : e_star.s =
+        (MComponent.rightChild nba ((mRun nba σs dec (mInit nba σ) w n).comps i) p
+        (w n) \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) := by
+      rw [he_star]
+      have hget : ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.get
+          ⟨1 + 2 * (p : ℕ), h2p1⟩ =
+        ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.get
+          ⟨(finProdFinEquiv (m := ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+            (n := 2) (p, (1 : Fin 2))).val, h_rc⟩ :=
+        congrArg _ (Fin.ext ((Nat.add_comm 1 (2 * (p : ℕ))).trans hval.symm))
+      exact (congrArg PreEntry.s hget).trans hset_rc
+    have hnotW : u (n + 1) ∉ Relocate.Wi σ
+        (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i := by
+      rw [Relocate.Wi_eq]; exact fun h => h.2 hprt'
+    have hmem : u (n + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hR, hnotW⟩
+    have hs_ne : e_star.s.Nonempty := ⟨u (n + 1), hmem⟩
+    have h_gt : ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice,
+        e'.s = e_star.s → k < e'.r :=
+      mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
+        h_hat_not e_star hmem
+    exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, Or.inr ⟨h2p1, rfl⟩, h_gt⟩
+
 end LeanNbadet.Determinize
