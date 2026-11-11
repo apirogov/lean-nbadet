@@ -1687,4 +1687,80 @@ lemma mReloc_toPreSlice_rightChild_set (nba : NA.Buchi Q Symbol) (σ : ModularSe
   · rw [List.getElem_append_left (by rw [List.length_map]; exact hstep), List.getElem_map]
     exact congrArg (· \ Relocate.Wi σ (mStep nba s x).comps i) hset
 
+
+/-- **The slot-order endgame of the modular k-never-red residual:** the residual
+    slot `n_v` (set `= toPreSlice[t].s`, `t ≤ 2B+1`) sits strictly left of `n'`
+    (set `= toPreSlice[2 j_z+1].s`, `2B+1 < 2 j_z+1` since `B < j_z`), so
+    `grp n_v < z` (C1-strictness via `lt_k_single`), contradicting the landing
+    `z ≤ grp n_v`. -/
+lemma mRun_k_never_red_res_slot_order (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (hdom : k ≤ mK nba s x dec)
+    (B : Fin (s.comps i).arity) (t : ℕ)
+    (ht : t < ((mReloc nba s x).comps i).toPreSlice.length)
+    (htle : t ≤ 2 * (B : ℕ) + 1)
+    (htne : (((mReloc nba s x).comps i).toPreSlice[t]'ht).s.Nonempty)
+    (n_v : ℕ) (hnv : n_v < (mPruneOf nba s x dec i).slice.length)
+    (hset : (((mPruneOf nba s x dec i).slice[n_v]'hnv).s) =
+      (((mReloc nba s x).comps i).toPreSlice[t]'ht).s)
+    (z : Fin (finalComp nba s x dec σs i).arity)
+    (hz_le : (z : ℕ) ≤ (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩)
+    (n' : Fin (mPruneOf nba s x dec i).slice.length)
+    (hn'grp : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp n' = (z : ℕ))
+    (hn'lt : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r < k)
+    (j_z : Fin (s.comps i).arity)
+    (hjz_gt_B : (B : ℕ) < (j_z : ℕ))
+    (hz_set : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).s =
+      MComponent.rightChild nba (s.comps i) j_z x \ Relocate.Wi σ (mStep nba s x).comps i) :
+    False := by
+  have hdisj := toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  obtain ⟨h21', hset_rc⟩ := mReloc_toPreSlice_rightChild_set nba σ s x i j_z
+  have hval : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j_z, (1 : Fin 2))).val
+      = 2 * (j_z : ℕ) + 1 := finProdFinEquiv_val_one j_z
+  have h21 : 2 * (j_z : ℕ) + 1 < ((mReloc nba s x).comps i).toPreSlice.length := by
+    rw [← hval]; exact h21'
+  have hset21 : (((mReloc nba s x).comps i).toPreSlice[2 * (j_z : ℕ) + 1]'h21).s =
+      MComponent.rightChild nba (s.comps i) j_z x \ Relocate.Wi σ (mStep nba s x).comps i := by
+    have hget : ((mReloc nba s x).comps i).toPreSlice.get ⟨2 * (j_z : ℕ) + 1, h21⟩ =
+        ((mReloc nba s x).comps i).toPreSlice.get ⟨(finProdFinEquiv (m := (s.comps i).arity)
+          (n := 2) (j_z, (1 : Fin 2))).val, h21'⟩ := congrArg _ (Fin.ext hval.symm)
+    exact (congrArg PreEntry.s hget).trans hset_rc
+  have hne21 : (((mReloc nba s x).comps i).toPreSlice[2 * (j_z : ℕ) + 1]'h21).s.Nonempty := by
+    rw [hset21, ← hz_set]
+    exact prune_keeps_nonempty _ _ (List.getElem_mem _)
+  have hm_s : ((mPruneOf nba s x dec i).slice[(n' : ℕ)]'n'.isLt).s =
+      (((mReloc nba s x).comps i).toPreSlice[2 * (j_z : ℕ) + 1]'h21).s := by
+    rw [hset21]; exact hz_set
+  have hz_slot : (n' : ℕ) =
+      ((((mReloc nba s x).comps i).toPreSlice.take (2 * (j_z : ℕ) + 1)).filter
+        (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count _ hdisj _ h21 hne21 _ n'.isLt hm_s
+  have hv_slot : (n_v : ℕ) =
+      ((((mReloc nba s x).comps i).toPreSlice.take t).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count _ hdisj t ht htne _ hnv hset
+  have hσ : ((((mReloc nba s x).comps i).toPreSlice.take t).filter (·.s.Nonempty)).length <
+      ((((mReloc nba s x).comps i).toPreSlice.take (2 * (j_z : ℕ) + 1)).filter
+        (·.s.Nonempty)).length :=
+    filter_nonempty_position_lt _ t _ ht h21 (by omega) htne
+  rw [← hz_slot, ← hv_slot] at hσ
+  have hnslt2 : n_v < (n' : ℕ) := by omega
+  have hmono2 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hm).mono ⟨n_v, hnv⟩ n' (Nat.le_of_lt hnslt2)
+  have hstrict : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (z : ℕ) := by
+    rcases Nat.lt_or_ge ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩) (z : ℕ) with h | h
+    · exact h
+    · have hn'veq : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+          (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ = (σs.choose (mPruneOf nba s x dec i).slice
+          (mK nba s x dec) (mGreen nba s x dec) hm).grp n' := by omega
+      have hsing := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).lt_k_single n' (lt_of_lt_of_le hn'lt hdom) ⟨n_v, hnv⟩ hn'veq
+      exact absurd hsing (Nat.ne_of_lt hnslt2)
+  exact (Nat.not_le.mpr hstrict) hz_le
+
 end LeanNbadet.Determinize
