@@ -1604,4 +1604,36 @@ lemma mReloc_rank_eq_of_set_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   subst h_idx_eq
   exact congrArg PreEntry.r (hget''.symm.trans hget₀')
 
+
+/-- **The survivor's set (modular `res` step 6σ):** the group member `n'` of `z`
+    is the survivor of the provenance entry `e`, so its set is `e.s`.  Via
+    `prune_preserves_low_rank_nonempty` (with the reloc `hunique`) and
+    `mPrunedSlice_rank_inj` (the survivor slot is `n'`). -/
+lemma mRun_k_never_red_res_survivor_set (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (n' : Fin (mPruneOf nba s x dec i).slice.length)
+    (hn'lt : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r < k)
+    (e : PreEntry Q) (he_mem : e ∈ ((mReloc nba s x).comps i).toPreSlice)
+    (he_ne : e.s.Nonempty) (he_r : e.r = ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r) :
+    ((mPruneOf nba s x dec i).slice[n']'n'.isLt).s = e.s := by
+  have hunique : ∀ e' ∈ ((mReloc nba s x).comps i).toPreSlice, e'.s = e.s → e'.r = e.r :=
+    fun e' he' hs' => mReloc_rank_eq_of_set_eq nba σ s x i e e' he_mem he' hs' he_ne
+  have he_lt : e.r < (mPruneOf nba s x dec i).domRank := by
+    rw [he_r]; exact lt_of_lt_of_le hn'lt kdom
+  obtain ⟨ez, hez_mem, hez_s, hez_r⟩ := prune_preserves_low_rank_nonempty
+    ((mReloc nba s x).comps i).toPreSlice e he_mem he_ne hunique he_lt
+  obtain ⟨n_z, hn_z, hn_z_eq⟩ := List.mem_iff_getElem.mp
+    (show ez ∈ (mPruneOf nba s x dec i).slice from hez_mem)
+  have hnz_r : ((mPruneOf nba s x dec i).slice[n_z]'hn_z).r = e.r := by
+    rw [hn_z_eq]; exact hez_r
+  have hsame : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r =
+      ((mPruneOf nba s x dec i).slice[n_z]'hn_z).r := (hnz_r.trans he_r).symm
+  have hn_eq : n' = ⟨n_z, hn_z⟩ :=
+    mPrunedSlice_rank_inj nba σ s x dec i hsame
+  have hz_eq : ((mPruneOf nba s x dec i).slice[n']'n'.isLt) = ez := by
+    rw [hn_eq]; exact hn_z_eq
+  exact (congrArg PreEntry.s hz_eq).trans hez_s
+
 end LeanNbadet.Determinize
