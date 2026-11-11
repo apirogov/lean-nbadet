@@ -1567,4 +1567,41 @@ lemma mRun_k_never_red_res_provenance_entry (nba : NA.Buchi Q Symbol) (σ : Modu
     omega
   · exact ⟨e, he_mem, he_ne, he_r⟩
 
+
+omit [Fintype Q] in
+/-- **Relocated-pre-slice entries with the same set have the same rank**
+    (modular `step_rank_eq_of_set_eq`): the relocated pre-slice is pairwise
+    disjoint (`toPreSlice_pairwise_disjoint`), so a nonempty set determines its
+    entry.  This is the `hunique` input of `prune_preserves_low_rank_nonempty`. -/
+lemma mReloc_rank_eq_of_set_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (e₀ e' : PreEntry Q) (he₀ : e₀ ∈ ((mReloc nba s x).comps i).toPreSlice)
+    (he' : e' ∈ ((mReloc nba s x).comps i).toPreSlice)
+    (hs : e'.s = e₀.s) (hne₀ : e₀.s.Nonempty) :
+    e'.r = e₀.r := by
+  have hpw := toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
+  obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
+  obtain ⟨i₀, hi₀, hget₀⟩ := List.mem_iff_getElem.mp he₀
+  have hget'' : List.get (((mReloc nba s x).comps i).toPreSlice) ⟨i', hi'⟩ = e' := by
+    rw [List.get_eq_getElem]; exact hget'
+  have hget₀' : List.get (((mReloc nba s x).comps i).toPreSlice) ⟨i₀, hi₀⟩ = e₀ := by
+    rw [List.get_eq_getElem]; exact hget₀
+  have h_idx_eq : i' = i₀ := by
+    by_contra hne_idx
+    rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨i₀, hi₀⟩ hlt
+      rw [hget'', hget₀'] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₀, hi₀⟩ ⟨i', hi'⟩ hgt
+      rw [hget₀', hget''] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+  subst h_idx_eq
+  exact congrArg PreEntry.r (hget''.symm.trans hget₀')
+
 end LeanNbadet.Determinize
