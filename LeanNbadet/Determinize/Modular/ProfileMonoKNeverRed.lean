@@ -1537,4 +1537,34 @@ lemma mRun_k_never_red_res_group_mem (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(z : ℕ), hbndz⟩
   exact ⟨n', hn'grp, by rw [← hn'r, ← hkey], by rw [← hn'r, ← hkey]; exact hz_raw⟩
 
+
+/-- **Provenance to a non-empty pre-slice entry (modular `res` step 4aσ):** a
+    pruned rank `< k` comes from a non-empty relocated-pre-slice entry `e` (not
+    from an emptied rank, which would be green `< k`, contradicting
+    `k ≤ domRank`). -/
+lemma mRun_k_never_red_res_provenance_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (n' : Fin (mPruneOf nba s x dec i).slice.length)
+    (hn'lt : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r < k) :
+    ∃ e ∈ ((mReloc nba s x).comps i).toPreSlice, e.s.Nonempty ∧
+      e.r = ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r := by
+  have hz_r_mem : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r ∈
+      (mPruneOf nba s x dec i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨_, List.getElem_mem _, rfl⟩
+  have htrack := consolidated_rank_tracking ((mReloc nba s x).comps i).toPreSlice
+    _ hz_r_mem
+  rcases htrack with h_rae | ⟨e, he_mem, he_ne, he_r⟩
+  · exfalso
+    have h_green : ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r ∈
+        (mPruneOf nba s x dec i).green :=
+      (green_iff_in_slice_and_ranksAtEmpty ((mReloc nba s x).comps i).toPreSlice _).mpr
+        ⟨hz_r_mem, h_rae⟩
+    have hdom : (mPruneOf nba s x dec i).domRank ≤
+        ((mPruneOf nba s x dec i).slice[n']'n'.isLt).r :=
+      domRank_le_of_green ((mReloc nba s x).comps i).toPreSlice _ h_green
+    omega
+  · exact ⟨e, he_mem, he_ne, he_r⟩
+
 end LeanNbadet.Determinize
