@@ -1985,4 +1985,33 @@ lemma mReloc_toPreSlice_leftChild_set (nba : NA.Buchi Q Symbol) (σ : ModularSet
   · rw [List.getElem_append_left (by rw [List.length_map]; exact hstep), List.getElem_map]
     exact congrArg (· \ Relocate.Wi σ (mStep nba s x).comps i) hset
 
+
+/-- **The rank-`k` entry (`e_k` construction, modular σ_lt_pool part 1):** from
+    `domRank = k` and `k ∈ red` (tuple `i`), produce a rank-`k` relocated entry
+    `e_k` — the right child of some `j₀`, with `e_k.r = rank j₀ = k`, which is
+    **empty** (`mReloc_rank_k_entry_empty`). -/
+lemma mRun_k_never_redσ_ek (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m) (k n : ℕ)
+    (hklt : k < (mRun nba σs dec (mInit nba σ) w n).poolSize)
+    (hdom_eq : (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank = k)
+    (hk_red : k ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+    ∃ (e_k : PreEntry Q) (j₀ : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity),
+      e_k ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice ∧
+      (e_k.s = (MComponent.rightChild nba ((mRun nba σs dec (mInit nba σ) w n).comps i) j₀ (w n)
+          \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i)) ∧
+      (e_k.r = (((mRun nba σs dec (mInit nba σ) w n).comps i).rank j₀ : ℕ)) ∧
+      (e_k.r = k) ∧ ¬ e_k.s.Nonempty := by
+  obtain ⟨h_hat, _⟩ := (red_iff ((mReloc nba (mRun nba σs dec (mInit nba σ) w n)
+    (w n)).comps i).toPreSlice k).mp hk_red
+  obtain ⟨e_k, he_k, hr_k⟩ := imgAlphaHat_rank_of_entry ((mReloc nba (mRun nba σs dec
+    (mInit nba σ) w n) (w n)).comps i).toPreSlice k h_hat
+  have he_k_pool : e_k.r < (mRun nba σs dec (mInit nba σ) w n).poolSize := by
+    rw [hr_k]; exact hklt
+  obtain ⟨j₀, hj₀s, hj₀r⟩ := mReloc_rank_lt_pool_is_rightChild nba σ
+    (mRun nba σs dec (mInit nba σ) w n) (w n) i e_k he_k he_k_pool
+  have h_empty := mReloc_rank_k_entry_empty nba σ (mRun nba σs dec (mInit nba σ) w n)
+    (w n) dec i k hdom_eq hk_red e_k he_k hr_k
+  exact ⟨e_k, j₀, he_k, hj₀s, hj₀r, hr_k, h_empty⟩
+
 end LeanNbadet.Determinize
