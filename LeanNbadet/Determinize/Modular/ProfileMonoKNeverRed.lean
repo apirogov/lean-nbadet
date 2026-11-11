@@ -1761,4 +1761,95 @@ lemma mRun_k_never_red_res_slot_order (nba : NA.Buchi Q Symbol) (σ : ModularSet
       exact absurd hsing (Nat.ne_of_lt hnslt2)
   exact (Nat.not_le.mpr hstrict) hz_le
 
+
+/-- **The modular k-never-red residual kill (`k_never_red_res`):** a residual slot
+    `n_v > n_s` with rank `≤ kcutLast` and set `= toPreSlice[t].s` (`t ≤ 2B+1`)
+    is impossible.  Assembles the phases: `huv_gt` (slot right of `pos_i1`),
+    `hrle'` (rank `< kcutLast`), landing `z`, provenance (`n'`, `j_z`),
+    `jz_gt_B` (`B < j_z`), and the slot-order endgame (`grp n_v < z`, contra the
+    landing `z ≤ grp n_v`). -/
+lemma mRun_k_never_red_res (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
+    (s : MacroState Q σ) (x : Symbol)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
+    (hdom : k ≤ mK nba s x dec)
+    (hpool : k ≤ s.poolSize)
+    (h_step3_4 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+    (hstable : profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
+    (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
+    (hk_not_allRanks : k ∉ allRanks nba s x dec σs)
+    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (pos_i : Fin (s.comps i).arity)
+    (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
+    (h_at' : profileAtGlobal nba σ σs dec w u i hstart hrun hprt n =
+      RankTuple.rankProfile (s.comps i).toRankTuple pos_i)
+    (h_at_i1 : profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1) =
+      RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple pos_i1)
+    (h_fact3 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) ≤
+      ((finalComp nba s x dec σs i).rank pos_i1).val)
+    (h_meq : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) =
+      kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (hgrp_s : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ))
+    (h_mi_prof : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) ∈
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+    (B : Fin (s.comps i).arity)
+    (hB_rank : ((s.comps i).rank B : ℕ) =
+      kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)) :
+    ∀ (t : ℕ) (ht : t < ((mReloc nba s x).comps i).toPreSlice.length)
+      (_htle : t ≤ 1 + 2 * (B : ℕ))
+      (_htne : (((mReloc nba s x).comps i).toPreSlice[t]'ht).s.Nonempty)
+      (n_v : ℕ) (hnv : n_v < (mPruneOf nba s x dec i).slice.length)
+      (_hnslt : n_s < n_v)
+      (_hrle : (((mPruneOf nba s x dec i).slice[n_v]'hnv).r) ≤
+        kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+      (_hset : (((mPruneOf nba s x dec i).slice[n_v]'hnv).s) =
+        (((mReloc nba s x).comps i).toPreSlice[t]'ht).s),
+      False := by
+  intro t ht _htle _htne n_v hnv _hnslt _hrle _hset
+  have huv := mRun_k_never_red_res_grp_gt_pos nba σ σs dec w u i hstart hrun hprt k n s x
+    hm pos_i1 n_s n_v hn_s hnv _hnslt hgrp_s _hrle h_hat_not hk_not_allRanks h_fact3 h_meq
+    h_step3_4
+  have hbnd : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergedSlices nba s x dec σs i).length := by
+    have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp_le_grpMax ⟨n_v, hnv⟩
+    have h2 := mergeSlice_length (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm)
+    have h3 := congrArg List.length (mergedSlices_pos nba s x dec σs i hm)
+    omega
+  have hrk := mRun_k_never_red_res_grp_rank_lt nba σ σs dec w u i hstart hrun hprt k n s x
+    hm n_v hnv _hrle h_hat_not hk_not_allRanks h_step3_4 hbnd
+  obtain ⟨z, hz_mem, hz_le, hz_rk⟩ := mRun_k_never_red_landing nba σ σs dec w u i hstart
+    hrun hprt k n s x pos_i1 h_at_i1 h_fact3 h_meq
+    ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩ huv hrk
+  have hz_raw := finalComp_merged_rank_lt_of_rank_lt nba s x dec σs i hdense z hz_rk
+  obtain ⟨n', j_z, hn'grp, hz_set, hjz_rank_m, hn'lt⟩ :=
+    mRun_k_never_red_res_provenance_jz nba σ σs dec s x i k hm kdom hpool z hz_raw
+  have hz_dense := finalComp_rank_eq_merged_of_lt_k nba s x dec σs i hdense z hz_raw
+  have hjz_rank : ((s.comps i).rank j_z : ℕ) = ((finalComp nba s x dec σs i).rank z).val := by
+    rw [hjz_rank_m, ← hz_dense]
+  have hjz_prof : ((s.comps i).rank j_z : ℕ) ∈
+      RankTuple.rankProfile (s.comps i).toRankTuple pos_i := by
+    have hz_in_cut : ((finalComp nba s x dec σs i).rank z).val ∈
+        kcut k (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple pos_i1) :=
+      kcut_mem_lt (RankTuple.rankProfile_strictly_increasing _ pos_i1) hz_mem hz_rk
+    rw [← h_at_i1] at hz_in_cut
+    have hcut_eq := hstable.symm
+    rw [hcut_eq, h_at'] at hz_in_cut
+    have h1 := kcut_subset_self k _ _ hz_in_cut
+    exact hjz_rank.symm ▸ h1
+  have hjz_lt_k : ((s.comps i).rank j_z : ℕ) < k := by rw [hjz_rank]; exact hz_rk
+  have hjz_gt_B := mRun_k_never_red_res_jz_gt_B nba σ σs dec w u i hstart hrun hprt k n
+    (s.comps i).toRankTuple h_step3_4 pos_i B j_z hB_rank h_at' h_mi_prof hjz_prof hjz_lt_k
+  exact mRun_k_never_red_res_slot_order nba σ σs dec s x i k hm hdom B t ht (by omega)
+    _htne n_v hnv _hset z hz_le n' hn'grp hn'lt j_z hjz_gt_B hz_set
+
 end LeanNbadet.Determinize
