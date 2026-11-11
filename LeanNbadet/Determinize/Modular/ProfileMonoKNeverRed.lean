@@ -2220,4 +2220,23 @@ lemma mRun_k_never_redσ_resconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   exact ⟨n_s, hn_s, e_s, hn_s_eq, he_s_s, hgrp_s, h_rho_pruned_ns, h_mi_prof,
     B, hB_rank, hB_ge⟩
 
+omit [Fintype Q] in
+/-- **The relocated right-child entry's rank:** the relocated pre-slice entry at
+    the right-child index of `j` has rank `(s.comps i).rank j` (rank-twin of
+    `mReloc_toPreSlice_rightChild_set`; the map preserves `.r`). -/
+lemma mReloc_toPreSlice_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
+    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val
+        < ((mReloc nba s x).comps i).toPreSlice.length),
+      (((mReloc nba s x).comps i).toPreSlice[(finProdFinEquiv (m := (s.comps i).arity)
+          (n := 2) (j, (1 : Fin 2))).val]'h).r =
+        ((s.comps i).rank j : ℕ) := by
+  obtain ⟨hstep, hset⟩ := mStep_rightChild_rank nba σ s x i j
+  rw [mReloc_toPreSlice]
+  refine ⟨?_, ?_⟩
+  · rw [List.length_append, List.length_map, List.length_singleton]
+    have := hstep; omega
+  · rw [List.getElem_append_left (by rw [List.length_map]; exact hstep), List.getElem_map]
+    exact hset
+
 end LeanNbadet.Determinize
