@@ -1493,4 +1493,48 @@ lemma mRun_k_never_red_res_grp_gt_pos (nba : NA.Buchi Q Symbol) (σ : ModularSet
     have hmemk : k ∈ (mPruneOf nba s x dec i).slice.map (·.r) :=
       List.mem_map.mpr ⟨_, List.getElem_mem hnv, hslice_eq⟩
     exact h_hat_not hmemk
+
+
+/-- **The group member of `z` (modular `res` provenance, step 4σ):** the merged
+    group of `z` contains a slice slot `n'` whose pruned rank is `z`'s raw.  This
+    `n'` is the ψ-image the slot-order argument tracks. -/
+lemma mRun_k_never_red_res_group_mem (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
+    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (z : Fin (finalComp nba s x dec σs i).arity)
+    (hz_raw : ((mergedSlices nba s x dec σs i).get z).r < k) :
+    ∃ n' : Fin (mPruneOf nba s x dec i).slice.length,
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm).grp n' = (z : ℕ) ∧
+      (((mPruneOf nba s x dec i).slice[n']'n'.isLt).r =
+        ((mergedSlices nba s x dec σs i).get z).r) ∧
+      (((mPruneOf nba s x dec i).slice[n']'n'.isLt).r < k) := by
+  have hbndz : (z : ℕ) < (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (mGreen nba s x dec) hm).grpMax + 1 := by
+    have h1 : (z : ℕ) < (mergedSlices nba s x dec σs i).length := z.isLt
+    rw [mergedSlices_pos nba s x dec σs i hm] at h1
+    have h2 := mergeSlice_length (σs.choose (mPruneOf nba s x dec i).slice
+      (mK nba s x dec) (mGreen nba s x dec) hm)
+    omega
+  have hbndzM : (z : ℕ) < (mergeSlice (mPruneOf nba s x dec i).slice
+      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (mGreen nba s x dec) hm)).length := by
+    have h1 : (z : ℕ) < (mergedSlices nba s x dec σs i).length := z.isLt
+    rw [mergedSlices_pos nba s x dec σs i hm] at h1
+    exact h1
+  have hkey : ((mergedSlices nba s x dec σs i).get z).r =
+      (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
+        (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(z : ℕ), hbndz⟩).r := by
+    have h1 : (mergedSlices nba s x dec σs i).get z =
+        (mergeSlice (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
+          (mK nba s x dec) (mGreen nba s x dec) hm))[(z : ℕ)]'hbndzM :=
+      List.getElem_of_eq (mergedSlices_pos nba s x dec σs i hm) _
+    rw [h1]
+    exact congrArg PreEntry.r (mergeSlice_getElem (σs.choose (mPruneOf nba s x dec i).slice
+      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(z : ℕ), hbndz⟩ hbndzM)
+  obtain ⟨n', hn'grp, hn'r⟩ := mergedEntry_rank_mem (σs.choose (mPruneOf nba s x dec i).slice
+    (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(z : ℕ), hbndz⟩
+  exact ⟨n', hn'grp, by rw [← hn'r, ← hkey], by rw [← hn'r, ← hkey]; exact hz_raw⟩
+
 end LeanNbadet.Determinize
