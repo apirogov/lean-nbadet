@@ -2109,4 +2109,37 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         h_hat_not e_star hmem
     exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, Or.inr ⟨h2p1, rfl⟩, h_gt⟩
 
+
+/-- **Profile facts (`σ_lt_pool` stage 1):** the run's positions `pos_i` (time `n`)
+    and `pos_i1` (time `n+1`) with the global-profile equations, the `h_fact3`
+    boundary bound (`kcutLast (n+1) ≤ finalComp.rank pos_i1`), and the cut
+    stability `h_meq`.  Uses `(mRun … (n+1)).comps i = finalComp (mRun … n) (w n) i`
+    (`mRun_succ` + `mTransition.comps`). -/
+lemma mRun_k_never_redσ_profile (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
+    (hstable : profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))) :
+    ∃ (pos_i : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
+      (pos_i1 : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity),
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt n =
+        RankTuple.rankProfile ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple pos_i ∧
+      profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1) =
+        RankTuple.rankProfile
+          (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple pos_i1 ∧
+      (kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) ≤
+        ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).rank pos_i1).val) ∧
+      kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) =
+        kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+  obtain ⟨pos_i, _hidx, h_at⟩ :=
+    profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt n
+  obtain ⟨pos_i1, _hidx1, h_at1⟩ :=
+    profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt (n + 1)
+  refine ⟨pos_i, pos_i1, h_at, h_at1, ?_, ?_⟩
+  · rw [h_at1]
+    exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
+  · rw [kcutLast, kcutLast, hstable]
+
 end LeanNbadet.Determinize
