@@ -1964,4 +1964,25 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           fun m hm1 hm2 hmlen hcon => hbet ⟨m, hm1, hm2, hmlen, hcon⟩
         exact (h_case2 (1 + 2 * (p : ℕ)) h2p1 (by omega) hE hbet2 hRCB).elim
 
+
+omit [Fintype Q] in
+/-- **The relocated left-child entry's set:** the relocated pre-slice entry at
+    the left-child index of `j` has set `MComponent.leftChild j \ Wᵢ` (the step
+    entry `mStep_leftChild_set` mapped by `\ Wᵢ`, before the `S_new`).  Left-twin
+    of `mReloc_toPreSlice_rightChild_set`. -/
+lemma mReloc_toPreSlice_leftChild_set (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
+    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
+        < ((mReloc nba s x).comps i).toPreSlice.length),
+      (((mReloc nba s x).comps i).toPreSlice[(finProdFinEquiv (m := (s.comps i).arity)
+          (n := 2) (j, (0 : Fin 2))).val]'h).s =
+        MComponent.leftChild nba (s.comps i) j x \ Relocate.Wi σ (mStep nba s x).comps i := by
+  obtain ⟨hstep, hset⟩ := mStep_leftChild_set nba σ s x i j
+  rw [mReloc_toPreSlice]
+  refine ⟨?_, ?_⟩
+  · rw [List.length_append, List.length_map, List.length_singleton]
+    have := hstep; omega
+  · rw [List.getElem_append_left (by rw [List.length_map]; exact hstep), List.getElem_map]
+    exact congrArg (· \ Relocate.Wi σ (mStep nba s x).comps i) hset
+
 end LeanNbadet.Determinize
