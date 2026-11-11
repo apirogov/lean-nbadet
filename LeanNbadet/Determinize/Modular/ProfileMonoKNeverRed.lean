@@ -848,51 +848,48 @@ lemma mRun_k_never_red_landing (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
-    (pos_i1 : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
+    (s : MacroState Q σ) (x : Symbol)
+    (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
     (h_at_i1 : profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)
       = RankTuple.rankProfile
-        (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple pos_i1)
+        (finalComp nba s x dec σs i).toRankTuple pos_i1)
     (h_fact3 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-      ≤ ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).rank pos_i1).val)
+      ≤ ((finalComp nba s x dec σs i).rank pos_i1).val)
     (h_meq : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
       = kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))) :
-    ∀ v' : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity,
+    ∀ v' : Fin (finalComp nba s x dec σs i).arity,
       (pos_i1 : ℕ) < (v' : ℕ) →
-      ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).rank v').val
+      ((finalComp nba s x dec σs i).rank v').val
         < kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) →
-      ∃ z : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity,
-        ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).rank z).val
+      ∃ z : Fin (finalComp nba s x dec σs i).arity,
+        ((finalComp nba s x dec σs i).rank z).val
           ∈ RankTuple.rankProfile
-            (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple pos_i1 ∧
+            (finalComp nba s x dec σs i).toRankTuple pos_i1 ∧
         ((z : ℕ) ≤ (v' : ℕ)) ∧
-        ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).rank z).val < k := by
+        ((finalComp nba s x dec σs i).rank z).val < k := by
   intro v' hv'_lt hv'_le
-  have harity_pos : 1 ≤ (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs
-    i).toRankTuple.arity := by have := pos_i1.isLt; omega
-  have hfuel : (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple.arity
-    - 1 + 1 = (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple.arity
+  have harity_pos : 1 ≤ (finalComp nba s x dec σs i).toRankTuple.arity := by
+    have := pos_i1.isLt; omega
+  have hfuel : (finalComp nba s x dec σs i).toRankTuple.arity
+    - 1 + 1 = (finalComp nba s x dec σs i).toRankTuple.arity
     := by omega
   obtain ⟨z, hz_mem, hz_le, hz_rank⟩ :=
-    RankTuple.walkUp_landing (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs
-      i).toRankTuple v' ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs
-      i).toRankTuple.arity - 1) pos_i1 hv'_lt
+    RankTuple.walkUp_landing (finalComp nba s x dec σs i).toRankTuple v'
+      ((finalComp nba s x dec σs i).toRankTuple.arity - 1) pos_i1 hv'_lt
       (by have h3 := h_fact3; have hme := h_meq; omega)
       (by have := v'.isLt; omega)
   rw [hfuel] at hz_mem
-  have hmem_prof : ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs
-    i).toRankTuple.rank z).val ∈ RankTuple.rankProfile (finalComp nba (mRun nba σs dec (mInit nba
-    σ) w n) (w n) dec σs i).toRankTuple pos_i1 := by
+  have hmem_prof : ((finalComp nba s x dec σs i).toRankTuple.rank z).val ∈
+      RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple pos_i1 := by
     rw [RankTuple.rankProfile, List.mem_reverse]; exact hz_mem
-  have hlt_cut : ((finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs
-    i).toRankTuple.rank z).val
+  have hlt_cut : ((finalComp nba s x dec σs i).toRankTuple.rank z).val
       < kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
     rw [← h_meq]; omega
   refine ⟨z, hmem_prof, hz_le, ?_⟩
   by_contra hge
   push Not at hge
-  have hlt_k := RankTuple.rankProfile_lt_kcutLast_lt_k (finalComp nba (mRun nba σs dec (mInit nba
-    σ) w n) (w n) dec σs i).toRankTuple pos_i1 k ((finalComp nba (mRun nba σs dec (mInit nba σ) w
-    n) (w n) dec σs i).toRankTuple.rank z).val
+  have hlt_k := RankTuple.rankProfile_lt_kcutLast_lt_k (finalComp nba s x dec σs i).toRankTuple
+    pos_i1 k ((finalComp nba s x dec σs i).toRankTuple.rank z).val
     hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
   omega
 
