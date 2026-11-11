@@ -105,15 +105,35 @@ changes); then apply `lem:nba_to_dpa` to the tuples `t_{i,k}`.
   `domRank = k → k ∉ red` machinery — entry/rank tracking, survivors,
   `mRun_k_never_red_dropσ`/`_landing`/`_res3`/`_case2`/`_tail_ord` (the
   persistence/landing/endgame engine).
-* **Remaining:** (i) per-tuple `k_never_red_res` + `k_never_red_tail` +
-  `mRun_k_never_red_lt_pool` assembly for the run's tuple `i` — `res` needs a
-  **global-scale density redesign** (its slice-local `h_val : ∀ v < k, v ∈
-  slice_i.map` is false per-tuple in the modular construction; rework to
-  `allRanks_dense_below_k`); (ii) derive the weak `hnred : ∀ᶠ n, mK = k → mK ∉
-  mRed` (at `mK = k` steps, `k` is a rank of the run's tuple `i` via
-  `mPruneOf_domRank_eq_mK` + rank-disjointness, so `mK ∈ mRed ⟺ k ∈ red_i ⟹
-  domRank_i = k`, contradicting per-tuple `k_never_red`; `mK ≠ k` steps are
-  vacuous); (iii) `hev : ∀ᶠ n, mEvents.Nonempty`.
+* **`res` engine + tail (DONE, `ProfileMonoKNeverRed.lean`, global/relocate
+  scale):** the **global-scale density redesign** of `k_never_red_res` is done
+  (slice-local `h_val` replaced by `finalComp_rank_eq_merged_of_lt_k` +
+  `allRanks_dense_below_of_mK` / `rankShift_le_pred_of_missing`).  Built as clean
+  sub-lemmas: `mRun_k_never_red_res_jz_gt_B`, `finalComp_merged_rank_lt_of_rank_lt`
+  (`hz_raw_lt`), `_grp_gt_pos` (`huv_gt`), `_grp_rank_lt` (`hrle'`), `_group_mem`,
+  `_provenance_entry`, `mReloc_rank_eq_of_set_eq` (`hunique` — **resolved the
+  `Snew` blocker**: reloc pre-slice pairwise-disjoint via
+  `toPreSlice_pairwise_disjoint`), `_survivor_set` (`hz_set`), `_provenance_jz`,
+  `mReloc_toPreSlice_rightChild_set`/`_leftChild_set`, landing (refactored
+  **generic in `s`/`x`**), `_slot_order`; **capstone `mRun_k_never_red_res`**
+  (residual kill = `res3`'s `h_res`); **`mRun_k_never_red_tail`** (composes
+  res3/case2/tail_ord/res).  Also: **time/tuple decoupling fix** (helpers reused
+  tuple index `i` as run time; now time `n`, tuple `i`); **`hrank_c` bug fix**
+  (tail/tail_ord used raw `mergedSlices[pos_i1].r`; corrected to
+  `rankShift(allRanks)(raw)`).
+* **σ_lt_pool setup (DONE):** `mRun_k_never_redσ_ek` (`e_k` empty rank-k entry),
+  `mRun_k_never_redσ_estar` (`e*` successor entry + `h_gt`),
+  `mRun_k_never_redσ_profile` (stage 1: `pos_i`/`pos_i1`/profile eqns/`h_fact3`/
+  `h_meq`).
+* **Remaining:** (i) **σ_lt_pool Stage 2 (residual config)** for
+  `mRun_k_never_redσ_lt_pool` — derive `e_s`/`n_s`/`hn_s`/`hgrp_s`,
+  `hk_lt_merged`/`hu_s_val`, `h_mi_prof`/`B`/`hB_rank`/`hB_ge`/`hB_slot_lt`/`hB_r`,
+  `hMk`/`h_dropσ`/`h_dist`/`hM_inj`, `h_rc_rank`/`h_absorb`/`h_pos`/`h_mi_gt`;
+  then assemble σ_lt_pool (call `res`/`case2`/`tail` → False); (ii)
+  **`mRun_k_never_redσ`** (case-split: `k = poolSize` dies, `k < poolSize` via
+  σ_lt_pool) → per-tuple `domRank_i = k → k ∉ red_i`; then derive the weak
+  `hnred : ∀ᶠ n, mK = k → mK ∉ mRed` (`mPruneOf_domRank_eq_mK` + rank-disjoint;
+  `mK ≠ k` steps vacuous); (iii) `hev : ∀ᶠ n, mEvents.Nonempty`; (iv) `hzero_red`.
 
 ### Block B — Completeness analysis (faithful: priority + same-tuple)
 
@@ -338,10 +358,11 @@ Feed A (`hnred`,`hev`), B (`hCompleteAnalysis`), C (`hCompleteTransfer`) into
 
 ### Order / milestones
 
-Block A profile engine + Step 3/4 + Case-(b) helper tier are **done** (see Block A
-status).  Remaining:
-1. **A `res`/`tail`/assembly** (global-scale density redesign of `k_never_red_res`)
-   → per-tuple `k_never_red` for the run's tuple → weak `hnred`, then `hev`.
+Block A profile engine + Step 3/4 + Case-(b) helper tier + **`res` engine + tail**
+are **done** (see Block A status).  Remaining:
+1. **A `σ_lt_pool` Stage 2 (residual config) + `σ_lt_pool` + `k_never_redσ`**
+   (`k = poolSize` case-split) → per-tuple `k_never_red` for the run's tuple →
+   weak `hnred`, then `hev`.
 2. **B red-`k` uniform-in-`k`** (trivial priority normalization) → `hzero_red`
    without settledness.
 3. **B same-tuple property** → `TailComplete` (`hCompleteAnalysis`).
@@ -780,10 +801,10 @@ take:
   exists for the `not_mRed` variant.
 
 So the hard remaining pieces are: the soundness `hEvent` (reduced to the **weak**
-`hnred`, which needs the per-tuple `k_never_red_res`/`tail`/assembly with a
-global-scale density redesign, plus `hev`), and the `r = 0` red-finiteness
-(`hzero_red`); the completeness TRANSFER (the hard König construction) is
-finished.
+`hnred`; the `res` engine + tail are done, remaining is the `σ_lt_pool`
+Stage-2 residual config + `σ_lt_pool` + `k_never_redσ` + `hev`), and the `r = 0`
+red-finiteness (`hzero_red`); the completeness TRANSFER (the hard König
+construction) is finished.
 
 ## Capstone wired (7c45c37)
 
@@ -852,9 +873,10 @@ Status of this plan (now done): the modular per-step monotonicity is proved
 directly at the global scale (no `settledSpec`/`hsub`/`hSnew`) as
 `step_profile_mono_succ(_of_rank_lt/_ge)` feeding `hmono_global_of_dense` and
 `profileAtGlobal_stabilizes_of_dense` (see Block A status).  Remaining:
-1. `hmono` + `k_never_red`-engine (global scale): helper tier done; the per-tuple
-   `k_never_red_res`/`tail`/assembly for the run's tuple remains (`res` needs a
-   global-scale density redesign) ⇒ weak `hnred`; then `hev`.
+1. `hmono` + `k_never_red`-engine (global scale): helper tier + **`res` engine +
+   tail** done (global-scale density redesign of `res` complete); remaining is
+   the **`σ_lt_pool`** Stage-2 residual config + `σ_lt_pool` + `k_never_redσ`
+   ⇒ weak `hnred`; then `hev`.
 2. `hEvent_of_eventually_not_mRed` ⇒ soundness; `hzero_red` (r=0) uses the
    single-rank instance at `K=1` plus rank-0 survival (`u n ∈ prt i`).
 
@@ -886,8 +908,16 @@ Done (green, committed) — the full Case-(b) helper tier:
   (`9b3d5bf`) / `_case2` (`9788058`) / `_tail_ord` (`95fc99b`).
 - build split: `c16fc0e` (`ProfileMonoKNeverRed.lean` off `ProfileMonoReloc`,
   ~20 s builds for the active file).
+- **global-scale `res` engine + tail (DONE, 21 commits):** decoupling fix
+  (`071e9b0`), `jz_gt_B` (`5fe38fb`), `hz_raw_lt` (`1881992`), `huv_gt`
+  (`5cd09bc`), `hrle'` (`41a567b`), `group_mem` (`8ccf621`), `provenance_entry`
+  (`c6adb26`), `hunique`/`mReloc_rank_eq_of_set_eq` (`43ab967`, Snew blocker
+  resolved), `survivor_set` (`6b0a636`), `provenance_jz` (`f89106a`/`23d4dc2`),
+  LC/RC reloc entries (`391b8ea`/`87b061b`), landing generic (`910b313`),
+  `slot_order` (`9858830`), **`mRun_k_never_red_res`** (`4f9cab5`), **tail**
+  (`fd5d167`), `e_k` (`9ad7f6c`), `e*` (`7b3b439`), `hrank_c` bug fix
+  (`33db326`, raw→`rankShift`), **σ_lt_pool Stage 1 profile facts** (`c06bc56`).
 
-Next: per-tuple `k_never_red_res` + `k_never_red_tail` +
-`mRun_k_never_red_lt_pool` assembly for the run's tuple `i` (`res` needs a
-global-scale density redesign — its slice-local `h_val` is false per-tuple),
-then the weak `hnred`, then `hev` and `hzero_red`.
+Next: **σ_lt_pool Stage 2 (residual config)** → assemble `mRun_k_never_redσ_lt_pool`
+(call `res`/`case2`/`tail` → False) → `mRun_k_never_redσ` (case-split `k =
+poolSize`) → weak `hnred`, then `hev` and `hzero_red`.
