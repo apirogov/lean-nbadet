@@ -1087,7 +1087,8 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (hB_r : (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).r =
       kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
-    (hB_ge : (pos_i1 : ℕ) ≤ (B : ℕ))
+    (pos_i : ℕ)
+    (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (mergedSlices nba s x dec σs i).length)
     (hrank_c : ((finalComp nba s x dec σs i).rank pos_i1).val
       = rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
@@ -1100,7 +1101,7 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : Fin (s.comps i).arity)
     (h2p : 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (h2p1 : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
-    (hp_le : (p : ℕ) ≤ (pos_i1 : ℕ))
+    (hp_le : (p : ℕ) ≤ (pos_i : ℕ))
     (h_slot : (((mReloc nba s x).comps i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
       ∨ (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (p : ℕ)]'h2p1) = e_star)
     (e_v : PreEntry Q)
@@ -1880,7 +1881,8 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (hB_r : (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).r =
       kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
-    (hB_ge : (pos_i1 : ℕ) ≤ (B : ℕ))
+    (pos_i : ℕ)
+    (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
     (hn_n : (pos_i1 : ℕ) < (mergedSlices nba s x dec σs i).length)
     (hrank_c : ((finalComp nba s x dec σs i).rank pos_i1).val =
       rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
@@ -1893,7 +1895,7 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : Fin (s.comps i).arity)
     (h2p : 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (h2p1 : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
-    (hp_le : (p : ℕ) ≤ (pos_i1 : ℕ))
+    (hp_le : (p : ℕ) ≤ (pos_i : ℕ))
     (h_slot : (((mReloc nba s x).comps i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star ∨
       (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (p : ℕ)]'h2p1) = e_star)
     (h_case2 : ∀ nE : ℕ, (hnE : nE < ((mReloc nba s x).comps i).toPreSlice.length) →
@@ -1924,7 +1926,7 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (show e_v ∈ (mPruneOf nba s x dec i).slice from he_v_mem)
     have hv''_ord := mRun_k_never_red_tail_ord nba σ σs dec w u i hstart hrun hprt k n s x
       pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hm h_rho_pruned_ns
-      h_gt B hB_slot_lt hB_r hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot
+      h_gt B hB_slot_lt hB_r pos_i hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot
       e_v he_v_set v'' hv''_lt hv''_eq hRCB
     have hrle'' : (((mPruneOf nba s x dec i).slice[v'']'hv''_lt).r) ≤
         kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) := by
