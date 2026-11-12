@@ -2464,4 +2464,56 @@ lemma mRun_k_never_redσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (hm_ev j hj) (hdom_ev j hj) (hdom_mK_ev j hj) (hpool_ev j hj) (h_step3_4_ev j hj)
       (hstable_ev j hj) (hdense_ev j hj) h_hat_not (hk_not_allRanks_ev j hj) hklt hdom_eq hk_red
 
+/-- **Modular `k_never_red_pack` (mirror of `Soundness.k_never_red_packσ`):** given
+    the eventual event bound `k ≤ mK`, the rank bound `k < 2|Q|+1`, the step-pool
+    bound, a per-step `finalComp` position, and the eventual slice-nonempty /
+    `k ∉ allRanks` facts, some threshold `N'` has `k ≤ domRank` and (whenever
+    `domRank = k`) `k ∉ red` for tuple `i`.  Composes the modular Steps 1–4 with
+    the `mRun_k_never_redσ` engine. -/
+lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
+    (dlt : ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
+    (hm_ev : ∀ n, M ≤ n →
+      0 < (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).slice.length)
+    (hk_not_allRanks_ev : ∀ n, M ≤ n →
+      k ∉ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N', 1 ≤ N' ∧
+      (∀ n ≥ N',
+        k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank) ∧
+      (∀ n ≥ N',
+        (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
+        k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) := by
+  have kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
+    fun n hn => mK_domRank_ge nba (mState nba σ σs w n) (w n) (ambientDec Q) i (hk n hn) hkbound
+  have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
+    fun n hn v hv =>
+      allRanks_dense_below_of_mK nba σ σs w (by have := hM; omega) (hrB n hn) (hk n hn) v hv
+  obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt k M hk kdom hdense dlt
+  obtain ⟨N₂, hpool⟩ := mRun_poolSize_ge_k_eventually nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt k M hk kdom hdense dlt hinf
+  have h34 : ∀ n ≥ max i₁ (max M N₂),
+      k ≤ kcutLast k (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) :=
+    mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt k (max i₁ (max M N₂))
+      (fun n hn => hstab n (by omega)) (fun n hn => hk n (by omega))
+      (fun n hn => kdom n (by omega)) (fun n hn => hdense n (by omega))
+      (fun n hn => hpool n (by omega)) hinf
+  set i₀ := max (max i₁ (max M N₂)) 0 with hi₀
+  have kill := mRun_k_never_redσ nba σ σs (ambientDec Q) w u i hstart hrun hprt k i₀
+    (fun n hn => hm_ev n (by omega)) (fun n hn => hstab n (by omega))
+    (fun n hn => kdom n (by omega)) (fun n hn => hpool n (by omega))
+    (fun n hn => h34 n (by omega)) (fun n hn => hdense n (by omega))
+    (fun n hn => hk_not_allRanks_ev n (by omega)) (fun n hn => hk n (by omega))
+  refine ⟨max i₀ 1, le_max_right _ _, fun n hn => kdom n (by omega), ?_⟩
+  intro n hn hdom_eq hred
+  exact (kill n (by omega) hdom_eq hred).elim
+
 end LeanNbadet.Determinize
