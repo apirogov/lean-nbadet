@@ -2478,7 +2478,6 @@ lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hA_ev : ∀ n, M ≤ n →
       pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
         (dec := ambientDec Q) ≠ [])
-    (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
     (dlt : ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
     (hm_ev : ∀ n, M ≤ n →
       0 < (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).slice.length)
@@ -2495,6 +2494,28 @@ lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
     fun n hn => le_trans (hk n hn)
       (mK_le_mPruneOf_domRank nba (mState nba σ σs w n) (w n) (ambientDec Q) i (hA_ev n hn))
+  have hdom_lt : ∀ n, M ≤ n →
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        < (mState nba σ σs w n).stepPool + σ.m := by
+    intro n hn
+    obtain ⟨r, hr⟩ := List.length_pos_iff_exists_mem.mp
+      (List.length_pos_iff_ne_nil.mpr (hA_ev n hn))
+    have hmem : (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
+      LeanNbadet.Determinize.Completeness.domRank_mem_green_or_red_of_nonempty
+        (dec := ambientDec Q) ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        ⟨r, (mem_pruneA (dec := ambientDec Q)
+          ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice r).mp hr⟩
+    have hEv : (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        ∈ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+      rw [mEvents, Set.mem_union, mGreen, mRed]
+      rcases hmem with hg | hr'
+      · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+      · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr'⟩)
+    exact mEvents_lt nba (mState nba σ σs w n) (w n) (ambientDec Q) hEv
+  have hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m :=
+    fun n hn => lt_of_le_of_lt (kdom n hn) (hdom_lt n hn)
   have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
     fun n hn v hv =>
@@ -2549,7 +2570,6 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hA_ev : ∀ n, M ≤ n →
       pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
         (dec := ambientDec Q) ≠ [])
-    (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
     (hk_not_allRanks_ev : ∀ n, M ≤ n →
       k ∉ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs)
     (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
@@ -2559,7 +2579,7 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (∀ n ≥ N',
         (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
         k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :=
-  mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hrB
+  mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev
     (mRun_dlt nba σ σs w u i hstart hrun hprt)
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
     hk_not_allRanks_ev hinf
