@@ -2038,6 +2038,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (pos : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity),
       e_star ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice ∧
       e_star.s.Nonempty ∧ (u (n + 1) ∈ e_star.s) ∧ ((p : ℕ) ≤ (pos : ℕ)) ∧
+      (u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).sets pos) ∧
       ((∃ h : 2 * (p : ℕ) <
           ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice.length,
           ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice[2 * (p : ℕ)]'h
@@ -2048,7 +2049,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
             1 + 2 * (p : ℕ)]'h = e_star)) ∧
       (∀ e' ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice,
         e'.s = e_star.s → k < e'.r) := by
-  obtain ⟨pos, p, _hidx, _hpos_mem, hp_le, hp_lr⟩ := mRun_succ_in_step_entry nba σ σs dec w u i
+  obtain ⟨pos, p, _hidx, hpos_mem, hp_le, hp_lr⟩ := mRun_succ_in_step_entry nba σ σs dec w u i
     hstart hrun hprt n
   have hprt' := hprt (n + 1)
   rcases hp_lr with hL | hR
@@ -2079,7 +2080,8 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
-    exact ⟨e_star, p, pos, List.getElem_mem h2p, hs_ne, hmem, hp_le, Or.inl ⟨h2p, rfl⟩, h_gt⟩
+    exact ⟨e_star, p, pos, List.getElem_mem h2p, hs_ne, hmem, hp_le, hpos_mem, 
+      Or.inl ⟨h2p, rfl⟩, h_gt⟩
   · obtain ⟨h_rc, hset_rc⟩ := mReloc_toPreSlice_rightChild_set nba σ
       (mRun nba σs dec (mInit nba σ) w n) (w n) i p
     have hval := finProdFinEquiv_val_one p
@@ -2109,7 +2111,8 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
-    exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, Or.inr ⟨h2p1, rfl⟩, h_gt⟩
+    exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, hpos_mem, 
+      Or.inr ⟨h2p1, rfl⟩, h_gt⟩
 
 
 /-- **Profile facts (`σ_lt_pool` stage 1):** the run's positions `pos_i` (time `n`)
@@ -2321,5 +2324,95 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     mRun_k_never_red_dropσ nba σ σs dec s x i k hm n_s hn_s j₀ hrank_j₀ h_hat_not
       hk_lt_merged pos_i1 hpos_val
   exact ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩
+
+/-- **`σ_lt_pool` assembly (modular `k_never_redσ_lt_pool`):** with `k < poolSize`,
+    the config layer (`estar`/`ek`/`resconfig`/`tailconfig`) feeds the
+    `res`/`case2`/`tail` residual killers, contradicting `hk_red`. -/
+lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
+    (hm : 0 < (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice.length)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
+    (hdom : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hpool : k ≤ (mRun nba σs dec (mInit nba σ) w n).poolSize)
+    (h_step3_4 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n))
+    (hstable : profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)))
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice.map
+      (·.r))
+    (hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
+    (hklt : k < (mRun nba σs dec (mInit nba σ) w n).poolSize)
+    (hdom_eq : (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank = k)
+    (hk_red : k ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+    False := by
+  let s := mRun nba σs dec (mInit nba σ) w n
+  let x := w n
+  have h_meq : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+      = kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+    rw [kcutLast, kcutLast, hstable]
+  have h34 : k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+    rw [← h_meq]; exact h_step3_4
+  obtain ⟨e_star, p, pos_i, he_star, hne_star, h_rho_star, hp_le, hpos_mem, h_slot, h_gt⟩ :=
+    mRun_k_never_redσ_estar nba σ σs dec w u i hstart hrun hprt k n hdom hdense h34 h_hat_not
+  obtain ⟨pos_i1, hidx_i1, h_at_i1⟩ :=
+    profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt (n + 1)
+  have h_at' : profileAtGlobal nba σ σs dec w u i hstart hrun hprt n
+      = RankTuple.rankProfile (s.comps i).toRankTuple pos_i := by
+    unfold profileAtGlobal
+    exact RankTuple.rankProfileOf_eq_of_mem (c := (s.comps i).toRankTuple) (u n) _ pos_i hpos_mem
+  have h_rho_i1 : u (n + 1) ∈ (finalComp nba s x dec σs i).sets pos_i1 := by
+    have hqt : u (n + 1) ∈ (finalComp nba s x dec σs i).Qt :=
+      (mRun_tracks nba σ σs dec hstart hrun).2 (n + 1) i (hprt (n + 1))
+    rw [MComponent.mem_Qt] at hqt
+    obtain ⟨p', hp'⟩ := hqt
+    have hidx' : (finalComp nba s x dec σs i).idxOf (u (n + 1)) = some p' :=
+      RankTuple.idxOf_eq_some_of_mem (c := (finalComp nba s x dec σs i).toRankTuple) hp'
+    have heq : p' = pos_i1 := Option.some.inj (hidx'.symm.trans hidx_i1)
+    rwa [heq] at hp'
+  have h_fact3 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
+      ≤ ((finalComp nba s x dec σs i).rank pos_i1).val := by
+    rw [h_at_i1]
+    exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
+  obtain ⟨_, j₀, _, _, he_k_r, h4, _⟩ :=
+    mRun_k_never_redσ_ek nba σ σs dec w i k n hklt hdom_eq hk_red
+  have hrank_j₀ : ((s.comps i).rank j₀ : ℕ) = k := he_k_r.symm.trans h4
+  obtain ⟨n_s, hn_s, e_s, hn_s_eq, he_s_s, hgrp_s, h_rho_pruned_ns, h_mi_prof, B, hB_rank,
+      hB_ge⟩ :=
+    mRun_k_never_redσ_resconfig nba σ σs dec w u i hstart hrun hprt k n s x hm pos_i pos_i1
+      h_at' h_rho_i1 e_star he_star hne_star h_rho_star
+  have hs_set : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s = e_star.s := by
+    rw [hn_s_eq]; exact he_s_s
+  obtain ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩ :=
+    mRun_k_never_redσ_tailconfig nba σ σs dec w u i k n hstart hrun hprt s x hm hdom hdom_eq
+      h_hat_not n_s hn_s pos_i1 hgrp_s j₀ hrank_j₀ e_star h_gt hs_set B hB_rank
+  have h2p : 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, show ((mReloc nba s x).comps i).arity
+      = (s.comps i).arity * 2 + 1 from rfl]
+    have := p.isLt; omega
+  have h2p1 : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, show ((mReloc nba s x).comps i).arity
+      = (s.comps i).arity * 2 + 1 from rfl]
+    have := p.isLt; omega
+  have h_slot' : ((((mReloc nba s x).comps i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
+      ∨ ((((mReloc nba s x).comps i).toPreSlice[1 + 2 * (p : ℕ)]'h2p1) = e_star)) := by
+    rcases h_slot with ⟨h, hEq⟩ | ⟨h, hEq⟩
+    · exact Or.inl hEq
+    · exact Or.inr hEq
+  have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hdom hdom_eq h_hat_not
+    e_star h_gt n_s hn_s hs_set
+  have h_case2 := mRun_k_never_red_case2 nba σ σs dec w u i hstart hrun hprt k n s x pos_i1
+    n_s hn_s e_star hne_star h_rho_star hm h_rho_pruned_ns hgrp_gt B hB_slot_lt hB_r
+    h_fact3 h_meq h_dropσ
+  have h_res := mRun_k_never_red_res nba σ σs dec w u i hstart hrun hprt k n s x hm kdom hdom
+    hpool h_step3_4 hstable hdense h_hat_not hk_not_allRanks n_s hn_s pos_i pos_i1 h_at'
+    h_at_i1 h_fact3 h_meq hgrp_s h_mi_prof B hB_rank
+  exact mRun_k_never_red_tail nba σ σs dec w u i hstart hrun hprt k n s x pos_i1 n_s hn_s
+    e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hm h_rho_pruned_ns h_gt B
+    hB_slot_lt hB_r (pos_i : ℕ) hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le
+    h_slot' h_case2 h_res
 
 end LeanNbadet.Determinize
