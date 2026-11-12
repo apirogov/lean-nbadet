@@ -2475,7 +2475,9 @@ lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
     (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hA_ev : ∀ n, M ≤ n →
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        (dec := ambientDec Q) ≠ [])
     (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
     (dlt : ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
     (hm_ev : ∀ n, M ≤ n →
@@ -2491,7 +2493,8 @@ lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) := by
   have kdom : ∀ n, M ≤ n →
       k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
-    fun n hn => mK_domRank_ge nba (mState nba σ σs w n) (w n) (ambientDec Q) i (hk n hn) hkbound
+    fun n hn => le_trans (hk n hn)
+      (mK_le_mPruneOf_domRank nba (mState nba σ σs w n) (w n) (ambientDec Q) i (hA_ev n hn))
   have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
     fun n hn v hv =>
@@ -2543,7 +2546,9 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
     (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hA_ev : ∀ n, M ≤ n →
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        (dec := ambientDec Q) ≠ [])
     (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
     (hk_not_allRanks_ev : ∀ n, M ≤ n →
       k ∉ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs)
@@ -2554,7 +2559,7 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (∀ n ≥ N',
         (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
         k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :=
-  mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hkbound hrB
+  mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hrB
     (mRun_dlt nba σ σs w u i hstart hrun hprt)
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
     hk_not_allRanks_ev hinf
