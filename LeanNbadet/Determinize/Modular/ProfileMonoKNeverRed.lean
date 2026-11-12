@@ -2516,4 +2516,47 @@ lemma mRun_k_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   intro n hn hdom_eq hred
   exact (kill n (by omega) hdom_eq hred).elim
 
+/-- **`finalComp` arity is positive:** the modular pruned slice is always nonempty
+    (`stepRegime_hlen`), so the merged successor component is nonempty. -/
+lemma mRun_finalComp_arity_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    0 < (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity := by
+  rw [finalComp_arity_eq_grpMax nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i
+    (stepRegime_hlen nba σ σs w u i hstart hrun hprt n)]
+  omega
+
+/-- **The `dlt` density witness** (`∀ n, Fin (finalComp …).arity`). -/
+noncomputable def mRun_dlt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity :=
+  fun n => ⟨0, mRun_finalComp_arity_pos nba σ σs w u i hstart hrun hprt n⟩
+
+/-- **Pack with `dlt`/`hm` discharged:** the per-step `finalComp` witness
+    (`mRun_dlt`) and pruned-slice nonemptiness (`stepRegime_hlen`) are supplied
+    internally, so only the analytic bounds remain. -/
+lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m)
+    (hk_not_allRanks_ev : ∀ n, M ≤ n →
+      k ∉ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N', 1 ≤ N' ∧
+      (∀ n ≥ N',
+        k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank) ∧
+      (∀ n ≥ N',
+        (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
+        k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :=
+  mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hkbound hrB
+    (mRun_dlt nba σ σs w u i hstart hrun hprt)
+    (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
+    hk_not_allRanks_ev hinf
+
 end LeanNbadet.Determinize
