@@ -2415,4 +2415,53 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     hB_slot_lt hB_r (pos_i : ℕ) hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le
     h_slot' h_case2 h_res
 
+/-- **`k_never_redσ` (modular wrapper):** for every `j ≥ i₀`, `k` cannot be a red
+    rank of the pruned step. Case `k = poolSize` dies via `kcutLast < k`
+    (`rankProfile_kcutLast_lt_of_rank_lt`) contradicting `h_step3_4`; case
+    `k < poolSize` is `mRun_k_never_redσ_lt_pool`. -/
+lemma mRun_k_never_redσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
+    (hm_ev : ∀ j ≥ i₀,
+      0 < (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).slice.length)
+    (hstable_ev : ∀ j ≥ i₀, profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j)
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (j + 1)))
+    (hdom_ev : ∀ j ≥ i₀,
+      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).domRank)
+    (hpool_ev : ∀ j ≥ i₀, k ≤ (mRun nba σs dec (mInit nba σ) w j).poolSize)
+    (h_step3_4_ev : ∀ j ≥ i₀,
+      k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j))
+    (hdense_ev : ∀ j ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec σs)
+    (hk_not_allRanks_ev : ∀ j ≥ i₀,
+      k ∉ allRanks nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec σs)
+    (hdom_mK_ev : ∀ j ≥ i₀, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec) :
+    ∀ j ≥ i₀,
+      (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).domRank = k →
+      k ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).red → False := by
+  intro j hj hdom_eq hk_red
+  by_cases hkpool : k = (mRun nba σs dec (mInit nba σ) w j).poolSize
+  · exfalso
+    obtain ⟨pos_i, _hidx, h_at'⟩ :=
+      profileAtGlobal_eq_rankProfile nba σ σs dec w u i hstart hrun hprt j
+    have hlt : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j) < k := by
+      rw [h_at']
+      have hri : ((((mRun nba σs dec (mInit nba σ) w j).comps i).toRankTuple).rank pos_i : ℕ) < k :=
+        by rw [hkpool]; exact Fin.isLt _
+      exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt
+        (c := ((mRun nba σs dec (mInit nba σ) w j).comps i).toRankTuple) pos_i hri
+    have h34 := h_step3_4_ev j hj
+    omega
+  · have hklt : k < (mRun nba σs dec (mInit nba σ) w j).poolSize := by
+      have := hpool_ev j hj; omega
+    have h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).slice.map
+        (·.r) :=
+      ((red_iff (dec := dec)
+        ((mReloc nba (mRun nba σs dec (mInit nba σ) w j) (w j)).comps i).toPreSlice k).mp hk_red).2
+    exact mRun_k_never_redσ_lt_pool nba σ σs dec w u i hstart hrun hprt k j
+      (hm_ev j hj) (hdom_ev j hj) (hdom_mK_ev j hj) (hpool_ev j hj) (h_step3_4_ev j hj)
+      (hstable_ev j hj) (hdense_ev j hj) h_hat_not (hk_not_allRanks_ev j hj) hklt hdom_eq hk_red
+
 end LeanNbadet.Determinize
