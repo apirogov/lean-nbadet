@@ -2850,4 +2850,25 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     from ⟨0, hEv⟩)]
   exact le_antisymm (Nat.sInf_le hEv) (Nat.zero_le _)
 
+/-- **The `hzero_red` interface from a tracked run:** once global red zero is
+    eventually absent, every tuple satisfies the green-zero implication
+    required by `modular_language` (its premise is unused). -/
+lemma mRun_hzero_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i₀ : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i₀)
+    (hk_in_run : ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = 0 →
+      0 ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice.map (·.r)) :
+    ∀ i : Fin σ.m,
+      (∃ᶠ n in Filter.atTop,
+        0 ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) →
+      ∀ᶠ n in Filter.atTop,
+        0 ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
+  have hz := mRun_zero_not_mem_mRed nba σ σs w u i₀ hstart hrun hprt hk_in_run
+  intro i _
+  refine hz.mono fun n hn hr => hn ?_
+  rw [mRed, Set.mem_iUnion]
+  exact ⟨i, hr⟩
+
 end LeanNbadet.Determinize
