@@ -2580,4 +2580,29 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
     hinf
 
+/-- **Per-tuple never-red ⟹ global never-red:** if for every component `i`,
+    `domRank_i = k` implies `k ∉ red_i` eventually, then `mK = k` implies
+    `k ∉ mRed = ⋃ᵢ redᵢ` eventually.  At any step with `mK = k`, a red rank
+    `k ∈ red_i` forces `k ∈ green_i ∪ red_i`, hence `domRank_i = k`
+    (`mPruneOf_domRank_eq_mK`), contradicting the per-tuple fact. -/
+lemma mRun_hnred_of_never_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (k : ℕ)
+    (hnr : ∀ i : Fin σ.m, ∀ᶠ n in atTop,
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
+      k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :
+    ∀ᶠ n in atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+  have hnr' : ∀ᶠ n in atTop, ∀ i : Fin σ.m,
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
+      k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
+    Filter.eventually_all.mpr hnr
+  filter_upwards [hnr'] with n hn_all
+  intro hmk hred
+  rw [mRed, Set.mem_iUnion] at hred
+  obtain ⟨i, hi⟩ := hred
+  exact hn_all i
+    (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i
+      (by simpa using hmk) (Or.inr hi)) hi
+
 end LeanNbadet.Determinize
