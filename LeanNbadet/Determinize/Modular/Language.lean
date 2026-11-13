@@ -100,4 +100,26 @@ theorem modular_language_of_tracked_run_of_pool [Fintype Q] (nba : NA.Buchi Q Sy
   exact modular_language nba σ σs w hne htotal hSCC k hklt
     (Filter.eventually_atTop.mpr ⟨N, hdom⟩) hhits hnred hev hzero
 
+/-- **Language equivalence from tracking and event activity at hits.**  The
+    hit-local event set yields the pool bound, so no permanent prune activity is
+    needed. -/
+theorem modular_language_of_tracked_run_of_events [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) (u : ℕ → Q) (i : Fin σ.m) (k N : ℕ)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept)
+    (hdom : ∀ n ≥ N, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hev : ∀ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w := by
+  obtain ⟨Np, hp⟩ := mRun_poolSize_ge_of_hev_hits nba σ σs w i
+    (Filter.eventually_atTop.mpr ⟨N, hdom⟩) hhits hev
+  refine modular_language_of_tracked_run_of_pool nba σ σs w hne htotal hSCC u i k
+    (max N Np) hstart hrun hprt hinf (fun n hn => hdom n (by omega)) hhits
+    (fun n hn => hp n (by omega))
+
 end LeanNbadet.Determinize
