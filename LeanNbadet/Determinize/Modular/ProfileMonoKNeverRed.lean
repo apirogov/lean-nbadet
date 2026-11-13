@@ -2823,4 +2823,31 @@ lemma mPruneOf_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i hmK
       (Or.inr hred)) hred).elim
 
+/-- **Global zero-red finiteness from a tracked run:** the run-tuple engine
+    kills its own red zero; the same-tuple property and rank disjointness kill
+    red zero in every other tuple.  No accepting-visit hypothesis is needed. -/
+lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hk_in_run : ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = 0 →
+      0 ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice.map (·.r)) :
+    ∀ᶠ n in Filter.atTop,
+      0 ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+  have hnr : ∀ᶠ n in Filter.atTop,
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = 0 →
+      0 ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
+    (mPruneOf_zero_not_red nba σ σs w u i hstart hrun hprt).mono fun _ hn _ => hn
+  have hweak := mRun_hnred nba σ σs w i 0 hnr hk_in_run
+  filter_upwards [hweak] with n hn hred
+  apply hn ?_ hred
+  have hEv : 0 ∈ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+    rw [mEvents]
+    exact Or.inr hred
+  unfold mK
+  rw [dite_eq_left (show (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty
+    from ⟨0, hEv⟩)]
+  exact le_antisymm (Nat.sInf_le hEv) (Nat.zero_le _)
+
 end LeanNbadet.Determinize
