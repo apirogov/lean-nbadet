@@ -2746,4 +2746,54 @@ lemma mRun_hev_of_active (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact Or.inl (Set.mem_iUnion.mpr ⟨i₀, hg⟩)
   · exact Or.inr (Set.mem_iUnion.mpr ⟨i₀, hr'⟩)
 
+/-- **Zero-red finiteness for the run tuple (`hzero_red`, `r = 0`):** the general
+    `k`-never-red engine instantiated at `k = 0` (where `kdom`, `hdense` and the
+    event bound are all trivial).  At any step with `0 ∈ red_i`, `mK = 0` (since
+    `0 ∈ mEvents`) and `domRank_i = 0` (`mPruneOf_domRank_eq_mK`), contradicting
+    the per-tuple never-red fact. -/
+lemma mPruneOf_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (M : ℕ) (hM : 1 ≤ M)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in Filter.atTop,
+      0 ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
+  have kdom : ∀ n, M ≤ n →
+      0 ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
+    fun n _ => Nat.zero_le _
+  have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < 0 →
+      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
+    fun _ _ v hv => absurd hv (Nat.not_lt_zero v)
+  have hk : ∀ n, M ≤ n → 0 ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+    fun n _ => Nat.zero_le _
+  obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt 0 M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+  obtain ⟨N₂, hpool⟩ := mRun_poolSize_ge_k_eventually nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt 0 M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt) hinf
+  have h34 : ∀ n ≥ max i₁ (max M N₂),
+      0 ≤ kcutLast 0 (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) :=
+    mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt 0 (max i₁ (max M N₂))
+      (fun n hn => hstab n (by omega)) (fun n hn => hk n (by omega))
+      (fun n hn => kdom n (by omega)) (fun n hn => hdense n (by omega))
+      (fun n hn => hpool n (by omega)) hinf
+  set i₀ := max (max i₁ (max M N₂)) 0 with hi₀
+  have kill := mRun_k_never_redσ nba σ σs (ambientDec Q) w u i hstart hrun hprt 0 i₀
+    (fun n hn => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
+    (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
+    (fun n hn => hpool n (by omega)) (fun n hn => h34 n (by omega))
+    (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))
+  refine Filter.eventually_atTop.mpr ⟨i₀, ?_⟩
+  intro n hn hred
+  have hmK : mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = 0 := by
+    have hEv : 0 ∈ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+      rw [mEvents, Set.mem_union, mRed]
+      exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
+    unfold mK
+    rw [dite_eq_left (show (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty
+      from ⟨0, hEv⟩)]
+    exact le_antisymm (Nat.sInf_le hEv) (Nat.zero_le _)
+  exact (kill n (by omega)
+    (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i hmK
+      (Or.inr hred)) hred).elim
+
 end LeanNbadet.Determinize
