@@ -2963,6 +2963,61 @@ lemma mRun_hev_at_hits_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MacroState.stepPool] at hmk
   omega
 
+/-- **The pool bound follows from event activity at hits:** once `k` is a
+    genuine event at one late hit, `k < stepPool + σ.m`, so rank density gives
+    `k ≤ poolSize` at the next step.  The pool bound then bootstraps itself:
+    `poolSize ≤ stepPool` keeps density valid forever. -/
+lemma mRun_poolSize_ge_of_hev_hits (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hk : ∀ᶠ n in Filter.atTop, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hev : ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty) :
+    ∃ N, ∀ n ≥ N, k ≤ (mState nba σ σs w n).poolSize := by
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hk
+  obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.mp hev
+  rw [Filter.frequently_atTop] at hhits
+  obtain ⟨j, hj_ge, hj_hit⟩ := hhits (max N₀ (max N₁ 1))
+  have hjN₀ : N₀ ≤ j := le_trans (le_max_left _ _) hj_ge
+  have hjN₁ : N₁ ≤ j :=
+    le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hj_ge
+  have hjpos : 0 < j :=
+    le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hj_ge
+  have hevj := hN₁ j hjN₁ hj_hit
+  have hmem := mK_mem_mEvents nba σ (mState nba σ σs w j) (w j) (ambientDec Q) hevj
+  have hrlt := mEvents_lt nba (mState nba σ σs w j) (w j) (ambientDec Q) hmem
+  have hmkle := mK_le_of_mem_events nba (mState nba σ σs w j) (w j) (ambientDec Q) hmem
+  have hrB : k < (mState nba σ σs w j).stepPool + σ.m := by omega
+  have hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mState nba σ σs w j) (w j) (ambientDec Q) σs :=
+    allRanks_dense_below_of_mK nba σ σs w hjpos hrB (hN₀ j hjN₀)
+  have hpoolj : k ≤ (mState nba σ σs w (j + 1)).poolSize :=
+    mRun_poolSize_succ_ge_of_dense nba σ σs w j k hdense
+  have hstep : ∀ n ≥ j + 1, k ≤ (mState nba σ σs w n).poolSize →
+      k ≤ (mState nba σ σs w (n + 1)).poolSize := by
+    intro n hn hp
+    have hrBn : k < (mState nba σ σs w n).stepPool + σ.m := by
+      have hle : (mState nba σ σs w n).poolSize ≤ (mState nba σ σs w n).stepPool := by
+        rw [MacroState.stepPool]; omega
+      have hmpos : 0 < σ.m := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+      omega
+    have hdn : ∀ v : ℕ, v < k →
+        v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
+      allRanks_dense_below_of_mK nba σ σs w (by omega) hrBn
+        (hN₀ n (le_trans hjN₀ (by omega)))
+    exact mRun_poolSize_succ_ge_of_dense nba σ σs w n k hdn
+  have hmono : ∀ d, k ≤ (mState nba σ σs w (j + 1 + d)).poolSize := by
+    intro d
+    induction d with
+    | zero => simpa using hpoolj
+    | succ d ih =>
+      simpa only [Nat.add_assoc] using hstep (j + 1 + d) (by omega) ih
+  refine ⟨j + 1, fun n hn => ?_⟩
+  obtain ⟨d, rfl⟩ : ∃ d, n = j + 1 + d := ⟨n - (j + 1), by omega⟩
+  exact hmono d
+
 /-- **Zero-red finiteness for any tracked run tuple:** instantiate the general
     `k`-never-red engine at `k = 0`.  The event, domination, density, pool and
     Step-3 bounds are all trivial, so no accepting visits are needed.  At a
