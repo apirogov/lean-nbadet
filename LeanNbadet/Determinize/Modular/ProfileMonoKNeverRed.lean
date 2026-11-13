@@ -565,7 +565,6 @@ lemma mRun_k_never_red_grp_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (k : ℕ)
     (hm : 0 < (mPruneOf nba s x dec i).slice.length)
     (hk : k ≤ mK nba s x dec)
-    (_hdom_eq : (mPruneOf nba s x dec i).domRank = k)
     (h_not_mem : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
     (e_star : PreEntry Q)
     (h_gt : ∀ e' ∈ (mPruneOf nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
@@ -2253,7 +2252,6 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (hprt : ∀ n, u n ∈ σ.prt i) (s : MacroState Q σ) (x : Symbol)
     (hm : 0 < (mPruneOf nba s x dec i).slice.length)
     (hk : k ≤ mK nba s x dec)
-    (hdom_eq : (mPruneOf nba s x dec i).domRank = k)
     (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
     (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
@@ -2297,7 +2295,7 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       rankShift (allRanks nba s x dec σs)
         ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'pos_i1.isLt).r :=
     finalComp_rank_val nba s x dec σs i pos_i1
-  have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hk hdom_eq h_hat_not
+  have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hk h_hat_not
     e_star h_gt n_s hn_s hs_set
   have hk_lt_merged : k < (mergedEntry (mPruneOf nba s x dec i).slice
       (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
@@ -2389,7 +2387,7 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hs_set : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s = e_star.s := by
     rw [hn_s_eq]; exact he_s_s
   obtain ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩ :=
-    mRun_k_never_redσ_tailconfig nba σ σs dec w u i k n hstart hrun hprt s x hm hdom hdom_eq
+    mRun_k_never_redσ_tailconfig nba σ σs dec w u i k n hstart hrun hprt s x hm hdom
       h_hat_not n_s hn_s pos_i1 hgrp_s j₀ hrank_j₀ e_star h_gt hs_set B hB_rank
   have h2p : 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length, show ((mReloc nba s x).comps i).arity
@@ -2404,7 +2402,7 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     rcases h_slot with ⟨h, hEq⟩ | ⟨h, hEq⟩
     · exact Or.inl hEq
     · exact Or.inr hEq
-  have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hdom hdom_eq h_hat_not
+  have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hdom h_hat_not
     e_star h_gt n_s hn_s hs_set
   have h_case2 := mRun_k_never_red_case2 nba σ σs dec w u i hstart hrun hprt k n s x pos_i1
     n_s hn_s e_star hne_star h_rho_star hm h_rho_pruned_ns hgrp_gt B hB_slot_lt hB_r
