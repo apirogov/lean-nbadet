@@ -2698,6 +2698,21 @@ lemma mPruneOf_red_not_mem_allRanks (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       prune_slice_ranks_subset _ (dec := dec) r hrpr
     exact mPruneOf_red_not_mem_of_reloc_mem nba σ s x dec hji hrreloc hr
 
+/-- **A red rank lowers every larger surviving rank:** normalization removes a
+    red rank from `allRanks`, so `rankShift` decreases every larger merged rank,
+    regardless of which tuple carried the red event. -/
+lemma finalComp_rank_le_pred_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {j : Fin σ.m} {r : ℕ}
+    (hr : r ∈ (mPruneOf nba s x dec j).red) (i : Fin σ.m)
+    (p : Fin (finalComp nba s x dec σs i).arity)
+    (hlt : r < ((mergedSlices nba s x dec σs i).get p).r) :
+    ((finalComp nba s x dec σs i).rank p).val
+      ≤ ((mergedSlices nba s x dec σs i).get p).r - 1 := by
+  rw [finalComp_rank_val]
+  exact rankShift_le_pred_of_missing (allRanks_nodup nba s x dec σs) hlt
+    (mPruneOf_red_not_mem_allRanks nba σ σs s x dec hr)
+
 /-- **Weak `hnred` (modulo the same-tuple property):** if the pack gives
     `domRank_{i₀} = k → k ∉ red_{i₀}` and, whenever `mK = k`, the rank `k` is a
     relocated rank of the run tuple `i₀`, then `mK = k → k ∉ mRed`. -/
