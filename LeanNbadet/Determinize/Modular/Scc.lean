@@ -223,6 +223,15 @@ theorem mRun_final_tuple (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   obtain ⟨N, i, hN⟩ := eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
   exact ⟨N, i, fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
 
+/-- **The final responsibility part (Layer 1):** under SCC preservation, an NBA
+    run is eventually contained in one responsibility set `prt i`.  This is the
+    eventual `hprt` form of `mRun_final_tuple`. -/
+theorem mRun_final_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finite Q]
+    (hSCC : SCCPreserving nba σ) {u : ℕ → Q} {w : ωSequence Symbol}
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N, u n ∈ σ.prt i :=
+  eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
+
 /-- **A non-empty path starts with an edge.** -/
 theorem path_exists_hom_of_length_ne_zero {V : Type*} [Quiver V] {a b : V}
     (p : Quiver.Path a b) (h : p.length ≠ 0) :

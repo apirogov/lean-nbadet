@@ -174,6 +174,38 @@ end MacroState
 
 namespace MacroState
 
+/-- **Run tracking from an arbitrary start macro-state:** every state of an NBA
+    run is tracked by the corresponding modular run (globally, and by tuple `j`
+    whenever it belongs to `prt j`). -/
+theorem mRun_tracks_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s0 : MacroState Q σ) {u : ℕ → Q} {w : ωSequence Symbol}
+    (hstart : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    (∀ n, u n ∈ (mRun nba σs dec s0 w n).Qs) ∧
+    (∀ n (j : Fin σ.m), u n ∈ σ.prt j →
+      u n ∈ ((mRun nba σs dec s0 w n).comps j).Qt) := by
+  have hP : ∀ n, u n ∈ (mRun nba σs dec s0 w n).Qs ∧
+      ∀ j : Fin σ.m, u n ∈ σ.prt j →
+        u n ∈ ((mRun nba σs dec s0 w n).comps j).Qt := by
+    intro n
+    induction n with
+    | zero => exact ⟨hstart, fun j hj => hinit j hj⟩
+    | succ n ih =>
+      have htracks := mTransition_tracks nba (mRun nba σs dec s0 w n) (w n) dec σs
+        ih.1 (hrun n)
+      constructor
+      · by_cases hU : ∃ j : Fin σ.m, u (n + 1) ∈ σ.prt j
+        · obtain ⟨j, hj⟩ := hU
+          right
+          exact Set.mem_iUnion.mpr ⟨j, htracks.1 j hj⟩
+        · left
+          exact htracks.2 (fun hmem => hU (Set.mem_iUnion.mp hmem))
+      · intro j hj
+        simpa only [mRun_succ] using htracks.1 j hj
+  exact ⟨fun n => (hP n).1, fun n j hj => (hP n).2 j hj⟩
+
 /-- **The modular DPA** (M4): states are macro-states, the transition is the
     modular transition, the priority is the global priority, and the start
     state is `mInit`. -/
