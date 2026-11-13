@@ -2709,6 +2709,45 @@ lemma finalComp_rank_le_pred_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   exact rankShift_le_pred_of_missing (allRanks_nodup nba s x dec σs) hlt
     (mPruneOf_red_not_mem_allRanks nba σ σs s x dec hr)
 
+/-- **Global `k`-never-red engine:** a red event in any tuple disappears from
+    `allRanks`.  Rank disjointness then excludes it from the run tuple's pruned
+    slice, so the residual engine applies to the run profile without any
+    same-tuple hypothesis. -/
+lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
+    (hm_ev : ∀ j ≥ i₀,
+      0 < (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).slice.length)
+    (hstable_ev : ∀ j ≥ i₀, profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j)
+      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (j + 1)))
+    (hdom_ev : ∀ j ≥ i₀,
+      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec i).domRank)
+    (hpool_ev : ∀ j ≥ i₀, k ≤ (mRun nba σs dec (mInit nba σ) w j).poolSize)
+    (h_step3_4_ev : ∀ j ≥ i₀,
+      k ≤ kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt j))
+    (hdense_ev : ∀ j ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec σs)
+    (hdom_mK_ev : ∀ j ≥ i₀, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec) :
+    ∀ j ≥ i₀, k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w j) (w j) dec := by
+  intro n hn hred
+  rw [mRed, Set.mem_iUnion] at hred
+  obtain ⟨j, hredj⟩ := hred
+  have h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n)
+      (w n) dec i).slice.map (·.r) := by
+    intro hmem
+    have hreloc := prune_slice_ranks_subset _ (dec := dec) k hmem
+    by_cases hji : j = i
+    · subst j
+      exact (red_iff ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice
+        (dec := dec) k).mp hredj |>.2 hmem
+    · exact mPruneOf_red_not_mem_of_reloc_mem nba σ _ _ dec (Ne.symm hji) hreloc hredj
+  exact mRun_k_never_redσ_lt_pool nba σ σs dec w u i hstart hrun hprt k n
+    (hm_ev n hn) (hdom_ev n hn) (hdom_mK_ev n hn) (hpool_ev n hn)
+    (h_step3_4_ev n hn) (hstable_ev n hn) (hdense_ev n hn) h_hat_not
+    (mPruneOf_red_not_mem_allRanks nba σ σs _ _ dec hredj)
+
 /-- **Weak `hnred` (modulo the same-tuple property):** if the pack gives
     `domRank_{i₀} = k → k ∉ red_{i₀}` and, whenever `mK = k`, the rank `k` is a
     relocated rank of the run tuple `i₀`, then `mK = k → k ∉ mRed`. -/
