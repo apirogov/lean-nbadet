@@ -33,7 +33,14 @@
 // `chat.message` hook becomes `ctx.session.hook("prompt", ...)`, and the old
 // `event` hook becomes `ctx.event.subscribe(...)`.
 
-import { readFileSync } from "node:fs"
+import { appendFileSync, readFileSync } from "node:fs"
+
+const DBG = "/tmp/ac-debug.log"
+const dbg = (m: string) => {
+  try {
+    appendFileSync(DBG, `${new Date().toISOString()} AC ${m}\n`)
+  } catch {}
+}
 
 const MARKER = "[auto-continue]"
 
@@ -132,6 +139,7 @@ export default {
     }
 
     const send = async (sid: string, text: string) => {
+      dbg(`SEND ${text.slice(0, 25)}`)
       try {
         await ctx.session.prompt({ sessionID: sid, text })
       } catch (e) {
@@ -154,10 +162,17 @@ export default {
     void (async () => {
       try {
         for await (const event of ctx.event.subscribe({
-          types: ["session.idle"],
+          types: ["session.execution.succeeded", "session.idle"],
           signal: controller.signal,
         })) {
-          if (event?.type !== "session.idle") continue
+          // This OpenCode build emits `session.execution.succeeded` when a turn
+          // completes; `session.idle` is not delivered to plugins here, so accept
+          // both (and only act when the assistant actually stopped without error).
+          if (
+            event?.type !== "session.execution.succeeded" &&
+            event?.type !== "session.idle"
+          )
+            continue
           const sid = event.data?.sessionID
           if (!sid) continue
           if (await isChildSession(sid)) continue
@@ -166,9 +181,9 @@ export default {
           if (disabled) continue // hook disabled via config/env: never auto-continue
 
           const s = state(sid)
-          if (s.turns >= maxTurns) continue
-
           const { text, error } = await lastAssistantText(sid)
+          dbg(`IDLE sid=${sid} turns=${s.turns} err=${!!error} blocked=${BLOCKED_RE.test(text)} elapsed=${Date.now() - s.start} ${(error ? String((error as any)?.name ?? error) : "")}`)
+          if (s.turns >= maxTurns) continue
           if (error) continue // aborted by the user / errored: stay stopped
           if (BLOCKED_RE.test(text)) continue // genuine blocker or decision
 
