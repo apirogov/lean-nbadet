@@ -826,6 +826,40 @@ rank-profile" analysis facts (Settled.lean has the `SettledAt`/`QtClosedAt`
 machinery and `hzero_red_of_eventually_settled`), not yet derived from
 acceptance+SCC-preservation. That derivation is the remaining open analysis.
 
+### Status update (k-never-red engine + weak `hnred`)
+
+The `k`-never-red engine is complete and green, and the weak `hnred` is now
+proven end-to-end **modulo two per-component hypotheses**:
+
+* **Engine** (all general in `σs`, no local-density shortcut): the `res`
+  residual killers (`mRun_k_never_red_res`/`_case2`/`_res3`/`_tail`/
+  `_tail_ord`), the σ_lt_pool stage-2 configs (`_ek`/`_estar`/`_profile`/
+  `_resconfig`/`_tailconfig`), `mRun_k_never_redσ_lt_pool` (Option-A dispatch),
+  and `mRun_k_never_redσ` (k=poolSize / k<poolSize wrapper).
+* **Pack** (`mRun_k_never_red_pack` + `_auto`): `kdom` via
+  `mK_le_mPruneOf_domRank`, `hrB` from `domRank_mem_green_or_red_of_nonempty` +
+  `mEvents_lt`, `dlt`/`hm` from `mRun_dlt`/`stepRegime_hlen`,
+  `hk_not_allRanks` internal (`k_not_mem_allRanks_of_red`), then the engine.
+* **Reduction**: `mRun_hnred_of_never_red` (per-component never-red ⟹ global
+  `mK = k → k ∉ mRed`), `mPruneOf_red_subset`/`_red_disjoint` (red ranks are
+  relocated ranks; distinct tuples' red sets are disjoint),
+  `mPruneOf_red_not_mem_of_reloc_mem`, `mRun_never_red_pack`, and
+  `mRun_hnred`/`mRun_hnred_of_pack`.
+
+**Remaining for `hnred`** (both Block-B / same-tuple):
+1. `hA_ev` — the run tuple's `pruneA` is nonempty (`k ≤ domRank` per step);
+   an inactive step has `red = ∅` so never-red is vacuous there.
+2. `hk_in_run` — the **same-tuple property**: when `mK = k`, the min-event rank
+   `k` is a relocated rank of the fixed run tuple `i₀` (`SCCPreserving` +
+   `nba_scc_eventually_constant`; `mRun_final_tuple` gives eventual tracking).
+   This is what kills `red` of the *other* tuples via rank-disjointness.
+
+Note: the regime lemmas (`profileAtGlobal_stabilizes_of_dense`, `mRun_step3_4`,
+`mRun_poolSize_ge_k_eventually`) currently take `hprt : ∀ n, u n ∈ σ.prt i`, but
+`mRun_final_tuple` gives tracking only from some `N`; wiring the capstone needs
+either `hprt` on a tail or a tail-version of those lemmas. Then `hev`,
+`hzero_red`, and the final `modular_language` call.
+
 ## CORRECTION (do NOT change priority encoding)
 
 The 1-based note was a mistake.  The base engine is 0-based (`Pipeline.lean`:
