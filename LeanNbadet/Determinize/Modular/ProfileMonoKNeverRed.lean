@@ -2546,7 +2546,7 @@ lemma mRun_finalComp_arity_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   omega
 
 /-- **The `dlt` density witness** (`∀ n, Fin (finalComp …).arity`). -/
-noncomputable def mRun_dlt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+noncomputable def mRunDlt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) :
@@ -2554,7 +2554,7 @@ noncomputable def mRun_dlt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   fun n => ⟨0, mRun_finalComp_arity_pos nba σ σs w u i hstart hrun hprt n⟩
 
 /-- **Pack with `dlt`/`hm` discharged:** the per-step `finalComp` witness
-    (`mRun_dlt`) and pruned-slice nonemptiness (`stepRegime_hlen`) are supplied
+    (`mRunDlt`) and pruned-slice nonemptiness (`stepRegime_hlen`) are supplied
     internally, so only the analytic bounds remain. -/
 lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -2572,7 +2572,7 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
         k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :=
   mRun_k_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev
-    (mRun_dlt nba σ σs w u i hstart hrun hprt)
+    (mRunDlt nba σ σs w u i hstart hrun hprt)
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
     hinf
 
@@ -2793,9 +2793,9 @@ lemma mRun_k_never_red_global_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
     fun n hn v hv =>
       allRanks_dense_below_of_mK nba σ σs w (by have := hM; omega) (hrB n hn) (hk n hn) v hv
   obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
-    hstart hrun hprt k M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+    hstart hrun hprt k M hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt)
   obtain ⟨N₂, hpool⟩ := mRun_poolSize_ge_k_eventually nba σ σs (ambientDec Q) w u i
-    hstart hrun hprt k M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt) hinf
+    hstart hrun hprt k M hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt) hinf
   have h34 : ∀ n ≥ max i₁ (max M N₂),
       k ≤ kcutLast k (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) :=
     mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt k (max i₁ (max M N₂))
@@ -2849,10 +2849,12 @@ lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
     ∀ᶠ n in Filter.atTop,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
-      k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+        ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
   filter_upwards [mRun_k_never_red_global_pack nba σ σs w u i hstart hrun hprt k M hM hk
     hA_ev hinf] with n hn
-  intro _
+  intro hmk
+  rw [hmk]
   exact hn
 
 /-- **`hev` from an active component:** if some tuple's `pruneA` is nonempty
@@ -2896,7 +2898,7 @@ lemma mPruneOf_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hk : ∀ n, 1 ≤ n → 0 ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
     fun _ _ => Nat.zero_le _
   obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
-    hstart hrun hprt 0 1 hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+    hstart hrun hprt 0 1 hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt)
   set i₀ := max i₁ 1
   have kill := mRun_k_never_redσ nba σ σs (ambientDec Q) w u i hstart hrun hprt 0 i₀
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
@@ -2935,7 +2937,7 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hk : ∀ n, 1 ≤ n → 0 ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
     fun _ _ => Nat.zero_le _
   obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
-    hstart hrun hprt 0 1 hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+    hstart hrun hprt 0 1 hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt)
   set i₀ := max i₁ 1
   exact Filter.eventually_atTop.mpr ⟨i₀,
     mRun_k_never_red_global nba σ σs (ambientDec Q) w u i hstart hrun hprt 0 i₀
