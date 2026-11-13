@@ -848,17 +848,22 @@ event (`mRun_k_never_red_global`).
   Domination, density, pool and Step-3 bounds are trivial, so it needs neither
   accepting visits nor same-tuple tracking.  `mRun_hzero_red` discharges the
   complete per-tuple `hzero_red` interface from any permanently tracked run.
-* **Capstone:** `modular_language_of_tracked_run` (Modular/Language.lean) now
-  assembles the actual DPA↔NBA equivalence.  `hev` is supplied by
-  `mRun_hev_of_active`, and `k`/`hdom`/`hhits` by `exists_mK_event`.
+* **Capstone:** `modular_language_of_tracked_run` (Modular/Language.lean)
+  assembles the actual DPA↔NBA equivalence.  The activity-free variant
+  `modular_language_of_tracked_run_of_pool` replaces prune activity by the
+  thesis Step-3 pool bound: `mRun_k_never_red_global_pack_of_pool` derives
+  `kdom`/`hrB`, and `mRun_hev_at_hits_of_pool` proves the hit-local `hev`.
+  Event nonemptiness is required only at `mK = k` hits, not at every step.
 
-Only two run-regime inputs remain in that assembled theorem:
+The remaining run-regime inputs are now:
 1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_tuple` supplies tracking
    only from some `N`.  The regime lemmas therefore still need their tail
    interface (or an arbitrary-initial-state formulation).
-2. Eventual activity `hA : ∀ᶠ n, pruneA_i ≠ []`, used for `kdom`/`hrB` and also
-   for `hev`.  No same-tuple property, settledness condition, local-dense rank
-   scale, fixed global pool bound, or priority-encoding change remains.
+2. The eventual pool bound `k ≤ poolSize` (the thesis Step-3 regime fact).
+   The older `modular_language_of_tracked_run` alternatively accepts eventual
+   prune activity `hA`, from which the pool bound is also obtained.  No
+   same-tuple property, settledness condition, local-dense rank scale, fixed
+   global pool bound, or priority-encoding change remains.
 
 ## CORRECTION (do NOT change priority encoding)
 
