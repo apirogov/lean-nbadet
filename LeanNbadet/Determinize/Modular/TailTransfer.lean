@@ -245,7 +245,7 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
 The completeness transfer (`hCompleteTransfer`) is now discharged by
 `tailComplete_transfer`; `hCompleteAnalysis` by `tailComplete_of_accepts_of_settled`
 (using `hzero_red`).  What remains are the three analysis facts: `hnred`
-(`mK` eventually not red), `hev` (events eventually nonempty), and `hzero_red`
+(`mK` eventually not red), `hev` (events nonempty at `k`-hits), and `hzero_red`
 (rank `0` red only finitely often in green-`0` tuples). -/
 theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
@@ -261,6 +261,7 @@ theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
       mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q)
         ∉ mRed nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q))
     (hev : ∀ᶠ n in atTop,
+      mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q) = k →
       (mEvents nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
         (ambientDec Q)).Nonempty)
     (hzero_red : ∀ i : Fin σ.m,

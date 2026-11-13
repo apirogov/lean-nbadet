@@ -53,7 +53,9 @@ theorem modular_language_of_tracked_run [Fintype Q] (nba : NA.Buchi Q Symbol)
         (dec := ambientDec Q) ≠ [] :=
     fun n hn => hNA n (by omega)
   have hnred := mRun_hnred_of_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hinf
-  have hev := mRun_hev_of_active nba σ σs w i hA
+  have hev : ∀ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty :=
+    (mRun_hev_of_active nba σ σs w i hA).mono fun _ h _ => h
   have hzero := mRun_hzero_red nba σ σs w u i hstart hrun hprt
   exact modular_language nba σ σs w hne htotal hSCC k hklt hdom hhits hnred hev hzero
 

@@ -533,10 +533,9 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
 
 
 /-- **Event conjunct from eventual non-redness.**  Given that the minimum event
-    `mK` is eventually not red and the event set is eventually nonempty, the
-    whole event conjunct follows from `exists_mK_event` + `mem_mGreen_of_mK_eq`.
-    This isolates the entire remaining soundness analysis to
-    `∀ᶠ n, mK n ∉ mRed n`. -/
+    `mK` is eventually not red and the event set is nonempty at its `k`-hits,
+    the whole event conjunct follows from `exists_mK_event` and
+    `mem_mGreen_of_mK_eq`.  Event nonemptiness is needed only at hits. -/
 lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (k : ℕ)
@@ -546,7 +545,7 @@ lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
         ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hev : ∀ᶠ n in atTop,
+    (hev : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
     ∃ k : ℕ, k < rankBound Q σ ∧
       (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
@@ -556,7 +555,7 @@ lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   refine ⟨k, hklt, hdom, hhits, ?_⟩
   refine (hnred.and hev).mono ?_
   rintro n ⟨hnr, hnev⟩ hmk
-  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) hnev
+  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) (hnev hmk)
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
@@ -2125,7 +2124,7 @@ theorem modular_language_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
     hCompleteAnalysis hCompleteTransfer
 /-- **The m-general language theorem, modulo the red-killing.**  Given
     `SCCPreserving`, that `mK` is eventually not red, that the event set is
-    eventually nonempty, and the completeness obligations, the modular DPA is
+    nonempty at `k`-hits, and the completeness obligations, the modular DPA is
     language-equivalent to the NBA.  `hSoundAnalysis` is
     `tailSound_of_event` fed by `hEvent_of_eventually_not_mRed`. -/
 theorem modular_language_of_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -2137,7 +2136,7 @@ theorem modular_language_of_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
         ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hev : ∀ᶠ n in atTop,
+    (hev : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty)
     (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ dec σs) w →
       ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r)
