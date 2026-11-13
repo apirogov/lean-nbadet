@@ -2748,6 +2748,68 @@ lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (h_step3_4_ev n hn) (hstable_ev n hn) (hdense_ev n hn) h_hat_not
     (mPruneOf_red_not_mem_allRanks nba σ σs _ _ dec hredj)
 
+/-- **Global never-red pack:** the usual Steps 1–4 for the accepting run's
+    tuple, followed by `mRun_k_never_red_global`.  The conclusion covers red
+    events in every tuple and needs no same-tuple property. -/
+lemma mRun_k_never_red_global_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hA_ev : ∀ n, M ≤ n →
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        (dec := ambientDec Q) ≠ [])
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in Filter.atTop,
+      k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+  have kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
+    fun n hn => le_trans (hk n hn)
+      (mK_le_mPruneOf_domRank nba (mState nba σ σs w n) (w n) (ambientDec Q) i (hA_ev n hn))
+  have hdom_lt : ∀ n, M ≤ n →
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        < (mState nba σ σs w n).stepPool + σ.m := by
+    intro n hn
+    obtain ⟨r, hr⟩ := List.length_pos_iff_exists_mem.mp
+      (List.length_pos_iff_ne_nil.mpr (hA_ev n hn))
+    have hmem : (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green
+          ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
+      LeanNbadet.Determinize.Completeness.domRank_mem_green_or_red_of_nonempty
+        (dec := ambientDec Q) ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        ⟨r, (mem_pruneA (dec := ambientDec Q)
+          ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice r).mp hr⟩
+    have hEv : (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank
+        ∈ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+      rw [mEvents, Set.mem_union, mGreen, mRed]
+      rcases hmem with hg | hr'
+      · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+      · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr'⟩)
+    exact mEvents_lt nba (mState nba σ σs w n) (w n) (ambientDec Q) hEv
+  have hrB : ∀ n, M ≤ n → k < (mState nba σ σs w n).stepPool + σ.m :=
+    fun n hn => lt_of_le_of_lt (kdom n hn) (hdom_lt n hn)
+  have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
+    fun n hn v hv =>
+      allRanks_dense_below_of_mK nba σ σs w (by have := hM; omega) (hrB n hn) (hk n hn) v hv
+  obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt k M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+  obtain ⟨N₂, hpool⟩ := mRun_poolSize_ge_k_eventually nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt k M hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt) hinf
+  have h34 : ∀ n ≥ max i₁ (max M N₂),
+      k ≤ kcutLast k (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) :=
+    mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt k (max i₁ (max M N₂))
+      (fun n hn => hstab n (by omega)) (fun n hn => hk n (by omega))
+      (fun n hn => kdom n (by omega)) (fun n hn => hdense n (by omega))
+      (fun n hn => hpool n (by omega)) hinf
+  set i₀ := max i₁ (max M N₂)
+  have kill := mRun_k_never_red_global nba σ σs (ambientDec Q) w u i hstart hrun hprt k i₀
+    (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
+    (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
+    (fun n hn => hpool n (by omega)) (fun n hn => h34 n (by omega))
+    (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))
+  exact Filter.eventually_atTop.mpr ⟨i₀, kill⟩
+
 /-- **Weak `hnred` (modulo the same-tuple property):** if the pack gives
     `domRank_{i₀} = k → k ∉ red_{i₀}` and, whenever `mK = k`, the rank `k` is a
     relocated rank of the run tuple `i₀`, then `mK = k → k ∉ mRed`. -/
