@@ -2879,6 +2879,22 @@ lemma mRun_hev_of_active (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact Or.inl (Set.mem_iUnion.mpr ⟨i₀, hg⟩)
   · exact Or.inr (Set.mem_iUnion.mpr ⟨i₀, hr'⟩)
 
+/-- **Event nonemptiness at hits from the pool bound:** if `k ≤ poolSize`,
+    the empty-event sentinel `stepPool + m + 1` is strictly larger than `k`.
+    Thus a step with `mK = k` must have a genuine event. -/
+lemma mRun_hev_at_hits_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (k N : ℕ)
+    (hpool : ∀ n ≥ N, k ≤ (mState nba σ σs w n).poolSize) :
+    ∀ᶠ n in Filter.atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
+  refine Filter.eventually_atTop.mpr ⟨N, fun n hn hmk => ?_⟩
+  by_contra hev
+  unfold mK at hmk
+  rw [dite_eq_right hev] at hmk
+  have hle := hpool n hn
+  simp only [MacroState.stepPool] at hmk
+  omega
+
 /-- **Zero-red finiteness for any tracked run tuple:** instantiate the general
     `k`-never-red engine at `k = 0`.  The event, domination, density, pool and
     Step-3 bounds are all trivial, so no accepting visits are needed.  At a
