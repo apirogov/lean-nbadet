@@ -826,39 +826,39 @@ rank-profile" analysis facts (Settled.lean has the `SettledAt`/`QtClosedAt`
 machinery and `hzero_red_of_eventually_settled`), not yet derived from
 acceptance+SCC-preservation. That derivation is the remaining open analysis.
 
-### Status update (k-never-red engine + weak `hnred`)
+### Status update (global never-red and zero-red complete)
 
-The `k`-never-red engine is complete and green, and the weak `hnred` is now
-proven end-to-end **modulo two per-component hypotheses**:
+The remaining same-tuple reduction has been eliminated.  A red rank in any
+tuple is absent from `allRanks` (`mPruneOf_red_not_mem_allRanks`), and every
+larger surviving rank drops under `rankShift`
+(`finalComp_rank_le_pred_of_red`).  Rank disjointness also shows that this red
+rank cannot survive in the run tuple's pruned slice.  Thus the residual engine
+applies directly to the run profile, regardless of which tuple emitted the red
+event (`mRun_k_never_red_global`).
 
-* **Engine** (all general in `σs`, no local-density shortcut): the `res`
-  residual killers (`mRun_k_never_red_res`/`_case2`/`_res3`/`_tail`/
-  `_tail_ord`), the σ_lt_pool stage-2 configs (`_ek`/`_estar`/`_profile`/
-  `_resconfig`/`_tailconfig`), `mRun_k_never_redσ_lt_pool` (Option-A dispatch),
-  and `mRun_k_never_redσ` (k=poolSize / k<poolSize wrapper).
-* **Pack** (`mRun_k_never_red_pack` + `_auto`): `kdom` via
-  `mK_le_mPruneOf_domRank`, `hrB` from `domRank_mem_green_or_red_of_nonempty` +
-  `mEvents_lt`, `dlt`/`hm` from `mRun_dlt`/`stepRegime_hlen`,
-  `hk_not_allRanks` internal (`k_not_mem_allRanks_of_red`), then the engine.
-* **Reduction**: `mRun_hnred_of_never_red` (per-component never-red ⟹ global
-  `mK = k → k ∉ mRed`), `mPruneOf_red_subset`/`_red_disjoint` (red ranks are
-  relocated ranks; distinct tuples' red sets are disjoint),
-  `mPruneOf_red_not_mem_of_reloc_mem`, `mRun_never_red_pack`, and
-  `mRun_hnred`/`mRun_hnred_of_pack`.
+* **Engine:** the residual `res`/`case2`/`res3`/`tail`/`tail_ord` arguments are
+  unchanged.  Their configuration layer now takes global missing-rank evidence
+  directly; red-rank provenance and the old same-tuple wrapper are no longer
+  part of the global argument.
+* **Soundness:** `mRun_k_never_red_global_pack` combines Steps 1–4 with the
+  global engine and proves eventual `k ∉ mRed` in every tuple.
+  `mRun_hnred_of_pack` derives the capstone's weak `hnred` with **no**
+  `hk_in_run` hypothesis.
+* **Zero:** `mRun_zero_not_mem_mRed` instantiates the global engine at `k = 0`.
+  Domination, density, pool and Step-3 bounds are trivial, so it needs neither
+  accepting visits nor same-tuple tracking.  `mRun_hzero_red` discharges the
+  complete per-tuple `hzero_red` interface from any permanently tracked run.
+* **Capstone:** `modular_language_of_tracked_run` (Modular/Language.lean) now
+  assembles the actual DPA↔NBA equivalence.  `hev` is supplied by
+  `mRun_hev_of_active`, and `k`/`hdom`/`hhits` by `exists_mK_event`.
 
-**Remaining for `hnred`** (both Block-B / same-tuple):
-1. `hA_ev` — the run tuple's `pruneA` is nonempty (`k ≤ domRank` per step);
-   an inactive step has `red = ∅` so never-red is vacuous there.
-2. `hk_in_run` — the **same-tuple property**: when `mK = k`, the min-event rank
-   `k` is a relocated rank of the fixed run tuple `i₀` (`SCCPreserving` +
-   `nba_scc_eventually_constant`; `mRun_final_tuple` gives eventual tracking).
-   This is what kills `red` of the *other* tuples via rank-disjointness.
-
-Note: the regime lemmas (`profileAtGlobal_stabilizes_of_dense`, `mRun_step3_4`,
-`mRun_poolSize_ge_k_eventually`) currently take `hprt : ∀ n, u n ∈ σ.prt i`, but
-`mRun_final_tuple` gives tracking only from some `N`; wiring the capstone needs
-either `hprt` on a tail or a tail-version of those lemmas. Then `hev`,
-`hzero_red`, and the final `modular_language` call.
+Only two run-regime inputs remain in that assembled theorem:
+1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_tuple` supplies tracking
+   only from some `N`.  The regime lemmas therefore still need their tail
+   interface (or an arbitrary-initial-state formulation).
+2. Eventual activity `hA : ∀ᶠ n, pruneA_i ≠ []`, used for `kdom`/`hrB` and also
+   for `hev`.  No same-tuple property, settledness condition, local-dense rank
+   scale, fixed global pool bound, or priority-encoding change remains.
 
 ## CORRECTION (do NOT change priority encoding)
 
