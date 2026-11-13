@@ -2748,6 +2748,24 @@ lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (h_step3_4_ev n hn) (hstable_ev n hn) (hdense_ev n hn) h_hat_not
     (mPruneOf_red_not_mem_allRanks nba σ σs _ _ dec hredj)
 
+/-- **Density forces the next pool bound:** if every natural below `k` occurs
+    in `allRanks`, nodupness gives at least `k` entries, and the successor pool
+    size is exactly that list's length. -/
+lemma mRun_poolSize_succ_ge_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n k : ℕ)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) :
+    k ≤ (mState nba σ σs w (n + 1)).poolSize := by
+  let ranks := allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
+  have hsub : (Finset.Iio k) ⊆ ranks.toFinset := by
+    intro v hv
+    rw [Finset.mem_Iio] at hv
+    exact List.mem_toFinset.mpr (hdense v hv)
+  have hc := Finset.card_le_card hsub
+  rw [Nat.card_Iio, List.toFinset_card_of_nodup (allRanks_nodup nba
+    (mState nba σ σs w n) (w n) (ambientDec Q) σs)] at hc
+  simpa only [mState, mRun_succ, mTransition, mPool] using hc
+
 /-- **Global never-red pack:** the usual Steps 1–4 for the accepting run's
     tuple, followed by `mRun_k_never_red_global`.  The conclusion covers red
     events in every tuple and needs no same-tuple property. -/
@@ -2794,15 +2812,17 @@ lemma mRun_k_never_red_global_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
       allRanks_dense_below_of_mK nba σ σs w (by have := hM; omega) (hrB n hn) (hk n hn) v hv
   obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
     hstart hrun hprt k M hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt)
-  obtain ⟨N₂, hpool⟩ := mRun_poolSize_ge_k_eventually nba σ σs (ambientDec Q) w u i
-    hstart hrun hprt k M hk kdom hdense (mRunDlt nba σ σs w u i hstart hrun hprt) hinf
-  have h34 : ∀ n ≥ max i₁ (max M N₂),
+  have hpool : ∀ n ≥ M + 1, k ≤ (mState nba σ σs w n).poolSize := by
+    intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    exact mRun_poolSize_succ_ge_of_dense nba σ σs w m k (hdense m (by omega))
+  have h34 : ∀ n ≥ max i₁ (max M (M + 1)),
       k ≤ kcutLast k (profileAtGlobal nba σ σs (ambientDec Q) w u i hstart hrun hprt n) :=
-    mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt k (max i₁ (max M N₂))
+    mRun_step3_4 nba σ σs (ambientDec Q) w u i hstart hrun hprt k (max i₁ (max M (M + 1)))
       (fun n hn => hstab n (by omega)) (fun n hn => hk n (by omega))
       (fun n hn => kdom n (by omega)) (fun n hn => hdense n (by omega))
       (fun n hn => hpool n (by omega)) hinf
-  set i₀ := max i₁ (max M N₂)
+  set i₀ := max i₁ (max M (M + 1))
   have kill := mRun_k_never_red_global nba σ σs (ambientDec Q) w u i hstart hrun hprt k i₀
     (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
     (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
