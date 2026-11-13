@@ -2676,6 +2676,28 @@ lemma mPruneOf_red_not_mem_of_reloc_mem (nba : NA.Buchi Q Symbol) (σ : ModularS
   exact Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij)
     (Set.mem_range.mpr ⟨p, rfl⟩) (heq ▸ Set.mem_range.mpr ⟨q, rfl⟩)
 
+/-- **A red rank disappears from the global rank pool:** every rank surviving
+    into `allRanks` is a pruned rank of its tuple.  Rank-set disjointness forces
+    that tuple to be the red rank's own tuple, contradicting `red_iff`. -/
+lemma mPruneOf_red_not_mem_allRanks (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {i : Fin σ.m} {r : ℕ}
+    (hr : r ∈ (mPruneOf nba s x dec i).red) :
+    r ∉ allRanks nba s x dec σs := by
+  intro hmem
+  rw [allRanks, List.mem_flatten] at hmem
+  obtain ⟨l, hl, hrl⟩ := hmem
+  rw [List.mem_ofFn] at hl
+  obtain ⟨j, rfl⟩ := hl
+  have hrpr : r ∈ (mPruneOf nba s x dec j).slice.map (·.r) :=
+    mergedSlices_rank_mem_pruned nba σ σs dec s x j r hrl
+  by_cases hji : j = i
+  · subst j
+    exact (red_iff ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hr |>.2 hrpr
+  · have hrreloc : r ∈ ((mReloc nba s x).comps j).toPreSlice.map (·.r) :=
+      prune_slice_ranks_subset _ (dec := dec) r hrpr
+    exact mPruneOf_red_not_mem_of_reloc_mem nba σ s x dec hji hrreloc hr
+
 /-- **Weak `hnred` (modulo the same-tuple property):** if the pack gives
     `domRank_{i₀} = k → k ∉ red_{i₀}` and, whenever `mK = k`, the rank `k` is a
     relocated rank of the run tuple `i₀`, then `mK = k → k ∉ mRed`. -/
