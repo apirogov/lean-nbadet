@@ -59,4 +59,45 @@ theorem modular_language_of_tracked_run [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hzero := mRun_hzero_red nba σ σs w u i hstart hrun hprt
   exact modular_language nba σ σs w hne htotal hSCC k hklt hdom hhits hnred hev hzero
 
+/-- **Language equivalence from tracking and the pool bound.**  This is the
+    activity-free form of `modular_language_of_tracked_run`: the pool bound
+    supplies prune domination, density, hit-local event nonemptiness, and the
+    uniform rank bound. -/
+theorem modular_language_of_tracked_run_of_pool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) (u : ℕ → Q) (i : Fin σ.m) (k N : ℕ)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept)
+    (hdom : ∀ n ≥ N, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
+    (hpool : ∀ n ≥ N, k ≤ (mState nba σ σs w n).poolSize) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w := by
+  let M := max N 1
+  have hM : 1 ≤ M := by simp [M]
+  have hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+    fun n hn => hdom n (by omega)
+  have hp : ∀ n, M ≤ n → k ≤ (mState nba σ σs w n).poolSize :=
+    fun n hn => hpool n (by omega)
+  have hklt : k < rankBound Q σ := by
+    have hkM := hp M le_rfl
+    have hle := mRun_poolSize_le nba σ σs (ambientDec Q) w (n := M) hM
+    change k ≤ (mRun nba σs (ambientDec Q) (mInit nba σ) w M).poolSize at hkM
+    rw [rankBound]
+    omega
+  have hnred : ∀ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+        ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+    filter_upwards [mRun_k_never_red_global_pack_of_pool nba σ σs w u i hstart hrun hprt
+      k M hM hk hp hinf] with n hn
+    intro hmk
+    rw [hmk]
+    exact hn
+  have hev := mRun_hev_at_hits_of_pool nba σ σs w k N hpool
+  have hzero := mRun_hzero_red nba σ σs w u i hstart hrun hprt
+  exact modular_language nba σ σs w hne htotal hSCC k hklt
+    (Filter.eventually_atTop.mpr ⟨N, hdom⟩) hhits hnred hev hzero
+
 end LeanNbadet.Determinize
