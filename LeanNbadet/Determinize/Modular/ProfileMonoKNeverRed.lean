@@ -2338,9 +2338,7 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
     (h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).slice.map
       (·.r))
-    (hklt : k < (mRun nba σs dec (mInit nba σ) w n).poolSize)
-    (hdom_eq : (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank = k)
-    (hk_red : k ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+    (hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs) :
     False := by
   let s := mRun nba σs dec (mInit nba σ) w n
   let x := w n
@@ -2370,12 +2368,6 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ≤ ((finalComp nba s x dec σs i).rank pos_i1).val := by
     rw [h_at_i1]
     exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
-  obtain ⟨_, j₀, _, _, he_k_r, h4, _⟩ :=
-    mRun_k_never_redσ_ek nba σ σs dec w i k n hklt hdom_eq hk_red
-  have hrank_j₀ : ((s.comps i).rank j₀ : ℕ) = k := he_k_r.symm.trans h4
-  have hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs := by
-    have h := k_not_mem_allRanks_of_red nba σ σs dec s x i j₀ (by rw [hrank_j₀]; exact h_hat_not)
-    rwa [hrank_j₀] at h
   obtain ⟨n_s, hn_s, e_s, hn_s_eq, he_s_s, hgrp_s, h_rho_pruned_ns, h_mi_prof, B, hB_rank,
       hB_ge⟩ :=
     mRun_k_never_redσ_resconfig nba σ σs dec w u i hstart hrun hprt k n s x hm pos_i pos_i1
@@ -2454,9 +2446,19 @@ lemma mRun_k_never_redσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (·.r) :=
       ((red_iff (dec := dec)
         ((mReloc nba (mRun nba σs dec (mInit nba σ) w j) (w j)).comps i).toPreSlice k).mp hk_red).2
+    obtain ⟨_, j₀, _, _, he_k_r, h4, _⟩ :=
+      mRun_k_never_redσ_ek nba σ σs dec w i k j hklt hdom_eq hk_red
+    have hrank_j₀ : (((mRun nba σs dec (mInit nba σ) w j).comps i).rank j₀ : ℕ) = k :=
+      he_k_r.symm.trans h4
+    have hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (mInit nba σ) w j)
+        (w j) dec σs := by
+      rw [← hrank_j₀]
+      exact k_not_mem_allRanks_of_red nba σ σs dec _ _ i j₀ (by
+        rw [hrank_j₀]
+        exact h_hat_not)
     exact mRun_k_never_redσ_lt_pool nba σ σs dec w u i hstart hrun hprt k j
       (hm_ev j hj) (hdom_ev j hj) (hdom_mK_ev j hj) (hpool_ev j hj) (h_step3_4_ev j hj)
-      (hstable_ev j hj) (hdense_ev j hj) h_hat_not hklt hdom_eq hk_red
+      (hstable_ev j hj) (hdense_ev j hj) h_hat_not hk_not_allRanks
 
 /-- **Modular `k_never_red_pack` (mirror of `Soundness.k_never_red_packσ`):** given
     the eventual event bound `k ≤ mK`, the rank bound `k < 2|Q|+1`, the step-pool
