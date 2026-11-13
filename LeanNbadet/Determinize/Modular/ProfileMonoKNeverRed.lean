@@ -2658,4 +2658,48 @@ lemma mPruneOf_red_disjoint (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij)
     (Set.mem_range.mpr ⟨p, rfl⟩) (heq ▸ Set.mem_range.mpr ⟨q, rfl⟩)
 
+/-- **A relocated rank of one tuple is never red in another:** red ranks of `j`
+    are relocated ranks of `j`, and relocated rank sets of distinct tuples are
+    disjoint. -/
+lemma mPruneOf_red_not_mem_of_reloc_mem (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {i j : Fin σ.m} (hij : i ≠ j) {r : ℕ}
+    (hr : r ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r)) :
+    r ∉ (mPruneOf nba s x dec j).red := by
+  intro hrj
+  have hj := mPruneOf_red_subset nba σ s x dec j hrj
+  simp only [MComponent.toPreSlice, List.map_ofFn, List.mem_ofFn] at hr hj
+  obtain ⟨p, hp⟩ := hr
+  obtain ⟨q, hq⟩ := hj
+  have heq : ((mReloc nba s x).comps i).rank p = ((mReloc nba s x).comps j).rank q :=
+    Fin.ext (hp.trans hq.symm)
+  exact Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij)
+    (Set.mem_range.mpr ⟨p, rfl⟩) (heq ▸ Set.mem_range.mpr ⟨q, rfl⟩)
+
+/-- **Weak `hnred` (modulo the same-tuple property):** if the pack gives
+    `domRank_{i₀} = k → k ∉ red_{i₀}` and, whenever `mK = k`, the rank `k` is a
+    relocated rank of the run tuple `i₀`, then `mK = k → k ∉ mRed`. -/
+lemma mRun_hnred (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i₀ : Fin σ.m) (k : ℕ)
+    (hnr : ∀ᶠ n in Filter.atTop,
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).domRank = k →
+      k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).red)
+    (hk_in_run : ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      k ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice.map (·.r)) :
+    ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+  filter_upwards [hnr, hk_in_run] with n hnr_n hkin_n
+  intro hmk hred
+  rw [mRed, Set.mem_iUnion] at hred
+  obtain ⟨j, hredj⟩ := hred
+  by_cases hji : j = i₀
+  · rw [hji] at hredj
+    exact hnr_n
+      (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i₀ hmk
+        (Or.inr hredj)) hredj
+  · exact (mPruneOf_red_not_mem_of_reloc_mem nba σ (mState nba σ σs w n) (w n)
+      (ambientDec Q) (Ne.symm hji) (hkin_n hmk)) hredj
+
 end LeanNbadet.Determinize
