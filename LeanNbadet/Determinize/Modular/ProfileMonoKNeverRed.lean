@@ -2724,4 +2724,26 @@ lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (mRun_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hinf)
     hk_in_run
 
+/-- **`hev` from an active component:** if some tuple's `pruneA` is nonempty
+    (`green ∪ red ≠ ∅`), then the global event set `mEvents = mGreen ∪ mRed` is
+    nonempty.  So `hev` reduces to the active-component hypothesis `hA_ev`. -/
+lemma mRun_hev_of_active (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i₀ : Fin σ.m)
+    (hA : ∀ᶠ n in Filter.atTop,
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice
+        (dec := ambientDec Q) ≠ []) :
+    ∀ᶠ n in Filter.atTop,
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
+  filter_upwards [hA] with n hn
+  obtain ⟨r, hr⟩ := List.length_pos_iff_exists_mem.mp (List.length_pos_iff_ne_nil.mpr hn)
+  have hmem : r ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).green
+      ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).red :=
+    (mem_pruneA (dec := ambientDec Q)
+      ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice r).mp hr
+  refine ⟨r, ?_⟩
+  rw [mEvents, Set.mem_union, mGreen, mRed]
+  rcases hmem with hg | hr'
+  · exact Or.inl (Set.mem_iUnion.mpr ⟨i₀, hg⟩)
+  · exact Or.inr (Set.mem_iUnion.mpr ⟨i₀, hr'⟩)
+
 end LeanNbadet.Determinize
