@@ -855,14 +855,22 @@ event (`mRun_k_never_red_global`).
   `kdom`/`hrB`, and `mRun_hev_at_hits_of_pool` proves the hit-local `hev`.
   Event nonemptiness is required only at `mK = k` hits, not at every step.
 
+The pool bound now has an independent reduction
+(`mRun_poolSize_ge_of_hev_hits`): if events are nonempty at the `mK = k` hits,
+then one event rank is below `stepPool + m`, density gives `k ≤ poolSize` at
+the next step, and the bound bootstraps itself because `poolSize ≤ stepPool`.
+The assembled capstone is `modular_language_of_tracked_run_of_events`.
+
 The remaining run-regime inputs are now:
-1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_tuple` supplies tracking
-   only from some `N`.  The regime lemmas therefore still need their tail
-   interface (or an arbitrary-initial-state formulation).
-2. The eventual pool bound `k ≤ poolSize` (the thesis Step-3 regime fact).
-   The older `modular_language_of_tracked_run` alternatively accepts eventual
-   prune activity `hA`, from which the pool bound is also obtained.  No
-   same-tuple property, settledness condition, local-dense rank scale, fixed
+1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_prt` supplies it only from
+   some `N`.  A tail interface (or an arbitrary-initial-state formulation) is
+   still needed.  `mRun_shift` and `mRun_tracks_from` are the first pieces.
+2. Event nonemptiness at the `mK = k` hits.  The pool bound implies it
+   (`mRun_hev_at_hits_of_pool`), while the older activity route
+   (`hA : ∀ᶠ n, pruneA_i ≠ []`) also supplies it.  The remaining analysis is to
+   exclude empty-event hits of the *global* sentinel from the accepting run's
+   eventual profile, rather than assuming prune activity at every step.
+   No same-tuple property, settledness condition, local-dense rank scale, fixed
    global pool bound, or priority-encoding change remains.
 
 ## CORRECTION (do NOT change priority encoding)
