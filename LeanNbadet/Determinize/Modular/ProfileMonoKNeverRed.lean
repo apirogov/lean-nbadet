@@ -2702,4 +2702,26 @@ lemma mRun_hnred (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact (mPruneOf_red_not_mem_of_reloc_mem nba σ (mState nba σ σs w n) (w n)
       (ambientDec Q) (Ne.symm hji) (hkin_n hmk)) hredj
 
+/-- **Weak `hnred` from the pack + same-tuple property:** composes the run-tuple
+    pack (`mRun_never_red_pack`) with the rank-disjoint reduction (`mRun_hnred`).
+    Only the same-tuple property (`hk_in_run`) remains as a hypothesis. -/
+lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hA_ev : ∀ n, M ≤ n →
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        (dec := ambientDec Q) ≠ [])
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept)
+    (hk_in_run : ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      k ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice.map (·.r)) :
+    ∀ᶠ n in Filter.atTop,
+      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
+      k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+  mRun_hnred nba σ σs w i k
+    (mRun_never_red_pack nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hinf)
+    hk_in_run
+
 end LeanNbadet.Determinize
