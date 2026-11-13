@@ -2587,13 +2587,13 @@ lemma mRun_k_never_red_pack_auto (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (`mPruneOf_domRank_eq_mK`), contradicting the per-tuple fact. -/
 lemma mRun_hnred_of_never_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k : ℕ)
-    (hnr : ∀ i : Fin σ.m, ∀ᶠ n in atTop,
+    (hnr : ∀ i : Fin σ.m, ∀ᶠ n in Filter.atTop,
       (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
       k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red) :
-    ∀ᶠ n in atTop,
+    ∀ᶠ n in Filter.atTop,
       mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
       k ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
-  have hnr' : ∀ᶠ n in atTop, ∀ i : Fin σ.m,
+  have hnr' : ∀ᶠ n in Filter.atTop, ∀ i : Fin σ.m,
       (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
       k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
     Filter.eventually_all.mpr hnr
@@ -2604,5 +2604,23 @@ lemma mRun_hnred_of_never_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact hn_all i
     (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i
       (by simpa using hmk) (Or.inr hi)) hi
+
+/-- **Per-tuple never-red from the pack:** exposes `mRun_k_never_red_pack_auto`
+    as an `∀ᶠ` statement for a fixed run tuple `i`. -/
+lemma mRun_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hA_ev : ∀ n, M ≤ n →
+      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice
+        (dec := ambientDec Q) ≠ [])
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in Filter.atTop,
+      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = k →
+      k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
+  obtain ⟨N', _, _, hnr⟩ :=
+    mRun_k_never_red_pack_auto nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hinf
+  exact Filter.eventually_atTop.2 ⟨N', fun n hn => hnr n hn⟩
 
 end LeanNbadet.Determinize
