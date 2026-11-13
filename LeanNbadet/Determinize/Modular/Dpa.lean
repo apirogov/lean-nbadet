@@ -137,6 +137,22 @@ noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     mRun nba σs dec s0 w (n + 1)
       = mTransition nba (mRun nba σs dec s0 w n) (w n) dec σs := rfl
 
+/-- **The modular run is time-shift invariant:** after `N` steps, the remaining
+    run is the run from the current macro-state on the dropped word. -/
+lemma mRun_shift (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (N : ℕ) :
+    ∀ t, mRun nba σs dec s0 w (N + t)
+      = mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t := by
+  intro t
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [show N + (t + 1) = (N + t) + 1 from by omega, mRun_succ, ih, mRun_succ,
+      ωSequence.drop]
+    congr 1
+    exact congrArg w (Nat.add_comm N t)
+
 /-- **Run shape invariant (single setup, identity strategy):** every state of
     the modular run is a single macro-state. -/
 lemma mRun_single_isSingle (nba : NA.Buchi Q Symbol)
