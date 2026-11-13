@@ -2623,4 +2623,39 @@ lemma mRun_never_red_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     mRun_k_never_red_pack_auto nba σ σs w u i hstart hrun hprt k M hM hk hA_ev hinf
   exact Filter.eventually_atTop.2 ⟨N', fun n hn => hnr n hn⟩
 
+/-- **Red ranks are relocated-slice ranks:** every `red` rank of `mPruneOf i` lies in
+    the relocated pre-slice's rank list (via `imgAlphaHat`). -/
+lemma mPruneOf_red_subset (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) :
+    (mPruneOf nba s x dec i).red ⊆
+      { r : ℕ | r ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) } := by
+  intro r hr
+  have hri : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).red := hr
+  rw [prune_red, Set.mem_ofPred_eq, List.mem_filter] at hri
+  have hsub := pruneWalk_imgAlphaHat_subset ((mReloc nba s x).comps i).toPreSlice none []
+    ⟨[], [], []⟩ (dec := dec) r hri.1
+  rcases hsub with h | h
+  · simp at h
+  · exact h
+
+/-- **Red ranks of distinct tuples are disjoint:** the relocated rank sets of
+    different tuples are disjoint (`rank_disjoint`), and red ranks are relocated
+    rank values. -/
+lemma mPruneOf_red_disjoint (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {i j : Fin σ.m} (hij : i ≠ j) :
+    Disjoint ((mPruneOf nba s x dec i).red) ((mPruneOf nba s x dec j).red) := by
+  rw [Set.disjoint_left]
+  intro r hri hrj
+  have hi := mPruneOf_red_subset nba σ s x dec i hri
+  have hj := mPruneOf_red_subset nba σ s x dec j hrj
+  simp only [MComponent.toPreSlice, List.map_ofFn, List.mem_ofFn] at hi hj
+  obtain ⟨p, hp⟩ := hi
+  obtain ⟨q, hq⟩ := hj
+  have heq : ((mReloc nba s x).comps i).rank p = ((mReloc nba s x).comps j).rank q :=
+    Fin.ext (hp.trans hq.symm)
+  exact Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij)
+    (Set.mem_range.mpr ⟨p, rfl⟩) (heq ▸ Set.mem_range.mpr ⟨q, rfl⟩)
+
 end LeanNbadet.Determinize
