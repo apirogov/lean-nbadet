@@ -2917,32 +2917,32 @@ lemma mPruneOf_zero_not_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (mPruneOf_domRank_eq_mK nba σ (mState nba σ σs w n) (w n) (ambientDec Q) i hmK
       (Or.inr hred)) hred).elim
 
-/-- **Global zero-red finiteness from a tracked run:** the run-tuple engine
-    kills its own red zero; the same-tuple property and rank disjointness kill
-    red zero in every other tuple.  No accepting-visit hypothesis is needed. -/
+/-- **Global zero-red finiteness from any tracked run:** instantiate the global
+    engine at `k = 0`.  All analytic bounds are trivial and red events in every
+    tuple are covered directly, without a same-tuple or acceptance hypothesis. -/
 lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (hk_in_run : ∀ᶠ n in Filter.atTop,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = 0 →
-      0 ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice.map (·.r)) :
+    (hprt : ∀ n, u n ∈ σ.prt i) :
     ∀ᶠ n in Filter.atTop,
       0 ∉ mRed nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
-  have hnr : ∀ᶠ n in Filter.atTop,
-      (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank = 0 →
-      0 ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red :=
-    (mPruneOf_zero_not_red nba σ σs w u i hstart hrun hprt).mono fun _ hn _ => hn
-  have hweak := mRun_hnred nba σ σs w i 0 hnr hk_in_run
-  filter_upwards [hweak] with n hn hred
-  apply hn ?_ hred
-  have hEv : 0 ∈ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
-    rw [mEvents]
-    exact Or.inr hred
-  unfold mK
-  rw [dite_eq_left (show (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty
-    from ⟨0, hEv⟩)]
-  exact le_antisymm (Nat.sInf_le hEv) (Nat.zero_le _)
+  have kdom : ∀ n, 1 ≤ n →
+      0 ≤ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).domRank :=
+    fun _ _ => Nat.zero_le _
+  have hdense : ∀ n, 1 ≤ n → ∀ v : ℕ, v < 0 →
+      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
+    fun _ _ v hv => absurd hv (Nat.not_lt_zero v)
+  have hk : ∀ n, 1 ≤ n → 0 ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+    fun _ _ => Nat.zero_le _
+  obtain ⟨i₁, hstab⟩ := profileAtGlobal_stabilizes_of_dense nba σ σs (ambientDec Q) w u i
+    hstart hrun hprt 0 1 hk kdom hdense (mRun_dlt nba σ σs w u i hstart hrun hprt)
+  set i₀ := max i₁ 1
+  exact Filter.eventually_atTop.mpr ⟨i₀,
+    mRun_k_never_red_global nba σ σs (ambientDec Q) w u i hstart hrun hprt 0 i₀
+      (fun n _ => stepRegime_hlen nba σ σs w u i hstart hrun hprt n)
+      (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
+      (fun _ _ => Nat.zero_le _) (fun _ _ => Nat.zero_le _)
+      (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))⟩
 
 /-- **The `hzero_red` interface from a tracked run:** once global red zero is
     eventually absent, every tuple satisfies the green-zero implication
@@ -2950,16 +2950,13 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 lemma mRun_hzero_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i₀ : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i₀)
-    (hk_in_run : ∀ᶠ n in Filter.atTop,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = 0 →
-      0 ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice.map (·.r)) :
+    (hprt : ∀ n, u n ∈ σ.prt i₀) :
     ∀ i : Fin σ.m,
       (∃ᶠ n in Filter.atTop,
         0 ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) →
       ∀ᶠ n in Filter.atTop,
         0 ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red := by
-  have hz := mRun_zero_not_mem_mRed nba σ σs w u i₀ hstart hrun hprt hk_in_run
+  have hz := mRun_zero_not_mem_mRed nba σ σs w u i₀ hstart hrun hprt
   intro i _
   refine hz.mono fun n hn hr => hn ?_
   rw [mRed, Set.mem_iUnion]
