@@ -22,6 +22,7 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata Filter
 open MacroState
+open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
@@ -173,6 +174,44 @@ lemma profileAtGlobalFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
   · unfold profileAtGlobalFrom
     exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) _ pos hpos
+
+/-- **Boundedness of arbitrary-start global profiles.** -/
+lemma profileAtGlobalFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k : ℕ) :
+    ∃ bound : ℕ, ∀ n,
+      (kcut k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)).length
+          ≤ bound ∧
+      ∀ r ∈ kcut k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n),
+        r ≤ bound + k := by
+  let B := max s0.poolSize (Fintype.card Q)
+  refine ⟨max (k + 1) B, ?_⟩
+  intro n
+  obtain ⟨pos, _hidx, hprof⟩ :=
+    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt n
+  have hpool : (mRun nba σs dec s0 w n).poolSize ≤ B := by
+    rcases n with _ | m
+    · simp [B]
+    · rw [mRun_succ]
+      exact (mTransition_poolSize_le_card nba (mRun nba σs dec s0 w m) (w m) dec
+        σs).trans (le_max_right _ _)
+  constructor
+  · rw [hprof]
+    exact (kcut_length_le_of_pairwise_lt (RankTuple.rankProfile_strictly_increasing
+      ((mRun nba σs dec s0 w n).comps i).toRankTuple pos)).trans
+      (le_max_left _ _)
+  · intro r hr
+    rw [hprof] at hr
+    have hlt := RankTuple.rankProfile_elements_lt_poolSize
+      ((mRun nba σs dec s0 w n).comps i).toRankTuple pos r
+      (kcut_elements_mem r hr)
+    have hB : B ≤ max (k + 1) B := le_max_right _ _
+    omega
 
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
