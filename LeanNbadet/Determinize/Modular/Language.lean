@@ -138,6 +138,19 @@ lemma run_accept_shift_iff (nba : NA.Buchi Q Symbol) (u : ℕ → Q) (N : ℕ) :
   rw [← frequently_add_iff (fun n => u (n + 1) ∈ nba.accept) N]
   simp only [Nat.add_assoc, Nat.add_comm]
 
+/-- **Global-dense profile from an arbitrary start macro-state.**  This is the
+    shifted-run analogue of `profileAtGlobal`. -/
+noncomputable def profileAtGlobalFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) : List ℕ :=
+  RankTuple.rankProfileOf ((mRun nba σs dec s0 w n).comps i).toRankTuple (u n)
+    ((mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 n i (hprt n))
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
