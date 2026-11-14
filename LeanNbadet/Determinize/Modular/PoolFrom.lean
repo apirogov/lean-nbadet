@@ -509,5 +509,54 @@ theorem accepts_mDPA_of_eventual_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact h
   exact accepts_mDPA_of_pool nba σ σs w hSCC haccept k hklt hdom hhits hpool
 
+/-- **Eventual pool domination for the initial modular run:** if `k ≤ mK` holds
+    eventually along the accepting terminal tuple's run, then the pool of the
+    original `mInit`-started run is eventually at least `k`.  Derived by
+    shifting to the tail run and transferring the bound back. -/
+theorem mRun_poolSize_ge_k_eventually_of_dom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (u : ℕ → Q) (i : Fin σ.m) (k : ℕ)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept)
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+        (ambientDec Q)) :
+    ∃ N, ∀ n ≥ N,
+      k ≤ (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hdom
+  have hM0 : 1 ≤ max N 1 := le_max_right _ _
+  let s0 := mRun nba σs (ambientDec Q) (mInit nba σ) w (max N 1)
+  let w' := ωSequence.drop (max N 1) w
+  let u' : ℕ → Q := fun n => u (max N 1 + n)
+  obtain ⟨hprt', hQs, hinit⟩ := eventual_prt_shift_data nba σ σs (ambientDec Q) w u i
+    (max N 1) hstart hrun (fun n _ => hprt n)
+  have hrun' : ∀ n, nba.Tr (u' n) (w' n) (u' (n + 1)) := by
+    intro n
+    change nba.Tr (u (max N 1 + n)) ((ωSequence.drop (max N 1) w) n)
+      (u (max N 1 + (n + 1)))
+    rw [show (ωSequence.drop (max N 1) w) n = w (n + max N 1) from rfl,
+      show w (n + max N 1) = w (max N 1 + n) from congrArg w (Nat.add_comm n (max N 1))]
+    exact hrun (max N 1 + n)
+  have hinf' : ∃ᶠ n in Filter.atTop, u' (n + 1) ∈ nba.accept := by
+    have h := (run_accept_shift_iff nba u (max N 1)).mp hinf
+    simpa only [u', Nat.add_assoc] using h
+  have hdom' := (mK_eventually_shift nba σ σs (ambientDec Q) w (max N 1) k).mp hdom
+  obtain ⟨Nd, hNd⟩ := Filter.eventually_atTop.mp hdom'
+  have hk : ∀ n, max Nd 1 ≤ n → k ≤ mK nba
+      (mRun nba σs (ambientDec Q) s0 w' n) (w' n) (ambientDec Q) :=
+    fun n hn => hNd n (le_trans (le_max_left _ _) hn)
+  obtain ⟨Np, hpool'⟩ := mRun_poolSize_ge_k_eventually_from nba σ σs (ambientDec Q)
+    s0 w' u' i hQs hinit hrun' hprt' k (max Nd 1) (le_max_right _ _) hk hinf'
+  refine ⟨max N 1 + Np, fun n hn => ?_⟩
+  have ht : Np ≤ n - max N 1 := by omega
+  have h := hpool' (n - max N 1) ht
+  have heq : n = max N 1 + (n - max N 1) := by omega
+  have hshift : mRun nba σs (ambientDec Q) (mInit nba σ) w (max N 1 + (n - max N 1))
+      = mRun nba σs (ambientDec Q) s0 w' (n - max N 1) :=
+    mRun_shift nba σs (ambientDec Q) (mInit nba σ) w (max N 1) (n - max N 1)
+  rw [heq, hshift]
+  exact h
+
 
 end LeanNbadet.Determinize
