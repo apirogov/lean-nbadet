@@ -701,6 +701,31 @@ lemma step_profile_mono_succ_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact step_profile_mono_succ_from_of_rank_ge nba σ σs dec s0 w u i hQs hinit
       hrun hprt n k hk kdom hdense dlt p (Nat.le_of_not_lt hpk) hu
 
+/-- **Arbitrary-start profile stabilization from dense data.** -/
+theorem profileAtGlobalFrom_stabilizes_of_dense [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
+    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) := by
+  apply profileAtGlobalFrom_stabilizes nba σ σs dec s0 w u i hQs hinit hrun hprt k M
+  intro n hn
+  exact hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt k n
+    (fun p hp => step_profile_mono_succ_from nba σ σs dec s0 w u i hQs hinit hrun
+      hprt n k (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
