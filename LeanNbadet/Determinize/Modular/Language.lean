@@ -767,6 +767,23 @@ lemma mRun_hev_at_hits_of_pool_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [MacroState.stepPool] at hmk
   omega
 
+/-- **Density forces the next pool bound, arbitrary start.** -/
+lemma mRun_poolSize_succ_ge_of_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (s0 : MacroState Q σ) (n k : ℕ)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs) :
+    k ≤ (mRun nba σs dec s0 w (n + 1)).poolSize := by
+  let ranks := allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs
+  have hsub : (Finset.Iio k) ⊆ ranks.toFinset := by
+    intro v hv
+    rw [Finset.mem_Iio] at hv
+    exact List.mem_toFinset.mpr (hdense v hv)
+  have hc := Finset.card_le_card hsub
+  rw [Nat.card_Iio, List.toFinset_card_of_nodup (allRanks_nodup nba
+    (mRun nba σs dec s0 w n) (w n) dec σs)] at hc
+  simpa only [mRun_succ, mTransition, mPool] using hc
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
