@@ -423,6 +423,54 @@ lemma mRun_visits_leftChild_inf_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hj⟩ := himg
   exact ⟨j, ⟨hj, hn⟩⟩
 
+/-- **Arbitrary-start Step 3/4 rank floor at an accepting left visit.** -/
+lemma mRun_left_visit_kcutLast_ge_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) {k : ℕ}
+    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
+    (hpool : k ≤ (mRun nba σs dec s0 w n).poolSize)
+    {p : Fin ((mRun nba σs dec s0 w n).comps i).arity}
+    (hl : u (n + 1) ∈ MComponent.leftChild nba
+      ((mRun nba σs dec s0 w n).comps i) p (w n))
+    (huW : u (n + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec s0 w n) (w n)).comps i) :
+    k ≤ kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) := by
+  let S := mRun nba σs dec s0 w n
+  have hne : (MComponent.leftChild nba (S.comps i) p (w n)
+      \ Relocate.Wi σ (mStep nba S (w n)).comps i).Nonempty := ⟨u (n + 1), hl, huW⟩
+  obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
+    hQs hinit hrun hprt n
+  have hqset : u (n + 1) ∈ (finalComp nba S (w n) dec σs i).sets
+      (mlpsiF nba S (w n) dec σs i p hne) :=
+    mlpsiF_subset nba S (w n) dec σs i p hne ⟨hl, huW⟩
+  have hprof : RankTuple.rankProfileOf (finalComp nba S (w n) dec σs i).toRankTuple
+        (u (n + 1)) h
+      = RankTuple.rankProfile (finalComp nba S (w n) dec σs i).toRankTuple
+        (mlpsiF nba S (w n) dec σs i p hne) :=
+    RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba S (w n) dec σs i).toRankTuple)
+      (u (n + 1)) h (mlpsiF nba S (w n) dec σs i p hne) hqset
+  have hge : k ≤ ((finalComp nba S (w n) dec σs i).rank
+      (mlpsiF nba S (w n) dec σs i p hne)).val :=
+    mlpsiF_rank_ge_of_pool nba S (w n) dec σs i hk kdom hdense p hne hpool
+  rw [heq, hprof]
+  apply kcutLast_ge_of_exists_ge
+  refine ⟨((finalComp nba S (w n) dec σs i).rank
+      (mlpsiF nba S (w n) dec σs i p hne)).val, ?_, hge⟩
+  have hl2 := RankTuple.rankProfile_last (finalComp nba S (w n) dec σs i).toRankTuple
+    (mlpsiF nba S (w n) dec σs i p hne)
+  obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
+  rw [hys]
+  exact List.mem_append_right _ (List.mem_singleton_self _)
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
