@@ -393,5 +393,17 @@ theorem mRun_kcutLast_ge_k_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [heq] at hplt
   exact profileLT_irrefl _ hplt
 
+/-- The boundary rank `kcutLast k p` is an element of the nonempty profile
+    `p` (it is the last element of the `k`-cut, which is a sublist of `p`). -/
+lemma kcutLast_mem_self {k : ℕ} {p : List ℕ} (hp : p ≠ []) :
+    kcutLast k p ∈ p := by
+  have hcut_ne : kcut k p ≠ [] := kcut_ne_nil_of_ne_nil hp
+  have hlast : kcutLast k p = (kcut k p).getLast hcut_ne := by
+    unfold kcutLast
+    rw [List.getLast?_eq_some_getLast hcut_ne]
+    rfl
+  rw [hlast]
+  exact kcut_subset_self k p _ (List.getLast_mem _)
+
 
 end LeanNbadet.Determinize
