@@ -25,6 +25,79 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
+/-- Min-even acceptance of the modular priority sequence started from an
+    arbitrary macro-state. -/
+def mDPAAcceptsFrom (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (s0 : MacroState Q σ) : Prop :=
+  ∃ e : ℕ, Even e ∧
+    (∃ᶠ n in atTop, mPrio nba (mRun nba σs dec s0 w n) (w n) dec = e) ∧
+    ∀ p < e, ¬ ∃ᶠ n in atTop,
+      mPrio nba (mRun nba σs dec s0 w n) (w n) dec = p
+
+/-- A finite time shift does not change frequent occurrence. -/
+private lemma frequently_add_iff (p : ℕ → Prop) (N : ℕ) :
+    (∃ᶠ n in Filter.atTop, p (n + N)) ↔ (∃ᶠ n in Filter.atTop, p n) := by
+  rw [Filter.frequently_atTop, Filter.frequently_atTop]
+  constructor
+  · intro h M
+    obtain ⟨n, hnM, hn⟩ := h M
+    exact ⟨n + N, by omega, hn⟩
+  · intro h M
+    obtain ⟨m, hm, hmp⟩ := h (M + N)
+    refine ⟨m - N, by omega, ?_⟩
+    rw [Nat.sub_add_cancel (by omega)]
+    exact hmp
+
+/-- **Finite-prefix invariance of DPA acceptance:** accepting the original word
+    is equivalent to min-even acceptance of the priority sequence started at the
+    macro-state reached after `N` steps on the dropped word. -/
+theorem mDPA_accepts_iff_shift [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (N : ℕ) :
+    ωAcceptor.Accepts (mDPA nba σ dec σs) w ↔
+      mDPAAcceptsFrom nba σ σs dec (ωSequence.drop N w)
+        (mRun nba σs dec (mInit nba σ) w N) := by
+  change (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop, (mDPA nba σ dec σs).prioSeq w n = p) ↔
+    (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop,
+        mPrio nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+          (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop,
+        mPrio nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+          (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec = p)
+  simp only [mDPA_prioSeq]
+  let s0 := mRun nba σs dec (mInit nba σ) w N
+  let x := ωSequence.drop N w
+  have hprio : ∀ t, mPrio nba (mRun nba σs dec (mInit nba σ) w (N + t))
+      (w (N + t)) dec = mPrio nba (mRun nba σs dec s0 x t) (x t) dec :=
+    fun t => mPrio_shift nba σ σs dec (mInit nba σ) w N t
+  constructor
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = e) N).mpr hfreq
+      simpa only [Nat.add_comm, hprio] using h
+    · intro p hp hf
+      apply hmin p hp
+      have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) N).mp ?_
+      · exact h
+      · simpa only [Nat.add_comm, hprio] using hf
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = e) N).mp ?_
+      · exact h
+      · simpa only [Nat.add_comm, hprio] using hfreq
+    · intro p hp hf
+      apply hmin p hp
+      have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) N).mpr hf
+      simpa only [Nat.add_comm, hprio] using h
+
 /-- **Modular language equivalence from a tracked accepting run.**  The global
     engine proves `hnred` and `hzero_red`; activity of the run tuple supplies
     `hev`.  The only remaining analytic inputs are the run's permanent tuple
