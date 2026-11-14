@@ -797,6 +797,57 @@ lemma comps_rank_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularS
     (mRun nba σs dec s0 w m) (w m) hv'
   exact ⟨i, j, by simpa only [mRun_succ, mTransition] using hj⟩
 
+/-- **Every rank below `stepPool + σ.m` occurs in the relocated pre-slice,
+    arbitrary start.** -/
+lemma mReloc_preSlice_rank_mem_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (s0 : MacroState Q σ) {n v : ℕ} (hn : 0 < n)
+    (hv : v < (mRun nba σs dec s0 w n).stepPool + σ.m) :
+    ∃ i : Fin σ.m, v ∈ ((mReloc nba (mRun nba σs dec s0 w n) (w n)).comps i).toPreSlice.map
+      (·.r) := by
+  classical
+  let s := mRun nba σs dec s0 w n
+  let x := w n
+  rcases Nat.lt_or_ge v s.poolSize with hvold | hvnew
+  · obtain ⟨i, j, hj⟩ := comps_rank_dense_from nba σ σs w s0 hn (n := n) hvold
+    refine ⟨i, ?_⟩
+    have h := mem_reloc_preSlice_of_comp_rank (nba := nba) (σ := σ) s x i j
+    rw [hj] at h
+    simpa only [s, x] using h
+  · have hvq : s.poolSize + (v - s.poolSize) = v := by
+      rw [Nat.add_comm]; exact Nat.sub_add_cancel hvnew
+    rcases Nat.lt_or_ge v s.stepPool with hvfresh | hvsnew
+    · obtain ⟨i, j, hoff⟩ := offset_cover (s := s) (q := v - s.poolSize) (by
+        rw [Nat.sub_lt_iff_lt_add hvnew]
+        have hsp : s.stepPool = s.poolSize + s.totalArity := rfl
+        exact Nat.add_comm s.poolSize s.totalArity ▸ (hsp ▸ hvfresh))
+      obtain ⟨hpos, hrank⟩ := mStep_leftChild_rank nba σ s x i j
+      refine ⟨i, ?_⟩
+      rw [mReloc_toPreSlice, List.map_append, List.mem_append]
+      left
+      have hsr : (((mStep nba s x).comps i).toPreSlice.get
+          ⟨(finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val, hpos⟩).r
+          = v := by
+        rw [List.get_eq_getElem, hrank]
+        calc s.poolSize + s.offset i + (j : ℕ)
+            = s.poolSize + (s.offset i + (j : ℕ)) := by omega
+          _ = s.poolSize + (v - s.poolSize) := by rw [hoff]
+          _ = v := hvq
+      refine List.mem_map.mpr ⟨_, List.mem_map.mpr
+        ⟨_, List.get_mem _
+            ⟨(finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val, hpos⟩,
+          rfl⟩, ?_⟩
+      simpa using hsr
+    · have hi : v - s.stepPool < σ.m := by
+        rw [Nat.sub_lt_iff_lt_add hvsnew]
+        exact Nat.add_comm s.stepPool σ.m ▸ hv
+      refine ⟨⟨v - s.stepPool, hi⟩, ?_⟩
+      rw [mReloc_toPreSlice, List.map_append, List.mem_append]
+      right
+      refine List.mem_map.mpr ⟨_, List.mem_singleton.mpr rfl, ?_⟩
+      change s.stepPool + (v - s.stepPool) = v
+      rw [Nat.add_comm]; exact Nat.sub_add_cancel hvsnew
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
