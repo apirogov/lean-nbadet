@@ -234,6 +234,32 @@ lemma profileAtGlobalFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
   · unfold profileAtGlobalFrom
     simp only [mRun_succ, mTransition]
 
+/-- **Arbitrary-start profile stabilization.** -/
+lemma profileAtGlobalFrom_stabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hstep : ∀ n, M ≤ n →
+      profileLEk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) := by
+  obtain ⟨bound, hbounded⟩ :=
+    profileAtGlobalFrom_hbounded nba σ σs dec s0 w u i hQs hinit hrun hprt k
+  obtain ⟨i₀', hstab⟩ := profile_stabilizes
+    (fun t => profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (M + t))
+    k bound (fun t => hstep (M + t) (by omega)) (fun t => hbounded (M + t))
+  refine ⟨M + i₀', fun n hn => ?_⟩
+  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
+  exact hstab t (by omega)
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
