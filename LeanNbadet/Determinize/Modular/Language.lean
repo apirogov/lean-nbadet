@@ -752,6 +752,21 @@ theorem mRun_step3_4_of_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun m hm => hk m (by omega)) (fun m hm => kdom m (by omega))
     (fun m hm => hdense m (by omega)) (fun m hm => hpool m (by omega)) hinf n hn⟩
 
+/-- **Hit-local event activity from the pool bound, arbitrary start.** -/
+lemma mRun_hev_at_hits_of_pool_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (s0 : MacroState Q σ) (k N : ℕ)
+    (hpool : ∀ n ≥ N, k ≤ (mRun nba σs dec s0 w n).poolSize) :
+    ∀ᶠ n in atTop, mK nba (mRun nba σs dec s0 w n) (w n) dec = k →
+      (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty := by
+  refine Filter.eventually_atTop.mpr ⟨N, fun n hn hmk => ?_⟩
+  by_contra hev
+  unfold mK at hmk
+  rw [dite_eq_right hev] at hmk
+  have hle := hpool n hn
+  simp only [MacroState.stepPool] at hmk
+  omega
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
