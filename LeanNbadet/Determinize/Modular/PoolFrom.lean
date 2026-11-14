@@ -211,5 +211,25 @@ lemma hmono_step_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact RankTuple.rankProfile_elements_lt_poolSize
       ((mRun nba σs dec s0 w n).comps i).toRankTuple pos
 
+/-- **Arbitrary-start profile stabilization (thesis Step 2) from the event
+    bound:** the `k`-cut of the global run profile eventually stops changing.
+    Only `k ≤ mK` is needed; no density or pool hypothesis. -/
+theorem profileAtGlobalFrom_stabilizes_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) :=
+  profileAtGlobalFrom_stabilizes nba σ σs dec s0 w u i hQs hinit hrun hprt k M
+    (fun n hn => hmono_step_from_mK nba σ σs dec s0 w u i hQs hinit hrun hprt
+      n k (by omega) (hk n hn))
+
 
 end LeanNbadet.Determinize
