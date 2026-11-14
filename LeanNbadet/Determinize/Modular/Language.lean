@@ -37,7 +37,7 @@ def mDPAAcceptsFrom (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
       mPrio nba (mRun nba σs dec s0 w n) (w n) dec = p
 
 /-- A finite time shift does not change frequent occurrence. -/
-private lemma frequently_add_iff (p : ℕ → Prop) (N : ℕ) :
+lemma frequently_add_iff (p : ℕ → Prop) (N : ℕ) :
     (∃ᶠ n in Filter.atTop, p (n + N)) ↔ (∃ᶠ n in Filter.atTop, p n) := by
   rw [Filter.frequently_atTop, Filter.frequently_atTop]
   constructor
@@ -966,7 +966,7 @@ lemma eventual_prt_shift_data [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact (mRun_tracks nba σ σs dec hstart hrun).2 N j hj
 
 /-- A finite time shift does not change eventual occurrence. -/
-private lemma eventually_add_iff (p : ℕ → Prop) (N : ℕ) :
+lemma eventually_add_iff (p : ℕ → Prop) (N : ℕ) :
     (∀ᶠ n in Filter.atTop, p (n + N)) ↔ (∀ᶠ n in Filter.atTop, p n) := by
   rw [Filter.eventually_atTop, Filter.eventually_atTop]
   constructor
