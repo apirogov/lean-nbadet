@@ -848,6 +848,49 @@ lemma mReloc_preSlice_rank_mem_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       change s.stepPool + (v - s.stepPool) = v
       rw [Nat.add_comm]; exact Nat.sub_add_cancel hvsnew
 
+/-- **Density below `k` from the event bound, arbitrary start.** -/
+lemma allRanks_dense_below_of_mK_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (s0 : MacroState Q σ) {n k : ℕ} (hn : 0 < n)
+    (hrB : k < (mRun nba σs dec s0 w n).stepPool + σ.m)
+    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec) :
+    ∀ v < k, v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs := by
+  intro v hv
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  let s := mRun nba σs dec s0 w (m + 1)
+  let x := w (m + 1)
+  have hvr : v < s.stepPool + σ.m := lt_trans hv (by simpa only [s] using hrB)
+  obtain ⟨i, hmem⟩ := mReloc_preSlice_rank_mem_from nba σ σs w s0
+    (n := m + 1) (by omega) (by simpa only [s, x] using hvr)
+  have hvred : v ∉ (mPruneOf nba s x dec i).red := by
+    intro hred
+    have hmk : k ≤ mK nba s x dec := by simpa only [s, x] using hk
+    exact (not_le_of_gt hv) (le_trans hmk (mK_le_of_mem_events nba s x dec
+      (Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩))))
+  have hsl : v ∈ (mPruneOf nba s x dec i).slice.map (·.r) :=
+    not_red_mem_slice_of_rank nba σ s x dec i hmem hvred
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
+  obtain ⟨sl, hsl_slice, hsl_e⟩ := List.mem_iff_getElem.mp he
+  let slF : Fin (mPruneOf nba s x dec i).slice.length := ⟨sl, hsl_slice⟩
+  have hsl_r : ((mPruneOf nba s x dec i).slice[sl]'hsl_slice).r = v := by
+    rw [hsl_e]; exact her
+  have hpos : 0 < (mPruneOf nba s x dec i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
+  let σg := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (mGreen nba s x dec) hpos
+  have hvk : v < mK nba s x dec := lt_of_lt_of_le hv (by simpa only [s, x] using hk)
+  have hmerged : (mergedEntry (mPruneOf nba s x dec i).slice σg
+      ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
+    mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
+  have hms := mergedSlices_pos nba s x dec σs i hpos
+  have hmm : v ∈ (mergedSlices nba s x dec σs i).map (·.r) := by
+    rw [hms]
+    refine List.mem_map.mpr ⟨_, ?_, hmerged⟩
+    rw [mergeSlice_eq]
+    exact List.mem_ofFn.mpr ⟨⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩, rfl⟩
+  rw [allRanks, List.mem_flatten]
+  exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
