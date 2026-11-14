@@ -98,6 +98,13 @@ theorem mDPA_accepts_iff_shift [Fintype Q] (nba : NA.Buchi Q Symbol)
           mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) N).mpr hf
       simpa only [Nat.add_comm, hprio] using h
 
+/-- **Finite-prefix invariance of existential acceptance for a run.** -/
+lemma run_accept_shift_iff (nba : NA.Buchi Q Symbol) (u : ℕ → Q) (N : ℕ) :
+    (∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) ↔
+      (∃ᶠ n in Filter.atTop, u (N + n + 1) ∈ nba.accept) := by
+  rw [← frequently_add_iff (fun n => u (n + 1) ∈ nba.accept) N]
+  simp only [Nat.add_assoc, Nat.add_comm]
+
 /-- **Modular language equivalence from a tracked accepting run.**  The global
     engine proves `hnred` and `hzero_red`; activity of the run tuple supplies
     `hev`.  The only remaining analytic inputs are the run's permanent tuple
