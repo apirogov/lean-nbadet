@@ -726,6 +726,32 @@ theorem profileAtGlobalFrom_stabilizes_of_dense [Fintype Q]
     (fun p hp => step_profile_mono_succ_from nba σ σs dec s0 w u i hQs hinit hrun
       hprt n k (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
 
+/-- **Arbitrary-start Steps 2+3+4 from dense data.** -/
+theorem mRun_step3_4_of_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
+    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
+    (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs dec s0 w n).poolSize)
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∃ i₀, ∀ n ≥ i₀, k ≤ kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
+  obtain ⟨i₁, hstab⟩ := profileAtGlobalFrom_stabilizes_of_dense nba σ σs dec s0 w u i
+    hQs hinit hrun hprt k M hk kdom hdense dlt
+  refine ⟨max i₁ M, fun n hn => mRun_step3_4_from nba σ σs dec s0 w u i hQs hinit
+    hrun hprt k (max i₁ M) (fun m hm => hstab m (by omega))
+    (fun m hm => hk m (by omega)) (fun m hm => kdom m (by omega))
+    (fun m hm => hdense m (by omega)) (fun m hm => hpool m (by omega)) hinf n hn⟩
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
