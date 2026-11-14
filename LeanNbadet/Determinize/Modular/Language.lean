@@ -151,6 +151,29 @@ noncomputable def profileAtGlobalFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   RankTuple.rankProfileOf ((mRun nba σs dec s0 w n).comps i).toRankTuple (u n)
     ((mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 n i (hprt n))
 
+/-- `profileAtGlobalFrom n` is the global rank profile at `u n`'s position. -/
+lemma profileAtGlobalFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    ∃ pos : Fin ((mRun nba σs dec s0 w n).comps i).arity,
+      ((mRun nba σs dec s0 w n).comps i).idxOf (u n) = some pos ∧
+      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n
+        = RankTuple.rankProfile ((mRun nba σs dec s0 w n).comps i).toRankTuple pos := by
+  let c := (mRun nba σs dec s0 w n).comps i
+  have hmem : u n ∈ c.Qt :=
+    (mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 n i (hprt n)
+  rw [MComponent.mem_Qt] at hmem
+  obtain ⟨pos, hpos⟩ := hmem
+  refine ⟨pos, ?_, ?_⟩
+  · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
+  · unfold profileAtGlobalFrom
+    exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) _ pos hpos
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
