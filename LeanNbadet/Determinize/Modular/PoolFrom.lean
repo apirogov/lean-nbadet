@@ -558,5 +558,25 @@ theorem mRun_poolSize_ge_k_eventually_of_dom [Fintype Q] (nba : NA.Buchi Q Symbo
   rw [heq, hshift]
   exact h
 
+/-- **Modular language equivalence from a tracked accepting run and the event
+    bound only:** the pool premise of `modular_language_of_tracked_run_of_pool`
+    is discharged internally by the Step-3 profile argument. -/
+theorem modular_language_of_tracked_run_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) (u : ℕ → Q) (i : Fin σ.m) (k N : ℕ)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept)
+    (hdom : ∀ n ≥ N, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w := by
+  obtain ⟨Np, hpool⟩ := mRun_poolSize_ge_k_eventually_of_dom nba σ σs w u i k
+    hstart hrun hprt hinf (Filter.eventually_atTop.mpr ⟨N, hdom⟩)
+  exact modular_language_of_tracked_run_of_pool nba σ σs w hne htotal hSCC u i k
+    (max N Np) hstart hrun hprt hinf (fun n hn => hdom n (by omega)) hhits
+    (fun n hn => hpool n (by omega))
+
 
 end LeanNbadet.Determinize
