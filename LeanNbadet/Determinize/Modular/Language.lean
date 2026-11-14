@@ -260,6 +260,78 @@ lemma profileAtGlobalFrom_stabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
   exact hstab t (by omega)
 
+/-- **Arbitrary-start one-step global profile monotonicity.** -/
+theorem hmono_step_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
+    (hstep : ∀ p : Fin ((mRun nba σs dec s0 w n).comps i).arity,
+      u (n + 1) ∈ MComponent.reducedSucc nba
+        ((mRun nba σs dec s0 w n).comps i) p (w n) →
+      profileLEk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+        (RankTuple.rankProfile
+          ((mRun nba σs dec s0 w n).comps i).toRankTuple p)) :
+    profileLEk k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
+  let c := (mRun nba σs dec s0 w n).comps i
+  have htrack := (mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2
+  have h_rc_i : u n ∈ c.Qt := htrack n i (hprt n)
+  obtain ⟨pos_n, hidx_n, h_at_n⟩ :=
+    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt n
+  have h_pos_i : u n ∈ c.sets pos_n := by
+    rw [MComponent.mem_Qt] at h_rc_i
+    obtain ⟨j, hj⟩ := h_rc_i
+    have h1 := RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hj
+    have h2 : j = pos_n := Option.some.inj (h1.symm.trans hidx_n)
+    rwa [h2] at hj
+  have h_img_pos : u (n + 1) ∈ nba.setImage (c.sets pos_n) (w n) := by
+    rw [LTS.mem_setImage]; exact ⟨u n, h_pos_i, hrun n⟩
+  have h_img_qt : u (n + 1) ∈ nba.setImage c.Qt (w n) := by
+    rw [LTS.mem_setImage]; exact ⟨u n, h_rc_i, hrun n⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba c (w n)] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos_n : ℕ) := by
+    by_contra hnot
+    have hp_gt : (pos_n : ℕ) < p := by omega
+    have h_subset : c.sets pos_n ⊆ c.leftUnion p := by
+      intro q hq; exact Set.mem_iUnion.mpr ⟨⟨pos_n, hp_gt⟩, hq⟩
+    have h_img_subset : nba.setImage (c.sets pos_n) (w n)
+        ⊆ nba.setImage (c.leftUnion p) (w n) := by
+      intro q' hq'; rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'; exact ⟨s, h_subset hs, htr⟩
+    rw [MComponent.reducedSucc] at hp_reduced
+    exact absurd (h_img_subset h_img_pos) hp_reduced.2
+  have h_step_mono := hstep p hp_reduced
+  have hq_p_mem : (c.sets p).Nonempty := by
+    rw [MComponent.reducedSucc] at hp_reduced
+    obtain ⟨h1, _⟩ := hp_reduced
+    rw [LTS.mem_setImage] at h1
+    obtain ⟨s, hs, _⟩ := h1
+    exact ⟨s, hs⟩
+  obtain ⟨q_p, hq_p_mem⟩ := hq_p_mem
+  have hq_p_qt : q_p ∈ c.Qt := by
+    rw [MComponent.mem_Qt]; exact ⟨p, hq_p_mem⟩
+  have h_at_q_p : RankTuple.rankProfileOf c.toRankTuple q_p hq_p_qt
+      = RankTuple.rankProfile c.toRankTuple p :=
+    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) q_p hq_p_qt p hq_p_mem
+  have h_at_rho : RankTuple.rankProfileOf c.toRankTuple (u n) h_rc_i
+      = RankTuple.rankProfile c.toRankTuple pos_n :=
+    RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u n) h_rc_i pos_n h_pos_i
+  have h_pos_mono : profileLEk k (RankTuple.rankProfile c.toRankTuple p)
+      (RankTuple.rankProfile c.toRankTuple pos_n) := by
+    have h_mono := RankTuple.profile_monotone c.toRankTuple k h_rc_i hq_p_qt
+      pos_n h_pos_i p hq_p_mem hp_le
+    rwa [h_at_rho, h_at_q_p] at h_mono
+  rw [← h_at_n] at h_pos_mono
+  exact profileLEk_trans k h_step_mono h_pos_mono
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
