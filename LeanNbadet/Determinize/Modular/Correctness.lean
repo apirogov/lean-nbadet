@@ -532,6 +532,16 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
 
 
+/-- Global eventual event activity implies event activity at the `k`-hits. -/
+lemma mRun_hev_hits_of_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) {k : ℕ}
+    (h : ∀ᶠ n in atTop,
+      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
+    ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty :=
+  h.mono fun _ hn _ => hn
+
 /-- **Event conjunct from eventual non-redness.**  Given that the minimum event
     `mK` is eventually not red and the event set is nonempty at its `k`-hits,
     the whole event conjunct follows from `exists_mK_event` and
