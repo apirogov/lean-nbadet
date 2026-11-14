@@ -998,6 +998,27 @@ lemma mEvents_hits_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   filter_upwards [hshift] with n hn
   simpa only [p, Nat.add_comm, mK_shift, mEvents_shift] using hn
 
+/-- Non-redness at hits transfers from the shifted run back to the original. -/
+lemma mRed_hits_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (N k : ℕ)
+    (h : ∀ᶠ n in Filter.atTop,
+      mK nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+        (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec = k →
+      k ∉ mRed nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+        (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
+  let p : ℕ → Prop := fun n =>
+    mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+    k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+  have hshift : ∀ᶠ n in Filter.atTop, p (n + N) := by
+    filter_upwards [h] with n hn
+    simpa only [p, Nat.add_comm, mK_shift, mRed_shift] using hn
+  have hpre : ∀ᶠ n in Filter.atTop, p (n + N) := hshift
+  simpa only [p] using (eventually_add_iff p N).mp hpre
+
 /-- **Modular language equivalence from a tracked accepting run.**  The global
     engine proves `hnred` and `hzero_red`; activity of the run tuple supplies
     `hev`.  The only remaining analytic inputs are the run's permanent tuple
