@@ -405,5 +405,56 @@ lemma kcutLast_mem_self {k : ℕ} {p : List ℕ} (hp : p ≠ []) :
   rw [hlast]
   exact kcut_subset_self k p _ (List.getLast_mem _)
 
+/-- **Eventual pool domination (thesis Step 3 conclusion), no pool input:** if
+    the minimal event rank `k` is eventually dominated (`k ≤ mK`) along the run,
+    then the rank pool of the terminal tuple's run is eventually at least `k`.
+    The boundary rank supplied by Steps 2–4 is a state rank, hence strictly
+    below the pool. -/
+theorem mRun_poolSize_ge_k_eventually_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N, ∀ n ≥ N, k ≤ (mRun nba σs dec s0 w n).poolSize := by
+  obtain ⟨i₁, hstab⟩ := profileAtGlobalFrom_stabilizes_mK nba σ σs dec s0 w u i
+    hQs hinit hrun hprt k M hM hk
+  refine ⟨max i₁ M, fun n hn => ?_⟩
+  have hi₀ : 1 ≤ max i₁ M := le_trans hM (le_max_right _ _)
+  have hstable : ∀ m ≥ max i₁ M,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt m)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (m + 1)) :=
+    fun m hm => hstab m (by omega)
+  have hk' : ∀ m ≥ max i₁ M,
+      k ≤ mK nba (mRun nba σs dec s0 w m) (w m) dec :=
+    fun m hm => hk m (by omega)
+  have h34 := mRun_kcutLast_ge_k_from_mK nba σ σs dec s0 w u i hQs hinit hrun
+    hprt k (max i₁ M) hi₀ hstable hk' hinf
+  have hge := h34 n hn
+  obtain ⟨pos, _hidx, hprof⟩ :=
+    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt n
+  have hne : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n ≠ [] := by
+    rw [hprof]
+    exact List.ne_nil_of_length_pos (by
+      have h := RankTuple.rankProfile_nonempty
+        ((mRun nba σs dec s0 w n).comps i).toRankTuple pos
+      omega)
+  have hmem : kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+      ∈ profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n :=
+    kcutLast_mem_self hne
+  have hlt : kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+      < (mRun nba σs dec s0 w n).poolSize := by
+    rw [hprof] at hmem ⊢
+    exact RankTuple.rankProfile_elements_lt_poolSize
+      ((mRun nba σs dec s0 w n).comps i).toRankTuple pos _ hmem
+  omega
+
 
 end LeanNbadet.Determinize
