@@ -664,5 +664,31 @@ theorem mRun_hEvent_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hEvent_of_eventually_not_mRed nba σ σs (ambientDec Q) w k hklt hdom hhits
     hnrM hevOrig
 
+/-- **The m-general language theorem with the soundness analysis fully
+    discharged:** the only remaining hypotheses are `SCCPreserving`, the two
+    completeness obligations, and the automaton data.  In particular there is
+    no pool bound, no event/non-redness premise, and no prune-activity
+    assumption: all of them are derived from the accepting run's stabilized
+    terminal-tuple profile (thesis `det:1441–1536`). -/
+theorem modular_language_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (_hne : nba.start.Nonempty)
+    (_htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ)
+    (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w →
+      ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ (ambientDec Q) σs w i j r)
+    (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
+      TailComplete nba σ (ambientDec Q) σs w i j r → ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ hCompleteAnalysis
+    hCompleteTransfer
+  · intro hacc
+    obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
+    exact tailSound_of_event nba σ σs (ambientDec Q) w hSCC hacc
+      (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
+  · intro i N hT
+    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+
 
 end LeanNbadet.Determinize
