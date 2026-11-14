@@ -674,6 +674,33 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
     rw [mhpsiFOr_of_nonempty nba S (w n) dec σs i dflt p hne] at hstep
     exact hstep
 
+/-- **Arbitrary-start full one-step monotonicity.** -/
+lemma step_profile_mono_succ_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
+    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
+    (dlt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
+    (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
+    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
+      ((mRun nba σs dec s0 w n).comps i) p (w n)) :
+    profileLEk k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+      (RankTuple.rankProfile
+        ((mRun nba σs dec s0 w n).comps i).toRankTuple p) := by
+  by_cases hpk : (((mRun nba σs dec s0 w n).comps i).rank p : ℕ) < k
+  · exact step_profile_mono_succ_from_of_rank_lt nba σ σs dec s0 w u i hQs hinit
+      hrun hprt n k hk kdom dlt p hpk hu
+  · exact step_profile_mono_succ_from_of_rank_ge nba σ σs dec s0 w u i hQs hinit
+      hrun hprt n k hk kdom hdense dlt p (Nat.le_of_not_lt hpk) hu
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
