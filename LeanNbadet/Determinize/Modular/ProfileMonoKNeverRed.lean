@@ -2963,6 +2963,21 @@ lemma mRun_hev_at_hits_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MacroState.stepPool] at hmk
   omega
 
+/-- **Global event activity from an empty fresh set:** if some tuple has empty
+    `Snew` eventually, its fresh rank is a red event, so the global event set is
+    nonempty. -/
+lemma mRun_hev_of_fresh_empty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hfresh : ∀ᶠ n in Filter.atTop, ∃ i : Fin σ.m,
+      Relocate.Snew σ (mStep nba (mState nba σ σs w n) (w n)).comps
+        (nba.setImage (mState nba σ σs w n).buffer (w n)) i = ∅) :
+    ∀ᶠ n in Filter.atTop,
+      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
+  filter_upwards [hfresh] with n hn
+  obtain ⟨i, hi⟩ := hn
+  exact mEvents_nonempty_of_Snew_eq_empty nba σ (mState nba σ σs w n) (w n)
+    (ambientDec Q) i hi
+
 /-- **The pool bound follows from event activity at hits:** once `k` is a
     genuine event at one late hit, `k < stepPool + σ.m`, so rank density gives
     `k ≤ poolSize` at the next step.  The pool bound then bootstraps itself:
