@@ -124,5 +124,92 @@ lemma mPruneOf_domRank_ge_of_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   · exact le_trans hk (mK_le_mPruneOf_domRank nba s x dec i hA)
 
+/-- **One-step `k`-cut monotonicity from the event bound only:** the rank
+    density below `k` required by the `≥ k` seam is derived internally from
+    `k ≤ mK`.  A position of rank `≥ k` already forces `k ≤ poolSize < stepPool
+    + σ.m`, so `allRanks` is dense below `k`; positions of rank `< k` need only
+    the tuple's `domRank` floor. -/
+lemma step_profile_mono_succ_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ) (hn : 0 < n)
+    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (dlt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
+    (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
+    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
+      ((mRun nba σs dec s0 w n).comps i) p (w n)) :
+    profileLEk k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+      (RankTuple.rankProfile
+        ((mRun nba σs dec s0 w n).comps i).toRankTuple p) := by
+  by_cases hpk : (((mRun nba σs dec s0 w n).comps i).rank p : ℕ) < k
+  · exact step_profile_mono_succ_from_of_rank_lt nba σ σs dec s0 w u i hQs hinit
+      hrun hprt n k hk kdom dlt p hpk hu
+  · have hge : k ≤ (((mRun nba σs dec s0 w n).comps i).rank p : ℕ) :=
+      Nat.le_of_not_lt hpk
+    have hdense : ∀ v : ℕ, v < k →
+        v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs := by
+      apply allRanks_dense_below_of_mK_from nba σ σs w s0 hn _ hk
+      have hrankpool : (((mRun nba σs dec s0 w n).comps i).rank p : ℕ)
+          < (mRun nba σs dec s0 w n).poolSize :=
+        (((mRun nba σs dec s0 w n).comps i).rank p).isLt
+      have hsp : (mRun nba σs dec s0 w n).poolSize ≤ (mRun nba σs dec s0 w n).stepPool := by
+        rw [MacroState.stepPool]
+        omega
+      have hmpos : 0 < σ.m := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+      omega
+    exact step_profile_mono_succ_from_of_rank_ge nba σ σs dec s0 w u i hQs hinit
+      hrun hprt n k hk kdom hdense dlt p hge hu
+
+/-- **Per-step `k`-cut monotonicity from the event bound:** at a step with
+    `poolSize ≥ k` the level-`k` seam applies directly; at a step with
+    `poolSize < k` the profile is compared at the smaller level `poolSize`
+    (where density and the `domRank` floor are automatic) and the comparison is
+    transferred back to level `k`. -/
+lemma hmono_step_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ) (hn : 0 < n)
+    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec) :
+    profileLEk k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
+  by_cases hpool : k ≤ (mRun nba σs dec s0 w n).poolSize
+  · exact hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt k n
+      (fun p hp => step_profile_mono_succ_from_mK nba σ σs dec s0 w u i hQs hinit
+        hrun hprt n k hn hk
+        (mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk hpool
+          (mRun_poolSize_le_card_from nba σ σs dec s0 w hn))
+        (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) p hp)
+  · have hlt : (mRun nba σs dec s0 w n).poolSize < k := Nat.lt_of_not_ge hpool
+    have hk' : (mRun nba σs dec s0 w n).poolSize
+        ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec :=
+      le_of_lt (lt_of_lt_of_le hlt hk)
+    have hstep' : profileLEk (mRun nba σs dec s0 w n).poolSize
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) :=
+      hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt
+        (mRun nba σs dec s0 w n).poolSize n
+        (fun p hp => step_profile_mono_succ_from_mK nba σ σs dec s0 w u i hQs hinit
+          hrun hprt n (mRun nba σs dec s0 w n).poolSize hn hk'
+          (mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk' le_rfl
+            (mRun_poolSize_le_card_from nba σ σs dec s0 w hn))
+          (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) p hp)
+    obtain ⟨pos, _hidx, hprof⟩ :=
+      profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt n
+    refine profileLEk_of_forall_lt_of_le (Nat.le_of_lt hlt) ?_ hstep'
+    rw [hprof]
+    exact RankTuple.rankProfile_elements_lt_poolSize
+      ((mRun nba σs dec s0 w n).comps i).toRankTuple pos
+
 
 end LeanNbadet.Determinize
