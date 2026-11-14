@@ -873,18 +873,18 @@ The soundness capstone `accepts_mDPA_of_event_hits`
 tuple, proves `hnred` there, transfers it back with `mRed_hits_shift`, and uses
 `tailSound_of_event`/`accepts_of_tailSound`.
 
-The soundness capstone now has an improved interface:
-`accepts_mDPA_of_pool` (`EventFrom.lean`, commit `803b40d`) requires only the
-eventual pool bound `k ≤ poolSize`, not hit-local event activity.  The pool
-bound supplies hit-local events via `mRun_hev_at_hits_of_pool_from`.
+`accepts_mDPA_of_pool` (`EventFrom.lean`, `803b40d`) is only an **internal
+proof device**: it isolates the Step-3 event/pool facts.  It is not a final
+soundness assumption, and there is no fixed or special global pool bound.
+The eventual comparison `k ≤ poolSize` is to be derived inside the Step-3
+profile argument, exactly as in the thesis (`det:1441–1536`): a late accepting
+left visit forces the cut boundary above `k`, and this contradicts the
+regime assumption `poolSize < k`.
 
-The only remaining soundness-analysis input is therefore the eventual pool
-bound.  This must be proved from the accepting run's eventual global rank
-profile, following the thesis's `lem:nba_to_dpa` Step 3 argument: after profile
-stabilization, a late accepting left visit forces the cut boundary above `k`,
-which contradicts `poolSize < k`.  The existing modular regime-kill lemma is
-the template; the missing piece is discharging its `kdom`/`hdense` inputs from
-the run profile when `k` is not known to be below the per-tuple sentinel.  It is not a fresh-set-emptiness theorem, and no tuple-level
+The final soundness theorem must not expose `hpool` as a hypothesis.  If
+`hpool` remains in an intermediate lemma, its role is purely local; the
+capstone must discharge it from the accepting run and stabilized global
+profile.  It is not a fresh-set-emptiness theorem, and no tuple-level
 cycle, SCC-quotient acyclicity, or invented graph argument is to be used.
 
 No same-tuple property, settledness condition, local-dense rank scale, fixed
