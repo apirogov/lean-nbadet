@@ -231,5 +231,167 @@ theorem profileAtGlobalFrom_stabilizes_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun n hn => hmono_step_from_mK nba σ σs dec s0 w u i hQs hinit hrun hprt
       n k (by omega) (hk n hn))
 
+/-- **Thesis Steps 3/4 (faithful, no pool hypothesis):** after the `k`-cut of
+    the global run profile stabilizes, its boundary rank is at least `k`.  If
+    the boundary dropped below `k`, the whole profile would be `< k` and hence
+    constant; at an accepting left visit the run successor moves into a fresh
+    left-child group strictly left of its transported parent profile, so the
+    profile strictly improves (`profileLT`) — contradicting constancy. -/
+theorem mRun_kcutLast_ge_k_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ) (hi₀ : 1 ≤ i₀)
+    (hstable : ∀ n ≥ i₀,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
+    (hk : ∀ n ≥ i₀, k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ n ≥ i₀, k ≤ kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
+  intro n hn
+  by_contra hcontra
+  have hlt : kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) < k :=
+    Nat.lt_of_not_ge hcontra
+  have hall : ∀ v ∈ profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n,
+      v < k := by
+    intro v hv
+    by_contra hvk
+    exact absurd (kcutLast_ge_of_exists_ge ⟨v, hv, Nat.le_of_not_lt hvk⟩)
+      (Nat.not_le.mpr hlt)
+  have hconst : ∀ j ≥ n,
+      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j
+        = profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hn hj'
+      have hm : kcutLast k
+          (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j') < k := by
+        rw [ih]
+        exact hlt
+      have hthis := profile_eq_of_profileEqk_of_kcutLast_lt (hstable j' hj'_i₀) hm
+      rw [← hthis, ih]
+  have hvis := mRun_visits_leftChild_inf_from nba σ σs dec s0 w u i hQs hinit hrun
+    hprt hinf
+  rw [Filter.frequently_atTop] at hvis
+  obtain ⟨j, hj_ge, p, hj_lc⟩ := hvis n
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hn hj_ge
+  have hj_pos : 0 < j := Nat.lt_of_lt_of_le (by omega) hj_ge
+  have huW : u (j + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec s0 w j) (w j)).comps i := by
+    rw [Relocate.Wi_eq]
+    exact fun h => h.2 (hprt (j + 1))
+  obtain ⟨pos_j, hidx_j, hprof_j⟩ :=
+    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt j
+  have hPj : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j
+      = RankTuple.rankProfile
+        ((mRun nba σs dec s0 w j).comps i).toRankTuple pos_j := hprof_j
+  have hall_j : ∀ v ∈ profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j,
+      v < k := by
+    rw [hconst j hj_ge]
+    exact hall
+  have hrank_mem : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ)
+      ∈ profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j := by
+    rw [hPj]
+    have hl := RankTuple.rankProfile_last
+      ((mRun nba σs dec s0 w j).comps i).toRankTuple pos_j
+    obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl
+    rw [hys]
+    exact List.mem_append_right _ (List.mem_singleton_self _)
+  have hqk : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) < k :=
+    hall_j _ hrank_mem
+  have h_qj : u j ∈ ((mRun nba σs dec s0 w j).comps i).Qt :=
+    (mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 j i (hprt j)
+  have h_pos_j : u j ∈ ((mRun nba σs dec s0 w j).comps i).sets pos_j := by
+    rw [MComponent.mem_Qt] at h_qj
+    obtain ⟨j', hj'⟩ := h_qj
+    have h1 := RankTuple.idxOf_eq_some_of_mem
+      (c := ((mRun nba σs dec s0 w j).comps i).toRankTuple) hj'
+    have h2 : j' = pos_j := Option.some.inj (h1.symm.trans hidx_j)
+    rwa [h2] at hj'
+  have h_img_pos : u (j + 1)
+      ∈ nba.setImage (((mRun nba σs dec s0 w j).comps i).sets pos_j) (w j) := by
+    rw [LTS.mem_setImage]
+    exact ⟨u j, h_pos_j, hrun j⟩
+  have hp_le : (p : ℕ) ≤ (pos_j : ℕ) := by
+    by_contra hnot
+    have hp_gt : (pos_j : ℕ) < (p : ℕ) := by omega
+    have h_subset : ((mRun nba σs dec s0 w j).comps i).sets pos_j
+        ⊆ ((mRun nba σs dec s0 w j).comps i).leftUnion p := by
+      intro q hq
+      exact Set.mem_iUnion.mpr ⟨⟨pos_j, hp_gt⟩, hq⟩
+    have h_img_sub : nba.setImage (((mRun nba σs dec s0 w j).comps i).sets pos_j) (w j)
+        ⊆ nba.setImage (((mRun nba σs dec s0 w j).comps i).leftUnion p) (w j) := by
+      intro q' hq'
+      rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'
+      exact ⟨s, h_subset hs, htr⟩
+    exact absurd (h_img_sub h_img_pos) hj_lc.1.2
+  have hne_p : (MComponent.leftChild nba
+      ((mRun nba σs dec s0 w j).comps i) p (w j)
+      \ Relocate.Wi σ (mStep nba (mRun nba σs dec s0 w j) (w j)).comps i).Nonempty :=
+    ⟨u (j + 1), hj_lc, huW⟩
+  have hq_mem : u (j + 1) ∈
+      (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).sets
+        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
+    mlpsiF_subset nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p
+      ⟨hj_lc, huW⟩
+  obtain ⟨h', heq'⟩ :=
+    profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i hQs hinit hrun hprt j
+  have hprof_j1 : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (j + 1)
+      = RankTuple.rankProfile
+        (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple
+        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
+    heq'.trans
+      (RankTuple.rankProfileOf_eq_of_mem
+        (c := (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple)
+        (u (j + 1)) h'
+        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) hq_mem)
+  have hk' : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1
+      ≤ mK nba (mRun nba σs dec s0 w j) (w j) dec :=
+    le_trans (Nat.succ_le_of_lt hqk) (hk j hj_i₀)
+  have hle' : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1
+      ≤ (mRun nba σs dec s0 w j).poolSize :=
+    Nat.succ_le_of_lt (((mRun nba σs dec s0 w j).comps i).rank pos_j).isLt
+  have kdom' : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1
+      ≤ (mPruneOf nba (mRun nba σs dec s0 w j) (w j) dec i).domRank :=
+    mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk' hle'
+      (mRun_poolSize_le_card_from nba σ σs dec s0 w hj_pos)
+  have hdense' : ∀ v : ℕ, v < (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1 →
+      v ∈ allRanks nba (mRun nba σs dec s0 w j) (w j) dec σs := by
+    apply allRanks_dense_below_of_mK_from nba σ σs w s0 hj_pos _ hk'
+    have hsp : (mRun nba σs dec s0 w j).poolSize
+        ≤ (mRun nba σs dec s0 w j).stepPool := by
+      rw [MacroState.stepPool]
+      omega
+    have hmpos : 0 < σ.m := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+    omega
+  have htransport : RankTuple.rankProfile
+        (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple
+        (mhpsiFOr nba (mRun nba σs dec s0 w j) (w j) dec σs i
+          (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j) pos_j)
+      = profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j :=
+    (mhpsiFOr_rankProfile_eq nba (mRun nba σs dec s0 w j) (w j) dec σs i
+      hk' kdom' hdense'
+      (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j) pos_j
+      (Nat.lt_succ_self _)).trans hprof_j.symm
+  have hplt := mRun_left_visit_profileLT nba σ σs dec
+    (mRun nba σs dec s0 w j) (w j) i hk' kdom'
+    (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j)
+    p pos_j hp_le (Nat.lt_succ_self _) hne_p
+  rw [← hprof_j1, htransport] at hplt
+  have heq : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j
+      = profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (j + 1) :=
+    (hconst j hj_ge).trans (hconst (j + 1) (by omega)).symm
+  rw [heq] at hplt
+  exact profileLT_irrefl _ hplt
+
 
 end LeanNbadet.Determinize
