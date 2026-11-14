@@ -784,6 +784,19 @@ lemma mRun_poolSize_succ_ge_of_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (mRun nba σs dec s0 w n) (w n) dec σs)] at hc
   simpa only [mRun_succ, mTransition, mPool] using hc
 
+/-- **Arbitrary-start component ranks are dense.** -/
+lemma comps_rank_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (s0 : MacroState Q σ)
+    {n v : ℕ} (hn : 0 < n) (hv : v < (mRun nba σs dec s0 w n).poolSize) :
+    ∃ (i : Fin σ.m) (j : Fin ((mRun nba σs dec s0 w n).comps i).arity),
+      (((mRun nba σs dec s0 w n).comps i).rank j).val = v := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hv' : v < mPool nba (mRun nba σs dec s0 w m) (w m) dec σs := by
+    simpa only [mRun_succ, mTransition] using hv
+  obtain ⟨i, j, hj⟩ := finalComp_ranks_globally_dense nba σ σs dec
+    (mRun nba σs dec s0 w m) (w m) hv'
+  exact ⟨i, j, by simpa only [mRun_succ, mTransition] using hj⟩
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
