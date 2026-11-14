@@ -456,5 +456,58 @@ theorem mRun_poolSize_ge_k_eventually_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((mRun nba σs dec s0 w n).comps i).toRankTuple pos _ hmem
   omega
 
+/-- **Soundness capstone without any pool premise:** from the accepting NBA run,
+    the minimal infinitely-often event bound `k ≤ mK` and its hits, the modular
+    DPA accepts.  The eventual pool bound consumed by `accepts_mDPA_of_pool` is
+    derived internally from the stabilized terminal-tuple profile. -/
+theorem accepts_mDPA_of_eventual_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hSCC : SCCPreserving nba σ) (haccept : ωAcceptor.Accepts nba w)
+    (k : ℕ) (hklt : k < rankBound Q σ)
+    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+      (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+      (w n) (ambientDec Q) = k) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w := by
+  obtain ⟨N, i, hN⟩ := mRun_final_prt (u := Soundness.acceptingRun nba w haccept)
+    (w := w) nba σ hSCC (fun n => Soundness.acceptingRun_trans nba w haccept n)
+  let s0 := mRun nba σs (ambientDec Q) (mInit nba σ) w N
+  let w' := ωSequence.drop N w
+  let u' : ℕ → Q := fun n => Soundness.acceptingRun nba w haccept (N + n)
+  obtain ⟨hprt', hQs, hinit⟩ := eventual_prt_shift_data nba σ σs (ambientDec Q) w
+    (Soundness.acceptingRun nba w haccept) i N
+    (Soundness.acceptingRun_start nba w haccept)
+    (fun n => Soundness.acceptingRun_trans nba w haccept n) hN
+  have hrun' : ∀ n, nba.Tr (u' n) (w' n) (u' (n + 1)) := by
+    intro n
+    change nba.Tr (Soundness.acceptingRun nba w haccept (N + n))
+      ((ωSequence.drop N w) n) (Soundness.acceptingRun nba w haccept (N + (n + 1)))
+    rw [show (ωSequence.drop N w) n = w (n + N) from rfl,
+      show w (n + N) = w (N + n) from congrArg w (Nat.add_comm n N)]
+    exact Soundness.acceptingRun_trans nba w haccept (N + n)
+  have hinf' : ∃ᶠ n in atTop, u' (n + 1) ∈ nba.accept := by
+    have h := (run_accept_shift_iff nba (Soundness.acceptingRun nba w haccept) N).mp
+      (acceptingRun_inf_accept_succ nba w haccept)
+    simpa only [u', Nat.add_assoc] using h
+  have hdom' := (mK_eventually_shift nba σ σs (ambientDec Q) w N k).mp hdom
+  obtain ⟨Nd, hNd⟩ := Filter.eventually_atTop.mp hdom'
+  have hk : ∀ n, max Nd 1 ≤ n → k ≤ mK nba
+      (mRun nba σs (ambientDec Q) s0 w' n) (w' n) (ambientDec Q) :=
+    fun n hn => hNd n (le_trans (le_max_left _ _) hn)
+  obtain ⟨Np, hpool'⟩ := mRun_poolSize_ge_k_eventually_from nba σ σs (ambientDec Q)
+    s0 w' u' i hQs hinit hrun' hprt' k (max Nd 1) (le_max_right _ _) hk hinf'
+  have hpool : ∃ N₀, ∀ n ≥ N₀,
+      k ≤ (mRun nba σs (ambientDec Q) (mInit nba σ) w n).poolSize := by
+    refine ⟨N + Np, fun n hn => ?_⟩
+    have ht : Np ≤ n - N := by omega
+    have h := hpool' (n - N) ht
+    have heq : n = N + (n - N) := by omega
+    have hshift : mRun nba σs (ambientDec Q) (mInit nba σ) w (N + (n - N))
+        = mRun nba σs (ambientDec Q) s0 w' (n - N) :=
+      mRun_shift nba σs (ambientDec Q) (mInit nba σ) w N (n - N)
+    rw [heq, hshift]
+    exact h
+  exact accepts_mDPA_of_pool nba σ σs w hSCC haccept k hklt hdom hhits hpool
+
 
 end LeanNbadet.Determinize
