@@ -98,6 +98,39 @@ theorem mDPA_accepts_iff_shift [Fintype Q] (nba : NA.Buchi Q Symbol)
           mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) N).mpr hf
       simpa only [Nat.add_comm, hprio] using h
 
+/-- **Finite-prefix invariance from an arbitrary macro-state.** -/
+theorem mDPAAcceptsFrom_shift [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (s0 : MacroState Q σ) (N : ℕ) :
+    mDPAAcceptsFrom nba σ σs dec w s0 ↔
+      mDPAAcceptsFrom nba σ σs dec (ωSequence.drop N w)
+        (mRun nba σs dec s0 w N) := by
+  unfold mDPAAcceptsFrom
+  constructor
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec s0 w n) (w n) dec = e) N).mpr hfreq
+      simpa only [Nat.add_comm, mPrio_shift] using h
+    · intro p hp hf
+      apply hmin p hp
+      have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec s0 w n) (w n) dec = p) N).mp ?_
+      · exact h
+      · simpa only [Nat.add_comm, mPrio_shift] using hf
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec s0 w n) (w n) dec = e) N).mp ?_
+      · exact h
+      · simpa only [Nat.add_comm, mPrio_shift] using hfreq
+    · intro p hp hf
+      apply hmin p hp
+      have h := (frequently_add_iff (fun n =>
+          mPrio nba (mRun nba σs dec s0 w n) (w n) dec = p) N).mpr hf
+      simpa only [Nat.add_comm, mPrio_shift] using h
+
 /-- **Finite-prefix invariance of existential acceptance for a run.** -/
 lemma run_accept_shift_iff (nba : NA.Buchi Q Symbol) (u : ℕ → Q) (N : ℕ) :
     (∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) ↔
