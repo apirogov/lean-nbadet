@@ -105,5 +105,24 @@ lemma mRun_arity_le_card_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [mRun_succ]
   exact finalComp_arity_le_card nba _ (w m) dec σs i
 
+/-- **Dominating-rank floor from the event bound and the pool:** if `K ≤ mK` and
+    `K ≤ poolSize ≤ |Q|`, then tuple `i`'s dominating rank is at least `K`.
+    Either the tuple has an active rank (an event, hence `≥ mK ≥ K`) or its
+    dominating rank is the sentinel `2|Q|+1 > |Q| ≥ K`. -/
+lemma mPruneOf_domRank_ge_of_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {K : ℕ}
+    (hk : K ≤ mK nba s x dec) (hle : K ≤ s.poolSize)
+    (hcard : s.poolSize ≤ Fintype.card Q) :
+    K ≤ (mPruneOf nba s x dec i).domRank := by
+  by_cases hA : pruneA ((mReloc nba s x).comps i).toPreSlice = []
+  · have hdr : (mPruneOf nba s x dec i).domRank = 2 * Fintype.card Q + 1 := by
+      change (prune ((mReloc nba s x).comps i).toPreSlice).domRank = _
+      rw [prune_domRank', hA]
+      rfl
+    rw [hdr]
+    omega
+  · exact le_trans hk (mK_le_mPruneOf_domRank nba s x dec i hA)
+
 
 end LeanNbadet.Determinize
