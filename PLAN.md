@@ -872,6 +872,14 @@ The remaining run-regime inputs are now:
    exclude empty-event hits of the *global* sentinel from the accepting run's
    eventual profile, rather than assuming prune activity at every step.
 
+The arbitrary-start profile layer is now available in `Modular/Language.lean`:
+`profileAtGlobalFrom`, position/equality and boundedness, successor-profile
+identities, profile stabilization, iterated global monotonicity, pruned-slice
+positivity, `mRunDltFrom`, accepting left-child visits, the left-visit rank
+floor, and arbitrary-start dense Steps 2–4.  The remaining port is the global
+never-red residual engine (`mRun_k_never_redσ_lt_pool`) and its pack from
+`mInit` to `s0`, followed by the eventual-tracking capstone.
+
 The finite-prefix layers are now available:
 `mDPA_accepts_iff_shift` identifies acceptance of the original word with
 min-even acceptance of `mDPAAcceptsFrom` on the dropped word from the reached
