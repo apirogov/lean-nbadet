@@ -381,6 +381,21 @@ lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [har] at j
   exact Fin.elim0 j
 
+/-- **Arbitrary-start `finalComp` position witness.** -/
+noncomputable def mRunDltFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity :=
+  fun n => ⟨0, by
+    rw [finalComp_arity_eq_grpMax nba (mRun nba σs dec s0 w n) (w n) dec σs i
+      (stepRegime_hlen_from nba σ σs dec s0 w u i hQs hinit hrun hprt n)]
+    omega⟩
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
