@@ -1822,6 +1822,42 @@ lemma mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   unfold mReloc
   exact relocatedComp_toPreSlice (mStep nba s x) i
 
+/-- **An empty fresh set produces a global event:** if `Snew` is empty, its fresh
+    rank survives `prune` as an event, hence the global event set is nonempty. -/
+lemma mEvents_nonempty_of_Snew_eq_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
+    (mEvents nba s x dec).Nonempty := by
+  let ps := ((mStep nba s x).comps i).toPreSlice.map
+    (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
+  have hbig : ∀ e ∈ ps, e.r < s.stepPool + (i : ℕ) := by
+    intro e he
+    obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+    rw [MComponent.toPreSlice, List.mem_ofFn] at he0
+    obtain ⟨j, rfl⟩ := he0
+    exact lt_of_lt_of_le (mStep_rank_lt_stepPool nba s x i j) (by omega)
+  have hps : ((mReloc nba s x).comps i).toPreSlice
+      = ps ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
+          (mStep nba s x).poolSize + i⟩] := by
+    simpa only [ps] using mReloc_toPreSlice nba s x i
+  have hmemA : s.stepPool + (i : ℕ) ∈
+      pruneA (((mReloc nba s x).comps i).toPreSlice) (dec := dec) := by
+    rw [hps, hSnew]
+    change (mStep nba s x).poolSize + (i : ℕ) ∈
+      pruneA (ps ++ [⟨∅, (mStep nba s x).poolSize + (i : ℕ)⟩])
+    exact (mem_pruneA_snoc_empty ps ((mStep nba s x).poolSize + (i : ℕ)) hbig _
+      (dec := dec)).mpr (Or.inr rfl)
+  have hgr : s.stepPool + (i : ℕ) ∈
+      (prune (((mReloc nba s x).comps i).toPreSlice) (dec := dec)).green ∪
+      (prune (((mReloc nba s x).comps i).toPreSlice) (dec := dec)).red :=
+    (mem_pruneA _ _).mp hmemA
+  refine ⟨s.stepPool + (i : ℕ), ?_⟩
+  rw [mEvents, Set.mem_union, mGreen, mRed]
+  rcases hgr with hg | hr
+  · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
+  · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr⟩)
+
 /-- **`mPruneOf` slice unfold:** tuple `i`'s pruned slice is the `prune` of the
     relocated list (step output with `\ Wᵢ` sets plus the trailing `S_new`). -/
 lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
