@@ -357,6 +357,30 @@ theorem hmono_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       (hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt k (N + m)
         (hstep (N + m))) ih
 
+/-- **Arbitrary-start pruned-slice positivity.** -/
+lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    0 < (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).slice.length := by
+  have hq2 : u (n + 1) ∈
+      ((finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTupleLocal).Qt := by
+    rw [MComponent.toRankTupleLocal_Qt]
+    have h := (mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 (n + 1) i
+      (hprt (n + 1))
+    rwa [mRun_succ] at h
+  by_contra h
+  rw [MComponent.toRankTupleLocal_Qt, MComponent.mem_Qt] at hq2
+  obtain ⟨j, _⟩ := hq2
+  have har : (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity = 0 := by
+    simp [finalComp, mergedSlices, h]
+  rw [har] at j
+  exact Fin.elim0 j
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
