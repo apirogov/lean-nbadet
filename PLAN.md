@@ -864,14 +864,21 @@ The assembled capstone is `modular_language_of_tracked_run_of_events`.
 The remaining run-regime inputs are now:
 1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_prt` supplies it only from
    some `N`.  A tail interface (or an arbitrary-initial-state formulation) is
-   still needed.  `mRun_shift` and `mRun_tracks_from` are the first pieces.
+   still needed.  `mRun_shift`, the signal-shift lemmas, and
+   `mRun_tracks_from` are the foundational pieces.
 2. Event nonemptiness at the `mK = k` hits.  The pool bound implies it
    (`mRun_hev_at_hits_of_pool`), while the older activity route
    (`hA : ∀ᶠ n, pruneA_i ≠ []`) also supplies it.  The remaining analysis is to
    exclude empty-event hits of the *global* sentinel from the accepting run's
    eventual profile, rather than assuming prune activity at every step.
-   No same-tuple property, settledness condition, local-dense rank scale, fixed
-   global pool bound, or priority-encoding change remains.
+
+A new hprt-free sufficient condition for global event activity is
+`mEvents_nonempty_of_Snew_eq_empty` together with
+`mRun_hev_of_fresh_empty`: an empty relocated fresh set contributes its fresh
+rank as a red event.  The remaining structural step is to prove eventual
+fresh-set emptiness from `SCCPreserving` and the acyclicity of the tuple-level
+SCC quotient.  No same-tuple property, settledness condition, local-dense rank
+scale, fixed global pool bound, or priority-encoding change remains.
 
 ## CORRECTION (do NOT change priority encoding)
 
