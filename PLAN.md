@@ -872,6 +872,11 @@ The remaining run-regime inputs are now:
    exclude empty-event hits of the *global* sentinel from the accepting run's
    eventual profile, rather than assuming prune activity at every step.
 
+The profile layer additionally now includes both successor-monotonicity cases,
+the full one-step monotonicity lemma, dense Steps 2–4, accepting-left-visit
+rank floor, hit-local activity, and arbitrary-start density-to-pool bounds
+(commits through `662612a`).  Full quality is green.
+
 The arbitrary-start profile layer is now available in `Modular/Language.lean`:
 `profileAtGlobalFrom`, position/equality and boundedness, successor-profile
 identities, profile stabilization, iterated global monotonicity, pruned-slice
