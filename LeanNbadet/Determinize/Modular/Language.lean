@@ -213,6 +213,27 @@ lemma profileAtGlobalFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hB : B ≤ max (k + 1) B := le_max_right _ _
     omega
 
+/-- **Successor profile from an arbitrary start state.** -/
+lemma profileAtGlobalFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
+    ∃ h : u (n + 1) ∈
+        (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).Qt,
+      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)
+        = RankTuple.rankProfileOf
+            (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
+            (u (n + 1)) h := by
+  refine ⟨?_, ?_⟩
+  · have h := (mRun_tracks_from nba σ σs dec s0 hQs hinit hrun).2 (n + 1) i (hprt (n + 1))
+    simpa only [mRun_succ, mTransition] using h
+  · unfold profileAtGlobalFrom
+    simp only [mRun_succ, mTransition]
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
