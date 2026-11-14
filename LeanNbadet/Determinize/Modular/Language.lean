@@ -471,6 +471,58 @@ lemma mRun_left_visit_kcutLast_ge_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)
 
+/-- **Arbitrary-start Step 3/4: the cut boundary stays above `k`.** -/
+theorem mRun_step3_4_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
+    (hstable : ∀ n ≥ i₀,
+      profileEqk k
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
+    (hk : ∀ n ≥ i₀, k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : ∀ n ≥ i₀,
+      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hdense : ∀ n ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
+    (hpool : ∀ n ≥ i₀, k ≤ (mRun nba σs dec s0 w n).poolSize)
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∀ n ≥ i₀, k ≤ kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
+  intro n hn
+  by_contra hcontra
+  have hlt : kcutLast k
+      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) < k := by
+    omega
+  have hconst : ∀ j ≥ n,
+      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j
+        = profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'_i₀ : i₀ ≤ j' := Nat.le_trans hn hj'
+      have hthis := profile_eq_of_profileEqk_of_kcutLast_lt
+        (hstable j' hj'_i₀) (by rw [ih]; exact hlt)
+      rw [← hthis, ih]
+  have hvis := mRun_visits_leftChild_inf_from nba σ σs dec s0 w u i hQs hinit hrun
+    hprt hinf
+  rw [Filter.frequently_atTop] at hvis
+  obtain ⟨j, hj_ge, p, hj_lc⟩ := hvis n
+  have hj_i₀ : i₀ ≤ j := Nat.le_trans hn hj_ge
+  have huW : u (j + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec s0 w j) (w j)).comps i := by
+    rw [Relocate.Wi_eq]
+    exact fun h => h.2 (hprt (j + 1))
+  have hge := mRun_left_visit_kcutLast_ge_from nba σ σs dec s0 w u i hQs hinit hrun
+    hprt (hk j hj_i₀) (kdom j hj_i₀) (hdense j hj_i₀) (hpool j hj_i₀) hj_lc huW
+  rw [hconst (j + 1) (by omega)] at hge
+  omega
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
