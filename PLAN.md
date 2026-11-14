@@ -861,43 +861,27 @@ then one event rank is below `stepPool + m`, density gives `k ≤ poolSize` at
 the next step, and the bound bootstraps itself because `poolSize ≤ stepPool`.
 The assembled capstone is `modular_language_of_tracked_run_of_events`.
 
-The remaining run-regime inputs are now:
-1. `hprt : ∀ n, u n ∈ σ.prt i`, whereas `mRun_final_prt` supplies it only from
-   some `N`.  A tail interface (or an arbitrary-initial-state formulation) is
-   still needed.  `mRun_shift`, the signal-shift lemmas, and
-   `mRun_tracks_from` are the foundational pieces.
-2. Event nonemptiness at the `mK = k` hits.  The pool bound implies it
-   (`mRun_hev_at_hits_of_pool`), while the older activity route
-   (`hA : ∀ᶠ n, pruneA_i ≠ []`) also supplies it.  The remaining analysis is to
-   exclude empty-event hits of the *global* sentinel from the accepting run's
-   eventual profile, rather than assuming prune activity at every step.
+The tail regime is now implemented.  `mRun_final_prt` supplies eventual
+responsibility tracking; `eventual_prt_shift_data` packages the shifted run's
+permanent tracking and initial `Qs`/`Qt` facts.  The arbitrary-start profile
+layer and global never-red engine are integrated (`EngineFrom.lean`), including
+`profileAtGlobalFrom`, stabilization, dense Steps 2–4, the residual red-killing
+engine, and `mRun_k_never_red_global_pack_of_pool`.
 
-The profile layer additionally now includes both successor-monotonicity cases,
-the full one-step monotonicity lemma, dense Steps 2–4, accepting-left-visit
-rank floor, hit-local activity, and arbitrary-start density-to-pool bounds
-(commits through `662612a`).  Full quality is green.
+The soundness capstone `accepts_mDPA_of_event_hits`
+(`EventFrom.lean`, commit `b834f7d`) shifts the accepting run to its terminal
+tuple, proves `hnred` there, transfers it back with `mRed_hits_shift`, and uses
+`tailSound_of_event`/`accepts_of_tailSound`.
 
-The arbitrary-start profile layer is now available in `Modular/Language.lean`:
-`profileAtGlobalFrom`, position/equality and boundedness, successor-profile
-identities, profile stabilization, iterated global monotonicity, pruned-slice
-positivity, `mRunDltFrom`, accepting left-child visits, the left-visit rank
-floor, and arbitrary-start dense Steps 2–4.  The remaining port is the global
-never-red residual engine (`mRun_k_never_redσ_lt_pool`) and its pack from
-`mInit` to `s0`, followed by the eventual-tracking capstone.
+The only remaining soundness-analysis input is event nonemptiness at the
+`mK = k` hits.  This must be proved from the accepting run's eventual global
+rank profile, following the thesis's `lem:nba_to_dpa` argument: after profile
+stabilization the relevant rank is eventually green, so the event set at those
+hits is nonempty.  It is not a fresh-set-emptiness theorem, and no tuple-level
+cycle, SCC-quotient acyclicity, or invented graph argument is to be used.
 
-The finite-prefix layers are now available:
-`mDPA_accepts_iff_shift` identifies acceptance of the original word with
-min-even acceptance of `mDPAAcceptsFrom` on the dropped word from the reached
-macro-state, and `run_accept_shift_iff` shifts run-acceptance frequencies.
-These are the translation half of the tail-regime refactor.
-
-A new hprt-free sufficient condition for global event activity is
-`mEvents_nonempty_of_Snew_eq_empty` together with
-`mRun_hev_of_fresh_empty`: an empty relocated fresh set contributes its fresh
-rank as a red event.  The remaining structural step is to prove eventual
-fresh-set emptiness from `SCCPreserving` and the acyclicity of the tuple-level
-SCC quotient.  No same-tuple property, settledness condition, local-dense rank
-scale, fixed global pool bound, or priority-encoding change remains.
+No same-tuple property, settledness condition, local-dense rank scale, fixed
+global pool bound, or priority-encoding change remains.
 
 ## CORRECTION (do NOT change priority encoding)
 
