@@ -105,6 +105,24 @@ lemma run_accept_shift_iff (nba : NA.Buchi Q Symbol) (u : ℕ → Q) (N : ℕ) :
   rw [← frequently_add_iff (fun n => u (n + 1) ∈ nba.accept) N]
   simp only [Nat.add_assoc, Nat.add_comm]
 
+/-- **Tail tracking data:** eventual responsibility tracking supplies the
+    permanent tracking of the shifted run together with the initial tracking
+    facts required by `mRun_tracks_from`. -/
+lemma eventual_prt_shift_data [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (u : ℕ → Q) (i : Fin σ.m) (N : ℕ)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hN : ∀ n ≥ N, u n ∈ σ.prt i) :
+    (∀ n, u (N + n) ∈ σ.prt i) ∧
+      u N ∈ (mRun nba σs dec (mInit nba σ) w N).Qs ∧
+      (∀ j : Fin σ.m, u N ∈ σ.prt j →
+        u N ∈ ((mRun nba σs dec (mInit nba σ) w N).comps j).Qt) := by
+  refine ⟨fun n => hN (N + n) (by omega), ?_, ?_⟩
+  · exact (mRun_tracks nba σ σs dec hstart hrun).1 N
+  · intro j hj
+    exact (mRun_tracks nba σ σs dec hstart hrun).2 N j hj
+
 /-- **Modular language equivalence from a tracked accepting run.**  The global
     engine proves `hnred` and `hzero_red`; activity of the run tuple supplies
     `hev`.  The only remaining analytic inputs are the run's permanent tuple
