@@ -965,6 +965,39 @@ lemma eventual_prt_shift_data [Fintype Q] (nba : NA.Buchi Q Symbol)
   · intro j hj
     exact (mRun_tracks nba σ σs dec hstart hrun).2 N j hj
 
+/-- A finite time shift does not change eventual occurrence. -/
+private lemma eventually_add_iff (p : ℕ → Prop) (N : ℕ) :
+    (∀ᶠ n in Filter.atTop, p (n + N)) ↔ (∀ᶠ n in Filter.atTop, p n) := by
+  rw [Filter.eventually_atTop, Filter.eventually_atTop]
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨a + N, fun b hb => ?_⟩
+    have hbN : b - N ≥ a := by omega
+    have h := ha (b - N) hbN
+    rwa [Nat.sub_add_cancel (by omega)] at h
+  · rintro ⟨a, ha⟩
+    exact ⟨a, fun b hb => ha (b + N) (by omega)⟩
+
+/-- Event activity at hits transfers from the original run to the shifted run. -/
+lemma mEvents_hits_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (N k : ℕ)
+    (h : ∀ᶠ n in Filter.atTop,
+      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
+    ∀ᶠ n in Filter.atTop,
+      mK nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+        (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec = k →
+      (mEvents nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+        (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec).Nonempty := by
+  let p : ℕ → Prop := fun n =>
+    mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+    (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty
+  have hshift : ∀ᶠ n in Filter.atTop, p (n + N) :=
+    (eventually_add_iff p N).mpr h
+  filter_upwards [hshift] with n hn
+  simpa only [p, Nat.add_comm, mK_shift, mEvents_shift] using hn
+
 /-- **Modular language equivalence from a tracked accepting run.**  The global
     engine proves `hnred` and `hzero_red`; activity of the run tuple supplies
     `hev`.  The only remaining analytic inputs are the run's permanent tuple
