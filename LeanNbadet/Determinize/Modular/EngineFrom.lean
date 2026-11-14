@@ -1613,6 +1613,84 @@ lemma mRun_hzero_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 
 
+set_option maxHeartbeats 5000000 in
+-- Large shifted-run/profile terms; elaboration needs more heartbeats.
+/-- **Global never-red pack from the pool bound, arbitrary start.** -/
+lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+      (ambientDec Q))
+    (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs (ambientDec Q) s0 w n).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in Filter.atTop,
+      k ∉ mRed nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) := by
+  have hkbound : k < 2 * Fintype.card Q + 1 := by
+    obtain ⟨m, rfl⟩ : ∃ m, M = m + 1 := ⟨M - 1, by omega⟩
+    have hkM := hpool (m + 1) le_rfl
+    have hle := mTransition_poolSize_le_card nba
+      (mRun nba σs (ambientDec Q) s0 w m) (w m) (ambientDec Q) σs
+    rw [mRun_succ] at hkM
+    omega
+  have kdom : ∀ n, M ≤ n →
+      k ≤ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+        (ambientDec Q) i).domRank :=
+    fun n hn => mK_domRank_ge nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+      (ambientDec Q) i (hk n hn) hkbound
+  have hrB : ∀ n, M ≤ n →
+      k < (mRun nba σs (ambientDec Q) s0 w n).stepPool + σ.m := by
+    intro n hn
+    have hp := hpool n hn
+    have hmpos : 0 < σ.m := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+    rw [MacroState.stepPool]
+    omega
+  have hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
+      v ∈ allRanks nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+        (ambientDec Q) σs :=
+    fun n hn v hv =>
+      allRanks_dense_below_of_mK_from nba σ σs w s0 (by have := hM; omega)
+        (hrB n hn) (hk n hn) v hv
+  obtain ⟨i₁, hstab⟩ := profileAtGlobalFrom_stabilizes_of_dense nba σ σs (ambientDec Q)
+    s0 w u i hQs hinit hrun hprt k M hk kdom hdense
+      (mRunDltFrom nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt)
+  obtain ⟨i₂, h34all⟩ :=
+    mRun_step3_4_of_dense_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt
+      k M hk kdom hdense
+      (mRunDltFrom nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt)
+      hpool hinf
+  set i₀ := max i₁ (max i₂ M)
+  exact Filter.eventually_atTop.mpr ⟨i₀,
+    mRun_k_never_red_global nba σ σs (ambientDec Q) w u i s0 hQs hinit hrun hprt k i₀
+      (fun n _ => stepRegime_hlen_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun
+        hprt n)
+      (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
+      (fun n hn => hpool n (by omega)) (fun n hn => h34all n (by omega))
+      (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))⟩
+
+/-- **Weak `hnred` from the arbitrary-start global pack.** -/
+lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
+    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+      (ambientDec Q))
+    (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs (ambientDec Q) s0 w n).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in Filter.atTop,
+      mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) = k →
+      mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q)
+        ∉ mRed nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) := by
+  filter_upwards [mRun_k_never_red_global_pack_of_pool nba σ σs w u i s0 hQs hinit
+    hrun hprt k M hM hk hpool hinf] with n hn
+  intro hmk
+  rw [hmk]
+  exact hn
+
 end EngineFrom
 
 end LeanNbadet.Determinize
