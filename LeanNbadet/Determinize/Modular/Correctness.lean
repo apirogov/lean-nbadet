@@ -542,6 +542,16 @@ lemma mRun_hev_hits_of_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [F
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty :=
   h.mono fun _ hn _ => hn
 
+/-- Global event activity at hits, from an arbitrary start macro-state. -/
+lemma mRun_hev_hits_of_global_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (s0 : MacroState Q σ) {k : ℕ}
+    (h : ∀ᶠ n in atTop,
+      (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty) :
+    ∀ᶠ n in atTop, mK nba (mRun nba σs dec s0 w n) (w n) dec = k →
+      (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty :=
+  h.mono fun _ hn _ => hn
+
 /-- **Event conjunct from eventual non-redness.**  Given that the minimum event
     `mK` is eventually not red and the event set is nonempty at its `k`-hits,
     the whole event conjunct follows from `exists_mK_event` and
