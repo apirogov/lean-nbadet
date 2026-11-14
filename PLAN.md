@@ -873,11 +873,18 @@ The soundness capstone `accepts_mDPA_of_event_hits`
 tuple, proves `hnred` there, transfers it back with `mRed_hits_shift`, and uses
 `tailSound_of_event`/`accepts_of_tailSound`.
 
-The only remaining soundness-analysis input is event nonemptiness at the
-`mK = k` hits.  This must be proved from the accepting run's eventual global
-rank profile, following the thesis's `lem:nba_to_dpa` argument: after profile
-stabilization the relevant rank is eventually green, so the event set at those
-hits is nonempty.  It is not a fresh-set-emptiness theorem, and no tuple-level
+The soundness capstone now has an improved interface:
+`accepts_mDPA_of_pool` (`EventFrom.lean`, commit `803b40d`) requires only the
+eventual pool bound `k ≤ poolSize`, not hit-local event activity.  The pool
+bound supplies hit-local events via `mRun_hev_at_hits_of_pool_from`.
+
+The only remaining soundness-analysis input is therefore the eventual pool
+bound.  This must be proved from the accepting run's eventual global rank
+profile, following the thesis's `lem:nba_to_dpa` Step 3 argument: after profile
+stabilization, a late accepting left visit forces the cut boundary above `k`,
+which contradicts `poolSize < k`.  The existing modular regime-kill lemma is
+the template; the missing piece is discharging its `kdom`/`hdense` inputs from
+the run profile when `k` is not known to be below the per-tuple sentinel.  It is not a fresh-set-emptiness theorem, and no tuple-level
 cycle, SCC-quotient acyclicity, or invented graph argument is to be used.
 
 No same-tuple property, settledness condition, local-dense rank scale, fixed
