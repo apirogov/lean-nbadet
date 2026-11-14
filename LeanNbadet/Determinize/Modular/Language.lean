@@ -602,6 +602,39 @@ lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol
   exact leftChild_profile_le nba (mRun nba σs dec s0 w n) (w n) dec σs i
     kdom dflt p hp (u (n + 1)) h hu huW
 
+/-- **Arbitrary-start successor profile in the right-child case.** -/
+lemma profileAtGlobalFrom_succ_eq_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hQs : u 0 ∈ s0.Qs)
+    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ)
+    (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
+    (hne : (MComponent.rightChild nba
+        ((mRun nba σs dec s0 w n).comps i) p (w n)
+      \ Relocate.Wi σ (mStep nba (mRun nba σs dec s0 w n) (w n)).comps i).Nonempty)
+    (hu : u (n + 1) ∈ MComponent.rightChild nba
+      ((mRun nba σs dec s0 w n).comps i) p (w n))
+    (huW : u (n + 1) ∉ Relocate.Wi σ
+      (mStep nba (mRun nba σs dec s0 w n) (w n)).comps i) :
+    profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)
+      = RankTuple.rankProfile
+          (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
+          (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) := by
+  obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
+    hQs hinit hrun hprt n
+  rw [heq]
+  have hmem : u (n + 1) ∈
+      (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).sets
+        (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) :=
+    mhpsiF_subset nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne ⟨hu, huW⟩
+  exact RankTuple.rankProfileOf_eq_of_mem
+    (c := (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple)
+    (u (n + 1)) h
+    (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) hmem
+
 /-- **Tail tracking data:** eventual responsibility tracking supplies the
     permanent tracking of the shifted run together with the initial tracking
     facts required by `mRun_tracks_from`. -/
