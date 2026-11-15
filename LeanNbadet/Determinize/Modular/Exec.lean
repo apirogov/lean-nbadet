@@ -947,4 +947,24 @@ lemma finalCompE_corr [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
         ((MacroState.mergedSlices nba s x dec σsAbs i)[j]'hjA').r
     rw [hranks, hr]
 
+/-- The executable successor macro-state corresponds to the abstract one. -/
+lemma mTransitionE_corr [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs) (x : Symbol) :
+    MacroStateECorr σ (MacroState.mTransition nba s x dec σsAbs)
+      (sE.mTransitionE δ F σs x) := by
+  refine ⟨?_, ?_, ?_⟩
+  · change (MacroState.allRanks nba s x dec σsAbs).length =
+      (sE.allRanksE δ F σs x).length
+    rw [← allRanksE_eq h δ hδ F hF dec σs σsAbs hσ x]
+  · intro i
+    exact finalCompE_corr h δ hδ F hF dec σs σsAbs hσ i x
+  · change Relocate.Bcircle σ.toSetup (fun j => (MacroState.mStep nba s x).comps j)
+      (nba.setImage s.buffer x) = ↑(sE.bufferE δ F x)
+    exact (coe_bufferE h δ hδ F hF x).symm
+
 end LeanNbadet.Determinize
