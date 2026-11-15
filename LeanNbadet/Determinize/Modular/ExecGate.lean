@@ -174,3 +174,50 @@ theorem gate_language_eq_determinizeG (w : ωSequence Unit) :
   exact (gate_language_identity w).trans hbase.symm
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+open LeanNbadet.Determinize.Exec
+
+/-- Base-vs-modular regression for the Safra strategy. -/
+theorem gate_language_eq_determinizeG_safra (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE gateStartE gateSucc gateF
+          (safraEMergeStrategy (Fin 4)) (sccSetupE gateNBA)) w ↔
+      ωAcceptor.Accepts
+        (determinizeG gateNBA (safraEMergeStrategy (Fin 4))
+          (Packaging.startSlice gateNBA) (Packaging.startSlice_rank_lt gateNBA)) w := by
+  classical
+  have hbase : ωAcceptor.Accepts
+      (determinizeG gateNBA (safraEMergeStrategy (Fin 4))
+        (Packaging.startSlice gateNBA) (Packaging.startSlice_rank_lt gateNBA)) w ↔
+      ωAcceptor.Accepts gateNBA w := by
+    have h := congrArg (fun L => w ∈ L)
+      (Completeness.determinizeG_language gateNBA
+        (safraEMergeStrategy (Fin 4)) (safraStrategy (Fin 4))
+        Packaging.strategyCorr_safra gate_start_nonempty gate_total)
+    simpa only [ωAcceptor.mem_language] using Iff.of_eq h
+  exact (gate_language_safra w).trans hbase.symm
+
+/-- Base-vs-modular regression for the max-collapse strategy. -/
+theorem gate_language_eq_determinizeG_maxCollapse (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE gateStartE gateSucc gateF
+          (maxCollapseEMergeStrategy (Q := Fin 4)) (sccSetupE gateNBA)) w ↔
+      ωAcceptor.Accepts
+        (determinizeG gateNBA (maxCollapseEMergeStrategy (Q := Fin 4))
+          (Packaging.startSlice gateNBA) (Packaging.startSlice_rank_lt gateNBA)) w := by
+  classical
+  have hbase : ωAcceptor.Accepts
+      (determinizeG gateNBA (maxCollapseEMergeStrategy (Q := Fin 4))
+        (Packaging.startSlice gateNBA) (Packaging.startSlice_rank_lt gateNBA)) w ↔
+      ωAcceptor.Accepts gateNBA w := by
+    have h := congrArg (fun L => w ∈ L)
+      (Completeness.determinizeG_language gateNBA
+        (maxCollapseEMergeStrategy (Q := Fin 4)) (maxCollapseStrategy (Fin 4))
+        Packaging.strategyCorr_maxCollapse gate_start_nonempty gate_total)
+    simpa only [ωAcceptor.mem_language] using Iff.of_eq h
+  exact (gate_language_maxCollapse w).trans hbase.symm
+
+end LeanNbadet.Determinize
