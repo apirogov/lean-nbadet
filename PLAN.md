@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-`lake build` (root target) is green: **1873 jobs, 0 errors, 0 sorries,
+`lake build` (root target) is green: **1878 jobs, 0 errors, 0 sorries,
 0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`).  Every theorem is
 kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**; the pre-commit hook blocks any `sorry` (baseline 0).
@@ -22,10 +22,15 @@ strategies with executable DPAs and language-equality theorems;
 `exists_finite_dpa_all` (unconditional finite-state form); priority bound
 `≤ 4|Q|+3`; size bound on `(|Q|²+1)^{|Q|}` states.  (See *Deliverables* below.)
 
-**The modular (optimizing) general-`m` language theorem (`m > 1`) is the
-remaining work.**  It is reduced on branch `global-soundness` (green,
-hole-free) to the three blocks below; the `m = 1` theorem
-`mDPA_single_language` is unconditional and is the regression gate.
+**The modular (optimizing) general-`m` language theorem (`m > 1`) is proven**
+(`modular_language_unconditional`, `Modular/PoolFrom.lean`): for every finite
+total NBA, every merge strategy and every `SCCPreserving` tuple setup, the
+modular DPA accepts exactly the NBA's words.  Soundness runs the faithful
+`det:1441–1536` Steps 1–4 on the accepting run's terminal-tuple profile
+(including the Step-3 pool bound, which is *derived*, not assumed); the
+completeness analysis uses zero-red finiteness from any infinite run.  The
+canonical instance is `modular_language_scc` (`sccSetup`).  The `m = 1` theorem
+`mDPA_single_language` remains the regression gate.
 
 ---
 
@@ -38,7 +43,7 @@ No assumption may be introduced that is not in the thesis: in particular **no
 no "position `0` carries rank `0`" (`hr0`), and no `Qt`-closure over all tracked
 states. Those are generally false for non-bottom SCCs and are removed.
 
-### Status: what is reduced
+### Status: complete
 
 `modular_language_of_not_mRed` / `modular_language` prove
 `Accepts (mDPA nba σ dec σs) w ↔ Accepts nba w` **modulo**:
@@ -49,6 +54,26 @@ states. Those are generally false for non-bottom SCCs and are removed.
    and `hzero_red : (∀ᶠ, 0 ∈ green) → (∀ᶠ, 0 ∉ red)`;
 3. `hCompleteAnalysis` (DPA acceptance → `TailComplete`, Block B);
 4. `hCompleteTransfer` (`TailComplete` → NBA acceptance, Block C).
+
+All four are now discharged:
+
+* (1) by `sccSetup_sccPreserving` (`Modular/Scc.lean`).
+* (2a) `hklt`/`hdom`/`hhits` by `exists_mK_event` (`Modular/Correctness.lean`);
+* (2b) `hnred`/`hev` by `mRun_hEvent_of_mK` (`Modular/PoolFrom.lean`): the
+  eventual pool bound is derived from the stabilized profile, which supplies
+  `hev` at hits (`mRun_hev_at_hits_of_pool`) and feeds the global never-red
+  pack (`mRun_hnred_of_pack`) after shifting to the terminal tuple.
+* (2c) `hzero_red` by `mRun_hzero_red_auto` (`Modular/PoolFrom.lean`): an
+  arbitrary infinite run (from `hne`/`htotal`) supplies the terminal tuple for
+  `mRun_hzero_red`; the per-tuple signals are time-shift invariant.
+* (3) by `tailComplete_of_accepts_of_settled` with the above `hzero_red`;
+* (4) by `tailComplete_transfer` (`Modular/TailTransfer.lean`).
+
+Hence `modular_language_unconditional` and its SCC instance
+`modular_language_scc` are unconditional in the analysis facts.  No `hpool`,
+`hA` (prune activity), `hdense`, `kdom`, `hclosed`/`hsub`, `hr0` or invented
+graph argument appears in the final statements; the pool comparison is an
+internal proof device only (`accepts_mDPA_of_pool`, `Modular/EventFrom.lean`).
 
 **Weak vs strong `hnred` (commit `704a878`).**  `hnred` is in the weak form
 `∀ᶠ n, mK = k → mK ∉ mRed` (only `= k` steps are not red), not the strong
@@ -353,24 +378,27 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
 
 ### Block D — Assembly
 
-Feed A (`hnred`,`hev`), B (`hCompleteAnalysis`), C (`hCompleteTransfer`) into
-`modular_language_of_not_mRed`; then `sccSetup`.
+**DONE** (`Modular/PoolFrom.lean`): `modular_language_unconditional` feeds the
+derived `hnred`/`hev` (`mRun_hEvent_of_mK`) and `hzero_red`
+(`mRun_hzero_red_auto`) into `modular_complete`; `modular_language_scc`
+instantiates `σ = sccSetup nba`.
 
-### Order / milestones
+### Order / milestones — COMPLETE
 
-Block A profile engine + Step 3/4 + Case-(b) helper tier + **`res` engine + tail**
-are **done** (see Block A status).  Remaining:
-1. **A `σ_lt_pool` Stage 2 (residual config) + `σ_lt_pool` + `k_never_redσ`**
-   (`k = poolSize` case-split) → per-tuple `k_never_red` for the run's tuple →
-   weak `hnred`, then `hev`.
-2. **B red-`k` uniform-in-`k`** (trivial priority normalization) → `hzero_red`
-   without settledness.
-3. **B same-tuple property** → `TailComplete` (`hCompleteAnalysis`).
-4. **C good-pieces on the cross-tuple modular run** → `tailComplete_transfer`
-   (`hCompleteTransfer`, general SCC).
-5. **D** assembly + `sccSetup`.
-Each milestone: `lake build` green, `scripts/check-quality.sh` clean, commit.
-The `m = 1` theorem guards regressions.
+All blocks are finished and the full build is green with the quality gate
+clean:
+
+1. **A** profile engine, Step 3/4, `res` engine + tail, `σ_lt_pool` +
+   `k_never_redσ` → weak `hnred`.
+2. **A (this milestone)** eventual pool bound derived from the stabilized
+   terminal-tuple profile (`mRun_poolSize_ge_k_eventually_from`) → `hev` and
+   `hnred` without any pool premise.
+3. **B** `hzero_red` without settledness (`mRun_hzero_red_auto`) and
+   `TailComplete` (`tailComplete_of_accepts_of_settled`).
+4. **C** `tailComplete_transfer` (general SCC).
+5. **D** assembly (`modular_language_unconditional`, `modular_language_scc`).
+
+The `m = 1` theorem `mDPA_single_language` guards regressions.
 
 ## Lean gotchas & techniques (living reference)
 
@@ -452,6 +480,10 @@ quality gate — live in `AGENTS.md`, not here.)
 | priority range `≤ 4|Q|+3` (`determinizeE_prioSeq_le`) | `Completeness/Main.lean`, `ComponentOf.lean` |
 | size-bounded DPA `determinizeVFin`, `exists_finite_dpa_card` (`(|Q|²+1)^{|Q|}`) | `StateCount.lean`, `Completeness/Main.lean` |
 | σ-general chain E0–E3 | `Completeness/{E0,E1,E2σ,E3σ}.lean` |
+| **modular general-`m` language theorem** (unconditional) `modular_language_unconditional` | `Modular/PoolFrom.lean` |
+| modular SCC-partition instance `modular_language_scc` | `Modular/PoolFrom.lean` |
+| modular eventual pool bound from the run profile | `Modular/PoolFrom.lean` |
+| modular single-tuple regression gate `mDPA_single_language` | `Modular/Correctness.lean` |
 | calibration: DBA ⊂ DPA (`dba_to_dpa_language`) | `Automata/Dpa.lean` |
 | thesis `fig:concreteex`: successors, full determinization tables/runs, language instantiations | `Examples.lean` (`ex_successor_*`, `e2e_*`, `e2e_language_*`) |
 | thesis trace bridges `thesisPruned_eq_expected`, `thesisNormalized_eq_expected` | `Examples.lean` |
@@ -881,14 +913,35 @@ profile argument, exactly as in the thesis (`det:1441–1536`): a late accepting
 left visit forces the cut boundary above `k`, and this contradicts the
 regime assumption `poolSize < k`.
 
-The final soundness theorem must not expose `hpool` as a hypothesis.  If
-`hpool` remains in an intermediate lemma, its role is purely local; the
-capstone must discharge it from the accepting run and stabilized global
-profile.  It is not a fresh-set-emptiness theorem, and no tuple-level
-cycle, SCC-quotient acyclicity, or invented graph argument is to be used.
+The final soundness theorem does not expose `hpool` as a hypothesis.  The
+eventual pool bound is now **proved internally** (`Modular/PoolFrom.lean`, no
+new premise), following `det:1441–1536` Steps 1–4.  It is not a
+fresh-set-emptiness theorem, and no tuple-level cycle, SCC-quotient
+acyclicity, or invented graph argument is used.
 
-No same-tuple property, settledness condition, local-dense rank scale, fixed
-global pool bound, or priority-encoding change remains.
+* `step_profile_mono_succ_from_mK`: one-step `k`-cut monotonicity using only
+  `k ≤ mK`.  A position of rank `≥ k` already implies `k ≤ poolSize`, which
+  supplies the density below `k` needed by the `≥ k` seam; a position of rank
+  `< k` needs only the tuple's `domRank` floor, obtained from the event bound
+  and `poolSize ≤ |Q|` (`mPruneOf_domRank_ge_of_hk`).
+* `hmono_step_from_mK` / `profileAtGlobalFrom_stabilizes_mK`: Step 2.  At a
+  step with `poolSize < k` the profile is compared at level `poolSize`
+  (density and `domRank` are then automatic) and the comparison is transferred
+  back to level `k` by `profileLEk_of_forall_lt_of_le`.
+* `mRun_kcutLast_ge_k_from_mK`: Steps 3/4, *without* any pool hypothesis.  If
+  the cut boundary dropped below `k`, the profile would be entirely `< k` and
+  constant; a late accepting left visit moves the run into a fresh left-child
+  group strictly left of its transported parent profile, giving
+  `profileLT` — a contradiction, exactly as in the thesis.  The transport uses
+  the existing `mhpsiFOr_rankProfile_eq` instantiated at the smaller level
+  `rank q + 1`, where the `domRank` floor and density hold automatically.
+* `mRun_poolSize_ge_k_eventually_from` / `_of_dom`: `kcutLast ≥ k` is a state
+  rank, hence strictly below `poolSize`, so `k ≤ poolSize` eventually.
+
+The pool bound then feeds `accepts_mDPA_of_pool` (which is thereby an internal
+device), and the soundness event conjunct follows via `mRun_hEvent_of_mK`.  It
+is not a fresh-set-emptiness theorem, and no tuple-level
+cycle, SCC-quotient acyclicity, or invented graph argument is used.
 
 ## CORRECTION (do NOT change priority encoding)
 
