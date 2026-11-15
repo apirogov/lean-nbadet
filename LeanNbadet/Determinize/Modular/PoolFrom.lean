@@ -776,5 +776,31 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
       (ambientDec Q) i).red) N).mp hpre
 
+/-- **The m-general language theorem, unconditional in the analysis:** the
+    modular DPA is language-equivalent to the NBA for every merge strategy and
+    every SCC-preserving tuple setup, assuming only a nonempty start set and a
+    total transition relation.  Soundness uses the accepting run's stabilized
+    terminal-tuple profile (Steps 1–4, including the Step-3 pool bound); the
+    completeness analysis uses zero-red finiteness from *any* infinite run. -/
+theorem modular_language_unconditional [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ ?_ ?_
+  · intro hacc
+    obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
+    exact tailSound_of_event nba σ σs (ambientDec Q) w hSCC hacc
+      (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
+  · intro i N hT
+    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+  · intro hacc
+    exact tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
+      (mRun_hzero_red_auto nba σ σs w hne htotal hSCC)
+  · intro i j r hT
+    exact tailComplete_transfer nba σ σs w hne hSCC i j r hT
+
 
 end LeanNbadet.Determinize
