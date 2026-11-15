@@ -158,6 +158,18 @@ def shiftComponentE {Q : Type*} {poolSize : ℕ}
   sets := c.sets
   rank := fun i => ⟨(c.rank i : ℕ), by have := (c.rank i).isLt; omega⟩
 
+/-- Executable per-component step, position-by-position mirroring
+    `MComponent.step` (left child at even positions, right child at odd
+    positions, fresh ranks `poolSize + off + i`). -/
+def stepSliceE [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    {poolSize : ℕ} (c : EComponent Q poolSize) (off : ℕ) (x : Symbol) : ESlice Q :=
+  List.ofFn fun j : Fin (c.arity * 2) =>
+    let p := (finProdFinEquiv (m := c.arity) (n := 2)).symm j
+    if p.2.val = 0 then
+      ⟨leftChildE δ F c p.1 x, poolSize + off + (p.1 : ℕ)⟩
+    else
+      ⟨rightChildE δ F c p.1 x, (c.rank p.1 : ℕ)⟩
+
 namespace MacroStateE
 
 variable [DecidableEq Q] {σ : SetupE Q}
@@ -186,7 +198,7 @@ def sliceUnionE (ps : ESlice Q) : Finset Q :=
 /-- The executable per-tuple step, with the modular offset and fresh ranks. -/
 def stepCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
-  stepE δ F (shiftComponentE (s.comps i) (s.offsetE i)) x
+  stepSliceE δ F (s.comps i) (s.offsetE i) x
 
 /-- Executable wrong states for tuple `i`: tracked states outside `prt i`. -/
 def WiE (δ : Q → Symbol → Finset Q) (F : Finset Q)
@@ -354,5 +366,48 @@ lemma coe_rightChildE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     ↑(rightChildE δ F cE i x) = c.rightChild nba (Fin.cast h.arity_eq.symm i) x := by
   unfold rightChildE MComponent.rightChild
   rw [Finset.coe_sdiff, coe_reducedSuccE_mcomp δ hδ c cE h i x, hF]
+
+/-- `stepSliceE` computes `MComponent.step` position by position. -/
+lemma stepSliceE_bridge [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE poolSize' off : ℕ} (c : MComponent Q poolSize)
+    (cE : EComponent Q poolSizeE) (h : EComponentCorr c cE)
+    (hpool : poolSize = poolSizeE)
+    (hle : poolSize + off + c.arity ≤ poolSize') (x : Symbol) :
+    (stepSliceE δ F cE off x).map toPre =
+      (c.step nba x off poolSize' hle).toPreSlice := by
+  let h2 : cE.arity * 2 = c.arity * 2 := by rw [h.arity_eq.symm]
+  let e : c.arity * 2 = cE.arity * 2 := by rw [h.arity_eq]
+  unfold stepSliceE MComponent.toPreSlice MComponent.step
+  rw [List.map_ofFn]
+  rw [List.ofFn_congr h2]
+  rw [List.ofFn_inj]
+  funext j
+  rw [show Fin.cast h2.symm j = Fin.cast e j from rfl]
+  simp only [MComponent.stepSplit, MComponent.stepSet, MComponent.stepRank,
+    finProdFinEquiv_symm_apply, Function.comp_apply, Fin.coe_modNat, Fin.coe_divNat,
+    Fin.val_cast]
+  by_cases hc : (j : ℕ) % 2 = 0
+  · simp only [hc, ite_true, toPre, Fin.val_mk]
+    apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+    · have hdiv : Fin.cast h.arity_eq.symm ((Fin.cast e j).divNat) = j.divNat := by
+        apply Fin.ext
+        simp [Fin.coe_divNat, Fin.val_cast]
+      rw [coe_leftChildE_mcomp δ hδ F hF c cE h ((Fin.cast e j).divNat) x, hdiv]
+    · omega
+  · simp only [hc, ite_false, toPre, Fin.val_mk]
+    apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+    · have hdiv : Fin.cast h.arity_eq.symm ((Fin.cast e j).divNat) = j.divNat := by
+        apply Fin.ext
+        simp [Fin.coe_divNat, Fin.val_cast]
+      rw [coe_rightChildE_mcomp δ hδ F hF c cE h ((Fin.cast e j).divNat) x, hdiv]
+    · have hn : (j : ℕ) / 2 < c.arity := by
+        have := j.isLt; omega
+      have hnE : (j : ℕ) / 2 < cE.arity := by
+        have := h.arity_eq.symm; omega
+      have hrr := h.rank_eq ((j : ℕ) / 2) hn hnE
+      convert hrr using 2 <;> apply Fin.ext <;> rfl
 
 end LeanNbadet.Determinize
