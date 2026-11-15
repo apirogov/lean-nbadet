@@ -802,5 +802,17 @@ theorem modular_language_unconditional [Fintype Q] (nba : NA.Buchi Q Symbol)
   · intro i j r hT
     exact tailComplete_transfer nba σ σs w hne hSCC i j r hT
 
+/-- **The canonical SCC-partition instance:** for every finite total NBA, the
+    modular DPA built from the one-tuple-per-SCC setup accepts exactly the NBA's
+    words, for any merge strategy. -/
+theorem modular_language_scc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (mDPA nba (sccSetup nba) (ambientDec Q) σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_unconditional nba (sccSetup nba) σs w hne htotal
+    (sccSetup_sccPreserving nba)
+
 
 end LeanNbadet.Determinize
