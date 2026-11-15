@@ -1111,4 +1111,50 @@ theorem mDPAE_language [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (MacroState.mDPA nba σ.toSetup (ambientDec Q) σsAbs) w hseq).trans
     (modular_language_unconditional nba σ.toSetup σsAbs w hne htotal hSCC)
 
+/-- Identity merge: the executable modular DPA is language-correct. -/
+theorem mDPAE_language_identity [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ.toSetup) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F (identityEMergeStrategy (Q := Q)) σ) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language hstart δ hδ F hF _ _ Packaging.strategyCorr_identity
+    hne htotal hSCC w
+
+/-- Safra merge: the executable modular DPA is language-correct. -/
+theorem mDPAE_language_safra [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ.toSetup) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts (MacroStateE.mDPAE startE δ F (safraEMergeStrategy Q) σ) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language hstart δ hδ F hF _ _ Packaging.strategyCorr_safra hne htotal hSCC w
+
+/-- Max-collapse merge: the executable modular DPA is language-correct. -/
+theorem mDPAE_language_maxCollapse [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ.toSetup) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F (maxCollapseEMergeStrategy (Q := Q)) σ) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language hstart δ hδ F hF _ _ Packaging.strategyCorr_maxCollapse
+    hne htotal hSCC w
+
 end LeanNbadet.Determinize
