@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.EventFrom
+public import Cslib.Foundations.Semantics.LTS.Total
 
 /-!
 # Eventual pool domination from the stabilized run profile
@@ -689,6 +690,91 @@ theorem modular_language_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
       (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
   · intro i N hT
     exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+
+/-- **Existence of an infinite NBA run** from a nonempty start set and a total
+    transition relation. -/
+lemma naRun_exists (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (w : ωSequence Symbol) :
+    ∃ u : ℕ → Q, u 0 ∈ nba.start ∧ ∀ n, nba.Tr (u n) (w n) (u (n + 1)) := by
+  let lts : Cslib.LTS Q Symbol := { Tr := nba.Tr }
+  obtain ⟨q0, hq0⟩ := hne
+  obtain ⟨ss, hss, h0⟩ := Cslib.LTS.Total.omegaExecution_exists (lts := lts)
+    (h := ⟨fun q x => htotal q x⟩) q0 w
+  exact ⟨ss, by rw [h0]; exact hq0, hss⟩
+
+/-- **Zero-red finiteness for every tuple, from any total NBA with nonempty
+    start:** an arbitrary infinite run supplies a terminal tuple for the global
+    zero-red engine (`mRun_hzero_red`), and the pruned-`green`/`red` signals are
+    time-shift invariant, so the result transfers to the `mInit`-started run. -/
+theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ∀ i : Fin σ.m,
+      (∃ᶠ n in atTop,
+        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) i).red := by
+  obtain ⟨u, hstart, hrun⟩ := naRun_exists nba hne htotal w
+  obtain ⟨N, i₀, hN⟩ := mRun_final_prt nba σ hSCC hrun
+  let s0 := mRun nba σs (ambientDec Q) (mInit nba σ) w N
+  let w' := ωSequence.drop N w
+  let u' : ℕ → Q := fun n => u (N + n)
+  obtain ⟨hprt', hQs, hinit⟩ := eventual_prt_shift_data nba σ σs (ambientDec Q) w u i₀ N
+    hstart hrun hN
+  have hrun' : ∀ n, nba.Tr (u' n) (w' n) (u' (n + 1)) := by
+    intro n
+    change nba.Tr (u (N + n)) ((ωSequence.drop N w) n) (u (N + (n + 1)))
+    rw [show (ωSequence.drop N w) n = w (n + N) from rfl,
+      show w (n + N) = w (N + n) from congrArg w (Nat.add_comm n N)]
+    exact hrun (N + n)
+  have hz := EngineFrom.mRun_hzero_red nba σ σs w' u' i₀ s0 hQs hinit hrun' hprt'
+  intro i hgi
+  have hconvG : ∀ t,
+      (0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+        (w (N + t)) (ambientDec Q) i).green) ↔
+      (0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+        (ambientDec Q) i).green) := by
+    intro t
+    have hrun_eq : mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t)
+        = mRun nba σs (ambientDec Q) s0 w' t :=
+      mRun_shift nba σs (ambientDec Q) (mInit nba σ) w N t
+    have hsym : w (N + t) = w' t := congrArg w (Nat.add_comm N t)
+    rw [hrun_eq, hsym]
+  have hgi' : ∃ᶠ t in atTop,
+      0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+        (ambientDec Q) i).green := by
+    have hpre : ∃ᶠ t in atTop,
+        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+          (w (N + t)) (ambientDec Q) i).green := by
+      have h := (frequently_add_iff (fun n =>
+        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) i).green) N).mpr hgi
+      simpa only [Nat.add_comm] using h
+    exact hpre.mono fun t ht => (hconvG t).mp ht
+  have hred' := hz i hgi'
+  have hconvR : ∀ t,
+      (0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+        (ambientDec Q) i).red) ↔
+      (0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+        (w (N + t)) (ambientDec Q) i).red) := by
+    intro t
+    have hrun_eq : mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t)
+        = mRun nba σs (ambientDec Q) s0 w' t :=
+      mRun_shift nba σs (ambientDec Q) (mInit nba σ) w N t
+    have hsym : w (N + t) = w' t := congrArg w (Nat.add_comm N t)
+    rw [hrun_eq, hsym]
+  have hpre : ∀ᶠ t in atTop,
+      0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (t + N))
+        (w (t + N)) (ambientDec Q) i).red := by
+    have h := hred'.mono fun t ht => (hconvR t).mp ht
+    simpa only [Nat.add_comm] using h
+  exact (eventually_add_iff (fun n =>
+    0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+      (ambientDec Q) i).red) N).mp hpre
 
 
 end LeanNbadet.Determinize

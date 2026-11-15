@@ -33,6 +33,7 @@ public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
