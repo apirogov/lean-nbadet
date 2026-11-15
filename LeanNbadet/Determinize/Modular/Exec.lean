@@ -206,6 +206,81 @@ def bufferE (δ : Q → Symbol → Finset Q) (F : Finset Q)
   (imageE δ s.buffer x \ setupUnivE σ)
     ∪ (Finset.univ.biUnion (fun i => s.WiE δ F i x) \ setupUnivE σ)
 
+/-- Build an executable component from a slice whose ranks all fit the given
+    pool. -/
+def componentOfSliceE (ps : ESlice Q) (N : ℕ)
+    (h : ∀ j : Fin ps.length, (ps.get j).r < N) : EComponent Q N where
+  arity := ps.length
+  sets := fun j => (ps.get j).s
+  rank := fun j => ⟨(ps.get j).r, h j⟩
+
+variable [Fintype Q]
+
+/-- Per-tuple prune of the relocated executable slice. -/
+def pruneCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : PruneResultE Q :=
+  pruneE (s.relocCompE δ F i x)
+
+/-- Global executable green rank list. -/
+def greenE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.pruneCompE δ F i x).green).flatten
+
+/-- Global executable red rank list. -/
+def redE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.pruneCompE δ F i x).red).flatten
+
+/-- Global event ranks. -/
+def eventsE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : List ℕ :=
+  s.greenE δ F x ++ s.redE δ F x
+
+/-- Executable global dominating rank, with the same empty-event sentinel as
+    the abstract construction. -/
+def mKE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : ℕ :=
+  (s.eventsE δ F x).minD (s.stepPoolE + σ.m + 1)
+
+/-- Per-tuple merge at the global executable dominating rank. -/
+def mergedCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
+  mergeSliceGEOpt (s.pruneCompE δ F i x).slice (s.mKE δ F x) (s.greenE δ F x) σs
+
+/-- All raw merged ranks, in tuple order. -/
+def allRanksE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.mergedCompE δ F σs i x).map (·.r)).flatten
+
+/-- A merged tuple after global order-preserving reranking. -/
+def finalSliceE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
+  (s.mergedCompE δ F σs i x).map
+    (fun e => ⟨e.s, rankShift (s.allRanksE δ F σs x) e.r⟩)
+
+/-- The successor executable component after global reranking. -/
+def finalCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) :
+    EComponent Q (s.allRanksE δ F σs x).length where
+  arity := (s.finalSliceE δ F σs i x).length
+  sets := fun j => (s.finalSliceE δ F σs i x).get j |>.s
+  rank := fun j => by
+    let jm : Fin (s.mergedCompE δ F σs i x).length :=
+      ⟨j.1, by simpa only [finalSliceE, List.length_map] using j.2⟩
+    refine ⟨rankShift (s.allRanksE δ F σs x) ((s.mergedCompE δ F σs i x).get jm).r, ?_⟩
+    have hmem : ((s.mergedCompE δ F σs i x).get jm).r ∈ s.allRanksE δ F σs x := by
+      rw [allRanksE, List.mem_flatten]
+      exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩,
+        List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩⟩
+    exact rankShift_lt_length hmem
+
+/-- The executable modular transition. -/
+def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (x : Symbol) : MacroStateE Q σ where
+  poolSize := (s.allRanksE δ F σs x).length
+  comps := fun i => s.finalCompE δ F σs i x
+  buffer := s.bufferE δ F x
+
 end MacroStateE
 
 end LeanNbadet.Determinize
