@@ -453,4 +453,20 @@ lemma stepSliceE_bridge [DecidableEq Q] {nba : NA.Buchi Q Symbol}
       have hrr := h.rank_eq ((j : ℕ) / 2) hn hnE
       convert hrr using 2 <;> apply Fin.ext <;> rfl
 
+/-- `stepCompE` computes the tuple of the abstract post-step state. -/
+lemma stepCompE_bridge [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (i : Fin σ.m) (x : Symbol) :
+    (sE.stepCompE δ F i x).map toPre = ((MacroState.mStep nba s x).comps i).toPreSlice := by
+  rw [show sE.stepCompE δ F i x = stepSliceE δ F (sE.comps i) (s.offset i) x from by
+    simp [MacroStateE.stepCompE, offsetE_eq h i]]
+  refine stepSliceE_bridge δ hδ F hF (s.comps i) (sE.comps i) (h.comps i) h.pool_eq
+    (by
+      have h := s.offset_add_arity_le_total i
+      change s.poolSize + s.offset i + (s.comps i).arity
+        ≤ s.poolSize + s.totalArity
+      omega) x
+
 end LeanNbadet.Determinize
