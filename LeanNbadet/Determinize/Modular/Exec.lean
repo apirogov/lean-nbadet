@@ -563,4 +563,47 @@ lemma coe_WiE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
   rw [Finset.coe_sdiff, coe_sliceUnionE_toPreSlice _ _
     (stepCompE_bridge h δ hδ F hF i x), SetupE.toSetup_prt]
 
+/-- `WallE` computes the abstract relocation wall `Relocate.Wall`. -/
+lemma coe_WallE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (x : Symbol) :
+    ↑(sE.WallE δ F x) = Relocate.Wall σ.toSetup
+      (fun j => (MacroState.mStep nba s x).comps j) (nba.setImage s.buffer x) := by
+  unfold MacroStateE.WallE Relocate.Wall Relocate.W0
+  rw [Finset.coe_union, Finset.coe_inter, coe_imageE δ hδ sE.buffer x, h.buffer_eq,
+    coe_setupUnivE, Finset.coe_biUnion]
+  simp only [Finset.coe_univ, Set.mem_univ, Set.iUnion_true, coe_WiE h δ hδ F hF]
+  rfl
+
+/-- `SnewE` computes the abstract fresh set `Relocate.Snew`. -/
+lemma coe_SnewE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (i : Fin σ.m) (x : Symbol) :
+    ↑(sE.SnewE δ F i x) = Relocate.Snew σ.toSetup
+      (fun j => (MacroState.mStep nba s x).comps j) (nba.setImage s.buffer x) i := by
+  unfold MacroStateE.SnewE Relocate.Snew
+  rw [Finset.coe_sdiff, Finset.coe_inter, coe_WallE h δ hδ F hF x, SetupE.toSetup_prt,
+    coe_sliceUnionE_toPreSlice _ _ (stepCompE_bridge h δ hδ F hF i x)]
+
+/-- `bufferE` computes the abstract new buffer `Relocate.Bcircle`. -/
+lemma coe_bufferE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (x : Symbol) :
+    ↑(sE.bufferE δ F x) = Relocate.Bcircle σ.toSetup
+      (fun j => (MacroState.mStep nba s x).comps j) (nba.setImage s.buffer x) := by
+  unfold MacroStateE.bufferE Relocate.Bcircle Relocate.W0
+  rw [Finset.coe_union, Finset.coe_sdiff, Finset.coe_sdiff, coe_imageE δ hδ sE.buffer x,
+    h.buffer_eq, Finset.coe_biUnion, coe_setupUnivE]
+  simp only [Finset.coe_univ, Set.mem_univ, Set.iUnion_true, coe_WiE h δ hδ F hF]
+  congr 1
+  ext q
+  simp only [Set.mem_sdiff, Set.mem_inter_iff]
+  tauto
+
 end LeanNbadet.Determinize
