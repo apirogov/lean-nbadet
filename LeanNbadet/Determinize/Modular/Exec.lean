@@ -680,4 +680,164 @@ lemma pruneCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   rw [prune_bridge (dec := dec), relocCompE_bridge h δ hδ F hF i x]
   rfl
 
+/-- A fold of binary minimum is below its initial value. -/
+lemma foldl_min_le_init (a : ℕ) (l : List ℕ) :
+    l.foldl (fun a b => if a ≤ b then a else b) a ≤ a := by
+  induction l generalizing a with
+  | nil => simp
+  | cons b t ih =>
+    simp only [List.foldl_cons]
+    by_cases h : a ≤ b
+    · rw [ite_eq_left h]
+      exact ih a
+    · rw [ite_eq_right h]
+      exact le_trans (ih b) (le_of_lt (lt_of_not_ge h))
+
+/-- A fold of binary minimum is below every member of the folded list. -/
+lemma foldl_min_le_mem (a x : ℕ) (l : List ℕ) (hx : x ∈ l) :
+    l.foldl (fun a b => if a ≤ b then a else b) a ≤ x := by
+  induction l generalizing a with
+  | nil => cases hx
+  | cons b t ih =>
+    simp only [List.foldl_cons]
+    rcases List.mem_cons.mp hx with hxb | hxt
+    · rw [hxb]
+      by_cases h : a ≤ b
+      · rw [ite_eq_left h]
+        exact le_trans (foldl_min_le_init a t) h
+      · rw [ite_eq_right h]
+        exact foldl_min_le_init b t
+    · by_cases h : a ≤ b
+      · rw [ite_eq_left h]
+        exact ih a hxt
+      · rw [ite_eq_right h]
+        exact ih b hxt
+
+/-- The minimum-with-default of a nonempty natural-number list is the `sInf`
+    of its element set. -/
+lemma minD_eq_sInf_of_ne_nil {d : ℕ} {l : List ℕ} (h : l ≠ []) :
+    l.minD d = sInf {n : ℕ | n ∈ l} := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  apply le_antisymm
+  · change t.foldl (fun a b => if a ≤ b then a else b) a ≤ sInf {n : ℕ | n ∈ a :: t}
+    apply le_csInf
+    · exact ⟨a, List.mem_cons_self⟩
+    · intro b hb
+      rcases List.mem_cons.mp hb with hba | hbt
+      · rw [hba]
+        exact foldl_min_le_init a t
+      · exact foldl_min_le_mem a b t hbt
+  · exact Nat.sInf_le (List.minD_mem t)
+
+/-- Executable per-tuple green ranks are the abstract green set. -/
+lemma greenCompE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
+    {n : ℕ | n ∈ (sE.pruneCompE δ F i x).green} =
+      (MacroState.mPruneOf nba s x dec i).green := by
+  have := congrArg PruneResult.green (pruneCompE_bridge h δ hδ F hF dec i x)
+  simpa [toPruneResult] using this
+
+/-- Executable per-tuple red ranks are the abstract red set. -/
+lemma redCompE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
+    {n : ℕ | n ∈ (sE.pruneCompE δ F i x).red} =
+      (MacroState.mPruneOf nba s x dec i).red := by
+  have := congrArg PruneResult.red (pruneCompE_bridge h δ hδ F hF dec i x)
+  simpa [toPruneResult] using this
+
+/-- Executable global green ranks are the abstract green set. -/
+lemma greenE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
+    {n : ℕ | n ∈ sE.greenE δ F x} = MacroState.mGreen nba s x dec := by
+  unfold MacroStateE.greenE MacroState.mGreen
+  ext r
+  simp only [List.mem_flatten, List.mem_ofFn, Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    refine ⟨i, ?_⟩
+    have hr' : r ∈ ({n : ℕ | n ∈ (sE.pruneCompE δ F i x).green} : Set ℕ) := hr
+    exact (greenCompE_eq h δ hδ F hF dec i x) ▸ hr'
+  · rintro ⟨i, hr⟩
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    have hr' : r ∈ (MacroState.mPruneOf nba s x dec i).green := hr
+    have := (greenCompE_eq h δ hδ F hF dec i x).symm ▸ hr'
+    simpa using this
+
+/-- Executable global red ranks are the abstract red set. -/
+lemma redE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
+    {n : ℕ | n ∈ sE.redE δ F x} = MacroState.mRed nba s x dec := by
+  unfold MacroStateE.redE MacroState.mRed
+  ext r
+  simp only [List.mem_flatten, List.mem_ofFn, Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    refine ⟨i, ?_⟩
+    have hr' : r ∈ ({n : ℕ | n ∈ (sE.pruneCompE δ F i x).red} : Set ℕ) := hr
+    exact (redCompE_eq h δ hδ F hF dec i x) ▸ hr'
+  · rintro ⟨i, hr⟩
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    have hr' : r ∈ (MacroState.mPruneOf nba s x dec i).red := hr
+    have := (redCompE_eq h δ hδ F hF dec i x).symm ▸ hr'
+    simpa using this
+
+/-- Executable global signal ranks are the abstract event set. -/
+lemma eventsE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
+    {n : ℕ | n ∈ sE.eventsE δ F x} = MacroState.mEvents nba s x dec := by
+  unfold MacroStateE.eventsE MacroState.mEvents
+  rw [show {n : ℕ | n ∈ sE.greenE δ F x ++ sE.redE δ F x}
+      = {n : ℕ | n ∈ sE.greenE δ F x} ∪ {n : ℕ | n ∈ sE.redE δ F x} by
+        ext n
+        simp only [List.mem_append, Set.mem_union, Set.mem_ofPred_eq]]
+  rw [greenE_eq h δ hδ F hF dec x, redE_eq h δ hδ F hF dec x]
+
+/-- The executable dominating rank equals the abstract `mK`. -/
+lemma mKE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
+    sE.mKE δ F x = MacroState.mK nba s x dec := by
+  have hne : sE.eventsE δ F x ≠ [] ↔ (MacroState.mEvents nba s x dec).Nonempty := by
+    rw [← eventsE_eq h δ hδ F hF dec x]
+    constructor
+    · intro hnil
+      obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hnil
+      exact ⟨a, ha⟩
+    · rintro ⟨a, ha⟩ hnil
+      rw [hnil] at ha
+      simp at ha
+  unfold MacroStateE.mKE MacroState.mK
+  by_cases hl : sE.eventsE δ F x = []
+  · have hset : ¬ (MacroState.mEvents nba s x dec).Nonempty := fun hc => (hne.mpr hc) hl
+    rw [dite_eq_right hset, hl]
+    simp only [List.minD]
+    rw [stepPoolE_eq h]
+    simp only [SetupE.toSetup_m]
+  · have hset : (MacroState.mEvents nba s x dec).Nonempty := hne.mp hl
+    rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil hl]
+    rw [eventsE_eq h δ hδ F hF dec x]
+
 end LeanNbadet.Determinize
