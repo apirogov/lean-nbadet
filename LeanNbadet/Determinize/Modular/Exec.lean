@@ -174,14 +174,20 @@ namespace MacroStateE
 
 variable [DecidableEq Q] {σ : SetupE Q}
 
+/-- Recursive tuple-local rank-pool offset in an executable macro-state
+    (mirror of `MacroState.offsetNat`). -/
+def offsetNatE (s : MacroStateE Q σ) : (n : ℕ) → n ≤ σ.m → ℕ
+  | 0, _ => 0
+  | n + 1, h =>
+      s.offsetNatE n (Nat.le_of_succ_le h) + (s.comps ⟨n, Nat.lt_of_succ_le h⟩).arity
+
 /-- Tuple-local rank-pool offset in an executable macro-state. -/
 def offsetE (s : MacroStateE Q σ) (i : Fin σ.m) : ℕ :=
-  (Finset.univ.filter (fun j : Fin σ.m => (j : ℕ) < (i : ℕ))).sum
-    (fun j => (s.comps j).arity)
+  s.offsetNatE i.val (Nat.le_of_lt i.isLt)
 
 /-- Total arity of all executable tuples. -/
 def totalArityE (s : MacroStateE Q σ) : ℕ :=
-  Finset.univ.sum fun i => (s.comps i).arity
+  s.offsetNatE σ.m le_rfl
 
 /-- The post-step rank pool of the modular construction. -/
 def stepPoolE (s : MacroStateE Q σ) : ℕ :=
@@ -304,6 +310,43 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
   buffer := s.bufferE δ F x
 
 end MacroStateE
+
+/-- Executable and abstract fresh-rank offsets agree. -/
+lemma offsetNatE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE) (n : ℕ) :
+    ∀ (hn : n ≤ σ.m), s.offsetNat n hn = sE.offsetNatE n hn := by
+  induction n with
+  | zero =>
+    intro hn
+    simp [MacroState.offsetNat, MacroStateE.offsetNatE]
+  | succ n ih =>
+    intro hn
+    change s.offsetNat n (Nat.le_of_succ_le hn)
+        + (s.comps ⟨n, Nat.lt_of_succ_le hn⟩).arity
+      = sE.offsetNatE n (Nat.le_of_succ_le hn)
+        + (sE.comps ⟨n, Nat.lt_of_succ_le hn⟩).arity
+    rw [ih (Nat.le_of_succ_le hn)]
+    congr 1
+    exact (h.comps ⟨n, Nat.lt_of_succ_le hn⟩).arity_eq
+
+/-- The tuple-local offsets agree. -/
+lemma offsetE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE) (i : Fin σ.m) :
+    s.offset i = sE.offsetE i :=
+  offsetNatE_eq h i.val (Nat.le_of_lt i.isLt)
+
+/-- The total arities agree. -/
+lemma totalArityE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE) :
+    s.totalArity = sE.totalArityE := by
+  simpa only [MacroState.totalArity, MacroStateE.totalArityE, SetupE.toSetup_m] using
+    offsetNatE_eq h σ.m le_rfl
+
+/-- The post-step pool sizes agree. -/
+lemma stepPoolE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE) :
+    s.stepPool = sE.stepPoolE := by
+  simp only [MacroState.stepPool, MacroStateE.stepPoolE, h.pool_eq, totalArityE_eq h]
 
 /-- `leftUnionE` computes `MComponent.leftUnion`. -/
 lemma coe_leftUnionE_mcomp [DecidableEq Q] {poolSize poolSizeE : ℕ}
