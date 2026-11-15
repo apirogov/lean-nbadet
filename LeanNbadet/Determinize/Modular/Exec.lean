@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Modular.Transition
 
 /-!
@@ -839,5 +840,37 @@ lemma mKE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   · have hset : (MacroState.mEvents nba s x dec).Nonempty := hne.mp hl
     rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil hl]
     rw [eventsE_eq h δ hδ F hF dec x]
+
+/-- `mergedCompE` computes the abstract merged slice (for a compatible
+    executable/abstract strategy pair). -/
+lemma mergedCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs)
+    (i : Fin σ.m) (x : Symbol) :
+    (sE.mergedCompE δ F σs i x).map toPre =
+      MacroState.mergedSlices nba s x dec σsAbs i := by
+  have hslice : (sE.pruneCompE δ F i x).slice.map toPre =
+      (MacroState.mPruneOf nba s x dec i).slice := by
+    have := congrArg PruneResult.slice (pruneCompE_bridge h δ hδ F hF dec i x)
+    simpa [toPruneResult] using this
+  have hlen : (sE.pruneCompE δ F i x).slice.length =
+      (MacroState.mPruneOf nba s x dec i).slice.length := by
+    simpa only [List.length_map] using congrArg List.length hslice
+  have hk : MacroState.mK nba s x dec = sE.mKE δ F x := (mKE_eq h δ hδ F hF dec x).symm
+  have hG : MacroState.mGreen nba s x dec = {n : ℕ | n ∈ sE.greenE δ F x} :=
+    (greenE_eq h δ hδ F hF dec x).symm
+  unfold MacroStateE.mergedCompE mergeSliceGEOpt MacroState.mergedSlices
+  by_cases hE : 0 < (sE.pruneCompE δ F i x).slice.length
+  · have hA : 0 < (MacroState.mPruneOf nba s x dec i).slice.length := by omega
+    rw [dite_eq_left hE, dite_eq_left hA]
+    rw [mergeSlice_bridge_gen]
+    exact (hσ.compat _ _ _ hE _ _ _ hA hslice.symm hk hG).symm
+  · have hA : ¬ 0 < (MacroState.mPruneOf nba s x dec i).slice.length := by omega
+    rw [dite_eq_right hE, dite_eq_right hA]
+    rfl
 
 end LeanNbadet.Determinize
