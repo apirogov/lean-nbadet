@@ -211,10 +211,11 @@ def WiE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : Finset Q :=
   sliceUnionE (s.stepCompE δ F i x) \ σ.prtE i
 
-/-- Executable relocation wall. -/
+/-- Executable relocation wall (buffer image restricted to the managed
+    responsibility union, mirroring `Relocate.W0`). -/
 def WallE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (x : Symbol) : Finset Q :=
-  imageE δ s.buffer x ∪ Finset.univ.biUnion (fun i => s.WiE δ F i x)
+  (imageE δ s.buffer x ∩ setupUnivE σ) ∪ Finset.univ.biUnion (fun i => s.WiE δ F i x)
 
 /-- Executable fresh set of tuple `i`. -/
 def SnewE (δ : Q → Symbol → Finset Q) (F : Finset Q)
@@ -347,6 +348,20 @@ lemma stepPoolE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
     {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE) :
     s.stepPool = sE.stepPoolE := by
   simp only [MacroState.stepPool, MacroStateE.stepPoolE, h.pool_eq, totalArityE_eq h]
+
+/-- The executable responsibility union is the abstract `Relocate.U`. -/
+lemma coe_setupUnivE [DecidableEq Q] (σ : SetupE Q) :
+    (↑(MacroStateE.setupUnivE σ) : Set Q) = Relocate.U σ.toSetup := by
+  ext q
+  simp only [MacroStateE.setupUnivE, Finset.mem_coe, Finset.mem_biUnion,
+    Finset.mem_univ, true_and, Relocate.U, Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    exact ⟨i, by simpa only [SetupE.toSetup_prt] using (Finset.mem_coe.mpr hi)⟩
+  · rintro ⟨i, hi⟩
+    refine ⟨i, ?_⟩
+    change q ∈ (↑(σ.prtE i) : Set Q) at hi
+    exact hi
 
 /-- Coercion of a folded union of executable sets. -/
 lemma coe_foldl_union [DecidableEq Q] (ps : ESlice Q) (acc : Finset Q) :
@@ -535,5 +550,17 @@ lemma stepCompE_bridge [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSe
       change s.poolSize + s.offset i + (s.comps i).arity
         ≤ s.poolSize + s.totalArity
       omega) x
+
+/-- `WiE` computes the abstract wrongly-placed set `Relocate.Wi`. -/
+lemma coe_WiE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (i : Fin σ.m) (x : Symbol) :
+    ↑(sE.WiE δ F i x) = Relocate.Wi σ.toSetup
+      (fun j => (MacroState.mStep nba s x).comps j) i := by
+  unfold MacroStateE.WiE Relocate.Wi
+  rw [Finset.coe_sdiff, coe_sliceUnionE_toPreSlice _ _
+    (stepCompE_bridge h δ hδ F hF i x), SetupE.toSetup_prt]
 
 end LeanNbadet.Determinize
