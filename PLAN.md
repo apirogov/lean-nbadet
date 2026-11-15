@@ -1038,3 +1038,36 @@ Done (green, committed) — the full Case-(b) helper tier:
 Next: **σ_lt_pool Stage 2 (residual config)** → assemble `mRun_k_never_redσ_lt_pool`
 (call `res`/`case2`/`tail` → False) → `mRun_k_never_redσ` (case-split `k =
 poolSize`) → weak `hnred`, then `hev` and `hzero_red`.
+
+## WP-EXEC — executable modular packaging (gate for SCC heuristics)
+
+The abstract general-`m` theorem is complete, but the modular DPA is still
+noncomputable: `mTransition` uses arbitrary `Set` operations and an abstract
+`MergeStrategy`.  The next gate is an executable modular construction comparable
+on equal terms with the executable base `determinizeG`.
+
+1. **Executable data.**
+   - Reuse base `EEntry`/`ESlice`/`EComponent`.
+   - Add executable modular macro-state: per-tuple `ESlice`/`EComponent`, finite
+     buffer, global pool bound, and an executable finite partition table for
+     `prt`.
+   - Provide correspondence lemmas to `MComponent`/`MacroState` (sets via
+     `Finset` coercion, ranks via `Fin` casts, partition table equals `σ.prt`).
+2. **Executable transition.**
+   - Lift `stepE`/`pruneE`/`mergeSliceGEOpt` per tuple.
+   - Implement executable relocation: `Wi`, `Snew`, new buffer, fresh ranks.
+   - Implement global signals and pool: union of per-tuple green/red ranks,
+     executable `mK`, global rank rerank via `rankShift`.
+   - Package the executable transition/priority as a `DPA`.
+3. **Bridge.**
+   - Prove the executable run equals the abstract `mRun` pointwise under
+     `EMergeStrategy` + `StrategyCorr`.
+   - Transfer `modular_language_unconditional` to the executable modular DPA.
+4. **Gate.**
+   - Instantiate a concrete non-trivial NBA with several non-trivial SCCs.
+   - Test identity, Safra, and max-collapse executable strategies.
+   - Prove language equality on the concrete automaton and for arbitrary
+     executable finite partitions/setups.
+   - Only after this gate pass proceed to SCC-based heuristics.
+
+No change to the abstract theorem or priority encoding is required.
