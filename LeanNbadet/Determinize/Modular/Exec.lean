@@ -319,4 +319,40 @@ lemma coe_leftUnionE_mcomp [DecidableEq Q] {poolSize poolSizeE : ℕ}
         (by have har := h.arity_eq; have := j.isLt; omega)
       rw [← Finset.mem_coe, hcoe]; exact hq
 
+/-- `reducedSuccE` computes `MComponent.reducedSucc`. -/
+lemma coe_reducedSuccE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize poolSizeE : ℕ} (c : MComponent Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : EComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(reducedSuccE δ cE i x) = c.reducedSucc nba (Fin.cast h.arity_eq.symm i) x := by
+  unfold reducedSuccE MComponent.reducedSucc
+  rw [Finset.coe_sdiff, coe_imageE δ hδ (cE.sets i) x,
+    coe_imageE δ hδ (leftUnionE cE i) x, coe_leftUnionE_mcomp c cE h i,
+    h.sets_eq (i : ℕ)
+      (by have har := h.arity_eq; have := i.isLt; omega) i.isLt]
+  all_goals rfl
+
+/-- `leftChildE` computes `MComponent.leftChild`. -/
+lemma coe_leftChildE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE : ℕ} (c : MComponent Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : EComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(leftChildE δ F cE i x) = c.leftChild nba (Fin.cast h.arity_eq.symm i) x := by
+  unfold leftChildE MComponent.leftChild
+  rw [Finset.coe_inter, coe_reducedSuccE_mcomp δ hδ c cE h i x, hF]
+
+/-- `rightChildE` computes `MComponent.rightChild`. -/
+lemma coe_rightChildE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    {poolSize poolSizeE : ℕ} (c : MComponent Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : EComponentCorr c cE) (i : Fin cE.arity) (x : Symbol) :
+    ↑(rightChildE δ F cE i x) = c.rightChild nba (Fin.cast h.arity_eq.symm i) x := by
+  unfold rightChildE MComponent.rightChild
+  rw [Finset.coe_sdiff, coe_reducedSuccE_mcomp δ hδ c cE h i x, hF]
+
 end LeanNbadet.Determinize
