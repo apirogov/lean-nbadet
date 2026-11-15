@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
 # Executable modular determinization (WP-EXEC)
@@ -310,6 +311,15 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
   poolSize := (s.allRanksE δ F σs x).length
   comps := fun i => s.finalCompE δ F σs i x
   buffer := s.bufferE δ F x
+
+/-- The executable modular initial macro-state (mirror of `mInit`). -/
+def mInitE (startE : Finset Q) (σ : SetupE Q) : MacroStateE Q σ where
+  poolSize := σ.m
+  comps := fun i =>
+    { arity := 1
+      sets := fun _ => startE ∩ σ.prtE i
+      rank := fun _ => ⟨i.val, i.isLt⟩ }
+  buffer := startE \ setupUnivE σ
 
 end MacroStateE
 
@@ -966,5 +976,34 @@ lemma mTransitionE_corr [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   · change Relocate.Bcircle σ.toSetup (fun j => (MacroState.mStep nba s x).comps j)
       (nba.setImage s.buffer x) = ↑(sE.bufferE δ F x)
     exact (coe_bufferE h δ hδ F hF x).symm
+
+/-- The executable initial macro-state corresponds to the abstract one. -/
+lemma mInitE_corr [DecidableEq Q] {nba : NA.Buchi Q Symbol} {σ : SetupE Q}
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
+    MacroStateECorr σ (MacroState.mInit nba σ.toSetup)
+      (MacroStateE.mInitE startE σ) := by
+  refine ⟨?_, ?_, ?_⟩
+  · rfl
+  · intro i
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rfl
+    · rfl
+    · intro j hj hjE
+      have hj0 : j = 0 := by
+        have h := hj
+        simp only [MacroState.mInit] at h
+        omega
+      subst j
+      simp only [MacroStateE.mInitE, MacroState.mInit, Finset.coe_inter, hstart,
+        SetupE.toSetup_prt]
+    · intro j hj hjE
+      have hj0 : j = 0 := by
+        have h := hj
+        simp only [MacroState.mInit] at h
+        omega
+      subst j
+      rfl
+  · simp only [MacroState.mInit, MacroStateE.mInitE, Finset.coe_sdiff,
+      coe_setupUnivE, Relocate.U, hstart]
 
 end LeanNbadet.Determinize
