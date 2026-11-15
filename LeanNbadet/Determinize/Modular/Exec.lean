@@ -606,4 +606,66 @@ lemma coe_bufferE [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
   simp only [Set.mem_sdiff, Set.mem_inter_iff]
   tauto
 
+/-- Relocating a slice pointwise agrees with relocating the abstract slice. -/
+lemma map_reloc_slice_eq [DecidableEq Q] {poolSize : ℕ} (ps : ESlice Q)
+    (c : MComponent Q poolSize) (hps : ps.map toPre = c.toPreSlice)
+    (W : Set Q) (WE : Finset Q) (hW : (↑WE : Set Q) = W) :
+    ps.map (fun e => toPre ⟨e.s \ WE, e.r⟩) =
+      c.toPreSlice.map (fun p => (⟨p.s \ W, p.r⟩ : PreEntry Q)) := by
+  rw [← hps, List.map_map]
+  apply List.map_congr_left
+  intro e _
+  simp [Function.comp_apply, toPre, Finset.coe_sdiff, hW]
+
+/-- `relocCompE` computes the abstract relocated tuple. -/
+lemma relocCompE_bridge [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
+    {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept) (i : Fin σ.m) (x : Symbol) :
+    (sE.relocCompE δ F i x).map toPre =
+      (StepState.relocatedComp (MacroState.mStep nba s x) i).toPreSlice := by
+  let t : StepState Q σ.toSetup := MacroState.mStep nba s x
+  have hW : (↑(sE.WiE δ F i x) : Set Q) =
+      Relocate.Wi σ.toSetup (fun j => t.comps j) i := coe_WiE h δ hδ F hF i x
+  have hleft : (sE.stepCompE δ F i x).map
+        (fun e => toPre ⟨e.s \ sE.WiE δ F i x, e.r⟩)
+      = (t.comps i).toPreSlice.map
+          (fun p => (⟨p.s \ Relocate.Wi σ.toSetup (fun j => t.comps j) i,
+            p.r⟩ : PreEntry Q)) :=
+    map_reloc_slice_eq (sE.stepCompE δ F i x) (t.comps i)
+      (stepCompE_bridge h δ hδ F hF i x) _ _ hW
+  unfold MacroStateE.relocCompE
+  rw [List.map_append, List.map_map, List.map_cons, List.map_nil]
+  rw [show List.map (toPre ∘ fun e => (⟨e.s \ sE.WiE δ F i x, e.r⟩ : EEntry Q))
+        (sE.stepCompE δ F i x)
+      = List.map (fun e => toPre ⟨e.s \ sE.WiE δ F i x, e.r⟩)
+        (sE.stepCompE δ F i x) from rfl]
+  rw [hleft]
+  rw [MComponent.toPreSlice, List.map_ofFn]
+  rw [show (StepState.relocatedComp t i).toPreSlice
+      = List.ofFn (fun j : Fin ((t.comps i).arity + 1) =>
+          (⟨StepState.relocatedSets t i j, (StepState.relocatedRank t i j).val⟩ :
+            PreEntry Q)) from rfl]
+  rw [List.ofFn_succ', List.concat_eq_append]
+  congr 1
+  · apply List.ofFn_inj.mpr
+    funext j
+    apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+    · rw [StepState.relocatedSets_castSucc t i j]
+      rfl
+    · rw [StepState.relocatedRank_castSucc t i j]
+      rfl
+  · rw [List.cons.injEq]
+    constructor
+    · apply congrArg₂ (fun (s : Set Q) (r : ℕ) => (⟨s, r⟩ : PreEntry Q))
+      · rw [StepState.relocatedSets_last t i]
+        change (↑(sE.SnewE δ F i x) : Set Q) = Relocate.Snew σ.toSetup
+          (fun j => t.comps j) (nba.setImage s.buffer x) i
+        exact coe_SnewE h δ hδ F hF i x
+      · rw [StepState.relocatedRank_last t i]
+        change sE.stepPoolE + (i : ℕ) = t.poolSize + (i : ℕ)
+        rw [show t.poolSize = sE.stepPoolE from stepPoolE_eq h]
+    · rfl
+
 end LeanNbadet.Determinize
