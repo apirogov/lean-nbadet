@@ -221,3 +221,63 @@ theorem gate_language_eq_determinizeG_maxCollapse (w : ωSequence Unit) :
   exact (gate_language_maxCollapse w).trans hbase.symm
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+open LeanNbadet.Determinize.Exec
+
+variable {Q Symbol : Type*}
+
+/-- **Canonical executable SCC partition:** the executable modular DPA for
+    `sccSetupE` is language-equivalent to the NBA, for any finite total NBA
+    and any compatible strategy pair. -/
+theorem mDPAE_language_sccE [DecidableEq Q] [Fintype Q]
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (σs : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σs σsAbs)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F σs (sccSetupE nba)) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language hstart δ hδ F hF σs σsAbs hσ hne htotal
+    (sccSetupE_sccPreserving nba) w
+
+/-- **Base-vs-modular language comparison (general form):** the executable
+    tuple-per-SCC modular DPA has the same language as the executable base
+    `determinizeG`, for any finite total NBA and any compatible strategy. -/
+theorem mDPAE_language_eq_determinizeG [DecidableEq Q] [Fintype Q]
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (σs : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σs σsAbs)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F σs (sccSetupE nba)) w ↔
+      ωAcceptor.Accepts
+        (determinizeG nba σs (Packaging.startSlice nba)
+          (Packaging.startSlice_rank_lt nba)) w := by
+  have hbase : ωAcceptor.Accepts
+      (determinizeG nba σs (Packaging.startSlice nba)
+        (Packaging.startSlice_rank_lt nba)) w ↔
+      ωAcceptor.Accepts nba w := by
+    have h := congrArg (fun L => w ∈ L)
+      (Completeness.determinizeG_language nba σs σsAbs hσ hne htotal)
+    simpa only [ωAcceptor.mem_language] using Iff.of_eq h
+  exact (mDPAE_language_sccE hstart δ hδ F hF σs σsAbs hσ hne htotal w).trans
+    hbase.symm
+
+end LeanNbadet.Determinize
