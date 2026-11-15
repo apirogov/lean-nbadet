@@ -293,4 +293,30 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
 
 end MacroStateE
 
+/-- `leftUnionE` computes `MComponent.leftUnion`. -/
+lemma coe_leftUnionE_mcomp [DecidableEq Q] {poolSize poolSizeE : ℕ}
+    (c : MComponent Q poolSize) (cE : EComponent Q poolSizeE)
+    (h : EComponentCorr c cE) (i : Fin cE.arity) :
+    ↑(leftUnionE cE i) = c.leftUnion (Fin.cast h.arity_eq.symm i) := by
+  ext q
+  simp only [leftUnionE, MComponent.leftUnion, Finset.mem_coe, Finset.mem_biUnion,
+    Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_iUnion]
+  constructor
+  · rintro ⟨j, hjlt, hq⟩
+    refine ⟨⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_⟩, ?_⟩
+    · change (j : ℕ) < (Fin.cast h.arity_eq.symm i : ℕ)
+      rw [Fin.val_cast]; exact hjlt
+    · have hcoe := h.sets_eq (j : ℕ)
+        (by have har := h.arity_eq; have := j.isLt; omega) j.isLt
+      rw [← hcoe]; exact hq
+  · rintro ⟨⟨j, hjlt⟩, hq⟩
+    refine ⟨⟨(j : ℕ), by have har := h.arity_eq; have := j.isLt; omega⟩, ?_, ?_⟩
+    · change (j : ℕ) < (i : ℕ)
+      have := hjlt
+      rw [Fin.val_cast] at this
+      exact this
+    · have hcoe := h.sets_eq (j : ℕ) j.isLt
+        (by have har := h.arity_eq; have := j.isLt; omega)
+      rw [← Finset.mem_coe, hcoe]; exact hq
+
 end LeanNbadet.Determinize
