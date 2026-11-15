@@ -312,6 +312,12 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
   comps := fun i => s.finalCompE δ F σs i x
   buffer := s.bufferE δ F x
 
+/-- Executable modular priority (mirror of `mPrio`). -/
+def mPrioE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : ℕ :=
+  let k := s.mKE δ F x
+  if k ∈ s.greenE δ F x then 2 * k else 2 * max 1 k - 1
+
 /-- The executable modular initial macro-state (mirror of `mInit`). -/
 def mInitE (startE : Finset Q) (σ : SetupE Q) : MacroStateE Q σ where
   poolSize := σ.m
@@ -1005,5 +1011,20 @@ lemma mInitE_corr [DecidableEq Q] {nba : NA.Buchi Q Symbol} {σ : SetupE Q}
       rfl
   · simp only [MacroState.mInit, MacroStateE.mInitE, Finset.coe_sdiff,
       coe_setupUnivE, Relocate.U, hstart]
+
+/-- The executable priority equals the abstract `mPrio`. -/
+lemma mPrioE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
+    sE.mPrioE δ F x = MacroState.mPrio nba s x dec := by
+  unfold MacroStateE.mPrioE MacroState.mPrio
+  rw [mKE_eq h δ hδ F hF dec x, ← greenE_eq h δ hδ F hF dec x]
+  dsimp only
+  by_cases hk : MacroState.mK nba s x dec ∈ sE.greenE δ F x
+  · simp only [hk, Set.mem_ofPred_eq, ite_true]
+  · simp only [hk, Set.mem_ofPred_eq, ite_false]
 
 end LeanNbadet.Determinize
