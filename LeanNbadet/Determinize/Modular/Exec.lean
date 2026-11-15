@@ -348,6 +348,73 @@ lemma stepPoolE_eq [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toSetup}
     s.stepPool = sE.stepPoolE := by
   simp only [MacroState.stepPool, MacroStateE.stepPoolE, h.pool_eq, totalArityE_eq h]
 
+/-- Coercion of a folded union of executable sets. -/
+lemma coe_foldl_union [DecidableEq Q] (ps : ESlice Q) (acc : Finset Q) :
+    (↑(ps.foldl (fun acc e => acc ∪ e.s) acc) : Set Q)
+      = ↑acc ∪ ⋃ e ∈ ps, (↑e.s : Set Q) := by
+  induction ps generalizing acc with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    ext q
+    simp only [Finset.coe_union, Set.mem_union, Set.mem_iUnion, List.mem_cons]
+    constructor
+    · rintro ((hacc | ha) | ⟨e, het, hq⟩)
+      · exact Or.inl hacc
+      · exact Or.inr ⟨a, Or.inl rfl, ha⟩
+      · exact Or.inr ⟨e, Or.inr het, hq⟩
+    · rintro (hacc | ⟨e, he, hq⟩)
+      · exact Or.inl (Or.inl hacc)
+      · rcases he with rfl | het
+        · exact Or.inl (Or.inr hq)
+        · exact Or.inr ⟨e, het, hq⟩
+
+/-- The executable slice union is the union of its entries. -/
+lemma coe_sliceUnionE [DecidableEq Q] (ps : ESlice Q) :
+    (↑(MacroStateE.sliceUnionE ps) : Set Q) = ⋃ e ∈ ps, (↑e.s : Set Q) := by
+  rw [MacroStateE.sliceUnionE, coe_foldl_union]
+  simp
+
+/-- Membership in a list whose entries track an abstract component's tuple. -/
+lemma mem_slice_iff {poolSize : ℕ} {ps : ESlice Q} {c : MComponent Q poolSize}
+    (hps : ps.map toPre = c.toPreSlice) {q : Q} :
+    (∃ e ∈ ps, q ∈ e.s) ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
+  constructor
+  · rintro ⟨e, he, hq⟩
+    have hmem : toPre e ∈ c.toPreSlice := by
+      rw [← hps]
+      exact List.mem_map.mpr ⟨e, he, rfl⟩
+    rw [MComponent.toPreSlice, List.mem_ofFn] at hmem
+    obtain ⟨i, hi⟩ := hmem
+    refine ⟨i, ?_⟩
+    have hcoe : (↑e.s : Set Q) = c.sets i := by
+      have := congrArg PreEntry.s hi
+      simpa [toPre] using this.symm
+    rwa [← hcoe]
+  · rintro ⟨i, hq⟩
+    have hmem : (⟨c.sets i, (c.rank i).val⟩ : PreEntry Q) ∈ c.toPreSlice := by
+      rw [MComponent.toPreSlice, List.mem_ofFn]
+      exact ⟨i, rfl⟩
+    have hmem' : (⟨c.sets i, (c.rank i).val⟩ : PreEntry Q) ∈ ps.map toPre := by
+      rwa [hps]
+    obtain ⟨e, he, hee⟩ := List.mem_map.mp hmem'
+    refine ⟨e, he, ?_⟩
+    have hcoe : (↑e.s : Set Q) = c.sets i := by
+      have := congrArg PreEntry.s hee
+      simpa [toPre] using this
+    change q ∈ (↑e.s : Set Q)
+    rw [hcoe]
+    exact hq
+
+/-- The executable slice union equals the abstract tuple's tracked set. -/
+lemma coe_sliceUnionE_toPreSlice [DecidableEq Q] {poolSize : ℕ} (ps : ESlice Q)
+    (c : MComponent Q poolSize) (hps : ps.map toPre = c.toPreSlice) :
+    (↑(MacroStateE.sliceUnionE ps) : Set Q) = c.Qt := by
+  rw [coe_sliceUnionE, MComponent.Qt]
+  ext q
+  simpa only [Set.mem_iUnion, exists_prop, Finset.mem_coe] using mem_slice_iff hps
+
 /-- `leftUnionE` computes `MComponent.leftUnion`. -/
 lemma coe_leftUnionE_mcomp [DecidableEq Q] {poolSize poolSizeE : ℕ}
     (c : MComponent Q poolSize) (cE : EComponent Q poolSizeE)
