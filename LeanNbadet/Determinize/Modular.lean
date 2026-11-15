@@ -57,6 +57,10 @@ framework.  Contents:
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
+- `Modular/PoolFrom`: the faithful thesis Steps 1–4 on the accepting run's
+  terminal-tuple profile, the derived eventual pool bound, and the
+  unconditional general-`m` language theorem
+  (`modular_language_unconditional`, `modular_language_scc`).
 -/
 
 @[expose] public section

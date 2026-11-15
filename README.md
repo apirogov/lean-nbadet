@@ -63,6 +63,16 @@ depends only on the three standard Lean axioms (`propext`,
   bounded-slice `Fintype`, the finite-state DPA `determinizeEFin`, and the
   language-level equalities (`determinizeE_language`, `determinizeG_language`,
   ...) are all landed.
+- **The modular (optimizing) general-`m` language theorem**
+  (`Modular/PoolFrom.lean`): `modular_language_unconditional` proves
+  `L(mDPA nba σ σs) = L(nba)` for every finite total NBA, every
+  `MergeStrategy`, and every `SCCPreserving` tuple setup; the canonical
+  one-tuple-per-SCC instance is `modular_language_scc` (`sccSetup`).  The
+  soundness half runs the thesis's faithful Steps 1–4 on the accepting run's
+  terminal-tuple profile; the Step-3 eventual pool comparison is **derived**
+  from the stabilized profile (not assumed).  No bottom-SCC, settledness,
+  fresh-set or prune-activity hypothesis is used.  The `m = 1` regression gate
+  `mDPA_single_language` is unconditional.
 
 **Optional items (not needed for the theorem):**
 
