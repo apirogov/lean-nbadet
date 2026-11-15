@@ -1046,33 +1046,37 @@ noncomputable: `mTransition` uses arbitrary `Set` operations and an abstract
 `MergeStrategy`.  The next gate is an executable modular construction comparable
 on equal terms with the executable base `determinizeG`.
 
-1. **Executable data.** *(started: branch `exec-modular`, commits `5d47a20`,
-   `e040d51`, `d0b661b`, `c2b6072`)*
-   - Reuse base `EEntry`/`ESlice`/`EComponent`. **Done.**
-   - Add executable modular macro-state: per-tuple `ESlice`/`EComponent`, finite
-     buffer, global pool bound, and an executable finite partition table for
-     `prt`. **Done** (`SetupE`, `MacroStateE`, `MacroStateECorr`).
-   - Executable step/relocation/prune/merge/global rerank/successor transition.
-     **Done as definitions** (`stepCompE`, `relocCompE`, `pruneCompE`,
-     `greenE`/`redE`/`mKE`, `mergedCompE`, `finalCompE`, `mTransitionE`).
-   - Provide correspondence lemmas to `MComponent`/`MacroState` (sets via
-     `Finset` coercion, ranks via `Fin` casts, partition table equals `σ.prt`).
-     **Next:** step/relocation/global-transition bridge proofs.
-2. **Executable transition.**
-   - Lift `stepE`/`pruneE`/`mergeSliceGEOpt` per tuple.
-   - Implement executable relocation: `Wi`, `Snew`, new buffer, fresh ranks.
-   - Implement global signals and pool: union of per-tuple green/red ranks,
-     executable `mK`, global rank rerank via `rankShift`.
-   - Package the executable transition/priority as a `DPA`.
-3. **Bridge.**
-   - Prove the executable run equals the abstract `mRun` pointwise under
-     `EMergeStrategy` + `StrategyCorr`.
-   - Transfer `modular_language_unconditional` to the executable modular DPA.
-4. **Gate.**
-   - Instantiate a concrete non-trivial NBA with several non-trivial SCCs.
-   - Test identity, Safra, and max-collapse executable strategies.
-   - Prove language equality on the concrete automaton and for arbitrary
-     executable finite partitions/setups.
-   - Only after this gate pass proceed to SCC-based heuristics.
+**Status: complete** (branch `exec-modular`; full root build + strict linter
+green: 0 errors, 0 warnings, 0 sorries).  The abstract theorem and priority
+encoding are unchanged.
 
-No change to the abstract theorem or priority encoding is required.
+1. **Executable data.** **Done** (`LeanNbadet/Determinize/Modular/Exec.lean`).
+   - Base `EEntry`/`ESlice`/`EComponent` reused.
+   - `SetupE`, `MacroStateE`, `MacroStateECorr`, executable `offsetE`/
+     `stepPoolE`, and the executable initial state `mInitE` with
+     `mInitE_corr`.
+2. **Executable transition.** **Done.**
+   - `stepSliceE`/`stepCompE`, `WiE`, `WallE`, `SnewE`, `relocCompE`,
+     `bufferE`, `pruneCompE`, `greenE`/`redE`/`eventsE`/`mKE`,
+     `mergedCompE`, `allRanksE`, `finalSliceE`/`finalCompE`, `mTransitionE`.
+   - Executable DPA `mDPAE` and priority `mPrioE`.
+3. **Bridge.** **Done.**
+   - Per-tuple equalities: `stepSliceE_bridge`, `stepCompE_bridge`,
+     `relocCompE_bridge`, `pruneCompE_bridge`, `mergedCompE_bridge`.
+   - Global equalities: `greenE_eq`, `redE_eq`, `eventsE_eq`, `mKE_eq`,
+     `allRanksE_eq`, `finalCompE_corr`, `mTransitionE_corr`, `mPrioE_eq`.
+   - Run/priority/acceptance transfer: `mDPAE_run_corr`,
+     `mDPAE_prioSeq_eq`, `mDPAE_language`.
+4. **Gate.** **Done** (`LeanNbadet/Determinize/Modular/ExecGate.lean`).
+   - Canonical executable SCC partition `sccSetupE`, with
+     `sccSetupE_toSetup` and `sccSetupE_sccPreserving`.
+   - Language theorems for identity (`mDPAE_language_identity`), Safra
+     (`mDPAE_language_safra`), and max-collapse
+     (`mDPAE_language_maxCollapse`), for arbitrary finite setups/partitions.
+   - Concrete NBA `gateNBA` with two non-trivial SCCs and the three
+     kernel-checked strategy regressions, plus base-vs-modular language
+     equivalences `gate_language_eq_determinizeG{,_safra,_maxCollapse}`.
+   - Quality gate: `scripts/check-quality.sh` reports
+     `QUALITY OK: 0 errors, 0 warnings, 0 sorries, runLinter clean`.
+
+SCC-based heuristics may now proceed on top of the executable modular DPA.
