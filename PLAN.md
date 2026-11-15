@@ -1076,6 +1076,9 @@ encoding are unchanged.
    - Concrete NBA `gateNBA` with two non-trivial SCCs and the three
      kernel-checked strategy regressions, plus base-vs-modular language
      equivalences `gate_language_eq_determinizeG{,_safra,_maxCollapse}`.
+   - General capstones: `mDPAE_language_sccE` (canonical SCC partition for any
+     finite total NBA) and `mDPAE_language_eq_determinizeG` (base-vs-modular
+     language equality for any compatible strategy).
    - Quality gate: `scripts/check-quality.sh` reports
      `QUALITY OK: 0 errors, 0 warnings, 0 sorries, runLinter clean`.
 
