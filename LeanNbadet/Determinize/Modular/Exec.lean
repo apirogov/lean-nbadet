@@ -873,4 +873,78 @@ lemma mergedCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     rw [dite_eq_right hE, dite_eq_right hA]
     rfl
 
+/-- The executable and abstract global rank lists agree. -/
+lemma allRanksE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs) (x : Symbol) :
+    sE.allRanksE δ F σs x = MacroState.allRanks nba s x dec σsAbs := by
+  unfold MacroStateE.allRanksE MacroState.allRanks
+  simp only [SetupE.toSetup_m]
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  have hb := congrArg (List.map (·.r))
+    (mergedCompE_bridge h δ hδ F hF dec σs σsAbs hσ i x)
+  simpa only [map_toPre_r] using hb
+
+/-- Pointwise form of a mapped-slice equality. -/
+lemma getElem_toPre_of_map_eq {l1 : ESlice Q} {l2 : PreSlice Q}
+    (h : l1.map toPre = l2) {j : ℕ} (hj1 : j < l1.length) (hj2 : j < l2.length) :
+    toPre (l1[j]'hj1) = l2[j]'hj2 := by
+  have h' := congrArg (fun l : List (PreEntry Q) => l[j]?) h
+  rw [List.getElem?_map, List.getElem?_eq_getElem hj1,
+    List.getElem?_eq_getElem hj2] at h'
+  simpa using h'
+
+/-- The executable final component corresponds to the abstract final component. -/
+lemma finalCompE_corr [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs)
+    (i : Fin σ.m) (x : Symbol) :
+    EComponentCorr (MacroState.finalComp nba s x dec σsAbs i)
+      (sE.finalCompE δ F σs i x) := by
+  have hmerge := mergedCompE_bridge h δ hδ F hF dec σs σsAbs hσ i x
+  have hranks := allRanksE_eq h δ hδ F hF dec σs σsAbs hσ x
+  have hlen : (MacroState.mergedSlices nba s x dec σsAbs i).length =
+      (sE.mergedCompE δ F σs i x).length := by
+    simpa only [List.length_map] using (congrArg List.length hmerge).symm
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold MacroState.mPool
+    rw [← hranks]
+  · simpa only [MacroState.finalComp, MacroStateE.finalCompE, MacroStateE.finalSliceE,
+      List.length_map] using hlen
+  · intro j hj hjE
+    have hjE' : j < (sE.mergedCompE δ F σs i x).length := by
+      simpa only [MacroStateE.finalCompE, MacroStateE.finalSliceE, List.length_map] using hjE
+    have hjA' : j < (MacroState.mergedSlices nba s x dec σsAbs i).length := by
+      rw [hlen]
+      exact hjE'
+    have hget := getElem_toPre_of_map_eq hmerge hjE' hjA'
+    simpa only [toPre, MacroState.finalComp, MacroStateE.finalCompE,
+      MacroStateE.finalSliceE, List.get_eq_getElem, List.getElem_map] using
+      congrArg PreEntry.s hget
+  · intro j hj hjE
+    have hjE' : j < (sE.mergedCompE δ F σs i x).length := by
+      simpa only [MacroStateE.finalCompE, MacroStateE.finalSliceE, List.length_map] using hjE
+    have hjA' : j < (MacroState.mergedSlices nba s x dec σsAbs i).length := by
+      rw [hlen]
+      exact hjE'
+    have hget := getElem_toPre_of_map_eq hmerge hjE' hjA'
+    have hr : ((sE.mergedCompE δ F σs i x)[j]'hjE').r =
+        ((MacroState.mergedSlices nba s x dec σsAbs i)[j]'hjA').r := by
+      simpa only [toPre] using congrArg PreEntry.r hget
+    change rankShift (sE.allRanksE δ F σs x)
+        ((sE.mergedCompE δ F σs i x)[j]'hjE').r =
+      rankShift (MacroState.allRanks nba s x dec σsAbs)
+        ((MacroState.mergedSlices nba s x dec σsAbs i)[j]'hjA').r
+    rw [hranks, hr]
+
 end LeanNbadet.Determinize
