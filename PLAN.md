@@ -1046,13 +1046,18 @@ noncomputable: `mTransition` uses arbitrary `Set` operations and an abstract
 `MergeStrategy`.  The next gate is an executable modular construction comparable
 on equal terms with the executable base `determinizeG`.
 
-1. **Executable data.**
-   - Reuse base `EEntry`/`ESlice`/`EComponent`.
+1. **Executable data.** *(started: branch `exec-modular`, commits `5d47a20`,
+   `e040d51`, `d0b661b`, `c2b6072`)*
+   - Reuse base `EEntry`/`ESlice`/`EComponent`. **Done.**
    - Add executable modular macro-state: per-tuple `ESlice`/`EComponent`, finite
      buffer, global pool bound, and an executable finite partition table for
-     `prt`.
+     `prt`. **Done** (`SetupE`, `MacroStateE`, `MacroStateECorr`).
+   - Executable step/relocation/prune/merge/global rerank/successor transition.
+     **Done as definitions** (`stepCompE`, `relocCompE`, `pruneCompE`,
+     `greenE`/`redE`/`mKE`, `mergedCompE`, `finalCompE`, `mTransitionE`).
    - Provide correspondence lemmas to `MComponent`/`MacroState` (sets via
      `Finset` coercion, ranks via `Fin` casts, partition table equals `σ.prt`).
+     **Next:** step/relocation/global-transition bridge proofs.
 2. **Executable transition.**
    - Lift `stepE`/`pruneE`/`mergeSliceGEOpt` per tuple.
    - Implement executable relocation: `Wi`, `Snew`, new buffer, fresh ranks.
