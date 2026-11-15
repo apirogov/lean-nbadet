@@ -668,4 +668,16 @@ lemma relocCompE_bridge [DecidableEq Q] {σ : SetupE Q} {s : MacroState Q σ.toS
         rw [show t.poolSize = sE.stepPoolE from stepPoolE_eq h]
     · rfl
 
+/-- `pruneCompE` computes the abstract per-tuple prune result. -/
+lemma pruneCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
+    {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
+    toPruneResult (sE.pruneCompE δ F i x) = MacroState.mPruneOf nba s x dec i := by
+  unfold MacroStateE.pruneCompE MacroState.mPruneOf MComponent.mPrune
+  rw [prune_bridge (dec := dec), relocCompE_bridge h δ hδ F hF i x]
+  rfl
+
 end LeanNbadet.Determinize
