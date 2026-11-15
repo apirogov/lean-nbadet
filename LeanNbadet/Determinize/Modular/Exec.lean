@@ -10,6 +10,8 @@ public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.ProfileMono
+public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!
 # Executable modular determinization (WP-EXEC)
@@ -326,6 +328,13 @@ def mInitE (startE : Finset Q) (σ : SetupE Q) : MacroStateE Q σ where
       sets := fun _ => startE ∩ σ.prtE i
       rank := fun _ => ⟨i.val, i.isLt⟩ }
   buffer := startE \ setupUnivE σ
+
+/-- The executable modular DPA. -/
+def mDPAE (startE : Finset Q) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (σ : SetupE Q) : DPA (MacroStateE Q σ) Symbol where
+  tr := fun s x => s.mTransitionE δ F σs x
+  start := mInitE startE σ
+  prio := fun s x => s.mPrioE δ F x
 
 end MacroStateE
 
@@ -1026,5 +1035,80 @@ lemma mPrioE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   by_cases hk : MacroState.mK nba s x dec ∈ sE.greenE δ F x
   · simp only [hk, Set.mem_ofPred_eq, ite_true]
   · simp only [hk, Set.mem_ofPred_eq, ite_false]
+
+/-- The executable and abstract modular runs correspond at every step. -/
+lemma mDPAE_run_corr [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs)
+    (w : ωSequence Symbol) (n : ℕ) :
+    MacroStateECorr σ
+      ((MacroState.mDPA nba σ.toSetup dec σsAbs).run w n)
+      ((MacroStateE.mDPAE startE δ F σs σ).run w n) := by
+  induction n with
+  | zero => exact mInitE_corr hstart
+  | succ n ih =>
+    rw [DA.run_succ, DA.run_succ]
+    exact mTransitionE_corr ih δ hδ F hF dec σs σsAbs hσ (w n)
+
+/-- The executable and abstract modular priority sequences agree. -/
+lemma mDPAE_prioSeq_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : EMergeStrategy Q)
+    (σsAbs : MergeStrategy Q) (hσ : Packaging.StrategyCorr σs σsAbs)
+    (w : ωSequence Symbol) :
+    (MacroStateE.mDPAE startE δ F σs σ).prioSeq w =
+      (MacroState.mDPA nba σ.toSetup dec σsAbs).prioSeq w := by
+  funext n
+  rw [DPA.prioSeq, DPA.prioSeq]
+  exact mPrioE_eq (mDPAE_run_corr hstart δ hδ F hF dec σs σsAbs hσ w n)
+    δ hδ F hF dec (w n)
+
+/-- DPA acceptance depends only on the priority sequence. -/
+lemma dpa_accepts_congr_prioSeq {State₁ State₂ Symbol : Type*}
+    (A : DPA State₁ Symbol) (B : DPA State₂ Symbol)
+    (w : ωSequence Symbol) (h : A.prioSeq w = B.prioSeq w) :
+    ωAcceptor.Accepts A w ↔ ωAcceptor.Accepts B w := by
+  constructor
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · rwa [h] at hfreq
+    · intro p hp
+      rw [← h]
+      exact hmin p hp
+  · rintro ⟨e, he, hfreq, hmin⟩
+    refine ⟨e, he, ?_, ?_⟩
+    · rwa [← h] at hfreq
+    · intro p hp
+      rw [h]
+      exact hmin p hp
+
+/-- **Executable modular language theorem:** the executable tuple-per-SCC DPA
+    accepts exactly the NBA's words, for any compatible merge strategy. -/
+theorem mDPAE_language [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (σs : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σs σsAbs)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ.toSetup) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts (MacroStateE.mDPAE startE δ F σs σ) w ↔
+      ωAcceptor.Accepts nba w := by
+  have hseq := mDPAE_prioSeq_eq (σ := σ) hstart δ hδ F hF (ambientDec Q) σs σsAbs hσ w
+  exact (dpa_accepts_congr_prioSeq (MacroStateE.mDPAE startE δ F σs σ)
+    (MacroState.mDPA nba σ.toSetup (ambientDec Q) σsAbs) w hseq).trans
+    (modular_language_unconditional nba σ.toSetup σsAbs w hne htotal hSCC)
 
 end LeanNbadet.Determinize
