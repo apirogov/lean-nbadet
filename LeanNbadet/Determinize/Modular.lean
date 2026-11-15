@@ -10,6 +10,7 @@ public import LeanNbadet.Determinize.Modular.RankEmbedding
 import LeanNbadet.Determinize.Modular.RankPrune
 import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Exec
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
