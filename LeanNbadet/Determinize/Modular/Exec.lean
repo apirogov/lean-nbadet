@@ -140,4 +140,72 @@ theorem coe_qtE [DecidableEq Q] {poolSize poolSizeE : ℕ} {c : MComponent Q poo
     have hq' : q ∈ (↑(cE.sets jE) : Set Q) := (h.sets_eq j.1 j.2 jE.2).symm ▸ hq
     exact hq'
 
+/-- Shift an executable component's rank pool to make room for a tuple-local
+    offset (so `stepE` creates the modular fresh left ranks). -/
+def shiftComponentE {Q : Type*} {poolSize : ℕ}
+    (c : EComponent Q poolSize) (off : ℕ) : EComponent Q (poolSize + off) where
+  arity := c.arity
+  sets := c.sets
+  rank := fun i => ⟨(c.rank i : ℕ), by have := (c.rank i).isLt; omega⟩
+
+namespace MacroStateE
+
+variable [DecidableEq Q] {σ : SetupE Q}
+
+/-- Tuple-local rank-pool offset in an executable macro-state. -/
+def offsetE (s : MacroStateE Q σ) (i : Fin σ.m) : ℕ :=
+  (Finset.univ.filter (fun j : Fin σ.m => (j : ℕ) < (i : ℕ))).sum
+    (fun j => (s.comps j).arity)
+
+/-- Total arity of all executable tuples. -/
+def totalArityE (s : MacroStateE Q σ) : ℕ :=
+  Finset.univ.sum fun i => (s.comps i).arity
+
+/-- The post-step rank pool of the modular construction. -/
+def stepPoolE (s : MacroStateE Q σ) : ℕ :=
+  s.poolSize + s.totalArityE
+
+/-- The union of all responsibilities in an executable setup. -/
+def setupUnivE (σ : SetupE Q) : Finset Q :=
+  Finset.univ.biUnion σ.prtE
+
+/-- Union of the sets in an executable slice. -/
+def sliceUnionE (ps : ESlice Q) : Finset Q :=
+  ps.foldl (fun acc e => acc ∪ e.s) ∅
+
+/-- The executable per-tuple step, with the modular offset and fresh ranks. -/
+def stepCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
+  stepE δ F (shiftComponentE (s.comps i) (s.offsetE i)) x
+
+/-- Executable wrong states for tuple `i`: tracked states outside `prt i`. -/
+def WiE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : Finset Q :=
+  sliceUnionE (s.stepCompE δ F i x) \ σ.prtE i
+
+/-- Executable relocation wall. -/
+def WallE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : Finset Q :=
+  imageE δ s.buffer x ∪ Finset.univ.biUnion (fun i => s.WiE δ F i x)
+
+/-- Executable fresh set of tuple `i`. -/
+def SnewE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : Finset Q :=
+  (s.WallE δ F x ∩ σ.prtE i) \ sliceUnionE (s.stepCompE δ F i x)
+
+/-- One relocated tuple: remove wrong states and append the fresh set with its
+    modular fresh rank. -/
+def relocCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
+  (s.stepCompE δ F i x).map (fun e => ⟨e.s \ s.WiE δ F i x, e.r⟩)
+    ++ [⟨s.SnewE δ F i x, s.stepPoolE + (i : ℕ)⟩]
+
+/-- The new executable buffer after relocation. -/
+def bufferE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (s : MacroStateE Q σ) (x : Symbol) : Finset Q :=
+  (imageE δ s.buffer x \ setupUnivE σ)
+    ∪ (Finset.univ.biUnion (fun i => s.WiE δ F i x) \ setupUnivE σ)
+
+end MacroStateE
+
 end LeanNbadet.Determinize
