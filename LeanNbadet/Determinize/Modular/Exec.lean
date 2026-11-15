@@ -109,6 +109,16 @@ structure EComponentCorr {poolSize poolSizeE : ℕ} (c : MComponent Q poolSize)
   rank_eq : ∀ (j : ℕ) (hj : j < c.arity) (hjE : j < cE.arity),
     ((cE.rank ⟨j, hjE⟩ : ℕ) = (c.rank ⟨j, hj⟩ : ℕ))
 
+/-- Correspondence of a whole executable macro-state to an abstract one. -/
+structure MacroStateECorr [DecidableEq Q] (σ : SetupE Q)
+    (s : MacroState Q σ.toSetup) (sE : MacroStateE Q σ) : Prop where
+  /-- Shared pool size agreement. -/
+  pool_eq : s.poolSize = sE.poolSize
+  /-- Component-wise correspondence. -/
+  comps : ∀ i : Fin σ.m, EComponentCorr (s.comps i) (sE.comps i)
+  /-- Buffer agreement. -/
+  buffer_eq : s.buffer = ↑sE.buffer
+
 namespace EComponent
 
 variable [DecidableEq Q] {poolSize : ℕ}
