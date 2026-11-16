@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Plugin
+public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
 # Sanity checks for the modular plugin instances
@@ -76,5 +77,25 @@ lemma breakpointRelocateStore_snd_of_nonempty {Q : Type*} {poolSize : ℕ}
     (breakpointRelocateStore c wrong incoming store freshRank poolSize'
       hfresh hle hpoolFresh hin).2 = (incoming, ∅) := by
   simp [breakpointRelocateStore, hQt]
+
+
+/-- An SCC is rejecting when it contains no accepting state. -/
+def RejectingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
+  ∀ q : Q, (q : NbaSCC nba) = c → q ∉ nba.accept
+
+/-- The states belonging to rejecting SCCs. -/
+def rejectingStates (nba : NA.Buchi Q Symbol) : Set Q :=
+  {q : Q | RejectingSCC nba (q : NbaSCC nba)}
+
+/-- Coverage of the non-rejecting SCCs (the thesis's `Q \ R` condition). -/
+def CoversNonRejecting (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) : Prop :=
+  ∀ c : NbaSCC nba, ¬ RejectingSCC nba c → ∃ i : Fin σ.m,
+    ∀ q : Q, (q : NbaSCC nba) = c → q ∈ σ.prt i
+
+lemma sccPreserving_coversNonRejecting (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (h : SCCPreserving nba σ) :
+    CoversNonRejecting nba σ := by
+  intro c _hc
+  exact h c
 
 end LeanNbadet.Determinize
