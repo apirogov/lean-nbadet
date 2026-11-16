@@ -368,4 +368,15 @@ lemma base_stepComp_eq_mStep {σ : ModularSetup Q}
           omega) j).val
     simp only [ofMacroState_offset]
 
+
+/-- Base-plugin wrong states agree with the abstract relocation set. -/
+lemma base_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    RawState.Wi (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
+      Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i := by
+  simp only [RawState.Wi, Relocate.Wi]
+  rw [base_stepComp_eq_mStep]
+  rfl
+
 end LeanNbadet.Determinize
