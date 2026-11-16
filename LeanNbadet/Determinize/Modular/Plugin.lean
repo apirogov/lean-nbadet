@@ -204,4 +204,17 @@ def basePlugin : Plugin Q Symbol where
   component := standardComponentRule
   store := emptyStoreRule
 
+/-- The standard component rule is exactly the component step used by
+    `MacroState.mStep` in the base construction. -/
+lemma standardComponentRule_step_mStep {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    (standardComponentRule (Q := Q) (Symbol := Symbol)).step nba (s.comps i) x
+        (s.offset i) s.stepPool
+        (by
+          have h := s.offset_add_arity_le_total i
+          change s.poolSize + s.offset i + (s.comps i).arity
+            ≤ s.poolSize + s.totalArity
+          omega) =
+      (MacroState.mStep nba s x).comps i := rfl
+
 end LeanNbadet.Determinize
