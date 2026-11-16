@@ -269,4 +269,52 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
       = breakpointRelocateStore c wrong incoming store freshRank poolSize'
           hfresh hle hpoolFresh hin := rfl
 
+
+/-- The rejecting states together with the active responsibilities cover all
+    states. -/
+lemma rejectingStates_union_activeSCCSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    rejectingStates nba ∪ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
+      = univ := by
+  rw [activeSCCSetup_prt_union]
+  ext q
+  by_cases h : RejectingSCC nba (q : NbaSCC nba)
+  · simp [rejectingStates, h]
+  · simp [rejectingStates, h]
+
+
+/-- Set algebra for the rejecting-store relocation: states outside the
+    managed union are rejecting, and deferred states stay rejecting. -/
+lemma rejecting_reloc_store_subset {R U st Wi released deferred : Set Q}
+    (hRU : R ∪ U = univ) (hdeferred : deferred ⊆ R) :
+    (((st \ (st ∩ U)) ∪ (Wi \ U)) \ released) ∪ deferred ⊆ R := by
+  intro q hq
+  simp only [Set.mem_union, Set.mem_sdiff, Set.mem_inter_iff] at hq
+  rcases hq with ⟨hleft, _hreleased⟩ | hdeferred' 
+  · have hqRU : q ∈ R ∪ U := by
+      rw [hRU]
+      exact Set.mem_univ q
+    rcases hleft with ⟨hst, hnotU⟩ | ⟨hWi, hnotU⟩
+    · rcases hqRU with hR | hU
+      · exact hR
+      · exact absurd ⟨hst, hU⟩ hnotU
+    · rcases hqRU with hR | hU
+      · exact hR
+      · exact absurd hU hnotU
+  · exact hdeferred hdeferred'
+
+
+/-- The rejecting plugin stores only rejecting states after every relocation. -/
+lemma activeRejecting_relocState_store_subset [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (activeSCCSetup
+      (Q := Q) (Symbol := Symbol) nba)) (x : Symbol) :
+    (s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
+      ⊆ rejectingStates nba := by
+  classical
+  have hRU := rejectingStates_union_activeSCCSetup (Q := Q) (Symbol := Symbol) nba
+  intro q hq
+  simp only [RawState.relocState, RawState.relocCompStore, RawState.stepStore,
+    RawState.stepComp, RawState.Wi, RawState.Snew, Relocate.U, rejectingPlugin,
+    standardComponentRule, rejectingStoreRule] at hq ⊢
+  exact rejecting_reloc_store_subset hRU (by simp) hq
+
 end LeanNbadet.Determinize
