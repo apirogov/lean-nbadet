@@ -98,4 +98,37 @@ lemma sccPreserving_coversNonRejecting (nba : NA.Buchi Q Symbol)
   intro c _hc
   exact h c
 
+
+/-- The setup that assigns one tuple to every non-rejecting SCC and leaves
+    rejecting SCCs unmanaged (to be handled by the rejecting store). -/
+noncomputable def activeSCCSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    ModularSetup Q := by
+  classical
+  exact
+    { m := Fintype.card {c : NbaSCC nba // ¬ RejectingSCC nba c}
+      prt i :=
+        {q : Q | ∃ h : ¬ RejectingSCC nba (q : NbaSCC nba),
+          (Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c})
+            ⟨(q : NbaSCC nba), h⟩ = i}
+      prt_disjoint := by
+        intro i j hij
+        rw [Set.disjoint_left]
+        intro q hqi hqj
+        rcases hqi with ⟨hi, hieq⟩
+        rcases hqj with ⟨hj, hjeq⟩
+        exact hij (hieq.symm.trans hjeq) }
+
+lemma activeSCCSetup_covers [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    CoversNonRejecting nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) := by
+  classical
+  intro c hc
+  let s : {c : NbaSCC nba // ¬ RejectingSCC nba c} := ⟨c, hc⟩
+  refine ⟨(Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c}) s, ?_⟩
+  intro q hq
+  refine ⟨?_, ?_⟩
+  · simpa [hq] using hc
+  · apply congrArg (Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c})
+    apply Subtype.ext
+    exact hq
+
 end LeanNbadet.Determinize
