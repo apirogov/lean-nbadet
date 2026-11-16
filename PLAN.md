@@ -1152,9 +1152,10 @@ Status: first slices landed.
 - `Modular/ExecGate.lean`: `modular_language_scc_total` and
   `modular_language_scc_total_any`; the latter uses `totalizeStart`, so it
   covers non-total transitions and empty start without a `htotal`/`hne` premise.
-- `Modular/PluginCore.lean`: `RawState`, generic `stepComp`, store step,
-  `Wi`/`Wall`/`Snew`, `relocComp`/`relocState`, generic prune/signals/mK,
-  merge/rerank, `RawComp`/`FinalState`, and `transition : RawState → FinalState`.
+- `Modular/PluginCore.lean`: `RawState` now carries `stepPool` and its
+  offset-bound proof, plus generic `stepComp`, store step, `Wi`/`Wall`/`Snew`,
+  `relocComp`/`relocState`, generic prune/signals/mK, merge/rerank,
+  `RawComp`/`FinalState`, and `transition : RawState → FinalState`.
   `standardRelocate_eq_relocatedComp` connects standard relocation to the base
   `StepState.relocatedComp`.
 - `Modular/Plugin.lean`: `rejectingStoreRule` and
