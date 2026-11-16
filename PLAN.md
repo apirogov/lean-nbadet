@@ -1168,9 +1168,10 @@ Status: first slices landed.
   `base_transition_eq`.
 - Full root build and `runLinter LeanNbadet` are green.
 
-Next: wire `relocateStore` through `RawState`/the generic transition and add
-plugin-specific correctness/regression checks for the rejecting, deterministic
-and breakpoint instances.
+`relocateStore` is now wired through `RawState.relocComp`/`relocState`, and
+the base transition store proof is re-established. Next: add plugin-specific
+correctness/regression checks for the rejecting, deterministic and breakpoint
+instances.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
