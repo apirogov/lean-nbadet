@@ -254,4 +254,23 @@ lemma standardRelocate_eq_relocatedComp {σ : ModularSetup Q} (t : StepState Q �
     | last => simp [standardRelocate, StepState.relocatedComp]
     | cast j' => simp [standardRelocate, StepState.relocatedComp]
 
+
+/-- View a proof-carrying macro-state as raw core data. -/
+def RawState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : RawState Q σ where
+  poolSize := s.poolSize
+  comps := s.comps
+  store := s.buffer
+
+/-- Convert a proof-carrying component to a raw component. -/
+def RawComp.ofMComponent {poolSize : ℕ} (c : MComponent Q poolSize) : RawComp Q poolSize where
+  arity := c.arity
+  sets := c.sets
+  rank := c.rank
+
+/-- View a proof-carrying macro-state as raw final data. -/
+def FinalState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : FinalState Q σ where
+  poolSize := s.poolSize
+  comps := fun i => RawComp.ofMComponent (s.comps i)
+  store := s.buffer
+
 end LeanNbadet.Determinize
