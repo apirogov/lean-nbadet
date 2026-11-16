@@ -61,6 +61,12 @@ structure ComponentRule (Q Symbol : Type*) where
   relocate : {poolSize : ℕ} → (c : MComponent Q poolSize) → (wrong incoming : Set Q) →
     (freshRank poolSize' : ℕ) → freshRank < poolSize' → poolSize ≤ poolSize' →
     poolSize ≤ freshRank → Disjoint incoming c.Qt → MComponent Q poolSize'
+  /-- Store-aware relocation: component, states deferred to the store, and
+      states released from the store. -/
+  relocateStore : {poolSize : ℕ} → (c : MComponent Q poolSize) → (wrong incoming store : Set Q) →
+    (freshRank poolSize' : ℕ) → freshRank < poolSize' → poolSize ≤ poolSize' →
+    poolSize ≤ freshRank → Disjoint incoming c.Qt →
+    MComponent Q poolSize' × Set Q × Set Q
 
 /-- Standard (base) relocation: remove the wrongly-placed states and append
     the incoming states as one fresh rightmost set. -/
@@ -144,6 +150,9 @@ def standardComponentRule : ComponentRule Q Symbol where
   signals := fun _ pr => (pr.green, pr.red)
   relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
     standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+  relocateStore := fun {_poolSize} c wrong incoming _store freshRank poolSize'
+      hfresh hle hpoolFresh hin =>
+    (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin, ∅, ∅)
 
 @[simp] lemma standardComponentRule_step (nba : NA.Buchi Q Symbol)
     {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
@@ -277,5 +286,8 @@ def deterministicComponentRule : ComponentRule Q Symbol where
     ({r : ℕ | ∃ e ∈ pr.slice, e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept}, pr.red)
   relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
     standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+  relocateStore := fun {_poolSize} c wrong incoming _store freshRank poolSize'
+      hfresh hle hpoolFresh hin =>
+    (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin, ∅, ∅)
 
 end LeanNbadet.Determinize
