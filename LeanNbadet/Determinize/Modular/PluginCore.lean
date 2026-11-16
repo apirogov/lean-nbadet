@@ -473,4 +473,29 @@ lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     base_relocComp_eq nba s x i hbuffer]
   rfl
 
+
+lemma base_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.green (RawState.ofMacroState s) basePlugin nba x dec
+      = MacroState.mGreen nba s x dec := by
+  simp only [RawState.green, MacroState.mGreen, basePlugin, standardComponentRule]
+  apply Set.iUnion_congr
+  intro i
+  change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).green
+      = (MacroState.mPruneOf nba s x dec i).green
+  rw [base_pruneComp_eq nba s x i hbuffer]
+
+lemma base_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.red (RawState.ofMacroState s) basePlugin nba x dec
+      = MacroState.mRed nba s x dec := by
+  simp only [RawState.red, MacroState.mRed, basePlugin, standardComponentRule]
+  apply Set.iUnion_congr
+  intro i
+  change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).red
+      = (MacroState.mPruneOf nba s x dec i).red
+  rw [base_pruneComp_eq nba s x i hbuffer]
+
 end LeanNbadet.Determinize
