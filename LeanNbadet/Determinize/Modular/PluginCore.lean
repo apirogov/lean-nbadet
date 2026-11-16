@@ -150,6 +150,21 @@ def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
       intro q hq hq'
       exact hq.2 hq')
 
+/-- Store-aware relocated component: component, states deferred to the store,
+    and states released from it. -/
+noncomputable def relocCompStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (i : Fin σ.m) :
+    MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
+  p.component.relocateStore (s.stepComp p nba x i) (s.Wi p nba x i)
+    (s.Snew p nba x i) s.store
+    (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [Snew]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq')
+
 /-- Generic post-step + relocation state. -/
 def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
     RawState Q σ where
@@ -450,7 +465,6 @@ lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       exact hq.2 hq')
 
 
-/-- Base-plugin prune agrees with the existing `mPruneOf`. -/
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
     (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
