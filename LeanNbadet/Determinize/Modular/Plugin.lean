@@ -221,3 +221,32 @@ lemma standardComponentRule_step_mStep {σ : ModularSetup Q}
       (MacroState.mStep nba s x).comps i := rfl
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- The rejecting-SCC store: all reached unmanaged states are kept in the
+    buffer, updated by `relocate` exactly as in the thesis buffer. -/
+def rejectingStoreRule : StoreRule Q Symbol where
+  carrier := id
+  init := id
+  step := fun nba st x => nba.setImage st x
+  absorb := fun st W => st ∪ W
+  relocate := fun st W0 Wi U => (st \ W0) ∪ (Wi \ U)
+
+@[simp] lemma rejectingStoreRule_carrier (st : Set Q) :
+    (rejectingStoreRule (Q := Q) (Symbol := Symbol)).carrier st = st := rfl
+
+@[simp] lemma rejectingStoreRule_step (nba : NA.Buchi Q Symbol) (st : Set Q)
+    (x : Symbol) :
+    (rejectingStoreRule (Q := Q) (Symbol := Symbol)).step nba st x
+      = nba.setImage st x := rfl
+
+@[simp] lemma rejectingStoreRule_relocate (st W0 Wi U : Set Q) :
+    (rejectingStoreRule (Q := Q) (Symbol := Symbol)).relocate st W0 Wi U
+      = (st \ W0) ∪ (Wi \ U) := rfl
+
+end LeanNbadet.Determinize
