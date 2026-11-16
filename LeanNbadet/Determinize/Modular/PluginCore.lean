@@ -171,7 +171,7 @@ end RawState
 /-- A raw component used at the generic-core boundary: the rank values are
     known to be in the pool, but the structural invariants are left to the
     plugin instantiation. -/
-structure RawComp (Q : Type*) (poolSize : ℕ) where
+@[ext] structure RawComp (Q : Type*) (poolSize : ℕ) where
   /-- Number of sets. -/
   arity : ℕ
   /-- The tuple of sets. -/
@@ -180,7 +180,7 @@ structure RawComp (Q : Type*) (poolSize : ℕ) where
   rank : Fin arity → Fin poolSize
 
 /-- Final raw state after the generic transition. -/
-structure FinalState (Q : Type*) (σ : ModularSetup Q) where
+@[ext] structure FinalState (Q : Type*) (σ : ModularSetup Q) where
   /-- Shared rank pool. -/
   poolSize : ℕ
   /-- Raw final components. -/
