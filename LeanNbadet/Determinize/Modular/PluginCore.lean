@@ -273,4 +273,32 @@ def FinalState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : FinalS
   comps := fun i => RawComp.ofMComponent (s.comps i)
   store := s.buffer
 
+
+/-- Raw offsets of a proof-carrying macro-state agree with the abstract
+    `MacroState` offsets. -/
+lemma ofMacroState_rawOffsetNat {σ : ModularSetup Q} (s : MacroState Q σ)
+    {n : ℕ} (hn : n ≤ σ.m) :
+    RawState.rawOffsetNat (RawState.ofMacroState s) n hn = s.offsetNat n hn := by
+  induction n with
+  | zero => simp [RawState.rawOffsetNat, MacroState.offsetNat]
+  | succ n ih =>
+    simp only [RawState.rawOffsetNat, MacroState.offsetNat]
+    rw [ih (Nat.le_of_succ_le hn)]
+    rfl
+
+lemma ofMacroState_totalArity {σ : ModularSetup Q} (s : MacroState Q σ) :
+    (RawState.ofMacroState s).totalArity = s.totalArity := by
+  simpa [RawState.totalArity, MacroState.totalArity] using
+    ofMacroState_rawOffsetNat s (n := σ.m) le_rfl
+
+lemma ofMacroState_offset {σ : ModularSetup Q} (s : MacroState Q σ) (i : Fin σ.m) :
+    (RawState.ofMacroState s).offset i = s.offset i :=
+  ofMacroState_rawOffsetNat s (n := i.val) (Nat.le_of_lt i.isLt)
+
+lemma ofMacroState_stepPool {σ : ModularSetup Q} (s : MacroState Q σ) :
+    (RawState.ofMacroState s).stepPool = s.stepPool := by
+  simp [RawState.stepPool, MacroState.stepPool, ofMacroState_totalArity]
+  rfl
+
+
 end LeanNbadet.Determinize
