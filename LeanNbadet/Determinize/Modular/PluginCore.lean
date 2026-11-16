@@ -226,4 +226,32 @@ noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q
 
 end RawState
 
+
+/-- The standard plugin relocation agrees with the base `StepState.relocatedComp`
+    when the wrong/incoming sets are the base relocation sets. -/
+lemma standardRelocate_eq_relocatedComp {σ : ModularSetup Q} (t : StepState Q σ)
+    (i : Fin σ.m) :
+    standardRelocate (t.comps i) (Relocate.Wi σ t.comps i)
+      (Relocate.Snew σ t.comps t.buffer i) (t.poolSize + i.val) (t.poolSize + σ.m)
+      (by have := i.isLt; omega) (by omega) (by omega)
+      (by
+        rw [Relocate.Snew]
+        refine Set.disjoint_left.mpr ?_
+        intro q hq hq'
+        exact hq.2 hq') =
+    t.relocatedComp i := by
+  apply MComponent.ext
+  · rfl
+  · apply heq_of_eq
+    funext j
+    cases j using Fin.lastCases with
+    | last => simp [standardRelocate, StepState.relocatedComp]
+    | cast j' => simp [standardRelocate, StepState.relocatedComp, Relocate.Scircle]
+  · apply heq_of_eq
+    funext j
+    apply Fin.ext
+    cases j using Fin.lastCases with
+    | last => simp [standardRelocate, StepState.relocatedComp]
+    | cast j' => simp [standardRelocate, StepState.relocatedComp]
+
 end LeanNbadet.Determinize
