@@ -1145,11 +1145,13 @@ redirection are out of scope for this gate; they attach at other layers.
 5. **Only after this gate:** add the rejecting store and the breakpoint /
    deterministic component rules as new plugin instances.
 
-Status: first slice landed.
+Status: first slices landed.
 - `Modular/Plugin.lean`: `ComponentRule` (`step`, `signals`, `relocate`),
-  `StoreRule`, `Plugin`, standard component rule, empty store and base plugin.
-- `Modular/ExecGate.lean`: `modular_language_scc_total`, the totalized SCC
-  language theorem (no `htotal` premise; nonempty-start case).
+  `StoreRule`, `Plugin`, standard component rule, empty store and base plugin;
+  `standardComponentRule_step_mStep` gives the base step bridge.
+- `Modular/ExecGate.lean`: `modular_language_scc_total` and
+  `modular_language_scc_total_any`; the latter uses `totalizeStart`, so it
+  covers non-total transitions and empty start without a `htotal`/`hne` premise.
 - Full root build and `runLinter LeanNbadet` are green.
 
 Next: wire the generic core transition/relocation to `Plugin`, prove the base
