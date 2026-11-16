@@ -1165,10 +1165,11 @@ Status: first slices landed.
   macro-states.
 - Full root build and `runLinter LeanNbadet` are green.
 
-The remaining base-agreement proof needs dependent casts because the raw core
-and `MacroState.mStep` use propositionally equal but definitionally different
-pool parameters; the raw bridge lemmas are in place for that. After it, the
-breakpoint/deterministic component rules can be added.
+`RawState` now carries `stepPool` and its offset bound, so the base step bridge
+is definitional apart from the offset rewrite: `base_stepComp_eq_mStep` proves
+the base plugin step is the existing `MacroState.mStep` component. The next
+bridge is base relocation/prune/signals and then the breakpoint/deterministic
+rules.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
