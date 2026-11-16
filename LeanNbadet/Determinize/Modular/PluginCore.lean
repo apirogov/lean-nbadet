@@ -498,4 +498,22 @@ lemma base_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       = (MacroState.mPruneOf nba s x dec i).red
   rw [base_pruneComp_eq nba s x i hbuffer]
 
+
+lemma base_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.events (RawState.ofMacroState s) basePlugin nba x dec
+      = MacroState.mEvents nba s x dec := by
+  simp only [RawState.events, MacroState.mEvents]
+  rw [base_green_eq nba s x hbuffer dec, base_red_eq nba s x hbuffer dec]
+
+lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.mK (RawState.ofMacroState s) basePlugin nba x dec
+      = MacroState.mK nba s x dec := by
+  simp only [RawState.mK, MacroState.mK]
+  rw [base_events_eq nba s x hbuffer dec]
+  rfl
+
 end LeanNbadet.Determinize
