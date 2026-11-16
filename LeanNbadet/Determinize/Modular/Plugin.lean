@@ -258,6 +258,12 @@ def rejectingStoreRule : StoreRule Q Symbol where
     (rejectingStoreRule (Q := Q) (Symbol := Symbol)).relocate st W0 Wi U
       = (st \ W0) ∪ (Wi \ U) := rfl
 
+/-- The rejecting-SCC plugin: standard managed tuples plus the rejecting
+    buffer for all unmanaged states. -/
+def rejectingPlugin : Plugin Q Symbol where
+  component := standardComponentRule
+  store := rejectingStoreRule
+
 end LeanNbadet.Determinize
 
 namespace LeanNbadet.Determinize

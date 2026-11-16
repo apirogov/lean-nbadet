@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Plugin
+public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
@@ -130,5 +131,81 @@ lemma activeSCCSetup_covers [Fintype Q] (nba : NA.Buchi Q Symbol) :
   · apply congrArg (Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c})
     apply Subtype.ext
     exact hq
+
+
+/-- The active responsibilities cover exactly the non-rejecting SCC states. -/
+lemma activeSCCSetup_prt_union [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i)
+      = {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)} := by
+  classical
+  ext q
+  constructor
+  · intro hq
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
+    exact hi.1
+  · intro hq
+    obtain ⟨i, hi⟩ := activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba
+      (q : NbaSCC nba) hq
+    exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
+
+
+/-- Rejecting SCC states are not assigned to any active tuple. -/
+lemma activeSCCSetup_not_mem_prt [Fintype Q] (nba : NA.Buchi Q Symbol) {q : Q}
+    (hq : RejectingSCC nba (q : NbaSCC nba)) (i : Fin (activeSCCSetup
+      (Q := Q) (Symbol := Symbol) nba).m) :
+    q ∉ (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i := by
+  intro hmem
+  have hunion : q ∈ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i :=
+    Set.mem_iUnion.mpr ⟨i, hmem⟩
+  rw [activeSCCSetup_prt_union] at hunion
+  exact hunion hq
+
+
+/-- The unmanaged initial states of the active setup are exactly the initial
+    rejecting-SCC states. -/
+lemma activeSCCSetup_start_sdiff [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    nba.start \ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
+      = nba.start ∩ rejectingStates nba := by
+  rw [activeSCCSetup_prt_union]
+  ext q
+  simp [rejectingStates]
+
+
+/-- Every active responsibility is nonempty. -/
+lemma activeSCCSetup_prt_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
+    ((activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i).Nonempty := by
+  classical
+  let c : {c : NbaSCC nba // ¬ RejectingSCC nba c} :=
+    (Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c}).symm i
+  obtain ⟨q, hq⟩ := Quot.exists_rep c.1
+  have hq' : (Quot.mk _ q : NbaSCC nba) = c.1 := hq
+  have hqprop : ¬ RejectingSCC nba (q : NbaSCC nba) := by
+    change ¬ RejectingSCC nba (Quot.mk _ q)
+    rw [hq']
+    exact c.2
+  refine ⟨q, hqprop, ?_⟩
+  have hc : (⟨(q : NbaSCC nba), hqprop⟩ :
+      {c : NbaSCC nba // ¬ RejectingSCC nba c}) = c := by
+    apply Subtype.ext
+    change (Quot.mk _ q : NbaSCC nba) = c.1
+    exact hq
+  rw [hc]
+  exact Equiv.apply_symm_apply _ _
+
+
+/-- The initial raw state of the rejecting-SCC plugin: active SCC tuples plus
+    the initial rejecting states in the buffer. -/
+noncomputable def activeRejectingInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) :=
+  RawState.init (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+    (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+
+
+lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).store
+      = nba.start ∩ rejectingStates nba := by
+  simp [activeRejectingInit, RawState.init, rejectingPlugin, rejectingStoreRule,
+    activeSCCSetup_start_sdiff]
 
 end LeanNbadet.Determinize
