@@ -134,4 +134,96 @@ def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
 
 end RawState
 
+/-- A raw component used at the generic-core boundary: the rank values are
+    known to be in the pool, but the structural invariants are left to the
+    plugin instantiation. -/
+structure RawComp (Q : Type*) (poolSize : ℕ) where
+  /-- Number of sets. -/
+  arity : ℕ
+  /-- The tuple of sets. -/
+  sets : Fin arity → Set Q
+  /-- The rank of each set. -/
+  rank : Fin arity → Fin poolSize
+
+/-- Final raw state after the generic transition. -/
+structure FinalState (Q : Type*) (σ : ModularSetup Q) where
+  /-- Shared rank pool. -/
+  poolSize : ℕ
+  /-- Raw final components. -/
+  comps : Fin σ.m → RawComp Q poolSize
+  /-- Unmanaged store. -/
+  store : Set Q
+
+
+namespace RawState
+
+variable {σ : ModularSetup Q} (s : RawState Q σ)
+
+/-- Per-component prune after plugin relocation. -/
+def pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
+  prune ((s.relocComp p nba x i).toPreSlice) (dec := dec)
+
+/-- Global green ranks from the plugin signal rules. -/
+def green [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).1
+
+/-- Global red ranks from the plugin signal rules. -/
+def red [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).2
+
+/-- Global event ranks. -/
+def events [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
+  s.green p nba x dec ∪ s.red p nba x dec
+
+/-- Global dominating rank. -/
+noncomputable def mK [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
+  classical
+  exact if h : (s.events p nba x dec).Nonempty then sInf (s.events p nba x dec)
+    else s.stepPool + σ.m + 1
+
+/-- Per-component merged slice at the global dominating rank. -/
+noncomputable def merged [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) : PreSlice Q :=
+  if h : 0 < (s.pruneComp p nba x dec i).slice.length then
+    mergeSlice (s.pruneComp p nba x dec i).slice
+      (σs.choose (s.pruneComp p nba x dec i).slice (s.mK p nba x dec)
+        (s.green p nba x dec) h)
+  else []
+
+/-- All merged ranks, in tuple order. -/
+noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.merged p nba x dec σs i).map (·.r)).flatten
+
+/-- The final raw component after global reranking. -/
+noncomputable def finalComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) : RawComp Q (s.allRanks p nba x dec σs).length where
+  arity := (s.merged p nba x dec σs i).length
+  sets := fun j => (s.merged p nba x dec σs i).get j |>.s
+  rank := fun j => by
+    refine ⟨rankShift (s.allRanks p nba x dec σs)
+      ((s.merged p nba x dec σs i).get j).r, ?_⟩
+    have hmem : ((s.merged p nba x dec σs i).get j).r ∈ s.allRanks p nba x dec σs := by
+      rw [allRanks, List.mem_flatten]
+      exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩,
+        List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩⟩
+    exact rankShift_lt_length hmem
+
+/-- The generic raw transition. -/
+noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    FinalState Q σ where
+  poolSize := (s.allRanks p nba x dec σs).length
+  comps := fun i => s.finalComp p nba x dec σs i
+  store := (s.relocState p nba x).store
+
+end RawState
+
 end LeanNbadet.Determinize
