@@ -1159,11 +1159,15 @@ Status: first slices landed.
   `StepState.relocatedComp`.
 - `Modular/Plugin.lean`: `rejectingStoreRule` is now available as a store
   instance.
+- `Modular/PluginCore.lean`: raw/abstract offset, total-arity and step-pool
+  bridges (`ofMacroState_*`) connect the raw core to the existing proof-carrying
+  macro-states.
 - Full root build and `runLinter LeanNbadet` are green.
 
-Next: prove the base plugin's generic transition has the same raw fields as the
-existing `mTransition` (base sanity), then add the breakpoint/deterministic
-component rules.
+The remaining base-agreement proof needs dependent casts because the raw core
+and `MacroState.mStep` use propositionally equal but definitionally different
+pool parameters; the raw bridge lemmas are in place for that. After it, the
+breakpoint/deterministic component rules can be added.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
