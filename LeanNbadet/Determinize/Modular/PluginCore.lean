@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.Plugin
+
+/-!
+# Generic modular core: step and relocation
+
+This file starts the plugin-parametric transition core.  `RawState` is the
+un-invariant macro-state data, so the generic core can describe the behaviour
+of a plugin before the component-specific invariants are proved.  The
+base instance is the standard component rule with the empty store.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- Un-invariant macro-state data: a shared pool, one managed tuple per
+    component, and the unmanaged store. -/
+structure RawState (Q : Type*) (σ : ModularSetup Q) where
+  /-- Shared rank pool. -/
+  poolSize : ℕ
+  /-- Managed components. -/
+  comps : Fin σ.m → MComponent Q poolSize
+  /-- Unmanaged states. -/
+  store : Set Q
+
+namespace RawState
+
+variable {σ : ModularSetup Q} (s : RawState Q σ)
+
+/-- Recursive tuple-local fresh-rank offset. -/
+def rawOffsetNat (s : RawState Q σ) : (n : ℕ) → n ≤ σ.m → ℕ
+  | 0, _ => 0
+  | n + 1, h =>
+      rawOffsetNat s n (Nat.le_of_succ_le h)
+        + (s.comps ⟨n, Nat.lt_of_succ_le h⟩).arity
+
+/-- Total arity of all managed tuples. -/
+def totalArity : ℕ := rawOffsetNat s σ.m le_rfl
+
+/-- Tuple-local fresh-rank offset. -/
+def offset (i : Fin σ.m) : ℕ := rawOffsetNat s i.val (Nat.le_of_lt i.isLt)
+
+/-- The post-step rank pool. -/
+def stepPool : ℕ := s.poolSize + s.totalArity
+
+lemma rawOffsetNat_mono : ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
+    rawOffsetNat s n hn ≤ rawOffsetNat s k hk := by
+  intro n k hn hk hnk
+  induction k with
+  | zero =>
+    have : n = 0 := by omega
+    subst this
+    simp
+  | succ k ih =>
+    rcases Nat.lt_or_ge n (k + 1) with hlt | hge
+    · have hnk' : n ≤ k := by omega
+      have hmono := ih (Nat.le_of_succ_le hk) hnk'
+      rw [show rawOffsetNat s (k + 1) hk
+          = rawOffsetNat s k (Nat.le_of_succ_le hk)
+            + (s.comps ⟨k, Nat.lt_of_succ_le hk⟩).arity from rfl]
+      omega
+    · have : n = k + 1 := by omega
+      subst this
+      rfl
+
+lemma offset_add_arity_le_total (i : Fin σ.m) :
+    s.offset i + (s.comps i).arity ≤ s.totalArity := by
+  have h := rawOffsetNat_mono s (n := i.val + 1) (k := σ.m) (by omega) le_rfl (by omega)
+  rw [show rawOffsetNat s (i.val + 1) (by omega)
+      = rawOffsetNat s i.val (by omega) + (s.comps i).arity from rfl] at h
+  simpa [offset, totalArity] using h
+
+/-- Per-component post-step tuple. -/
+def stepComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (i : Fin σ.m) : MComponent Q s.stepPool :=
+  p.component.step nba (s.comps i) x (s.offset i) s.stepPool
+    (by
+      have h := s.offset_add_arity_le_total i
+      change s.poolSize + s.offset i + (s.comps i).arity
+        ≤ s.poolSize + s.totalArity
+      omega)
+
+/-- Post-step unmanaged store. -/
+def stepStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
+  p.store.step nba s.store x
+
+/-- Wrong states of component `i` after step. -/
+def Wi (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (i : Fin σ.m) : Set Q :=
+  (s.stepComp p nba x i).Qt \ σ.prt i
+
+/-- Relocation wall. -/
+def Wall (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
+  (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
+    ∪ ⋃ i, s.Wi p nba x i
+
+/-- New rightmost set of component `i`. -/
+def Snew (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (i : Fin σ.m) : Set Q :=
+  (s.Wall p nba x ∩ σ.prt i) \ (s.stepComp p nba x i).Qt
+
+/-- Relocated component `i`. -/
+def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
+  p.component.relocate (s.stepComp p nba x i) (s.Wi p nba x i) (s.Snew p nba x i)
+    (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [Snew]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq')
+
+/-- Generic post-step + relocation state. -/
+def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
+    RawState Q σ where
+  poolSize := s.stepPool + σ.m
+  comps := fun i => s.relocComp p nba x i
+  store := p.store.relocate (s.stepStore p nba x)
+    (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
+    (⋃ i, s.Wi p nba x i) (Relocate.U σ)
+
+end RawState
+
+end LeanNbadet.Determinize

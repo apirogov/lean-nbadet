@@ -173,6 +173,8 @@ structure StoreRule (Q Symbol : Type*) where
   step : (nba : NA.Buchi Q Symbol) → Set Q → Symbol → Set Q
   /-- Add newly reached unmanaged states to the store. -/
   absorb : Set Q → Set Q → Set Q
+  /-- Relocation update: store, `W₀`, `⋃Wᵢ`, and the managed union `U`. -/
+  relocate : Set Q → Set Q → Set Q → Set Q → Set Q
 
 /-- The empty store: the base construction assigns every state to a managed
     component. -/
@@ -181,6 +183,7 @@ def emptyStoreRule : StoreRule Q Symbol where
   init := fun _ => ∅
   step := fun _ _ _ => ∅
   absorb := fun _ _ => ∅
+  relocate := fun _ _ _ _ => ∅
 
 @[simp] lemma emptyStoreRule_carrier (st : Set Q) :
     (emptyStoreRule (Q := Q) (Symbol := Symbol)).carrier st = ∅ := rfl
