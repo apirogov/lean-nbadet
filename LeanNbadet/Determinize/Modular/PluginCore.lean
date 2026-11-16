@@ -339,4 +339,33 @@ lemma ofMacroState_stepPool {σ : ModularSetup Q} (s : MacroState Q σ) :
   rfl
 
 
+
+/-- The base plugin's step is the existing `MacroState.mStep` component. -/
+lemma base_stepComp_eq_mStep {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    RawState.stepComp (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
+      (show MComponent Q s.stepPool from (MacroState.mStep nba s x).comps i) := by
+  simp only [RawState.stepComp, basePlugin, standardComponentRule, RawState.ofMacroState]
+  apply MComponent.ext
+  · rfl
+  · apply heq_of_eq
+    funext j
+    simp [MComponent.step, MacroState.mStep]
+  · apply heq_of_eq
+    funext j
+    apply Fin.ext
+    change ((s.comps i).stepRank ((RawState.ofMacroState s).offset i) s.stepPool
+        (by
+          rw [ofMacroState_offset]
+          have h := s.offset_add_arity_le_total i
+          change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+          omega) j).val =
+      ((s.comps i).stepRank (s.offset i) s.stepPool
+        (by
+          have h := s.offset_add_arity_le_total i
+          change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+          omega) j).val
+    simp only [ofMacroState_offset]
+
 end LeanNbadet.Determinize
