@@ -287,6 +287,13 @@ noncomputable def mK [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
   exact if h : (s.events p nba x dec).Nonempty then sInf (s.events p nba x dec)
     else s.stepPool + σ.m + 1
 
+/-- Generic emitted priority from the plugin's global signals. -/
+noncomputable def prio [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
+  classical
+  exact let k := s.mK p nba x dec
+    if k ∈ s.green p nba x dec then 2 * k else 2 * max 1 k - 1
+
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def merged [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -593,6 +600,14 @@ lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   rw [base_events_eq nba s x hbuffer dec]
   rfl
 
+
+lemma base_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.prio (RawState.ofMacroState s) basePlugin nba x dec
+      = MacroState.mPrio nba s x dec := by
+  simp only [RawState.prio, MacroState.mPrio]
+  rw [base_mK_eq nba s x hbuffer dec, base_green_eq nba s x hbuffer dec]
 
 lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
