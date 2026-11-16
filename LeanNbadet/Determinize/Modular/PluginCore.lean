@@ -412,4 +412,53 @@ lemma base_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   rw [base_Wall_eq nba s x hbuffer, base_stepComp_eq_mStep]
   rfl
 
+
+/-- Standard relocation agrees with `StepState.relocatedComp` for arbitrary
+    offset-bound proofs. -/
+lemma standardRelocate_eq_relocatedComp_of {σ : ModularSetup Q} (t : StepState Q σ)
+    (i : Fin σ.m)
+    (hfresh : t.poolSize + i.val < t.poolSize + σ.m)
+    (hle : t.poolSize ≤ t.poolSize + σ.m)
+    (hpoolFresh : t.poolSize ≤ t.poolSize + i.val)
+    (hin : Disjoint (Relocate.Snew σ t.comps t.buffer i) (t.comps i).Qt) :
+    standardRelocate (t.comps i) (Relocate.Wi σ t.comps i)
+      (Relocate.Snew σ t.comps t.buffer i) (t.poolSize + i.val) (t.poolSize + σ.m)
+      hfresh hle hpoolFresh hin = t.relocatedComp i := by
+  apply MComponent.ext
+  · rfl
+  · apply heq_of_eq
+    funext j
+    cases j using Fin.lastCases with
+    | last => simp [standardRelocate, StepState.relocatedComp]
+    | cast j' => simp [standardRelocate, StepState.relocatedComp, Relocate.Scircle]
+  · apply heq_of_eq
+    funext j
+    apply Fin.ext
+    cases j using Fin.lastCases with
+    | last => simp [standardRelocate, StepState.relocatedComp]
+    | cast j' => simp [standardRelocate, StepState.relocatedComp]
+
+
+/-- Base relocation target with the raw-core pool parameter. -/
+def baseMRelocCompRaw {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+    (x : Symbol) (i : Fin σ.m) :
+    MComponent Q ((RawState.ofMacroState s).stepPool + σ.m) :=
+  (MacroState.mStep nba s x).relocatedComp i
+
+/-- Base-plugin relocation agrees with the existing relocated component. -/
+lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
+    RawState.relocComp (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
+      baseMRelocCompRaw nba s x i := by
+  let t := MacroState.mStep nba s x
+  simp only [RawState.relocComp]
+  simp only [base_stepComp_eq_mStep, base_Wi_eq, base_Snew_eq nba s x i hbuffer]
+  exact standardRelocate_eq_relocatedComp_of t i (by omega) (by omega) (by omega)
+    (by
+      rw [Relocate.Snew]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq')
+
 end LeanNbadet.Determinize
