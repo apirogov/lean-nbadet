@@ -1158,18 +1158,19 @@ Status: first slices landed.
   `RawComp`/`FinalState`, and `transition : RawState → FinalState`.
   `standardRelocate_eq_relocatedComp` connects standard relocation to the base
   `StepState.relocatedComp`.
-- `Modular/Plugin.lean`: `rejectingStoreRule` and
-  `deterministicComponentRule` are available as plugin instances.
-- `Modular/PluginCore.lean`: raw/abstract offset, total-arity and step-pool
-  bridges (`ofMacroState_*`) connect the raw core to the existing proof-carrying
-  macro-states.
+- `Modular/Plugin.lean`: `rejectingStoreRule`,
+  `deterministicComponentRule`, `breakpointComponentRule`, and the
+  store-aware `relocateStore` hook.
+- `Modular/PluginCore.lean`: complete base plugin correspondence
+  `base_stepComp_eq_mStep`, `base_relocComp_eq`, `base_pruneComp_eq`,
+  `base_green_eq`, `base_red_eq`, `base_events_eq`, `base_mK_eq`,
+  `base_merged_eq`, `base_allRanks_eq`, `base_finalComp_eq`,
+  `base_transition_eq`.
 - Full root build and `runLinter LeanNbadet` are green.
 
-`RawState` now carries `stepPool` and its offset bound, so the base step bridge
-is definitional apart from the offset rewrite: `base_stepComp_eq_mStep` proves
-the base plugin step is the existing `MacroState.mStep` component. The next
-bridge is base relocation/prune/signals and then the breakpoint/deterministic
-rules.
+Next: wire `relocateStore` through `RawState`/the generic transition and add
+plugin-specific correctness/regression checks for the rejecting, deterministic
+and breakpoint instances.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
