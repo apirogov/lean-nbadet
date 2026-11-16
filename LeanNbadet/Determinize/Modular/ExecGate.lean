@@ -281,3 +281,25 @@ theorem mDPAE_language_eq_determinizeG [DecidableEq Q] [Fintype Q]
     hbase.symm
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+open LeanNbadet.Determinize.Exec
+
+variable {Q Symbol : Type*}
+
+/-- **Totalized SCC regression:** the modular SCC DPA for the totalized NBA is
+    language-equivalent to the original NBA.  No totality hypothesis remains. -/
+theorem modular_language_scc_total [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) :
+    ωAcceptor.Accepts
+        (MacroState.mDPA (Packaging.totalize nba) (sccSetup (Packaging.totalize nba))
+          (ambientDec (Option Q)) σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  (modular_language_scc (Packaging.totalize nba) σs w
+    (Packaging.totalize_start_nonempty nba hne) (Packaging.totalize_total nba)).trans
+    (Packaging.totalize_accepts_iff nba w)
+
+end LeanNbadet.Determinize
