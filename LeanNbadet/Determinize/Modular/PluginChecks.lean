@@ -317,4 +317,55 @@ lemma activeRejecting_relocState_store_subset [Fintype Q]
     standardComponentRule, rejectingStoreRule] at hq ⊢
   exact rejecting_reloc_store_subset hRU (by simp) hq
 
+
+/-- An active responsibility contains only non-rejecting SCC states. -/
+lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
+    (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
+      ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)} := by
+  intro q hq
+  exact hq.1
+
+
+/-- Standard relocation keeps the tuple inside any set that contains both the
+    incoming set and the old tuple outside the wrong states. -/
+lemma standardRelocate_Qt_subset {poolSize : ℕ} (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    {P : Set Q} (hwrong : c.Qt \ wrong ⊆ P) (hincoming : incoming ⊆ P) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).Qt ⊆ P := by
+  intro q hq
+  simp only [MComponent.Qt, Set.mem_iUnion] at hq
+  obtain ⟨j, hj⟩ := hq
+  cases j using Fin.lastCases with
+  | last =>
+    simp only [standardRelocate, Fin.lastCases_last] at hj
+    exact hincoming hj
+  | cast j' =>
+    simp only [standardRelocate, Fin.lastCases_castSucc] at hj
+    exact hwrong ⟨Set.mem_iUnion.mpr ⟨j', hj.1⟩, hj.2⟩
+
+
+/-- After relocation every active tuple contains only non-rejecting states. -/
+lemma activeRejecting_relocComp_Qt_subset [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (activeSCCSetup
+      (Q := Q) (Symbol := Symbol) nba)) (x : Symbol)
+    (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
+    ((s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).comps i).Qt
+      ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)} := by
+  have hprt := activeSCCSetup_prt_subset_nonrejecting (Q := Q) (Symbol := Symbol) nba i
+  change ((s.relocComp (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i).Qt)
+      ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)}
+  apply Set.Subset.trans ?_ hprt
+  simp only [RawState.relocComp, RawState.relocCompStore, RawState.Wi, RawState.Snew,
+    rejectingPlugin, standardComponentRule]
+  apply standardRelocate_Qt_subset
+  · intro q hq
+    by_contra hqprt
+    exact hq.2 ⟨hq.1, hqprt⟩
+  · intro q hq
+    exact hq.1.2
+
 end LeanNbadet.Determinize
