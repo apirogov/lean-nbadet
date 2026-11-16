@@ -1154,12 +1154,16 @@ Status: first slices landed.
   covers non-total transitions and empty start without a `htotal`/`hne` premise.
 - `Modular/PluginCore.lean`: `RawState`, generic `stepComp`, store step,
   `Wi`/`Wall`/`Snew`, `relocComp`/`relocState`, generic prune/signals/mK,
-  merge/rerank, and `transition : RawState → FinalState`.
+  merge/rerank, `RawComp`/`FinalState`, and `transition : RawState → FinalState`.
+  `standardRelocate_eq_relocatedComp` connects standard relocation to the base
+  `StepState.relocatedComp`.
+- `Modular/Plugin.lean`: `rejectingStoreRule` is now available as a store
+  instance.
 - Full root build and `runLinter LeanNbadet` are green.
 
 Next: prove the base plugin's generic transition has the same raw fields as the
-existing `mTransition` (base sanity), then add the rejecting store and the
-breakpoint/deterministic component rules.
+existing `mTransition` (base sanity), then add the breakpoint/deterministic
+component rules.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
