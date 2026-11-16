@@ -516,4 +516,25 @@ lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   rw [base_events_eq nba s x hbuffer dec]
   rfl
 
+
+lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.merged (RawState.ofMacroState s) basePlugin nba x dec σs i
+      = MacroState.mergedSlices nba s x dec σs i := by
+  simp only [RawState.merged, MacroState.mergedSlices]
+  rw [base_pruneComp_eq nba s x i hbuffer dec, base_mK_eq nba s x hbuffer dec,
+    base_green_eq nba s x hbuffer dec]
+
+lemma base_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    RawState.allRanks (RawState.ofMacroState s) basePlugin nba x dec σs
+      = MacroState.allRanks nba s x dec σs := by
+  simp only [RawState.allRanks, MacroState.allRanks]
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  rw [base_merged_eq nba s x hbuffer dec σs i]
+
 end LeanNbadet.Determinize
