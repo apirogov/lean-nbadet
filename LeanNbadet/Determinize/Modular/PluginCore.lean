@@ -536,4 +536,24 @@ lemma base_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     base_allRanks_eq nba s x hbuffer dec σs]
 
 
+
+lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (hU : Relocate.U σ = Set.univ) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    RawState.transition (RawState.ofMacroState s) basePlugin nba x dec σs
+      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  apply FinalState.ext
+  · simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition,
+      MacroState.mPool]
+    rw [← base_allRanks_eq nba s x hbuffer dec σs]
+  · funext i
+    simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition]
+    rw [base_finalComp_eq nba s x hbuffer dec σs i]
+  · simp only [RawState.transition, RawState.relocState, FinalState.ofMacroState,
+      MacroState.mTransition, MacroState.mReloc, RawState.stepStore, basePlugin,
+      emptyStoreRule, hU]
+    simp [MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
+      hbuffer, hU, LTS.setImage_empty]
+
 end LeanNbadet.Determinize
