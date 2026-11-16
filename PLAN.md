@@ -1157,8 +1157,8 @@ Status: first slices landed.
   merge/rerank, `RawComp`/`FinalState`, and `transition : RawState → FinalState`.
   `standardRelocate_eq_relocatedComp` connects standard relocation to the base
   `StepState.relocatedComp`.
-- `Modular/Plugin.lean`: `rejectingStoreRule` is now available as a store
-  instance.
+- `Modular/Plugin.lean`: `rejectingStoreRule` and
+  `deterministicComponentRule` are available as plugin instances.
 - `Modular/PluginCore.lean`: raw/abstract offset, total-arity and step-pool
   bridges (`ofMacroState_*`) connect the raw core to the existing proof-carrying
   macro-states.
