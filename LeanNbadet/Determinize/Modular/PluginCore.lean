@@ -461,4 +461,16 @@ lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       intro q hq hq'
       exact hq.2 hq')
 
+
+/-- Base-plugin prune agrees with the existing `mPruneOf`. -/
+lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.pruneComp (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec i =
+      MacroState.mPruneOf nba s x dec i := by
+  simp only [RawState.pruneComp, MacroState.mPruneOf, MComponent.mPrune,
+    base_relocComp_eq nba s x i hbuffer]
+  rfl
+
 end LeanNbadet.Determinize
