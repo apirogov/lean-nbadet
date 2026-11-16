@@ -379,4 +379,25 @@ lemma base_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   rw [base_stepComp_eq_mStep]
   rfl
 
+
+/-- Base-plugin wall agrees with the abstract wall when the base buffer is empty. -/
+lemma base_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅) :
+    RawState.Wall (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x =
+      Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
+        (nba.setImage s.buffer x) := by
+  simp only [RawState.Wall, RawState.stepStore, basePlugin, emptyStoreRule,
+    Relocate.Wall, Relocate.W0, hbuffer, LTS.setImage_empty]
+  simp only [Set.empty_inter, Set.empty_union]
+  change (⋃ i, RawState.Wi (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i) =
+      ⋃ i, Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i
+  rw [show (⋃ i, RawState.Wi (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i)
+      = ⋃ i, Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i from by
+    apply Set.iUnion_congr
+    intro i
+    exact base_Wi_eq nba s x i]
+
 end LeanNbadet.Determinize
