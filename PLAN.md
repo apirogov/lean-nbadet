@@ -1152,11 +1152,14 @@ Status: first slices landed.
 - `Modular/ExecGate.lean`: `modular_language_scc_total` and
   `modular_language_scc_total_any`; the latter uses `totalizeStart`, so it
   covers non-total transitions and empty start without a `htotal`/`hne` premise.
+- `Modular/PluginCore.lean`: `RawState` plus generic `stepComp`, store step,
+  `Wi`/`Wall`/`Snew`, `relocComp` and `relocState`, all parameterized by
+  `Plugin`.
 - Full root build and `runLinter LeanNbadet` are green.
 
-Next: wire the generic core transition/relocation to `Plugin`, prove the base
-plugin agrees with the existing `mTransition`, then add the rejecting store and
-the breakpoint/deterministic component rules.
+Next: add the generic prune/signals/merge/final packaging over `RawState`, then
+prove the base plugin agrees with `mTransition`; after that add the rejecting
+store and the breakpoint/deterministic component rules.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
