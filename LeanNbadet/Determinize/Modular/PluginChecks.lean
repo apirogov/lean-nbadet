@@ -58,4 +58,23 @@ variable {Q Symbol : Type*}
 @[simp] lemma rejectingStoreRule_absorb (st W : Set Q) :
     (rejectingStoreRule (Q := Q) (Symbol := Symbol)).absorb st W = st ∪ W := rfl
 
+
+lemma breakpointRelocateStore_snd_of_empty {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅) :
+    (breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).2 = (∅, store) := by
+  simp [breakpointRelocateStore, hQt]
+
+lemma breakpointRelocateStore_snd_of_nonempty {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt ≠ ∅) :
+    (breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).2 = (incoming, ∅) := by
+  simp [breakpointRelocateStore, hQt]
+
 end LeanNbadet.Determinize
