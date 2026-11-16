@@ -25,38 +25,18 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- Un-invariant macro-state data: a shared pool, one managed tuple per
-    component, and the unmanaged store. -/
-structure RawState (Q : Type*) (σ : ModularSetup Q) where
-  /-- Shared rank pool. -/
-  poolSize : ℕ
-  /-- Managed components. -/
-  comps : Fin σ.m → MComponent Q poolSize
-  /-- Unmanaged states. -/
-  store : Set Q
-
-namespace RawState
-
-variable {σ : ModularSetup Q} (s : RawState Q σ)
-
-/-- Recursive tuple-local fresh-rank offset. -/
-def rawOffsetNat (s : RawState Q σ) : (n : ℕ) → n ≤ σ.m → ℕ
+/-- Recursive tuple-local fresh-rank offset for a family of components. -/
+def rawOffsetNatOf {Q : Type*} {σ : ModularSetup Q} {poolSize : ℕ}
+    (comps : Fin σ.m → MComponent Q poolSize) : (n : ℕ) → n ≤ σ.m → ℕ
   | 0, _ => 0
   | n + 1, h =>
-      rawOffsetNat s n (Nat.le_of_succ_le h)
-        + (s.comps ⟨n, Nat.lt_of_succ_le h⟩).arity
+      rawOffsetNatOf comps n (Nat.le_of_succ_le h)
+        + (comps ⟨n, Nat.lt_of_succ_le h⟩).arity
 
-/-- Total arity of all managed tuples. -/
-def totalArity : ℕ := rawOffsetNat s σ.m le_rfl
-
-/-- Tuple-local fresh-rank offset. -/
-def offset (i : Fin σ.m) : ℕ := rawOffsetNat s i.val (Nat.le_of_lt i.isLt)
-
-/-- The post-step rank pool. -/
-def stepPool : ℕ := s.poolSize + s.totalArity
-
-lemma rawOffsetNat_mono : ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
-    rawOffsetNat s n hn ≤ rawOffsetNat s k hk := by
+lemma rawOffsetNatOf_mono {Q : Type*} {σ : ModularSetup Q} {poolSize : ℕ}
+    (comps : Fin σ.m → MComponent Q poolSize) :
+    ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
+      rawOffsetNatOf comps n hn ≤ rawOffsetNatOf comps k hk := by
   intro n k hn hk hnk
   induction k with
   | zero =>
@@ -67,30 +47,77 @@ lemma rawOffsetNat_mono : ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n
     rcases Nat.lt_or_ge n (k + 1) with hlt | hge
     · have hnk' : n ≤ k := by omega
       have hmono := ih (Nat.le_of_succ_le hk) hnk'
-      rw [show rawOffsetNat s (k + 1) hk
-          = rawOffsetNat s k (Nat.le_of_succ_le hk)
-            + (s.comps ⟨k, Nat.lt_of_succ_le hk⟩).arity from rfl]
+      rw [show rawOffsetNatOf comps (k + 1) hk
+          = rawOffsetNatOf comps k (Nat.le_of_succ_le hk)
+            + (comps ⟨k, Nat.lt_of_succ_le hk⟩).arity from rfl]
       omega
     · have : n = k + 1 := by omega
       subst this
       rfl
 
+lemma rawOffsetNatOf_add_arity_le_total {Q : Type*} {σ : ModularSetup Q}
+    {poolSize : ℕ} (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m) :
+    rawOffsetNatOf comps i.val (Nat.le_of_lt i.isLt) + (comps i).arity
+      ≤ rawOffsetNatOf comps σ.m le_rfl := by
+  have h := rawOffsetNatOf_mono comps (n := i.val + 1) (k := σ.m)
+    (by omega) le_rfl (by omega)
+  rw [show rawOffsetNatOf comps (i.val + 1) (by omega)
+      = rawOffsetNatOf comps i.val (by omega) + (comps i).arity from rfl] at h
+  simpa using h
+
+lemma rawOffsetNatOf_macroState {Q : Type*} {σ : ModularSetup Q}
+    (s : MacroState Q σ) : ∀ {n : ℕ} (hn : n ≤ σ.m),
+      rawOffsetNatOf s.comps n hn = s.offsetNat n hn := by
+  intro n hn
+  induction n with
+  | zero => simp [rawOffsetNatOf, MacroState.offsetNat]
+  | succ n ih =>
+    simp only [rawOffsetNatOf, MacroState.offsetNat]
+    rw [ih (Nat.le_of_succ_le hn)]
+
+/-- Un-invariant macro-state data: a shared pool, one managed tuple per
+    component, the unmanaged store, and the step pool with its offset bound. -/
+structure RawState (Q : Type*) (σ : ModularSetup Q) where
+  /-- Shared rank pool. -/
+  poolSize : ℕ
+  /-- Managed components. -/
+  comps : Fin σ.m → MComponent Q poolSize
+  /-- Unmanaged states. -/
+  store : Set Q
+  /-- The rank pool after the next step. -/
+  stepPool : ℕ
+  /-- Fresh-rank offsets fit into the step pool. -/
+  stepPool_bound : ∀ i : Fin σ.m,
+    poolSize + rawOffsetNatOf comps i.val (Nat.le_of_lt i.isLt) + (comps i).arity
+      ≤ stepPool
+
+namespace RawState
+
+variable {σ : ModularSetup Q} (s : RawState Q σ)
+
+/-- Recursive tuple-local fresh-rank offset. -/
+def rawOffsetNat (s : RawState Q σ) : (n : ℕ) → n ≤ σ.m → ℕ :=
+  rawOffsetNatOf s.comps
+
+/-- Total arity of all managed tuples. -/
+def totalArity : ℕ := s.rawOffsetNat σ.m le_rfl
+
+/-- Tuple-local fresh-rank offset. -/
+def offset (i : Fin σ.m) : ℕ := s.rawOffsetNat i.val (Nat.le_of_lt i.isLt)
+
+lemma rawOffsetNat_mono : ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
+    s.rawOffsetNat n hn ≤ s.rawOffsetNat k hk :=
+  rawOffsetNatOf_mono s.comps
+
 lemma offset_add_arity_le_total (i : Fin σ.m) :
-    s.offset i + (s.comps i).arity ≤ s.totalArity := by
-  have h := rawOffsetNat_mono s (n := i.val + 1) (k := σ.m) (by omega) le_rfl (by omega)
-  rw [show rawOffsetNat s (i.val + 1) (by omega)
-      = rawOffsetNat s i.val (by omega) + (s.comps i).arity from rfl] at h
-  simpa [offset, totalArity] using h
+    s.offset i + (s.comps i).arity ≤ s.totalArity :=
+  rawOffsetNatOf_add_arity_le_total s.comps i
 
 /-- Per-component post-step tuple. -/
 def stepComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q s.stepPool :=
   p.component.step nba (s.comps i) x (s.offset i) s.stepPool
-    (by
-      have h := s.offset_add_arity_le_total i
-      change s.poolSize + s.offset i + (s.comps i).arity
-        ≤ s.poolSize + s.totalArity
-      omega)
+    (by simpa [offset, RawState.rawOffsetNat] using s.stepPool_bound i)
 
 /-- Post-step unmanaged store. -/
 def stepStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
@@ -131,6 +158,13 @@ def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
   store := p.store.relocate (s.stepStore p nba x)
     (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
     (⋃ i, s.Wi p nba x i) (Relocate.U σ)
+  stepPool := (s.stepPool + σ.m)
+    + rawOffsetNatOf (fun i => s.relocComp p nba x i) σ.m le_rfl
+  stepPool_bound := by
+    intro i
+    have h := rawOffsetNatOf_add_arity_le_total
+      (comps := fun i => s.relocComp p nba x i) i
+    omega
 
 end RawState
 
@@ -260,6 +294,15 @@ def RawState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : RawState
   poolSize := s.poolSize
   comps := s.comps
   store := s.buffer
+  stepPool := s.stepPool
+  stepPool_bound := by
+    intro i
+    have hoff := rawOffsetNatOf_macroState s (n := i.val) (Nat.le_of_lt i.isLt)
+    have h := s.offset_add_arity_le_total i
+    rw [hoff]
+    rw [MacroState.stepPool]
+    have hoff2 : s.offset i = s.offsetNat i.val (Nat.le_of_lt i.isLt) := rfl
+    omega
 
 /-- Convert a proof-carrying component to a raw component. -/
 def RawComp.ofMComponent {poolSize : ℕ} (c : MComponent Q poolSize) : RawComp Q poolSize where
@@ -279,12 +322,8 @@ def FinalState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : FinalS
 lemma ofMacroState_rawOffsetNat {σ : ModularSetup Q} (s : MacroState Q σ)
     {n : ℕ} (hn : n ≤ σ.m) :
     RawState.rawOffsetNat (RawState.ofMacroState s) n hn = s.offsetNat n hn := by
-  induction n with
-  | zero => simp [RawState.rawOffsetNat, MacroState.offsetNat]
-  | succ n ih =>
-    simp only [RawState.rawOffsetNat, MacroState.offsetNat]
-    rw [ih (Nat.le_of_succ_le hn)]
-    rfl
+  change rawOffsetNatOf s.comps n hn = s.offsetNat n hn
+  exact rawOffsetNatOf_macroState s hn
 
 lemma ofMacroState_totalArity {σ : ModularSetup Q} (s : MacroState Q σ) :
     (RawState.ofMacroState s).totalArity = s.totalArity := by
@@ -297,7 +336,6 @@ lemma ofMacroState_offset {σ : ModularSetup Q} (s : MacroState Q σ) (i : Fin �
 
 lemma ofMacroState_stepPool {σ : ModularSetup Q} (s : MacroState Q σ) :
     (RawState.ofMacroState s).stepPool = s.stepPool := by
-  simp [RawState.stepPool, MacroState.stepPool, ofMacroState_totalArity]
   rfl
 
 
