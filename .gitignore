@@ -1,2 +1,5 @@
 /.lake
 /.lake.old-*
+
+# Local harness runtime configuration
+.opencode/auto-continue.json
