@@ -171,20 +171,16 @@ end RawState
 /-- A raw component used at the generic-core boundary: the rank values are
     known to be in the pool, but the structural invariants are left to the
     plugin instantiation. -/
-@[ext] structure RawComp (Q : Type*) (poolSize : ℕ) where
-  /-- Number of sets. -/
-  arity : ℕ
-  /-- The tuple of sets. -/
-  sets : Fin arity → Set Q
-  /-- The rank of each set. -/
-  rank : Fin arity → Fin poolSize
+@[ext] structure RawComp (Q : Type*) where
+  /-- The raw component as a pre-slice. -/
+  entries : PreSlice Q
 
 /-- Final raw state after the generic transition. -/
 @[ext] structure FinalState (Q : Type*) (σ : ModularSetup Q) where
   /-- Shared rank pool. -/
   poolSize : ℕ
   /-- Raw final components. -/
-  comps : Fin σ.m → RawComp Q poolSize
+  comps : Fin σ.m → RawComp Q
   /-- Unmanaged store. -/
   store : Set Q
 
@@ -238,17 +234,11 @@ noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q S
 /-- The final raw component after global reranking. -/
 noncomputable def finalComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : RawComp Q (s.allRanks p nba x dec σs).length where
-  arity := (s.merged p nba x dec σs i).length
-  sets := fun j => (s.merged p nba x dec σs i).get j |>.s
-  rank := fun j => by
-    refine ⟨rankShift (s.allRanks p nba x dec σs)
-      ((s.merged p nba x dec σs i).get j).r, ?_⟩
-    have hmem : ((s.merged p nba x dec σs i).get j).r ∈ s.allRanks p nba x dec σs := by
-      rw [allRanks, List.mem_flatten]
-      exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩,
-        List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩⟩
-    exact rankShift_lt_length hmem
+    (i : Fin σ.m) : RawComp Q where
+  entries := List.ofFn fun j : Fin (s.merged p nba x dec σs i).length =>
+    (⟨(s.merged p nba x dec σs i).get j |>.s,
+      rankShift (s.allRanks p nba x dec σs)
+        ((s.merged p nba x dec σs i).get j).r⟩ : PreEntry Q)
 
 /-- The generic raw transition. -/
 noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -305,10 +295,8 @@ def RawState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : RawState
     omega
 
 /-- Convert a proof-carrying component to a raw component. -/
-def RawComp.ofMComponent {poolSize : ℕ} (c : MComponent Q poolSize) : RawComp Q poolSize where
-  arity := c.arity
-  sets := c.sets
-  rank := c.rank
+def RawComp.ofMComponent {poolSize : ℕ} (c : MComponent Q poolSize) : RawComp Q where
+  entries := c.toPreSlice
 
 /-- View a proof-carrying macro-state as raw final data. -/
 def FinalState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : FinalState Q σ where
@@ -536,5 +524,16 @@ lemma base_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbo
   apply List.ofFn_inj.mpr
   funext i
   rw [base_merged_eq nba s x hbuffer dec σs i]
+
+lemma base_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.finalComp (RawState.ofMacroState s) basePlugin nba x dec σs i
+      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
+  apply RawComp.ext
+  simp [RawState.finalComp, RawComp.ofMComponent, MacroState.finalComp,
+    MComponent.toPreSlice, base_merged_eq nba s x hbuffer dec σs i,
+    base_allRanks_eq nba s x hbuffer dec σs]
+
 
 end LeanNbadet.Determinize
