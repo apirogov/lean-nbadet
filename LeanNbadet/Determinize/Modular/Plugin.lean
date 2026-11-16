@@ -290,4 +290,61 @@ def deterministicComponentRule : ComponentRule Q Symbol where
       hfresh hle hpoolFresh hin =>
     (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin, ∅, ∅)
 
+
+/-- Cast an executable component to a larger shared rank pool. -/
+def MComponent.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
+    (c : MComponent Q poolSize) : MComponent Q poolSize' where
+  arity := c.arity
+  sets := c.sets
+  rank := fun i => Fin.castLE h (c.rank i)
+  rank_injective := by
+    intro i j hij
+    apply c.rank_injective
+    apply Fin.ext
+    have hv := congrArg Fin.val hij
+    simpa using hv
+  disjoint := c.disjoint
+
+/-- Remove a set of wrong states while keeping the tuple shape. -/
+def MComponent.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
+    (c : MComponent Q poolSize) (wrong : Set Q) : MComponent Q poolSize' where
+  arity := c.arity
+  sets := fun i => c.sets i \ wrong
+  rank := fun i => Fin.castLE h (c.rank i)
+  rank_injective := by
+    intro i j hij
+    apply c.rank_injective
+    apply Fin.ext
+    have hv := congrArg Fin.val hij
+    simpa using hv
+  disjoint := by
+    intro i j hij
+    exact Disjoint.mono Set.sdiff_subset Set.sdiff_subset (c.disjoint i j hij)
+
+/-- Breakpoint relocation: if the track set is empty, release the background
+    store into the component; otherwise defer incoming states to the store. -/
+noncomputable def breakpointRelocateStore {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (_hin : Disjoint incoming c.Qt) : MComponent Q poolSize' × Set Q × Set Q := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · have hinU : Disjoint (incoming ∪ store) c.Qt := by
+      rw [hQt]
+      exact Set.disjoint_empty _
+    exact (standardRelocate c wrong (incoming ∪ store) freshRank poolSize'
+      hfresh hle hpoolFresh hinU, ∅, store)
+  · exact (MComponent.removeWrong hle c wrong, incoming, ∅)
+
+/-- The accepting-SCC breakpoint component rule. -/
+noncomputable def breakpointComponentRule : ComponentRule Q Symbol where
+  step := fun nba {poolSize} c x off poolSize' h =>
+    MComponent.step (poolSize := poolSize) nba c x off poolSize' h
+  signals := fun _nba pr =>
+    ({r : ℕ | ∃ e ∈ pr.slice, e.r = r}, pr.red)
+  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh _hin =>
+    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh _hin
+  relocateStore := breakpointRelocateStore
+
 end LeanNbadet.Determinize
