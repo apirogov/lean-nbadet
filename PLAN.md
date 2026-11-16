@@ -1083,3 +1083,67 @@ encoding are unchanged.
      `QUALITY OK: 0 errors, 0 warnings, 0 sorries, runLinter clean`.
 
 SCC-based heuristics may now proceed on top of the executable modular DPA.
+
+## WP-PLUGIN — component/store interface refactor (next gate)
+
+Goal: make the modular core parametric over the tuple/managed-set shaped
+construction rules, with the base construction as one instance, before adding
+the other Chapter 4 optimisations.
+
+### Semantic decomposition
+
+The core owns only the operations that are genuinely global:
+
+- the shared rank pool and fresh-rank allocation;
+- `Wi = Qt_i \ prt(i)`, `Wall`, relocation triggering and `Snew`;
+- global `G`/`R`/`mK`;
+- the global `MergeStrategy`;
+- global `normalize`.
+
+The following are pluggable local rules:
+
+1. **`ComponentRule`** for ranked managed tuples:
+   - local tuple payload / auxiliary state;
+   - local `step` (split or no-split, track/background logic);
+   - fresh-rank request into the global allocator;
+   - prune signal interpretation (default, accepting-state green, breakpoint
+     green/red);
+   - incoming-state relocation policy (take now, or defer to a store).
+2. **`StoreRule`** for unranked unmanaged states:
+   - carrier set;
+   - successor/absorb operation;
+   - no green/red contribution.
+
+Base construction: standard component rule + empty store.
+Rejecting SCCs: store-only plugin.
+Accepting SCCs: breakpoint component rule + background store.
+Deterministic SCCs: no-split component rule + accepting-state green signal.
+
+Successor selection, language inclusion, tries, Mealy minimisation and edge
+redirection are out of scope for this gate; they attach at other layers.
+
+### Order of work
+
+1. **Totality and empty start.**
+   - totalize an NBA with a rejecting sink;
+   - prove language preservation;
+   - handle empty start separately (empty language / fixed rejecting DPA);
+   - state the modular language theorem without a user-facing `htotal`.
+2. **Plugin interface skeleton.**
+   - `RankBlock`/allocator;
+   - `ComponentRule`;
+   - `StoreRule`;
+   - plugin record combining setup, component rules and store.
+3. **Base instance.**
+   - adapt the existing standard component rule and empty store;
+   - show the plugin transition agrees with the existing `mTransition` on the
+     base instance;
+   - keep the existing abstract language theorem as the base sanity theorem.
+4. **Base per-SCC check.**
+   - all-SCC setup, empty store, identity/Safra/max-collapse;
+   - concrete multi-SCC regression remains green.
+5. **Only after this gate:** add the rejecting store and the breakpoint /
+   deterministic component rules as new plugin instances.
+
+The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
+and `lake exe runLinter LeanNbadet` clean.
