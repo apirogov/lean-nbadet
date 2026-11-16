@@ -465,6 +465,16 @@ lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       exact hq.2 hq')
 
 
+/-- Store-aware base relocation returns the standard component and no deferral. -/
+lemma base_relocCompStore_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
+    RawState.relocCompStore (RawState.ofMacroState s) basePlugin nba x i
+      = (baseMRelocCompRaw nba s x i, ∅, ∅) := by
+  simp only [RawState.relocCompStore, basePlugin, standardComponentRule]
+  refine Prod.ext ?_ (Prod.ext rfl rfl)
+  simpa only [RawState.relocComp, basePlugin, standardComponentRule] using
+    base_relocComp_eq nba s x i hbuffer
+
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
     (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
