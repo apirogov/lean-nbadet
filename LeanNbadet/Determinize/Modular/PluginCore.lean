@@ -138,8 +138,8 @@ def Snew (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
   (s.Wall p nba x ∩ σ.prt i) \ (s.stepComp p nba x i).Qt
 
-/-- Relocated component `i`. -/
-def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+/-- Old non-store-aware relocated component (bridge helper). -/
+def relocCompOld (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
   p.component.relocate (s.stepComp p nba x i) (s.Wi p nba x i) (s.Snew p nba x i)
     (s.stepPool + i.val) (s.stepPool + σ.m)
@@ -165,14 +165,22 @@ noncomputable def relocCompStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
       intro q hq hq'
       exact hq.2 hq')
 
+/-- Store-aware relocated component `i`. -/
+noncomputable def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
+  (s.relocCompStore p nba x i).1
+
 /-- Generic post-step + relocation state. -/
-def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
+noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
     RawState Q σ where
   poolSize := s.stepPool + σ.m
   comps := fun i => s.relocComp p nba x i
-  store := p.store.relocate (s.stepStore p nba x)
-    (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
-    (⋃ i, s.Wi p nba x i) (Relocate.U σ)
+  store :=
+    (p.store.relocate (s.stepStore p nba x)
+        (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
+        (⋃ i, s.Wi p nba x i) (Relocate.U σ)
+      \ ⋃ i, (s.relocCompStore p nba x i).2.2)
+    ∪ ⋃ i, (s.relocCompStore p nba x i).2.1
   stepPool := (s.stepPool + σ.m)
     + rawOffsetNatOf (fun i => s.relocComp p nba x i) σ.m le_rfl
   stepPool_bound := by
@@ -205,7 +213,7 @@ namespace RawState
 variable {σ : ModularSetup Q} (s : RawState Q σ)
 
 /-- Per-component prune after plugin relocation. -/
-def pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+noncomputable def pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
   prune ((s.relocComp p nba x i).toPreSlice) (dec := dec)
 
@@ -449,13 +457,13 @@ def baseMRelocCompRaw {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) (s : Macro
   (MacroState.mStep nba s x).relocatedComp i
 
 /-- Base-plugin relocation agrees with the existing relocated component. -/
-lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+lemma base_relocCompOld_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
-    RawState.relocComp (RawState.ofMacroState s)
+    RawState.relocCompOld (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
       baseMRelocCompRaw nba s x i := by
   let t := MacroState.mStep nba s x
-  simp only [RawState.relocComp]
+  simp only [RawState.relocCompOld]
   simp only [base_stepComp_eq_mStep, base_Wi_eq, base_Snew_eq nba s x i hbuffer]
   exact standardRelocate_eq_relocatedComp_of t i (by omega) (by omega) (by omega)
     (by
@@ -472,8 +480,17 @@ lemma base_relocCompStore_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       = (baseMRelocCompRaw nba s x i, ∅, ∅) := by
   simp only [RawState.relocCompStore, basePlugin, standardComponentRule]
   refine Prod.ext ?_ (Prod.ext rfl rfl)
-  simpa only [RawState.relocComp, basePlugin, standardComponentRule] using
-    base_relocComp_eq nba s x i hbuffer
+  change RawState.relocCompOld (RawState.ofMacroState s) basePlugin nba x i
+      = baseMRelocCompRaw nba s x i
+  exact base_relocCompOld_eq nba s x i hbuffer
+
+/-- Base-plugin relocation agrees with the existing relocated component. -/
+lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
+    RawState.relocComp (RawState.ofMacroState s) basePlugin nba x i
+      = baseMRelocCompRaw nba s x i := by
+  rw [RawState.relocComp]
+  rw [base_relocCompStore_eq nba s x i hbuffer]
 
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
@@ -577,7 +594,8 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
   · simp only [RawState.transition, RawState.relocState, FinalState.ofMacroState,
       MacroState.mTransition, MacroState.mReloc, RawState.stepStore, basePlugin,
       emptyStoreRule, hU]
-    simp [MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
+    simp [RawState.relocCompStore, standardComponentRule,
+      MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
       hbuffer, hU, LTS.setImage_empty]
 
 end LeanNbadet.Determinize
