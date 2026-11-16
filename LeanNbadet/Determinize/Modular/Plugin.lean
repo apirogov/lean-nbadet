@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.Transition
+
+/-!
+# Plug-in interface for modular determinization components
+
+The modular core has two kinds of local state:
+
+* a **managed component rule**, which owns a ranked tuple of sets, its local
+  `step`, and its green/red signal interpretation;
+* an **unmanaged-state rule**, which owns the states that are not currently
+  placed in a managed tuple (the thesis buffer).
+
+The global transition remains responsible for the shared rank pool, the
+`Wi`/`Wall` computation, relocation triggering, the global `G`/`R`/`k`
+signals, merge and normalisation.  The local rules only describe what happens
+inside one component or inside the unmanaged store.
+
+The standard (Muller–Schupp) rule and the empty store are the base instance.
+The rejecting-SCC buffer, accepting-SCC breakpoint rule and deterministic-SCC
+rule are separate instances of the same interface.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-! ## Managed component rules -/
+
+/-- A pluggable rule for one managed determinization tuple.
+
+`step` is intentionally stated in the same form as `MComponent.step`: the
+global core supplies the tuple-local rank offset `off` and the target pool
+`poolSize'`.  A rule may split the tuple (standard / breakpoint) or not split
+it (deterministic), but it must use the globally allocated fresh ranks.
+
+`signals` abstracts the component-specific notion of green and red ranks after
+pruning.  The standard rule returns the prune result's own green/red sets; the
+breakpoint and deterministic rules override them.  The unmanaged store has no
+signals at all. -/
+structure ComponentRule (Q Symbol : Type*) where
+  /-- Local transition of one managed component. -/
+  step : (nba : NA.Buchi Q Symbol) → {poolSize : ℕ} →
+    (c : MComponent Q poolSize) → (x : Symbol) → (off poolSize' : ℕ) →
+    poolSize + off + c.arity ≤ poolSize' → MComponent Q poolSize'
+  /-- Component-specific green/red signal extraction after pruning. -/
+  signals : (nba : NA.Buchi Q Symbol) → PruneResult Q → Set ℕ × Set ℕ
+  /-- Component-specific relocation: remove the wrongly-placed states, then
+      decide which incoming states to add as a fresh rightmost set. -/
+  relocate : {poolSize : ℕ} → (c : MComponent Q poolSize) → (wrong incoming : Set Q) →
+    (freshRank poolSize' : ℕ) → freshRank < poolSize' → poolSize ≤ poolSize' →
+    poolSize ≤ freshRank → Disjoint incoming c.Qt → MComponent Q poolSize'
+
+/-- Standard (base) relocation: remove the wrongly-placed states and append
+    the incoming states as one fresh rightmost set. -/
+def standardRelocate {poolSize : ℕ} (c : MComponent Q poolSize) (wrong incoming : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) : MComponent Q poolSize' where
+  arity := c.arity + 1
+  sets := Fin.lastCases incoming (fun j => c.sets j \ wrong)
+  rank := Fin.lastCases ⟨freshRank, hfresh⟩ (fun j => Fin.castLE hle (c.rank j))
+  rank_injective := by
+    intro j k h
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => rfl
+      | cast k' =>
+        exfalso
+        have hv := congrArg Fin.val h
+        simp only [Fin.lastCases_last, Fin.lastCases_castSucc, Fin.val_castLE] at hv
+        have hlt := (c.rank k').isLt
+        omega
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        exfalso
+        have hv := congrArg Fin.val h
+        simp only [Fin.lastCases_last, Fin.lastCases_castSucc, Fin.val_castLE] at hv
+        have hlt := (c.rank j').isLt
+        omega
+      | cast k' =>
+        have hv := congrArg Fin.val h
+        simp only [Fin.lastCases_castSucc, Fin.val_castLE] at hv
+        have hjk : j' = k' := c.rank_injective (Fin.ext hv)
+        rw [hjk]
+  disjoint := by
+    intro j k hjk
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => exact absurd rfl hjk
+      | cast k' =>
+        simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
+        exact Disjoint.mono (fun _ hq => hq)
+          (fun _ hq => Set.mem_iUnion.mpr ⟨k', hq.1⟩) hin
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
+        exact Disjoint.mono (fun _ hq => Set.mem_iUnion.mpr ⟨j', hq.1⟩)
+          (fun _ hq => hq) hin.symm
+      | cast k' =>
+        simp only [Fin.lastCases_castSucc]
+        exact Disjoint.mono Set.sdiff_subset Set.sdiff_subset
+          (c.disjoint j' k' (fun heq => hjk (by rw [heq])))
+
+@[simp] lemma standardRelocate_sets_castSucc {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (j : Fin c.arity) :
+    (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin).sets
+      (Fin.castSucc j) = c.sets j \ wrong := by
+  simp only [standardRelocate]
+  rw [Fin.lastCases_castSucc]
+
+@[simp] lemma standardRelocate_sets_last {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin).sets
+      (Fin.last c.arity) = incoming := by
+  simp only [standardRelocate]
+  rw [Fin.lastCases_last]
+
+/-- The standard component rule: the original Muller–Schupp `step`, the
+    ordinary prune signal sets, and standard relocation. -/
+def standardComponentRule : ComponentRule Q Symbol where
+  step := fun nba {poolSize} c x off poolSize' h =>
+    MComponent.step (poolSize := poolSize) nba c x off poolSize' h
+  signals := fun _ pr => (pr.green, pr.red)
+  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
+    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+
+@[simp] lemma standardComponentRule_step (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    (standardComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off poolSize' h
+      = MComponent.step (poolSize := poolSize) nba c x off poolSize' h := rfl
+
+@[simp] lemma standardComponentRule_signals (nba : NA.Buchi Q Symbol)
+    (pr : PruneResult Q) :
+    (standardComponentRule (Q := Q) (Symbol := Symbol)).signals nba pr
+      = (pr.green, pr.red) := rfl
+
+/-! ## Unmanaged-state (buffer) rules -/
+
+/-- A pluggable rule for the states that are outside every managed tuple.
+
+The store is represented by a set of states.  A rule chooses its carrier
+(the states currently stored), its successor image, and how newly reached
+unmanaged states are absorbed.  The store contributes no green/red ranks and
+therefore never participates in the global priority choice. -/
+structure StoreRule (Q Symbol : Type*) where
+  /-- The states represented by the current store. -/
+  carrier : Set Q → Set Q
+  /-- Initial store from the unassigned initial states. -/
+  init : Set Q → Set Q
+  /-- Successor image of the store. -/
+  step : (nba : NA.Buchi Q Symbol) → Set Q → Symbol → Set Q
+  /-- Add newly reached unmanaged states to the store. -/
+  absorb : Set Q → Set Q → Set Q
+
+/-- The empty store: the base construction assigns every state to a managed
+    component. -/
+def emptyStoreRule : StoreRule Q Symbol where
+  carrier := fun _ => ∅
+  init := fun _ => ∅
+  step := fun _ _ _ => ∅
+  absorb := fun _ _ => ∅
+
+@[simp] lemma emptyStoreRule_carrier (st : Set Q) :
+    (emptyStoreRule (Q := Q) (Symbol := Symbol)).carrier st = ∅ := rfl
+
+@[simp] lemma emptyStoreRule_step (nba : NA.Buchi Q Symbol) (st : Set Q) (x : Symbol) :
+    (emptyStoreRule (Q := Q) (Symbol := Symbol)).step nba st x = ∅ := rfl
+
+/-! ## Combined plugins -/
+
+/-- A modular construction plugin: one managed-component rule and one
+    unmanaged-store rule.  Relocation and global rank allocation are supplied
+    by the core, not by the plugin. -/
+structure Plugin (Q Symbol : Type*) where
+  /-- The managed-component rule. -/
+  component : ComponentRule Q Symbol
+  /-- The unmanaged-state rule. -/
+  store : StoreRule Q Symbol
+
+/-- The base plugin: standard tuples and no unmanaged states. -/
+def basePlugin : Plugin Q Symbol where
+  component := standardComponentRule
+  store := emptyStoreRule
+
+end LeanNbadet.Determinize
