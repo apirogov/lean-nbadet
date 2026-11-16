@@ -250,3 +250,32 @@ def rejectingStoreRule : StoreRule Q Symbol where
       = (st \ W0) ∪ (Wi \ U) := rfl
 
 end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- The deterministic-SCC component rule: no left/right splitting, inherited
+    ranks, and green marks sets that contain an accepting state. -/
+def deterministicComponentRule : ComponentRule Q Symbol where
+  step := fun nba {poolSize} c x _off poolSize' h =>
+    { arity := c.arity
+      sets := fun i => c.reducedSucc nba i x
+      rank := fun i => Fin.castLE (by omega) (c.rank i)
+      rank_injective := by
+        intro i j hij
+        apply c.rank_injective
+        apply Fin.ext
+        have hv := congrArg Fin.val hij
+        simpa using hv
+      disjoint := by
+        intro i j hij
+        exact c.reducedSucc_disjoint nba i j x hij }
+  signals := fun nba pr =>
+    ({r : ℕ | ∃ e ∈ pr.slice, e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept}, pr.red)
+  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
+    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+
+end LeanNbadet.Determinize
