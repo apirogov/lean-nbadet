@@ -400,4 +400,16 @@ lemma base_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     intro i
     exact base_Wi_eq nba s x i]
 
+
+/-- Base-plugin fresh set agrees with the abstract `Relocate.Snew`. -/
+lemma base_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
+    RawState.Snew (RawState.ofMacroState s)
+        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
+      Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
+        (nba.setImage s.buffer x) i := by
+  simp only [RawState.Snew, Relocate.Snew]
+  rw [base_Wall_eq nba s x hbuffer, base_stepComp_eq_mStep]
+  rfl
+
 end LeanNbadet.Determinize
