@@ -208,4 +208,65 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
   simp [activeRejectingInit, RawState.init, rejectingPlugin, rejectingStoreRule,
     activeSCCSetup_start_sdiff]
 
+
+/-- The deterministic rule marks a rank green exactly when its pruned set
+    contains an accepting state. -/
+@[simp] lemma deterministicComponentRule_signals (nba : NA.Buchi Q Symbol)
+    (pr : PruneResult Q) :
+    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba pr
+      = ({r : ℕ | ∃ e ∈ pr.slice, e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept}, pr.red) := rfl
+
+
+/-- The breakpoint rule marks every surviving pruned rank green. -/
+@[simp] lemma breakpointComponentRule_signals (nba : NA.Buchi Q Symbol)
+    (pr : PruneResult Q) :
+    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).signals nba pr
+      = ({r : ℕ | ∃ e ∈ pr.slice, e.r = r}, pr.red) := rfl
+
+
+/-- The deterministic rule relocates exactly like the standard rule. -/
+@[simp] lemma deterministicComponentRule_relocate {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).relocate c wrong incoming
+        freshRank poolSize' hfresh hle hpoolFresh hin
+      = standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin := rfl
+
+
+/-- The breakpoint rule uses the standard relocation on the managed tuple. -/
+@[simp] lemma breakpointComponentRule_relocate {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).relocate c wrong incoming
+        freshRank poolSize' hfresh hle hpoolFresh hin
+      = standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin := rfl
+
+
+/-- The deterministic rule neither defers nor releases store states. -/
+@[simp] lemma deterministicComponentRule_relocateStore {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).relocateStore c wrong
+        incoming store freshRank poolSize' hfresh hle hpoolFresh hin
+      = (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin,
+          ∅, ∅) := rfl
+
+
+/-- The breakpoint rule's store-aware relocation is `breakpointRelocateStore`. -/
+@[simp] lemma breakpointComponentRule_relocateStore {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).relocateStore c wrong
+        incoming store freshRank poolSize' hfresh hle hpoolFresh hin
+      = breakpointRelocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin := rfl
+
 end LeanNbadet.Determinize
