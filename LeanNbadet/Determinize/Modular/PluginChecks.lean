@@ -989,4 +989,35 @@ theorem modular_language_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
   · intro i j r hT
     exact tailComplete_transfer nba σ σs w hne i j r hT
 
+
+/-- Rejecting-plugin language theorem, reduced to the zero-red obligation on
+    the active setup. -/
+theorem pluginDPA_rejecting_language_of_covers [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hzero_red : ∀ i : Fin (activeSCCSetup
+        (Q := Q) (Symbol := Symbol) nba).m,
+      (∃ᶠ n in atTop,
+        0 ∈ (MacroState.mPruneOf nba
+          (MacroState.mRun nba σs (ambientDec Q)
+            (MacroState.mInit nba (activeSCCSetup
+              (Q := Q) (Symbol := Symbol) nba)) w n)
+          (w n) (ambientDec Q) i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (MacroState.mPruneOf nba
+          (MacroState.mRun nba σs (ambientDec Q)
+            (MacroState.mInit nba (activeSCCSetup
+              (Q := Q) (Symbol := Symbol) nba)) w n)
+          (w n) (ambientDec Q) i).red) :
+    ωAcceptor.Accepts
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_rejecting_accepts_iff nba σs w).trans
+    (modular_language_of_covers nba
+      (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w
+      hne htotal (activeSCCSetup_covers nba) hzero_red)
+
 end LeanNbadet.Determinize
