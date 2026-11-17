@@ -1230,11 +1230,21 @@ The missing direction is modular DPA accepts ⇒ NBA accepts under
 - `mem_finalComp_or_buffer_of_mem_reducedSucc`
 - `mem_mDagPieceX_or_buffer_of_mem_source`
 
-The next step is to extend `BadSeq`/the run-DAG extraction with buffer-origin
-paths, then generalize `mRegime_of_TailComplete`, `mReachFromStart` and
-`tailComplete_transfer`.  After that the rejecting plugin's full language
-theorem follows from `pluginDPA_rejecting_accepts_iff`; add concrete
-deterministic/breakpoint regression instances afterwards.
+The empty-buffer assumptions have been removed from the good-regime chain:
+
+- `mRegimeStep` no longer stores `buffer = ∅`;
+- `mem_reducedSucc_same_of_mem_finalComp` and `mGoodPred` no longer need it;
+- `mRegime_of_TailComplete` and `tailComplete_transfer` no longer need
+  `SCCPreserving`;
+- `mReachFromStart_of_Qs` replaces `mReachFromStart` using the buffer-aware
+  predecessor layer.
+
+`modular_language_of_covers` now proves the full modular language equivalence
+under `CoversNonRejecting`, with exactly one remaining obligation:
+`hzero_red` (rank 0 is never red at tuples with infinitely many green events).
+The last step is to discharge `hzero_red` for the active setup, then transfer
+through `pluginDPA_rejecting_accepts_iff`; add deterministic/breakpoint
+regression instances afterwards.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
