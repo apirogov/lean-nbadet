@@ -1281,7 +1281,7 @@ and `extSetup` by this bit pattern.  Active component sets and rank-0 entries
 match; the only delicate case is the degenerate fresh-rank-0 case when the
 active source pool is empty (possible only when the active tuple has no
 nonempty set).  In that case rank-0 green is already false, so the case can be
-separated from the nondegnerate green-active regime.  After this relation, the
+separated from the nondegenerate green-active regime.  After this relation, the
 all-SCC zero-red theorem transfers to the active setup.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
