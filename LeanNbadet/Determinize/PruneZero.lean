@@ -105,6 +105,49 @@ lemma minD_zero_decide_eq {h1 h2 : ℕ} {tr1 tr2 : List ℕ}
   simp only [decide_eq_decide, minD_cons_eq_zero]
   tauto
 
+/-- Prop-valued scan for rank `0` emitted into the pruned slice. -/
+def zeroSliceP [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    PreSlice Q → Option (PreEntry Q) → List ℕ → Prop
+  | [], none, _ => False
+  | [], some e, tr => e.r = 0 ∨ 0 ∈ tr
+  | e :: rest, held, tr =>
+      if e.s.Nonempty then
+        match held with
+        | none => zeroSliceP rest (some e) []
+        | some h => (h.r = 0 ∨ 0 ∈ tr) ∨ zeroSliceP rest (some e) []
+      else zeroSliceP rest held (e.r :: tr)
+
+lemma pruneWalk_slice_zero_iff (ps : PreSlice Q) (held : Option (PreEntry Q))
+    (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (pruneWalk ps held tr ac).sliceRev.map (·.r) ↔
+      0 ∈ ac.sliceRev.map (·.r) ∨ zeroSliceP ps held tr := by
+  induction ps generalizing held tr ac with
+  | nil =>
+    cases held with
+    | none => simp [pruneWalk, zeroSliceP]
+    | some e =>
+      simp only [pruneWalk, zeroSliceP, List.map_cons, List.mem_cons]
+      rw [show (0 = List.minD e.r (e.r :: tr)) ↔
+          (List.minD e.r (e.r :: tr) = 0) from eq_comm, minD_cons_eq_zero]
+      tauto
+  | cons e rest ih =>
+    by_cases he : e.s.Nonempty
+    · cases held with
+      | none =>
+        have h := ih (some e) []
+          (⟨ac.sliceRev, ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+        simpa [pruneWalk, zeroSliceP, he] using h
+      | some h =>
+        have h := ih (some e) []
+          (⟨⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+            ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+        simpa [pruneWalk, zeroSliceP, he, minD_cons_eq_zero, List.mem_cons,
+          or_assoc, or_left_comm, or_comm, eq_comm] using h
+    · have h := ih held (e.r :: tr)
+        (⟨ac.sliceRev, e.r :: ac.ranksAtEmpty,
+          e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+      simpa [pruneWalk, zeroSliceP, he] using h
+
 lemma pruneWalk_imgAlphaHat_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
     (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
     0 ∈ (pruneWalk ps held tr ac).imgAlphaHat ↔
