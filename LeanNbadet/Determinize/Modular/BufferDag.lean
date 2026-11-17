@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Prelim.Konig
 
 /-!
 # Buffer-aware run-DAG predecessor coverage
@@ -234,5 +235,52 @@ lemma exists_predecessor_mRun_of_mem_Qs_next [Fintype Q]
   simpa only using
     exists_predecessor_in_Qs_of_mem_Qs_next nba σ σs dec
       (mRun nba σs dec (mInit nba σ) w r) (w r) hq'
+
+
+/-- The initial macro-state tracks exactly the NBA start set. -/
+lemma mInit_Qs (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
+    (mInit nba σ).Qs = nba.start := by
+  ext q
+  simp only [MacroState.Qs, MacroState.mInit, MComponent.Qt,
+    Set.mem_union, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_sdiff]
+  constructor
+  · rintro (⟨hstart, -⟩ | ⟨i, j, hstart, -⟩)
+    · exact hstart
+    · exact hstart
+  · intro hstart
+    by_cases hU : ∃ i : Fin σ.m, q ∈ σ.prt i
+    · exact Or.inr ⟨hU.choose, ⟨0, hstart, hU.choose_spec⟩⟩
+    · exact Or.inl ⟨hstart, hU⟩
+
+
+/-- Every state of a tracked component at time `t` is reachable from an NBA
+    start state, with a buffer-aware reverse run-DAG argument. -/
+lemma mReachFromStart_of_Qs [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (t : ℕ)
+    {q : Q} {i : Fin σ.m}
+    {j : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity}
+    (hq : q ∈ ((mRun nba σs dec (mInit nba σ) w t).comps i).sets j) :
+    ∃ p ∈ nba.start, ∃ qs : ℕ → Q, qs 0 = p ∧ qs t = q ∧
+      ∀ r < t, nba.Tr (qs r) (w r) (qs (r + 1)) := by
+  classical
+  let G : ℕ → Set Q := fun r => (mRun nba σs dec (mInit nba σ) w r).Qs
+  let RR : ℕ → Q → Q → Prop := fun r p q' => nba.Tr p (w r) q'
+  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
+    intro r q' hq'
+    exact exists_predecessor_mRun_of_mem_Qs_next nba σ σs dec w r
+      (by simpa only [G] using hq')
+  have hqG : q ∈ G t := by
+    dsimp only [G]
+    exact Or.inr (Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨j, hq⟩⟩)
+  obtain ⟨pf, hpf0, hpft, hpfIP⟩ := ancestor G RR hR t q hqG 0 (by omega)
+  refine ⟨pf 0, ?_, pf, rfl, hpft, ?_⟩
+  · have h0 : G 0 = nba.start := by
+      dsimp only [G]
+      rw [mRun_zero, mInit_Qs]
+    rw [← h0]
+    exact hpf0
+  · intro r hr
+    simpa only [Nat.zero_add] using hpfIP.step r (by omega) hr
 
 end LeanNbadet.Determinize
