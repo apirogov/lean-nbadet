@@ -1192,8 +1192,9 @@ abstract construction:
 - `base_run_eq_ofMacroState` lifts it to whole runs;
 - `pluginDPA_base_prioSeq_eq` and `pluginDPA_base_accepts_iff` identify the
   priority sequences and acceptance;
-- `pluginDPA_base_language_scc`, `..._scc_total`, and `..._total_any` give the
-  end-to-end language theorem, including `totalizeStart` for empty start.
+- `pluginDPA_base_language` gives the end-to-end theorem for any
+  SCC-preserving setup; `pluginDPA_base_language_scc`, `..._scc_total`, and
+  `..._total_any` are the all-SCC and totalized/empty-start corollaries.
 
 Next: transfer the same language theorem to the rejecting-SCC plugin (using the
 rejecting-state run invariant and the eventual-leaving lemma), then add concrete
