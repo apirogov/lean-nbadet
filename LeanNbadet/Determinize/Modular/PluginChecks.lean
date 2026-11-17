@@ -28,6 +28,8 @@ namespace LeanNbadet.Determinize
 open Set Cslib Automata Filter
 open MacroState
 
+attribute [local instance] Classical.propDecidable
+
 variable {Q Symbol : Type*}
 
 /-- The deterministic rule keeps the arity. -/
@@ -1019,5 +1021,97 @@ theorem pluginDPA_rejecting_language_of_covers [Fintype Q]
     (modular_language_of_covers nba
       (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w
       hne htotal (activeSCCSetup_covers nba) hzero_red)
+
+
+/-- Non-rejecting SCCs as a subtype. -/
+abbrev ActiveSCC (nba : NA.Buchi Q Symbol) := {c : NbaSCC nba // ¬ RejectingSCC nba c}
+
+/-- Rejecting SCCs as a subtype. -/
+abbrev RejectingSCCSubtype (nba : NA.Buchi Q Symbol) :=
+  {c : NbaSCC nba // RejectingSCC nba c}
+
+/-- Embed an active-tuple index into the extended (active-first) index type. -/
+noncomputable def extActiveIndex [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba))) :
+    Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) + 1) :=
+  ⟨i.val, by omega⟩
+
+/-- The single buffer-tuple index at the end of the extended setup. -/
+noncomputable def extBufferIndex [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) + 1) :=
+  ⟨Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba), by omega⟩
+
+@[simp] lemma extActiveIndex_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba))) :
+    (extActiveIndex nba i).val = i.val := rfl
+
+@[simp] lemma extBufferIndex_val [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (extBufferIndex nba).val = Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) := rfl
+
+
+
+/-- The extended all-SCC setup with the active tuples first and one final buffer
+    tuple containing all rejecting states. -/
+noncomputable def extSetup [Fintype Q] (nba : NA.Buchi Q Symbol) : ModularSetup Q where
+  m := Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) + 1
+  prt i :=
+    if h : i.val < Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) then
+      (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt ⟨i.val, h⟩
+    else rejectingStates nba
+  prt_disjoint := by
+    classical
+    let mA := Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba)
+    let A := activeSCCSetup (Q := Q) (Symbol := Symbol) nba
+    intro i j hij
+    rw [Set.disjoint_left]
+    intro q hqi hqj
+    change q ∈ (if h : i.val < mA then A.prt ⟨i.val, h⟩ else rejectingStates nba) at hqi
+    change q ∈ (if h : j.val < mA then A.prt ⟨j.val, h⟩ else rejectingStates nba) at hqj
+    by_cases hi : i.val < mA <;> by_cases hj : j.val < mA
+    · simp only [dite_eq_left hi, dite_eq_left hj] at hqi hqj
+      have hne : (⟨i.val, hi⟩ : Fin mA) ≠ ⟨j.val, hj⟩ := by
+        intro heq
+        exact hij (Fin.ext (by simpa using congrArg Fin.val heq))
+      have hd := A.prt_disjoint ⟨i.val, hi⟩ ⟨j.val, hj⟩ hne
+      rw [Set.disjoint_left] at hd
+      exact hd hqi hqj
+    · simp only [dite_eq_left hi, dite_eq_right hj] at hqi hqj
+      exact (activeSCCSetup_prt_subset_nonrejecting nba ⟨i.val, hi⟩ hqi) hqj
+    · simp only [dite_eq_right hi, dite_eq_left hj] at hqi hqj
+      exact (activeSCCSetup_prt_subset_nonrejecting nba ⟨j.val, hj⟩ hqj) hqi
+    · simp only [dite_eq_right hi, dite_eq_right hj] at hqi hqj
+      exact hij (Fin.ext (by omega))
+
+lemma extSetup_active_prt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba))) :
+    (extSetup nba).prt (extActiveIndex nba i)
+      = (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i := by
+  classical
+  simp only [extSetup, extActiveIndex, dite_eq_left i.isLt]
+  congr 1
+
+lemma extSetup_buffer_prt [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (extSetup nba).prt (extBufferIndex nba) = rejectingStates nba := by
+  classical
+  simp only [extSetup, extBufferIndex,
+    dite_eq_right (by omega : ¬ Fintype.card
+      (ActiveSCC (Q := Q) (Symbol := Symbol) nba)
+        < Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba))]
+
+
+/-- The extended active-first setup preserves all SCCs. -/
+lemma extSetup_sccPreserving [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    SCCPreserving nba (extSetup nba) := by
+  intro c
+  by_cases h : RejectingSCC nba c
+  · refine ⟨extBufferIndex nba, ?_⟩
+    intro q hq
+    rw [extSetup_buffer_prt]
+    change RejectingSCC nba (q : NbaSCC nba)
+    simpa [hq] using h
+  · obtain ⟨i, hi⟩ := activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba c h
+    refine ⟨extActiveIndex nba i, ?_⟩
+    intro q hq
+    simpa only [extSetup_active_prt nba i] using hi q hq
 
 end LeanNbadet.Determinize
