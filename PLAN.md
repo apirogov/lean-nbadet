@@ -1196,9 +1196,22 @@ abstract construction:
   SCC-preserving setup; `pluginDPA_base_language_scc`, `..._scc_total`, and
   `..._total_any` are the all-SCC and totalized/empty-start corollaries.
 
-Next: transfer the same language theorem to the rejecting-SCC plugin (using the
-rejecting-state run invariant and the eventual-leaving lemma), then add concrete
-deterministic/breakpoint regression instances.
+Rejecting plugin semantics are now identified with the abstract macro
+construction on `activeSCCSetup`:
+
+- `rejecting_transition_eq`, `rejecting_finalStep_eq_ofMacroState`, and
+  `rejecting_run_eq_ofMacroState` compare the store-aware raw transition to
+  `mTransition`/`mRun` on the active setup;
+- `pluginDPA_rejecting_prioSeq_eq` and `pluginDPA_rejecting_accepts_iff` show
+  the accepting languages of the rejecting plugin and `mDPA` on the active
+  setup coincide;
+- `pluginDPA_rejecting_language_of_no_rejecting` is the no-rejecting-SCC
+  specialization with the full NBA language theorem.
+
+Next: prove the macro correctness theorem for `activeSCCSetup` under
+`CoversNonRejecting` (rather than all-SCC `SCCPreserving`), which then transfers
+to the rejecting plugin; add concrete deterministic/breakpoint regression
+instances afterwards.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
