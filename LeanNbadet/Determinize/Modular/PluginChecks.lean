@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
+public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
@@ -533,5 +534,42 @@ theorem accepting_run_eventually_not_mem_store_of_subset [Finite Q]
     ∀ᶠ n in atTop, u n ∉ store :=
   (accepting_run_eventually_not_mem_rejectingStates nba hstep hinf).mono
     fun _ hn hmem => hn (hstore hmem)
+
+
+lemma activeRejecting_finalStep_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    ActiveRejectingInvariant (Q := Q) (Symbol := Symbol) nba
+      (s.finalStep (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec σs) :=
+  ⟨by
+    simpa only [RawState.finalStep] using
+      activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x,
+   fun i q hq =>
+    activeRejecting_relocComp_Qt_subset (Q := Q) (Symbol := Symbol) nba s x i
+      (RawState.finalCompC_Qt_subset s (rejectingPlugin (Q := Q) (Symbol := Symbol))
+        nba x dec σs i hq)⟩
+
+
+theorem activeRejecting_run_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    ActiveRejectingInvariant (Q := Q) (Symbol := Symbol) nba
+      (RawState.run (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba dec σs
+        (activeRejectingInit (Q := Q) (Symbol := Symbol) nba) w n) := by
+  induction n with
+  | zero => simpa using activeRejectingInit_invariant (Q := Q) (Symbol := Symbol) nba
+  | succ n ih =>
+    rw [RawState.run_succ]
+    exact activeRejecting_finalStep_invariant (Q := Q) (Symbol := Symbol) nba _ (w n) dec σs
+
+
+theorem activeRejecting_run_store_not_mem_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) {q : Q}
+    (hq : q ∈ (RawState.run (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba dec σs
+        (activeRejectingInit (Q := Q) (Symbol := Symbol) nba) w n).store) :
+    q ∉ nba.accept :=
+  rejectingStates_not_mem_accept nba
+    ((activeRejecting_run_invariant (Q := Q) (Symbol := Symbol) nba dec σs w n).1 hq)
 
 end LeanNbadet.Determinize

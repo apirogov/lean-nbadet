@@ -178,6 +178,25 @@ lemma mem_allRanks_get (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symb
   · exact List.mem_ofFn.mpr ⟨i, rfl⟩
   · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
 
+/-- Every merged set is contained in the relocated tuple's tracked set. -/
+lemma merged_entry_s_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) {e : PreEntry Q} (he : e ∈ s.merged p nba x dec σs i) :
+    e.s ⊆ (s.relocComp p nba x i).Qt := by
+  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
+  · rw [merged_pos s p nba x dec σs i hm] at he
+    obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
+    rw [← hje]
+    have hsub := mergeSlice_entry_s_subset _
+      (⟨j, hj⟩ : Fin (mergeSlice _ _).length)
+    intro q hq
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hsub hq)
+    have hpr := prune_slice_entry_s_subset (s.relocComp p nba x i).toPreSlice k
+    have hq' := hpr hk
+    rwa [MacroState.toPreSlice_Qt] at hq'
+  · rw [merged_neg s p nba x dec σs i hm] at he
+    exact absurd he (by simp)
+
 /-- Proof-carrying final component for tuple `i` after merge and reranking. -/
 noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -214,6 +233,15 @@ noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (i : Fin σ.m) :
     (s.finalCompC p nba x dec σs i).toPreSlice
       = (s.finalComp p nba x dec σs i).entries := rfl
+
+lemma finalCompC_Qt_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    (s.finalCompC p nba x dec σs i).Qt ⊆ (s.relocComp p nba x i).Qt := by
+  intro q hq
+  simp only [MComponent.Qt, Set.mem_iUnion] at hq
+  obtain ⟨j, hj⟩ := hq
+  exact merged_entry_s_subset s p nba x dec σs i (List.get_mem _ _) hj
 
 /-- The proof-carrying generic transition: merge, rerank, and keep the
     store-aware relocation result. -/
