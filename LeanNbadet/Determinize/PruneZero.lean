@@ -180,6 +180,13 @@ lemma zeroSliceP_congr [dec : ∀ s : Set Q, Decidable s.Nonempty]
   unfold zeroSliceP
   rw [hbits, hheld, htr]
 
+lemma prune_slice_zero_iff [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (ps : PreSlice Q) :
+    0 ∈ (prune ps).slice.map (·.r) ↔ zeroSliceP ps none [] := by
+  rw [prune_slice, List.map_reverse, List.mem_reverse]
+  rw [pruneWalk_slice_zero_iff]
+  simp
+
 lemma pruneWalk_imgAlphaHat_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
     (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
     0 ∈ (pruneWalk ps held tr ac).imgAlphaHat ↔
