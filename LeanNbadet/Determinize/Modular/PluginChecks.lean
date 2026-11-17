@@ -26,6 +26,7 @@ accepting-SCC rules.  They are the plugin-level counterpart of the base
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata Filter
+open MacroState
 
 variable {Q Symbol : Type*}
 
@@ -819,5 +820,140 @@ theorem mRun_final_tuple_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨N, i, hN⟩ := mRun_final_prt_of_covers nba σ hCov hrun hinf
   exact ⟨N, i, fun n hn =>
     (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
+
+
+/-- Soundness-analysis reduction under non-rejecting-SCC coverage. -/
+lemma tailSound_of_event_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hCov : CoversNonRejecting nba σ)
+    (haccept : ωAcceptor.Accepts nba w)
+    (hevent : ∃ k : ℕ, k < rankBound Q σ ∧
+      (∀ᶠ n in atTop,
+        k ≤ MacroState.mK nba (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n)
+          (w n) dec) ∧
+      (∃ᶠ n in atTop,
+        MacroState.mK nba (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n)
+          (w n) dec = k) ∧
+      (∀ᶠ n in atTop,
+        MacroState.mK nba (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n)
+          (w n) dec = k →
+          k ∈ MacroState.mGreen nba
+            (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n) (w n) dec)) :
+    ∃ i : Fin σ.m, ∃ N : ℕ, TailSound nba σ dec σs w i N := by
+  obtain ⟨N, i, htrack⟩ := mRun_final_tuple_of_covers nba σ σs dec hCov
+    (Soundness.acceptingRun_start nba w haccept)
+    (fun n => Soundness.acceptingRun_trans nba w haccept n)
+    (acceptingRun_inf_accept_succ nba w haccept)
+  exact ⟨i, N, ⟨⟨Soundness.acceptingRun nba w haccept,
+    Soundness.acceptingRun_start nba w haccept,
+    fun n => Soundness.acceptingRun_trans nba w haccept n,
+    Soundness.acceptingRun_inf_accept nba w haccept, htrack⟩, hevent⟩⟩
+
+
+theorem mRun_hEvent_of_mK_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hCov : CoversNonRejecting nba σ) (haccept : ωAcceptor.Accepts nba w)
+    (k : ℕ) (hklt : k < rankBound Q σ)
+    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+      (w n) (ambientDec Q))
+    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+      (w n) (ambientDec Q) = k) :
+    ∃ k : ℕ, k < rankBound Q σ ∧
+      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+        (w n) (ambientDec Q)) ∧
+      (∃ᶠ n in atTop, mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n)
+        (w n) (ambientDec Q) = k) ∧
+      (∀ᶠ n in atTop,
+        mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q) = k →
+        k ∈ mGreen nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q)) := by
+  obtain ⟨N, i, hN⟩ := mRun_final_prt_of_covers (u := Soundness.acceptingRun nba w haccept)
+    (w := w) nba σ hCov (fun n => Soundness.acceptingRun_trans nba w haccept n)
+    (acceptingRun_inf_accept_succ nba w haccept)
+  let s0 := mRun nba σs (ambientDec Q) (mInit nba σ) w N
+  let w' := ωSequence.drop N w
+  let u' : ℕ → Q := fun n => Soundness.acceptingRun nba w haccept (N + n)
+  obtain ⟨hprt', hQs, hinit⟩ := eventual_prt_shift_data nba σ σs (ambientDec Q) w
+    (Soundness.acceptingRun nba w haccept) i N
+    (Soundness.acceptingRun_start nba w haccept)
+    (fun n => Soundness.acceptingRun_trans nba w haccept n) hN
+  have hrun' : ∀ n, nba.Tr (u' n) (w' n) (u' (n + 1)) := by
+    intro n
+    change nba.Tr (Soundness.acceptingRun nba w haccept (N + n))
+      ((ωSequence.drop N w) n) (Soundness.acceptingRun nba w haccept (N + (n + 1)))
+    rw [show (ωSequence.drop N w) n = w (n + N) from rfl,
+      show w (n + N) = w (N + n) from congrArg w (Nat.add_comm n N)]
+    exact Soundness.acceptingRun_trans nba w haccept (N + n)
+  have hinf' : ∃ᶠ n in atTop, u' (n + 1) ∈ nba.accept := by
+    have h := (run_accept_shift_iff nba (Soundness.acceptingRun nba w haccept) N).mp
+      (acceptingRun_inf_accept_succ nba w haccept)
+    simpa only [u', Nat.add_assoc] using h
+  have hdom' := (mK_eventually_shift nba σ σs (ambientDec Q) w N k).mp hdom
+  have hhits' := (mK_frequently_shift nba σ σs (ambientDec Q) w N k).mp hhits
+  obtain ⟨N₀, hN₀⟩ := mRun_poolSize_ge_k_eventually_of_dom nba σ σs w
+    (Soundness.acceptingRun nba w haccept) i k
+    (Soundness.acceptingRun_start nba w haccept)
+    (fun n => Soundness.acceptingRun_trans nba w haccept n)
+    ⟨N, hN⟩ (acceptingRun_inf_accept_succ nba w haccept) hdom
+  have hpool' : ∀ᶠ t in atTop,
+      k ≤ (mRun nba σs (ambientDec Q) s0 w' t).poolSize := by
+    have hshift : ∀ᶠ t in atTop,
+        k ≤ (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t)).poolSize :=
+      Filter.eventually_atTop.mpr ⟨N₀, fun t ht =>
+        hN₀ (N + t) (le_trans ht (Nat.le_add_left t N))⟩
+    filter_upwards [hshift] with t ht
+    rw [mRun_shift] at ht
+    simpa only [s0, w'] using ht
+  have hev' := mRun_hev_at_hits_of_pool_from nba σ σs w' s0 k N₀ (by
+    intro t ht
+    have h := hN₀ (N + t) (le_trans ht (Nat.le_add_left t N))
+    rw [mRun_shift] at h
+    simpa only [s0, w'] using h)
+  have hnr' := mRun_hnred_shift_of_event_hits nba σ σs w' u' i s0 k hQs hinit hrun'
+    hprt' hinf' hdom' hhits' hev'
+  have hnrK : ∀ᶠ n in atTop,
+      mK nba (mRun nba σs (ambientDec Q) s0 w' n) (w' n) (ambientDec Q) = k →
+      k ∉ mRed nba (mRun nba σs (ambientDec Q) s0 w' n) (w' n) (ambientDec Q) :=
+    hnr'.mono fun n hn hmk => by simpa [hmk] using hn hmk
+  have hnr := mRed_hits_shift nba σ σs (ambientDec Q) w N k (by
+    simpa only [s0, w'] using hnrK)
+  have hnrM : ∀ᶠ n in atTop,
+      mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q) = k →
+      mK nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n) (ambientDec Q)
+        ∉ mRed nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+          (ambientDec Q) :=
+    hnr.mono fun n hn hmk => by simpa [hmk] using hn
+  have hevOrig := mRun_hev_at_hits_of_pool nba σ σs w k N₀ hN₀
+  exact hEvent_of_eventually_not_mRed nba σ σs (ambientDec Q) w k hklt hdom hhits
+    hnrM hevOrig
+
+
+/-- NBA acceptance implies acceptance of the modular DPA under non-rejecting
+    SCC coverage (no `htotal`/`hne`, no all-SCC preservation). -/
+theorem mDPA_accepts_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hCov : CoversNonRejecting nba σ)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (MacroState.mDPA nba σ (ambientDec Q) σs) w := by
+  obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
+  obtain ⟨i, N, hT⟩ := tailSound_of_event_of_covers nba σ σs (ambientDec Q) w hCov haccept
+    (mRun_hEvent_of_mK_of_covers nba σ σs w hCov haccept k hklt hdom hhits)
+  exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+
+
+/-- Every accepting NBA word is accepted by the rejecting plugin on the active
+    setup (the buffer may hold rejecting states). -/
+theorem pluginDPA_rejecting_accepts_of_nba_accepts [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs) w :=
+  (pluginDPA_rejecting_accepts_iff nba σs w).mpr
+    (mDPA_accepts_of_covers nba
+      (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w
+      (activeSCCSetup_covers nba) haccept)
 
 end LeanNbadet.Determinize
