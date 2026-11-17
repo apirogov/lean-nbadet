@@ -493,4 +493,23 @@ theorem accepting_run_eventually_accept (nba : NA.Buchi Q Symbol)
   rw [eventually_atTop]
   exact ⟨N, fun n hn => hN (n + 1) (by omega) (u (n + 1)) rfl⟩
 
+
+/-- The deterministic rule still covers the full successor image. -/
+@[simp] lemma deterministicComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).Qt = nba.setImage c.Qt x := by
+  simp only [MComponent.Qt, deterministicComponentRule,
+    MComponent.reducedSucc_union_eq_image]
+
+
+/-- The breakpoint rule keeps the standard successor coverage. -/
+@[simp] lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    ((breakpointComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).Qt = nba.setImage c.Qt x := by
+  rw [breakpointComponentRule_step, MComponent.step_Qt]
+
 end LeanNbadet.Determinize
