@@ -1114,4 +1114,15 @@ lemma extSetup_sccPreserving [Fintype Q] (nba : NA.Buchi Q Symbol) :
     intro q hq
     simpa only [extSetup_active_prt nba i] using hi q hq
 
+
+/-- The active setup's buffer contains only rejecting states. -/
+lemma activeSCCSetup_buffer_subset_rejecting [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)} :
+    s.buffer ⊆ rejectingStates nba := by
+  intro q hq
+  by_contra hrej
+  refine s.buffer_subset hq ?_
+  rw [activeSCCSetup_prt_union]
+  exact hrej
+
 end LeanNbadet.Determinize
