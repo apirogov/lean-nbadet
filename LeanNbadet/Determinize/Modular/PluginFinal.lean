@@ -290,6 +290,38 @@ lemma finalStep_refines_transition (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbo
         = ((s.transition p nba x dec σs).comps i).entries :=
   ⟨rfl, rfl, fun _ => rfl⟩
 
+
+/-- Base-plugin one-step correspondence at the slice level: the proof-carrying
+    final step agrees with `mTransition` on pool size, buffer and every
+    component's pre-slice.  The `Fintype Q` instance is needed to elaborate the
+    prune sentinel inside `mTransition`, although it does not occur in the
+    resulting proposition. -/
+@[nolint unusedArguments]
+theorem base_finalStep_corresponds {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (hbuffer : s.buffer = ∅) (hU : Relocate.U σ = Set.univ)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    ((RawState.ofMacroState s).finalStep (basePlugin (Q := Q) (Symbol := Symbol))
+        nba x dec σs).poolSize
+      = (MacroState.mTransition nba s x dec σs).poolSize ∧
+    ((RawState.ofMacroState s).finalStep (basePlugin (Q := Q) (Symbol := Symbol))
+        nba x dec σs).store
+      = (MacroState.mTransition nba s x dec σs).buffer ∧
+    ∀ i : Fin σ.m,
+      (((RawState.ofMacroState s).finalStep (basePlugin (Q := Q) (Symbol := Symbol))
+        nba x dec σs).comps i).toPreSlice
+        = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice := by
+  have h := base_transition_eq nba s x hbuffer hU dec σs
+  refine ⟨?_, ?_, ?_⟩
+  · exact congrArg FinalState.poolSize h
+  · exact congrArg FinalState.store h
+  · intro i
+    have hc := congrFun (congrArg FinalState.comps h) i
+    change (((RawState.ofMacroState s).transition basePlugin nba x dec σs).comps i).entries
+      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice
+    rw [hc]
+    rfl
+
 end RawState
 
 /-- The generic plugin DPA: proof-carrying states, the generic priority, and
