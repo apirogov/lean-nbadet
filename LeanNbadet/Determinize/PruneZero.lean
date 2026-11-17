@@ -251,4 +251,32 @@ lemma pruneWalk_ranksAtEmpty_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
         ih held (e.r :: tr)
           ⟨ac.sliceRev, e.r :: ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩
 
+lemma prune_zero_green_congr [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    {ps1 ps2 : PreSlice Q} (hbits : ps1.map (zeroBit (Q := Q)) = ps2.map (zeroBit (Q := Q))) :
+    (0 ∈ (prune ps1).green ↔ 0 ∈ (prune ps2).green) := by
+  rw [green_iff_in_slice_and_ranksAtEmpty ps1 0,
+    green_iff_in_slice_and_ranksAtEmpty ps2 0]
+  have hs1 := prune_slice_zero_iff ps1
+  have hs2 := prune_slice_zero_iff ps2
+  have hsp : zeroSliceP ps1 none [] ↔ zeroSliceP ps2 none [] :=
+    zeroSliceP_congr hbits (by simp) (by simp)
+  have he1 : 0 ∈ (pruneWalk ps1 none [] ⟨[], [], []⟩).ranksAtEmpty ↔
+      ∃ e ∈ ps1, ¬ e.s.Nonempty ∧ e.r = 0 := by
+    rw [pruneWalk_ranksAtEmpty_zero]
+    simp
+  have he2 : 0 ∈ (pruneWalk ps2 none [] ⟨[], [], []⟩).ranksAtEmpty ↔
+      ∃ e ∈ ps2, ¬ e.s.Nonempty ∧ e.r = 0 := by
+    rw [pruneWalk_ranksAtEmpty_zero]
+    simp
+  have hex := exists_map_zeroBit_congr hbits (fun b => b.1 = false ∧ b.2 = true)
+  have heq : (∃ e ∈ ps1, ¬ e.s.Nonempty ∧ e.r = 0) ↔
+      ∃ e ∈ ps2, ¬ e.s.Nonempty ∧ e.r = 0 := by
+    simpa only [zeroBit_empty_iff] using hex
+  rw [hs1, hs2, he1, he2]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨hsp.mp h1, heq.mp h2⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨hsp.mpr h1, heq.mpr h2⟩
+
 end LeanNbadet.Determinize
