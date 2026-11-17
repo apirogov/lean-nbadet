@@ -1251,9 +1251,14 @@ and cannot be reused directly.
 
 An extended setup `extSetup` is now available: active tuples first and **one**
 final buffer tuple containing all rejecting states (not one tuple per rejecting
-SCC).  It is SCC-preserving (`extSetup_sccPreserving`).  The next step is the
-active-tuple simulation into this setup and the resulting transfer of the
-all-SCC zero-red theorem.
+SCC).  It is SCC-preserving (`extSetup_sccPreserving`).
+
+The active macro-state map `extMapState` now embeds an active macro-state into
+this setup: active components are kept, the buffer becomes the final component,
+and the extended buffer is empty.  `extMapState_mInit` shows the mapped initial
+state is the extended initial state.  The next step is the one-step simulation
+of active component signals (especially rank-0 green/red) and the transfer of
+the all-SCC zero-red theorem.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
