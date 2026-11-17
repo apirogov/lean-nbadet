@@ -593,4 +593,12 @@ lemma activeSCCSetup_m_le_sccSetup_m [Fintype Q] (nba : NA.Buchi Q Symbol) :
   simp only [activeSCCSetup, sccSetup]
   exact Fintype.card_subtype_le _
 
+
+/-- If there are no rejecting SCCs, the active setup is SCC-preserving. -/
+lemma activeSCCSetup_sccPreserving_of_no_rejecting [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (h : ∀ c : NbaSCC nba, ¬ RejectingSCC nba c) :
+    SCCPreserving nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) := by
+  intro c
+  exact activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba c (h c)
+
 end LeanNbadet.Determinize
