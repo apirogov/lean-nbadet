@@ -1212,12 +1212,19 @@ The terminal-tuple layer is now available under `CoversNonRejecting`:
 
 - `accepting_run_eventually_not_rejecting` and
   `accepting_run_eventually_not_mem_prt_of_covers`;
-- `mRun_final_prt_of_covers` and `mRun_final_tuple_of_covers`.
+- `mRun_final_prt_of_covers` and `mRun_final_tuple_of_covers`;
+- `tailSound_of_event_of_covers`, `mRun_hEvent_of_mK_of_covers`, and
+  `mDPA_accepts_of_covers` replay the completeness/soundness-analysis direction
+  (NBA accepts ⇒ modular DPA accepts) with only coverage;
+- `pluginDPA_rejecting_accepts_of_nba_accepts` transfers that direction to the
+  rejecting plugin.
 
-Next: replay the remaining macro soundness/completeness chain with the weaker
-coverage hypothesis (the terminal tuple is now supplied), then transfer the
-result to the rejecting plugin through `pluginDPA_rejecting_accepts_iff`; add
-concrete deterministic/breakpoint regression instances afterwards.
+The missing direction is modular DPA accepts ⇒ NBA accepts under
+`CoversNonRejecting`.  The existing `TailComplete` transfer uses
+`buffer_eq_empty_of_scc` and `mReachFromStart` with `SCCPreserving`; it must be
+adapted to a buffer known to contain only rejecting states.  Then the rejecting
+plugin's full language theorem follows from `pluginDPA_rejecting_accepts_iff`;
+concrete deterministic/breakpoint regression instances come afterwards.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
