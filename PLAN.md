@@ -1184,12 +1184,20 @@ Rejecting-SCC plugin:
 `PluginFinal`: proof-carrying merged/reranked components (`finalCompC`), the
 iterable generic `finalStep`/`RawState.run`, and `pluginDPA` with the generic
 priority.  This makes the plugin transition a DPA without the proof-carrying
-`FinalState` obstruction.  Base/rejecting-plugin comparison with the abstract
-`MacroState.mTransition` remains to be completed (dependent rank-pool casts).
+`FinalState` obstruction.  The base plugin is now fully connected to the
+abstract construction:
 
-Next: finish the base-plugin one-step correspondence at the `toPreSlice` level,
-then transport the existing `mDPA` language theorem along the correlated runs;
-after that add concrete deterministic/breakpoint regression instances.
+- `base_finalStep_corresponds` and `base_finalStep_eq_ofMacroState` give the
+  one-step equality for an empty buffer under full responsibility coverage;
+- `base_run_eq_ofMacroState` lifts it to whole runs;
+- `pluginDPA_base_prioSeq_eq` and `pluginDPA_base_accepts_iff` identify the
+  priority sequences and acceptance;
+- `pluginDPA_base_language_scc`, `..._scc_total`, and `..._total_any` give the
+  end-to-end language theorem, including `totalizeStart` for empty start.
+
+Next: transfer the same language theorem to the rejecting-SCC plugin (using the
+rejecting-state run invariant and the eventual-leaving lemma), then add concrete
+deterministic/breakpoint regression instances.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
