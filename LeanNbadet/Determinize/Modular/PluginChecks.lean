@@ -956,4 +956,37 @@ theorem pluginDPA_rejecting_accepts_of_nba_accepts [Fintype Q]
       (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w
       (activeSCCSetup_covers nba) haccept)
 
+
+/-- Modular language equivalence under non-rejecting-SCC coverage, with the
+    zero-red obligation exposed explicitly.  All other SCC-preservation uses
+    have been removed. -/
+theorem modular_language_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hCov : CoversNonRejecting nba σ)
+    (hzero_red : ∀ i : Fin σ.m,
+      (∃ᶠ n in atTop,
+        0 ∈ (MacroState.mPruneOf nba
+          (MacroState.mRun nba σs (ambientDec Q) (MacroState.mInit nba σ) w n)
+          (w n) (ambientDec Q) i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (MacroState.mPruneOf nba
+          (MacroState.mRun nba σs (ambientDec Q) (MacroState.mInit nba σ) w n)
+          (w n) (ambientDec Q) i).red) :
+    ωAcceptor.Accepts (MacroState.mDPA nba σ (ambientDec Q) σs) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ ?_ ?_
+  · intro hacc
+    obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
+    exact tailSound_of_event_of_covers nba σ σs (ambientDec Q) w hCov hacc
+      (mRun_hEvent_of_mK_of_covers nba σ σs w hCov hacc k hklt hdom hhits)
+  · intro i N hT
+    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+  · intro hacc
+    exact tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
+      hzero_red
+  · intro i j r hT
+    exact tailComplete_transfer nba σ σs w hne i j r hT
+
 end LeanNbadet.Determinize
