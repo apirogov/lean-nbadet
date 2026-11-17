@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.PluginCore
+public import LeanNbadet.Automata.Dpa
+
+/-!
+# Proof-carrying plugin successor states
+
+The generic core computes a raw `FinalState` without the component invariants.
+This file adds the proof-carrying version of the merged/reranked components, so
+the plugin transition can be iterated as a DPA.  The construction is the
+plugin-parametric analogue of `MacroState.finalComp`.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- Two modular components with the same arity and pre-slice are equal. -/
+lemma MComponent.eq_of_toPreSlice_eq {poolSize : ℕ} {c d : MComponent Q poolSize}
+    (hlen : c.arity = d.arity) (h : c.toPreSlice = d.toPreSlice) : c = d := by
+  rcases c with ⟨⟨ca, cs, cr, cri, cd⟩⟩
+  rcases d with ⟨⟨da, ds, dr, dri, dd⟩⟩
+  simp only [MComponent.toPreSlice] at hlen h
+  cases hlen
+  rw [List.ofFn_inj] at h
+  have hs : cs = ds := funext fun i => congrArg PreEntry.s (congrFun h i)
+  have hrval : (fun i : Fin ca => (cr i).val) = fun i => (dr i).val :=
+    funext fun i => congrArg PreEntry.r (congrFun h i)
+  have hr : cr = dr := funext fun i => Fin.ext (congrFun hrval i)
+  subst hs
+  subst hr
+  rfl
+
+namespace RawState
+
+variable [Fintype Q] {σ : ModularSetup Q} (s : RawState Q σ)
+
+lemma merged_pos (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : 0 < (s.pruneComp p nba x dec i).slice.length) :
+    s.merged p nba x dec σs i =
+      mergeSlice (s.pruneComp p nba x dec i).slice
+        (σs.choose (s.pruneComp p nba x dec i).slice (s.mK p nba x dec)
+          (s.green p nba x dec) hm) := by
+  unfold RawState.merged
+  exact dite_eq_left hm
+
+lemma merged_neg (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hm : ¬ 0 < (s.pruneComp p nba x dec i).slice.length) :
+    s.merged p nba x dec σs i = [] := by
+  unfold RawState.merged
+  exact dite_eq_right hm
+
+/-- Merged ranks come from the pruned slice's ranks. -/
+lemma merged_ranks_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    ∀ r ∈ (s.merged p nba x dec σs i).map (·.r),
+      r ∈ (s.pruneComp p nba x dec i).slice.map (·.r) := by
+  intro r hr
+  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
+  · rw [merged_pos s p nba x dec σs i hm] at hr
+    exact mergeSlice_ranks_subset _ _ hr
+  · rw [merged_neg s p nba x dec σs i hm] at hr
+    exact absurd hr (by simp)
+
+/-- Merged ranks within a tuple are distinct. -/
+lemma merged_ranks_nodup (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    ((s.merged p nba x dec σs i).map (·.r)).Nodup := by
+  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
+  · rw [merged_pos s p nba x dec σs i hm]
+    exact mergeSlice_ranks_nodup _
+      (ranks_injective_of_map_nodup
+        (prune_ranks_nodup _ (toPreSlice_ranks_nodup _)))
+  · rw [merged_neg s p nba x dec σs i hm]
+    simp
+
+/-- Merged sets within a tuple are pairwise disjoint. -/
+lemma merged_pairwise_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    (s.merged p nba x dec σs i).Pairwise (fun a b => Disjoint a.s b.s) := by
+  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
+  · rw [merged_pos s p nba x dec σs i hm]
+    exact mergeSlice_pairwise_disjoint _
+      (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
+  · rw [merged_neg s p nba x dec σs i hm]
+    simp
+
+/-- Every merged set is nonempty. -/
+lemma merged_entries_nonempty (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    ∀ e ∈ s.merged p nba x dec σs i, e.s.Nonempty := by
+  intro e he
+  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
+  · rw [merged_pos s p nba x dec σs i hm] at he
+    exact mergeSlice_keeps_nonempty _
+      (fun e' he' => prune_keeps_nonempty _ (dec := dec) e' he') e he
+  · rw [merged_neg s p nba x dec σs i hm] at he
+    exact absurd he (by simp)
+
+/-- Every merged rank comes from the relocated component's rank set. -/
+lemma merged_rank_mem_reloc (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (s.merged p nba x dec σs i).length) :
+    ∃ k : Fin ((s.relocComp p nba x i).arity),
+      (((s.relocComp p nba x i).rank k).val
+        = ((s.merged p nba x dec σs i).get j).r) := by
+  have hm1 : ((s.merged p nba x dec σs i).get j).r
+      ∈ (s.pruneComp p nba x dec i).slice.map (·.r) :=
+    merged_ranks_subset s p nba x dec σs i _
+      (List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩)
+  have hm2 : ((s.merged p nba x dec σs i).get j).r
+      ∈ ((s.relocComp p nba x i).toPreSlice.map (·.r)) :=
+    prune_slice_ranks_subset _ _ hm1
+  rw [List.mem_map] at hm2
+  obtain ⟨e, he, her⟩ := hm2
+  rw [MComponent.toPreSlice, List.mem_ofFn] at he
+  obtain ⟨k, rfl⟩ := he
+  exact ⟨k, her⟩
+
+/-- Merged ranks of tuple `i` belong to the global rank pool. -/
+lemma mem_allRanks_get (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (s.merged p nba x dec σs i).length) :
+    ((s.merged p nba x dec σs i).get j).r ∈ s.allRanks p nba x dec σs := by
+  rw [RawState.allRanks]
+  refine List.mem_flatten.mpr ⟨(s.merged p nba x dec σs i).map (·.r), ?_, ?_⟩
+  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
+  · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
+
+/-- Proof-carrying final component for tuple `i` after merge and reranking. -/
+noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) : MComponent Q (s.allRanks p nba x dec σs).length where
+  arity := (s.merged p nba x dec σs i).length
+  sets := fun j => ((s.merged p nba x dec σs i).get j).s
+  rank := fun j =>
+    ⟨rankShift (s.allRanks p nba x dec σs) ((s.merged p nba x dec σs i).get j).r,
+      rankShift_lt_length (mem_allRanks_get s p nba x dec σs i j)⟩
+  rank_injective := by
+    intro j k h
+    have hmemj := mem_allRanks_get s p nba x dec σs i j
+    have hmemk := mem_allRanks_get s p nba x dec σs i k
+    have hraw : ((s.merged p nba x dec σs i).get j).r
+        = ((s.merged p nba x dec σs i).get k).r :=
+      rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
+    have hnod := merged_ranks_nodup s p nba x dec σs i
+    by_contra hjk
+    have hraw' : (List.map (·.r) (s.merged p nba x dec σs i))[j.1]'(by simp)
+        = (List.map (·.r) (s.merged p nba x dec σs i))[k.1]'(by simp) := by
+      simpa only [List.getElem_map, List.get_eq_getElem] using hraw
+    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
+      (fun hh => hjk (Fin.ext hh))) hraw'
+  disjoint := by
+    intro j k hjk
+    have hpair := merged_pairwise_disjoint s p nba x dec σs i
+    rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
+    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
+    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+
+
+@[simp] lemma finalCompC_toPreSlice (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    (s.finalCompC p nba x dec σs i).toPreSlice
+      = (s.finalComp p nba x dec σs i).entries := rfl
+
+/-- The proof-carrying generic transition: merge, rerank, and keep the
+    store-aware relocation result. -/
+noncomputable def finalStep (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    RawState Q σ where
+  poolSize := (s.allRanks p nba x dec σs).length
+  comps := fun i => s.finalCompC p nba x dec σs i
+  store := (s.relocState p nba x).store
+  stepPool := (s.allRanks p nba x dec σs).length
+    + rawOffsetNatOf (fun i => s.finalCompC p nba x dec σs i) σ.m le_rfl
+  stepPool_bound := by
+    intro i
+    have h := rawOffsetNatOf_add_arity_le_total
+      (comps := fun i => s.finalCompC p nba x dec σs i) i
+    omega
+
+
+/-- Iterated proof-carrying plugin transition. -/
+noncomputable def run (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q σ) (w : ωSequence Symbol) : ℕ → RawState Q σ :=
+  Nat.rec s0 fun n s => s.finalStep p nba (w n) dec σs
+
+
+@[simp] lemma run_zero (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q σ) (w : ωSequence Symbol) :
+    run p nba dec σs s0 w 0 = s0 := rfl
+
+@[simp] lemma run_succ (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q σ) (w : ωSequence Symbol) (n : ℕ) :
+    run p nba dec σs s0 w (n + 1)
+      = (run p nba dec σs s0 w n).finalStep p nba (w n) dec σs := rfl
+
+end RawState
+
+/-- The generic plugin DPA: proof-carrying states, the generic priority, and
+    the plugin's initial raw state. -/
+noncomputable def pluginDPA [Fintype Q] (p : Plugin Q Symbol)
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    DPA (RawState Q σ) Symbol where
+  tr := fun s x => s.finalStep p nba x dec σs
+  start := RawState.init p nba σ
+  prio := fun s x => s.prio p nba x dec
+
+
+
+@[simp] theorem pluginDPA_run_apply [Fintype Q] (p : Plugin Q Symbol)
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPA p nba σ dec σs).run w n
+      = RawState.run p nba dec σs (RawState.init p nba σ) w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, RawState.run_succ, ih]; rfl
+
+
+@[simp] theorem pluginDPA_prioSeq [Fintype Q] (p : Plugin Q Symbol)
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPA p nba σ dec σs).prioSeq w n
+      = (RawState.run p nba dec σs (RawState.init p nba σ) w n).prio p nba (w n) dec := by
+  rw [DPA.prioSeq, pluginDPA_run_apply]
+  rfl
+
+end LeanNbadet.Determinize
