@@ -1249,5 +1249,11 @@ setup.  The remaining work is the zero-red bridge for a buffer containing only
 rejecting states; the old `mRun_hzero_red_auto` requires a managed terminal run
 and cannot be reused directly.
 
+An extended setup `extSetup` is now available: active tuples first and **one**
+final buffer tuple containing all rejecting states (not one tuple per rejecting
+SCC).  It is SCC-preserving (`extSetup_sccPreserving`).  The next step is the
+active-tuple simulation into this setup and the resulting transfer of the
+all-SCC zero-red theorem.
+
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
