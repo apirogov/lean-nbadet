@@ -22,7 +22,7 @@ accepting-SCC rules.  They are the plugin-level counterpart of the base
 
 namespace LeanNbadet.Determinize
 
-open Set Cslib Automata
+open Set Cslib Automata Filter
 
 variable {Q Symbol : Type*}
 
@@ -427,5 +427,45 @@ lemma activeRejecting_relocState_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
       (s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) :=
   ⟨activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x,
     activeRejecting_relocComp_Qt_subset (Q := Q) (Symbol := Symbol) nba s x⟩
+
+
+/-- The generic rejecting-plugin transition keeps the output store rejecting. -/
+lemma activeRejecting_transition_store_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (s.transition (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec σs).store
+      ⊆ rejectingStates nba := by
+  simpa only [RawState.transition] using
+    activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x
+
+
+/-- An accepting run cannot stay in rejecting SCCs forever: its SCC sequence is
+    eventually constant, and a constant rejecting SCC has no accepting state. -/
+theorem accepting_run_eventually_not_rejecting [Finite Q] (nba : NA.Buchi Q Symbol)
+    {u : ℕ → Q} (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in atTop, ¬ RejectingSCC nba (u n : NbaSCC nba) := by
+  obtain ⟨N, hN⟩ := nba_scc_eventually_constant nba u hstep
+  rw [eventually_atTop]
+  refine ⟨N, ?_⟩
+  intro n hn hrej
+  have hnot : ∀ m ≥ N, u m ∉ nba.accept := by
+    intro m hm hmacc
+    have hsame : (u m : NbaSCC nba) = (u n : NbaSCC nba) := by
+      rw [hN m hm, hN n hn]
+    have hrejm : RejectingSCC nba (u m : NbaSCC nba) := by
+      rwa [hsame]
+    exact rejectingStates_not_mem_accept nba hrejm hmacc
+  obtain ⟨k, hkN, hkacc⟩ := (frequently_atTop.1 hinf) N
+  exact hnot (k + 1) (by omega) hkacc
+
+
+theorem accepting_run_eventually_not_mem_rejectingStates [Finite Q]
+    (nba : NA.Buchi Q Symbol) {u : ℕ → Q}
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in atTop, u n ∉ rejectingStates nba :=
+  (accepting_run_eventually_not_rejecting nba hstep hinf).mono fun _ hn => by
+    simpa [rejectingStates] using hn
 
 end LeanNbadet.Determinize
