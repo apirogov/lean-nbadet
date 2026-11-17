@@ -1364,4 +1364,36 @@ lemma extMapState_mInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
     simp only [MacroState.mInit]
     rw [hU', Set.sdiff_univ]
 
+
+/-- Empty-start/total-input version of the rejecting-plugin theorem, reduced to
+    the zero-red obligation on the totalized active setup. -/
+theorem pluginDPA_rejecting_language_total_any_of_zeroRed [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy (Option Q))
+    (w : ωSequence Symbol)
+    (hzero_red : ∀ i : Fin (activeSCCSetup
+        (Q := Option Q) (Symbol := Symbol) (totalizeStart nba)).m,
+      (∃ᶠ n in atTop,
+        0 ∈ (MacroState.mPruneOf (totalizeStart nba)
+          (MacroState.mRun (totalizeStart nba) σs (ambientDec (Option Q))
+            (MacroState.mInit (totalizeStart nba)
+              (activeSCCSetup (Q := Option Q) (Symbol := Symbol)
+                (totalizeStart nba))) w n)
+          (w n) (ambientDec (Option Q)) i).green) →
+      ∀ᶠ n in atTop,
+        0 ∉ (MacroState.mPruneOf (totalizeStart nba)
+          (MacroState.mRun (totalizeStart nba) σs (ambientDec (Option Q))
+            (MacroState.mInit (totalizeStart nba)
+              (activeSCCSetup (Q := Option Q) (Symbol := Symbol)
+                (totalizeStart nba))) w n)
+          (w n) (ambientDec (Option Q)) i).red) :
+    ωAcceptor.Accepts
+        (pluginDPA (rejectingPlugin (Q := Option Q) (Symbol := Symbol))
+          (totalizeStart nba)
+          (activeSCCSetup (Q := Option Q) (Symbol := Symbol) (totalizeStart nba))
+          (ambientDec (Option Q)) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_rejecting_language_of_covers (totalizeStart nba) σs w
+    (totalizeStart_start_nonempty nba) (totalizeStart_total nba) hzero_red).trans
+  (totalizeStart_accepts_iff nba w)
+
 end LeanNbadet.Determinize
