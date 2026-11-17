@@ -512,4 +512,16 @@ lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
         poolSize' h).Qt = nba.setImage c.Qt x := by
   rw [breakpointComponentRule_step, MComponent.step_Qt]
 
+
+/-- The standard rule never defers or releases store states. -/
+@[simp] lemma standardComponentRule_relocateStore {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    (standardComponentRule (Q := Q) (Symbol := Symbol)).relocateStore c wrong
+        incoming store freshRank poolSize' hfresh hle hpoolFresh hin
+      = (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin,
+          ∅, ∅) := rfl
+
 end LeanNbadet.Determinize
