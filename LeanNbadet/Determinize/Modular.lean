@@ -27,6 +27,7 @@ public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.LineageStep
 public import LeanNbadet.Determinize.Modular.RightNoEntry
