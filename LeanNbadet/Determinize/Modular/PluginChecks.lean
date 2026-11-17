@@ -485,7 +485,7 @@ lemma acceptingStates_subset_accept (nba : NA.Buchi Q Symbol) :
 
 
 /-- A run that eventually stays in accepting SCCs is accepting. -/
-theorem accepting_run_eventually_accept [Finite Q] (nba : NA.Buchi Q Symbol)
+theorem accepting_run_eventually_accept (nba : NA.Buchi Q Symbol)
     {u : ℕ → Q}
     (hevent : ∀ᶠ n in atTop, AcceptingSCC nba (u n : NbaSCC nba)) :
     ∀ᶠ n in atTop, u (n + 1) ∈ nba.accept := by
