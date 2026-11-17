@@ -9,6 +9,8 @@ module
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
@@ -600,5 +602,58 @@ lemma activeSCCSetup_sccPreserving_of_no_rejecting [Fintype Q]
     SCCPreserving nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) := by
   intro c
   exact activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba c (h c)
+
+
+/-- The all-SCC setup manages every state. -/
+lemma sccSetup_U_eq_univ [Finite Q] (nba : NA.Buchi Q Symbol) :
+    Relocate.U (sccSetup nba) = Set.univ := by
+  rw [Relocate.U]
+  ext q
+  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+  refine ⟨Fintype.equivFin (NbaSCC nba) (q : NbaSCC nba), ?_⟩
+  simp only [sccSetup, Set.mem_ofPred_eq]
+  rw [Equiv.symm_apply_apply]
+
+
+/-- End-to-end base-plugin language theorem for the all-SCC construction. -/
+theorem pluginDPA_base_language_scc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba (sccSetup nba)
+          (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_base_accepts_iff nba σs (ambientDec Q) w
+    (sccSetup_U_eq_univ nba)).trans
+  (modular_language_scc nba σs w hne htotal)
+
+
+/-- Total-input version: totalize the NBA and use the all-SCC base plugin. -/
+theorem pluginDPA_base_language_scc_total [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Option Q) (Symbol := Symbol))
+          (Packaging.totalize nba) (sccSetup (Packaging.totalize nba))
+          (ambientDec (Option Q)) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_base_language_scc (Packaging.totalize nba) σs w
+    (Packaging.totalize_start_nonempty nba hne)
+    (Packaging.totalize_total nba)).trans
+  (Packaging.totalize_accepts_iff nba w)
+
+
+/-- Empty-start-safe total version using the canonical `totalizeStart`. -/
+theorem pluginDPA_base_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Option Q) (Symbol := Symbol))
+          (totalizeStart nba) (sccSetup (totalizeStart nba))
+          (ambientDec (Option Q)) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_base_language_scc (totalizeStart nba) σs w
+    (totalizeStart_start_nonempty nba) (totalizeStart_total nba)).trans
+  (totalizeStart_accepts_iff nba w)
 
 end LeanNbadet.Determinize

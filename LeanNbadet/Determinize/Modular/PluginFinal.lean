@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Automata.Dpa
+public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
 # Proof-carrying plugin successor states
@@ -22,7 +23,7 @@ plugin-parametric analogue of `MacroState.finalComp`.
 
 namespace LeanNbadet.Determinize
 
-open Set Cslib Automata
+open Set Cslib Automata Filter
 
 variable {Q Symbol : Type*}
 
@@ -41,6 +42,14 @@ lemma MComponent.eq_of_toPreSlice_eq {poolSize : ℕ} {c d : MComponent Q poolSi
   subst hs
   subst hr
   rfl
+
+/-- Two modular components with the same pre-slice are equal. -/
+lemma MComponent.eq_of_toPreSlice_eq' {poolSize : ℕ} {c d : MComponent Q poolSize}
+    (h : c.toPreSlice = d.toPreSlice) : c = d := by
+  apply MComponent.eq_of_toPreSlice_eq
+  · have hlen := congrArg List.length h
+    simpa [MComponent.toPreSlice] using hlen
+  · exact h
 
 lemma rejecting_relocComp_eq_standard {σ : ModularSetup Q} (s : RawState Q σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
@@ -76,6 +85,37 @@ lemma rejecting_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
           (nba.setImage s.buffer x) i := by
   simp only [RawState.Snew, Relocate.Snew, RawState.Wall, Relocate.Wall,
     Relocate.W0, RawState.stepStore, rejectingPlugin, rejectingStoreRule]
+  rfl
+
+/-- `rawOffsetNatOf` depends only on component pre-slices. -/
+lemma rawOffsetNatOf_congr {σ : ModularSetup Q} {poolSize poolSize' : ℕ}
+    {comps : Fin σ.m → MComponent Q poolSize}
+    {comps' : Fin σ.m → MComponent Q poolSize'}
+    (h : ∀ i, (comps i).toPreSlice = (comps' i).toPreSlice) :
+    ∀ {n : ℕ} (hn : n ≤ σ.m), rawOffsetNatOf comps n hn = rawOffsetNatOf comps' n hn := by
+  intro n hn
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [rawOffsetNatOf, rawOffsetNatOf, ih (Nat.le_of_succ_le hn)]
+    congr 1
+    have hlen := congrArg List.length (h ⟨n, Nat.lt_of_succ_le hn⟩)
+    simpa [MComponent.toPreSlice] using hlen
+
+/-- Raw states are equal when their pool, store, step pool and component
+    pre-slices agree. -/
+lemma eq_of_data {s t : RawState Q σ}
+    (hpool : s.poolSize = t.poolSize) (hstore : s.store = t.store)
+    (hstep : s.stepPool = t.stepPool)
+    (hcomps : ∀ i, (s.comps i).toPreSlice = (t.comps i).toPreSlice) : s = t := by
+  rcases s with ⟨sp, sc, st, ssp, sb⟩
+  rcases t with ⟨tp, tc, tt, tsp, tb⟩
+  simp only at hpool hstore hstep hcomps
+  subst hpool
+  have hfun : sc = tc := funext fun i => MComponent.eq_of_toPreSlice_eq' (hcomps i)
+  subst hfun
+  subst hstore
+  subst hstep
   rfl
 
 namespace RawState
@@ -322,6 +362,44 @@ theorem base_finalStep_corresponds {σ : ModularSetup Q}
     rw [hc]
     rfl
 
+
+/-- Base-plugin one-step equality: for an empty buffer and full responsibility
+    coverage, the proof-carrying final step is exactly the `mTransition`
+    macro-state. -/
+@[nolint unusedArguments]
+theorem base_finalStep_eq_ofMacroState {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (hbuffer : s.buffer = ∅) (hU : Relocate.U σ = Set.univ)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (RawState.ofMacroState s).finalStep (basePlugin (Q := Q) (Symbol := Symbol))
+        nba x dec σs
+      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  have hcorr := base_finalStep_corresponds nba s x hbuffer hU dec σs
+  apply eq_of_data hcorr.1 hcorr.2.1 ?_ hcorr.2.2
+  change ((RawState.ofMacroState s).allRanks (basePlugin (Q := Q) (Symbol := Symbol))
+      nba x dec σs).length
+      + rawOffsetNatOf (fun i => (RawState.ofMacroState s).finalCompC
+          (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec σs i) σ.m le_rfl
+    = (MacroState.mTransition nba s x dec σs).stepPool
+  rw [show (MacroState.mTransition nba s x dec σs).stepPool
+      = (MacroState.mTransition nba s x dec σs).poolSize
+        + (MacroState.mTransition nba s x dec σs).totalArity from rfl]
+  rw [show (MacroState.mTransition nba s x dec σs).poolSize
+      = (MacroState.allRanks nba s x dec σs).length from rfl]
+  rw [← base_allRanks_eq nba s x hbuffer dec σs]
+  congr 1
+  have hraw := rawOffsetNatOf_congr
+    (comps := fun i => (RawState.ofMacroState s).finalCompC
+      (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec σs i)
+    (comps' := (MacroState.mTransition nba s x dec σs).comps)
+    (fun i => hcorr.2.2 i) (n := σ.m) le_rfl
+  rw [hraw]
+  rw [show rawOffsetNatOf (MacroState.mTransition nba s x dec σs).comps σ.m le_rfl
+      = (MacroState.mTransition nba s x dec σs).totalArity from by
+    simpa [MacroState.totalArity] using
+      rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
+
+
 end RawState
 
 /-- The generic plugin DPA: proof-carrying states, the generic priority, and
@@ -355,5 +433,134 @@ noncomputable def pluginDPA [Fintype Q] (p : Plugin Q Symbol)
       = (RawState.run p nba dec σs (RawState.init p nba σ) w n).prio p nba (w n) dec := by
   rw [DPA.prioSeq, pluginDPA_run_apply]
   rfl
+
+
+/-- When every state is managed, the modular transition keeps the buffer empty. -/
+@[nolint unusedArguments]
+theorem MacroState.mTransition_buffer_eq_empty_of_U_univ [Fintype Q]
+    {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (hU : Relocate.U σ = Set.univ) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    (MacroState.mTransition nba s x dec σs).buffer = ∅ := by
+  simp [MacroState.mTransition, MacroState.mReloc, MacroState.relocate,
+    Relocate.Bcircle, Relocate.W0, hU]
+
+
+/-- With full responsibility coverage, the modular run keeps its buffer empty. -/
+@[nolint unusedArguments]
+theorem MacroState.mRun_buffer_eq_empty_of_U_univ [Fintype Q]
+    {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
+    (w : ωSequence Symbol) (hU : Relocate.U σ = Set.univ)
+    (hbuffer : s0.buffer = ∅) (n : ℕ) :
+    (MacroState.mRun nba σs dec s0 w n).buffer = ∅ := by
+  induction n with
+  | zero => simpa using hbuffer
+  | succ n ih =>
+    rw [MacroState.mRun_succ]
+    exact MacroState.mTransition_buffer_eq_empty_of_U_univ nba _ (w n) hU dec σs
+
+/-- Base-plugin run correspondence: with full coverage and an empty initial
+    buffer, the proof-carrying plugin run is the abstract modular run. -/
+@[nolint unusedArguments]
+theorem base_run_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ)
+    (w : ωSequence Symbol) (hbuffer : s.buffer = ∅)
+    (hU : Relocate.U σ = Set.univ) (n : ℕ) :
+    RawState.run (basePlugin (Q := Q) (Symbol := Symbol)) nba dec σs
+        (RawState.ofMacroState s) w n
+      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [RawState.run_succ, ih, MacroState.mRun_succ]
+    exact RawState.base_finalStep_eq_ofMacroState nba _ (w n)
+      (MacroState.mRun_buffer_eq_empty_of_U_univ nba σs dec s w hU hbuffer n)
+      hU dec σs
+
+
+/-- The initial macro-state has one rank per tuple, so its total arity is `σ.m`. -/
+@[nolint unusedArguments]
+theorem mInit_totalArity {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) :
+    (MacroState.mInit nba σ).totalArity = σ.m := by
+  have h : ∀ n (hn : n ≤ σ.m), (MacroState.mInit nba σ).offsetNat n hn = n := by
+    intro n hn
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [MacroState.offsetNat_succ, ih]
+      rfl
+  simpa [MacroState.totalArity] using h σ.m le_rfl
+
+/-- Under full responsibility coverage, the base plugin's raw initial state is
+    the abstract initial macro-state. -/
+@[nolint unusedArguments]
+theorem base_init_eq_of_U_univ {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (hU : Relocate.U σ = Set.univ) :
+    RawState.init (basePlugin (Q := Q) (Symbol := Symbol)) nba σ
+      = RawState.ofMacroState (MacroState.mInit nba σ) := by
+  have hU' : (⋃ i, σ.prt i) = Set.univ := by
+    simpa [Relocate.U] using hU
+  have hbuf : (MacroState.mInit nba σ).buffer = ∅ := by
+    simp only [MacroState.mInit]
+    rw [hU', Set.sdiff_univ]
+  apply eq_of_data
+  · rfl
+  · change (RawState.init (basePlugin (Q := Q) (Symbol := Symbol)) nba σ).store
+      = (MacroState.mInit nba σ).buffer
+    rw [hbuf]
+    rfl
+  · change σ.m + σ.m = (MacroState.mInit nba σ).stepPool
+    rw [show (MacroState.mInit nba σ).stepPool
+        = σ.m + (MacroState.mInit nba σ).totalArity from rfl,
+      mInit_totalArity nba]
+  · intro i
+    rfl
+
+
+/-- For the base plugin and a fully covered setup, the generic plugin DPA emits
+    exactly the abstract modular priority sequence. -/
+theorem pluginDPA_base_prioSeq_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hU : Relocate.U σ = Set.univ) (n : ℕ) :
+    (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba σ dec σs).prioSeq w n
+      = (MacroState.mDPA nba σ dec σs).prioSeq w n := by
+  have hU' : (⋃ i, σ.prt i) = Set.univ := by simpa [Relocate.U] using hU
+  have hbuf : (MacroState.mInit nba σ).buffer = ∅ := by
+    simp only [MacroState.mInit]
+    rw [hU', Set.sdiff_univ]
+  rw [pluginDPA_prioSeq, MacroState.mDPA_prioSeq]
+  rw [show RawState.init (basePlugin (Q := Q) (Symbol := Symbol)) nba σ
+      = RawState.ofMacroState (MacroState.mInit nba σ) from base_init_eq_of_U_univ nba hU]
+  rw [base_run_eq_ofMacroState nba σs dec (MacroState.mInit nba σ) w hbuf hU n]
+  exact base_prio_eq nba _ (w n)
+    (MacroState.mRun_buffer_eq_empty_of_U_univ nba σs dec (MacroState.mInit nba σ)
+      w hU hbuf n) dec
+
+
+/-- Base-plugin acceptance is exactly acceptance of the abstract modular DPA. -/
+theorem pluginDPA_base_accepts_iff [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hU : Relocate.U σ = Set.univ) :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba σ dec σs) w
+      ↔ ωAcceptor.Accepts (MacroState.mDPA nba σ dec σs) w := by
+  change (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop,
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba σ dec σs).prioSeq w n = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop,
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba σ dec σs).prioSeq w n = p)
+    ↔ (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop, (MacroState.mDPA nba σ dec σs).prioSeq w n = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop,
+        (MacroState.mDPA nba σ dec σs).prioSeq w n = p)
+  have h : (fun n => (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol))
+      nba σ dec σs).prioSeq w n)
+      = fun n => (MacroState.mDPA nba σ dec σs).prioSeq w n :=
+    funext (pluginDPA_base_prioSeq_eq nba σs dec w hU)
+  simp only [h]
 
 end LeanNbadet.Determinize
