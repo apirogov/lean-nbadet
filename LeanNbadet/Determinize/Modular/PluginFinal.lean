@@ -278,6 +278,18 @@ noncomputable def run (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     run p nba dec σs s0 w (n + 1)
       = (run p nba dec σs s0 w n).finalStep p nba (w n) dec σs := rfl
 
+
+/-- The proof-carrying final step refines the raw generic transition: pool,
+    store and component pre-slices agree. -/
+lemma finalStep_refines_transition (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (s.finalStep p nba x dec σs).poolSize = (s.transition p nba x dec σs).poolSize ∧
+    (s.finalStep p nba x dec σs).store = (s.transition p nba x dec σs).store ∧
+    ∀ i : Fin σ.m,
+      ((s.finalStep p nba x dec σs).comps i).toPreSlice
+        = ((s.transition p nba x dec σs).comps i).entries :=
+  ⟨rfl, rfl, fun _ => rfl⟩
+
 end RawState
 
 /-- The generic plugin DPA: proof-carrying states, the generic priority, and
