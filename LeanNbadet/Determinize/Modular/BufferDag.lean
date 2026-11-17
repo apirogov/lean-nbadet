@@ -192,4 +192,47 @@ lemma transition_buffer_subset_setImage_Qs [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨p, hp, htr⟩ := hstep
     exact ⟨p, Or.inr (Set.mem_iUnion.mpr ⟨i, hp⟩), htr⟩
 
+
+/-- Every state tracked by the next macro-state has a predecessor in the
+    current tracked set `Qs`. -/
+lemma exists_predecessor_in_Qs_of_mem_Qs_next [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    {q : Q} (hq : q ∈ (mTransition nba s x dec σs).Qs) :
+    ∃ p ∈ s.Qs, nba.Tr p x q := by
+  rw [MacroState.Qs, Set.mem_union] at hq
+  rcases hq with hbuf | hcomp
+  · have h := transition_buffer_subset_setImage_Qs nba σ σs dec s x hbuf
+    rw [LTS.mem_setImage] at h
+    exact h
+  · rw [Set.mem_iUnion] at hcomp
+    obtain ⟨i, hqQt⟩ := hcomp
+    rw [MComponent.Qt] at hqQt
+    obtain ⟨j', hj'⟩ := Set.mem_iUnion.mp hqQt
+    rcases mem_reducedSucc_or_buffer_of_mem_finalComp nba σ σs dec s x i j'
+      (by simpa only [mTransition] using hj') with ⟨i1, p, hred⟩ | ⟨p, hp, htr⟩
+    · have himg : q ∈ nba.setImage ((s.comps i1).sets p) x := by
+        rw [MComponent.reducedSucc] at hred
+        exact hred.1
+      rw [LTS.mem_setImage] at himg
+      obtain ⟨r, hr, htr⟩ := himg
+      exact ⟨r, Or.inr (Set.mem_iUnion.mpr ⟨i1, Set.mem_iUnion.mpr ⟨p, hr⟩⟩), htr⟩
+    · exact ⟨p, Or.inl hp, htr⟩
+
+
+/-- Run-level predecessor: every state tracked at time `r+1` comes from a
+    state tracked at time `r`. -/
+lemma exists_predecessor_mRun_of_mem_Qs_next [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (r : ℕ) {q : Q}
+    (hq : q ∈ (mRun nba σs dec (mInit nba σ) w (r + 1)).Qs) :
+    ∃ p ∈ (mRun nba σs dec (mInit nba σ) w r).Qs, nba.Tr p (w r) q := by
+  have hq' : q ∈ (mTransition nba
+      (mRun nba σs dec (mInit nba σ) w r) (w r) dec σs).Qs :=
+    by simpa only [mRun_succ] using hq
+  simpa only using
+    exists_predecessor_in_Qs_of_mem_Qs_next nba σ σs dec
+      (mRun nba σs dec (mInit nba σ) w r) (w r) hq'
+
 end LeanNbadet.Determinize
