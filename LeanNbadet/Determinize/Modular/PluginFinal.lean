@@ -42,6 +42,42 @@ lemma MComponent.eq_of_toPreSlice_eq {poolSize : ℕ} {c d : MComponent Q poolSi
   subst hr
   rfl
 
+lemma rejecting_relocComp_eq_standard {σ : ModularSetup Q} (s : RawState Q σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
+    s.relocComp (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
+      = standardRelocate (s.stepComp (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i)
+          (s.Wi (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i)
+          (s.Snew (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i)
+          (s.stepPool + i.val) (s.stepPool + σ.m)
+          (by have := i.isLt; omega) (by omega) (by omega)
+          (by
+            rw [RawState.Snew]
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            exact hq.2 hq') := by
+  simp only [RawState.relocComp, RawState.relocCompStore, rejectingPlugin,
+    standardComponentRule]
+
+lemma rejecting_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) :
+    RawState.Wall (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x
+      = Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
+          (nba.setImage s.buffer x) := by
+  simp only [RawState.Wall, Relocate.Wall, Relocate.W0, RawState.stepStore,
+    rejectingPlugin, rejectingStoreRule]
+  rfl
+
+lemma rejecting_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    RawState.Snew (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
+      = Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
+          (nba.setImage s.buffer x) i := by
+  simp only [RawState.Snew, Relocate.Snew, RawState.Wall, Relocate.Wall,
+    Relocate.W0, RawState.stepStore, rejectingPlugin, rejectingStoreRule]
+  rfl
+
 namespace RawState
 
 variable [Fintype Q] {σ : ModularSetup Q} (s : RawState Q σ)
