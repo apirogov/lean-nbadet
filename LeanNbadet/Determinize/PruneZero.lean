@@ -90,6 +90,16 @@ lemma zeroImgAux_spec (ps : PreSlice Q) (acc : Bool) :
     · simp [zeroImgAux, he, ih]
     · simp [zeroImgAux, he, ih]
 
+lemma minD_zero_decide_eq {h1 h2 : ℕ} {tr1 tr2 : List ℕ}
+    (hz : decide (h1 = 0) = decide (h2 = 0))
+    (htr : decide (0 ∈ tr1) = decide (0 ∈ tr2)) :
+    decide ((h1 :: tr1).minD h1 = 0)
+      = decide ((h2 :: tr2).minD h2 = 0) := by
+  have hziff : h1 = 0 ↔ h2 = 0 := by simpa [decide_eq_decide] using hz
+  have htriff : 0 ∈ tr1 ↔ 0 ∈ tr2 := by simpa [decide_eq_decide] using htr
+  simp only [decide_eq_decide, minD_cons_eq_zero]
+  tauto
+
 lemma pruneWalk_imgAlphaHat_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
     (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
     0 ∈ (pruneWalk ps held tr ac).imgAlphaHat ↔
