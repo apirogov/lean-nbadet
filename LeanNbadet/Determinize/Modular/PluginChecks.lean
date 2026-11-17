@@ -656,4 +656,28 @@ theorem pluginDPA_base_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
     (totalizeStart_start_nonempty nba) (totalizeStart_total nba)).trans
   (totalizeStart_accepts_iff nba w)
 
+
+/-- An SCC-preserving setup manages every state. -/
+lemma sccPreserving_U_eq_univ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (hSCC : SCCPreserving nba σ) : Relocate.U σ = Set.univ := by
+  rw [Relocate.U]
+  ext q
+  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
+  exact ⟨i, hi q rfl⟩
+
+
+/-- General base-plugin language theorem for any SCC-preserving setup. -/
+theorem pluginDPA_base_language [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba σ (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_base_accepts_iff nba σs (ambientDec Q) w
+    (sccPreserving_U_eq_univ nba σ hSCC)).trans
+  (modular_language_unconditional nba σ σs w hne htotal hSCC)
+
 end LeanNbadet.Determinize
