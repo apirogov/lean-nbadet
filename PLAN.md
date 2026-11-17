@@ -1242,9 +1242,12 @@ The empty-buffer assumptions have been removed from the good-regime chain:
 `modular_language_of_covers` now proves the full modular language equivalence
 under `CoversNonRejecting`, with exactly one remaining obligation:
 `hzero_red` (rank 0 is never red at tuples with infinitely many green events).
-The last step is to discharge `hzero_red` for the active setup, then transfer
-through `pluginDPA_rejecting_accepts_iff`; add deterministic/breakpoint
-regression instances afterwards.
+
+`pluginDPA_rejecting_language_of_covers` is the corresponding rejecting-plugin
+theorem: it is now reduced to the same `hzero_red` obligation on the active
+setup.  The remaining work is the zero-red bridge for a buffer containing only
+rejecting states; the old `mRun_hzero_red_auto` requires a managed terminal run
+and cannot be reused directly.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
