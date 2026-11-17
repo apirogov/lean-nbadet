@@ -368,4 +368,64 @@ lemma activeRejecting_relocComp_Qt_subset [Fintype Q]
   · intro q hq
     exact hq.1.2
 
+
+/-- No state in a rejecting SCC is accepting. -/
+lemma rejectingStates_not_mem_accept (nba : NA.Buchi Q Symbol) {q : Q}
+    (hq : q ∈ rejectingStates nba) : q ∉ nba.accept := by
+  have h : RejectingSCC nba (q : NbaSCC nba) := hq
+  exact h q rfl
+
+
+/-- The rejecting store contains no accepting states. -/
+lemma activeRejecting_relocState_store_not_mem_accept [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (activeSCCSetup
+      (Q := Q) (Symbol := Symbol) nba)) (x : Symbol) {q : Q}
+    (hq : q ∈ (s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store) :
+    q ∉ nba.accept :=
+  rejectingStates_not_mem_accept nba
+    (activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x hq)
+
+
+lemma activeRejectingInit_store_subset [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).store
+      ⊆ rejectingStates nba := by
+  rw [activeRejectingInit_store]
+  exact Set.inter_subset_right
+
+
+lemma activeRejectingInit_comps_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
+    ((activeRejectingInit (Q := Q) (Symbol := Symbol) nba).comps i).Qt
+      ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)} := by
+  have hprt := activeSCCSetup_prt_subset_nonrejecting (Q := Q) (Symbol := Symbol) nba i
+  intro q hq
+  apply hprt
+  simp only [activeRejectingInit, RawState.init, MComponent.Qt, Set.mem_iUnion] at hq
+  obtain ⟨j, hj⟩ := hq
+  have hj0 : j = 0 := Fin.ext (by have := j.isLt; omega)
+  subst hj0
+  exact hj.2
+
+
+/-- The rejecting-plugin state invariant: the buffer holds rejecting states and
+    every active tuple holds only non-rejecting states. -/
+def ActiveRejectingInvariant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) : Prop :=
+  s.store ⊆ rejectingStates nba ∧
+    ∀ i, (s.comps i).Qt ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)}
+
+lemma activeRejectingInit_invariant [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    ActiveRejectingInvariant (Q := Q) (Symbol := Symbol) nba
+      (activeRejectingInit (Q := Q) (Symbol := Symbol) nba) :=
+  ⟨activeRejectingInit_store_subset (Q := Q) (Symbol := Symbol) nba,
+    activeRejectingInit_comps_Qt_subset (Q := Q) (Symbol := Symbol) nba⟩
+
+
+lemma activeRejecting_relocState_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) (x : Symbol) :
+    ActiveRejectingInvariant (Q := Q) (Symbol := Symbol) nba
+      (s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) :=
+  ⟨activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x,
+    activeRejecting_relocComp_Qt_subset (Q := Q) (Symbol := Symbol) nba s x⟩
+
 end LeanNbadet.Determinize
