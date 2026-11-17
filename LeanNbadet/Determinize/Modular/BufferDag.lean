@@ -164,4 +164,32 @@ lemma mem_mDagPieceX_or_buffer_of_mem_source [Fintype Q]
   · exact Or.inl ⟨i2, j', hq, hj'⟩
   · exact Or.inr hbuf
 
+
+/-- Every state of the next buffer has a predecessor in the current tracked set. -/
+lemma transition_buffer_subset_setImage_Qs [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol) :
+    (mTransition nba s x dec σs).buffer ⊆ nba.setImage s.Qs x := by
+  intro q hq
+  simp only [mTransition, mReloc, MacroState.relocate, Relocate.Bcircle,
+    Set.mem_union, Set.mem_sdiff, Set.mem_iUnion] at hq
+  rcases hq with ⟨hBtilde, _⟩ | ⟨⟨i, hWi, _⟩, _⟩
+  · have hBtilde' : q ∈ nba.setImage s.buffer x := by
+      simpa only [mStep] using hBtilde
+    rw [LTS.mem_setImage] at hBtilde' ⊢
+    obtain ⟨p, hp, htr⟩ := hBtilde'
+    exact ⟨p, Or.inl hp, htr⟩
+  · have hbound : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+      have h1 := s.offset_add_arity_le_total i
+      change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
+      omega
+    have hWi' : q ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hbound).Qt := by
+      simpa only [mStep] using hWi
+    have hstep : q ∈ nba.setImage (s.comps i).Qt x := by
+      rw [MComponent.step_Qt nba (s.comps i) x (s.offset i) s.stepPool hbound] at hWi'
+      exact hWi'
+    rw [LTS.mem_setImage] at hstep ⊢
+    obtain ⟨p, hp, htr⟩ := hstep
+    exact ⟨p, Or.inr (Set.mem_iUnion.mpr ⟨i, hp⟩), htr⟩
+
 end LeanNbadet.Determinize
