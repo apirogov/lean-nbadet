@@ -1221,10 +1221,20 @@ The terminal-tuple layer is now available under `CoversNonRejecting`:
 
 The missing direction is modular DPA accepts ⇒ NBA accepts under
 `CoversNonRejecting`.  The existing `TailComplete` transfer uses
-`buffer_eq_empty_of_scc` and `mReachFromStart` with `SCCPreserving`; it must be
-adapted to a buffer known to contain only rejecting states.  Then the rejecting
-plugin's full language theorem follows from `pluginDPA_rejecting_accepts_iff`;
-concrete deterministic/breakpoint regression instances come afterwards.
+`buffer_eq_empty_of_scc` and `mReachFromStart` with `SCCPreserving`.
+
+`Modular/BufferDag.lean` now provides the buffer-aware run-DAG coverage layer:
+
+- `mem_reducedSucc_or_buffer_of_mem_finalComp`
+- `mem_mDagPieceX_or_buffer_of_mem_target`
+- `mem_finalComp_or_buffer_of_mem_reducedSucc`
+- `mem_mDagPieceX_or_buffer_of_mem_source`
+
+The next step is to extend `BadSeq`/the run-DAG extraction with buffer-origin
+paths, then generalize `mRegime_of_TailComplete`, `mReachFromStart` and
+`tailComplete_transfer`.  After that the rejecting plugin's full language
+theorem follows from `pluginDPA_rejecting_accepts_iff`; add concrete
+deterministic/breakpoint regression instances afterwards.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
