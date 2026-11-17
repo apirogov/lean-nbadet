@@ -572,4 +572,17 @@ theorem activeRejecting_run_store_not_mem_accept [Fintype Q] (nba : NA.Buchi Q S
   rejectingStates_not_mem_accept nba
     ((activeRejecting_run_invariant (Q := Q) (Symbol := Symbol) nba dec σs w n).1 hq)
 
+
+theorem accepting_run_eventually_not_mem_rejectingRunStore [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ n in atTop,
+      u n ∉ (RawState.run (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba dec σs
+        (activeRejectingInit (Q := Q) (Symbol := Symbol) nba) w n).store :=
+  (accepting_run_eventually_not_mem_rejectingStates nba hstep hinf).mono
+    fun n hn hmem =>
+      hn ((activeRejecting_run_invariant (Q := Q) (Symbol := Symbol) nba dec σs w n).1 hmem)
+
 end LeanNbadet.Determinize
