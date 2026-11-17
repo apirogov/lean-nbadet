@@ -1312,4 +1312,56 @@ noncomputable def extMapState [Fintype Q] (nba : NA.Buchi Q Symbol)
     intro q hq
     simp at hq
 
+
+lemma extMapState_mInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    extMapState nba (MacroState.mInit nba
+        (activeSCCSetup (Q := Q) (Symbol := Symbol) nba))
+      = MacroState.mInit nba (extSetup nba) := by
+  classical
+  apply MacroState.ext
+  · rfl
+  · apply heq_of_eq
+    funext i
+    by_cases hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba
+    · rw [show (extMapState nba (MacroState.mInit nba (activeSCCSetup nba))).comps i
+          = extMapActiveComp nba (s := MacroState.mInit nba (activeSCCSetup nba))
+              ⟨i.val, hi⟩ from
+        extMapComp_of_lt (s := MacroState.mInit nba (activeSCCSetup nba)) nba i hi]
+      apply MComponent.ext
+      · rfl
+      · apply heq_of_eq
+        funext j
+        simp only [extMapActiveComp, MComponent.castLE, MacroState.mInit,
+          extSetup_prt_of_lt nba i hi]
+        rfl
+      · apply heq_of_eq
+        funext j
+        apply Fin.ext
+        rfl
+    · rw [show (extMapState nba (MacroState.mInit nba (activeSCCSetup nba))).comps i
+          = extMapBufferComp nba (MacroState.mInit nba (activeSCCSetup nba))
+          from extMapComp_of_ge (s := MacroState.mInit nba (activeSCCSetup nba)) nba i hi]
+      apply MComponent.ext
+      · rfl
+      · apply heq_of_eq
+        funext j
+        simp only [extMapBufferComp, MacroState.mInit]
+        rw [extSetup_prt_of_ge nba i hi, activeSCCSetup_start_sdiff]
+      · apply heq_of_eq
+        funext j
+        apply Fin.ext
+        simp only [extMapBufferComp, MacroState.mInit]
+        have hival : i.val = activeCount (Q := Q) (Symbol := Symbol) nba := by
+          have hi' := i.isLt
+          change i.val < activeCount (Q := Q) (Symbol := Symbol) nba + 1 at hi'
+          omega
+        rw [hival]
+        rfl
+  · change (∅ : Set Q) = (MacroState.mInit nba (extSetup nba)).buffer
+    have hU := sccPreserving_U_eq_univ nba (extSetup nba) (extSetup_sccPreserving nba)
+    have hU' : (⋃ i, (extSetup nba).prt i) = Set.univ := by
+      simpa [Relocate.U] using hU
+    simp only [MacroState.mInit]
+    rw [hU', Set.sdiff_univ]
+
 end LeanNbadet.Determinize
