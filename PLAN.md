@@ -1264,15 +1264,19 @@ unchanged and fresh rank `0` is impossible outside the empty-pool degenerate
 case.  The plan is to prove rank-0 green/red membership is preserved using the
 `green_iff_in_slice_and_ranksAtEmpty` and `red_iff` characterizations.
 
-`Modular/PruneZero.lean` now contains the rank-0 scan groundwork:
+`Modular/PruneZero.lean` now contains the complete rank-0 prune congruence:
 
-- `zeroImgAux` and `zeroImgAux_spec` (rank 0 in `imgAlphaHat`);
-- `zeroEmptyAux` and `zeroEmptyAux_spec` (rank 0 at empty entries);
+- `zeroImgAux_spec` and `zeroEmptyAux_spec`;
 - `pruneWalk_ranksAtEmpty_zero` and `pruneWalk_imgAlphaHat_zero`;
-- `zeroSliceAux`, the scan for rank 0 emitted in the pruned slice.
+- `zeroSliceBits` / `zeroSliceP` and `pruneWalk_slice_zero_iff`;
+- `prune_slice_zero_iff`;
+- `zeroSliceP_congr`;
+- `prune_zero_green_congr` and `prune_zero_red_congr`.
 
-The remaining local lemma is the specification of `zeroSliceAux` against
-`pruneWalk.sliceRev`, after which the rank-0 green/red congruence follows.
+Thus rank-0 green/red membership depends only on the `(nonempty, rank=0)` bit
+pattern of the pre-slice. The remaining step is to relate the relocated
+pre-slices of `activeSCCSetup` and `extSetup` by this bit pattern, then transfer
+the all-SCC zero-red theorem.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
