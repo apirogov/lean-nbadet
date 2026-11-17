@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.PruneFacts
+
+/-!
+# Rank-0 prune scan
+
+The prune green/red signals at rank `0` depend only on the sequence of
+`(nonempty?, rank = 0?)` bits of the pre-slice, not on the positive ranks.
+This file records the corresponding scan functions and their specification.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q : Type*}
+
+/-- Encode a pre-slice entry by its nonemptiness and whether its rank is `0`. -/
+noncomputable def zeroBit (e : PreEntry Q) : Bool × Bool := by
+  classical
+  exact (decide e.s.Nonempty, decide (e.r = 0))
+
+/-- Whether rank `0` is emitted in the pruned slice by the walk on bit-coded
+    entries. -/
+def zeroSliceAux : List (Bool × Bool) → Option Bool → Bool → Bool
+  | [], held, tr => held.elim false (fun h => h || tr)
+  | (false, z) :: rest, held, tr => zeroSliceAux rest held (tr || z)
+  | (true, z) :: rest, none, _tr => zeroSliceAux rest (some z) false
+  | (true, z) :: rest, some h, tr =>
+      (h || tr) || zeroSliceAux rest (some z) false
+
+/-- Whether any entry has rank `0`. -/
+def zeroImgAux : PreSlice Q → Bool → Bool
+  | [], acc => acc
+  | e :: rest, acc => zeroImgAux rest (acc || decide (e.r = 0))
+
+/-- Whether any empty entry has rank `0`. -/
+def zeroEmptyAux [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    PreSlice Q → Bool → Bool
+  | [], acc => acc
+  | e :: rest, acc =>
+      zeroEmptyAux rest (acc || (!decide e.s.Nonempty && decide (e.r = 0)))
+
+lemma minD_cons_eq_zero {x : ℕ} {l : List ℕ} :
+    (x :: l).minD x = 0 ↔ x = 0 ∨ 0 ∈ l := by
+  constructor
+  · intro h
+    have hmem := List.minD_mem (d := x) (x := x) l
+    rw [h] at hmem
+    rcases List.mem_cons.mp hmem with hx | hl
+    · exact Or.inl hx.symm
+    · exact Or.inr hl
+  · rintro (rfl | hl)
+    · exact Nat.le_antisymm
+        (List.minD_le_of_mem 0 (0 :: l) 0 (List.mem_cons_self))
+        (Nat.zero_le _)
+    · exact Nat.le_antisymm
+        (List.minD_le_of_mem x (x :: l) 0 (List.mem_cons_of_mem _ hl))
+        (Nat.zero_le _)
+
+
+lemma zeroEmptyAux_spec [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (ps : PreSlice Q) (acc : Bool) :
+    zeroEmptyAux ps acc = true ↔
+      acc = true ∨ ∃ e ∈ ps, ¬ e.s.Nonempty ∧ e.r = 0 := by
+  classical
+  induction ps generalizing acc with
+  | nil => simp [zeroEmptyAux]
+  | cons e rest ih =>
+    by_cases he : e.s.Nonempty
+    · simp [zeroEmptyAux, he, ih]
+    · simp [zeroEmptyAux, he, ih]
+      tauto
+
+lemma pruneWalk_ranksAtEmpty_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
+    (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (pruneWalk ps held tr ac).ranksAtEmpty ↔
+      0 ∈ ac.ranksAtEmpty ∨ ∃ e ∈ ps, ¬ e.s.Nonempty ∧ e.r = 0 := by
+  induction ps generalizing held tr ac with
+  | nil =>
+    cases held with
+    | none => simp [pruneWalk]
+    | some e => simp [pruneWalk]
+  | cons e rest ih =>
+    by_cases he : e.s.Nonempty
+    · cases held with
+      | none =>
+        simpa [pruneWalk, he] using ih (some e) []
+          (⟨ac.sliceRev, ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+      | some h =>
+        simpa [pruneWalk, he] using ih (some e) []
+          (⟨⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+            ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+    · let ac' : PruneWalkResult Q :=
+        ⟨ac.sliceRev, e.r :: ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩
+      simpa [pruneWalk, ite_eq_right he, or_assoc, or_left_comm, or_comm,
+        he, List.mem_cons, eq_comm] using
+        ih held (e.r :: tr)
+          ⟨ac.sliceRev, e.r :: ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩
+
+end LeanNbadet.Determinize
