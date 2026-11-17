@@ -1169,9 +1169,27 @@ Status: first slices landed.
 - Full root build and `runLinter LeanNbadet` are green.
 
 `relocateStore` is now wired through `RawState.relocComp`/`relocState`, and
-the base transition store proof is re-established. Next: add plugin-specific
-correctness/regression checks for the rejecting, deterministic and breakpoint
-instances.
+the base transition store proof is re-established.
+
+Rejecting-SCC plugin:
+- `PluginChecks`: `activeSCCSetup` (one tuple per non-rejecting SCC), its
+  coverage theorem, and the initial state `activeRejectingInit` whose store is
+  exactly the initial rejecting states;
+- the store stays inside `rejectingStates` after relocation and after the raw
+  transition, while every active tuple contains only non-rejecting states;
+- semantic facts: no rejecting-SCC state is accepting, accepting runs
+  eventually leave rejecting SCCs, and hence eventually leave any
+  rejecting-only store.
+
+`PluginFinal`: proof-carrying merged/reranked components (`finalCompC`), the
+iterable generic `finalStep`/`RawState.run`, and `pluginDPA` with the generic
+priority.  This makes the plugin transition a DPA without the proof-carrying
+`FinalState` obstruction.  Base/rejecting-plugin comparison with the abstract
+`MacroState.mTransition` remains to be completed (dependent rank-pool casts).
+
+Next: finish the base-plugin one-step correspondence at the `toPreSlice` level,
+then transport the existing `mDPA` language theorem along the correlated runs;
+after that add concrete deterministic/breakpoint regression instances.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
