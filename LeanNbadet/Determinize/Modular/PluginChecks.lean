@@ -1165,4 +1165,151 @@ noncomputable def extMapBufferComp [Fintype Q] (nba : NA.Buchi Q Symbol)
   ext q
   simp [extMapBufferComp, MComponent.Qt]
 
+
+lemma extSetup_prt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba + 1))
+    (hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba) :
+    (extSetup nba).prt i
+      = (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt ⟨i.val, hi⟩ := by
+  classical
+  simp only [extSetup, dite_eq_left hi]
+
+lemma extSetup_prt_of_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba + 1))
+    (hi : ¬ i.val < activeCount (Q := Q) (Symbol := Symbol) nba) :
+    (extSetup nba).prt i = rejectingStates nba := by
+  classical
+  simp only [extSetup, dite_eq_right hi]
+
+/-- The component map underlying `extMapState`. -/
+noncomputable def extMapComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba))
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba + 1)) :
+    MComponent Q (s.poolSize + 1) :=
+  if h : i.val < activeCount (Q := Q) (Symbol := Symbol) nba then
+    extMapActiveComp nba (s := s) ⟨i.val, h⟩
+  else extMapBufferComp nba s
+
+lemma extMapComp_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)}
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba + 1))
+    (hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba) :
+    extMapComp nba s i = extMapActiveComp nba (s := s) ⟨i.val, hi⟩ := by
+  simp only [extMapComp, dite_eq_left hi]
+
+lemma extMapComp_of_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)}
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba + 1))
+    (hi : ¬ i.val < activeCount (Q := Q) (Symbol := Symbol) nba) :
+    extMapComp nba s i = extMapBufferComp nba s := by
+  simp only [extMapComp, dite_eq_right hi]
+
+/-- Map an active macro-state into the extended active-first setup: active
+    components are kept, the active buffer becomes the single final component,
+    and the extended buffer is empty. -/
+noncomputable def extMapState [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) :
+    MacroState Q (extSetup nba) where
+  poolSize := s.poolSize + 1
+  comps := extMapComp nba s
+  buffer := ∅
+  rank_disjoint := by
+    classical
+    intro i j hij
+    rw [Set.disjoint_left]
+    intro r hri hrj
+    by_cases hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba <;>
+      by_cases hj : j.val < activeCount (Q := Q) (Symbol := Symbol) nba
+    · simp only [extMapComp_of_lt (s := s) nba i hi] at hri
+      simp only [extMapComp_of_lt (s := s) nba j hj] at hrj
+      simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+      obtain ⟨a, ha⟩ := hri
+      obtain ⟨b, hb⟩ := hrj
+      have hne : (⟨i.val, hi⟩ : Fin (activeCount (Q := Q) (Symbol := Symbol) nba))
+          ≠ ⟨j.val, hj⟩ := by
+        intro heq
+        exact hij (Fin.ext (by simpa using congrArg Fin.val heq))
+      have hv := congrArg Fin.val (ha.trans hb.symm)
+      simp only [extMapActiveComp, MComponent.castLE, Fin.val_castLE] at hv
+      have hreq : (s.comps ⟨i.val, hi⟩).rank a
+          = (s.comps ⟨j.val, hj⟩).rank b := Fin.ext hv
+      exact (Set.disjoint_left.mp (s.rank_disjoint _ _ hne)
+        ⟨a, rfl⟩) (hreq ▸ ⟨b, rfl⟩)
+    · simp only [extMapComp_of_lt (s := s) nba i hi, extMapComp_of_ge (s := s) nba j hj] at hri hrj
+      simp only [MComponent.rankSet, Set.mem_range, extMapBufferComp] at hrj
+      obtain ⟨a, ha⟩ := hri
+      obtain ⟨b, hb⟩ := hrj
+      have hv := congrArg Fin.val (ha.trans hb.symm)
+      simp only [extMapActiveComp, MComponent.castLE, Fin.val_castLE] at hv
+      have hlt := (s.comps _).rank a |>.isLt
+      omega
+    · simp only [extMapComp_of_ge (s := s) nba i hi, extMapComp_of_lt (s := s) nba j hj] at hri hrj
+      simp only [MComponent.rankSet, Set.mem_range, extMapBufferComp] at hri
+      obtain ⟨a, ha⟩ := hri
+      obtain ⟨b, hb⟩ := hrj
+      have hv := congrArg Fin.val (ha.trans hb.symm)
+      simp only [extMapActiveComp, MComponent.castLE, Fin.val_castLE] at hv
+      have hlt := (s.comps _).rank b |>.isLt
+      omega
+    · exfalso
+      have hmi : i.val = activeCount (Q := Q) (Symbol := Symbol) nba := by
+        have hi' := i.isLt
+        change i.val < activeCount (Q := Q) (Symbol := Symbol) nba + 1 at hi'
+        omega
+      have hmj : j.val = activeCount (Q := Q) (Symbol := Symbol) nba := by
+        have hj' := j.isLt
+        change j.val < activeCount (Q := Q) (Symbol := Symbol) nba + 1 at hj'
+        omega
+      apply hij
+      apply Fin.ext
+      omega
+  sets_disjoint := by
+    classical
+    intro i j hij
+    rw [Set.disjoint_left]
+    intro q hqi hqj
+    by_cases hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba <;>
+      by_cases hj : j.val < activeCount (Q := Q) (Symbol := Symbol) nba
+    · simp only [extMapComp_of_lt (s := s) nba i hi] at hqi
+      simp only [extMapComp_of_lt (s := s) nba j hj] at hqj
+      have hne : (⟨i.val, hi⟩ : Fin (activeCount (Q := Q) (Symbol := Symbol) nba))
+          ≠ ⟨j.val, hj⟩ := by
+        intro heq
+        exact hij (Fin.ext (by simpa using congrArg Fin.val heq))
+      exact (Set.disjoint_left.mp (s.sets_disjoint _ _ hne)) hqi hqj
+    · simp only [extMapComp_of_lt (s := s) nba i hi, extMapComp_of_ge (s := s) nba j hj,
+        extMapBufferComp_Qt] at hqi hqj
+      exact (Set.disjoint_left.mp (s.buffer_disjoint _)) hqj hqi
+    · simp only [extMapComp_of_ge (s := s) nba i hi, extMapComp_of_lt (s := s) nba j hj,
+        extMapBufferComp_Qt] at hqi hqj
+      exact (Set.disjoint_left.mp (s.buffer_disjoint _)) hqi hqj
+    · exfalso
+      have hmi : i.val = activeCount (Q := Q) (Symbol := Symbol) nba := by
+        have hi' := i.isLt
+        change i.val < activeCount (Q := Q) (Symbol := Symbol) nba + 1 at hi'
+        omega
+      have hmj : j.val = activeCount (Q := Q) (Symbol := Symbol) nba := by
+        have hj' := j.isLt
+        change j.val < activeCount (Q := Q) (Symbol := Symbol) nba + 1 at hj'
+        omega
+      apply hij
+      apply Fin.ext
+      omega
+  tracked_subset := by
+    classical
+    intro i q hq
+    by_cases hi : i.val < activeCount (Q := Q) (Symbol := Symbol) nba
+    · simp only [extMapComp_of_lt (s := s) nba i hi] at hq
+      rw [extSetup_prt_of_lt nba i hi]
+      exact s.tracked_subset _ hq
+    · simp only [extMapComp_of_ge (s := s) nba i hi, extMapBufferComp_Qt] at hq
+      rw [extSetup_prt_of_ge nba i hi]
+      exact activeSCCSetup_buffer_subset_rejecting nba hq
+  buffer_disjoint := by
+    intro i
+    simp
+  buffer_subset := by
+    intro q hq
+    simp at hq
+
 end LeanNbadet.Determinize
