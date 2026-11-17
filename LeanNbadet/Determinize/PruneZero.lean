@@ -90,6 +90,11 @@ lemma zeroImgAux_spec (ps : PreSlice Q) (acc : Bool) :
     · simp [zeroImgAux, he, ih]
     · simp [zeroImgAux, he, ih]
 
+lemma decide_mem_cons_zero (x : ℕ) (l : List ℕ) :
+    decide (0 ∈ x :: l) = decide (x = 0) || decide (0 ∈ l) := by
+  by_cases hx : x = 0 <;> by_cases hl : 0 ∈ l <;>
+    simp [List.mem_cons, hx, hl, eq_comm]
+
 lemma minD_zero_decide_eq {h1 h2 : ℕ} {tr1 tr2 : List ℕ}
     (hz : decide (h1 = 0) = decide (h2 = 0))
     (htr : decide (0 ∈ tr1) = decide (0 ∈ tr2)) :
