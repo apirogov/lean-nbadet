@@ -468,4 +468,29 @@ theorem accepting_run_eventually_not_mem_rejectingStates [Finite Q]
   (accepting_run_eventually_not_rejecting nba hstep hinf).mono fun _ hn => by
     simpa [rejectingStates] using hn
 
+
+/-- An SCC is accepting when all its states are accepting. -/
+def AcceptingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
+  ∀ q : Q, (q : NbaSCC nba) = c → q ∈ nba.accept
+
+/-- The states belonging to accepting SCCs. -/
+def acceptingStates (nba : NA.Buchi Q Symbol) : Set Q :=
+  {q : Q | AcceptingSCC nba (q : NbaSCC nba)}
+
+
+lemma acceptingStates_subset_accept (nba : NA.Buchi Q Symbol) :
+    acceptingStates nba ⊆ nba.accept := by
+  intro q hq
+  exact hq q rfl
+
+
+/-- A run that eventually stays in accepting SCCs is accepting. -/
+theorem accepting_run_eventually_accept [Finite Q] (nba : NA.Buchi Q Symbol)
+    {u : ℕ → Q}
+    (hevent : ∀ᶠ n in atTop, AcceptingSCC nba (u n : NbaSCC nba)) :
+    ∀ᶠ n in atTop, u (n + 1) ∈ nba.accept := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hevent
+  rw [eventually_atTop]
+  exact ⟨N, fun n hn => hN (n + 1) (by omega) (u (n + 1)) rfl⟩
+
 end LeanNbadet.Determinize
