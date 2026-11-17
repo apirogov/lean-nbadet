@@ -524,4 +524,14 @@ lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
       = (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin,
           ∅, ∅) := rfl
 
+
+theorem accepting_run_eventually_not_mem_store_of_subset [Finite Q]
+    (nba : NA.Buchi Q Symbol) {u : ℕ → Q} {store : Set Q}
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept)
+    (hstore : store ⊆ rejectingStates nba) :
+    ∀ᶠ n in atTop, u n ∉ store :=
+  (accepting_run_eventually_not_mem_rejectingStates nba hstep hinf).mono
+    fun _ hn hmem => hn (hstore hmem)
+
 end LeanNbadet.Determinize
