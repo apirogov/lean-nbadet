@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Transfer
+public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 
 /-! # `TailComplete → accepting NBA run` (modular, via checkpoint König) -/
@@ -25,11 +26,10 @@ variable {Q Symbol : Type*}
 
 theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (hSCC : SCCPreserving nba σ)
     (i : Fin σ.m) (j r : ℕ) (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := mRegime_of_TailComplete nba σ σs w i j r hT hSCC
+  obtain ⟨t0, hreg⟩ := mRegime_of_TailComplete nba σ σs w i j r hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega
@@ -100,9 +100,10 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
     rcases jj with _ | jj'
     · obtain ⟨j0, -, -, hset⟩ := hq'
       obtain ⟨p, hpstart, qs, hqs0, hqst, hqsrun⟩ :=
-        mReachFromStart nba σ σs w hSCC i0 hset
+        mReachFromStart_of_Qs nba σ σs (ambientDec Q) w (ts 0) (i := i) hset
       refine ⟨p, by rw [hG0]; exact hpstart, (hRR0 p q').mpr ⟨?_, hpstart⟩⟩
-      exact ⟨qs, hqs0, hqst, fun m hm => by simpa only [Nat.zero_add] using hqsrun m hm⟩
+      exact ⟨qs, hqs0, by simpa only [ts_zero] using hqst, fun m hm => by
+        simpa only [Nat.zero_add, ts_zero] using hqsrun m (by simpa only [ts_zero] using hm)⟩
     · obtain ⟨p, hpG, hseg⟩ := ckLen_spec (ts jj') (ts_pos jj') (ts_ge jj') hq'
       exact ⟨p, by rw [hGsucc jj']; exact hpG, (hRRsucc jj' p q').mpr hseg⟩
   obtain ⟨f, hfS, hfR⟩ := konig_finite G RR hS hSfin hR
@@ -275,6 +276,6 @@ theorem modular_language [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
   modular_language_of_not_mRed nba σ σs (ambientDec Q) w hSCC k hklt hdom hhits hnred hev
     (fun hacc => tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
       hzero_red)
-    (fun i j r hT => tailComplete_transfer nba σ σs w hne hSCC i j r hT)
+    (fun i j r hT => tailComplete_transfer nba σ σs w hne i j r hT)
 
 end LeanNbadet.Determinize

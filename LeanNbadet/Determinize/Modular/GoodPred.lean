@@ -43,7 +43,6 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hgreen1 : ∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
-    (hbuffer : (mState nba σ σs w t).buffer = ∅)
     {q : Q}
     (hq : q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + 1) i k hk_t1) :
     ∃ (j : Fin ((mState nba σ σs w t).comps i).arity) (p : Q),
@@ -75,7 +74,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (by simpa only [s, x] using hklt) j' (by simpa only [s, x] using hj'r)
     (by simpa only [s, x, mRun_succ, mTransition] using hqj')
   obtain ⟨p, hqred⟩ :=
-    mem_reducedSucc_same_of_mem_finalComp nba σ σs (ambientDec Q) s x hbuffer i j' hqj' hnotSnew
+    mem_reducedSucc_same_of_mem_finalComp nba σ σs (ambientDec Q) s x i j' hqj' hnotSnew
   obtain ⟨r, hrj, htr⟩ := LTS.mem_setImage.mp hqred.1
   refine ⟨p, r, hrj, ⟨p, ?_, ?_, hrj⟩, htr, hqred⟩
   · intro l hl
@@ -119,7 +118,6 @@ def mRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k
   ∧ (∃ p : Fin ((mState nba σ σs w n).comps i).arity,
       (((mState nba σ σs w n).comps i).rank p).val = k)
-  ∧ (mState nba σ σs w n).buffer = ∅
   ∧ k < (mStep nba (mState nba σ σs w n) (w n)).poolSize + i
 
 /-- **Modular regime** on a tail: all per-step facts needed to iterate
@@ -165,7 +163,7 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ∧ nba.Tr p (w (t + r)) q'
   have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
     intro r q' hq'
-    obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hbuffer, hklt⟩ := hreg.1 (t + r) (by omega)
+    obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hklt⟩ := hreg.1 (t + r) (by omega)
     have hk_t1 := hkAt (r + 1)
     have hreg1 : ∀ n ≥ (t + r) + 1,
         k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
@@ -173,11 +171,11 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
         ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
       intro n hn
-      obtain ⟨a, b, c, -, d, -, -, -⟩ := hreg.1 n (by omega)
+      obtain ⟨a, b, c, -, d, -, -⟩ := hreg.1 n (by omega)
       exact ⟨a, b, c, d⟩
     obtain ⟨j, p, hpS, hpG, htr, hred⟩ :=
       mGoodPred nba σ σs w i hk hk_pool hno hnred hfrozen (hkAt r) hk_t1 hreg1 hreg.2
-        hklt hbuffer hq'
+        hklt hq'
     exact ⟨p, hpG, j, hpS, hred, htr⟩
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
     ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)

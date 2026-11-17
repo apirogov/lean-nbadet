@@ -162,7 +162,7 @@ theorem mUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
         ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
         ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
       intro n hn
-      obtain ⟨a, b, c, _, d, _, _, _⟩ := hreg.1 n (le_trans ht hn)
+      obtain ⟨a, b, c, _, d, _, _⟩ := hreg.1 n (le_trans ht hn)
       exact ⟨a, b, c, d⟩
     exact not_mBadFromSameN_of_rank_eq_k nba σ σs w ht0 i hregNot hreg.2
       ((mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) : ℕ)

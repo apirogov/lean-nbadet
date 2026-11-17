@@ -142,7 +142,7 @@ in the same tuple. -/
 lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (_hbuffer : s.buffer = ∅) (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
     {q : Q} (hq : q ∈ (finalComp nba s x dec σs i2).sets j')
     (hnotSnew : q ∉ Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i2) :
     ∃ p : Fin (s.comps i2).arity, q ∈ (s.comps i2).reducedSucc nba p x := by

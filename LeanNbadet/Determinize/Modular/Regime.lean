@@ -29,8 +29,7 @@ variable {Q Symbol : Type*}
 /-- **The good-pieces regime from `TailComplete`.** -/
 theorem mRegime_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ)
-    (hT : TailComplete nba σ (ambientDec Q) σs w i j r)
-    (hSCC : SCCPreserving nba σ) :
+    (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
     ∃ t0, mRegime nba σ σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
@@ -119,8 +118,7 @@ theorem mRegime_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
       have := i.isLt; omega
     have hfrozen := rankShift_allRanks_eq_of_no_events nba σ σs w (n := n)
       (by omega) hrB hk_le hno
-    refine ⟨hk_le, le_of_lt hpool, hno, hNd.2, hfrozen, ⟨p, hp⟩,
-      buffer_eq_empty_of_scc nba σ hSCC _, ?_⟩
+    refine ⟨hk_le, le_of_lt hpool, hno, hNd.2, hfrozen, ⟨p, hp⟩, ?_⟩
     rw [show (mStep nba (mState nba σ σs w n) (w n)).poolSize
         = (mState nba σ σs w n).stepPool from rfl]
     have h2 : (mState nba σ σs w n).poolSize ≤ (mState nba σ σs w n).stepPool := by

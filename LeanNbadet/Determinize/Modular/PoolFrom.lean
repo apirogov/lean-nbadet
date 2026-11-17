@@ -800,7 +800,7 @@ theorem modular_language_unconditional [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
       (mRun_hzero_red_auto nba σ σs w hne htotal hSCC)
   · intro i j r hT
-    exact tailComplete_transfer nba σ σs w hne hSCC i j r hT
+    exact tailComplete_transfer nba σ σs w hne i j r hT
 
 /-- **The canonical SCC-partition instance:** for every finite total NBA, the
     modular DPA built from the one-tuple-per-SCC setup accepts exactly the NBA's
