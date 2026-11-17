@@ -1274,9 +1274,15 @@ case.  The plan is to prove rank-0 green/red membership is preserved using the
 - `prune_zero_green_congr` and `prune_zero_red_congr`.
 
 Thus rank-0 green/red membership depends only on the `(nonempty, rank=0)` bit
-pattern of the pre-slice. The remaining step is to relate the relocated
-pre-slices of `activeSCCSetup` and `extSetup` by this bit pattern, then transfer
-the all-SCC zero-red theorem.
+pattern of the pre-slice.
+
+The remaining step is to relate the relocated pre-slices of `activeSCCSetup`
+and `extSetup` by this bit pattern.  Active component sets and rank-0 entries
+match; the only delicate case is the degenerate fresh-rank-0 case when the
+active source pool is empty (possible only when the active tuple has no
+nonempty set).  In that case rank-0 green is already false, so the case can be
+separated from the nondegnerate green-active regime.  After this relation, the
+all-SCC zero-red theorem transfers to the active setup.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
