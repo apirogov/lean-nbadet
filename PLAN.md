@@ -1262,8 +1262,17 @@ The next step is the one-step rank-0 analysis: active fresh ranks in the extende
 setup are shifted by the single buffer rank, but existing rank `0` entries are
 unchanged and fresh rank `0` is impossible outside the empty-pool degenerate
 case.  The plan is to prove rank-0 green/red membership is preserved using the
-`green_iff_in_slice_and_ranksAtEmpty` and `red_iff` characterizations, then
-transfer the all-SCC zero-red theorem.
+`green_iff_in_slice_and_ranksAtEmpty` and `red_iff` characterizations.
+
+`Modular/PruneZero.lean` now contains the rank-0 scan groundwork:
+
+- `zeroImgAux` and `zeroImgAux_spec` (rank 0 in `imgAlphaHat`);
+- `zeroEmptyAux` and `zeroEmptyAux_spec` (rank 0 at empty entries);
+- `pruneWalk_ranksAtEmpty_zero` and `pruneWalk_imgAlphaHat_zero`;
+- `zeroSliceAux`, the scan for rank 0 emitted in the pruned slice.
+
+The remaining local lemma is the specification of `zeroSliceAux` against
+`pruneWalk.sliceRev`, after which the rank-0 green/red congruence follows.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
