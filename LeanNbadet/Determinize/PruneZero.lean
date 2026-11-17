@@ -25,18 +25,17 @@ open Set Cslib Automata
 variable {Q : Type*}
 
 /-- Encode a pre-slice entry by its nonemptiness and whether its rank is `0`. -/
-noncomputable def zeroBit (e : PreEntry Q) : Bool × Bool := by
-  classical
-  exact (decide e.s.Nonempty, decide (e.r = 0))
+def zeroBit [dec : ∀ s : Set Q, Decidable s.Nonempty] (e : PreEntry Q) : Bool × Bool :=
+  (decide e.s.Nonempty, decide (e.r = 0))
 
 /-- Whether rank `0` is emitted in the pruned slice by the walk on bit-coded
     entries. -/
-def zeroSliceAux : List (Bool × Bool) → Option Bool → Bool → Bool
-  | [], held, tr => held.elim false (fun h => h || tr)
-  | (false, z) :: rest, held, tr => zeroSliceAux rest held (tr || z)
-  | (true, z) :: rest, none, _tr => zeroSliceAux rest (some z) false
-  | (true, z) :: rest, some h, tr =>
-      (h || tr) || zeroSliceAux rest (some z) false
+def zeroSliceAux : List (Bool × Bool) → Option Bool → Bool → Bool → Bool
+  | [], held, tr, acc => acc || held.elim false (fun h => h || tr)
+  | (false, z) :: rest, held, tr, acc => zeroSliceAux rest held (tr || z) acc
+  | (true, z) :: rest, none, _tr, acc => zeroSliceAux rest (some z) false acc
+  | (true, z) :: rest, some h, tr, acc =>
+      zeroSliceAux rest (some z) false (acc || h || tr)
 
 /-- Whether any entry has rank `0`. -/
 def zeroImgAux : PreSlice Q → Bool → Bool
