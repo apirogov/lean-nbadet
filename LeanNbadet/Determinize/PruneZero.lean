@@ -155,6 +155,31 @@ lemma pruneWalk_slice_zero_iff (ps : PreSlice Q) (held : Option (PreEntry Q))
       simpa [pruneWalk, zeroSliceP, zeroSliceBits, zeroBit, Option.map_some, he,
         decide_mem_cons_zero, eq_comm, Bool.or_comm] using h
 
+lemma zeroBit_empty_iff [dec : ∀ s : Set Q, Decidable s.Nonempty] (e : PreEntry Q) :
+    (¬ e.s.Nonempty ∧ e.r = 0) ↔
+      ((zeroBit (Q := Q) e).1 = false ∧ (zeroBit (Q := Q) e).2 = true) := by
+  by_cases hne : e.s.Nonempty <;> by_cases hz : e.r = 0 <;>
+    simp [zeroBit, hne, hz]
+
+lemma exists_map_zeroBit_congr [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    {ps1 ps2 : PreSlice Q} (hbits : ps1.map (zeroBit (Q := Q)) = ps2.map (zeroBit (Q := Q)))
+    (P : Bool × Bool → Prop) :
+    (∃ e ∈ ps1, P (zeroBit (Q := Q) e)) ↔
+      (∃ e ∈ ps2, P (zeroBit (Q := Q) e)) := by
+  have h : (∃ b ∈ ps1.map (zeroBit (Q := Q)), P b) ↔
+      ∃ b ∈ ps2.map (zeroBit (Q := Q)), P b := by rw [hbits]
+  simpa only [List.mem_map, exists_exists_and_eq_and] using h
+
+lemma zeroSliceP_congr [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    {ps1 ps2 : PreSlice Q} (hbits : ps1.map (zeroBit (Q := Q)) = ps2.map (zeroBit (Q := Q)))
+    {held1 held2 : Option (PreEntry Q)}
+    (hheld : held1.map (fun e => decide (e.r = 0))
+      = held2.map (fun e => decide (e.r = 0)))
+    {tr1 tr2 : List ℕ} (htr : decide (0 ∈ tr1) = decide (0 ∈ tr2)) :
+    zeroSliceP ps1 held1 tr1 ↔ zeroSliceP ps2 held2 tr2 := by
+  unfold zeroSliceP
+  rw [hbits, hheld, htr]
+
 lemma pruneWalk_imgAlphaHat_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
     (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
     0 ∈ (pruneWalk ps held tr ac).imgAlphaHat ↔
