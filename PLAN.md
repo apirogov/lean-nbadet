@@ -1256,9 +1256,14 @@ SCC).  It is SCC-preserving (`extSetup_sccPreserving`).
 The active macro-state map `extMapState` now embeds an active macro-state into
 this setup: active components are kept, the buffer becomes the final component,
 and the extended buffer is empty.  `extMapState_mInit` shows the mapped initial
-state is the extended initial state.  The next step is the one-step simulation
-of active component signals (especially rank-0 green/red) and the transfer of
-the all-SCC zero-red theorem.
+state is the extended initial state.
+
+The next step is the one-step rank-0 analysis: active fresh ranks in the extended
+setup are shifted by the single buffer rank, but existing rank `0` entries are
+unchanged and fresh rank `0` is impossible outside the empty-pool degenerate
+case.  The plan is to prove rank-0 green/red membership is preserved using the
+`green_iff_in_slice_and_ranksAtEmpty` and `red_iff` characterizations, then
+transfer the all-SCC zero-red theorem.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
