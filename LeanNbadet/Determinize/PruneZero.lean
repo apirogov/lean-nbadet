@@ -81,6 +81,54 @@ lemma zeroEmptyAux_spec [dec : ∀ s : Set Q, Decidable s.Nonempty]
     · simp [zeroEmptyAux, he, ih]
       tauto
 
+lemma zeroImgAux_spec (ps : PreSlice Q) (acc : Bool) :
+    zeroImgAux ps acc = true ↔
+      acc = true ∨ ∃ e ∈ ps, e.r = 0 := by
+  induction ps generalizing acc with
+  | nil => simp [zeroImgAux]
+  | cons e rest ih =>
+    by_cases he : e.r = 0
+    · simp [zeroImgAux, he, ih]
+    · simp [zeroImgAux, he, ih]
+
+lemma pruneWalk_imgAlphaHat_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
+    (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (pruneWalk ps held tr ac).imgAlphaHat ↔
+      0 ∈ ac.imgAlphaHat ∨ ∃ e ∈ ps, e.r = 0 := by
+  induction ps generalizing held tr ac with
+  | nil =>
+    cases held with
+    | none => simp [pruneWalk]
+    | some e => simp [pruneWalk]
+  | cons e rest ih =>
+    by_cases he : e.s.Nonempty
+    · by_cases hz : e.r = 0
+      · cases held with
+        | none =>
+          simpa [pruneWalk, he, hz, eq_comm] using ih (some e) []
+            (⟨ac.sliceRev, ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+        | some h =>
+          simpa [pruneWalk, he, hz, eq_comm] using ih (some e) []
+            (⟨⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+              ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+      · cases held with
+        | none =>
+          simpa [pruneWalk, he, hz, eq_comm] using ih (some e) []
+            (⟨ac.sliceRev, ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+        | some h =>
+          simpa [pruneWalk, he, hz, eq_comm] using ih (some e) []
+            (⟨⟨h.s, (h.r :: tr).minD h.r⟩ :: ac.sliceRev,
+              ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩ : PruneWalkResult Q)
+    · by_cases hz : e.r = 0
+      · simpa [pruneWalk, ite_eq_right he, hz, or_assoc, or_left_comm, or_comm,
+          List.mem_cons, eq_comm] using
+          ih held (e.r :: tr)
+            ⟨ac.sliceRev, e.r :: ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩
+      · simpa [pruneWalk, ite_eq_right he, hz, or_assoc, or_left_comm, or_comm,
+          List.mem_cons, eq_comm] using
+          ih held (e.r :: tr)
+            ⟨ac.sliceRev, e.r :: ac.ranksAtEmpty, e.r :: ac.imgAlphaHat⟩
+
 lemma pruneWalk_ranksAtEmpty_zero (ps : PreSlice Q) (held : Option (PreEntry Q))
     (tr : List ℕ) (ac : PruneWalkResult Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
     0 ∈ (pruneWalk ps held tr ac).ranksAtEmpty ↔
