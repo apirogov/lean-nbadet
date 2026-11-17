@@ -1208,10 +1208,16 @@ construction on `activeSCCSetup`:
 - `pluginDPA_rejecting_language_of_no_rejecting` is the no-rejecting-SCC
   specialization with the full NBA language theorem.
 
-Next: prove the macro correctness theorem for `activeSCCSetup` under
-`CoversNonRejecting` (rather than all-SCC `SCCPreserving`), which then transfers
-to the rejecting plugin; add concrete deterministic/breakpoint regression
-instances afterwards.
+The terminal-tuple layer is now available under `CoversNonRejecting`:
+
+- `accepting_run_eventually_not_rejecting` and
+  `accepting_run_eventually_not_mem_prt_of_covers`;
+- `mRun_final_prt_of_covers` and `mRun_final_tuple_of_covers`.
+
+Next: replay the remaining macro soundness/completeness chain with the weaker
+coverage hypothesis (the terminal tuple is now supplied), then transfer the
+result to the rejecting plugin through `pluginDPA_rejecting_accepts_iff`; add
+concrete deterministic/breakpoint regression instances afterwards.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
