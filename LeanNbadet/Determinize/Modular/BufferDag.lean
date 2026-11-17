@@ -149,4 +149,19 @@ lemma mem_finalComp_or_buffer_of_mem_reducedSucc [Fintype Q]
     exact Or.inl ⟨i2, j', hj'⟩
   · exact Or.inr (htracks.2 hU)
 
+
+/-- Buffer-aware source-side coverage of cross-tuple DAG pieces. -/
+lemma mem_mDagPieceX_or_buffer_of_mem_source [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
+    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
+    (∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
+      q ∈ mDagPieceX nba σ σs dec s x i1 j i2 j') ∨
+      q ∈ (mTransition nba s x dec σs).buffer := by
+  rcases mem_finalComp_or_buffer_of_mem_reducedSucc nba σ σs dec s x i1 j hq with
+    ⟨i2, j', hj'⟩ | hbuf
+  · exact Or.inl ⟨i2, j', hq, hj'⟩
+  · exact Or.inr hbuf
+
 end LeanNbadet.Determinize
