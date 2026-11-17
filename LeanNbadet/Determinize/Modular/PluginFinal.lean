@@ -67,6 +67,24 @@ lemma rejecting_relocComp_eq_standard {σ : ModularSetup Q} (s : RawState Q σ)
   simp only [RawState.relocComp, RawState.relocCompStore, rejectingPlugin,
     standardComponentRule]
 
+lemma rejecting_stepComp_eq_mStep {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    RawState.stepComp (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i =
+      (show MComponent Q s.stepPool from (MacroState.mStep nba s x).comps i) :=
+  base_stepComp_eq_mStep nba s x i
+
+lemma rejecting_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    RawState.Wi (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
+      = Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i := by
+  simp only [RawState.Wi, Relocate.Wi]
+  rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
+      = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
+  rw [base_stepComp_eq_mStep]
+  rfl
+
 lemma rejecting_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) :
     RawState.Wall (RawState.ofMacroState s)
@@ -116,6 +134,142 @@ lemma eq_of_data {s t : RawState Q σ}
   subst hfun
   subst hstore
   subst hstep
+  rfl
+
+/-- Rejecting-plugin relocation has the same component slice as `mReloc`. -/
+lemma rejecting_relocComp_toPreSlice_eq {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
+    (RawState.relocComp (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice := by
+  let t : StepState Q σ := MacroState.mStep nba s x
+  have hc : RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i = t.comps i := by
+    change RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i = t.comps i
+    exact base_stepComp_eq_mStep nba s x i
+  have hw : RawState.Wi (RawState.ofMacroState s) rejectingPlugin nba x i
+      = Relocate.Wi σ t.comps i := by
+    simp only [RawState.Wi, Relocate.Wi]
+    rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
+        = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
+    rw [base_stepComp_eq_mStep]
+    rfl
+  have hs : RawState.Snew (RawState.ofMacroState s) rejectingPlugin nba x i
+      = Relocate.Snew σ t.comps t.buffer i := rejecting_Snew_eq nba s x i
+  rw [rejecting_relocComp_eq_standard]
+  simp only [hc, hw, hs]
+  have hin : Disjoint (Relocate.Snew σ t.comps t.buffer i) (t.comps i).Qt := by
+    rw [Relocate.Snew]
+    refine Set.disjoint_left.mpr ?_
+    intro q hq hq'
+    exact hq.2 hq'
+  have hrel : (MacroState.mReloc nba s x).comps i
+      = standardRelocate (t.comps i) (Relocate.Wi σ t.comps i)
+          (Relocate.Snew σ t.comps t.buffer i)
+          (t.poolSize + i.val) (t.poolSize + σ.m)
+          (by omega) (by omega) (by omega) hin := by
+    unfold MacroState.mReloc
+    exact standardRelocate_eq_relocatedComp_of t i (by omega) (by omega) (by omega) hin
+  simp only [hrel]
+  rfl
+
+lemma rejecting_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.green (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
+      = MacroState.mGreen nba s x dec := by
+  simp only [RawState.green, MacroState.mGreen]
+  apply Set.iUnion_congr
+  intro i
+  change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)
+      (dec := dec)).green
+    = (prune (((MacroState.mReloc nba s x).comps i).toPreSlice) (dec := dec)).green
+  rw [rejecting_relocComp_toPreSlice_eq]
+
+lemma rejecting_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.red (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
+      = MacroState.mRed nba s x dec := by
+  simp only [RawState.red, MacroState.mRed]
+  apply Set.iUnion_congr
+  intro i
+  change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)
+      (dec := dec)).red
+    = (prune (((MacroState.mReloc nba s x).comps i).toPreSlice) (dec := dec)).red
+  rw [rejecting_relocComp_toPreSlice_eq]
+
+lemma rejecting_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.events (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
+      = MacroState.mEvents nba s x dec := by
+  simp only [RawState.events, MacroState.mEvents]
+  rw [rejecting_green_eq nba s x dec, rejecting_red_eq nba s x dec]
+
+lemma rejecting_pruneComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) :
+    RawState.pruneComp (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec i
+      = MacroState.mPruneOf nba s x dec i := by
+  simp only [RawState.pruneComp, MacroState.mPruneOf, MComponent.mPrune]
+  rw [rejecting_relocComp_toPreSlice_eq]
+
+lemma rejecting_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.mK (RawState.ofMacroState s) rejectingPlugin nba x dec
+      = MacroState.mK nba s x dec := by
+  simp only [RawState.mK, MacroState.mK]
+  rw [rejecting_events_eq nba s x dec]
+  rfl
+
+lemma rejecting_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.merged (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
+      = MacroState.mergedSlices nba s x dec σs i := by
+  simp only [RawState.merged, MacroState.mergedSlices]
+  rw [rejecting_pruneComp_eq nba s x dec i, rejecting_mK_eq nba s x dec,
+    rejecting_green_eq nba s x dec]
+
+lemma rejecting_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    RawState.allRanks (RawState.ofMacroState s) rejectingPlugin nba x dec σs
+      = MacroState.allRanks nba s x dec σs := by
+  simp only [RawState.allRanks, MacroState.allRanks]
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  rw [rejecting_merged_eq nba s x dec σs i]
+
+lemma rejecting_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.finalComp (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
+      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
+  apply RawComp.ext
+  simp [RawState.finalComp, RawComp.ofMComponent, MacroState.finalComp,
+    MComponent.toPreSlice, rejecting_merged_eq nba s x dec σs i,
+    rejecting_allRanks_eq nba s x dec σs]
+
+lemma rejecting_stepStore_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) :
+    RawState.stepStore (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x
+      = nba.setImage s.buffer x := rfl
+
+lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) :
+    (RawState.relocState (RawState.ofMacroState s)
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
+      = (MacroState.mReloc nba s x).buffer := by
+  simp only [RawState.relocState, RawState.stepStore, RawState.relocCompStore]
+  rw [show (RawState.ofMacroState s).store = s.buffer from rfl]
+  simp only [rejecting_Wi_eq]
+  simp only [rejectingPlugin, standardComponentRule, rejectingStoreRule,
+    MacroState.mReloc, MacroState.mStep, MacroState.relocate,
+    Relocate.Bcircle, Relocate.W0, Set.iUnion_empty, Set.sdiff_empty, Set.union_empty]
   rfl
 
 namespace RawState
@@ -400,6 +554,7 @@ theorem base_finalStep_eq_ofMacroState {σ : ModularSetup Q}
       rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
 
 
+
 end RawState
 
 /-- The generic plugin DPA: proof-carrying states, the generic priority, and
@@ -562,5 +717,93 @@ theorem pluginDPA_base_accepts_iff [Fintype Q] {σ : ModularSetup Q}
       = fun n => (MacroState.mDPA nba σ dec σs).prioSeq w n :=
     funext (pluginDPA_base_prioSeq_eq nba σs dec w hU)
   simp only [h]
+
+
+/-- The rejecting-plugin raw transition is the macro transition on the same
+    setup and buffer. -/
+theorem rejecting_transition_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    RawState.transition (RawState.ofMacroState s) rejectingPlugin nba x dec σs
+      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  apply FinalState.ext
+  · simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition,
+      MacroState.mPool]
+    rw [rejecting_allRanks_eq]
+  · funext i
+    simp only [RawState.transition, FinalState.ofMacroState]
+    rw [rejecting_finalComp_eq nba s x dec σs i]
+    rfl
+  · simpa only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition]
+      using rejecting_relocState_store_eq (Q := Q) (Symbol := Symbol) nba s x
+
+
+/-- The rejecting plugin's proof-carrying final step is the macro transition on
+    the same setup and buffer. -/
+@[nolint unusedArguments]
+theorem rejecting_finalStep_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (RawState.ofMacroState s).finalStep rejectingPlugin nba x dec σs
+      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  have htr := rejecting_transition_eq nba s x dec σs
+  have hcomps : ∀ i, (RawState.finalCompC (RawState.ofMacroState s)
+      rejectingPlugin nba x dec σs i).toPreSlice
+      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice := by
+    intro i
+    rw [RawState.finalCompC_toPreSlice]
+    have h := congrFun (congrArg FinalState.comps htr) i
+    change (((RawState.ofMacroState s).transition rejectingPlugin nba x dec σs).comps i).entries
+      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice
+    rw [h]
+    rfl
+  apply eq_of_data
+  · exact congrArg FinalState.poolSize htr
+  · exact congrArg FinalState.store htr
+  · change ((RawState.ofMacroState s).allRanks rejectingPlugin nba x dec σs).length
+      + rawOffsetNatOf (fun i => (RawState.ofMacroState s).finalCompC
+          rejectingPlugin nba x dec σs i) σ.m le_rfl
+    = (MacroState.mTransition nba s x dec σs).stepPool
+    rw [show (MacroState.mTransition nba s x dec σs).stepPool
+        = (MacroState.mTransition nba s x dec σs).poolSize
+          + (MacroState.mTransition nba s x dec σs).totalArity from rfl]
+    rw [show (MacroState.mTransition nba s x dec σs).poolSize
+        = (MacroState.allRanks nba s x dec σs).length from rfl]
+    rw [← rejecting_allRanks_eq nba s x dec σs]
+    congr 1
+    have hraw := rawOffsetNatOf_congr
+      (comps := fun i => (RawState.ofMacroState s).finalCompC
+        rejectingPlugin nba x dec σs i)
+      (comps' := (MacroState.mTransition nba s x dec σs).comps)
+      (fun i => hcomps i) (n := σ.m) le_rfl
+    rw [hraw]
+    rw [show rawOffsetNatOf (MacroState.mTransition nba s x dec σs).comps σ.m le_rfl
+        = (MacroState.mTransition nba s x dec σs).totalArity from by
+      simpa [MacroState.totalArity] using
+        rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
+  · intro i
+    exact hcomps i
+
+/-- The rejecting-plugin run is the macro run on the same initial state. -/
+@[nolint unusedArguments]
+theorem rejecting_run_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ)
+    (w : ωSequence Symbol) (n : ℕ) :
+    RawState.run rejectingPlugin nba dec σs (RawState.ofMacroState s) w n
+      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [RawState.run_succ, ih, MacroState.mRun_succ]
+    exact rejecting_finalStep_eq_ofMacroState nba _ (w n) dec σs
+
+
+lemma rejecting_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    RawState.prio (RawState.ofMacroState s) rejectingPlugin nba x dec
+      = MacroState.mPrio nba s x dec := by
+  simp only [RawState.prio, MacroState.mPrio]
+  rw [rejecting_mK_eq nba s x dec, rejecting_green_eq nba s x dec]
 
 end LeanNbadet.Determinize

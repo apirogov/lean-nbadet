@@ -680,4 +680,98 @@ theorem pluginDPA_base_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     (sccPreserving_U_eq_univ nba σ hSCC)).trans
   (modular_language_unconditional nba σ σs w hne htotal hSCC)
 
+
+lemma activeRejectingInit_eq_mInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    activeRejectingInit (Q := Q) (Symbol := Symbol) nba
+      = RawState.ofMacroState (MacroState.mInit nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) := by
+  apply eq_of_data
+  · rfl
+  · change (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).store
+      = (nba.start \ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i)
+    rw [activeRejectingInit_store, ← activeSCCSetup_start_sdiff]
+  · change (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).stepPool
+      = (MacroState.mInit nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)).stepPool
+    rw [show (MacroState.mInit nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)).stepPool
+        = (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m
+          + (MacroState.mInit nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)).totalArity
+        from rfl,
+      mInit_totalArity]
+    rfl
+  · intro i
+    rfl
+
+
+theorem pluginDPA_rejecting_prioSeq_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+        (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) dec σs).prioSeq w n
+      = (MacroState.mDPA nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          dec σs).prioSeq w n := by
+  rw [pluginDPA_prioSeq, MacroState.mDPA_prioSeq]
+  change (RawState.run (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba dec σs
+      (activeRejectingInit (Q := Q) (Symbol := Symbol) nba) w n).prio
+        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba (w n) dec
+    = MacroState.mPrio nba
+        (MacroState.mRun nba σs dec
+          (MacroState.mInit nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) w n)
+        (w n) dec
+  rw [activeRejectingInit_eq_mInit nba]
+  rw [rejecting_run_eq_ofMacroState nba σs dec
+    (MacroState.mInit nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) w n]
+  exact rejecting_prio_eq nba _ (w n) dec
+
+
+theorem pluginDPA_rejecting_accepts_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts (MacroState.mDPA nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs) w := by
+  change (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop,
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs).prioSeq w n = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop,
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs).prioSeq w n = p)
+    ↔ (∃ e : ℕ, Even e ∧
+      (∃ᶠ n in atTop, (MacroState.mDPA nba
+        (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+        (ambientDec Q) σs).prioSeq w n = e) ∧
+      ∀ p < e, ¬ ∃ᶠ n in atTop,
+        (MacroState.mDPA nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs).prioSeq w n = p)
+  have h : (fun n => (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+      (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+      (ambientDec Q) σs).prioSeq w n)
+      = fun n => (MacroState.mDPA nba
+        (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+        (ambientDec Q) σs).prioSeq w n :=
+    funext (pluginDPA_rejecting_prioSeq_eq nba σs (ambientDec Q) w)
+  simp only [h]
+
+
+/-- Rejecting-plugin language theorem in the no-rejecting-SCC specialization. -/
+theorem pluginDPA_rejecting_language_of_no_rejecting [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hno : ∀ c : NbaSCC nba, ¬ RejectingSCC nba c) :
+    ωAcceptor.Accepts
+        (pluginDPA (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
+          (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
+          (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_rejecting_accepts_iff nba σs w).trans
+    (modular_language_unconditional nba
+      (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w hne htotal
+      (activeSCCSetup_sccPreserving_of_no_rejecting nba hno))
+
 end LeanNbadet.Determinize
