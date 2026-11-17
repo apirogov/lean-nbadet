@@ -1125,4 +1125,44 @@ lemma activeSCCSetup_buffer_subset_rejecting [Fintype Q] (nba : NA.Buchi Q Symbo
   rw [activeSCCSetup_prt_union]
   exact hrej
 
+
+/-- Number of active tuples. -/
+noncomputable abbrev activeCount [Fintype Q] (nba : NA.Buchi Q Symbol) : ℕ :=
+  Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba)
+
+/-- The active component embedded in the extended pool. -/
+noncomputable def extMapActiveComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)}
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba)) :
+    MComponent Q (s.poolSize + 1) :=
+  MComponent.castLE (by omega) (s.comps i)
+
+/-- The single buffer component of the extended setup. -/
+noncomputable def extMapBufferComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) :
+    MComponent Q (s.poolSize + 1) where
+  arity := 1
+  sets := fun _ => s.buffer
+  rank := fun _ => ⟨s.poolSize, by omega⟩
+  rank_injective := by
+    intro a b _
+    apply Fin.ext
+    have ha := a.isLt
+    have hb := b.isLt
+    omega
+  disjoint := by
+    intro a b hab
+    exact absurd (Fin.ext (by have ha := a.isLt; have hb := b.isLt; omega)) hab
+
+@[simp] lemma extMapActiveComp_Qt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)}
+    (i : Fin (activeCount (Q := Q) (Symbol := Symbol) nba)) :
+    (extMapActiveComp (s := s) nba i).Qt = (s.comps i).Qt := rfl
+
+@[simp] lemma extMapBufferComp_Qt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)) :
+    (extMapBufferComp nba s).Qt = s.buffer := by
+  ext q
+  simp [extMapBufferComp, MComponent.Qt]
+
 end LeanNbadet.Determinize
