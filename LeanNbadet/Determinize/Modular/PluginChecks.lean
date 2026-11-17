@@ -505,7 +505,7 @@ theorem accepting_run_eventually_accept (nba : NA.Buchi Q Symbol)
 
 
 /-- The breakpoint rule keeps the standard successor coverage. -/
-@[simp] lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
+lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
     {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
     (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
     ((breakpointComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
