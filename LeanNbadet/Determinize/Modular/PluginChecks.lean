@@ -585,4 +585,12 @@ theorem accepting_run_eventually_not_mem_rejectingRunStore [Fintype Q]
     fun n hn hmem =>
       hn ((activeRejecting_run_invariant (Q := Q) (Symbol := Symbol) nba dec σs w n).1 hmem)
 
+
+/-- The rejecting-SCC setup uses no more tuples than the all-SCC setup. -/
+lemma activeSCCSetup_m_le_sccSetup_m [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m ≤ (sccSetup nba).m := by
+  classical
+  simp only [activeSCCSetup, sccSetup]
+  exact Fintype.card_subtype_le _
+
 end LeanNbadet.Determinize
