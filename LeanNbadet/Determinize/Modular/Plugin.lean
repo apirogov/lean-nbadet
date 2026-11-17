@@ -353,4 +353,9 @@ noncomputable def breakpointComponentRule : ComponentRule Q Symbol where
     standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh _hin
   relocateStore := breakpointRelocateStore
 
+/-- The deterministic-SCC plugin: no-split managed tuples and an empty store. -/
+def deterministicPlugin : Plugin Q Symbol where
+  component := deterministicComponentRule
+  store := emptyStoreRule
+
 end LeanNbadet.Determinize
