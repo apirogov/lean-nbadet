@@ -774,4 +774,50 @@ theorem pluginDPA_rejecting_language_of_no_rejecting [Fintype Q]
       (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w hne htotal
       (activeSCCSetup_sccPreserving_of_no_rejecting nba hno))
 
+
+/-- Under non-rejecting-SCC coverage, an accepting run eventually stays in one
+    responsibility set. -/
+theorem accepting_run_eventually_mem_prt_of_covers [Finite Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (hCov : CoversNonRejecting nba σ) {u : ℕ → Q}
+    (hstep : ∀ n, ∃ x : Symbol, nba.Tr (u n) x (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N, u n ∈ σ.prt i := by
+  obtain ⟨N, hN⟩ := nba_scc_eventually_constant nba u hstep
+  obtain ⟨M, hM⟩ := eventually_atTop.1
+    (accepting_run_eventually_not_rejecting nba hstep hinf)
+  let N' := max N M
+  have hN' : ∀ n ≥ N', (u n : NbaSCC nba) = (u N' : NbaSCC nba) := by
+    intro n hn
+    rw [hN n (by omega), hN N' (by omega)]
+  have hnon : ¬ RejectingSCC nba (u N' : NbaSCC nba) := hM N' (by omega)
+  obtain ⟨i, hi⟩ := hCov (u N' : NbaSCC nba) hnon
+  exact ⟨N', i, fun n hn => hi (u n) (hN' n hn)⟩
+
+
+/-- `mRun_final_prt` under non-rejecting-SCC coverage, for an accepting run. -/
+theorem mRun_final_prt_of_covers [Finite Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (hCov : CoversNonRejecting nba σ)
+    {u : ℕ → Q} {w : ωSequence Symbol}
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N, u n ∈ σ.prt i :=
+  accepting_run_eventually_mem_prt_of_covers nba σ hCov
+    (fun n => ⟨w n, hrun n⟩) hinf
+
+
+/-- `mRun_final_tuple` under non-rejecting-SCC coverage, for an accepting run. -/
+theorem mRun_final_tuple_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hCov : CoversNonRejecting nba σ) {u : ℕ → Q} {w : ωSequence Symbol}
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept) :
+    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N,
+      u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps i).Qt := by
+  obtain ⟨N, i, hN⟩ := mRun_final_prt_of_covers nba σ hCov hrun hinf
+  exact ⟨N, i, fun n hn =>
+    (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
+
 end LeanNbadet.Determinize
