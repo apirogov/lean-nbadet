@@ -1286,3 +1286,21 @@ all-SCC zero-red theorem transfers to the active setup.
 
 The refactor must keep the full root build at 0 errors, 0 warnings, 0 sorries
 and `lake exe runLinter LeanNbadet` clean.
+
+
+### Update: extended-setup simulation obstruction
+
+The rank-0 prune congruence and extended-setup mapping are complete, but a
+generic one-step active/extended simulation is **false** for arbitrary merge
+strategies and global reranking:
+
+- `MergeStrategy.choose` sees the full rank values, so active and extended
+  prunes can choose different groupings;
+- `rankShift` includes the extra buffer-tuple ranks, so an active rank `0` can
+  become `1` after one transition even when the sets agree.
+
+`Modular/ExtReloc.lean` and `Modular/ExtSim.lean` record the valid partial
+results and the precise residual successor facts.  The thesis-faithful route is
+therefore **not** a generic simulation into `extSetup`; the never-red engine
+must be generalized to the unranked rejecting buffer directly (or the
+augmented setup must use a rank-invariant/equivariant merge strategy).
