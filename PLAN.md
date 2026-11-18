@@ -1320,3 +1320,18 @@ input:
 
 The earlier `hzero_red` interface remains documented as the precise conditional
 reduction of the unranked route, but is not part of the final construction.
+
+
+### Final plugin status
+
+- Base plugin: executable DPA and language theorem for any SCC-preserving setup;
+  total/empty-start version needs no `htotal`/`hne`.
+- Rejecting SCCs: the unranked store is unsound in the 0-based model (see
+  `ZeroRedBuffer.lean`); the sound construction is `extSetup` (active tuples +
+  one ranked buffer tuple) with the base plugin, with total language theorem
+  `pluginDPA_extSetup_language_total_any`.
+- Deterministic and breakpoint rules: local step/signal/relocation sanity
+  lemmas are in `PluginChecks.lean`.  They are not yet packaged as sound
+  language theorems because the current `Plugin` has one global component rule,
+  while these heuristics need per-SCC rule dispatch (`ruleOf : Fin σ.m →
+  ComponentRule`).  That dispatch is the next interface extension.
