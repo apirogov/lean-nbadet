@@ -1396,4 +1396,32 @@ theorem pluginDPA_rejecting_language_total_any_of_zeroRed [Fintype Q]
     (totalizeStart_start_nonempty nba) (totalizeStart_total nba) hzero_red).trans
   (totalizeStart_accepts_iff nba w)
 
+
+/-- The sound one-buffer rejecting construction: active SCC tuples plus one
+    managed tuple for all rejecting states, with the base (empty-store) plugin. -/
+theorem pluginDPA_extSetup_language [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Q) (Symbol := Symbol)) nba (extSetup nba)
+          (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  pluginDPA_base_language nba (extSetup nba) σs w hne htotal
+    (extSetup_sccPreserving nba)
+
+/-- Empty-start/total-input form of the sound one-buffer rejecting
+    construction. -/
+theorem pluginDPA_extSetup_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (pluginDPA (basePlugin (Q := Option Q) (Symbol := Symbol))
+          (totalizeStart nba) (extSetup (totalizeStart nba))
+          (ambientDec (Option Q)) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPA_base_language (totalizeStart nba) (extSetup (totalizeStart nba)) σs w
+    (totalizeStart_start_nonempty nba) (totalizeStart_total nba)
+    (extSetup_sccPreserving (totalizeStart nba))).trans
+  (totalizeStart_accepts_iff nba w)
+
 end LeanNbadet.Determinize
