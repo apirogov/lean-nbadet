@@ -19,6 +19,7 @@ public import LeanNbadet.Determinize.Modular.PluginChecks
 public import LeanNbadet.Determinize.Modular.ExtBits
 public import LeanNbadet.Determinize.Modular.ExtReloc
 public import LeanNbadet.Determinize.Modular.ExtSim
+public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
