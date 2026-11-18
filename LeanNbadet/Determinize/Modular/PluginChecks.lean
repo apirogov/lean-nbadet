@@ -993,7 +993,10 @@ theorem modular_language_of_covers [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Rejecting-plugin language theorem, reduced to the zero-red obligation on
-    the active setup. -/
+    the active setup.  This is a conditional reduction only: `hzero_red` is
+    false in general for the unranked rejecting buffer in the 0-based rank
+    model (see `Modular/ZeroRedBuffer.lean`).  The sound final construction is
+    `pluginDPA_extSetup_language`, which uses one ranked buffer tuple. -/
 theorem pluginDPA_rejecting_language_of_covers [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hne : nba.start.Nonempty)
@@ -1366,7 +1369,10 @@ lemma extMapState_mInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
 
 
 /-- Empty-start/total-input version of the rejecting-plugin theorem, reduced to
-    the zero-red obligation on the totalized active setup. -/
+    the zero-red obligation on the totalized active setup.  Like
+    `pluginDPA_rejecting_language_of_covers`, this is a conditional reduction
+    for the unranked buffer; the sound construction is
+    `pluginDPA_extSetup_language_total_any`. -/
 theorem pluginDPA_rejecting_language_total_any_of_zeroRed [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σs : MergeStrategy (Option Q))
     (w : ωSequence Symbol)
