@@ -16,6 +16,7 @@ public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.ExtBits
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
