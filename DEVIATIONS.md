@@ -135,3 +135,20 @@ defined here.  Thesis locations use the project's citation prefixes:
   (`mK = k → k ∈ mGreen`) rather than never-red, so the soundness transfer
   needs no per-step bound and is correct even when the event set is empty.
   For `m = 1` all previous results (the m=1 language theorem) still hold.
+
+- **Rejecting-SCC buffer must be ranked in the 0-based model (design note,
+  2026-11-18).**  The thesis keeps rejecting SCCs in an *unranked* buffer.
+  In the 0-based rank model this is unsound: when the active rank pool becomes
+  empty, the fresh rank of a re-imported buffer state is `0`, which can create
+  a spurious green/red rank-`0` alternation.  `Modular/ZeroRedBuffer.lean`
+  contains a kernel-checked 3-state counterexample in which the unranked
+  construction accepts a word outside the NBA language.  The sound formal
+  construction therefore assigns all rejecting SCCs to **one final ranked
+  tuple** (`extSetup`) and uses the base plugin with an empty store; its
+  language theorem is `pluginDPA_extSetup_language` /
+  `pluginDPA_extSetup_language_total_any`.  This is a representation-driven
+  deviation from the thesis's unranked buffer, not a change to its intended
+  accepting language.  The conditional theorems
+  `modular_language_of_covers` / `pluginDPA_rejecting_language_of_covers`
+  document the exact (false in general) `hzero_red` premise of the unranked
+  route and are not used by the final construction.

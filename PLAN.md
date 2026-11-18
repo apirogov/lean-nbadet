@@ -1304,3 +1304,19 @@ results and the precise residual successor facts.  The thesis-faithful route is
 therefore **not** a generic simulation into `extSetup`; the never-red engine
 must be generalized to the unranked rejecting buffer directly (or the
 augmented setup must use a rank-invariant/equivariant merge strategy).
+
+
+### Resolution: ranked one-buffer construction
+
+The unranked rejecting-buffer route is unsound in the 0-based rank model;
+`Modular/ZeroRedBuffer.lean` contains a kernel-checked counterexample.  The
+sound construction keeps the active tuples and assigns all rejecting SCCs to
+one final **ranked** tuple (`extSetup`), using the base plugin with an empty
+store.  Its language theorem is now available unconditionally on totalized
+input:
+
+- `pluginDPA_extSetup_language`
+- `pluginDPA_extSetup_language_total_any`
+
+The earlier `hzero_red` interface remains documented as the precise conditional
+reduction of the unranked route, but is not part of the final construction.
