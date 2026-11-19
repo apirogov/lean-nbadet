@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.DeterministicSCC
 
 /-!
 # Concrete regressions for the plugin rule instances
@@ -94,5 +95,35 @@ lemma regression_rejecting_relocate :
       = ({1} : Set (Fin 2)) := by
   ext q
   fin_cases q <;> simp [rejectingStoreRule]
+
+
+/-- The one-state self-loop NBA is deterministic on all states. -/
+lemma regression_deterministicOn :
+    DeterministicOn regressionNBA (Set.univ : Set (Fin 2)) := by
+  intro q _ x q1 q2 h1 h2
+  simpa [regressionNBA] using h1.trans h2.symm
+
+/-- Its iterated successor set of `{0}` is always `{0}`. -/
+lemma regression_iterImage (n : ℕ) :
+    iterImage regressionNBA (Set.univ : Set (Fin 2)) ({0} : Set (Fin 2)) () n
+      = ({0} : Set (Fin 2)) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [iterImage, ih]
+    ext q
+    fin_cases q <;> simp [regressionNBA, LTS.setImage, LTS.image]
+
+/-- Consequently there is an internal run on the repeated letter. -/
+lemma regression_iterImage_run :
+    ∃ u : ℕ → Fin 2, u 0 ∈ ({0} : Set (Fin 2)) ∧
+      (∀ n, u n ∈ (Set.univ : Set (Fin 2))) ∧
+      ∀ n, regressionNBA.Tr (u n) () (u (n + 1)) := by
+  apply exists_run_of_iterImage_nonempty (D := (Set.univ : Set (Fin 2)))
+    (S := ({0} : Set (Fin 2))) (x := ())
+  · intro q _; exact Set.mem_univ q
+  · intro n
+    rw [regression_iterImage]
+    exact ⟨0, rfl⟩
 
 end LeanNbadet.Determinize
