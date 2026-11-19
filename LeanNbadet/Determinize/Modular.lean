@@ -23,6 +23,7 @@ public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.PluginRegression
+public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
