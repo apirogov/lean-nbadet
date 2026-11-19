@@ -117,4 +117,22 @@ lemma iterImage_ncard_antitone [Finite Q] (nba : NA.Buchi Q Symbol)
   setImage_inter_ncard_le_of_deterministicOn nba hD
     (iterImage_subset_of_subset nba hS x n) x
 
+
+/-- In a deterministic region, two runs with the same start and the same letters
+    are equal at every time. -/
+theorem eq_of_deterministicOn_runs (nba : NA.Buchi Q Symbol) {D : Set Q}
+    (hD : DeterministicOn nba D) {u v : ℕ → Q} {xs ys : ℕ → Symbol}
+    (huD : ∀ n, u n ∈ D)
+    (hletter : ∀ n, xs n = ys n) (hstart : u 0 = v 0)
+    (hu : ∀ n, nba.Tr (u n) (xs n) (u (n + 1)))
+    (hv : ∀ n, nba.Tr (v n) (ys n) (v (n + 1))) :
+    u = v := by
+  funext n
+  induction n with
+  | zero => exact hstart
+  | succ n ih =>
+    have htrv : nba.Tr (u n) (xs n) (v (n + 1)) := by
+      simpa [ih, hletter n] using hv n
+    exact hD (u n) (huD n) (xs n) (u (n + 1)) (v (n + 1)) (hu n) htrv
+
 end LeanNbadet.Determinize
