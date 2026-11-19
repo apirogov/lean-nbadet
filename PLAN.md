@@ -1427,3 +1427,14 @@ rank-lineage step: show that a minimal green rank in the deterministic tuple
 persists as a tracked run lineage, so infinitely many green events yield one
 accepting run.  This is the same rank-tree/persistence layer used by the main
 modular correctness proof, specialized to the no-split rule.
+
+
+### Deterministic rule and the zero-red interface
+
+The deterministic rule overrides `signals`: green is determined by slice
+entries containing accepting states, not by `prune.green`.  Therefore the
+existing `hzero_red` obligation (which speaks about `mPruneOf.green`) is not the
+right correctness interface for deterministic tuples.  The deterministic proof
+must use the rank-`k` lineage/green analysis (minimal surviving accepting rank),
+not rank-`0` red elimination.  The finite deterministic core in
+`DeterministicSCC.lean` is the first part of that argument.
