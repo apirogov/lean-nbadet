@@ -640,6 +640,6 @@ theorem pluginDPAFam_ofPlugin_accepts_iff [Fintype Q] (p : Plugin Q Symbol)
 noncomputable def soundBreakpointPluginFamily (σ : ModularSetup Q) :
     PluginFamily Q Symbol σ where
   component := ⟨fun _ => soundBreakpointComponentRule⟩
-  store := emptyStoreRule
+  store := backgroundStoreRule
 
 end LeanNbadet.Determinize

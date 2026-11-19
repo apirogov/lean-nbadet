@@ -397,4 +397,16 @@ noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
     standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
   relocateStore := breakpointRelocateStore
 
+
+/-- Background store for the accepting-SCC breakpoint rule: states deferred by
+    the component are stepped with the word and retained until a breakpoint
+    releases them.  Unlike the rejecting store, they are not removed by the
+    responsibility union. -/
+def backgroundStoreRule : StoreRule Q Symbol where
+  carrier := id
+  init := id
+  step := fun nba st x => nba.setImage st x
+  absorb := fun st W => st ∪ W
+  relocate := fun st _ _ _ => st
+
 end LeanNbadet.Determinize
