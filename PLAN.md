@@ -1343,6 +1343,8 @@ reduction of the unranked route, but is not part of the final construction.
 `ruleOf : Fin σ.m → ComponentRule`, a complete executable family layer
 (step/relocation/transition/final step/run/DPA), constant-family bridges back to
 the existing `Plugin` layer, and interface instances
-`deterministicPluginFamily` / `breakpointPluginFamily`.-  Correctness/language theorems for the deterministic and breakpoint families
+`deterministicPluginFamily` / `breakpointPluginFamily`.
+
+- Correctness/language theorems for the deterministic and breakpoint families
   are not yet proved; the executable/plugin interface and local rule sanity
   lemmas are in place.
