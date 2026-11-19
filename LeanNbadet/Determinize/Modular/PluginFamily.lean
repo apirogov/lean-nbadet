@@ -184,7 +184,7 @@ noncomputable def relocCompStoreFam (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
     MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
   (p.component.ruleOf i).relocateStore (s.stepCompFam p nba x i)
-    (s.WiFam p nba x i) (s.SnewFam p nba x i) s.store
+    (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
     (s.stepPool + i.val) (s.stepPool + σ.m)
     (by have := i.isLt; omega) (by omega) (by omega)
     (by
@@ -634,5 +634,12 @@ theorem pluginDPAFam_ofPlugin_accepts_iff [Fintype Q] (p : Plugin Q Symbol)
       = fun n => (pluginDPA p nba σ dec σs).prioSeq w n :=
     funext (pluginDPAFam_ofPlugin_prioSeq p nba σ dec σs w)
   simp only [h]
+
+
+/-- Corrected breakpoint family (acceptance-aware signals, stepped release). -/
+noncomputable def soundBreakpointPluginFamily (σ : ModularSetup Q) :
+    PluginFamily Q Symbol σ where
+  component := ⟨fun _ => soundBreakpointComponentRule⟩
+  store := emptyStoreRule
 
 end LeanNbadet.Determinize

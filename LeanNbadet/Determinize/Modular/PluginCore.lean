@@ -204,7 +204,7 @@ noncomputable def relocCompStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (i : Fin σ.m) :
     MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
   p.component.relocateStore (s.stepComp p nba x i) (s.Wi p nba x i)
-    (s.Snew p nba x i) s.store
+    (s.Snew p nba x i) (s.stepStore p nba x)
     (s.stepPool + i.val) (s.stepPool + σ.m)
     (by have := i.isLt; omega) (by omega) (by omega)
     (by

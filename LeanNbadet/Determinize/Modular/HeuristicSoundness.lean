@@ -408,12 +408,12 @@ lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
     (hrule : p.component.ruleOf i
       = breakpointComponentRule (Q := Q) (Symbol := Symbol))
     (hQt : (s.stepCompFam p nba x i).Qt = ∅) :
-    (s.relocCompFam p nba x i).Qt = s.SnewFam p nba x i ∪ s.store := by
+    (s.relocCompFam p nba x i).Qt = s.SnewFam p nba x i ∪ s.stepStoreFam p nba x := by
   classical
   unfold RawState.relocCompFam RawState.relocCompStoreFam
   rw [hrule]
   exact breakpointRelocateStoreQtOfEmpty (s.stepCompFam p nba x i)
-    (s.WiFam p nba x i) (s.SnewFam p nba x i) s.store
+    (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
     (s.stepPool + i.val) (s.stepPool + σ.m)
     (by have := i.isLt; omega) (by omega) (by omega)
     (by

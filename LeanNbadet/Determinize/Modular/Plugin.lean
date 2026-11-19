@@ -384,4 +384,17 @@ def deterministicPlugin : Plugin Q Symbol where
   component := deterministicComponentRule
   store := emptyStoreRule
 
+
+/-- Corrected accepting-SCC breakpoint rule: acceptance-aware green signal and
+    stepped store release (the global core passes the stepped store to
+    `relocateStore`).  The legacy `breakpointComponentRule` is kept only as the
+    subject of the counterexamples in `HeuristicSoundness.lean`. -/
+noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
+  step := fun nba {poolSize} c x off poolSize' h =>
+    MComponent.step (poolSize := poolSize) nba c x off poolSize' h
+  signals := deterministicComponentRule.signals
+  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
+    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+  relocateStore := breakpointRelocateStore
+
 end LeanNbadet.Determinize
