@@ -1369,3 +1369,12 @@ counterexamples are in `Modular/HeuristicSoundness.lean` (wrong SCC class green
 signal; unstepped store release).  The deterministic rule passed exhaustive
 small-NBA search but still lacks a correctness proof.  Per-tuple dispatch and
 regression coverage are complete; heuristic correctness remains research work.
+
+
+### Breakpoint repair
+
+The core now passes the stepped store to `relocateStore`, and
+`soundBreakpointComponentRule` uses an acceptance-aware green signal.
+`soundBreakpointPluginFamily` is the repaired interface instance.  The legacy
+`breakpointComponentRule` remains documented via the counterexamples.  Full
+soundness/language proof for the repaired breakpoint family remains open.

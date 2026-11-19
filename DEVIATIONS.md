@@ -162,3 +162,12 @@ defined here.  Thesis locations use the project's citation prefixes:
   `breakpointComponentRule` is therefore interface/regression material only,
   not a sound heuristic.  A sound version needs an acceptance-aware green
   signal and a stepped store release.
+
+- **Breakpoint repair (2026-11-19).**  The core store-aware relocation now
+  passes the **stepped store** to `ComponentRule.relocateStore`, fixing the
+  unstepped-release counterexample for the current family DPA.
+  `soundBreakpointComponentRule` additionally makes the green signal
+  acceptance-aware.  The legacy `breakpointComponentRule` remains as the subject
+  of the first (wrong-SCC-class) counterexample and is not used by the sound
+  family `soundBreakpointPluginFamily`.  A full language theorem for the sound
+  breakpoint family is still open.
