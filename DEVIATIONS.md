@@ -152,3 +152,13 @@ defined here.  Thesis locations use the project's citation prefixes:
   `modular_language_of_covers` / `pluginDPA_rejecting_language_of_covers`
   document the exact (false in general) `hzero_red` premise of the unranked
   route and are not used by the final construction.
+
+- **Breakpoint rule as formalized is unsound (2026-11-19).**
+  `Modular/HeuristicSoundness.lean` contains two kernel-checked counterexamples:
+  (1) the breakpoint rule marks every surviving pruned rank green even for a
+  non-rejecting SCC that is not all-accepting, so a rejecting loop can be
+  accepted; (2) with `emptyStoreRule`, the store is released without first
+  advancing it by the current letter, skipping a transition.  The current
+  `breakpointComponentRule` is therefore interface/regression material only,
+  not a sound heuristic.  A sound version needs an acceptance-aware green
+  signal and a stepped store release.

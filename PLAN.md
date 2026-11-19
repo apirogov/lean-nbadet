@@ -1360,3 +1360,12 @@ checks for:
 - rejecting-store relocation.
 
 These complement the local rule lemmas and are part of the full quality build.
+
+
+### Heuristic soundness findings (2026-11-19)
+
+The breakpoint rule as currently formalized is **unsound**; two kernel-checked
+counterexamples are in `Modular/HeuristicSoundness.lean` (wrong SCC class green
+signal; unstepped store release).  The deterministic rule passed exhaustive
+small-NBA search but still lacks a correctness proof.  Per-tuple dispatch and
+regression coverage are complete; heuristic correctness remains research work.
