@@ -171,3 +171,11 @@ defined here.  Thesis locations use the project's citation prefixes:
   of the first (wrong-SCC-class) counterexample and is not used by the sound
   family `soundBreakpointPluginFamily`.  A full language theorem for the sound
   breakpoint family is still open.
+
+- **Breakpoint background store (2026-11-19).**  `emptyStoreRule` erased
+  deferred breakpoint states.  `backgroundStoreRule` keeps the stepped store
+  and releases it only at a breakpoint.  With this store,
+  `Modular/BreakpointSoundProbe.lean` kernel-checks that the previous
+  incompleteness witness is accepted, and exhaustive 2–3-state probes find no
+  remaining soundness or completeness counterexample on periodic words of
+  period ≤ 4.  A full abstract language theorem is still open.

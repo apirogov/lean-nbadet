@@ -1438,3 +1438,12 @@ right correctness interface for deterministic tuples.  The deterministic proof
 must use the rank-`k` lineage/green analysis (minimal surviving accepting rank),
 not rank-`0` red elimination.  The finite deterministic core in
 `DeterministicSCC.lean` is the first part of that argument.
+
+
+### Breakpoint background store and probe
+
+`soundBreakpointPluginFamily` now uses `backgroundStoreRule`, which retains
+the stepped store until a breakpoint releases it.  The previous incompleteness
+witness is kernel-checked accepted in `BreakpointSoundProbe.lean`, and the
+exhaustive small-automaton probe found no remaining soundness/completeness
+counterexample.  The abstract-language bridge/theorem remains open.
