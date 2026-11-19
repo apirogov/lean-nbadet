@@ -1416,3 +1416,14 @@ semantics; the deterministic rule already matches the thesis step/signal recipe.
 
 `PluginRegression.lean` now also checks the deterministic-region API and the
 repaired breakpoint step/signal behavior concretely.
+
+
+### Deterministic lineage status
+
+`DeterministicSCC.lean` now has the finite/core part of the thesis argument:
+non-growing tracked sets, iterated-set Königs extraction, and uniqueness of runs
+inside a deterministic region.  The remaining deterministic obligation is the
+rank-lineage step: show that a minimal green rank in the deterministic tuple
+persists as a tracked run lineage, so infinitely many green events yield one
+accepting run.  This is the same rank-tree/persistence layer used by the main
+modular correctness proof, specialized to the no-split rule.
