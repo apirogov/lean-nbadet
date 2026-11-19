@@ -99,4 +99,22 @@ theorem exists_run_of_iterImage_nonempty [Finite Q]
       have h := huS (n + 1)
       simpa only [iterImage] using h.2
 
+
+lemma iterImage_subset_of_subset (nba : NA.Buchi Q Symbol)
+    {D S : Set Q} (hS : S ⊆ D) (x : Symbol) :
+    ∀ n, iterImage nba D S x n ⊆ D := by
+  intro n
+  induction n with
+  | zero => simpa [iterImage] using hS
+  | succ n ih =>
+    intro q hq
+    simpa only [iterImage] using hq.2
+
+lemma iterImage_ncard_antitone [Finite Q] (nba : NA.Buchi Q Symbol)
+    {D S : Set Q} (hD : DeterministicOn nba D) (hS : S ⊆ D) (x : Symbol)
+    (n : ℕ) :
+    (iterImage nba D S x (n + 1)).ncard ≤ (iterImage nba D S x n).ncard :=
+  setImage_inter_ncard_le_of_deterministicOn nba hD
+    (iterImage_subset_of_subset nba hS x n) x
+
 end LeanNbadet.Determinize
