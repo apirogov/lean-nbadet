@@ -1335,3 +1335,14 @@ reduction of the unranked route, but is not part of the final construction.
   language theorems because the current `Plugin` has one global component rule,
   while these heuristics need per-SCC rule dispatch (`ruleOf : Fin σ.m →
   ComponentRule`).  That dispatch is the next interface extension.
+
+
+### Per-tuple rule dispatch landed
+
+`Modular/PluginFamily.lean` adds `ComponentRuleFamily` / `PluginFamily` with
+`ruleOf : Fin σ.m → ComponentRule`, a complete executable family layer
+(step/relocation/transition/final step/run/DPA), constant-family bridges back to
+the existing `Plugin` layer, and interface instances
+`deterministicPluginFamily` / `breakpointPluginFamily`.-  Correctness/language theorems for the deterministic and breakpoint families
+  are not yet proved; the executable/plugin interface and local rule sanity
+  lemmas are in place.
