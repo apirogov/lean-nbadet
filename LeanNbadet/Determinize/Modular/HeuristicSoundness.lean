@@ -1,0 +1,851 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.PluginFamily
+public import LeanNbadet.Determinize.Modular.Exec
+
+/-!
+# Soundness of the deterministic and breakpoint component heuristics
+
+This module investigates the two per-tuple rule families of
+`Modular/PluginFamily.lean`:
+
+* the deterministic-SCC rule (`deterministicComponentRule`), and
+* the accepting-SCC breakpoint rule (`breakpointComponentRule`) with the
+  unranked store of `emptyStoreRule`.
+
+## Result
+
+The breakpoint rule is **unsound as currently formalized**, in two independent
+ways.  Under either reading of "accepting SCC" (non-rejecting, i.e. containing
+an accepting state, or all-accepting), one of the two witnesses applies.
+
+1. **Wrong class.**  `breakpointComponentRule.signals` marks *every surviving
+   pruned rank* green, without inspecting the tracked states.  If the rule is
+   used for a non-rejecting SCC that is not all-accepting (an SCC containing
+   both accepting and rejecting states), a tuple can survive forever in a
+   rejecting cycle and nevertheless emit green.  The two-state-SCC witness below
+   (`NonRejecting`) accepts a word whose only run stays in a rejecting state.
+
+2. **Unstepped store release.**  With the packaged `emptyStoreRule`, a
+   breakpoint tuple that becomes empty releases the *current* store into its
+   freshly appended rightmost set.  The abstract relocation passes `s.store`
+   (the store of the current macro-state) to the rule, not the result of
+   `StoreRule.step`; the released states therefore miss one letter.  The
+   four-state witness below (`StoreRelease`) uses only all-accepting SCCs plus
+   one ranked rejecting buffer tuple, and still accepts a word with no
+   accepting NBA run.
+
+The deterministic rule is not refuted here.  An exhaustive check of all
+two-state NBAs (two letters, all periodic words of period at most four) and a
+random search on up to four-state NBAs (two letters, period at most four) found
+no mismatch when the rule is restricted to SCCs that are deterministic (that
+is, every state has at most one successor inside the SCC).  A soundness proof
+for that class is not available yet; see the final section for the exact
+residual obligation.
+
+## Executable mirror
+
+The abstract transition is stated over `Set` and an arbitrary merge strategy,
+so it cannot be `#eval`ed.  `FamStateE` is the verbatim `Finset` mirror of
+`RawState`/`PluginFamily` with per-tuple rule kinds, the identity merge and the
+empty store.  The local rule branches copy `deterministicComponentRule` and
+`breakpointComponentRule` definition for definition; the prune/rerank part is
+the existing executable pipeline of `Determinize/Exec.lean`.  The periodic
+orbits and priorities below are checked by `by decide`.
+
+The formal bridge from this mirror to the abstract `pluginDPAFam` for the
+concrete `ComponentRuleFamily` is *not* mechanized here (the existing
+`*_corr` lemmas of `Modular/Exec.lean` are specialized to the standard step and
+standard relocation).  The abstract mechanism behind the second witness is,
+however, proved unconditionally below: `breakpointRelocateStoreQtOfEmpty` and
+`relocStateFamStoreOfEmptyStore` show that the release inserts the old store
+unchanged.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata Filter
+open LeanNbadet.Determinize.Exec
+
+/-! ## Rule kinds and the executable family mirror -/
+
+/-- The per-tuple component-rule kinds of the SCC heuristics. -/
+inductive RuleKind where
+  /-- The standard Muller–Schupp rule (split into accepting/non-accepting
+      children, ordinary prune signals). -/
+  | standardRule
+  /-- The deterministic-SCC rule: no splitting, inherited ranks, and green
+      ranks whose set contains an accepting state. -/
+  | deterministicRule
+  /-- The accepting-SCC breakpoint rule: standard splitting, every surviving
+      rank green, and store deferral/release on relocation. -/
+  | breakpointRule
+deriving DecidableEq, Repr
+
+/-- Executable family macro-state: a shared rank pool, one executable slice per
+    tuple, and the unranked store.  The mirror of `RawState` for a
+    `PluginFamily` whose store rule is `emptyStoreRule`. -/
+structure FamStateE (Q : Type*) [DecidableEq Q] (σ : SetupE Q) where
+  /-- Size of the shared rank pool. -/
+  poolSize : ℕ
+  /-- The per-tuple slices, in rank-token order. -/
+  comps : Fin σ.m → ESlice Q
+  /-- States deferred by the breakpoint rule. -/
+  store : Finset Q
+
+/-- Decidable equality of executable family states (for `by decide`). -/
+instance {Q : Type*} [DecidableEq Q] (σ : SetupE Q) :
+    DecidableEq (FamStateE Q σ) :=
+  fun a b =>
+    if h : a.poolSize = b.poolSize ∧ a.comps = b.comps ∧ a.store = b.store then
+      isTrue (by cases a; cases b; simp_all)
+    else isFalse (by intro hc; exact h ⟨hc ▸ rfl, hc ▸ rfl, hc ▸ rfl⟩)
+
+namespace FamStateE
+
+variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+
+/-- Union of the sets in an executable slice. -/
+def sliceUnion (c : ESlice Q) : Finset Q :=
+  c.foldl (fun acc e => acc ∪ e.s) ∅
+
+/-- Union of the sets strictly left of position `i`. -/
+def sliceLeftUnion (c : ESlice Q) (i : ℕ) : Finset Q :=
+  (c.take i).foldl (fun acc e => acc ∪ e.s) ∅
+
+/-- Reduced successor of position `i`: successors already reached from a
+    position to the left are removed (the mirror of `MComponent.reducedSucc`). -/
+def reducedSuccAt (δ : Q → Symbol → Finset Q) (c : ESlice Q)
+    (i : Fin c.length) (x : Symbol) : Finset Q :=
+  imageE δ (c.get i).s x \ imageE δ (sliceLeftUnion c i.val) x
+
+/-- Total arity of all executable tuples. -/
+def totalArity (s : FamStateE Q σ) : ℕ :=
+  (List.ofFn s.comps).foldl (fun acc c => acc + c.length) 0
+
+/-- The post-step rank pool `poolSize + totalArity`. -/
+def stepPool (s : FamStateE Q σ) : ℕ :=
+  s.poolSize + s.totalArity
+
+/-- Executable per-tuple step, dispatching on the rule kind.  Standard and
+    breakpoint split into accepting (fresh rank) and non-accepting (inherited
+    rank) children; deterministic keeps one inherited-rank successor per
+    position. -/
+def stepSlice (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : ESlice Q :=
+  let c := s.comps i
+  let off := (List.ofFn s.comps).take i.val |>.foldl
+    (fun acc c => acc + c.length) 0
+  match kinds i with
+  | .standardRule | .breakpointRule =>
+    (List.ofFn fun j : Fin c.length =>
+      let e := c.get j
+      let red := reducedSuccAt δ c j x
+      [⟨red ∩ F, s.poolSize + off + j.val⟩, ⟨red \ F, e.r⟩]).flatten
+  | .deterministicRule =>
+    List.ofFn fun j : Fin c.length =>
+      ⟨reducedSuccAt δ c j x, (c.get j).r⟩
+
+/-- Wrongly placed states of tuple `i` after step. -/
+def wi (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : Finset Q :=
+  sliceUnion (s.stepSlice kinds δ F i x) \ σ.prtE i
+
+/-- The union of all responsibilities. -/
+def setupUniv (σ : SetupE Q) : Finset Q :=
+  Finset.univ.biUnion σ.prtE
+
+/-- Relocation wall (the empty store contributes nothing). -/
+def wall (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : Finset Q :=
+  Finset.univ.biUnion fun i => s.wi kinds δ F i x
+
+/-- New rightmost set of tuple `i`. -/
+def snew (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : Finset Q :=
+  (s.wall kinds δ F x ∩ σ.prtE i) \ sliceUnion (s.stepSlice kinds δ F i x)
+
+/-- Store-aware relocation: the relocated tuple, the states deferred to the
+    store, and the states released from it.  The breakpoint branch releases
+    `s.store` unchanged when the stepped tuple is empty. -/
+def relocStore (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : ESlice Q × Finset Q × Finset Q :=
+  let st := s.stepSlice kinds δ F i x
+  let w := s.wi kinds δ F i x
+  let sn := s.snew kinds δ F i x
+  match kinds i with
+  | .standardRule | .deterministicRule =>
+    ((st.map fun e => ⟨e.s \ w, e.r⟩) ++ [⟨sn, s.stepPool + i.val⟩], ∅, ∅)
+  | .breakpointRule =>
+    if sliceUnion st = ∅ then
+      ((st.map fun e => ⟨e.s \ w, e.r⟩) ++
+        [⟨sn ∪ s.store, s.stepPool + i.val⟩], ∅, s.store)
+    else
+      (st.map fun e => ⟨e.s \ w, e.r⟩, sn, ∅)
+
+/-- The relocated tuple `i`. -/
+def reloc (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : ESlice Q :=
+  (s.relocStore kinds δ F i x).1
+
+/-- Per-tuple prune of the relocated slice. -/
+def prune (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : PruneResultE Q :=
+  pruneE (s.reloc kinds δ F i x)
+
+/-- Global green ranks under the per-tuple signal rules. -/
+def green (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m =>
+    match kinds i with
+    | .standardRule => (s.prune kinds δ F i x).green
+    | .breakpointRule => (s.prune kinds δ F i x).slice.map (·.r)
+    | .deterministicRule =>
+        ((s.prune kinds δ F i x).slice.filter
+          fun e => (e.s ∩ F).Nonempty).map (·.r)).flatten
+
+/-- Global red ranks (the ordinary prune red set for every rule). -/
+def red (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.prune kinds δ F i x).red).flatten
+
+/-- Global event ranks. -/
+def events (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
+  s.green kinds δ F x ++ s.red kinds δ F x
+
+/-- The global dominating rank, including the empty-event sentinel. -/
+def mK (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
+  (s.events kinds δ F x).minD (s.stepPool + σ.m + 1)
+
+/-- The emitted parity priority. -/
+def prio (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
+  let k := s.mK kinds δ F x
+  if k ∈ s.green kinds δ F x then 2 * k else 2 * max 1 k - 1
+
+/-- The merged slice.  This mirror uses the identity merge, which is
+    definitionally the pruned slice (`mergeSliceGEOpt_identity`). -/
+def merged (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
+    (x : Symbol) : ESlice Q :=
+  (s.prune kinds δ F i x).slice
+
+/-- All merged ranks, in tuple order. -/
+def allRanks (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.merged kinds δ F i x).map (·.r)).flatten
+
+/-- Executable family transition: relocation, prune, signal dispatch, merge
+    and dense global rerank.  The successor store is the union of the current
+    deferred sets (`emptyStoreRule`). -/
+def transition (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) :
+    FamStateE Q σ where
+  poolSize := (s.allRanks kinds δ F x).length
+  comps := fun i =>
+    (s.merged kinds δ F i x).map
+      (fun e => ⟨e.s, rankShift (s.allRanks kinds δ F x) e.r⟩)
+  store := Finset.univ.biUnion fun i => (s.relocStore kinds δ F i x).2.1
+
+/-- Executable family initial state. -/
+def init (start : Finset Q) (σ : SetupE Q) : FamStateE Q σ where
+  poolSize := σ.m
+  comps := fun i => [⟨start ∩ σ.prtE i, i.val⟩]
+  store := ∅
+
+/-- Iterated family transition. -/
+def run (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) :
+    ℕ → FamStateE Q σ
+  | 0 => s0
+  | n + 1 => (run s0 kinds δ F w n).transition kinds δ F (w n)
+
+@[simp] lemma runZero (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) :
+    run s0 kinds δ F w 0 = s0 := rfl
+
+@[simp] lemma runSucc (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol)
+    (n : ℕ) :
+    run s0 kinds δ F w (n + 1)
+      = (run s0 kinds δ F w n).transition kinds δ F (w n) := rfl
+
+/-- Priority sequence of the executable family run. -/
+def prioSeq (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol)
+    (n : ℕ) : ℕ :=
+  (run s0 kinds δ F w n).prio kinds δ F (w n)
+
+end FamStateE
+
+/-- The executable family DPA for a fixed setup and rule assignment. -/
+def familyDPAE {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
+    (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) :
+    DPA (FamStateE Q σ) Symbol where
+  tr s x := s.transition kinds δ F x
+  start := FamStateE.init start σ
+  prio s x := s.prio kinds δ F x
+
+/-- The family DPA's run is the iterated executable family transition. -/
+lemma familyDPAERunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+    (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAE σ start kinds δ F).run w n
+      = FamStateE.run (FamStateE.init start σ) kinds δ F w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, ih]; rfl
+
+/-- The family DPA's priority sequence is the executable priority sequence. -/
+lemma familyDPAEPrioSeqEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+    (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAE σ start kinds δ F).prioSeq w n
+      = FamStateE.prioSeq (FamStateE.init start σ) kinds δ F w n := by
+  rw [DPA.prioSeq, familyDPAERunEq]
+  rfl
+
+/-! ## The abstract mechanism behind the store-release counterexample
+
+The breakpoint rule receives `s.store` (the store of the *current* macro-state)
+and, when the stepped tuple is empty, inserts it into the freshly appended
+rightmost set without a `StoreRule.step`.  With the packaged `emptyStoreRule`
+the successor store is exactly the union of the deferred sets, so a deferred
+state misses one letter before it is released.
+-/
+
+/-- A component with empty tracked set has empty sets. -/
+lemma setsEqEmptyOfQtEqEmpty {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (h : c.Qt = ∅) (j : Fin c.arity) :
+    c.sets j = ∅ := by
+  by_contra hne
+  obtain ⟨q, hq⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  have hmem : q ∈ c.Qt := Set.mem_iUnion.mpr ⟨j, hq⟩
+  rw [h] at hmem
+  exact hmem
+
+/-- Standard relocation of an empty component tracks exactly the incoming set. -/
+lemma standardRelocateQtOfEmpty {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).Qt = incoming := by
+  ext q
+  constructor
+  · intro hq
+    rw [MComponent.Qt, Set.mem_iUnion] at hq
+    obtain ⟨j, hj⟩ := hq
+    cases j using Fin.lastCases with
+    | last => simpa [standardRelocate, Fin.lastCases_last] using hj
+    | cast j' =>
+      have hset := setsEqEmptyOfQtEqEmpty c hQt j'
+      simp [standardRelocate, Fin.lastCases_castSucc, hset] at hj
+  · intro hq
+    exact Set.mem_iUnion.mpr ⟨Fin.last c.arity,
+      by simpa [standardRelocate, Fin.lastCases_last] using hq⟩
+
+/-- **Root cause of the breakpoint store-release counterexample.**  If the
+    stepped component is empty, `breakpointRelocateStore` puts the *current*
+    store (not a stepped store) into the relocated tuple, together with the
+    incoming set. -/
+lemma breakpointRelocateStoreQtOfEmpty {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅) :
+    (breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1.Qt = incoming ∪ store := by
+  have hinU : Disjoint (incoming ∪ store) c.Qt := by
+    rw [hQt]
+    exact Set.disjoint_empty _
+  have h : breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin
+      = (standardRelocate c wrong (incoming ∪ store) freshRank poolSize'
+          hfresh hle hpoolFresh hinU, ∅, store) := by
+    simp [breakpointRelocateStore, hQt]
+  rw [h]
+  exact standardRelocateQtOfEmpty c wrong (incoming ∪ store) freshRank poolSize'
+    hfresh hle hpoolFresh hinU hQt
+
+/-- With the packaged `emptyStoreRule`, the successor store is exactly the
+    union of the deferred sets.  (The released part is dropped by the store
+    rule, so it can only re-enter through a component.) -/
+lemma relocStateFamStoreOfEmptyStore {Q Symbol : Type*} {σ : ModularSetup Q}
+    (p : PluginFamily Q Symbol σ)
+    (hstore : p.store = emptyStoreRule (Q := Q) (Symbol := Symbol))
+    (s : RawState Q σ) (nba : NA.Buchi Q Symbol) (x : Symbol) :
+    (s.relocStateFam p nba x).store
+      = ⋃ i, (s.relocCompStoreFam p nba x i).2.1 := by
+  unfold RawState.relocStateFam
+  rw [hstore]
+  simp [emptyStoreRule]
+
+/-- **Abstract breakpoint release.**  If tuple `i` uses the breakpoint rule and
+    its stepped component is empty, its relocated tracked set is exactly
+    `Snew ∪ s.store`, where `s.store` is the current (unstepped) store. -/
+lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
+    {σ : ModularSetup Q} (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hrule : p.component.ruleOf i
+      = breakpointComponentRule (Q := Q) (Symbol := Symbol))
+    (hQt : (s.stepCompFam p nba x i).Qt = ∅) :
+    (s.relocCompFam p nba x i).Qt = s.SnewFam p nba x i ∪ s.store := by
+  classical
+  unfold RawState.relocCompFam RawState.relocCompStoreFam
+  rw [hrule]
+  exact breakpointRelocateStoreQtOfEmpty (s.stepCompFam p nba x i)
+    (s.WiFam p nba x i) (s.SnewFam p nba x i) s.store
+    (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.SnewFam]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq')
+    hQt
+
+/-! ## Counterexample 1: breakpoint on a non-rejecting (not all-accepting) SCC
+
+The NBA has an SCC `{0, 1}` containing the accepting state `0`.  On the word
+`1^ω` the only run is `0 → 1 → 1 → …`, which never returns to `0`; the NBA
+rejects.  The breakpoint tuple for `{0, 1}` survives at rank `0` and marks the
+surviving (non-accepting!) set green, so the DPA emits priority `0` forever and
+accepts.
+-/
+
+namespace BreakpointNonRejecting
+
+/-- The three states of the witness. -/
+abbrev Q := Fin 3
+
+/-- Transitions: `0 --0--> 2`, `0 --1--> 1`, `1 --0--> 0`, `1 --1--> 1`,
+    and the sink `2` loops on both letters. -/
+def delta : Q → Fin 2 → Finset Q
+  | 0, 0 => {2}
+  | 0, 1 => {1}
+  | 1, 0 => {0}
+  | 1, 1 => {1}
+  | 2, _ => {2}
+
+/-- The accepting states. -/
+def accept : Finset Q := {0}
+
+/-- One tuple for the non-rejecting SCC `{0, 1}` (breakpoint rule) and one
+    ranked tuple for the rejecting sink `{2}` (standard rule). -/
+def setup : SetupE Q where
+  m := 2
+  prtE
+    | 0 => {0, 1}
+    | 1 => {2}
+  prtE_pairwise := by decide
+
+/-- The rule assignment: breakpoint for the active SCC, standard for the
+    rejecting buffer tuple. -/
+def kinds : Fin setup.m → RuleKind := ![.breakpointRule, .standardRule]
+
+/-- The initial states. -/
+def start : Finset Q := {0}
+
+/-- The NBA of the witness. -/
+def nba : NA.Buchi Q (Fin 2) where
+  Tr q x q' := q' ∈ delta q x
+  start := ↑start
+  accept := ↑accept
+
+/-- The periodic word `1^ω`. -/
+def word : ωSequence (Fin 2) := ⟨fun _ => 1⟩
+
+/-- The initial executable family state. -/
+def s0 : FamStateE Q setup :=
+  { poolSize := 2
+    comps := ![[⟨{0}, 0⟩], [⟨∅, 1⟩]]
+    store := ∅ }
+
+/-- The fixed point of the run: one tracked state `1` at rank `0`. -/
+def s1 : FamStateE Q setup :=
+  { poolSize := 1
+    comps := ![[⟨{1}, 0⟩], []]
+    store := ∅ }
+
+/-- Initial state agrees with `init`. -/
+example : FamStateE.init start setup = s0 := by decide
+
+/-- One step reaches the fixed point. -/
+example : s0.transition kinds delta accept 1 = s1 := by decide
+
+/-- The fixed point is preserved by `1`. -/
+example : s1.transition kinds delta accept 1 = s1 := by decide
+
+/-- The first priority is even. -/
+example : s0.prio kinds delta accept 1 = 0 := by decide
+
+/-- The fixed-point priority is even. -/
+example : s1.prio kinds delta accept 1 = 0 := by decide
+
+/-- The run reaches `s1` after one step. -/
+lemma runOne : FamStateE.run (FamStateE.init start setup) kinds delta accept word 1
+    = s1 := by
+  rw [FamStateE.runSucc, FamStateE.runZero]
+  rw [show FamStateE.init start setup = s0 from by decide]
+  exact (by decide : s0.transition kinds delta accept 1 = s1)
+
+/-- The run stays at `s1`. -/
+lemma runAddOne (k : ℕ) :
+    FamStateE.run (FamStateE.init start setup) kinds delta accept word (1 + k)
+      = s1 := by
+  induction k with
+  | zero => simpa using runOne
+  | succ k ih =>
+    rw [show 1 + (k + 1) = (1 + k) + 1 from by omega,
+      FamStateE.runSucc, ih]
+    exact (by decide : s1.transition kinds delta accept 1 = s1)
+
+/-- Every priority from step `1` on is `0`. -/
+lemma prioSeqEqZero {n : ℕ} (hn : 1 ≤ n) :
+    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [FamStateE.prioSeq, runAddOne k]
+  exact (by decide : s1.prio kinds delta accept 1 = 0)
+
+/-- The executable family DPA accepts `1^ω`. -/
+theorem dpaAccepts :
+    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word := by
+  refine ⟨0, ⟨0, rfl⟩, ?_, ?_⟩
+  · rw [Filter.frequently_atTop]
+    intro a
+    refine ⟨max 1 a, le_max_right _ _, ?_⟩
+    rw [familyDPAEPrioSeqEq]
+    exact prioSeqEqZero (le_max_left _ _)
+  · intro p hp
+    omega
+
+/-- The NBA rejects `1^ω`: the only run is `0 → 1 → 1 → …`. -/
+theorem nbaRejects : ¬ ωAcceptor.Accepts nba word := by
+  rintro ⟨ss, hrun, hfreq⟩
+  have hstart : ss 0 ∈ start := hrun.start
+  have htrans := hrun.trans
+  have h0 : ss 0 = 0 := by simpa [nba, start] using hstart
+  have h1 : ss 1 = 1 := by
+    have ht := htrans 0
+    rw [h0] at ht
+    change nba.Tr 0 (1 : Fin 2) (ss 1) at ht
+    simpa [nba, delta] using ht
+  have hge : ∀ n, ss (1 + n) = 1 := by
+    intro n
+    induction n with
+    | zero => simpa using h1
+    | succ n ih =>
+      rw [show 1 + (n + 1) = (1 + n) + 1 from by omega]
+      have ht := htrans (1 + n)
+      rw [ih] at ht
+      change nba.Tr 1 (1 : Fin 2) (ss (1 + n + 1)) at ht
+      simpa [nba, delta] using ht
+  have hev : ∀ᶠ n in atTop, ss n ∉ nba.accept := by
+    refine Filter.eventually_atTop.2 ⟨1, fun n hn => ?_⟩
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rw [hge k]
+    simp [nba, accept]
+  exact (Filter.not_frequently.mpr hev) hfreq
+
+/-- **Breakpoint is unsound on non-rejecting, not all-accepting SCCs:** the
+    executable breakpoint family DPA accepts `1^ω` while the NBA rejects it. -/
+theorem breakpointNonRejectingCounterexample :
+    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word ∧
+      ¬ ωAcceptor.Accepts nba word :=
+  ⟨dpaAccepts, nbaRejects⟩
+
+end BreakpointNonRejecting
+
+/-! ## Counterexample 2: breakpoint on all-accepting SCCs with the unstepped store
+
+All three active SCCs `{0}`, `{1}`, `{2}` are singleton all-accepting SCCs, and
+the only rejecting state `{3}` sits in one ranked standard buffer tuple.  The
+word is `(0, 0, 1)^ω`.
+
+The store-release bug: at the first `0`, the tuple of `{1}` steps to the sink
+`3` (so its stepped component is empty) and defers the incoming state `2` to
+the store.  At the next `0`, that tuple is empty and releases the stored `2`
+*without stepping it*, so the letter `0` (which would send `2` to the sink `3`)
+is skipped.  The released `2` is then in place for the following `1`, which
+sends it to `0`; from there `0` loops and the DPA accepts.  The NBA has no
+accepting run: every run reaches the sink and stays there.
+-/
+
+namespace BreakpointStoreRelease
+
+/-- The four states of the witness. -/
+abbrev Q := Fin 4
+
+/-- Transitions: `0` loops, `1 --0--> 2`, `1 --1--> 3`, `2 --0--> 3`,
+    `2 --1--> 0`, and the sink `3` loops. -/
+def delta : Q → Fin 2 → Finset Q
+  | 0, _ => {0}
+  | 1, 0 => {2}
+  | 1, 1 => {3}
+  | 2, 0 => {3}
+  | 2, 1 => {0}
+  | 3, _ => {3}
+
+/-- The accepting states. -/
+def accept : Finset Q := {0, 1, 2}
+
+/-- Three all-accepting SCC tuples (breakpoint rule) plus one ranked rejecting
+    buffer tuple `{3}` (standard rule). -/
+def setup : SetupE Q where
+  m := 4
+  prtE
+    | 0 => {0}
+    | 1 => {2}
+    | 2 => {1}
+    | 3 => {3}
+  prtE_pairwise := by decide
+
+/-- The rule assignment. -/
+def kinds : Fin setup.m → RuleKind :=
+  ![.breakpointRule, .breakpointRule, .breakpointRule, .standardRule]
+
+/-- The initial states. -/
+def start : Finset Q := {1, 2}
+
+/-- The NBA of the witness. -/
+def nba : NA.Buchi Q (Fin 2) where
+  Tr q x q' := q' ∈ delta q x
+  start := ↑start
+  accept := ↑accept
+
+/-- The periodic word `(0, 0, 1)^ω`. -/
+def word : ωSequence (Fin 2) :=
+  ⟨fun n => if n % 3 = 2 then 1 else 0⟩
+
+/-- The initial executable family state. -/
+def s0 : FamStateE Q setup :=
+  { poolSize := 4
+    comps := ![[⟨∅, 0⟩], [⟨{2}, 1⟩], [⟨{1}, 2⟩], [⟨∅, 3⟩]]
+    store := ∅ }
+
+/-- After the first `0`: the store holds `2`, the buffer holds the sink `3`. -/
+def s1 : FamStateE Q setup :=
+  { poolSize := 1
+    comps := ![[], [], [], [⟨{3}, 0⟩]]
+    store := {2} }
+
+/-- After the second `0`: the stored `2` has been released (unstepped), and the
+    other tuples are repopulated. -/
+def s2 : FamStateE Q setup :=
+  { poolSize := 4
+    comps := ![[⟨{2}, 1⟩], [⟨{2}, 2⟩], [⟨{2}, 3⟩], [⟨{3}, 0⟩]]
+    store := ∅ }
+
+/-- After the `1`: the released `2` reaches `0`; the state is a fixed point. -/
+def s3 : FamStateE Q setup :=
+  { poolSize := 2
+    comps := ![[⟨{0}, 1⟩], [], [], [⟨{3}, 0⟩]]
+    store := ∅ }
+
+/-- Initial state agrees with `init`. -/
+example : FamStateE.init start setup = s0 := by decide
+
+/-- First step (letter `0`): defer `2`, empty the active tuples. -/
+example : s0.transition kinds delta accept 0 = s1 := by decide
+
+/-- Second step (letter `0`): release the unstepped `2`. -/
+example : s1.transition kinds delta accept 0 = s2 := by decide
+
+/-- Third step (letter `1`): the released `2` reaches `0`. -/
+example : s2.transition kinds delta accept 1 = s3 := by decide
+
+/-- The fixed point is preserved by `0`. -/
+example : s3.transition kinds delta accept 0 = s3 := by decide
+
+/-- The fixed point is preserved by `1`. -/
+example : s3.transition kinds delta accept 1 = s3 := by decide
+
+/-- The first priority is `1` (odd). -/
+example : s0.prio kinds delta accept 0 = 1 := by decide
+
+/-- The second priority is `1` (odd). -/
+example : s1.prio kinds delta accept 0 = 1 := by decide
+
+/-- The third priority is `2` (even). -/
+example : s2.prio kinds delta accept 1 = 2 := by decide
+
+/-- The fixed-point priorities are `2` (even). -/
+example : s3.prio kinds delta accept 0 = 2 := by decide
+
+example : s3.prio kinds delta accept 1 = 2 := by decide
+
+/-- `word 0 = 0`. -/
+lemma wordZero : word 0 = 0 := by decide
+
+/-- `word 1 = 0`. -/
+lemma wordOne : word 1 = 0 := by decide
+
+/-- `word 2 = 1`. -/
+lemma wordTwo : word 2 = 1 := by decide
+
+/-- Every letter is either `0` or `1`. -/
+lemma wordZeroOrOne (n : ℕ) : word n = 0 ∨ word n = 1 := by
+  change (if n % 3 = 2 then (1 : Fin 2) else 0) = 0 ∨
+    (if n % 3 = 2 then (1 : Fin 2) else 0) = 1
+  by_cases h : n % 3 = 2 <;> simp [h]
+
+/-- One step reaches `s1`. -/
+lemma runOne : FamStateE.run (FamStateE.init start setup) kinds delta accept word 1
+    = s1 := by
+  rw [FamStateE.runSucc, FamStateE.runZero]
+  rw [show FamStateE.init start setup = s0 from by decide, wordZero]
+  exact (by decide : s0.transition kinds delta accept 0 = s1)
+
+/-- Two steps reach `s2`. -/
+lemma runTwo : FamStateE.run (FamStateE.init start setup) kinds delta accept word 2
+    = s2 := by
+  rw [FamStateE.runSucc, runOne, wordOne]
+  exact (by decide : s1.transition kinds delta accept 0 = s2)
+
+/-- Three steps reach the fixed point `s3`. -/
+lemma runThree : FamStateE.run (FamStateE.init start setup) kinds delta accept word 3
+    = s3 := by
+  rw [show (3 : ℕ) = 2 + 1 from rfl, FamStateE.runSucc, runTwo, wordTwo]
+  exact (by decide : s2.transition kinds delta accept 1 = s3)
+
+/-- The fixed point is reached from step `3` on. -/
+lemma runThreeAdd (k : ℕ) :
+    FamStateE.run (FamStateE.init start setup) kinds delta accept word (3 + k)
+      = s3 := by
+  induction k with
+  | zero => simpa using runThree
+  | succ k ih =>
+    rw [show 3 + (k + 1) = (3 + k) + 1 from by omega,
+      FamStateE.runSucc, ih]
+    rcases wordZeroOrOne (3 + k) with h | h
+    · rw [h]; exact (by decide : s3.transition kinds delta accept 0 = s3)
+    · rw [h]; exact (by decide : s3.transition kinds delta accept 1 = s3)
+
+/-- Every priority from step `3` on is the even value `2`. -/
+lemma prioSeqEqTwoOfThreeLe {n : ℕ} (hn : 3 ≤ n) :
+    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 2 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [FamStateE.prioSeq, runThreeAdd k]
+  rcases wordZeroOrOne (3 + k) with h | h
+  · rw [h]; exact (by decide : s3.prio kinds delta accept 0 = 2)
+  · rw [h]; exact (by decide : s3.prio kinds delta accept 1 = 2)
+
+/-- The executable family DPA accepts `(0, 0, 1)^ω`. -/
+theorem dpaAccepts :
+    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word := by
+  refine ⟨2, ⟨1, by decide⟩, ?_, ?_⟩
+  · rw [Filter.frequently_atTop]
+    intro a
+    refine ⟨max 3 a, le_max_right _ _, ?_⟩
+    rw [familyDPAEPrioSeqEq]
+    exact prioSeqEqTwoOfThreeLe (le_max_left _ _)
+  · intro p hp
+    rw [Filter.not_frequently]
+    exact Filter.eventually_atTop.2 ⟨3, fun n hn hpn => by
+      have h2 := prioSeqEqTwoOfThreeLe (n := n) hn
+      rw [familyDPAEPrioSeqEq] at hpn
+      omega⟩
+
+/-- The NBA rejects `(0, 0, 1)^ω`: every run reaches the sink `3` and stays. -/
+theorem nbaRejects : ¬ ωAcceptor.Accepts nba word := by
+  rintro ⟨ss, hrun, hfreq⟩
+  have hstart : ss 0 ∈ start := hrun.start
+  have htrans := hrun.trans
+  have h0 : ss 0 = 1 ∨ ss 0 = 2 := by
+    simpa [nba, start] using hstart
+  have hsink : ∀ {q : Q} {x : Fin 2}, nba.Tr 3 x q → q = 3 := by
+    intro q x h
+    fin_cases x <;> simpa [nba, delta] using h
+  have h2 : ss 2 = 3 := by
+    rcases h0 with h | h
+    · have h1 : ss 1 = 2 := by
+        have ht := htrans 0
+        rw [h] at ht
+        change nba.Tr 1 (word 0) (ss 1) at ht
+        rw [wordZero] at ht
+        simpa [nba, delta] using ht
+      have ht := htrans 1
+      rw [h1] at ht
+      change nba.Tr 2 (word 1) (ss 2) at ht
+      rw [wordOne] at ht
+      simpa [nba, delta] using ht
+    · have h1 : ss 1 = 3 := by
+        have ht := htrans 0
+        rw [h] at ht
+        change nba.Tr 2 (word 0) (ss 1) at ht
+        rw [wordZero] at ht
+        simpa [nba, delta] using ht
+      exact hsink (by
+        have ht := htrans 1
+        rw [h1] at ht
+        change nba.Tr 3 (word 1) (ss 2) at ht
+        rw [wordOne] at ht
+        exact ht)
+  have hge : ∀ n, ss (2 + n) = 3 := by
+    intro n
+    induction n with
+    | zero => simpa using h2
+    | succ n ih =>
+      rw [show 2 + (n + 1) = (2 + n) + 1 from by omega]
+      exact hsink (by rw [← ih]; exact htrans (2 + n))
+  have hev : ∀ᶠ n in atTop, ss n ∉ nba.accept := by
+    refine Filter.eventually_atTop.2 ⟨2, fun n hn => ?_⟩
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rw [hge k]
+    simp [nba, accept]
+  exact (Filter.not_frequently.mpr hev) hfreq
+
+/-- **Breakpoint is unsound even on all-accepting SCCs:** the packaged
+    `emptyStoreRule` releases deferred states without stepping them, so the
+    executable family DPA accepts `(0, 0, 1)^ω` while the NBA rejects it. -/
+theorem breakpointStoreReleaseCounterexample :
+    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word ∧
+      ¬ ωAcceptor.Accepts nba word :=
+  ⟨dpaAccepts, nbaRejects⟩
+
+end BreakpointStoreRelease
+
+/-! ## Status of the deterministic rule
+
+No counterexample to `deterministicComponentRule` on deterministic SCCs was
+found by search (exhaustive for two-state NBAs, random for up to four-state
+NBAs; two letters; periodic words of period at most four; rejecting states in
+one ranked standard buffer tuple).  The rule is *not* proved sound here.  The residual obligations
+are:
+
+* a rank-lineage argument that, on a deterministic SCC, the accepting-state
+  green signal has a unique infinite trajectory: green rank `0` infinitely
+  often implies an accepting run, and an accepting run forces some fixed
+  lineage to become rank `0` and stay green eventually;
+* a bridge from the executable `FamStateE` transition to the abstract
+  `pluginDPAFam` for the concrete `ComponentRuleFamily` (the existing
+  `*_corr` lemmas of `Modular/Exec.lean` cover only the standard step and the
+  standard relocation).
+
+The breakpoint witnesses above are checked against the `Finset` mirror.  The
+abstract release mechanism is proved unconditionally
+(`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`), so the
+remaining gap for the second witness is exactly the family-level executable
+bridge, not the rule semantics.
+-/
+
+end LeanNbadet.Determinize
