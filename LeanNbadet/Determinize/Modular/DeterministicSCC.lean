@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Scc
 public import Mathlib.Data.Set.Card
+public import LeanNbadet.Prelim.Konig
 
 /-!
 # Deterministic SCCs: tracked sets do not grow
@@ -67,5 +68,35 @@ theorem setImage_inter_ncard_le_of_deterministicOn [Finite Q]
       simpa [hsame] using hc2.2
     exact hD (Classical.choose hpre1) (hS hc1.1) x q1 q2 hc1.2 htr2
   exact Set.ncard_le_ncard_of_injOn f hf hinj
+
+
+/-- Iterated successor set inside `D` under a fixed letter. -/
+def iterImage (nba : NA.Buchi Q Symbol) (D S : Set Q) (x : Symbol) : ℕ → Set Q
+  | 0 => S
+  | n + 1 => nba.setImage (iterImage nba D S x n) x ∩ D
+
+/-- If all iterated successor sets are nonempty, there is an infinite run using
+    the fixed letter and staying in `D`.  This is the König extraction used by
+    the deterministic-SCC argument. -/
+theorem exists_run_of_iterImage_nonempty [Finite Q]
+    (nba : NA.Buchi Q Symbol) {D S : Set Q} (hS : S ⊆ D) (x : Symbol)
+    (hne : ∀ n, (iterImage nba D S x n).Nonempty) :
+    ∃ u : ℕ → Q, u 0 ∈ S ∧ (∀ n, u n ∈ D) ∧
+      ∀ n, nba.Tr (u n) x (u (n + 1)) := by
+  classical
+  obtain ⟨u, huS, huR⟩ := konig_finite (iterImage nba D S x)
+    (fun _ q q' => nba.Tr q x q') hne (fun _ => Set.toFinite _) (by
+      intro n q' hq'
+      have himg : q' ∈ nba.setImage (iterImage nba D S x n) x := hq'.1
+      rw [LTS.mem_setImage] at himg
+      exact himg)
+  refine ⟨u, ?_, ?_, huR⟩
+  · simpa only [iterImage] using huS 0
+  · intro n
+    cases n with
+    | zero => exact hS (by simpa only [iterImage] using huS 0)
+    | succ n =>
+      have h := huS (n + 1)
+      simpa only [iterImage] using h.2
 
 end LeanNbadet.Determinize
