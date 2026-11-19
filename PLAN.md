@@ -1348,3 +1348,15 @@ the existing `Plugin` layer, and interface instances
 - Correctness/language theorems for the deterministic and breakpoint families
   are not yet proved; the executable/plugin interface and local rule sanity
   lemmas are in place.
+
+
+### Concrete rule regressions
+
+`Modular/PluginRegression.lean` adds a one-state self-loop NBA and concrete
+checks for:
+
+- deterministic rule arity and successor set;
+- breakpoint store release/defer outcomes;
+- rejecting-store relocation.
+
+These complement the local rule lemmas and are part of the full quality build.
