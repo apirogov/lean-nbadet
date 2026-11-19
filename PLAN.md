@@ -1378,3 +1378,28 @@ The core now passes the stepped store to `relocateStore`, and
 `soundBreakpointPluginFamily` is the repaired interface instance.  The legacy
 `breakpointComponentRule` remains documented via the counterexamples.  Full
 soundness/language proof for the repaired breakpoint family remains open.
+
+
+### Thesis proof obligations for remaining heuristics
+
+From `optimizations.tex` §“Deterministic SCCs” (lines 548–593):
+
+- a deterministic SCC tracks the set of states occupied by a fixed family of
+  runs; splitting sends all but one successor outside the SCC;
+- the number of tracked runs in the component can only decrease until new runs
+  enter from outside, creating a fresh lower-priority set;
+- rank order follows entry order; green means the set contains an accepting
+  state;
+- proof obligation: if green occurs infinitely often, one tracked run visits
+  accepting states infinitely often (finite pigeonhole/König argument).
+
+From `optimizations.tex` §“Accepting SCCs” (lines 447–547):
+
+- one track tuple for all accepting SCCs, background states outside it;
+- release background only at a breakpoint, after stepping it;
+- green: track set nonempty; red: track set emptied;
+- proof obligation: if the track set stays nonempty eventually, an accepting
+  run is extracted; if not, it restarts and red is visited infinitely often.
+
+The repaired `soundBreakpointComponentRule` implements the thesis signal/release
+semantics; the deterministic rule already matches the thesis step/signal recipe.
