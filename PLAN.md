@@ -1403,3 +1403,16 @@ From `optimizations.tex` §“Accepting SCCs” (lines 447–547):
 
 The repaired `soundBreakpointComponentRule` implements the thesis signal/release
 semantics; the deterministic rule already matches the thesis step/signal recipe.
+
+
+### Deterministic core and repaired breakpoint regressions
+
+`Modular/DeterministicSCC.lean` now proves:
+
+- cardinality of tracked successor sets is nonincreasing in a deterministic
+  region;
+- iterated successor sets stay in the region and have antitone cardinality;
+- nonempty iterated sets yield an internal run by König extraction.
+
+`PluginRegression.lean` now also checks the deterministic-region API and the
+repaired breakpoint step/signal behavior concretely.
