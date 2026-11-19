@@ -126,4 +126,20 @@ lemma regression_iterImage_run :
     rw [regression_iterImage]
     exact ⟨0, rfl⟩
 
+
+/-- The repaired breakpoint rule uses the standard step. -/
+lemma regression_sound_breakpoint_step (nba : NA.Buchi (Fin 2) Unit)
+    {poolSize : ℕ} (c : MComponent (Fin 2) poolSize) (x : Unit)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    (soundBreakpointComponentRule (Q := Fin 2) (Symbol := Unit)).step nba c x off
+        poolSize' h = MComponent.step nba c x off poolSize' h := rfl
+
+/-- Its green signal is acceptance-aware. -/
+lemma regression_sound_breakpoint_signals (nba : NA.Buchi (Fin 2) Unit)
+    (pr : PruneResult (Fin 2)) :
+    (soundBreakpointComponentRule (Q := Fin 2) (Symbol := Unit)).signals nba pr
+      = ({r : ℕ | ∃ e ∈ pr.slice, e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept}, pr.red) := rfl
+
+
+
 end LeanNbadet.Determinize
