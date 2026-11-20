@@ -42,15 +42,6 @@ lemma sccPreserving_mem_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
   exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
 
-/-- Under `SCCPreserving` the buffer is empty (it must avoid `⋃ prt = Q`). -/
-lemma buffer_eq_empty_of_scc (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (hSCC : SCCPreserving nba σ) (s : MacroState Q σ) : s.buffer = ∅ := by
-  ext q
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hq
-  exact (s.buffer_subset hq)
-    (by simpa [Relocate.U] using sccPreserving_mem_prt nba σ hSCC q)
-
 /-- **Cross-tuple coverage:** every state of the successor component's set `j'`
     (tuple `i₂`) has a predecessor `p` in *some* tuple `i₁` of the current
     macro-state such that `q` is a reduced successor of `p` under `x`.  This is

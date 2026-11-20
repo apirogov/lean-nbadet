@@ -891,7 +891,6 @@ noncomputable def mTransition (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x
     intro i
     exact Disjoint.mono le_rfl (finalComp_Qt_subset nba s x dec σs i)
       ((mReloc nba s x).buffer_disjoint i)
-  buffer_subset := (mReloc nba s x).buffer_subset
 
 /-- **The modular transition tracks every reached state**: a successor of a
     tracked state is tracked by the responsible tuple's successor component,

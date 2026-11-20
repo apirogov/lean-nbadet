@@ -588,8 +588,6 @@ end ModularSetup
   tracked_subset : ∀ i, (comps i).Qt ⊆ σ.prt i
   /-- The buffer is disjoint from every tuple. -/
   buffer_disjoint : ∀ i, Disjoint buffer (comps i).Qt
-  /-- The buffer holds only unassigned states. -/
-  buffer_subset : buffer ⊆ (⋃ i, σ.prt i)ᶜ
 
 namespace MacroState
 
@@ -650,7 +648,6 @@ def single (poolSize : ℕ) (c : Component Q poolSize) :
                               simp only [ModularSetup.single] at hi hj; omega)) hij
   tracked_subset := by intro i; exact Set.subset_univ _
   buffer_disjoint := by intro i; simp
-  buffer_subset := by simp
 
 end MacroState
 
@@ -1029,8 +1026,6 @@ def relocate (t : StepState Q σ) : MacroState Q σ where
     · rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right
     · rw [t.relocatedComp_Qt]
       exact Set.Subset.trans Set.inter_subset_right (Set.subset_iUnion σ.prt i)
-  buffer_subset := by
-    rw [Relocate.Bcircle_eq]; exact Set.inter_subset_right
 
 end MacroState
 

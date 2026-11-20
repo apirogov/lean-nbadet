@@ -88,9 +88,6 @@ noncomputable def mInit (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
     intro q hq hqt
     obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hqt
     exact hq.2 (Set.mem_iUnion.mpr ⟨i, hk.2⟩)
-  buffer_subset := by
-    intro q hq
-    exact hq.2
 
 omit [Fintype Q] in
 /-- `mInit` of the single setup is the single macro-state of the start

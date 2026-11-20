@@ -59,41 +59,5 @@ theorem mGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     · intro r hr; omega
   exact ⟨S, hSpos, fun q hq => mGoodReach nba σ σs w i hreg ht hk_t hS hq⟩
 
-/-- **Every state of the modular macro-state at time `t` is reachable from a
-start state** by an NBA run segment over the first `t` letters (reverse
-induction through `mem_reducedSucc_of_mem_finalComp`, using `SCCPreserving` for
-an empty buffer). -/
-lemma mReachFromStart [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ) (t : ℕ)
-    {q : Q} {i : Fin σ.m} {j : Fin ((mState nba σ σs w t).comps i).arity}
-    (hq : q ∈ ((mState nba σ σs w t).comps i).sets j) :
-    ∃ p ∈ nba.start, ∃ qs : ℕ → Q, qs 0 = p ∧ qs t = q ∧
-      ∀ r < t, nba.Tr (qs r) (w r) (qs (r + 1)) := by
-  classical
-  let G : ℕ → Set Q := fun r => {q | ∃ (i : Fin σ.m)
-    (j : Fin ((mState nba σ σs w r).comps i).arity),
-      q ∈ ((mState nba σ σs w r).comps i).sets j}
-  let RR : ℕ → Q → Q → Prop := fun r p q' => nba.Tr p (w r) q'
-  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
-    intro r q' hq'
-    obtain ⟨i2, j2, hj2⟩ := hq'
-    have hbuf : (mState nba σ σs w r).buffer = ∅ := buffer_eq_empty_of_scc nba σ hSCC _
-    obtain ⟨i1, p, hred⟩ := mem_reducedSucc_of_mem_finalComp nba σ σs (ambientDec Q)
-      (mState nba σ σs w r) (w r) hbuf i2 j2
-      (by simpa only [mState, mRun_succ, mTransition] using hj2)
-    have himg : q' ∈ nba.setImage (((mState nba σ σs w r).comps i1).sets p) (w r) := by
-      have h := hred
-      rw [MComponent.reducedSucc] at h
-      exact h.1
-    rw [LTS.mem_setImage] at himg
-    obtain ⟨s, hs, htr⟩ := himg
-    exact ⟨s, ⟨i1, p, hs⟩, htr⟩
-  obtain ⟨pf, hpf0, hpft, hpfIP⟩ :=
-    ancestor G RR hR t q ⟨i, j, hq⟩ 0 (by omega)
-  refine ⟨pf 0, ?_, pf, rfl, hpft, ?_⟩
-  · obtain ⟨i0, j0, hj0⟩ := hpf0
-    exact Set.inter_subset_left (by simpa only [mState, mRun_zero, mInit] using hj0)
-  · intro r hr
-    simpa only [Nat.zero_add] using hpfIP.step r (by omega) hr
 
 end LeanNbadet.Determinize
