@@ -1458,3 +1458,17 @@ The dead extended-setup simulation files were moved to `wip/` because they were
 invalidated by the earlier extra invariant and by the merge/rank-shift
 obstruction.  The ranked one-buffer construction remains necessary only for
 the rejecting rank-0 issue.
+
+
+### Breakpoint correctness layer and priority-encoding decision
+
+`BreakpointCorrectness.lean` now proves the relocation branch API, exact
+post-relocation tracked sets, one-step tracking, and the reachability invariant
+for `acceptingBreakpointFamily`.  The remaining soundness step needs one design
+decision: the 0-based priority encoding is not order-faithful at rank 0, so a
+breakpoint tuple restarting at rank 0 can alternate green/red with the wrong
+parity when rejecting states are stored unranked.  The two faithful options are
+(a) compose with the ranked buffer tuple of `extSetup`, or (b) change the global
+priority formula to the exact 1-based translation `2*(k+1)` /
+`2*(k+1)-1` (broad proof refactor).  The tracking/reachability proofs are
+independent of this choice.
