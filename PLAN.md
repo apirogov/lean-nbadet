@@ -1513,3 +1513,21 @@ rank-0-green exclusion is purely bookkeeping: at a breakpoint the surviving
 slice is either empty or the single fresh restart set, whose rank is
 `s.stepPool + i ≥ 1`; the single-tuple (`σ.m = 1`) case needs no global
 rank-disjointness argument.
+
+
+### Breakpoint priority = 1 completed
+
+`BreakpointCorrectness.lean` now proves the full single-tuple breakpoint
+priority lemma:
+
+- `pruneCompFam_slice_ranks_of_breakpoint`: at a breakpoint the surviving
+  slice is empty or the single fresh restart set;
+- `zero_not_mem_breakpoint_green_of_breakpoint` and
+  `zero_not_mem_greenFam_of_breakpoint_single`: rank 0 is not green;
+- `prioFamFaithful_eq_one_of_breakpoint_single`: a single-tuple breakpoint
+  carrying rank 0 has faithful priority exactly `1`.
+
+The remaining breakpoint step is the run-level parity argument: infinitely
+many such breakpoints give odd priority `1` infinitely often; otherwise the
+track set eventually persists and yields an accepting run.  After that, the
+same priority layer can be reused for the deterministic rule.

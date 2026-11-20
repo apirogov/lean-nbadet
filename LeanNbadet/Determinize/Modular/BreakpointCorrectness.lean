@@ -907,4 +907,144 @@ lemma prioFamFaithful_eq_one_of_red_zero (p : PluginFamily Q Symbol σ)
 
 end RawState
 
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- At a breakpoint the pruned slice is either empty or the single fresh
+    restart set. -/
+lemma pruneCompFam_slice_ranks_of_breakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅) :
+    (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) = [] ∨
+      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r)
+        = [s.stepPool + i.val] := by
+  rw [pruneCompFam, relocCompFam_eq_relocStore]
+  rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
+  rw [toPreSlice_standardRelocate]
+  have hemp : ∀ y ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
+      (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q)),
+      ¬ y.s.Nonempty := by
+    intro y hy
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+    have hse : e.s = ∅ := by
+      rw [MComponent.toPreSlice] at he
+      obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+      have hsub : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).sets j
+          ⊆ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt :=
+        Set.subset_iUnion
+          (fun j => (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).sets j) j
+      rw [hQt] at hsub
+      exact Set.subset_empty_iff.mp hsub
+    simp [hse]
+  by_cases hinc : (s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+      ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A)).Nonempty
+  · right
+    rw [prune_slice_empties_append_singleton _ _ hemp hinc]
+  · left
+    have hempty : ∀ y ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
+        (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
+          s.stepPool + i.val⟩ : PreEntry Q)], ¬ y.s.Nonempty := by
+      intro y hy
+      rcases List.mem_append.mp hy with hy | hy
+      · exact hemp y hy
+      · simp only [List.mem_singleton] at hy
+        subst hy
+        simpa using hinc
+    have hmap := prune_slice_map_s_eq_filter_nonempty
+      ((s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
+          s.stepPool + i.val⟩ : PreEntry Q)])
+    rw [List.filter_eq_nil_iff.mpr (fun x hx => by
+      have := hempty x hx; simpa using this)] at hmap
+    simp only [List.map_nil] at hmap
+    have hslice : (prune ((s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
+        (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
+          s.stepPool + i.val⟩ : PreEntry Q)])).slice = [] :=
+      List.map_eq_nil_iff.mp hmap
+    rw [hslice]
+    simp
+
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- At a breakpoint the breakpoint rule does not report rank 0 as green: the
+    surviving slice is empty or the fresh restart set, whose rank is positive. -/
+lemma zero_not_mem_breakpoint_green_of_breakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    (h0lt : 0 < s.stepPool) :
+    0 ∉ ((acceptingBreakpointComponentRule A).signals nba
+      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
+  intro hg
+  simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+    at hg
+  obtain ⟨e, he, her, _q, _hq, _hacc⟩ := hg
+  have hslice := pruneCompFam_slice_ranks_of_breakpoint nba s A x dec i hQt
+  have h0slice : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map
+      (·.r) := List.mem_map.mpr ⟨e, he, her⟩
+  rcases hslice with hnil | hsingle
+  · rw [hnil] at h0slice
+    simp at h0slice
+  · rw [hsingle] at h0slice
+    simp only [List.mem_singleton] at h0slice
+    omega
+
+/-- In the single-tuple case, a breakpoint with rank 0 has no green rank 0. -/
+lemma zero_not_mem_greenFam_of_breakpoint_single (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    (h0lt : 0 < s.stepPool) :
+    0 ∉ s.greenFam (acceptingBreakpointFamily σ A) nba x dec := by
+  intro hg
+  rw [greenFam] at hg
+  simp only [Set.mem_iUnion] at hg
+  obtain ⟨j, hj⟩ := hg
+  have hji : j = i := Fin.ext (by
+    have hjlt := j.isLt
+    have hilt := i.isLt
+    omega)
+  rw [hji] at hj
+  exact zero_not_mem_breakpoint_green_of_breakpoint nba s A x dec i hQt h0lt hj
+
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- **Breakpoint priority is 1.**  In the single-tuple case, a breakpoint whose
+    stepped component still carries rank 0 has faithful priority `1`. -/
+lemma prioFamFaithful_eq_one_of_breakpoint_single (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    {h0lt : 0 < s.stepPool}
+    (h0 : (⟨0, h0lt⟩ : Fin s.stepPool)
+      ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).rankSet) :
+    s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 1 := by
+  apply prioFamFaithful_eq_one_of_red_zero
+  · rw [redFam]
+    exact Set.mem_iUnion.mpr ⟨i, by
+      simpa [acceptingBreakpointFamily, acceptingBreakpointComponentRule,
+        deterministicComponentRule] using
+        zero_mem_pruneCompFam_red_of_breakpoint nba s A x dec i hQt h0⟩
+  · exact zero_not_mem_greenFam_of_breakpoint_single nba s A x dec i hσ hQt h0lt
+
+end RawState
+
 end LeanNbadet.Determinize
