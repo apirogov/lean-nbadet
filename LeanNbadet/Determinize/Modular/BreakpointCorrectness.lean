@@ -1269,4 +1269,78 @@ lemma prune_zero_green_of_two_head (e0 e1 : PreEntry Q) (rest : PreSlice Q)
       (List.mem_cons_of_mem _ (List.mem_cons_self)) he1
     simpa [he1r] using hmem
 
+/-- Two-head green form using the first two positions of a list. -/
+lemma prune_zero_green_of_get_two (ps : PreSlice Q) (h2 : 2 ≤ ps.length)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h0r : (ps.get ⟨0, by omega⟩).r ≠ 0)
+    (hne : (ps.get ⟨0, by omega⟩).s.Nonempty ∨ (ps.get ⟨1, by omega⟩).s.Nonempty)
+    (h1r : (ps.get ⟨1, by omega⟩).r = 0)
+    (h1empty : ¬ (ps.get ⟨1, by omega⟩).s.Nonempty) :
+    0 ∈ (prune ps).green := by
+  obtain ⟨e0, e1, rest, hps⟩ : ∃ e0 e1 rest, ps = e0 :: e1 :: rest := by
+    cases ps with
+    | nil => simp at h2
+    | cons a t =>
+      cases t with
+      | nil => simp at h2
+      | cons b rest => exact ⟨a, b, rest, rfl⟩
+  subst hps
+  exact prune_zero_green_of_two_head e0 e1 rest (by simpa using h0r)
+    (by simpa using hne) (by simpa using h1r) (by simpa using h1empty)
+
+namespace MComponent
+
+variable {poolSize : ℕ}
+
+lemma stepSplit_zero (c : MComponent Q poolSize) (h : 0 < c.arity) :
+    c.stepSplit ⟨0, by omega⟩ = (⟨0, h⟩, (0 : Fin 2)) := by
+  simp [MComponent.stepSplit, finProdFinEquiv, Fin.divNat, Fin.modNat]
+
+lemma stepSplit_one (c : MComponent Q poolSize) (h : 0 < c.arity) :
+    c.stepSplit ⟨1, by omega⟩ = (⟨0, h⟩, (1 : Fin 2)) := by
+  simp [MComponent.stepSplit, finProdFinEquiv, Fin.divNat, Fin.modNat]
+
+end MComponent
+
+/-- On a total all-accepting NBA, the stepped component's pruned pre-slice has
+    rank 0 green whenever the first set is nonempty and has rank 0. -/
+lemma step_prune_green_zero (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : 0 < c.arity)
+    (hne : (c.sets ⟨0, har⟩).Nonempty)
+    (hr0 : (c.rank ⟨0, har⟩).val = 0) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (prune (c.step nba x off poolSize' h).toPreSlice).green := by
+  let s := c.step nba x off poolSize' h
+  have h2 : 2 ≤ s.toPreSlice.length := by
+    simp only [s, MComponent.toPreSlice_length, MComponent.step]
+    omega
+  apply prune_zero_green_of_get_two s.toPreSlice h2
+  · -- first rank is the fresh positive rank
+    rw [List.get_eq_getElem, toPreSlice_getElem]
+    simp only [s, MComponent.step, MComponent.stepRank, MComponent.stepSplit_zero c har,
+      Fin.val_zero, add_zero]
+    have hpool : 0 < poolSize := by
+      have := (c.rank ⟨0, har⟩).isLt
+      omega
+    simp only [ite_true]
+    omega
+  · -- first set is nonempty (left child of the leftmost set)
+    left
+    rw [List.get_eq_getElem, toPreSlice_getElem]
+    simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+      Fin.val_zero, ite_true]
+    have hred := c.reducedSucc_zero_nonempty nba har x hne htotal
+    simpa [MComponent.leftChild, hacc] using hred
+  · -- second rank is the inherited rank 0
+    rw [List.get_eq_getElem, toPreSlice_getElem]
+    simp only [s, MComponent.step, MComponent.stepRank, MComponent.stepSplit_one c har]
+    exact hr0
+  · -- second set is the empty right child
+    rw [List.get_eq_getElem, toPreSlice_getElem]
+    simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_one c har]
+    simp [MComponent.rightChild, hacc]
+
 end LeanNbadet.Determinize

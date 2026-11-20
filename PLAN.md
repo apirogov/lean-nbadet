@@ -1572,3 +1572,14 @@ the stepped tuple's first two entries are the left child at a positive fresh
 rank and the empty right child of rank 0.  The remaining completeness work is
 to instantiate this to the single-tuple/univ setup and prove the invariant that
 the first tuple position has rank 0 and is nonempty after every step.
+
+
+### Total/all-accepting step lemma
+
+`step_prune_green_zero` is proved: for a total NBA whose states are all
+accepting, if the first set of a component is nonempty and has rank 0, then
+rank 0 is green in the pruned pre-slice of its step.  Together with
+`prune_zero_green_of_get_two`, this is the component-level core of breakpoint
+completeness.  Remaining: transfer the first-two-entry facts across
+`relocCompFam` (non-breakpoint, `prt = univ`) and derive the deterministic
+green signal, then the `priority = 2` invariant on the run.
