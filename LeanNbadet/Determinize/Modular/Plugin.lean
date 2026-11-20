@@ -398,15 +398,17 @@ noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
   relocateStore := breakpointRelocateStore
 
 
-/-- Background store for the accepting-SCC breakpoint rule: states deferred by
-    the component are stepped with the word and retained until a breakpoint
-    releases them.  Unlike the rejecting store, they are not removed by the
-    responsibility union. -/
-def backgroundStoreRule : StoreRule Q Symbol where
+/-- Background store for the accepting-SCC breakpoint rule, restricted to the
+    union `A` of all accepting SCCs: states deferred by the component are
+    stepped with the word and retained until a breakpoint releases them.
+    Unlike the rejecting store, they are not removed by the responsibility
+    union.  Restricting the store to `A` matches the thesis background set,
+    which contains only states from accepting SCCs (opt:490–495). -/
+def backgroundStoreRule (A : Set Q) : StoreRule Q Symbol where
   carrier := id
-  init := id
-  step := fun nba st x => nba.setImage st x
-  absorb := fun st W => st ∪ W
+  init := fun st => st ∩ A
+  step := fun nba st x => nba.setImage st x ∩ A
+  absorb := fun st W => (st ∪ W) ∩ A
   relocate := fun st _ _ _ => st
 
 end LeanNbadet.Determinize
