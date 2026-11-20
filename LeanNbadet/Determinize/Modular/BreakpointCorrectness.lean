@@ -98,6 +98,18 @@ lemma acceptingBreakpointRelocateStore_fst_of_empty {poolSize : ℕ} (A : Set Q)
   unfold acceptingBreakpointRelocateStore
   rw [dite_eq_left hQt]
 
+/-- Outside a breakpoint the relocated component is the stepped component with
+    the wrong states removed. -/
+lemma acceptingBreakpointRelocateStore_fst_of_nonempty {poolSize : ℕ} (A : Set Q)
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt ≠ ∅) :
+    (acceptingBreakpointRelocateStore A c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1 = MComponent.removeWrong hle c wrong := by
+  unfold acceptingBreakpointRelocateStore
+  rw [dite_eq_right hQt]
+
 /-- Outside a breakpoint the relocated tuple is the stepped tuple minus wrong
     states. -/
 lemma acceptingBreakpointRelocateStore_fst_Qt_of_nonempty {poolSize : ℕ} (A : Set Q)
@@ -155,6 +167,17 @@ lemma acceptingBreakpointRelocateStore_released_of_nonempty {poolSize : ℕ} (A 
       hfresh hle hpoolFresh hin).2.2 = ∅ := by
   unfold acceptingBreakpointRelocateStore
   rw [dite_eq_right hQt]
+
+/-- The pre-slice of `removeWrong` is the old pre-slice with the wrong states
+    removed and ranks unchanged. -/
+lemma toPreSlice_removeWrong {poolSize poolSize' : ℕ} (hle : poolSize ≤ poolSize')
+    (c : MComponent Q poolSize) (wrong : Set Q) :
+    (MComponent.removeWrong hle c wrong).toPreSlice
+      = c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) := by
+  rw [MComponent.toPreSlice, MComponent.toPreSlice, List.map_ofFn]
+  exact List.ofFn_inj.mpr (by
+    funext i
+    rfl)
 
 /-- The pre-slice of a standard relocation is the old pre-slice (with the
     wrong states removed, ranks unchanged) followed by the fresh incoming set. -/
@@ -1127,6 +1150,34 @@ namespace RawState
 
 variable {σ : ModularSetup Q} [Fintype Q]
 
+omit [Fintype Q] in
+/-- Outside a breakpoint, with `prt i = univ`, the relocated pre-slice is the
+    stepped pre-slice. -/
+lemma relocCompFam_toPreSlice_eq_step_of_nonbreakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅) :
+    (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice
+      = (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice := by
+  rw [relocCompFam_eq_relocStore]
+  rw [acceptingBreakpointRelocateStore_fst_of_nonempty A
+    (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
+    (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
+    (s.SnewFam (acceptingBreakpointFamily σ A) nba x i)
+    (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x)
+    (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [SnewFam]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq') hQt]
+  rw [toPreSlice_removeWrong]
+  have hw : s.WiFam (acceptingBreakpointFamily σ A) nba x i = ∅ := by
+    simp [WiFam, hprt]
+  rw [hw]
+  simp
+
 /-- A nonempty green set at a run step yields a reachable state at the next
     time. -/
 lemma exists_reach_of_greenFam_run (nba : NA.Buchi Q Symbol) (A : Set Q)
@@ -1342,5 +1393,92 @@ lemma step_prune_green_zero (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize
     rw [List.get_eq_getElem, toPreSlice_getElem]
     simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_one c har]
     simp [MComponent.rightChild, hacc]
+/-- If the first tuple set is nonempty and has rank 0, and the NBA is total and
+    all-accepting, then rank 0 is green in the family signal of that tuple. -/
+lemma greenFam_zero_of_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : 0 < (s.comps i).arity)
+    (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    0 ∈ s.greenFam (acceptingBreakpointFamily σ A) nba x dec := by
+  have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
+    obtain ⟨q, hq⟩ := hne
+    obtain ⟨q', htr⟩ := htotal q x
+    have hqQt : q ∈ (s.comps i).Qt := Set.mem_iUnion.mpr ⟨⟨0, har⟩, hq⟩
+    have := RawState.mem_stepCompFam_of_mem_comp nba s A x i hqQt htr
+    exact Set.Nonempty.ne_empty ⟨q', this⟩
+  have hgreenStep :
+      0 ∈ (prune (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice).green := by
+    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using step_prune_green_zero nba (s.comps i) x (s.offset i)
+      s.stepPool (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      hacc htotal har hne hr0
+  have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
+  have hgreenPrune : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).green := by
+    rw [RawState.pruneCompFam, hpre]
+    exact hgreenStep
+  have himg : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) :=
+    (green_iff_in_slice_and_ranksAtEmpty _ 0).mp hgreenPrune |>.1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp himg
+  have hene : e.s.Nonempty := prune_keeps_nonempty _ e he
+  obtain ⟨q, hq⟩ := hene
+  have hqacc : q ∈ nba.accept := by rw [hacc]; exact Set.mem_univ q
+  have hsig : 0 ∈ ((acceptingBreakpointComponentRule A).signals nba
+      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
+    simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+    exact ⟨e, he, her, q, hq, hqacc⟩
+  rw [RawState.greenFam]
+  exact Set.mem_iUnion.mpr ⟨i, by simpa [acceptingBreakpointFamily_ruleOf] using hsig⟩
+
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- If rank 0 is green, the faithful priority is exactly 2. -/
+lemma prioFamFaithful_eq_two_of_green_zero (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h0green : 0 ∈ s.greenFam p nba x dec) :
+    s.prioFamFaithful p nba x dec = 2 := by
+  classical
+  have h0ev : 0 ∈ s.eventsFam p nba x dec := by
+    rw [eventsFam]
+    exact Set.mem_union_left _ h0green
+  have hne : (s.eventsFam p nba x dec).Nonempty := ⟨0, h0ev⟩
+  have hk : s.mKFam p nba x dec = 0 := by
+    unfold mKFam
+    rw [dite_eq_left hne]
+    exact le_antisymm (Nat.sInf_le h0ev) (Nat.zero_le _)
+  unfold prioFamFaithful
+  rw [hk]
+  simp only [h0green, ite_true]
+
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- Under the single-tuple all-accepting total invariant, the faithful priority
+    at the state is exactly 2. -/
+lemma prioFamFaithful_eq_two_of_first_rank_zero (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : 0 < (s.comps i).arity)
+    (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 2 :=
+  prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
+    (greenFam_zero_of_first_rank_zero nba s A x dec i hprt hacc htotal har hne hr0)
+
+end RawState
 
 end LeanNbadet.Determinize

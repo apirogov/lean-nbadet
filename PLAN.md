@@ -1583,3 +1583,13 @@ rank 0 is green in the pruned pre-slice of its step.  Together with
 completeness.  Remaining: transfer the first-two-entry facts across
 `relocCompFam` (non-breakpoint, `prt = univ`) and derive the deterministic
 green signal, then the `priority = 2` invariant on the run.
+
+
+### Priority 2 from first rank zero
+
+`greenFam_zero_of_first_rank_zero` transfers the component two-head lemma
+across `relocCompFam` in the non-breakpoint `prt = univ` case, and
+`prioFamFaithful_eq_two_of_first_rank_zero` proves the faithful priority is
+exactly 2.  The remaining completeness step is the run invariant: after each
+transition the first position has rank 0 and a nonempty set, so the next step
+again has priority 2.
