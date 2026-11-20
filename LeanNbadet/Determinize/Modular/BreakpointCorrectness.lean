@@ -1047,4 +1047,39 @@ lemma prioFamFaithful_eq_one_of_breakpoint_single (nba : NA.Buchi Q Symbol)
 
 end RawState
 
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- The faithful encoding is green exactly at even priorities. -/
+lemma even_prioFamFaithful_iff (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    Even (s.prioFamFaithful p nba x dec)
+      ↔ s.mKFam p nba x dec ∈ s.greenFam p nba x dec := by
+  classical
+  unfold prioFamFaithful
+  by_cases h : s.mKFam p nba x dec ∈ s.greenFam p nba x dec
+  · simp only [h, ite_true]
+    constructor
+    · intro _
+      trivial
+    · intro _
+      exact ⟨s.mKFam p nba x dec + 1, by omega⟩
+  · simp only [h, ite_false]
+    constructor
+    · rintro ⟨t, ht⟩
+      omega
+    · intro hc
+      exact False.elim hc
+
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+
+end RawState
+
 end LeanNbadet.Determinize

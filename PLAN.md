@@ -1531,3 +1531,13 @@ The remaining breakpoint step is the run-level parity argument: infinitely
 many such breakpoints give odd priority `1` infinitely often; otherwise the
 track set eventually persists and yields an accepting run.  After that, the
 same priority layer can be reused for the deterministic rule.
+
+
+### Faithful parity interface
+
+`even_prioFamFaithful_iff` proves that the faithful encoding is green exactly
+at even priorities.  This is the interface for the run-level argument: an
+accepting DPA gives green events infinitely often.  The next proof step is to
+turn a green event into a reachable tracked state of the successor and then
+apply König to the finitely branching prefix tree (no store-emptiness or
+consecutive-track argument is needed in the all-accepting soundness case).
