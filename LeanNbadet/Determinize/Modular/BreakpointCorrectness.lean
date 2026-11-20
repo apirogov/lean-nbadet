@@ -880,4 +880,31 @@ lemma zero_mem_pruneCompFam_red_of_breakpoint (nba : NA.Buchi Q Symbol)
 
 end RawState
 
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- With the faithful encoding, a transition whose minimal event is a red
+    rank 0 has priority 1. -/
+lemma prioFamFaithful_eq_one_of_red_zero (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h0red : 0 ∈ s.redFam p nba x dec)
+    (h0green : 0 ∉ s.greenFam p nba x dec) :
+    s.prioFamFaithful p nba x dec = 1 := by
+  classical
+  have h0ev : 0 ∈ s.eventsFam p nba x dec := by
+    rw [eventsFam]
+    exact Set.mem_union_right _ h0red
+  have hne : (s.eventsFam p nba x dec).Nonempty := ⟨0, h0ev⟩
+  have hk : s.mKFam p nba x dec = 0 := by
+    unfold mKFam
+    rw [dite_eq_left hne]
+    exact le_antisymm (Nat.sInf_le h0ev) (Nat.zero_le _)
+  unfold prioFamFaithful
+  rw [hk]
+  simp only [h0green, ite_false]
+
+end RawState
+
 end LeanNbadet.Determinize

@@ -1501,3 +1501,15 @@ Remaining for the breakpoint theorem: show `0` is not green in that situation
 (so the faithful priority is exactly `1` rather than `2`), then the parity
 argument.  The per-tuple dispatch and global rank-disjointness bookkeeping are
 the next sub-steps.
+
+
+### Breakpoint priority = 1
+
+`BreakpointCorrectness.lean` now also has
+`prioFamFaithful_eq_one_of_red_zero`: if rank `0` is red and not green, the
+faithful priority is exactly `1`.  Combined with the rank-0-red lemma, a
+breakpoint transition carrying rank 0 has odd priority `1`.  The remaining
+rank-0-green exclusion is purely bookkeeping: at a breakpoint the surviving
+slice is either empty or the single fresh restart set, whose rank is
+`s.stepPool + i ≥ 1`; the single-tuple (`σ.m = 1`) case needs no global
+rank-disjointness argument.
