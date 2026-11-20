@@ -1250,4 +1250,23 @@ theorem breakpointDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 end BreakpointSound
 
+/-- Two-head green form: if the first entry has positive rank and is nonempty,
+    and the second entry is an empty rank-0 entry, then rank `0` is green. -/
+lemma prune_zero_green_of_two_head (e0 e1 : PreEntry Q) (rest : PreSlice Q)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (he0 : e0.r ≠ 0) (h : e0.s.Nonempty ∨ e1.s.Nonempty)
+    (he1r : e1.r = 0) (he1 : ¬ e1.s.Nonempty) :
+    0 ∈ (prune (e0 :: e1 :: rest)).green := by
+  have hnotred := prune_zero_not_red_of_two_head e0 e1 rest he0 h
+  have hhat : 0 ∈ (pruneWalk (e0 :: e1 :: rest) none [] ⟨[], [], []⟩).imgAlphaHat := by
+    simpa [he1r] using imgAlphaHat_mem_of_mem (e0 :: e1 :: rest) e1
+      (List.mem_cons_of_mem _ (List.mem_cons_self))
+  rw [green_iff_in_slice_and_ranksAtEmpty]
+  constructor
+  · by_contra hs
+    exact hnotred ((red_iff _ 0).mpr ⟨hhat, hs⟩)
+  · have hmem := ranksAtEmpty_mem_of_empty (e0 :: e1 :: rest) e1
+      (List.mem_cons_of_mem _ (List.mem_cons_self)) he1
+    simpa [he1r] using hmem
+
 end LeanNbadet.Determinize

@@ -1561,3 +1561,14 @@ the proof.
 This is the no-false-acceptance direction for the breakpoint heuristic on the
 all-accepting class.  Next: completeness on the same class, then the general
 per-tuple accepting/rejecting composition, then the deterministic rule.
+
+
+### Two-head green lemma for completeness
+
+`prune_zero_green_of_two_head` is proved: if the pre-slice starts with a
+nonempty positive-rank entry followed by an empty rank-0 entry, then rank 0 is
+green.  This is the key step for completeness on total all-accepting inputs:
+the stepped tuple's first two entries are the left child at a positive fresh
+rank and the empty right child of rank 0.  The remaining completeness work is
+to instantiate this to the single-tuple/univ setup and prove the invariant that
+the first tuple position has rank 0 and is nonempty after every step.
