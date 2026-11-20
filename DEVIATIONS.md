@@ -179,3 +179,14 @@ defined here.  Thesis locations use the project's citation prefixes:
   incompleteness witness is accepted, and exhaustive 2–3-state probes find no
   remaining soundness or completeness counterexample on periodic words of
   period ≤ 4.  A full abstract language theorem is still open.
+
+- **Removed non-thesis `buffer_subset` invariant (2026-11-20).**  The Lean
+  `MacroState` had an extra field `buffer ⊆ (⋃ prt)ᶜ` that the thesis macrostate
+  definition does **not** impose; the thesis only requires buffer/component
+  disjointness.  This extra invariant forced the earlier ranked-buffer
+  workarounds and blocked the breakpoint background construction.  It has been
+  removed: the core now matches the thesis macrostate definition.  The
+  breakpoint background store (`backgroundStoreRule`) can therefore retain
+  states whose responsibility is the accepting tuple, as in the thesis.
+  Consequence: the unranked rejecting-buffer rank-0 issue is separate and still
+  requires the ranked one-buffer construction for rejecting SCCs.

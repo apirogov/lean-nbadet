@@ -1447,3 +1447,14 @@ the stepped store until a breakpoint releases it.  The previous incompleteness
 witness is kernel-checked accepted in `BreakpointSoundProbe.lean`, and the
 exhaustive small-automaton probe found no remaining soundness/completeness
 counterexample.  The abstract-language bridge/theorem remains open.
+
+
+### Thesis-faithful buffer core
+
+The extra `buffer_subset : B ⊆ (⋃ prt)ᶜ` invariant was removed from
+`MacroState`; the thesis only requires buffer/component disjointness.  The
+breakpoint background store now faithfully retains deferred assigned states.
+The dead extended-setup simulation files were moved to `wip/` because they were
+invalidated by the earlier extra invariant and by the merge/rank-shift
+obstruction.  The ranked one-buffer construction remains necessary only for
+the rejecting rank-0 issue.
