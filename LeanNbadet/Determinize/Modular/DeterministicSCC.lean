@@ -135,4 +135,96 @@ theorem eq_of_deterministicOn_runs (nba : NA.Buchi Q Symbol) {D : Set Q}
       simpa [ih, hletter n] using hv n
     exact hD (u n) (huD n) (xs n) (u (n + 1)) (v (n + 1)) (hu n) htrv
 
+
+/-- At most one successor **inside `D`** per state of `D` (the thesis notion for
+    a deterministic SCC; successors outside `D` are not tracked). -/
+def DeterministicOnIn (nba : NA.Buchi Q Symbol) (D : Set Q) : Prop :=
+  ∀ q ∈ D, ∀ x q1 q2, q1 ∈ D → q2 ∈ D →
+    nba.Tr q x q1 → nba.Tr q x q2 → q1 = q2
+
+lemma deterministicOnIn_of_deterministicOn (nba : NA.Buchi Q Symbol) {D : Set Q}
+    (hD : DeterministicOn nba D) : DeterministicOnIn nba D :=
+  fun q hq x q1 q2 _ _ h1 h2 => hD q hq x q1 q2 h1 h2
+
+/-- Inside a deterministic region (successors restricted to `D`), the successor
+    set of a tracked subset does not increase in cardinality. -/
+theorem setImage_inter_ncard_le_of_deterministicOnIn [Finite Q]
+    (nba : NA.Buchi Q Symbol) {D S : Set Q}
+    (hD : DeterministicOnIn nba D) (hS : S ⊆ D) (x : Symbol) :
+    (nba.setImage S x ∩ D).ncard ≤ S.ncard := by
+  classical
+  let T : Set Q := nba.setImage S x ∩ D
+  let f : Q → Q := fun q' =>
+    if h : ∃ q ∈ S, nba.Tr q x q' then Classical.choose h else q'
+  have hf : ∀ q' ∈ T, f q' ∈ S := by
+    intro q' hq'
+    have hpre : ∃ q ∈ S, nba.Tr q x q' := by
+      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
+        Set.mem_ofPred_eq] using hq'.1
+    simp only [f, dite_eq_left hpre]
+    exact (Classical.choose_spec hpre).1
+  have hinj : Set.InjOn f T := by
+    intro q1 hq1 q2 hq2 heq
+    have hpre1 : ∃ q ∈ S, nba.Tr q x q1 := by
+      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
+        Set.mem_ofPred_eq] using hq1.1
+    have hpre2 : ∃ q ∈ S, nba.Tr q x q2 := by
+      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
+        Set.mem_ofPred_eq] using hq2.1
+    have hf1 : f q1 = Classical.choose hpre1 := by simp only [f, dite_eq_left hpre1]
+    have hf2 : f q2 = Classical.choose hpre2 := by simp only [f, dite_eq_left hpre2]
+    have hsame : Classical.choose hpre1 = Classical.choose hpre2 := by
+      rw [← hf1, ← hf2]
+      exact heq
+    have hc1 := Classical.choose_spec hpre1
+    have hc2 := Classical.choose_spec hpre2
+    have htr2 : nba.Tr (Classical.choose hpre1) x q2 := by
+      simpa [hsame] using hc2.2
+    exact hD (Classical.choose hpre1) (hS hc1.1) x q1 q2 hq1.2 hq2.2 hc1.2 htr2
+  exact Set.ncard_le_ncard_of_injOn f hf hinj
+
+/-- Word-dependent iterated successor set inside `D`. -/
+def iterImageSeq (nba : NA.Buchi Q Symbol) (D S : Set Q) (w : ℕ → Symbol) :
+    ℕ → Set Q
+  | 0 => S
+  | n + 1 => nba.setImage (iterImageSeq nba D S w n) (w n) ∩ D
+
+lemma iterImageSeq_subset_of_subset (nba : NA.Buchi Q Symbol) {D S : Set Q}
+    (hS : S ⊆ D) (w : ℕ → Symbol) : ∀ n, iterImageSeq nba D S w n ⊆ D := by
+  intro n
+  induction n with
+  | zero => simpa [iterImageSeq] using hS
+  | succ n ih =>
+    intro q hq
+    simpa only [iterImageSeq] using hq.2
+
+lemma iterImageSeq_ncard_antitone [Finite Q] (nba : NA.Buchi Q Symbol)
+    {D S : Set Q} (hD : DeterministicOnIn nba D) (hS : S ⊆ D)
+    (w : ℕ → Symbol) (n : ℕ) :
+    (iterImageSeq nba D S w (n + 1)).ncard ≤
+      (iterImageSeq nba D S w n).ncard :=
+  setImage_inter_ncard_le_of_deterministicOnIn nba hD
+    (iterImageSeq_subset_of_subset nba hS w n) (w n)
+
+theorem exists_run_of_iterImageSeq_nonempty [Finite Q]
+    (nba : NA.Buchi Q Symbol) {D S : Set Q} (hS : S ⊆ D)
+    (w : ℕ → Symbol) (hne : ∀ n, (iterImageSeq nba D S w n).Nonempty) :
+    ∃ u : ℕ → Q, u 0 ∈ S ∧ (∀ n, u n ∈ D) ∧
+      ∀ n, nba.Tr (u n) (w n) (u (n + 1)) := by
+  classical
+  obtain ⟨u, huS, huR⟩ := konig_finite (iterImageSeq nba D S w)
+    (fun n q q' => nba.Tr q (w n) q') hne (fun _ => Set.toFinite _) (by
+      intro n q' hq'
+      have himg : q' ∈ nba.setImage (iterImageSeq nba D S w n) (w n) := hq'.1
+      rw [LTS.mem_setImage] at himg
+      exact himg)
+  refine ⟨u, ?_, ?_, huR⟩
+  · simpa only [iterImageSeq] using huS 0
+  · intro n
+    cases n with
+    | zero => exact hS (by simpa only [iterImageSeq] using huS 0)
+    | succ n =>
+      have h := huS (n + 1)
+      simpa only [iterImageSeq] using h.2
+
 end LeanNbadet.Determinize
