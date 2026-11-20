@@ -83,6 +83,20 @@ lemma acceptingBreakpointRelocateStore_fst_Qt_of_empty {poolSize : ℕ} (A : Set
   rw [standardRelocate_Qt, hQt]
   simp
 
+/-- At a breakpoint the relocated component is the standard relocation of the
+    stepped component with the incoming/background `A`-part appended. -/
+lemma acceptingBreakpointRelocateStore_fst_of_empty {poolSize : ℕ} (A : Set Q)
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅) :
+    (acceptingBreakpointRelocateStore A c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1
+      = standardRelocate c wrong (incoming ∪ (store ∩ A)) freshRank poolSize'
+          hfresh hle hpoolFresh (by rw [hQt]; exact Set.disjoint_empty _) := by
+  unfold acceptingBreakpointRelocateStore
+  rw [dite_eq_left hQt]
+
 /-- Outside a breakpoint the relocated tuple is the stepped tuple minus wrong
     states. -/
 lemma acceptingBreakpointRelocateStore_fst_Qt_of_nonempty {poolSize : ℕ} (A : Set Q)
@@ -140,6 +154,31 @@ lemma acceptingBreakpointRelocateStore_released_of_nonempty {poolSize : ℕ} (A 
       hfresh hle hpoolFresh hin).2.2 = ∅ := by
   unfold acceptingBreakpointRelocateStore
   rw [dite_eq_right hQt]
+
+/-- The pre-slice of a standard relocation is the old pre-slice (with the
+    wrong states removed, ranks unchanged) followed by the fresh incoming set. -/
+lemma toPreSlice_standardRelocate (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).toPreSlice
+      = (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)))
+        ++ [(⟨incoming, freshRank⟩ : PreEntry Q)] := by
+  rw [MComponent.toPreSlice]
+  change (List.ofFn (fun i : Fin (Nat.succ c.arity) =>
+      (⟨(standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).sets i,
+        ((standardRelocate c wrong incoming freshRank poolSize'
+          hfresh hle hpoolFresh hin).rank i).val⟩ : PreEntry Q)))
+    = (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)))
+        ++ [(⟨incoming, freshRank⟩ : PreEntry Q)]
+  rw [List.ofFn_succ', List.concat_eq_append]
+  congr 1
+  · rw [MComponent.toPreSlice, List.map_ofFn, List.ofFn_inj]
+    funext i
+    simp [standardRelocate]
+  · simp [standardRelocate]
 
 /-! ## Tracking after relocation, prune and merge -/
 
@@ -451,6 +490,26 @@ lemma exists_pred_of_mem_WallFam (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     exact ⟨q, mem_tracked.mpr (Or.inr ⟨j, hq⟩), htr⟩
 
 omit [Fintype Q] in
+/-- The family relocation is exactly `acceptingBreakpointRelocateStore`. -/
+lemma relocCompFam_eq_relocStore (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (i : Fin σ.m) :
+    s.relocCompFam (acceptingBreakpointFamily σ A) nba x i
+      = (acceptingBreakpointRelocateStore A
+          (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
+          (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
+          (s.SnewFam (acceptingBreakpointFamily σ A) nba x i)
+          (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x)
+          (s.stepPool + i.val) (s.stepPool + σ.m)
+          (by have := i.isLt; omega) (by omega) (by omega)
+          (by
+            rw [SnewFam]
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            exact hq.2 hq')).1 := by
+  unfold relocCompFam relocCompStoreFam acceptingBreakpointFamily acceptingBreakpointComponentRule
+  rfl
+
+omit [Fintype Q] in
 /-- Exact relocated tuple at a breakpoint. -/
 lemma relocCompFam_Qt_of_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (A : Set Q) (x : Symbol) (i : Fin σ.m)
@@ -689,5 +748,136 @@ theorem tracked_run_reach (nba : NA.Buchi Q Symbol) (A : Set Q)
       simp [h]
 
 end BreakpointReach
+
+/-! ## Pruning an empty prefix followed by one nonempty entry -/
+
+/-- Leading empty entries are discarded by `pruneWalk`; if the last entry is
+    nonempty, it survives with its own rank. -/
+lemma pruneWalk_empties_append_singleton (ps : PreSlice Q) (e : PreEntry Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h : ∀ x ∈ ps, ¬ x.s.Nonempty) (he : e.s.Nonempty) :
+    ∀ (tr : List ℕ) (acc : PruneWalkResult Q),
+      (pruneWalk (ps ++ [e]) none tr acc).sliceRev
+        = ⟨e.s, e.r⟩ :: acc.sliceRev := by
+  induction ps with
+  | nil =>
+    intro tr acc
+    simp only [List.nil_append, pruneWalk, he, ite_eq_left]
+    rfl
+  | cons x xs ih =>
+    intro tr acc
+    have hx : ¬ x.s.Nonempty := h x (by simp)
+    simp only [List.cons_append, pruneWalk, ite_eq_right hx]
+    exact ih (fun y hy => h y (by simp [hy])) (x.r :: tr) _
+
+/-- The pruned slice of an all-empty prefix followed by one nonempty entry is
+    exactly that entry, with its original rank. -/
+lemma prune_slice_empties_append_singleton (ps : PreSlice Q) (e : PreEntry Q)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h : ∀ x ∈ ps, ¬ x.s.Nonempty) (he : e.s.Nonempty) :
+    (prune (ps ++ [e])).slice.map (·.r) = [e.r] := by
+  have hw := pruneWalk_empties_append_singleton ps e h he [] ⟨[], [], []⟩
+  change ((pruneWalk (ps ++ [e]) none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse.map
+    (·.r)) = [e.r]
+  rw [hw]
+  simp
+/-- **Rank 0 is red after a breakpoint relocation.**  If the stepped component
+    is empty but still carries rank 0, then the relocated tuple keeps that empty
+    rank-0 entry and adds at most one fresh nonempty set.  `prune` therefore
+    removes rank 0 and reports it in `red`. -/
+lemma zero_mem_red_of_standardRelocate
+    (c : MComponent Q poolSize) (wrong incoming : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅)
+    {h0lt : 0 < poolSize} (h0 : (⟨0, h0lt⟩ : Fin poolSize) ∈ c.rankSet)
+    (hfreshpos : 0 < freshRank) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (prune ((standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).toPreSlice)).red := by
+  rw [toPreSlice_standardRelocate]
+  have hemp : ∀ x ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)),
+      ¬ x.s.Nonempty := by
+    intro x hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    have hse : e.s = ∅ := by
+      rw [MComponent.toPreSlice] at he
+      obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+      have hsub : c.sets j ⊆ c.Qt := Set.subset_iUnion (fun j => c.sets j) j
+      rw [hQt] at hsub
+      exact Set.subset_empty_iff.mp hsub
+    simp [hse]
+  obtain ⟨j, hj⟩ := h0
+  have hmem : (⟨c.sets j \ wrong, (0:ℕ)⟩ : PreEntry Q)
+      ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) := by
+    apply List.mem_map.mpr
+    refine ⟨⟨c.sets j, (c.rank j).val⟩, ?_, ?_⟩
+    · rw [MComponent.toPreSlice]
+      exact List.mem_ofFn.mpr ⟨j, rfl⟩
+    · simp [hj]
+  have himg : 0 ∈ (pruneWalk
+      (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
+        [(⟨incoming, freshRank⟩ : PreEntry Q)]) none [] ⟨[], [], []⟩).imgAlphaHat :=
+    imgAlphaHat_mem_of_mem _ _ (List.mem_append_left _ hmem)
+  rw [red_iff]
+  refine ⟨himg, ?_⟩
+  by_cases hinc : incoming.Nonempty
+  · rw [prune_slice_empties_append_singleton _ _ hemp hinc]
+    simpa using (Nat.ne_of_gt hfreshpos).symm
+  · have hempty : ∀ x ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
+        [(⟨incoming, freshRank⟩ : PreEntry Q)], ¬ x.s.Nonempty := by
+      intro x hx
+      rcases List.mem_append.mp hx with hx | hx
+      · exact hemp x hx
+      · simp only [List.mem_singleton] at hx
+        subst hx
+        simpa using hinc
+    have hmap := prune_slice_map_s_eq_filter_nonempty
+      (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
+        [(⟨incoming, freshRank⟩ : PreEntry Q)])
+    rw [List.filter_eq_nil_iff.mpr (fun x hx => by
+      have := hempty x hx; simpa using this)] at hmap
+    simp only [List.map_nil] at hmap
+    have hslice : (prune (List.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) c.toPreSlice
+        ++ [(⟨incoming, freshRank⟩ : PreEntry Q)])).slice = [] :=
+      List.map_eq_nil_iff.mp hmap
+    rw [hslice]
+    simp
+
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- A breakpoint whose stepped component still has rank 0 puts rank 0 into the
+    tuple's red set. -/
+lemma zero_mem_pruneCompFam_red_of_breakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    {h0lt : 0 < s.stepPool}
+    (h0 : (⟨0, h0lt⟩ : Fin s.stepPool)
+      ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).rankSet) :
+    0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).red := by
+  have hfreshpos : 0 < s.stepPool + i.val := by omega
+  have hin : Disjoint
+      (s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+        ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A))
+      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
+    rw [hQt]
+    exact Set.disjoint_empty _
+  have hred := zero_mem_red_of_standardRelocate
+    (c := s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
+    (wrong := s.WiFam (acceptingBreakpointFamily σ A) nba x i)
+    (incoming := s.SnewFam (acceptingBreakpointFamily σ A) nba x i
+      ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A))
+    (freshRank := s.stepPool + i.val) (poolSize' := s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega) hin hQt h0 hfreshpos
+  rw [pruneCompFam]
+  rw [relocCompFam_eq_relocStore]
+  rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
+  exact hred
+
+end RawState
 
 end LeanNbadet.Determinize

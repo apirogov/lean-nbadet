@@ -1480,3 +1480,24 @@ elsewhere), generalize the tracking/reachability lemmas over the rule dispatch,
 and prove the parity theorem: at a breakpoint the empty rank-0 entry is red, so
 the priority is 1; infinitely many breakpoints reject, finitely many leave a
 persistent track and an accepting run.  Then repeat for the deterministic rule.
+
+
+### Breakpoint parity layer started
+
+`BreakpointCorrectness.lean` now has the pruning/relocation facts needed for
+the parity argument:
+
+- `toPreSlice_standardRelocate`: the relocated pre-slice is the old entries
+  (wrong states removed) followed by the fresh incoming set;
+- `pruneWalk_empties_append_singleton` and
+  `prune_slice_empties_append_singleton`: leading empties are discarded; a
+  final nonempty entry survives with its own rank;
+- `zero_mem_red_of_standardRelocate` and
+  `zero_mem_pruneCompFam_red_of_breakpoint`: at a breakpoint that still carries
+  rank 0, the relocated tuple keeps the empty rank-0 entry and prune reports
+  `0` as red.
+
+Remaining for the breakpoint theorem: show `0` is not green in that situation
+(so the faithful priority is exactly `1` rather than `2`), then the parity
+argument.  The per-tuple dispatch and global rank-disjointness bookkeeping are
+the next sub-steps.
