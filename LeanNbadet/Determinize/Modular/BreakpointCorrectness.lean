@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginFamily
+public import LeanNbadet.Prelim.Konig
 
 /-!
 # Correctness of the accepting-SCC breakpoint family
@@ -1081,5 +1082,172 @@ variable {σ : ModularSetup Q} [Fintype Q]
 
 
 end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- Every state in a pruned entry is tracked by the relocated tuple. -/
+lemma pruneCompFam_entry_mem_reloc (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {e : PreEntry Q}
+    (he : e ∈ (s.pruneCompFam p nba x dec i).slice) {q : Q} (hq : q ∈ e.s) :
+    q ∈ (s.relocCompFam p nba x i).Qt := by
+  let c := s.relocCompFam p nba x i
+  have he' : e ∈ (prune c.toPreSlice).slice := by
+    simpa only [pruneCompFam, c] using he
+  obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp he'
+  have hsub := prune_slice_entry_s_subset c.toPreSlice (dec := dec) ⟨k, hk⟩
+  have hqpre : q ∈ ⋃ j : Fin c.toPreSlice.length, (c.toPreSlice.get j).s := by
+    refine hsub ?_
+    rw [List.get_eq_getElem, hget]
+    exact hq
+  rw [← MacroState.toPreSlice_Qt c]
+  exact hqpre
+
+/-- A state in the final tuple of the successor is reachable at the next time. -/
+lemma reach_of_mem_finalCompFam_run (nba : NA.Buchi Q Symbol) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) (i : Fin σ.m) {q : Q}
+    (hq : q ∈ ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalCompCFam
+        (acceptingBreakpointFamily σ A) nba (w n) dec σs i).Qt) :
+    BreakpointReach.ReachAt nba w (n + 1) q := by
+  have htrack : q ∈ ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalStepFam
+        (acceptingBreakpointFamily σ A) nba (w n) dec σs).Tracked := by
+    rw [mem_tracked]
+    exact Or.inr ⟨i, hq⟩
+  exact BreakpointReach.tracked_run_reach nba A dec σs w (n + 1)
+    (by simpa only [runFam_succ] using htrack)
+
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
+
+/-- A nonempty green set at a run step yields a reachable state at the next
+    time. -/
+lemma exists_reach_of_greenFam_run (nba : NA.Buchi Q Symbol) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ)
+    (hgreen : (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).greenFam
+        (acceptingBreakpointFamily σ A) nba (w n) dec)).Nonempty) :
+    ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
+  obtain ⟨a, ha⟩ := hgreen
+  rw [greenFam] at ha
+  simp only [Set.mem_iUnion] at ha
+  obtain ⟨i, hi⟩ := ha
+  rw [acceptingBreakpointFamily_ruleOf] at hi
+  simp only [acceptingBreakpointComponentRule, deterministicComponentRule,
+    Set.mem_ofPred_eq] at hi
+  obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
+  have hqreloc := pruneCompFam_entry_mem_reloc (acceptingBreakpointFamily σ A)
+    nba (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+    (w n) dec i he hq
+  have hqfinal := relocCompFam_Qt_subset_finalCompCFam (acceptingBreakpointFamily σ A)
+    nba (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+    (w n) dec σs i hqreloc
+  exact ⟨q, reach_of_mem_finalCompFam_run nba A dec σs w n i hqfinal⟩
+
+end RawState
+
+namespace BreakpointSound
+
+open Filter
+
+variable {Q Symbol : Type*}
+
+/-- Reachability truncates to earlier times. -/
+lemma reachAt_truncate (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol)
+    {n m : ℕ} {q : Q} (h : BreakpointReach.ReachAt nba w m q) (hn : n ≤ m) :
+    ∃ q', BreakpointReach.ReachAt nba w n q' := by
+  obtain ⟨u, hu0, hustep, hum⟩ := h
+  refine ⟨u n, u, hu0, ?_, rfl⟩
+  intro k hk
+  exact hustep k (lt_of_lt_of_le hk hn)
+
+/-- If a reachable state occurs at arbitrarily late times, then every time has
+    a reachable state (truncate a longer run prefix). -/
+lemma reachable_nonempty_all (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol)
+    (hfreq : ∃ᶠ m in atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q) :
+    ∀ n, ∃ q : Q, BreakpointReach.ReachAt nba w n q := by
+  intro n
+  rw [Filter.frequently_atTop] at hfreq
+  obtain ⟨m, hm, q, hq⟩ := hfreq n
+  exact reachAt_truncate nba w hq hm
+
+/-- Infinitely many reachable times yield an infinite NBA run on the word. -/
+lemma exists_infinite_run_of_frequently_reach [Finite Q] (nba : NA.Buchi Q Symbol)
+    (w : ωSequence Symbol)
+    (hfreq : ∃ᶠ m in atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q) :
+    ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
+      ∀ n, nba.Tr (u n) (w n) (u (n + 1)) := by
+  obtain ⟨f, hfS, hfR⟩ := konig_finite
+    (fun n => {q : Q | BreakpointReach.ReachAt nba w n q})
+    (fun n q q' => nba.Tr q (w n) q')
+    (reachable_nonempty_all nba w hfreq)
+    (fun n => Set.toFinite _)
+    (by
+      intro i q' hq'
+      obtain ⟨u, hu0, hustep, hum⟩ := hq'
+      refine ⟨u i, ?_, ?_⟩
+      · exact ⟨u, hu0, fun k hk => hustep k (Nat.lt_of_lt_of_le hk (Nat.le_succ i)), rfl⟩
+      · simpa [hum] using hustep i (Nat.lt_succ_self i))
+  refine ⟨f, ?_, hfR⟩
+  obtain ⟨u, hu0, _hustep, hum⟩ := hfS 0
+  simpa [hum] using hu0
+
+/-- **Soundness of the breakpoint DPA for an all-accepting NBA.**  If every NBA
+    state is accepting, any infinite run is accepting, so it suffices to turn
+    infinitely many DPA green events into infinitely many reachable states and
+    apply König's lemma. -/
+theorem breakpointDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hacc : nba.accept = Set.univ)
+    (h : ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w) :
+    ωAcceptor.Accepts nba w := by
+  obtain ⟨e, heven, hinf, _hmin⟩ := h
+  have hgreenfreq : ∃ᶠ n in atTop, (((RawState.runFam (acceptingBreakpointFamily σ A)
+      nba dec σs (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).greenFam
+        (acceptingBreakpointFamily σ A) nba (w n) dec)).Nonempty := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro N
+    obtain ⟨n, hn, hpn⟩ := hinf N
+    refine ⟨n, hn, ?_⟩
+    have hpn' : RawState.prioFamFaithful
+        (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+        (acceptingBreakpointFamily σ A) nba (w n) dec = e := by
+      rw [← breakpointDPA_prioSeq]
+      exact hpn
+    have heven' : Even (RawState.prioFamFaithful
+        (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+        (acceptingBreakpointFamily σ A) nba (w n) dec) := by
+      rw [hpn']
+      exact heven
+    exact Set.nonempty_of_mem
+      ((RawState.even_prioFamFaithful_iff (acceptingBreakpointFamily σ A) nba
+        (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+        (w n) dec).mp heven')
+  have hreachfreq : ∃ᶠ n in atTop, ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q :=
+    hgreenfreq.mono (fun n hn => RawState.exists_reach_of_greenFam_run nba A dec σs w n hn)
+  have hreachfreq' : ∃ᶠ m in atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q := by
+    rw [Filter.frequently_atTop] at hreachfreq ⊢
+    intro N
+    obtain ⟨n, hn, q, hq⟩ := hreachfreq (N + 1)
+    exact ⟨n + 1, by omega, q, hq⟩
+  obtain ⟨u, hu0, hustep⟩ := exists_infinite_run_of_frequently_reach nba w hreachfreq'
+  refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
+  exact Filter.Frequently.of_forall (fun n => by simp [hacc])
+
+end BreakpointSound
 
 end LeanNbadet.Determinize

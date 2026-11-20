@@ -1541,3 +1541,23 @@ accepting DPA gives green events infinitely often.  The next proof step is to
 turn a green event into a reachable tracked state of the successor and then
 apply König to the finitely branching prefix tree (no store-emptiness or
 consecutive-track argument is needed in the all-accepting soundness case).
+
+
+### Breakpoint soundness for all-accepting NBAs
+
+`breakpointDPA_sound_of_all_accept` is proved: if every NBA state is
+accepting, DPA acceptance implies NBA acceptance.  The proof uses:
+
+- `even_prioFamFaithful_iff` to turn the accepting even priority into green
+events;
+- `exists_reach_of_greenFam_run` to turn a green event into a reachable state
+at the next time;
+- `reachAt_truncate` / `reachable_nonempty_all` to get a reachable state at
+every time;
+- `exists_infinite_run_of_frequently_reach` (König on the finitely branching
+prefix tree) to obtain an infinite NBA run; all states accepting then finish
+the proof.
+
+This is the no-false-acceptance direction for the breakpoint heuristic on the
+all-accepting class.  Next: completeness on the same class, then the general
+per-tuple accepting/rejecting composition, then the deterministic rule.

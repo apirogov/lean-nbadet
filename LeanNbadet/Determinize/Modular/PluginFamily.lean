@@ -657,4 +657,13 @@ noncomputable def acceptingBreakpointFamily (σ : ModularSetup Q) (A : Set Q) :
   component := ⟨fun _ => acceptingBreakpointComponentRule A⟩
   store := backgroundStoreRule Set.univ
 
+@[simp] lemma acceptingBreakpointFamily_ruleOf (σ : ModularSetup Q) (A : Set Q)
+    (i : Fin σ.m) :
+    (acceptingBreakpointFamily (Symbol := Symbol) σ A).component.ruleOf i
+      = acceptingBreakpointComponentRule A := rfl
+
+@[simp] lemma acceptingBreakpointFamily_store (σ : ModularSetup Q) (A : Set Q) :
+    (acceptingBreakpointFamily (Symbol := Symbol) σ A).store
+      = backgroundStoreRule (Set.univ : Set Q) := rfl
+
 end LeanNbadet.Determinize
