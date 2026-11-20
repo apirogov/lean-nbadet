@@ -411,4 +411,48 @@ def backgroundStoreRule (A : Set Q) : StoreRule Q Symbol where
   absorb := fun st W => (st ∪ W) ∩ A
   relocate := fun st _ _ _ => st
 
+@[simp] lemma backgroundStoreRule_carrier (A : Set Q) (st : Set Q) :
+    (backgroundStoreRule (Symbol := Symbol) A).carrier st = st := rfl
+
+@[simp] lemma backgroundStoreRule_step (A : Set Q) (nba : NA.Buchi Q Symbol)
+    (st : Set Q) (x : Symbol) :
+    (backgroundStoreRule (Symbol := Symbol) A).step nba st x = nba.setImage st x ∩ A := rfl
+
+@[simp] lemma backgroundStoreRule_init (A : Set Q) (st : Set Q) :
+    (backgroundStoreRule (Symbol := Symbol) A).init st = st ∩ A := rfl
+
+@[simp] lemma backgroundStoreRule_relocate (A : Set Q) (st W0 Wi U : Set Q) :
+    (backgroundStoreRule (Symbol := Symbol) A).relocate st W0 Wi U = st := rfl
+
+/-- Combined rejecting/accepting breakpoint relocation for the set `A` of all
+    accepting-SCC states: at a breakpoint the `A`-part of the stepped
+    background store and the incoming `A`-states restart the track set, while
+    states outside `A` stay in the store; otherwise incoming states are
+    deferred to the store.  This is the thesis relocation for the combined
+    rejecting/accepting heuristic (opt:489–515). -/
+noncomputable def acceptingBreakpointRelocateStore {Q : Type*} {poolSize : ℕ}
+    (A : Set Q) (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (_hin : Disjoint incoming c.Qt) : MComponent Q poolSize' × Set Q × Set Q := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · have hinU : Disjoint (incoming ∪ (store ∩ A)) c.Qt := by
+      rw [hQt]
+      exact Set.disjoint_empty _
+    exact (standardRelocate c wrong (incoming ∪ (store ∩ A)) freshRank poolSize'
+      hfresh hle hpoolFresh hinU, ∅, store ∩ A)
+  · exact (MComponent.removeWrong hle c wrong, wrong ∪ incoming, ∅)
+
+/-- Thesis accepting-SCC breakpoint rule with background set `A`: the standard
+    split step, acceptance-aware signals, and the combined
+    accepting/rejecting relocation. -/
+noncomputable def acceptingBreakpointComponentRule (A : Set Q) : ComponentRule Q Symbol where
+  step := fun nba {poolSize} c x off poolSize' h =>
+    MComponent.step (poolSize := poolSize) nba c x off poolSize' h
+  signals := deterministicComponentRule.signals
+  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin =>
+    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin
+  relocateStore := acceptingBreakpointRelocateStore A
+
 end LeanNbadet.Determinize

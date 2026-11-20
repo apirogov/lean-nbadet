@@ -636,14 +636,14 @@ theorem pluginDPAFam_ofPlugin_accepts_iff [Fintype Q] (p : Plugin Q Symbol)
   simp only [h]
 
 
-/-- Thesis accepting-SCC breakpoint family: tuple `i0` is responsible for the
-    union `A` of all accepting SCCs and uses the breakpoint rule with the
-    background store; every other tuple uses the standard rule.  This is the
-    per-tuple dispatch prescribed by opt:489–495. -/
-noncomputable def acceptingBreakpointFamily (σ : ModularSetup Q) (i0 : Fin σ.m)
-    (A : Set Q) : PluginFamily Q Symbol σ where
-  component := ⟨fun j =>
-    if j = i0 then soundBreakpointComponentRule else standardComponentRule⟩
-  store := backgroundStoreRule A
+/-- Thesis accepting-SCC breakpoint family: every tuple uses the breakpoint
+    rule with background set `A`, and the store keeps all (rejecting and
+    background) states.  The intended setup has a single tuple responsible for
+    `A`, the union of all accepting SCCs, so this is the combined accepting /
+    rejecting heuristic of opt:489–515. -/
+noncomputable def acceptingBreakpointFamily (σ : ModularSetup Q) (A : Set Q) :
+    PluginFamily Q Symbol σ where
+  component := ⟨fun _ => acceptingBreakpointComponentRule A⟩
+  store := backgroundStoreRule Set.univ
 
 end LeanNbadet.Determinize
