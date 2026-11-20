@@ -605,6 +605,38 @@ lemma initFam_tracked (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (_A : Set 
 
 end RawState
 
+/-- The breakpoint DPA with the thesis-faithful 1-based parity encoding. -/
+noncomputable def breakpointDPA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    DPA (RawState Q σ) Symbol where
+  tr := fun s x => s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs
+  start := RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ
+  prio := fun s x => s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec
+
+@[simp] theorem breakpointDPA_run_apply [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (breakpointDPA nba σ A dec σs).run w n
+      = RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, RawState.runFam_succ, ih]; rfl
+
+@[simp] theorem breakpointDPA_prioSeq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (breakpointDPA nba σ A dec σs).prioSeq w n
+      = RawState.prioFamFaithful
+          ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+            (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n))
+          (acceptingBreakpointFamily σ A) nba (w n) dec := by
+  rw [DPA.prioSeq, breakpointDPA_run_apply]
+  rfl
+
 namespace BreakpointReach
 
 variable {σ : ModularSetup Q} [Fintype Q]
