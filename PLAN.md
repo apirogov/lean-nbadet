@@ -1602,3 +1602,12 @@ position has rank 0 and a nonempty set at every run step, the DPA priority is
 constantly 2 and the DPA accepts.  The only remaining completeness obligation
 for the total all-accepting class is preservation of that invariant, i.e. that
 the first surviving set after each step is nonempty and normalized to rank 0.
+
+
+### Identity-merge first-entry transfer
+
+`mergedFam_identity` shows the identity merge leaves the pruned slice
+unchanged, and `finalCompCFam_head_identity` transfers a nonempty rank-0 first
+pruned entry to the final tuple.  The last invariant-preservation input is the
+corresponding `step_prune_head` lemma: the first pruned entry of the step is
+the leftmost left child, nonempty and rank 0.

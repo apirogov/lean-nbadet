@@ -1514,4 +1514,87 @@ theorem breakpointDPA_accepts_of_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hprio n] at hn
     omega
 
+/-- The first pruned slot of a two-head pre-slice is the first set itself, with
+    consolidated rank `0`. -/
+lemma prune_slice_head_two_head (e0 e1 : PreEntry Q) (rest : PreSlice Q)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (he0 : e0.s.Nonempty) (he1 : ¬ e1.s.Nonempty) (he1r : e1.r = 0)
+    (hdisj : (e0 :: e1 :: rest).Pairwise (fun a b => Disjoint a.s b.s)) :
+    ∃ h0 : 0 < (prune (e0 :: e1 :: rest)).slice.length,
+      ((prune (e0 :: e1 :: rest)).slice[0]'h0).s = e0.s ∧
+      ((prune (e0 :: e1 :: rest)).slice[0]'h0).r = 0 := by
+  have hlen : 0 < (e0 :: e1 :: rest).length := by simp
+  obtain ⟨a, ha, has, ha0⟩ :=
+    prune_slice_getElem_of_nonempty (e0 :: e1 :: rest) 0 hlen he0
+  obtain ⟨e', he', hes, her⟩ :=
+    prune_absorb_empty_rank_le (e0 :: e1 :: rest) 0 1 e0 e1
+      (by simp) (by simp) (by omega)
+      (by intro i hi0 hi1 x hx; exfalso; omega)
+      he0 he1
+  have he'r : e'.r = 0 := by omega
+  obtain ⟨b, hb, hbe⟩ := List.mem_iff_getElem.mp he'
+  have hset : ((prune (e0 :: e1 :: rest)).slice[a]'ha).s
+      = ((prune (e0 :: e1 :: rest)).slice[b]'hb).s := by
+    rw [has, hbe]
+    exact hes.symm
+  have hab : a = b := prune_slice_set_injective _ hdisj a b ha hb hset
+  have ha0' : a = 0 := by simpa using ha0
+  have hb0 : b = 0 := by omega
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [ha0'] using ha
+  · simpa [ha0'] using has
+  · have hbr : ((prune (e0 :: e1 :: rest)).slice[b]'hb).r = 0 := by
+      rw [hbe]
+      exact he'r
+    simpa [hb0] using hbr
+
+/-- The first merged entry is nonempty and has rank `0` when the first input
+    entry is nonempty with rank `0`. -/
+lemma mergeSlice_head (ps : PreSlice Q) (σ : MergeSpec ps (0 : ℕ)) (hne : 0 < ps.length)
+    (h0ne : (ps[0]'hne).s.Nonempty) (h0r : (ps[0]'hne).r = 0) :
+    ∃ h0 : 0 < (mergeSlice ps σ).length,
+      ((mergeSlice ps σ)[0]'h0).s.Nonempty ∧ ((mergeSlice ps σ)[0]'h0).r = 0 := by
+  have hgrp0 : σ.grp ⟨0, hne⟩ = 0 := σ.start0
+  have hlen : 0 < (mergeSlice ps σ).length := by
+    rw [mergeSlice_length]
+    omega
+  refine ⟨hlen, ?_, ?_⟩
+  · obtain ⟨q, hq⟩ := h0ne
+    refine ⟨q, ?_⟩
+    rw [mergeSlice_getElem σ ⟨0, by omega⟩ hlen]
+    rw [mem_mergedEntry_s]
+    exact ⟨⟨0, hne⟩, hgrp0, hq⟩
+  · rw [mergeSlice_getElem σ ⟨0, by omega⟩ hlen]
+    have hvK : (0:ℕ) ≤ 0 := le_rfl
+    have := mergedEntry_rank_eq_of_member σ hvK ⟨0, hne⟩ h0r
+    simpa [hgrp0] using this
+
+/-- The identity merge strategy leaves the pruned slice unchanged. -/
+lemma mergedFam_identity [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) (hne : 0 < (s.pruneCompFam p nba x dec i).slice.length) :
+    s.mergedFam p nba x dec (identityMergeStrategy Q) i
+      = (s.pruneCompFam p nba x dec i).slice := by
+  rw [RawState.mergedPosFam s p nba x dec (identityMergeStrategy Q) i hne]
+  exact mergeSlice_identity hne
+
+/-- The first final-tuple entry is nonempty with rank 0 if the first pruned
+    entry is, under the identity merge strategy. -/
+lemma finalCompCFam_head_identity [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    {h0 : 0 < (s.pruneCompFam p nba x dec i).slice.length}
+    (hne : ((s.pruneCompFam p nba x dec i).slice[0]'h0).s.Nonempty)
+    (hr : ((s.pruneCompFam p nba x dec i).slice[0]'h0).r = 0) :
+    ∃ har : 0 < (s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).arity,
+      ((s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).sets ⟨0, har⟩).Nonempty ∧
+      ((s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).rank ⟨0, har⟩).val = 0 := by
+  have hmerged := mergedFam_identity p nba s x dec i h0
+  have hlen : 0 < (s.mergedFam p nba x dec (identityMergeStrategy Q) i).length := by
+    rw [hmerged]; exact h0
+  refine ⟨by simp [RawState.finalCompCFam, hlen], ?_, ?_⟩
+  · change ((s.mergedFam p nba x dec (identityMergeStrategy Q) i).get ⟨0, hlen⟩).s.Nonempty
+    simpa [hmerged, List.get_eq_getElem] using hne
+  · simp [RawState.finalCompCFam, hmerged, rankShift, hr]
+
 end LeanNbadet.Determinize
