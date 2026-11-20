@@ -1467,6 +1467,16 @@ post-relocation tracked sets, one-step tracking, and the reachability invariant
 for `acceptingBreakpointFamily`.  The 0-based priority/rank confusion is
 resolved by `prioFamFaithful`, the exact 1-based translation `2*(k+1)` (green)
 / `2*(k+1)-1` (red): red at rank 0 is priority 1, below green at rank 0
-(priority 2).  `breakpointDPA` uses this faithful encoding.  Remaining work is
-the parity argument on this DPA (breakpoints emit an odd priority below any
-persistent green event), then the same pattern for the deterministic rule.
+(priority 2).  `breakpointDPA` uses this faithful encoding.
+
+An external probe of the intended per-tuple construction ran on 2–4 state NBAs
+(all 2-state tables, all 3-state tables up to renaming, random 4-state tables;
+periodic words p≤10; all F/start/order/family combinations).  The construction
+had one breakpoint tuple for `A = F` plus standard tuples for the non-accepting
+SCCs, with the background store.  It found **0 false acceptances and 0 false
+rejections** for both store variants.  The next Lean step is to switch
+`acceptingBreakpointFamily` to the per-tuple form (breakpoint at `i0`, standard
+elsewhere), generalize the tracking/reachability lemmas over the rule dispatch,
+and prove the parity theorem: at a breakpoint the empty rank-0 entry is red, so
+the priority is 1; infinitely many breakpoints reject, finitely many leave a
+persistent track and an accepting run.  Then repeat for the deterministic rule.
