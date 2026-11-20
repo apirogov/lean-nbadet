@@ -191,14 +191,13 @@ defined here.  Thesis locations use the project's citation prefixes:
   Consequence: the unranked rejecting-buffer rank-0 issue is separate and still
   requires the ranked one-buffer construction for rejecting SCCs.
 
-- **0-based priority encoding and heuristic composition (2026-11-20).**  The
-  thesis parity formula `2k` (green) / `2k-1` (red) assumes 1-based ranks.  The
-  0-based core uses `2*k` / `2*max 1 k - 1`, which is order-faithful for
-  `k ≥ 1` but not at `k = 0` (red at rank 0 is priority 1, above green at rank
-  0).  The rejecting heuristic avoids this with the ranked buffer tuple of
-  `extSetup` (`ZeroRedBuffer.lean` documents the unranked failure).  The new
-  `acceptingBreakpointFamily` also needs this protection when rejecting states
-  are kept in an unranked store, or the global priority formula must be changed
-  to the exact 1-based translation `2*(k+1)` / `2*(k+1)-1`.  The breakpoint
-  tracking and reachability layers are proved independently of this choice
-  (`BreakpointCorrectness.lean`).
+- **0-based priority encoding (2026-11-20).**  The theorem's parity formula
+  `2k` (green) / `2k-1` (red) assumes 1-based ranks; internal rank `k`
+  corresponds to thesis rank `k+1`.  The legacy core formula
+  `2*k` / `2*max 1 k - 1` is order-faithful for `k ≥ 1` but not at `k = 0`.
+  The heuristic family therefore exposes `prioFamFaithful`, the exact
+  translation `2*(k+1)` (green) / `2*(k+1)-1` (red); in particular red at
+  rank 0 is priority 1 and dominates green at rank 0 (priority 2).  This is a
+  priority-encoding change only: ranks are untouched.  `extSetup` remains the
+  separate ranked-buffer construction for rejecting SCCs; it is not needed to
+  compensate for rank 0 under the faithful encoding.

@@ -1462,13 +1462,11 @@ the rejecting rank-0 issue.
 
 ### Breakpoint correctness layer and priority-encoding decision
 
-`BreakpointCorrectness.lean` now proves the relocation branch API, exact
+`BreakpointCorrectness.lean` proves the relocation branch API, exact
 post-relocation tracked sets, one-step tracking, and the reachability invariant
-for `acceptingBreakpointFamily`.  The remaining soundness step needs one design
-decision: the 0-based priority encoding is not order-faithful at rank 0, so a
-breakpoint tuple restarting at rank 0 can alternate green/red with the wrong
-parity when rejecting states are stored unranked.  The two faithful options are
-(a) compose with the ranked buffer tuple of `extSetup`, or (b) change the global
-priority formula to the exact 1-based translation `2*(k+1)` /
-`2*(k+1)-1` (broad proof refactor).  The tracking/reachability proofs are
-independent of this choice.
+for `acceptingBreakpointFamily`.  The 0-based priority/rank confusion is
+resolved by `prioFamFaithful`, the exact 1-based translation `2*(k+1)` (green)
+/ `2*(k+1)-1` (red): red at rank 0 is priority 1, below green at rank 0
+(priority 2).  `breakpointDPA` uses this faithful encoding.  Remaining work is
+the parity argument on this DPA (breakpoints emit an odd priority below any
+persistent green event), then the same pattern for the deterministic rule.
