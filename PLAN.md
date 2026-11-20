@@ -1593,3 +1593,12 @@ across `relocCompFam` in the non-breakpoint `prt = univ` case, and
 exactly 2.  The remaining completeness step is the run invariant: after each
 transition the first position has rank 0 and a nonempty set, so the next step
 again has priority 2.
+
+
+### Completeness reduced to the first-position invariant
+
+`breakpointDPA_accepts_of_invariant` proves that if the single tuple's first
+position has rank 0 and a nonempty set at every run step, the DPA priority is
+constantly 2 and the DPA accepts.  The only remaining completeness obligation
+for the total all-accepting class is preservation of that invariant, i.e. that
+the first surviving set after each step is nonempty and normalized to rank 0.

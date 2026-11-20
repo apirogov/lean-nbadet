@@ -1299,6 +1299,7 @@ theorem breakpointDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
   refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
   exact Filter.Frequently.of_forall (fun n => by simp [hacc])
 
+
 end BreakpointSound
 
 /-- Two-head green form: if the first entry has positive rank and is nonempty,
@@ -1480,5 +1481,37 @@ lemma prioFamFaithful_eq_two_of_first_rank_zero (nba : NA.Buchi Q Symbol)
     (greenFam_zero_of_first_rank_zero nba s A x dec i hprt hacc htotal har hne hr0)
 
 end RawState
+/-- **Completeness reduction for the total all-accepting case.**  If the
+    first-position invariant holds at every step, the priority is constantly
+    `2`, hence the breakpoint DPA accepts. -/
+theorem breakpointDPA_accepts_of_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hInv : ∀ n, ∃ har : 0 < ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity,
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).sets
+            ⟨0, har⟩).Nonempty ∧
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).rank
+            ⟨0, har⟩).val = 0) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w := by
+  have hprio : ∀ n, (breakpointDPA nba σ A dec σs).prioSeq w n = 2 := by
+    intro n
+    obtain ⟨har, hne, hr0⟩ := hInv n
+    rw [breakpointDPA_prioSeq]
+    exact RawState.prioFamFaithful_eq_two_of_first_rank_zero nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) dec i hprt hacc htotal har hne hr0
+  refine ⟨2, ⟨1, by omega⟩, ?_, ?_⟩
+  · exact Filter.Frequently.of_forall hprio
+  · intro p hp hf
+    obtain ⟨n, hn⟩ := hf.exists
+    rw [hprio n] at hn
+    omega
 
 end LeanNbadet.Determinize
