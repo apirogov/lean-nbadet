@@ -1706,3 +1706,11 @@ survival of the first set.
 the single tuple when every responsibility is `univ`.  In particular the tuple
 arity is positive at every step, so the strict-decrease finite descent cannot
 stabilize at arity zero.
+
+
+### Total-free first-step invariant
+
+`step_prune_head_of_left` and `first_inv_finalStep_of_left` prove the
+first-position invariant without `htotal`, using a nonempty first left child
+instead of totality.  This is the form needed after the finite-descent argument
+shows that the first left child is eventually nonempty.

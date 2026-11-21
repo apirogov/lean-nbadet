@@ -1661,6 +1661,43 @@ lemma step_prune_head (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
   have hred := c.reducedSucc_zero_nonempty nba har x hne htotal
   simpa [MComponent.leftChild, hacc] using hred
 
+
+lemma step_prune_head_of_left (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hacc : nba.accept = Set.univ)
+    (har : 0 < c.arity)
+    (hleft : (c.leftChild nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : (c.rank ⟨0, har⟩).val = 0) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ∃ h0 : 0 < (prune (c.step nba x off poolSize' h).toPreSlice).slice.length,
+      ((prune (c.step nba x off poolSize' h).toPreSlice).slice.get ⟨0, h0⟩).s.Nonempty ∧
+      ((prune (c.step nba x off poolSize' h).toPreSlice).slice.get ⟨0, h0⟩).r = 0 := by
+  let s := c.step nba x off poolSize' h
+  have h2 : 2 ≤ s.toPreSlice.length := by
+    simp only [s, MComponent.toPreSlice_length, MComponent.step]
+    omega
+  obtain ⟨h0, hs, hr⟩ := prune_slice_head_get_two s.toPreSlice h2
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+        Fin.val_zero, ite_true]
+      exact hleft)
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_one c har]
+      simp [MComponent.rightChild, hacc])
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepRank, MComponent.stepSplit_one c har]
+      exact hr0)
+    (by simpa only [s] using toPreSlice_pairwise_disjoint s)
+  refine ⟨h0, ?_, hr⟩
+  rw [hs]
+  rw [List.get_eq_getElem, toPreSlice_getElem]
+  simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+    Fin.val_zero, ite_true]
+  exact hleft
+
 /-- The first final-tuple entry is nonempty with rank 0 if the first pruned
     entry is, for an arbitrary merge strategy. -/
 lemma finalCompCFam_head [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -1712,6 +1749,46 @@ lemma first_inv_finalStep [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q 
   obtain ⟨h0, hs, hr⟩ := step_prune_head nba (s.comps i) x (s.offset i) s.stepPool
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
     hacc htotal har hne hr0
+  have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
+  have hhead :
+      ∃ h0' : 0 < (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length,
+      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).s.Nonempty ∧
+      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).r = 0 := by
+    simpa [RawState.pruneCompFam, hpre] using ⟨h0, hs, hr⟩
+  obtain ⟨h0', hs', hr'⟩ := hhead
+  simpa only [RawState.finalStepFam] using
+    finalCompCFam_head (acceptingBreakpointFamily σ A) nba s x dec σs i
+      (h0 := h0') hs' hr'
+
+
+lemma first_inv_finalStep_of_left [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (har : 0 < (s.comps i).arity)
+    (hleft : ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    ∃ har' : 0 < ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec
+        σs).comps i).arity,
+      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).sets
+        ⟨0, har'⟩).Nonempty ∧
+      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).rank
+        ⟨0, har'⟩).val = 0 := by
+  have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
+    obtain ⟨q, hq⟩ := hleft
+    have h0lt : 0 < (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).arity := by
+      simp only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+        acceptingBreakpointComponentRule, MComponent.step]
+      omega
+    refine Set.Nonempty.ne_empty ⟨q, Set.mem_iUnion.mpr ⟨⟨0, h0lt⟩, ?_⟩⟩
+    change q ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool _).sets ⟨0, h0lt⟩
+    simp only [MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero (s.comps i) har,
+      Fin.val_zero, ite_true]
+    exact hq
+  obtain ⟨h0, hs, hr⟩ := step_prune_head_of_left nba (s.comps i) x (s.offset i) s.stepPool
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+    hacc har hleft hr0
   have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
   have hhead :
       ∃ h0' : 0 < (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length,
@@ -2242,5 +2319,6 @@ lemma run_mem_comps_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
       nba (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
         (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
       (w n) dec σs i (by simpa only [RawState.runFam_succ] using hstepReloc)
+
 
 end LeanNbadet.Determinize
