@@ -1807,3 +1807,13 @@ prerequisites for the exact survivor-rank instantiation on the step pre-slice.
 `step_entry_even` and `step_entry_odd` identify the left/right child entries and
 their ranks at arbitrary step positions.  These make the trailing-rank
 condition for `prune_survivor_rank_ge` a simple parity case split.
+
+
+### Exact survivor rank of a left child
+
+`step_prune_left_survivor_rank` is proved: under an all-accepting NBA and
+position-monotone component ranks, the survivor of a nonempty left child has
+exactly the parent old rank.  The proof uses the survivor lower bound, the
+adjacent empty right child for the upper bound, and slice-set injectivity for
+uniqueness.  The remaining rank-order step is assembling these exact ranks
+into `PreSliceRankMono (prune (step ...).toPreSlice)`.
