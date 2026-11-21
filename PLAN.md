@@ -1652,3 +1652,12 @@ hypothesis from "first-position invariant at every step" to "eventually".
 This is the interface needed for non-total inputs, where dead-only low-rank sets
 may exist transiently: once the first surviving set has a successor at every
 step, the priority is eventually 2.
+
+
+### Arity bookkeeping for eventual invariant
+
+`MergeSpec.grpMax_succ_le_length` and `prune_slice_length_le` bound the
+post-prune/post-merge tuple size by the pre-slice size.  The remaining input to
+the arity-decrease argument is `step_preSlice_filter_length_le`: under an
+all-accepting `accept = univ`, only even (left-child) step positions can be
+nonempty, so the filtered step slice has at most the old arity many entries.

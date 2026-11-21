@@ -1836,4 +1836,41 @@ theorem breakpointDPA_accepts_of_eventually_invariant [Fintype Q]
   rw [hprio n hn] at hpn
   omega
 
+namespace MergeSpec
+
+/-- The number of merged groups is at most the number of input entries. -/
+lemma grpMax_succ_le_length {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    σ.grpMax + 1 ≤ ps.length := by
+  have hle : ∀ (n : ℕ) (h : n < ps.length), σ.grp ⟨n, h⟩ ≤ n := by
+    intro n
+    induction n with
+    | zero =>
+      intro h
+      have h0' : σ.grp ⟨0, h⟩ = 0 := σ.start0
+      omega
+    | succ m ih =>
+      intro h
+      have hm : m < ps.length := by omega
+      have hskip' : σ.grp ⟨m + 1, h⟩ ≤ σ.grp ⟨m, hm⟩ + 1 := σ.noSkip ⟨m, hm⟩ h
+      have hprev := ih hm
+      omega
+  have hL : (ps.length - 1 : ℕ) < ps.length := by have := σ.ps_ne; omega
+  have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
+  have hleL := hle (ps.length - 1) hL
+  omega
+
+end MergeSpec
+
+/-- Pruning never increases the number of entries: empty entries are dropped
+    and adjacent blocks are consolidated. -/
+lemma prune_slice_length_le (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    (prune ps).slice.length ≤ ps.length := by
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have hlen : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
+    have := congrArg List.length hmap
+    simpa using this
+  rw [hlen]
+  exact List.length_filter_le _ _
+
 end LeanNbadet.Determinize
