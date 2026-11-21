@@ -1671,3 +1671,12 @@ and `step_preSlice_filter_nonempty_length_le` instantiates it: under
 step slice has at most the old tuple arity many entries.  Combined with
 `prune_slice_length_le` and `grpMax_succ_le_length`, this gives the arity bound
 for the eventual-invariant argument.
+
+
+### Tuple arity nonincrease
+
+`stepStoreFam_eq_empty_of_store_empty`, `SnewFam_eq_empty_of_prt_univ`,
+`relocCompFam_filter_length_le_arity`, and `finalStepFam_arity_le_of_prt_univ`
+are proved: with all responsibilities `univ`, empty store, and all-accepting
+input, the successor tuple has at most the old arity.  This is the base of the
+finite-descent argument for the eventual first-position invariant.

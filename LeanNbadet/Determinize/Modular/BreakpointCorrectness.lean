@@ -1954,4 +1954,110 @@ lemma step_preSlice_filter_nonempty_length_le (nba : NA.Buchi Q Symbol)
     rw [hentry]
     simp [MComponent.rightChild, hacc]
 
+/-- The final tuple arity is at most the pruned slice length. -/
+lemma finalCompCFam_arity_le_prune [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (s.finalCompCFam p nba x dec σs i).arity
+      ≤ (s.pruneCompFam p nba x dec i).slice.length := by
+  change (s.mergedFam p nba x dec σs i).length
+    ≤ (s.pruneCompFam p nba x dec i).slice.length
+  by_cases h : 0 < (s.pruneCompFam p nba x dec i).slice.length
+  · have hmerged := RawState.mergedPosFam s p nba x dec σs i h
+    rw [hmerged, mergeSlice_length]
+    exact MergeSpec.grpMax_succ_le_length _
+  · have hmerged := RawState.mergedNegFam s p nba x dec σs i h
+    rw [hmerged]
+    simp
+
+/-- The pruned slice length is the number of nonempty pre-slice entries. -/
+lemma prune_slice_length_eq_filter (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
+  have hmap := prune_slice_map_s_eq_filter_nonempty ps
+  have := congrArg List.length hmap
+  simpa using this
+
+/-- With all responsibilities `univ` and an empty store, the incoming set is
+    empty. -/
+lemma SnewFam_eq_empty_of_prt_univ (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅) :
+    s.SnewFam (acceptingBreakpointFamily σ A) nba x i = ∅ := by
+  have himg : nba.setImage s.store x = ∅ := by
+    rw [hstore, Set.eq_empty_iff_forall_notMem]
+    intro q hq
+    rw [LTS.mem_setImage] at hq
+    obtain ⟨p, hp, _⟩ := hq
+    exact hp
+  have hstepStore : s.stepStoreFam (acceptingBreakpointFamily σ A) nba x = ∅ := by
+    simp [RawState.stepStoreFam, himg]
+  unfold RawState.SnewFam RawState.WallFam
+  rw [hstepStore]
+  simp [RawState.WiFam, hprt, acceptingBreakpointFamily, backgroundStoreRule_carrier]
+
+/-- With an empty store the stepped background store is empty. -/
+lemma stepStoreFam_eq_empty_of_store_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (hstore : s.store = ∅) :
+    s.stepStoreFam (acceptingBreakpointFamily σ A) nba x = ∅ := by
+  have himg : nba.setImage s.store x = ∅ := by
+    rw [hstore, Set.eq_empty_iff_forall_notMem]
+    intro q hq
+    rw [LTS.mem_setImage] at hq
+    obtain ⟨p, hp, _⟩ := hq
+    exact hp
+  simp [RawState.stepStoreFam, himg]
+
+/-- Under `prt i = univ`, an empty store, and all-accepting `accept = univ`,
+    the relocated pre-slice has at most the old arity many nonempty entries. -/
+lemma relocCompFam_filter_length_le_arity (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅)
+    (hacc : nba.accept = Set.univ) :
+    ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.filter
+      (·.s.Nonempty)).length ≤ (s.comps i).arity := by
+  by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
+  · have hstep := step_preSlice_filter_nonempty_length_le nba (s.comps i) x
+      (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      hacc
+    have hwrong : s.WiFam (acceptingBreakpointFamily σ A) nba x i = ∅ := by
+      simp [RawState.WiFam, hprt i]
+    have hsn := SnewFam_eq_empty_of_prt_univ nba s A x i hprt hstore
+    have hstepStore := stepStoreFam_eq_empty_of_store_empty nba s A x hstore
+    have hstoreA : s.stepStoreFam (acceptingBreakpointFamily σ A) nba x
+        ∩ A = ∅ := by
+      rw [hstepStore]
+      simp
+    rw [RawState.relocCompFam_eq_relocStore,
+      acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt,
+      toPreSlice_standardRelocate]
+    simp only [hwrong, hsn, hstoreA, Set.sdiff_empty, Set.union_empty]
+    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using hstep
+  · rw [RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i (hprt i) hQt]
+    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using
+      (step_preSlice_filter_nonempty_length_le nba (s.comps i) x (s.offset i) s.stepPool
+        (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc)
+
+/-- **Arity nonincrease.**  With all responsibilities `univ`, an empty store,
+    and an all-accepting NBA, the successor tuple has at most the old arity. -/
+lemma finalStepFam_arity_le_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅)
+    (hacc : nba.accept = Set.univ) :
+    ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).arity
+      ≤ (s.comps i).arity := by
+  have h1 := finalCompCFam_arity_le_prune (acceptingBreakpointFamily σ A) nba s x dec σs i
+  have h2 : (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length
+      ≤ ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.filter
+        (·.s.Nonempty)).length :=
+    le_of_eq (prune_slice_length_eq_filter
+      ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice))
+  have h3 := relocCompFam_filter_length_le_arity nba s A x dec i hprt hstore hacc
+  exact le_trans (le_trans h1 h2) h3
+
 end LeanNbadet.Determinize
