@@ -1749,3 +1749,12 @@ normalization of the first position.
 `removeWrong` preservation lemmas.  The remaining rank-order work is the
 step/prune/merge preservation chain, which will make the first position carry
 the minimum rank and recover rank 0 after first-set deaths.
+
+
+### Rank-order through merge and normalize
+
+`PreSliceRankMono`, `mergeSlice_rankMono`, and `finalCompCFam_rankMono` are
+proved: contiguous merge groups and dense renumbering preserve position-monotone
+ranks.  The remaining rank-order step is the alternating step/prune lemma:
+under `accept = univ`, each surviving left child inherits its parent old rank,
+leading empty pairs are discarded, and the surviving old ranks are increasing.

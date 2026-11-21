@@ -2526,4 +2526,48 @@ lemma RankMono.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize
 
 end MComponent
 
+/-- Position-monotone ranks in a pre-slice. -/
+def PreSliceRankMono (ps : PreSlice Q) : Prop :=
+  ∀ (i j : ℕ) (hi : i < ps.length) (hj : j < ps.length),
+    i < j → (ps[i]'hi).r < (ps[j]'hj).r
+
+/-- `mergeSlice` preserves position-monotone ranks. -/
+lemma mergeSlice_rankMono {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (h : PreSliceRankMono ps) : PreSliceRankMono (mergeSlice ps σ) := by
+  intro j l hj hl hjl
+  rw [mergeSlice_getElem σ ⟨j, by simpa [mergeSlice_length] using hj⟩ hj,
+    mergeSlice_getElem σ ⟨l, by simpa [mergeSlice_length] using hl⟩ hl]
+  obtain ⟨i, hi_grp, hi_rank⟩ := mergedEntry_rank_mem σ
+    ⟨j, by simpa [mergeSlice_length] using hj⟩
+  obtain ⟨k', hk_grp, hk_rank⟩ := mergedEntry_rank_mem σ
+    ⟨l, by simpa [mergeSlice_length] using hl⟩
+  have hik : (i : ℕ) < k' := by
+    by_contra hnot
+    have hle : (k' : ℕ) ≤ i := by omega
+    have hmono := σ.mono k' i hle
+    have hlj : (⟨l, by simpa [mergeSlice_length] using hl⟩ : Fin (σ.grpMax + 1)).val
+        ≤ (⟨j, by simpa [mergeSlice_length] using hj⟩ : Fin (σ.grpMax + 1)).val := by
+      simpa [hk_grp, hi_grp] using hmono
+    have hlj' : l ≤ j := by simpa using hlj
+    omega
+  have hlt := h i k' i.isLt k'.isLt hik
+  rw [hi_rank, hk_rank]
+  exact hlt
+
+/-- `finalCompCFam` preserves position-monotone ranks when the merged slice
+    ranks are position-monotone. -/
+lemma finalCompCFam_rankMono [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (h : PreSliceRankMono (s.mergedFam p nba x dec σs i)) :
+    (s.finalCompCFam p nba x dec σs i).RankMono := by
+  intro a b hab
+  change (rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs i).get a).r)
+    < (rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs i).get b).r)
+  exact rankShift_lt_of_lt_of_mem
+    (RawState.memAllRanksGetFam s p nba x dec σs i a)
+    (h a.val b.val a.isLt b.isLt hab)
+
 end LeanNbadet.Determinize
