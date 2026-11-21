@@ -1775,3 +1775,12 @@ until the outer language theorem discharges it.
 the prune walk with rank at least `B`, provided its own rank and every trailing
 empty rank are at least `B`.  This is the key pruneWalk induction for the
 rank-order lemma.
+
+
+### Reaching a held prune entry
+
+`pruneWalk_reaches_held` proves that any nonempty pre-slice entry is eventually
+held by `pruneWalk` with empty trailing list, regardless of the prefix.  This
+unlocks `pruneWalk_held_rank_ge` for an arbitrary source position, giving the
+longed-for trailing-rank lower bound and hence rank-order preservation of
+`prune` on the pair-structured step slice.

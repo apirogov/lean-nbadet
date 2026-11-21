@@ -2622,4 +2622,45 @@ lemma pruneWalk_held_rank_ge (back : PreSlice Q) (h : PreEntry Q) (B : ℕ)
           intro j hj e heq he
           exact hback (j + 1) (by simpa using hj) e (by simpa using heq) he)
 
+/-- The prune walk eventually holds a given nonempty entry with empty trailing
+    list, regardless of what precedes it. -/
+lemma pruneWalk_reaches_held (front : PreSlice Q) (h : PreEntry Q) (back : PreSlice Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] (hne : h.s.Nonempty) :
+    ∀ (held : Option (PreEntry Q)) (tr : List ℕ) (acc : PruneWalkResult Q),
+      ∃ acc' : PruneWalkResult Q,
+        pruneWalk (front ++ h :: back) held tr acc = pruneWalk back (some h) [] acc' := by
+  induction front with
+  | nil =>
+    intro held tr acc
+    cases held with
+    | none =>
+      refine ⟨{ acc with imgAlphaHat := h.r :: acc.imgAlphaHat }, ?_⟩
+      simp only [List.nil_append, pruneWalk, hne, ↓ite_eq_left]
+    | some hp =>
+      let acc' : PruneWalkResult Q :=
+        { acc with
+          sliceRev := (⟨hp.s, (hp.r :: tr).minD hp.r⟩ : PreEntry Q) :: acc.sliceRev
+          imgAlphaHat := h.r :: acc.imgAlphaHat }
+      refine ⟨acc', ?_⟩
+      simp only [List.nil_append, pruneWalk, hne, ↓ite_eq_left]
+      rfl
+  | cons e front ih =>
+    intro held tr acc
+    by_cases he : e.s.Nonempty
+    · simp only [List.cons_append, pruneWalk, ↓ite_eq_left he]
+      cases held with
+      | none =>
+        exact ih (some e) [] { acc with imgAlphaHat := e.r :: acc.imgAlphaHat }
+      | some hp =>
+        let acc' : PruneWalkResult Q :=
+          { acc with
+            sliceRev := (⟨hp.s, (hp.r :: tr).minD hp.r⟩ : PreEntry Q) :: acc.sliceRev
+            imgAlphaHat := e.r :: acc.imgAlphaHat }
+        exact ih (some e) [] acc' 
+    · simp only [List.cons_append, pruneWalk, ↓ite_eq_right he]
+      let acc' : PruneWalkResult Q :=
+        { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
+                   imgAlphaHat := e.r :: acc.imgAlphaHat }
+      exact ih held (e.r :: tr) acc' 
+
 end LeanNbadet.Determinize
