@@ -1873,4 +1873,85 @@ lemma prune_slice_length_le (ps : PreSlice Q) [Fintype Q]
   rw [hlen]
   exact List.length_filter_le _ _
 
+/-- In a list of even length whose odd positions are empty, at most half the
+    entries are nonempty. -/
+lemma filter_nonempty_length_le_of_odd_empty (n : ℕ) :
+    ∀ (ps : PreSlice Q) [_dec : ∀ s : Set Q, Decidable s.Nonempty],
+      ps.length = 2 * n →
+      (∀ j (hj : j < ps.length), j % 2 = 1 → ¬ (ps[j]'hj).s.Nonempty) →
+      (ps.filter (·.s.Nonempty)).length ≤ n := by
+  induction n with
+  | zero =>
+    intro ps _ hlen _
+    have hnil : ps = [] := List.length_eq_zero_iff.mp (by omega)
+    subst hnil
+    simp
+  | succ n ih =>
+    intro ps _ hlen hodd
+    cases ps with
+    | nil => simp at hlen
+    | cons a ps =>
+      cases ps with
+      | nil =>
+        simp only [List.length_cons, List.length_nil] at hlen
+        omega
+      | cons b rest =>
+        have hb' : ¬ b.s.Nonempty := hodd 1 (by simp) (by norm_num)
+        have hlen' : rest.length = 2 * n := by
+          simp only [List.length_cons] at hlen
+          omega
+        have hodd' : ∀ j (hj : j < rest.length), j % 2 = 1 →
+            ¬ (rest[j]'hj).s.Nonempty := by
+          intro j hj hp
+          have hpos : j + 2 < (a :: b :: rest).length := by simp; omega
+          have hpar : (j + 2) % 2 = 1 := by
+            rw [Nat.add_mod]
+            simp [hp]
+          have := hodd (j + 2) hpos hpar
+          simpa using this
+        have ih' := ih rest hlen' hodd'
+        have hfilter : (a :: b :: rest).filter (·.s.Nonempty)
+            = (if a.s.Nonempty then [a] else []) ++ rest.filter (·.s.Nonempty) := by
+          have hb_bool : decide b.s.Nonempty = false := by simpa using hb' 
+          rw [List.filter_cons, List.filter_cons]
+          simp only [hb_bool]
+          by_cases ha : decide a.s.Nonempty = true
+          · rw [ite_eq_left ha]
+            have ha' : a.s.Nonempty := by simpa using ha
+            simp [ha']
+          · rw [ite_eq_right ha]
+            have ha' : ¬ a.s.Nonempty := by simpa using ha
+            simp [ha']
+        rw [hfilter]
+        have hbound : ((if a.s.Nonempty then [a] else []) ++ rest.filter
+            (·.s.Nonempty)).length ≤ 1 + (rest.filter (·.s.Nonempty)).length := by
+          by_cases ha : a.s.Nonempty <;> simp [ha]
+        omega
+
+/-- Under an all-accepting NBA, only the even (left-child) positions of a step
+    pre-slice can be nonempty. -/
+lemma step_preSlice_filter_nonempty_length_le (nba : NA.Buchi Q Symbol)
+    (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (hacc : nba.accept = Set.univ)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ((c.step nba x off poolSize' h).toPreSlice.filter (·.s.Nonempty)).length
+      ≤ c.arity := by
+  apply filter_nonempty_length_le_of_odd_empty (n := c.arity)
+  · simp only [MComponent.toPreSlice_length, MComponent.step]
+    omega
+  · intro j hj hp
+    have hj2 : j < c.arity * 2 := by
+      simpa only [MComponent.toPreSlice_length, MComponent.step] using hj
+    have hpar : (c.stepSplit ⟨j, hj2⟩).2.val = 1 := by
+      have hmod : (c.stepSplit ⟨j, hj2⟩).2.val = j % 2 := rfl
+      omega
+    have hne : ¬ (c.stepSplit ⟨j, hj2⟩).2.val = 0 := by omega
+    have hentry : (c.step nba x off poolSize' h).toPreSlice[j]'hj =
+        (⟨c.rightChild nba (c.stepSplit ⟨j, hj2⟩).1 x,
+          ((c.step nba x off poolSize' h).rank ⟨j, hj2⟩).val⟩ : PreEntry Q) := by
+      rw [toPreSlice_getElem]
+      simp only [MComponent.step, MComponent.stepSet, hne, ite_false]
+    rw [hentry]
+    simp [MComponent.rightChild, hacc]
+
 end LeanNbadet.Determinize

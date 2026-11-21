@@ -1661,3 +1661,13 @@ post-prune/post-merge tuple size by the pre-slice size.  The remaining input to
 the arity-decrease argument is `step_preSlice_filter_length_le`: under an
 all-accepting `accept = univ`, only even (left-child) step positions can be
 nonempty, so the filtered step slice has at most the old arity many entries.
+
+
+### Filtered-step arity bound
+
+`filter_nonempty_length_le_of_odd_empty` proves the combinatorial list bound,
+and `step_preSlice_filter_nonempty_length_le` instantiates it: under
+`accept = univ`, only even left-child positions can be nonempty, so the filtered
+step slice has at most the old tuple arity many entries.  Combined with
+`prune_slice_length_le` and `grpMax_succ_le_length`, this gives the arity bound
+for the eventual-invariant argument.
