@@ -1698,3 +1698,11 @@ image.
 reduced successors, the successor tuple has strictly smaller arity.  Together
 with arity nonincrease this gives the finite-descent argument for the eventual
 survival of the first set.
+
+
+### Run tracking for the single-tuple all-univ setup
+
+`run_mem_comps_of_prt_univ` proves that any infinite NBA run stays tracked in
+the single tuple when every responsibility is `univ`.  In particular the tuple
+arity is positive at every step, so the strict-decrease finite descent cannot
+stabilize at arity zero.

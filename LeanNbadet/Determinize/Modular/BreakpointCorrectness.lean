@@ -2198,4 +2198,49 @@ lemma finalStepFam_arity_lt_of_first_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
       ≤ (s.comps i).arity - 1 := le_trans (le_trans h1 h2) h3
   omega
 
+/-- An infinite NBA run stays tracked by the single tuple when every
+    responsibility is `univ`. -/
+lemma run_mem_comps_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).Qt := by
+  intro n
+  induction n with
+  | zero =>
+    have hU : (nba.start ∩ σ.prt i) = nba.start := by
+      rw [hprt i, Set.inter_univ]
+    simpa [RawState.initFam, MComponent.Qt, hU] using hstart
+  | succ n ih =>
+    have hstep := RawState.mem_stepCompFam_of_mem_comp nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) i ih (hrun n)
+    have hQt : ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).stepCompFam
+        (acceptingBreakpointFamily σ A) nba (w n) i).Qt ≠ ∅ :=
+      Set.Nonempty.ne_empty ⟨u (n + 1), hstep⟩
+    have hreloc := RawState.relocCompFam_Qt_of_nonempty nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) i hQt
+    have hWi : (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).WiFam
+        (acceptingBreakpointFamily σ A) nba (w n) i = ∅ := by
+      simp [RawState.WiFam, hprt i]
+    have hstepReloc : u (n + 1) ∈
+        ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).relocCompFam
+          (acceptingBreakpointFamily σ A) nba (w n) i).Qt := by
+      rw [hreloc]
+      simp only [hWi, Set.sdiff_empty]
+      exact hstep
+    exact RawState.relocCompFam_Qt_subset_finalCompCFam (acceptingBreakpointFamily σ A)
+      nba (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      (w n) dec σs i (by simpa only [RawState.runFam_succ] using hstepReloc)
+
 end LeanNbadet.Determinize
