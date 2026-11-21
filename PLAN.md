@@ -1741,3 +1741,11 @@ the first left child is eventually nonempty at every step.  The proof combines
 the finite-strict-drop lemma, arity nonincrease, and strict decrease on a
 first-set death.  The remaining completeness input is the eventual rank-0
 normalization of the first position.
+
+
+### Rank-order invariant started
+
+`MComponent.RankMono` is defined, with initial/vacuous, `castLE`, and
+`removeWrong` preservation lemmas.  The remaining rank-order work is the
+step/prune/merge preservation chain, which will make the first position carry
+the minimum rank and recover rank 0 after first-set deaths.

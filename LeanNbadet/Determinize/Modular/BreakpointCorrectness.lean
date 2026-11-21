@@ -2498,4 +2498,32 @@ lemma eventually_leftChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa [a, RawState.runFam_succ] using hlt
   omega
 
+namespace MComponent
+
+/-- Ranks follow the tuple position order.  This is the invariant needed to
+    ensure that the first position carries the minimum rank. -/
+def RankMono (c : MComponent Q poolSize) : Prop :=
+  ∀ i j : Fin c.arity, (i : ℕ) < (j : ℕ) → (c.rank i).val < (c.rank j).val
+
+lemma rankMono_of_arity_le_one (c : MComponent Q poolSize) (h : c.arity ≤ 1) :
+    c.RankMono := by
+  intro i j hij
+  have hi := i.isLt
+  have hj := j.isLt
+  omega
+
+lemma RankMono.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
+    {c : MComponent Q poolSize} (hc : c.RankMono) :
+    (MComponent.castLE h c).RankMono := by
+  intro i j hij
+  simpa [MComponent.castLE] using hc i j hij
+
+lemma RankMono.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
+    {c : MComponent Q poolSize} (wrong : Set Q) (hc : c.RankMono) :
+    (MComponent.removeWrong h c wrong).RankMono := by
+  intro i j hij
+  simpa [MComponent.removeWrong] using hc i j hij
+
+end MComponent
+
 end LeanNbadet.Determinize
