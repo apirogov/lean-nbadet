@@ -1611,3 +1611,19 @@ unchanged, and `finalCompCFam_head_identity` transfers a nonempty rank-0 first
 pruned entry to the final tuple.  The last invariant-preservation input is the
 corresponding `step_prune_head` lemma: the first pruned entry of the step is
 the leftmost left child, nonempty and rank 0.
+
+
+### Breakpoint language theorem (total all-accepting, identity merge)
+
+`breakpointDPA_language_total_all_accept_identity` is proved: for a total NBA
+whose states are all accepting, with nonempty start and identity merge, the
+breakpoint DPA recognizes exactly the NBA language.  This combines:
+
+- soundness `breakpointDPA_sound_of_all_accept` (any merge strategy);
+- invariant preservation `first_inv_run_identity` (first set nonempty, rank 0);
+- constant priority 2 `breakpointDPA_accepts_of_invariant`;
+- completeness `breakpointDPA_accepts_of_total_all_accept_identity`.
+
+Next targets: remove the totality assumption via totalization, then extend
+from the all-accepting class to the per-tuple `A` + rejecting-SCC setup, and
+repeat for the deterministic rule.

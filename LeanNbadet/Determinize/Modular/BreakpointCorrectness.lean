@@ -1597,4 +1597,179 @@ lemma finalCompCFam_head_identity [Fintype Q] (p : PluginFamily Q Symbol σ)
     simpa [hmerged, List.get_eq_getElem] using hne
   · simp [RawState.finalCompCFam, hmerged, rankShift, hr]
 
+/-- First-pruned-slot form of the two-head lemma, using the first two list
+    positions. -/
+lemma prune_slice_head_get_two (ps : PreSlice Q) (h2 : 2 ≤ ps.length)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h0ne : (ps.get ⟨0, by omega⟩).s.Nonempty)
+    (h1empty : ¬ (ps.get ⟨1, by omega⟩).s.Nonempty)
+    (h1r : (ps.get ⟨1, by omega⟩).r = 0)
+    (hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
+    ∃ h0 : 0 < (prune ps).slice.length,
+      ((prune ps).slice.get ⟨0, h0⟩).s = (ps.get ⟨0, by omega⟩).s ∧
+      ((prune ps).slice.get ⟨0, h0⟩).r = 0 := by
+  obtain ⟨e0, e1, rest, hps⟩ : ∃ e0 e1 rest, ps = e0 :: e1 :: rest := by
+    cases ps with
+    | nil => simp at h2
+    | cons a t =>
+      cases t with
+      | nil => simp at h2
+      | cons b rest => exact ⟨a, b, rest, rfl⟩
+  subst hps
+  have h := prune_slice_head_two_head e0 e1 rest (by simpa using h0ne)
+    (by simpa using h1empty) (by simpa using h1r) (by simpa using hdisj)
+  simpa [List.get_eq_getElem] using h
+
+/-- On a total all-accepting NBA, the first pruned entry of the step is the
+    leftmost left child, nonempty, with consolidated rank `0`. -/
+lemma step_prune_head (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : 0 < c.arity)
+    (hne : (c.sets ⟨0, har⟩).Nonempty)
+    (hr0 : (c.rank ⟨0, har⟩).val = 0) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ∃ h0 : 0 < (prune (c.step nba x off poolSize' h).toPreSlice).slice.length,
+      ((prune (c.step nba x off poolSize' h).toPreSlice).slice.get ⟨0, h0⟩).s.Nonempty ∧
+      ((prune (c.step nba x off poolSize' h).toPreSlice).slice.get ⟨0, h0⟩).r = 0 := by
+  let s := c.step nba x off poolSize' h
+  have h2 : 2 ≤ s.toPreSlice.length := by
+    simp only [s, MComponent.toPreSlice_length, MComponent.step]
+    omega
+  obtain ⟨h0, hs, hr⟩ := prune_slice_head_get_two s.toPreSlice h2
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+        Fin.val_zero, ite_true]
+      have hred := c.reducedSucc_zero_nonempty nba har x hne htotal
+      simpa [MComponent.leftChild, hacc] using hred)
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_one c har]
+      simp [MComponent.rightChild, hacc])
+    (by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [s, MComponent.step, MComponent.stepRank, MComponent.stepSplit_one c har]
+      exact hr0)
+    (by simpa only [s] using toPreSlice_pairwise_disjoint s)
+  refine ⟨h0, ?_, hr⟩
+  rw [hs]
+  rw [List.get_eq_getElem, toPreSlice_getElem]
+  simp only [s, MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+    Fin.val_zero, ite_true]
+  have hred := c.reducedSucc_zero_nonempty nba har x hne htotal
+  simpa [MComponent.leftChild, hacc] using hred
+
+/-- Preservation of the first-position invariant for one transition, under the
+    identity merge strategy. -/
+lemma first_inv_finalStep_identity [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (har : 0 < (s.comps i).arity)
+    (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    ∃ har' : 0 < ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec
+        (identityMergeStrategy Q)).comps i).arity,
+      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec
+          (identityMergeStrategy Q)).comps i).sets ⟨0, har'⟩).Nonempty ∧
+      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec
+          (identityMergeStrategy Q)).comps i).rank ⟨0, har'⟩).val = 0 := by
+  have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
+    obtain ⟨q, hq⟩ := hne
+    obtain ⟨q', htr⟩ := htotal q x
+    have hqQt : q ∈ (s.comps i).Qt := Set.mem_iUnion.mpr ⟨⟨0, har⟩, hq⟩
+    have := RawState.mem_stepCompFam_of_mem_comp nba s A x i hqQt htr
+    exact Set.Nonempty.ne_empty ⟨q', this⟩
+  obtain ⟨h0, hs, hr⟩ := step_prune_head nba (s.comps i) x (s.offset i) s.stepPool
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+    hacc htotal har hne hr0
+  have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
+  have hhead :
+      ∃ h0' : 0 < (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length,
+      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).s.Nonempty ∧
+      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).r = 0 := by
+    simpa [RawState.pruneCompFam, hpre] using ⟨h0, hs, hr⟩
+  obtain ⟨h0', hs', hr'⟩ := hhead
+  simpa only [RawState.finalStepFam] using
+    finalCompCFam_head_identity (acceptingBreakpointFamily σ A) nba s x dec i
+      (h0 := h0') hs' hr'
+
+/-- The first-position invariant holds at every step of the run, under identity
+    merge, for a total all-accepting NBA with nonempty start. -/
+lemma first_inv_run_identity [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hstart : nba.start.Nonempty) :
+    ∀ n, ∃ har : 0 < ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec
+        (identityMergeStrategy Q) (RawState.initFam (backgroundStoreRule (Set.univ : Set Q))
+          nba σ) w n).comps i).arity,
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec
+          (identityMergeStrategy Q) (RawState.initFam (backgroundStoreRule (Set.univ : Set Q))
+            nba σ) w n).comps i).sets ⟨0, har⟩).Nonempty ∧
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec
+          (identityMergeStrategy Q) (RawState.initFam (backgroundStoreRule (Set.univ : Set Q))
+            nba σ) w n).comps i).rank ⟨0, har⟩).val = 0 := by
+  intro n
+  induction n with
+  | zero =>
+    have hi0 : i.val = 0 := by
+      have := i.isLt
+      omega
+    refine ⟨by simp [RawState.initFam], ?_, ?_⟩
+    · simpa [RawState.initFam, hprt] using hstart
+    · simp [RawState.initFam, hi0]
+  | succ n ih =>
+    obtain ⟨har, hne, hr0⟩ := ih
+    have hnext := first_inv_finalStep_identity nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec (identityMergeStrategy Q)
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) dec i (hprt i) hacc htotal har hne hr0
+    simpa only [RawState.runFam_succ] using hnext
+
+/-- Completeness on the total all-accepting class with identity merge: the
+    breakpoint DPA accepts every word (the NBA accepts every word because it is
+    total, all-accepting, and has a nonempty start). -/
+theorem breakpointDPA_accepts_of_total_all_accept_identity [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hstart : nba.start.Nonempty) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec (identityMergeStrategy Q)) w := by
+  refine breakpointDPA_accepts_of_invariant nba σ A dec (identityMergeStrategy Q) w i
+    (hprt i) hacc htotal ?_
+  intro n
+  simpa only [identityMergeStrategy] using
+    first_inv_run_identity nba σ A dec w i hσ hprt hacc htotal hstart n
+
+/-- **Language theorem for the breakpoint heuristic on the total all-accepting
+    class (identity merge).**  The breakpoint DPA recognizes exactly the NBA
+    language. -/
+theorem breakpointDPA_language_total_all_accept_identity [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hstart : nba.start.Nonempty) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec (identityMergeStrategy Q)) w
+      ↔ ωAcceptor.Accepts nba w := by
+  constructor
+  · exact BreakpointSound.breakpointDPA_sound_of_all_accept nba σ A dec
+      (identityMergeStrategy Q) w hacc
+  · intro _h
+    exact breakpointDPA_accepts_of_total_all_accept_identity nba σ A dec w i hσ hprt hacc
+      htotal hstart
+
 end LeanNbadet.Determinize
