@@ -1723,3 +1723,11 @@ sequence has only finitely many strict drops.  Applied to the run arity, this
 turns the strict-decrease-on-first-death lemma into "only finitely many first-set
 deaths", which is the remaining step before the eventual first-position
 invariant.
+
+
+### Store emptiness preservation
+
+`relocCompStoreFam_released_of_empty/nonempty` and
+`store_empty_finalStep_of_prt_univ` are proved: with `prt = univ` everywhere
+and an empty store, the successor store is empty.  This makes the arity
+nonincrease and strict-decrease lemmas usable along an entire run.

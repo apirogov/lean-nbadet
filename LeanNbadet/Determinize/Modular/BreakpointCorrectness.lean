@@ -534,6 +534,33 @@ lemma relocCompFam_eq_relocStore (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
   rfl
 
 omit [Fintype Q] in
+/-- At a breakpoint exactly the `A`-part of the stepped store is released. -/
+lemma relocCompStoreFam_released_of_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (A : Set Q) (x : Symbol) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅) :
+    (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.2 =
+      s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A := by
+  have hin : Disjoint (s.SnewFam (acceptingBreakpointFamily σ A) nba x i)
+      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
+    rw [SnewFam]
+    exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
+  unfold relocCompStoreFam acceptingBreakpointFamily acceptingBreakpointComponentRule
+  exact acceptingBreakpointRelocateStore_released_of_empty A _ _ _ _ _ _ _ _ _ hin hQt
+
+omit [Fintype Q] in
+/-- Outside a breakpoint nothing is released. -/
+lemma relocCompStoreFam_released_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅) :
+    (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.2 = ∅ := by
+  have hin : Disjoint (s.SnewFam (acceptingBreakpointFamily σ A) nba x i)
+      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
+    rw [SnewFam]
+    exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
+  unfold relocCompStoreFam acceptingBreakpointFamily acceptingBreakpointComponentRule
+  exact acceptingBreakpointRelocateStore_released_of_nonempty A _ _ _ _ _ _ _ _ _ hin hQt
+
+omit [Fintype Q] in
 /-- Exact relocated tuple at a breakpoint. -/
 lemma relocCompFam_Qt_of_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (A : Set Q) (x : Symbol) (i : Fin σ.m)
@@ -2375,5 +2402,38 @@ lemma eventually_constant_of_nonincreasing (a : ℕ → ℕ)
     · refine ⟨0, ?_⟩
       intro n _
       exact le_antisymm (ha n) (Nat.le_of_not_gt (fun hlt => hdrop ⟨n, hlt⟩))
+
+/-- With `prt = univ` everywhere and an empty store, the successor store is
+    empty. -/
+lemma store_empty_finalStep_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅) :
+    (s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).store = ∅ := by
+  have hstepStore := stepStoreFam_eq_empty_of_store_empty nba s A x hstore
+  have hrel : (⋃ i, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.2) = ∅ := by
+    rw [Set.iUnion_eq_empty]
+    intro i
+    by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
+    · rw [RawState.relocCompStoreFam_released_of_empty nba s A x i hQt, hstepStore]
+      simp
+    · exact RawState.relocCompStoreFam_released_of_nonempty nba s A x i hQt
+  have hdef : (⋃ i, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.1) = ∅ := by
+    rw [Set.iUnion_eq_empty]
+    intro i
+    by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
+    · exact RawState.relocCompStoreFam_deferred_of_empty nba s A x i hQt
+    · rw [RawState.relocCompStoreFam_deferred_of_nonempty nba s A x i hQt]
+      have hwrong : s.WiFam (acceptingBreakpointFamily σ A) nba x i = ∅ := by
+        simp [RawState.WiFam, hprt i]
+      have hsn := SnewFam_eq_empty_of_prt_univ nba s A x i hprt hstore
+      simp [hwrong, hsn]
+  rw [RawState.finalStepFam]
+  change (s.relocStateFam (acceptingBreakpointFamily σ A) nba x).store = ∅
+  unfold RawState.relocStateFam acceptingBreakpointFamily
+  simp only [backgroundStoreRule_relocate]
+  unfold acceptingBreakpointFamily at hstepStore hrel hdef
+  rw [hstepStore, hrel, hdef]
+  simp
 
 end LeanNbadet.Determinize
