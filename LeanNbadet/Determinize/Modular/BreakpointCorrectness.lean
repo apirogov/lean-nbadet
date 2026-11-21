@@ -2700,4 +2700,24 @@ lemma prune_survivor_rank_ge (ps : PreSlice Q) (i : ℕ) (hi : i < ps.length)
   rw [hwalk', List.mem_reverse]
   exact he'
 
+namespace MComponent
+
+lemma stepSplit_two_mul (c : MComponent Q poolSize) (j : Fin c.arity) :
+    c.stepSplit ⟨2 * (j : ℕ), by omega⟩ = (j, (0 : Fin 2)) := by
+  simp [MComponent.stepSplit, finProdFinEquiv, Fin.divNat, Fin.modNat]
+
+lemma stepSplit_two_mul_add_one (c : MComponent Q poolSize) (j : Fin c.arity) :
+    c.stepSplit ⟨2 * (j : ℕ) + 1, by omega⟩ = (j, (1 : Fin 2)) := by
+  have hdiv : (2 * (j : ℕ) + 1) / 2 = (j : ℕ) := by
+    rw [Nat.mul_add_div (by norm_num) (j : ℕ) 1]
+    simp
+  have hmod : (2 * (j : ℕ) + 1) % 2 = 1 := by omega
+  apply Prod.ext
+  · apply Fin.ext
+    simp [MComponent.stepSplit, finProdFinEquiv, Fin.divNat, Fin.modNat, hdiv]
+  · apply Fin.ext
+    simp [MComponent.stepSplit, finProdFinEquiv, Fin.divNat, Fin.modNat, hmod]
+
+end MComponent
+
 end LeanNbadet.Determinize

@@ -1793,3 +1793,10 @@ its own rank and every trailing empty rank are at least `B`, then some survivor
 with the same set has rank at least `B`.  This combines `pruneWalk_reaches_held`
 and `pruneWalk_held_rank_ge`, and is the final pruneWalk ingredient for the
 pair-structured step rank-order lemma.
+
+
+### Even/odd step positions
+
+`MComponent.stepSplit_two_mul` and `stepSplit_two_mul_add_one` identify the
+left/right children of an arbitrary tuple position.  These are the index
+prerequisites for the exact survivor-rank instantiation on the step pre-slice.
