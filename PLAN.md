@@ -1680,3 +1680,11 @@ for the eventual-invariant argument.
 are proved: with all responsibilities `univ`, empty store, and all-accepting
 input, the successor tuple has at most the old arity.  This is the base of the
 finite-descent argument for the eventual first-position invariant.
+
+
+### Strict filtered-step bound input
+
+`filter_nonempty_length_le_pred_of_odd_empty` proves the strict list bound: if
+the first entry is also empty, at most `n-1` entries are nonempty.  This is the
+combinatorial input for the strict arity decrease when the first set has empty
+image.

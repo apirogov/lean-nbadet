@@ -2060,4 +2060,48 @@ lemma finalStepFam_arity_le_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
   have h3 := relocCompFam_filter_length_le_arity nba s A x dec i hprt hstore hacc
   exact le_trans (le_trans h1 h2) h3
 
+/-- If in addition the first entry is empty, at most `n-1` entries are
+    nonempty. -/
+lemma filter_nonempty_length_le_pred_of_odd_empty (n : ℕ) (hn : 0 < n) :
+    ∀ (ps : PreSlice Q) [_dec : ∀ s : Set Q, Decidable s.Nonempty],
+      ps.length = 2 * n →
+      (∀ j (hj : j < ps.length), j % 2 = 1 → ¬ (ps[j]'hj).s.Nonempty) →
+      (∀ h0 : 0 < ps.length, ¬ (ps.get ⟨0, h0⟩).s.Nonempty) →
+      (ps.filter (·.s.Nonempty)).length ≤ n - 1 := by
+  intro ps _ hlen hodd hfirst
+  cases ps with
+  | nil =>
+    simp only [List.filter_nil, List.length_nil]
+    omega
+  | cons a ps =>
+    cases ps with
+    | nil =>
+      simp only [List.length_cons, List.length_nil] at hlen
+      omega
+    | cons b rest =>
+      have ha : ¬ a.s.Nonempty := by simpa using hfirst (by simp)
+      have hb' : ¬ b.s.Nonempty := hodd 1 (by simp) (by norm_num)
+      have hlen' : rest.length = 2 * (n - 1) := by
+        simp only [List.length_cons] at hlen
+        omega
+      have hodd' : ∀ j (hj : j < rest.length), j % 2 = 1 →
+          ¬ (rest[j]'hj).s.Nonempty := by
+        intro j hj hp
+        have hpos : j + 2 < (a :: b :: rest).length := by simp; omega
+        have hpar : (j + 2) % 2 = 1 := by
+          rw [Nat.add_mod]
+          simp [hp]
+        have := hodd (j + 2) hpos hpar
+        simpa using this
+      have ih := filter_nonempty_length_le_of_odd_empty (n - 1) rest hlen' hodd'
+      have hfilter : (a :: b :: rest).filter (·.s.Nonempty)
+          = rest.filter (·.s.Nonempty) := by
+        have ha_bool : decide a.s.Nonempty = false := by simpa using ha
+        have hb_bool : decide b.s.Nonempty = false := by simpa using hb'
+        rw [List.filter_cons, List.filter_cons]
+        simp [ha_bool, hb_bool]
+      rw [hfilter]
+      exact ih
+
+
 end LeanNbadet.Determinize
