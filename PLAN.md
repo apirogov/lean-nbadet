@@ -1643,3 +1643,12 @@ is now proved for any `MergeStrategy Q`:
 Remaining assumptions for this component theorem: totality and all-accepting.
 Both are handled at the outer construction level by totalization and the
 rejecting part, so the next target is the per-tuple `A` + rejecting-SCC setup.
+
+
+### Eventually-invariant completeness
+
+`breakpointDPA_accepts_of_eventually_invariant` weakens the completeness
+hypothesis from "first-position invariant at every step" to "eventually".
+This is the interface needed for non-total inputs, where dead-only low-rank sets
+may exist transiently: once the first surviving set has a successor at every
+step, the priority is eventually 2.
