@@ -3093,4 +3093,107 @@ lemma finalStepFam_RankMono_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
         simp at ha
     exact finalCompCFam_rankMono (acceptingBreakpointFamily σ A) nba s x dec σs i hmergedRank
 
+/-- In a rank-monotone component whose rank pool has exactly `arity` values,
+    the first rank is `0`. -/
+lemma first_rank_zero_of_rankMono (c : MComponent Q poolSize) (hmono : c.RankMono)
+    (har : 0 < c.arity) (hpool : poolSize = c.arity) :
+    (c.rank ⟨0, har⟩).val = 0 := by
+  let f : Fin c.arity → Fin c.arity := fun i => Fin.cast hpool (c.rank i)
+  have hf : Function.Injective f := by
+    intro i j hij
+    apply c.rank_injective
+    exact Fin.cast_injective hpool hij
+  have hsurj := Finite.surjective_of_injective hf
+  obtain ⟨j, hj⟩ := hsurj ⟨0, har⟩
+  have hj0 : (c.rank j).val = 0 := by
+    have := congrArg Fin.val hj
+    simpa [f] using this
+  have hle : (c.rank ⟨0, har⟩).val ≤ (c.rank j).val := by
+    rcases Nat.eq_zero_or_pos (j : ℕ) with hjz | hjp
+    · have hjeq : j = ⟨0, har⟩ := Fin.ext hjz
+      rw [hjeq]
+    · exact le_of_lt (hmono ⟨0, har⟩ j hjp)
+  omega
+
+/-- First-rank-zero for a final component in the single-tuple setup. -/
+lemma finalCompCFam_first_rank_zero [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hmono : (s.finalCompCFam p nba x dec σs i).RankMono)
+    (har : 0 < (s.finalCompCFam p nba x dec σs i).arity) :
+    ((s.finalCompCFam p nba x dec σs i).rank ⟨0, har⟩).val = 0 := by
+  have hidx2 : (Fin.cast (by omega : 1 = σ.m) (0 : Fin 1)) = i := by
+    apply Fin.ext
+    simp
+    have := i.isLt
+    omega
+  have hlen : (s.allRanksFam p nba x dec σs).length
+      = (s.mergedFam p nba x dec σs i).length := by
+    simp only [RawState.allRanksFam, hσ]
+    simp [hidx2]
+  exact first_rank_zero_of_rankMono (s.finalCompCFam p nba x dec σs i) hmono har (by
+    change (s.allRanksFam p nba x dec σs).length
+      = (s.mergedFam p nba x dec σs i).length
+    exact hlen)
+
+/-- The rank-order invariant holds at every step of the run. -/
+lemma run_RankMono_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : 0 < σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ) :
+    ∀ n, ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).RankMono := by
+  intro n
+  induction n with
+  | zero =>
+    have har : ((RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ).comps i).arity
+        ≤ 1 := by simp [RawState.initFam]
+    exact MComponent.rankMono_of_arity_le_one _ har
+  | succ n ih =>
+    have hstore := run_store_empty_of_prt_univ nba σ A dec σs w hσ hprt n
+    have := finalStepFam_RankMono_of_prt_univ nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) dec σs i ih hprt hstore hacc
+    simpa only [RawState.runFam_succ] using this
+
+/-- The first rank is `0` at every step of the run in the single-tuple setup. -/
+lemma run_first_rank_zero_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (har : ∀ n, 0 < ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity) :
+    ∀ n, (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).rank
+        ⟨0, har n⟩).val = 0 := by
+  intro n
+  induction n with
+  | zero =>
+    have hi0 : i.val = 0 := by
+      have := i.isLt
+      omega
+    simp [RawState.initFam, hi0]
+  | succ n ih =>
+    have hmono := run_RankMono_of_prt_univ nba σ A dec σs w i (by omega) hprt hacc (n + 1)
+    have har' : 0 < ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalCompCFam
+          (acceptingBreakpointFamily σ A) nba (w n) dec σs i).arity := by
+      change 0 < (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalStepFam
+          (acceptingBreakpointFamily σ A) nba (w n) dec σs).comps i).arity
+      simpa only [RawState.runFam_succ] using har (n + 1)
+    have hrank := finalCompCFam_first_rank_zero (acceptingBreakpointFamily σ A) nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      (w n) dec σs i hσ hmono har'
+    change (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalCompCFam
+        (acceptingBreakpointFamily σ A) nba (w n) dec σs i).rank ⟨0, har'⟩).val = 0
+    exact hrank
+
 end LeanNbadet.Determinize

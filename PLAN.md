@@ -1834,3 +1834,12 @@ prune; merge and normalize preservation are already proved.
 preserves position-monotone ranks when `prt = univ`, the store is empty, and
 the NBA is all-accepting.  The non-breakpoint case composes step/prune/merge/
 normalize rank order; the breakpoint case has arity zero.
+
+
+### Run rank order and first rank zero
+
+`run_RankMono_of_prt_univ` proves the rank-order invariant at every run step,
+and `run_first_rank_zero_of_prt_univ` proves the first rank is `0` at every
+step (single-tuple setup).  The proof uses the rank-pool cardinality trick:
+with `σ.m = 1`, the component ranks form a bijection onto `Fin arity`, and
+position monotonicity makes the first rank the minimum.
