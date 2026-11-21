@@ -2663,4 +2663,41 @@ lemma pruneWalk_reaches_held (front : PreSlice Q) (h : PreEntry Q) (back : PreSl
                    imgAlphaHat := e.r :: acc.imgAlphaHat }
       exact ih held (e.r :: tr) acc' 
 
+/-- A survivor from a nonempty entry `h` at position `i` has rank at least `B`
+    if `B` bounds `h.r` and all empty entries after `i`. -/
+lemma prune_survivor_rank_ge (ps : PreSlice Q) (i : ℕ) (hi : i < ps.length)
+    (h : PreEntry Q) (heq : ps[i]'hi = h) (B : ℕ)
+    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (hne : h.s.Nonempty) (hB : B ≤ h.r)
+    (htr : ∀ j (hj : j < ps.length) (e : PreEntry Q), ps[j]'hj = e →
+      i < j → ¬ e.s.Nonempty → B ≤ e.r) :
+    ∃ e' ∈ (prune ps).slice, e'.s = h.s ∧ B ≤ e'.r := by
+  have hsplit : ps = ps.take i ++ h :: ps.drop (i + 1) := by
+    nth_rewrite 1 [← List.take_append_drop i ps]
+    rw [List.drop_eq_getElem_cons hi, heq]
+  obtain ⟨acc', hwalk⟩ := pruneWalk_reaches_held (ps.take i) h (ps.drop (i + 1))
+    hne none [] ⟨[], [], []⟩
+  have hwalk' : pruneWalk ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)
+      = pruneWalk (ps.drop (i + 1)) (some h) [] acc' := by
+    nth_rewrite 1 [hsplit]
+    exact hwalk
+  have hback : ∀ j (hj : j < (ps.drop (i + 1)).length) (e : PreEntry Q),
+      (ps.drop (i + 1))[j]'hj = e → ¬ e.s.Nonempty → B ≤ e.r := by
+    intro j hj e he hjne
+    have hjlen : i + 1 + j < ps.length := by
+      have := hj
+      rw [List.length_drop] at this
+      omega
+    have hget : ps[i + 1 + j]'hjlen = e := by
+      have := he
+      rw [List.getElem_drop] at this
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using this
+    exact htr (i + 1 + j) hjlen e hget (by omega) hjne
+  obtain ⟨e', he', hes, her⟩ :=
+    pruneWalk_held_rank_ge (ps.drop (i + 1)) h B [] acc' hne hB (by simp) hback
+  refine ⟨e', ?_, hes, her⟩
+  change e' ∈ (pruneWalk ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse
+  rw [hwalk', List.mem_reverse]
+  exact he'
+
 end LeanNbadet.Determinize

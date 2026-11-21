@@ -1784,3 +1784,12 @@ held by `pruneWalk` with empty trailing list, regardless of the prefix.  This
 unlocks `pruneWalk_held_rank_ge` for an arbitrary source position, giving the
 longed-for trailing-rank lower bound and hence rank-order preservation of
 `prune` on the pair-structured step slice.
+
+
+### Survivor rank lower bound
+
+`prune_survivor_rank_ge` is proved: for a nonempty entry at position `i`, if
+its own rank and every trailing empty rank are at least `B`, then some survivor
+with the same set has rank at least `B`.  This combines `pruneWalk_reaches_held`
+and `pruneWalk_held_rank_ge`, and is the final pruneWalk ingredient for the
+pair-structured step rank-order lemma.
