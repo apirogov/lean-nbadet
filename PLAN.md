@@ -1767,3 +1767,11 @@ leading empty pairs are discarded, and the surviving old ranks are increasing.
 proof can now target this concrete family.  Note that the outer construction
 can use totalization, so the component theorem may keep its totality assumption
 until the outer language theorem discharges it.
+
+
+### Held-entry prune lower bound
+
+`pruneWalk_held_rank_ge` is proved: a held nonempty entry survives the rest of
+the prune walk with rank at least `B`, provided its own rank and every trailing
+empty rank are at least `B`.  This is the key pruneWalk induction for the
+rank-order lemma.

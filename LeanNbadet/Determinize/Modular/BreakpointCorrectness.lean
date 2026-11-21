@@ -2570,4 +2570,56 @@ lemma finalCompCFam_rankMono [Fintype Q] (p : PluginFamily Q Symbol σ)
     (RawState.memAllRanksGetFam s p nba x dec σs i a)
     (h a.val b.val a.isLt b.isLt hab)
 
+/-- A held nonempty entry survives the rest of the prune walk with rank at
+    least `B`, provided its own rank and every trailing empty rank are at least
+    `B`. -/
+lemma pruneWalk_held_rank_ge (back : PreSlice Q) (h : PreEntry Q) (B : ℕ)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ∀ (tr : List ℕ) (acc : PruneWalkResult Q), h.s.Nonempty → B ≤ h.r →
+      (∀ x ∈ tr, B ≤ x) →
+      (∀ j (hj : j < back.length) (e : PreEntry Q), back[j]'hj = e →
+        ¬ e.s.Nonempty → B ≤ e.r) →
+      ∃ e' ∈ (pruneWalk back (some h) tr acc).sliceRev,
+        e'.s = h.s ∧ B ≤ e'.r := by
+  induction back with
+  | nil =>
+    intro tr acc hne hB htr hback
+    simp only [pruneWalk]
+    refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, List.mem_cons_self, rfl, ?_⟩
+    have hall : ∀ x ∈ (h.r :: tr), B ≤ x := by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact hB
+      · exact htr x hx
+    exact hall _ (List.minD_mem (d := h.r) (x := h.r) tr)
+  | cons hd tl ih =>
+    intro tr acc hne hB htr hback
+    by_cases hhd : hd.s.Nonempty
+    · simp only [pruneWalk, ↓ite_eq_left hhd]
+      let acc' : PruneWalkResult Q :=
+        { acc with sliceRev := (⟨h.s, (h.r :: tr).minD h.r⟩ : PreEntry Q) :: acc.sliceRev,
+                   imgAlphaHat := hd.r :: acc.imgAlphaHat }
+      have hmemacc : (⟨h.s, (h.r :: tr).minD h.r⟩ : PreEntry Q) ∈ acc'.sliceRev :=
+        List.mem_cons_self
+      have hpers : (⟨h.s, (h.r :: tr).minD h.r⟩ : PreEntry Q) ∈
+          (pruneWalk tl (some hd) [] acc').sliceRev :=
+        sliceRev_subset_pruneWalk tl (some hd) [] acc' hmemacc
+      refine ⟨⟨h.s, (h.r :: tr).minD h.r⟩, hpers, rfl, ?_⟩
+      have hall : ∀ x ∈ (h.r :: tr), B ≤ x := by
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact hB
+        · exact htr x hx
+      exact hall _ (List.minD_mem (d := h.r) (x := h.r) tr)
+    · simp only [pruneWalk, ↓ite_eq_right hhd]
+      have hhead : B ≤ hd.r := hback 0 (by simp) hd rfl hhd
+      exact ih (hd.r :: tr) _ hne hB (by
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact hhead
+        · exact htr x hx)
+        (by
+          intro j hj e heq he
+          exact hback (j + 1) (by simpa using hj) e (by simpa using heq) he)
+
 end LeanNbadet.Determinize
