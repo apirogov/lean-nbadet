@@ -1758,3 +1758,12 @@ proved: contiguous merge groups and dense renumbering preserve position-monotone
 ranks.  The remaining rank-order step is the alternating step/prune lemma:
 under `accept = univ`, each surviving left child inherits its parent old rank,
 leading empty pairs are discarded, and the surviving old ranks are increasing.
+
+
+### Per-tuple breakpoint/standard family interface
+
+`breakpointWithStandardFamily` is the intended dispatch: breakpoint at tuple
+`i0`, standard elsewhere, all-state background store.  The next composition
+proof can now target this concrete family.  Note that the outer construction
+can use totalization, so the component theorem may keep its totality assumption
+until the outer language theorem discharges it.

@@ -666,4 +666,31 @@ noncomputable def acceptingBreakpointFamily (σ : ModularSetup Q) (A : Set Q) :
     (acceptingBreakpointFamily (Symbol := Symbol) σ A).store
       = backgroundStoreRule (Set.univ : Set Q) := rfl
 
+
+/-- Intended per-tuple accepting-SCC breakpoint family: tuple `i0` uses the
+    breakpoint rule for `A`; every other tuple uses the standard rule.  The
+    store is the all-state background store. -/
+noncomputable def breakpointWithStandardFamily (σ : ModularSetup Q) (i0 : Fin σ.m)
+    (A : Set Q) : PluginFamily Q Symbol σ where
+  component := ⟨fun j =>
+    if j = i0 then acceptingBreakpointComponentRule A else standardComponentRule⟩
+  store := backgroundStoreRule (Set.univ : Set Q)
+
+@[simp] lemma breakpointWithStandardFamily_ruleOf_self (σ : ModularSetup Q)
+    (i0 : Fin σ.m) (A : Set Q) :
+    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).component.ruleOf i0
+      = acceptingBreakpointComponentRule A := by
+  simp [breakpointWithStandardFamily]
+
+@[simp] lemma breakpointWithStandardFamily_ruleOf_ne (σ : ModularSetup Q)
+    (i0 j : Fin σ.m) (A : Set Q) (h : j ≠ i0) :
+    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).component.ruleOf j
+      = standardComponentRule := by
+  simp [breakpointWithStandardFamily, h]
+
+@[simp] lemma breakpointWithStandardFamily_store (σ : ModularSetup Q)
+    (i0 : Fin σ.m) (A : Set Q) :
+    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).store
+      = backgroundStoreRule (Set.univ : Set Q) := rfl
+
 end LeanNbadet.Determinize
