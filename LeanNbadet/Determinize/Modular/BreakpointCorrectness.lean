@@ -649,7 +649,7 @@ lemma exists_pred_of_mem_relocCompFam (nba : NA.Buchi Q Symbol) (s : RawState Q 
     (hq : q' ∈ (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt) :
     ∃ q ∈ s.Tracked, nba.Tr q x q' := by
   by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
-  · rw [relocCompFam_Qt_of_empty nba s A x i hQt] at hq
+  · rw [RawState.relocCompFam_Qt_of_empty nba s A x i hQt] at hq
     rcases hq with hq | hq
     · exact exists_pred_of_mem_WallFam nba s A x
         (SnewFam_subset_WallFam nba s A x i hq)
@@ -3018,5 +3018,79 @@ lemma step_prune_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
     rw [this, her_b]
   rw [hrank_m, hrank_n]
   exact hmono a b hab
+
+/-- At a breakpoint, with all responsibilities `univ` and an empty store, the
+    relocated tuple is empty. -/
+lemma relocCompFam_Qt_eq_empty_of_breakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅) :
+    (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅ := by
+  rw [RawState.relocCompFam_Qt_of_empty nba s A x i hQt]
+  have hsn := SnewFam_eq_empty_of_prt_univ nba s A x i hprt hstore
+  have hstepStore := stepStoreFam_eq_empty_of_store_empty nba s A x hstore
+  rw [hsn, hstepStore]
+  simp
+
+/-- At a breakpoint, the final component has arity zero. -/
+lemma finalCompFam_arity_eq_zero_of_breakpoint [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅) :
+    (s.finalCompCFam (acceptingBreakpointFamily σ A) nba x dec σs i).arity = 0 := by
+  have hreloc : (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅ :=
+    relocCompFam_Qt_eq_empty_of_breakpoint nba s A x i hQt hprt hstore
+  have hemp : ∀ e ∈ (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice,
+      ¬ e.s.Nonempty := by
+    intro e he
+    have hsub : e.s ⊆ (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
+      rw [← MacroState.toPreSlice_Qt (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i)]
+      obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp he
+      intro q hq
+      exact Set.mem_iUnion.mpr ⟨⟨j, hj⟩, hq⟩
+    rw [hreloc] at hsub
+    exact fun hne => by
+      obtain ⟨q, hq⟩ := hne
+      exact hsub hq
+  have hprune : (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length = 0 := by
+    rw [RawState.pruneCompFam, prune_slice_length_eq_filter]
+    rw [List.filter_eq_nil_iff.mpr (fun e he => by simpa using hemp e he)]
+    simp
+  have hle := finalCompCFam_arity_le_prune (acceptingBreakpointFamily σ A) nba s x dec σs i
+  omega
+
+/-- Rank-order preservation for one breakpoint-family transition, under
+    `prt = univ`, empty store, and all-accepting input. -/
+lemma finalStepFam_RankMono_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hmono : (s.comps i).RankMono)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅)
+    (hacc : nba.accept = Set.univ) :
+    ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).RankMono := by
+  by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
+  · have harity := finalCompFam_arity_eq_zero_of_breakpoint nba s A x dec σs i hQt hprt hstore
+    have hle : ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).arity
+        ≤ 1 := by
+      change (s.finalCompCFam (acceptingBreakpointFamily σ A) nba x dec σs i).arity ≤ 1
+      omega
+    exact MComponent.rankMono_of_arity_le_one _ hle
+  · have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i (hprt i) hQt
+    have hstepRank := step_prune_rankMono nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc hmono
+    have hpruneRank : PreSliceRankMono
+        (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice := by
+      rw [RawState.pruneCompFam, hpre]
+      exact hstepRank
+    have hmergedRank : PreSliceRankMono
+        (s.mergedFam (acceptingBreakpointFamily σ A) nba x dec σs i) := by
+      by_cases hm : 0 < (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length
+      · rw [RawState.mergedPosFam s (acceptingBreakpointFamily σ A) nba x dec σs i hm]
+        exact mergeSlice_rankMono _ hpruneRank
+      · rw [RawState.mergedNegFam s (acceptingBreakpointFamily σ A) nba x dec σs i hm]
+        intro a b ha hb
+        simp at ha
+    exact finalCompCFam_rankMono (acceptingBreakpointFamily σ A) nba s x dec σs i hmergedRank
 
 end LeanNbadet.Determinize

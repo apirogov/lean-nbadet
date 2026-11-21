@@ -1826,3 +1826,11 @@ monotone component ranks, the pruned step slice has position-monotone ranks.
 The proof uses the exact left-child survivor ranks, source-position order, and
 parity of step entries.  This completes the rank-order preservation chain up to
 prune; merge and normalize preservation are already proved.
+
+
+### Transition rank-order preservation
+
+`finalStepFam_RankMono_of_prt_univ` is proved: one breakpoint-family transition
+preserves position-monotone ranks when `prt = univ`, the store is empty, and
+the NBA is all-accepting.  The non-breakpoint case composes step/prune/merge/
+normalize rank order; the breakpoint case has arity zero.
