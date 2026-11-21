@@ -2720,4 +2720,24 @@ lemma stepSplit_two_mul_add_one (c : MComponent Q poolSize) (j : Fin c.arity) :
 
 end MComponent
 
+lemma step_entry_even (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (j : Fin c.arity) :
+    (c.step nba x off poolSize' h).toPreSlice[2 * (j : ℕ)]'(by
+      simp only [MComponent.toPreSlice_length, MComponent.step]; omega)
+      = (⟨c.leftChild nba j x, poolSize + off + (j : ℕ)⟩ : PreEntry Q) := by
+  rw [toPreSlice_getElem]
+  simp only [MComponent.step, MComponent.stepSet, MComponent.stepRank,
+    MComponent.stepSplit_two_mul, Fin.val_zero, ite_true]
+
+lemma step_entry_odd (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (j : Fin c.arity) :
+    (c.step nba x off poolSize' h).toPreSlice[2 * (j : ℕ) + 1]'(by
+      simp only [MComponent.toPreSlice_length, MComponent.step]; omega)
+      = (⟨c.rightChild nba j x, (c.rank j).val⟩ : PreEntry Q) := by
+  rw [toPreSlice_getElem]
+  simp [MComponent.step, MComponent.stepSet, MComponent.stepRank,
+    MComponent.stepSplit_two_mul_add_one]
+
 end LeanNbadet.Determinize

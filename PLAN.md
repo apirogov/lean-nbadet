@@ -1800,3 +1800,10 @@ pair-structured step rank-order lemma.
 `MComponent.stepSplit_two_mul` and `stepSplit_two_mul_add_one` identify the
 left/right children of an arbitrary tuple position.  These are the index
 prerequisites for the exact survivor-rank instantiation on the step pre-slice.
+
+
+### Step entry characterizations
+
+`step_entry_even` and `step_entry_odd` identify the left/right child entries and
+their ranks at arbitrary step positions.  These make the trailing-rank
+condition for `prune_survivor_rank_ge` a simple parity case split.
