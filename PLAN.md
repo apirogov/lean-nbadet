@@ -1627,3 +1627,19 @@ breakpoint DPA recognizes exactly the NBA language.  This combines:
 Next targets: remove the totality assumption via totalization, then extend
 from the all-accepting class to the per-tuple `A` + rejecting-SCC setup, and
 repeat for the deterministic rule.
+
+
+### Breakpoint language theorem: arbitrary merge
+
+The identity restriction was removed.  `breakpointDPA_language_total_all_accept`
+is now proved for any `MergeStrategy Q`:
+
+- `mergeSlice_head` and `finalCompCFam_head` work for an arbitrary merge spec;
+- `first_inv_finalStep` and `first_inv_run` preserve the first-position
+  invariant for any strategy;
+- soundness uses the all-accepting König argument;
+- completeness uses the constant-priority-2 invariant.
+
+Remaining assumptions for this component theorem: totality and all-accepting.
+Both are handled at the outer construction level by totalization and the
+rejecting part, so the next target is the per-tuple `A` + rejecting-SCC setup.
