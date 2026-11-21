@@ -2436,4 +2436,66 @@ lemma store_empty_finalStep_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hstepStore, hrel, hdef]
   simp
 
+/-- With `prt = univ` everywhere and positive tuple count, the run store stays
+    empty. -/
+lemma run_store_empty_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hσ : 0 < σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    ∀ n, (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero =>
+    have hU : (⋃ j, σ.prt j) = (Set.univ : Set Q) := by
+      rw [Set.eq_univ_iff_forall]
+      intro q
+      rw [Set.mem_iUnion]
+      exact ⟨⟨0, hσ⟩, by rw [hprt]; exact Set.mem_univ q⟩
+    simp [RawState.initFam, backgroundStoreRule, hU]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact store_empty_finalStep_of_prt_univ nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) dec σs hprt ih
+
+/-- For an infinite tracked run, eventually the first left child is nonempty
+    at every step. -/
+lemma eventually_leftChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : 0 < σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ) :
+    ∃ N, ∀ n ≥ N, ∀ har : 0 < ((RawState.runFam
+        (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity,
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).leftChild
+          nba ⟨0, har⟩ (w n)).Nonempty := by
+  let a : ℕ → ℕ := fun n =>
+    ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity
+  have ha : ∀ n, a (n + 1) ≤ a n := by
+    intro n
+    have hstore := run_store_empty_of_prt_univ nba σ A dec σs w hσ hprt n
+    simpa [a, RawState.runFam_succ] using
+      finalStepFam_arity_le_of_prt_univ nba
+        (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+        A (w n) dec σs i hprt hstore hacc
+  obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing a ha
+  refine ⟨N, ?_⟩
+  intro n hn har
+  by_contra hleft
+  have hstore := run_store_empty_of_prt_univ nba σ A dec σs w hσ hprt n
+  have hlt := finalStepFam_arity_lt_of_first_empty nba
+    (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+    A (w n) dec σs i hprt hstore hacc har hleft
+  have heq := hN n hn
+  have hlt' : a (n + 1) < a n := by
+    simpa [a, RawState.runFam_succ] using hlt
+  omega
+
 end LeanNbadet.Determinize

@@ -1731,3 +1731,13 @@ invariant.
 `store_empty_finalStep_of_prt_univ` are proved: with `prt = univ` everywhere
 and an empty store, the successor store is empty.  This makes the arity
 nonincrease and strict-decrease lemmas usable along an entire run.
+
+
+### Eventual nonempty first left child
+
+`run_store_empty_of_prt_univ` and `eventually_leftChild_nonempty` are proved:
+under `prt = univ` everywhere, positive tuple count, and all-accepting input,
+the first left child is eventually nonempty at every step.  The proof combines
+the finite-strict-drop lemma, arity nonincrease, and strict decrease on a
+first-set death.  The remaining completeness input is the eventual rank-0
+normalization of the first position.
