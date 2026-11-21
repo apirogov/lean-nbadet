@@ -1817,3 +1817,12 @@ exactly the parent old rank.  The proof uses the survivor lower bound, the
 adjacent empty right child for the upper bound, and slice-set injectivity for
 uniqueness.  The remaining rank-order step is assembling these exact ranks
 into `PreSliceRankMono (prune (step ...).toPreSlice)`.
+
+
+### Pruned step ranks are position-monotone
+
+`step_prune_rankMono` is proved: under an all-accepting NBA and position-
+monotone component ranks, the pruned step slice has position-monotone ranks.
+The proof uses the exact left-child survivor ranks, source-position order, and
+parity of step entries.  This completes the rank-order preservation chain up to
+prune; merge and normalize preservation are already proved.

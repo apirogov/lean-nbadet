@@ -2856,4 +2856,167 @@ lemma step_prune_left_survivor_rank (nba : NA.Buchi Q Symbol)
   refine le_antisymm he'r ?_
   simpa [hrank_eq] using her
 
+/-- The pruned step slice has position-monotone ranks when the component ranks
+    are position-monotone and the NBA is all-accepting. -/
+lemma step_prune_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hacc : nba.accept = Set.univ) (hmono : c.RankMono) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    PreSliceRankMono (prune (c.step nba x off poolSize' h).toPreSlice).slice := by
+  classical
+  let ps := (c.step nba x off poolSize' h).toPreSlice
+  intro m n hm hn hmn
+  have hne_m : ((prune ps).slice[m]'hm).s.Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem hm)
+  have hne_n : ((prune ps).slice[n]'hn).s.Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem hn)
+  obtain ⟨i, hi, his, hine⟩ := prune_slice_mem_s_of_nonempty ps m hm hne_m
+  obtain ⟨j, hj, hjs, hjne⟩ := prune_slice_mem_s_of_nonempty ps n hn hne_n
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint (c.step nba x off poolSize' h)
+  have hmi : m = ((ps.take i).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj i hi hine m hm his.symm
+  have hnj : n = ((ps.take j).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj j hj hjne n hn hjs.symm
+  have hij : i < j := by
+    by_contra hnot
+    have hji : j ≤ i := by omega
+    have hle := filter_nonempty_position_mono ps j i hji
+    omega
+  have hi_even : i % 2 = 0 := by
+    rcases Nat.mod_two_eq_zero_or_one i with h0 | h1
+    · exact h0
+    · exfalso
+      have hi2 : i = 2 * (i / 2) + 1 := by
+        have := Nat.div_add_mod i 2
+        omega
+      have hilt : i / 2 < c.arity := by
+        have := hi
+        simp only [ps, MComponent.toPreSlice_length, MComponent.step] at this
+        omega
+      have hentry := step_entry_odd nba c x off poolSize' h ⟨i / 2, hilt⟩
+      have hentry' : ps[i]'hi = (⟨c.rightChild nba ⟨i / 2, hilt⟩ x,
+          (c.rank ⟨i / 2, hilt⟩).val⟩ : PreEntry Q) := by
+        have hsome : ps[i]? = some (⟨c.rightChild nba ⟨i / 2, hilt⟩ x,
+            (c.rank ⟨i / 2, hilt⟩).val⟩ : PreEntry Q) := by
+          have hsome2 : ps[2 * (i / 2) + 1]? = some (⟨c.rightChild nba ⟨i / 2, hilt⟩ x,
+              (c.rank ⟨i / 2, hilt⟩).val⟩ : PreEntry Q) := by
+            rw [List.getElem?_eq_getElem (by
+              simp only [ps, MComponent.toPreSlice_length, MComponent.step]; omega), hentry]
+          rw [← hi2] at hsome2
+          exact hsome2
+        rw [List.getElem?_eq_getElem hi] at hsome
+        exact Option.some.inj hsome
+      have hzero : (ps[i]'hi).s = ∅ := by
+        rw [hentry', MComponent.rightChild]
+        simp [hacc]
+      rw [hzero] at hine
+      simp at hine
+  have hj_even : j % 2 = 0 := by
+    rcases Nat.mod_two_eq_zero_or_one j with h0 | h1
+    · exact h0
+    · exfalso
+      have hj2 : j = 2 * (j / 2) + 1 := by
+        have := Nat.div_add_mod j 2
+        omega
+      have hjlt : j / 2 < c.arity := by
+        have := hj
+        simp only [ps, MComponent.toPreSlice_length, MComponent.step] at this
+        omega
+      have hentry := step_entry_odd nba c x off poolSize' h ⟨j / 2, hjlt⟩
+      have hentry' : ps[j]'hj = (⟨c.rightChild nba ⟨j / 2, hjlt⟩ x,
+          (c.rank ⟨j / 2, hjlt⟩).val⟩ : PreEntry Q) := by
+        have hsome : ps[j]? = some (⟨c.rightChild nba ⟨j / 2, hjlt⟩ x,
+            (c.rank ⟨j / 2, hjlt⟩).val⟩ : PreEntry Q) := by
+          have hsome2 : ps[2 * (j / 2) + 1]? = some (⟨c.rightChild nba ⟨j / 2, hjlt⟩ x,
+              (c.rank ⟨j / 2, hjlt⟩).val⟩ : PreEntry Q) := by
+            rw [List.getElem?_eq_getElem (by
+              simp only [ps, MComponent.toPreSlice_length, MComponent.step]; omega), hentry]
+          rw [← hj2] at hsome2
+          exact hsome2
+        rw [List.getElem?_eq_getElem hj] at hsome
+        exact Option.some.inj hsome
+      have hzero : (ps[j]'hj).s = ∅ := by
+        rw [hentry', MComponent.rightChild]
+        simp [hacc]
+      rw [hzero] at hjne
+      simp at hjne
+  let a : Fin c.arity := ⟨i / 2, by
+    have := hi; simp only [ps, MComponent.toPreSlice_length, MComponent.step] at this; omega⟩
+  let b : Fin c.arity := ⟨j / 2, by
+    have := hj; simp only [ps, MComponent.toPreSlice_length, MComponent.step] at this; omega⟩
+  have hia : i = 2 * (a : ℕ) := by
+    have := Nat.div_add_mod i 2
+    dsimp only [a]
+    omega
+  have hjb : j = 2 * (b : ℕ) := by
+    have := Nat.div_add_mod j 2
+    dsimp only [b]
+    omega
+  have hab : (a : ℕ) < b := by omega
+  have hget_a : ps[i]'hi = (⟨c.leftChild nba a x, poolSize + off + (a : ℕ)⟩ :
+      PreEntry Q) := by
+      have hentry := step_entry_even nba c x off poolSize' h a
+      have hsome : ps[i]? = some (⟨c.leftChild nba a x, poolSize + off + (a : ℕ)⟩ :
+          PreEntry Q) := by
+        have hsome2 : ps[2 * (a : ℕ)]? = some (⟨c.leftChild nba a x,
+            poolSize + off + (a : ℕ)⟩ : PreEntry Q) := by
+          rw [List.getElem?_eq_getElem (by
+            simp only [ps, MComponent.toPreSlice_length, MComponent.step]; omega), hentry]
+        rw [← hia] at hsome2
+        exact hsome2
+      rw [List.getElem?_eq_getElem hi] at hsome
+      exact Option.some.inj hsome
+  have hleft_a : (c.leftChild nba a x).Nonempty := by
+    rw [hget_a] at hine
+    exact hine
+  have hget_b : ps[j]'hj = (⟨c.leftChild nba b x, poolSize + off + (b : ℕ)⟩ :
+      PreEntry Q) := by
+      have hentry := step_entry_even nba c x off poolSize' h b
+      have hsome : ps[j]? = some (⟨c.leftChild nba b x, poolSize + off + (b : ℕ)⟩ :
+          PreEntry Q) := by
+        have hsome2 : ps[2 * (b : ℕ)]? = some (⟨c.leftChild nba b x,
+            poolSize + off + (b : ℕ)⟩ : PreEntry Q) := by
+          rw [List.getElem?_eq_getElem (by
+            simp only [ps, MComponent.toPreSlice_length, MComponent.step]; omega), hentry]
+        rw [← hjb] at hsome2
+        exact hsome2
+      rw [List.getElem?_eq_getElem hj] at hsome
+      exact Option.some.inj hsome
+  have hleft_b : (c.leftChild nba b x).Nonempty := by
+    rw [hget_b] at hjne
+    exact hjne
+  obtain ⟨e_a, he_a, hes_a, her_a⟩ :=
+    step_prune_left_survivor_rank nba c x off poolSize' h hacc hmono a hleft_a
+  obtain ⟨e_b, he_b, hes_b, her_b⟩ :=
+    step_prune_left_survivor_rank nba c x off poolSize' h hacc hmono b hleft_b
+  have hset_a : e_a.s = ((prune ps).slice[m]'hm).s := by
+    calc e_a.s = c.leftChild nba a x := hes_a
+      _ = ps[i].s := congrArg PreEntry.s hget_a.symm
+      _ = ((prune ps).slice[m]'hm).s := his
+  have hset_b : e_b.s = ((prune ps).slice[n]'hn).s := by
+    calc e_b.s = c.leftChild nba b x := hes_b
+      _ = ps[j].s := congrArg PreEntry.s hget_b.symm
+      _ = ((prune ps).slice[n]'hn).s := hjs
+  obtain ⟨ma, hma, hmea⟩ := List.mem_iff_getElem.mp he_a
+  obtain ⟨mb, hmb, hmeb⟩ := List.mem_iff_getElem.mp he_b
+  have hma_m : ma = m := prune_slice_set_injective ps hdisj ma m hma hm (by
+    rw [hmea, hset_a])
+  have hmb_n : mb = n := prune_slice_set_injective ps hdisj mb n hmb hn (by
+    rw [hmeb, hset_b])
+  have hrank_m : ((prune ps).slice[m]'hm).r = (c.rank a).val := by
+    have heq : (prune ps).slice[m]? = some e_a := by
+      rw [← hma_m, List.getElem?_eq_getElem hma, hmea]
+    rw [List.getElem?_eq_getElem hm] at heq
+    have := congrArg PreEntry.r (Option.some.inj heq)
+    rw [this, her_a]
+  have hrank_n : ((prune ps).slice[n]'hn).r = (c.rank b).val := by
+    have heq : (prune ps).slice[n]? = some e_b := by
+      rw [← hmb_n, List.getElem?_eq_getElem hmb, hmeb]
+    rw [List.getElem?_eq_getElem hn] at heq
+    have := congrArg PreEntry.r (Option.some.inj heq)
+    rw [this, her_b]
+  rw [hrank_m, hrank_n]
+  exact hmono a b hab
+
 end LeanNbadet.Determinize
