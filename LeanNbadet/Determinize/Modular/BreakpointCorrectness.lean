@@ -2321,4 +2321,59 @@ lemma run_mem_comps_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
       (w n) dec σs i (by simpa only [RawState.runFam_succ] using hstepReloc)
 
 
+/-- A nonincreasing natural sequence has only finitely many strict drops. -/
+lemma eventually_constant_of_nonincreasing (a : ℕ → ℕ)
+    (ha : ∀ n, a (n + 1) ≤ a n) :
+    ∃ N, ∀ n ≥ N, a (n + 1) = a n := by
+  classical
+  suffices ∀ m, ∀ a : ℕ → ℕ, a 0 ≤ m →
+      (∀ n, a (n + 1) ≤ a n) → ∃ N, ∀ n ≥ N, a (n + 1) = a n from
+    this (a 0) a le_rfl ha
+  intro m
+  induction m with
+  | zero =>
+    intro a ha0 ha
+    refine ⟨0, ?_⟩
+    intro n _
+    have hle0 : ∀ k, a k ≤ a 0 := by
+      intro k
+      induction k with
+      | zero => exact le_rfl
+      | succ k ih => exact le_trans (ha k) ih
+    have h0 : a n = 0 := Nat.eq_zero_of_le_zero (by
+      have := hle0 n
+      omega)
+    have := ha n
+    omega
+  | succ m ih =>
+    intro a ha0 ha
+    by_cases hdrop : ∃ n, a (n + 1) < a n
+    · let n0 := Nat.find hdrop
+      have hn0 : a (n0 + 1) < a n0 := Nat.find_spec hdrop
+      have hbefore : ∀ k < n0, a (k + 1) = a k := by
+        intro k hk
+        have hnot : ¬ a (k + 1) < a k := Nat.find_min hdrop hk
+        exact le_antisymm (ha k) (Nat.le_of_not_gt hnot)
+      have hle0 : a n0 ≤ a 0 := by
+        induction n0 with
+        | zero => exact le_rfl
+        | succ k ih => exact le_trans (ha k) ih
+      have hlt : a (n0 + 1) < a 0 := lt_of_lt_of_le hn0 hle0
+      have ha' : ∀ n, a (n0 + 1 + (n + 1)) ≤ a (n0 + 1 + n) := by
+        intro n
+        simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using ha (n0 + 1 + n)
+      have hbound : a (n0 + 1) ≤ m := by omega
+      obtain ⟨N', hN'⟩ := ih (fun n => a (n0 + 1 + n)) hbound ha'
+      refine ⟨n0 + 1 + N', ?_⟩
+      intro n hn
+      by_cases hkn : n < n0
+      · exact hbefore n hkn
+      · have hnk : n = n0 + 1 + (n - (n0 + 1)) := by omega
+        have hN := hN' (n - (n0 + 1)) (by omega)
+        rw [hnk]
+        simpa only [Nat.add_assoc] using hN
+    · refine ⟨0, ?_⟩
+      intro n _
+      exact le_antisymm (ha n) (Nat.le_of_not_gt (fun hlt => hdrop ⟨n, hlt⟩))
+
 end LeanNbadet.Determinize

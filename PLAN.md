@@ -1714,3 +1714,12 @@ stabilize at arity zero.
 first-position invariant without `htotal`, using a nonempty first left child
 instead of totality.  This is the form needed after the finite-descent argument
 shows that the first left child is eventually nonempty.
+
+
+### Finite strict drops
+
+`eventually_constant_of_nonincreasing` proves that any nonincreasing natural
+sequence has only finitely many strict drops.  Applied to the run arity, this
+turns the strict-decrease-on-first-death lemma into "only finitely many first-set
+deaths", which is the remaining step before the eventual first-position
+invariant.
