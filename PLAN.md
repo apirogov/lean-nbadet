@@ -1688,3 +1688,13 @@ finite-descent argument for the eventual first-position invariant.
 the first entry is also empty, at most `n-1` entries are nonempty.  This is the
 combinatorial input for the strict arity decrease when the first set has empty
 image.
+
+
+### Strict arity decrease
+
+`step_preSlice_filter_nonempty_length_le_pred`,
+`relocCompFam_filter_length_le_arity_pred`, and
+`finalStepFam_arity_lt_of_first_empty` are proved: if the first set has empty
+reduced successors, the successor tuple has strictly smaller arity.  Together
+with arity nonincrease this gives the finite-descent argument for the eventual
+survival of the first set.

@@ -2104,4 +2104,98 @@ lemma filter_nonempty_length_le_pred_of_odd_empty (n : ℕ) (hn : 0 < n) :
       exact ih
 
 
+/-- If the first left child is empty, the filtered step slice has at most
+    `arity - 1` nonempty entries. -/
+lemma step_preSlice_filter_nonempty_length_le_pred (nba : NA.Buchi Q Symbol)
+    (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (hacc : nba.accept = Set.univ)
+    (har : 0 < c.arity)
+    (hleft : ¬ (c.leftChild nba ⟨0, har⟩ x).Nonempty)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ((c.step nba x off poolSize' h).toPreSlice.filter (·.s.Nonempty)).length
+      ≤ c.arity - 1 := by
+  apply filter_nonempty_length_le_pred_of_odd_empty (n := c.arity) har
+  · simp only [MComponent.toPreSlice_length, MComponent.step]
+    omega
+  · intro j hj hp
+    have hj2 : j < c.arity * 2 := by
+      simpa only [MComponent.toPreSlice_length, MComponent.step] using hj
+    have hpar : (c.stepSplit ⟨j, hj2⟩).2.val = 1 := by
+      have hmod : (c.stepSplit ⟨j, hj2⟩).2.val = j % 2 := rfl
+      omega
+    have hne : ¬ (c.stepSplit ⟨j, hj2⟩).2.val = 0 := by omega
+    have hentry : (c.step nba x off poolSize' h).toPreSlice[j]'hj =
+        (⟨c.rightChild nba (c.stepSplit ⟨j, hj2⟩).1 x,
+          ((c.step nba x off poolSize' h).rank ⟨j, hj2⟩).val⟩ : PreEntry Q) := by
+      rw [toPreSlice_getElem]
+      simp only [MComponent.step, MComponent.stepSet, hne, ite_false]
+    rw [hentry]
+    simp [MComponent.rightChild, hacc]
+  · intro h0
+    have hentry : (c.step nba x off poolSize' h).toPreSlice.get ⟨0, h0⟩ =
+        (⟨c.leftChild nba ⟨0, har⟩ x,
+          ((c.step nba x off poolSize' h).rank ⟨0, by
+            simp only [MComponent.step]; omega⟩).val⟩ : PreEntry Q) := by
+      rw [List.get_eq_getElem, toPreSlice_getElem]
+      simp only [MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero c har,
+        Fin.val_zero, ite_true]
+    rw [hentry]
+    exact hleft
+
+/-- Strict version of `relocCompFam_filter_length_le_arity`: if the first left
+    child is empty, the filtered relocated pre-slice has at most `arity - 1`
+    nonempty entries. -/
+lemma relocCompFam_filter_length_le_arity_pred (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅)
+    (hacc : nba.accept = Set.univ) (har : 0 < (s.comps i).arity)
+    (hleft : ¬ ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty) :
+    ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.filter
+      (·.s.Nonempty)).length ≤ (s.comps i).arity - 1 := by
+  by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
+  · have hstep := step_preSlice_filter_nonempty_length_le_pred nba (s.comps i) x
+      (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      hacc har hleft
+    have hwrong : s.WiFam (acceptingBreakpointFamily σ A) nba x i = ∅ := by
+      simp [RawState.WiFam, hprt i]
+    have hsn := SnewFam_eq_empty_of_prt_univ nba s A x i hprt hstore
+    have hstepStore := stepStoreFam_eq_empty_of_store_empty nba s A x hstore
+    have hstoreA : s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A = ∅ := by
+      rw [hstepStore]
+      simp
+    rw [RawState.relocCompFam_eq_relocStore,
+      acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt,
+      toPreSlice_standardRelocate]
+    simp only [hwrong, hsn, hstoreA, Set.sdiff_empty, Set.union_empty]
+    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using hstep
+  · rw [RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i (hprt i) hQt]
+    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using
+      (step_preSlice_filter_nonempty_length_le_pred nba (s.comps i) x (s.offset i) s.stepPool
+        (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc har hleft)
+
+/-- **Strict arity decrease.**  If the first set has empty reduced successors,
+    the successor tuple has strictly smaller arity. -/
+lemma finalStepFam_arity_lt_of_first_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hstore : s.store = ∅)
+    (hacc : nba.accept = Set.univ) (har : 0 < (s.comps i).arity)
+    (hleft : ¬ ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty) :
+    ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).arity
+      < (s.comps i).arity := by
+  have h1 := finalCompCFam_arity_le_prune (acceptingBreakpointFamily σ A) nba s x dec σs i
+  have h2 : (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length
+      ≤ ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.filter
+        (·.s.Nonempty)).length :=
+    le_of_eq (prune_slice_length_eq_filter
+      ((s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice))
+  have h3 := relocCompFam_filter_length_le_arity_pred nba s A x dec i hprt hstore hacc har hleft
+  have hle : ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).arity
+      ≤ (s.comps i).arity - 1 := le_trans (le_trans h1 h2) h3
+  omega
+
 end LeanNbadet.Determinize
