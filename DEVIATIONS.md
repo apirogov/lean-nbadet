@@ -211,3 +211,6 @@ defined here.  Thesis locations use the project's citation prefixes:
   all-accepting single-tuple class; the failure event remains `pr.red`, so the
   rank-0 red/green distinction uses the faithful 1-based encoding.  Composition
   with rejecting-SCC tuples is still open.
+
+
+- **Weak two-tuple scaffold is not the final rejecting composition (2026-11-22).**  `weakBreakpointFamily` uses a standard tuple for the rejecting states (tuple `1`).  This scaffold proves the partition, tracking, arity and accepting-run rank invariants, but it is not claimed as the final composition theorem.  The standard rejecting tuple still contributes structural green/red ranks, and after a breakpoint the accepting tuple's fresh rank can be numerically larger than the rejecting tuple's ranks; the component-level rank-`0` proof does not establish eventual dominance.  The sound rejecting construction remains the ranked extended setup (`extSetup`, `pluginDPA_extSetup_language`), where rejecting states are isolated from active-tuple events.  A full composition proof must either port the breakpoint heuristic to that setup or prove the outer minimal-event/rank-dynamics argument.
