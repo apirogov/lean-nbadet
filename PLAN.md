@@ -1924,9 +1924,20 @@ The structural partition invariant is proved:
 - `weak_finalStep_Qt_subset`, `weak_run_Qt_subset`: the same holds for every
   final/run state.
 
+The accepting-run tracking invariant is also proved:
+
+- `weak_step_zero_Qt`: tuple `0`'s stepped union is its successor image;
+- `weak_mem_store_or_reloc_zero_of_mem_stepStore`: a stepped background state
+  either stays in the store or is released into tuple `0`;
+- `weak_step_to_reloc_zero_of_mem_accept`: an accepting stepped state survives
+  tuple `0`'s relocation;
+- `weak_track_accepting_run`: every state of a run that stays in `A` is in
+  tuple `0` or in the background store at every step.
+
 Next composition obligations:
 
-1. track the accepting run through tuple `0` and the background store;
+1. prove tuple `0` has arity at most one (the breakpoint tuple keeps a single
+   track set), hence the tracked accepting state gives a nonempty first entry;
 2. prove the rank separation (tuple `0` owns raw rank `0`, tuple `1` stays
    above it);
 3. derive eventual green rank `0` and priority `2` for accepting words;
