@@ -81,15 +81,19 @@ noncomputable def weakBreakpointSetup (nba : NA.Buchi Q Symbol) :
         omega
       simpa [hi, hj] using (weakNBA_disjoint nba).symm
 
+/-- The weak setup's two-tuple size supports numeral `Fin` indices. -/
+instance weakBreakpointSetupNeZero (nba : NA.Buchi Q Symbol) :
+    NeZero (weakBreakpointSetup nba).m := ⟨by simp [weakBreakpointSetup]⟩
+
 @[simp] lemma weakBreakpointSetup_m (nba : NA.Buchi Q Symbol) :
     (weakBreakpointSetup nba).m = 2 := rfl
 
 @[simp] lemma weakBreakpointSetup_prt_zero (nba : NA.Buchi Q Symbol) :
-    (weakBreakpointSetup nba).prt (0 : Fin 2) = acceptingStates nba := by
+    (weakBreakpointSetup nba).prt 0 = acceptingStates nba := by
   simp [weakBreakpointSetup]
 
 @[simp] lemma weakBreakpointSetup_prt_one (nba : NA.Buchi Q Symbol) :
-    (weakBreakpointSetup nba).prt (1 : Fin 2) = rejectingStates nba := by
+    (weakBreakpointSetup nba).prt 1 = rejectingStates nba := by
   simp [weakBreakpointSetup]
 
 /-- The weak setup covers all states. -/
@@ -113,26 +117,24 @@ lemma weakBreakpointSetup_union (nba : NA.Buchi Q Symbol)
     SCCs), standard at tuple `1` (all rejecting SCCs), background store. -/
 noncomputable def weakBreakpointFamily (nba : NA.Buchi Q Symbol) :
     PluginFamily Q Symbol (weakBreakpointSetup nba) :=
-  breakpointWithStandardFamily (weakBreakpointSetup nba)
-    ⟨0, by simp [weakBreakpointSetup]⟩ (acceptingStates nba)
+  breakpointWithStandardFamily (weakBreakpointSetup nba) 0 (acceptingStates nba)
 
 @[simp] lemma weakBreakpointFamily_rule_zero (nba : NA.Buchi Q Symbol) :
     (weakBreakpointFamily (Symbol := Symbol) nba).component.ruleOf
-      (0 : Fin 2) = acceptingBreakpointComponentRule (acceptingStates nba) := by
-  simpa [weakBreakpointFamily] using
-    breakpointWithStandardFamily_ruleOf_self (weakBreakpointSetup nba)
-      ⟨0, by simp [weakBreakpointSetup]⟩ (acceptingStates nba)
+      0 = acceptingBreakpointComponentRule (acceptingStates nba) := by
+  simp [weakBreakpointFamily]
 
 @[simp] lemma weakBreakpointFamily_rule_one (nba : NA.Buchi Q Symbol) :
     (weakBreakpointFamily (Symbol := Symbol) nba).component.ruleOf
-      (1 : Fin 2) = standardComponentRule := by
-  have hne : (1 : Fin 2) ≠ 0 := by
+      1 = standardComponentRule := by
+  classical
+  have hne : (1 : Fin (weakBreakpointSetup nba).m) ≠ 0 := by
     intro h
     have hv := congrArg Fin.val h
     simp at hv
   simpa [weakBreakpointFamily] using
     breakpointWithStandardFamily_ruleOf_ne (weakBreakpointSetup nba)
-      (0 : Fin 2) (1 : Fin 2) (acceptingStates nba) hne
+      0 1 (acceptingStates nba) hne
 
 @[simp] lemma weakBreakpointFamily_store (nba : NA.Buchi Q Symbol) :
     (weakBreakpointFamily (Symbol := Symbol) nba).store
