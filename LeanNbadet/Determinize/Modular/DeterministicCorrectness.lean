@@ -665,6 +665,23 @@ lemma det_relocCompFam_Qt (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     det_SnewFam_eq_empty nba s x i hprt]
   simp
 
+/-- Relocated states come from some tuple's stepped set (wrong states of one
+    tuple move into another, still reachable from the step). -/
+lemma det_relocCompFam_Qt_subset_stepUnion (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) :
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).Qt
+      ⊆ ⋃ j, (s.stepCompFam (deterministicPluginFamily σ) nba x j).Qt := by
+  rw [det_relocCompFam_eq_standard, standardRelocate_Qt]
+  intro q hq
+  rcases hq with hq | hq
+  · exact Set.mem_iUnion.mpr ⟨i, hq.1⟩
+  · have hwall : q ∈ s.WallFam (deterministicPluginFamily σ) nba x := hq.1.1
+    rw [RawState.WallFam] at hwall
+    simp only [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam,
+      Set.empty_inter, Set.empty_union] at hwall
+    obtain ⟨j, hqj⟩ := Set.mem_iUnion.mp hwall
+    exact Set.mem_iUnion.mpr ⟨j, hqj.1⟩
+
 /-- The deterministic run tracks every state of an infinite NBA run. -/
 lemma det_run_mem_comps [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -738,7 +755,7 @@ theorem deterministicDPA_accepts_of_all_accept [Fintype Q] (nba : NA.Buchi Q Sym
 /-- Every state in a deterministic run's managed tuple is reachable. -/
 lemma det_run_comp_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    (w : ωSequence Symbol) :
     ∀ n (i : Fin σ.m) (q : Q), q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba
       dec σs (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ)
         w n).comps i).Qt → BreakpointReach.ReachAt nba w n q := by
@@ -758,13 +775,11 @@ lemma det_run_comp_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
         (deterministicPluginFamily σ) nba (w n) i).Qt := by
       apply RawState.finalCompCFam_Qt_subset_relocCompFam
       rwa [RawState.runFam_succ] at hq
-    have hqstep : q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
-        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
-        (deterministicPluginFamily σ) nba (w n) i).Qt := by
-      rwa [det_relocCompFam_Qt nba _ (w n) i hprt] at hqreloc
+    obtain ⟨j, hqstep⟩ := Set.mem_iUnion.mp
+      (det_relocCompFam_Qt_subset_stepUnion nba _ (w n) i hqreloc)
     rw [det_stepCompFam_Qt] at hqstep
     obtain ⟨p, hp, htr⟩ := LTS.mem_setImage.mp hqstep
-    obtain ⟨u, hu0, hustep, hun⟩ := ih i p hp
+    obtain ⟨u, hu0, hustep, hun⟩ := ih j p hp
     refine ⟨fun k => if k ≤ n then u k else q, hu0, ?_, ?_⟩
     · intro k hk
       by_cases hkn : k < n
@@ -784,7 +799,6 @@ lemma det_run_comp_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
 lemma det_greenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ)
-    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
     (hgreen : (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
       (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).greenFam
         (deterministicPluginFamily σ) nba (w n) dec)).Nonempty) :
@@ -803,13 +817,11 @@ lemma det_greenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     (RawState.runFam (deterministicPluginFamily σ) nba dec σs
       (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
     (w n) dec i' he hq
-  have hqstep : q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
-      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
-      (deterministicPluginFamily σ) nba (w n) i').Qt := by
-    rwa [det_relocCompFam_Qt nba _ (w n) i' hprt] at hqreloc
+  obtain ⟨j, hqstep⟩ := Set.mem_iUnion.mp
+    (det_relocCompFam_Qt_subset_stepUnion nba _ (w n) i' hqreloc)
   rw [det_stepCompFam_Qt] at hqstep
   obtain ⟨p, hp, htr⟩ := LTS.mem_setImage.mp hqstep
-  obtain ⟨u, hu0, hustep, hun⟩ := det_run_comp_reach nba σ dec σs w hprt n i' p hp
+  obtain ⟨u, hu0, hustep, hun⟩ := det_run_comp_reach nba σ dec σs w n j p hp
   refine ⟨q, fun k => if k ≤ n then u k else q, hu0, ?_, ?_⟩
   · intro k hk
     by_cases hkn : k < n
@@ -828,7 +840,6 @@ lemma det_greenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
 theorem deterministicDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
     (hacc : nba.accept = Set.univ)
     (h : ωAcceptor.Accepts (deterministicDPA nba σ dec σs) w) :
     ωAcceptor.Accepts nba w := by
@@ -860,7 +871,7 @@ theorem deterministicDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbo
         (w n) dec).mp heven')
   have hreachfreq : ∃ᶠ n in Filter.atTop,
       ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q :=
-    hgreenfreq.mono (fun n hn => det_greenFam_reach nba σ dec σs w n hprt hn)
+    hgreenfreq.mono (fun n hn => det_greenFam_reach nba σ dec σs w n hn)
   have hreachfreq' : ∃ᶠ m in Filter.atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q := by
     rw [Filter.frequently_atTop] at hreachfreq ⊢
     intro N
@@ -880,7 +891,7 @@ theorem deterministicDPA_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbo
     (hacc : nba.accept = Set.univ) :
     ωAcceptor.Accepts (deterministicDPA nba σ dec σs) w ↔ ωAcceptor.Accepts nba w := by
   constructor
-  · exact deterministicDPA_sound_of_all_accept nba σ dec σs w hprt hacc
+  · exact deterministicDPA_sound_of_all_accept nba σ dec σs w hacc
   · rintro ⟨u, hu, _hinf⟩
     rcases hu with ⟨hstart, hrun⟩
     exact deterministicDPA_accepts_of_all_accept nba σ dec σs w i hσ hprt hacc hstart hrun
