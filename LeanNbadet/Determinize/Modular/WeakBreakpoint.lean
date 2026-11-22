@@ -560,4 +560,68 @@ lemma filter_nonempty_length_le_one_of_second_empty (ps : PreSlice Q)
       simp only [hb, decide_false, Bool.false_eq_true, ite_false, List.filter_nil]
       split <;> simp
 
+/-- Outside a breakpoint tuple `0`'s relocated pre-slice is its stepped
+    pre-slice with wrong states removed. -/
+lemma weak_reloc_zero_toPreSlice_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice
+      = (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+            PreEntry Q)) := by
+  rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+      = (acceptingBreakpointRelocateStore (acceptingStates nba)
+          (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+          (s.WiFam (weakBreakpointFamily nba) nba x 0)
+          (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+          (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+          (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+          (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+          (by exact weak_Snew_zero_disjoint nba s x)).1 from rfl]
+  rw [acceptingBreakpointRelocateStore_fst_of_nonempty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0)
+    (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
+  exact toPreSlice_removeWrong (by omega) _ _
+
+/-- At a breakpoint tuple `0`'s relocated pre-slice is its stepped pre-slice
+    with wrong states removed and one incoming set appended. -/
+lemma weak_reloc_zero_toPreSlice_of_empty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice
+      = (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+            PreEntry Q))
+        ++ [(⟨s.SnewFam (weakBreakpointFamily nba) nba x 0
+              ∪ (s.stepStoreFam (weakBreakpointFamily nba) nba x
+                ∩ acceptingStates nba),
+              s.stepPool + 0⟩ : PreEntry Q)] := by
+  rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+      = (acceptingBreakpointRelocateStore (acceptingStates nba)
+          (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+          (s.WiFam (weakBreakpointFamily nba) nba x 0)
+          (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+          (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+          (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+          (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+          (by exact weak_Snew_zero_disjoint nba s x)).1 from rfl]
+  rw [acceptingBreakpointRelocateStore_fst_of_empty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0)
+    (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
+  rw [toPreSlice_standardRelocate]
+
 end LeanNbadet.Determinize
