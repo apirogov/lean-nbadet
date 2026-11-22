@@ -624,4 +624,132 @@ lemma weak_reloc_zero_toPreSlice_of_empty (nba : NA.Buchi Q Symbol)
     (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
   rw [toPreSlice_standardRelocate]
 
+/-- The rejecting right child of tuple `0` lies in its wrong set. -/
+lemma weak_rightChild_subset_WiFam_zero (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (j : Fin (s.comps 0).arity) :
+    (s.comps 0).rightChild nba j x ⊆ s.WiFam (weakBreakpointFamily nba) nba x 0 := by
+  intro q hq
+  rw [weak_WiFam_zero]
+  refine ⟨?_, ?_⟩
+  · rw [weak_step_zero_Qt]
+    have hred : q ∈ (s.comps 0).reducedSucc nba j x := hq.1
+    have hunion : q ∈ ⋃ k, (s.comps 0).reducedSucc nba k x := Set.mem_iUnion.mpr ⟨j, hred⟩
+    rw [MComponent.reducedSucc_union_eq_image] at hunion
+    exact hunion
+  · exact fun hqA => hq.2 (acceptingStates_subset_accept nba hqA)
+
+/-- The second mapped step entry of tuple `0` is empty when its arity is at
+    most one. -/
+lemma weak_step_zero_second_mapped_empty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (h1 : (s.comps 0).arity ≤ 1) :
+    ∀ (hlen : 1 < ((s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+      (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+        PreEntry Q))).length),
+      ¬ (((s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+        (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+          PreEntry Q)))[1]'hlen).s.Nonempty := by
+  intro hlen hne
+  have hlenStep : 1 < (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length := by
+    simpa using hlen
+  have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length
+      = (s.comps 0).arity * 2 := by
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+      weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
+  have har : (s.comps 0).arity = 1 := by omega
+  have harpos : 0 < (s.comps 0).arity := by omega
+  let j : Fin (s.comps 0).arity := ⟨0, harpos⟩
+  have hgetStep : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice[1]'hlenStep =
+      (⟨(s.comps 0).rightChild nba j x, ((s.comps 0).rank j).val⟩ : PreEntry Q) := by
+    have h := step_entry_odd nba (s.comps 0) x (s.offset 0) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0) j
+    simpa only [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+      acceptingBreakpointComponentRule, j, Nat.zero_mul, Nat.zero_add] using h
+  have hmapget : ((s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+      (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+        PreEntry Q)))[1]'hlen
+      = (⟨(s.comps 0).rightChild nba j x
+            \ s.WiFam (weakBreakpointFamily nba) nba x 0, ((s.comps 0).rank j).val⟩ :
+          PreEntry Q) := by
+    rw [List.getElem_map, hgetStep]
+  rw [hmapget] at hne
+  obtain ⟨q, hq⟩ := hne
+  exact hq.2 (weak_rightChild_subset_WiFam_zero nba s x j hq.1)
+
+/-- At a breakpoint all mapped stepped entries of tuple `0` are empty. -/
+lemma weak_reloc_zero_filter_empty_of_step_empty
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (weakBreakpointSetup nba))
+    (x : Symbol) [dec : ∀ t : Set Q, Decidable t.Nonempty]
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
+    (((s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
+      (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
+        PreEntry Q))).filter (·.s.Nonempty)) = [] := by
+  classical
+  rw [List.filter_eq_nil_iff]
+  intro e he
+  obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+  have hset0 : e0.s = ∅ := by
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp he0
+    have hk' : k < (s.stepCompFam (weakBreakpointFamily nba) nba x 0).arity := by
+      simpa [MComponent.toPreSlice_length] using hk
+    rw [toPreSlice_getElem]
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    intro q hq
+    have hmem : q ∈ (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt :=
+      Set.mem_iUnion.mpr ⟨⟨k, hk'⟩, hq⟩
+    rw [hQt] at hmem
+    exact hmem
+  simp [hset0]
+
+/-- Tuple `0`'s pruned slice has length at most one when its arity is at most
+    one. -/
+lemma weak_prune_zero_length_le_one [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h1 : (s.comps 0).arity ≤ 1) :
+    (s.pruneCompFam (weakBreakpointFamily nba) nba x dec 0).slice.length ≤ 1 := by
+  by_cases hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅
+  · rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+      weak_reloc_zero_toPreSlice_of_empty nba s x hQt, List.filter_append,
+      weak_reloc_zero_filter_empty_of_step_empty nba s x hQt, List.nil_append]
+    rw [List.filter_cons, List.filter_nil]
+    split <;> simp
+  · rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+      weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt]
+    apply filter_nonempty_length_le_one_of_second_empty
+    · have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length
+          = (s.comps 0).arity * 2 := by
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+          weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
+      simp only [List.length_map, hstepLen]
+      omega
+    · intro hlen
+      exact weak_step_zero_second_mapped_empty nba s x h1 hlen
+
+/-- One weak-family transition keeps tuple `0`'s arity at most one. -/
+lemma weak_finalStep_zero_arity_le_one [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (h1 : (s.comps 0).arity ≤ 1) :
+    ((s.finalStepFam (weakBreakpointFamily nba) nba x dec σs).comps 0).arity ≤ 1 := by
+  change (s.finalCompCFam (weakBreakpointFamily nba) nba x dec σs 0).arity ≤ 1
+  exact le_trans
+    (finalCompCFam_arity_le_prune (weakBreakpointFamily nba) nba s x dec σs 0)
+    (weak_prune_zero_length_le_one nba s x dec h1)
+
+/-- Tuple `0` keeps arity at most one throughout the weak run. -/
+lemma weak_run_zero_arity_le_one [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n, ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity ≤ 1 := by
+  intro n
+  induction n with
+  | zero => simp [RawState.initFam]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact weak_finalStep_zero_arity_le_one nba _ (w n) dec σs ih
+
 end LeanNbadet.Determinize
