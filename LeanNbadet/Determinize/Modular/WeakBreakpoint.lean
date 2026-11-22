@@ -536,4 +536,28 @@ lemma weak_track_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
         exact RawState.relocCompFam_Qt_subset_finalCompCFam
           (weakBreakpointFamily nba) nba _ (w n) dec σs 0 hrel
 
+/-- A slice of length at most two with an empty second entry has at most one
+    nonempty entry. -/
+lemma filter_nonempty_length_le_one_of_second_empty (ps : PreSlice Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h2 : ps.length ≤ 2)
+    (hempty : ∀ (h1 : 1 < ps.length), ¬ (ps[1]'h1).s.Nonempty) :
+    (ps.filter (·.s.Nonempty)).length ≤ 1 := by
+  cases ps with
+  | nil => simp
+  | cons a t =>
+    cases t with
+    | nil => by_cases ha : a.s.Nonempty <;> simp [ha]
+    | cons b rest =>
+      have hlen : rest.length = 0 := by
+        have := h2
+        simp only [List.length_cons] at this
+        omega
+      have hrest : rest = [] := List.length_eq_zero_iff.mp hlen
+      rw [hrest] at *
+      have hb : ¬ b.s.Nonempty := hempty (by simp)
+      rw [List.filter_cons, List.filter_cons]
+      simp only [hb, decide_false, Bool.false_eq_true, ite_false, List.filter_nil]
+      split <;> simp
+
 end LeanNbadet.Determinize
