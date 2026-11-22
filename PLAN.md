@@ -1964,3 +1964,26 @@ Next composition obligations:
 1. prove the step-level pruned/final first-rank-zero invariant;
 2. derive constant green rank `0` and priority `2` for accepting words;
 3. prove soundness from the minimal green lineage and König's lemma.
+
+
+### Weak composition: rank-restart obstacle
+
+The current completeness theorem `weakAccepts_of_accepting_run` assumes the
+NBA run stays in `A` from the initial state.  Removing this assumption is not
+just a word-shift: after the last breakpoint the accepting tuple is restarted
+with a fresh rank, and the global dense renumbering may keep smaller ranks from
+the rejecting tuple alive indefinitely.  Proving eventual rank `0` therefore
+requires the full minimal-event/rank-dynamics argument of the outer modular
+correctness theorem, not only the component-level breakpoint invariant.
+
+Two viable routes:
+
+1. **Restricted component theorem**: assume `nba.start ⊆ A` (or that the run
+   stays in `A`), keeping the current rank-`0` invariant and completeness proof.
+2. **Full composition**: prove the outer rank-dynamics/tail-soundness argument,
+   showing that the rejecting tuple's smaller events cannot be the minimal
+   infinitely-often event on an accepting word, and that the breakpoint tuple's
+   fresh rank eventually dominates.
+
+Route 1 is a clean deliverable for the weak start-in-`A` subclass; route 2 is
+the remaining research-scale composition proof.
