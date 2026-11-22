@@ -1947,9 +1947,20 @@ Tuple `0`'s single-track-set shape is proved:
 - `weak_run_zero_arity_le_one`: tuple `0` keeps arity at most one throughout
   the run.
 
+The run-tracking and arity invariants combine into a stronger fact:
+
+- `weak_run_zero_mem_of_hA`: a run that starts in `A` and stays in `A` remains
+  in tuple `0` at every step (the store case never occurs from the initial
+  tuple-`0` membership).
+
+This removes the rank-restart case for accepting runs: tuple `0` never empties,
+so its single track set keeps the rank lineage.  The next obligation is the
+step-level rank-zero lemma: the pruned first entry of the relocated step is
+nonempty with rank `0`, then `finalCompCFam_head` transfers rank `0` to the
+next component.
+
 Next composition obligations:
 
-1. prove the rank separation and rank dynamics: after the last breakpoint,
-   tuple `0`'s fresh rank eventually becomes the global minimum;
-2. derive eventual green rank `0` and priority `2` for accepting words;
+1. prove the step-level pruned/final first-rank-zero invariant;
+2. derive constant green rank `0` and priority `2` for accepting words;
 3. prove soundness from the minimal green lineage and König's lemma.
