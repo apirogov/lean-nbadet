@@ -1843,3 +1843,20 @@ and `run_first_rank_zero_of_prt_univ` proves the first rank is `0` at every
 step (single-tuple setup).  The proof uses the rank-pool cardinality trick:
 with `σ.m = 1`, the component ranks form a bijection onto `Fin arity`, and
 position monotonicity makes the first rank the minimum.
+
+
+### Totality-free breakpoint language theorem
+
+`breakpointDPA_language_all_accept` is proved without `htotal`:
+
+- `step_prune_green_zero_of_left` and
+  `greenFam_zero_of_first_rank_zero_of_left` give rank-0 green from the
+  first-position/first-left invariants;
+- `run_first_rank_zero_of_prt_univ` gives first rank 0 at every run step;
+- `eventually_leftChild_nonempty` gives eventual nonempty first left child;
+- `breakpointDPA_accepts_of_eventually_left_rank_zero` yields eventual priority
+  2 and completeness;
+- soundness is the existing all-accepting Koenig argument.
+
+Thus the breakpoint component is total-free on the all-accepting single-tuple
+class.  The next milestone is the per-tuple `A` + rejecting-SCC composition.

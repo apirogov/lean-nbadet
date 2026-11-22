@@ -1504,7 +1504,7 @@ lemma prioFamFaithful_eq_two_of_first_rank_zero (nba : NA.Buchi Q Symbol)
     (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
     (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
     s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 2 :=
-  prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
+  RawState.prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
     (greenFam_zero_of_first_rank_zero nba s A x dec i hprt hacc htotal har hne hr0)
 
 end RawState
@@ -3195,5 +3195,165 @@ lemma run_first_rank_zero_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
       (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).finalCompCFam
         (acceptingBreakpointFamily σ A) nba (w n) dec σs i).rank ⟨0, har'⟩).val = 0
     exact hrank
+
+/-- Totality-free rank-0 green for the step pre-slice. -/
+lemma step_prune_green_zero_of_left (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hacc : nba.accept = Set.univ) (har : 0 < c.arity)
+    (hleft : (c.leftChild nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : (c.rank ⟨0, har⟩).val = 0) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    0 ∈ (prune (c.step nba x off poolSize' h).toPreSlice).green := by
+  let ps := (c.step nba x off poolSize' h).toPreSlice
+  obtain ⟨h0, hs, hrank⟩ :=
+    step_prune_head_of_left nba c x off poolSize' h hacc har hleft hr0
+  have himg : 0 ∈ (prune ps).slice.map (·.r) := by
+    refine List.mem_map.mpr ⟨_, List.getElem_mem h0, ?_⟩
+    simpa only [ps, List.get_eq_getElem] using hrank
+  have hlen1 : 1 < ps.length := by
+    simp only [ps, MComponent.toPreSlice_length, MComponent.step]
+    omega
+  have hentry := step_entry_odd nba c x off poolSize' h ⟨0, har⟩
+  have hright : ps[1]'hlen1 = (⟨c.rightChild nba ⟨0, har⟩ x, (c.rank ⟨0, har⟩).val⟩ :
+      PreEntry Q) := by
+    simpa only [ps, Nat.zero_mul, Nat.zero_add] using hentry
+  have hempty : ¬ (ps[1]'hlen1).s.Nonempty := by
+    rw [hright, MComponent.rightChild]
+    simp [hacc]
+  have hrat : 0 ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty := by
+    have := ranksAtEmpty_mem_of_empty ps (ps[1]'hlen1) (List.getElem_mem hlen1) hempty
+    simpa only [hright, hr0] using this
+  exact (green_iff_in_slice_and_ranksAtEmpty ps 0).mpr ⟨by simpa only [ps] using himg, hrat⟩
+
+/-- Totality-free family rank-0 green from the first-position invariant. -/
+lemma greenFam_zero_of_first_rank_zero_of_left [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (har : 0 < (s.comps i).arity)
+    (hleft : ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    0 ∈ s.greenFam (acceptingBreakpointFamily σ A) nba x dec := by
+  have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
+    obtain ⟨q, hq⟩ := hleft
+    have h0lt : 0 < (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).arity := by
+      simp only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+        acceptingBreakpointComponentRule, MComponent.step]
+      omega
+    refine Set.Nonempty.ne_empty ⟨q, Set.mem_iUnion.mpr ⟨⟨0, h0lt⟩, ?_⟩⟩
+    change q ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool _).sets ⟨0, h0lt⟩
+    simp only [MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero (s.comps i) har,
+      Fin.val_zero, ite_true]
+    exact hq
+  have hgreenStep :
+      0 ∈ (prune (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice).green := by
+    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      acceptingBreakpointComponentRule] using step_prune_green_zero_of_left nba (s.comps i) x
+      (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      hacc har hleft hr0
+  have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
+  have hgreenPrune : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).green := by
+    rw [RawState.pruneCompFam, hpre]
+    exact hgreenStep
+  have himg : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) :=
+    (green_iff_in_slice_and_ranksAtEmpty _ 0).mp hgreenPrune |>.1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp himg
+  have hene : e.s.Nonempty := prune_keeps_nonempty _ e he
+  obtain ⟨q, hq⟩ := hene
+  have hqacc : q ∈ nba.accept := by rw [hacc]; exact Set.mem_univ q
+  have hsig : 0 ∈ ((acceptingBreakpointComponentRule A).signals nba
+      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
+    simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+    exact ⟨e, he, her, q, hq, hqacc⟩
+  rw [RawState.greenFam]
+  exact Set.mem_iUnion.mpr ⟨i, by simpa [acceptingBreakpointFamily_ruleOf] using hsig⟩
+
+/-- Totality-free priority 2 from the first-position and first-left invariants. -/
+lemma prioFamFaithful_eq_two_of_first_rank_zero_of_left [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q)) (hacc : nba.accept = Set.univ)
+    (har : 0 < (s.comps i).arity)
+    (hleft : ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 2 :=
+  RawState.prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
+    (greenFam_zero_of_first_rank_zero_of_left nba s A x dec i hprt hacc har hleft hr0)
+
+/-- Totality-free completeness from the eventual first-rank/first-left
+    invariant. -/
+theorem breakpointDPA_accepts_of_eventually_left_rank_zero [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (hprt : σ.prt i = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (hInv : ∀ᶠ n in Filter.atTop, ∃ har : 0 < ((RawState.runFam
+        (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity,
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).rank
+            ⟨0, har⟩).val = 0 ∧
+      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).leftChild
+            nba ⟨0, har⟩ (w n)).Nonempty) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hInv
+  have hprio : ∀ n, N ≤ n → (breakpointDPA nba σ A dec σs).prioSeq w n = 2 := by
+    intro n hn
+    obtain ⟨har, hr0, hleft⟩ := hN n hn
+    rw [breakpointDPA_prioSeq]
+    exact prioFamFaithful_eq_two_of_first_rank_zero_of_left nba
+      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
+      A (w n) dec i hprt hacc har hleft hr0
+  have hev : ∀ᶠ n in Filter.atTop, (breakpointDPA nba σ A dec σs).prioSeq w n = 2 :=
+    Filter.eventually_atTop.mpr ⟨N, hprio⟩
+  refine ⟨2, ⟨1, by omega⟩, hev.frequently, ?_⟩
+  intro p hp hf
+  rw [Filter.frequently_atTop] at hf
+  obtain ⟨n, hn, hpn⟩ := hf N
+  rw [hprio n hn] at hpn
+  omega
+
+/-- **Breakpoint completeness without `htotal`** on the all-accepting
+    single-tuple class. -/
+theorem breakpointDPA_accepts_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w := by
+  have hpos : ∀ n, 0 < ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity := by
+    intro n
+    have hmem := run_mem_comps_of_prt_univ nba σ A dec σs w i hprt hstart hrun n
+    exact MComponent.arity_pos_of_Qt_nonempty
+      (c := ((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
+        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i))
+      ⟨u n, hmem⟩
+  obtain ⟨N, hleftN⟩ := eventually_leftChild_nonempty nba σ A dec σs w i (by omega) hprt hacc
+  refine breakpointDPA_accepts_of_eventually_left_rank_zero nba σ A dec σs w i (hprt i) hacc ?_
+  refine Filter.eventually_atTop.mpr ⟨N, fun n hn => ?_⟩
+  exact ⟨hpos n, run_first_rank_zero_of_prt_univ nba σ A dec σs w i hσ hprt hacc hpos n,
+    hleftN n hn (hpos n)⟩
+
+/-- **Breakpoint language theorem without `htotal`** on the all-accepting
+    single-tuple class. -/
+theorem breakpointDPA_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ) :
+    ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w ↔ ωAcceptor.Accepts nba w := by
+  constructor
+  · exact BreakpointSound.breakpointDPA_sound_of_all_accept nba σ A dec σs w hacc
+  · rintro ⟨u, hu, _hinf⟩
+    rcases hu with ⟨hstart, hrun⟩
+    exact breakpointDPA_accepts_of_all_accept nba σ A dec σs w i hσ hprt hacc hstart hrun
 
 end LeanNbadet.Determinize
