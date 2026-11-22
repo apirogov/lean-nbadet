@@ -984,4 +984,81 @@ lemma weak_run_zero_rank_zero_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [RawState.runFam_succ]
     exact ⟨har_new, hr_new⟩
 
+lemma weak_green_zero_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (n : ℕ)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    0 ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).greenFam (weakBreakpointFamily nba) nba (w n) dec) := by
+  have hmem := weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun n
+  have hle := weak_run_zero_arity_le_one nba dec σs w n
+  have hpos : 0 < ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity :=
+    MComponent.arity_pos_of_Qt_nonempty
+      (c := ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 0)) ⟨u n, hmem⟩
+  have h1 : ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity = 1 :=
+    le_antisymm hle hpos
+  obtain ⟨_har, hr0⟩ := weak_run_zero_rank_zero_of_hA nba dec σs w hA hstart hrun n
+  have hq := weak_mem_sets_zero_of_arity_one _ h1 hmem
+  obtain ⟨h0, hne, hr⟩ :=
+    weak_step_zero_prune_head_of_accept nba _ (w n) dec h1 hr0 hq (hrun n) (hA (n + 1))
+  obtain ⟨q, hqmem⟩ := hne
+  have hqreloc := RawState.pruneCompFam_entry_mem_reloc (weakBreakpointFamily nba) nba
+    (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n) (w n) dec 0 (List.getElem_mem h0) hqmem
+  have hqA : q ∈ acceptingStates nba := weak_reloc_zero_Qt_subset nba _ (w n) hqreloc
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨0, ?_⟩
+  change 0 ∈ ((acceptingBreakpointComponentRule (acceptingStates nba)).signals nba
+    ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).pruneCompFam
+        (weakBreakpointFamily nba) nba (w n) dec 0)).1
+  simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨_, List.getElem_mem h0, hr, q, hqmem, acceptingStates_subset_accept nba hqA⟩
+
+/-- The faithful priority is constantly `2` along an accepting-run path. -/
+lemma weak_prio_two_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (n : ℕ)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).prioFamFaithful
+        (weakBreakpointFamily nba) nba (w n) dec = 2 :=
+  RawState.prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
+    (weak_green_zero_of_hA nba dec σs w n hA hstart hrun)
+
+/-- An accepting run that stays in the accepting states throughout is accepted
+    by the weak-family DPA. -/
+theorem weakAccepts_of_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (weakBreakpointFamily nba) nba dec σs) w := by
+  have hprio : ∀ n,
+      (pluginDPAFamFaithful (weakBreakpointFamily nba) nba dec σs).prioSeq w n = 2 := by
+    intro n
+    rw [pluginDPAFamFaithful_prioSeq]
+    exact weak_prio_two_of_hA nba dec σs w n hA hstart hrun
+  refine ⟨2, ⟨1, by omega⟩, Filter.Frequently.of_forall hprio, ?_⟩
+  intro p hp hf
+  rw [Filter.frequently_atTop] at hf
+  obtain ⟨n, _hn, hpn⟩ := hf 0
+  rw [hprio n] at hpn
+  omega
+
 end LeanNbadet.Determinize
