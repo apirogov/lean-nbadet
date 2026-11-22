@@ -3356,4 +3356,33 @@ theorem breakpointDPA_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
     rcases hu with ⟨hstart, hrun⟩
     exact breakpointDPA_accepts_of_all_accept nba σ A dec σs w i hσ hprt hacc hstart hrun
 
+/-- Deterministic-SCC DPA with the faithful parity encoding. -/
+noncomputable def deterministicDPA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) : DPA (RawState Q σ) Symbol where
+  tr := fun s x => s.finalStepFam (deterministicPluginFamily σ) nba x dec σs
+  start := RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ
+  prio := fun s x => s.prioFamFaithful (deterministicPluginFamily σ) nba x dec
+
+@[simp] theorem deterministicDPA_run_apply [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    (deterministicDPA nba σ dec σs).run w n
+      = RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, RawState.runFam_succ, ih]; rfl
+
+@[simp] theorem deterministicDPA_prioSeq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    (deterministicDPA nba σ dec σs).prioSeq w n
+      = RawState.prioFamFaithful
+          ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+            (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n))
+          (deterministicPluginFamily σ) nba (w n) dec := by
+  rw [DPA.prioSeq, deterministicDPA_run_apply]
+  rfl
+
 end LeanNbadet.Determinize

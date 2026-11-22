@@ -1860,3 +1860,12 @@ position monotonicity makes the first rank the minimum.
 
 Thus the breakpoint component is total-free on the all-accepting single-tuple
 class.  The next milestone is the per-tuple `A` + rejecting-SCC composition.
+
+
+### Deterministic DPA interface
+
+`deterministicDPA` exposes the deterministic-family transition with the faithful
+priority encoding, plus run/prioSeq lemmas.  The intended proof route is the
+state/priority equivalence with the breakpoint family on the all-accepting
+class: standard split plus prune produces the same surviving left children with
+their old ranks, and both rules use the same deterministic green signal.
