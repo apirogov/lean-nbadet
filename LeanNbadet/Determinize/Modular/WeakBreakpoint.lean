@@ -752,4 +752,26 @@ lemma weak_run_zero_arity_le_one [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [RawState.runFam_succ]
     exact weak_finalStep_zero_arity_le_one nba _ (w n) dec σs ih
 
+/-- A run that starts in the accepting states and stays there is tracked by
+    tuple `0` at every step. -/
+lemma weak_run_zero_mem_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).Qt := by
+  intro n
+  induction n with
+  | zero =>
+    simp [RawState.initFam, MComponent.Qt, weakBreakpointSetup_prt_zero, hstart, hA 0]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact weak_step_to_reloc_zero_of_mem_accept nba _ (w n) (hA (n + 1)) (by
+      rw [weak_step_zero_Qt]
+      exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
+
 end LeanNbadet.Determinize
