@@ -26,6 +26,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.BreakpointSoundProbe
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
+public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
