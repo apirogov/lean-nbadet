@@ -774,4 +774,38 @@ lemma weak_run_zero_mem_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [weak_step_zero_Qt]
       exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
 
+/-- Outside a breakpoint, tuple `0`'s first relocated entry is the accepting
+    left child with the fresh rank. -/
+lemma weak_reloc_zero_entry_zero_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (h1 : (s.comps 0).arity = 1)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅)
+    (hlen : 0 < (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice[0]'hlen
+      = (⟨(s.comps 0).leftChild nba ⟨0, by omega⟩ x
+            \ s.WiFam (weakBreakpointFamily nba) nba x 0,
+          s.poolSize + (s.offset 0) + 0⟩ : PreEntry Q) := by
+  have hsome : (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice[0]? =
+      some (⟨(s.comps 0).leftChild nba ⟨0, by omega⟩ x
+            \ s.WiFam (weakBreakpointFamily nba) nba x 0,
+          s.poolSize + (s.offset 0) + 0⟩ : PreEntry Q) := by
+    rw [weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt, List.getElem?_map]
+    have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length = 2 := by
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+        weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
+      omega
+    have hsomeStep : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice[0]? =
+        some (⟨(s.comps 0).leftChild nba ⟨0, by omega⟩ x,
+          s.poolSize + (s.offset 0) + 0⟩ : PreEntry Q) := by
+      rw [List.getElem?_eq_getElem (by omega)]
+      exact congrArg some (by
+        simpa only [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+          acceptingBreakpointComponentRule, Nat.zero_mul, Nat.mul_zero, Nat.zero_add] using
+          step_entry_even nba (s.comps 0) x (s.offset 0) s.stepPool
+            (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0)
+            ⟨0, by omega⟩)
+    rw [hsomeStep]
+    rfl
+  exact (List.getElem?_eq_some_iff.mp hsome).choose_spec
+
 end LeanNbadet.Determinize
