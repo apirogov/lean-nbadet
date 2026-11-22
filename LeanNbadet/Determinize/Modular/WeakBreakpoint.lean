@@ -140,4 +140,172 @@ noncomputable def weakBreakpointFamily (nba : NA.Buchi Q Symbol) :
     (weakBreakpointFamily (Symbol := Symbol) nba).store
       = backgroundStoreRule (Set.univ : Set Q) := rfl
 
+/-- Tuple `0`'s wrong set is its stepped set outside the accepting states. -/
+lemma weak_WiFam_zero (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    s.WiFam (weakBreakpointFamily nba) nba x 0
+      = (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt
+        \ acceptingStates nba := by
+  simp [RawState.WiFam, weakBreakpointSetup_prt_zero]
+
+/-- Tuple `0`'s incoming set lies in the accepting states. -/
+lemma weak_Snew_zero_subset (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    s.SnewFam (weakBreakpointFamily nba) nba x 0 ⊆ acceptingStates nba := by
+  intro q hq
+  change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+    ∩ (weakBreakpointSetup nba).prt 0) \
+      (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt) at hq
+  simp only [weakBreakpointSetup_prt_zero, Set.mem_sdiff] at hq
+  exact hq.1.2
+
+/-- Tuple `0` (breakpoint) always relocates into the accepting states. -/
+lemma weak_reloc_zero_Qt_subset (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 0).Qt
+      ⊆ acceptingStates nba := by
+  by_cases hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅
+  · rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+        = (acceptingBreakpointRelocateStore (acceptingStates nba)
+            (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+            (s.WiFam (weakBreakpointFamily nba) nba x 0)
+            (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+            (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+            (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+            (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+            (by
+              refine Set.disjoint_left.mpr ?_
+              intro q hq hq'
+              change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+                ∩ (weakBreakpointSetup nba).prt 0) \
+                  (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt) at hq
+              simp only [Set.mem_sdiff] at hq
+              exact hq.2 hq')).1 from rfl]
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_left hQt]
+    dsimp only
+    rw [standardRelocate_Qt, hQt]
+    simp only [Set.empty_sdiff, Set.empty_union]
+    intro q hq
+    rcases hq with hq | hq
+    · exact weak_Snew_zero_subset nba s x hq
+    · exact hq.2
+  · rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+        = (acceptingBreakpointRelocateStore (acceptingStates nba)
+            (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+            (s.WiFam (weakBreakpointFamily nba) nba x 0)
+            (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+            (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+            (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+            (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+            (by
+              refine Set.disjoint_left.mpr ?_
+              intro q hq hq'
+              change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+                ∩ (weakBreakpointSetup nba).prt 0) \
+                  (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt) at hq
+              simp only [Set.mem_sdiff] at hq
+              exact hq.2 hq')).1 from rfl]
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_right hQt]
+    dsimp only
+    rw [removeWrong_Qt, weak_WiFam_zero]
+    intro q hq
+    by_contra hqA
+    exact hq.2 ⟨hq.1, hqA⟩
+
+/-- Tuple `1`'s wrong set is its stepped set outside the rejecting states. -/
+lemma weak_WiFam_one (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    s.WiFam (weakBreakpointFamily nba) nba x 1
+      = (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt
+        \ rejectingStates nba := by
+  simp [RawState.WiFam, weakBreakpointSetup_prt_one]
+
+/-- Tuple `1`'s incoming set lies in the rejecting states. -/
+lemma weak_Snew_one_subset (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    s.SnewFam (weakBreakpointFamily nba) nba x 1 ⊆ rejectingStates nba := by
+  intro q hq
+  change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+    ∩ (weakBreakpointSetup nba).prt 1) \
+      (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt) at hq
+  simp only [weakBreakpointSetup_prt_one, Set.mem_sdiff] at hq
+  exact hq.1.2
+
+/-- Tuple `1` (standard) always relocates into the rejecting states. -/
+lemma weak_reloc_one_Qt_subset (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 1).Qt
+      ⊆ rejectingStates nba := by
+  rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 1)
+      = standardRelocate (s.stepCompFam (weakBreakpointFamily nba) nba x 1)
+          (s.WiFam (weakBreakpointFamily nba) nba x 1)
+          (s.SnewFam (weakBreakpointFamily nba) nba x 1)
+          (s.stepPool + 1) (s.stepPool + (weakBreakpointSetup nba).m)
+          (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+          (by
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+              ∩ (weakBreakpointSetup nba).prt 1) \
+                (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt) at hq
+            simp only [Set.mem_sdiff] at hq
+            exact hq.2 hq') from rfl]
+  rw [standardRelocate_Qt, weak_WiFam_one]
+  intro q hq
+  rcases hq with hq | hq
+  · by_contra hqR
+    exact hq.2 ⟨hq.1, hqR⟩
+  · exact weak_Snew_one_subset nba s x hq
+
+/-- One weak-family transition keeps tuple `0` inside `A` and tuple `1` inside
+    `R`. -/
+lemma weak_finalStep_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    ((s.finalStepFam (weakBreakpointFamily nba) nba x dec σs).comps 0).Qt
+        ⊆ acceptingStates nba ∧
+      ((s.finalStepFam (weakBreakpointFamily nba) nba x dec σs).comps 1).Qt
+        ⊆ rejectingStates nba := by
+  constructor
+  · change (s.finalCompCFam (weakBreakpointFamily nba) nba x dec σs 0).Qt
+      ⊆ acceptingStates nba
+    exact Set.Subset.trans
+      (RawState.finalCompCFam_Qt_subset_relocCompFam (weakBreakpointFamily nba)
+        nba s x dec σs 0)
+      (weak_reloc_zero_Qt_subset nba s x)
+  · change (s.finalCompCFam (weakBreakpointFamily nba) nba x dec σs 1).Qt
+      ⊆ rejectingStates nba
+    exact Set.Subset.trans
+      (RawState.finalCompCFam_Qt_subset_relocCompFam (weakBreakpointFamily nba)
+        nba s x dec σs 1)
+      (weak_reloc_one_Qt_subset nba s x)
+
+/-- At every step of the weak run, tuple `0` stays inside the accepting states
+    and tuple `1` stays inside the rejecting states. -/
+lemma weak_run_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n,
+      ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 0).Qt ⊆ acceptingStates nba ∧
+      ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 1).Qt ⊆ rejectingStates nba := by
+  intro n
+  induction n with
+  | zero =>
+    constructor
+    · simp [RawState.initFam, MComponent.Qt, weakBreakpointSetup_prt_zero]
+    · simp [RawState.initFam, MComponent.Qt, weakBreakpointSetup_prt_one]
+  | succ n _ih =>
+    simpa only [RawState.runFam_succ] using
+      weak_finalStep_Qt_subset nba
+        (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+          (RawState.initFam (weakBreakpointFamily nba).store nba
+            (weakBreakpointSetup nba)) w n)
+        (w n) dec σs
+
 end LeanNbadet.Determinize
