@@ -1,0 +1,385 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+
+/-!
+# Correctness of the deterministic-SCC heuristic
+
+This file proves the language theorem for the deterministic-SCC component rule
+on the all-accepting single-tuple class.  The deterministic rule skips the
+left/right split and therefore needs its own rank-order and prune analysis; it
+then shares the faithful parity acceptance argument with the breakpoint
+heuristic.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- The deterministic rule's step entry at a flat position. -/
+lemma detStep_getElem (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (i : ℕ)
+    (hi : i < ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+      poolSize' h).toPreSlice.length) :
+    ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).toPreSlice[i]'hi
+      = (⟨c.reducedSucc nba ⟨i, by
+            simpa [deterministicComponentRule, MComponent.toPreSlice] using hi⟩ x,
+          (c.rank ⟨i, by
+            simpa [deterministicComponentRule, MComponent.toPreSlice] using hi⟩).val⟩ :
+        PreEntry Q) := by
+  rw [toPreSlice_getElem]
+  simp only [deterministicComponentRule]
+  simp
+
+/-- The deterministic rule's step entry at position `j`. -/
+lemma detStep_entry (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (j : Fin c.arity) :
+    ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).toPreSlice[j]'(by
+      simp only [deterministicComponentRule, MComponent.toPreSlice_length]; exact j.isLt)
+      = (⟨c.reducedSucc nba j x, (c.rank j).val⟩ : PreEntry Q) := by
+  have hl : ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+      poolSize' h).toPreSlice[j.val]? =
+      some (⟨c.reducedSucc nba j x, (c.rank j).val⟩ : PreEntry Q) := by
+    simp only [deterministicComponentRule, MComponent.toPreSlice, List.getElem?_ofFn]
+    simp [j.isLt]
+  exact (List.getElem?_eq_some_iff.mp hl).choose_spec
+
+/-- The deterministic step pre-slice has position-monotone ranks whenever the
+    component ranks are position-monotone. -/
+lemma detStep_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
+    (hmono : c.RankMono) :
+    PreSliceRankMono
+      ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).toPreSlice := by
+  intro i j hi hj hij
+  have hi' : i < c.arity := by
+    simpa only [MComponent.toPreSlice_length, deterministicComponentRule] using hi
+  have hj' : j < c.arity := by
+    simpa only [MComponent.toPreSlice_length, deterministicComponentRule] using hj
+  rw [detStep_getElem nba c x off poolSize' h i hi,
+    detStep_getElem nba c x off poolSize' h j hj]
+  exact hmono ⟨i, hi'⟩ ⟨j, hj'⟩ hij
+
+/-- The deterministic family's post-step store is empty. -/
+@[simp] lemma det_stepStoreFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) :
+    s.stepStoreFam (deterministicPluginFamily σ) nba x = ∅ := by
+  simp only [RawState.stepStoreFam, deterministicPluginFamily, emptyStoreRule]
+
+/-- With `prt = univ`, the deterministic component has no wrong states. -/
+lemma det_WiFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hprt : σ.prt i = (Set.univ : Set Q)) :
+    s.WiFam (deterministicPluginFamily σ) nba x i = ∅ := by
+  simp only [RawState.WiFam, hprt, Set.sdiff_univ]
+
+/-- With `prt = univ` and an empty store, the deterministic component has no
+    incoming relocated states. -/
+lemma det_SnewFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    s.SnewFam (deterministicPluginFamily σ) nba x i = ∅ := by
+  have hwall : s.WallFam (deterministicPluginFamily σ) nba x = ∅ := by
+    rw [RawState.WallFam]
+    rw [show (deterministicPluginFamily (Symbol := Symbol) σ).store.carrier
+        (s.stepStoreFam (deterministicPluginFamily σ) nba x) = ∅ by
+      simp [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam]]
+    rw [show (⋃ j, s.WiFam (deterministicPluginFamily σ) nba x j) = ∅ from
+      Set.iUnion_eq_empty.mpr fun j => det_WiFam_eq_empty nba s x j (hprt j)]
+    simp
+  simp only [RawState.SnewFam, hwall, Set.empty_inter, Set.empty_sdiff]
+
+/-- The relocated deterministic pre-slice is the stepped pre-slice followed by
+    one empty set carrying the fresh rank. -/
+lemma det_relocCompFam_toPreSlice (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice
+      = (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.map
+          (fun e => (⟨e.s, e.r⟩ : PreEntry Q))
+        ++ [(⟨∅, s.stepPool + i.val⟩ : PreEntry Q)] := by
+  have hwrong : s.WiFam (deterministicPluginFamily σ) nba x i = ∅ :=
+    det_WiFam_eq_empty nba s x i (hprt i)
+  have hnew : s.SnewFam (deterministicPluginFamily σ) nba x i = ∅ :=
+    det_SnewFam_eq_empty nba s x i hprt
+  have hin : Disjoint (s.SnewFam (deterministicPluginFamily σ) nba x i)
+      (s.stepCompFam (deterministicPluginFamily σ) nba x i).Qt := by
+    rw [RawState.SnewFam]
+    refine Set.disjoint_left.mpr ?_
+    intro q hq hq'
+    exact hq.2 hq'
+  change (standardRelocate (s.stepCompFam (deterministicPluginFamily σ) nba x i)
+      (s.WiFam (deterministicPluginFamily σ) nba x i)
+      (s.SnewFam (deterministicPluginFamily σ) nba x i)
+      (s.stepPool + i.val) (s.stepPool + σ.m) (by have := i.isLt; omega)
+      (by omega) (by omega) hin).toPreSlice = _
+  rw [toPreSlice_standardRelocate, hwrong, hnew]
+  simp
+
+/-- Rank of a cast-successor position after standard relocation. -/
+lemma standardRelocate_rank_castSucc (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (j : Fin c.arity) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).rank (Fin.castSucc j)
+      = Fin.castLE hle (c.rank j) := by
+  simp [standardRelocate]
+
+/-- Rank of the fresh last position after standard relocation. -/
+lemma standardRelocate_rank_last (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).rank (Fin.last c.arity)
+      = ⟨freshRank, hfresh⟩ := by
+  simp [standardRelocate]
+
+/-- Standard relocation preserves position-monotone ranks when the fresh rank
+    is above every old rank. -/
+lemma standardRelocate_rankMono (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (hmono : c.RankMono) (hbig : ∀ j, (c.rank j).val < freshRank) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).RankMono := by
+  intro a b hab
+  cases a using Fin.lastCases with
+  | last =>
+    cases b using Fin.lastCases with
+    | last => exact absurd rfl (ne_of_lt hab)
+    | cast j =>
+      exfalso
+      have hv : (Fin.last c.arity : ℕ) < (Fin.castSucc j : ℕ) := hab
+      simp only [Fin.val_last, Fin.val_castSucc] at hv
+      have := j.isLt
+      omega
+  | cast i =>
+    cases b using Fin.lastCases with
+    | last =>
+      rw [standardRelocate_rank_castSucc, standardRelocate_rank_last]
+      exact hbig i
+    | cast j =>
+      rw [standardRelocate_rank_castSucc, standardRelocate_rank_castSucc]
+      exact hmono i j (by simpa using hab)
+
+/-- Deterministic relocation is standard relocation with empty wrong/incoming
+    sets. -/
+lemma det_relocCompFam_eq_standard (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) :
+    s.relocCompFam (deterministicPluginFamily σ) nba x i
+      = standardRelocate (s.stepCompFam (deterministicPluginFamily σ) nba x i)
+          (s.WiFam (deterministicPluginFamily σ) nba x i)
+          (s.SnewFam (deterministicPluginFamily σ) nba x i)
+          (s.stepPool + i.val) (s.stepPool + σ.m)
+          (by have := i.isLt; omega) (by omega) (by omega)
+          (by
+            rw [RawState.SnewFam]
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            exact hq.2 hq') := by
+  rfl
+
+/-- Relocation preserves position-monotone ranks in the deterministic family. -/
+lemma det_relocCompFam_rankMono (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hmono : (s.comps i).RankMono) :
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).RankMono := by
+  rw [det_relocCompFam_eq_standard]
+  refine standardRelocate_rankMono _ _ _ _ _ _ _ _ _ hmono ?_
+  intro j
+  have hrank := (s.comps i).rank j
+  have hbound := s.stepPool_bound i
+  have := hrank.isLt
+  omega
+
+/-- Position-monotone component ranks give a position-monotone pre-slice. -/
+lemma MComponent.rankMono_toPreSlice (c : MComponent Q poolSize) (h : c.RankMono) :
+    PreSliceRankMono c.toPreSlice := by
+  intro i j hi hj hij
+  rw [toPreSlice_getElem, toPreSlice_getElem]
+  exact h ⟨i, by simpa [MComponent.toPreSlice_length] using hi⟩
+    ⟨j, by simpa [MComponent.toPreSlice_length] using hj⟩ hij
+
+/-- A nonempty entry whose position starts a rank-monotone block survives
+    `prune` with exactly its own rank. -/
+lemma prune_survivor_rank_eq_of_rankMono (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (hmono : PreSliceRankMono ps) (i : ℕ) (hi : i < ps.length)
+    (hne : (ps[i]'hi).s.Nonempty) :
+    ∃ e ∈ (prune ps).slice, e.s = (ps[i]'hi).s ∧ e.r = (ps[i]'hi).r := by
+  let h : PreEntry Q := ps[i]'hi
+  have htr : ∀ j (hj : j < ps.length) (e : PreEntry Q), ps[j]'hj = e →
+      i < j → ¬ e.s.Nonempty → h.r ≤ e.r := by
+    intro j hj e he hij _hene
+    rw [← he]
+    exact le_of_lt (hmono i j hi hj hij)
+  obtain ⟨e, he, hes, her⟩ :=
+    prune_survivor_rank_ge ps i hi h rfl h.r hne le_rfl htr
+  obtain ⟨e', he', he's, he'r⟩ :=
+    nonempty_entry_survives_prune_rank_le ps h (List.getElem_mem hi) hne
+  have hset : e'.s = e.s := by rw [he's, hes]
+  obtain ⟨m, hm, hem⟩ := List.mem_iff_getElem.mp he
+  obtain ⟨n, hn, hen⟩ := List.mem_iff_getElem.mp he'
+  have hmn : m = n := prune_slice_set_injective ps hdisj m n hm hn (by
+    rw [hem, hen, hset])
+  have hrank_eq : e'.r = e.r := by
+    have heq1 : (prune ps).slice[m]? = some e := by
+      rw [List.getElem?_eq_getElem hm, hem]
+    have heq2 : (prune ps).slice[n]? = some e' := by
+      rw [List.getElem?_eq_getElem hn, hen]
+    rw [← hmn] at heq2
+    have hee : e = e' := Option.some.inj (heq1.symm.trans heq2)
+    rw [hee]
+  refine ⟨e', he', he's, ?_⟩
+  have : e.r = h.r := le_antisymm (by simpa [hrank_eq] using he'r) her
+  simpa [h] using hrank_eq.trans this
+
+/-- `prune` preserves position-monotone ranks when the slice sets are
+    pairwise disjoint. -/
+lemma prune_slice_rankMono_of_rankMono (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s))
+    (hmono : PreSliceRankMono ps) :
+    PreSliceRankMono (prune ps).slice := by
+  intro m n hm hn hmn
+  have hne_m : ((prune ps).slice[m]'hm).s.Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem hm)
+  have hne_n : ((prune ps).slice[n]'hn).s.Nonempty :=
+    prune_keeps_nonempty ps _ (List.getElem_mem hn)
+  obtain ⟨i, hi, his, hine⟩ := prune_slice_mem_s_of_nonempty ps m hm hne_m
+  obtain ⟨j, hj, hjs, hjne⟩ := prune_slice_mem_s_of_nonempty ps n hn hne_n
+  have hmi : m = ((ps.take i).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj i hi hine m hm his.symm
+  have hnj : n = ((ps.take j).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj j hj hjne n hn hjs.symm
+  have hij : i < j := by
+    by_contra hnot
+    have hji : j ≤ i := by omega
+    have hle := filter_nonempty_position_mono ps j i hji
+    omega
+  obtain ⟨e_m, he_m, hes_m, her_m⟩ :=
+    prune_survivor_rank_eq_of_rankMono ps hdisj hmono i hi hine
+  obtain ⟨e_n, he_n, hes_n, her_n⟩ :=
+    prune_survivor_rank_eq_of_rankMono ps hdisj hmono j hj hjne
+  have hset_m : e_m.s = ((prune ps).slice[m]'hm).s := by
+    rw [hes_m]; exact his
+  have hset_n : e_n.s = ((prune ps).slice[n]'hn).s := by
+    rw [hes_n]; exact hjs
+  obtain ⟨a, ha, hea⟩ := List.mem_iff_getElem.mp he_m
+  obtain ⟨b, hb, heb⟩ := List.mem_iff_getElem.mp he_n
+  have ham : a = m := prune_slice_set_injective ps hdisj a m ha hm (by
+    rw [hea, hset_m])
+  have hbn : b = n := prune_slice_set_injective ps hdisj b n hb hn (by
+    rw [heb, hset_n])
+  have hrank_m : ((prune ps).slice[m]'hm).r = (ps[i]'hi).r := by
+    have heq : (prune ps).slice[m]? = some e_m := by
+      rw [← ham, List.getElem?_eq_getElem ha, hea]
+    rw [List.getElem?_eq_getElem hm] at heq
+    have := congrArg PreEntry.r (Option.some.inj heq)
+    rw [this, her_m]
+  have hrank_n : ((prune ps).slice[n]'hn).r = (ps[j]'hj).r := by
+    have heq : (prune ps).slice[n]? = some e_n := by
+      rw [← hbn, List.getElem?_eq_getElem hb, heb]
+    rw [List.getElem?_eq_getElem hn] at heq
+    have := congrArg PreEntry.r (Option.some.inj heq)
+    rw [this, her_n]
+  rw [hrank_m, hrank_n]
+  exact hmono i j hi hj hij
+
+/-- Deterministic transitions preserve position-monotone ranks. -/
+lemma det_finalStep_rankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hmono : (s.comps i).RankMono) :
+    ((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).RankMono := by
+  have hreloc := det_relocCompFam_rankMono nba s x i hmono
+  have hrelocPs : PreSliceRankMono
+      (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice :=
+    MComponent.rankMono_toPreSlice _ hreloc
+  have hprune : PreSliceRankMono
+      (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice := by
+    rw [RawState.pruneCompFam]
+    exact prune_slice_rankMono_of_rankMono _
+      (toPreSlice_pairwise_disjoint _) hrelocPs
+  have hmerged : PreSliceRankMono
+      (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i) := by
+    by_cases hm : 0 < (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice.length
+    · rw [RawState.mergedPosFam s (deterministicPluginFamily σ) nba x dec σs i hm]
+      exact mergeSlice_rankMono _ hprune
+    · rw [RawState.mergedNegFam s (deterministicPluginFamily σ) nba x dec σs i hm]
+      intro a b ha hb
+      simp at ha
+  exact finalCompCFam_rankMono (deterministicPluginFamily σ) nba s x dec σs i hmerged
+
+/-- The rank-order invariant holds at every step of the deterministic run. -/
+lemma det_run_RankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) :
+    ∀ n, ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ)
+        w n).comps i).RankMono := by
+  intro n
+  induction n with
+  | zero =>
+    have har : ((RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ).comps i).arity
+        ≤ 1 := by simp [RawState.initFam]
+    exact MComponent.rankMono_of_arity_le_one _ har
+  | succ n ih =>
+    have := det_finalStep_rankMono nba
+      (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+      (w n) dec σs i ih
+    simpa only [RawState.runFam_succ] using this
+
+/-- The first rank is `0` at every step of the deterministic run. -/
+lemma det_run_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1)
+    (har : ∀ n, 0 < ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).arity) :
+    ∀ n, (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).rank
+        ⟨0, har n⟩).val = 0 := by
+  intro n
+  induction n with
+  | zero =>
+    have hi0 : i.val = 0 := by
+      have := i.isLt
+      omega
+    simp [RawState.initFam, hi0]
+  | succ n _ih =>
+    have hmono := det_run_RankMono nba σ dec σs w i (n + 1)
+    have har' : 0 < ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).finalCompCFam
+          (deterministicPluginFamily σ) nba (w n) dec σs i).arity := by
+      change 0 < (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).finalStepFam
+          (deterministicPluginFamily σ) nba (w n) dec σs).comps i).arity
+      simpa only [RawState.runFam_succ] using har (n + 1)
+    have hrank := finalCompCFam_first_rank_zero (deterministicPluginFamily σ) nba
+      (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+      (w n) dec σs i hσ hmono har'
+    change (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).finalCompCFam
+        (deterministicPluginFamily σ) nba (w n) dec σs i).rank ⟨0, har'⟩).val = 0
+    exact hrank
+
+end LeanNbadet.Determinize
