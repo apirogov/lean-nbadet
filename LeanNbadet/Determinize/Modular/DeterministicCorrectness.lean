@@ -515,4 +515,189 @@ lemma det_run_head_nonempty_eventual [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa [a, RawState.runFam_succ] using hlt
   omega
 
+/-- The first relocated deterministic entry is the first reduced successor with
+    the old first rank. -/
+lemma det_reloc_head (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (har : 0 < (s.comps i).arity) :
+    ∃ h0 : 0 < (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length,
+      (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]'h0
+        = (⟨(s.comps i).reducedSucc nba ⟨0, har⟩ x,
+            ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
+  have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
+      = (s.comps i).arity := by
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+      deterministicFamily, deterministicComponentRule]
+  have h0step : 0 < (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
+    rw [hstepLen]; exact har
+  have hstep : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]'h0step
+      = (⟨(s.comps i).reducedSucc nba ⟨0, har⟩ x,
+          ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
+    change ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba
+      (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)).toPreSlice[0]'
+        h0step = (⟨(s.comps i).reducedSucc nba ⟨0, har⟩ x,
+          ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q)
+    rw [detStep_getElem nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) 0 h0step]
+  have hsome : (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]? =
+      some (⟨(s.comps i).reducedSucc nba ⟨0, har⟩ x,
+        ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
+    rw [det_relocCompFam_toPreSlice nba s x i hprt,
+      List.getElem?_append_left (by simp only [List.length_map, hstepLen]; omega),
+      List.getElem?_map]
+    have hstepSome : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]?
+        = some (⟨(s.comps i).reducedSucc nba ⟨0, har⟩ x,
+          ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
+      rw [List.getElem?_eq_getElem h0step, hstep]
+    rw [hstepSome]
+    rfl
+  exact ⟨(List.getElem?_eq_some_iff.mp hsome).choose,
+    (List.getElem?_eq_some_iff.mp hsome).choose_spec⟩
+
+/-- If the first entry of a pairwise-disjoint slice is nonempty with rank `0`,
+    the first pruned entry is nonempty with rank `0`. -/
+lemma prune_slice_head_of_head_nonempty (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h0 : 0 < ps.length) (hne : (ps[0]'h0).s.Nonempty) (hr : (ps[0]'h0).r = 0)
+    (hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s)) :
+    ∃ h : 0 < (prune ps).slice.length,
+      ((prune ps).slice[0]'h).s = (ps[0]'h0).s ∧ ((prune ps).slice[0]'h).r = 0 := by
+  obtain ⟨a, ha, has, ha0⟩ := prune_slice_getElem_of_nonempty ps 0 h0 hne
+  have ha0' : a = 0 := by simpa using ha0
+  obtain ⟨e', he', he's, he'r⟩ :=
+    nonempty_entry_survives_prune_rank_le ps (ps[0]'h0) (List.getElem_mem h0) hne
+  have hset : e'.s = ((prune ps).slice[a]'ha).s := by rw [he's, has]
+  obtain ⟨b, hb, heb⟩ := List.mem_iff_getElem.mp he'
+  have hba : b = a := prune_slice_set_injective ps hdisj b a hb ha (by
+    rw [heb, hset])
+  have her : e'.r = 0 := by omega
+  refine ⟨by simpa [ha0'] using ha, ?_, ?_⟩
+  · simpa [ha0'] using has
+  · have hsome : (prune ps).slice[0]? = some e' := by
+      rw [← ha0', ← hba, List.getElem?_eq_getElem hb, heb]
+    have hsome0 : (prune ps).slice[0]? =
+        some ((prune ps).slice[0]'(by simpa [ha0'] using ha)) :=
+      List.getElem?_eq_getElem (by simpa [ha0'] using ha)
+    have heq := Option.some.inj (hsome0.symm.trans hsome)
+    rw [heq, her]
+
+/-- The deterministic pruned first entry is nonempty with rank `0` whenever the
+    old first entry has rank `0` and its reduced successor set is nonempty. -/
+lemma det_prune_head_of_head [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (har : 0 < (s.comps i).arity)
+    (hhead : ((s.comps i).reducedSucc nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    ∃ h0 : 0 < (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice.length,
+      ((s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice[0]'h0).s.Nonempty ∧
+      ((s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice[0]'h0).r = 0 := by
+  obtain ⟨hreloc0, hrelocHead⟩ := det_reloc_head nba s x i hprt har
+  have hne : ((s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]'
+      hreloc0).s.Nonempty := by
+    rw [hrelocHead]
+    exact hhead
+  have hr : ((s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]'
+      hreloc0).r = 0 := by
+    rw [hrelocHead]
+    exact hr0
+  obtain ⟨h0, hs, hr'⟩ := prune_slice_head_of_head_nonempty
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice hreloc0 hne hr
+    (toPreSlice_pairwise_disjoint _)
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [RawState.pruneCompFam] using h0
+  · change ((prune (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice).slice[0]'
+      h0).s.Nonempty
+    rw [hs]
+    exact hne
+  · simpa only [RawState.pruneCompFam] using hr'
+
+/-- Rank `0` is green in the deterministic family whenever the first entry has
+    rank `0` and a nonempty reduced successor. -/
+lemma detGreen_zero_of_head [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hacc : nba.accept = Set.univ)
+    (har : 0 < (s.comps i).arity)
+    (hhead : ((s.comps i).reducedSucc nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    0 ∈ s.greenFam (deterministicPluginFamily σ) nba x dec := by
+  obtain ⟨h0, hne, hr⟩ := det_prune_head_of_head nba s x dec i hprt har hhead hr0
+  obtain ⟨q, hq⟩ := hne
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨i, ?_⟩
+  change 0 ∈ ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba
+    (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i)).1
+  simp only [deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨_, List.getElem_mem h0, hr, q, hq, by rw [hacc]; exact Set.mem_univ q⟩
+
+/-- Under the same hypotheses the faithful priority is `2`. -/
+lemma detPrio_eq_two_of_head [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) (hacc : nba.accept = Set.univ)
+    (har : 0 < (s.comps i).arity)
+    (hhead : ((s.comps i).reducedSucc nba ⟨0, har⟩ x).Nonempty)
+    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
+    s.prioFamFaithful (deterministicPluginFamily σ) nba x dec = 2 :=
+  RawState.prioFamFaithful_eq_two_of_green_zero _ _ _ _ _
+    (detGreen_zero_of_head nba s x dec i hprt hacc har hhead hr0)
+
+/-- The deterministic stepped tuple's union is the successor image of the old
+    union. -/
+lemma det_stepCompFam_Qt (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (i : Fin σ.m) :
+    (s.stepCompFam (deterministicPluginFamily σ) nba x i).Qt
+      = nba.setImage (s.comps i).Qt x := by
+  change (⋃ j, MComponent.reducedSucc nba (s.comps i) j x)
+    = nba.setImage (MComponent.Qt (s.comps i)) x
+  rw [MComponent.reducedSucc_union_eq_image]
+
+/-- With `prt = univ`, deterministic relocation preserves the tuple union. -/
+lemma det_relocCompFam_Qt (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).Qt
+      = (s.stepCompFam (deterministicPluginFamily σ) nba x i).Qt := by
+  rw [det_relocCompFam_eq_standard,
+    standardRelocate_Qt, det_WiFam_eq_empty nba s x i (hprt i),
+    det_SnewFam_eq_empty nba s x i hprt]
+  simp
+
+/-- The deterministic run tracks every state of an infinite NBA run. -/
+lemma det_run_mem_comps [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).Qt := by
+  intro n
+  induction n with
+  | zero =>
+    have hU : (nba.start ∩ σ.prt i) = nba.start := by rw [hprt i, Set.inter_univ]
+    simpa [RawState.initFam, MComponent.Qt, hU] using hstart
+  | succ n ih =>
+    have hstep : u (n + 1) ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
+        (deterministicPluginFamily σ) nba (w n) i).Qt := by
+      rw [det_stepCompFam_Qt]
+      exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩
+    have hreloc : ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).relocCompFam
+        (deterministicPluginFamily σ) nba (w n) i).Qt =
+        ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
+          (deterministicPluginFamily σ) nba (w n) i).Qt :=
+      det_relocCompFam_Qt nba _ (w n) i hprt
+    have hfinal : u (n + 1) ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).finalCompCFam
+        (deterministicPluginFamily σ) nba (w n) dec σs i).Qt := by
+      exact RawState.relocCompFam_Qt_subset_finalCompCFam
+        (deterministicPluginFamily σ) nba _ (w n) dec σs i (by rwa [hreloc])
+    rw [RawState.runFam_succ]
+    exact hfinal
+
 end LeanNbadet.Determinize
