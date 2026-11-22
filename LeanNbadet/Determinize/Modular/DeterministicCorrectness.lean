@@ -700,4 +700,189 @@ lemma det_run_mem_comps [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     rw [RawState.runFam_succ]
     exact hfinal
 
+/-- **Deterministic completeness** on the all-accepting single-tuple class. -/
+theorem deterministicDPA_accepts_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ωAcceptor.Accepts (deterministicDPA nba σ dec σs) w := by
+  have hmem := det_run_mem_comps nba σ dec σs w i hprt hstart hrun
+  have hpos : ∀ n, 0 < ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ)
+        w n).comps i).arity := by
+    intro n
+    exact MComponent.arity_pos_of_Qt_nonempty
+      (c := ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i))
+      ⟨u n, hmem n⟩
+  obtain ⟨N, hheadN⟩ := det_run_head_nonempty_eventual nba σ dec σs w i hprt
+  have hprio : ∀ n, N ≤ n → (deterministicDPA nba σ dec σs).prioSeq w n = 2 := by
+    intro n hn
+    rw [deterministicDPA_prioSeq]
+    exact detPrio_eq_two_of_head nba _ (w n) dec i hprt hacc (hpos n)
+      (hheadN n hn (hpos n))
+      (det_run_first_rank_zero nba σ dec σs w i hσ hpos n)
+  have hev : ∀ᶠ n in Filter.atTop,
+      (deterministicDPA nba σ dec σs).prioSeq w n = 2 :=
+    Filter.eventually_atTop.mpr ⟨N, hprio⟩
+  refine ⟨2, ⟨1, by omega⟩, hev.frequently, ?_⟩
+  intro p hp hf
+  rw [Filter.frequently_atTop] at hf
+  obtain ⟨n, hn, hpn⟩ := hf N
+  rw [hprio n hn] at hpn
+  omega
+
+/-- Every state in a deterministic run's managed tuple is reachable. -/
+lemma det_run_comp_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    ∀ n (i : Fin σ.m) (q : Q), q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba
+      dec σs (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ)
+        w n).comps i).Qt → BreakpointReach.ReachAt nba w n q := by
+  intro n
+  induction n with
+  | zero =>
+    intro i q hq
+    have hq' : q ∈ nba.start ∩ σ.prt i := by
+      simpa [RawState.initFam, MComponent.Qt] using hq
+    refine ⟨fun _ => q, hq'.1, ?_, rfl⟩
+    intro k hk
+    omega
+  | succ n ih =>
+    intro i q hq
+    have hqreloc : q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).relocCompFam
+        (deterministicPluginFamily σ) nba (w n) i).Qt := by
+      apply RawState.finalCompCFam_Qt_subset_relocCompFam
+      rwa [RawState.runFam_succ] at hq
+    have hqstep : q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
+        (deterministicPluginFamily σ) nba (w n) i).Qt := by
+      rwa [det_relocCompFam_Qt nba _ (w n) i hprt] at hqreloc
+    rw [det_stepCompFam_Qt] at hqstep
+    obtain ⟨p, hp, htr⟩ := LTS.mem_setImage.mp hqstep
+    obtain ⟨u, hu0, hustep, hun⟩ := ih i p hp
+    refine ⟨fun k => if k ≤ n then u k else q, hu0, ?_, ?_⟩
+    · intro k hk
+      by_cases hkn : k < n
+      · have h1 : k ≤ n := le_of_lt hkn
+        have h2 : k + 1 ≤ n := Nat.succ_le_of_lt hkn
+        simpa [h1, h2] using hustep k hkn
+      · have hk_eq : k = n := by omega
+        subst k
+        have h1 : n ≤ n := le_rfl
+        have h2 : ¬ n + 1 ≤ n := by omega
+        simpa [h1, h2, hun] using htr
+    · have h : ¬ n + 1 ≤ n := by omega
+      simp [h]
+
+/-- A nonempty green set at a deterministic run step yields a reachable state
+    at the next time. -/
+lemma det_greenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hgreen : (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).greenFam
+        (deterministicPluginFamily σ) nba (w n) dec)).Nonempty) :
+    ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
+  obtain ⟨a, ha⟩ := hgreen
+  rw [RawState.greenFam] at ha
+  simp only [Set.mem_iUnion] at ha
+  obtain ⟨i', hi⟩ := ha
+  change a ∈ ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba
+    ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).pruneCompFam
+        (deterministicPluginFamily σ) nba (w n) dec i')).1 at hi
+  simp only [deterministicComponentRule, Set.mem_ofPred_eq] at hi
+  obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
+  have hqreloc := RawState.pruneCompFam_entry_mem_reloc (deterministicPluginFamily σ) nba
+    (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+    (w n) dec i' he hq
+  have hqstep : q ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).stepCompFam
+      (deterministicPluginFamily σ) nba (w n) i').Qt := by
+    rwa [det_relocCompFam_Qt nba _ (w n) i' hprt] at hqreloc
+  rw [det_stepCompFam_Qt] at hqstep
+  obtain ⟨p, hp, htr⟩ := LTS.mem_setImage.mp hqstep
+  obtain ⟨u, hu0, hustep, hun⟩ := det_run_comp_reach nba σ dec σs w hprt n i' p hp
+  refine ⟨q, fun k => if k ≤ n then u k else q, hu0, ?_, ?_⟩
+  · intro k hk
+    by_cases hkn : k < n
+    · have h1 : k ≤ n := le_of_lt hkn
+      have h2 : k + 1 ≤ n := Nat.succ_le_of_lt hkn
+      simpa [h1, h2] using hustep k hkn
+    · have hk_eq : k = n := by omega
+      subst k
+      have h1 : n ≤ n := le_rfl
+      have h2 : ¬ n + 1 ≤ n := by omega
+      simpa [h1, h2, hun] using htr
+  · have h : ¬ n + 1 ≤ n := by omega
+    simp [h]
+
+/-- **Deterministic soundness** on the all-accepting single-tuple class. -/
+theorem deterministicDPA_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ)
+    (h : ωAcceptor.Accepts (deterministicDPA nba σ dec σs) w) :
+    ωAcceptor.Accepts nba w := by
+  obtain ⟨e, heven, hinf, _hmin⟩ := h
+  have hgreenfreq : ∃ᶠ n in Filter.atTop,
+      (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).greenFam
+          (deterministicPluginFamily σ) nba (w n) dec)).Nonempty := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro N
+    obtain ⟨n, hn, hpn⟩ := hinf N
+    refine ⟨n, hn, ?_⟩
+    have hpn' : RawState.prioFamFaithful
+        (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+        (deterministicPluginFamily σ) nba (w n) dec = e := by
+      rw [← deterministicDPA_prioSeq]
+      exact hpn
+    have heven' : Even (RawState.prioFamFaithful
+        (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+        (deterministicPluginFamily σ) nba (w n) dec) := by
+      rw [hpn']
+      exact heven
+    exact Set.nonempty_of_mem
+      ((RawState.even_prioFamFaithful_iff (deterministicPluginFamily σ) nba
+        (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+        (w n) dec).mp heven')
+  have hreachfreq : ∃ᶠ n in Filter.atTop,
+      ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q :=
+    hgreenfreq.mono (fun n hn => det_greenFam_reach nba σ dec σs w n hprt hn)
+  have hreachfreq' : ∃ᶠ m in Filter.atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q := by
+    rw [Filter.frequently_atTop] at hreachfreq ⊢
+    intro N
+    obtain ⟨n, hn, q, hq⟩ := hreachfreq (N + 1)
+    exact ⟨n + 1, by omega, q, hq⟩
+  obtain ⟨u, hu0, hustep⟩ :=
+    BreakpointSound.exists_infinite_run_of_frequently_reach nba w hreachfreq'
+  refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
+  exact Filter.Frequently.of_forall (fun n => by simp [hacc])
+
+/-- **Deterministic language theorem** on the all-accepting single-tuple
+    class, with no totality assumption. -/
+theorem deterministicDPA_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hσ : σ.m = 1) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (hacc : nba.accept = Set.univ) :
+    ωAcceptor.Accepts (deterministicDPA nba σ dec σs) w ↔ ωAcceptor.Accepts nba w := by
+  constructor
+  · exact deterministicDPA_sound_of_all_accept nba σ dec σs w hprt hacc
+  · rintro ⟨u, hu, _hinf⟩
+    rcases hu with ⟨hstart, hrun⟩
+    exact deterministicDPA_accepts_of_all_accept nba σ dec σs w i hσ hprt hacc hstart hrun
+
 end LeanNbadet.Determinize
