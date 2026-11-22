@@ -308,4 +308,232 @@ lemma weak_run_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
             (weakBreakpointSetup nba)) w n)
         (w n) dec σs
 
+/-- The weak family's stepped store is the successor image of the store. -/
+@[simp] lemma weak_stepStoreFam (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    s.stepStoreFam (weakBreakpointFamily nba) nba x = nba.setImage s.store x := by
+  simp [RawState.stepStoreFam, weakBreakpointFamily, backgroundStoreRule]
+
+/-- Tuple `0`'s incoming set is disjoint from its stepped set. -/
+lemma weak_Snew_zero_disjoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    Disjoint (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+      (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt := by
+  refine Set.disjoint_left.mpr ?_
+  intro q hq hq'
+  change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+    ∩ (weakBreakpointSetup nba).prt 0) \
+      (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt) at hq
+  simp only [Set.mem_sdiff] at hq
+  exact hq.2 hq'
+
+/-- At a breakpoint tuple `0` defers nothing. -/
+lemma weak_relocStore_zero_deferred_of_empty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.1 = ∅ := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
+  exact acceptingBreakpointRelocateStore_deferred_of_empty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0) (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt
+
+/-- At a breakpoint tuple `0` releases the accepting part of the stepped store. -/
+lemma weak_relocStore_zero_released_of_empty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.2
+      = s.stepStoreFam (weakBreakpointFamily nba) nba x ∩ acceptingStates nba := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
+  exact acceptingBreakpointRelocateStore_released_of_empty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0) (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt
+
+/-- Outside a breakpoint tuple `0` defers wrong and incoming states. -/
+lemma weak_relocStore_zero_deferred_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.1
+      = s.WiFam (weakBreakpointFamily nba) nba x 0
+        ∪ s.SnewFam (weakBreakpointFamily nba) nba x 0 := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
+  exact acceptingBreakpointRelocateStore_deferred_of_nonempty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0) (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt
+
+/-- Outside a breakpoint tuple `0` releases nothing. -/
+lemma weak_relocStore_zero_released_of_nonempty (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.2 = ∅ := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
+  exact acceptingBreakpointRelocateStore_released_of_nonempty
+    (A := acceptingStates nba)
+    (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+    (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+    (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+    (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+    (freshRank := s.stepPool + 0) (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+    (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+    (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt
+
+/-- Tuple `1` (standard) never defers states. -/
+@[simp] lemma weak_relocStore_one_deferred (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 1).2.1 = ∅ := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_one, standardComponentRule]
+
+/-- Tuple `1` (standard) never releases states. -/
+@[simp] lemma weak_relocStore_one_released (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 1).2.2 = ∅ := by
+  unfold RawState.relocCompStoreFam
+  simp only [weakBreakpointFamily_rule_one, standardComponentRule]
+
+/-- A stepped-store state either stays in the store or is released into
+    tuple `0`. -/
+lemma weak_mem_store_or_reloc_zero_of_mem_stepStore
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (weakBreakpointSetup nba))
+    (x : Symbol) {q : Q}
+    (hq : q ∈ s.stepStoreFam (weakBreakpointFamily nba) nba x) :
+    q ∈ (s.relocStateFam (weakBreakpointFamily nba) nba x).store ∨
+      q ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x 0).Qt := by
+  classical
+  by_cases hrel : q ∈ ⋃ i, (s.relocCompStoreFam (weakBreakpointFamily nba) nba x i).2.2
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hrel
+    have hi' : (i : ℕ) = 0 ∨ (i : ℕ) = 1 := by
+      have := i.isLt
+      change (i : ℕ) < 2 at this
+      omega
+    rcases hi' with h0 | h1
+    · have hieq : i = 0 := Fin.ext (by simpa using h0)
+      subst hieq
+      right
+      exact RawState.acceptingBreakpointRelocateStore_released_subset_fst
+        (acceptingStates nba)
+        (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+        (s.WiFam (weakBreakpointFamily nba) nba x 0)
+        (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+        (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+        (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+        (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+        (by exact weak_Snew_zero_disjoint nba s x) hi
+    · have hieq : i = 1 := Fin.ext (by simpa using h1)
+      subst hieq
+      rw [weak_relocStore_one_released] at hi
+      simp at hi
+  · left
+    change q ∈ (((s.stepStoreFam (weakBreakpointFamily nba) nba x \
+        ⋃ i, (s.relocCompStoreFam (weakBreakpointFamily nba) nba x i).2.2)
+      ∪ ⋃ i, (s.relocCompStoreFam (weakBreakpointFamily nba) nba x i).2.1))
+    exact Or.inl ⟨hq, hrel⟩
+
+/-- An accepting stepped state survives tuple `0`'s relocation. -/
+lemma weak_step_to_reloc_zero_of_mem_accept
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (weakBreakpointSetup nba))
+    (x : Symbol) {q : Q} (hqA : q ∈ acceptingStates nba)
+    (hq : q ∈ (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt) :
+    q ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x 0).Qt := by
+  by_cases hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅
+  · exact absurd hq (by simp [hQt])
+  · rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+        = (acceptingBreakpointRelocateStore (acceptingStates nba)
+            (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+            (s.WiFam (weakBreakpointFamily nba) nba x 0)
+            (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+            (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+            (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+            (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+            (by exact weak_Snew_zero_disjoint nba s x)).1 from rfl]
+    rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty
+      (A := acceptingStates nba)
+      (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+      (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+      (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+      (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+      (freshRank := s.stepPool + 0)
+      (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+      (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+      (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
+    refine ⟨hq, ?_⟩
+    by_contra hqW
+    rw [weak_WiFam_zero] at hqW
+    exact hqW.2 hqA
+
+/-- Tuple `0`'s stepped union is the successor image of its tracked set. -/
+lemma weak_step_zero_Qt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt
+      = nba.setImage (s.comps 0).Qt x := by
+  rw [RawState.stepCompFam]
+  change (MComponent.step nba (s.comps 0) x (s.offset 0) s.stepPool _).Qt
+    = nba.setImage (s.comps 0).Qt x
+  rw [MComponent.step_Qt]
+
+/-- An accepting run is tracked by tuple `0` or by the background store at
+    every step. -/
+lemma weak_track_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 0).Qt ∨
+      u n ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).store := by
+  intro n
+  induction n with
+  | zero =>
+    left
+    simp [RawState.initFam, MComponent.Qt, weakBreakpointSetup_prt_zero,
+      hstart, hA 0]
+  | succ n ih =>
+    rcases ih with hcomp | hstore
+    · rw [RawState.runFam_succ]
+      left
+      apply RawState.relocCompFam_Qt_subset_finalCompCFam
+      exact weak_step_to_reloc_zero_of_mem_accept nba _ (w n) (hA (n + 1)) (by
+        rw [weak_step_zero_Qt]
+        exact LTS.mem_setImage.mpr ⟨u n, hcomp, hrun n⟩)
+    · rw [RawState.runFam_succ]
+      have hstepStore : u (n + 1) ∈
+          (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+            (RawState.initFam (weakBreakpointFamily nba).store nba
+              (weakBreakpointSetup nba)) w n).stepStoreFam
+            (weakBreakpointFamily nba) nba (w n) := by
+        rw [weak_stepStoreFam]
+        exact LTS.mem_setImage.mpr ⟨u n, hstore, hrun n⟩
+      rcases weak_mem_store_or_reloc_zero_of_mem_stepStore nba _ (w n) hstepStore with
+        hnew | hrel
+      · right
+        simpa [RawState.finalStepFam] using hnew
+      · left
+        exact RawState.relocCompFam_Qt_subset_finalCompCFam
+          (weakBreakpointFamily nba) nba _ (w n) dec σs 0 hrel
+
 end LeanNbadet.Determinize
