@@ -382,4 +382,137 @@ lemma det_run_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
         (deterministicPluginFamily σ) nba (w n) dec σs i).rank ⟨0, har'⟩).val = 0
     exact hrank
 
+/-- Filtering after relabelling preserves the set component. -/
+lemma filter_map_preEntry (ps : PreSlice Q) [dec : ∀ s : Set Q, Decidable s.Nonempty] :
+    ((ps.map (fun e => (⟨e.s, e.r⟩ : PreEntry Q))).filter (·.s.Nonempty))
+      = (ps.filter (·.s.Nonempty)).map (fun e => (⟨e.s, e.r⟩ : PreEntry Q)) := by
+  classical
+  rw [List.filter_map]
+  rfl
+
+/-- A slice whose first entry is empty has at most `length - 1` nonempty
+    entries. -/
+lemma filter_nonempty_length_le_pred_of_head_empty (ps : PreSlice Q)
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] (h0 : 0 < ps.length)
+    (hemp : ¬ (ps[0]'h0).s.Nonempty) :
+    (ps.filter (·.s.Nonempty)).length ≤ ps.length - 1 := by
+  classical
+  have hdecomp : ps = ps[0]'h0 :: ps.drop 1 := by
+    have := List.drop_eq_getElem_cons (i := 0) h0
+    simpa using this
+  rw [hdecomp]
+  rw [List.filter_cons]
+  simp only [hemp, decide_false, Bool.false_eq_true, ite_false]
+  have hle := List.length_filter_le (fun e : PreEntry Q => e.s.Nonempty) (ps.drop 1)
+  simpa using hle
+
+/-- If the deterministic step's first entry is empty, the final arity strictly
+    decreases. -/
+lemma det_finalStep_arity_lt_of_head_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q))
+    (har : 0 < (s.comps i).arity)
+    (hhead : ¬ ((s.comps i).reducedSucc nba ⟨0, har⟩ x).Nonempty) :
+    ((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).arity
+      < (s.comps i).arity := by
+  have h1 := finalCompCFam_arity_le_prune (deterministicPluginFamily σ) nba s x dec σs i
+  have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
+      = (s.comps i).arity := by
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+      deterministicFamily, deterministicComponentRule]
+  have h0' : 0 < (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
+    rw [hstepLen]; exact har
+  have hhead' : ¬ ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[0]'
+      h0').s.Nonempty := by
+    change ¬ (((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba
+      (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)).toPreSlice[0]'
+        h0').s.Nonempty
+    have h := detStep_getElem nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) 0 h0'
+    rw [h]
+    exact hhead
+  have hfilter : ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.filter
+      (·.s.Nonempty)).length ≤ (s.comps i).arity - 1 := by
+    have := filter_nonempty_length_le_pred_of_head_empty
+      (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice h0' hhead'
+    rwa [hstepLen] at this
+  have h2 : (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice.length
+      = ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.filter
+          (·.s.Nonempty)).length := by
+    rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+      det_relocCompFam_toPreSlice nba s x i hprt]
+    rw [List.filter_append, List.filter_map]
+    simp [Function.comp_def]
+  change (s.finalCompCFam (deterministicPluginFamily σ) nba x dec σs i).arity
+      < (s.comps i).arity
+  omega
+
+/-- The pruned length is the number of nonempty deterministic step entries. -/
+lemma det_prune_length_eq_step_filter [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice.length
+      = ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.filter
+          (·.s.Nonempty)).length := by
+  rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+    det_relocCompFam_toPreSlice nba s x i hprt]
+  rw [List.filter_append, List.filter_map]
+  simp [Function.comp_def]
+
+/-- The deterministic final arity never increases. -/
+lemma det_finalStep_arity_le [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    ((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).arity
+      ≤ (s.comps i).arity := by
+  have h1 := finalCompCFam_arity_le_prune (deterministicPluginFamily σ) nba s x dec σs i
+  have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
+      = (s.comps i).arity := by
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+      deterministicFamily, deterministicComponentRule]
+  have h2 := det_prune_length_eq_step_filter nba s x dec i hprt
+  have h3 := List.length_filter_le (fun e : PreEntry Q => e.s.Nonempty)
+    (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice
+  change (s.finalCompCFam (deterministicPluginFamily σ) nba x dec σs i).arity
+      ≤ (s.comps i).arity
+  omega
+
+/-- The deterministic run's first entry is eventually nonempty whenever its
+    component arity stays positive. -/
+lemma det_run_head_nonempty_eventual [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
+    (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
+    ∃ N, ∀ n ≥ N, ∀ har₀ : 0 < ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).arity,
+      (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ)
+          w n).comps i).reducedSucc nba ⟨0, har₀⟩ (w n)).Nonempty := by
+  let a : ℕ → ℕ := fun n =>
+    ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).arity
+  have ha : ∀ n, a (n + 1) ≤ a n := by
+    intro n
+    simpa [a, RawState.runFam_succ] using
+      det_finalStep_arity_le nba
+        (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+        (w n) dec σs i hprt
+  obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing a ha
+  refine ⟨N, ?_⟩
+  intro n hn har₀
+  by_contra hhead
+  have hlt := det_finalStep_arity_lt_of_head_empty nba
+    (RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
+    (w n) dec σs i hprt har₀ hhead
+  have heq := hN n hn
+  have hlt' : a (n + 1) < a n := by
+    simpa [a, RawState.runFam_succ] using hlt
+  omega
+
 end LeanNbadet.Determinize
