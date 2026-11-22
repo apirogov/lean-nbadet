@@ -1903,3 +1903,31 @@ The remaining overall milestone is the per-tuple `A` + rejecting-SCC
 composition for both the breakpoint and deterministic rules.  This requires a
 generic per-tuple family language theorem with standard rejecting tuples, which
 is the next major work package.
+
+
+### Weak-NBA breakpoint/rejecting composition scaffold
+
+`Modular/WeakBreakpoint.lean` starts the concrete composition for weak NBAs
+(every SCC uniformly accepting or rejecting):
+
+- `WeakNBA`, `weakNBA_union`, `weakNBA_disjoint`;
+- `weakBreakpointSetup`: tuple `0` owns `acceptingStates`, tuple `1` owns
+  `rejectingStates`;
+- `weakBreakpointFamily`: breakpoint at tuple `0`, standard at tuple `1`,
+  all-state background store;
+- numeral-friendly rule/store simp lemmas.
+
+The structural partition invariant is proved:
+
+- `weak_reloc_zero_Qt_subset`: tuple `0` always relocates into `A`;
+- `weak_reloc_one_Qt_subset`: tuple `1` always relocates into `R`;
+- `weak_finalStep_Qt_subset`, `weak_run_Qt_subset`: the same holds for every
+  final/run state.
+
+Next composition obligations:
+
+1. track the accepting run through tuple `0` and the background store;
+2. prove the rank separation (tuple `0` owns raw rank `0`, tuple `1` stays
+   above it);
+3. derive eventual green rank `0` and priority `2` for accepting words;
+4. prove soundness from the minimal green lineage and König's lemma.
