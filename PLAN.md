@@ -1934,11 +1934,22 @@ The accepting-run tracking invariant is also proved:
 - `weak_track_accepting_run`: every state of a run that stays in `A` is in
   tuple `0` or in the background store at every step.
 
+Tuple `0`'s single-track-set shape is proved:
+
+- `weak_reloc_zero_toPreSlice_of_nonempty` / `_of_empty`: exact relocated
+  pre-slice formulas;
+- `weak_step_zero_second_mapped_empty`: the rejecting right child is removed
+  by the wrong set;
+- `weak_reloc_zero_filter_empty_of_step_empty`: at a breakpoint every stepped
+  entry is empty;
+- `weak_prune_zero_length_le_one`;
+- `weak_finalStep_zero_arity_le_one`;
+- `weak_run_zero_arity_le_one`: tuple `0` keeps arity at most one throughout
+  the run.
+
 Next composition obligations:
 
-1. prove tuple `0` has arity at most one (the breakpoint tuple keeps a single
-   track set), hence the tracked accepting state gives a nonempty first entry;
-2. prove the rank separation (tuple `0` owns raw rank `0`, tuple `1` stays
-   above it);
-3. derive eventual green rank `0` and priority `2` for accepting words;
-4. prove soundness from the minimal green lineage and König's lemma.
+1. prove the rank separation and rank dynamics: after the last breakpoint,
+   tuple `0`'s fresh rank eventually becomes the global minimum;
+2. derive eventual green rank `0` and priority `2` for accepting words;
+3. prove soundness from the minimal green lineage and König's lemma.
