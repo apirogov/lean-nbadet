@@ -1884,5 +1884,22 @@ rank/priority argument rather than a breakpoint-state equivalence:
 - `det_run_comp_reach` and `det_greenFam_reach` turn green events into
   reachable states, and the König argument gives soundness.
 
+Soundness does not depend on `prt`: relocated states either survive from the
+same tuple or come from another tuple's wrong set, so `det_run_comp_reach`
+tracks them through the union of stepped tuples.
+
+### Faithful family interface and singleton corollaries
+
+`pluginDPAFamFaithful` packages an arbitrary per-tuple plugin family with the
+faithful parity encoding.  `deterministicDPA_eq_family` and
+`breakpointDPA_eq_family` identify the two component DPAs with their family
+instances.  `breakpointWithStandardFamily_eq_accepting_of_m_eq_one` shows that
+the intended breakpoint/standard dispatch collapses to the accepting-breakpoint
+family for one tuple, yielding
+`breakpointWithStandardFamily_language_all_accept_single` and
+`deterministicFamily_language_all_accept_single`.
+
 The remaining overall milestone is the per-tuple `A` + rejecting-SCC
-composition for both the breakpoint and deterministic rules.
+composition for both the breakpoint and deterministic rules.  This requires a
+generic per-tuple family language theorem with standard rejecting tuples, which
+is the next major work package.

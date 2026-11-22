@@ -201,3 +201,13 @@ defined here.  Thesis locations use the project's citation prefixes:
   priority-encoding change only: ranks are untouched.  `extSetup` remains the
   separate ranked-buffer construction for rejecting SCCs; it is not needed to
   compensate for rank 0 under the faithful encoding.
+
+
+- **Deterministic-SCC rule (2026-11-22).**  `deterministicComponentRule` skips
+  the left/right split, inherits the parent rank, and marks a rank green when
+  its set contains an accepting state, matching the thesis recipe
+  (`optimizations.tex`, deterministic-SCC paragraph).  The language theorem
+  `deterministicDPA_language_all_accept` is proved without `htotal` on the
+  all-accepting single-tuple class; the failure event remains `pr.red`, so the
+  rank-0 red/green distinction uses the faithful 1-based encoding.  Composition
+  with rejecting-SCC tuples is still open.
