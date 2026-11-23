@@ -2054,3 +2054,24 @@ Thus the singleton rank profile `[r]` is componentwise nonincreasing, hence
 `profileLEk k [r_next] [r_cur]` holds for every `k`.  This is the concrete
 monotonicity input for `profile_stabilizes`; no full global profile
 monotonicity port is needed for the breakpoint tuple itself.
+
+
+### Decision: add rank-disjointness to the plugin interface
+
+`RawState` will carry global `rank_disjoint` as a field, matching
+`MacroState`.  Because `relocState` / `finalStep` are generic over plugin
+rules, the field cannot be proved by the core alone: the `Plugin` and
+`PluginFamily` interfaces must expose rank-disjointness preservation evidence.
+The intended obligations are:
+
+- step ranks stay inside each tuple's rank block (fresh left ranks allocated
+  from the tuple offset, right ranks inherited from the tuple);
+- relocation preserves the block and appends only the tuple's fresh
+  `stepPool + i` rank;
+- prune and merge choose ranks from the relocated tuple's rank set;
+- final reranking via `rankShift` preserves disjointness.
+
+Each concrete plugin (standard, breakpoint, deterministic, rejecting buffer)
+must discharge these obligations.  The refactor should be done in the
+`rank-disjoint-field` worktree and merged only when the full build and linter
+gate are green.
