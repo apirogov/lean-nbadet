@@ -2015,3 +2015,28 @@ Closing the composition therefore requires either
 
 This is the next large proof obligation; the rest of the family engine and the
 weak-family rank bounds are ready to consume it.
+
+
+### Why the weak two-tuple scaffold cannot close the composition
+
+The two-tuple weak family uses a **standard** tuple for the rejecting states.
+A standard rejecting tuple keeps its own old ranks and can remain nonempty
+forever on branches that stay in `R`, even when the accepting run has left `R`.
+After a breakpoint, tuple `0` restarts with a fresh rank `F = stepPool`, which
+is larger than every old rank.  If tuple `1` keeps a persistent old rank,
+`rankShift` keeps that rank below `F` forever; the fresh track rank never
+becomes the global minimum.  Thus the rank-tree/profile argument cannot make
+the breakpoint tuple's green rank 0 on this scaffold.
+
+This is not a missing lemma: the scaffold is not the sound rejecting
+composition.  The sound construction separates rejecting states in the ranked
+`extSetup` buffer (or uses the base rejecting plugin), where their ranks do not
+compete with active-tuple events.  The right rank-tree reuse is therefore:
+
+- base/profile correctness for standard/active tuples;
+- breakpoint/deterministic component correctness inside the **extSetup**
+  ranked-buffer composition;
+- not a new standard rejecting tuple in the weak two-tuple family.
+
+The weak two-tuple file remains a scaffold and regression source, not the
+target of the final language theorem.
