@@ -2040,3 +2040,17 @@ compete with active-tuple events.  The right rank-tree reuse is therefore:
 
 The weak two-tuple file remains a scaffold and regression source, not the
 target of the final language theorem.
+
+
+### Breakpoint profile monotonicity: simple rank argument
+
+For the tracked breakpoint tuple with arity one, the final first rank is
+`rankShift (allRanks_next) r`, where `r` is the current tuple rank.  Since
+`allRanks_next` is duplicate-free, `rankShift_le_self_of_nodup` gives
+
+`rankShift (allRanks_next) r ≤ r`.
+
+Thus the singleton rank profile `[r]` is componentwise nonincreasing, hence
+`profileLEk k [r_next] [r_cur]` holds for every `k`.  This is the concrete
+monotonicity input for `profile_stabilizes`; no full global profile
+monotonicity port is needed for the breakpoint tuple itself.
