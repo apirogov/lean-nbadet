@@ -85,4 +85,24 @@ lemma runFam_shift [Fintype Q] (p : PluginFamily Q Symbol σ)
     congr 1
     exact congrArg w (Nat.add_comm N t)
 
+/-- Global rank disjointness for a raw family state: different tuples reserve
+    disjoint rank pools. -/
+def RankDisjointFam (s : RawState Q σ) : Prop :=
+  ∀ i j : Fin σ.m, i ≠ j → Disjoint (s.comps i).rankSet (s.comps j).rankSet
+
+/-- The initial family state has globally disjoint tuple ranks. -/
+lemma initFam_rankDisjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) :
+    RankDisjointFam (RawState.initFam p.store nba σ) := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hr hr'
+  change r ∈ ((RawState.initFam p.store nba σ).comps i).rankSet at hr
+  change r ∈ ((RawState.initFam p.store nba σ).comps j).rankSet at hr'
+  simp only [RawState.initFam, MComponent.rankSet] at hr hr'
+  obtain ⟨a, ha⟩ := hr
+  obtain ⟨b, hb⟩ := hr'
+  have hav : (i : ℕ) = r := by simpa using congrArg Fin.val ha
+  have hbv : (j : ℕ) = r := by simpa using congrArg Fin.val hb
+  exact hij (Fin.ext (by omega))
+
 end LeanNbadet.Determinize
