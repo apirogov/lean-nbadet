@@ -29,6 +29,7 @@ public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.WeakBreakpoint
 public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
