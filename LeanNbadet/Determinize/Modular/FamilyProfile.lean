@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 
 /-!
 # Family-level terminal-regime interface
@@ -259,5 +260,26 @@ lemma finalStepFam_stepPool_le [Fintype Q]
       + rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i) σ.m le_rfl
     ≤ 2 * (σ.m * Fintype.card Q)
   omega
+
+/-- A bounded family `mKFam` sequence has a smallest infinitely-often value. -/
+lemma exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (B : ℕ)
+    (hB : ∀ n, (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec < B) :
+    ∃ k : ℕ, k < B ∧
+      (∀ᶠ n in Filter.atTop,
+        k ≤ (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+      (∃ᶠ n in Filter.atTop,
+        (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) := by
+  obtain ⟨k, hdom, hhits⟩ :=
+    LeanNbadet.Determinize.Soundness.exists_smallest_io_of_bounded
+      (fun n => (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) B hB
+  refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
+  obtain ⟨N, hN⟩ := hdom
+  exact lt_of_le_of_lt (hN N le_rfl) (hB N)
 
 end LeanNbadet.Determinize
