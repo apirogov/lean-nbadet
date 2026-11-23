@@ -282,4 +282,51 @@ lemma exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
   obtain ⟨N, hN⟩ := hdom
   exact lt_of_le_of_lt (hN N le_rfl) (hB N)
 
+/-- The run-level step pool is bounded by `2 * σ.m * max 1 |Q|`. -/
+lemma runFam_stepPool_le [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
+    ∀ n, (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).stepPool
+        ≤ 2 * σ.m * max 1 (Fintype.card Q) := by
+  intro n
+  induction n with
+  | zero =>
+    simp [RawState.initFam]
+    nlinarith [le_max_left 1 (Fintype.card Q)]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact (finalStepFam_stepPool_le p nba _ (w n) dec σs).trans (by
+      nlinarith [le_max_right 1 (Fintype.card Q)])
+
+/-- All observable signal ranks of a family stay below the next rank pool. -/
+def SignalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ) : Prop :=
+  ∀ (s : RawState Q σ) (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (r : ℕ),
+    r ∈ ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).1 ∨
+      r ∈ ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).2 →
+    r < s.stepPool + σ.m
+
+/-- The dominating rank is bounded by the next pool plus the tuple count. -/
+lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h : SignalsBounded p) :
+    s.mKFam p nba x dec ≤ s.stepPool + σ.m + 1 := by
+  classical
+  unfold RawState.mKFam
+  split
+  · rename_i hne
+    have hmem := Nat.sInf_mem hne
+    rw [RawState.eventsFam, RawState.greenFam, RawState.redFam] at hmem
+    simp only [Set.mem_union, Set.mem_iUnion] at hmem
+    rcases hmem with (⟨i, hi⟩ | ⟨i, hi⟩)
+    · exact le_trans
+        (Nat.sInf_le (Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i, hi⟩)))
+        (Nat.le_succ_of_le (le_of_lt (h s nba x dec i _ (Or.inl hi))))
+    · exact le_trans
+        (Nat.sInf_le (Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, hi⟩)))
+        (Nat.le_succ_of_le (le_of_lt (h s nba x dec i _ (Or.inr hi))))
+  · omega
+
 end LeanNbadet.Determinize
