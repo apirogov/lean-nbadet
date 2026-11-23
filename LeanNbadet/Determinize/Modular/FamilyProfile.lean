@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.FamilyRegime
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 
 /-!
 # Family-level terminal-regime interface
