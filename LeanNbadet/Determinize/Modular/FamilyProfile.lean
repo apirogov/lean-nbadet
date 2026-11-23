@@ -142,4 +142,122 @@ lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
       exact hg hkg
     · omega
 
+/-- A pairwise-disjoint list of nonempty sets has length at most `|Q|`. -/
+lemma length_le_card_of_pairwise_disjoint_nonempty [Fintype Q]
+    (l : List (Set Q)) (hne : ∀ e ∈ l, e.Nonempty)
+    (hdisj : l.Pairwise (fun a b => Disjoint a b)) :
+    l.length ≤ Fintype.card Q := by
+  classical
+  let f : Fin l.length → Q := fun i => Classical.choose (hne (l.get i) (List.get_mem l i))
+  have hf : Function.Injective f := by
+    intro i j hij
+    by_contra hneij
+    have hvalne : (i : ℕ) ≠ (j : ℕ) := fun h => hneij (Fin.ext h)
+    rcases Nat.lt_or_gt_of_ne hvalne with hlt | hlt
+    · have hd := (List.pairwise_iff_getElem.mp hdisj) i.val j.val i.isLt j.isLt hlt
+      have hi : f i ∈ l[i.val]'i.isLt := by
+        dsimp only [f]; exact Classical.choose_spec (hne _ (List.get_mem l i))
+      have hj : f j ∈ l[j.val]'j.isLt := by
+        dsimp only [f]; exact Classical.choose_spec (hne _ (List.get_mem l j))
+      exact (Disjoint.ne_of_mem hd hi hj) hij
+    · have hd := (List.pairwise_iff_getElem.mp hdisj) j.val i.val j.isLt i.isLt hlt
+      have hi : f i ∈ l[i.val]'i.isLt := by
+        dsimp only [f]; exact Classical.choose_spec (hne _ (List.get_mem l i))
+      have hj : f j ∈ l[j.val]'j.isLt := by
+        dsimp only [f]; exact Classical.choose_spec (hne _ (List.get_mem l j))
+      exact (Disjoint.ne_of_mem hd hj hi) hij.symm
+  have := Fintype.card_le_of_injective f hf
+  simpa using this
+
+/-- A family tuple's pruned slice has length at most `|Q|`. -/
+lemma pruneCompFam_slice_length_le_card [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin σ.m) :
+    (s.pruneCompFam p nba x dec i).slice.length ≤ Fintype.card Q := by
+  have hne : ∀ e ∈ (s.pruneCompFam p nba x dec i).slice.map (·.s), e.Nonempty := by
+    intro e he
+    obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+    exact prune_keeps_nonempty _ e0 he0
+  have hdisjPre := prune_slice_pairwise_disjoint
+    ((s.relocCompFam p nba x i).toPreSlice)
+    (toPreSlice_pairwise_disjoint (s.relocCompFam p nba x i))
+  have hdisj : ((s.pruneCompFam p nba x dec i).slice.map (·.s)).Pairwise
+      (fun a b => Disjoint a b) := by
+    simpa [RawState.pruneCompFam, List.pairwise_map] using hdisjPre
+  have h := length_le_card_of_pairwise_disjoint_nonempty _ hne hdisj
+  simpa using h
+
+/-- A family final tuple's arity is at most `|Q|`. -/
+lemma finalCompCFam_arity_le_card [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (s.finalCompCFam p nba x dec σs i).arity ≤ Fintype.card Q :=
+  le_trans (finalCompCFam_arity_le_prune p nba s x dec σs i)
+    (pruneCompFam_slice_length_le_card p nba s x dec i)
+
+/-- Raw offset sum is bounded by `n * N` when every component arity is at
+    most `N`. -/
+lemma rawOffsetNatOf_le_mul {σ : ModularSetup Q} {poolSize : ℕ}
+    {comps : Fin σ.m → MComponent Q poolSize}
+    {N : ℕ} (h : ∀ i, (comps i).arity ≤ N) :
+    ∀ (n : ℕ) (hn : n ≤ σ.m), rawOffsetNatOf comps n hn ≤ n * N := by
+  intro n
+  induction n with
+  | zero => intro _; simp [rawOffsetNatOf]
+  | succ n ih =>
+    intro hn
+    rw [rawOffsetNatOf]
+    have h1 := ih (Nat.le_of_succ_le hn)
+    have h2 := h ⟨n, Nat.lt_of_succ_le hn⟩
+    refine (Nat.add_le_add h1 h2).trans ?_
+    rw [Nat.succ_mul]
+
+/-- The family rank list length is at most `σ.m * |Q|`. -/
+lemma allRanksFam_length_le_card [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    (s.allRanksFam p nba x dec σs).length ≤ σ.m * Fintype.card Q := by
+  have hlen : (s.allRanksFam p nba x dec σs).length
+      = ∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length := by
+    rw [RawState.allRanksFam, List.length_flatten, List.map_ofFn, List.sum_ofFn]
+    simp
+  rw [hlen]
+  calc
+    (∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length)
+        ≤ ∑ _i : Fin σ.m, Fintype.card Q := by
+          apply Finset.sum_le_sum
+          intro i _
+          simpa [RawState.finalCompCFam] using
+            finalCompCFam_arity_le_card p nba s x dec σs i
+    _ = σ.m * Fintype.card Q := by simp
+
+/-- A family transition's next pool is at most `σ.m * |Q|`. -/
+lemma finalStepFam_poolSize_le_card [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    (s.finalStepFam p nba x dec σs).poolSize ≤ σ.m * Fintype.card Q :=
+  allRanksFam_length_le_card p nba s x dec σs
+
+/-- A family transition's next step pool is at most `2 * σ.m * |Q|`. -/
+lemma finalStepFam_stepPool_le [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) :
+    (s.finalStepFam p nba x dec σs).stepPool ≤ 2 * (σ.m * Fintype.card Q) := by
+  have hpool := finalStepFam_poolSize_le_card p nba s x dec σs
+  have hoff := rawOffsetNatOf_le_mul
+    (comps := fun i => s.finalCompCFam p nba x dec σs i)
+    (N := Fintype.card Q) (fun i => finalCompCFam_arity_le_card p nba s x dec σs i)
+    σ.m le_rfl
+  have hpool' : (s.allRanksFam p nba x dec σs).length ≤ σ.m * Fintype.card Q := by
+    simpa [RawState.finalStepFam] using hpool
+  change (s.allRanksFam p nba x dec σs).length
+      + rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i) σ.m le_rfl
+    ≤ 2 * (σ.m * Fintype.card Q)
+  omega
+
 end LeanNbadet.Determinize
