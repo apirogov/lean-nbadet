@@ -431,4 +431,41 @@ lemma weak_exists_mKFam_event [Fintype Q] (nba : NA.Buchi Q Symbol)
   runFam_exists_mKFam_event (weakBreakpointFamily nba) nba dec σs w
     (weakSignalsBounded nba)
 
+/-- A run that stays in the accepting states throughout witnesses the weak
+    family's terminal soundness regime with event rank `0`. -/
+lemma weak_tailSoundFam_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    TailSoundFam (weakBreakpointFamily nba) nba dec σs w 0 0 := by
+  have htrack := weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun
+  have hk0 : ∀ n, (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).mKFam
+        (weakBreakpointFamily nba) nba (w n) dec = 0 := by
+    intro n
+    have hg := weak_green_zero_of_hA nba dec σs w n hA hstart hrun
+    have hgEv : 0 ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).eventsFam
+          (weakBreakpointFamily nba) nba (w n) dec := by
+      rw [RawState.eventsFam]
+      exact Set.mem_union_left _ hg
+    have hne : (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).eventsFam
+          (weakBreakpointFamily nba) nba (w n) dec |>.Nonempty := ⟨0, hgEv⟩
+    unfold RawState.mKFam
+    rw [dite_eq_left hne, Nat.sInf_eq_zero]
+    exact Or.inl hgEv
+  refine ⟨⟨u, hstart, hrun, Filter.Frequently.of_forall (fun n =>
+    acceptingStates_subset_accept nba (hA n)), fun n _ => htrack n⟩, 0, ?_, ?_, ?_⟩
+  · filter_upwards with n
+    exact Nat.zero_le _
+  · exact Filter.Frequently.of_forall hk0
+  · filter_upwards with n _hn
+    exact weak_green_zero_of_hA nba dec σs w n hA hstart hrun
+
 end LeanNbadet.Determinize
