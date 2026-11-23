@@ -1128,4 +1128,43 @@ lemma weak_run_one_mem_of_hR [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [weak_step_one_Qt]
       exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
 
+/-- A standard stepped component's ranks stay below `poolSize + off + arity`. -/
+lemma MComponent.step_rank_lt (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize')
+    (j : Fin (c.step nba x off poolSize' h).arity) :
+    ((c.step nba x off poolSize' h).rank j).val < poolSize + off + c.arity := by
+  change (c.stepRank off poolSize' h j).val < poolSize + off + c.arity
+  by_cases hj : (c.stepSplit j).2.val = 0
+  · rw [MComponent.stepRank_left _ _ _ _ hj]
+    change poolSize + off + ((c.stepSplit j).1 : ℕ) < poolSize + off + c.arity
+    have := (c.stepSplit j).1.isLt
+    omega
+  · rw [MComponent.stepRank_right _ _ _ _ hj]
+    change ((c.rank (c.stepSplit j).1).val) < poolSize + off + c.arity
+    have := (c.rank (c.stepSplit j).1).isLt
+    omega
+
+/-- Tuple `0`'s stepped ranks stay below the step pool. -/
+lemma weak_step_zero_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (j : Fin (s.stepCompFam (weakBreakpointFamily nba) nba x 0).arity) :
+    ((s.stepCompFam (weakBreakpointFamily nba) nba x 0).rank j).val < s.stepPool := by
+  change ((MComponent.step nba (s.comps 0) x (s.offset 0) s.stepPool _).rank j).val
+    < s.stepPool
+  exact (MComponent.step_rank_lt nba (s.comps 0) x (s.offset 0) s.stepPool
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0) j).trans_le
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0)
+
+/-- Tuple `1`'s stepped ranks stay below the step pool. -/
+lemma weak_step_one_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (j : Fin (s.stepCompFam (weakBreakpointFamily nba) nba x 1).arity) :
+    ((s.stepCompFam (weakBreakpointFamily nba) nba x 1).rank j).val < s.stepPool := by
+  change ((MComponent.step nba (s.comps 1) x (s.offset 1) s.stepPool _).rank j).val
+    < s.stepPool
+  exact (MComponent.step_rank_lt nba (s.comps 1) x (s.offset 1) s.stepPool
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 1) j).trans_le
+    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 1)
+
 end LeanNbadet.Determinize
