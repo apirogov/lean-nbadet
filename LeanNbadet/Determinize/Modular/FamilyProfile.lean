@@ -329,4 +329,34 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
         (Nat.le_succ_of_le (le_of_lt (h s nba x dec i _ (Or.inr hi))))
   · omega
 
+/-- The run-level dominating rank is bounded when the family signals are
+    bounded. -/
+lemma runFam_mKFam_le [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (h : SignalsBounded p) (n : ℕ) :
+    (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+        ≤ 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 1 := by
+  exact (mKFam_le_of_signalsBounded p nba _ (w n) dec h).trans (by
+    have hstep := runFam_stepPool_le p nba dec σs w n
+    omega)
+
+/-- Existence of the minimal infinitely-often family event under a bounded
+    signal family. -/
+lemma runFam_exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (h : SignalsBounded p) :
+    ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
+      (∀ᶠ n in Filter.atTop,
+        k ≤ (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+      (∃ᶠ n in Filter.atTop,
+        (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
+  exists_mKFam_event p nba dec σs w _
+    (fun n => by
+      have hle := runFam_mKFam_le p nba dec σs w h n
+      omega)
+
 end LeanNbadet.Determinize
