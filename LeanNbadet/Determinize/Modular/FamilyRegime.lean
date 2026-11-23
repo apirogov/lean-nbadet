@@ -68,4 +68,21 @@ lemma family_final_tuple [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨N, i, hN⟩ := family_eventually_mem_prt nba σ hSCC hrun
   exact ⟨N, i, hN, htrack N i hN⟩
 
+/-- **Family run shift:** after `N` steps, the remaining run is the run from
+    the current raw state on the dropped word. -/
+lemma runFam_shift [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (s0 : RawState Q σ) (w : ωSequence Symbol) (N : ℕ) :
+    ∀ t, RawState.runFam p nba dec σs s0 w (N + t)
+      = RawState.runFam p nba dec σs
+          (RawState.runFam p nba dec σs s0 w N) (ωSequence.drop N w) t := by
+  intro t
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [show N + (t + 1) = (N + t) + 1 from by omega, RawState.runFam_succ, ih,
+      RawState.runFam_succ, ωSequence.drop]
+    congr 1
+    exact congrArg w (Nat.add_comm N t)
+
 end LeanNbadet.Determinize
