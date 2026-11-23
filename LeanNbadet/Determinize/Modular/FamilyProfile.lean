@@ -359,4 +359,20 @@ lemma runFam_exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
       have hle := runFam_mKFam_le p nba dec σs w h n
       omega)
 
+/-- Every green rank of a prune result comes from an input pre-slice rank. -/
+lemma prune_green_mem_input_ranks (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] {r : ℕ}
+    (h : r ∈ (prune ps).green) : r ∈ ps.map (·.r) := by
+  have hslice := (green_iff_in_slice_and_ranksAtEmpty ps r).mp h |>.1
+  exact prune_slice_ranks_subset ps (dec := dec) r hslice
+
+/-- Every red rank of a prune result comes from an input pre-slice rank. -/
+lemma prune_red_mem_input_ranks (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty] {r : ℕ}
+    (h : r ∈ (prune ps).red) : r ∈ ps.map (·.r) := by
+  have hhat := (red_iff ps r).mp h |>.1
+  rcases pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ r hhat with hleft | hright
+  · simp at hleft
+  · exact hright
+
 end LeanNbadet.Determinize
