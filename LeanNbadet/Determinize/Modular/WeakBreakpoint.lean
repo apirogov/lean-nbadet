@@ -1167,4 +1167,149 @@ lemma weak_step_one_rank_lt (nba : NA.Buchi Q Symbol)
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 1) j).trans_le
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 1)
 
+/-- Standard relocation ranks stay below `B` when old ranks and the fresh rank
+    do. -/
+lemma standardRelocate_rank_lt (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' B : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (hfreshB : freshRank < B) (hold : ∀ j, (c.rank j).val < B) :
+    ∀ j : Fin (c.arity + 1),
+      ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val < B := by
+  intro j
+  cases j using Fin.lastCases with
+  | last =>
+    rw [standardRelocate_rank_last]
+    exact hfreshB
+  | cast j' =>
+    rw [standardRelocate_rank_castSucc]
+    exact hold j'
+
+/-- Tuple `1`'s relocated ranks are below `stepPool + σ.m`. -/
+lemma weak_reloc_one_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (j : Fin (s.relocCompFam (weakBreakpointFamily nba) nba x 1).arity) :
+    ((s.relocCompFam (weakBreakpointFamily nba) nba x 1).rank j).val
+      < s.stepPool + (weakBreakpointSetup nba).m :=
+  standardRelocate_rank_lt (s.stepCompFam (weakBreakpointFamily nba) nba x 1)
+    (s.WiFam (weakBreakpointFamily nba) nba x 1)
+    (s.SnewFam (weakBreakpointFamily nba) nba x 1)
+    (s.stepPool + 1) (s.stepPool + (weakBreakpointSetup nba).m)
+    (s.stepPool + (weakBreakpointSetup nba).m)
+    (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+    (by
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+        ∩ (weakBreakpointSetup nba).prt 1) \
+          (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt) at hq
+      simp only [Set.mem_sdiff] at hq
+      exact hq.2 hq')
+    (by rw [weakBreakpointSetup_m]; omega)
+    (fun j' => by
+      have := weak_step_one_rank_lt nba s x j'
+      omega)
+    j
+
+/-- Removing wrong states preserves a rank bound. -/
+lemma removeWrong_rank_lt {poolSize' : ℕ} (c : MComponent Q poolSize)
+    (hle : poolSize ≤ poolSize') (wrong : Set Q) (B : ℕ)
+    (hold : ∀ j, (c.rank j).val < B) :
+    ∀ j : Fin (MComponent.removeWrong hle c wrong).arity,
+      ((MComponent.removeWrong hle c wrong).rank j).val < B := by
+  intro j
+  change (c.rank j).val < B
+  exact hold j
+
+/-- Tuple `0`'s relocated ranks are below `stepPool + σ.m`. -/
+lemma weak_reloc_zero_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
+    (j : Fin (s.relocCompFam (weakBreakpointFamily nba) nba x 0).arity) :
+    ((s.relocCompFam (weakBreakpointFamily nba) nba x 0).rank j).val
+      < s.stepPool + (weakBreakpointSetup nba).m := by
+  by_cases hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅
+  · revert j
+    rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+        = (acceptingBreakpointRelocateStore (acceptingStates nba)
+            (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+            (s.WiFam (weakBreakpointFamily nba) nba x 0)
+            (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+            (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+            (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+            (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+            (by exact weak_Snew_zero_disjoint nba s x)).1 from rfl]
+    rw [acceptingBreakpointRelocateStore_fst_of_empty
+      (A := acceptingStates nba)
+      (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+      (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+      (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+      (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+      (freshRank := s.stepPool + 0)
+      (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+      (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+      (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
+    intro j
+    exact standardRelocate_rank_lt _ _ _ _ _ _
+      (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+      (by rw [hQt]; exact Set.disjoint_empty _)
+      (by rw [weakBreakpointSetup_m]; omega)
+      (fun j' => by
+        have := weak_step_zero_rank_lt nba s x j'
+        omega) j
+  · revert j
+    rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 0)
+        = (acceptingBreakpointRelocateStore (acceptingStates nba)
+            (s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+            (s.WiFam (weakBreakpointFamily nba) nba x 0)
+            (s.SnewFam (weakBreakpointFamily nba) nba x 0)
+            (s.stepStoreFam (weakBreakpointFamily nba) nba x)
+            (s.stepPool + 0) (s.stepPool + (weakBreakpointSetup nba).m)
+            (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+            (by exact weak_Snew_zero_disjoint nba s x)).1 from rfl]
+    rw [acceptingBreakpointRelocateStore_fst_of_nonempty
+      (A := acceptingStates nba)
+      (c := s.stepCompFam (weakBreakpointFamily nba) nba x 0)
+      (wrong := s.WiFam (weakBreakpointFamily nba) nba x 0)
+      (incoming := s.SnewFam (weakBreakpointFamily nba) nba x 0)
+      (store := s.stepStoreFam (weakBreakpointFamily nba) nba x)
+      (freshRank := s.stepPool + 0)
+      (poolSize' := s.stepPool + (weakBreakpointSetup nba).m)
+      (hfresh := by rw [weakBreakpointSetup_m]; omega) (hle := by omega)
+      (hpoolFresh := by omega) (hin := weak_Snew_zero_disjoint nba s x) hQt]
+    intro j
+    exact removeWrong_rank_lt _ _ _ _
+      (fun j' => by
+        have := weak_step_zero_rank_lt nba s x j'
+        omega) j
+
+/-- Every weak-family relocated rank is below `stepPool + σ.m`. -/
+lemma weak_reloc_any_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) (i : Fin 2)
+    (j : Fin (s.relocCompFam (weakBreakpointFamily nba) nba x i).arity) :
+    ((s.relocCompFam (weakBreakpointFamily nba) nba x i).rank j).val
+      < s.stepPool + (weakBreakpointSetup nba).m := by
+  rcases (show i = 0 ∨ i = 1 by
+    have := i.isLt
+    omega) with rfl | rfl
+  · exact weak_reloc_zero_rank_lt nba s x j
+  · exact weak_reloc_one_rank_lt nba s x j
+
+/-- Every rank in a weak-family relocated pre-slice is below
+    `stepPool + σ.m`. -/
+lemma weak_reloc_preSlice_rank_lt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) (i : Fin 2)
+    {r : ℕ} (hr : r ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x i).toPreSlice.map
+      (·.r)) :
+    r < s.stepPool + (weakBreakpointSetup nba).m := by
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
+  have hk' : k < (s.relocCompFam (weakBreakpointFamily nba) nba x i).arity := by
+    have hlen := MComponent.toPreSlice_length (s.relocCompFam (weakBreakpointFamily nba) nba x i)
+    omega
+  have hlt : e.r < s.stepPool + (weakBreakpointSetup nba).m := by
+    rw [← hek, toPreSlice_getElem]
+    simpa only using weak_reloc_any_rank_lt nba s x i ⟨k, hk'⟩
+  simpa [← her] using hlt
+
 end LeanNbadet.Determinize

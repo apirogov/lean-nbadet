@@ -300,8 +300,9 @@ lemma runFam_stepPool_le [Fintype Q] (p : PluginFamily Q Symbol σ)
       nlinarith [le_max_right 1 (Fintype.card Q)])
 
 /-- All observable signal ranks of a family stay below the next rank pool. -/
-def SignalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ) : Prop :=
-  ∀ (s : RawState Q σ) (nba : NA.Buchi Q Symbol) (x : Symbol)
+def SignalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) : Prop :=
+  ∀ (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (r : ℕ),
     r ∈ ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).1 ∨
       r ∈ ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).2 →
@@ -311,7 +312,7 @@ def SignalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ) : Prop :=
 lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : SignalsBounded p) :
+    (h : SignalsBounded p nba) :
     s.mKFam p nba x dec ≤ s.stepPool + σ.m + 1 := by
   classical
   unfold RawState.mKFam
@@ -323,10 +324,10 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
     rcases hmem with (⟨i, hi⟩ | ⟨i, hi⟩)
     · exact le_trans
         (Nat.sInf_le (Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i, hi⟩)))
-        (Nat.le_succ_of_le (le_of_lt (h s nba x dec i _ (Or.inl hi))))
+        (Nat.le_succ_of_le (le_of_lt (h s x dec i _ (Or.inl hi))))
     · exact le_trans
         (Nat.sInf_le (Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, hi⟩)))
-        (Nat.le_succ_of_le (le_of_lt (h s nba x dec i _ (Or.inr hi))))
+        (Nat.le_succ_of_le (le_of_lt (h s x dec i _ (Or.inr hi))))
   · omega
 
 /-- The run-level dominating rank is bounded when the family signals are
@@ -334,7 +335,7 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
 lemma runFam_mKFam_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (h : SignalsBounded p) (n : ℕ) :
+    (h : SignalsBounded p nba) (n : ℕ) :
     (RawState.runFam p nba dec σs
       (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
         ≤ 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 1 := by
@@ -346,7 +347,7 @@ lemma runFam_mKFam_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     signal family. -/
 lemma runFam_exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (h : SignalsBounded p) :
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (h : SignalsBounded p nba) :
     ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam p nba dec σs
@@ -374,5 +375,40 @@ lemma prune_red_mem_input_ranks (ps : PreSlice Q) [Fintype Q]
   rcases pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ r hhat with hleft | hright
   · simp at hleft
   · exact hright
+
+/-- The weak two-tuple family has bounded observable signal ranks. -/
+lemma weakSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    SignalsBounded (weakBreakpointFamily nba) nba := by
+  intro s x dec i r hr
+  have hinput : r ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x i).toPreSlice.map
+      (·.r) → r < s.stepPool + (weakBreakpointSetup nba).m :=
+    fun hr' => weak_reloc_preSlice_rank_lt nba s x i hr'
+  have hi : (i : ℕ) = 0 ∨ (i : ℕ) = 1 := by
+    have := i.isLt
+    change (i : ℕ) < 2 at this
+    omega
+  rcases hi with h0 | h1
+  · have hieq : i = 0 := Fin.ext (by simpa using h0)
+    subst i
+    rcases hr with hg | hred
+    · simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule,
+        deterministicComponentRule, Set.mem_ofPred_eq] at hg
+      obtain ⟨e, he, her, _hacc, _q⟩ := hg
+      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
+        (List.mem_map.mpr ⟨e, he, her⟩))
+    · simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule,
+        deterministicComponentRule] at hred
+      exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+  · have hieq : i = 1 := Fin.ext (by simpa using h1)
+    subst i
+    rcases hr with hg | hred
+    · exact hinput (prune_green_mem_input_ranks (ps :=
+        (s.relocCompFam (weakBreakpointFamily nba) nba x 1).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hg))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam (weakBreakpointFamily nba) nba x 1).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
 
 end LeanNbadet.Determinize
