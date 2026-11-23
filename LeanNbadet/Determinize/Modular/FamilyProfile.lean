@@ -469,4 +469,61 @@ lemma weak_tailSoundFam_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
   · filter_upwards with n _hn
     exact weak_green_zero_of_hA nba dec σs w n hA hstart hrun
 
+/-- On a rank tuple of arity one, `walkUp` at the unique position is the
+    singleton rank list. -/
+lemma RankTuple.walkUp_arity_one (c : RankTuple Q poolSize) (h1 : c.arity = 1)
+    (i : Fin c.arity) (hi : (i : ℕ) = 0) :
+    c.walkUp c.arity i = [((c.rank i : Fin poolSize) : ℕ)] := by
+  have har : c.arity = (c.arity - 1) + 1 := by omega
+  rw [har, RankTuple.walkUp_succ]
+  have hnone : c.parent i = none := by
+    unfold RankTuple.parent
+    rw [dite_eq_right]
+    rintro ⟨j, hij, _hr, _hmin⟩
+    have hj := j.isLt
+    omega
+  rw [hnone]
+
+/-- On an arity-one component, the rank profile of a tracked state is the
+    singleton list containing its position's rank. -/
+lemma MComponent.rankProfileOf_arity_one (c : MComponent Q poolSize) (h1 : c.arity = 1)
+    {q : Q} (hq : q ∈ c.Qt) :
+    c.toRankTuple.rankProfileOf q hq = [((c.rank ⟨0, by omega⟩ : Fin poolSize) : ℕ)] := by
+  have hq0 : q ∈ c.sets ⟨0, by omega⟩ := by
+    have := weak_mem_sets_zero_of_arity_one c h1 hq
+    simpa using this
+  rw [RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) q hq ⟨0, by omega⟩ hq0]
+  rw [RankTuple.rankProfile]
+  exact congrArg List.reverse (RankTuple.walkUp_arity_one c.toRankTuple h1
+    ⟨0, by omega⟩ rfl)
+
+/-- The rank profile of the tracked accepting run in tuple `0` of the weak
+    family. -/
+noncomputable def weakProfileAt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hu : ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).Qt) (n : ℕ) : List ℕ :=
+  ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+    (RawState.initFam (weakBreakpointFamily nba).store nba
+      (weakBreakpointSetup nba)) w n).comps 0).toRankTuple.rankProfileOf (u n) (hu n)
+
+/-- On the arity-one track set, the weak profile is the singleton rank list. -/
+lemma weakProfileAt_eq_singleton [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hu : ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).Qt)
+    (h1 : ∀ n, ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity = 1) (n : ℕ) :
+    weakProfileAt nba dec σs w hu n =
+      [((((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 0).rank ⟨0, by
+            have := h1 n; omega⟩ : Fin _) : ℕ)] :=
+  MComponent.rankProfileOf_arity_one _ (h1 n) (hu n)
+
 end LeanNbadet.Determinize
