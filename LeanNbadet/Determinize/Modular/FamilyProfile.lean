@@ -411,4 +411,24 @@ lemma weakSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
         (s.relocCompFam (weakBreakpointFamily nba) nba x 1).toPreSlice) (by
           simpa [RawState.pruneCompFam] using hred))
 
+/-- The weak-family run has a smallest infinitely-often event with an
+    explicit finite bound. -/
+lemma weak_exists_mKFam_event [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∃ k : ℕ, k < 2 * (weakBreakpointSetup nba).m * max 1 (Fintype.card Q)
+        + (weakBreakpointSetup nba).m + 2 ∧
+      (∀ᶠ n in Filter.atTop,
+        k ≤ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+          (RawState.initFam (weakBreakpointFamily nba).store nba
+            (weakBreakpointSetup nba)) w n).mKFam
+            (weakBreakpointFamily nba) nba (w n) dec) ∧
+      (∃ᶠ n in Filter.atTop,
+        (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+          (RawState.initFam (weakBreakpointFamily nba).store nba
+            (weakBreakpointSetup nba)) w n).mKFam
+            (weakBreakpointFamily nba) nba (w n) dec = k) :=
+  runFam_exists_mKFam_event (weakBreakpointFamily nba) nba dec σs w
+    (weakSignalsBounded nba)
+
 end LeanNbadet.Determinize
