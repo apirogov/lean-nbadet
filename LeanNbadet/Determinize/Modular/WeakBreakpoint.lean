@@ -1061,4 +1061,71 @@ theorem weakAccepts_of_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hprio n] at hpn
   omega
 
+/-- Tuple `1`'s stepped union is the successor image of its tracked set. -/
+lemma weak_step_one_Qt (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt
+      = nba.setImage (s.comps 1).Qt x := by
+  rw [RawState.stepCompFam]
+  change (MComponent.step nba (s.comps 1) x (s.offset 1) s.stepPool _).Qt
+    = nba.setImage (s.comps 1).Qt x
+  rw [MComponent.step_Qt]
+
+/-- Tuple `1`'s exact relocated union. -/
+lemma weak_reloc_one_Qt_eq (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
+    (s.relocCompFam (weakBreakpointFamily nba) nba x 1).Qt
+      = ((s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt
+          \ s.WiFam (weakBreakpointFamily nba) nba x 1)
+        ∪ s.SnewFam (weakBreakpointFamily nba) nba x 1 := by
+  rw [show (s.relocCompFam (weakBreakpointFamily nba) nba x 1)
+      = standardRelocate (s.stepCompFam (weakBreakpointFamily nba) nba x 1)
+          (s.WiFam (weakBreakpointFamily nba) nba x 1)
+          (s.SnewFam (weakBreakpointFamily nba) nba x 1)
+          (s.stepPool + 1) (s.stepPool + (weakBreakpointSetup nba).m)
+          (by rw [weakBreakpointSetup_m]; omega) (by omega) (by omega)
+          (by
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            change q ∈ ((s.WallFam (weakBreakpointFamily nba) nba x
+              ∩ (weakBreakpointSetup nba).prt 1) \
+                (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt) at hq
+            simp only [Set.mem_sdiff] at hq
+            exact hq.2 hq') from rfl]
+  rw [standardRelocate_Qt]
+
+/-- A rejecting stepped state survives tuple `1`'s relocation. -/
+lemma weak_step_to_reloc_one_of_mem_reject (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) {q : Q}
+    (hqR : q ∈ rejectingStates nba)
+    (hq : q ∈ (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt) :
+    q ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x 1).Qt := by
+  rw [weak_reloc_one_Qt_eq]
+  refine Or.inl ⟨hq, ?_⟩
+  intro hqW
+  rw [weak_WiFam_one] at hqW
+  exact hqW.2 hqR
+
+/-- A run that starts in the rejecting states and stays there is tracked by
+    tuple `1` at every step. -/
+lemma weak_run_one_mem_of_hR [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hR : ∀ n, u n ∈ rejectingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 1).Qt := by
+  intro n
+  induction n with
+  | zero =>
+    simp [RawState.initFam, MComponent.Qt, weakBreakpointSetup_prt_one, hstart, hR 0]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact weak_step_to_reloc_one_of_mem_reject nba _ (w n) (hR (n + 1)) (by
+      rw [weak_step_one_Qt]
+      exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
+
 end LeanNbadet.Determinize

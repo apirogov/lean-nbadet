@@ -33,17 +33,15 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- A plugin family tracks every NBA run through the tuple responsible for the
-    run's current state. -/
-def FamilyTracksRun [Fintype Q] (p : PluginFamily Q Symbol σ)
+/-- A plugin family tracks an NBA run in tuple `i` from time `N` on, provided
+    the run stays in `prt i` from then on. -/
+def FamilyTracksFrom [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) : Prop :=
-  ∀ {u : ℕ → Q} {w : ωSequence Symbol},
-    u 0 ∈ nba.start →
-    (∀ n, nba.Tr (u n) (w n) (u (n + 1))) →
-    ∀ n (i : Fin σ.m), u n ∈ σ.prt i →
-      u n ∈ ((RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).comps i).Qt
+    (σs : MergeStrategy Q) (N : ℕ) (i : Fin σ.m) (u : ℕ → Q)
+    (w : ωSequence Symbol) : Prop :=
+  (∀ n ≥ N, u n ∈ σ.prt i) →
+    ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps i).Qt
 
 /-- The construction-independent settling prefix: under SCC preservation an
     infinite run eventually stays in one responsibility set. -/
@@ -59,14 +57,15 @@ lemma family_eventually_mem_prt [Finite Q] (nba : NA.Buchi Q Symbol)
 lemma family_final_tuple [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (hSCC : SCCPreserving nba σ) (htrack : FamilyTracksRun p nba dec σs)
+    (hSCC : SCCPreserving nba σ)
     {u : ℕ → Q} {w : ωSequence Symbol}
-    (hstart : u 0 ∈ nba.start)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N,
-      u n ∈ ((RawState.runFam p nba dec σs
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (htrack : ∀ (N : ℕ) (i : Fin σ.m), FamilyTracksFrom p nba dec σs N i u w) :
+    ∃ N : ℕ, ∃ i : Fin σ.m,
+      (∀ n ≥ N, u n ∈ σ.prt i) ∧
+      ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
         (RawState.initFam p.store nba σ) w n).comps i).Qt := by
   obtain ⟨N, i, hN⟩ := family_eventually_mem_prt nba σ hSCC hrun
-  exact ⟨N, i, fun n hn => htrack hstart hrun n i (hN n hn)⟩
+  exact ⟨N, i, hN, htrack N i hN⟩
 
 end LeanNbadet.Determinize
