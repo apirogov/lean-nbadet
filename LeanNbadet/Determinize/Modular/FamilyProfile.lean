@@ -23,7 +23,7 @@ is then discharged by the corresponding component theorem.
 
 namespace LeanNbadet.Determinize
 
-open Set Cslib Automata
+open Set Cslib Automata Filter
 
 variable {Q Symbol : Type*}
 
@@ -99,5 +99,47 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
   · intro hacc
     obtain ⟨i, N, hS⟩ := hSoundAnalysis hacc
     exact hSoundTransfer i N hS
+
+lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
+    (h : TailSoundFam p nba dec σs w i N) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w := by
+  obtain ⟨_hRun, k, hdom, hhits, hgreen⟩ := h
+  have hfreq : ∃ᶠ n in atTop,
+      (pluginDPAFamFaithful p nba dec σs).prioSeq w n = 2 * (k + 1) := by
+    refine (hhits.and_eventually hgreen).mono ?_
+    intro n hn
+    rw [pluginDPAFamFaithful_prioSeq]
+    obtain ⟨hmk, hg⟩ := hn
+    have hg' := hg hmk
+    simp [RawState.prioFamFaithful, hmk, hg']
+  refine ⟨2 * (k + 1), ⟨k + 1, by omega⟩, hfreq, ?_⟩
+  intro q hq hfreqq
+  -- q < 2*(k+1) occurs infinitely often; contradict hdom/hgreen
+  rw [Filter.frequently_atTop] at hfreqq
+  obtain ⟨Nd, hNd⟩ := Filter.eventually_atTop.mp hdom
+  obtain ⟨Ng, hNg⟩ := Filter.eventually_atTop.mp hgreen
+  obtain ⟨n, hn, hqn⟩ := hfreqq (max N (max Nd Ng))
+  have hNn : N ≤ n := by omega
+  have hNdn : Nd ≤ n := by omega
+  have hNgn : Ng ≤ n := by omega
+  have hdomn := hNd n hNdn
+  have hgreenn := hNg n hNgn
+  rw [pluginDPAFamFaithful_prioSeq] at hqn
+  by_cases hg : (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+        ∈ (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec
+  · simp [RawState.prioFamFaithful, hg] at hqn
+    omega
+  · simp [RawState.prioFamFaithful, hg] at hqn
+    by_cases hmk : (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k
+    · have hkg := hgreenn hmk
+      rw [← hmk] at hkg
+      exact hg hkg
+    · omega
 
 end LeanNbadet.Determinize
