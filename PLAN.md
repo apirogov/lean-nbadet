@@ -2160,7 +2160,13 @@ The run-level lift is now proved:
 
 - `detRunRankNonincrease`: the deterministic-tuple rank attached to the
   tracked run's state is non-increasing;
-- `detRunRankEventuallyConstant`: it is eventually constant.
+- `detRunRankEventuallyConstant`: it is eventually constant;
+- `detPruneRankLe`: the pruned survivor carrying the tracked successor has
+  rank at most the source rank.
+
+The remaining step for the stable green rank is to choose the pruned-survivor
+sequence and use `q (n+1) ≤ r (n+1) ≤ q n` to conclude it is eventually
+constant.
 
 This is the deterministic analogue of the breakpoint singleton stabilization.
 Remaining is the red-event analysis for the global minimal event rank.

@@ -373,6 +373,38 @@ lemma prune_slice_rankMono_of_rankMono (ps : PreSlice Q) [Fintype Q]
   rw [hrank_m, hrank_n]
   exact hmono i j hi hj hij
 
+
+/-- The pruned survivor carrying a tracked successor has rank at most the
+    successor's source rank. -/
+lemma detPruneRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {q q' : Q} (pos : Fin (s.comps i).arity) (hmono : (s.comps i).RankMono)
+    (hq : q ∈ (s.comps i).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    ∃ (l : Fin ((s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice).length),
+      q' ∈ (((s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice).get l).s ∧
+      (((s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice).get l).r
+        ≤ ((s.comps i).rank pos).val := by
+  obtain ⟨p, hp, hq'ps, hrps⟩ := detRelocPreSliceEntryRankLe nba s x i pos hmono hq htr hprt
+  let ps := (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice
+  have hmonoPs : PreSliceRankMono ps :=
+    MComponent.rankMono_toPreSlice _ (det_relocCompFam_rankMono nba s x i hmono)
+  have hne : (ps[p.val]'hp).s.Nonempty := ⟨q', hq'ps⟩
+  obtain ⟨e, he, hes, her⟩ := prune_survivor_rank_eq_of_rankMono ps
+    (toPreSlice_pairwise_disjoint _) hmonoPs p.val hp hne
+  have hq'e : q' ∈ e.s := by rw [hes]; exact hq'ps
+  have he_pr : e ∈ (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice := by
+    simpa [ps, RawState.pruneCompFam] using he
+  have her_le : e.r ≤ ((s.comps i).rank pos).val := by
+    rw [her]; exact hrps
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he_pr
+  refine ⟨⟨l, hl⟩, ?_, ?_⟩
+  · rw [List.get_eq_getElem]
+    rw [hle]
+    exact hq'e
+  · rw [List.get_eq_getElem]
+    rw [hle]
+    exact her_le
+
 /-- The merged entry carrying a tracked successor has rank at most the
     successor's source rank. -/
 lemma detPruneMergedRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)
