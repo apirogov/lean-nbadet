@@ -2105,7 +2105,16 @@ principle the composition needs.  The containment step is:
   tuple `i` at every step.
 
 This is the exact formal counterpart of “the accepting run is always in a
-ranked tuple”.
+ranked tuple”.  The eventual form is:
+
+- `relocCompFamQtOfMemCompOfMemPrtOfDeterministic` and the standard analogue:
+  one-step persistence inside `prt i`;
+- `runFamMemCompOfMemPrtFromOfNoDeferral`: persistence from a time `N`;
+- `runFamMemCompOfMemPrtEventuallyOfNoDeferral`: a run staying in `prt i` from
+  `N` is tracked by tuple `i` from `N` on.
+
+Thus the settling time `N` from `family_eventually_mem_prt` feeds directly
+into `weakRunZeroMemFrom` / `weakProfileFromStabilizes`.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

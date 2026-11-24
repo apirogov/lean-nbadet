@@ -202,6 +202,24 @@ lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hno (n + 1) hcomp
 
 
+
+/-- A deterministic-tuple successor that stays in the tuple's responsibility
+    set survives relocation into the same tuple. -/
+lemma relocCompFamQtOfMemCompOfMemPrtOfDeterministic (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hrule : p.component.ruleOf i = deterministicComponentRule) {q q' : Q}
+    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam p nba x i).Qt := by
+  have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
+    rw [RawState.stepCompFam, hrule, deterministicComponentRule_step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam]
+  simp only [hrule, deterministicComponentRule]
+  rw [standardRelocate_Qt (s.stepCompFam p nba x i)
+    (s.WiFam p nba x i) (s.SnewFam p nba x i)
+    (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+  exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+
 /-- **No-deferral tracking, one step.**  For a family whose rules are standard
     or deterministic, with an empty store rule and full responsibility
     coverage, every successor of a tracked state is tracked. -/
@@ -374,5 +392,61 @@ lemma runFamMemCompOfMemPrtOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol �
       exact (Set.disjoint_left.mp (σ.prt_disjoint j i hne) hjprt) (hprt n)
     subst hji
     exact hj
+
+
+/-- Tuple persistence from a time `N`: once a run is in tuple `i` and stays in
+    its responsibility set, standard/deterministic relocation keeps it there. -/
+lemma runFamMemCompOfMemPrtFromOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
+      p.component.ruleOf i = standardComponentRule ∨
+        p.component.ruleOf i = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q σ) {u : ℕ → Q} (i : Fin σ.m) (N : ℕ)
+    (hN : u N ∈ ((RawState.runFam p nba dec σs s0 w N).comps i).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs s0 w n).comps i).Qt := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base => exact hN
+  | succ m hm ih =>
+    rw [show RawState.runFam p nba dec σs s0 w (m + 1) =
+      (RawState.runFam p nba dec σs s0 w m).finalStepFam p nba (w m) dec σs from rfl]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    rcases hrule i with h | h
+    · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard p nba _ (w m) i h ih
+        (hrun m) (hprt (m + 1) (by omega))
+    · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic p nba _ (w m) i h ih
+        (hrun m) (hprt (m + 1) (by omega))
+
+/-- **Eventual SCC tracking.**  Under a valid SCC assignment (full coverage),
+    standard/deterministic rules and an empty store rule, a run that stays in
+    `prt i` from `N` on is tracked by tuple `i` from `N` on. -/
+lemma runFamMemCompOfMemPrtEventuallyOfNoDeferral [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (hrule : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule ∨
+      p.component.ruleOf i = deterministicComponentRule)
+    (hstore : p.store = emptyStoreRule)
+    (hcov : ∀ q : Q, ∃ j : Fin σ.m, q ∈ σ.prt j)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin σ.m) (N : ℕ)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt i) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps i).Qt := by
+  have htr := runFamTrackedOfNoDeferral p nba hrule hstore hcov dec σs w hstart hrun N
+  have hempty := RawState.runFamStoreEmptyOfNoDeferral p nba hrule hstore dec σs w N
+  rw [RawState.mem_tracked] at htr
+  rcases htr with hst | ⟨j, hj⟩
+  · rw [hempty] at hst
+    exact absurd hst (by simp)
+  · have hjprt : u N ∈ σ.prt j :=
+      runFamCompsQtSubsetPrtOfNoDeferral p nba hrule dec σs w j N hj
+    have hji : j = i := by
+      by_contra hne
+      exact (Set.disjoint_left.mp (σ.prt_disjoint j i hne) hjprt) (hprt N le_rfl)
+    subst hji
+    exact runFamMemCompOfMemPrtFromOfNoDeferral p nba hrule dec σs w
+      (RawState.initFam p.store nba σ) j N hj hprt hrun
 
 end LeanNbadet.Determinize
