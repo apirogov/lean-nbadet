@@ -161,6 +161,58 @@ lemma mergeSlice_getElem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   have hjo : (j : ℕ) < (List.ofFn (mergedEntry ps σ)).length := hj
   exact List.getElem_ofFn hjo
 
+/-- A singleton pre-slice is fixed by every merge spec: the single position is
+    the whole first group, so its set and rank survive unchanged. -/
+lemma mergeSliceSingleton (e : PreEntry Q) {K : ℕ} (σ : MergeSpec [e] K) :
+    mergeSlice [e] σ = [e] := by
+  have hgm : σ.grpMax = 0 := by
+    unfold MergeSpec.grpMax
+    simpa using σ.start0
+  have hlen : (mergeSlice [e] σ).length = 1 := by
+    rw [mergeSlice_length, hgm]
+  have hget : (mergeSlice [e] σ)[0]'(by omega) =
+      mergedEntry [e] σ ⟨0, by omega⟩ :=
+    mergeSlice_getElem (ps := [e]) σ ⟨0, by omega⟩ (by simp [hlen])
+  have hme : mergedEntry [e] σ ⟨0, by omega⟩ = e := by
+    cases e with
+    | mk s r =>
+      rw [PreEntry.mk.injEq]
+      constructor
+      · simp only [mergedEntry]
+        ext q
+        rw [Set.mem_iUnion]
+        constructor
+        · rintro ⟨i, hi⟩
+          by_cases hg : σ.grp i = 0
+          · rw [ite_eq_left hg] at hi
+            simpa using hi
+          · rw [ite_eq_right hg] at hi
+            exact absurd hi (by simp)
+        · intro hq
+          refine ⟨⟨0, by simp⟩, ?_⟩
+          rw [ite_eq_left (by simpa using σ.start0)]
+          simpa using hq
+      · simp only [mergedEntry, List.length_singleton]
+        have hset : {x : ℕ | ∃ i : Fin 1,
+            σ.grp i = (0 : ℕ) ∧
+              ([({ s := s, r := r } : PreEntry Q)][i]'i.isLt).r = x} = {r} := by
+          ext x
+          constructor
+          · rintro ⟨i, _hi, rfl⟩
+            have hi0 : i = ⟨0, by simp⟩ := Fin.ext (by simp)
+            subst hi0
+            rfl
+          · rintro rfl
+            exact ⟨⟨0, by simp⟩, by simpa using σ.start0, rfl⟩
+        rw [hset, csInf_singleton]
+  refine List.ext_getElem ?_ ?_
+  · simp [hlen]
+  · intro j hj1 hj2
+    have hj : j = 0 := by omega
+    subst hj
+    rw [hget, hme]
+    simp
+
 /-- **`mergeSlice` respects a slice equality** (the spec is transported along). -/
 lemma mergeSlice_transport {ps ps' : PreSlice Q} {k : ℕ} (h : ps = ps')
     (σ : MergeSpec ps k) :

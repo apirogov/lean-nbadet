@@ -128,27 +128,6 @@ lemma det_relocCompFam_toPreSlice (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
   rw [toPreSlice_standardRelocate, hwrong, hnew]
   simp
 
-/-- Rank of a cast-successor position after standard relocation. -/
-lemma standardRelocate_rank_castSucc (c : MComponent Q poolSize)
-    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
-    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
-    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
-    (j : Fin c.arity) :
-    (standardRelocate c wrong incoming freshRank poolSize'
-      hfresh hle hpoolFresh hin).rank (Fin.castSucc j)
-      = Fin.castLE hle (c.rank j) := by
-  simp [standardRelocate]
-
-/-- Rank of the fresh last position after standard relocation. -/
-lemma standardRelocate_rank_last (c : MComponent Q poolSize)
-    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
-    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
-    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
-    (standardRelocate c wrong incoming freshRank poolSize'
-      hfresh hle hpoolFresh hin).rank (Fin.last c.arity)
-      = ⟨freshRank, hfresh⟩ := by
-  simp [standardRelocate]
-
 /-- Standard relocation preserves position-monotone ranks when the fresh rank
     is above every old rank. -/
 lemma standardRelocate_rankMono (c : MComponent Q poolSize)

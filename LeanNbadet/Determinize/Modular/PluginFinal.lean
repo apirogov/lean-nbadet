@@ -437,6 +437,39 @@ lemma finalCompC_Qt_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hj⟩ := hq
   exact merged_entry_s_subset s p nba x dec σs i (List.get_mem _ _) hj
 
+/-- Final reranking preserves rank-set disjointness. -/
+lemma finalCompC_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hreloc : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint ((s.relocState p nba x).comps i).rankSet
+        ((s.relocState p nba x).comps j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.finalCompC p nba x dec σs i).rankSet
+        (s.finalCompC p nba x dec σs j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hma := RawState.mem_allRanks_get s p nba x dec σs i a
+  have hmb := RawState.mem_allRanks_get s p nba x dec σs j b
+  have hval : rankShift (s.allRanks p nba x dec σs)
+      ((s.merged p nba x dec σs i).get a).r
+      = rankShift (s.allRanks p nba x dec σs)
+        ((s.merged p nba x dec σs j).get b).r := by
+    have h1 := congrArg Fin.val ha
+    have h2 := congrArg Fin.val hb
+    exact h1.trans h2.symm
+  have hraw := rankShift_inj_of_mem hma hmb hval
+  obtain ⟨ka, hka⟩ := RawState.merged_rank_mem_reloc s p nba x dec σs i a
+  obtain ⟨kb, hkb⟩ := RawState.merged_rank_mem_reloc s p nba x dec σs j b
+  have heq : ((s.relocState p nba x).comps i).rank ka
+      = ((s.relocState p nba x).comps j).rank kb :=
+    Fin.ext (hka.trans (hraw.trans hkb.symm))
+  exact (Set.disjoint_left.mp (hreloc i j hij) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
+
 /-- The proof-carrying generic transition: merge, rerank, and keep the
     store-aware relocation result. -/
 noncomputable def finalStep (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -452,6 +485,8 @@ noncomputable def finalStep (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     have h := rawOffsetNatOf_add_arity_le_total
       (comps := fun i => s.finalCompC p nba x dec σs i) i
     omega
+  rank_disjoint := finalCompC_rank_disjoint p nba s x dec σs
+    (s.relocState p nba x).rank_disjoint
 
 
 /-- Iterated proof-carrying plugin transition. -/
