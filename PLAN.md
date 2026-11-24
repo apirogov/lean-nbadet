@@ -2054,3 +2054,21 @@ Thus the singleton rank profile `[r]` is componentwise nonincreasing, hence
 `profileLEk k [r_next] [r_cur]` holds for every `k`.  This is the concrete
 monotonicity input for `profile_stabilizes`; no full global profile
 monotonicity port is needed for the breakpoint tuple itself.
+
+
+### Rank-block interface: block containment is not enough
+
+The first decomposed interface used interval containment (`RankBlock c lo hi`).
+For cross-tuple disjointness this is insufficient: knowing two relocated ranks
+both lie in `[0, poolSize)` does not identify them as old tuple ranks.
+
+The interface must expose **rank-set membership**:
+
+`rank ∈ Set.range (fun j => (c.rank j).val)` or `rank = freshRank`
+
+for relocation, and analogously old-rank-set membership or fresh-step-block
+membership for step.  Only then can `s.rank_disjoint` be used to compare two
+old ranks, and fresh offsets to compare fresh ranks.
+
+The next interface revision should replace the interval-only fields by these
+membership fields (or add them alongside).
