@@ -122,6 +122,27 @@ structure ComponentRule (Q Symbol : Type*) where
           hfresh hle hpoolFresh hin).1.rank j).val < hi) ∨
       ((relocateStore c wrong incoming store freshRank poolSize'
           hfresh hle hpoolFresh hin).1.rank j).val = freshRank
+  /-- Step ranks are old tuple ranks or fresh step-block ranks. -/
+  step_rank_old_or_fresh : (nba : NA.Buchi Q Symbol) → {poolSize : ℕ} →
+    (c : MComponent Q poolSize) → (x : Symbol) → (off poolSize' : ℕ) →
+    (h : poolSize + off + c.arity ≤ poolSize') →
+    ∀ j : Fin (step nba c x off poolSize' h).arity,
+      ((step nba c x off poolSize' h).rank j).val ∈
+          Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+        (poolSize + off ≤ ((step nba c x off poolSize' h).rank j).val ∧
+          ((step nba c x off poolSize' h).rank j).val < poolSize + off + c.arity)
+  /-- Relocation ranks are old tuple ranks or the single fresh rank. -/
+  relocateStore_rank_old_or_fresh : {poolSize : ℕ} → (c : MComponent Q poolSize) →
+    (wrong incoming store : Set Q) → (freshRank poolSize' : ℕ) →
+    (hfresh : freshRank < poolSize') → (hle : poolSize ≤ poolSize') →
+    (hpoolFresh : poolSize ≤ freshRank) → (hin : Disjoint incoming c.Qt) →
+    ∀ j : Fin (relocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1.arity,
+      ((relocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin).1.rank j).val ∈
+          Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+        ((relocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin).1.rank j).val = freshRank
 
 /-- Standard (base) relocation: remove the wrongly-placed states and append
     the incoming states as one fresh rightmost set. -/
@@ -242,6 +263,50 @@ lemma standardRelocate_rank_mem (c : MComponent Q poolSize)
     exact hblock j'
 
 
+/-- Step ranks are either an old tuple rank or a fresh rank from the tuple's
+    reserved step block. -/
+lemma MComponent.step_rank_old_or_fresh (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
+    (x : Symbol) (off poolSize' : ℕ)
+    (h : poolSize + off + c.arity ≤ poolSize') (j : Fin (c.step nba x off poolSize' h).arity) :
+    ((c.step nba x off poolSize' h).rank j).val ∈
+        Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+      (poolSize + off ≤ ((c.step nba x off poolSize' h).rank j).val ∧
+        ((c.step nba x off poolSize' h).rank j).val < poolSize + off + c.arity) := by
+  change (c.stepRank off poolSize' h j).val ∈
+      Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+    (poolSize + off ≤ (c.stepRank off poolSize' h j).val ∧
+      (c.stepRank off poolSize' h j).val < poolSize + off + c.arity)
+  by_cases hj : (c.stepSplit j).2.val = 0
+  · right
+    rw [MComponent.stepRank_left _ _ _ _ hj]
+    change poolSize + off ≤ poolSize + off + ((c.stepSplit j).1 : ℕ) ∧
+      poolSize + off + ((c.stepSplit j).1 : ℕ) < poolSize + off + c.arity
+    have := (c.stepSplit j).1.isLt
+    omega
+  · left
+    rw [MComponent.stepRank_right _ _ _ _ hj]
+    exact ⟨(c.stepSplit j).1, by simp⟩
+
+/-- Standard relocation ranks are either an old tuple rank or the fresh rank. -/
+lemma standardRelocate_rank_old_or_fresh (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (j : Fin (c.arity + 1)) :
+    ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val ∈
+        Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+      ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val = freshRank := by
+  cases j using Fin.lastCases with
+  | last =>
+    right
+    rw [standardRelocate_rank_last]
+  | cast j' =>
+    left
+    rw [standardRelocate_rank_castSucc]
+    exact ⟨j', by simp⟩
+
 /-- The standard component rule: the original Muller–Schupp `step`, the
     ordinary prune signal sets, and standard relocation. -/
 def standardComponentRule : ComponentRule Q Symbol where
@@ -259,6 +324,12 @@ def standardComponentRule : ComponentRule Q Symbol where
       hfresh hle hpoolFresh hin lo hi hblock j =>
     standardRelocate_rank_mem c wrong incoming freshRank poolSize' hfresh hle
       hpoolFresh hin lo hi hblock j
+  step_rank_old_or_fresh := fun nba {_poolSize} c x off poolSize' h j =>
+    MComponent.step_rank_old_or_fresh nba c x off poolSize' h j
+  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming _store freshRank poolSize'
+      hfresh hle hpoolFresh hin j =>
+    standardRelocate_rank_old_or_fresh c wrong incoming freshRank poolSize' hfresh hle
+      hpoolFresh hin j
 
 @[simp] lemma standardComponentRule_step (nba : NA.Buchi Q Symbol)
     {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
@@ -409,6 +480,13 @@ def deterministicComponentRule : ComponentRule Q Symbol where
       hfresh hle hpoolFresh hin lo hi hblock j =>
     standardRelocate_rank_mem c wrong incoming freshRank poolSize' hfresh hle
       hpoolFresh hin lo hi hblock j
+  step_rank_old_or_fresh := fun nba {_poolSize} c x _off poolSize' _h j => by
+    left
+    exact ⟨j, by simp⟩
+  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming _store freshRank poolSize'
+      hfresh hle hpoolFresh hin j =>
+    standardRelocate_rank_old_or_fresh c wrong incoming freshRank poolSize' hfresh hle
+      hpoolFresh hin j
 
 /-- Cast an executable component to a larger shared rank pool. -/
 def MComponent.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
@@ -476,6 +554,16 @@ lemma MComponent.removeWrong_rank_block (c : MComponent Q poolSize)
   exact hblock j
 
 
+/-- Removing wrong states keeps old tuple ranks. -/
+lemma MComponent.removeWrong_rank_old_or_fresh (c : MComponent Q poolSize)
+    (hle : poolSize ≤ poolSize') (wrong : Set Q) :
+    ∀ j : Fin (MComponent.removeWrong hle c wrong).arity,
+      ((MComponent.removeWrong hle c wrong).rank j).val ∈
+        Set.range (fun k : Fin c.arity => (c.rank k).val) := by
+  intro j
+  exact ⟨j, by simp [MComponent.removeWrong]⟩
+
+
 /-- Breakpoint relocation: if the track set is empty, release the background
     store into the component; otherwise defer incoming states to the store. -/
 noncomputable def breakpointRelocateStore {Q : Type*} {poolSize : ℕ}
@@ -524,6 +612,35 @@ lemma breakpointRelocateStore_rank_mem (c : MComponent Q poolSize)
     left
     exact MComponent.removeWrong_rank_block c hle wrong lo hi hblock j
 
+/-- Breakpoint store relocation keeps old tuple ranks or the fresh rank. -/
+lemma breakpointRelocateStore_rank_old_or_fresh (c : MComponent Q poolSize)
+    (wrong incoming store : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    ∀ j : Fin (breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1.arity,
+      ((breakpointRelocateStore c wrong incoming store freshRank poolSize'
+        hfresh hle hpoolFresh hin).1.rank j).val ∈
+          Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+        ((breakpointRelocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin).1.rank j).val = freshRank := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · intro j
+    revert j
+    unfold breakpointRelocateStore
+    rw [dite_eq_left hQt]
+    intro j
+    exact standardRelocate_rank_old_or_fresh c wrong _ freshRank poolSize' hfresh hle
+      hpoolFresh (by rw [hQt]; exact Set.disjoint_empty _) j
+  · intro j
+    revert j
+    unfold breakpointRelocateStore
+    rw [dite_eq_right hQt]
+    intro j
+    left
+    exact MComponent.removeWrong_rank_old_or_fresh c hle wrong j
+
 /-- The accepting-SCC breakpoint component rule. -/
 noncomputable def breakpointComponentRule : ComponentRule Q Symbol where
   step := fun nba {poolSize} c x off poolSize' h =>
@@ -539,6 +656,12 @@ noncomputable def breakpointComponentRule : ComponentRule Q Symbol where
       hfresh hle hpoolFresh hin lo hi hblock j =>
     breakpointRelocateStore_rank_mem c wrong incoming store freshRank poolSize'
       hfresh hle hpoolFresh hin lo hi hblock j
+  step_rank_old_or_fresh := fun nba {_poolSize} c x off poolSize' h j =>
+    MComponent.step_rank_old_or_fresh nba c x off poolSize' h j
+  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin j =>
+    breakpointRelocateStore_rank_old_or_fresh c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin j
 
 /-- The deterministic-SCC plugin: no-split managed tuples and an empty store. -/
 def deterministicPlugin : Plugin Q Symbol where
@@ -563,6 +686,12 @@ noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
       hfresh hle hpoolFresh hin lo hi hblock j =>
     breakpointRelocateStore_rank_mem c wrong incoming store freshRank poolSize'
       hfresh hle hpoolFresh hin lo hi hblock j
+  step_rank_old_or_fresh := fun nba {_poolSize} c x off poolSize' h j =>
+    MComponent.step_rank_old_or_fresh nba c x off poolSize' h j
+  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin j =>
+    breakpointRelocateStore_rank_old_or_fresh c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin j
 
 /-- Background store for the accepting-SCC breakpoint rule, restricted to the
     union `A` of all accepting SCCs: states deferred by the component are
@@ -642,6 +771,38 @@ lemma acceptingBreakpointRelocateStore_rank_mem (A : Set Q) (c : MComponent Q po
     left
     exact MComponent.removeWrong_rank_block c hle wrong lo hi hblock j
 
+/-- Accepting-breakpoint store relocation keeps old tuple ranks or the fresh
+    rank. -/
+lemma acceptingBreakpointRelocateStore_rank_old_or_fresh (A : Set Q)
+    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
+    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
+    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incoming c.Qt) :
+    ∀ j : Fin (acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+      poolSize' hfresh hle hpoolFresh hin).1.arity,
+      ((acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+        poolSize' hfresh hle hpoolFresh hin).1.rank j).val ∈
+          Set.range (fun k : Fin c.arity => (c.rank k).val) ∨
+        ((acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+          poolSize' hfresh hle hpoolFresh hin).1.rank j).val = freshRank := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · intro j
+    revert j
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_left hQt]
+    intro j
+    exact standardRelocate_rank_old_or_fresh c wrong _ freshRank poolSize' hfresh hle
+      hpoolFresh (by rw [hQt]; exact Set.disjoint_empty _) j
+  · intro j
+    revert j
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_right hQt]
+    intro j
+    left
+    exact MComponent.removeWrong_rank_old_or_fresh c hle wrong j
+
+
 /-- Thesis accepting-SCC breakpoint rule with background set `A`: the standard
     split step, acceptance-aware signals, and the combined
     accepting/rejecting relocation. -/
@@ -658,5 +819,11 @@ noncomputable def acceptingBreakpointComponentRule (A : Set Q) : ComponentRule Q
       hfresh hle hpoolFresh hin lo hi hblock j =>
     acceptingBreakpointRelocateStore_rank_mem A c wrong incoming store freshRank
       poolSize' hfresh hle hpoolFresh hin lo hi hblock j
+  step_rank_old_or_fresh := fun nba {_poolSize} c x off poolSize' h j =>
+    MComponent.step_rank_old_or_fresh nba c x off poolSize' h j
+  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin j =>
+    acceptingBreakpointRelocateStore_rank_old_or_fresh A c wrong incoming store
+      freshRank poolSize' hfresh hle hpoolFresh hin j
 
 end LeanNbadet.Determinize
