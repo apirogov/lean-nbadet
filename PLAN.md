@@ -2282,3 +2282,180 @@ old ranks, and fresh offsets to compare fresh ranks.
 The next interface revision should replace the interval-only fields by these
 membership fields (or add them alongside).  (Superseded: the membership form
 is what `Plugin`/`PluginFamily` now expose.)
+
+
+## Heuristic composition work package (thesis-faithful route)
+
+**Decision (2026-11-24).**  Port the base engines to the plugin-family run;
+do not invent a new construction or a new argument.  The proof plan below is
+the work package for the per-tuple heuristic composition.  It replaces the
+earlier exploratory notes that suggested closing the composition from the weak
+two-tuple scaffold.
+
+### Non-negotiables
+
+1. **Thesis semantics first.**  Every assignment and every rule is checked
+   against `optimizations.tex`.  No rule is changed merely because it makes
+   tracking easier: in particular, no replacing the thesis `Snew` deferral by
+   direct insertion into a tuple, and no “rank the store” trick to avoid the
+   background semantics of the breakpoint heuristic.
+2. **No invented invariants.**  No `hclosed`, no `hsub`, no `hr0`, no
+   `htotal`, and no assumed pool bound in final statements.  The pool bound is
+   derived from the stabilized profile, exactly as in the base proof.
+3. **The weak two-tuple scaffold is not a deliverable.**  It remains a source
+   of regression examples, not the construction used for the final language
+   theorem.
+4. **Heuristic rules only where the thesis permits them.**
+   `extDeterministicFamily` is a *tracking scaffold*: the deterministic rule is
+   sound for the composition only on deterministic SCCs.  The final family must
+   dispatch per SCC (deterministic rule on deterministic SCCs, breakpoint rule
+   on accepting SCCs, standard rule on the ranked rejecting buffer).  It must
+   not claim that every active SCC is deterministic.
+5. **Stable green rank is not acceptance.**  The rank-lineage and green-rank
+   stabilization results proved so far are inputs to the event analysis, not a
+   proof of `TailSoundFam`.  Red event *values* can be recycled after dense
+   `rankShift` renumbering; a naive “each position dies once” argument is not
+   accepted.
+6. **Quality gate unchanged.**  0 errors, 0 warnings, 0 sorries, 0
+   `native_decide`, and `lake exe runLinter LeanNbadet` clean.  Every phase
+   lands as a small, independently checked commit.
+
+### Exact target
+
+For a weak NBA (every SCC uniformly accepting or rejecting), for a valid SCC
+assignment `SCCPreserving nba σ`, and for every merge strategy `σs`:
+
+```lean
+ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w
+  ↔ ωAcceptor.Accepts nba w
+```
+
+where `heuristicFamily` uses the thesis dispatch: deterministic rule on
+deterministic SCCs, breakpoint rule on accepting SCCs, and the standard rule
+on the ranked rejecting buffer.  Only states in completely rejecting SCCs may
+be left in the buffer.  The final statements are given both directly and in
+the `totalizeStart` form, so the component proof may use totality internally
+without leaking `htotal` into the public theorem.
+
+### Dependency order
+
+Do not start all directions at once.  The order is:
+
+1. global invariants and per-tuple profiles;
+2. soundness analysis for the standard family (control case);
+3. soundness analysis for deterministic active tuples;
+4. soundness analysis for the breakpoint accepting tuples;
+5. completeness analysis and the run-DAG/König transfer;
+6. packaging, regression, and the final language theorems.
+
+### Phase 0 — construction and statement audit
+
+Define the actual heuristic family and its `SCCPreserving`/coverage facts.
+`HeuristicAssignment` records that every non-rejecting SCC is assigned to a
+tuple with its permitted rule, and that rejecting SCCs are the only states
+left in the buffer.  The family is built on `extSetup`, not on the weak
+scaffold.  Record the precise target statements above before writing the
+analysis, so no additional assumptions are introduced later.
+
+### Phase 1 — global invariants
+
+Reuse and finish the infrastructure already present:
+
+- `RawState.rank_disjoint` and `allRanksFam_nodup`;
+- `SignalsBounded` for the actual heuristic family (all signal ranks below
+  `stepPool + σ.m`);
+- `family_eventually_mem_prt`, full run tracking, and tuple containment;
+- `TailSoundFam` / `TailCompleteFam`, `pluginDPAFam_complete`, and the
+  soundness/completeness transfer interfaces.
+
+The accepting run eventually stays in one assigned SCC.  Tracking is then
+proved from that time on.  If the breakpoint deferral puts the run in the
+background store, keep the dichotomy (`weakRunZeroEventuallyCompOrNonempty`)
+and handle both alternatives; do not assume the run is in the tuple by fiat.
+
+### Phase 2 — per-tuple profile engines
+
+Follow the thesis Steps 1–4: first stabilize the accepting run's global rank
+profile, then use it to obtain the pool bound and the event regime.
+
+- **Standard tuples:** port the base `profileAtGlobalFrom` /
+  `profileAtGlobalFrom_stabilizes_of_dense` development to `finalStepFam`.
+  Use the `ofMacroState`/`base_run_eq_ofMacroState` bridge wherever the base
+  plugin applies, and port statement-level lemmas where the bridge does not
+  apply.
+- **Breakpoint tuples:** use the proved singleton engine
+  (`weakStepZeroPruneSlice`, `weakFinalStepZeroHeadRank`,
+  `weakProfileFromLEk`, `weakProfileFromStabilizes`) and the entry dichotomy.
+- **Deterministic tuples:** port the no-split profile monotonicity using
+  `detRelocPreSlice`, `detPruneRankLe`, `detMergedLeOfPruned`,
+  `detFinalStepTrackedRankLe`, and the base `RankTuple` lemmas
+  (`profile_monotone`, `cross_component_profileLEk_chain`).
+  `detRunRankNonincrease` / `detRunGreenRankEventuallyConstant` are inputs to
+  this engine; they are not by themselves the profile stabilization theorem.
+
+### Phase 3 — soundness analysis
+
+The per-tuple `k_never_red` argument must have the same logical shape as the
+base `mRun_hnred_of_pack`: `mK = k` implies `k ∉ mRed` at sufficiently late
+steps, hence `k ∈ greenFam`, hence `TailSoundFam` and acceptance.
+
+1. Obtain the minimal event rank from `exists_mKFam_event`, including its
+   eventual lower bound and infinitely-often hits.
+2. Derive the pool bound from the stabilized profile (thesis Step 3), and the
+   event-activity condition at hits.
+3. Prove the red-elimination per rule:
+   - standard tuple: port `ProfileMonoKNeverRed` (`σ_lt_pool`, `k_never_redσ`,
+     `k_never_red`, `hnred`);
+   - breakpoint tuple: use `prunePairSlice` and
+     `weakStepZeroPruneSlice` to identify the consolidated survivor, and the
+     stable breakpoint rank to eliminate smaller red events;
+   - deterministic tuple: use no-split rank inheritance and leftmost claiming,
+     then `detPruneRankLe` / `detMergedLeOfPruned` to eliminate red events
+     below the stable rank.
+4. Combine into `TailSoundFam i N` and apply
+   `pluginDPAFam_accepts_of_tailSoundFam`.
+
+The standard-family case is the control case: its final theorem should match
+the already-proven base language theorem and serves as the template for the
+other two rules.
+
+### Phase 4 — completeness analysis and transfer
+
+Follow the base `TailComplete`/`TailTransfer` structure, not a new proof:
+
+1. From DPA acceptance, obtain the i.o.-smallest even priority and use the
+   encoding (green `2(r+1)`, red `2(r+1)-1`) to prove red-`r` finiteness for
+   every rank `r`, including `r = 0`.
+2. Show that the important rank's carrier eventually stays in one tuple, and
+   produce `TailCompleteFam i j r`.
+3. Port `RunDag`/`TailTransfer`: marked green edges at rank `r`, good-left
+   candidates, unmarked-edge non-acceptance, checkpoint König extraction.
+   The transfer must produce an accepting NBA run, not merely a nonempty
+   tracked set.
+
+### Phase 5 — integration and packaging
+
+- Assemble `TailCompleteFam` transfer, `TailSoundFam`, and
+  `pluginDPAFam_complete` into `heuristicFamily_language`.
+- Add totalized variants (`totalizeStart`, `totalizeStart_total`), keeping
+  `htotal` out of the public statements.
+- Run exhaustive small-automaton regression probes for each rule and each
+  SCC pattern (accepting, deterministic, rejecting, and the transitions
+  between them).
+- Update `DEVIATIONS.md` only if an unavoidable semantic deviation is found;
+  no silent deviations.
+
+### Immediate next actions
+
+1. Write the statement audit (Phase 0) and name the exact heuristic family
+   and its dispatch; do not generalize `extDeterministicFamily` to
+   non-deterministic SCCs.
+2. Finish `SignalsBounded` for the actual heuristic family, with the per-rule
+   rank bounds used by `exists_mKFam_event`.
+3. Port the standard-family `mRun_hnred_of_pack` shape to `runFam` as the
+   control proof, then move to the deterministic active tuple.  The
+   breakpoint/background case is handled last, after the deterministic case is
+   green.
+
+If a step has no counterpart in `optimizations.tex` or
+`determinization.tex`, stop and ask before inventing a replacement.
