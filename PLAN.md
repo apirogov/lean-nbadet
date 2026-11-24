@@ -2152,8 +2152,14 @@ The transport is now proved:
 - `detFinalStepTrackedRankLe`: the final reranked entry has rank at most the
   source rank (via `rankShift_le_self_of_nodup`).
 
-Next: lift this to the run (using `det_run_RankMono`) to get the monotone
-green-rank sequence and its eventual stabilization.
+The run-level lift is now proved:
+
+- `detRunRankNonincrease`: the deterministic-tuple rank attached to the
+  tracked run's state is non-increasing;
+- `detRunRankEventuallyConstant`: it is eventually constant.
+
+This is the deterministic analogue of the breakpoint singleton stabilization.
+Remaining is the red-event analysis for the global minimal event rank.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

@@ -483,6 +483,7 @@ lemma det_finalStep_rankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
       simp at ha
   exact finalCompCFam_rankMono (deterministicPluginFamily σ) nba s x dec σs i hmerged
 
+
 /-- The rank-order invariant holds at every step of the deterministic run. -/
 lemma det_run_RankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -502,6 +503,75 @@ lemma det_run_RankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n)
       (w n) dec σs i ih
     simpa only [RawState.runFam_succ] using this
+
+/-- Along a tracked run, the deterministic-tuple rank attached to the run's
+    state is non-increasing. -/
+lemma detRunRankNonincrease [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∃ r : ℕ → ℕ,
+      (∀ n, ∃ p : Fin (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).arity),
+        u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).sets p ∧
+        r n = (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).rank p).val) ∧
+      ∀ n, r (n + 1) ≤ r n := by
+  let S : ℕ → RawState Q σ := fun n =>
+    RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n
+  have hex : ∀ n, ∃ p : Fin ((S n).comps i).arity, u n ∈ ((S n).comps i).sets p :=
+    fun n => (MComponent.mem_Qt (c := (S n).comps i)).mp (htrack n)
+  let posOf : ∀ n, Fin ((S n).comps i).arity := fun n => Classical.choose (hex n)
+  have hposOf : ∀ n, u n ∈ ((S n).comps i).sets (posOf n) :=
+    fun n => Classical.choose_spec (hex n)
+  let r : ℕ → ℕ := fun n => (((S n).comps i).rank (posOf n)).val
+  refine ⟨r, fun n => ⟨posOf n, hposOf n, rfl⟩, ?_⟩
+  intro n
+  have hmono : ((S n).comps i).RankMono := by
+    have := det_run_RankMono nba σ dec σs w i n
+    simpa [S] using this
+  obtain ⟨j, hmem, hrank⟩ := detFinalStepTrackedRankLe nba (S n) (w n) i dec σs
+    (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1))
+  have hjeq : j = posOf (n + 1) := by
+    by_contra hne
+    have hdisj := ((S (n + 1)).comps i).disjoint j (posOf (n + 1)) hne
+    exact (Set.disjoint_left.mp hdisj hmem) (hposOf (n + 1))
+  have hrank' : (((S (n + 1)).comps i).rank (posOf (n + 1))).val
+      ≤ (((S n).comps i).rank (posOf n)).val := by
+    simpa [hjeq, S] using hrank
+  exact hrank'
+
+/-- Along a tracked run, the deterministic-tuple rank attached to the run's
+    state is eventually constant. -/
+lemma detRunRankEventuallyConstant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∃ r : ℕ → ℕ, ∃ N : ℕ,
+      (∀ n, ∃ p : Fin (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).arity),
+        u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).sets p ∧
+        r n = (((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps
+            i).rank p).val) ∧
+      ∀ n ≥ N, r (n + 1) = r n := by
+  obtain ⟨r, hr, hmono⟩ := detRunRankNonincrease nba dec σs w i htrack hrun hprt
+  obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing r hmono
+  exact ⟨r, N, hr, hN⟩
 
 /-- The first rank is `0` at every step of the deterministic run. -/
 lemma det_run_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
