@@ -834,6 +834,68 @@ lemma weakRunZeroArityOneFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
       ⟨u n, hmem n⟩
   exact le_antisymm (hle n) hpos
 
+
+/-- Under a valid SCC assignment, an accepting state tracked by the weak family
+    and not in the buffer is tracked by the breakpoint tuple: tuple `1` only
+    holds rejecting states. -/
+lemma weakMemCompZeroOfMemTrackedOfMemA (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba))
+    (h1 : (s.comps 1).Qt ⊆ rejectingStates nba)
+    {q : Q} (hqA : q ∈ acceptingStates nba)
+    (htr : q ∈ s.Tracked) (hstore : q ∉ s.store) :
+    q ∈ (s.comps 0).Qt := by
+  rw [RawState.mem_tracked] at htr
+  rcases htr with hst | ⟨i, hi⟩
+  · exact absurd hst hstore
+  · have hi' : (i : ℕ) = 0 ∨ (i : ℕ) = 1 := by
+      have := i.isLt
+      change (i : ℕ) < 2 at this
+      omega
+    rcases hi' with h0 | h1'
+    · have hieq : i = 0 := Fin.ext (by simpa using h0)
+      subst hieq
+      exact hi
+    · have hieq : i = 1 := Fin.ext (by simpa using h1')
+      subst hieq
+      exact absurd (h1 hi) (Set.disjoint_left.mp (weakNBA_disjoint nba) hqA)
+
+/-- Run-level form of the SCC-assignment principle: an accepting run state
+    tracked by the weak run and outside the buffer is in tuple `0`. -/
+lemma weakRunMemCompZeroOfMemA [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (n : ℕ)
+    (hA : u n ∈ acceptingStates nba)
+    (htr : u n ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).Tracked)
+    (hstore : u n ∉ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).store) :
+    u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).Qt :=
+  weakMemCompZeroOfMemTrackedOfMemA nba _ (weak_run_Qt_subset nba dec σs w n).2 hA htr hstore
+
+
+/-- Under the SCC-assignment invariants (every run state tracked, no accepting
+    state in the buffer), a run that stays in the accepting states from `N` is
+    tracked by the breakpoint tuple from `N` on. -/
+lemma weakRunZeroMemOfTrackedAndStoreFree [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (N : ℕ)
+    (hA : ∀ n ≥ N, u n ∈ acceptingStates nba)
+    (htracked : ∀ n ≥ N, u n ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).Tracked)
+    (hstore : ∀ n ≥ N, u n ∉ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).store) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).Qt := by
+  intro n hn
+  exact weakRunMemCompZeroOfMemA nba dec σs w n (hA n hn) (htracked n hn) (hstore n hn)
+
 /-- Outside a breakpoint, tuple `0`'s first relocated entry is the accepting
     left child with the fresh rank. -/
 lemma weak_reloc_zero_entry_zero_of_nonempty (nba : NA.Buchi Q Symbol)

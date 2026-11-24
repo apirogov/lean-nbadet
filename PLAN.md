@@ -2071,9 +2071,22 @@ later time `N`.  The weak-family entry case is now resolved by:
   step.
 
 Thus the accepting run either directly supplies the breakpoint profile from
-some `N`, or the breakpoint tuple permanently carries an `A`-branch.  The
-remaining terminal step is the standard-tuple red-event analysis for the
-second alternative.
+some `N`, or the breakpoint tuple permanently carries an `A`-branch.
+
+The SCC-assignment principle is now recorded as a formal interface:
+
+- `weakMemCompZeroOfMemTrackedOfMemA`: an accepting state tracked by the
+  weak family, outside the buffer, is in tuple `0` (tuple `1` only holds
+  rejecting states);
+- `weakRunMemCompZeroOfMemA` / `weakRunZeroMemOfTrackedAndStoreFree`:
+  run-level forms; under “every run state tracked, no accepting state in the
+  buffer”, the accepting run is in the breakpoint tuple from `N` on.
+
+Caveat: the breakpoint rule's `Snew` deferral puts assigned states in the
+unranked store, so this store-free hypothesis is **not** met by
+`acceptingBreakpointFamily` with `backgroundStoreRule`.  The sound
+construction must either use a store-free rule (standard/deterministic) over
+a fully covered `extSetup`, or rank the deferred buffer.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
