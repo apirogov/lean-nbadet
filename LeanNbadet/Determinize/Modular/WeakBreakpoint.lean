@@ -412,6 +412,22 @@ lemma weak_relocStore_zero_released_of_nonempty (nba : NA.Buchi Q Symbol)
   unfold RawState.relocCompStoreFam
   simp only [weakBreakpointFamily_rule_one, standardComponentRule]
 
+/-- At a breakpoint, a stored accepting successor is released into tuple `0`. -/
+lemma weakStoreSuccMemRelocZeroOfBreakpoint (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) {q q' : Q}
+    (hstore : q ∈ s.store) (htr : nba.Tr q x q')
+    (hqA : q' ∈ acceptingStates nba)
+    (hempty : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
+    q' ∈ (s.relocCompFam (weakBreakpointFamily nba) nba x 0).Qt := by
+  have hstepStore : q' ∈ s.stepStoreFam (weakBreakpointFamily nba) nba x := by
+    rw [weak_stepStoreFam]
+    exact LTS.mem_setImage.mpr ⟨q, hstore, htr⟩
+  have hrel : q' ∈ (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.2 := by
+    rw [weak_relocStore_zero_released_of_empty nba s x hempty]
+    exact ⟨hstepStore, hqA⟩
+  exact RawState.relocCompFamQtOfReleased (weakBreakpointFamily nba) nba s
+    (acceptingStates nba) x 0 (weakBreakpointFamily_rule_zero nba) hrel
+
 /-- A stepped-store state either stays in the store or is released into
     tuple `0`. -/
 lemma weak_mem_store_or_reloc_zero_of_mem_stepStore

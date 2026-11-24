@@ -2062,7 +2062,18 @@ The mixed-family persistence layer is now available:
   instance from time `0`.
 
 These reduce the per-tuple tracking obligation to the **entry** case at a
-later time `N`, which remains the store-release obligation discussed below.
+later time `N`.  The weak-family entry case is now resolved by:
+
+- `weakStoreSuccMemRelocZeroOfBreakpoint`: at a breakpoint, a stored accepting
+  successor is released into tuple `0`;
+- `weakRunZeroEventuallyCompOrNonempty`: a run staying in `A` either eventually
+  enters tuple `0`'s track set, or tuple `0`'s track set is nonempty at every
+  step.
+
+Thus the accepting run either directly supplies the breakpoint profile from
+some `N`, or the breakpoint tuple permanently carries an `A`-branch.  The
+remaining terminal step is the standard-tuple red-event analysis for the
+second alternative.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

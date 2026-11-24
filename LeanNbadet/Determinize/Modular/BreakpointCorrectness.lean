@@ -513,6 +513,21 @@ lemma runFamMemCompOfMemPrtBreakpoint (nba : NA.Buchi Q Symbol)
     exact RawState.relocCompFamQtOfMemCompOfMemPrt (acceptingBreakpointFamily σ A)
       nba _ A (w n) i rfl ih (hrun n) (hprt (n + 1))
 
+omit [Fintype Q] in
+/-- A state released from the store by a breakpoint tuple enters that tuple. -/
+lemma relocCompFamQtOfReleased (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (i : Fin σ.m) (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A)
+    {q : Q} (hq : q ∈ (s.relocCompStoreFam p nba x i).2.2) :
+    q ∈ (s.relocCompFam p nba x i).Qt := by
+  unfold RawState.relocCompStoreFam at hq
+  unfold RawState.relocCompFam RawState.relocCompStoreFam
+  simp only [hrule, acceptingBreakpointComponentRule] at hq ⊢
+  exact acceptingBreakpointRelocateStore_released_subset_fst A
+    (s.stepCompFam p nba x i) (s.WiFam p nba x i) (s.SnewFam p nba x i)
+    (s.stepStoreFam p nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega) _ hq
+
 /-- The final (pruned and merged) tuple is contained in the relocated tuple. -/
 lemma finalCompCFam_Qt_subset_relocCompFam (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)

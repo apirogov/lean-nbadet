@@ -123,4 +123,82 @@ lemma breakpointWithStandardFamily_familyTracksFromZero [Fintype Q]
   exact RawState.runFamMemCompOfMemPrt nba i0 A dec σs _ w i h0
     (fun n => hprt n (Nat.zero_le n)) hrun n
 
+
+/-- **Entry dichotomy for the weak breakpoint tuple.**  A run staying in the
+    accepting states either eventually enters tuple `0`'s track set, or tuple
+    `0`'s track set is nonempty at every step. -/
+lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q (weakBreakpointSetup nba)) {u : ℕ → Q}
+    (h0 : u 0 ∈ (s0.comps 0).Qt ∨ u 0 ∈ s0.store)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    (∃ N, ∀ n ≥ N, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        s0 w n).comps 0).Qt) ∨
+      (∀ n, Set.Nonempty
+        ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).Qt) := by
+  let S : ℕ → RawState Q (weakBreakpointSetup nba) := fun n =>
+    RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n
+  have hor : ∀ n, u n ∈ ((S n).comps 0).Qt ∨ u n ∈ (S n).store := by
+    intro n
+    induction n with
+    | zero => simpa [S] using h0
+    | succ n ih =>
+      rcases ih with hcomp | hstore
+      · left
+        rw [show S (n + 1) = (S n).finalStepFam
+          (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
+        apply RawState.relocCompFam_Qt_subset_finalCompCFam
+        exact weak_step_to_reloc_zero_of_mem_accept nba (S n) (w n) (hA (n + 1)) (by
+          rw [weak_step_zero_Qt]
+          exact LTS.mem_setImage.mpr ⟨u n, hcomp, hrun n⟩)
+      · have hstepStore : u (n + 1) ∈
+            (S n).stepStoreFam (weakBreakpointFamily nba) nba (w n) := by
+          rw [weak_stepStoreFam]
+          exact LTS.mem_setImage.mpr ⟨u n, hstore, hrun n⟩
+        rcases weak_mem_store_or_reloc_zero_of_mem_stepStore nba (S n) (w n) hstepStore with
+          hst | hco
+        · right
+          simpa [S, RawState.finalStepFam] using hst
+        · left
+          rw [show S (n + 1) = (S n).finalStepFam
+            (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
+          exact RawState.relocCompFam_Qt_subset_finalCompCFam
+            (weakBreakpointFamily nba) nba (S n) (w n) dec σs 0 hco
+  have hstay : ∀ N, u N ∈ ((S N).comps 0).Qt → ∀ m ≥ N, u m ∈ ((S m).comps 0).Qt := by
+    intro N hN m hm
+    obtain ⟨t, rfl⟩ : ∃ t, m = N + t := ⟨m - N, by omega⟩
+    have hshift := weakRunZeroMemFrom nba dec σs (ωSequence.drop N w) (S N)
+      (u := fun t => u (N + t)) (h0 := by simpa [S] using hN)
+      (hA := fun t => hA (N + t))
+      (hrun := fun t => by
+        simpa [ωSequence.drop, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc]
+          using hrun (N + t)) t
+    have hstate : S (N + t) =
+        RawState.runFam (weakBreakpointFamily nba) nba dec σs (S N) (ωSequence.drop N w) t :=
+      runFam_shift (weakBreakpointFamily nba) nba dec σs s0 w N t
+    rw [hstate]
+    exact hshift
+  by_cases hev : ∃ N, ∀ n ≥ N, u n ∈ ((S n).comps 0).Qt
+  · exact Or.inl hev
+  · right
+    have hno : ∀ n, u n ∉ ((S n).comps 0).Qt := by
+      intro n hcomp
+      exact hev ⟨n, hstay n hcomp⟩
+    intro n
+    have hstore : u n ∈ (S n).store := (hor n).resolve_left (hno n)
+    by_contra hQt
+    have hempty : ((S n).comps 0).Qt = ∅ := Set.not_nonempty_iff_eq_empty.mp hQt
+    have hrel : u (n + 1) ∈ ((S n).relocCompFam (weakBreakpointFamily nba) nba (w n) 0).Qt :=
+      weakStoreSuccMemRelocZeroOfBreakpoint nba (S n) (w n) hstore (hrun n) (hA (n + 1)) (by
+        simp [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+          acceptingBreakpointComponentRule, MComponent.step_Qt, hempty,
+          LTS.setImage_empty])
+    have hcomp : u (n + 1) ∈ ((S (n + 1)).comps 0).Qt := by
+      rw [show S (n + 1) = (S n).finalStepFam
+        (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
+      exact RawState.relocCompFam_Qt_subset_finalCompCFam
+        (weakBreakpointFamily nba) nba (S n) (w n) dec σs 0 hrel
+    exact hno (n + 1) hcomp
+
 end LeanNbadet.Determinize
