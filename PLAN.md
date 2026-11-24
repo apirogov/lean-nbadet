@@ -2001,20 +2001,22 @@ The family engine now has:
 - `weak_tailSoundFam_of_hA` for runs staying in `A`;
 - `runFam_shift` for suffix shifting.
 
-The precise remaining gap is **profile stabilization for the breakpoint tuple**:
-after the last breakpoint, tuple `0` restarts with a fresh rank.  Existing
-`ProfileMono` / `ProfileMonoReloc` monotonicity proofs are specialized to the
-base standard transition (`mTransition`); they do not yet apply to the
-breakpoint relocation (`removeWrong` / store-aware standardRelocate).
-Closing the composition therefore requires either
+The breakpoint tuple's profile stabilization is now **proved**
+(`weakProfileFromStabilizes`): from any raw state that already tracks the
+accepting run in tuple `0`, the arity-one singleton profile is non-increasing
+and stabilizes in every `k`-cut.  No relocation-aware port of the full
+`ProfileMono` argument is needed for the breakpoint tuple itself.
 
-1. porting the relocation-aware profile monotonicity argument to the tuple-`0`
-   breakpoint transition, or
-2. proving a breakpoint-specific fresh-rank-stabilization lemma from the same
-   rank allocation/recycling invariants.
+The remaining inputs for the composition are:
 
-This is the next large proof obligation; the rest of the family engine and the
-weak-family rank bounds are ready to consume it.
+1. the **entry obligation** (see the DONE section above): an accepting run that
+   eventually stays in `A` must eventually be tracked by tuple `0`;
+2. progress for the **standard/rejecting tuple**: the rejecting tuple's ranks
+   are not singleton and are not covered by the breakpoint argument, so the
+   sound composition still uses the ranked `extSetup` buffer or the base
+   rejecting plugin for them.
+
+Item 2 is the reason the weak two-tuple scaffold remains a scaffold.
 
 
 ### Why the weak two-tuple scaffold cannot close the composition
@@ -2042,7 +2044,7 @@ The weak two-tuple file remains a scaffold and regression source, not the
 target of the final language theorem.
 
 
-### Breakpoint profile monotonicity: simple rank argument
+### Breakpoint profile monotonicity: DONE
 
 For the tracked breakpoint tuple with arity one, the final first rank is
 `rankShift (allRanks_next) r`, where `r` is the current tuple rank.  Since
@@ -2050,10 +2052,27 @@ For the tracked breakpoint tuple with arity one, the final first rank is
 
 `rankShift (allRanks_next) r ≤ r`.
 
-Thus the singleton rank profile `[r]` is componentwise nonincreasing, hence
-`profileLEk k [r_next] [r_cur]` holds for every `k`.  This is the concrete
-monotonicity input for `profile_stabilizes`; no full global profile
-monotonicity port is needed for the breakpoint tuple itself.
+Implemented:
+
+- `mergeSliceSingleton` (MergeTheory): a singleton pre-slice is fixed by every
+  merge spec;
+- `prunePairSlice` / `weakStepZeroPruneSlice`: the arity-one relocated step
+  prunes to a single survivor with the current tuple rank;
+- `weakFinalStepZeroHeadRank`: the next final first rank is exactly
+  `rankShift (allRanksFam) r`;
+- `weakRunZeroMemFrom` / `weakRunZeroArityOneFrom`: tracking and arity one
+  from an arbitrary raw start that already contains the run;
+- `weakProfileLEk`: the singleton breakpoint profile is non-increasing in
+  `profileLEk` order;
+- `weakProfileFromLEk` / `weakProfileFromStabilizes`: the arbitrary-start
+  ("fresh restart") profile is non-increasing and stabilizes in every `k`-cut
+  via `Soundness.profile_stabilizes`.
+
+The remaining composition input is the **entry obligation**: for an accepting
+NBA run that eventually stays in `A`, exhibit a time `N` with
+`u N ∈ (runFam … w N).comps 0.Qt` (or a store state released at `N + 1`).
+`weakProfileFromStabilizes` then applies to the shifted run.  This is a
+tracking/coverage statement about the store, not a rank-dynamics statement.
 
 
 ### Rank-block interface: block containment is not enough
