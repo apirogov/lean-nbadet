@@ -151,4 +151,57 @@ lemma relocCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi 
     · have hvals : s.stepPool + i.val = s.stepPool + j.val := by omega
       exact hij (Fin.ext (by omega))
 
+/-- A family merged rank comes from the relocated component's rank set. -/
+lemma mergedFam_rank_mem_reloc [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) (j : Fin (s.mergedFam p nba x dec σs i).length) :
+    ∃ k : Fin ((s.relocCompFam p nba x i).arity),
+      ((s.relocCompFam p nba x i).rank k).val
+        = ((s.mergedFam p nba x dec σs i).get j).r := by
+  have hm1 : ((s.mergedFam p nba x dec σs i).get j).r
+      ∈ (s.pruneCompFam p nba x dec i).slice.map (·.r) :=
+    RawState.mergedRanksSubsetFam s p nba x dec σs i _
+      (List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩)
+  have hm2 : ((s.mergedFam p nba x dec σs i).get j).r
+      ∈ ((s.relocCompFam p nba x i).toPreSlice.map (·.r)) :=
+    prune_slice_ranks_subset _ (dec := dec) _ hm1
+  rw [List.mem_map] at hm2
+  obtain ⟨e, he, her⟩ := hm2
+  rw [MComponent.toPreSlice, List.mem_ofFn] at he
+  obtain ⟨k, rfl⟩ := he
+  exact ⟨k, her⟩
+
+/-- Final reranking preserves rank-set disjointness. -/
+lemma finalCompCFam_rank_disjoint [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hreloc : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.relocCompFam p nba x i).rankSet
+        (s.relocCompFam p nba x j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.finalCompCFam p nba x dec σs i).rankSet
+        (s.finalCompCFam p nba x dec σs j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hma := RawState.memAllRanksGetFam s p nba x dec σs i a
+  have hmb := RawState.memAllRanksGetFam s p nba x dec σs j b
+  have hval : rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs i).get a).r
+      = rankShift (s.allRanksFam p nba x dec σs)
+        ((s.mergedFam p nba x dec σs j).get b).r := by
+    have h1 := congrArg Fin.val ha
+    have h2 := congrArg Fin.val hb
+    exact h1.trans h2.symm
+  have hraw := rankShift_inj_of_mem hma hmb hval
+  obtain ⟨ka, hka⟩ := mergedFam_rank_mem_reloc p nba s x dec σs i a
+  obtain ⟨kb, hkb⟩ := mergedFam_rank_mem_reloc p nba s x dec σs j b
+  have heq : (s.relocCompFam p nba x i).rank ka
+      = (s.relocCompFam p nba x j).rank kb := Fin.ext (hka.trans (hraw.trans hkb.symm))
+  exact (Set.disjoint_left.mp (hreloc i j hij) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
+
 end LeanNbadet.Determinize
