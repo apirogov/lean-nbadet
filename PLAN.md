@@ -2144,9 +2144,16 @@ are in place:
 - `detRelocPreSlice`: the deterministic relocated pre-slice is the stepped
   pre-slice with the wrong set removed plus the incoming fresh-rank entry.
 
-Next: transport the left-position rank through `prune_survivor_rank_eq_of_rankMono`,
-`mergedEntry_rank_le_of_grp'` and `rankShift_le_self_of_nodup` to prove the
-tracked successor rank is non-increasing.
+The transport is now proved:
+
+- `detPruneMergedRankLe`: the merged entry carrying a tracked successor has
+  rank at most the successor's source rank (via
+  `prune_survivor_rank_eq_of_rankMono` and `mergedEntry_rank_le_of_grp'`);
+- `detFinalStepTrackedRankLe`: the final reranked entry has rank at most the
+  source rank (via `rankShift_le_self_of_nodup`).
+
+Next: lift this to the run (using `det_run_RankMono`) to get the monotone
+green-rank sequence and its eventual stabilization.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 
 /-!
 # Correctness of the deterministic-SCC heuristic
@@ -208,6 +209,63 @@ lemma detRelocPreSlice (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
             s.stepPool + i.val⟩ : PreEntry Q)] := by
   rw [det_relocCompFam_eq_standard, toPreSlice_standardRelocate]
 
+
+/-- The relocated pre-slice entry carrying a tracked successor has rank at most
+    the successor's source rank. -/
+lemma detRelocPreSliceEntryRankLe (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    {q q' : Q} (pos : Fin (s.comps i).arity) (hmono : (s.comps i).RankMono)
+    (hq : q ∈ (s.comps i).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    ∃ (p : Fin (s.comps i).arity)
+      (hp : p.val < (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length),
+      q' ∈ ((s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[p.val]'hp).s ∧
+      ((s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[p.val]'hp).r
+        ≤ ((s.comps i).rank pos).val := by
+  obtain ⟨p, hp, hple⟩ := existsReducedSuccLeOfMemSet nba (s.comps i) x pos hq htr
+  have hstepEntry : q' ∈ (s.stepCompFam (deterministicPluginFamily σ) nba x i).sets p := by
+    simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+      deterministicComponentRule] using hp
+  have hstepEntryPs : q' ∈ ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[p.val]'
+      (by rw [MComponent.toPreSlice_length]; exact p.isLt)).s := by
+    rw [toPreSlice_getElem]
+    change q' ∈ (s.stepCompFam (deterministicPluginFamily σ) nba x i).sets p
+    exact hstepEntry
+  have hstepRank : ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[p.val]'
+      (by rw [MComponent.toPreSlice_length]; exact p.isLt)).r
+      = ((s.comps i).rank p).val := by
+    rw [toPreSlice_getElem]
+    simp only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+      deterministicComponentRule, Fin.val_castLE]
+  have hlen : p.val < (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length]
+    have har : (s.relocCompFam (deterministicPluginFamily σ) nba x i).arity
+        = (s.comps i).arity + 1 := by
+      rw [det_relocCompFam_eq_standard]
+      rfl
+    rw [har]
+    omega
+  refine ⟨p, hlen, ?_, ?_⟩
+  · simp only [detRelocPreSlice nba s x i]
+    rw [List.getElem_append_left (by
+      rw [List.length_map, MComponent.toPreSlice_length]
+      simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+        deterministicComponentRule] using p.isLt)]
+    rw [List.getElem_map]
+    exact ⟨hstepEntryPs, fun hqW => hqW.2 hprt⟩
+  · simp only [detRelocPreSlice nba s x i]
+    rw [List.getElem_append_left (by
+      rw [List.length_map, MComponent.toPreSlice_length]
+      simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+        deterministicComponentRule] using p.isLt)]
+    rw [List.getElem_map]
+    rw [hstepRank]
+    rcases Nat.lt_or_eq_of_le hple with hlt | heq
+    · exact le_of_lt (hmono p pos hlt)
+    · have hpq : p = pos := Fin.ext heq
+      subst hpq
+      exact le_rfl
+
+
 /-- Relocation preserves position-monotone ranks in the deterministic family. -/
 lemma det_relocCompFam_rankMono (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (x : Symbol) (i : Fin σ.m) (hmono : (s.comps i).RankMono) :
@@ -314,6 +372,91 @@ lemma prune_slice_rankMono_of_rankMono (ps : PreSlice Q) [Fintype Q]
     rw [this, her_n]
   rw [hrank_m, hrank_n]
   exact hmono i j hi hj hij
+
+/-- The merged entry carrying a tracked successor has rank at most the
+    successor's source rank. -/
+lemma detPruneMergedRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q)
+    {q q' : Q} (pos : Fin (s.comps i).arity) (hmono : (s.comps i).RankMono)
+    (hq : q ∈ (s.comps i).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    ∃ (j : Fin (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length),
+      q' ∈ ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j).s ∧
+      ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j).r
+        ≤ ((s.comps i).rank pos).val := by
+  obtain ⟨p, hp, hq'ps, hrps⟩ := detRelocPreSliceEntryRankLe nba s x i pos hmono hq htr hprt
+  let ps := (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice
+  have hmonoPs : PreSliceRankMono ps :=
+    MComponent.rankMono_toPreSlice _ (det_relocCompFam_rankMono nba s x i hmono)
+  have hne : (ps[p.val]'hp).s.Nonempty := ⟨q', hq'ps⟩
+  obtain ⟨e, he, hes, her⟩ := prune_survivor_rank_eq_of_rankMono ps
+    (toPreSlice_pairwise_disjoint _) hmonoPs p.val hp hne
+  have hq'e : q' ∈ e.s := by rw [hes]; exact hq'ps
+  have he_pr : e ∈ (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice := by
+    simpa [ps, RawState.pruneCompFam] using he
+  have her_le : e.r ≤ ((s.comps i).rank pos).val := by
+    rw [her]; exact hrps
+  let pr := (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice
+  have hm : 0 < pr.length := List.length_pos_of_mem he_pr
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he_pr
+  let lf : Fin pr.length := ⟨l, hl⟩
+  have hlef : pr[lf.val] = e := hle
+  let σm : MergeSpec pr (s.mKFam (deterministicPluginFamily σ) nba x dec) :=
+    σs.choose pr (s.mKFam (deterministicPluginFamily σ) nba x dec)
+      (s.greenFam (deterministicPluginFamily σ) nba x dec) hm
+  let slot : Fin (σm.grpMax + 1) := ⟨σm.grp lf, mergeSlotOf_lt_grpMax σm lf⟩
+  have hmsEq : s.mergedFam (deterministicPluginFamily σ) nba x dec σs i
+      = mergeSlice pr σm := by
+    rw [RawState.mergedPosFam s (deterministicPluginFamily σ) nba x dec σs i hm]
+  have hlenM : (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length
+      = (mergeSlice pr σm).length := congrArg List.length hmsEq
+  let jm : Fin (mergeSlice pr σm).length :=
+    ⟨slot.val, by rw [mergeSlice_length]; exact slot.isLt⟩
+  have hgetSlice : (mergeSlice pr σm).get jm = mergedEntry pr σm slot := by
+    rw [List.get_eq_getElem]
+    change (List.ofFn (mergedEntry pr σm))[jm.val] = mergedEntry pr σm slot
+    rw [List.getElem_ofFn]
+  let j : Fin (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length :=
+    ⟨slot.val, by rw [hlenM]; exact jm.isLt⟩
+  have hget : (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j
+      = mergedEntry pr σm slot := by
+    simpa [hmsEq] using hgetSlice
+  refine ⟨j, ?_, ?_⟩
+  · rw [hget, mem_mergedEntry_s]
+    exact ⟨lf, rfl, by simpa [hlef] using hq'e⟩
+  · rw [hget]
+    have hle_rank : (mergedEntry pr σm slot).r ≤ pr[lf].r :=
+      mergedEntry_rank_le_of_grp' σm lf slot rfl
+    have hle_e : pr[lf].r = e.r := by
+      simpa [lf] using congrArg PreEntry.r hle
+    rw [hle_e] at hle_rank
+    exact hle_rank.trans her_le
+
+/-- The final deterministic-tuple entry carrying a tracked successor has rank
+    at most the successor's source rank. -/
+lemma detFinalStepTrackedRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q)
+    {q q' : Q} (pos : Fin (s.comps i).arity) (hmono : (s.comps i).RankMono)
+    (hq : q ∈ (s.comps i).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    ∃ (j : Fin (((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).arity)),
+      q' ∈ ((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).sets j ∧
+      (((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).rank j).val
+        ≤ ((s.comps i).rank pos).val := by
+  obtain ⟨jm, hmem, hrank⟩ := detPruneMergedRankLe nba s x i dec σs pos hmono hq htr hprt
+  have hnod : ((s.allRanksFam (deterministicPluginFamily σ) nba x dec σs)).Nodup :=
+    RawState.allRanksFam_nodup (deterministicPluginFamily σ) nba s x dec σs
+  let j : Fin (((s.finalStepFam (deterministicPluginFamily σ) nba x dec σs).comps i).arity) :=
+    ⟨jm.val, by
+      change jm.val < (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length
+      exact jm.isLt⟩
+  refine ⟨j, ?_, ?_⟩
+  · change q' ∈ ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get jm).s
+    exact hmem
+  · change (rankShift (s.allRanksFam (deterministicPluginFamily σ) nba x dec σs)
+      ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get jm).r)
+        ≤ ((s.comps i).rank pos).val
+    exact (rankShift_le_self_of_nodup hnod _).trans hrank
 
 /-- Deterministic transitions preserve position-monotone ranks. -/
 lemma det_finalStep_rankMono [Fintype Q] (nba : NA.Buchi Q Symbol)
