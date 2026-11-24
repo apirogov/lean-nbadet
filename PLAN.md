@@ -2136,7 +2136,17 @@ The deterministic green activity is now available:
   step.
 
 Remaining for this instance is the deterministic tuple's green-rank lineage
-(stable rank via `RankMono`) and the red-event analysis.
+(stable rank via `RankMono`) and the red-event analysis.  The first ingredients
+are in place:
+
+- `existsReducedSuccLeOfMemSet`: a successor is claimed by a reduced-successor
+  position at or left of its source position;
+- `detRelocPreSlice`: the deterministic relocated pre-slice is the stepped
+  pre-slice with the wrong set removed plus the incoming fresh-rank entry.
+
+Next: transport the left-position rank through `prune_survivor_rank_eq_of_rankMono`,
+`mergedEntry_rank_le_of_grp'` and `rankShift_le_self_of_nodup` to prove the
+tracked successor rank is non-increasing.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

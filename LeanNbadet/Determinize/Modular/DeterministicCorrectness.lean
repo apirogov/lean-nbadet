@@ -58,6 +58,28 @@ lemma detStep_entry (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
     simp [j.isLt]
   exact (List.getElem?_eq_some_iff.mp hl).choose_spec
 
+
+/-- A successor of a tracked state is claimed by a reduced-successor position
+    at or left of the source position. -/
+lemma existsReducedSuccLeOfMemSet (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
+    {q q' : Q} (pos : Fin c.arity) (hq : q ∈ c.sets pos) (htr : nba.Tr q x q') :
+    ∃ p : Fin c.arity, q' ∈ c.reducedSucc nba p x ∧ (p : ℕ) ≤ (pos : ℕ) := by
+  have hq' : q' ∈ nba.setImage c.Qt x :=
+    LTS.mem_setImage.mpr ⟨q, (MComponent.mem_Qt (c := c)).mpr ⟨pos, hq⟩, htr⟩
+  rw [← MComponent.reducedSucc_union_eq_image] at hq'
+  simp only [Set.mem_iUnion] at hq'
+  obtain ⟨p, hp⟩ := hq'
+  refine ⟨p, hp, ?_⟩
+  by_contra hle
+  have hpgt : (pos : ℕ) < (p : ℕ) := by omega
+  have hsub : c.sets pos ⊆ c.leftUnion p := by
+    intro r hr
+    exact Set.mem_iUnion.mpr ⟨⟨pos, hpgt⟩, hr⟩
+  have himg : q' ∈ nba.setImage (c.leftUnion p) x :=
+    LTS.mem_setImage.mpr ⟨q, hsub hq, htr⟩
+  exact hp.2 himg
+
 /-- The deterministic step pre-slice has position-monotone ranks whenever the
     component ranks are position-monotone. -/
 lemma detStep_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
@@ -173,6 +195,18 @@ lemma det_relocCompFam_eq_standard (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
             intro q hq hq'
             exact hq.2 hq') := by
   rfl
+
+
+/-- The deterministic relocated pre-slice is the stepped pre-slice with the
+    wrong set removed, followed by the incoming set with the fresh rank. -/
+lemma detRelocPreSlice (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
+    (x : Symbol) (i : Fin σ.m) :
+    (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice
+      = (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (deterministicPluginFamily σ) nba x i, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam (deterministicPluginFamily σ) nba x i,
+            s.stepPool + i.val⟩ : PreEntry Q)] := by
+  rw [det_relocCompFam_eq_standard, toPreSlice_standardRelocate]
 
 /-- Relocation preserves position-monotone ranks in the deterministic family. -/
 lemma det_relocCompFam_rankMono (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
