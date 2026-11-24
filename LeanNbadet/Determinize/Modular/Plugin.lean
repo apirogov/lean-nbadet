@@ -146,6 +146,51 @@ def standardRelocate {poolSize : ℕ} (c : MComponent Q poolSize) (wrong incomin
   simp only [standardRelocate]
   rw [Fin.lastCases_last]
 
+/-- Rank of a cast-successor position after standard relocation. -/
+lemma standardRelocate_rank_castSucc (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (j : Fin c.arity) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).rank (Fin.castSucc j)
+      = Fin.castLE hle (c.rank j) := by
+  simp [standardRelocate]
+
+/-- Rank of the fresh last position after standard relocation. -/
+lemma standardRelocate_rank_last (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).rank (Fin.last c.arity)
+      = ⟨freshRank, hfresh⟩ := by
+  simp [standardRelocate]
+
+/-- Standard relocation either keeps an old block rank or uses the single
+    fresh rank `freshRank`. -/
+lemma standardRelocate_rank_mem (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (lo hi : ℕ) (hblock : RankBlock c lo hi)
+    (j : Fin (c.arity + 1)) :
+    (lo ≤ ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val ∧
+      ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val < hi) ∨
+      ((standardRelocate c wrong incoming freshRank poolSize'
+        hfresh hle hpoolFresh hin).rank j).val = freshRank := by
+  cases j using Fin.lastCases with
+  | last =>
+    right
+    rw [standardRelocate_rank_last]
+  | cast j' =>
+    left
+    rw [standardRelocate_rank_castSucc]
+    exact hblock j'
+
+
 /-- The standard component rule: the original Muller–Schupp `step`, the
     ordinary prune signal sets, and standard relocation. -/
 def standardComponentRule : ComponentRule Q Symbol where
@@ -357,6 +402,16 @@ def MComponent.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize
     intro i j hij
     exact Disjoint.mono Set.sdiff_subset Set.sdiff_subset (c.disjoint i j hij)
 
+/-- Removing wrong states preserves a rank block. -/
+lemma MComponent.removeWrong_rank_block (c : MComponent Q poolSize)
+    (hle : poolSize ≤ poolSize') (wrong : Set Q) (lo hi : ℕ)
+    (hblock : RankBlock c lo hi) :
+    RankBlock (MComponent.removeWrong hle c wrong) lo hi := by
+  intro j
+  change lo ≤ (c.rank j).val ∧ (c.rank j).val < hi
+  exact hblock j
+
+
 /-- Breakpoint relocation: if the track set is empty, release the background
     store into the component; otherwise defer incoming states to the store. -/
 noncomputable def breakpointRelocateStore {Q : Type*} {poolSize : ℕ}
@@ -447,6 +502,70 @@ noncomputable def acceptingBreakpointRelocateStore {Q : Type*} {poolSize : ℕ}
     exact (standardRelocate c wrong (incoming ∪ (store ∩ A)) freshRank poolSize'
       hfresh hle hpoolFresh hinU, ∅, store ∩ A)
   · exact (MComponent.removeWrong hle c wrong, wrong ∪ incoming, ∅)
+
+/-- Breakpoint store relocation keeps old block ranks or uses the single
+    fresh rank. -/
+lemma breakpointRelocateStore_rank_mem (c : MComponent Q poolSize)
+    (wrong incoming store : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (lo hi : ℕ) (hblock : RankBlock c lo hi) :
+    ∀ j : Fin (breakpointRelocateStore c wrong incoming store freshRank poolSize'
+      hfresh hle hpoolFresh hin).1.arity,
+      (lo ≤ ((breakpointRelocateStore c wrong incoming store freshRank poolSize'
+        hfresh hle hpoolFresh hin).1.rank j).val ∧
+        ((breakpointRelocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin).1.rank j).val < hi) ∨
+      ((breakpointRelocateStore c wrong incoming store freshRank poolSize'
+          hfresh hle hpoolFresh hin).1.rank j).val = freshRank := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · intro j
+    revert j
+    unfold breakpointRelocateStore
+    rw [dite_eq_left hQt]
+    intro j
+    exact standardRelocate_rank_mem c wrong (incoming ∪ store) freshRank poolSize'
+      hfresh hle hpoolFresh (by rw [hQt]; exact Set.disjoint_empty _) lo hi hblock j
+  · intro j
+    revert j
+    unfold breakpointRelocateStore
+    rw [dite_eq_right hQt]
+    intro j
+    left
+    exact MComponent.removeWrong_rank_block c hle wrong lo hi hblock j
+
+/-- Accepting-breakpoint store relocation keeps old block ranks or uses the
+    single fresh rank. -/
+lemma acceptingBreakpointRelocateStore_rank_mem (A : Set Q) (c : MComponent Q poolSize)
+    (wrong incoming store : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt)
+    (lo hi : ℕ) (hblock : RankBlock c lo hi) :
+    ∀ j : Fin (acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+      poolSize' hfresh hle hpoolFresh hin).1.arity,
+      (lo ≤ ((acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+        poolSize' hfresh hle hpoolFresh hin).1.rank j).val ∧
+        ((acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+          poolSize' hfresh hle hpoolFresh hin).1.rank j).val < hi) ∨
+      ((acceptingBreakpointRelocateStore A c wrong incoming store freshRank
+          poolSize' hfresh hle hpoolFresh hin).1.rank j).val = freshRank := by
+  classical
+  by_cases hQt : c.Qt = ∅
+  · intro j
+    revert j
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_left hQt]
+    intro j
+    exact standardRelocate_rank_mem c wrong (incoming ∪ store) freshRank poolSize'
+      hfresh hle hpoolFresh (by rw [hQt]; exact Set.disjoint_empty _) lo hi hblock j
+  · intro j
+    revert j
+    unfold acceptingBreakpointRelocateStore
+    rw [dite_eq_right hQt]
+    intro j
+    left
+    exact MComponent.removeWrong_rank_block c hle wrong lo hi hblock j
 
 /-- Thesis accepting-SCC breakpoint rule with background set `A`: the standard
     split step, acceptance-aware signals, and the combined
