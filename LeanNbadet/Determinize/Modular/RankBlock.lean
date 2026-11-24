@@ -26,10 +26,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*} {poolSize : ℕ}
 
-/-- All ranks of a component lie in the half-open interval `[lo, hi)`. -/
-def RankBlock (c : MComponent Q poolSize) (lo hi : ℕ) : Prop :=
-  ∀ j, lo ≤ (c.rank j).val ∧ (c.rank j).val < hi
-
 /-- A standard step rank either inherits an old block rank or lies in the
     tuple's fresh step block `[poolSize + off, poolSize + off + arity)`. -/
 lemma MComponent.step_rank_block (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
