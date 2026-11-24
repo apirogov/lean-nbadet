@@ -841,4 +841,35 @@ lemma weakEventuallyMKFamLeFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨r, N, fun n hn =>
     RawState.mKFam_le_of_mem_events _ _ _ _ _ (Set.mem_union_left _ (hgreen n hn))⟩
 
+
+/-- **Soundness reduction for the weak family.**  Given the accepting-run
+    tracking and the event regime, the terminal green condition is the only
+    remaining input for `TailSoundFam`. -/
+lemma weakTailSoundFam_of_eventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (k : ℕ)
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).mKFam (weakBreakpointFamily nba) nba (w n) dec)
+    (hhits : ∃ᶠ n in Filter.atTop,
+      (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).mKFam (weakBreakpointFamily nba) nba (w n) dec = k)
+    (hgreen : ∀ᶠ n in Filter.atTop,
+      (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).mKFam (weakBreakpointFamily nba) nba (w n) dec = k →
+      k ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).greenFam (weakBreakpointFamily nba) nba (w n) dec) :
+    TailSoundFam (weakBreakpointFamily nba) nba dec σs w 0 0 :=
+  ⟨⟨u, hstart, hrun,
+    Filter.Frequently.of_forall (fun n => acceptingStates_subset_accept nba (hA n)),
+    fun n _ => weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun n⟩,
+   k, hdom, hhits, hgreen⟩
+
 end LeanNbadet.Determinize

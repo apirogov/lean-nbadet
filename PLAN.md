@@ -2165,6 +2165,15 @@ The run-level lift is now proved:
 This is the deterministic analogue of the breakpoint singleton stabilization.
 Remaining is the red-event analysis for the global minimal event rank.
 
+The reduction is now explicit:
+
+- `weakTailSoundFam_of_eventGreen`: given the accepting-run tracking, the
+  eventual lower bound / i.o. hits for `k`, and the terminal green condition
+  `mKFam = k → k ∈ greenFam`, `TailSoundFam` follows.
+
+Thus the only remaining mathematical input for the weak soundness direction is
+the event-green condition.
+
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
 
