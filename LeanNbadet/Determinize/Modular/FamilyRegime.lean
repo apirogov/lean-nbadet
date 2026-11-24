@@ -449,4 +449,81 @@ lemma runFamMemCompOfMemPrtEventuallyOfNoDeferral [Fintype Q]
     exact runFamMemCompOfMemPrtFromOfNoDeferral p nba hrule dec σs w
       (RawState.initFam p.store nba σ) j N hj hprt hrun
 
+
+/-- Deterministic-SCC heuristic family over the extended setup: active SCC
+    tuples use the deterministic rule, the rejecting buffer uses the standard
+    rule, and the unmanaged store is empty. -/
+noncomputable def extDeterministicFamily [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    PluginFamily Q Symbol (extSetup nba) := by
+  classical
+  exact
+    { component := ⟨fun j =>
+        if j = extBufferIndex nba then standardComponentRule else deterministicComponentRule⟩
+      store := emptyStoreRule }
+
+@[simp] lemma extDeterministicFamily_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (extDeterministicFamily nba).store = emptyStoreRule := rfl
+
+/-- Every rule of the extended deterministic family is standard or
+    deterministic. -/
+lemma extDeterministicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (j : Fin (extSetup nba).m) :
+    (extDeterministicFamily nba).component.ruleOf j = standardComponentRule ∨
+      (extDeterministicFamily nba).component.ruleOf j = deterministicComponentRule := by
+  classical
+  by_cases hj : j = extBufferIndex nba
+  · subst hj
+    exact Or.inl (by
+      unfold extDeterministicFamily
+      dsimp only
+      exact ite_eq_left rfl)
+  · exact Or.inr (by
+      unfold extDeterministicFamily
+      dsimp only
+      exact ite_eq_right hj)
+
+/-- The extended setup covers every state. -/
+lemma extSetup_prt_union [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    (⋃ j, (extSetup nba).prt j) = (Set.univ : Set Q) := by
+  have hU := sccPreserving_U_eq_univ nba (extSetup nba) (extSetup_sccPreserving nba)
+  simpa [Relocate.U] using hU
+
+/-- The extended setup covers every state, pointwise. -/
+lemma extSetup_prt_covers [Fintype Q] (nba : NA.Buchi Q Symbol) (q : Q) :
+    ∃ j : Fin (extSetup nba).m, q ∈ (extSetup nba).prt j := by
+  have hunion := extSetup_prt_union nba
+  have hq : q ∈ ⋃ j, (extSetup nba).prt j := by
+    rw [hunion]
+    exact Set.mem_univ q
+  exact Set.mem_iUnion.mp hq
+
+
+/-- **Valid extended SCC assignment.**  Every state of every NBA run is in a
+    ranked tuple of the extended deterministic family. -/
+lemma extDeterministicFamily_runTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ (RawState.runFam (extDeterministicFamily nba) nba dec σs
+      (RawState.initFam (extDeterministicFamily nba).store nba
+        (extSetup nba)) w n).Tracked :=
+  runFamTrackedOfNoDeferral (extDeterministicFamily nba) nba
+    (extDeterministicFamily_ruleOf_cases nba) (extDeterministicFamily_store nba)
+    (extSetup_prt_covers nba) dec σs w hstart hrun
+
+/-- **Accepting run in its ranked tuple.**  A run that settles in `prt i` from
+    `N` is tracked by tuple `i` of the extended deterministic family from `N`
+    on. -/
+lemma extDeterministicFamily_tracksEventually [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin (extSetup nba).m) (N : ℕ)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam (extDeterministicFamily nba) nba dec σs
+      (RawState.initFam (extDeterministicFamily nba).store nba
+        (extSetup nba)) w n).comps i).Qt :=
+  runFamMemCompOfMemPrtEventuallyOfNoDeferral (extDeterministicFamily nba) nba
+    (extDeterministicFamily_ruleOf_cases nba) (extDeterministicFamily_store nba)
+    (extSetup_prt_covers nba) dec σs w hstart hrun i N hprt
+
 end LeanNbadet.Determinize

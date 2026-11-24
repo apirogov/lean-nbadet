@@ -2116,6 +2116,20 @@ ranked tuple”.  The eventual form is:
 Thus the settling time `N` from `family_eventually_mem_prt` feeds directly
 into `weakRunZeroMemFrom` / `weakProfileFromStabilizes`.
 
+The concrete sound instance is now set up:
+
+- `extDeterministicFamily`: `extSetup` with the deterministic rule on active
+  SCC tuples, the standard rule on the rejecting buffer, and `emptyStoreRule`;
+- `extDeterministicFamily_ruleOf_cases`, `extSetup_prt_union` /
+  `extSetup_prt_covers`: the family is standard/deterministic and the setup
+  covers every state;
+- `extDeterministicFamily_runTracked`: every run state is in a ranked tuple;
+- `extDeterministicFamily_tracksEventually`: the run settling in `prt i` is
+  tracked by tuple `i` from the settling time on.
+
+Remaining for this instance is the deterministic tuple's terminal green-rank
+(lineage) analysis; the tracking and entry layers are complete.
+
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
 
