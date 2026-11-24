@@ -774,6 +774,50 @@ lemma weak_run_zero_mem_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [weak_step_zero_Qt]
       exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
 
+/-- Run tracking from an arbitrary raw state that already contains the run's
+    first state in tuple `0`: a run staying in the accepting states remains in
+    tuple `0` at every step. -/
+lemma weakRunZeroMemFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q (weakBreakpointSetup nba))
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).Qt := by
+  intro n
+  induction n with
+  | zero => simpa using h0
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact weak_step_to_reloc_zero_of_mem_accept nba _ (w n) (hA (n + 1)) (by
+      rw [weak_step_zero_Qt]
+      exact LTS.mem_setImage.mpr ⟨u n, ih, hrun n⟩)
+
+/-- Tuple `0`'s arity is exactly one along a tracked accepting run from an
+    arbitrary raw start whose tuple `0` has arity at most one. -/
+lemma weakRunZeroArityOneFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q (weakBreakpointSetup nba))
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (n : ℕ) :
+    ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).arity = 1 := by
+  have hmem := weakRunZeroMemFrom nba dec σs w s0 h0 hA hrun
+  have hle : ∀ n, ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).arity
+      ≤ 1 := by
+    intro n
+    induction n with
+    | zero => simpa using h0le
+    | succ n ih =>
+      rw [RawState.runFam_succ]
+      exact weak_finalStep_zero_arity_le_one nba _ (w n) dec σs ih
+  have hpos : 0 < ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).arity :=
+    MComponent.arity_pos_of_Qt_nonempty
+      (c := ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0))
+      ⟨u n, hmem n⟩
+  exact le_antisymm (hle n) hpos
+
 /-- Outside a breakpoint, tuple `0`'s first relocated entry is the accepting
     left child with the fresh rank. -/
 lemma weak_reloc_zero_entry_zero_of_nonempty (nba : NA.Buchi Q Symbol)
