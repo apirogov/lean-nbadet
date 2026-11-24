@@ -2127,8 +2127,16 @@ The concrete sound instance is now set up:
 - `extDeterministicFamily_tracksEventually`: the run settling in `prt i` is
   tracked by tuple `i` from the settling time on.
 
-Remaining for this instance is the deterministic tuple's terminal green-rank
-(lineage) analysis; the tracking and entry layers are complete.
+The deterministic green activity is now available:
+
+- `detGreenNonemptyOfTrackedSucc`: an accepting deterministic-tuple successor
+  in the responsibility set makes the global green set nonempty;
+- `extDeterministicFamily_greenNonempty`: for the accepting run settling in an
+  active tuple, the global green set is nonempty at every sufficiently late
+  step.
+
+Remaining for this instance is the deterministic tuple's green-rank lineage
+(stable rank via `RankMono`) and the red-event analysis.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)

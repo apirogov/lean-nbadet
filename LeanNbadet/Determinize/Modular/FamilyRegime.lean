@@ -220,6 +220,42 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfDeterministic (p : PluginFamily Q Symbol 
     (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
   exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
 
+
+/-- A deterministic-tuple successor that is accepting and stays in the tuple's
+    responsibility set makes the global green set nonempty. -/
+lemma detGreenNonemptyOfTrackedSucc [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hrule : p.component.ruleOf i = deterministicComponentRule)
+    {q q' : Q} {pos : Fin (s.comps i).arity}
+    (hq : q ∈ (s.comps i).sets pos) (htr : nba.Tr q x q') (hqA : q' ∈ nba.accept)
+    (hprt : q' ∈ σ.prt i) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    (s.greenFam p nba x dec).Nonempty := by
+  have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
+    rw [RawState.stepCompFam, hrule, deterministicComponentRule_step_Qt]
+    exact LTS.mem_setImage.mpr
+      ⟨q, (MComponent.mem_Qt (c := s.comps i)).mpr ⟨pos, hq⟩, htr⟩
+  have hrel : q' ∈ (s.relocCompFam p nba x i).Qt :=
+    relocCompFamQtOfMemCompOfMemPrtOfDeterministic p nba s x i hrule
+      ((MComponent.mem_Qt (c := s.comps i)).mpr ⟨pos, hq⟩) htr hprt
+  have hqunion : q' ∈ ⋃ j : Fin (s.relocCompFam p nba x i).toPreSlice.length,
+      ((s.relocCompFam p nba x i).toPreSlice.get j).s := by
+    rw [MacroState.toPreSlice_Qt]
+    exact hrel
+  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hqunion
+  let e : PreEntry Q := (s.relocCompFam p nba x i).toPreSlice.get j
+  have he_mem : e ∈ (s.relocCompFam p nba x i).toPreSlice := List.get_mem _ _
+  have hne : e.s.Nonempty := ⟨q', hj⟩
+  obtain ⟨e', he', hset⟩ := nonempty_entry_survives_prune
+    (s.relocCompFam p nba x i).toPreSlice e he_mem hne
+  have he'prune : e' ∈ (s.pruneCompFam p nba x dec i).slice := by
+    simpa [RawState.pruneCompFam] using he'
+  have hgreen : e'.r ∈ ((p.component.ruleOf i).signals nba
+      (s.pruneCompFam p nba x dec i)).1 := by
+    rw [hrule]
+    exact ⟨e', he'prune, rfl, q', by rw [hset]; exact hj, hqA⟩
+  rw [RawState.greenFam]
+  exact ⟨e'.r, Set.mem_iUnion.mpr ⟨i, hgreen⟩⟩
+
 /-- **No-deferral tracking, one step.**  For a family whose rules are standard
     or deterministic, with an empty store rule and full responsibility
     coverage, every successor of a tracked state is tracked. -/
@@ -482,6 +518,17 @@ lemma extDeterministicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
       dsimp only
       exact ite_eq_right hj)
 
+
+/-- The active-SCC tuples of the extended deterministic family use the
+    deterministic rule. -/
+lemma extDeterministicFamily_ruleOf_active [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (extSetup nba).m) (hi : i ≠ extBufferIndex nba) :
+    (extDeterministicFamily nba).component.ruleOf i = deterministicComponentRule := by
+  classical
+  unfold extDeterministicFamily
+  dsimp only
+  exact ite_eq_right hi
+
 /-- The extended setup covers every state. -/
 lemma extSetup_prt_union [Fintype Q] (nba : NA.Buchi Q Symbol) :
     (⋃ j, (extSetup nba).prt j) = (Set.univ : Set Q) := by
@@ -525,5 +572,27 @@ lemma extDeterministicFamily_tracksEventually [Fintype Q] (nba : NA.Buchi Q Symb
   runFamMemCompOfMemPrtEventuallyOfNoDeferral (extDeterministicFamily nba) nba
     (extDeterministicFamily_ruleOf_cases nba) (extDeterministicFamily_store nba)
     (extSetup_prt_covers nba) dec σs w hstart hrun i N hprt
+
+
+/-- **Eventual green activity.**  For an accepting run settling in the active
+    tuple `i` of the extended deterministic family, the global green set is
+    nonempty at every sufficiently late step. -/
+lemma extDeterministicFamily_greenNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (i : Fin (extSetup nba).m) (hi : i ≠ extBufferIndex nba) (N : ℕ)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hA : ∀ n, u n ∈ acceptingStates nba) (n : ℕ) (hn : N ≤ n) :
+    (RawState.runFam (extDeterministicFamily nba) nba dec σs
+      (RawState.initFam (extDeterministicFamily nba).store nba (extSetup nba)) w n).greenFam
+      (extDeterministicFamily nba) nba (w n) dec |>.Nonempty := by
+  have htrack := extDeterministicFamily_tracksEventually nba dec σs w hstart hrun i N hprt n hn
+  rw [MComponent.mem_Qt] at htrack
+  obtain ⟨pos, hpos⟩ := htrack
+  exact detGreenNonemptyOfTrackedSucc (extDeterministicFamily nba) nba _ (w n) i
+    (extDeterministicFamily_ruleOf_active nba i hi) hpos (hrun n)
+    (acceptingStates_subset_accept nba (hA (n + 1)))
+    (hprt (n + 1) (by omega)) dec
 
 end LeanNbadet.Determinize
