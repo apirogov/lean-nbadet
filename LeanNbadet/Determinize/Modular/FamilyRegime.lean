@@ -105,4 +105,22 @@ lemma initFam_rankDisjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symb
   have hbv : (j : ℕ) = r := by simpa using congrArg Fin.val hb
   exact hij (Fin.ext (by omega))
 
+
+/-- The mixed breakpoint/standard family tracks a run from time `0` whenever
+    the run starts in tuple `i`'s responsibility set and never leaves it. -/
+lemma breakpointWithStandardFamily_familyTracksFromZero [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (i0 : Fin σ.m) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin σ.m) :
+    FamilyTracksFrom (breakpointWithStandardFamily σ i0 A) nba dec σs 0 i u w := by
+  intro hprt
+  have h0 : u 0 ∈ ((RawState.initFam (breakpointWithStandardFamily σ i0 A).store
+      nba σ).comps i).Qt := by
+    simp [RawState.initFam, MComponent.Qt, hstart, hprt 0 (Nat.zero_le 0)]
+  intro n _hn
+  exact RawState.runFamMemCompOfMemPrt nba i0 A dec σs _ w i h0
+    (fun n => hprt n (Nat.zero_le n)) hrun n
+
 end LeanNbadet.Determinize

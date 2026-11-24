@@ -2047,6 +2047,24 @@ The weak two-tuple file remains a scaffold and regression source, not the
 target of the final language theorem.
 
 
+### Breakpoint/standard family tracking (2026-11-24)
+
+The mixed-family persistence layer is now available:
+
+- `relocCompFamQtOfMemCompOfMemPrt` (generic breakpoint rule):
+  a stepped successor that stays in `prt i` survives relocation into tuple `i`;
+- `relocCompFamQtOfMemCompOfMemPrtOfStandard` (generic standard rule);
+- `breakpointWithStandardFamily_relocCompFamQtOfMemCompOfMemPrt`: the mixed
+  family (breakpoint at `i0`, standard elsewhere);
+- `runFamMemCompOfMemPrt` / `runFamMemCompOfMemPrtBreakpoint`: full run tracking
+  from an arbitrary raw start, and
+  `breakpointWithStandardFamily_familyTracksFromZero`: the `FamilyTracksFrom`
+  instance from time `0`.
+
+These reduce the per-tuple tracking obligation to the **entry** case at a
+later time `N`, which remains the store-release obligation discussed below.
+
+
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
 
 The generic `RawState.Tracked` invariant for the accepting breakpoint family is

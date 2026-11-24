@@ -416,6 +416,103 @@ lemma tracked_finalStepFam (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
         ∪ ⋃ j, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x j).2.1)
       exact Or.inr (Set.mem_iUnion.mpr ⟨i, hdef⟩)
 
+omit [Fintype Q] in
+/-- A breakpoint-tuple successor that stays in the tuple's responsibility set
+    survives relocation into the same tuple. -/
+lemma relocCompFamQtOfMemCompOfMemPrt (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (A : Set Q) (x : Symbol)
+    (i : Fin σ.m) (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A)
+    {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
+    (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam p nba x i).Qt := by
+  have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
+    rw [RawState.stepCompFam, hrule, acceptingBreakpointComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  have hQt : (s.stepCompFam p nba x i).Qt ≠ ∅ :=
+    Set.Nonempty.ne_empty ⟨q', hstep⟩
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam]
+  simp only [hrule, acceptingBreakpointComponentRule]
+  rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty A
+    (s.stepCompFam p nba x i)
+    (s.WiFam p nba x i)
+    (s.SnewFam p nba x i)
+    (s.stepStoreFam p nba x)
+    (s.stepPool + i.val) (s.stepPool + σ.m) (by have := i.isLt; omega) (by omega)
+    (by omega) _ hQt]
+  exact ⟨hstep, fun hqW => hqW.2 hprt⟩
+
+omit [Fintype Q] in
+/-- A standard-tuple successor that stays in the tuple's responsibility set
+    survives relocation into the same tuple. -/
+lemma relocCompFamQtOfMemCompOfMemPrtOfStandard (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hrule : p.component.ruleOf i = standardComponentRule) {q q' : Q}
+    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam p nba x i).Qt := by
+  have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
+    rw [RawState.stepCompFam, hrule, standardComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam]
+  simp only [hrule, standardComponentRule]
+  rw [standardRelocate_Qt (s.stepCompFam p nba x i)
+    (s.WiFam p nba x i) (s.SnewFam p nba x i)
+    (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+  exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+
+omit [Fintype Q] in
+/-- In the mixed family (breakpoint at `i0`, standard elsewhere), a tracked
+    successor that stays in tuple `i`'s responsibility set stays in tuple `i`. -/
+lemma breakpointWithStandardFamily_relocCompFamQtOfMemCompOfMemPrt
+    (nba : NA.Buchi Q Symbol) (i0 : Fin σ.m) (A : Set Q)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
+    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam (breakpointWithStandardFamily σ i0 A) nba x i).Qt := by
+  by_cases hi : i = i0
+  · subst hi
+    exact relocCompFamQtOfMemCompOfMemPrt _ nba s A x i
+      (breakpointWithStandardFamily_ruleOf_self σ i A) hq htr hprt
+  · exact relocCompFamQtOfMemCompOfMemPrtOfStandard _ nba s x i
+      (breakpointWithStandardFamily_ruleOf_ne σ i0 i A hi) hq htr hprt
+
+/-- Run tracking in the mixed family: a run that starts in tuple `i` and stays
+    in `i`'s responsibility set is tracked by tuple `i` at every step. -/
+lemma runFamMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
+    (i0 : Fin σ.m) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (s0 : RawState Q σ) (w : ωSequence Symbol)
+    {u : ℕ → Q} (i : Fin σ.m) (h0 : u 0 ∈ (s0.comps i).Qt)
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (breakpointWithStandardFamily σ i0 A)
+      nba dec σs s0 w n).comps i).Qt := by
+  intro n
+  induction n with
+  | zero => simpa using h0
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact RawState.breakpointWithStandardFamily_relocCompFamQtOfMemCompOfMemPrt
+      nba i0 A _ (w n) i ih (hrun n) (hprt (n + 1))
+
+/-- Run tracking in the all-breakpoint family: a run that starts in tuple `i`
+    and stays in `i`'s responsibility set is tracked by tuple `i` at every
+    step. -/
+lemma runFamMemCompOfMemPrtBreakpoint (nba : NA.Buchi Q Symbol)
+    (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (s0 : RawState Q σ) (w : ωSequence Symbol)
+    {u : ℕ → Q} (i : Fin σ.m) (h0 : u 0 ∈ (s0.comps i).Qt)
+    (hprt : ∀ n, u n ∈ σ.prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ ((RawState.runFam (acceptingBreakpointFamily σ A)
+      nba dec σs s0 w n).comps i).Qt := by
+  intro n
+  induction n with
+  | zero => simpa using h0
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact RawState.relocCompFamQtOfMemCompOfMemPrt (acceptingBreakpointFamily σ A)
+      nba _ A (w n) i rfl ih (hrun n) (hprt (n + 1))
+
 /-- The final (pruned and merged) tuple is contained in the relocated tuple. -/
 lemma finalCompCFam_Qt_subset_relocCompFam (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
