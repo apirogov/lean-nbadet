@@ -2066,7 +2066,11 @@ Implemented:
   `profileLEk` order;
 - `weakProfileFromLEk` / `weakProfileFromStabilizes`: the arbitrary-start
   ("fresh restart") profile is non-increasing and stabilizes in every `k`-cut
-  via `Soundness.profile_stabilizes`.
+  via `Soundness.profile_stabilizes`;
+- `weakGreenRankFrom`: the breakpoint tuple's current rank is green at every
+  tracked accepting step;
+- `weakEventuallyGreenRankFrom`: some fixed rank is green at every sufficiently
+  late step of a tracked accepting run.
 
 The remaining composition input is the **entry obligation**: for an accepting
 NBA run that eventually stays in `A`, exhibit a time `N` with
