@@ -2097,7 +2097,15 @@ The store-free route is now proved:
 
 Thus, for the deterministic/standard heuristic family over a fully covered
 `extSetup`, the accepting run is always in a ranked tuple — the SCC-assignment
-principle the composition needs.
+principle the composition needs.  The containment step is:
+
+- `relocCompFamQtSubsetPrtOfNoDeferral` / `runFamCompsQtSubsetPrtOfNoDeferral`:
+  every standard/deterministic tuple stays inside its `prt`;
+- `runFamMemCompOfMemPrtOfNoDeferral`: a run staying in `prt i` is tracked by
+  tuple `i` at every step.
+
+This is the exact formal counterpart of “the accepting run is always in a
+ranked tuple”.
 
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
