@@ -813,4 +813,22 @@ lemma weakEventuallyGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa only [S, rAt] using hrEq n hn
   rwa [hval] at hgreen
 
+
+/-- **Family-level base language gate.**  The constant family induced by the
+    base plugin has the NBA's language.  This connects the family interface to
+    the proven base modular construction and serves as a regression gate for
+    the per-tuple composition. -/
+theorem pluginDPAFam_base_language [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts
+        (pluginDPAFam (PluginFamily.ofPlugin (σ := σ)
+          (basePlugin (Q := Q) (Symbol := Symbol))) nba (ambientDec Q) σs) w
+      ↔ ωAcceptor.Accepts nba w :=
+  (pluginDPAFam_ofPlugin_accepts_iff (basePlugin (Q := Q) (Symbol := Symbol))
+    nba σ (ambientDec Q) σs w).trans
+  (pluginDPA_base_language nba σ σs w hne htotal hSCC)
+
 end LeanNbadet.Determinize

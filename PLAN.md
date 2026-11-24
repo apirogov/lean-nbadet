@@ -1902,7 +1902,10 @@ family for one tuple, yielding
 The remaining overall milestone is the per-tuple `A` + rejecting-SCC
 composition for both the breakpoint and deterministic rules.  This requires a
 generic per-tuple family language theorem with standard rejecting tuples, which
-is the next major work package.
+is the next major work package.  The family interface is now anchored to the
+proven base construction by `pluginDPAFam_base_language` (the constant family
+induced by `basePlugin` has the NBA language), which also acts as a regression
+gate for the per-tuple composition.
 
 
 ### Weak-NBA breakpoint/rejecting composition scaffold
