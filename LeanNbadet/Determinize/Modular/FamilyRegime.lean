@@ -201,4 +201,97 @@ lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
         (weakBreakpointFamily nba) nba (S n) (w n) dec σs 0 hrel
     exact hno (n + 1) hcomp
 
+
+/-- **No-deferral tracking, one step.**  For a family whose rules are standard
+    or deterministic, with an empty store rule and full responsibility
+    coverage, every successor of a tracked state is tracked. -/
+lemma trackedFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (hrule : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule ∨
+      p.component.ruleOf i = deterministicComponentRule)
+    (hcov : ∀ q : Q, ∃ j : Fin σ.m, q ∈ σ.prt j)
+    (s : RawState Q σ) (hs : s.store = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
+    q' ∈ (s.finalStepFam p nba x dec σs).Tracked := by
+  rw [RawState.mem_tracked] at hq ⊢
+  rcases hq with hst | ⟨i, hi⟩
+  · rw [hs] at hst
+    exact absurd hst (by simp)
+  · have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
+      rw [RawState.stepCompFam]
+      rcases hrule i with h | h
+      · rw [h]
+        simp only [standardComponentRule, MComponent.step_Qt]
+        exact LTS.mem_setImage.mpr ⟨q, hi, htr⟩
+      · rw [h, deterministicComponentRule_step_Qt]
+        exact LTS.mem_setImage.mpr ⟨q, hi, htr⟩
+    have hcomp : ∀ j : Fin σ.m, q' ∈ (s.stepCompFam p nba x j).Qt → q' ∈ σ.prt j →
+        q' ∈ ((s.finalStepFam p nba x dec σs).comps j).Qt := by
+      intro j hj hjprt
+      apply RawState.relocCompFam_Qt_subset_finalCompCFam
+      rw [RawState.relocCompFam, RawState.relocCompStoreFam]
+      rcases hrule j with h | h <;> rw [h]
+      · simp only [standardComponentRule]
+        rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+          (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+        exact Or.inl ⟨hj, fun hqW => hqW.2 hjprt⟩
+      · simp only [deterministicComponentRule]
+        rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+          (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+        exact Or.inl ⟨hj, fun hqW => hqW.2 hjprt⟩
+    by_cases hprti : q' ∈ σ.prt i
+    · exact Or.inr ⟨i, by simpa using hcomp i hstep hprti⟩
+    · obtain ⟨j, hjprt⟩ := hcov q'
+      have hwall : q' ∈ s.WallFam p nba x := by
+        rw [RawState.WallFam]
+        refine Or.inr (Set.mem_iUnion.mpr ⟨i, ?_⟩)
+        rw [RawState.WiFam]
+        exact ⟨hstep, hprti⟩
+      by_cases hstepj : q' ∈ (s.stepCompFam p nba x j).Qt
+      · exact Or.inr ⟨j, by simpa using hcomp j hstepj hjprt⟩
+      · have hnew : q' ∈ s.SnewFam p nba x j := by
+          rw [RawState.SnewFam]
+          exact ⟨⟨hwall, hjprt⟩, hstepj⟩
+        have hincomp : q' ∈ (s.relocCompFam p nba x j).Qt := by
+          rw [RawState.relocCompFam, RawState.relocCompStoreFam]
+          rcases hrule j with h | h <;> rw [h]
+          · simp only [standardComponentRule]
+            rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+              (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+            exact Or.inr hnew
+          · simp only [deterministicComponentRule]
+            rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+              (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+            exact Or.inr hnew
+        exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam
+          p nba s x dec σs j hincomp⟩
+
+/-- **No-deferral run tracking.**  Under a valid SCC assignment (full
+    coverage), standard/deterministic rules and an empty store rule, every
+    state of every NBA run is in a ranked tuple. -/
+lemma runFamTrackedOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
+      p.component.ruleOf i = standardComponentRule ∨
+        p.component.ruleOf i = deterministicComponentRule)
+    (hstore : p.store = emptyStoreRule)
+    (hcov : ∀ q : Q, ∃ j : Fin σ.m, q ∈ σ.prt j)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).Tracked := by
+  intro n
+  induction n with
+  | zero =>
+    obtain ⟨i, hi⟩ := hcov (u 0)
+    rw [RawState.runFam_zero, RawState.mem_tracked]
+    right
+    refine ⟨i, ?_⟩
+    simp [RawState.initFam, MComponent.Qt, hstart, hi]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact trackedFinalStepFamOfNoDeferral p nba (w n) hrule hcov _
+      (RawState.runFamStoreEmptyOfNoDeferral p nba hrule hstore dec σs w n)
+      dec σs ih (hrun n)
+
 end LeanNbadet.Determinize

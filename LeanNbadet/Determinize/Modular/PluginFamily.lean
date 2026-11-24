@@ -679,6 +679,30 @@ noncomputable def finalStepFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   rank_disjoint := finalCompCFam_rank_disjoint p nba s x dec σs
     (s.relocStateFam p nba x).rank_disjoint
 
+/-- A family whose rules are standard or deterministic and whose store rule is
+    empty has an empty store after every transition. -/
+lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
+      p.component.ruleOf i = standardComponentRule ∨
+        p.component.ruleOf i = deterministicComponentRule)
+    (hstore : p.store = emptyStoreRule) (s : RawState Q σ)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (s.finalStepFam p nba x dec σs).store = ∅ := by
+  have hdefer : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.1 = ∅ := by
+    intro i
+    rw [RawState.relocCompStoreFam]
+    rcases hrule i with h | h
+    · simp [h, standardComponentRule]
+    · simp [h, deterministicComponentRule]
+  have hrel : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.2 = ∅ := by
+    intro i
+    rw [RawState.relocCompStoreFam]
+    rcases hrule i with h | h
+    · simp [h, standardComponentRule]
+    · simp [h, deterministicComponentRule]
+  simp only [RawState.finalStepFam, RawState.relocStateFam, hstore, emptyStoreRule]
+  simp [hdefer, hrel]
+
 /-- Iterated family transition. -/
 noncomputable def runFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -695,6 +719,24 @@ noncomputable def runFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Bu
     (s0 : RawState Q σ) (w : ωSequence Symbol) (n : ℕ) :
     runFam p nba dec σs s0 w (n + 1)
       = (runFam p nba dec σs s0 w n).finalStepFam p nba (w n) dec σs := rfl
+
+
+/-- A standard/deterministic family with an empty store rule has an empty store
+    at every step of the run. -/
+lemma runFamStoreEmptyOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
+      p.component.ruleOf i = standardComponentRule ∨
+        p.component.ruleOf i = deterministicComponentRule)
+    (hstore : p.store = emptyStoreRule) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
+    ∀ n, (runFam p nba dec σs (initFam p.store nba σ) w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero =>
+    simp only [runFam_zero, initFam, hstore, emptyStoreRule]
+  | succ n ih =>
+    rw [runFam_succ]
+    exact storeEmptyFinalStepFamOfNoDeferral p nba hrule hstore _ (w n) dec σs
 
 end RawState
 

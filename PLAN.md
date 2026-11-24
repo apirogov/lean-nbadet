@@ -2088,6 +2088,17 @@ unranked store, so this store-free hypothesis is **not** met by
 construction must either use a store-free rule (standard/deterministic) over
 a fully covered `extSetup`, or rank the deferred buffer.
 
+The store-free route is now proved:
+
+- `storeEmptyFinalStepFamOfNoDeferral` / `runFamStoreEmptyOfNoDeferral`:
+  standard/deterministic rules with an empty store rule keep the store empty;
+- `trackedFinalStepFamOfNoDeferral` / `runFamTrackedOfNoDeferral`: under full
+  responsibility coverage, every state of every NBA run is in a ranked tuple.
+
+Thus, for the deterministic/standard heuristic family over a fully covered
+`extSetup`, the accepting run is always in a ranked tuple — the SCC-assignment
+principle the composition needs.
+
 
 ### Store-entry obstruction for the weak scaffold (found 2026-11-24)
 
