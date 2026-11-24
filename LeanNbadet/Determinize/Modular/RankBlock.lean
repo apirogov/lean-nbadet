@@ -89,4 +89,66 @@ lemma stepCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q
         have hoffj : s.offset j = rawOffsetNatOf (s.comps) j.val (Nat.le_of_lt j.isLt) := rfl
         omega
 
+/-- Relocation preserves global rank-set disjointness of stepped tuples. -/
+lemma relocCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (hdisj : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.stepCompFam p nba x i).rankSet
+        (s.stepCompFam p nba x j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.relocCompFam p nba x i).rankSet
+        (s.relocCompFam p nba x j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hi := (p.component.ruleOf i).relocateStore_rank_old_or_fresh
+    (s.stepCompFam p nba x i) (s.WiFam p nba x i) (s.SnewFam p nba x i)
+    (s.stepStoreFam p nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.SnewFam]
+      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) a
+  have hj := (p.component.ruleOf j).relocateStore_rank_old_or_fresh
+    (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+    (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+    (by have := j.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.SnewFam]
+      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) b
+  have hi' : ((s.relocCompFam p nba x i).rank a).val ∈
+      Set.range (fun k : Fin (s.stepCompFam p nba x i).arity =>
+        ((s.stepCompFam p nba x i).rank k).val) ∨
+        ((s.relocCompFam p nba x i).rank a).val = s.stepPool + i.val := by
+    simpa [RawState.relocCompFam, RawState.relocCompStoreFam] using hi
+  have hj' : ((s.relocCompFam p nba x j).rank b).val ∈
+      Set.range (fun k : Fin (s.stepCompFam p nba x j).arity =>
+        ((s.stepCompFam p nba x j).rank k).val) ∨
+        ((s.relocCompFam p nba x j).rank b).val = s.stepPool + j.val := by
+    simpa [RawState.relocCompFam, RawState.relocCompStoreFam] using hj
+  rw [show ((s.relocCompFam p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
+  rw [show ((s.relocCompFam p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
+  rcases hi' with hi_old | hi_fresh
+  · rcases hj' with hj_old | hj_fresh
+    · obtain ⟨a', ha'⟩ := hi_old
+      obtain ⟨b', hb'⟩ := hj_old
+      have heq : (s.stepCompFam p nba x i).rank a' =
+          (s.stepCompFam p nba x j).rank b' := Fin.ext (ha'.trans hb'.symm)
+      exact (Set.disjoint_left.mp (hdisj i j hij) ⟨a', rfl⟩) ⟨b', heq.symm⟩
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨a', ha'⟩ := hi_old
+        rw [← ha']
+        exact (s.stepCompFam p nba x i).rank a' |>.isLt
+      omega
+  · rcases hj' with hj_old | hj_fresh
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨b', hb'⟩ := hj_old
+        rw [← hb']
+        exact (s.stepCompFam p nba x j).rank b' |>.isLt
+      omega
+    · have hvals : s.stepPool + i.val = s.stepPool + j.val := by omega
+      exact hij (Fin.ext (by omega))
+
 end LeanNbadet.Determinize
