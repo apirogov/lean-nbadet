@@ -2044,6 +2044,26 @@ The weak two-tuple file remains a scaffold and regression source, not the
 target of the final language theorem.
 
 
+### Store-entry obstruction for the weak scaffold (found 2026-11-24)
+
+The generic `RawState.Tracked` invariant for the accepting breakpoint family is
+available (`BreakpointCorrectness.tracked_finalStepFam`: every successor of a
+tracked state stays in the store or some tuple).  It does, however, **not**
+imply that an accepting run in `A` is tracked by the breakpoint tuple:
+
+- tuple `1` (standard) relocates only into `R` (`weak_reloc_one_Qt_subset`);
+- an `A`-state reached from the store enters `Snew 0`; if tuple `0` is already
+  nonempty, the accepting-breakpoint relocation **defers** it back to the
+  store (`acceptingBreakpointRelocateStore_deferred_of_nonempty`);
+- the background store steps `A`-states within `A`, so such a state can stay in
+  the store forever while tuple `0` never breaks.
+
+Hence the entry obligation `u N ∈ comps 0.Qt` is not derivable for the weak
+scaffold without ranking the store.  This is the same obstruction as the
+rejecting-tuple rank competition above, seen from the tracking side, and it
+confirms that the sound composition must rank the store (`extSetup` buffer).
+
+
 ### Breakpoint profile monotonicity: DONE
 
 For the tracked breakpoint tuple with arity one, the final first rank is
