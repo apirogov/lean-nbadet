@@ -464,6 +464,53 @@ lemma detPruneMergedRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hle_e] at hle_rank
     exact hle_rank.trans her_le
 
+
+/-- The merged entry containing a pruned survivor's state has rank at most that
+    survivor's rank. -/
+lemma detMergedLeOfPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {e : PreEntry Q} {q' : Q}
+    (he : e ∈ (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice)
+    (hq' : q' ∈ e.s) :
+    ∃ (j : Fin (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length),
+      q' ∈ ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j).s ∧
+      ((s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j).r ≤ e.r := by
+  let pr := (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i).slice
+  have hm : 0 < pr.length := List.length_pos_of_mem he
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he
+  let lf : Fin pr.length := ⟨l, hl⟩
+  let σm : MergeSpec pr (s.mKFam (deterministicPluginFamily σ) nba x dec) :=
+    σs.choose pr (s.mKFam (deterministicPluginFamily σ) nba x dec)
+      (s.greenFam (deterministicPluginFamily σ) nba x dec) hm
+  let slot : Fin (σm.grpMax + 1) := ⟨σm.grp lf, mergeSlotOf_lt_grpMax σm lf⟩
+  have hmsEq : s.mergedFam (deterministicPluginFamily σ) nba x dec σs i
+      = mergeSlice pr σm := by
+    rw [RawState.mergedPosFam s (deterministicPluginFamily σ) nba x dec σs i hm]
+  have hlenM : (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length
+      = (mergeSlice pr σm).length := congrArg List.length hmsEq
+  let jm : Fin (mergeSlice pr σm).length :=
+    ⟨slot.val, by rw [mergeSlice_length]; exact slot.isLt⟩
+  have hgetSlice : (mergeSlice pr σm).get jm = mergedEntry pr σm slot := by
+    rw [List.get_eq_getElem]
+    change (List.ofFn (mergedEntry pr σm))[jm.val] = mergedEntry pr σm slot
+    rw [List.getElem_ofFn]
+  let j : Fin (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).length :=
+    ⟨slot.val, by rw [hlenM]; exact jm.isLt⟩
+  have hget : (s.mergedFam (deterministicPluginFamily σ) nba x dec σs i).get j
+      = mergedEntry pr σm slot := by
+    simpa [hmsEq] using hgetSlice
+  refine ⟨j, ?_, ?_⟩
+  · rw [hget, mem_mergedEntry_s]
+    have hpr : pr[lf] = e := by simpa [lf] using hle
+    exact ⟨lf, rfl, by rw [hpr]; exact hq'⟩
+  · rw [hget]
+    have hle_rank : (mergedEntry pr σm slot).r ≤ pr[lf].r :=
+      mergedEntry_rank_le_of_grp' σm lf slot rfl
+    have hle_e : pr[lf].r = e.r := by
+      simpa [lf] using congrArg PreEntry.r hle
+    rw [hle_e] at hle_rank
+    exact hle_rank
+
 /-- The final deterministic-tuple entry carrying a tracked successor has rank
     at most the successor's source rank. -/
 lemma detFinalStepTrackedRankLe [Fintype Q] (nba : NA.Buchi Q Symbol)

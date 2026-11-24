@@ -2166,7 +2166,9 @@ The run-level lift is now proved:
 
 The remaining step for the stable green rank is to choose the pruned-survivor
 sequence and use `q (n+1) ≤ r (n+1) ≤ q n` to conclude it is eventually
-constant.
+constant.  The merge side of the inequality is supplied by
+`detMergedLeOfPruned` (merged entry rank ≤ the pruned survivor's rank); the
+sequence construction itself is dependent-list bookkeeping.
 
 This is the deterministic analogue of the breakpoint singleton stabilization.
 Remaining is the red-event analysis for the global minimal event rank.
