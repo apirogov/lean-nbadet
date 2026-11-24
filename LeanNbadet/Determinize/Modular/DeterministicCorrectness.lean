@@ -652,6 +652,132 @@ lemma detRunRankEventuallyConstant [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing r hmono
   exact ⟨r, N, hr, hN⟩
 
+/-- The pruned-survivor rank attached to the tracked accepting successor is
+    non-increasing along the deterministic run. -/
+lemma detRunGreenRankNonincrease [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∃ q : ℕ → ℕ,
+      (∀ n, ∃ e : PreEntry Q,
+        e ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).pruneCompFam
+            (deterministicPluginFamily σ) nba (w n) dec i).slice ∧
+        u (n + 1) ∈ e.s ∧ q n = e.r) ∧
+      ∀ n, q (n + 1) ≤ q n := by
+  let S : ℕ → RawState Q σ := fun n =>
+    RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n
+  have hmem (n : ℕ) : u n ∈ ((S n).comps i).Qt := htrack n
+  let posOf : ∀ n, Fin ((S n).comps i).arity := fun n =>
+    Classical.choose ((MComponent.mem_Qt (c := (S n).comps i)).mp (hmem n))
+  have hposOf : ∀ n, u n ∈ ((S n).comps i).sets (posOf n) := fun n =>
+    Classical.choose_spec ((MComponent.mem_Qt (c := (S n).comps i)).mp (hmem n))
+  have hexPr : ∀ n, ∃ e ∈ ((S n).pruneCompFam (deterministicPluginFamily σ) nba (w n) dec i).slice,
+      u (n + 1) ∈ e.s := by
+    intro n
+    have hmono : ((S n).comps i).RankMono := by
+      have := det_run_RankMono nba σ dec σs w i n
+      simpa [S] using this
+    obtain ⟨l, hmem', _hle⟩ := detPruneRankLe nba (S n) (w n) i dec
+      (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1))
+    exact ⟨_, List.get_mem _ l, hmem'⟩
+  let eOf : ℕ → PreEntry Q := fun n => Classical.choose (hexPr n)
+  have heOf : ∀ n,
+      eOf n ∈ ((S n).pruneCompFam (deterministicPluginFamily σ) nba (w n) dec i).slice ∧
+      u (n + 1) ∈ (eOf n).s := fun n => Classical.choose_spec (hexPr n)
+  let q : ℕ → ℕ := fun n => (eOf n).r
+  have huniq : ∀ n (e1 e2 : PreEntry Q),
+      e1 ∈ ((S n).pruneCompFam (deterministicPluginFamily σ) nba (w n) dec i).slice →
+      e2 ∈ ((S n).pruneCompFam (deterministicPluginFamily σ) nba (w n) dec i).slice →
+      u (n + 1) ∈ e1.s → u (n + 1) ∈ e2.s → e1 = e2 := by
+    intro n e1 e2 he1 he2 h1 h2
+    have hdisj : ((S n).pruneCompFam (deterministicPluginFamily σ) nba (w n) dec i).slice.Pairwise
+        (fun a b => Disjoint a.s b.s) :=
+      prune_slice_pairwise_disjoint _
+        (toPreSlice_pairwise_disjoint
+          ((S n).relocCompFam (deterministicPluginFamily σ) nba (w n) i))
+    by_contra hne
+    obtain ⟨a, ha, h1'⟩ := List.mem_iff_getElem.mp he1
+    obtain ⟨b, hb, h2'⟩ := List.mem_iff_getElem.mp he2
+    have hab : a ≠ b := by
+      intro hab
+      apply hne
+      subst hab
+      exact h1'.symm.trans h2' 
+    rcases Nat.lt_or_gt_of_ne hab with hlt | hlt
+    · have hd := (List.pairwise_iff_getElem.mp hdisj) a b ha hb hlt
+      exact (Set.disjoint_left.mp hd (h1' ▸ h1)) (h2' ▸ h2)
+    · have hd := (List.pairwise_iff_getElem.mp hdisj) b a hb ha hlt
+      exact (Set.disjoint_left.mp hd (h2' ▸ h2)) (h1' ▸ h1)
+  refine ⟨q, fun n => ⟨eOf n, (heOf n).1, (heOf n).2, rfl⟩, ?_⟩
+  intro n
+  -- q (n+1) ≤ r (n+1)
+  have hmono : ((S n).comps i).RankMono := by
+    have := det_run_RankMono nba σ dec σs w i n
+    simpa [S] using this
+  have hmono' : ((S (n + 1)).comps i).RankMono := by
+    have := det_run_RankMono nba σ dec σs w i (n + 1)
+    simpa [S] using this
+  obtain ⟨ln, hnmem, hnle⟩ := detPruneRankLe nba (S (n + 1)) (w (n + 1)) i dec
+    (posOf (n + 1)) hmono' (hposOf (n + 1)) (hrun (n + 1)) (hprt (n + 2))
+  have heq1 : eOf (n + 1) = ((S (n + 1)).pruneCompFam (deterministicPluginFamily σ) nba
+      (w (n + 1)) dec i).slice.get ln :=
+    huniq (n + 1) _ _ (heOf (n + 1)).1 (List.get_mem _ ln) (heOf (n + 1)).2 hnmem
+  have hq1 : q (n + 1) ≤ (((S (n + 1)).comps i).rank (posOf (n + 1))).val := by
+    rw [show q (n + 1) = _ from congrArg PreEntry.r heq1]
+    exact hnle
+  -- r (n+1) ≤ q n
+  obtain ⟨j, hjmem, hjle⟩ := detMergedLeOfPruned nba (S n) (w n) i dec σs
+    (heOf n).1 (heOf n).2
+  have hfinalEq : (((S (n + 1)).comps i).rank (posOf (n + 1))).val
+      = (rankShift ((S n).allRanksFam (deterministicPluginFamily σ) nba (w n) dec σs)
+          (((S n).mergedFam (deterministicPluginFamily σ) nba (w n) dec σs i).get j).r) := by
+    -- j and posOf(n+1) are the same final position
+    have hfin : u (n + 1) ∈ ((S (n + 1)).comps i).sets (posOf (n + 1)) := hposOf (n + 1)
+    let jpos : Fin ((S (n + 1)).comps i).arity := j
+    have hfinj : u (n + 1) ∈ ((S (n + 1)).comps i).sets jpos := by
+      change u (n + 1) ∈
+        (((S n).mergedFam (deterministicPluginFamily σ) nba (w n) dec σs i).get j).s
+      exact hjmem
+    have hposEq : jpos = posOf (n + 1) := by
+      by_contra hne
+      have hd := ((S (n + 1)).comps i).disjoint jpos (posOf (n + 1)) hne
+      exact (Set.disjoint_left.mp hd hfinj) hfin
+    rw [← hposEq]
+    rfl
+  have hshift : (rankShift ((S n).allRanksFam (deterministicPluginFamily σ) nba (w n) dec σs)
+      (((S n).mergedFam (deterministicPluginFamily σ) nba (w n) dec σs i).get j).r)
+      ≤ (((S n).mergedFam (deterministicPluginFamily σ) nba (w n) dec σs i).get j).r :=
+    rankShift_le_self_of_nodup
+      (RawState.allRanksFam_nodup (deterministicPluginFamily σ) nba (S n) (w n) dec σs) _
+  exact hq1.trans (by rw [hfinalEq]; exact hshift.trans hjle)
+
+
+
+/-- Along a tracked run, the pruned-survivor green rank attached to the
+    accepting successor is eventually constant. -/
+lemma detRunGreenRankEventuallyConstant [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin σ.m) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+      (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) :
+    ∃ q : ℕ → ℕ, ∃ N : ℕ,
+      (∀ n, ∃ e : PreEntry Q,
+        e ∈ ((RawState.runFam (deterministicPluginFamily σ) nba dec σs
+          (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ) w n).pruneCompFam
+            (deterministicPluginFamily σ) nba (w n) dec i).slice ∧
+        u (n + 1) ∈ e.s ∧ q n = e.r) ∧
+      ∀ n ≥ N, q (n + 1) = q n := by
+  obtain ⟨q, hq, hmono⟩ := detRunGreenRankNonincrease nba dec σs w i htrack hrun hprt
+  obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing q hmono
+  exact ⟨q, N, hq, hN⟩
+
 /-- The first rank is `0` at every step of the deterministic run. -/
 lemma det_run_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)

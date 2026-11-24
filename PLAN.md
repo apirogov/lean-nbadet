@@ -2164,11 +2164,16 @@ The run-level lift is now proved:
 - `detPruneRankLe`: the pruned survivor carrying the tracked successor has
   rank at most the source rank.
 
-The remaining step for the stable green rank is to choose the pruned-survivor
-sequence and use `q (n+1) ≤ r (n+1) ≤ q n` to conclude it is eventually
-constant.  The merge side of the inequality is supplied by
-`detMergedLeOfPruned` (merged entry rank ≤ the pruned survivor's rank); the
-sequence construction itself is dependent-list bookkeeping.
+The stable green rank is now proved:
+
+- `detRunGreenRankNonincrease`: the pruned-survivor green rank attached to the
+  accepting successor is non-increasing;
+- `detRunGreenRankEventuallyConstant`: it is eventually constant.
+
+Together with `detGreenNonemptyOfTrackedSucc`, this gives the deterministic
+terminal green witness, analogous to `weakEventuallyGreenRankFrom` on the
+breakpoint side.  What remains is the global red-event/value-recycling
+analysis.
 
 This is the deterministic analogue of the breakpoint singleton stabilization.
 Remaining is the red-event analysis for the global minimal event rank.
