@@ -26,31 +26,4 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*} {poolSize : ℕ}
 
-/-- A standard step rank either inherits an old block rank or lies in the
-    tuple's fresh step block `[poolSize + off, poolSize + off + arity)`. -/
-lemma MComponent.step_rank_block (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
-    (x : Symbol) (off poolSize' : ℕ)
-    (h : poolSize + off + c.arity ≤ poolSize') (lo hi : ℕ)
-    (hblock : RankBlock c lo hi) (j : Fin (c.step nba x off poolSize' h).arity) :
-    (lo ≤ ((c.step nba x off poolSize' h).rank j).val ∧
-        ((c.step nba x off poolSize' h).rank j).val < hi) ∨
-      (poolSize + off ≤ ((c.step nba x off poolSize' h).rank j).val ∧
-        ((c.step nba x off poolSize' h).rank j).val < poolSize + off + c.arity) := by
-  change (lo ≤ (c.stepRank off poolSize' h j).val ∧
-      (c.stepRank off poolSize' h j).val < hi) ∨
-    (poolSize + off ≤ (c.stepRank off poolSize' h j).val ∧
-      (c.stepRank off poolSize' h j).val < poolSize + off + c.arity)
-  by_cases hj : (c.stepSplit j).2.val = 0
-  · right
-    rw [MComponent.stepRank_left _ _ _ _ hj]
-    change poolSize + off ≤ poolSize + off + ((c.stepSplit j).1 : ℕ) ∧
-      poolSize + off + ((c.stepSplit j).1 : ℕ) < poolSize + off + c.arity
-    have := (c.stepSplit j).1.isLt
-    omega
-  · left
-    rw [MComponent.stepRank_right _ _ _ _ hj]
-    change lo ≤ ((c.rank (c.stepSplit j).1).val) ∧
-      ((c.rank (c.stepSplit j).1).val) < hi
-    exact hblock (c.stepSplit j).1
-
 end LeanNbadet.Determinize
