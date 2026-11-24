@@ -1420,13 +1420,18 @@ repaired breakpoint step/signal behavior concretely.
 
 ### Deterministic lineage status
 
-`DeterministicSCC.lean` now has the finite/core part of the thesis argument:
+`DeterministicSCC.lean` has the finite/core part of the thesis argument:
 non-growing tracked sets, iterated-set Königs extraction, and uniqueness of runs
-inside a deterministic region.  The remaining deterministic obligation is the
-rank-lineage step: show that a minimal green rank in the deterministic tuple
-persists as a tracked run lineage, so infinitely many green events yield one
-accepting run.  This is the same rank-tree/persistence layer used by the main
-modular correctness proof, specialized to the no-split rule.
+inside a deterministic region.  The rank-lineage step is now also proved (see
+the current-status section near the end of this file):
+
+- `detPruneMergedRankLe` / `detFinalStepTrackedRankLe`: the successor's rank is
+  at most its source rank;
+- `detRunRankNonincrease` / `detRunRankEventuallyConstant`: the rank attached
+  to the tracked run is eventually constant.
+
+What remains is the global red-event (minimal-rank persistence) analysis, as
+for the breakpoint tuple.
 
 
 ### Deterministic rule and the zero-red interface
@@ -2135,9 +2140,8 @@ The deterministic green activity is now available:
   active tuple, the global green set is nonempty at every sufficiently late
   step.
 
-Remaining for this instance is the deterministic tuple's green-rank lineage
-(stable rank via `RankMono`) and the red-event analysis.  The first ingredients
-are in place:
+Remaining for this instance is the red-event analysis; the deterministic
+green-rank lineage itself is fully proved (see below).  The ingredients:
 
 - `existsReducedSuccLeOfMemSet`: a successor is claimed by a reduced-successor
   position at or left of its source position;
