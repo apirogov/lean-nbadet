@@ -841,6 +841,94 @@ lemma weak_reloc_zero_entry_one_of_nonempty (nba : NA.Buchi Q Symbol)
     rfl
   exact (List.getElem?_eq_some_iff.mp hsome).choose_spec
 
+/-- A two-entry slice whose first entry is nonempty and whose second entry is
+    empty with the smaller rank prunes to the singleton carrying the first set
+    and the (consolidated) second rank. -/
+lemma prunePairSlice (e0 e1 : PreEntry Q) [Fintype Q]
+    [dec : ∀ s : Set Q, Decidable s.Nonempty]
+    (h0 : e0.s.Nonempty) (h1 : ¬ e1.s.Nonempty) (hr : e1.r ≤ e0.r) :
+    (prune [e0, e1]).slice = [(⟨e0.s, e1.r⟩ : PreEntry Q)] := by
+  simp only [prune, pruneWalk, h0, h1, ↓reduceIte]
+  have hmin : List.minD e0.r [e0.r, e1.r] = e1.r := by
+    simp only [List.minD, List.foldl_cons, List.foldl_nil]
+    by_cases h : e0.r ≤ e1.r
+    · rw [ite_eq_left h]
+      omega
+    · rw [ite_eq_right h]
+  rw [hmin]
+  simp
+
+/-- Outside a breakpoint, the arity-one relocated step prunes to a single
+    survivor whose rank is the current tuple rank. -/
+lemma weakStepZeroPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba))
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h1 : (s.comps 0).arity = 1)
+    {q q' : Q} (hq : q ∈ (s.comps 0).sets ⟨0, by omega⟩)
+    (htr : nba.Tr q x q') (hqA : q' ∈ acceptingStates nba) :
+    ∃ e : PreEntry Q,
+      (s.pruneCompFam (weakBreakpointFamily nba) nba x dec 0).slice = [e] ∧
+      e.s.Nonempty ∧ e.r = ((s.comps 0).rank ⟨0, by omega⟩).val := by
+  let j : Fin (s.comps 0).arity := ⟨0, by omega⟩
+  have hq'step : q' ∈ (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt := by
+    rw [weak_step_zero_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, Set.mem_iUnion.mpr ⟨j, hq⟩, htr⟩
+  have hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅ :=
+    Set.Nonempty.ne_empty ⟨q', hq'step⟩
+  let ps := (s.relocCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice
+  let e0 : PreEntry Q :=
+    ⟨(s.comps 0).leftChild nba j x \ s.WiFam (weakBreakpointFamily nba) nba x 0,
+      s.poolSize + (s.offset 0) + 0⟩
+  let e1 : PreEntry Q :=
+    ⟨(s.comps 0).rightChild nba j x \ s.WiFam (weakBreakpointFamily nba) nba x 0,
+      ((s.comps 0).rank j).val⟩
+  have hpslen : ps.length = 2 := by
+    have hpre := weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt
+    have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length = 2 := by
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+        weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
+      omega
+    rw [show ps = _ from hpre, List.length_map, hstepLen]
+  have hlen0 : 0 < ps.length := by omega
+  have hlen1 : 1 < ps.length := by omega
+  have hentry0 : ps[0]'hlen0 = e0 := by
+    simpa only [ps, j, e0] using weak_reloc_zero_entry_zero_of_nonempty nba s x h1 hQt hlen0
+  have hentry1 : ps[1]'hlen1 = e1 := by
+    simpa only [ps, j, e1] using weak_reloc_zero_entry_one_of_nonempty nba s x h1 hQt hlen1
+  have h0ne : e0.s.Nonempty := by
+    refine ⟨q', ?_, ?_⟩
+    · refine ⟨?_, acceptingStates_subset_accept nba hqA⟩
+      rw [MComponent.reducedSucc]
+      refine ⟨LTS.mem_setImage.mpr ⟨q, hq, htr⟩, ?_⟩
+      rw [MComponent.leftUnion_zero _ (by omega), LTS.setImage_empty]
+      simp
+    · rw [weak_WiFam_zero]
+      exact fun hq0 => hq0.2 hqA
+  have h1empty : ¬ e1.s.Nonempty := by
+    intro hne
+    obtain ⟨q'', hq''⟩ := hne
+    exact hq''.2 (weak_rightChild_subset_WiFam_zero nba s x j hq''.1)
+  have hrank : e1.r ≤ e0.r := by
+    simp only [e0, e1]
+    have := j.isLt
+    omega
+  have hpsEq : ps = [e0, e1] := by
+    apply List.ext_getElem
+    · simp [hpslen]
+    · intro k _ hk2
+      have hk : k = 0 ∨ k = 1 := by
+        simp only [List.length_cons, List.length_nil] at hk2
+        omega
+      rcases hk with rfl | rfl
+      · simpa using hentry0
+      · simpa using hentry1
+  have hslice : (s.pruneCompFam (weakBreakpointFamily nba) nba x dec 0).slice
+      = [(⟨e0.s, e1.r⟩ : PreEntry Q)] := by
+    change (prune ps).slice = [(⟨e0.s, e1.r⟩ : PreEntry Q)]
+    rw [hpsEq]
+    exact prunePairSlice e0 e1 h0ne h1empty hrank
+  exact ⟨⟨e0.s, e1.r⟩, hslice, h0ne, by simp only [e1, j]⟩
+
 lemma weak_step_zero_prune_head_of_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba))
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -932,6 +1020,43 @@ lemma weak_finalStep_zero_head_of_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hne'
   · change (((s.finalCompCFam (weakBreakpointFamily nba) nba x dec σs 0).rank ⟨0, har⟩).val = 0)
     exact hr'
+
+/-- Outside a breakpoint, the arity-one final step's first rank is the globally
+    reranked current tuple rank `rankShift (allRanksFam) r`. -/
+lemma weakFinalStepZeroHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (weakBreakpointSetup nba))
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (h1 : (s.comps 0).arity = 1)
+    {q q' : Q} (hq : q ∈ (s.comps 0).sets ⟨0, by omega⟩)
+    (htr : nba.Tr q x q') (hqA : q' ∈ acceptingStates nba) :
+    ∃ har : 0 < ((s.finalStepFam (weakBreakpointFamily nba) nba x dec σs).comps 0).arity,
+      (((s.finalStepFam (weakBreakpointFamily nba) nba x dec σs).comps 0).rank
+        ⟨0, har⟩).val
+        = rankShift (s.allRanksFam (weakBreakpointFamily nba) nba x dec σs)
+            (((s.comps 0).rank ⟨0, by omega⟩).val) := by
+  let p := weakBreakpointFamily nba
+  obtain ⟨e, hsl, hne, hr⟩ := weakStepZeroPruneSlice nba s x dec h1 hq htr hqA
+  have h0 : 0 < (s.pruneCompFam p nba x dec 0).slice.length := by
+    rw [hsl]
+    simp
+  have hms : s.mergedFam p nba x dec σs 0 = [e] := by
+    rw [RawState.mergedPosFam s p nba x dec σs 0 h0]
+    rw [mergeSlice_transport hsl]
+    exact mergeSliceSingleton e _
+  have hlen : 0 < (s.mergedFam p nba x dec σs 0).length := by
+    rw [hms]
+    simp
+  have har : 0 < ((s.finalStepFam p nba x dec σs).comps 0).arity := by
+    change 0 < (s.mergedFam p nba x dec σs 0).length
+    exact hlen
+  refine ⟨har, ?_⟩
+  have hval : (((s.finalStepFam p nba x dec σs).comps 0).rank ⟨0, har⟩).val
+      = rankShift (s.allRanksFam p nba x dec σs) e.r := by
+    change ((s.finalCompCFam p nba x dec σs 0).rank ⟨0, har⟩).val
+      = rankShift (s.allRanksFam p nba x dec σs) e.r
+    simp only [RawState.finalCompCFam]
+    simp [hms]
+  rw [hval, hr]
 
 /-- An arity-one component's union is its first set. -/
 lemma weak_mem_sets_zero_of_arity_one {poolSize : ℕ} (c : MComponent Q poolSize)

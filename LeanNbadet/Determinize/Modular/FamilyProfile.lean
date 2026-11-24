@@ -526,4 +526,74 @@ lemma weakProfileAt_eq_singleton [Fintype Q] (nba : NA.Buchi Q Symbol)
             have := h1 n; omega⟩ : Fin _) : ℕ)] :=
   MComponent.rankProfileOf_arity_one _ (h1 n) (hu n)
 
+
+/-- Along an accepting run that stays in the accepting states, tuple `0`'s
+    arity is exactly one at every step. -/
+lemma weakRunZeroArityOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (n : ℕ) :
+    ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity = 1 := by
+  have hmem := weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun n
+  have hle := weak_run_zero_arity_le_one nba dec σs w n
+  have hpos : 0 < ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n).comps 0).arity :=
+    MComponent.arity_pos_of_Qt_nonempty
+      (c := ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
+        (RawState.initFam (weakBreakpointFamily nba).store nba
+          (weakBreakpointSetup nba)) w n).comps 0)) ⟨u n, hmem⟩
+  exact le_antisymm hle hpos
+
+/-- The singleton breakpoint profile is non-increasing in the `profileLEk`
+    order: the pruned survivor keeps the current rank and the global rerank
+    `rankShift` never increases a rank on a duplicate-free rank list. -/
+lemma weakProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (k n : ℕ) :
+    Soundness.profileLEk k
+      (weakProfileAt nba dec σs w
+        (weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun) (n + 1))
+      (weakProfileAt nba dec σs w
+        (weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun) n) := by
+  let S : ℕ → RawState Q (weakBreakpointSetup nba) := fun n =>
+    RawState.runFam (weakBreakpointFamily nba) nba dec σs
+      (RawState.initFam (weakBreakpointFamily nba).store nba
+        (weakBreakpointSetup nba)) w n
+  have hu := weak_run_zero_mem_of_hA nba dec σs w hA hstart hrun
+  have h1 : ∀ n, ((S n).comps 0).arity = 1 := by
+    intro n
+    exact weakRunZeroArityOne nba dec σs w hA hstart hrun n
+  rw [weakProfileAt_eq_singleton nba dec σs w hu h1 (n + 1),
+      weakProfileAt_eq_singleton nba dec σs w hu h1 n]
+  apply Soundness.profileLEk_of_pointwise_le (hlen := by simp)
+  intro i
+  have hmem := hu n
+  have hq := weak_mem_sets_zero_of_arity_one _ (h1 n) hmem
+  obtain ⟨har', hval⟩ :=
+    weakFinalStepZeroHeadRank nba (S n) (w n) dec σs (h1 n) hq (hrun n) (hA (n + 1))
+  have hnod : ((S n).allRanksFam (weakBreakpointFamily nba) nba (w n) dec σs).Nodup :=
+    RawState.allRanksFam_nodup (weakBreakpointFamily nba) nba (S n) (w n) dec σs
+  have hle : rankShift ((S n).allRanksFam (weakBreakpointFamily nba) nba (w n) dec σs)
+      (((S n).comps 0).rank ⟨0, by have := h1 n; omega⟩).val
+      ≤ (((S n).comps 0).rank ⟨0, by have := h1 n; omega⟩).val :=
+    rankShift_le_self_of_nodup hnod _
+  have hval' : ((((S n).finalStepFam (weakBreakpointFamily nba) nba (w n) dec σs).comps 0).rank
+      ⟨0, by have := h1 (n + 1); omega⟩).val
+      = rankShift ((S n).allRanksFam (weakBreakpointFamily nba) nba (w n) dec σs)
+          (((S n).comps 0).rank ⟨0, by have := h1 n; omega⟩).val := by
+    simpa using hval
+  simp only [List.get_eq_getElem, List.getElem_singleton]
+  change ((((S n).finalStepFam (weakBreakpointFamily nba) nba (w n) dec σs).comps 0).rank
+      ⟨0, _⟩).val ≤ ((((S n).comps 0).rank ⟨0, _⟩).val)
+  rw [hval']
+  exact hle
+
 end LeanNbadet.Determinize
