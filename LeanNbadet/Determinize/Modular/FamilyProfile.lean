@@ -768,19 +768,19 @@ lemma weakProfileFromStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hstab n hn
 
 
-/-- **Eventual green breakpoint rank.**  For a tracked accepting run staying in
-    `A`, some fixed rank is green at every sufficiently late step.  This is the
-    terminal-regime witness supplied by the breakpoint tuple: its stable rank
-    survives at an empty slot at every step. -/
-lemma weakEventuallyGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **Eventual constant breakpoint rank.**  For a tracked accepting run
+    staying in `A`, the arity-one breakpoint rank is eventually constant. -/
+lemma weakProfileFromEventuallyConstant [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (weakBreakpointSetup nba)) (w : ωSequence Symbol)
     {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
     (hA : ∀ n, u n ∈ acceptingStates nba)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
     ∃ r : ℕ, ∃ N : ℕ, ∀ n ≥ N,
-      r ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).greenFam
-          (weakBreakpointFamily nba) nba (w n) dec := by
+      (((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).rank
+        ⟨0, by
+          rw [weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n]
+          exact Nat.zero_lt_one⟩).val = r := by
   let S : ℕ → RawState Q (weakBreakpointSetup nba) := fun n =>
     RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n
   have hu := weakRunZeroMemFrom nba dec σs w s0 h0 hA hrun
@@ -805,30 +805,40 @@ lemma weakEventuallyGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     | base => rfl
     | succ m hm ih => exact (hstepEq m hm).trans ih
   refine ⟨rAt i₀, i₀, fun n hn => ?_⟩
+  simpa only [S, rAt] using hrEq n hn
+
+/-- **Eventual green breakpoint rank.**  For a tracked accepting run staying in
+    `A`, some fixed rank is green at every sufficiently late step.  This is the
+    terminal-regime witness supplied by the breakpoint tuple: its stable rank
+    survives at an empty slot at every step. -/
+lemma weakEventuallyGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (weakBreakpointSetup nba)) (w : ωSequence Symbol)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ r : ℕ, ∃ N : ℕ, ∀ n ≥ N,
+      r ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).greenFam
+          (weakBreakpointFamily nba) nba (w n) dec := by
+  obtain ⟨r, N, hr⟩ := weakProfileFromEventuallyConstant nba dec σs s0 w h0 h0le hA hrun
+  refine ⟨r, N, fun n hn => ?_⟩
   have hgreen := weakGreenRankFrom nba dec σs s0 w h0 h0le hA hrun n
-  have hval : (((S n).comps 0).rank
-      ⟨0, by
-        rw [weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n]
-        exact Nat.zero_lt_one⟩).val = rAt i₀ := by
-    simpa only [S, rAt] using hrEq n hn
-  rwa [hval] at hgreen
+  rwa [hr n hn] at hgreen
 
 
-/-- **Family-level base language gate.**  The constant family induced by the
-    base plugin has the NBA's language.  This connects the family interface to
-    the proven base modular construction and serves as a regression gate for
-    the per-tuple composition. -/
-theorem pluginDPAFam_base_language [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ) :
-    ωAcceptor.Accepts
-        (pluginDPAFam (PluginFamily.ofPlugin (σ := σ)
-          (basePlugin (Q := Q) (Symbol := Symbol))) nba (ambientDec Q) σs) w
-      ↔ ωAcceptor.Accepts nba w :=
-  (pluginDPAFam_ofPlugin_accepts_iff (basePlugin (Q := Q) (Symbol := Symbol))
-    nba σ (ambientDec Q) σs w).trans
-  (pluginDPA_base_language nba σ σs w hne htotal hSCC)
+/-- The minimal event rank is eventually bounded by the stable breakpoint
+    rank. -/
+lemma weakEventuallyMKFamLeFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (weakBreakpointSetup nba)) (w : ωSequence Symbol)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ r : ℕ, ∃ N : ℕ, ∀ n ≥ N,
+      (RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).mKFam
+        (weakBreakpointFamily nba) nba (w n) dec ≤ r := by
+  obtain ⟨r, N, hgreen⟩ := weakEventuallyGreenRankFrom nba dec σs s0 w h0 h0le hA hrun
+  exact ⟨r, N, fun n hn =>
+    RawState.mKFam_le_of_mem_events _ _ _ _ _ (Set.mem_union_left _ (hgreen n hn))⟩
 
 end LeanNbadet.Determinize

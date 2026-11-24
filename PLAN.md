@@ -2093,7 +2093,10 @@ Implemented:
 - `weakGreenRankFrom`: the breakpoint tuple's current rank is green at every
   tracked accepting step;
 - `weakEventuallyGreenRankFrom`: some fixed rank is green at every sufficiently
-  late step of a tracked accepting run.
+  late step of a tracked accepting run;
+- `weakProfileFromEventuallyConstant` / `weakEventuallyMKFamLeFrom`: the
+  breakpoint rank itself is eventually constant, and the global minimal event
+  rank is eventually bounded by it.
 
 The remaining composition input is the **entry obligation**: for an accepting
 NBA run that eventually stays in `A`, exhibit a time `N` with

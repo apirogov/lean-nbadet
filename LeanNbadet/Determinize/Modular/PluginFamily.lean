@@ -407,6 +407,17 @@ noncomputable def prioFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
   exact let k := s.mKFam p nba x dec
     if k ∈ s.greenFam p nba x dec then 2 * (k + 1) else 2 * (k + 1) - 1
 
+/-- The global dominating rank is at most any event rank. -/
+lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
+    (h : k ∈ s.eventsFam p nba x dec) :
+    s.mKFam p nba x dec ≤ k := by
+  classical
+  unfold mKFam
+  rw [dite_eq_left ⟨k, h⟩]
+  exact Nat.sInf_le h
+
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def mergedFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
