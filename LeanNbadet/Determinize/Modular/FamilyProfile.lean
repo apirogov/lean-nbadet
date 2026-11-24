@@ -668,6 +668,43 @@ lemma weakProfileFromLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hval']
   exact hle
 
+
+/-- The breakpoint tuple's current rank is green at every step of a tracked
+    accepting run (the consolidated survivor contains the accepting successor
+    and keeps the current rank). -/
+lemma weakGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (weakBreakpointSetup nba)) (w : ωSequence Symbol)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (n : ℕ) :
+    (((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).rank
+      ⟨0, by
+        rw [weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n]
+        exact Nat.zero_lt_one⟩).val
+      ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).greenFam
+          (weakBreakpointFamily nba) nba (w n) dec := by
+  have hmem := weakRunZeroMemFrom nba dec σs w s0 h0 hA hrun n
+  have h1 := weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n
+  have hq := weak_mem_sets_zero_of_arity_one _ h1 hmem
+  obtain ⟨e, hsl, hne, hr⟩ :=
+    weakStepZeroPruneSlice nba _ (w n) dec h1 hq (hrun n) (hA (n + 1))
+  obtain ⟨q, hqmem⟩ := hne
+  have hqreloc := RawState.pruneCompFam_entry_mem_reloc (weakBreakpointFamily nba) nba
+    _ (w n) dec 0 (hsl ▸ List.mem_singleton_self e) hqmem
+  have hqA : q ∈ acceptingStates nba := weak_reloc_zero_Qt_subset nba _ (w n) hqreloc
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨0, ?_⟩
+  change (((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).rank
+      ⟨0, by
+        rw [weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n]
+        exact Nat.zero_lt_one⟩).val
+    ∈ ((acceptingBreakpointComponentRule (acceptingStates nba)).signals nba
+      ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).pruneCompFam
+        (weakBreakpointFamily nba) nba (w n) dec 0)).1
+  simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨e, by simp [hsl], hr, q, hqmem, acceptingStates_subset_accept nba hqA⟩
+
 /-- **Fresh-restart profile stabilization.**  Starting from any raw state that
     already tracks the accepting run in tuple `0`, the singleton breakpoint
     profile stabilizes in every `k`-cut: the rank of the breakpoint tuple is
@@ -729,5 +766,51 @@ lemma weakProfileFromStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   intro n hn
   rw [hprof n, hprof (n + 1)]
   exact hstab n hn
+
+
+/-- **Eventual green breakpoint rank.**  For a tracked accepting run staying in
+    `A`, some fixed rank is green at every sufficiently late step.  This is the
+    terminal-regime witness supplied by the breakpoint tuple: its stable rank
+    survives at an empty slot at every step. -/
+lemma weakEventuallyGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (weakBreakpointSetup nba)) (w : ωSequence Symbol)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps 0).Qt) (h0le : (s0.comps 0).arity ≤ 1)
+    (hA : ∀ n, u n ∈ acceptingStates nba)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ r : ℕ, ∃ N : ℕ, ∀ n ≥ N,
+      r ∈ (RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).greenFam
+          (weakBreakpointFamily nba) nba (w n) dec := by
+  let S : ℕ → RawState Q (weakBreakpointSetup nba) := fun n =>
+    RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n
+  have hu := weakRunZeroMemFrom nba dec σs w s0 h0 hA hrun
+  have h1 : ∀ n, ((S n).comps 0).arity = 1 := by
+    intro n
+    exact weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n
+  let rAt : ℕ → ℕ := fun n =>
+    (((S n).comps 0).rank ⟨0, by have := h1 n; omega⟩).val
+  have hprof : ∀ n, weakProfileFrom nba dec σs s0 w hu n = [rAt n] := by
+    intro n
+    exact weakProfileFromEqSingleton nba dec σs s0 w hu h1 n
+  obtain ⟨i₀, hstab⟩ := weakProfileFromStabilizes nba dec σs s0 w h0 h0le hA hrun 0
+  have hstepEq : ∀ n ≥ i₀, rAt (n + 1) = rAt n := by
+    intro n hn
+    have h := hstab n hn
+    unfold Soundness.profileEqk at h
+    rw [hprof n, hprof (n + 1), Soundness.kcut_singleton, Soundness.kcut_singleton] at h
+    simpa using h.symm
+  have hrEq : ∀ n ≥ i₀, rAt n = rAt i₀ := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => rfl
+    | succ m hm ih => exact (hstepEq m hm).trans ih
+  refine ⟨rAt i₀, i₀, fun n hn => ?_⟩
+  have hgreen := weakGreenRankFrom nba dec σs s0 w h0 h0le hA hrun n
+  have hval : (((S n).comps 0).rank
+      ⟨0, by
+        rw [weakRunZeroArityOneFrom nba dec σs w s0 h0 h0le hA hrun n]
+        exact Nat.zero_lt_one⟩).val = rAt i₀ := by
+    simpa only [S, rAt] using hrEq n hn
+  rwa [hval] at hgreen
 
 end LeanNbadet.Determinize
