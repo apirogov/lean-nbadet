@@ -65,6 +65,15 @@ lemma rawOffsetNatOf_add_arity_le_total {Q : Type*} {σ : ModularSetup Q}
       = rawOffsetNatOf comps i.val (by omega) + (comps i).arity from rfl] at h
   simpa using h
 
+lemma rawOffsetNatOf_add_arity_le_of_lt {Q : Type*} {σ : ModularSetup Q}
+    {poolSize : ℕ} (comps : Fin σ.m → MComponent Q poolSize)
+    {i j : Fin σ.m} (hij : (i : ℕ) < (j : ℕ)) :
+    rawOffsetNatOf comps i.val (Nat.le_of_lt i.isLt) + (comps i).arity
+      ≤ rawOffsetNatOf comps j.val (Nat.le_of_lt j.isLt) := by
+  have h := rawOffsetNatOf_mono comps (n := i.val + 1) (k := j.val)
+    (by omega) (Nat.le_of_lt j.isLt) (by omega)
+  simpa only [rawOffsetNatOf] using h
+
 lemma rawOffsetNatOf_macroState {Q : Type*} {σ : ModularSetup Q}
     (s : MacroState Q σ) : ∀ {n : ℕ} (hn : n ≤ σ.m),
       rawOffsetNatOf s.comps n hn = s.offsetNat n hn := by
