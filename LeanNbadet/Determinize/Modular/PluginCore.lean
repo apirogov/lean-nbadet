@@ -99,6 +99,8 @@ structure RawState (Q : Type*) (σ : ModularSetup Q) where
   stepPool_bound : ∀ i : Fin σ.m,
     poolSize + rawOffsetNatOf comps i.val (Nat.le_of_lt i.isLt) + (comps i).arity
       ≤ stepPool
+  /-- Different managed tuples reserve disjoint ranks. -/
+  rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
 
 namespace RawState
 
@@ -149,6 +151,18 @@ noncomputable def init (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     change σ.m + rawOffsetNatOf _ i.val (Nat.le_of_lt i.isLt) + 1 ≤ σ.m + σ.m
     rw [hoff (Nat.le_of_lt i.isLt)]
     omega
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hr hr'
+    change r ∈ Set.range (fun _ : Fin 1 => (⟨i.val, i.isLt⟩ : Fin σ.m)) at hr
+    change r ∈ Set.range (fun _ : Fin 1 => (⟨j.val, j.isLt⟩ : Fin σ.m)) at hr'
+    simp only [Set.mem_range] at hr hr'
+    obtain ⟨a, ha⟩ := hr
+    obtain ⟨b, hb⟩ := hr'
+    have hav : (i : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val ha
+    have hbv : (j : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val hb
+    exact hij (Fin.ext (by omega))
 
 variable {σ : ModularSetup Q} (s : RawState Q σ)
 
@@ -227,6 +241,131 @@ noncomputable def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x :
     (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
   (s.relocCompStore p nba x i).1
 
+/-- The step transition preserves global rank-set disjointness. -/
+lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (hdisj : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.comps i).rankSet (s.comps j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.stepComp p nba x i).rankSet
+        (s.stepComp p nba x j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have bound_i : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  have bound_j : s.poolSize + s.offset j + (s.comps j).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j
+  have hi := (p.component).step_rank_old_or_fresh nba (s.comps i) x
+    (s.offset i) s.stepPool bound_i a
+  have hj := (p.component).step_rank_old_or_fresh nba (s.comps j) x
+    (s.offset j) s.stepPool bound_j b
+  have hi' : ((s.stepComp p nba x i).rank a).val ∈
+      Set.range (fun k : Fin (s.comps i).arity => ((s.comps i).rank k).val) ∨
+        (s.poolSize + s.offset i ≤ ((s.stepComp p nba x i).rank a).val ∧
+          ((s.stepComp p nba x i).rank a).val
+            < s.poolSize + s.offset i + (s.comps i).arity) := by
+    simpa [RawState.stepComp] using hi
+  have hj' : ((s.stepComp p nba x j).rank b).val ∈
+      Set.range (fun k : Fin (s.comps j).arity => ((s.comps j).rank k).val) ∨
+        (s.poolSize + s.offset j ≤ ((s.stepComp p nba x j).rank b).val ∧
+          ((s.stepComp p nba x j).rank b).val
+            < s.poolSize + s.offset j + (s.comps j).arity) := by
+    simpa [RawState.stepComp] using hj
+  rw [show ((s.stepComp p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
+  rw [show ((s.stepComp p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
+  rcases hi' with hi_old | hi_fresh
+  · rcases hj' with hj_old | hj_fresh
+    · obtain ⟨a', ha'⟩ := hi_old
+      obtain ⟨b', hb'⟩ := hj_old
+      have heq : (s.comps i).rank a' = (s.comps j).rank b' := Fin.ext (ha'.trans hb'.symm)
+      exact (Set.disjoint_left.mp (hdisj i j hij) ⟨a', rfl⟩) ⟨b', heq.symm⟩
+    · have hrank_i : (r : ℕ) < s.poolSize := by
+        obtain ⟨a', ha'⟩ := hi_old
+        rw [← ha']
+        exact (s.comps i).rank a' |>.isLt
+      omega
+  · rcases hj' with hj_old | hj_fresh
+    · have hrank_j : (r : ℕ) < s.poolSize := by
+        obtain ⟨b', hb'⟩ := hj_old
+        rw [← hb']
+        exact (s.comps j).rank b' |>.isLt
+      omega
+    · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
+      · have hgap := rawOffsetNatOf_add_arity_le_of_lt (s.comps) hlt
+        have hoffi : s.offset i = rawOffsetNatOf (s.comps) i.val (Nat.le_of_lt i.isLt) := rfl
+        have hoffj : s.offset j = rawOffsetNatOf (s.comps) j.val (Nat.le_of_lt j.isLt) := rfl
+        omega
+      · have hgap := rawOffsetNatOf_add_arity_le_of_lt (s.comps) hgt
+        have hoffi : s.offset i = rawOffsetNatOf (s.comps) i.val (Nat.le_of_lt i.isLt) := rfl
+        have hoffj : s.offset j = rawOffsetNatOf (s.comps) j.val (Nat.le_of_lt j.isLt) := rfl
+        omega
+
+/-- Relocation preserves global rank-set disjointness of stepped tuples. -/
+lemma relocComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (hdisj : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.stepComp p nba x i).rankSet
+        (s.stepComp p nba x j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.relocComp p nba x i).rankSet
+        (s.relocComp p nba x j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hi := (p.component).relocateStore_rank_old_or_fresh
+    (s.stepComp p nba x i) (s.Wi p nba x i) (s.Snew p nba x i)
+    (s.stepStore p nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.Snew]
+      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) a
+  have hj := (p.component).relocateStore_rank_old_or_fresh
+    (s.stepComp p nba x j) (s.Wi p nba x j) (s.Snew p nba x j)
+    (s.stepStore p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+    (by have := j.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.Snew]
+      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) b
+  have hi' : ((s.relocComp p nba x i).rank a).val ∈
+      Set.range (fun k : Fin (s.stepComp p nba x i).arity =>
+        ((s.stepComp p nba x i).rank k).val) ∨
+        ((s.relocComp p nba x i).rank a).val = s.stepPool + i.val := by
+    simpa [RawState.relocComp, RawState.relocCompStore] using hi
+  have hj' : ((s.relocComp p nba x j).rank b).val ∈
+      Set.range (fun k : Fin (s.stepComp p nba x j).arity =>
+        ((s.stepComp p nba x j).rank k).val) ∨
+        ((s.relocComp p nba x j).rank b).val = s.stepPool + j.val := by
+    simpa [RawState.relocComp, RawState.relocCompStore] using hj
+  rw [show ((s.relocComp p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
+  rw [show ((s.relocComp p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
+  rcases hi' with hi_old | hi_fresh
+  · rcases hj' with hj_old | hj_fresh
+    · obtain ⟨a', ha'⟩ := hi_old
+      obtain ⟨b', hb'⟩ := hj_old
+      have heq : (s.stepComp p nba x i).rank a' =
+          (s.stepComp p nba x j).rank b' := Fin.ext (ha'.trans hb'.symm)
+      exact (Set.disjoint_left.mp (hdisj i j hij) ⟨a', rfl⟩) ⟨b', heq.symm⟩
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨a', ha'⟩ := hi_old
+        rw [← ha']
+        exact (s.stepComp p nba x i).rank a' |>.isLt
+      omega
+  · rcases hj' with hj_old | hj_fresh
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨b', hb'⟩ := hj_old
+        rw [← hb']
+        exact (s.stepComp p nba x j).rank b' |>.isLt
+      omega
+    · have hvals : s.stepPool + i.val = s.stepPool + j.val := by omega
+      exact hij (Fin.ext (by omega))
+
 /-- Generic post-step + relocation state. -/
 noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
     RawState Q σ where
@@ -245,6 +384,8 @@ noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x 
     have h := rawOffsetNatOf_add_arity_le_total
       (comps := fun i => s.relocComp p nba x i) i
     omega
+  rank_disjoint := relocComp_rank_disjoint p nba s x
+    (stepComp_rank_disjoint p nba s x (fun i j hij => s.rank_disjoint i j hij))
 
 end RawState
 
@@ -380,6 +521,7 @@ def RawState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : RawState
     rw [MacroState.stepPool]
     have hoff2 : s.offset i = s.offsetNat i.val (Nat.le_of_lt i.isLt) := rfl
     omega
+  rank_disjoint := s.rank_disjoint
 
 /-- Convert a proof-carrying component to a raw component. -/
 def RawComp.ofMComponent {poolSize : ℕ} (c : MComponent Q poolSize) : RawComp Q where
