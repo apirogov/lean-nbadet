@@ -2317,4 +2317,24 @@ lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
   · have := detRunRedRankGtFromOfRule nba dec σs w j hrule N hr hrun hprt hM hconst hn hrred
     omega
 
+/-- **From-`N` deterministic event-green from tracking alone.** -/
+lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j)
+    {k : ℕ}
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+  obtain ⟨r, M, hM, hr, hconst⟩ :=
+    detRunRankEventuallyConstantFromOfRule nba dec σs w j hrule N htrack hrun hprt
+  exact detEventGreenFromOfStable nba dec σs w j hrule N hr hrun hinf hprt hM hconst hdom
+
 end LeanNbadet.Determinize
