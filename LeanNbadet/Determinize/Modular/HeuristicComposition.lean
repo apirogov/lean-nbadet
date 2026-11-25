@@ -2353,4 +2353,55 @@ lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
     (detEventGreenFromOfTracked nba dec σs w j hrule N htrack hrun hinf hprt hdom)
 
+
+/-- **Breakpoint rank stabilization:** the (singleton) rank of a tracked
+    arity-one breakpoint tuple is eventually constant. -/
+lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
+    (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps j).Qt) (h0le : (s0.comps j).arity ≤ 1)
+    (hA : ∀ n, u n ∈ nba.accept) (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∃ r : ℕ → ℕ,
+      (∀ n, heuristicBreakpointProfileFrom nba dec σs s0 w j
+        (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
+          (fun n _ => hprt n) hrun m (Nat.zero_le m)) n = [r n]) ∧
+      ∃ i₀, ∀ n ≥ i₀, r (n + 1) = r n := by
+  let S : ℕ → RawState Q (extSetup nba) := fun n =>
+    RawState.runFam (heuristicFamily nba) nba dec σs s0 w n
+  have hu : ∀ n, u n ∈ ((S n).comps j).Qt := fun n =>
+    heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0 (fun m _ => hprt m) hrun n
+      (Nat.zero_le n)
+  have h1 : ∀ n, ((S n).comps j).arity = 1 := by
+    intro n
+    have hle : ∀ m, ((S m).comps j).arity ≤ 1 := by
+      intro m
+      induction m with
+      | zero => simpa [S] using h0le
+      | succ m ih =>
+        rw [show S (m + 1) = (S m).finalStepFam (heuristicFamily nba) nba (w m) dec σs
+          from rfl]
+        exact heuristicBreakpointFinalStepArityLeOne nba (S m) (w m) j hbrk hprt_acc dec σs ih
+    have hpos : 0 < ((S n).comps j).arity :=
+      MComponent.arity_pos_of_Qt_nonempty (c := (S n).comps j) ⟨u n, hu n⟩
+    exact le_antisymm (hle n) hpos
+  let rAt : ℕ → ℕ := fun n =>
+    (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val
+  have hprof : ∀ n, heuristicBreakpointProfileFrom nba dec σs s0 w j hu n = [rAt n] := by
+    intro n
+    exact heuristicBreakpointProfileEqSingleton nba dec σs s0 w j hu h1 n
+  obtain ⟨i₀, hstab⟩ :=
+    heuristicBreakpointProfileStabilizes nba dec σs s0 w j hbrk hprt_acc h0 h0le hA hprt hrun 0
+  refine ⟨rAt, hprof, i₀, ?_⟩
+  intro n hn
+  have h := hstab n hn
+  unfold Soundness.profileEqk at h
+  rw [hprof n, hprof (n + 1), Soundness.kcut_singleton,
+    Soundness.kcut_singleton] at h
+  exact ((List.cons.inj h).1).symm
+
 end LeanNbadet.Determinize
