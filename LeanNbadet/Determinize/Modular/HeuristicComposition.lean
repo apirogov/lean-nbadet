@@ -547,6 +547,26 @@ lemma heuristicSecondMappedEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hq.2 (heuristicRightChildSubsetWi nba s x j hbrk hprt_acc p hq.1)
 
 
+lemma heuristicBreakpointToPreSliceOfNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt ≠ ∅) :
+    (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice
+      = (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ : PreEntry Q)) := by
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+  simp only [acceptingBreakpointComponentRule]
+  rw [acceptingBreakpointRelocateStore_fst_of_nonempty (A := (extSetup nba).prt j)
+    (c := s.stepCompFam (heuristicFamily nba) nba x j)
+    (wrong := s.WiFam (heuristicFamily nba) nba x j)
+    (incoming := s.SnewFam (heuristicFamily nba) nba x j)
+    (store := s.stepStoreFam (heuristicFamily nba) nba x)
+    (freshRank := s.stepPool + j.val) (poolSize' := s.stepPool + (extSetup nba).m)
+    (hfresh := by have := j.isLt; omega) (hle := by omega) (hpoolFresh := by omega) _ hQt]
+  exact toPreSlice_removeWrong (by omega) _ _
+
+
 lemma heuristicToPreSliceOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -574,5 +594,59 @@ lemma heuristicToPreSliceOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s.stepPool + j.val) (s.stepPool + (extSetup nba).m)
     (by have := j.isLt; omega) (by omega) (by omega) _
 
+
+lemma heuristicFilterEmptyOfStepEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    [dec : ∀ t : Set Q, Decidable t.Nonempty]
+    (hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅) :
+    (((s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.map
+      (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ :
+        PreEntry Q))).filter (·.s.Nonempty)) = [] := by
+  classical
+  rw [List.filter_eq_nil_iff]
+  intro e he
+  obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+  have hset0 : e0.s = ∅ := by
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp he0
+    have hk' : k < (s.stepCompFam (heuristicFamily nba) nba x j).arity := by
+      simpa [MComponent.toPreSlice_length] using hk
+    rw [toPreSlice_getElem]
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    intro q hq
+    have hmem : q ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt :=
+      Set.mem_iUnion.mpr ⟨⟨k, hk'⟩, hq⟩
+    rw [hQt] at hmem
+    exact hmem
+  simp [hset0]
+
+
+
+/-- A breakpoint tuple of arity at most one has pruned slice length at most
+    one, provided its responsibility set is uniformly accepting. -/
+lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h1 : (s.comps j).arity ≤ 1) :
+    (s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.length ≤ 1 := by
+  by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
+  · rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+      heuristicToPreSliceOfEmpty nba s x j hbrk hQt, List.filter_append,
+      heuristicFilterEmptyOfStepEmpty nba s x j hQt, List.nil_append]
+    rw [List.filter_cons, List.filter_nil]
+    split <;> simp
+  · rw [RawState.pruneCompFam, prune_slice_length_eq_filter,
+      heuristicBreakpointToPreSliceOfNonempty nba s x j hbrk hQt]
+    apply filter_nonempty_length_le_one_of_second_empty
+    · have hstepLen : (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.length
+          = (s.comps j).arity * 2 := by
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+          acceptingBreakpointComponentRule, MComponent.step]
+      simp only [List.length_map, hstepLen]
+      omega
+    · intro hlen
+      exact heuristicSecondMappedEmpty nba s x j hbrk hprt_acc h1 hlen
 
 end LeanNbadet.Determinize
