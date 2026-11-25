@@ -1927,4 +1927,55 @@ lemma detRunRedRankGtOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicRedFam_not_mem_allRanks nba (heuristicRun nba dec σs w n) (w n) dec σs
     hred (hall k hkR)
 
+/-- **Stable deterministic green witness:** once the tracked deterministic rank
+    is constant, an accepting tracked successor makes that rank a green event of
+    the global family at the step. -/
+lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
+    {r : ℕ → ℕ}
+    (hr : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val)
+    {N : ℕ} (hN : ∀ n ≥ N, r (n + 1) = r n)
+    {n : ℕ} (hn : N ≤ n) (hacc : u (n + 1) ∈ nba.accept) :
+    r n ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+  have hex : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+      u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k :=
+    fun n => (MComponent.mem_Qt (c := (heuristicRun nba dec σs w n).comps j)).mp (htrack n)
+  let posOf : ∀ n, Fin ((heuristicRun nba dec σs w n).comps j).arity :=
+    fun n => Classical.choose (hex n)
+  have hposOf : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).sets (posOf n) :=
+    fun n => Classical.choose_spec (hex n)
+  have hrpos : ∀ n, r n = (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val := by
+    intro n
+    obtain ⟨k, hk, hrk⟩ := hr n
+    have hkpos : k = posOf n := by
+      by_contra hne
+      have hdisj := ((heuristicRun nba dec σs w n).comps j).disjoint k (posOf n) hne
+      exact (Set.disjoint_left.mp hdisj hk) (hposOf n)
+    rw [hrk, hkpos]
+  have hmono : ((heuristicRun nba dec σs w n).comps j).RankMono := by
+    have := detRunRankMonoOfRule (heuristicFamily nba) nba dec σs w j hrule n
+    simpa [heuristicRun] using this
+  have hR : (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val = r n :=
+    (hrpos n).symm
+  have hR' : (((heuristicRun nba dec σs w (n + 1)).comps j).rank
+      (posOf (n + 1))).val = r n := by
+    rw [← hrpos (n + 1), hN n hn]
+  obtain ⟨l, hlmem, hlR⟩ := detStablePruneRank nba (heuristicRun nba dec σs w n) (w n)
+    j hrule dec σs (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1)) (r n) hR
+    (posOf (n + 1)) (by simpa [heuristicRun] using hposOf (n + 1)) hR'
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨j, ?_⟩
+  rw [hrule]
+  simp only [deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨((heuristicRun nba dec σs w n).pruneCompFam (heuristicFamily nba) nba (w n)
+    dec j).slice.get l, List.get_mem _ l, hlR, u (n + 1), hlmem, hacc⟩
+
 end LeanNbadet.Determinize
