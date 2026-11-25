@@ -3577,4 +3577,17 @@ lemma heuristicDPAFam_accepts_of_nba_detOrAcc [Fintype Q] (nba : NA.Buchi Q Symb
     heuristicSoundAnalysisOfDetOrAcc nba dec σs w hgood hstart hrun hinf
   exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
 
+/-- **Language theorem on all-accepting NBAs (no determinism assumption):**
+    the heuristic family DPA recognizes exactly the NBA language when every
+    state of the NBA is accepting. -/
+theorem heuristicDPAFam_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hacc : nba.accept = Set.univ) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  ⟨heuristicDPAFam_sound_of_all_accept nba dec σs w hacc,
+   heuristicDPAFam_accepts_of_nba_detOrAcc nba dec σs w
+     (fun j _ => Or.inr (by rw [hacc]; exact Set.subset_univ _))⟩
+
 end LeanNbadet.Determinize
