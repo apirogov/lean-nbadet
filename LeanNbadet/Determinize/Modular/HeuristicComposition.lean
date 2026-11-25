@@ -4070,4 +4070,74 @@ lemma heuristicRightChildSurvivorPos [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [hget]
     exact hrank
 
+/-- The final component's arity is the merge spec's `grpMax + 1`. -/
+lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 := by
+  change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = _
+  rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos,
+    mergeSlice_length]
+
+/-- Family `mhpsiR`: the merge-spec group of the surviving weakened right child. -/
+noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grpMax
+        + 1) :=
+  ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec)
+      (Nat.lt_of_le_of_lt (Nat.zero_le _)
+        (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
+    ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose,
+      (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose⟩,
+    Nat.lt_succ_of_le
+      ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)
+        ).grp_le_grpMax _)⟩
+
+/-- Family `mhpsiF`: `mhpsiR` cast to the final-component arity. -/
+noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
+  Fin.cast (finalCompCFam_arity_eq_grpMax nba s x dec σs i
+    (Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).symm
+    (heuristicMhpsiR nba s x dec σs i hstd p hne)
+
+@[simp] lemma heuristicMhpsiF_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMhpsiF nba s x dec σs i hstd p hne).val
+      = (heuristicMhpsiR nba s x dec σs i hstd p hne).val := rfl
+
 end LeanNbadet.Determinize
