@@ -1235,4 +1235,28 @@ lemma detFinalStepTrackedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 
+lemma detFinalStepRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hmono : (s.comps j).RankMono) :
+    ((s.finalStepFam p nba x dec σs).comps j).RankMono := by
+  have hreloc := detRelocCompFamRankMonoOfRule p nba s x j hrule hmono
+  have hrelocPs : PreSliceRankMono (s.relocCompFam p nba x j).toPreSlice :=
+    MComponent.rankMono_toPreSlice _ hreloc
+  have hprune : PreSliceRankMono
+      (s.pruneCompFam p nba x dec j).slice := by
+    rw [RawState.pruneCompFam]
+    exact prune_slice_rankMono_of_rankMono _
+      (toPreSlice_pairwise_disjoint _) hrelocPs
+  have hmerged : PreSliceRankMono (s.mergedFam p nba x dec σs j) := by
+    by_cases hm : 0 < (s.pruneCompFam p nba x dec j).slice.length
+    · rw [RawState.mergedPosFam s p nba x dec σs j hm]
+      exact mergeSlice_rankMono _ hprune
+    · rw [RawState.mergedNegFam s p nba x dec σs j hm]
+      intro a b ha hb
+      simp at ha
+  exact finalCompCFam_rankMono p nba s x dec σs j hmerged
+
+
 end LeanNbadet.Determinize
