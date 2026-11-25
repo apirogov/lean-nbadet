@@ -3260,4 +3260,23 @@ lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol)
     ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w :=
   pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N h
 
+/-- **Breakpoint persistence:** a tracked breakpoint-tuple successor that stays
+    in the tuple's responsibility set remains in the relocated tuple. -/
+lemma heuristicRelocCompFamQtOfMemCompOfMemPrtOfBreakpoint [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
+    (hprt : q' ∈ (extSetup nba).prt i) :
+    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
+  have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt :=
+    heuristicStepCompOfMemComp nba s x i hq htr
+  have hne : (s.stepCompFam (heuristicFamily nba) nba x i).Qt ≠ ∅ :=
+    Set.Nonempty.ne_empty ⟨q', hstep⟩
+  rw [heuristicRelocCompFam_Qt_breakpoint_of_nonempty nba s x i hbrk hne]
+  refine ⟨hstep, ?_⟩
+  rw [RawState.WiFam]
+  exact fun hqW => hqW.2 hprt
+
 end LeanNbadet.Determinize
