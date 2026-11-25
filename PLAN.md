@@ -2540,6 +2540,21 @@ Supporting rank pool / provenance infrastructure:
   `prt i` from `N` is tracked from `N+1`), hence
   `heuristicDetTailSoundFamOfSettles`.
 
+Breakpoint soundness is now complete for responsibility sets contained in the
+accepting states (`prt j ⊆ nba.accept`):
+
+- `heuristicBreakpointTailSoundFamOfSettlesAcc`: dichotomy between a breakpoint
+  releasing the settling run into the tuple
+  (`heuristicBreakpointTrackedFromBreakpoint`) and a never-breaking tuple whose
+  nonempty track sets yield a tracked accepting run by König extraction
+  (`heuristicBreakpointTrackedRunOfNoBreakpoints`).
+
+Consequently the heuristic DPA's language theorem now holds for **all-accepting
+NBAs without any determinism assumption**:
+
+- `heuristicDPAFam_language_all_accept`:
+  `DPA accepts w ↔ NBA accepts w` when `nba.accept = Set.univ`.
+
 End-to-end results now proved for two concrete classes:
 
 - all-accepting, all-deterministic class: full language theorem
