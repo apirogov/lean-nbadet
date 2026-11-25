@@ -2562,7 +2562,9 @@ NBA-to-DPA inclusion was further extended to NBAs **without mixed SCCs**
 - `heuristicDPAFam_accepts_of_nba_noMixed`.
 
 Remaining for the general language theorem: DPA-to-NBA for general NBAs
-(`RunDag`/`TailTransfer` for `TailCompleteFam`) and NBA-to-DPA for mixed SCCs.
+(`RunDag`/`TailTransfer` for `TailCompleteFam`) and NBA-to-DPA for mixed SCCs,
+the latter now reducing to the standard-rule engine (mixed SCCs use the
+standard rule per the thesis).
 
 The final assembly is now isolated in
 
@@ -2600,29 +2602,29 @@ End-to-end inclusion is now proved for the all-deterministic active class:
 - `heuristicDPAFam_accepts_of_nba_allDet`: the heuristic DPA accepts every
   word accepted by an NBA whose active SCCs are all deterministic.
 
-Semantic limitation found in the breakpoint arity-one analysis: the lemmas
-`heuristicPruneLengthLeOne` … `heuristicBreakpointTailSoundFamOfTracked`
-assume `prt j ⊆ nba.accept`.  This holds for all-accepting SCCs, but not for
-mixed SCCs, because `extSetup.prt j` is the whole SCC.  In a mixed SCC the
-non-accepting right child can survive `removeWrong`, so the tuple is not
-arity one.  The breakpoint soundness for mixed SCCs therefore needs either a
-rule whose background excludes the non-accepting SCC states, or a genuine
-multi-position analysis.  Do not silently assume `hprt_acc` in a final
-theorem.
+Thesis-faithful SCC dispatch (corrected after consulting `optimizations.tex`
+§“Using Properties of SCCs in the NBA”):
+
+- rejecting SCCs: buffer / standard rule;
+- deterministic SCCs: deterministic rule;
+- accepting SCCs with no rejecting runs (every state accepting):
+  accepting breakpoint rule;
+- mixed SCCs: standard rule.
+
+The accepting-SCC heuristic is explicitly restricted in the thesis to SCCs
+where each state can be assumed accepting, so the breakpoint arity-one analysis
+is applied exactly where `prt j ⊆ nba.accept` holds.  `heuristicFamily` now
+implements this dispatch (`heuristicFamily_ruleOf_cases` carries the
+`prt j ⊆ nba.accept` side condition in its breakpoint case).
 
 Remaining soundness work:
 
-1. Breakpoint store case split: the accepting breakpoint rule defers incoming
-   successors into the background store while the tuple is nonempty.  Either
-   the run is eventually tracked after a breakpoint release, or breakpoints
-   occur infinitely often.  The latter must be ruled out at the minimal
-   event-green rank using the breakpoint red signal and the thesis
-   store-release argument (the run extracted then lives in the tuple's track
-   set, not necessarily the given accepting run).
-2. Standard rejecting-buffer engine: port `ProfileMonoKNeverRed` or prove the
-   same event-green for the buffer, needed for the global minimal event.
-3. Completeness transport (`RunDag`/`TailTransfer`), then
-   `pluginDPAFam_complete` assembly and totalized variants.
+1. Standard-rule engine for mixed SCCs and the rejecting buffer: port the base
+   `mRun_hnred_of_pack`/`ProfileMonoKNeverRed` event-green analysis to
+   `runFam` (the breakpoint store case is solved by the release-or-König
+   dichotomy).
+2. Completeness transport (`RunDag`/`TailTransfer` for `TailCompleteFam`),
+   then the final assembly through `heuristicDPAFam_language_of_analyses`.
 
 ### Immediate next actions
 
