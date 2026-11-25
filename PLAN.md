@@ -2384,12 +2384,13 @@ proved from that time on.  If the breakpoint deferral puts the run in the
 background store, keep the dichotomy (`weakRunZeroEventuallyCompOrNonempty`)
 and handle both alternatives; do not assume the run is in the tuple by fiat.
 
-**Status: one-step and run-level tracking for `heuristicFamily` are proved**
-(`heuristicTrackedStep`, `heuristicRunTracked`) from the per-rule survival,
-deferral, release, and `Snew` lemmas, and every run tuple is contained in its
-`prt` (`heuristicRunCompsQtSubsetPrt`).  A run already in the terminal tuple
-from `N` stays there (`heuristicRunMemCompOfMemPrtFrom`).  The remaining Phase 1
-item is the store-entry/dichotomy case from the settling time.
+**Status: Phase 1 tracking is done.**  `heuristicTrackedStep`,
+`heuristicRunTracked`, `heuristicRunCompsQtSubsetPrt`,
+`heuristicRunMemCompOfMemPrtFrom`, and
+`heuristicRunMemCompOrStoreOfMemPrt` are proved.  The accepting run is either
+in its terminal tuple or in the background store at every late step; the store
+alternative is handled in the Phase 3 breakpoint analysis, exactly as in the
+weak-family dichotomy.
 
 ### Phase 2 — per-tuple profile engines
 

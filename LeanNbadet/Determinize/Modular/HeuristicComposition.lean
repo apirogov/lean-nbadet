@@ -464,4 +464,30 @@ lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
       (hprt (m + 1) (by omega))
 
 
+
+/-- A run staying in the terminal responsibility set is, at every late step,
+    either in its own ranked tuple or in the background store. -/
+lemma heuristicRunMemCompOrStoreOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin (extSetup nba).m) (N : ℕ)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i) :
+    ∀ n ≥ N,
+      u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps i).Qt ∨
+      u n ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).store := by
+  intro n hn
+  have htr := heuristicRunTracked nba dec σs w hstart hrun n
+  rw [RawState.mem_tracked] at htr
+  rcases htr with hst | ⟨j, hj⟩
+  · exact Or.inr hst
+  · left
+    have hjprt : u n ∈ (extSetup nba).prt j :=
+      heuristicRunCompsQtSubsetPrt nba dec σs w j n hj
+    have hji : j = i := by
+      by_contra hne
+      exact (Set.disjoint_left.mp ((extSetup nba).prt_disjoint j i hne) hjprt) (hprt n hn)
+    subst hji
+    exact hj
 end LeanNbadet.Determinize
