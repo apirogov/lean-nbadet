@@ -3194,4 +3194,47 @@ lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
       (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
 
+/-- **DPA soundness on all-accepting NBAs:** if every state is accepting, an
+    accepting run of the heuristic DPA yields an infinite (hence accepting) NBA
+    run, via infinitely many green events and reachability. -/
+theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hacc : nba.accept = Set.univ) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w →
+      ωAcceptor.Accepts nba w := by
+  intro h
+  obtain ⟨e, heven, hinf, _hmin⟩ := h
+  have hgreenfreq : ∃ᶠ n in Filter.atTop,
+      ((heuristicRun nba dec σs w n).greenFam
+        (heuristicFamily nba) nba (w n) dec).Nonempty := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro N
+    obtain ⟨n, hn, hpn⟩ := hinf N
+    refine ⟨n, hn, ?_⟩
+    have hpn' : (heuristicRun nba dec σs w n).prioFamFaithful
+        (heuristicFamily nba) nba (w n) dec = e := by
+      have h' := hpn
+      rw [pluginDPAFamFaithful_prioSeq] at h'
+      simpa [heuristicRun] using h' 
+    have heven' : Even ((heuristicRun nba dec σs w n).prioFamFaithful
+        (heuristicFamily nba) nba (w n) dec) := by
+      rw [hpn']
+      exact heven
+    exact Set.nonempty_of_mem
+      ((RawState.even_prioFamFaithful_iff (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w n) (w n) dec).mp heven')
+  have hreachfreq : ∃ᶠ n in Filter.atTop,
+      ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q :=
+    hgreenfreq.mono (fun n hn => heuristicGreenFam_reach nba dec σs w n hn)
+  have hreachfreq' : ∃ᶠ m in Filter.atTop, ∃ q : Q, BreakpointReach.ReachAt nba w m q := by
+    rw [Filter.frequently_atTop] at hreachfreq ⊢
+    intro N
+    obtain ⟨n, hn, q, hq⟩ := hreachfreq (N + 1)
+    exact ⟨n + 1, by omega, q, hq⟩
+  obtain ⟨u, hu0, hustep⟩ :=
+    BreakpointSound.exists_infinite_run_of_frequently_reach nba w hreachfreq'
+  refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
+  exact Filter.Frequently.of_forall (fun n => by simp [hacc])
+
 end LeanNbadet.Determinize
