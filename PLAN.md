@@ -2435,6 +2435,20 @@ profile, then use it to obtain the pool bound and the event regime.
   input for “a red event below the stable tracked rank contradicts rank
   constancy”.
 
+  The step-level assembly still needed is:
+
+  1. the current component-rank list is duplicate-free (component injectivity +
+     `rank_disjoint`), and its values are exactly `0 … poolSize-1` at run
+     states, so `rankShift currentRanks r = r`;
+  2. a red rank below the tracked component rank is present in the current
+     component-rank pool and absent from the next merged pool, while every
+     next merged rank below the tracked rank is an old component rank
+     (deterministic step has no fresh ranks below the old pool);
+  3. apply `rankShift_lt_of_mem_not_mem` to get
+     `nextTrackedRank < currentTrackedRank`;
+  4. `detRunRankEventuallyConstantOfRule` rules this out after stabilization,
+     so no red event below the stable rank occurs eventually.
+
 ### Phase 3 — soundness analysis
 
 The per-tuple `k_never_red` argument must have the same logical shape as the
