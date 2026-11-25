@@ -2337,4 +2337,20 @@ lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     detRunRankEventuallyConstantFromOfRule nba dec σs w j hrule N htrack hrun hprt
   exact detEventGreenFromOfStable nba dec σs w j hrule N hr hrun hinf hprt hM hconst hdom
 
+/-- **Deterministic terminal-regime reduction:** an accepting run tracked from
+    `N` in a deterministic tuple yields `TailSoundFam` for the heuristic family. -/
+lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    TailSoundFam (heuristicFamily nba) nba dec σs w j N := by
+  obtain ⟨k, _hkbound, hdom, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
+  exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
+    (detEventGreenFromOfTracked nba dec σs w j hrule N htrack hrun hinf hprt hdom)
+
 end LeanNbadet.Determinize
