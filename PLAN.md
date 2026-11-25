@@ -2540,6 +2540,23 @@ Supporting rank pool / provenance infrastructure:
   `prt i` from `N` is tracked from `N+1`), hence
   `heuristicDetTailSoundFamOfSettles`.
 
+End-to-end inclusion is now proved for the all-deterministic active class:
+
+- `heuristicSoundAnalysisDetOfAllDet`: an accepting NBA run settling in its
+  (deterministic) active SCC yields `TailSoundFam`;
+- `heuristicDPAFam_accepts_of_nba_allDet`: the heuristic DPA accepts every
+  word accepted by an NBA whose active SCCs are all deterministic.
+
+Semantic limitation found in the breakpoint arity-one analysis: the lemmas
+`heuristicPruneLengthLeOne` … `heuristicBreakpointTailSoundFamOfTracked`
+assume `prt j ⊆ nba.accept`.  This holds for all-accepting SCCs, but not for
+mixed SCCs, because `extSetup.prt j` is the whole SCC.  In a mixed SCC the
+non-accepting right child can survive `removeWrong`, so the tuple is not
+arity one.  The breakpoint soundness for mixed SCCs therefore needs either a
+rule whose background excludes the non-accepting SCC states, or a genuine
+multi-position analysis.  Do not silently assume `hprt_acc` in a final
+theorem.
+
 Remaining soundness work:
 
 1. Breakpoint store case split: the accepting breakpoint rule defers incoming
