@@ -2675,4 +2675,46 @@ lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
       hr hM hconst hn hrred
     omega
 
+/-- **From-`N` breakpoint event-green from tracking alone.** -/
+lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q}
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j)
+    {k : ℕ}
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+  obtain ⟨r, M, hM, hr, hconst⟩ :=
+    heuristicBreakpointRankFrom nba dec σs w j N hbrk hprt_acc htrack hrun hprt
+  exact heuristicBreakpointEventGreenFrom nba dec σs w j N hbrk hprt_acc htrack hrun hinf
+    hprt hr hM hconst hdom
+
+/-- **Breakpoint terminal-regime reduction:** an accepting run tracked from `N`
+    in an accepting-SCC breakpoint tuple yields `TailSoundFam`. -/
+lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    TailSoundFam (heuristicFamily nba) nba dec σs w j N := by
+  obtain ⟨k, _hkbound, hdom, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
+  exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
+    (heuristicBreakpointEventGreenOfTracked nba dec σs w j N hbrk hprt_acc htrack hrun hinf
+      hprt hdom)
+
 end LeanNbadet.Determinize
