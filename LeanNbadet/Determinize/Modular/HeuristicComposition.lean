@@ -1855,4 +1855,25 @@ lemma runFam_poolSize_le_stepPool {σ : ModularSetup Q} [Fintype Q]
     rw [RawState.runFam_succ]
     exact Nat.le_add_right _ _
 
+
+/-- The heuristic family's run started from its canonical initial state. -/
+noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) : ℕ → RawState Q (extSetup nba) :=
+  fun n => RawState.runFam (heuristicFamily nba) nba dec σs
+    (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n
+
+@[simp] lemma heuristicRun_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    heuristicRun nba dec σs w 0
+      = RawState.initFam (heuristicFamily nba).store nba (extSetup nba) := rfl
+
+@[simp] lemma heuristicRun_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    heuristicRun nba dec σs w (n + 1)
+      = (heuristicRun nba dec σs w n).finalStepFam (heuristicFamily nba)
+          nba (w n) dec σs := rfl
+
 end LeanNbadet.Determinize
