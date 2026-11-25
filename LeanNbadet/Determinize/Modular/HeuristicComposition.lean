@@ -2796,4 +2796,21 @@ lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (N + 1) hbase
     (fun n hn => hprt n (by omega)) hrun
 
+/-- **Deterministic SCC sound analysis:** an accepting run that settles in a
+    deterministic tuple's responsibility set yields `TailSoundFam` from the next
+    step on. -/
+lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    TailSoundFam (heuristicFamily nba) nba dec σs w j (N + 1) := by
+  have htrack := heuristicRunTrackedFromOfMemPrt nba dec σs w j N (Or.inl hrule)
+    hstart hrun hprt
+  exact detTailSoundFamOfTracked nba dec σs w j (N + 1) hrule hstart hrun hinf htrack
+    (fun n hn => hprt n (by omega))
+
 end LeanNbadet.Determinize
