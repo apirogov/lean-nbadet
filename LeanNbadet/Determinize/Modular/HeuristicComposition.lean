@@ -3620,4 +3620,27 @@ theorem heuristicDPAFam_accepts_of_nba_noMixed [Fintype Q] (nba : NA.Buchi Q Sym
   heuristicDPAFam_accepts_of_nba_detOrAcc nba dec σs w
     (fun j hj => Or.inr (extSetup_active_prt_subset_accept_of_noMixed nba hnoMixed j hj))
 
+/-- The final heuristic-family language theorem, reduced to the two remaining
+    per-tuple analyses: sound analysis (NBA accepts → `TailSoundFam`) and
+    complete analysis/transfer (DPA accepts → `TailCompleteFam` → NBA accepts).
+    The sound transfer is discharged by `pluginDPAFam_accepts_of_tailSoundFam`. -/
+theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hSoundAnalysis : ωAcceptor.Accepts nba w →
+      ∃ (i : Fin (extSetup nba).m) (N : ℕ),
+        TailSoundFam (heuristicFamily nba) nba dec σs w i N)
+    (hCompleteAnalysis : ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w →
+      ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
+        TailCompleteFam (heuristicFamily nba) nba dec σs w i j r)
+    (hCompleteTransfer : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  pluginDPAFam_complete (heuristicFamily nba) nba dec σs w hSoundAnalysis
+    (fun i N hS => pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS)
+    hCompleteAnalysis hCompleteTransfer
+
 end LeanNbadet.Determinize
