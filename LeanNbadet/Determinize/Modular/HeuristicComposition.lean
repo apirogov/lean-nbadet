@@ -1339,4 +1339,38 @@ lemma detRunRankEventuallyConstantOfRule [Fintype Q] (p : PluginFamily Q Symbol 
   obtain ⟨r, hr, hmono⟩ := detRunRankNonincreaseOfRule p nba dec σs w j hrule htrack hrun hprt
   obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing r hmono
   exact ⟨r, N, hr, hN⟩
+/-- If a rank below `r` is present in `ranks` but absent from `ranks'`, and
+    every `ranks'` element below `r` is also in `ranks`, then the dense count of
+    `ranks'` below `r` is strictly smaller. -/
+lemma rankShift_lt_of_mem_not_mem {ranks ranks' : List ℕ} {r k : ℕ}
+    (hnod : ranks.Nodup) (hnod' : ranks'.Nodup)
+    (hkr : k < r) (hk : k ∈ ranks) (hk' : k ∉ ranks')
+    (hsub : ∀ x, x ∈ ranks' → x < r → x ∈ ranks) :
+    rankShift ranks' r < rankShift ranks r := by
+  unfold rankShift
+  let p : ℕ → Bool := fun x => decide (x < r)
+  have hfilt_sub : (ranks'.filter p).toFinset ⊆ (ranks.filter p).toFinset := by
+    intro x hx
+    rw [List.mem_toFinset] at hx ⊢
+    rw [List.mem_filter] at hx ⊢
+    exact ⟨hsub x hx.1 (by simpa [p] using of_decide_eq_true hx.2), hx.2⟩
+  have hk_old : k ∈ ranks.filter p := by
+    rw [List.mem_filter]
+    exact ⟨hk, by simp [p, hkr]⟩
+  have hk_new : k ∉ ranks'.filter p := by
+    rw [List.mem_filter]
+    exact fun h => hk' h.1
+  have hproper : (ranks'.filter p).toFinset ⊂ (ranks.filter p).toFinset := by
+    refine ssubset_iff_subset_ne.mpr ⟨hfilt_sub, ?_⟩
+    intro heq
+    have : k ∈ (ranks'.filter p).toFinset := by
+      rw [heq]
+      exact List.mem_toFinset.mpr hk_old
+    exact hk_new (List.mem_toFinset.mp this)
+  have hcard := Finset.card_lt_card hproper
+  rw [List.toFinset_card_of_nodup (hnod'.filter p),
+    List.toFinset_card_of_nodup (hnod.filter p)] at hcard
+  exact hcard
+
+
 end LeanNbadet.Determinize
