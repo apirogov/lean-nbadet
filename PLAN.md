@@ -2408,12 +2408,14 @@ profile, then use it to obtain the pool bound and the event regime.
   `heuristicBreakpointProfileLEk`, `heuristicBreakpointProfileStabilizes`,
   plus `heuristicBreakpointRunArityLeOne` and the prune-survivor membership.
   The weak two-tuple versions remain regression/scaffold only.
-- **Deterministic tuples:** port the no-split profile monotonicity using
-  `detRelocPreSlice`, `detPruneRankLe`, `detMergedLeOfPruned`,
-  `detFinalStepTrackedRankLe`, and the base `RankTuple` lemmas
-  (`profile_monotone`, `cross_component_profileLEk_chain`).
-  `detRunRankNonincrease` / `detRunGreenRankEventuallyConstant` are inputs to
-  this engine; they are not by themselves the profile stabilization theorem.
+- **Deterministic tuples:** the generic per-rule relocation bridge is in
+  place (`detRelocCompFamEqStandardOfRule`, `detRelocPreSliceOfRule`).  Port
+  the remaining rank/profile chain using `detPruneRankLe`,
+  `detMergedLeOfPruned`, `detFinalStepTrackedRankLe`, and the `RankTuple`
+  lemmas (`profile_monotone`, `cross_component_profileLEk_chain`).
+  Note: unlike the all-`univ` single-tuple deterministic theorem, a per-SCC
+  deterministic tuple can gain an incoming entry, so its arity is **not**
+  bounded by one; the full profile engine is required.
 
 ### Phase 3 — soundness analysis
 

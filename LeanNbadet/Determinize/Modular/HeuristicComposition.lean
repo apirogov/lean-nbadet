@@ -996,4 +996,35 @@ lemma heuristicBreakpointProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   intro n hn
   rw [hprof n, hprof (n + 1)]
   exact hstab n hn
+
+
+
+
+
+lemma detRelocCompFamEqStandardOfRule (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule) :
+    s.relocCompFam p nba x j
+      = standardRelocate (s.stepCompFam p nba x j)
+          (s.WiFam p nba x j) (s.SnewFam p nba x j)
+          (s.stepPool + j.val) (s.stepPool + σ.m)
+          (by have := j.isLt; omega) (by omega) (by omega)
+          (by
+            rw [RawState.SnewFam]
+            refine Set.disjoint_left.mpr ?_
+            intro q hq hq'
+            exact hq.2 hq') := by
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hrule]
+  simp only [deterministicComponentRule]
+
+lemma detRelocPreSliceOfRule (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule) :
+    (s.relocCompFam p nba x j).toPreSlice
+      = (s.stepCompFam p nba x j).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam p nba x j, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam p nba x j, s.stepPool + j.val⟩ : PreEntry Q)] := by
+  rw [detRelocCompFamEqStandardOfRule p nba s x j hrule, toPreSlice_standardRelocate]
+
+
 end LeanNbadet.Determinize
