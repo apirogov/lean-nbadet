@@ -3491,4 +3491,39 @@ lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q
         dsimp only [S]; rw [hidx]] at h
     exact hprt_acc (heuristicRunCompsQtSubsetPrt nba dec σs w j n hmem)
 
+/-- **Breakpoint sound analysis from settling:** an accepting run settling in an
+    all-accepting breakpoint tuple yields `TailSoundFam`, either because the
+    first breakpoint releases it into the tuple, or because a never-breaking
+    tuple contains an infinite tracked accepting run by König extraction. -/
+lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    ∃ M, TailSoundFam (heuristicFamily nba) nba dec σs w j M := by
+  by_cases hbrkEv : ∃ n ≥ N,
+      ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) j).Qt = ∅
+  · obtain ⟨n, hn, hQt⟩ := hbrkEv
+    have htrack := heuristicBreakpointTrackedFromBreakpoint nba dec σs w j N n hbrk hn hQt
+      hstart hrun hprt
+    exact ⟨n + 1, heuristicBreakpointTailSoundFamOfTracked nba dec σs w j (n + 1) hbrk
+      hprt_acc hstart hrun hinf htrack (fun m hm => hprt m (by omega))⟩
+  · push Not at hbrkEv
+    have hstepne : ∀ n ≥ N,
+        ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) j).Qt.Nonempty :=
+      hbrkEv
+    have hne := heuristicBreakpointCompsNonemptyOfNoBreakpoints nba dec σs w j N hstepne
+    obtain ⟨v, hv0, hvrun, hvtrack, hvacc⟩ :=
+      heuristicBreakpointTrackedRunOfNoBreakpoints nba dec σs w j N hbrk hne hstepne hprt_acc
+    have hvinf : ∃ᶠ n in Filter.atTop, v n ∈ nba.accept :=
+      (Filter.eventually_atTop.2 ⟨N, hvacc⟩).frequently
+    exact ⟨N, heuristicBreakpointTailSoundFamOfTracked nba dec σs w j N hbrk hprt_acc
+      hv0 hvrun hvinf hvtrack
+      (fun n hn => heuristicRunCompsQtSubsetPrt nba dec σs w j n (hvtrack n hn))⟩
+
 end LeanNbadet.Determinize
