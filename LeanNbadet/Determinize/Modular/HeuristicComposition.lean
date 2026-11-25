@@ -3707,4 +3707,50 @@ lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   heuristicPruneSliceNonemptyOfMemPrt nba (heuristicRun nba dec σs w n) (w n) i dec
     (htrack n hn) (hrun n) (hprt (n + 1) (by omega))
 
+/-- Global rank profile of a tracked run in the heuristic family, indexed from
+    the settling time `N`. -/
+noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (m : ℕ) : List ℕ :=
+  ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rankProfileOf
+    (u (N + m)) (htrack (N + m) (by omega))
+
+lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (m : ℕ) :
+    ∃ pos : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
+      ((heuristicRun nba dec σs w (N + m)).comps i).idxOf (u (N + m)) = some pos ∧
+      heuristicProfileFrom nba dec σs w i N htrack m
+        = RankTuple.rankProfile
+            ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos := by
+  let c := (heuristicRun nba dec σs w (N + m)).comps i
+  have hmem : u (N + m) ∈ c.Qt := htrack (N + m) (by omega)
+  rw [MComponent.mem_Qt] at hmem
+  obtain ⟨pos, hpos⟩ := hmem
+  refine ⟨pos, ?_, ?_⟩
+  · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
+  · unfold heuristicProfileFrom
+    exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u (N + m)) _ pos hpos
+
+/-- Uniform pool-size bound along the heuristic run. -/
+lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n, (heuristicRun nba dec σs w n).poolSize
+      ≤ (extSetup nba).m * max 1 (Fintype.card Q) := by
+  intro n
+  induction n with
+  | zero =>
+    simp only [heuristicRun_zero, RawState.initFam]
+    exact Nat.le_mul_of_pos_right _ (le_max_left 1 (Fintype.card Q))
+  | succ n ih =>
+    rw [heuristicRun_succ]
+    exact (finalStepFam_poolSize_le_card (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w n) (w n) dec σs).trans
+      (Nat.mul_le_mul_left _ (le_max_right 1 (Fintype.card Q)))
+
 end LeanNbadet.Determinize
