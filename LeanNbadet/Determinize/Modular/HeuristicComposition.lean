@@ -3590,4 +3590,34 @@ theorem heuristicDPAFam_language_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol
    heuristicDPAFam_accepts_of_nba_detOrAcc nba dec σs w
      (fun j _ => Or.inr (by rw [hacc]; exact Set.subset_univ _))⟩
 
+/-- Without mixed SCCs, every active responsibility set consists of accepting
+    states. -/
+lemma extSetup_active_prt_subset_accept_of_noMixed [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hnoMixed : ∀ c : NbaSCC nba, ¬ RejectingSCC nba c → AcceptingSCC nba c)
+    (j : Fin (extSetup nba).m) (hj : j ≠ extBufferIndex nba) :
+    (extSetup nba).prt j ⊆ nba.accept := by
+  classical
+  intro q hq
+  have hjlt : j.val < Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) := by
+    have hlt := j.isLt
+    change j.val < Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) + 1 at hlt
+    have hbuf := extBufferIndex_val (Q := Q) (Symbol := Symbol) nba
+    have hne : j.val ≠ Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) := by
+      intro h
+      exact hj (Fin.ext (by rw [h, hbuf]))
+    omega
+  let i : Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba)) := ⟨j.val, hjlt⟩
+  have hjeq : j = extActiveIndex nba i := Fin.ext rfl
+  rw [hjeq, extSetup_active_prt] at hq
+  exact hnoMixed (q : NbaSCC nba) hq.1 q rfl
+
+theorem heuristicDPAFam_accepts_of_nba_noMixed [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hnoMixed : ∀ c : NbaSCC nba, ¬ RejectingSCC nba c → AcceptingSCC nba c) :
+    ωAcceptor.Accepts nba w →
+      ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w :=
+  heuristicDPAFam_accepts_of_nba_detOrAcc nba dec σs w
+    (fun j hj => Or.inr (extSetup_active_prt_subset_accept_of_noMixed nba hnoMixed j hj))
+
 end LeanNbadet.Determinize
