@@ -3237,4 +3237,18 @@ theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol
   refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
   exact Filter.Frequently.of_forall (fun n => by simp [hacc])
 
+/-- **Language theorem on the all-accepting, all-deterministic class:** the
+    heuristic family DPA recognizes exactly the NBA language when every state is
+    accepting and every active SCC is deterministic. -/
+theorem heuristicDPAFam_language_all_accept_allDet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hacc : nba.accept = Set.univ)
+    (hdet : ∀ j : Fin (extSetup nba).m, j ≠ extBufferIndex nba →
+      DeterministicOnIn nba ((extSetup nba).prt j)) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  ⟨heuristicDPAFam_sound_of_all_accept nba dec σs w hacc,
+   heuristicDPAFam_accepts_of_nba_allDet nba dec σs w hdet⟩
+
 end LeanNbadet.Determinize
