@@ -2429,6 +2429,12 @@ profile, then use it to obtain the pool bound and the event regime.
   `deterministicDPA_language_all_accept` does in the all-`univ` case.  No
   `mhpsiF`/profile seam is required for this rule.
 
+  The red-event side has its counting core: `rankShift_lt_of_mem_not_mem`
+  shows that a rank below `r` disappearing from the dense rank pool strictly
+  decreases the count of present ranks below `r`.  This is the combinatorial
+  input for “a red event below the stable tracked rank contradicts rank
+  constancy”.
+
 ### Phase 3 — soundness analysis
 
 The per-tuple `k_never_red` argument must have the same logical shape as the
