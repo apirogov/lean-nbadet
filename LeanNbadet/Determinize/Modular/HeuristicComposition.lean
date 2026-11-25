@@ -3148,4 +3148,50 @@ theorem heuristicTrackedRunReach [Fintype Q] (nba : NA.Buchi Q Symbol)
     · have h : ¬ n + 1 ≤ n := by omega
       simp [h]
 
+/-- A nonempty heuristic-family green set at a step yields a reachable NBA
+    state at the next time. -/
+lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ)
+    (hgreen : ((heuristicRun nba dec σs w n).greenFam
+      (heuristicFamily nba) nba (w n) dec).Nonempty) :
+    ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
+  obtain ⟨a, ha⟩ := hgreen
+  rw [RawState.greenFam] at ha
+  simp only [Set.mem_iUnion] at ha
+  obtain ⟨i, hi⟩ := ha
+  have hfinish : ∀ {q : Q}, q ∈ ((heuristicRun nba dec σs w n).relocCompFam
+      (heuristicFamily nba) nba (w n) i).Qt →
+      ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
+    intro q hq
+    have hqfinal : q ∈ ((heuristicRun nba dec σs w (n + 1)).comps i).Qt := by
+      rw [heuristicRun_succ]
+      exact RawState.relocCompFam_Qt_subset_finalCompCFam (heuristicFamily nba)
+        nba (heuristicRun nba dec σs w n) (w n) dec σs i hq
+    refine ⟨q, heuristicTrackedRunReach nba dec σs w (n + 1) ?_⟩
+    rw [RawState.mem_tracked]
+    exact Or.inr ⟨i, hqfinal⟩
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · rw [hstd] at hi
+    simp only [standardComponentRule] at hi
+    obtain ⟨himg, _⟩ := (green_iff_in_slice_and_ranksAtEmpty
+      ((heuristicRun nba dec σs w n).relocCompFam (heuristicFamily nba) nba (w n) i).toPreSlice
+      a).mp (by simpa [RawState.pruneCompFam] using hi)
+    obtain ⟨e, he, her⟩ := List.mem_map.mp himg
+    have hne : e.s.Nonempty := prune_keeps_nonempty _ e he
+    obtain ⟨q, hq⟩ := hne
+    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
+  · rw [hdet] at hi
+    simp only [deterministicComponentRule, Set.mem_ofPred_eq] at hi
+    obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
+    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
+  · rw [hbrk] at hi
+    simp only [acceptingBreakpointComponentRule, deterministicComponentRule,
+      Set.mem_ofPred_eq] at hi
+    obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
+    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
+
 end LeanNbadet.Determinize
