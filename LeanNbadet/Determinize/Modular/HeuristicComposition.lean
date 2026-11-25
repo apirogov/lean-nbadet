@@ -3398,4 +3398,97 @@ lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buch
       rw [heuristicStepCompQt_eq_image, hempty, LTS.setImage_empty]
     exact (Set.not_nonempty_iff_eq_empty.mpr hstep) (hnobrk (m + 1) (by omega))
 
+/-- **König extraction for a never-breaking breakpoint tuple:** a breakpoint
+    tuple whose set stays nonempty and whose step is never empty contains an
+    infinite tracked accepting run. -/
+lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hne : ∀ n ≥ N, ((heuristicRun nba dec σs w n).comps j).Qt.Nonempty)
+    (hstep : ∀ n ≥ N,
+      ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) j).Qt.Nonempty)
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept) :
+    ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
+      (∀ n, nba.Tr (u n) (w n) (u (n + 1))) ∧
+      (∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt) ∧
+      (∀ n ≥ N, u n ∈ nba.accept) := by
+  let S : ℕ → Set Q := fun m => ((heuristicRun nba dec σs w (N + m)).comps j).Qt
+  let R : ℕ → Q → Q → Prop := fun m q q' => nba.Tr q (w (N + m)) q'
+  have hS : ∀ m, (S m).Nonempty := fun m => hne (N + m) (by omega)
+  have hSfin : ∀ m, (S m).Finite := fun m => (S m).toFinite
+  have hR : ∀ m q', q' ∈ S (m + 1) → ∃ q ∈ S m, R m q q' := by
+    intro m q' hq'
+    have hsucc : S (m + 1)
+        = ((((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+            nba (w (N + m)) dec σs).comps j).Qt) := by
+      dsimp only [S]
+      rw [show N + (m + 1) = (N + m) + 1 from by omega, heuristicRun_succ]
+    rw [hsucc] at hq'
+    have heq := heuristicBreakpointFinalCompQt_eq_image nba
+      (heuristicRun nba dec σs w (N + m)) (w (N + m)) j hbrk
+      (hstep (N + m) (by omega)) dec σs
+    rw [heq] at hq'
+    obtain ⟨q, hq, htr⟩ := LTS.mem_setImage.mp hq'.1
+    exact ⟨q, hq, htr⟩
+  obtain ⟨f, hfS, hfR⟩ := konig_finite S R hS hSfin hR
+  have hf0tracked : f 0 ∈ (heuristicRun nba dec σs w N).Tracked := by
+    rw [RawState.mem_tracked]
+    exact Or.inr ⟨j, hfS 0⟩
+  obtain ⟨v, hv0, hvstep, hvN⟩ := heuristicTrackedRunReach nba dec σs w N hf0tracked
+  let u : ℕ → Q := fun n => if n ≤ N then v n else f (n - N)
+  have hu_zero : u 0 = v 0 := by simp [u]
+  have hu_N : u N = f 0 := by
+    have h : u N = v N := by simp [u]
+    rw [h, hvN]
+  have hu_step : ∀ n, nba.Tr (u n) (w n) (u (n + 1)) := by
+    intro n
+    by_cases hn : n < N
+    · have h1 : n ≤ N := le_of_lt hn
+      have h2 : n + 1 ≤ N := Nat.succ_le_of_lt hn
+      have hu : u n = v n := by simp [u, h1]
+      have hu' : u (n + 1) = v (n + 1) := by simp [u, h2]
+      rw [hu, hu']
+      exact hvstep n hn
+    · by_cases hnN : n = N
+      · subst n
+        have h2 : ¬ N + 1 ≤ N := by omega
+        have hu : u N = f 0 := hu_N
+        have hu' : u (N + 1) = f (N + 1 - N) := by simp [u, h2]
+        rw [hu, hu', show N + 1 - N = 1 from by omega]
+        simpa [R] using hfR 0
+      · have hgt : N < n := by omega
+        have h1 : ¬ n ≤ N := by omega
+        have h2 : ¬ n + 1 ≤ N := by omega
+        have hu : u n = f (n - N) := by simp [u, h1]
+        have hu' : u (n + 1) = f (n + 1 - N) := by simp [u, h2]
+        rw [hu, hu', show n + 1 - N = (n - N) + 1 from by omega]
+        have h := hfR (n - N)
+        simpa [R, show N + (n - N) = n from by omega] using h
+  have hu_track : ∀ n ≥ N, u n ∈ S (n - N) := by
+    intro n hn
+    by_cases hnN : n = N
+    · subst n
+      rw [hu_N]
+      simpa using hfS 0
+    · have h1 : ¬ n ≤ N := by omega
+      have hu : u n = f (n - N) := by simp [u, h1]
+      rw [hu]
+      exact hfS (n - N)
+  refine ⟨u, ?_, hu_step, ?_, ?_⟩
+  · rw [hu_zero]; exact hv0
+  · intro n hn
+    have h := hu_track n hn
+    have hidx : N + (n - N) = n := by omega
+    rwa [show S (n - N) = ((heuristicRun nba dec σs w n).comps j).Qt from by
+      dsimp only [S]; rw [hidx]] at h
+  · intro n hn
+    have hmem : u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt := by
+      have h := hu_track n hn
+      have hidx : N + (n - N) = n := by omega
+      rwa [show S (n - N) = ((heuristicRun nba dec σs w n).comps j).Qt from by
+        dsimp only [S]; rw [hidx]] at h
+    exact hprt_acc (heuristicRunCompsQtSubsetPrt nba dec σs w j n hmem)
+
 end LeanNbadet.Determinize
