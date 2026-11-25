@@ -3251,4 +3251,13 @@ theorem heuristicDPAFam_language_all_accept_allDet [Fintype Q] (nba : NA.Buchi Q
   ⟨heuristicDPAFam_sound_of_all_accept nba dec σs w hacc,
    heuristicDPAFam_accepts_of_nba_allDet nba dec σs w hdet⟩
 
+/-- A `TailSoundFam` for the heuristic family makes its faithful DPA accept the
+    word; this is the transfer half of the soundness assembly. -/
+lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N : ℕ)
+    (h : TailSoundFam (heuristicFamily nba) nba dec σs w i N) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w :=
+  pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N h
+
 end LeanNbadet.Determinize
