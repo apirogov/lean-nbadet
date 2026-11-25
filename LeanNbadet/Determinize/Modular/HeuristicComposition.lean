@@ -3317,4 +3317,48 @@ lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symb
     rw [hreloc, hstep]
     exact ⟨himg, fun hqW => hqW.2 hprt⟩
 
+/-- **Breakpoint release:** a stored successor in the responsibility set enters
+    the tuple at a breakpoint. -/
+lemma heuristicStoreSuccMemRelocOfBreakpoint [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅)
+    {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
+    (hprt : q' ∈ (extSetup nba).prt i) :
+    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
+  have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
+    rw [RawState.stepStoreFam, heuristicFamily_store, backgroundStoreRule_step]
+    exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
+  rw [heuristicRelocCompFam_Qt_breakpoint_of_empty nba s x i hbrk hQt]
+  exact Or.inr ⟨hstepStore, hprt⟩
+
+lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N n : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hn : N ≤ n)
+    (hQt : ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) i).Qt = ∅)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ m, nba.Tr (u m) (w m) (u (m + 1)))
+    (hprt : ∀ m ≥ N, u m ∈ (extSetup nba).prt i) :
+    ∀ m ≥ n + 1, u m ∈ ((heuristicRun nba dec σs w m).comps i).Qt := by
+  have hbase : u (n + 1) ∈ ((heuristicRun nba dec σs w (n + 1)).comps i).Qt := by
+    have hNn : N ≤ n := hn
+    have hor := heuristicRunMemCompOrStoreOfMemPrt nba dec σs w hstart hrun i N hprt n hNn
+    rw [heuristicRun_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    rcases hor with hmem | hstore
+    · have hstep : u (n + 1) ∈
+          ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) i).Qt :=
+        heuristicStepCompOfMemComp nba _ (w n) i hmem (hrun n)
+      rw [hQt] at hstep
+      exact absurd hstep (by simp)
+    · exact heuristicStoreSuccMemRelocOfBreakpoint nba _ (w n) i hbrk hQt
+        hstore (hrun n) (hprt (n + 1) (by omega))
+  exact heuristicRunMemCompOfMemPrtFrom nba dec σs w
+    (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (n + 1) hbase
+    (fun m hm => hprt m (by omega)) hrun
+
 end LeanNbadet.Determinize
