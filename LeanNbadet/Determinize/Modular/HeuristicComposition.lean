@@ -1542,4 +1542,39 @@ lemma currentRanks_rankShift_self (s : RawState Q σ)
       exact ⟨lt_trans hx hr, decide_eq_true hx⟩
   rw [rankShift, ← List.toFinset_card_of_nodup (hnod.filter _), hfilter, Finset.card_range]
 
+/-- Under the dense-pool invariant, every rank below the pool size occurs in
+    the flattened current ranks. -/
+lemma currentRanks_dense (s : RawState Q σ)
+    (hpool : s.poolSize = s.totalArity) :
+    ∀ x < s.poolSize, x ∈ s.currentRanks := by
+  intro x hx
+  have hnod := currentRanks_nodup s
+  have hcard : s.currentRanks.toFinset.card = s.poolSize := by
+    rw [List.toFinset_card_of_nodup hnod, currentRanks_length_eq_totalArity, hpool]
+  have hsub : s.currentRanks.toFinset ⊆ Finset.range s.poolSize := by
+    intro y hy
+    exact Finset.mem_range.mpr
+      (currentRanks_lt_poolSize s (List.mem_toFinset.mp hy))
+  have heq : s.currentRanks.toFinset = Finset.range s.poolSize := by
+    apply Finset.eq_of_subset_of_card_le hsub
+    rw [Finset.card_range, hcard]
+  exact List.mem_toFinset.mp (heq ▸ Finset.mem_range.mpr hx)
+
+/-- **Dense-rank counting excludes red ranks below a stable rank:** a rank
+    `k < R` present in the current rank pool but absent from the next rank pool
+    contradicts the density of both pools when `R` is below both pool sizes. -/
+lemma no_red_below_of_dense (s s' : RawState Q σ)
+    (hs : s.poolSize = s.totalArity) (hs' : s'.poolSize = s'.totalArity)
+    {R k : ℕ} (hR : R < s.poolSize) (hR' : R < s'.poolSize)
+    (hkR : k < R) (hk : k ∈ s.currentRanks) (hk' : k ∉ s'.currentRanks) :
+    False := by
+  have hsub : ∀ x ∈ s'.currentRanks, x < R → x ∈ s.currentRanks := by
+    intro x _ hxR
+    exact currentRanks_dense s hs x (lt_trans hxR hR)
+  have hlt := rankShift_lt_of_mem_not_mem (currentRanks_nodup s)
+    (currentRanks_nodup s') hkR hk hk' hsub
+  rw [currentRanks_rankShift_self s hs hR,
+    currentRanks_rankShift_self s' hs' hR'] at hlt
+  exact lt_irrefl R hlt
+
 end LeanNbadet.Determinize
