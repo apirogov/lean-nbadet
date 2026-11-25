@@ -1142,13 +1142,97 @@ lemma detPruneRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
   · rw [List.get_eq_getElem, hle]; exact her_le
 
 
-end LeanNbadet.Determinize
+/-- The merged entry containing a pruned survivor's state has rank at most that
+    survivor's rank. -/
+lemma detMergedLeOfPrunedOfFamily [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) {e : PreEntry Q} {q' : Q}
+    (he : e ∈ (s.pruneCompFam (p) nba x dec i).slice)
+    (hq' : q' ∈ e.s) :
+    ∃ (j : Fin (s.mergedFam (p) nba x dec σs i).length),
+      q' ∈ ((s.mergedFam (p) nba x dec σs i).get j).s ∧
+      ((s.mergedFam (p) nba x dec σs i).get j).r ≤ e.r := by
+  let pr := (s.pruneCompFam (p) nba x dec i).slice
+  have hm : 0 < pr.length := List.length_pos_of_mem he
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he
+  let lf : Fin pr.length := ⟨l, hl⟩
+  let σm : MergeSpec pr (s.mKFam (p) nba x dec) :=
+    σs.choose pr (s.mKFam (p) nba x dec)
+      (s.greenFam (p) nba x dec) hm
+  let slot : Fin (σm.grpMax + 1) := ⟨σm.grp lf, mergeSlotOf_lt_grpMax σm lf⟩
+  have hmsEq : s.mergedFam (p) nba x dec σs i
+      = mergeSlice pr σm := by
+    rw [RawState.mergedPosFam s (p) nba x dec σs i hm]
+  have hlenM : (s.mergedFam (p) nba x dec σs i).length
+      = (mergeSlice pr σm).length := congrArg List.length hmsEq
+  let jm : Fin (mergeSlice pr σm).length :=
+    ⟨slot.val, by rw [mergeSlice_length]; exact slot.isLt⟩
+  have hgetSlice : (mergeSlice pr σm).get jm = mergedEntry pr σm slot := by
+    rw [List.get_eq_getElem]
+    change (List.ofFn (mergedEntry pr σm))[jm.val] = mergedEntry pr σm slot
+    rw [List.getElem_ofFn]
+  let j : Fin (s.mergedFam (p) nba x dec σs i).length :=
+    ⟨slot.val, by rw [hlenM]; exact jm.isLt⟩
+  have hget : (s.mergedFam (p) nba x dec σs i).get j
+      = mergedEntry pr σm slot := by
+    simpa [hmsEq] using hgetSlice
+  refine ⟨j, ?_, ?_⟩
+  · rw [hget, mem_mergedEntry_s]
+    have hpr : pr[lf] = e := by simpa [lf] using hle
+    exact ⟨lf, rfl, by rw [hpr]; exact hq'⟩
+  · rw [hget]
+    have hle_rank : (mergedEntry pr σm slot).r ≤ pr[lf].r :=
+      mergedEntry_rank_le_of_grp' σm lf slot rfl
+    have hle_e : pr[lf].r = e.r := by
+      simpa [lf] using congrArg PreEntry.r hle
+    rw [hle_e] at hle_rank
+    exact hle_rank
 
-namespace LeanNbadet.Determinize
 
-open Set Cslib Automata
+lemma detPruneMergedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hq : q ∈ (s.comps j).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt j) :
+    ∃ (m : Fin (s.mergedFam p nba x dec σs j).length),
+      q' ∈ ((s.mergedFam p nba x dec σs j).get m).s ∧
+      ((s.mergedFam p nba x dec σs j).get m).r ≤ ((s.comps j).rank pos).val := by
+  obtain ⟨l, hq'e, hle⟩ := detPruneRankLeOfRule p nba s x j hrule dec pos hmono hq htr hprt
+  have he : ((s.pruneCompFam p nba x dec j).slice).get l
+      ∈ (s.pruneCompFam p nba x dec j).slice := List.get_mem _ l
+  obtain ⟨m, hmem, hmle⟩ :=
+    detMergedLeOfPrunedOfFamily p nba s x j dec σs he hq'e
+  exact ⟨m, hmem, hmle.trans hle⟩
 
-variable {Q Symbol : Type*} {σ : ModularSetup Q}
+
+
+
+lemma detFinalStepTrackedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hq : q ∈ (s.comps j).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt j) :
+    ∃ (m : Fin (((s.finalStepFam p nba x dec σs).comps j).arity)),
+      q' ∈ ((s.finalStepFam p nba x dec σs).comps j).sets m ∧
+      (((s.finalStepFam p nba x dec σs).comps j).rank m).val ≤ ((s.comps j).rank pos).val := by
+  obtain ⟨jm, hmem, hrank⟩ :=
+    detPruneMergedRankLeOfRule p nba s x j hrule dec σs pos hmono hq htr hprt
+  have hnod : (s.allRanksFam p nba x dec σs).Nodup :=
+    RawState.allRanksFam_nodup p nba s x dec σs
+  let m : Fin (((s.finalStepFam p nba x dec σs).comps j).arity) :=
+    ⟨jm.val, by
+      change jm.val < (s.mergedFam p nba x dec σs j).length
+      exact jm.isLt⟩
+  refine ⟨m, ?_, ?_⟩
+  · change q' ∈ ((s.mergedFam p nba x dec σs j).get jm).s
+    exact hmem
+  · change (rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs j).get jm).r) ≤ ((s.comps j).rank pos).val
+    exact (rankShift_le_self_of_nodup hnod _).trans hrank
+
 
 
 end LeanNbadet.Determinize
