@@ -1416,4 +1416,15 @@ lemma currentRanks_nodup (s : RawState Q σ) :
       ⟨kj, heq.symm⟩
 
 
+
+/-- Every current component rank is below the current pool size. -/
+lemma currentRanks_lt_poolSize (s : RawState Q σ) {r : ℕ}
+    (hr : r ∈ s.currentRanks) : r < s.poolSize := by
+  rw [RawState.currentRanks, List.mem_flatten] at hr
+  obtain ⟨l, hl, hrl⟩ := hr
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hrl
+  obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
+  rw [← her, ← hek, toPreSlice_getElem]
+  exact (s.comps i).rank ⟨k, by simpa using hk⟩ |>.isLt
 end LeanNbadet.Determinize
