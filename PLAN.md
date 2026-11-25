@@ -2374,7 +2374,10 @@ Reuse and finish the infrastructure already present:
   `stepPool + σ.m`);
 - `family_eventually_mem_prt`, full run tracking, and tuple containment;
 - `TailSoundFam` / `TailCompleteFam`, `pluginDPAFam_complete`, and the
-  soundness/completeness transfer interfaces.
+  soundness/completeness transfer interfaces;
+- `heuristicExistsMKFamEvent` (bounded minimal-event existence for the
+  concrete family) and `heuristicTailSoundFamOfEventGreen` (the terminal
+  regime reduction) are proved.
 
 The accepting run eventually stays in one assigned SCC.  Tracking is then
 proved from that time on.  If the breakpoint deferral puts the run in the

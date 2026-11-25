@@ -143,4 +143,52 @@ lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
         (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
           simpa [RawState.pruneCompFam] using hred))
 
+
+/-- The heuristic family's run has a smallest infinitely-often event with an
+    explicit finite bound. -/
+lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∃ k : ℕ, k < 2 * (extSetup nba).m * max 1 (Fintype.card Q)
+        + (extSetup nba).m + 2 ∧
+      (∀ᶠ n in Filter.atTop,
+        k ≤ (RawState.runFam (heuristicFamily nba) nba dec σs
+          (RawState.initFam (heuristicFamily nba).store nba
+            (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec) ∧
+      (∃ᶠ n in Filter.atTop,
+        (RawState.runFam (heuristicFamily nba) nba dec σs
+          (RawState.initFam (heuristicFamily nba).store nba
+            (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k) :=
+  runFam_exists_mKFam_event (heuristicFamily nba) nba dec σs w
+    (heuristicSignalsBounded nba)
+
+/-- **Terminal-regime reduction for the heuristic family.**  Once an accepting
+    run is tracked from `N` in tuple `i`, the event regime plus the terminal
+    green condition gives `TailSoundFam`. -/
+lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (htrack : ∀ n ≥ N, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps i).Qt)
+    (k : ℕ)
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba
+          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec)
+    (hhits : ∃ᶠ n in Filter.atTop,
+      (RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba
+          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k)
+    (hgreen : ∀ᶠ n in Filter.atTop,
+      (RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba
+          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      k ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
+        (RawState.initFam (heuristicFamily nba).store nba
+          (extSetup nba)) w n).greenFam (heuristicFamily nba) nba (w n) dec) :
+    TailSoundFam (heuristicFamily nba) nba dec σs w i N :=
+  ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
 end LeanNbadet.Determinize
