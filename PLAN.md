@@ -2419,6 +2419,12 @@ profile, then use it to obtain the pool bound and the event regime.
   Note: unlike the all-`univ` single-tuple deterministic theorem, a per-SCC
   deterministic tuple can gain an incoming entry, so its arity is **not**
   bounded by one; the full `RankTuple` profile engine is still required.
+  The scalar rank chain is complete but is not a substitute for the profile
+  seam: `walkUp` profiles include ranks of right-hand tree positions, so a
+  stable position rank alone does not stabilize the k-cut.  The next
+  sub-obligation is a deterministic analogue of `mhpsiF_profileLEk_ge`:
+  map the tracked successor's current position to its merged final position
+  and prove the `profileLEk` domination via `cross_component_profileLEk_chain`.
 
 ### Phase 3 — soundness analysis
 
