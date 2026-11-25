@@ -1373,4 +1373,47 @@ lemma rankShift_lt_of_mem_not_mem {ranks ranks' : List ℕ} {r k : ℕ}
   exact hcard
 
 
+/-- The flattened ranks of all current component positions. -/
+noncomputable def RawState.currentRanks (s : RawState Q σ) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.comps i).toPreSlice.map (·.r)).flatten
+
+/-- Current component ranks are duplicate-free: ranks are injective inside each
+    component and globally disjoint across components. -/
+lemma currentRanks_nodup (s : RawState Q σ) :
+    s.currentRanks.Nodup := by
+  rw [RawState.currentRanks, List.nodup_flatten]
+  constructor
+  · intro l hl
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
+    exact toPreSlice_ranks_nodup _
+  · rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    rw [List.disjoint_left]
+    intro r hr hs
+    have hi' : i < σ.m := by simpa using hi
+    have hj' : j < σ.m := by simpa using hj
+    let ii : Fin σ.m := ⟨i, hi'⟩
+    let jj : Fin σ.m := ⟨j, hj'⟩
+    have hri : r ∈ ((s.comps ii).toPreSlice.map (·.r)) := by simpa [ii] using hr
+    have hrj : r ∈ ((s.comps jj).toPreSlice.map (·.r)) := by simpa [jj] using hs
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hri
+    obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
+    obtain ⟨e', he', her'⟩ := List.mem_map.mp hrj
+    obtain ⟨k', hk', hek'⟩ := List.mem_iff_getElem.mp he'
+    let ki : Fin (s.comps ii).arity := ⟨k, by simpa using hk⟩
+    let kj : Fin (s.comps jj).arity := ⟨k', by simpa using hk'⟩
+    have hkval : ((s.comps ii).rank ki).val = r := by
+      rw [← her, ← hek, toPreSlice_getElem]
+    have hkval' : ((s.comps jj).rank kj).val = r := by
+      rw [← her', ← hek', toPreSlice_getElem]
+    have hne : ii ≠ jj := by
+      intro h
+      have hvals : i = j := by simpa [ii, jj] using congrArg Fin.val h
+      omega
+    have heq : (s.comps ii).rank ki = (s.comps jj).rank kj :=
+      Fin.ext (hkval.trans hkval'.symm)
+    exact (Set.disjoint_left.mp (s.rank_disjoint ii jj hne) (Set.mem_range_self _))
+      ⟨kj, heq.symm⟩
+
+
 end LeanNbadet.Determinize
