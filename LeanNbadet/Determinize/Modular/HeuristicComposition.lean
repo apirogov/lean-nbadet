@@ -1027,4 +1027,36 @@ lemma detRelocPreSliceOfRule (p : PluginFamily Q Symbol σ)
   rw [detRelocCompFamEqStandardOfRule p nba s x j hrule, toPreSlice_standardRelocate]
 
 
+lemma detStepRankMonoOfRule (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (hmono : (s.comps j).RankMono) :
+    (s.stepCompFam p nba x j).RankMono := by
+  rw [RawState.stepCompFam, hrule]
+  intro a b hab
+  simp only [deterministicComponentRule, Fin.val_castLE]
+  exact hmono a b hab
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*} {σ : ModularSetup Q}
+
+
+lemma detRelocCompFamRankMonoOfRule (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (hmono : (s.comps j).RankMono) :
+    (s.relocCompFam p nba x j).RankMono := by
+  rw [detRelocCompFamEqStandardOfRule p nba s x j hrule]
+  refine standardRelocate_rankMono _ _ _ _ _ _ _ _ _
+    (detStepRankMonoOfRule p nba s x j hrule hmono) ?_
+  intro k
+  have := (s.stepCompFam p nba x j).rank k |>.isLt
+  omega
+
+
 end LeanNbadet.Determinize
