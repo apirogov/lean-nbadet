@@ -3946,4 +3946,60 @@ lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact Or.inl (Set.mem_iUnion.mpr ⟨i, by rw [hrule]; simpa [standardComponentRule] using hg⟩)
   · exact Or.inr (Set.mem_iUnion.mpr ⟨i, by rw [hrule]; simpa [standardComponentRule] using hr⟩)
 
+/-- The standard-rule relocated pre-slice: the stepped entries with wrong states
+    removed, followed by the fresh incoming entry. -/
+lemma heuristicStandardRelocPreSliceOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf j = standardComponentRule) :
+    (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice
+      = (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ : PreEntry Q))
+        ++ [(⟨s.SnewFam (heuristicFamily nba) nba x j,
+            s.stepPool + j.val⟩ : PreEntry Q)] := by
+  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+  simp only [standardComponentRule]
+  rw [toPreSlice_standardRelocate]
+
+/-- **Weakened right-child nonemptiness for the standard rule:** a position of
+    rank `< k` (with `k ≤ domRank`) has a nonempty `Wᵢ`-weakened right child. -/
+lemma heuristicRcWeakenedNonemptyOfRankLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule) {k : ℕ}
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity)
+    (hp : (((s.comps i).rank p : Fin s.poolSize) : ℕ) < k) :
+    (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := by
+  have hpre := heuristicStandardRelocPreSliceOfRule nba s x i hstd
+  have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
+      = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+          s.stepPool (by
+            simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
+    rw [RawState.stepCompFam, hstd]
+    rfl
+  have hentryStep : (⟨MComponent.rightChild nba (s.comps i) p x,
+      ((s.comps i).rank p).val⟩ : PreEntry Q)
+      ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice := by
+    rw [hstepEq]
+    have hlen : 2 * (p : ℕ) + 1
+        < (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+            s.stepPool (by simpa [RawState.offset, RawState.rawOffsetNat] using
+              s.stepPool_bound i)).toPreSlice.length := by
+      simp only [MComponent.toPreSlice_length, MComponent.step]
+      omega
+    have hget := step_entry_odd nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) p
+    rw [← hget]
+    exact List.getElem_mem _
+  have hentry : (⟨MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i, ((s.comps i).rank p).val⟩ : PreEntry Q)
+      ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice := by
+    rw [hpre]
+    exact List.mem_append_left _ (List.mem_map.mpr ⟨_, hentryStep, rfl⟩)
+  have hr_dom : ((s.comps i).rank p).val
+      < (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank := hp.trans_le kdom
+  exact nonempty_of_rank_lt_domRank ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    _ hentry (by simpa [RawState.pruneCompFam] using hr_dom)
+
 end LeanNbadet.Determinize
