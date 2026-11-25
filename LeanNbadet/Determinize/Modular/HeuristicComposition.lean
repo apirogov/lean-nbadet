@@ -3753,4 +3753,34 @@ lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicRun nba dec σs w n) (w n) dec σs).trans
       (Nat.mul_le_mul_left _ (le_max_right 1 (Fintype.card Q)))
 
+/-- Boundedness of the family global profiles. -/
+lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (k : ℕ) :
+    ∃ bound : ℕ, ∀ m,
+      (Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m)).length ≤ bound ∧
+      ∀ r ∈ Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m),
+        r ≤ bound + k := by
+  let B := (extSetup nba).m * max 1 (Fintype.card Q)
+  refine ⟨max (k + 1) B, ?_⟩
+  intro m
+  obtain ⟨pos, _hidx, hprof⟩ :=
+    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+  have hpool : (heuristicRun nba dec σs w (N + m)).poolSize ≤ B :=
+    heuristicRun_poolSize_le_card nba dec σs w (N + m)
+  constructor
+  · rw [hprof]
+    exact (Soundness.kcut_length_le_of_pairwise_lt (RankTuple.rankProfile_strictly_increasing
+      ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos)).trans
+      (le_max_left _ _)
+  · intro r hr
+    rw [hprof] at hr
+    have hlt := RankTuple.rankProfile_elements_lt_poolSize
+      ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos r
+      (Soundness.kcut_elements_mem r hr)
+    have hB : B ≤ max (k + 1) B := le_max_right _ _
+    omega
+
 end LeanNbadet.Determinize
