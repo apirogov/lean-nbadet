@@ -1259,4 +1259,62 @@ lemma detFinalStepRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
   exact finalCompCFam_rankMono p nba s x dec σs j hmerged
 
 
+lemma detRunRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule) :
+    ∀ n, ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).RankMono := by
+  intro n
+  induction n with
+  | zero =>
+    have har : ((RawState.initFam p.store nba σ).comps j).arity ≤ 1 := by
+      simp [RawState.initFam]
+    exact MComponent.rankMono_of_arity_le_one _ har
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact detFinalStepRankMonoOfRule p nba _ (w n) j hrule dec σs ih
+
+
+lemma detRunRankNonincreaseOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt j) :
+    ∃ r : ℕ → ℕ,
+      (∀ n, ∃ k : Fin (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).arity),
+        u n ∈ ((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).sets k ∧
+        r n = (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).rank k).val) ∧
+      ∀ n, r (n + 1) ≤ r n := by
+  let S : ℕ → RawState Q σ := fun n =>
+    RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n
+  have hex : ∀ n, ∃ k : Fin ((S n).comps j).arity, u n ∈ ((S n).comps j).sets k :=
+    fun n => (MComponent.mem_Qt (c := (S n).comps j)).mp (htrack n)
+  let posOf : ∀ n, Fin ((S n).comps j).arity := fun n => Classical.choose (hex n)
+  have hposOf : ∀ n, u n ∈ ((S n).comps j).sets (posOf n) :=
+    fun n => Classical.choose_spec (hex n)
+  let r : ℕ → ℕ := fun n => (((S n).comps j).rank (posOf n)).val
+  refine ⟨r, fun n => ⟨posOf n, hposOf n, rfl⟩, ?_⟩
+  intro n
+  have hmono : ((S n).comps j).RankMono := by
+    have := detRunRankMonoOfRule p nba dec σs w j hrule n
+    simpa [S] using this
+  obtain ⟨m, hmem, hrank⟩ := detFinalStepTrackedRankLeOfRule p nba (S n) (w n) j hrule dec σs
+    (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1))
+  have hmeq : m = posOf (n + 1) := by
+    by_contra hne
+    have hdisj := ((S (n + 1)).comps j).disjoint m (posOf (n + 1)) hne
+    exact (Set.disjoint_left.mp hdisj hmem) (hposOf (n + 1))
+  have hrank' : (((S (n + 1)).comps j).rank (posOf (n + 1))).val
+      ≤ (((S n).comps j).rank (posOf n)).val := by
+    simpa [hmeq, S] using hrank
+  exact hrank'
+
+
 end LeanNbadet.Determinize
