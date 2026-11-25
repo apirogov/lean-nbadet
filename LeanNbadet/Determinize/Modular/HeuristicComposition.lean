@@ -790,4 +790,40 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨⟨e0.s, e1.r⟩, hslice, h0ne, by simp only [e1, j0]⟩
 
 
+lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    (h1 : (s.comps j).arity = 1)
+    {q q' : Q} (hq : q ∈ (s.comps j).sets ⟨0, by omega⟩)
+    (htr : nba.Tr q x q') (hqA : q' ∈ nba.accept)
+    (hqprt : q' ∈ (extSetup nba).prt j)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    ∃ har : 0 < ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity,
+      (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).rank ⟨0, har⟩).val
+        = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+            (((s.comps j).rank ⟨0, by omega⟩).val) := by
+  let p := heuristicFamily nba
+  obtain ⟨e, hsl, hne, hr⟩ :=
+    heuristicBreakpointPruneSlice nba s x j hbrk hprt_acc h1 hq htr hqA hqprt dec
+  have h0 : 0 < (s.pruneCompFam p nba x dec j).slice.length := by rw [hsl]; simp
+  have hms : s.mergedFam p nba x dec σs j = [e] := by
+    rw [RawState.mergedPosFam s p nba x dec σs j h0]
+    rw [mergeSlice_transport hsl]
+    exact mergeSliceSingleton e _
+  have hlen : 0 < (s.mergedFam p nba x dec σs j).length := by rw [hms]; simp
+  have har : 0 < ((s.finalStepFam p nba x dec σs).comps j).arity := by
+    change 0 < (s.mergedFam p nba x dec σs j).length
+    exact hlen
+  refine ⟨har, ?_⟩
+  have hval : (((s.finalStepFam p nba x dec σs).comps j).rank ⟨0, har⟩).val
+      = rankShift (s.allRanksFam p nba x dec σs) e.r := by
+    change ((s.finalCompCFam p nba x dec σs j).rank ⟨0, har⟩).val
+      = rankShift (s.allRanksFam p nba x dec σs) e.r
+    simp only [RawState.finalCompCFam]
+    simp [hms]
+  rw [hval, hr]
+
+
 end LeanNbadet.Determinize
