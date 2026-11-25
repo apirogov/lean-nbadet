@@ -2350,6 +2350,14 @@ Do not start all directions at once.  The order is:
 
 ### Phase 0 — construction and statement audit
 
+**Status: construction interface landed (commit pending).**
+`Modular/HeuristicComposition.lean` defines `heuristicFamily` over `extSetup`
+with the thesis dispatch; `heuristicFamily_ruleOf_buffer`,
+`heuristicFamily_ruleOf_active_of_det`,
+`heuristicFamily_ruleOf_active_of_not_det`, and
+`heuristicFamily_ruleOf_cases` expose the rule choice.  No language claim is
+made there yet.
+
 Define the actual heuristic family and its `SCCPreserving`/coverage facts.
 `HeuristicAssignment` records that every non-rejecting SCC is assigned to a
 tuple with its permitted rule, and that rejecting SCCs are the only states
