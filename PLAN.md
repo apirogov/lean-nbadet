@@ -2384,6 +2384,12 @@ proved from that time on.  If the breakpoint deferral puts the run in the
 background store, keep the dichotomy (`weakRunZeroEventuallyCompOrNonempty`)
 and handle both alternatives; do not assume the run is in the tuple by fiat.
 
+**Status: one-step and run-level tracking for `heuristicFamily` are proved**
+(`heuristicTrackedStep`, `heuristicRunTracked`), from the per-rule survival,
+deferral, release, and `Snew` lemmas in `Modular/HeuristicComposition.lean`.
+The remaining Phase 1 item is the SCC-specific tracking from the settling time
+(the store/dichotomy case).
+
 ### Phase 2 — per-tuple profile engines
 
 Follow the thesis Steps 1–4: first stabilize the accepting run's global rank

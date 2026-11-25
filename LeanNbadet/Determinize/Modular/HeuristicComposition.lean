@@ -191,4 +191,203 @@ lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
           (extSetup nba)) w n).greenFam (heuristicFamily nba) nba (w n) dec) :
     TailSoundFam (heuristicFamily nba) nba dec σs w i N :=
   ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
+lemma heuristicRelocCompQtOfMemCompOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
+    (hprt : q' ∈ (extSetup nba).prt i) :
+    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard
+      (heuristicFamily nba) nba s x i hstd hq htr hprt
+  · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic
+      (heuristicFamily nba) nba s x i hdet hq htr hprt
+  · exact RawState.relocCompFamQtOfMemCompOfMemPrt
+      (heuristicFamily nba) nba s (acceptingStates nba) x i hbrk hq htr hprt
+
+
+lemma heuristicMemStoreOfDeferred [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    {q : Q} (h : q ∈ (s.relocCompStoreFam (heuristicFamily nba) nba x i).2.1) :
+    q ∈ (s.relocStateFam (heuristicFamily nba) nba x).store := by
+  unfold RawState.relocStateFam
+  exact Or.inr (Set.mem_iUnion.mpr ⟨i, h⟩)
+
+lemma heuristicRelocCompOfReleased [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    {q : Q} (h : q ∈ ⋃ i, (s.relocCompStoreFam (heuristicFamily nba) nba x i).2.2) :
+    ∃ j : Fin (extSetup nba).m,
+      q ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt := by
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · rw [RawState.relocCompStoreFam, hstd] at hi
+    simp [standardComponentRule] at hi
+  · rw [RawState.relocCompStoreFam, hdet] at hi
+    simp [deterministicComponentRule] at hi
+  · exact ⟨i, RawState.relocCompFamQtOfReleased (heuristicFamily nba) nba s
+      (acceptingStates nba) x i hbrk hi⟩
+
+
+
+
+
+
+
+lemma heuristicStepCompOfMemComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
+    q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · rw [RawState.stepCompFam, hstd]
+    simp only [standardComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  · rw [RawState.stepCompFam, hdet, deterministicComponentRule_step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  · rw [RawState.stepCompFam, hbrk]
+    simp only [acceptingBreakpointComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+
+
+
+
+lemma heuristicSnewRelocOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    {q : Q} (hnew : q ∈ s.SnewFam (heuristicFamily nba) nba x j) :
+    q ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt ∨
+      q ∈ (s.relocStateFam (heuristicFamily nba) nba x).store := by
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  · left
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
+      (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
+      (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+    exact Or.inr hnew
+  · left
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+    simp only [deterministicComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
+      (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
+      (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+    exact Or.inr hnew
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+    simp only [acceptingBreakpointComponentRule]
+    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
+    · left
+      rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (acceptingStates nba)
+        (s.stepCompFam (heuristicFamily nba) nba x j)
+        (s.WiFam (heuristicFamily nba) nba x j)
+        (s.SnewFam (heuristicFamily nba) nba x j)
+        (s.stepStoreFam (heuristicFamily nba) nba x)
+        (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) (by have := j.isLt; omega)
+        (by omega) (by omega) _ hQt]
+      exact Or.inl hnew
+    · right
+      apply heuristicMemStoreOfDeferred nba s x j
+      rw [RawState.relocCompStoreFam, hbrk]
+      simp only [acceptingBreakpointComponentRule]
+      rw [acceptingBreakpointRelocateStore_deferred_of_nonempty (acceptingStates nba)
+        (s.stepCompFam (heuristicFamily nba) nba x j)
+        (s.WiFam (heuristicFamily nba) nba x j)
+        (s.SnewFam (heuristicFamily nba) nba x j)
+        (s.stepStoreFam (heuristicFamily nba) nba x)
+        (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) (by have := j.isLt; omega)
+        (by omega) (by omega) _ hQt]
+      exact Or.inr hnew
+
+
+
+
+lemma heuristicRelocCompOfMemStepOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    {q' : Q} (hj : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt)
+    (hprt : q' ∈ (extSetup nba).prt j) :
+    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt := by
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
+      (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
+      (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+    exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+    simp only [deterministicComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
+      (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
+      (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+    exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+    simp only [acceptingBreakpointComponentRule]
+    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
+    · exact absurd hj (by simp [hQt])
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (acceptingStates nba)
+        (s.stepCompFam (heuristicFamily nba) nba x j)
+        (s.WiFam (heuristicFamily nba) nba x j)
+        (s.SnewFam (heuristicFamily nba) nba x j)
+        (s.stepStoreFam (heuristicFamily nba) nba x)
+        (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) (by have := j.isLt; omega)
+        (by omega) (by omega) _ hQt]
+      exact ⟨hj, fun hqW => hqW.2 hprt⟩
+
+
+lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
+    q' ∈ (s.finalStepFam (heuristicFamily nba) nba x dec σs).Tracked := by
+  rw [RawState.mem_tracked] at hq ⊢
+  rcases hq with hst | ⟨i, hi⟩
+  · have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
+      rw [RawState.stepStoreFam, heuristicFamily_store]
+      simpa [backgroundStoreRule] using LTS.mem_setImage.mpr ⟨q, hst, htr⟩
+    by_cases hrel : q' ∈ ⋃ i, (s.relocCompStoreFam (heuristicFamily nba) nba x i).2.2
+    · obtain ⟨j, hj⟩ := heuristicRelocCompOfReleased nba s x hrel
+      exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam
+        (heuristicFamily nba) nba s x dec σs j hj⟩
+    · exact Or.inl (by
+        unfold RawState.finalStepFam RawState.relocStateFam
+        exact Or.inl ⟨hstepStore, hrel⟩)
+  · have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt :=
+      heuristicStepCompOfMemComp nba s x i hi htr
+    by_cases hprt : q' ∈ (extSetup nba).prt i
+    · exact Or.inr ⟨i, RawState.relocCompFam_Qt_subset_finalCompCFam
+        (heuristicFamily nba) nba s x dec σs i
+        (heuristicRelocCompQtOfMemCompOfMemPrt nba s x i hi htr hprt)⟩
+    · have hwall : q' ∈ s.WallFam (heuristicFamily nba) nba x := by
+        rw [RawState.WallFam]
+        exact Or.inr (Set.mem_iUnion.mpr ⟨i, by
+          rw [RawState.WiFam]
+          exact ⟨hstep, hprt⟩⟩)
+      obtain ⟨j, hjprt⟩ := extSetup_prt_covers nba q'
+      by_cases hstepj : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt
+      · exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam
+          (heuristicFamily nba) nba s x dec σs j
+          (heuristicRelocCompOfMemStepOfMemPrt nba s x j hstepj hjprt)⟩
+      · have hnew : q' ∈ s.SnewFam (heuristicFamily nba) nba x j := by
+          rw [RawState.SnewFam]
+          exact ⟨⟨hwall, hjprt⟩, hstepj⟩
+        rcases heuristicSnewRelocOrStore nba s x j hnew with hcomp | hstore
+        · exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam
+            (heuristicFamily nba) nba s x dec σs j hcomp⟩
+        · exact Or.inl (by simpa [RawState.finalStepFam] using hstore)
+
+
+/-- Every run state of the heuristic family is tracked by some component or the
+    background store. -/
+lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).Tracked := by
+  intro n
+  induction n with
+  | zero =>
+    obtain ⟨i, hi⟩ := extSetup_prt_covers nba (u 0)
+    rw [RawState.runFam_zero, RawState.mem_tracked]
+    right
+    refine ⟨i, ?_⟩
+    simp [RawState.initFam, MComponent.Qt, hstart, hi]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact heuristicTrackedStep nba _ (w n) dec σs ih (hrun n)
 end LeanNbadet.Determinize
