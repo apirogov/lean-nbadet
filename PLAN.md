@@ -2402,9 +2402,12 @@ profile, then use it to obtain the pool bound and the event regime.
   Use the `ofMacroState`/`base_run_eq_ofMacroState` bridge wherever the base
   plugin applies, and port statement-level lemmas where the bridge does not
   apply.
-- **Breakpoint tuples:** use the proved singleton engine
-  (`weakStepZeroPruneSlice`, `weakFinalStepZeroHeadRank`,
-  `weakProfileFromLEk`, `weakProfileFromStabilizes`) and the entry dichotomy.
+- **Breakpoint tuples:** the per-SCC singleton engine is proved:
+  `heuristicBreakpointPruneSlice`, `heuristicBreakpointFinalHeadRank`,
+  `heuristicBreakpointProfileFrom`, `heuristicBreakpointProfileEqSingleton`,
+  `heuristicBreakpointProfileLEk`, `heuristicBreakpointProfileStabilizes`,
+  plus `heuristicBreakpointRunArityLeOne` and the prune-survivor membership.
+  The weak two-tuple versions remain regression/scaffold only.
 - **Deterministic tuples:** port the no-split profile monotonicity using
   `detRelocPreSlice`, `detPruneRankLe`, `detMergedLeOfPruned`,
   `detFinalStepTrackedRankLe`, and the base `RankTuple` lemmas
