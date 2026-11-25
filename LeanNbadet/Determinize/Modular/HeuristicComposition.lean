@@ -2404,4 +2404,76 @@ lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
     Soundness.kcut_singleton] at h
   exact ((List.cons.inj h).1).symm
 
+/-- **From-`N` breakpoint rank chain:** the singleton rank of a tracked
+    breakpoint tuple is non-increasing from `N` on and eventually constant. -/
+lemma heuristicBreakpointRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q}
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    ∃ r : ℕ → ℕ, ∃ M ≥ N,
+      (∀ n ≥ N, ∃ h : 0 < ((heuristicRun nba dec σs w n).comps j).arity,
+        ((heuristicRun nba dec σs w n).comps j).arity = 1 ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank ⟨0, h⟩).val) ∧
+      ∀ n ≥ M, r (n + 1) = r n := by
+  have hle : ∀ n, ((heuristicRun nba dec σs w n).comps j).arity ≤ 1 :=
+    heuristicBreakpointRunArityLeOne nba dec σs w j hbrk hprt_acc
+  have h1 : ∀ n ≥ N, ((heuristicRun nba dec σs w n).comps j).arity = 1 := by
+    intro n hn
+    have hpos : 0 < ((heuristicRun nba dec σs w n).comps j).arity :=
+      MComponent.arity_pos_of_Qt_nonempty (c := (heuristicRun nba dec σs w n).comps j)
+        ⟨u n, htrack n hn⟩
+    exact le_antisymm (hle n) hpos
+  let r : ℕ → ℕ := fun n =>
+    if hn : N ≤ n then
+      (((heuristicRun nba dec σs w n).comps j).rank
+        ⟨0, by have := h1 n hn; omega⟩).val
+    else 0
+  have hr : ∀ n (hn : N ≤ n), r n
+      = (((heuristicRun nba dec σs w n).comps j).rank
+          ⟨0, by have := h1 n hn; omega⟩).val := by
+    intro n hn
+    simp only [r, dite_eq_left hn]
+  have hnoninc : ∀ n ≥ N, r (n + 1) ≤ r n := by
+    intro n hn
+    have hn1 : N ≤ n + 1 := by omega
+    rw [hr (n + 1) hn1, hr n hn]
+    have h1n : ((heuristicRun nba dec σs w n).comps j).arity = 1 := h1 n hn
+    have hq : u n ∈ ((heuristicRun nba dec σs w n).comps j).sets
+        ⟨0, by have := h1n; omega⟩ := by
+      have := weak_mem_sets_zero_of_arity_one (c := (heuristicRun nba dec σs w n).comps j)
+        h1n (htrack n hn)
+      simpa using this
+    obtain ⟨har', hval⟩ :=
+      heuristicBreakpointFinalHeadRank nba (heuristicRun nba dec σs w n) (w n) j hbrk
+        hprt_acc h1n hq (hrun n) (hprt_acc (hprt (n + 1) (by omega)))
+        (hprt (n + 1) (by omega)) dec σs
+    have hnod := RawState.allRanksFam_nodup (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w n) (w n) dec σs
+    have hshift : rankShift ((heuristicRun nba dec σs w n).allRanksFam
+        (heuristicFamily nba) nba (w n) dec σs)
+        (((heuristicRun nba dec σs w n).comps j).rank
+          ⟨0, by have := h1n; omega⟩).val
+        ≤ (((heuristicRun nba dec σs w n).comps j).rank
+          ⟨0, by have := h1n; omega⟩).val :=
+      rankShift_le_self_of_nodup hnod _
+    have hval' : (((heuristicRun nba dec σs w (n + 1)).comps j).rank
+        ⟨0, by have := h1 (n + 1) hn1; omega⟩).val
+        = rankShift ((heuristicRun nba dec σs w n).allRanksFam
+            (heuristicFamily nba) nba (w n) dec σs)
+          (((heuristicRun nba dec σs w n).comps j).rank
+            ⟨0, by have := h1n; omega⟩).val := by
+      simpa [heuristicRun] using hval
+    rw [hval']
+    exact hshift
+  obtain ⟨M, hM, hconst⟩ := eventually_constant_of_nonincreasing_from hnoninc
+  refine ⟨r, M, hM, ?_, hconst⟩
+  intro n hn
+  exact ⟨by have := h1 n hn; omega, h1 n hn, hr n hn⟩
+
 end LeanNbadet.Determinize
