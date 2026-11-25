@@ -2813,4 +2813,47 @@ lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact detTailSoundFamOfTracked nba dec σs w j (N + 1) hrule hstart hrun hinf htrack
     (fun n hn => hprt n (by omega))
 
+/-- **Sound analysis on all-deterministic active SCCs:** if every active SCC is
+    deterministic, an accepting NBA run settling in its SCC yields a
+    `TailSoundFam` for the heuristic family. -/
+lemma heuristicSoundAnalysisDetOfAllDet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hdet : ∀ j : Fin (extSetup nba).m, j ≠ extBufferIndex nba →
+      DeterministicOnIn nba ((extSetup nba).prt j))
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept) :
+    ∃ (i : Fin (extSetup nba).m) (N : ℕ),
+      TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
+  obtain ⟨N, i, hprt⟩ :=
+    family_eventually_mem_prt nba (extSetup nba) (extSetup_sccPreserving nba) hrun
+  by_cases hi : i = extBufferIndex nba
+  · exfalso
+    have hrej : ∀ q ∈ rejectingStates nba, q ∉ nba.accept := fun q hq => hq q rfl
+    have hprtR : ∀ n ≥ N, u n ∈ rejectingStates nba := fun n hn => by
+      have := hprt n hn
+      rwa [hi, extSetup_buffer_prt] at this
+    have htrail : ∀ᶠ n in Filter.atTop, u n ∈ rejectingStates nba :=
+      Filter.eventually_atTop.2 ⟨N, hprtR⟩
+    obtain ⟨n, hacc, hrejq⟩ := (hinf.and_eventually htrail).exists
+    exact hrej (u n) hrejq hacc
+  · have hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule :=
+      heuristicFamily_ruleOf_active_of_det nba i hi (hdet i hi)
+    exact ⟨i, N + 1,
+      heuristicDetTailSoundFamOfSettles nba dec σs w i N hrule hstart hrun hinf hprt⟩
+
+/-- **NBA-to-DPA inclusion on all-deterministic active SCCs.** -/
+lemma heuristicDPAFam_accepts_of_nba_allDet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hdet : ∀ j : Fin (extSetup nba).m, j ≠ extBufferIndex nba →
+      DeterministicOnIn nba ((extSetup nba).prt j)) :
+    ωAcceptor.Accepts nba w →
+      ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w := by
+  rintro ⟨u, ⟨hstart, hrun⟩, hinf⟩
+  obtain ⟨i, N, hS⟩ :=
+    heuristicSoundAnalysisDetOfAllDet nba dec σs w hdet hstart hrun hinf
+  exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
+
 end LeanNbadet.Determinize
