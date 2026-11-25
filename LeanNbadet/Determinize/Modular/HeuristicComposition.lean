@@ -2476,4 +2476,118 @@ lemma heuristicBreakpointRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   intro n hn
   exact ⟨by have := h1 n hn; omega, h1 n hn, hr n hn⟩
 
+/-- A tracked breakpoint tuple whose singleton rank is `r n` has that rank as a
+    green event at an accepting tracked successor. -/
+lemma heuristicBreakpointGreenMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (n : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q}
+    (h1n : ((heuristicRun nba dec σs w n).comps j).arity = 1)
+    {r : ℕ → ℕ}
+    (hrn : r n = (((heuristicRun nba dec σs w n).comps j).rank
+      ⟨0, by have := h1n; omega⟩).val)
+    (hq : u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (htr : nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : u (n + 1) ∈ (extSetup nba).prt j) :
+    r n ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+  have hq0 : u n ∈ ((heuristicRun nba dec σs w n).comps j).sets
+      ⟨0, by have := h1n; omega⟩ := by
+    have := weak_mem_sets_zero_of_arity_one (c := (heuristicRun nba dec σs w n).comps j)
+      h1n hq
+    simpa using this
+  obtain ⟨e, hsl, hqe, _hne, her⟩ :=
+    heuristicBreakpointPruneSlice nba (heuristicRun nba dec σs w n) (w n) j hbrk hprt_acc
+      h1n hq0 htr (hprt_acc hprt) hprt dec
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨j, ?_⟩
+  rw [hbrk]
+  simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨e, hsl ▸ List.mem_singleton_self e, her.trans hrn.symm, u (n + 1), hqe,
+    hprt_acc hprt⟩
+
+/-- **Breakpoint red-event elimination:** on the tracked tail, every red rank of
+    the global family is strictly above the stable breakpoint rank. -/
+lemma heuristicBreakpointRedRankGt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q}
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j)
+    {r : ℕ → ℕ}
+    (hr : ∀ n ≥ N, ∃ h : 0 < ((heuristicRun nba dec σs w n).comps j).arity,
+        ((heuristicRun nba dec σs w n).comps j).arity = 1 ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank ⟨0, h⟩).val)
+    {M : ℕ} (hM : M ≥ N) (hconst : ∀ n ≥ M, r (n + 1) = r n)
+    {n : ℕ} (hn : M ≤ n) {k : ℕ}
+    (hred : k ∈ (heuristicRun nba dec σs w n).redFam (heuristicFamily nba) nba (w n) dec) :
+    r n < k := by
+  by_contra hle
+  have hkR : k ≤ r n := by omega
+  have hnN : N ≤ n := le_trans hM hn
+  obtain ⟨hpos, h1n, hrn⟩ := hr n hnN
+  have hn1 : N ≤ n + 1 := by omega
+  obtain ⟨_hpos1, h1n1, _hrn1⟩ := hr (n + 1) hn1
+  have hq0 : u n ∈ ((heuristicRun nba dec σs w n).comps j).sets
+      ⟨0, by omega⟩ := by
+    have := weak_mem_sets_zero_of_arity_one (c := (heuristicRun nba dec σs w n).comps j)
+      h1n (htrack n hnN)
+    simpa using this
+  obtain ⟨e, hsl, hqe, _hne, her⟩ :=
+    heuristicBreakpointPruneSlice nba (heuristicRun nba dec σs w n) (w n) j hbrk hprt_acc
+      h1n hq0 (hrun n) (hprt_acc (hprt (n + 1) (by omega)))
+      (hprt (n + 1) (by omega)) dec
+  -- final rank = rankShift of the old singleton rank
+  obtain ⟨_har, hval⟩ :=
+    heuristicBreakpointFinalHeadRank nba (heuristicRun nba dec σs w n) (w n) j hbrk hprt_acc
+      h1n hq0 (hrun n) (hprt_acc (hprt (n + 1) (by omega))) (hprt (n + 1) (by omega)) dec σs
+  have hval' : r (n + 1)
+      = rankShift ((heuristicRun nba dec σs w n).allRanksFam (heuristicFamily nba) nba
+          (w n) dec σs) (r n) := by
+    rw [show r (n + 1) = (((heuristicRun nba dec σs w (n + 1)).comps j).rank
+        ⟨0, by omega⟩).val from _hrn1]
+    rw [show (((heuristicRun nba dec σs w (n + 1)).comps j).rank
+        ⟨0, by omega⟩).val
+        = rankShift ((heuristicRun nba dec σs w n).allRanksFam (heuristicFamily nba) nba
+            (w n) dec σs) (((heuristicRun nba dec σs w n).comps j).rank
+              ⟨0, by omega⟩).val from by simpa [heuristicRun] using hval]
+    rw [hrn]
+  have hRshift : rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) (r n) = r n := by
+    rw [← hval', hconst n hn]
+  -- r n is in the raw merged pool
+  have hms : (heuristicRun nba dec σs w n).mergedFam (heuristicFamily nba) nba (w n) dec σs j
+      = [e] := by
+    have h0 : 0 < ((heuristicRun nba dec σs w n).pruneCompFam (heuristicFamily nba)
+        nba (w n) dec j).slice.length := by rw [hsl]; simp
+    rw [RawState.mergedPosFam (heuristicRun nba dec σs w n) (heuristicFamily nba)
+      nba (w n) dec σs j h0]
+    rw [mergeSlice_transport hsl]
+    exact mergeSliceSingleton e _
+  have hRmem : r n ∈ (heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs := by
+    rw [RawState.allRanksFam]
+    refine List.mem_flatten.mpr ⟨[e.r], ?_, ?_⟩
+    · rw [List.mem_ofFn]
+      refine ⟨j, ?_⟩
+      rw [hms]
+      rfl
+    · simp [her, hrn]
+  have hnod := RawState.allRanksFam_nodup (heuristicFamily nba) nba
+    (heuristicRun nba dec σs w n) (w n) dec σs
+  have hdense := mem_lt_of_rankShift_self hnod hRshift
+  have hkall : k ∈ (heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs := by
+    rcases lt_or_eq_of_le hkR with hklt | rfl
+    · exact hdense k hklt
+    · exact hRmem
+  exact heuristicRedFam_not_mem_allRanks nba (heuristicRun nba dec σs w n) (w n) dec σs
+    hred hkall
+
 end LeanNbadet.Determinize
