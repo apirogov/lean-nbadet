@@ -1037,6 +1037,70 @@ lemma detStepRankMonoOfRule (p : PluginFamily Q Symbol σ)
   simp only [deterministicComponentRule, Fin.val_castLE]
   exact hmono a b hab
 
+lemma detRelocPreSliceEntryRankLeOfRule (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hq : q ∈ (s.comps j).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt j) :
+    ∃ (k : Fin (s.comps j).arity)
+      (hk : k.val < (s.relocCompFam p nba x j).toPreSlice.length),
+      q' ∈ ((s.relocCompFam p nba x j).toPreSlice[k.val]'hk).s ∧
+      ((s.relocCompFam p nba x j).toPreSlice[k.val]'hk).r
+        ≤ ((s.comps j).rank pos).val := by
+  obtain ⟨k, hp, hple⟩ := existsReducedSuccLeOfMemSet nba (s.comps j) x pos hq htr
+  let hb : s.poolSize + s.offset j + (s.comps j).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j
+  let sc : MComponent Q s.stepPool :=
+    deterministicComponentRule.step nba (s.comps j) x (s.offset j) s.stepPool hb
+  have hstepEq : s.stepCompFam p nba x j = sc := by
+    unfold RawState.stepCompFam
+    rw [hrule]
+  have hstepEntry : q' ∈ sc.sets k := by
+    rw [show sc.sets k = (s.comps j).reducedSucc nba k x from rfl]
+    exact hp
+  have hstepLen : (s.stepCompFam p nba x j).toPreSlice.length = (s.comps j).arity := by
+    rw [MComponent.toPreSlice_length]
+    rw [hstepEq]; rfl
+  have hscLen : sc.toPreSlice.length = (s.comps j).arity := by
+    rw [MComponent.toPreSlice_length]
+    rfl
+  have hstepEntryPs : q' ∈ (sc.toPreSlice[k.val]'(by rw [hscLen]; exact k.isLt)).s := by
+    rw [toPreSlice_getElem]
+    change q' ∈ sc.sets k
+    exact hstepEntry
+  have hstepRank : (sc.toPreSlice[k.val]'(by rw [hscLen]; exact k.isLt)).r
+      = ((s.comps j).rank k).val := by
+    rw [toPreSlice_getElem]
+    rfl
+  have hlen : k.val < (s.relocCompFam p nba x j).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length]
+    have har : (s.relocCompFam p nba x j).arity = (s.comps j).arity + 1 := by
+      rw [detRelocCompFamEqStandardOfRule p nba s x j hrule]
+      simp only [standardRelocate]
+      rw [show (s.stepCompFam p nba x j).arity = (s.comps j).arity from by
+        rw [hstepEq]; rfl]
+    rw [har]
+    omega
+  refine ⟨k, hlen, ?_, ?_⟩
+  · simp only [detRelocPreSliceOfRule p nba s x j hrule, hstepEq]
+    rw [List.getElem_append_left (by
+      rw [List.length_map, MComponent.toPreSlice_length]
+      exact k.isLt)]
+    rw [List.getElem_map]
+    exact ⟨hstepEntryPs, fun hqW => hqW.2 hprt⟩
+  · simp only [detRelocPreSliceOfRule p nba s x j hrule, hstepEq]
+    rw [List.getElem_append_left (by
+      rw [List.length_map, MComponent.toPreSlice_length]
+      exact k.isLt)]
+    rw [List.getElem_map]
+    rw [hstepRank]
+    rcases Nat.lt_or_eq_of_le hple with hlt | heq
+    · exact le_of_lt (hmono k pos hlt)
+    · have hkEq : k = pos := Fin.ext heq
+      subst hkEq
+      exact le_rfl
+
+
 end LeanNbadet.Determinize
 
 namespace LeanNbadet.Determinize
