@@ -1705,4 +1705,136 @@ lemma heuristicRedFam_not_mem_allRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
       (mem_rankSet_of_mem_ranks hreloc_i hklt_i)
   exact hnot_i (hii ▸ hpr)
 
+/-- A nodup natural list whose dense rank count at `R` is `R` contains every
+    value below `R`. -/
+lemma mem_lt_of_rankShift_self {l : List ℕ} (hnod : l.Nodup) {R : ℕ}
+    (hR : rankShift l R = R) :
+    ∀ k < R, k ∈ l := by
+  have hnodf : (l.filter (fun x => decide (x < R))).Nodup := hnod.filter _
+  have hcard : (l.filter (fun x => decide (x < R))).toFinset.card = R := by
+    rw [List.toFinset_card_of_nodup hnodf]
+    exact hR
+  have hsub : (l.filter (fun x => decide (x < R))).toFinset ⊆ Finset.range R := by
+    intro x hx
+    rw [List.mem_toFinset, List.mem_filter] at hx
+    exact Finset.mem_range.mpr (of_decide_eq_true hx.2)
+  have heq : (l.filter (fun x => decide (x < R))).toFinset = Finset.range R := by
+    apply Finset.eq_of_subset_of_card_le hsub
+    rw [Finset.card_range, hcard]
+  intro k hk
+  have hmem : k ∈ (l.filter (fun x => decide (x < R))).toFinset := by
+    rw [heq]
+    exact Finset.mem_range.mpr hk
+  exact (List.mem_filter.mp (List.mem_toFinset.mp hmem)).1
+
+/-- **Stable tracked rank forces the survivor rank:** if the tracked position's
+    rank equals `R` both before and after a deterministic step, then the pruned
+    survivor carrying the tracked successor has rank exactly `R`. -/
+lemma detStablePruneRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {u u' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hpos : u ∈ (s.comps j).sets pos) (htr : nba.Tr u x u')
+    (hprt : u' ∈ (extSetup nba).prt j)
+    (R : ℕ) (hR : ((s.comps j).rank pos).val = R)
+    (pos' : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity)
+    (hpos' : u' ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).sets pos')
+    (hR' : (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).rank pos').val = R) :
+    ∃ (l : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.length)),
+      u' ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.get l).s ∧
+      ((s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.get l).r = R := by
+  obtain ⟨l, hlmem, hlq⟩ :=
+    detPruneRankLeOfRule (heuristicFamily nba) nba s x j hrule dec pos hmono hpos htr hprt
+  obtain ⟨m, hmmem, hmq⟩ :=
+    detMergedLeOfPrunedOfFamily (heuristicFamily nba) nba s x j dec σs
+      (List.get_mem _ l) hlmem
+  let m' : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity :=
+    ⟨m.val, by
+      change m.val < (s.mergedFam (heuristicFamily nba) nba x dec σs j).length
+      exact m.isLt⟩
+  have hmem' : u' ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).sets m' := by
+    simp only [RawState.finalStepFam, RawState.finalCompCFam]
+    exact hmmem
+  have hm'eq : m' = pos' := by
+    by_contra hne
+    have hdisj := ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).disjoint m' pos' hne
+    exact (Set.disjoint_left.mp hdisj hmem') hpos'
+  have hrankEq : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r = R := by
+    rw [← hR', ← hm'eq]
+    rfl
+  have hnod := RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs
+  have hshift_le : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r
+        ≤ ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r :=
+    rankShift_le_self_of_nodup hnod _
+  have hqle : ((s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.get l).r ≤ R := by
+    rw [← hR]
+    exact hlq
+  have hmle : ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r ≤ R :=
+    le_trans hmq hqle
+  have hy : ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r = R := by
+    omega
+  have hq : ((s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.get l).r = R := by
+    omega
+  exact ⟨l, hlmem, hq⟩
+
+/-- **Stable tracked rank yields raw rank density:** under the hypotheses of
+    `detStablePruneRank`, every rank at most `R` occurs in the step's raw merged
+    rank pool. -/
+lemma detStableAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {u u' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hpos : u ∈ (s.comps j).sets pos) (htr : nba.Tr u x u')
+    (hprt : u' ∈ (extSetup nba).prt j)
+    (R : ℕ) (hR : ((s.comps j).rank pos).val = R)
+    (pos' : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity)
+    (hpos' : u' ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).sets pos')
+    (hR' : (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).rank pos').val = R) :
+    ∀ k ≤ R, k ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
+  obtain ⟨l, hlmem, hlR⟩ :=
+    detStablePruneRank nba s x j hrule dec σs pos hmono hpos htr hprt R hR pos' hpos' hR'
+  obtain ⟨m, hmmem, hmq⟩ :=
+    detMergedLeOfPrunedOfFamily (heuristicFamily nba) nba s x j dec σs
+      (List.get_mem _ l) hlmem
+  let m' : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity :=
+    ⟨m.val, by
+      change m.val < (s.mergedFam (heuristicFamily nba) nba x dec σs j).length
+      exact m.isLt⟩
+  have hmem' : u' ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).sets m' := by
+    simp only [RawState.finalStepFam, RawState.finalCompCFam]
+    exact hmmem
+  have hm'eq : m' = pos' := by
+    by_contra hne
+    have hdisj := ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).disjoint m' pos' hne
+    exact (Set.disjoint_left.mp hdisj hmem') hpos'
+  have hrankEq : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r = R := by
+    rw [← hR', ← hm'eq]
+    rfl
+  have hmle : ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r ≤ R := by
+    exact hmq.trans (by rw [hlR])
+  have hnod := RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs
+  have hshift_le : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r
+        ≤ ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r :=
+    rankShift_le_self_of_nodup hnod _
+  have hy : ((s.mergedFam (heuristicFamily nba) nba x dec σs j).get m).r = R := by
+    omega
+  have hRshift : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) R = R := by
+    rw [← hy]
+    rw [← hy] at hrankEq
+    exact hrankEq
+  have hRmem : R ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
+    rw [← hy]
+    exact RawState.memAllRanksGetFam s (heuristicFamily nba) nba x dec σs j m
+  have hdense := mem_lt_of_rankShift_self hnod hRshift
+  intro k hk
+  rcases lt_or_eq_of_le hk with hklt | rfl
+  · exact hdense k hklt
+  · exact hRmem
+
 end LeanNbadet.Determinize
