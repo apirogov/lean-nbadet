@@ -2717,4 +2717,83 @@ lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Sym
     (heuristicBreakpointEventGreenOfTracked nba dec σs w j N hbrk hprt_acc htrack hrun hinf
       hprt hdom)
 
+/-- A successor of a background-store state that stays in a
+    deterministic/standard tuple's responsibility set is relocated into that
+    tuple: the store step puts it in the relocation wall. -/
+lemma heuristicRelocQtOfMemStoreOfPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
+      (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
+    (hprt : q' ∈ (extSetup nba).prt i) :
+    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
+  have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
+    rw [RawState.stepStoreFam, heuristicFamily_store, backgroundStoreRule_step]
+    exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
+  have hU : q' ∈ Relocate.U (extSetup nba) := by
+    rw [Relocate.U]
+    exact Set.mem_iUnion.mpr ⟨i, hprt⟩
+  have hwall : q' ∈ s.WallFam (heuristicFamily nba) nba x := by
+    rw [RawState.WallFam]
+    exact Set.mem_union_left _ ⟨by simpa using hstepStore, hU⟩
+  by_cases hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt
+  · rcases hrule with h | h
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+      simp only [deterministicComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
+        (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
+        (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+      simp only [standardComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
+        (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
+        (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+  · have hnew : q' ∈ s.SnewFam (heuristicFamily nba) nba x i := ⟨⟨hwall, hprt⟩, hstep⟩
+    rcases hrule with h | h
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+      simp only [deterministicComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
+        (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
+        (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+      exact Or.inr hnew
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+      simp only [standardComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
+        (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
+        (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
+      exact Or.inr hnew
+
+/-- **Settling implies tracking (deterministic/standard tuples):** a run that
+    stays in `prt i` from `N` is tracked by tuple `i` from `N+1` on.  At `N+1`
+    the successor comes either from the tracked tuple or from the background
+    store, and both roads lead into the relocated tuple. -/
+lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N : ℕ)
+    (hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
+      (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i) :
+    ∀ n ≥ N + 1, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt := by
+  have hbase : u (N + 1) ∈ ((heuristicRun nba dec σs w (N + 1)).comps i).Qt := by
+    rw [heuristicRun_succ]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    have hN := heuristicRunMemCompOrStoreOfMemPrt nba dec σs w hstart hrun i N hprt N le_rfl
+    rcases hN with hmem | hstore
+    · rcases hrule with h | h
+      · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic (heuristicFamily nba)
+          nba _ (w N) i h (by simpa [heuristicRun] using hmem) (hrun N)
+          (hprt (N + 1) (by omega))
+      · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard (heuristicFamily nba) nba _
+          (w N) i h (by simpa [heuristicRun] using hmem) (hrun N)
+          (hprt (N + 1) (by omega))
+    · exact heuristicRelocQtOfMemStoreOfPrt nba _ (w N) i hrule
+        (by simpa [heuristicRun] using hstore) (hrun N) (hprt (N + 1) (by omega))
+  exact heuristicRunMemCompOfMemPrtFrom nba dec σs w
+    (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (N + 1) hbase
+    (fun n hn => hprt n (by omega)) hrun
+
 end LeanNbadet.Determinize
