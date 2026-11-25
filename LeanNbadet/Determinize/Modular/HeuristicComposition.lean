@@ -649,4 +649,35 @@ lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
     · intro hlen
       exact heuristicSecondMappedEmpty nba s x j hbrk hprt_acc h1 hlen
 
+
+/-- One heuristic transition keeps an arity-one breakpoint tuple arity one. -/
+lemma heuristicBreakpointFinalStepArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (h1 : (s.comps j).arity ≤ 1) :
+    ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).arity ≤ 1 := by
+  change (s.finalCompCFam (heuristicFamily nba) nba x dec σs j).arity ≤ 1
+  exact le_trans
+    (finalCompCFam_arity_le_prune (heuristicFamily nba) nba s x dec σs j)
+    (heuristicPruneLengthLeOne nba s x j hbrk hprt_acc dec h1)
+
+/-- An arity-one breakpoint tuple keeps arity one along the whole run. -/
+lemma heuristicBreakpointRunArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hprt_acc : (extSetup nba).prt i ⊆ nba.accept) :
+    ∀ n, ((RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps i).arity
+        ≤ 1 := by
+  intro n
+  induction n with
+  | zero => simp [RawState.initFam]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact heuristicBreakpointFinalStepArityLeOne nba _ (w n) i hbrk hprt_acc dec σs ih
 end LeanNbadet.Determinize
