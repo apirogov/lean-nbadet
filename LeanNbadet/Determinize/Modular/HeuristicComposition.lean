@@ -14,16 +14,20 @@ public import LeanNbadet.Determinize.Modular.DeterministicSCC
 
 This file defines the concrete per-SCC heuristic family used by the modular
 composition proof.  Every non-rejecting SCC is assigned to a ranked tuple of
-`extSetup`; rejecting SCCs are the only states in the ranked buffer.  The
-component rule of an active tuple is chosen per SCC:
+`extSetup`; rejecting SCCs are the only states in the ranked buffer.  Following
+the thesis SCC heuristics, the component rule of a tuple is chosen per SCC:
 
-* deterministic SCC: `deterministicComponentRule`;
-* accepting, non-deterministic SCC: `acceptingBreakpointComponentRule`;
-* the rejecting buffer tuple: `standardComponentRule`.
+* rejecting SCCs (the buffer tuple): `standardComponentRule`;
+* deterministic SCCs: `deterministicComponentRule`;
+* all-accepting SCCs (every state accepting): `acceptingBreakpointComponentRule`;
+* mixed SCCs: `standardComponentRule`.
 
-The background store is the thesis all-state background store.  No correctness
-claim is made in this file; it is the construction interface for the
-thesis-faithful composition proof.
+The accepting-SCC heuristic in `optimizations.tex` is explicitly restricted to
+accepting SCCs with no rejecting runs, i.e. SCCs where each state can be assumed
+accepting; mixed SCCs therefore stay on the standard rule.  The background store
+is the thesis all-state background store.  No correctness claim is made in this
+file; it is the construction interface for the thesis-faithful composition
+proof.
 -/
 
 @[expose] public section
@@ -34,9 +38,13 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- The per-SCC heuristic family over `extSetup`: deterministic rule on
-deterministic SCCs, breakpoint rule on the other accepting SCCs, standard rule
-on the rejecting buffer, and the thesis background store. -/
+/-- The per-SCC heuristic family over `extSetup`, following the thesis SCC
+heuristics: the buffer (rejecting SCCs) uses the standard rule, deterministic
+SCCs use the deterministic rule, all-accepting SCCs (every state accepting) use
+the accepting breakpoint rule, and mixed SCCs use the standard rule.  The
+accepting-SCC heuristic in `optimizations.tex` is explicitly restricted to SCCs
+with no rejecting runs, i.e. to SCCs where every state can be assumed
+accepting. -/
 noncomputable def heuristicFamily [Fintype Q] (nba : NA.Buchi Q Symbol) :
     PluginFamily Q Symbol (extSetup nba) := by
   classical
@@ -45,7 +53,9 @@ noncomputable def heuristicFamily [Fintype Q] (nba : NA.Buchi Q Symbol) :
         if j = extBufferIndex nba then standardComponentRule
         else if DeterministicOnIn nba ((extSetup nba).prt j) then
           deterministicComponentRule
-        else acceptingBreakpointComponentRule ((extSetup nba).prt j)⟩
+        else if (extSetup nba).prt j ⊆ nba.accept then
+          acceptingBreakpointComponentRule ((extSetup nba).prt j)
+        else standardComponentRule⟩
       store := backgroundStoreRule (Set.univ : Set Q) }
 
 @[simp] lemma heuristicFamily_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
@@ -70,32 +80,53 @@ lemma heuristicFamily_ruleOf_active_of_det [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [ite_eq_right hi]
   exact ite_eq_left hd
 
-/-- A non-deterministic active SCC uses the accepting breakpoint rule. -/
+/-- A non-deterministic, all-accepting active SCC uses the accepting breakpoint
+rule. -/
 lemma heuristicFamily_ruleOf_active_of_not_det [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (extSetup nba).m) (hi : j ≠ extBufferIndex nba)
-    (hd : ¬ DeterministicOnIn nba ((extSetup nba).prt j)) :
+    (hd : ¬ DeterministicOnIn nba ((extSetup nba).prt j))
+    (hacc : (extSetup nba).prt j ⊆ nba.accept) :
     (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j) := by
   classical
   unfold heuristicFamily
   dsimp only
   rw [ite_eq_right hi]
-  exact ite_eq_right hd
+  rw [ite_eq_right hd]
+  exact ite_eq_left hacc
 
-/-- Every tuple rule of the heuristic family is standard, deterministic, or
-the accepting breakpoint rule. -/
+/-- A non-deterministic, mixed active SCC uses the standard rule. -/
+lemma heuristicFamily_ruleOf_active_of_not_det_of_not_acc [Fintype Q]
+    (nba : NA.Buchi Q Symbol)
+    (j : Fin (extSetup nba).m) (hi : j ≠ extBufferIndex nba)
+    (hd : ¬ DeterministicOnIn nba ((extSetup nba).prt j))
+    (hacc : ¬ (extSetup nba).prt j ⊆ nba.accept) :
+    (heuristicFamily nba).component.ruleOf j = standardComponentRule := by
+  classical
+  unfold heuristicFamily
+  dsimp only
+  rw [ite_eq_right hi]
+  rw [ite_eq_right hd]
+  exact ite_eq_right hacc
+
+/-- Every tuple rule of the heuristic family is standard, deterministic, or the
+accepting breakpoint rule on an all-accepting responsibility set. -/
 lemma heuristicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (extSetup nba).m) :
     (heuristicFamily nba).component.ruleOf j = standardComponentRule ∨
       (heuristicFamily nba).component.ruleOf j = deterministicComponentRule ∨
-      (heuristicFamily nba).component.ruleOf j
-        = acceptingBreakpointComponentRule ((extSetup nba).prt j) := by
+      ((extSetup nba).prt j ⊆ nba.accept ∧
+        (heuristicFamily nba).component.ruleOf j
+          = acceptingBreakpointComponentRule ((extSetup nba).prt j)) := by
   classical
   by_cases hi : j = extBufferIndex nba
   · exact Or.inl (by simpa [hi] using heuristicFamily_ruleOf_buffer nba)
   · by_cases hd : DeterministicOnIn nba ((extSetup nba).prt j)
     · exact Or.inr (Or.inl (heuristicFamily_ruleOf_active_of_det nba j hi hd))
-    · exact Or.inr (Or.inr (heuristicFamily_ruleOf_active_of_not_det nba j hi hd))
+    · by_cases hacc : (extSetup nba).prt j ⊆ nba.accept
+      · exact Or.inr (Or.inr ⟨hacc,
+          heuristicFamily_ruleOf_active_of_not_det nba j hi hd hacc⟩)
+      · exact Or.inl (heuristicFamily_ruleOf_active_of_not_det_of_not_acc nba j hi hd hacc)
 
 /-- The heuristic family has bounded observable signal ranks. -/
 lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
@@ -114,7 +145,7 @@ lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
       rw [← hek, toPreSlice_getElem]
       exact ((s.relocCompFam (heuristicFamily nba) nba x i).rank ⟨k, hk'⟩).isLt
     simpa [← her] using hlt
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [hstd] at hr
     simp only [standardComponentRule] at hr
     rcases hr with hg | hred
@@ -196,7 +227,7 @@ lemma heuristicRelocCompQtOfMemCompOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard
       (heuristicFamily nba) nba s x i hstd hq htr hprt
   · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic
@@ -218,7 +249,7 @@ lemma heuristicRelocCompOfReleased [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∃ j : Fin (extSetup nba).m,
       q ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt := by
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [RawState.relocCompStoreFam, hstd] at hi
     simp [standardComponentRule] at hi
   · rw [RawState.relocCompStoreFam, hdet] at hi
@@ -236,7 +267,7 @@ lemma heuristicStepCompOfMemComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
     q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [RawState.stepCompFam, hstd]
     simp only [standardComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
@@ -254,7 +285,7 @@ lemma heuristicSnewRelocOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
     {q : Q} (hnew : q ∈ s.SnewFam (heuristicFamily nba) nba x j) :
     q ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt ∨
       q ∈ (s.relocStateFam (heuristicFamily nba) nba x).store := by
-  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | ⟨hacc, hbrk⟩
   · left
     rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
     simp only [standardComponentRule]
@@ -302,7 +333,7 @@ lemma heuristicRelocCompOfMemStepOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     {q' : Q} (hj : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt)
     (hprt : q' ∈ (extSetup nba).prt j) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt := by
-  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
     simp only [standardComponentRule]
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
@@ -393,7 +424,7 @@ lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma heuristicRelocCompQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m) :
     (s.relocCompFam (heuristicFamily nba) nba x j).Qt ⊆ (extSetup nba).prt j := by
-  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | ⟨hacc, hbrk⟩
   · exact relocCompFamQtSubsetPrtOfNoDeferral (heuristicFamily nba) nba s x j (Or.inl hstd)
   · exact relocCompFamQtSubsetPrtOfNoDeferral (heuristicFamily nba) nba s x j (Or.inr hdet)
   · intro q hq
@@ -1645,7 +1676,7 @@ lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
   constructor
   · rintro ⟨i, hi⟩
     refine ⟨i, ?_⟩
-    rcases heuristicFamily_ruleOf_cases nba i with h | h | h
+    rcases heuristicFamily_ruleOf_cases nba i with h | h | ⟨hacc, h⟩
     · rw [h] at hi
       exact hi
     · rw [h] at hi
@@ -1654,7 +1685,7 @@ lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact hi
   · rintro ⟨i, hi⟩
     refine ⟨i, ?_⟩
-    rcases heuristicFamily_ruleOf_cases nba i with h | h | h
+    rcases heuristicFamily_ruleOf_cases nba i with h | h | ⟨hacc, h⟩
     · rw [h]
       exact hi
     · rw [h]
@@ -2882,7 +2913,7 @@ lemma heuristicExistsPredOfMemWall [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt := hi.1
     have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
       rw [RawState.stepCompFam] at hstep
-      rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+      rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
       · rw [hstd, standardComponentRule, MComponent.step_Qt] at hstep
         exact hstep
       · rw [hdet, deterministicComponentRule_step_Qt] at hstep
@@ -2957,7 +2988,7 @@ lemma heuristicExistsPredOfMemStepComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∃ q ∈ (s.comps i).Qt, nba.Tr q x q' := by
   have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
     rw [RawState.stepCompFam] at hq
-    rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+    rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
     · rw [hstd, standardComponentRule, MComponent.step_Qt] at hq
       exact hq
     · rw [hdet, deterministicComponentRule_step_Qt] at hq
@@ -2991,7 +3022,7 @@ lemma heuristicExistsPredOfMemReloc [Fintype Q] (nba : NA.Buchi Q Symbol)
     intro q' hq'
     obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba s x hq'
     exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd] at hq
     simp only [standardComponentRule] at hq
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
@@ -3086,7 +3117,7 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     · obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba s x hstep.1
       exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
     · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hdefer
-      rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+      rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | ⟨hacc, hbrk⟩
       · rw [RawState.relocCompStoreFam, hstd] at hj
         simp at hj
       · rw [RawState.relocCompStoreFam, hdet] at hj
@@ -3171,7 +3202,7 @@ lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
     refine ⟨q, heuristicTrackedRunReach nba dec σs w (n + 1) ?_⟩
     rw [RawState.mem_tracked]
     exact Or.inr ⟨i, hqfinal⟩
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [hstd] at hi
     simp only [standardComponentRule] at hi
     obtain ⟨himg, _⟩ := (green_iff_in_slice_and_ranksAtEmpty
@@ -3368,7 +3399,7 @@ lemma heuristicStepCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symbol)
     ((s.stepCompFam (heuristicFamily nba) nba x i).Qt)
       = nba.setImage ((s.comps i).Qt) x := by
   rw [RawState.stepCompFam]
-  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [hstd, standardComponentRule, MComponent.step_Qt]
   · rw [hdet, deterministicComponentRule_step_Qt]
   · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
@@ -3559,7 +3590,7 @@ lemma heuristicSoundAnalysisOfDetOrAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
     · have hacc : (extSetup nba).prt i ⊆ nba.accept := (hgood i hi).resolve_left hd
       have hbrk : (heuristicFamily nba).component.ruleOf i
           = acceptingBreakpointComponentRule ((extSetup nba).prt i) :=
-        heuristicFamily_ruleOf_active_of_not_det nba i hi hd
+        heuristicFamily_ruleOf_active_of_not_det nba i hi hd hacc
       obtain ⟨M, hM⟩ :=
         heuristicBreakpointTailSoundFamOfSettlesAcc nba dec σs w i N hbrk hacc hstart hrun hinf hprt
       exact ⟨i, M, hM⟩
