@@ -3564,4 +3564,17 @@ lemma heuristicSoundAnalysisOfDetOrAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
         heuristicBreakpointTailSoundFamOfSettlesAcc nba dec σs w i N hbrk hacc hstart hrun hinf hprt
       exact ⟨i, M, hM⟩
 
+/-- **NBA-to-DPA inclusion on the deterministic-or-all-accepting class.** -/
+lemma heuristicDPAFam_accepts_of_nba_detOrAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hgood : ∀ j : Fin (extSetup nba).m, j ≠ extBufferIndex nba →
+      DeterministicOnIn nba ((extSetup nba).prt j) ∨ (extSetup nba).prt j ⊆ nba.accept) :
+    ωAcceptor.Accepts nba w →
+      ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w := by
+  rintro ⟨u, ⟨hstart, hrun⟩, hinf⟩
+  obtain ⟨i, N, hS⟩ :=
+    heuristicSoundAnalysisOfDetOrAcc nba dec σs w hgood hstart hrun hinf
+  exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
+
 end LeanNbadet.Determinize
