@@ -851,24 +851,10 @@ lemma heuristicBreakpointProfileEqSingleton [Fintype Q] (nba : NA.Buchi Q Symbol
           Fin ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).poolSize)) : ℕ)] :=
   MComponent.rankProfileOf_arity_one _ (h1 n) (hu n)
 
-end LeanNbadet.Determinize
 
-namespace LeanNbadet.Determinize
-
-open Set Cslib Automata
-
-variable {Q Symbol : Type*}
-
-end LeanNbadet.Determinize
-
-namespace LeanNbadet.Determinize
-
-open Set Cslib Automata
-
-variable {Q Symbol : Type*}
-
-/-- The singleton breakpoint profile is non-increasing in the `profileLEk`
-    order. -/
+/-- **Fresh-restart stabilization for a per-SCC breakpoint tuple.**  From any
+    raw state that already tracks the accepting run, the singleton breakpoint
+    profile stabilizes in every `k`-cut. -/
 lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
@@ -932,4 +918,81 @@ lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hle
 
 
+
+lemma heuristicBreakpointProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
+    (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps j).Qt) (h0le : (s0.comps j).arity ≤ 1)
+    (hA : ∀ n, u n ∈ nba.accept) (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (k : ℕ) :
+    ∃ i₀, ∀ n ≥ i₀,
+      Soundness.profileEqk k
+        (heuristicBreakpointProfileFrom nba dec σs s0 w j
+          (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
+            (fun n _ => hprt n) hrun m (Nat.zero_le m)) n)
+        (heuristicBreakpointProfileFrom nba dec σs s0 w j
+          (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
+            (fun n _ => hprt n) hrun m (Nat.zero_le m)) (n + 1)) := by
+  let S : ℕ → RawState Q (extSetup nba) := fun n =>
+    RawState.runFam (heuristicFamily nba) nba dec σs s0 w n
+  have hu : ∀ n, u n ∈ ((S n).comps j).Qt := fun n =>
+    heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0 (fun m _ => hprt m) hrun n
+      (Nat.zero_le n)
+  have h1 : ∀ n, ((S n).comps j).arity = 1 := by
+    intro n
+    have hle : ∀ m, ((S m).comps j).arity ≤ 1 := by
+      intro m
+      induction m with
+      | zero => simpa [S] using h0le
+      | succ m ih =>
+        rw [show S (m + 1) = (S m).finalStepFam (heuristicFamily nba) nba (w m) dec σs
+          from rfl]
+        exact heuristicBreakpointFinalStepArityLeOne nba (S m) (w m) j hbrk hprt_acc dec σs ih
+    have hpos : 0 < ((S n).comps j).arity :=
+      MComponent.arity_pos_of_Qt_nonempty (c := (S n).comps j) ⟨u n, hu n⟩
+    exact le_antisymm (hle n) hpos
+  let rAt : ℕ → ℕ := fun n =>
+    (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val
+  have hprof : ∀ n, heuristicBreakpointProfileFrom nba dec σs s0 w j hu n = [rAt n] := by
+    intro n
+    exact heuristicBreakpointProfileEqSingleton nba dec σs s0 w j hu h1 n
+  have hstepLE : ∀ n, Soundness.profileLEk k [rAt (n + 1)] [rAt n] := by
+    intro n
+    have h := heuristicBreakpointProfileLEk nba dec σs s0 w j hbrk hprt_acc h0 h0le
+      hA hprt hrun k n
+    rwa [hprof (n + 1), hprof n] at h
+  have hrankLE : ∀ n, rAt (n + 1) ≤ rAt n := by
+    intro n
+    have h := hstepLE n
+    unfold Soundness.profileLEk at h
+    rw [Soundness.kcut_singleton, Soundness.kcut_singleton] at h
+    rcases h with hlt | heq
+    · exact le_of_lt (Soundness.profileLT_singleton.mp hlt)
+    · exact le_of_eq (by simpa using heq)
+  have hrle0 : ∀ n, rAt n ≤ rAt 0 := by
+    intro n
+    induction n with
+    | zero => exact le_rfl
+    | succ n ih => exact (hrankLE n).trans ih
+  have hbounded : ∀ i,
+      (Soundness.kcut k [rAt i]).length ≤ max 1 (rAt 0) ∧
+      ∀ r ∈ Soundness.kcut k [rAt i], r ≤ max 1 (rAt 0) + k := by
+    intro i
+    rw [Soundness.kcut_singleton]
+    refine ⟨by simp, ?_⟩
+    intro r hr
+    rw [List.mem_singleton] at hr
+    subst hr
+    have := hrle0 i
+    omega
+  obtain ⟨i₀, hstab⟩ := Soundness.profile_stabilizes
+    (fun n => [rAt n]) k (max 1 (rAt 0)) hstepLE hbounded
+  refine ⟨i₀, ?_⟩
+  intro n hn
+  rw [hprof n, hprof (n + 1)]
+  exact hstab n hn
 end LeanNbadet.Determinize
