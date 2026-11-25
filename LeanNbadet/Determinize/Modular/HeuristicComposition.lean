@@ -3279,4 +3279,42 @@ lemma heuristicRelocCompFamQtOfMemCompOfMemPrtOfBreakpoint [Fintype Q]
   rw [RawState.WiFam]
   exact fun hqW => hqW.2 hprt
 
+/-- **Breakpoint set iteration:** at a nonempty step, the next breakpoint tuple
+    is exactly the successor image of the current set, intersected with the
+    responsibility set. -/
+lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hne : (s.stepCompFam (heuristicFamily nba) nba x j).Qt.Nonempty)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).Qt)
+      = nba.setImage ((s.comps j).Qt) x ∩ (extSetup nba).prt j := by
+  have hsub1 : (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).Qt)
+      ⊆ (s.relocCompFam (heuristicFamily nba) nba x j).Qt :=
+    RawState.finalCompCFam_Qt_subset_relocCompFam (heuristicFamily nba) nba s x dec σs j
+  have hsub2 : (s.relocCompFam (heuristicFamily nba) nba x j).Qt
+      ⊆ (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps j).Qt) :=
+    RawState.relocCompFam_Qt_subset_finalCompCFam (heuristicFamily nba) nba s x dec σs j
+  have hreloc := heuristicRelocCompFam_Qt_breakpoint_of_nonempty nba s x j hbrk
+    (Set.Nonempty.ne_empty hne)
+  have hstep : ((s.stepCompFam (heuristicFamily nba) nba x j).Qt)
+      = nba.setImage ((s.comps j).Qt) x := by
+    rw [RawState.stepCompFam]
+    rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
+  ext q
+  constructor
+  · intro hq
+    have hqreloc := hsub1 hq
+    rw [hreloc] at hqreloc
+    refine ⟨?_, ?_⟩
+    · rw [hstep] at hqreloc
+      exact hqreloc.1
+    · by_contra hprt
+      exact hqreloc.2 (by rw [RawState.WiFam]; exact ⟨hqreloc.1, hprt⟩)
+  · rintro ⟨himg, hprt⟩
+    apply hsub2
+    rw [hreloc, hstep]
+    exact ⟨himg, fun hqW => hqW.2 hprt⟩
+
 end LeanNbadet.Determinize
