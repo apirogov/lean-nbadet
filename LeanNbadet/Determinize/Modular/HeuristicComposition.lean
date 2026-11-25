@@ -3802,4 +3802,40 @@ lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
   · unfold heuristicProfileFrom
     rfl
 
+/-- The final component of a tracked standard-tuple step has positive arity. -/
+lemma heuristicFinalCompArityPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (m : ℕ) :
+    0 < ((((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+      nba (w (N + m)) dec σs).comps i).arity) := by
+  have hprune : 0 < ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice.length :=
+    heuristicPruneSliceNonemptyOfMemPrt nba (heuristicRun nba dec σs w (N + m))
+      (w (N + m)) i dec (htrack (N + m) (by omega)) (hrun (N + m))
+      (hprt (N + m + 1) (by omega))
+  have hmerged : 0 < ((heuristicRun nba dec σs w (N + m)).mergedFam
+      (heuristicFamily nba) nba (w (N + m)) dec σs i).length := by
+    rw [RawState.mergedPosFam (heuristicRun nba dec σs w (N + m))
+      (heuristicFamily nba) nba (w (N + m)) dec σs i hprune]
+    rw [mergeSlice_length]
+    omega
+  change 0 < ((heuristicRun nba dec σs w (N + m)).mergedFam
+    (heuristicFamily nba) nba (w (N + m)) dec σs i).length
+  exact hmerged
+
+/-- The distinguished leftmost position of the final component in the family
+standard-tuple engine (`mRunDlt` analogue). -/
+noncomputable def heuristicRunDlt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (m : ℕ) :
+    Fin ((((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+      nba (w (N + m)) dec σs).comps i).arity) :=
+  ⟨0, heuristicFinalCompArityPosFrom nba dec σs w i N htrack hprt hrun m⟩
+
 end LeanNbadet.Determinize
