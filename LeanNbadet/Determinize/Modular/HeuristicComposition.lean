@@ -390,4 +390,78 @@ lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
   | succ n ih =>
     rw [RawState.runFam_succ]
     exact heuristicTrackedStep nba _ (w n) dec σs ih (hrun n)
+lemma heuristicRelocCompQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m) :
+    (s.relocCompFam (heuristicFamily nba) nba x j).Qt ⊆ (extSetup nba).prt j := by
+  rcases heuristicFamily_ruleOf_cases nba j with hstd | hdet | hbrk
+  · exact relocCompFamQtSubsetPrtOfNoDeferral (heuristicFamily nba) nba s x j (Or.inl hstd)
+  · exact relocCompFamQtSubsetPrtOfNoDeferral (heuristicFamily nba) nba s x j (Or.inr hdet)
+  · intro q hq
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk] at hq
+    simp only [acceptingBreakpointComponentRule] at hq
+    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty ((extSetup nba).prt j)
+        (s.stepCompFam (heuristicFamily nba) nba x j)
+        (s.WiFam (heuristicFamily nba) nba x j)
+        (s.SnewFam (heuristicFamily nba) nba x j)
+        (s.stepStoreFam (heuristicFamily nba) nba x)
+        (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) (by have := j.isLt; omega)
+        (by omega) (by omega) _ hQt] at hq
+      rcases hq with h | h
+      · exact h.1.2
+      · exact h.2
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty ((extSetup nba).prt j)
+        (s.stepCompFam (heuristicFamily nba) nba x j)
+        (s.WiFam (heuristicFamily nba) nba x j)
+        (s.SnewFam (heuristicFamily nba) nba x j)
+        (s.stepStoreFam (heuristicFamily nba) nba x)
+        (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) (by have := j.isLt; omega)
+        (by omega) (by omega) _ hQt] at hq
+      by_contra hprt
+      exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
+
+
+lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) :
+    ∀ n, ((RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps j).Qt
+      ⊆ (extSetup nba).prt j := by
+  intro n
+  induction n with
+  | zero =>
+    intro q hq
+    simp only [RawState.runFam_zero, RawState.initFam, MComponent.Qt] at hq
+    simp only [Set.mem_iUnion] at hq
+    obtain ⟨a, ha⟩ := hq
+    have ha' : a = ⟨0, by omega⟩ := Fin.ext (by have := a.isLt; omega)
+    subst ha'
+    simpa using ha.2
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact Set.Subset.trans
+      (RawState.finalCompCFam_Qt_subset_relocCompFam (heuristicFamily nba) nba _ (w n) dec σs j)
+      (heuristicRelocCompQtSubsetPrt nba _ (w n) j)
+
+
+lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q (extSetup nba)) {u : ℕ → Q}
+    (i : Fin (extSetup nba).m) (N : ℕ)
+    (hN : u N ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w N).comps i).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps i).Qt := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base => exact hN
+  | succ m hm ih =>
+    rw [show RawState.runFam (heuristicFamily nba) nba dec σs s0 w (m + 1)
+        = (RawState.runFam (heuristicFamily nba) nba dec σs s0 w m).finalStepFam
+            (heuristicFamily nba) nba (w m) dec σs from rfl]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact heuristicRelocCompQtOfMemCompOfMemPrt nba _ (w m) i ih (hrun m)
+      (hprt (m + 1) (by omega))
+
+
 end LeanNbadet.Determinize

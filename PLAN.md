@@ -2385,10 +2385,11 @@ background store, keep the dichotomy (`weakRunZeroEventuallyCompOrNonempty`)
 and handle both alternatives; do not assume the run is in the tuple by fiat.
 
 **Status: one-step and run-level tracking for `heuristicFamily` are proved**
-(`heuristicTrackedStep`, `heuristicRunTracked`), from the per-rule survival,
-deferral, release, and `Snew` lemmas in `Modular/HeuristicComposition.lean`.
-The remaining Phase 1 item is the SCC-specific tracking from the settling time
-(the store/dichotomy case).
+(`heuristicTrackedStep`, `heuristicRunTracked`) from the per-rule survival,
+deferral, release, and `Snew` lemmas, and every run tuple is contained in its
+`prt` (`heuristicRunCompsQtSubsetPrt`).  A run already in the terminal tuple
+from `N` stays there (`heuristicRunMemCompOfMemPrtFrom`).  The remaining Phase 1
+item is the store-entry/dichotomy case from the settling time.
 
 ### Phase 2 — per-tuple profile engines
 
