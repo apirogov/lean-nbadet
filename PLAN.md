@@ -2540,6 +2540,24 @@ Supporting rank pool / provenance infrastructure:
   `prt i` from `N` is tracked from `N+1`), hence
   `heuristicDetTailSoundFamOfSettles`.
 
+End-to-end results now proved for two concrete classes:
+
+- all-accepting, all-deterministic class: full language theorem
+  `heuristicDPAFam_language_all_accept_allDet` (both directions);
+- all-deterministic active class: NBA-to-DPA inclusion
+  (`heuristicDPAFam_accepts_of_nba_allDet`).
+
+The DPA-to-NBA direction uses the new reachability infrastructure:
+
+- `heuristicExistsPredOfMemStepStore`, `heuristicExistsPredOfMemStepComp`,
+  `heuristicExistsPredOfMemWall`, `heuristicExistsPredOfMemReloc`,
+  `heuristicExistsPredOfMemFinalStep`;
+- `heuristicTrackedRunReach`: every tracked heuristic-family state is reachable;
+- `heuristicGreenFam_reach`: a nonempty green event yields a reachable state;
+- `heuristicDPAFam_sound_of_all_accept`: on all-accepting NBAs, DPA acceptance
+  yields an infinite NBA run (hence acceptance), via infinitely many green
+  events and `BreakpointSound.exists_infinite_run_of_frequently_reach`.
+
 End-to-end inclusion is now proved for the all-deterministic active class:
 
 - `heuristicSoundAnalysisDetOfAllDet`: an accepting NBA run settling in its
