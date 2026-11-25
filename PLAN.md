@@ -2435,11 +2435,16 @@ profile, then use it to obtain the pool bound and the event regime.
   input for “a red event below the stable tracked rank contradicts rank
   constancy”.
 
-  The step-level assembly still needed is:
+  The step-level assembly is partially done:
 
-  1. the current component-rank list is duplicate-free (component injectivity +
-     `rank_disjoint`), and its values are exactly `0 … poolSize-1` at run
-     states, so `rankShift currentRanks r = r`;
+  - `RawState.currentRanks` and `currentRanks_nodup`: the flattened current
+    component ranks are duplicate-free (component injectivity +
+    `rank_disjoint`);
+  - `currentRanks_lt_poolSize`: every current rank is below `poolSize`;
+  - still needed: `currentRanks.length = totalArity` (sum of component
+    arities) and the run invariant `poolSize = totalArity`, hence
+    `currentRanks` is a permutation of `0 … poolSize-1` and
+    `rankShift currentRanks r = r`;
   2. a red rank below the tracked component rank is present in the current
      component-rank pool and absent from the next merged pool, while every
      next merged rank below the tracked rank is an old component rank
