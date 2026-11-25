@@ -97,4 +97,50 @@ lemma heuristicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
     · exact Or.inr (Or.inl (heuristicFamily_ruleOf_active_of_det nba j hi hd))
     · exact Or.inr (Or.inr (heuristicFamily_ruleOf_active_of_not_det nba j hi hd))
 
+/-- The heuristic family has bounded observable signal ranks. -/
+lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    SignalsBounded (heuristicFamily nba) nba := by
+  intro s x dec i r hr
+  have hinput : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) →
+      r < s.stepPool + (extSetup nba).m := by
+    intro hr'
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hr'
+    obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
+    have hk' : k < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+      have hlen := MComponent.toPreSlice_length
+        (s.relocCompFam (heuristicFamily nba) nba x i)
+      omega
+    have hlt : e.r < s.stepPool + (extSetup nba).m := by
+      rw [← hek, toPreSlice_getElem]
+      exact ((s.relocCompFam (heuristicFamily nba) nba x i).rank ⟨k, hk'⟩).isLt
+    simpa [← her] using hlt
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · rw [hstd] at hr
+    simp only [standardComponentRule] at hr
+    rcases hr with hg | hred
+    · exact hinput (prune_green_mem_input_ranks (ps :=
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hg))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+  · rw [hdet] at hr
+    simp only [deterministicComponentRule] at hr
+    rcases hr with hg | hred
+    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
+      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
+        (List.mem_map.mpr ⟨e, he, her⟩))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+  · rw [hbrk] at hr
+    simp only [acceptingBreakpointComponentRule, deterministicComponentRule] at hr
+    rcases hr with hg | hred
+    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
+      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
+        (List.mem_map.mpr ⟨e, he, her⟩))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+
 end LeanNbadet.Determinize

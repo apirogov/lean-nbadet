@@ -2458,8 +2458,10 @@ Follow the base `TailComplete`/`TailTransfer` structure, not a new proof:
 1. Write the statement audit (Phase 0) and name the exact heuristic family
    and its dispatch; do not generalize `extDeterministicFamily` to
    non-deterministic SCCs.
-2. Finish `SignalsBounded` for the actual heuristic family, with the per-rule
-   rank bounds used by `exists_mKFam_event`.
+2. `SignalsBounded` for the actual heuristic family is **done**
+   (`heuristicSignalsBounded`), using the fact that every relocated component
+   is typed in `Fin (stepPool + σ.m)` and every signal rank comes from the
+   relocated pre-slice.
 3. Port the standard-family `mRun_hnred_of_pack` shape to `runFam` as the
    control proof, then move to the deterministic active tuple.  The
    breakpoint/background case is handled last, after the deterministic case is
