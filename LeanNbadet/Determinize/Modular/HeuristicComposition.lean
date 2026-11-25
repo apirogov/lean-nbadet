@@ -2092,4 +2092,90 @@ lemma detEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact detEventGreenOfStable nba dec σs w j hrule htrack hrun hinf hprt
     (by simpa [heuristicRun] using hr) hN hdom
 
+/-- A sequence that is non-increasing from `N` on is eventually constant. -/
+lemma eventually_constant_of_nonincreasing_from {r : ℕ → ℕ} {N : ℕ}
+    (h : ∀ n ≥ N, r (n + 1) ≤ r n) :
+    ∃ M ≥ N, ∀ n ≥ M, r (n + 1) = r n := by
+  let r' : ℕ → ℕ := fun m => r (N + m)
+  have h' : ∀ m, r' (m + 1) ≤ r' m := by
+    intro m
+    have e1 : N + (m + 1) = m + N + 1 := by omega
+    have e2 : N + m = m + N := by omega
+    simpa [r', e1, e2] using h (m + N) (by omega)
+  obtain ⟨M, hM⟩ := eventually_constant_of_nonincreasing r' h'
+  refine ⟨M + N, by omega, ?_⟩
+  intro n hn
+  have h1 : r' ((n - N) + 1) = r' (n - N) := hM (n - N) (by omega)
+  have h2 : N + ((n - N) + 1) = n + 1 := by omega
+  have h3 : N + (n - N) = n := by omega
+  simpa [r', h2, h3] using h1
+
+/-- **From-`N` deterministic rank chain:** if the tracked run is known to stay
+    in the tuple only from `N` on, the attached rank is still non-increasing
+    from `N` on. -/
+lemma detRunRankNonincreaseFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    ∃ r : ℕ → ℕ,
+      (∀ n ≥ N, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val) ∧
+      ∀ n ≥ N, r (n + 1) ≤ r n := by
+  have hex : ∀ n, N ≤ n → ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+      u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k :=
+    fun n hn => (MComponent.mem_Qt (c := (heuristicRun nba dec σs w n).comps j)).mp (htrack n hn)
+  let posOf : ∀ n, N ≤ n → Fin ((heuristicRun nba dec σs w n).comps j).arity :=
+    fun n hn => Classical.choose (hex n hn)
+  have hposOf : ∀ n (hn : N ≤ n),
+      u n ∈ ((heuristicRun nba dec σs w n).comps j).sets (posOf n hn) :=
+    fun n hn => Classical.choose_spec (hex n hn)
+  let r : ℕ → ℕ := fun n =>
+    if hn : N ≤ n then (((heuristicRun nba dec σs w n).comps j).rank (posOf n hn)).val else 0
+  have hr : ∀ n (hn : N ≤ n),
+      r n = (((heuristicRun nba dec σs w n).comps j).rank (posOf n hn)).val := by
+    intro n hn
+    simp only [r, dite_eq_left hn]
+  refine ⟨r, ?_, ?_⟩
+  · intro n hn
+    exact ⟨posOf n hn, hposOf n hn, hr n hn⟩
+  · intro n hn
+    have hmono : ((heuristicRun nba dec σs w n).comps j).RankMono := by
+      have := detRunRankMonoOfRule (heuristicFamily nba) nba dec σs w j hrule n
+      simpa [heuristicRun] using this
+    obtain ⟨m, hmem, hrank⟩ :=
+      detFinalStepTrackedRankLeOfRule (heuristicFamily nba) nba (heuristicRun nba dec σs w n)
+        (w n) j hrule dec σs (posOf n hn) hmono (hposOf n hn) (hrun n) (hprt (n + 1) (by omega))
+    have hmeq : m = posOf (n + 1) (by omega) := by
+      by_contra hne
+      have hdisj := ((heuristicRun nba dec σs w (n + 1)).comps j).disjoint m
+        (posOf (n + 1) (by omega)) hne
+      exact (Set.disjoint_left.mp hdisj hmem) (hposOf (n + 1) (by omega))
+    rw [hr (n + 1) (by omega), hr n hn]
+    simpa [hmeq, heuristicRun] using hrank
+
+/-- **From-`N` rank stabilization:** a tracked deterministic run has an
+    eventually constant attached rank on its tracked tail. -/
+lemma detRunRankEventuallyConstantFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
+    ∃ r : ℕ → ℕ, ∃ N' ≥ N,
+      (∀ n ≥ N, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val) ∧
+      ∀ n ≥ N', r (n + 1) = r n := by
+  obtain ⟨r, hr, hmono⟩ :=
+    detRunRankNonincreaseFromOfRule nba dec σs w j hrule N htrack hrun hprt
+  obtain ⟨N', hN', hconst⟩ := eventually_constant_of_nonincreasing_from hmono
+  exact ⟨r, N', hN', hr, hconst⟩
+
 end LeanNbadet.Determinize
