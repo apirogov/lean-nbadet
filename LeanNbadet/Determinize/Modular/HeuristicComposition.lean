@@ -3693,4 +3693,18 @@ lemma heuristicPruneSliceNonemptyOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (List.get_mem _ _) ⟨u', hj⟩
   exact List.length_pos_iff_exists_mem.mpr ⟨e', by simpa [RawState.pruneCompFam] using he'⟩
 
+/-- Run-level `stepRegime` ingredient: the tracked standard tuple has a
+    nonempty prune slice at every tracked step. -/
+lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N n : ℕ)
+    (hn : N ≤ n)
+    (htrack : ∀ m ≥ N, u m ∈ ((heuristicRun nba dec σs w m).comps i).Qt)
+    (hprt : ∀ m ≥ N, u m ∈ (extSetup nba).prt i)
+    (hrun : ∀ m, nba.Tr (u m) (w m) (u (m + 1))) :
+    0 < ((heuristicRun nba dec σs w n).pruneCompFam (heuristicFamily nba)
+      nba (w n) dec i).slice.length :=
+  heuristicPruneSliceNonemptyOfMemPrt nba (heuristicRun nba dec σs w n) (w n) i dec
+    (htrack n hn) (hrun n) (hprt (n + 1) (by omega))
+
 end LeanNbadet.Determinize
