@@ -1978,4 +1978,19 @@ lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨((heuristicRun nba dec σs w n).pruneCompFam (heuristicFamily nba) nba (w n)
     dec j).slice.get l, List.get_mem _ l, hlR, u (n + 1), hlmem, hacc⟩
 
+/-- A dominating rank below the empty-event sentinel is a genuine event. -/
+lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {R : ℕ}
+    (hle : s.mKFam p nba x dec ≤ R)
+    (hR : R < s.stepPool + σ.m + 1) :
+    s.mKFam p nba x dec ∈ s.eventsFam p nba x dec := by
+  classical
+  unfold RawState.mKFam at hle ⊢
+  by_cases hne : (s.eventsFam p nba x dec).Nonempty
+  · rw [dite_eq_left hne]
+    exact Nat.sInf_mem hne
+  · rw [dite_eq_right hne] at hle
+    omega
+
 end LeanNbadet.Determinize
