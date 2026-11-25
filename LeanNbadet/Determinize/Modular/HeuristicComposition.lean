@@ -1837,4 +1837,22 @@ lemma detStableAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact hdense k hklt
   · exact hRmem
 
+
+/-- Along a family run, the current pool never exceeds the step pool. -/
+lemma runFam_poolSize_le_stepPool {σ : ModularSetup Q} [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n, (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).poolSize
+      ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).stepPool := by
+  intro n
+  induction n with
+  | zero =>
+    simp [RawState.initFam]
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact Nat.le_add_right _ _
+
 end LeanNbadet.Determinize
