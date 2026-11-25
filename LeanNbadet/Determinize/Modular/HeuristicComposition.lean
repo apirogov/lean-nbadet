@@ -1101,15 +1101,6 @@ lemma detRelocPreSliceEntryRankLeOfRule (p : PluginFamily Q Symbol σ)
       exact le_rfl
 
 
-end LeanNbadet.Determinize
-
-namespace LeanNbadet.Determinize
-
-open Set Cslib Automata
-
-variable {Q Symbol : Type*} {σ : ModularSetup Q}
-
-
 lemma detRelocCompFamRankMonoOfRule (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
@@ -1121,6 +1112,43 @@ lemma detRelocCompFamRankMonoOfRule (p : PluginFamily Q Symbol σ)
   intro k
   have := (s.stepCompFam p nba x j).rank k |>.isLt
   omega
+
+
+
+lemma detPruneRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hq : q ∈ (s.comps j).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt j) :
+    ∃ (l : Fin ((s.pruneCompFam p nba x dec j).slice).length),
+      q' ∈ (((s.pruneCompFam p nba x dec j).slice).get l).s ∧
+      (((s.pruneCompFam p nba x dec j).slice).get l).r ≤ ((s.comps j).rank pos).val := by
+  obtain ⟨k, hk, hq'ps, hrps⟩ :=
+    detRelocPreSliceEntryRankLeOfRule p nba s x j hrule pos hmono hq htr hprt
+  let ps := (s.relocCompFam p nba x j).toPreSlice
+  have hmonoPs : PreSliceRankMono ps :=
+    MComponent.rankMono_toPreSlice _ (detRelocCompFamRankMonoOfRule p nba s x j hrule hmono)
+  have hne : (ps[k.val]'hk).s.Nonempty := ⟨q', hq'ps⟩
+  obtain ⟨e, he, hes, her⟩ := prune_survivor_rank_eq_of_rankMono ps
+    (toPreSlice_pairwise_disjoint _) hmonoPs k.val hk hne
+  have hq'e : q' ∈ e.s := by rw [hes]; exact hq'ps
+  have he_pr : e ∈ (s.pruneCompFam p nba x dec j).slice := by
+    simpa [ps, RawState.pruneCompFam] using he
+  have her_le : e.r ≤ ((s.comps j).rank pos).val := by rw [her]; exact hrps
+  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he_pr
+  refine ⟨⟨l, hl⟩, ?_, ?_⟩
+  · rw [List.get_eq_getElem, hle]; exact hq'e
+  · rw [List.get_eq_getElem, hle]; exact her_le
+
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*} {σ : ModularSetup Q}
 
 
 end LeanNbadet.Determinize
