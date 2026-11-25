@@ -1427,4 +1427,35 @@ lemma currentRanks_lt_poolSize (s : RawState Q σ) {r : ℕ}
   obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
   rw [← her, ← hek, toPreSlice_getElem]
   exact (s.comps i).rank ⟨k, by simpa using hk⟩ |>.isLt
+/-- The sum of tuple arities is the raw offset total. -/
+lemma sum_arities_eq_rawOffsetNatOf {σ : ModularSetup Q} {poolSize : ℕ}
+    (comps : Fin σ.m → MComponent Q poolSize) :
+    ∀ n (hn : n ≤ σ.m),
+      (∑ i : Fin n, (comps ⟨i.val, Nat.lt_of_lt_of_le i.isLt hn⟩).arity)
+        = rawOffsetNatOf comps n hn := by
+  intro n
+  induction n with
+  | zero => intro hn; simp [rawOffsetNatOf]
+  | succ n ih =>
+    intro hn
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc, Fin.val_last]
+    rw [ih (Nat.le_of_succ_le hn)]
+    rfl
+
+/-- The flattened current rank list has length equal to the raw total arity. -/
+lemma currentRanks_length_eq_totalArity {σ : ModularSetup Q} (s : RawState Q σ) :
+    s.currentRanks.length = s.totalArity := by
+  rw [RawState.currentRanks, List.length_flatten]
+  have hmap : (List.ofFn fun i : Fin σ.m => (s.comps i).toPreSlice.map (·.r)).map List.length
+      = List.ofFn fun i : Fin σ.m => (s.comps i).arity := by
+    rw [List.ofFn_eq_map, List.map_map]
+    conv_rhs => rw [List.ofFn_eq_map]
+    apply List.map_congr_left
+    intro i _
+    simp [MComponent.toPreSlice_length]
+  rw [hmap, List.sum_ofFn]
+  exact sum_arities_eq_rawOffsetNatOf (s.comps) σ.m le_rfl
+
+
 end LeanNbadet.Determinize
