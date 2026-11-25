@@ -1577,4 +1577,132 @@ lemma no_red_below_of_dense (s s' : RawState Q σ)
     currentRanks_rankShift_self s' hs' hR'] at hlt
   exact lt_irrefl R hlt
 
+/-- A natural occurring in a component's pre-slice ranks is one of its rank
+    values. -/
+lemma mem_rankSet_of_mem_ranks {poolSize : ℕ} {c : MComponent Q poolSize} {k : ℕ}
+    (hk : k ∈ c.toPreSlice.map (·.r)) (hpool : k < poolSize) :
+    (⟨k, hpool⟩ : Fin poolSize) ∈ c.rankSet := by
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hk
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+  exact Set.mem_range.mpr ⟨j, Fin.ext her⟩
+
+/-- A relocated rank below the old pool size is an old component rank: fresh
+    step and relocation ranks always start at the old pool size. -/
+lemma relocCompFam_rank_origin (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
+    (hsp : s.poolSize ≤ s.stepPool)
+    (hr : r ∈ (s.relocCompFam p nba x i).toPreSlice.map (·.r))
+    (hpool : r < s.poolSize) :
+    r ∈ (s.comps i).toPreSlice.map (·.r) := by
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+  have hreloc := (p.component.ruleOf i).relocateStore_rank_old_or_fresh
+    (s.stepCompFam p nba x i) (s.WiFam p nba x i) (s.SnewFam p nba x i)
+    (s.stepStoreFam p nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega)
+    (by
+      rw [RawState.SnewFam]
+      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) j
+  rcases hreloc with hold | hfresh
+  · obtain ⟨k, hk⟩ := hold
+    have hkr : ((s.stepCompFam p nba x i).rank k).val = r := hk.trans her
+    simp only [RawState.stepCompFam] at hkr
+    have hstep := (p.component.ruleOf i).step_rank_old_or_fresh nba
+      (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) k
+    rcases hstep with hold' | hfresh'
+    · obtain ⟨l, hl⟩ := hold'
+      have hlr : ((s.comps i).rank l).val = r := hl.trans hkr
+      rw [← hlr]
+      exact MComponent.mem_ranks_toPreSlice (s.comps i) l
+    · obtain ⟨hb, _⟩ := hfresh'
+      omega
+  · have hr_eq : r = s.stepPool + i.val := by
+      rw [← her]
+      exact hfresh
+    omega
+
+/-- A pruned rank below the old pool size is an old component rank. -/
+lemma pruneCompFam_rank_origin [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
+    (hsp : s.poolSize ≤ s.stepPool)
+    (hr : r ∈ (s.pruneCompFam p nba x dec i).slice.map (·.r))
+    (hpool : r < s.poolSize) :
+    r ∈ (s.comps i).toPreSlice.map (·.r) :=
+  relocCompFam_rank_origin p nba s x i hsp
+    (prune_slice_ranks_subset _ (dec := dec) r hr) hpool
+
+/-- Red membership for the heuristic family reduces to a prune-red rank of one
+    of its tuples (all three rules use the prune red set). -/
+lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ} :
+    k ∈ s.redFam (heuristicFamily nba) nba x dec ↔
+      ∃ i, k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+  rw [RawState.redFam]
+  simp only [Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    refine ⟨i, ?_⟩
+    rcases heuristicFamily_ruleOf_cases nba i with h | h | h
+    · rw [h] at hi
+      exact hi
+    · rw [h] at hi
+      exact hi
+    · rw [h] at hi
+      exact hi
+  · rintro ⟨i, hi⟩
+    refine ⟨i, ?_⟩
+    rcases heuristicFamily_ruleOf_cases nba i with h | h | h
+    · rw [h]
+      exact hi
+    · rw [h]
+      exact hi
+    · rw [h]
+      exact hi
+
+/-- A red rank of a heuristic-family step disappears from the next raw merged
+    rank pool: merged ranks come from pruned ranks, and relocated rank pools of
+    distinct tuples are disjoint. -/
+lemma heuristicRedFam_not_mem_allRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {k : ℕ}
+    (hred : k ∈ s.redFam (heuristicFamily nba) nba x dec) :
+    k ∉ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
+  obtain ⟨i, hi⟩ := (heuristicRedFam nba s x dec).mp hred
+  have hreloc_i : k ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) :=
+    prune_red_mem_input_ranks (ps := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) hi
+  have hnot_i : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    ((red_iff _ k).mp hi).2
+  have hklt_i : k < s.stepPool + (extSetup nba).m := by
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hreloc_i
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+    have hval : ((s.relocCompFam (heuristicFamily nba) nba x i).rank j).val = k := her
+    have := ((s.relocCompFam (heuristicFamily nba) nba x i).rank j).isLt
+    omega
+  intro hk
+  rw [RawState.allRanksFam, List.mem_flatten] at hk
+  obtain ⟨l, hl, hkl⟩ := hk
+  obtain ⟨i', rfl⟩ := List.mem_ofFn.mp hl
+  have hpr : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i').slice.map (·.r) :=
+    RawState.mergedRanksSubsetFam s (heuristicFamily nba) nba x dec σs i' k hkl
+  have hreloc_i' : k ∈ (s.relocCompFam (heuristicFamily nba) nba x i').toPreSlice.map (·.r) :=
+    prune_slice_ranks_subset _ (dec := dec) k hpr
+  have hklt_i' : k < s.stepPool + (extSetup nba).m := by
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hreloc_i'
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+    have hval : ((s.relocCompFam (heuristicFamily nba) nba x i').rank j).val = k := her
+    have := ((s.relocCompFam (heuristicFamily nba) nba x i').rank j).isLt
+    omega
+  have hii : i' = i := by
+    by_contra hne
+    have hdisj := RawState.relocCompFam_rank_disjoint (heuristicFamily nba) nba s x
+      (RawState.stepCompFam_rank_disjoint (heuristicFamily nba) nba s x
+        (fun i j hij => s.rank_disjoint i j hij)) i' i hne
+    exact (Set.disjoint_left.mp hdisj
+      (mem_rankSet_of_mem_ranks hreloc_i' hklt_i'))
+      (mem_rankSet_of_mem_ranks hreloc_i hklt_i)
+  exact hnot_i (hii ▸ hpr)
+
 end LeanNbadet.Determinize
