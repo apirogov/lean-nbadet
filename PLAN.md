@@ -2622,7 +2622,13 @@ Remaining soundness work:
 1. Standard-rule engine for mixed SCCs and the rejecting buffer: port the base
    `mRun_hnred_of_pack`/`ProfileMonoKNeverRed` event-green analysis to
    `runFam` (the breakpoint store case is solved by the release-or-König
-   dichotomy).
+   dichotomy).  Concrete port targets, in dependency order:
+   - family `profileAtGlobal` (replace `mState`/`mRun` by `runFam` and
+     `allRanks` by `allRanksFam`);
+   - family `allRanks_dense_below_of_mK`;
+   - family `profileAtGlobal_stabilizes_of_dense`;
+   - family `mRun_hnred_of_never_red` / `mRun_k_never_red_global_pack`;
+   - assemble the standard tuple's `TailSoundFam`.
 2. Completeness transport (`RunDag`/`TailTransfer` for `TailCompleteFam`),
    then the final assembly through `heuristicDPAFam_language_of_analyses`.
 
