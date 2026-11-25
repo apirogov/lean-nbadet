@@ -3783,4 +3783,23 @@ lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hB : B ≤ max (k + 1) B := le_max_right _ _
     omega
 
+/-- The family profile at the next shifted step is the rank profile of the
+    immediate successor position in the final component. -/
+lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) (m : ℕ) :
+    ∃ h : u (N + m + 1) ∈ (((heuristicRun nba dec σs w (N + m)).finalStepFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).Qt,
+      heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+        = RankTuple.rankProfileOf
+            (((heuristicRun nba dec σs w (N + m)).finalStepFam
+              (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).toRankTuple
+            (u (N + m + 1)) h := by
+  have hstep : N + (m + 1) = (N + m) + 1 := by omega
+  refine ⟨?_, ?_⟩
+  · simpa [heuristicRun_succ] using htrack (N + m + 1) (by omega)
+  · unfold heuristicProfileFrom
+    rfl
+
 end LeanNbadet.Determinize
