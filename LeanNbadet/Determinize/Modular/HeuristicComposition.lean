@@ -3920,4 +3920,30 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [← h_at_n] at h_pos_mono
   exact Soundness.profileLEk_trans k h_step_mono h_pos_mono
 
+/-- **Family `mK ≤ domRank` bridge for the standard rule:** the global
+    dominating rank is below the standard tuple's prune `domRank` whenever its
+    active-rank list is nonempty. -/
+lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hA : pruneA ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) ≠ []) :
+    s.mKFam (heuristicFamily nba) nba x dec
+      ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank := by
+  apply RawState.mKFam_le_of_mem_events
+  rw [RawState.eventsFam, Set.mem_union, RawState.greenFam, RawState.redFam]
+  have hmem : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank
+      ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green
+        ∪ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+    have h1 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank
+        ∈ pruneA ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) := by
+      rw [show (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank
+          = (pruneA ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)).minD
+              (2 * Fintype.card Q + 1) from prune_domRank' _]
+      exact minD_mem_of_ne_nil hA
+    exact (mem_pruneA ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) _).mp h1
+  rcases hmem with hg | hr
+  · exact Or.inl (Set.mem_iUnion.mpr ⟨i, by rw [hrule]; simpa [standardComponentRule] using hg⟩)
+  · exact Or.inr (Set.mem_iUnion.mpr ⟨i, by rw [hrule]; simpa [standardComponentRule] using hr⟩)
+
 end LeanNbadet.Determinize
