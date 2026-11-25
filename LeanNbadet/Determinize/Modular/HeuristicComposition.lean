@@ -3674,4 +3674,23 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
     (fun i N hS => pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS)
     hCompleteAnalysis hCompleteTransfer
 
+/-- **Family `stepRegime` ingredient:** a tracked successor inside the
+    responsibility set makes the prune slice nonempty. -/
+lemma heuristicPruneSliceNonemptyOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {u u' : Q} (hq : u ∈ (s.comps i).Qt) (htr : nba.Tr u x u')
+    (hprt : u' ∈ (extSetup nba).prt i) :
+    0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+  have hrel := heuristicRelocCompQtOfMemCompOfMemPrt nba s x i hq htr hprt
+  have hqU : u' ∈ ⋃ j : Fin ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length),
+      (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).get j).s := by
+    rwa [← MacroState.toPreSlice_Qt] at hrel
+  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hqU
+  obtain ⟨e', he', _⟩ := nonempty_entry_survives_prune
+    ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).get j)
+    (List.get_mem _ _) ⟨u', hj⟩
+  exact List.length_pos_iff_exists_mem.mpr ⟨e', by simpa [RawState.pruneCompFam] using he'⟩
+
 end LeanNbadet.Determinize
