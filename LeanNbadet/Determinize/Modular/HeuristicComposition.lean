@@ -692,7 +692,7 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     ∃ e : PreEntry Q,
       (s.pruneCompFam (heuristicFamily nba) nba x dec j).slice = [e] ∧
-      e.s.Nonempty ∧ e.r = ((s.comps j).rank ⟨0, by omega⟩).val := by
+      q' ∈ e.s ∧ e.s.Nonempty ∧ e.r = ((s.comps j).rank ⟨0, by omega⟩).val := by
   let j0 : Fin (s.comps j).arity := ⟨0, by omega⟩
   have hqQt : q ∈ (s.comps j).Qt := (MComponent.mem_Qt (c := s.comps j)).mpr ⟨j0, hq⟩
   have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt :=
@@ -755,8 +755,8 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hentry1 : ps[1]'hlen1 = e1 := by
     obtain ⟨h, he⟩ := List.getElem?_eq_some_iff.mp hsome1
     simpa using he
-  have h0ne : e0.s.Nonempty := by
-    refine ⟨q', ?_, ?_⟩
+  have hq'e0 : q' ∈ e0.s := by
+    refine ⟨?_, ?_⟩
     · refine ⟨?_, hqA⟩
       rw [MComponent.reducedSucc]
       refine ⟨LTS.mem_setImage.mpr ⟨q, hq, htr⟩, ?_⟩
@@ -764,6 +764,7 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
       simp
     · rw [RawState.WiFam]
       exact fun hqW => hqW.2 hqprt
+  have h0ne : e0.s.Nonempty := ⟨q', hq'e0⟩
   have h1empty : ¬ e1.s.Nonempty := by
     intro hne
     obtain ⟨q'', hq''⟩ := hne
@@ -787,7 +788,7 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
     change (prune ps).slice = [(⟨e0.s, e1.r⟩ : PreEntry Q)]
     rw [hps_eq]
     exact prunePairSlice e0 e1 h0ne h1empty hrank
-  exact ⟨⟨e0.s, e1.r⟩, hslice, h0ne, by simp only [e1, j0]⟩
+  exact ⟨⟨e0.s, e1.r⟩, hslice, hq'e0, h0ne, by simp only [e1, j0]⟩
 
 
 lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -805,7 +806,7 @@ lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
         = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
             (((s.comps j).rank ⟨0, by omega⟩).val) := by
   let p := heuristicFamily nba
-  obtain ⟨e, hsl, hne, hr⟩ :=
+  obtain ⟨e, hsl, _hqe, hne, hr⟩ :=
     heuristicBreakpointPruneSlice nba s x j hbrk hprt_acc h1 hq htr hqA hqprt dec
   have h0 : 0 < (s.pruneCompFam p nba x dec j).slice.length := by rw [hsl]; simp
   have hms : s.mergedFam p nba x dec σs j = [e] := by
