@@ -1317,4 +1317,26 @@ lemma detRunRankNonincreaseOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
   exact hrank'
 
 
+
+/-- The deterministic-tuple rank attached to the tracked run is eventually
+    constant. -/
+lemma detRunRankEventuallyConstantOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule) {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt j) :
+    ∃ r : ℕ → ℕ, ∃ N : ℕ,
+      (∀ n, ∃ k : Fin (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).arity),
+        u n ∈ ((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).sets k ∧
+        r n = (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).rank k).val) ∧
+      ∀ n ≥ N, r (n + 1) = r n := by
+  obtain ⟨r, hr, hmono⟩ := detRunRankNonincreaseOfRule p nba dec σs w j hrule htrack hrun hprt
+  obtain ⟨N, hN⟩ := eventually_constant_of_nonincreasing r hmono
+  exact ⟨r, N, hr, hN⟩
 end LeanNbadet.Determinize
