@@ -826,4 +826,110 @@ lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hval, hr]
 
 
+/-- The rank profile of the tracked accepting run in an arity-one breakpoint
+    tuple, from an arbitrary raw start. -/
+noncomputable def heuristicBreakpointProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
+    (j : Fin (extSetup nba).m) {u : ℕ → Q}
+    (hu : ∀ n, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).Qt)
+    (n : ℕ) : List ℕ :=
+  ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).toRankTuple.rankProfileOf
+    (u n) (hu n)
+
+/-- On an arity-one breakpoint tuple the profile is the singleton rank list. -/
+lemma heuristicBreakpointProfileEqSingleton [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
+    (j : Fin (extSetup nba).m) {u : ℕ → Q}
+    (hu : ∀ n, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).Qt)
+    (h1 : ∀ n, ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).arity = 1)
+    (n : ℕ) :
+    heuristicBreakpointProfileFrom nba dec σs s0 w j hu n =
+      [((((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).rank
+        ⟨0, by have := h1 n; omega⟩ :
+          Fin ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).poolSize)) : ℕ)] :=
+  MComponent.rankProfileOf_arity_one _ (h1 n) (hu n)
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- The singleton breakpoint profile is non-increasing in the `profileLEk`
+    order. -/
+lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
+    (j : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf j
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
+    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
+    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps j).Qt) (h0le : (s0.comps j).arity ≤ 1)
+    (hA : ∀ n, u n ∈ nba.accept) (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (k n : ℕ) :
+    Soundness.profileLEk k
+      (heuristicBreakpointProfileFrom nba dec σs s0 w j
+        (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
+          (fun n _ => hprt n) hrun m (Nat.zero_le m)) (n + 1))
+      (heuristicBreakpointProfileFrom nba dec σs s0 w j
+        (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
+          (fun n _ => hprt n) hrun m (Nat.zero_le m)) n) := by
+  let S : ℕ → RawState Q (extSetup nba) := fun n =>
+    RawState.runFam (heuristicFamily nba) nba dec σs s0 w n
+  have hu : ∀ n, u n ∈ ((S n).comps j).Qt := fun n =>
+    heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0 (fun m _ => hprt m) hrun n
+      (Nat.zero_le n)
+  have h1 : ∀ n, ((S n).comps j).arity = 1 := by
+    intro n
+    have hle : ∀ m, ((S m).comps j).arity ≤ 1 := by
+      intro m
+      induction m with
+      | zero => simpa [S] using h0le
+      | succ m ih =>
+        rw [show S (m + 1) = (S m).finalStepFam (heuristicFamily nba) nba (w m) dec σs from rfl]
+        exact heuristicBreakpointFinalStepArityLeOne nba (S m) (w m) j hbrk hprt_acc dec σs ih
+    have hpos : 0 < ((S n).comps j).arity :=
+      MComponent.arity_pos_of_Qt_nonempty (c := (S n).comps j) ⟨u n, hu n⟩
+    exact le_antisymm (hle n) hpos
+  rw [heuristicBreakpointProfileEqSingleton nba dec σs s0 w j hu h1 (n + 1),
+      heuristicBreakpointProfileEqSingleton nba dec σs s0 w j hu h1 n]
+  apply Soundness.profileLEk_of_pointwise_le (hlen := by simp)
+  intro i
+  have hmem := hu n
+  have hq : u n ∈ ((S n).comps j).sets ⟨0, by have := h1 n; omega⟩ := by
+    have := weak_mem_sets_zero_of_arity_one (c := (S n).comps j) (h1 n) hmem
+    simpa using this
+  obtain ⟨har', hval⟩ :=
+    heuristicBreakpointFinalHeadRank nba (S n) (w n) j hbrk hprt_acc (h1 n)
+      hq (hrun n) (hA (n + 1)) (hprt (n + 1)) dec σs
+  have hnod : ((S n).allRanksFam (heuristicFamily nba) nba (w n) dec σs).Nodup :=
+    RawState.allRanksFam_nodup (heuristicFamily nba) nba (S n) (w n) dec σs
+  have hle : rankShift ((S n).allRanksFam (heuristicFamily nba) nba (w n) dec σs)
+      (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val
+      ≤ (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val :=
+    rankShift_le_self_of_nodup hnod _
+  have hval' : ((((S n).finalStepFam (heuristicFamily nba) nba (w n) dec σs).comps j).rank
+      ⟨0, by have := h1 (n + 1); omega⟩).val
+      = rankShift ((S n).allRanksFam (heuristicFamily nba) nba (w n) dec σs)
+          (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val := by
+    simpa using hval
+  simp only [List.get_eq_getElem, List.getElem_singleton]
+  change ((((S n).finalStepFam (heuristicFamily nba) nba (w n) dec σs).comps j).rank
+      ⟨0, _⟩).val ≤ ((((S n).comps j).rank ⟨0, _⟩).val)
+  rw [hval']
+  exact hle
+
+
 end LeanNbadet.Determinize
