@@ -2506,19 +2506,63 @@ Follow the base `TailComplete`/`TailTransfer` structure, not a new proof:
 - Update `DEVIATIONS.md` only if an unavoidable semantic deviation is found;
   no silent deviations.
 
+### Current status (2026-11-25)
+
+The per-rule soundness event-green layer is now complete for the heuristic
+family:
+
+- deterministic tuples: `detEventGreenFromOfTracked` via the stable tracked
+  rank, the raw-rank density forced by stability (`detStableAllRanks`,
+  `mem_lt_of_rankShift_self`) and global red elimination
+  (`heuristicRedFam_not_mem_allRanks`);
+- breakpoint tuples: `heuristicBreakpointEventGreenOfTracked` via the
+  stabilized singleton rank (`heuristicBreakpointRankFrom`), the arity-one
+  survivor lemma (`heuristicBreakpointPruneSlice`) and the same global red
+  elimination;
+- `detTailSoundFamOfTracked` and `heuristicBreakpointTailSoundFamOfTracked`
+  assemble these into `TailSoundFam`.
+
+Supporting rank pool / provenance infrastructure:
+
+- `heuristicRedFam`, `heuristicRedFam_not_mem_allRanks`,
+  `relocCompFam_rank_origin`, `pruneCompFam_rank_origin`;
+- `currentRanks`, `currentRanks_nodup`, `currentRanks_lt_poolSize`,
+  `currentRanks_length_eq_totalArity`, `currentRanks_dense`,
+  `currentRanks_rankShift_self`;
+- run invariants `runFam_poolSize_eq_totalArity`,
+  `runFam_poolSize_le_stepPool`;
+- from-`N` rank chains `detRunRankEventuallyConstantFromOfRule`,
+  `heuristicBreakpointRankFrom`;
+- `mKFam_mem_events_of_le` (sentinel case of the dominating rank);
+- settling/tracking transfer for deterministic/standard tuples:
+  `heuristicRelocQtOfMemStoreOfPrt` (a store successor in `prt i` enters the
+  relocated tuple) and `heuristicRunTrackedFromOfMemPrt` (a run settling in
+  `prt i` from `N` is tracked from `N+1`), hence
+  `heuristicDetTailSoundFamOfSettles`.
+
+Remaining soundness work:
+
+1. Breakpoint store case split: the accepting breakpoint rule defers incoming
+   successors into the background store while the tuple is nonempty.  Either
+   the run is eventually tracked after a breakpoint release, or breakpoints
+   occur infinitely often.  The latter must be ruled out at the minimal
+   event-green rank using the breakpoint red signal and the thesis
+   store-release argument (the run extracted then lives in the tuple's track
+   set, not necessarily the given accepting run).
+2. Standard rejecting-buffer engine: port `ProfileMonoKNeverRed` or prove the
+   same event-green for the buffer, needed for the global minimal event.
+3. Completeness transport (`RunDag`/`TailTransfer`), then
+   `pluginDPAFam_complete` assembly and totalized variants.
+
 ### Immediate next actions
 
-1. Write the statement audit (Phase 0) and name the exact heuristic family
-   and its dispatch; do not generalize `extDeterministicFamily` to
-   non-deterministic SCCs.
-2. `SignalsBounded` for the actual heuristic family is **done**
-   (`heuristicSignalsBounded`), using the fact that every relocated component
-   is typed in `Fin (stepPool + σ.m)` and every signal rank comes from the
-   relocated pre-slice.
-3. Port the standard-family `mRun_hnred_of_pack` shape to `runFam` as the
-   control proof, then handle the deterministic tuple by the
-   `DeterministicSCC` lineage/König route (not the profile seam).  The
-   breakpoint/background case is handled last.
+1. Audit the breakpoint store-release path against the thesis
+   (`optimizations.tex` §“Accepting SCCs”, opt:447–547): prove the eventual
+   tracking-or-infinitely-many-breakpoints dichotomy.
+2. Keep the deterministic/standard settling route as the control; do not
+   assume the accepting run itself is tracked by the breakpoint tuple.
+3. Port the standard-family `mRun_hnred_of_pack` shape for the rejecting
+   buffer.
 
 If a step has no counterpart in `optimizations.tex` or
 `determinization.tex`, stop and ask before inventing a replacement.
