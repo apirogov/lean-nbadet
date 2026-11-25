@@ -45,7 +45,7 @@ noncomputable def heuristicFamily [Fintype Q] (nba : NA.Buchi Q Symbol) :
         if j = extBufferIndex nba then standardComponentRule
         else if DeterministicOnIn nba ((extSetup nba).prt j) then
           deterministicComponentRule
-        else acceptingBreakpointComponentRule (acceptingStates nba)⟩
+        else acceptingBreakpointComponentRule ((extSetup nba).prt j)⟩
       store := backgroundStoreRule (Set.univ : Set Q) }
 
 @[simp] lemma heuristicFamily_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
@@ -75,7 +75,7 @@ lemma heuristicFamily_ruleOf_active_of_not_det [Fintype Q] (nba : NA.Buchi Q Sym
     (j : Fin (extSetup nba).m) (hi : j ≠ extBufferIndex nba)
     (hd : ¬ DeterministicOnIn nba ((extSetup nba).prt j)) :
     (heuristicFamily nba).component.ruleOf j
-      = acceptingBreakpointComponentRule (acceptingStates nba) := by
+      = acceptingBreakpointComponentRule ((extSetup nba).prt j) := by
   classical
   unfold heuristicFamily
   dsimp only
@@ -89,7 +89,7 @@ lemma heuristicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicFamily nba).component.ruleOf j = standardComponentRule ∨
       (heuristicFamily nba).component.ruleOf j = deterministicComponentRule ∨
       (heuristicFamily nba).component.ruleOf j
-        = acceptingBreakpointComponentRule (acceptingStates nba) := by
+        = acceptingBreakpointComponentRule ((extSetup nba).prt j) := by
   classical
   by_cases hi : j = extBufferIndex nba
   · exact Or.inl (by simpa [hi] using heuristicFamily_ruleOf_buffer nba)
@@ -202,7 +202,7 @@ lemma heuristicRelocCompQtOfMemCompOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol
   · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic
       (heuristicFamily nba) nba s x i hdet hq htr hprt
   · exact RawState.relocCompFamQtOfMemCompOfMemPrt
-      (heuristicFamily nba) nba s (acceptingStates nba) x i hbrk hq htr hprt
+      (heuristicFamily nba) nba s ((extSetup nba).prt i) x i hbrk hq htr hprt
 
 
 lemma heuristicMemStoreOfDeferred [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -224,7 +224,7 @@ lemma heuristicRelocCompOfReleased [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [RawState.relocCompStoreFam, hdet] at hi
     simp [deterministicComponentRule] at hi
   · exact ⟨i, RawState.relocCompFamQtOfReleased (heuristicFamily nba) nba s
-      (acceptingStates nba) x i hbrk hi⟩
+      ((extSetup nba).prt i) x i hbrk hi⟩
 
 
 
@@ -273,7 +273,7 @@ lemma heuristicSnewRelocOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
     simp only [acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
     · left
-      rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (acceptingStates nba)
+      rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty ((extSetup nba).prt j)
         (s.stepCompFam (heuristicFamily nba) nba x j)
         (s.WiFam (heuristicFamily nba) nba x j)
         (s.SnewFam (heuristicFamily nba) nba x j)
@@ -285,7 +285,7 @@ lemma heuristicSnewRelocOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
       apply heuristicMemStoreOfDeferred nba s x j
       rw [RawState.relocCompStoreFam, hbrk]
       simp only [acceptingBreakpointComponentRule]
-      rw [acceptingBreakpointRelocateStore_deferred_of_nonempty (acceptingStates nba)
+      rw [acceptingBreakpointRelocateStore_deferred_of_nonempty ((extSetup nba).prt j)
         (s.stepCompFam (heuristicFamily nba) nba x j)
         (s.WiFam (heuristicFamily nba) nba x j)
         (s.SnewFam (heuristicFamily nba) nba x j)
@@ -319,7 +319,7 @@ lemma heuristicRelocCompOfMemStepOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     simp only [acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
     · exact absurd hj (by simp [hQt])
-    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (acceptingStates nba)
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty ((extSetup nba).prt j)
         (s.stepCompFam (heuristicFamily nba) nba x j)
         (s.WiFam (heuristicFamily nba) nba x j)
         (s.SnewFam (heuristicFamily nba) nba x j)
