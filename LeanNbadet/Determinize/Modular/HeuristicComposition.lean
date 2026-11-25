@@ -1458,4 +1458,88 @@ lemma currentRanks_length_eq_totalArity {σ : ModularSetup Q} (s : RawState Q σ
   exact sum_arities_eq_rawOffsetNatOf (s.comps) σ.m le_rfl
 
 
+/-- A family transition's pool size equals its total arity: both are the sum of
+    the merged tuple lengths. -/
+lemma finalStepFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    (s.finalStepFam p nba x dec σs).poolSize
+      = (s.finalStepFam p nba x dec σs).totalArity := by
+  have hpool : (s.finalStepFam p nba x dec σs).poolSize
+      = ∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length := by
+    rw [show (s.finalStepFam p nba x dec σs).poolSize
+        = (s.allRanksFam p nba x dec σs).length from rfl]
+    rw [RawState.allRanksFam, List.length_flatten, List.map_ofFn, List.sum_ofFn]
+    congr 1
+    funext i
+    simp only [Function.comp_apply, List.length_map]
+  have htot : (s.finalStepFam p nba x dec σs).totalArity
+      = ∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length := by
+    rw [show (s.finalStepFam p nba x dec σs).totalArity
+        = rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i) σ.m le_rfl
+          from rfl]
+    rw [← sum_arities_eq_rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i)
+      σ.m le_rfl]
+    rfl
+  rw [hpool, htot]
+
+/-- The family initial state's pool size equals its total arity. -/
+lemma initFam_poolSize_eq_totalArity (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) :
+    (RawState.initFam p.store nba σ).poolSize
+      = (RawState.initFam p.store nba σ).totalArity := by
+  have htot : (RawState.initFam p.store nba σ).totalArity
+      = ∑ _i : Fin σ.m, 1 := by
+    rw [show (RawState.initFam p.store nba σ).totalArity
+        = rawOffsetNatOf (fun i => (RawState.initFam p.store nba σ).comps i)
+            σ.m le_rfl from rfl]
+    rw [← sum_arities_eq_rawOffsetNatOf
+      (fun i => (RawState.initFam p.store nba σ).comps i) σ.m le_rfl]
+    simp [RawState.initFam]
+  rw [htot]
+  simp [RawState.initFam]
+
+/-- Along a family run the pool size equals the total arity at every step. -/
+lemma runFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
+    ∀ n, (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).poolSize
+      = (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).totalArity := by
+  intro n
+  induction n with
+  | zero => exact initFam_poolSize_eq_totalArity p nba
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact finalStepFam_poolSize_eq_totalArity p nba _ (w n) dec σs
+
+/-- Under the dense-pool invariant `poolSize = totalArity`, the flattened
+    current ranks are exactly `0 … poolSize-1`, so `rankShift` fixes every
+    rank below the pool size. -/
+lemma currentRanks_rankShift_self (s : RawState Q σ)
+    (hpool : s.poolSize = s.totalArity) {r : ℕ} (hr : r < s.poolSize) :
+    rankShift s.currentRanks r = r := by
+  have hnod := currentRanks_nodup s
+  have hcard : s.currentRanks.toFinset.card = s.poolSize := by
+    rw [List.toFinset_card_of_nodup hnod, currentRanks_length_eq_totalArity, hpool]
+  have hsub : s.currentRanks.toFinset ⊆ Finset.range s.poolSize := by
+    intro x hx
+    exact Finset.mem_range.mpr
+      (currentRanks_lt_poolSize s (List.mem_toFinset.mp hx))
+  have heq : s.currentRanks.toFinset = Finset.range s.poolSize := by
+    apply Finset.eq_of_subset_of_card_le hsub
+    rw [Finset.card_range, hcard]
+  have hfilter : (s.currentRanks.filter (fun x => decide (x < r))).toFinset
+      = Finset.range r := by
+    rw [List.toFinset_filter, heq]
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hx, hxr⟩
+      exact of_decide_eq_true hxr
+    · intro hx
+      exact ⟨lt_trans hx hr, decide_eq_true hx⟩
+  rw [rankShift, ← List.toFinset_card_of_nodup (hnod.filter _), hfilter, Finset.card_range]
+
 end LeanNbadet.Determinize
