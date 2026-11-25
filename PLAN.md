@@ -2564,6 +2564,17 @@ NBA-to-DPA inclusion was further extended to NBAs **without mixed SCCs**
 Remaining for the general language theorem: DPA-to-NBA for general NBAs
 (`RunDag`/`TailTransfer` for `TailCompleteFam`) and NBA-to-DPA for mixed SCCs.
 
+The final assembly is now isolated in
+
+- `heuristicDPAFam_language_of_analyses`: `pluginDPAFam_complete` specialized to
+  `heuristicFamily`, with only `hSoundAnalysis`, `hCompleteAnalysis` and
+  `hCompleteTransfer` as inputs; the sound transfer is discharged by
+  `pluginDPAFam_accepts_of_tailSoundFam`.
+
+Thus the exact remaining work is to discharge `hSoundAnalysis` for mixed SCCs
+and to port the `RunDag`/`TailTransfer` completeness analysis for
+`hCompleteAnalysis`/`hCompleteTransfer`.
+
 End-to-end results now proved for two concrete classes:
 
 - all-accepting, all-deterministic class: full language theorem
