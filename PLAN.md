@@ -2408,23 +2408,26 @@ profile, then use it to obtain the pool bound and the event regime.
   `heuristicBreakpointProfileLEk`, `heuristicBreakpointProfileStabilizes`,
   plus `heuristicBreakpointRunArityLeOne` and the prune-survivor membership.
   The weak two-tuple versions remain regression/scaffold only.
-- **Deterministic tuples:** the generic per-rule rank chain is proved:
+- **Deterministic tuples:** do **not** port the standard `RankTuple` profile
+  engine.  The thesis deterministic-SCC argument is the lineage/set-cardinality
+  argument already present in `DeterministicSCC.lean`:
+  `setImage_inter_ncard_le_of_deterministicOnIn`,
+  `iterImageSeq_ncard_antitone`, `exists_run_of_iterImageSeq_nonempty`,
+  `eq_of_deterministicOn_runs`.
+
+  The per-rule rank chain proved here is still useful support:
   `detRelocCompFamEqStandardOfRule`, `detRelocPreSliceOfRule`,
   `detStepRankMonoOfRule`, `detRelocCompFamRankMonoOfRule`,
   `detRelocPreSliceEntryRankLeOfRule`, `detPruneRankLeOfRule`,
   `detMergedLeOfPrunedOfFamily`, `detPruneMergedRankLeOfRule`,
   `detFinalStepTrackedRankLeOfRule`, `detFinalStepRankMonoOfRule`,
-  `detRunRankMonoOfRule`, `detRunRankNonincreaseOfRule`, and
+  `detRunRankMonoOfRule`, `detRunRankNonincreaseOfRule`,
   `detRunRankEventuallyConstantOfRule`.
-  Note: unlike the all-`univ` single-tuple deterministic theorem, a per-SCC
-  deterministic tuple can gain an incoming entry, so its arity is **not**
-  bounded by one; the full `RankTuple` profile engine is still required.
-  The scalar rank chain is complete but is not a substitute for the profile
-  seam: `walkUp` profiles include ranks of right-hand tree positions, so a
-  stable position rank alone does not stabilize the k-cut.  The next
-  sub-obligation is a deterministic analogue of `mhpsiF_profileLEk_ge`:
-  map the tracked successor's current position to its merged final position
-  and prove the `profileLEk` domination via `cross_component_profileLEk_chain`.
+
+  The deterministic terminal analysis must extract an accepting run from the
+  shrinking tracked set sequence (König) and use the green marks, exactly as
+  `deterministicDPA_language_all_accept` does in the all-`univ` case.  No
+  `mhpsiF`/profile seam is required for this rule.
 
 ### Phase 3 — soundness analysis
 
@@ -2488,9 +2491,9 @@ Follow the base `TailComplete`/`TailTransfer` structure, not a new proof:
    is typed in `Fin (stepPool + σ.m)` and every signal rank comes from the
    relocated pre-slice.
 3. Port the standard-family `mRun_hnred_of_pack` shape to `runFam` as the
-   control proof, then move to the deterministic active tuple.  The
-   breakpoint/background case is handled last, after the deterministic case is
-   green.
+   control proof, then handle the deterministic tuple by the
+   `DeterministicSCC` lineage/König route (not the profile seam).  The
+   breakpoint/background case is handled last.
 
 If a step has no counterpart in `optimizations.tex` or
 `determinization.tex`, stop and ask before inventing a replacement.
