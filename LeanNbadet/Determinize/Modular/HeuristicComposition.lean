@@ -3361,4 +3361,41 @@ lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Sym
     (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (n + 1) hbase
     (fun m hm => hprt m (by omega)) hrun
 
+/-- The stepped component's tracked set is the successor image of the current
+    tuple set, uniformly across the three rules. -/
+lemma heuristicStepCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m) :
+    ((s.stepCompFam (heuristicFamily nba) nba x i).Qt)
+      = nba.setImage ((s.comps i).Qt) x := by
+  rw [RawState.stepCompFam]
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | hbrk
+  · rw [hstd, standardComponentRule, MComponent.step_Qt]
+  · rw [hdet, deterministicComponentRule_step_Qt]
+  · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
+
+lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
+    (hnobrk : ∀ n ≥ N,
+      ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) j).Qt.Nonempty) :
+    ∀ n ≥ N, ((heuristicRun nba dec σs w n).comps j).Qt.Nonempty := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base =>
+    by_contra h
+    have hempty : ((heuristicRun nba dec σs w N).comps j).Qt = ∅ :=
+      Set.not_nonempty_iff_eq_empty.mp h
+    have hstep : ((heuristicRun nba dec σs w N).stepCompFam
+        (heuristicFamily nba) nba (w N) j).Qt = ∅ := by
+      rw [heuristicStepCompQt_eq_image, hempty, LTS.setImage_empty]
+    exact (Set.not_nonempty_iff_eq_empty.mpr hstep) (hnobrk N le_rfl)
+  | succ m hm ih =>
+    by_contra h
+    have hempty : ((heuristicRun nba dec σs w (m + 1)).comps j).Qt = ∅ :=
+      Set.not_nonempty_iff_eq_empty.mp h
+    have hstep : ((heuristicRun nba dec σs w (m + 1)).stepCompFam
+        (heuristicFamily nba) nba (w (m + 1)) j).Qt = ∅ := by
+      rw [heuristicStepCompQt_eq_image, hempty, LTS.setImage_empty]
+    exact (Set.not_nonempty_iff_eq_empty.mpr hstep) (hnobrk (m + 1) (by omega))
+
 end LeanNbadet.Determinize
