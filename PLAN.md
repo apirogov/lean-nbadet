@@ -2555,6 +2555,15 @@ NBAs without any determinism assumption**:
 - `heuristicDPAFam_language_all_accept`:
   `DPA accepts w ↔ NBA accepts w` when `nba.accept = Set.univ`.
 
+NBA-to-DPA inclusion was further extended to NBAs **without mixed SCCs**
+(every non-rejecting SCC entirely accepting):
+
+- `extSetup_active_prt_subset_accept_of_noMixed`;
+- `heuristicDPAFam_accepts_of_nba_noMixed`.
+
+Remaining for the general language theorem: DPA-to-NBA for general NBAs
+(`RunDag`/`TailTransfer` for `TailCompleteFam`) and NBA-to-DPA for mixed SCCs.
+
 End-to-end results now proved for two concrete classes:
 
 - all-accepting, all-deterministic class: full language theorem
