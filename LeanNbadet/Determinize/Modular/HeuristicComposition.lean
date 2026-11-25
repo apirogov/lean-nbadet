@@ -1993,4 +1993,80 @@ lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
   · rw [dite_eq_right hne] at hle
     omega
 
+/-- **Deterministic event-green condition:** if an accepting run is tracked in a
+    deterministic tuple and its attached rank is eventually constant, then the
+    minimal infinitely-often dominating rank is green whenever it occurs. -/
+lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
+    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q}
+    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
+    {r : ℕ → ℕ}
+    (hr : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
+        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
+        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val)
+    {N : ℕ} (hN : ∀ n ≥ N, r (n + 1) = r n)
+    {k : ℕ}
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+  let R : ℕ := r N
+  have hrconst : ∀ n ≥ N, r n = R := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => rfl
+    | succ n hn ih => rw [hN n hn, ih]
+  have hgreenfreq : ∃ᶠ n in Filter.atTop,
+      R ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro M
+    obtain ⟨m, hmM, hacc⟩ := hinf (max M N + 1)
+    refine ⟨m - 1, by omega, ?_⟩
+    have hstep : m - 1 + 1 = m := by omega
+    rw [← hstep] at hacc
+    have hnN : N ≤ m - 1 := by omega
+    have h := detRunGreenMemOfSuccAccept nba dec σs w j hrule htrack hrun hprt hr hN hnN hacc
+    rwa [hrconst (m - 1) hnN] at h
+  have hRfreq : ∃ᶠ n in Filter.atTop,
+      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec ≤ R :=
+    hgreenfreq.mono fun n hn =>
+      RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w n) (w n) dec (Set.mem_union_left _ hn)
+  have hkR : k ≤ R := by
+    by_contra hlt
+    have hlt' : R < k := by omega
+    obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp hdom
+    rw [Filter.frequently_atTop] at hRfreq
+    obtain ⟨n, hnM, hle⟩ := hRfreq (max M N)
+    have hdomn : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec :=
+      hM n (le_trans (le_max_left _ _) hnM)
+    omega
+  refine Filter.eventually_atTop.2 ⟨N, fun n hn hmk => ?_⟩
+  have hrn : r n = R := hrconst n hn
+  obtain ⟨pos, hpos, hrpos⟩ := hr n
+  have hRpool : R < (heuristicRun nba dec σs w n).poolSize := by
+    rw [← hrn, hrpos]
+    exact (((heuristicRun nba dec σs w n).comps j).rank pos).isLt
+  have hstep_le : (heuristicRun nba dec σs w n).poolSize
+      ≤ (heuristicRun nba dec σs w n).stepPool := by
+    simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba) nba dec σs w n
+  have hRlt : R < (heuristicRun nba dec σs w n).stepPool + (extSetup nba).m + 1 := by
+    omega
+  have hmemKF : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+      ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec :=
+    mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
+      (by rw [hmk]; exact hkR) hRlt
+  rw [hmk] at hmemKF
+  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rcases hmemKF with hg | hrred
+  · exact hg
+  · have := detRunRedRankGtOfStable nba dec σs w j hrule htrack hrun hprt hr hN hn hrred
+    omega
+
 end LeanNbadet.Determinize
