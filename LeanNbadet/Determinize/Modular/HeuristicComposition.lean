@@ -5434,4 +5434,62 @@ lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicMhpsiF nba (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec σs i
       hstd p hne) hmem
 
+/-- **Family one-step successor profile monotonicity:** for any reduced-successor
+    claimer of a `< k` position, the next profile is `profileLEk`-dominated by
+    the claimer's profile. -/
+lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : (heuristicRun nba dec σs w (N + m)).poolSize
+      ≤ (heuristicRun nba dec σs w (N + m)).stepPool)
+    {k : ℕ} (hk : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+    (hp : (((heuristicRun nba dec σs w (N + m)).comps i).rank p : ℕ) < k)
+    (hu : u (N + m + 1) ∈ MComponent.reducedSucc nba
+      ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))) :
+    Soundness.profileLEk k
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (RankTuple.rankProfile
+        ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p) := by
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  have hq_mem : u (N + m + 1) ∈
+      ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).Qt := by
+    have h := htrack (N + m + 1) (by omega)
+    have hstate : heuristicRun nba dec σs w (N + m + 1)
+        = (heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+            nba (w (N + m)) dec σs := by
+      rw [heuristicRun_succ]
+    dsimp only [s, x]
+    rwa [hstate] at h
+  have huW : u (N + m + 1) ∉ s.WiFam (heuristicFamily nba) nba x i := by
+    intro hW
+    exact hW.2 (hprt (N + m + 1) (by omega))
+  by_cases hacc : u (N + m + 1) ∈ nba.accept
+  · have hleft : u (N + m + 1) ∈ MComponent.leftChild nba (s.comps i) p x := ⟨hu, hacc⟩
+    have hle1 := heuristicLeftChildProfileLe nba s x dec σs i hstd kdom
+      (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hp
+      (u (N + m + 1)) hq_mem hleft huW
+    have hle2 := heuristicStepProfileMonoMhpsiFOr nba s x dec σs i hstd hsp hk kdom
+      (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hp
+    obtain ⟨h, heq⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+    rw [heq]
+    exact Soundness.profileLEk_trans k hle1 hle2
+  · have hright : u (N + m + 1) ∈ MComponent.rightChild nba (s.comps i) p x := ⟨hu, hacc⟩
+    have hne : (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := ⟨_, hright, huW⟩
+    have heq := heuristicProfileFromSuccEqRightChild nba dec σs w i N htrack m hstd
+      p hne hright huW
+    rw [heq, ← heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd
+      (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hne]
+    exact heuristicStepProfileMonoMhpsiFOr nba s x dec σs i hstd hsp hk kdom
+      (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hp
+
 end LeanNbadet.Determinize
