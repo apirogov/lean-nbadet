@@ -6329,4 +6329,67 @@ lemma heuristicMhpsiF_bundleDLe [Fintype Q] (nba : NA.Buchi Q Symbol)
         apply mergedEntry_rank_le_of_grp' σm ⟨m, hm_len⟩ ⟨(g' : ℕ), hgtop g'⟩
         rfl
 
+/-- **Survivor slot identification (family):** the `mhpsiF` group of position
+    `p` equals the merge-slot-map image of the filter-count of its RC
+    position `2p+1`. -/
+lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMhpsiF nba s x dec σs i hstd p hneP).val
+      = mergeSlotMapω
+          (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.greenFam (heuristicFamily nba) nba x dec) hm)
+          (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.take
+            (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length := by
+  classical
+  let σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  let a := (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose
+  let ha := (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose_spec.choose
+  have ha_s := (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose_spec.choose_spec.1
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have hpos : 2 * (p : ℕ) + 1 < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    rw [harity]; omega
+  have hlen : 2 * (p : ℕ) + 1 < ps.length := by
+    rw [hps, MComponent.toPreSlice_length]; exact hpos
+  have hset : (ps[2 * (p : ℕ) + 1]'hlen).s
+      = MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetRight nba s x i hstd p (by simpa [hps] using hlen)
+  have hneP' : (ps[2 * (p : ℕ) + 1]'hlen).s.Nonempty := by rw [hset]; exact hneP
+  have ha_s' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'ha).s
+      = (ps[2 * (p : ℕ) + 1]'hlen).s :=
+    ha_s.trans hset.symm
+  have hcnt : a = ((ps.take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps
+      (toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i))
+      (2 * (p : ℕ) + 1) hlen hneP' a ha ha_s'
+  have hcnt_len : ((ps.take (2 * (p : ℕ) + 1)).filter (·.s.Nonempty)).length
+      < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+    rw [← hcnt]; exact ha
+  rw [heuristicMhpsiF_val, heuristicMhpsiR_val]
+  unfold mergeSlotMapω
+  rw [dite_eq_left hcnt_len]
+  apply congrArg σm.grp
+  apply Fin.ext
+  exact hcnt
+
 end LeanNbadet.Determinize
