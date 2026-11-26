@@ -7465,4 +7465,51 @@ lemma heuristicLeftChildGroupLeMhpsiFOfNonempty [Fintype Q] (nba : NA.Buchi Q Sy
     omega
 
 
+/-- **Left-child `rank ≥ k` seam (family):** for an accepting successor
+    `q ∈ leftChild p` (with weakened right child nonempty) and `rank p ≥ k`,
+    the successor profile is `profileLEk k`-dominated by the source profile. -/
+lemma heuristicMhpsiF_profileLEk_ge_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (dlt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hge : k ≤ ((s.comps i).rank p : ℕ))
+    (q : Q) (hqt : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt)
+    (hq : q ∈ MComponent.leftChild nba (s.comps i) p x)
+    (hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i) :
+    profileLEk k
+      (RankTuple.rankProfileOf
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple q hqt)
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
+  obtain ⟨g, hqmem, hgle⟩ :=
+    heuristicLeftChildGroupLeMhpsiFOfNonempty nba s x dec σs i hstd p hneP q hq hqW
+  have hsub := heuristicMhpsiF_subset nba s x dec σs i hstd p hneP
+  have hneP' := hneP
+  obtain ⟨elem, helem⟩ := hneP'
+  have helem_set : elem ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      (heuristicMhpsiF nba s x dec σs i hstd p hneP) := hsub helem
+  have helem_qt : elem ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt := by
+    rw [MComponent.mem_Qt]; exact ⟨_, helem_set⟩
+  have hmono := RankTuple.profile_monotone
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple k
+    helem_qt hqt (heuristicMhpsiF nba s x dec σs i hstd p hneP) helem_set g hqmem hgle
+  have helem_prof : RankTuple.rankProfileOf
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        elem helem_qt
+      = RankTuple.rankProfile (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMhpsiF nba s x dec σs i hstd p hneP) :=
+    RankTuple.rankProfileOf_eq_of_mem
+      (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
+      elem helem_qt (heuristicMhpsiF nba s x dec σs i hstd p hneP) helem_set
+  rw [helem_prof] at hmono
+  exact profileLEk_trans k hmono
+    (heuristicMhpsiF_profileLEk_ge nba s x dec σs i hstd hk kdom hdense dlt p hneP hge)
+
 end LeanNbadet.Determinize
