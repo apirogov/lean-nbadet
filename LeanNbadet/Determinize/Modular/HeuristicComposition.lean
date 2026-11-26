@@ -5588,4 +5588,34 @@ lemma heuristicMhpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicMhpsiF nba s x dec σs i hstd p hneP) hpar hge
     (heuristicMhpsiF_rank_le' nba s x dec σs i hstd p hneP)
 
+/-- **Dense rank counting:** if every value below `k` occurs in a nodup rank
+    list, then the dense shift at `k` is exactly `k`. -/
+lemma rankShift_eq_of_dense {ranks : List ℕ} (hnod : ranks.Nodup) {k : ℕ}
+    (hdense : ∀ v < k, v ∈ ranks) : rankShift ranks k = k := by
+  unfold rankShift
+  have hnodf : (ranks.filter (fun x => decide (x < k))).Nodup := hnod.filter _
+  have hcard : (ranks.filter (fun x => decide (x < k))).toFinset.card = k := by
+    rw [List.toFinset_filter]
+    have hsub : Finset.range k ⊆ ranks.toFinset := by
+      intro v hv
+      rw [Finset.mem_range] at hv
+      exact List.mem_toFinset.mpr (hdense v hv)
+    have hle : Finset.range k ⊆ ranks.toFinset.filter (fun x => decide (x < k)) := by
+      intro v hv
+      rw [Finset.mem_filter]
+      rw [Finset.mem_range] at hv
+      exact ⟨hsub (Finset.mem_range.mpr hv), decide_eq_true hv⟩
+    have hge : ranks.toFinset.filter (fun x => decide (x < k)) ⊆ Finset.range k := by
+      intro v hv
+      rw [Finset.mem_filter] at hv
+      rw [Finset.mem_range]
+      exact of_decide_eq_true hv.2
+    have heq : ranks.toFinset.filter (fun x => decide (x < k)) = Finset.range k := by
+      apply Finset.eq_of_subset_of_card_le hge
+      rw [Finset.card_range]
+      simpa using Finset.card_le_card hle
+    rw [heq, Finset.card_range]
+  rw [← List.toFinset_card_of_nodup hnodf]
+  exact hcard
+
 end LeanNbadet.Determinize
