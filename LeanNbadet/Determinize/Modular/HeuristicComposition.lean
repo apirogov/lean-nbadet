@@ -5618,4 +5618,20 @@ lemma rankShift_eq_of_dense {ranks : List ℕ} (hnod : ranks.Nodup) {k : ℕ}
   rw [← List.toFinset_card_of_nodup hnodf]
   exact hcard
 
+/-- **Dense-shift lower bound:** if `allRanks` is dense below `k`, then the
+    shifted value of any `xv ≥ k` is still `≥ k`. -/
+lemma heuristicRankShiftGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {k xv : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (hx : k ≤ xv) :
+    k ≤ rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) xv := by
+  have hk : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) k = k :=
+    rankShift_eq_of_dense
+      (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) hdense
+  have hmono : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) k
+      ≤ rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) xv := rankShift_mono hx
+  omega
+
 end LeanNbadet.Determinize
