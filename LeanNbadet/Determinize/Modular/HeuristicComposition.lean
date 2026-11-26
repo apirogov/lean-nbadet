@@ -4861,4 +4861,201 @@ lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [heuristicMhpsiF_val, heuristicMhpsiF_val]
   exact heuristicMhpsiR_pos_lt nba s x dec σs i hstd hk j₁ j₂ hjj hne₁ hne₂ hr₁ hr₂
 
+/-- **Family ψ parent correspondence:** for a `< k` position, the final-component
+    parent of `mhpsiFOr j` is the `mhpsiFOr`-image of the original parent. -/
+lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : s.poolSize ≤ s.stepPool) {k : ℕ}
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    {j : Fin (s.comps i).arity}
+    (hjk : ((s.comps i).rank j : ℕ) < k) :
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
+        (heuristicMhpsiFOr nba s x dec σs i hstd dflt j)
+      = Option.map (heuristicMhpsiFOr nba s x dec σs i hstd dflt)
+          ((s.comps i).parent j) := by
+  classical
+  have hne_j := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j hjk
+  have hpsiOr_j : heuristicMhpsiFOr nba s x dec σs i hstd dflt j
+      = heuristicMhpsiF nba s x dec σs i hstd j hne_j :=
+    heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt j hne_j
+  rw [hpsiOr_j]
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (heuristicRightChildSurvivorPos nba s x i dec hstd j hne_j).choose_spec.choose
+  set σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm with hσm
+  have hgtop : ∀ g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
+      (g : ℕ) < σm.grpMax + 1 := by
+    intro g
+    rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]
+    exact g.isLt
+  have hget_me : ∀ g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r
+        = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+            ⟨(g : ℕ), hgtop g⟩).r := by
+    intro g
+    exact heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm g (hgtop g)
+  have hmergedj : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+        (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).r = ((s.comps i).rank j : ℕ) :=
+    heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom j hne_j hjk
+  have hlej : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+        (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val
+      ≤ ((s.comps i).rank j : ℕ) :=
+    heuristicMhpsiF_rank_le nba s x dec σs i hstd hk kdom j hne_j hjk
+  by_cases hpar : (s.comps i).parent j = none
+  · rw [hpar, Option.map_none]
+    by_contra hne_parent
+    obtain ⟨z', hz'⟩ := Option.ne_none_iff_exists.mp hne_parent
+    have hz'_eq : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
+        (heuristicMhpsiF nba s x dec σs i hstd j hne_j) = some z' := hz'.symm
+    have h_psi_lt_z : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val < (z' : ℕ) :=
+      RankTuple.parent_right_of
+        (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) hz'_eq
+    have h_rk_z_lt : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z'
+        < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+            (heuristicMhpsiF nba s x dec σs i hstd j hne_j) :=
+      RankTuple.parent_rank_lt
+        (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) hz'_eq
+    have hmerged_z_lt : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z').r
+        < ((s.comps i).rank j : ℕ) := by
+      have h := (heuristicFinalCompRankLtIff nba s x dec σs i).mp h_rk_z_lt
+      rwa [hmergedj] at h
+    have hme_z_lt : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+        ⟨(z' : ℕ), hgtop z'⟩).r < s.mKFam (heuristicFamily nba) nba x dec := by
+      rw [← hget_me z']; omega
+    obtain ⟨a, _ha_grp, ha_eq⟩ := mergedEntry_rank_mem σm ⟨(z' : ℕ), hgtop z'⟩
+    have ha_lt_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+        < k := by
+      rw [← ha_eq, ← hget_me z']; omega
+    rcases heuristicPrunedLtDomRankOrigin nba s x i dec hstd hsp k kdom
+        ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+        (List.mem_map.mpr ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt,
+          List.getElem_mem a.isLt, rfl⟩) ha_lt_k with ⟨m, hm_rk⟩ | hfresh
+    · have hm_lt_k : ((s.comps i).rank m : ℕ) < k := by rw [← hm_rk]; exact ha_lt_k
+      have hne_m := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom m hm_lt_k
+      have hz_rank : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z').r
+          = ((s.comps i).rank m : ℕ) := by
+        rw [hget_me z', ha_eq, hm_rk]
+      have hz_eq_m : z' = heuristicMhpsiF nba s x dec σs i hstd m hne_m :=
+        heuristicMergedFam_get_inj nba s x dec σs i
+          (hz_rank.trans
+            (heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom m hne_m hm_lt_k).symm)
+      have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+        have hlt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
+            < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val := by
+          rw [← hz_eq_m]; exact h_psi_lt_z
+        exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk j m hjk hm_lt_k hne_j hne_m hlt
+      have hle := RankTuple.parent_none_no_smaller
+        (c := (s.comps i).toRankTuple) hpar h_j_lt_m
+      have hlt : ((s.comps i).rank m : ℕ) < ((s.comps i).rank j : ℕ) := by
+        rw [← hm_rk, ← ha_eq, ← hget_me z']
+        exact hmerged_z_lt
+      rw [Fin.le_def] at hle
+      omega
+    · have hcj : ((s.comps i).rank j : ℕ) < s.poolSize := ((s.comps i).rank j).isLt
+      have hlt : ((s.comps i).rank j : ℕ) < ((s.comps i).rank j : ℕ) := by
+        have h1 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+            < ((s.comps i).rank j : ℕ) := by
+          rw [← ha_eq, ← hget_me z']; exact hmerged_z_lt
+        omega
+      exact absurd hlt (lt_irrefl _)
+  · obtain ⟨q, hq⟩ := Option.ne_none_iff_exists.mp hpar
+    have hpar_eq : (s.comps i).parent j = some q := hq.symm
+    rw [hpar_eq, Option.map_some]
+    have hj_lt_q : (j : ℕ) < (q : ℕ) :=
+      RankTuple.parent_right_of (c := (s.comps i).toRankTuple) hpar_eq
+    have hq_rk_lt : (s.comps i).rank q < (s.comps i).rank j :=
+      RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hpar_eq
+    have hq_lt_k : ((s.comps i).rank q : ℕ) < k := by
+      rw [Fin.lt_def] at hq_rk_lt; omega
+    have hne_q := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom q hq_lt_k
+    have hpsiOr_q : heuristicMhpsiFOr nba s x dec σs i hstd dflt q
+        = heuristicMhpsiF nba s x dec σs i hstd q hne_q :=
+      heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt q hne_q
+    have h_psi_lt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
+        < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val :=
+      heuristicMhpsiF_pos_lt nba s x dec σs i hstd hk j q hj_lt_q hne_j hne_q hjk hq_lt_k
+    have h_rk_q_lt_j : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+        (heuristicMhpsiF nba s x dec σs i hstd q hne_q)
+        < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+            (heuristicMhpsiF nba s x dec σs i hstd j hne_j) := by
+      rw [heuristicFinalCompRankLtIff,
+        heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom q hne_q hq_lt_k,
+        heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom j hne_j hjk]
+      exact hq_rk_lt
+    have hmin : ∀ (k' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
+        (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val < (k' : ℕ) →
+        (k' : ℕ) < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val →
+        ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+          (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val
+          ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank k').val := by
+      intro k' hkj' hkq'
+      by_contra hcon
+      have hrk' : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank k').val
+          < ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+            (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val := by omega
+      have hlt_dense : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get k').r
+          < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+            (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).r :=
+        (heuristicFinalCompRankLtIff nba s x dec σs i).mp (Fin.lt_def.mpr hrk')
+      rw [hmergedj] at hlt_dense
+      have hme_k_lt : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+          ⟨(k' : ℕ), hgtop k'⟩).r < s.mKFam (heuristicFamily nba) nba x dec := by
+        rw [← hget_me k']; omega
+      obtain ⟨a, _ha_grp, ha_eq⟩ := mergedEntry_rank_mem σm ⟨(k' : ℕ), hgtop k'⟩
+      have ha_lt_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+          < k := by
+        rw [← ha_eq, ← hget_me k']; omega
+      rcases heuristicPrunedLtDomRankOrigin nba s x i dec hstd hsp k kdom
+          ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+          (List.mem_map.mpr ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt,
+            List.getElem_mem a.isLt, rfl⟩) ha_lt_k with ⟨m, hm_rk⟩ | hfresh
+      · have hm_lt_k : ((s.comps i).rank m : ℕ) < k := by rw [← hm_rk]; exact ha_lt_k
+        have hne_m := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom m hm_lt_k
+        have hk'_rank : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get k').r
+            = ((s.comps i).rank m : ℕ) := by
+          rw [hget_me k', ha_eq, hm_rk]
+        have hk'_eq_m : k' = heuristicMhpsiF nba s x dec σs i hstd m hne_m :=
+          heuristicMergedFam_get_inj nba s x dec σs i
+            (hk'_rank.trans
+              (heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom m hne_m hm_lt_k).symm)
+        have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
+          have hlt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
+              < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val := by
+            rw [← hk'_eq_m]; exact hkj'
+          exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk j m hjk hm_lt_k
+            hne_j hne_m hlt
+        have h_m_lt_q : (m : ℕ) < (q : ℕ) := by
+          have hlt : (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val
+              < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val := by
+            rw [← hk'_eq_m]; exact hkq'
+          exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk m q hm_lt_k hq_lt_k
+            hne_m hne_q hlt
+        have hle := RankTuple.parent_interval (c := (s.comps i).toRankTuple) hpar_eq
+          h_j_lt_m h_m_lt_q
+        have hlt : ((s.comps i).rank m : ℕ) < ((s.comps i).rank j : ℕ) := by
+          rw [← hm_rk, ← ha_eq, ← hget_me k']
+          exact hlt_dense
+        rw [Fin.le_def] at hle
+        omega
+      · have hcj : ((s.comps i).rank j : ℕ) < s.poolSize := ((s.comps i).rank j).isLt
+        have hlt : ((s.comps i).rank j : ℕ) < ((s.comps i).rank j : ℕ) := by
+          have h1 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
+              < ((s.comps i).rank j : ℕ) := by
+            rw [← ha_eq, ← hget_me k']; exact hlt_dense
+          omega
+        exact absurd hlt (lt_irrefl _)
+    rw [RankTuple.parent_eq_some
+      (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
+      h_psi_lt h_rk_q_lt_j hmin]
+    simp only [hpsiOr_q]
+
 end LeanNbadet.Determinize
