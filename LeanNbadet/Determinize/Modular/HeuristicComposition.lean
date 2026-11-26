@@ -4466,4 +4466,36 @@ lemma heuristicStepRankShape [Fintype Q] (nba : NA.Buchi Q Symbol)
       (poolSize' := s.stepPool) (h := _) hb]
     exact ⟨((s.comps i).stepSplit p).1, rfl⟩
 
+/-- **Origin of a low standard-pruned rank:** a pruned rank `r < k` is either
+    an old component rank or fresh (`poolSize ≤ r`). -/
+lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : s.poolSize ≤ s.stepPool) (k : ℕ)
+    (hdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (r : ℕ) (hr_mem : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r))
+    (hrk : r < k) :
+    (∃ m : Fin (s.comps i).arity, r = ((s.comps i).rank m : ℕ)) ∨ s.poolSize ≤ r := by
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  have hprune : s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) := by
+    rw [hps]
+    rfl
+  rw [hprune] at hdom hr_mem
+  have hr_dom : r < (prune ps (dec := dec)).domRank := hrk.trans_le hdom
+  obtain ⟨e, he_mem, _he_ne, he_r⟩ :=
+    surviving_rank_below_domRank_from_nonempty ps r hr_mem hr_dom
+  rw [hps, heuristicStandardRelocPreSliceOfRule nba s x i hstd] at he_mem
+  rcases List.mem_append.mp he_mem with hmap | hsingle
+  · obtain ⟨e0, he0_mem, he0_eq⟩ := List.mem_map.mp hmap
+    have he0_r : e0.r = r := (congrArg PreEntry.r he0_eq).trans he_r
+    rcases heuristicStepRankShape nba s x i hstd e0 he0_mem with hfresh | hold
+    · right; rw [he0_r] at hfresh; exact hfresh
+    · left; obtain ⟨m, hm⟩ := hold; exact ⟨m, he0_r ▸ hm⟩
+  · rw [List.mem_singleton] at hsingle
+    right
+    rw [← he_r, hsingle]
+    change s.poolSize ≤ s.stepPool + i.val
+    omega
+
 end LeanNbadet.Determinize
