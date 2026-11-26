@@ -4140,4 +4140,70 @@ noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicMhpsiF nba s x dec σs i hstd p hne).val
       = (heuristicMhpsiR nba s x dec σs i hstd p hne).val := rfl
 
+/-- The surviving weakened right child has a prune entry with its exact source rank. -/
+lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k : ℕ)
+    (hdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity)
+    (hjk : ((s.comps i).rank p : ℕ) < k)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    ∃ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e'.s = (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i)
+      ∧ e'.r = ((s.comps i).rank p : ℕ) := by
+  let e : PreEntry Q := ⟨MComponent.rightChild nba (s.comps i) p x
+    \ s.WiFam (heuristicFamily nba) nba x i, ((s.comps i).rank p : ℕ)⟩
+  have he_mem : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice :=
+    heuristicStandardRelocEntryRightMem nba s x i hstd p
+  have hunique : ∀ e' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+      e'.s = e.s → e'.r = e.r := by
+    intro e' he' hs'
+    have heq := pairwise_set_entry_eq
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (toPreSlice_pairwise_disjoint _) e e' he_mem he' hne hs'.symm
+    rw [← heq]
+  have hr_lt : e.r < (prune ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)).domRank :=
+    lt_of_lt_of_le hjk (by simpa [RawState.pruneCompFam] using hdom)
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    prune_preserves_low_rank_nonempty ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+      e he_mem hne hunique hr_lt
+  exact ⟨e', by simpa [RawState.pruneCompFam] using he'mem, he's, he'r⟩
+
+/-- The merged entry at `mhpsiR p` is exactly the surviving weakened right-child entry. -/
+lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose))
+        (heuristicMhpsiR nba s x dec σs i hstd p hne)
+      = (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+          (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose]'
+        (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose := by
+  set hsp := heuristicRightChildSurvivorPos nba s x i dec hstd p hne with hhsp
+  set hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  have hle := hsp.choose_spec.choose_spec.2
+  have hlt : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+      hsp.choose_spec.choose).r < k := lt_of_le_of_lt hle hjk
+  rw [heuristicMhpsiR]
+  exact mergedEntry_of_lt_k (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm) hk
+    ⟨hsp.choose, hsp.choose_spec.choose⟩ hlt
+
 end LeanNbadet.Determinize
