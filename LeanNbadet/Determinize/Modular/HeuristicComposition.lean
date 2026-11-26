@@ -5176,4 +5176,43 @@ lemma heuristicRelocSetLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [step_entry_even nba (s.comps i) x (s.offset i) s.stepPool
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) j]
 
+/-- A merged entry's states occur in the corresponding final-component set. -/
+lemma heuristicFinalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (g0 : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1))
+    {q : Q} (hq : q ∈ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hpos) g0).s) :
+    q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      ⟨(g0 : ℕ), by
+        rw [show (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity
+          = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+              (s.mKFam (heuristicFamily nba) nba x dec)
+              (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 from
+          finalCompCFam_arity_eq_grpMax nba s x dec σs i hpos]
+        exact g0.isLt⟩ := by
+  rw [show (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      ⟨(g0 : ℕ), by
+        rw [show (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity
+          = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+              (s.mKFam (heuristicFamily nba) nba x dec)
+              (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 from
+          finalCompCFam_arity_eq_grpMax nba s x dec σs i hpos]
+        exact g0.isLt⟩
+      = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+          ⟨(g0 : ℕ), by
+            have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos
+            rw [hms, mergeSlice_length]
+            exact g0.isLt⟩).s from rfl]
+  rw [List.get_eq_getElem]
+  simp only [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos]
+  rw [mergeSlice_getElem]
+  exact hq
+
 end LeanNbadet.Determinize
