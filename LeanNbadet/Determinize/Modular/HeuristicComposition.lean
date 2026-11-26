@@ -4773,4 +4773,29 @@ lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [heuristicMhpsiF_val, heuristicMhpsiF_val] at h
   exact heuristicMhpsiR_lt_of_lt nba s x dec σs i hstd hk j m hjk hmk hne_j hne_m h
 
+/-- **Final-rank comparison:** on the global dense ranking, final ranks
+    compare exactly as the underlying merged ranks. -/
+lemma heuristicFinalCompRankLtIff [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    {j k : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity} :
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank j
+        < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank k
+      ↔ ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get j).r
+        < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get k).r := by
+  have hj := RawState.memAllRanksGetFam s (heuristicFamily nba) nba x dec σs i j
+  have hk := RawState.memAllRanksGetFam s (heuristicFamily nba) nba x dec σs i k
+  have hval : ∀ g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank g).val
+        = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+            ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r := fun g => rfl
+  constructor
+  · intro h
+    rw [Fin.lt_def, hval j, hval k] at h
+    exact (rankShift_lt_iff_of_mem hj hk).mp h
+  · intro h
+    rw [Fin.lt_def, hval j, hval k]
+    exact (rankShift_lt_iff_of_mem hj hk).mpr h
+
 end LeanNbadet.Determinize
