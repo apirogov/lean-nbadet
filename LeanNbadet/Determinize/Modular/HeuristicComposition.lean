@@ -7685,4 +7685,174 @@ lemma heuristicLeftChildSurvivorPos [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [hget]
     exact hrank
 
+/-- Family `mlpsiR`: the merge-spec group of the surviving weakened left child. -/
+noncomputable def heuristicMlpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+          (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grpMax
+      + 1) :=
+  ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec)
+      (Nat.lt_of_le_of_lt (Nat.zero_le _)
+        (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
+    ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose,
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose⟩,
+    Nat.lt_succ_of_le
+      ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec)
+        (Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp_le_grpMax
+        _)⟩
+
+/-- The merge-spec group value of `heuristicMlpsiR`. -/
+@[simp] lemma heuristicMlpsiR_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMlpsiR nba s x dec σs i hstd p hne : ℕ)
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
+        ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose,
+          (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose⟩ := rfl
+
+/-- The `finalCompCFam`-typed left-child ψ-group. -/
+noncomputable def heuristicMlpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
+  Fin.cast (finalCompCFam_arity_eq_grpMax nba s x dec σs i
+    (Nat.lt_of_le_of_lt (Nat.zero_le _)
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).symm
+    (heuristicMlpsiR nba s x dec σs i hstd p hne)
+
+/-- The value of `heuristicMlpsiF` is the merge-spec group value of
+    `heuristicMlpsiR`. -/
+@[simp] lemma heuristicMlpsiF_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMlpsiF nba s x dec σs i hstd p hne).val
+      = (heuristicMlpsiR nba s x dec σs i hstd p hne).val := rfl
+
+/-- **The weakened left child lies in the `mlpsiF` group.** -/
+lemma heuristicMlpsiF_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (MComponent.leftChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i)
+      ⊆ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+          (heuristicMlpsiF nba s x dec σs i hstd p hne) := by
+  intro q hq
+  set hsp := heuristicLeftChildSurvivorPos nba s x i dec hstd p hne with hhsp
+  set hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set g0 : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1) :=
+    heuristicMlpsiR nba s x dec σs i hstd p hne with hg0
+  have hq_slice : q ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+      hsp.choose]'hsp.choose_spec.choose).s := by
+    rw [hsp.choose_spec.choose_spec.1]
+    exact hq
+  have hgrp : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+        ⟨hsp.choose, hsp.choose_spec.choose⟩ = (g0 : ℕ) := by
+    rw [hg0]
+    exact (heuristicMlpsiR_val nba s x dec σs i hstd p hne).symm
+  have hq_me : q ∈ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm) g0).s :=
+    (mem_mergedEntry_s _ g0 q).mpr
+      ⟨⟨hsp.choose, hsp.choose_spec.choose⟩, hgrp, hq_slice⟩
+  have := heuristicFinalComp_sets_mergedEntry nba s x dec σs i hm g0 hq_me
+  convert this using 2
+  apply Fin.ext
+  rw [heuristicMlpsiF_val, hg0]
+
+/-- **The merged rank at `heuristicMlpsiF p` is `≤` the left-child fresh rank
+    `poolSize + offset + p`.** -/
+lemma heuristicMlpsiF_rank_le' [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+        (heuristicMlpsiF nba s x dec σs i hstd p hne)).val
+      ≤ s.poolSize + s.offset i + (p : ℕ) := by
+  set hsp := heuristicLeftChildSurvivorPos nba s x i dec hstd p hne with hhsp
+  set hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm with hσm
+  set g0 : Fin (σm.grpMax + 1) :=
+    heuristicMlpsiR nba s x dec σs i hstd p hne with hg0
+  have htop : (heuristicMlpsiF nba s x dec σs i hstd p hne).val < σm.grpMax + 1 := by
+    rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]
+    exact (heuristicMlpsiF nba s x dec σs i hstd p hne).isLt
+  rw [show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+        (heuristicMlpsiF nba s x dec σs i hstd p hne)).val
+      = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+          ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+            (heuristicMlpsiF nba s x dec σs i hstd p hne)).r from rfl]
+  rw [heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm
+    (heuristicMlpsiF nba s x dec σs i hstd p hne) htop]
+  rw [show (⟨(heuristicMlpsiF nba s x dec σs i hstd p hne).val, htop⟩
+      : Fin (σm.grpMax + 1)) = g0 from by
+    apply Fin.ext
+    rw [heuristicMlpsiF_val, hg0]]
+  calc rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+        (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+          (heuristicMlpsiR nba s x dec σs i hstd p hne)).r
+      ≤ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+          (heuristicMlpsiR nba s x dec σs i hstd p hne)).r :=
+        rankShift_le_self_of_nodup
+          (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) _
+    _ ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+          hsp.choose]'hsp.choose_spec.choose).r :=
+        mergedEntry_rank_le_of_grp'
+          σm ⟨hsp.choose, hsp.choose_spec.choose⟩
+          (heuristicMlpsiR nba s x dec σs i hstd p hne)
+          (heuristicMlpsiR_val nba s x dec σs i hstd p hne).symm
+    _ ≤ s.poolSize + s.offset i + (p : ℕ) := hsp.choose_spec.choose_spec.2
+
 end LeanNbadet.Determinize
