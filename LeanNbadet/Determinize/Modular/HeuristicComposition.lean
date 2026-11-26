@@ -4728,4 +4728,49 @@ lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hv₁, hv₂]
   omega
 
+/-- **ψ order injectivity:** strict order of ψ survivor groups reflects the
+    source position order. -/
+lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (j m : Fin (s.comps i).arity)
+    (hjk : ((s.comps i).rank j : ℕ) < k)
+    (hmk : ((s.comps i).rank m : ℕ) < k)
+    (hne_j : (MComponent.rightChild nba (s.comps i) j x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hne_m : (MComponent.rightChild nba (s.comps i) m x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (h : (heuristicMhpsiR nba s x dec σs i hstd j hne_j).val
+      < (heuristicMhpsiR nba s x dec σs i hstd m hne_m).val) :
+    (j : ℕ) < (m : ℕ) := by
+  by_contra hne
+  rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne) with hmlt | hmeq
+  · have := heuristicMhpsiR_pos_lt nba s x dec σs i hstd hk m j hmlt hne_m hne_j hmk hjk
+    omega
+  · have hmj : m = j := Fin.ext hmeq
+    subst hmj
+    omega
+
+lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (j m : Fin (s.comps i).arity)
+    (hjk : ((s.comps i).rank j : ℕ) < k)
+    (hmk : ((s.comps i).rank m : ℕ) < k)
+    (hne_j : (MComponent.rightChild nba (s.comps i) j x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hne_m : (MComponent.rightChild nba (s.comps i) m x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (h : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
+      < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val) :
+    (j : ℕ) < (m : ℕ) := by
+  rw [heuristicMhpsiF_val, heuristicMhpsiF_val] at h
+  exact heuristicMhpsiR_lt_of_lt nba s x dec σs i hstd hk j m hjk hmk hne_j hne_m h
+
 end LeanNbadet.Determinize
