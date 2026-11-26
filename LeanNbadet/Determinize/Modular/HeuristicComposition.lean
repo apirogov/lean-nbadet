@@ -5566,4 +5566,26 @@ lemma heuristicMhpsiF_rank_le' [Fintype Q] (nba : NA.Buchi Q Symbol)
     _ ≤ ((s.comps i).rank p : ℕ) :=
         (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose_spec.2
 
+/-- **`rank ≥ k` root seam:** a parentless source position's profile dominates
+    the ψ position profile at level `k`. -/
+lemma heuristicMhpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (p : Fin (s.comps i).arity)
+    (hneP : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hpar : (s.comps i).parent p = none)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    Soundness.profileLEk k
+      (RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMhpsiF nba s x dec σs i hstd p hneP))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+  profileLEk_root_of_rank_le_rt (s.comps i).toRankTuple
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple k p
+    (heuristicMhpsiF nba s x dec σs i hstd p hneP) hpar hge
+    (heuristicMhpsiF_rank_le' nba s x dec σs i hstd p hneP)
+
 end LeanNbadet.Determinize
