@@ -9008,4 +9008,86 @@ lemma heuristicStepProfileMono [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact heuristicStepProfileMonoSuccGe nba dec σs w i N m htrack hrun hprt hstd
       hk kdom hdense p (Nat.le_of_not_lt hp) hu
 
+/-- **Family global `hmono`:** iterating `heuristicHmonoStep`, the run's profile
+    at any later relative time is `profileLEk k`-dominated by its profile at the
+    base time. -/
+lemma heuristicHmono [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (k : ℕ)
+    (hstep_mono : ∀ m p,
+      u (N + m + 1) ∈ MComponent.reducedSucc nba
+        ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)) →
+      Soundness.profileLEk k
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        (RankTuple.rankProfile
+          ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p)) :
+    ∀ m, Soundness.profileLEk k
+      (heuristicProfileFrom nba dec σs w i N htrack m)
+      (heuristicProfileFrom nba dec σs w i N htrack 0) := by
+  intro m
+  induction m with
+  | zero => exact Or.inr rfl
+  | succ m ih =>
+    exact Soundness.profileLEk_trans k
+      (heuristicHmonoStep nba dec σs w i N htrack hrun k m (hstep_mono m)) ih
+
+set_option maxHeartbeats 2000000 in
+/-- **Family profile stabilization:** a `profileLEk k`-monotone family profile
+    with bounded `k`-cuts eventually has constant `k`-cut. -/
+lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (k M : ℕ)
+    (hstep : ∀ m, M ≤ m →
+      Soundness.profileLEk k
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        (heuristicProfileFrom nba dec σs w i N htrack m)) :
+    ∃ i₀, ∀ m ≥ i₀,
+      Soundness.profileEqk k
+        (heuristicProfileFrom nba dec σs w i N htrack m)
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+  obtain ⟨bound, hbounded⟩ :=
+    heuristicProfileFrom_hbounded nba dec σs w i N htrack k
+  obtain ⟨i₀', hstab⟩ := profile_stabilizes
+    (fun m => heuristicProfileFrom nba dec σs w i N htrack (M + m)) k bound
+    (fun m => hstep (M + m) (by omega)) (fun m => hbounded (M + m))
+  refine ⟨M + i₀', fun m hm => ?_⟩
+  obtain ⟨t, rfl⟩ : ∃ t, m = M + t := ⟨m - M, by omega⟩
+  exact hstab t (by omega)
+
+set_option maxHeartbeats 2000000 in
+/-- **Family Step 2 (profile stabilization from dense data).** -/
+lemma heuristicProfileStabilizesOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k M : ℕ)
+    (hk : ∀ m, M ≤ m → k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : ∀ m, M ≤ m → k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hdense : ∀ m, M ≤ m → ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs) :
+    ∃ i₀, ∀ m ≥ i₀,
+      Soundness.profileEqk k
+        (heuristicProfileFrom nba dec σs w i N htrack m)
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+  apply heuristicProfileStabilizes nba dec σs w i N htrack k M
+  intro m hm
+  have hsp : (heuristicRun nba dec σs w (N + m)).poolSize
+      ≤ (heuristicRun nba dec σs w (N + m)).stepPool := by
+    simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba)
+      nba dec σs w (N + m)
+  exact heuristicHmonoStep nba dec σs w i N htrack hrun k m
+    (fun p hp => heuristicStepProfileMono nba dec σs w i N m htrack hrun hprt hstd hsp
+      (hk m hm) (kdom m hm) (hdense m hm) p hp)
+
 end LeanNbadet.Determinize
