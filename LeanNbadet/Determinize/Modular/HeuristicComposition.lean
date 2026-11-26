@@ -4498,4 +4498,25 @@ lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol)
     change s.poolSize ≤ s.stepPool + i.val
     omega
 
+/-- **Family merged-slice injectivity:** distinct merged positions have distinct
+    ranks. -/
+lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    {g₁ g₂ : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length}
+    (h : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g₁).r
+      = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g₂).r) : g₁ = g₂ := by
+  by_contra hne
+  have hnod := RawState.mergedRanksNodupFam s (heuristicFamily nba) nba x dec σs i
+  have hvm : g₁.val ≠ g₂.val := fun hh => hne (Fin.ext hh)
+  have hb₁ : g₁.val < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).map (·.r)).length := by
+    rw [List.length_map]; exact g₁.isLt
+  have hb₂ : g₂.val < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).map (·.r)).length := by
+    rw [List.length_map]; exact g₂.isLt
+  have := pointwise_ne_of_nodup hnod g₁.val g₂.val hb₁ hb₂ hvm
+  apply this
+  simp only [List.getElem_map]
+  simpa only [List.get_eq_getElem] using h
+
 end LeanNbadet.Determinize
