@@ -4842,4 +4842,23 @@ lemma heuristicMhpsiF_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicMhpsiR nba s x dec σs i hstd p hne)).r from by rw [hfin]]
   exact heuristicMhpsiR_mergedEntry_rank nba s x dec σs i hstd hk kdom p hne hjk
 
+/-- **ψ position monotonicity:** the ψ-map preserves the strict source order
+    on `< k` positions. -/
+lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (j₁ j₂ : Fin (s.comps i).arity) (hjj : (j₁ : ℕ) < (j₂ : ℕ))
+    (hne₁ : (MComponent.rightChild nba (s.comps i) j₁ x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hne₂ : (MComponent.rightChild nba (s.comps i) j₂ x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hr₁ : ((s.comps i).rank j₁ : ℕ) < k) (hr₂ : ((s.comps i).rank j₂ : ℕ) < k) :
+    (heuristicMhpsiF nba s x dec σs i hstd j₁ hne₁).val
+      < (heuristicMhpsiF nba s x dec σs i hstd j₂ hne₂).val := by
+  rw [heuristicMhpsiF_val, heuristicMhpsiF_val]
+  exact heuristicMhpsiR_pos_lt nba s x dec σs i hstd hk j₁ j₂ hjj hne₁ hne₂ hr₁ hr₂
+
 end LeanNbadet.Determinize
