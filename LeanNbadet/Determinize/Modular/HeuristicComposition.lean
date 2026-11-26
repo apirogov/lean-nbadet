@@ -6720,4 +6720,20 @@ lemma heuristicMhpsiFRcSurvivorRankAtCount [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hFin, List.get_eq_getElem, hae]
   exact he'r
 
+/-- **Exact relocated entry at a right-child index `2j+1` (family).** -/
+lemma heuristicRelocEntryRightOdd [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (j : Fin (s.comps i).arity)
+    (hpos : 2 * (j : ℕ) + 1 < (s.relocCompFam (heuristicFamily nba) nba x i).arity) :
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (j : ℕ) + 1]'(
+        by rw [MComponent.toPreSlice_length]; exact hpos)
+      = (⟨MComponent.rightChild nba (s.comps i) j x
+            \ s.WiFam (heuristicFamily nba) nba x i, ((s.comps i).rank j : ℕ)⟩ : PreEntry Q) := by
+  have hpos' : 1 + 2 * (j : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    omega
+  have h := heuristicRelocEntryRight nba s x i hstd j hpos'
+  convert h using 2
+  omega
+
 end LeanNbadet.Determinize
