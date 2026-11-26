@@ -9034,9 +9034,9 @@ lemma heuristicHmono [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact Soundness.profileLEk_trans k
       (heuristicHmonoStep nba dec σs w i N htrack hrun k m (hstep_mono m)) ih
 
+set_option maxHeartbeats 2000000 in
 -- The dependent profile/stabilization statements elaborate large terms, so
 -- elaboration needs more heartbeats.
-set_option maxHeartbeats 2000000 in
 /-- **Family profile stabilization:** a `profileLEk k`-monotone family profile
     with bounded `k`-cuts eventually has constant `k`-cut. -/
 lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -9061,8 +9061,8 @@ lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨t, rfl⟩ : ∃ t, m = M + t := ⟨m - M, by omega⟩
   exact hstab t (by omega)
 
--- The dense-data stabilization term requires extra elaboration budget.
 set_option maxHeartbeats 2000000 in
+-- The dense-data stabilization term requires extra elaboration budget.
 /-- **Family Step 2 (profile stabilization from dense data).** -/
 lemma heuristicProfileStabilizesOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
