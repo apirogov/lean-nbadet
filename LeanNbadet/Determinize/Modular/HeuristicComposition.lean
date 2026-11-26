@@ -8141,4 +8141,141 @@ lemma heuristicMlpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol
   exact lt_of_le_of_ne hmono hne_slot
 
 
+/-- **Left survivor's pruned rank `≤ c.rank p` when the right child is empty.** -/
+lemma heuristicMlpsiFSurvivorPrunedRankLeEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hrc_empty : ¬ (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose]'
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose).r
+      ≤ ((s.comps i).rank p : ℕ) := by
+  classical
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have hpos : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    rw [harity]; omega
+  have hposR : 2 * (p : ℕ) + 1
+      < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by rw [harity]; omega
+  have hlen2p : 2 * (p : ℕ) < ps.length := by
+    rw [hps, MComponent.toPreSlice_length, harity]; omega
+  have hlen2p1 : 2 * (p : ℕ) + 1 < ps.length := by
+    rw [hps, MComponent.toPreSlice_length, harity]; omega
+  have hentryL : (ps[2 * (p : ℕ)]'hlen2p)
+      = (⟨MComponent.leftChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i,
+          s.poolSize + s.offset i + (p : ℕ)⟩ : PreEntry Q) :=
+    heuristicRelocEntryLeft nba s x i hstd p hpos
+  have hentryR : (ps[2 * (p : ℕ) + 1]'hlen2p1)
+      = (⟨MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i,
+          ((s.comps i).rank p : ℕ)⟩ : PreEntry Q) :=
+    heuristicRelocEntryRightOdd nba s x i hstd p (by omega)
+  have hsetR : (ps[2 * (p : ℕ) + 1]'hlen2p1).s
+      = MComponent.rightChild nba (s.comps i) p x \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetRight nba s x i hstd p hlen2p1
+  have he_empty : ¬ (ps[2 * (p : ℕ) + 1]'hlen2p1).s.Nonempty := by
+    rw [hsetR]; exact hrc_empty
+  have hneL : (ps[2 * (p : ℕ)]'hlen2p).s.Nonempty := by
+    rw [heuristicRelocSetLeft nba s x i hstd p hlen2p]; exact hne
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    prune_absorb_empty_rank_le ps (2 * (p : ℕ)) (2 * (p : ℕ) + 1)
+      ⟨MComponent.leftChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i, s.poolSize + s.offset i + (p : ℕ)⟩
+      ⟨MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i, ((s.comps i).rank p : ℕ)⟩
+      (hentryL ▸ List.getElem?_eq_getElem hlen2p)
+      (hentryR ▸ List.getElem?_eq_getElem hlen2p1)
+      (by omega)
+      (fun i' hi1 hi2 _ hx => absurd hi2 (by omega))
+      (by rw [← hentryL]; exact hneL)
+      (by rw [← hentryR]; exact he_empty)
+  set aL := (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose with haL
+  have haL_lt := (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose
+  have haL_s := (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose_spec.1
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  obtain ⟨w', hw, hw_eq⟩ := List.mem_iff_getElem.mp he'mem
+  have hws : ((prune ps).slice[w']'hw).s
+      = MComponent.leftChild nba (s.comps i) p x \ s.WiFam (heuristicFamily nba) nba x i := by
+    rw [hw_eq, he's]
+  have haL_ps : aL < (prune ps).slice.length := haL_lt
+  have hset_L' : ((prune ps).slice[aL]'haL_ps).s
+      = MComponent.leftChild nba (s.comps i) p x \ s.WiFam (heuristicFamily nba) nba x i :=
+    haL_s
+  have hww : w' = aL := prune_slice_set_injective ps hdisj w' aL hw haL_ps
+    (hws.trans hset_L'.symm)
+  have hEntry : ((prune ps).slice[aL]'haL_ps) = ((prune ps).slice[w']'hw) := by
+    have hFin : (⟨aL, haL_ps⟩ : Fin (prune ps).slice.length) = ⟨w', hw⟩ := Fin.ext hww.symm
+    rw [← List.get_eq_getElem (l := (prune ps).slice) (i := ⟨aL, haL_ps⟩),
+      ← List.get_eq_getElem (l := (prune ps).slice) (i := ⟨w', hw⟩), hFin]
+  have h1 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aL]'haL_lt).r
+      = ((prune ps).slice[aL]'haL_ps).r := rfl
+  calc ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+          (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose]'
+        (heuristicLeftChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose).r
+      = ((prune ps).slice[aL]'haL_ps).r := h1
+    _ = ((prune ps).slice[w']'hw).r := congrArg PreEntry.r hEntry
+    _ = e'.r := congrArg PreEntry.r hw_eq
+    _ ≤ ((s.comps i).rank p : ℕ) := he'r
+
+
+
+/-- **Window rank bound from the left slot (family).** -/
+lemma heuristicRelocWindowRankGeLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
+    (m : ℕ) (hm1 : 2 * (p : ℕ) < m) (hm2 : m < 2 * (q : ℕ) + 1)
+    (hmlen : m < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length) :
+    ((s.comps i).rank p : ℕ)
+      ≤ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[m]'hmlen).r := by
+  rcases Nat.lt_or_ge m (2 * (p : ℕ) + 1) with hlt | hge
+  · -- m = 2p + 1 is impossible (m > 2p and m < 2p+1); so m ∈ (2p, 2p+1) empty
+    omega
+  · rcases Nat.eq_or_lt_of_le hge with heq | hgt
+    · -- m = 2p+1: the right-child entry of p, rank = c.rank p
+      have hm : m = 2 * (p : ℕ) + 1 := heq.symm
+      subst hm
+      have hposR : 2 * (p : ℕ) + 1
+          < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+        have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+            = (s.comps i).arity * 2 + 1 := by
+          rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+          simp only [standardComponentRule]
+          change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+            = (s.comps i).arity * 2 + 1
+          rw [RawState.stepCompFam, hstd]
+          simp [MComponent.step]
+        rw [harity]
+        have h2 := q.isLt
+        have hpq : (p : ℕ) < (q : ℕ) :=
+          RankTuple.parent_right_of (c := (s.comps i).toRankTuple) hpar
+        omega
+      have hentry := heuristicRelocEntryRightOdd nba s x i hstd p hposR
+      have hlen : 2 * (p : ℕ) + 1
+          < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+        rw [MComponent.toPreSlice_length]; exact hposR
+      have hget : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+            2 * (p : ℕ) + 1]'hmlen)
+          = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+            2 * (p : ℕ) + 1]'hlen) := rfl
+      rw [hget, hentry]
+    · -- m > 2p+1: defer to the right-child window lemma
+      exact heuristicRelocWindowRankGe nba s x i hstd p q hpar m hgt hm2 hmlen
+
+
+
 end LeanNbadet.Determinize
