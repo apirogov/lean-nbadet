@@ -4422,4 +4422,48 @@ lemma heuristicMhpsiF_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact rankShift_le_self_of_nodup
     (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) _
 
+/-- **Step rank shape for the standard rule:** a stepped entry rank is either
+    fresh (`≥ poolSize`) or an inherited old component rank. -/
+lemma heuristicStepRankShape [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (e : PreEntry Q)
+    (he : e ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice) :
+    s.poolSize ≤ e.r
+      ∨ ∃ p : Fin (s.comps i).arity, e.r = ((s.comps i).rank p : ℕ) := by
+  have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
+      = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+          s.stepPool (by
+            simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
+    rw [RawState.stepCompFam, hstd]
+    rfl
+  have he' : e ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+      s.stepPool (by
+        simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)).toPreSlice := by
+    rwa [hstepEq] at he
+  obtain ⟨n, hn, rfl⟩ := List.mem_iff_getElem.mp he'
+  rw [toPreSlice_getElem]
+  simp only [MComponent.step]
+  let p : Fin ((s.comps i).arity * 2) := ⟨n, by
+    have h' := hn
+    rw [MComponent.toPreSlice_length,
+      show (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+        s.stepPool (by
+          simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)).arity
+        = (s.comps i).arity * 2 from rfl] at h'
+    exact h'⟩
+  change s.poolSize ≤ ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val
+    ∨ ∃ q : Fin (s.comps i).arity,
+        ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val = ((s.comps i).rank q : ℕ)
+  by_cases hb : ((s.comps i).stepSplit p).2.val = 0
+  · left
+    rw [MComponent.stepRank_left (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := _) hb]
+    change s.poolSize ≤ s.poolSize + s.offset i + ↑((s.comps i).stepSplit p).1
+    omega
+  · right
+    rw [MComponent.stepRank_right (c := (s.comps i)) (off := s.offset i)
+      (poolSize' := s.stepPool) (h := _) hb]
+    exact ⟨((s.comps i).stepSplit p).1, rfl⟩
+
 end LeanNbadet.Determinize
