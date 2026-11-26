@@ -2454,6 +2454,31 @@ profile, then use it to obtain the pool bound and the event regime.
   4. `detRunRankEventuallyConstantOfRule` rules this out after stabilization,
      so no red event below the stable rank occurs eventually.
 
+### Phase 2 progress (2026-11-26)
+
+The standard-tuple profile engine is now complete for **all** claimers:
+
+- ψ-map layer: `heuristicMhpsiFOr`, rank bounds, parent correspondence,
+  slot/order monotonicity, subset, left/right child bridges.
+- rank-`< k` seam: `heuristicStepProfileMonoMhpsiFOr`,
+  `heuristicStepProfileMonoSucc`.
+- rank-`≥ k` seam: `heuristicMhpsiF_rank_ge`, `heuristicMhpsiF_min_window`,
+  `heuristicMhpsiF_profileLEk_ge_root/_parent`, the full slot-map fallback
+  `heuristicMhpsiF_profileLEk_ge` (via family `heuristicGekRegimeGap` and
+  `heuristicGekRegimeAllGe`), and the left-child ψ machinery
+  (`heuristicMlpsiR/F`, ranks, order, window, the full
+  `heuristicMlpsiF_profileLEk_ge`) with dispatcher
+  `heuristicLeftChildProfileLEkGe`.
+- run level: `heuristicHmono`, `heuristicProfileStabilizes`,
+  `heuristicProfileStabilizesOfDense`, and the all-claimer
+  `heuristicStepProfileMono`.
+
+Remaining for the soundness analysis: the standard-tuple never-red pack
+(port of `ProfileMonoKNeverRed`: `σ_lt_pool`, `k_never_redσ`,
+`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`) against
+`heuristicRun`/`pruneCompFam`, plus its use in `exists_mKFam_event`.
+The rule-specific breakpoint/deterministic red-elimination is unchanged.
+
 ### Phase 3 — soundness analysis
 
 The per-tuple `k_never_red` argument must have the same logical shape as the
