@@ -9202,4 +9202,24 @@ lemma heuristicFinalCompRankLePredOfRed [Fintype Q] (nba : NA.Buchi Q Symbol)
     (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) hlt
     (heuristicPrunedRedNotMemAllRanks nba s x dec σs hr)
 
+/-- **Density forces the next pool bound (family).** -/
+lemma heuristicPoolSizeSuccGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n k : ℕ)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w n).allRanksFam (heuristicFamily nba) nba (w n) dec σs) :
+    k ≤ (heuristicRun nba dec σs w (n + 1)).poolSize := by
+  let ranks := (heuristicRun nba dec σs w n).allRanksFam
+    (heuristicFamily nba) nba (w n) dec σs
+  have hsub : (Finset.Iio k) ⊆ ranks.toFinset := by
+    intro v hv
+    rw [Finset.mem_Iio] at hv
+    exact List.mem_toFinset.mpr (hdense v hv)
+  have hc := Finset.card_le_card hsub
+  rw [Nat.card_Iio, List.toFinset_card_of_nodup
+    (RawState.allRanksFam_nodup (heuristicFamily nba) nba (heuristicRun nba dec σs w n)
+      (w n) dec σs)] at hc
+  rw [heuristicRun_succ]
+  simpa [ranks, RawState.finalStepFam] using hc
+
 end LeanNbadet.Determinize
