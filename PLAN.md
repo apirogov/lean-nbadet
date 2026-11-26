@@ -2619,6 +2619,15 @@ implements this dispatch (`heuristicFamily_ruleOf_cases` carries the
 
 Remaining soundness work:
 
+0b. Profile-step seam progress: the ψ-map layer and the rank-`< k` seam are
+   complete (`heuristicStepProfileMonoMhpsiFOr`,
+   `heuristicStepProfileMonoSucc`).  Remaining for `step_profile_mono_succ`:
+   the `rank ≥ k` seam, which needs family versions of
+   `leftChild_profileLEk_ge` and `mhpsiF_profileLEk_ge` (both consume the dense
+   `allRanks` hypothesis) plus the accepting/non-accepting successor split.
+   After that: `hmono_global` → `profileAtGlobal_stabilizes_of_dense` →
+   `mRun_hnred_of_pack`.
+
 0. ψ-map residue (in progress): `heuristicMhpsiF_rank_le` has complete
    mathematical content (`heuristicMhpsiR_mergedEntry_rank` plus
    `rankShift ≤ id`), but its direct proof is blocked only by dependent
