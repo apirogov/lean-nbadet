@@ -4264,4 +4264,54 @@ lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hme, ha_eq]
   exact he'r
 
+/-- The merged-family rank at a merge-spec group equals the merged-entry rank. -/
+lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (g0 : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1)) :
+    ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+        ⟨(g0 : ℕ), by
+          have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos
+          rw [hms, mergeSlice_length]
+          exact g0.isLt⟩).r
+      = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.greenFam (heuristicFamily nba) nba x dec) hpos) g0).r := by
+  rw [List.get_eq_getElem]
+  simp only [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos]
+  rw [mergeSlice_getElem]
+
+/-- Total family ψ-map: `mhpsiF` on nonempty weakened right children, a default
+    otherwise. -/
+noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p : Fin (s.comps i).arity) :
+    Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
+  if h : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
+  then heuristicMhpsiF nba s x dec σs i hstd p h else dflt
+
+@[simp] lemma heuristicMhpsiFOr_of_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p : Fin (s.comps i).arity)
+    (h : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    heuristicMhpsiFOr nba s x dec σs i hstd dflt p
+      = heuristicMhpsiF nba s x dec σs i hstd p h := by
+  unfold heuristicMhpsiFOr
+  rw [dite_eq_left h]
+
 end LeanNbadet.Determinize
