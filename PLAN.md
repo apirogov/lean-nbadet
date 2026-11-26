@@ -2473,10 +2473,16 @@ The standard-tuple profile engine is now complete for **all** claimers:
   `heuristicProfileStabilizesOfDense`, and the all-claimer
   `heuristicStepProfileMono`.
 
-Remaining for the soundness analysis: the standard-tuple never-red pack
-(port of `ProfileMonoKNeverRed`: `σ_lt_pool`, `k_never_redσ`,
-`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`) against
-`heuristicRun`/`pruneCompFam`, plus its use in `exists_mKFam_event`.
+Never-red helpers already ported to the family:
+`heuristicPrunedRedSubset`, `heuristicMergedFamRankMemPruned`,
+`heuristicPrunedRedNotMemOfRelocMem`, `heuristicPrunedRedNotMemAllRanks`,
+`heuristicFinalCompRankLePredOfRed`, `heuristicPoolSizeSuccGeOfDense`.
+Still remaining for the soundness analysis: the family `allRanks` density
+below `mKFam` (`allRanks_dense_below_of_no_events` port), the
+standard-tuple `k_never_redσ` / `k_never_red_global` engine
+(`mRun_step3_4`, the red-lowering core), the pack wrappers
+(`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`) against
+`heuristicRun`/`pruneCompFam`, plus their use in `exists_mKFam_event`.
 The rule-specific breakpoint/deterministic red-elimination is unchanged.
 
 ### Phase 3 — soundness analysis
