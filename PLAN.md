@@ -2619,6 +2619,14 @@ implements this dispatch (`heuristicFamily_ruleOf_cases` carries the
 
 Remaining soundness work:
 
+0. ψ-map residue (in progress): `heuristicMhpsiF_rank_le` has complete
+   mathematical content (`heuristicMhpsiR_mergedEntry_rank` plus
+   `rankShift ≤ id`), but its direct proof is blocked only by dependent
+   `Fin`/`List.get` proof transport: `mergedFam` is rewritten by
+   `mergedPosFam`, and the `Fin (mergedFam.length)` index carried by
+   `heuristicMhpsiF` is not syntactically the `Fin` index used by
+   `heuristicMergedFam_rank_eq_mergedEntry`.  Use `List.get?`/`getElem`
+   transport or a cast-normalized merged-entry lemma to close it.
 1. Standard-rule engine for mixed SCCs and the rejecting buffer: port the base
    `mRun_hnred_of_pack`/`ProfileMonoKNeverRed` event-green analysis to
    `runFam` (the breakpoint store case is solved by the release-or-König
