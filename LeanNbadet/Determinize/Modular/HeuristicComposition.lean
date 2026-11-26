@@ -6599,4 +6599,61 @@ lemma heuristicRelocEntryRight [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [PreEntry.mk.injEq]
   exact ⟨trivial, heuristicStepPreSliceRightRank nba s x i hstd j⟩
 
+/-- **Exact survivor rank of the weakened right child (family).** If
+    `rank p < k ≤ domRank` and the weakened right child of `p` is nonempty, its
+    survivor has set `rightChild(p) \ Wᵢ` and EXACT rank `(s.comps i).rank p`. -/
+lemma heuristicMhpsiFRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k : ℕ)
+    (hdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity) (hjk : ((s.comps i).rank p : ℕ) < k)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    ∃ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice, e'.s
+      = (MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i)
+      ∧ e'.r = ((s.comps i).rank p : ℕ) := by
+  have hpos : 1 + 2 * (p : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+        = (s.comps i).arity * 2 + 1 := by
+      rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      simp only [standardComponentRule]
+      change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+        = (s.comps i).arity * 2 + 1
+      rw [RawState.stepCompFam, hstd]
+      simp [MComponent.step]
+    rw [harity]
+    have := p.isLt; omega
+  have hentry := heuristicRelocEntryRight nba s x i hstd p hpos
+  have he_mem : (⟨MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i,
+      ((s.comps i).rank p : ℕ)⟩ : PreEntry Q)
+      ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice := by
+    rw [← hentry]; exact List.getElem_mem _
+  have hunique : ∀ e' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+      e'.s = (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i) →
+      e'.r = ((s.comps i).rank p : ℕ) := by
+    intro e' he' hs'
+    have heq := pairwise_set_entry_eq
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (toPreSlice_pairwise_disjoint _)
+      ⟨MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i,
+        ((s.comps i).rank p : ℕ)⟩
+      e' he_mem he' hne hs'.symm
+    rw [← heq]
+  have hr_lt : ((s.comps i).rank p : ℕ)
+      < (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).domRank :=
+    lt_of_lt_of_le hjk hdom
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    prune_preserves_low_rank_nonempty _
+      ⟨MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i,
+        ((s.comps i).rank p : ℕ)⟩ he_mem hne hunique hr_lt
+  exact ⟨e', he'mem, he's, he'r⟩
+
 end LeanNbadet.Determinize
