@@ -6392,4 +6392,77 @@ lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol)
   apply Fin.ext
   exact hcnt
 
+/-- **Slot prelude (family):** a final position of rank `< k` is the merge
+    image of a pruned-slice slot carrying rank `< k`. -/
+lemma heuristicMhpsiF_slotPrelude [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (hj'k : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank j').val < k) :
+    ∃ (l : ℕ) (hl : l < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length),
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨l, hl⟩ = (j' : ℕ)
+      ∧ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[l]'hl).r < k := by
+  classical
+  let σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm
+  have hgtop : ∀ (g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
+      (g : ℕ) < σm.grpMax + 1 := by
+    intro g; rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]; exact g.isLt
+  have hget_me : ∀ (g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r
+        = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+            ⟨(g : ℕ), hgtop g⟩).r := by
+    intro g
+    exact heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm g (hgtop g)
+  have hj'le : (j' : ℕ) ≤ σm.grpMax := by
+    have h1 : (j' : ℕ) < σm.grpMax + 1 := by
+      rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]
+      exact j'.isLt
+    exact Nat.le_of_lt_succ h1
+  obtain ⟨l, hl⟩ := σm.grp_surj (j' : ℕ) hj'le
+  refine ⟨l, l.isLt, hl, ?_⟩
+  by_contra hge'
+  have hge'k : k ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[l]'l.isLt).r :=
+    Nat.le_of_not_lt hge'
+  have hmem : ∀ i' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length,
+      σm.grp i' = σm.grp ⟨l.val, l.isLt⟩ →
+        k ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r := by
+    intro i' hi'
+    by_contra hlt
+    have hlt' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r < k :=
+      Nat.lt_of_not_le hlt
+    have hsingle := σm.lt_k_single i' (Nat.lt_of_lt_of_le hlt' hk)
+      ⟨l.val, l.isLt⟩ (hi'.symm)
+    have hEq : (⟨l.val, l.isLt⟩
+        : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) = i' :=
+      Fin.ext hsingle
+    subst hEq
+    exact absurd hge'k hlt
+  have hM1 := mergedEntry_ge_of_members_ge σm
+    ⟨σm.grp l, by have := σm.grp_le_grpMax l; omega⟩ k hmem
+  have hfin : k ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank j').val := by
+    rw [show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank j').val
+        = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+            ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get j').r from rfl,
+      hget_me j']
+    have hme_eq : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+        ⟨(j' : ℕ), hgtop j'⟩).r
+        = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+          ⟨σm.grp l, by have := σm.grp_le_grpMax l; omega⟩).r := by
+      exact congrArg (fun f : Fin (σm.grpMax + 1) =>
+        (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm f).r)
+        (Fin.ext hl.symm)
+    rw [hme_eq]
+    exact heuristicRankShiftGeOfDense nba s x dec σs hdense hM1
+  omega
+
 end LeanNbadet.Determinize
