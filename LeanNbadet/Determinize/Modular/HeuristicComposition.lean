@@ -9184,4 +9184,22 @@ lemma heuristicPrunedRedNotMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
       prune_slice_ranks_subset _ (dec := dec) r hrpr
     exact heuristicPrunedRedNotMemOfRelocMem nba s x dec hji hrreloc hr
 
+/-- **A red rank lowers every larger surviving rank (family).** -/
+lemma heuristicFinalCompRankLePredOfRed [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {j : Fin (extSetup nba).m} {r : ℕ}
+    (hr : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec j).red)
+    (i : Fin (extSetup nba).m)
+    (p : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (hlt : r < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r) :
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val
+      ≤ ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r - 1 := by
+  rw [show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val
+      = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+          ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r from rfl]
+  exact rankShift_le_pred_of_missing
+    (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) hlt
+    (heuristicPrunedRedNotMemAllRanks nba s x dec σs hr)
+
 end LeanNbadet.Determinize
