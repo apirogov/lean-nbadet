@@ -8597,4 +8597,70 @@ lemma heuristicMlpsiF_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **Left-child `≥k` seam, `parent < k` branch (RC-empty, family).** -/
+lemma heuristicMlpsiF_profileLEk_ge_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
+    (hqk : ((s.comps i).rank q : ℕ) < k)
+    (hneP : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hrc_empty : ¬ (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    profileLEk k
+      (RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMlpsiF nba s x dec σs i hstd p hneP))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
+  have hψ_rank : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+        (heuristicMhpsiFOr nba s x dec σs i hstd dflt j)).val
+        ≤ ((s.comps i).rank j : ℕ) := by
+    intro j hj
+    rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt j
+      (heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j hj)]
+    exact heuristicMhpsiF_rank_le' nba s x dec σs i hstd j
+      (heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j hj)
+  have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
+        (heuristicMhpsiFOr nba s x dec σs i hstd dflt j)
+        = Option.map (heuristicMhpsiFOr nba s x dec σs i hstd dflt)
+            ((s.comps i).parent j) :=
+    fun j hj => heuristicMhpsiFOr_parent nba s x dec σs i hstd (by
+      have h := s.stepPool_bound i
+      omega) hk kdom dflt hj
+  have h_parent_stays : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
+      ∀ q' : Fin (s.comps i).arity, (s.comps i).parent j = some q' →
+      ((s.comps i).rank q' : ℕ) < k := by
+    intro j hj q' hq'
+    have := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
+    rw [Fin.lt_def] at this; omega
+  have hu_lt : (heuristicMlpsiF nba s x dec σs i hstd p hneP).val
+      < (heuristicMhpsiFOr nba s x dec σs i hstd dflt q).val :=
+    heuristicMlpsiF_lt_mhpsiFOr_of_parent nba s x dec σs i hstd hk kdom dflt p q hpar hqk hneP
+  have hmin := heuristicMlpsiF_min_window nba s x dec σs i hstd kdom dflt p q hpar hqk
+    hneP hrc_empty
+  have hge₁ : k ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hneP)).val :=
+    heuristicMlpsiF_rank_ge nba s x dec σs i hstd hk kdom hdense p hneP hge
+  have hle₁ : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hneP)).val
+        ≤ ((s.comps i).rank p : ℕ) :=
+    heuristicMlpsiF_rank_le_rank nba s x dec σs i hstd p hneP hrc_empty
+  rw [show RankTuple.rankProfile (s.comps i).toRankTuple p
+      = RankTuple.rankProfile (s.comps i).toRankTuple q ++ [((s.comps i).rank p : ℕ)] from
+    RankTuple.rankProfile_cons_parent (s.comps i).toRankTuple hpar]
+  exact profileLEk_boundary_of_parent_lt_k_rt (s.comps i).toRankTuple
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple k p q
+    (heuristicMlpsiF nba s x dec σs i hstd p hneP)
+    (heuristicMhpsiFOr nba s x dec σs i hstd dflt)
+    hψ_rank hψ_parent h_parent_stays hqk hge hge₁ hle₁ hu_lt hmin
+
 end LeanNbadet.Determinize
