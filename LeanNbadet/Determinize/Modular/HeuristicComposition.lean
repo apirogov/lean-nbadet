@@ -8978,4 +8978,34 @@ lemma heuristicStepProfileMonoSuccGe [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact heuristicMhpsiF_profileLEk_ge nba s x dec σs i hstd hk kdom hdense
       (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hne hge
 
+/-- **Family one-step successor profile monotonicity (all claimers).** -/
+lemma heuristicStepProfileMono [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : (heuristicRun nba dec σs w (N + m)).poolSize
+      ≤ (heuristicRun nba dec σs w (N + m)).stepPool)
+    {k : ℕ} (hk : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+    (hu : u (N + m + 1) ∈ MComponent.reducedSucc nba
+      ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))) :
+    Soundness.profileLEk k
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (RankTuple.rankProfile
+        ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p) := by
+  by_cases hp : (((heuristicRun nba dec σs w (N + m)).comps i).rank p : ℕ) < k
+  · exact heuristicStepProfileMonoSucc nba dec σs w i N m htrack hrun hprt hstd hsp
+      hk kdom p hp hu
+  · exact heuristicStepProfileMonoSuccGe nba dec σs w i N m htrack hrun hprt hstd
+      hk kdom hdense p (Nat.le_of_not_lt hp) hu
+
 end LeanNbadet.Determinize
