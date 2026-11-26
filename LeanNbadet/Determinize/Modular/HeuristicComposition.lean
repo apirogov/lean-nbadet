@@ -4206,4 +4206,62 @@ lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
       (s.greenFam (heuristicFamily nba) nba x dec) hm) hk
     ⟨hsp.choose, hsp.choose_spec.choose⟩ hlt
 
+/-- **`hmerged_at` for the family standard rule:** the merged rank at
+    `mhpsiR p` is exactly the source rank of `p` when `rank p < k`. -/
+lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hjk : ((s.comps i).rank p : ℕ) < k) :
+    (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose))
+        (heuristicMhpsiR nba s x dec σs i hstd p hne)).r
+      = ((s.comps i).rank p : ℕ) := by
+  classical
+  set hsp := heuristicRightChildSurvivorPos nba s x i dec hstd p hne with hhsp
+  have hme := heuristicMhpsiR_mergedEntry nba s x dec σs i hstd hk p hne hjk
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    heuristicPruneOfRcSurvivorRank nba s x i dec hstd k kdom p hjk hne
+  have ha_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+      hsp.choose_spec.choose).s
+      = (MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i) :=
+    hsp.choose_spec.choose_spec.1
+  have hpw : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).Pairwise
+      (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  have ha_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+      hsp.choose_spec.choose) = e' := by
+    obtain ⟨b, hb_len, hb_eq⟩ := List.mem_iff_getElem.mp (by
+      simpa [RawState.pruneCompFam] using he'mem)
+    have hb_len' : b < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+      simpa [RawState.pruneCompFam] using hb_len
+    have hb_eq' : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[b]'hb_len' = e' := by
+      simpa [RawState.pruneCompFam] using hb_eq
+    have hleft : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+        hsp.choose_spec.choose).s = e'.s := ha_set.trans he's.symm
+    have hright : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[b]'hb_len').s
+        = e'.s := congrArg PreEntry.s hb_eq'
+    have h : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+        hsp.choose_spec.choose).s
+        = ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[b]'hb_len').s :=
+      hleft.trans hright.symm
+    have hinj := prune_slice_set_injective
+      ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) hpw
+      hsp.choose b hsp.choose_spec.choose hb_len' h
+    subst hinj
+    exact hb_eq'
+  rw [hme, ha_eq]
+  exact he'r
+
 end LeanNbadet.Determinize
