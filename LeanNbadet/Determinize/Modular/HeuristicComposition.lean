@@ -4519,4 +4519,23 @@ lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [List.getElem_map]
   simpa only [List.get_eq_getElem] using h
 
+/-- The value of `heuristicMhpsiR` is the merge-spec group value of the
+    survivor position. -/
+@[simp] lemma heuristicMhpsiR_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMhpsiR nba s x dec σs i hstd p hne).val
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec)
+          (Nat.lt_of_le_of_lt (Nat.zero_le _)
+            (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
+        ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose,
+          (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose⟩ := rfl
+
 end LeanNbadet.Determinize
