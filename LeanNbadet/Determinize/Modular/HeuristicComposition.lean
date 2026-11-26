@@ -35,6 +35,7 @@ proof.
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
+open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
