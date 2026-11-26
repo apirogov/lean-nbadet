@@ -4625,4 +4625,107 @@ lemma heuristicRelocSetRight [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [step_entry_odd nba (s.comps i) x (s.offset i) s.stepPool
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) j]
 
+/-- **ψ slot monotonicity:** for `< k` positions, the ψ survivor group is
+    strictly ordered by the source position order. -/
+lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (j₁ j₂ : Fin (s.comps i).arity) (hjj : (j₁ : ℕ) < (j₂ : ℕ))
+    (hne₁ : (MComponent.rightChild nba (s.comps i) j₁ x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hne₂ : (MComponent.rightChild nba (s.comps i) j₂ x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hr₁ : ((s.comps i).rank j₁ : ℕ) < k) (hr₂ : ((s.comps i).rank j₂ : ℕ) < k) :
+    (heuristicMhpsiR nba s x dec σs i hstd j₁ hne₁).val
+      < (heuristicMhpsiR nba s x dec σs i hstd j₂ hne₂).val := by
+  classical
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  set a₁ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₁ hne₁).choose
+  set a₂ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₂ hne₂).choose
+  have ha₁ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₁ hne₁).choose_spec.choose
+  have hs₁ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₁ hne₁).choose_spec.choose_spec.1
+  have hr₁' := (heuristicRightChildSurvivorPos nba s x i dec hstd j₁ hne₁).choose_spec.choose_spec.2
+  have ha₂ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₂ hne₂).choose_spec.choose
+  have hs₂ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₂ hne₂).choose_spec.choose_spec.1
+  have hr₂' := (heuristicRightChildSurvivorPos nba s x i dec hstd j₂ hne₂).choose_spec.choose_spec.2
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have h₁len : 2 * (j₁ : ℕ) + 1 < ps.length := by
+    rw [hps, MComponent.toPreSlice_length, harity]
+    have := j₁.isLt; omega
+  have h₂len : 2 * (j₂ : ℕ) + 1 < ps.length := by
+    rw [hps, MComponent.toPreSlice_length, harity]
+    have := j₂.isLt; omega
+  have hgi₁ : (ps[2 * (j₁ : ℕ) + 1]'h₁len).s
+      = MComponent.rightChild nba (s.comps i) j₁ x
+          \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetRight nba s x i hstd j₁ (by simpa [hps] using h₁len)
+  have hgi₂ : (ps[2 * (j₂ : ℕ) + 1]'h₂len).s
+      = MComponent.rightChild nba (s.comps i) j₂ x
+          \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetRight nba s x i hstd j₂ (by simpa [hps] using h₂len)
+  have hne₁' : (ps[2 * (j₁ : ℕ) + 1]'h₁len).s.Nonempty := by rw [hgi₁]; exact hne₁
+  have hne₂' : (ps[2 * (j₂ : ℕ) + 1]'h₂len).s.Nonempty := by rw [hgi₂]; exact hne₂
+  obtain ⟨b₁, b₂, hb₁, hb₂, hb₁_s, hb₂_s, hab⟩ :=
+    prune_slice_s_order ps (2 * (j₁ : ℕ) + 1) (2 * (j₂ : ℕ) + 1) h₁len h₂len (by omega)
+      hne₁' hne₂'
+  have hpw : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    rw [hps]; exact toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  have ha₁' : a₁ < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := ha₁
+  have ha₂' : a₂ < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := ha₂
+  have hs₁' : ((prune ps).slice[a₁]'ha₁').s
+      = MComponent.rightChild nba (s.comps i) j₁ x
+          \ s.WiFam (heuristicFamily nba) nba x i := hs₁
+  have hs₂' : ((prune ps).slice[a₂]'ha₂').s
+      = MComponent.rightChild nba (s.comps i) j₂ x
+          \ s.WiFam (heuristicFamily nba) nba x i := hs₂
+  have h₁eq : ((prune ps).slice[b₁]'hb₁).s = ((prune ps).slice[a₁]'ha₁').s := by
+    rw [hb₁_s, hs₁', hgi₁]
+  have h₂eq : ((prune ps).slice[b₂]'hb₂).s = ((prune ps).slice[a₂]'ha₂').s := by
+    rw [hb₂_s, hs₂', hgi₂]
+  have hb₁a₁ := prune_slice_set_injective ps hpw b₁ a₁ hb₁ ha₁' h₁eq
+  have hb₂a₂ := prune_slice_set_injective ps hpw b₂ a₂ hb₂ ha₂' h₂eq
+  have hlt : a₁ < a₂ := by rw [← hb₁a₁, ← hb₂a₂]; exact hab
+  let σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec)
+      (Nat.lt_of_le_of_lt (Nat.zero_le a₁) ha₁)
+  have hle : σm.grp ⟨a₁, ha₁⟩ ≤ σm.grp ⟨a₂, ha₂⟩ :=
+    mergeSlotOf_le σm ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ (Nat.le_of_lt hlt)
+  have hne_slot : σm.grp ⟨a₁, ha₁⟩ ≠ σm.grp ⟨a₂, ha₂⟩ := by
+    intro heq
+    have hpw' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice).Pairwise
+        (fun a b => Disjoint a.s b.s) := by
+      rw [show (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice = (prune ps).slice from rfl]
+      exact prune_slice_pairwise_disjoint ps hpw
+    have hne_all : ∀ e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice, e.s.Nonempty :=
+      prune_keeps_nonempty ps
+    have hr₁'' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a₁]'ha₁).r < k :=
+      lt_of_le_of_lt hr₁' hr₁
+    have hr₂'' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a₂]'ha₂).r < k :=
+      lt_of_le_of_lt hr₂' hr₂
+    have hinj := mergeSlotOf_inj_of_lt_k (σ := σm) hpw' hne_all ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩
+      (lt_of_lt_of_le hr₁'' hk) (lt_of_lt_of_le hr₂'' hk) heq
+    have h2 : a₁ = a₂ := hinj
+    omega
+  have hv₁ : (heuristicMhpsiR nba s x dec σs i hstd j₁ hne₁).val
+      = σm.grp ⟨a₁, ha₁⟩ := by
+    rw [heuristicMhpsiR_val]
+  have hv₂ : (heuristicMhpsiR nba s x dec σs i hstd j₂ hne₂).val
+      = σm.grp ⟨a₂, ha₂⟩ := by
+    rw [heuristicMhpsiR_val]
+  rw [hv₁, hv₂]
+  omega
+
 end LeanNbadet.Determinize
