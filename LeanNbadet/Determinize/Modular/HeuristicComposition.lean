@@ -7986,4 +7986,28 @@ lemma heuristicMlpsiF_rank_le_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
           (heuristicMlpsiR_val nba s x dec σs i hstd p hne).symm
     _ ≤ ((s.comps i).rank p : ℕ) := hpr_le
 
+/-- **Left-child `≥k` seam, root branch (family).** -/
+lemma heuristicMlpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ}
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hrc_empty : ¬ (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hpar : (s.comps i).parent p = none)
+    (hge : k ≤ ((s.comps i).rank p : ℕ)) :
+    profileLEk k
+      (RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMlpsiF nba s x dec σs i hstd p hne))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+  profileLEk_root_of_rank_le_rt (s.comps i).toRankTuple
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple k p
+    (heuristicMlpsiF nba s x dec σs i hstd p hne)
+    hpar hge (heuristicMlpsiF_rank_le_rank nba s x dec σs i hstd p hne hrc_empty)
+
 end LeanNbadet.Determinize
