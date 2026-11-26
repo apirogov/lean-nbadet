@@ -5215,4 +5215,47 @@ lemma heuristicFinalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [mergeSlice_getElem]
   exact hq
 
+/-- The surviving weakened right child is contained in the final-component set
+    at `mhpsiF p`. -/
+lemma heuristicMhpsiF_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin (s.comps i).arity)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i)
+      ⊆ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+          (heuristicMhpsiF nba s x dec σs i hstd p hne) := by
+  intro q hq
+  set hsp := heuristicRightChildSurvivorPos nba s x i dec hstd p hne with hhsp
+  set hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
+  set g0 : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1) :=
+    heuristicMhpsiR nba s x dec σs i hstd p hne with hg0
+  have hq_slice : q ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
+      hsp.choose_spec.choose).s := by
+    rw [hsp.choose_spec.choose_spec.1]
+    exact hq
+  have hgrp : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+        ⟨hsp.choose, hsp.choose_spec.choose⟩ = (g0 : ℕ) := by
+    rw [hg0]
+    exact (heuristicMhpsiR_val nba s x dec σs i hstd p hne).symm
+  have hq_me : q ∈ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm) g0).s :=
+    (mem_mergedEntry_s _ g0 q).mpr
+      ⟨⟨hsp.choose, hsp.choose_spec.choose⟩, hgrp, hq_slice⟩
+  have := heuristicFinalComp_sets_mergedEntry nba s x dec σs i hm g0 hq_me
+  convert this using 2
+  apply Fin.ext
+  rw [heuristicMhpsiF_val, hg0]
+
 end LeanNbadet.Determinize
