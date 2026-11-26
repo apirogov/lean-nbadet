@@ -5793,7 +5793,8 @@ lemma heuristicMhpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol
     prune_slice_slot_eq_filter_count ps hdisj Jp hlenP hneP'
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose haP haP_s'
   have haQ := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose
-  have haQ_s := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.1
+  have haQ_s :=
+    (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.1
   have haQ_s' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
       (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose]'haQ).s
       = (ps[Jq]'hlenQ).s := haQ_s.trans hsetQ.symm
@@ -6031,7 +6032,8 @@ lemma heuristicMhpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol)
     prune_slice_slot_eq_filter_count ps hdisj Jp hlenP hneP'
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose haP haP_s'
   have haQ := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose
-  have haQ_s := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.1
+  have haQ_s :=
+    (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.1
   have haQ_s' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
       (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose]'haQ).s
       = (ps[Jq]'hlenQ).s := haQ_s.trans hsetQ.symm
@@ -8009,5 +8011,134 @@ lemma heuristicMlpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple k p
     (heuristicMlpsiF nba s x dec σs i hstd p hne)
     hpar hge (heuristicMlpsiF_rank_le_rank nba s x dec σs i hstd p hne hrc_empty)
+
+/-- **`mlpsiF p` lies left of `mhpsiFOr q`** for `p`'s parent `q` of rank `< k`. -/
+lemma heuristicMlpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ}
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
+    (hqk : ((s.comps i).rank q : ℕ) < k)
+    (hneP : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    (heuristicMlpsiF nba s x dec σs i hstd p hneP).val
+      < (heuristicMhpsiFOr nba s x dec σs i hstd dflt q).val := by
+  classical
+  have hneQ := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom q hqk
+  rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt q hneQ]
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have hpq : (p : ℕ) < (q : ℕ) :=
+    RankTuple.parent_right_of (c := (s.comps i).toRankTuple) hpar
+  set Jp := 2 * (p : ℕ) with hJp
+  set Jq := 2 * (q : ℕ) + 1 with hJq
+  have hlenP : Jp < ps.length := by rw [hps, MComponent.toPreSlice_length, harity]; omega
+  have hlenQ : Jq < ps.length := by rw [hps, MComponent.toPreSlice_length, harity]; omega
+  have hposP : Jp < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    rw [harity, hJp]; omega
+  have hposQ : Jq < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    rw [harity, hJq]; omega
+  have hsetP : (ps[Jp]'hlenP).s
+      = MComponent.leftChild nba (s.comps i) p x \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetLeft nba s x i hstd p (by simpa [hps] using hlenP)
+  have hsetQ : (ps[Jq]'hlenQ).s
+      = MComponent.rightChild nba (s.comps i) q x \ s.WiFam (heuristicFamily nba) nba x i :=
+    heuristicRelocSetRight nba s x i hstd q (by simpa only [hps, hJq] using hlenQ)
+  have hneP' : (ps[Jp]'hlenP).s.Nonempty := by rw [hsetP]; exact hneP
+  have hneQ' : (ps[Jq]'hlenQ).s.Nonempty := by rw [hsetQ]; exact hneQ
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  -- survivors and their count identifications
+  have haP := (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose_spec.choose
+  have haP_s :=
+    (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose_spec.choose_spec.1
+  have haP_s' : ((prune ps).slice[
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose]'
+      haP).s = (ps[Jp]'hlenP).s := haP_s.trans hsetP.symm
+  have hcntP : (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose
+      = ((ps.take Jp).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj Jp hlenP hneP'
+      (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose haP haP_s'
+  have haQ := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose
+  have haQ_s :=
+    (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.1
+  have haQ_s' : ((prune ps).slice[
+      (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose]'
+      haQ).s = (ps[Jq]'hlenQ).s := haQ_s.trans hsetQ.symm
+  have hcntQ : (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose
+      = ((ps.take Jq).filter (·.s.Nonempty)).length :=
+    prune_slice_slot_eq_filter_count ps hdisj Jq hlenQ hneQ'
+      (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose haQ haQ_s'
+  -- the anchor rank `< k`
+  have hanchor : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+      (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose]'haQ).r
+      < s.mKFam (heuristicFamily nba) nba x dec := by
+    have h1 := (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose_spec.choose_spec.2
+    omega
+  -- count strictness
+  have hcnt_lt : ((ps.take Jp).filter (·.s.Nonempty)).length
+      < ((ps.take Jq).filter (·.s.Nonempty)).length :=
+    filter_nonempty_position_lt ps Jp Jq hlenP hlenQ (by rw [hJp, hJq]; omega) hneP'
+  -- slot strictness
+  set hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) haP with hhm
+  have hmono : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose, haP⟩
+      ≤ (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ := by
+    apply mergeSlotOf_le
+    change ((heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose : ℕ)
+      ≤ (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose
+    omega
+  have hne_slot : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose, haP⟩
+      ≠ (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ := by
+    intro heq
+    have hsingle := (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).lt_k_single
+      ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ hanchor
+      ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose, haP⟩ heq
+    have hs : ((heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose : ℕ)
+        = (heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose := hsingle
+    omega
+  have hval : (heuristicMlpsiF nba s x dec σs i hstd p hneP).val
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicLeftChildSurvivorPos nba s x i dec hstd p hneP).choose, haP⟩ := by
+    exact (heuristicMlpsiF_val nba s x dec σs i hstd p hneP).trans
+      (heuristicMlpsiR_val nba s x dec σs i hstd p hneP)
+  have hvalQ : (heuristicMhpsiF nba s x dec σs i hstd q hneQ).val
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
+          ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ := by
+    exact (heuristicMhpsiF_val nba s x dec σs i hstd q hneQ).trans
+      (heuristicMhpsiR_val nba s x dec σs i hstd q hneQ)
+  rw [hval, hvalQ]
+  exact lt_of_le_of_ne hmono hne_slot
+
 
 end LeanNbadet.Determinize
