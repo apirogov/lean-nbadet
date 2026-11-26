@@ -9093,4 +9093,95 @@ lemma heuristicProfileStabilizesOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun p hp => heuristicStepProfileMono nba dec σs w i N m htrack hrun hprt hstd hsp
       (hk m hm) (kdom m hm) (hdense m hm) p hp)
 
+/-- **Red ranks are relocated ranks (family).** -/
+lemma heuristicPrunedRedSubset [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) :
+    (s.pruneCompFam (heuristicFamily nba) nba x dec i).red ⊆
+      { r : ℕ | r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) } := by
+  intro r hr
+  have hri : r ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).red := hr
+  rw [prune_red, Set.mem_ofPred_eq, List.mem_filter] at hri
+  have hsub := pruneWalk_imgAlphaHat_subset
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice none [] ⟨[], [], []⟩
+    (dec := dec) r hri.1
+  rcases hsub with h | h
+  · simp at h
+  · exact h
+
+/-- **Merged ranks survive in the pruned slice (family).** -/
+lemma heuristicMergedFamRankMemPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (r : ℕ)
+    (hr : r ∈ (s.mergedFam (heuristicFamily nba) nba x dec σs i).map (·.r)) :
+    r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+    by_contra h0
+    have hnil : (s.mergedFam (heuristicFamily nba) nba x dec σs i) = [] := by
+      unfold RawState.mergedFam
+      rw [dite_eq_right h0]
+    rw [hnil] at he
+    exact absurd he List.not_mem_nil
+  have hpos : (s.mergedFam (heuristicFamily nba) nba x dec σs i)
+      = mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.greenFam (heuristicFamily nba) nba x dec) hm) := by
+    unfold RawState.mergedFam
+    rw [dite_eq_left hm]
+  rw [hpos, mergeSlice_eq, List.mem_ofFn] at he
+  obtain ⟨g, rfl⟩ := he
+  obtain ⟨m, _, hmr⟩ := mergedEntry_rank_mem
+    (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm) g
+  exact List.mem_map.mpr ⟨_, List.getElem_mem _, hmr.symm.trans her⟩
+
+/-- **A relocated rank of one tuple is never red in another (family).** -/
+lemma heuristicPrunedRedNotMemOfRelocMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    {i j : Fin (extSetup nba).m} (hij : i ≠ j) {r : ℕ}
+    (hr : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r)) :
+    r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec j).red := by
+  intro hrj
+  have hj := heuristicPrunedRedSubset nba s x dec j hrj
+  simp only [MComponent.toPreSlice, List.map_ofFn, List.mem_ofFn] at hr hj
+  obtain ⟨p, hp⟩ := hr
+  obtain ⟨q, hq⟩ := hj
+  have heq : (s.relocCompFam (heuristicFamily nba) nba x i).rank p
+      = (s.relocCompFam (heuristicFamily nba) nba x j).rank q :=
+    Fin.ext (hp.trans hq.symm)
+  have hdisj := RawState.relocCompFam_rank_disjoint (heuristicFamily nba) nba s x
+    (RawState.stepCompFam_rank_disjoint (heuristicFamily nba) nba s x
+      (fun i j hij => s.rank_disjoint i j hij))
+  exact Set.disjoint_left.mp (hdisj i j hij)
+    (Set.mem_range.mpr ⟨p, rfl⟩)
+    (by rw [heq]; exact Set.mem_range.mpr ⟨q, rfl⟩)
+
+/-- **A red rank disappears from the global rank pool (family).** -/
+lemma heuristicPrunedRedNotMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {i : Fin (extSetup nba).m} {r : ℕ}
+    (hr : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    r ∉ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
+  intro hmem
+  rw [RawState.allRanksFam, List.mem_flatten] at hmem
+  obtain ⟨l, hl, hrl⟩ := hmem
+  rw [List.mem_ofFn] at hl
+  obtain ⟨j, rfl⟩ := hl
+  have hrpr : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec j).slice.map (·.r) :=
+    heuristicMergedFamRankMemPruned nba s x dec σs j r hrl
+  by_cases hji : j = i
+  · subst j
+    exact (red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec) r).mp hr |>.2 hrpr
+  · have hrreloc : r ∈ (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice.map (·.r) :=
+      prune_slice_ranks_subset _ (dec := dec) r hrpr
+    exact heuristicPrunedRedNotMemOfRelocMem nba s x dec hji hrreloc hr
+
 end LeanNbadet.Determinize
