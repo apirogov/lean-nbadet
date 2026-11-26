@@ -5058,4 +5058,36 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
       h_psi_lt h_rk_q_lt_j hmin]
     simp only [hpsiOr_q]
 
+/-- **Family single-step ψ profile monotonicity:** the successor profile at the
+    `mhpsiFOr`-image of a `< k` source position is `profileLEk`-dominated by the
+    source position's profile. -/
+lemma heuristicStepProfileMonoMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : s.poolSize ≤ s.stepPool) {k : ℕ}
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k) :
+    Soundness.profileLEk k
+      (RankTuple.rankProfile (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMhpsiFOr nba s x dec σs i hstd dflt p))
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+  RankTuple.cross_component_profileLEk_chain (s.comps i).toRankTuple
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+    (fun q => heuristicMhpsiFOr nba s x dec σs i hstd dflt q)
+    (fun q => ((s.comps i).rank q : ℕ) < k)
+    (fun q hq => by
+      have hne_q := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom q hq
+      rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt q hne_q]
+      exact heuristicMhpsiF_rank_le nba s x dec σs i hstd hk kdom q hne_q hq)
+    (fun q hq => heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dflt hq)
+    (fun q hq q' hq' => by
+      have hlt := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
+      rw [Fin.lt_def] at hlt
+      omega)
+    k p hp
+
 end LeanNbadet.Determinize
