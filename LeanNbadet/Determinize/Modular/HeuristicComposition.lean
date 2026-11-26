@@ -5396,4 +5396,42 @@ lemma heuristicLeftChildProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hor, ← helem_prof]
   exact hmono
 
+/-- **Right-child successor profile:** a non-accepting tracked successor's
+    profile equals the `mhpsiF` position profile. -/
+lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (m : ℕ)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+    (hne : (MComponent.rightChild nba ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))
+      \ (heuristicRun nba dec σs w (N + m)).WiFam (heuristicFamily nba) nba (w (N + m)) i).Nonempty)
+    (hu : u (N + m + 1) ∈ MComponent.rightChild nba
+      ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)))
+    (huW : u (N + m + 1) ∉
+      (heuristicRun nba dec σs w (N + m)).WiFam (heuristicFamily nba) nba (w (N + m)) i) :
+    heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      = RankTuple.rankProfile
+          (((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+            nba (w (N + m)) dec σs).comps i).toRankTuple
+          (heuristicMhpsiF nba (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec σs i
+            hstd p hne) := by
+  obtain ⟨h, heq⟩ :=
+    heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+  rw [heq]
+  have hmem : u (N + m + 1) ∈
+      (((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+        nba (w (N + m)) dec σs).comps i).sets
+        (heuristicMhpsiF nba (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec σs i
+          hstd p hne) :=
+    heuristicMhpsiF_subset nba (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec σs i
+      hstd p hne ⟨hu, huW⟩
+  exact RankTuple.rankProfileOf_eq_of_mem
+    (c := (((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
+      nba (w (N + m)) dec σs).comps i).toRankTuple)
+    (u (N + m + 1)) h
+    (heuristicMhpsiF nba (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec σs i
+      hstd p hne) hmem
+
 end LeanNbadet.Determinize
