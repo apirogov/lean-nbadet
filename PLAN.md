@@ -2586,13 +2586,28 @@ cut argument (no density).** At a left visit whose source cut-last is `m_i < k`:
   `≥ k`. Either way the stabilized cut cannot stay equal (and a rank `< k`
   cannot go green).
 
-The nonempty case now has the parent fact. The remaining lemma is the
-**path-length correspondence**: for `rank j < k`, the `ψ`-path
-`rankProfileOf finalComp (ψ j)` has the same length as `rankProfile c j` (all
-its ranks are `< k`), by induction along the parent chain using
-`heuristicMhpsiFOr_parent` and `heuristicMhpsiF_rank_le'`. Combined with
-`heuristicMlpsiFParent`, the successor profile is the source profile plus one
-element below `k`, so the `k`-cut strictly lengthens.
+The nonempty case now has the parent fact. **Path-length correspondence
+complete (commit `3b48f9d`):**
+
+- `rankProfile_length_of_parentMap`: a parent-preserving map preserves rank
+  profile length along the `< k` path.
+- `heuristicMhpsiFOr_rankProfile_length`: `ψ` preserves the source profile
+  length for `rank j < k`.
+- `rankProfile_elems_lt_of_parentMap` and
+  `heuristicMhpsiFOr_rankProfile_elems_lt`: every rank on the `ψ` path is
+  `< k`.
+
+Combined with `heuristicMlpsiFParent`, the successor profile is
+`ψ(p)`-profile `++ [rank (mlpsiF p)]`, with the new rank `< k`, hence its
+`k`-cut is the full profile of length `len(p) + 1`.
+
+**Remaining subtlety:** the claimer `p` may be strictly left of the tracked
+position `pos_n`, so `profile_monotone` only gives
+`rankProfile p ≤_k rankProfile pos_n`; the tracked cut can be longer than
+`len(p)`. The direct Step-3 “lengthens the cut” must be stated against the
+tracked profile, using the claimer/`profile_monotone` data, not just the
+claimer length. This is the last combinatorial step before instantiating
+`heuristicStep34`.
 This is exactly the thesis's Step 3 and needs no `rankShift`/density. The
 formal target is a `NoDense` variant of `heuristicLeftVisitKcutLastGe` using
 `heuristicProfileFrom_succ_eq` and the exact left-slot rank lemmas
