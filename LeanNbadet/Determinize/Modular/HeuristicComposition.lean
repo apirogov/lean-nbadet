@@ -10171,4 +10171,67 @@ lemma heuristicMlpsiFParent [Fintype Q] (nba : NA.Buchi Q Symbol)
     exfalso
     omega
 
+/-- **Path-length correspondence along a parent-preserving map.** If `f` maps
+    the parent chain of every source position of rank `< k` into the parent
+    chain of the target tuple, the rank profiles have the same length. -/
+lemma rankProfile_length_of_parentMap {poolO poolN : ℕ} {Q : Type*}
+    (c : RankTuple Q poolO) (c' : RankTuple Q poolN)
+    (f : Fin c.arity → Fin c'.arity) {k : ℕ}
+    (hroot : ∀ j : Fin c.arity, (c.rank j : ℕ) < k → c.parent j = none →
+      c'.parent (f j) = none)
+    (hpar : ∀ (j p : Fin c.arity), (c.rank j : ℕ) < k → c.parent j = some p →
+      c'.parent (f j) = some (f p)) :
+    ∀ j : Fin c.arity, (c.rank j : ℕ) < k →
+      (c'.rankProfile (f j)).length = (c.rankProfile j).length := by
+  intro j
+  induction hn : (c.arity - (j : ℕ)) using Nat.strong_induction_on generalizing j with
+  | _ n ih =>
+    intro hjk
+    by_cases hrootj : c.parent j = none
+    · rw [RankTuple.rankProfile_root c hrootj,
+        RankTuple.rankProfile_root c' (hroot j hjk hrootj)]
+      simp
+    · obtain ⟨p, hp0⟩ := Option.ne_none_iff_exists.mp hrootj
+      have hp : c.parent j = some p := hp0.symm
+      have hjp : (j : ℕ) < (p : ℕ) := RankTuple.parent_right_of c hp
+      have hpk : (c.rank p : ℕ) < k := by
+        have := RankTuple.parent_rank_lt c hp
+        omega
+      rw [RankTuple.rankProfile_cons_parent c hp,
+        RankTuple.rankProfile_cons_parent c' (hpar j p hjk hp), List.length_append,
+        List.length_singleton, List.length_append, List.length_singleton]
+      have hlt : c.arity - (p : ℕ) < n := by omega
+      rw [ih (c.arity - (p : ℕ)) hlt p rfl hpk]
+
+/-- **ψ-path length:** for a source position of rank `< k`, the `ψ` position's
+    rank profile has the same length as the source rank profile. -/
+lemma heuristicMhpsiFOr_rankProfile_length [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : s.poolSize ≤ s.stepPool) {k : ℕ}
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (dlt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    {j : Fin (s.comps i).arity}
+    (hj : ((s.comps i).rank j : ℕ) < k) :
+    (RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMhpsiFOr nba s x dec σs i hstd dlt j)).length
+      = (RankTuple.rankProfile (s.comps i).toRankTuple j).length := by
+  apply rankProfile_length_of_parentMap
+    (c := (s.comps i).toRankTuple)
+    (c' := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
+    (f := fun j => heuristicMhpsiFOr nba s x dec σs i hstd dlt j)
+  · intro j' hj' hrootj
+    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    rw [hpar, hrootj]
+    rfl
+  · intro j' p hj' hparj
+    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    rw [hpar, hparj]
+    rfl
+  · exact hj
+
 end LeanNbadet.Determinize
