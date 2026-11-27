@@ -2545,24 +2545,36 @@ This unblocks the standard-tuple soundness chain: the completed `≥ k` seam
 `heuristicGekRegimeGap/AllGe`) is now used only where its density assumption is
 derivable.
 
-**S2 — Step 3/4 order-based (next).**
+**S2 — Step 3/4 order-based (in progress).**
 
-1. Use the stabilized profile from `heuristicProfileStabilizesOfMinEvent` and
-   the left-visit argument to prove the `kcutLast` lower bound. At a left visit
-   of the tracked standard tuple, if `k ≤ poolSize` the fresh left rank is
-   `≥ poolSize ≥ k`; if `k > poolSize`, the claimer is in the `< k` seam. The
-   remaining case split is exactly where the normalized cut
-   `K = rankShift (allRanksFam) k` is used: `K ≤ poolSize` automatically, no
-   events occur below `K`, and S1's density applies at cut `K`. Prove this
-   "normalized cut" variant of the left-visit bound.
-2. Red elimination: a red event at the important rank forces the normalized
-   `K`-cut to shrink, contradicting stabilization (thesis Step 4). Reuse
+**S2.1/S2.2 complete (commits `9158128`, `8fdd9bc`).**
+
+- `heuristicMlpsiF_rank_ge_of_pool`: the left ψ-group's final rank is `≥ k`
+  from `k ≤ poolSize` alone (no `rank p ≥ k`), via the fresh-left-rank /
+  green-floor dichotomy.
+- `heuristicLeftVisitKcutLastGe`: an accepting (left) visit at cut `K` forces
+  `K ≤ kcutLast K (next profile)`, given `K ≤ mKFam`, `K ≤ domRank`,
+  `K ≤ poolSize`, and density below `K`.
+
+**Remaining S2 work.**
+
+1. **Frozen normalized cut.** Define the state-profile cut
+   `K_n = rankShift (allRanksFam at the incoming transition) k` (the
+   normalized value of the minimal event rank in the state's rank space).
+   Prove the set of ranks below the minimal event is frozen: no green/red
+   below `k` and no merge below `k`, so `K_n` is nondecreasing and bounded by
+   `k`; hence it is eventually constant. At that point `K_n ≤ poolSize(n)` and
+   no event occurs below `K_n`, so S1's density lemma supplies the `hdense`
+   used by the step engine at cut `K`.
+2. **Step 4 red shrink.** A red event at the minimal rank `k` removes exactly
+   one rank from the frozen zone above the old cut and strictly decreases the
+   normalized cut, contradicting its constancy. Reuse
    `heuristicPrunedRedNotMemAllRanks`, `heuristicPrunedRedNotMemOfRelocMem`,
    `heuristicFinalCompRankLePredOfRed`, and
    `currentRanks_dense`/`no_red_below_of_dense`.
-3. Port the residual engine (`mRun_k_never_redσ_lt_pool`, `..._estar`,
-   `..._res`, `..._tail`, `..._case2`, `..._grp_gt`) with the on-demand density
-   and the normalized cut; the pack wrappers
+3. **Residual engine.** Port `mRun_step3_4`, `mRun_k_never_redσ_lt_pool`,
+   `..._estar`, `..._res`, `..._tail`, `..._case2`, `..._grp_gt` with the
+   eventually-constant cut `K`; the pack wrappers
    (`mRun_k_never_red_global_pack`, `mRun_hnred_of_pack`) then follow as in the
    base.
 
