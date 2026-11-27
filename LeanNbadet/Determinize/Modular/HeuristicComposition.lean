@@ -10303,4 +10303,31 @@ lemma heuristicMhpsiFOr_rankProfile_elems_lt [Fintype Q] (nba : NA.Buchi Q Symbo
     exact heuristicMhpsiF_rank_le' nba s x dec σs i hstd j' hne
   · exact hj
 
+/-- **Cut-length contradiction:** a stable `k`-cut cannot be strictly shorter
+    than a profile that is `profileLEk`-related to it on both sides and whose
+    full profile has length one more than the related profile. -/
+lemma kcut_length_contra {k : ℕ} {next mid base : List ℕ}
+    (hstab : profileEqk k next base)
+    (hnext_mid : profileLEk k next mid)
+    (hmid_base : profileLEk k mid base)
+    (hcutlt : kcutLast k base < k)
+    (hlen : next.length = mid.length + 1)
+    (hnext_full : kcut k next = next)
+    (hmid_full : kcut k mid = mid) :
+    False := by
+  have hbase_full : kcut k base = base := kcut_eq_self_of_kcutLast_lt hcutlt
+  have heq : kcut k next = kcut k mid := by
+    rw [profileEqk] at hstab
+    rcases hnext_mid with hlt | heq
+    · rw [hstab] at hlt
+      rcases hmid_base with hlt2 | heq2
+      · exact absurd hlt2 (profileLT_asymm hlt)
+      · rw [← heq2] at hlt
+        exact absurd hlt (profileLT_irrefl _)
+    · exact heq
+  rw [hnext_full, hmid_full] at heq
+  have hlen' := congrArg List.length heq
+  rw [hlen] at hlen'
+  omega
+
 end LeanNbadet.Determinize
