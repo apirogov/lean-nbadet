@@ -2485,6 +2485,38 @@ standard-tuple `k_never_redσ` / `k_never_red_global` engine
 `heuristicRun`/`pruneCompFam`, plus their use in `exists_mKFam_event`.
 The rule-specific breakpoint/deterministic red-elimination is unchanged.
 
+### Blocker found: heterogeneous fresh-rank blocks (2026-11-27)
+
+The standard-tuple never-red port hits a semantic obstruction at the base
+density lemma `allRanks_dense_below_of_no_events` / `mReloc_preSlice_rank_mem`.
+
+The base proof uses that *every* tuple emits a left-child fresh rank
+`poolSize + offset i + j`, so the whole interval
+`[poolSize, poolSize + totalArity)` is covered by relocated pre-slice ranks.
+In the heuristic family this fails for tuples whose rule is deterministic
+(arity preserved, no fresh left ranks) or breakpoint (deferral/`removeWrong`
+branches emit no `S_new` rank): their offset blocks in
+`[poolSize, poolSize + totalArity)` are absent from *every* relocated
+pre-slice. Hence `allRanksFam` can have raw gaps below `mKFam`, so
+`rankShift k = k` and the `hdense` hypotheses of the (completed) profile
+engine need not hold. The literal `ProfileMonoKNeverRed` port is therefore
+blocked.
+
+Options:
+1. Make the family rank allocation rule-aware: `stepPool` (and hence the
+   allocated fresh blocks) should sum each rule's *actual* step arity, so
+   deterministic/breakpoint tuples reserve no unused fresh block. This
+   restores the base density argument and is the closest to the thesis.
+2. Re-architect the standard soundness on the existing generic
+   `currentRanks` core (`runFam_poolSize_eq_totalArity`, `currentRanks_dense`,
+   `no_red_below_of_dense`, `rankShift_lt_of_mem_not_mem`), which avoids raw
+   `allRanks` density, and re-derive the pool bound/Step 3-4 without it.
+3. Restrict mixed runs to uniform standard rules (not thesis-faithful;
+   rejected).
+
+The completed profile engine and the red-exclusion helpers remain valid; only
+their `hdense` input (or the rank allocation) is affected.
+
 ### Phase 3 — soundness analysis
 
 The per-tuple `k_never_red` argument must have the same logical shape as the
