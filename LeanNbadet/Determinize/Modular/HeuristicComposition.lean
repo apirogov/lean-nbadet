@@ -9918,4 +9918,43 @@ lemma heuristicMlpsiFSurvivorRankOfLt [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa [RawState.pruneCompFam] using hdomc
   omega
 
+/-- **Exact rank of the right survivor below `k`.** -/
+lemma heuristicMhpsiFSurvivorRankEq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ}
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k)
+    (hne : (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+      (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose]'
+      (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose).r
+      = ((s.comps i).rank p : ℕ) := by
+  classical
+  obtain ⟨e', he'mem, he's, he'r⟩ :=
+    heuristicMhpsiFRcSurvivorRank nba s x dec i hstd k kdom p hp hne
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    rw [hps]; exact toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  set aR := (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose with haRdef
+  have haR : aR < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose
+  have haR_s : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aR]'haR).s
+      = (MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i) :=
+    (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose_spec.1
+  obtain ⟨b, hb_len, hb_eq⟩ := List.mem_iff_getElem.mp he'mem
+  have hleft : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aR]'haR).s
+      = e'.s := haR_s.trans he's.symm
+  have hright : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[b]'hb_len).s
+      = e'.s := congrArg PreEntry.s hb_eq
+  have hinj := prune_slice_set_injective ps hdisj aR b haR hb_len
+    (by simpa [hps, RawState.pruneCompFam] using hleft.trans hright.symm)
+  subst hinj
+  rw [hb_eq]
+  exact he'r
+
 end LeanNbadet.Determinize
