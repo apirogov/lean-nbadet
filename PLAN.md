@@ -2522,46 +2522,60 @@ Key technical facts that make route B concrete:
 
 ### Work plan WP-S (standard tuple, order-based)
 
-1. **Frozen-zone normalization.** Prove that the set of `allRanksFam` ranks
-   below the minimal event rank is eventually constant (the merge threshold is
-   the minimal event rank, so no rank below it is merged or removed). Derive
-   `rankShift (allRanksFam at n) k = K` for a fixed `K` after the settling
-   threshold, and the order-isomorphism between `mergedFam` ranks and
-   `finalCompCFam` ranks. Entry: the existing `RawState.allRanksFam_nodup`,
-   `rankShift_mono`, `rankShift_inj_of_mem`, `mKFam_le_of_mem_events`.
-2. **Normalized `rank ≥ k` seam.** Restate the `rank ≥ k` profile seam with
-   cut `K = rankShift k` instead of raw `k`. Replace `heuristicRankShiftGeOfDense`
-   by `rankShift_mono` (floors) and its contrapositive (slot prelude), and
-   `rankShift k = k` by the frozen-zone fact from (1). Port:
-   `heuristicMhpsiF_rank_ge`, `heuristicMlpsiF_rank_ge`,
-   `heuristicMhpsiF_slotPrelude`, `heuristicGekRegimeGap`,
-   `heuristicGekRegimeAllGe`, `heuristicMhpsiF_profileLEk_ge`,
-   `heuristicMlpsiF_profileLEk_ge`, `heuristicStepProfileMonoSuccGe`,
-   `heuristicStepProfileMono`, `heuristicProfileStabilizesOfDense` to the
-   normalized statement. The `rank < k` seam (`heuristicStepProfileMonoMhpsiFOr`,
-   `heuristicStepProfileMonoSucc`) is already density-free and is reused
-   unchanged.
-3. **Step 3/4 order-based.** Use the stabilized normalized profile and
-   `currentRanks_dense`/`no_red_below_of_dense` to obtain the pool bound and
-   the `kcutLast` lower bound at the important rank. Show that a red event at
-   the important rank forces the normalized `K`-cut to shrink, contradicting
-   stabilization (thesis Step 4). This replaces `mRun_step3_4` and
-   `mRun_k_never_redσ_lt_pool` with an order-based argument; the existing
-   red-exclusion helpers (`heuristicPrunedRedNotMemAllRanks`,
-   `heuristicPrunedRedNotMemOfRelocMem`,
-   `heuristicFinalCompRankLePredOfRed`) are reused.
-4. **Soundness assembly.** Instantiate `TailSoundFam` with the minimal event
-   rank from `heuristicExistsMKFamEvent`, using (1)–(3) to show it is green at
-   hits. Apply `pluginDPAFam_accepts_of_tailSoundFam`. The breakpoint and
-   deterministic green-elimination use the existing per-rule analyses
-   (`heuristicBreakpoint...`, `detEventGreenFromOfTracked`) and are independent
-   of the standard seam.
-5. **Completeness (separate).** Port `RunDag`/`TailTransfer` for
-   `TailCompleteFam`, then `heuristicDPAFam_language_of_analyses`.
+**S1 complete (commits `e9ef427`, `792b274`).** The false density dependence is
+removed from the profile engine:
 
-The completed profile engine is kept as the `< k` half and as the source of the
-normalized `≥ k` restatement in (2); no `RawState`/`stepPool` definitions are
-changed.
+- `heuristicStepOldRankMem` / `heuristicCompRankMemReloc`: every current
+  component rank survives into the step/relocated pre-slice for **all** rules
+  (standard: right child; deterministic: inherited position; breakpoint:
+  standard step or `removeWrong`).
+- `heuristicAllRanksDenseBelowOfPool`: if `poolSize = totalArity`, `k ≤
+  poolSize`, `k ≤ mKFam`, and no rank below `k` is an event, then every `v < k`
+  is in `allRanksFam`. This replaces the false `mReloc_preSlice_rank_mem`
+  coverage; only old ranks are needed.
+- `heuristicStepProfileMonoOfMinEvent`: one-step profile monotonicity from
+  `k ≤ mKFam`, with **no** `hdense` input. The `≥ k` seam is only entered when
+  `k ≤ rank p < poolSize`, so S1's old-rank density applies on demand; if
+  `k > poolSize`, every claimer is in the already-density-free `< k` seam.
+- `heuristicProfileStabilizesOfMinEvent`: profile stabilization from
+  `k ≤ mKFam`, with no `hdense` input.
+
+This unblocks the standard-tuple soundness chain: the completed `≥ k` seam
+(`heuristicMhpsiF_profileLEk_ge`, `heuristicMlpsiF_profileLEk_ge`,
+`heuristicGekRegimeGap/AllGe`) is now used only where its density assumption is
+derivable.
+
+**S2 — Step 3/4 order-based (next).**
+
+1. Use the stabilized profile from `heuristicProfileStabilizesOfMinEvent` and
+   the left-visit argument to prove the `kcutLast` lower bound. At a left visit
+   of the tracked standard tuple, if `k ≤ poolSize` the fresh left rank is
+   `≥ poolSize ≥ k`; if `k > poolSize`, the claimer is in the `< k` seam. The
+   remaining case split is exactly where the normalized cut
+   `K = rankShift (allRanksFam) k` is used: `K ≤ poolSize` automatically, no
+   events occur below `K`, and S1's density applies at cut `K`. Prove this
+   "normalized cut" variant of the left-visit bound.
+2. Red elimination: a red event at the important rank forces the normalized
+   `K`-cut to shrink, contradicting stabilization (thesis Step 4). Reuse
+   `heuristicPrunedRedNotMemAllRanks`, `heuristicPrunedRedNotMemOfRelocMem`,
+   `heuristicFinalCompRankLePredOfRed`, and
+   `currentRanks_dense`/`no_red_below_of_dense`.
+3. Port the residual engine (`mRun_k_never_redσ_lt_pool`, `..._estar`,
+   `..._res`, `..._tail`, `..._case2`, `..._grp_gt`) with the on-demand density
+   and the normalized cut; the pack wrappers
+   (`mRun_k_never_red_global_pack`, `mRun_hnred_of_pack`) then follow as in the
+   base.
+
+**S3 — assembly.** Instantiate `TailSoundFam` with the minimal event rank from
+`heuristicExistsMKFamEvent`, using S2 for the eventual-green condition; apply
+`pluginDPAFam_accepts_of_tailSoundFam`. Breakpoint/deterministic green
+elimination uses the existing per-rule analyses.
+
+**Completeness (separate).** Port `RunDag`/`TailTransfer` for
+`TailCompleteFam`, then `heuristicDPAFam_language_of_analyses`.
+
+No `RawState`/`stepPool` definitions are changed; the DPA semantics (raw
+`prioFamFaithful`) is untouched.
 
 ### Phase 3 — soundness analysis
 
