@@ -2601,13 +2601,30 @@ Combined with `heuristicMlpsiFParent`, the successor profile is
 `ψ(p)`-profile `++ [rank (mlpsiF p)]`, with the new rank `< k`, hence its
 `k`-cut is the full profile of length `len(p) + 1`.
 
-**Remaining subtlety:** the claimer `p` may be strictly left of the tracked
-position `pos_n`, so `profile_monotone` only gives
-`rankProfile p ≤_k rankProfile pos_n`; the tracked cut can be longer than
-`len(p)`. The direct Step-3 “lengthens the cut” must be stated against the
-tracked profile, using the claimer/`profile_monotone` data, not just the
-claimer length. This is the last combinatorial step before instantiating
-`heuristicStep34`.
+**Direct Step-3 assembly (commit `19dbb32`).**
+
+- `kcut_length_contra`: a stable `k`-cut cannot be strictly shorter than a
+  `profileLEk`-sandwiched profile whose full length is one more.
+- `heuristicLeftVisitLengthContra`: in the nonempty-right / fresh-rank-`< k`
+  branch, an accepting left visit contradicts stability and a short cut. The
+  claimer-vs-tracked subtlety is resolved because the claimer path itself is
+  entirely below `k`, and `profile_monotone` plus stability force the claimer
+  cut to equal the tracked cut.
+
+**Remaining branches for the direct left-visit contradiction.**
+
+1. `rank p ≥ k`: the `≥ k` seam (on-demand density) gives
+   `next ≤_k p ≤_k tracked`; stability then makes the cuts equal, but the
+   claimer cut-last is `≥ k`, contradicting the assumed tracked cut-last
+   `< k`. No length argument needed.
+2. Empty right sibling: the left child inherits the emptied right entry's rank,
+   which is `< k` and in `green` by
+   `green_iff_in_slice_and_ranksAtEmpty` (the right rank is in
+   `ranksAtEmpty`, the left survivor is in the slice). This contradicts
+   `k ≤ mKFam`.
+
+After these, package the contradiction as a `NoDense` left-visit bound, drop
+`hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
 This is exactly the thesis's Step 3 and needs no `rankShift`/density. The
 formal target is a `NoDense` variant of `heuristicLeftVisitKcutLastGe` using
 `heuristicProfileFrom_succ_eq` and the exact left-slot rank lemmas
