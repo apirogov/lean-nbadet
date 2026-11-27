@@ -2565,9 +2565,19 @@ derivable.
 - Supporting: `heuristicProfileVisitsLeftChildInf` (relative accepting visits
   are left-child visits).
 
-**Remaining S2 work: discharge the `hpool`/`hdense` inputs of
-`heuristicStep34`. Preferred route: the thesis's direct Step-3 cut argument
-(no density).** At a left visit whose source cut-last is `m_i < k`:
+**S2.4 complete (commit `d5d1810`).**
+
+- `mergeSpec_grp_succ`: adjacent singleton groups below the merge threshold.
+- `heuristicMlpsiFSurvivorRankOfLt` / `heuristicMhpsiFSurvivorRankEq`: exact
+  left/right survivor ranks below the event threshold.
+- `heuristicMlpsiFParent`: if the right sibling survives and the left survivor
+  is a fresh rank `< k`, then
+  `parent (mlpsiF p) = some (mhpsiF p)` in the final component. This supplies
+  the path-height increase missing from the direct Step-3 argument.
+
+**Remaining S2 work: the path-length correspondence and the `hpool`/`hdense`
+discharge of `heuristicStep34`. Preferred route: the thesis's direct Step-3
+cut argument (no density).** At a left visit whose source cut-last is `m_i < k`:
 - if the left child's right sibling is empty, the left child inherits the
   more important rank, which is `< k` and becomes green — an event `< k`,
   contradicting minimality;
@@ -2575,6 +2585,14 @@ derivable.
   `< k` the `k`-cut is strictly lengthened, and if it is `≥ k` the cut-last is
   `≥ k`. Either way the stabilized cut cannot stay equal (and a rank `< k`
   cannot go green).
+
+The nonempty case now has the parent fact. The remaining lemma is the
+**path-length correspondence**: for `rank j < k`, the `ψ`-path
+`rankProfileOf finalComp (ψ j)` has the same length as `rankProfile c j` (all
+its ranks are `< k`), by induction along the parent chain using
+`heuristicMhpsiFOr_parent` and `heuristicMhpsiF_rank_le'`. Combined with
+`heuristicMlpsiFParent`, the successor profile is the source profile plus one
+element below `k`, so the `k`-cut strictly lengthens.
 This is exactly the thesis's Step 3 and needs no `rankShift`/density. The
 formal target is a `NoDense` variant of `heuristicLeftVisitKcutLastGe` using
 `heuristicProfileFrom_succ_eq` and the exact left-slot rank lemmas
