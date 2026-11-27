@@ -2617,11 +2617,18 @@ Combined with `heuristicMlpsiFParent`, the successor profile is
    `next ≤_k p ≤_k tracked`; stability then makes the cuts equal, but the
    claimer cut-last is `≥ k`, contradicting the assumed tracked cut-last
    `< k`. No length argument needed.
-2. Empty right sibling: the left child inherits the emptied right entry's rank,
-   which is `< k` and in `green` by
-   `green_iff_in_slice_and_ranksAtEmpty` (the right rank is in
-   `ranksAtEmpty`, the left survivor is in the slice). This contradicts
-   `k ≤ mKFam`.
+2. Empty right sibling: **impossible** (commit `0e00d28`). The survivor rank
+   is `≤ rank p < k`, hence by the fresh-floor dichotomy it must equal the
+   fresh rank, contradicting `≤ rank p < fresh`. No green-event branch is
+   needed.
+
+**Remaining subcase:** `rank p < k`, nonempty right, and fresh rank `≥ k`.
+If the left group's merged rank is `≥ k`, the normalized final rank is `≥ k`
+under density below `k`, and stability with a short cut contradicts. If the
+merged rank is `< k`, the group may merge (for fresh `≥ K`) and the parent
+lemma needs a version stated with `fresh < K` rather than `fresh < k`; the
+length argument then applies to the final rank. This is the last subcase to
+case-split before packaging the density-free left-visit bound.
 
 After these, package the contradiction as a `NoDense` left-visit bound, drop
 `hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
