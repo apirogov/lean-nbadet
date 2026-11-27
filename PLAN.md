@@ -2593,6 +2593,19 @@ case split proves awkward, fall back to the frozen normalized cut below.
    claimer's rank actually crosses the cut. This may remove the need for the
    frozen-cut sequence below; keep the cut lemmas as fallbacks.
 
+0b. **Precise obstruction for the direct left-visit case split.** The case
+   "left child's fresh rank `< k`" must show the successor's `k`-cut is
+   *strictly longer* than the source cut. The successor's profile lives in the
+   `finalCompCFam` rank tree (post-`rankShift`), the source profile in
+   `s.comps i` (previous normalization), so this is not literally
+   `source ++ [r]`; one needs an order-isomorphism between the source path and
+   the successor path. The existing ψ-map gives order/parent/rank-≤
+   correspondence and `profileLEk`, but not the strict length increase at the
+   cut. Required: a lemma relating the number of ancestors below `k` in
+   `rankProfileOf finalComp q` to that in `rankProfile c p`, using the
+   left-child group position and the fresh/inherited rank. Without it the
+   direct Step-3 argument is not yet formalizable.
+
 1. **Frozen normalized cut (fallback).** The raw pool bound `k ≤ poolSize`
    is not automatic with heterogeneous fresh-rank gaps (an event rank can be a
    fresh rank `poolSize + offset + j` or `stepPool + i`). If it cannot be
