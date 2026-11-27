@@ -9644,4 +9644,60 @@ lemma heuristicMlpsiF_rank_ge_of_pool [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **Normalized left-visit bound (family).** If `K ≤ mKFam`, `K` is below the
+    tuple's dominating rank, `K ≤ poolSize`, and `allRanks` is dense below `K`,
+    then a left (accepting) visit forces the `K`-cut's last rank to be `≥ K`. -/
+lemma heuristicLeftVisitKcutLastGe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {K : ℕ}
+    (hkmin : K ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : K ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hdense : ∀ v : ℕ, v < K →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (hpool : K ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    {p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity}
+    (hl : u (N + m + 1) ∈ MComponent.leftChild nba
+      ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)))
+    (huW : u (N + m + 1) ∉ (heuristicRun nba dec σs w (N + m)).WiFam
+      (heuristicFamily nba) nba (w (N + m)) i) :
+    K ≤ kcutLast K (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  have hne : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := ⟨u (N + m + 1), hl, huW⟩
+  obtain ⟨h, heq⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+  have hqset : u (N + m + 1) ∈
+      (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).sets
+        (heuristicMlpsiF nba s x dec σs i hstd p hne)) :=
+    heuristicMlpsiF_subset nba s x dec σs i hstd p hne ⟨hl, huW⟩
+  have hprof : RankTuple.rankProfileOf
+        ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple
+        (u (N + m + 1)) h
+      = RankTuple.rankProfile
+        ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple
+        (heuristicMlpsiF nba s x dec σs i hstd p hne) :=
+    RankTuple.rankProfileOf_eq_of_mem
+      (c := ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple)
+      (u (N + m + 1)) h (heuristicMlpsiF nba s x dec σs i hstd p hne) hqset
+  have hge : K ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hne)).val := by
+    exact heuristicMlpsiF_rank_ge_of_pool nba s x dec σs i hstd hkmin kdom hdense
+      p hne hpool
+  rw [heq, hprof]
+  apply kcutLast_ge_of_exists_ge
+  refine ⟨((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hne)).val, ?_, hge⟩
+  have hl2 := RankTuple.rankProfile_last
+    ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple
+    (heuristicMlpsiF nba s x dec σs i hstd p hne)
+  obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
+  rw [hys]
+  exact List.mem_append_right _ (List.mem_singleton_self _)
+
 end LeanNbadet.Determinize
