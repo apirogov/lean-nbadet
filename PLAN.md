@@ -2566,7 +2566,21 @@ derivable.
   are left-child visits).
 
 **Remaining S2 work: discharge the `hpool`/`hdense` inputs of
-`heuristicStep34`.**
+`heuristicStep34`. Preferred route: the thesis's direct Step-3 cut argument
+(no density).** At a left visit whose source cut-last is `m_i < k`:
+- if the left child's right sibling is empty, the left child inherits the
+  more important rank, which is `< k` and becomes green — an event `< k`,
+  contradicting minimality;
+- if the sibling is nonempty, the left child gets a fresh rank; if that rank is
+  `< k` the `k`-cut is strictly lengthened, and if it is `≥ k` the cut-last is
+  `≥ k`. Either way the stabilized cut cannot stay equal (and a rank `< k`
+  cannot go green).
+This is exactly the thesis's Step 3 and needs no `rankShift`/density. The
+formal target is a `NoDense` variant of `heuristicLeftVisitKcutLastGe` using
+`heuristicProfileFrom_succ_eq` and the exact left-slot rank lemmas
+(`heuristicStepPreSliceLeftRank`, `heuristicRelocEntryLeft`,
+`heuristicMlpsiF_rank_le'`), plus generic `kcutLast` combinatorics. If this
+case split proves awkward, fall back to the frozen normalized cut below.
 
 0. **Direct Step-1 cut argument (preferred over the ψ-rank seam).** The thesis's
    `lem:nba_to_dpa` Step 1 does not use rank density: it argues directly about
