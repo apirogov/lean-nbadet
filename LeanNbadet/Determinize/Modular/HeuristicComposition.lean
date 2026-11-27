@@ -9726,4 +9726,37 @@ lemma heuristicRunVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hj⟩ := himg
   exact ⟨hnN, j, ⟨hj, hnacc⟩⟩
 
+/-- **Relative accepting visits are left-child visits (family).** -/
+lemma heuristicProfileVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N M : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ᶠ m in Filter.atTop, M ≤ m ∧
+      ∃ j : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
+        u (N + m + 1) ∈ MComponent.leftChild nba
+          ((heuristicRun nba dec σs w (N + m)).comps i) j (w (N + m)) := by
+  have hfreq : ∃ᶠ m in Filter.atTop, M ≤ m ∧ u (N + m + 1) ∈ nba.accept := by
+    rw [Filter.frequently_atTop]
+    intro K
+    obtain ⟨n, hnK, hacc⟩ := (Filter.frequently_atTop.mp hinf) (max K M + N)
+    have hNn : N ≤ n := by omega
+    refine ⟨n - N, by omega, by omega, ?_⟩
+    have hNm : N + (n - N) = n := Nat.add_sub_cancel' hNn
+    simpa [hNm] using hacc
+  refine hfreq.mono ?_
+  rintro m ⟨hmM, hmacc⟩
+  have hq : u (N + m) ∈ ((heuristicRun nba dec σs w (N + m)).comps i).Qt :=
+    htrack (N + m) (by omega)
+  have himg : u (N + m + 1) ∈ nba.setImage
+      (((heuristicRun nba dec σs w (N + m)).comps i).Qt) (w (N + m)) := by
+    rw [LTS.mem_setImage]
+    exact ⟨u (N + m), hq, hrun (N + m)⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba
+    ((heuristicRun nba dec σs w (N + m)).comps i) (w (N + m))] at himg
+  simp only [Set.mem_iUnion] at himg
+  obtain ⟨j, hj⟩ := himg
+  exact ⟨hmM, j, ⟨hj, hmacc⟩⟩
+
 end LeanNbadet.Determinize
