@@ -2558,7 +2558,18 @@ derivable.
 
 **Remaining S2 work.**
 
-1. **Frozen normalized cut.** Define the state-profile cut
+0. **Direct Step-1 cut argument (preferred over the ψ-rank seam).** The thesis's
+   `lem:nba_to_dpa` Step 1 does not use rank density: it argues directly about
+   the `k_i`-cut of the tracked state's profile, splitting on whether the
+   profile's last cut rank `m_i` is `< k_i` or `≥ k_i`. If `m_i < k_i` the cut
+   is the full profile and is unchanged; otherwise prune/normalize can only
+   shrink it. This is order-based and independent of fresh-rank gaps. The
+   family should port this direct argument using `profile_monotone`,
+   the `rank < k` seam already proved, and the `≥ k` seam only where the
+   claimer's rank actually crosses the cut. This may remove the need for the
+   frozen-cut sequence below; keep the cut lemmas as fallbacks.
+
+1. **Frozen normalized cut (fallback).** Define the state-profile cut
    `K_n = rankShift (allRanksFam at the incoming transition) k` (the
    normalized value of the minimal event rank in the state's rank space).
    Prove the set of ranks below the minimal event is frozen: no green/red
