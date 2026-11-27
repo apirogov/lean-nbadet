@@ -2556,7 +2556,17 @@ derivable.
   `K ≤ kcutLast K (next profile)`, given `K ≤ mKFam`, `K ≤ domRank`,
   `K ≤ poolSize`, and density below `K`.
 
-**Remaining S2 work.**
+**S2.3 complete (commit `70a502c`).**
+
+- `heuristicStep34`: the family Step 3/4. Given a stabilized `k`-cut, the
+  event/domain/density/pool data, and infinitely many accepting left visits,
+  the cut-last rank is `≥ k` at all late times. This is the full order-based
+  replacement for `mRun_step3_4`.
+- Supporting: `heuristicProfileVisitsLeftChildInf` (relative accepting visits
+  are left-child visits).
+
+**Remaining S2 work: discharge the `hpool`/`hdense` inputs of
+`heuristicStep34`.**
 
 0. **Direct Step-1 cut argument (preferred over the ψ-rank seam).** The thesis's
    `lem:nba_to_dpa` Step 1 does not use rank density: it argues directly about
@@ -2569,7 +2579,12 @@ derivable.
    claimer's rank actually crosses the cut. This may remove the need for the
    frozen-cut sequence below; keep the cut lemmas as fallbacks.
 
-1. **Frozen normalized cut (fallback).** Define the state-profile cut
+1. **Frozen normalized cut (fallback).** The raw pool bound `k ≤ poolSize`
+   is not automatic with heterogeneous fresh-rank gaps (an event rank can be a
+   fresh rank `poolSize + offset + j` or `stepPool + i`). If it cannot be
+   derived directly, use the normalized cut `K = rankShift (incoming allRanks)
+   k`; prove `K` is eventually constant via the frozen zone, then feed
+   `heuristicStep34` with `K` and map back to the raw priority. Define the state-profile cut
    `K_n = rankShift (allRanksFam at the incoming transition) k` (the
    normalized value of the minimal event rank in the state's rank space).
    Prove the set of ranks below the minimal event is frozen: no green/red
