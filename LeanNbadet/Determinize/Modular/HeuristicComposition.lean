@@ -10446,4 +10446,56 @@ lemma heuristicLeftVisitLengthContra [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact lt_of_le_of_lt (RankTuple.rankProfile_elems_le (s.comps i).toRankTuple p y hy)
       (by simpa only [s] using hrankp)
 
+/-- **Cut-floor contradiction:** if the claimer's cut-last is `≥ k` and the
+    `profileLEk` chain collapses to a stable cut, the tracked cut-last is
+    also `≥ k`, contradicting it being `< k`. -/
+lemma kcut_floor_contra {k : ℕ} {next mid base : List ℕ}
+    (hstab : profileEqk k next base)
+    (hnext_mid : profileLEk k next mid)
+    (hmid_base : profileLEk k mid base)
+    (hcutlt : kcutLast k base < k)
+    (hmid_ge : k ≤ kcutLast k mid) : False := by
+  have heq : kcut k next = kcut k mid := by
+    rw [profileEqk] at hstab
+    rcases hnext_mid with hlt | heq
+    · rw [hstab] at hlt
+      rcases hmid_base with hlt2 | heq2
+      · exact absurd hlt2 (profileLT_asymm hlt)
+      · rw [← heq2] at hlt
+        exact absurd hlt (profileLT_irrefl _)
+    · exact heq
+  have heqm : profileEqk k mid base := by
+    rw [profileEqk]
+    rw [← heq]
+    exact hstab
+  have hlast := kcutLast_eq_of_profileEqk heqm
+  omega
+
+/-- **Claimer cut floor:** if `rank p ≥ k`, the claimer's `k`-cut-last is
+    `≥ k`. -/
+lemma heuristicClaimerCutLastGe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba))
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (p : Fin (s.comps i).arity) (hrankp : k ≤ ((s.comps i).rank p : ℕ)) :
+    k ≤ kcutLast k (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
+  have hl2 := RankTuple.rankProfile_last (s.comps i).toRankTuple p
+  obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
+  exact kcutLast_ge_of_exists_ge ⟨((s.comps i).rank p : ℕ),
+    by rw [hys]; exact List.mem_append_right _ (List.mem_singleton_self _), hrankp⟩
+
+/-- **`rank p ≥ k` left-visit contradiction (family).** -/
+lemma heuristicLeftVisitGeContra [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba))
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (p : Fin (s.comps i).arity) (hrankp : k ≤ ((s.comps i).rank p : ℕ))
+    {next base : List ℕ}
+    (hstab : Soundness.profileEqk k next base)
+    (hnext_p : Soundness.profileLEk k next
+      (RankTuple.rankProfile (s.comps i).toRankTuple p))
+    (hp_base : Soundness.profileLEk k
+      (RankTuple.rankProfile (s.comps i).toRankTuple p) base)
+    (hcutlt : kcutLast k base < k) : False :=
+  kcut_floor_contra hstab hnext_p hp_base hcutlt
+    (heuristicClaimerCutLastGe nba s i p hrankp)
+
 end LeanNbadet.Determinize
