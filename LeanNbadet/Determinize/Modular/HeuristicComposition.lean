@@ -9818,4 +9818,30 @@ lemma heuristicStep34 [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hconst (m' + 1) (by omega)] at hge_j1
   omega
 
+/-- **Adjacent singleton groups below the merge threshold:** if `ps[a]` has
+    rank `< K`, then the next position starts a new group, whose label is
+    `grp a + 1`. -/
+lemma mergeSpec_grp_succ {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {a : Fin ps.length} (ha1 : (a : ℕ) + 1 < ps.length)
+    (hLa : (ps[a]'a.isLt).r < K) :
+    σ.grp ⟨(a : ℕ) + 1, ha1⟩ = σ.grp a + 1 := by
+  let a' : Fin ps.length := ⟨(a : ℕ) + 1, ha1⟩
+  have hle : (a : ℕ) ≤ (a' : ℕ) := by simp [a']
+  have hmono := σ.mono a a' hle
+  have hskip : σ.grp a' ≤ σ.grp a + 1 := by
+    simpa only [a'] using σ.noSkip a ha1
+  have hne : a' ≠ a := by
+    intro h
+    have := congrArg Fin.val h
+    simp only [a'] at this
+    omega
+  have hgrp_ne : σ.grp a' ≠ σ.grp a := by
+    intro h
+    have hv := σ.lt_k_single a hLa a' h
+    simp only [a'] at hv
+    omega
+  have hlt : σ.grp a < σ.grp a' := lt_of_le_of_ne hmono (Ne.symm hgrp_ne)
+  change σ.grp a' = σ.grp a + 1
+  omega
+
 end LeanNbadet.Determinize
