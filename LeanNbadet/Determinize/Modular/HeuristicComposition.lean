@@ -9759,4 +9759,63 @@ lemma heuristicProfileVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hj⟩ := himg
   exact ⟨hmM, j, ⟨hj, hmacc⟩⟩
 
+/-- **Family Step 3/4:** after the profile's `k`-cut stabilizes, the last rank
+    of the cut is `≥ k` at all late times, given the event/domain/density/pool
+    data and infinitely many accepting (left) visits. -/
+lemma heuristicStep34 [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k i₀ : ℕ)
+    (hstable : ∀ m ≥ i₀,
+      Soundness.profileEqk k
+        (heuristicProfileFrom nba dec σs w i N htrack m)
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hk : ∀ m ≥ i₀, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : ∀ m ≥ i₀, k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hdense : ∀ m ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (hpool : ∀ m ≥ i₀, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ m ≥ i₀, k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) := by
+  intro m hm
+  by_contra hcontra
+  have hlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k := by
+    omega
+  have hconst : ∀ j ≥ m,
+      heuristicProfileFrom nba dec σs w i N htrack j
+        = heuristicProfileFrom nba dec σs w i N htrack m := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'i₀ : i₀ ≤ j' := Nat.le_trans hm hj'
+      have hstab := hstable j' hj'i₀
+      have hlt_j' : kcutLast k
+          (heuristicProfileFrom nba dec σs w i N htrack j') < k := by
+        rw [ih]; exact hlt
+      have hthis := profile_eq_of_profileEqk_of_kcutLast_lt hstab hlt_j'
+      rw [← hthis, ih]
+  have hvis := heuristicProfileVisitsLeftChildInf nba dec σs w i N m htrack hrun hinf
+  rw [Filter.frequently_atTop] at hvis
+  obtain ⟨m', hm'_ge, _, p, hp_lc⟩ := hvis m
+  have hm'i₀ : i₀ ≤ m' := Nat.le_trans hm hm'_ge
+  have huW : u (N + m' + 1) ∉ (heuristicRun nba dec σs w (N + m')).WiFam
+      (heuristicFamily nba) nba (w (N + m')) i := by
+    intro hW
+    exact hW.2 (hprt (N + m' + 1) (by omega))
+  have hge_j1 : k ≤ kcutLast k
+      (heuristicProfileFrom nba dec σs w i N htrack (m' + 1)) :=
+    heuristicLeftVisitKcutLastGe nba dec σs w i N m' htrack hstd
+      (hk m' hm'i₀) (kdom m' hm'i₀) (hdense m' hm'i₀) (hpool m' hm'i₀)
+      (p := p) hp_lc huW
+  rw [hconst (m' + 1) (by omega)] at hge_j1
+  omega
+
 end LeanNbadet.Determinize
