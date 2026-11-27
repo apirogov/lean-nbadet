@@ -2485,37 +2485,83 @@ standard-tuple `k_never_redσ` / `k_never_red_global` engine
 `heuristicRun`/`pruneCompFam`, plus their use in `exists_mKFam_event`.
 The rule-specific breakpoint/deterministic red-elimination is unchanged.
 
-### Blocker found: heterogeneous fresh-rank blocks (2026-11-27)
+### Resolution: order-based soundness (route B, 2026-11-27)
 
-The standard-tuple never-red port hits a semantic obstruction at the base
-density lemma `allRanks_dense_below_of_no_events` / `mReloc_preSlice_rank_mem`.
+Thesis reading (`determinization.tex` `lem:nba_to_dpa`, Steps 1–4, and the
+`normalize` definition; `optimizations.tex` per-SCC heuristics): `normalize`
+only **preserves the rank order** and closes gaps caused by removed sets and
+merges. The emitted priority is `2k` (green) or `2k-1` (red), so the language
+depends on the *order* of event ranks, not on their contiguity. The base
+formalization's `hdense` was a convenience to identify the raw event rank with
+its normalized value, not a semantic requirement. For heterogeneous rules the
+base density lemma `mReloc_preSlice_rank_mem` is false (deterministic/breakpoint
+tuples leave their fresh-rank block unused), so `rankShift k = k` is not
+available.
 
-The base proof uses that *every* tuple emits a left-child fresh rank
-`poolSize + offset i + j`, so the whole interval
-`[poolSize, poolSize + totalArity)` is covered by relocated pre-slice ranks.
-In the heuristic family this fails for tuples whose rule is deterministic
-(arity preserved, no fresh left ranks) or breakpoint (deferral/`removeWrong`
-branches emit no `S_new` rank): their offset blocks in
-`[poolSize, poolSize + totalArity)` are absent from *every* relocated
-pre-slice. Hence `allRanksFam` can have raw gaps below `mKFam`, so
-`rankShift k = k` and the `hdense` hypotheses of the (completed) profile
-engine need not hold. The literal `ProfileMonoKNeverRed` port is therefore
-blocked.
+**Decision: route B (order-based), not route A.** Route A would change the
+global `stepPool`/offset allocation to force contiguity, i.e. a rank-allocation
+hack with no thesis counterpart and broad interface churn. Route B keeps the
+DPA semantics (raw `prioFamFaithful`) and proves the analysis in the normalized
+rank space, exactly as the thesis does.
 
-Options:
-1. Make the family rank allocation rule-aware: `stepPool` (and hence the
-   allocated fresh blocks) should sum each rule's *actual* step arity, so
-   deterministic/breakpoint tuples reserve no unused fresh block. This
-   restores the base density argument and is the closest to the thesis.
-2. Re-architect the standard soundness on the existing generic
-   `currentRanks` core (`runFam_poolSize_eq_totalArity`, `currentRanks_dense`,
-   `no_red_below_of_dense`, `rankShift_lt_of_mem_not_mem`), which avoids raw
-   `allRanks` density, and re-derive the pool bound/Step 3-4 without it.
-3. Restrict mixed runs to uniform standard rules (not thesis-faithful;
-   rejected).
+Key technical facts that make route B concrete:
 
-The completed profile engine and the red-exclusion helpers remain valid; only
-their `hdense` input (or the rank allocation) is affected.
+- `TailSoundFam` and `prioFamFaithful` need **no density**: the final argument
+  only uses `k ≤ mKFam` eventually, `k = mKFam` infinitely often, and `k`
+  green at hits. No `rankShift k = k` appears there.
+- `rankShift` is monotone, and `rankShift a < rankShift b → a < b`. The
+  normalized `rank ≥ k` seam can therefore use `rankShift k` as its cut: the
+  floor `rankShift k ≤ finalRank` follows from `mergedRank ≥ k` by
+  monotonicity, and `finalRank < rankShift k → mergedRank < k` is just the
+  contrapositive. No `hdense` needed for these steps.
+- The normalized cut `rankShift k` is **eventually constant**: ranks below the
+  minimal event rank are frozen after no rank below `k` is active (no green/red
+  below `k`, no merge below `k`). This replaces the base's frozen-density
+  hypothesis and gives the fixed cut parameter needed for profile
+  stabilization.
+
+### Work plan WP-S (standard tuple, order-based)
+
+1. **Frozen-zone normalization.** Prove that the set of `allRanksFam` ranks
+   below the minimal event rank is eventually constant (the merge threshold is
+   the minimal event rank, so no rank below it is merged or removed). Derive
+   `rankShift (allRanksFam at n) k = K` for a fixed `K` after the settling
+   threshold, and the order-isomorphism between `mergedFam` ranks and
+   `finalCompCFam` ranks. Entry: the existing `RawState.allRanksFam_nodup`,
+   `rankShift_mono`, `rankShift_inj_of_mem`, `mKFam_le_of_mem_events`.
+2. **Normalized `rank ≥ k` seam.** Restate the `rank ≥ k` profile seam with
+   cut `K = rankShift k` instead of raw `k`. Replace `heuristicRankShiftGeOfDense`
+   by `rankShift_mono` (floors) and its contrapositive (slot prelude), and
+   `rankShift k = k` by the frozen-zone fact from (1). Port:
+   `heuristicMhpsiF_rank_ge`, `heuristicMlpsiF_rank_ge`,
+   `heuristicMhpsiF_slotPrelude`, `heuristicGekRegimeGap`,
+   `heuristicGekRegimeAllGe`, `heuristicMhpsiF_profileLEk_ge`,
+   `heuristicMlpsiF_profileLEk_ge`, `heuristicStepProfileMonoSuccGe`,
+   `heuristicStepProfileMono`, `heuristicProfileStabilizesOfDense` to the
+   normalized statement. The `rank < k` seam (`heuristicStepProfileMonoMhpsiFOr`,
+   `heuristicStepProfileMonoSucc`) is already density-free and is reused
+   unchanged.
+3. **Step 3/4 order-based.** Use the stabilized normalized profile and
+   `currentRanks_dense`/`no_red_below_of_dense` to obtain the pool bound and
+   the `kcutLast` lower bound at the important rank. Show that a red event at
+   the important rank forces the normalized `K`-cut to shrink, contradicting
+   stabilization (thesis Step 4). This replaces `mRun_step3_4` and
+   `mRun_k_never_redσ_lt_pool` with an order-based argument; the existing
+   red-exclusion helpers (`heuristicPrunedRedNotMemAllRanks`,
+   `heuristicPrunedRedNotMemOfRelocMem`,
+   `heuristicFinalCompRankLePredOfRed`) are reused.
+4. **Soundness assembly.** Instantiate `TailSoundFam` with the minimal event
+   rank from `heuristicExistsMKFamEvent`, using (1)–(3) to show it is green at
+   hits. Apply `pluginDPAFam_accepts_of_tailSoundFam`. The breakpoint and
+   deterministic green-elimination use the existing per-rule analyses
+   (`heuristicBreakpoint...`, `detEventGreenFromOfTracked`) and are independent
+   of the standard seam.
+5. **Completeness (separate).** Port `RunDag`/`TailTransfer` for
+   `TailCompleteFam`, then `heuristicDPAFam_language_of_analyses`.
+
+The completed profile engine is kept as the `< k` half and as the source of the
+normalized `≥ k` restatement in (2); no `RawState`/`stepPool` definitions are
+changed.
 
 ### Phase 3 — soundness analysis
 
