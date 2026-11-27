@@ -10498,4 +10498,39 @@ lemma heuristicLeftVisitGeContra [Fintype Q] (nba : NA.Buchi Q Symbol)
   kcut_floor_contra hstab hnext_p hp_base hcutlt
     (heuristicClaimerCutLastGe nba s i p hrankp)
 
+/-- **The empty-right branch is impossible** under `rank p < k ≤ domRank`: the
+    left survivor's rank would be `≤ rank p < k`, hence (by the fresh-floor
+    dichotomy) the fresh rank, contradicting `≤ rank p`. -/
+lemma heuristicEmptyRightContra [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ}
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k)
+    (hneL : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    (hrc_empty : ¬ (MComponent.rightChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
+    False := by
+  set aL := (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneL).choose with haLdef
+  have haL : aL < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    (heuristicLeftChildSurvivorPos nba s x i dec hstd p hneL).choose_spec.choose
+  have hle : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aL]'haL).r
+      ≤ ((s.comps i).rank p : ℕ) := by
+    simpa [haLdef] using
+      heuristicMlpsiFSurvivorPrunedRankLeEmpty nba s x dec i hstd p hneL hrc_empty
+  have hlt : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aL]'haL).r < k :=
+    lt_of_le_of_lt hle hp
+  have hfresh := heuristicMlpsiFSurvivorRankOfLt nba s x dec i hstd kdom p hneL hlt
+  have hfresh' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[aL]'haL).r
+      = s.poolSize + s.offset i + (p : ℕ) := by
+    simpa [haLdef] using hfresh
+  have hplt : ((s.comps i).rank p : ℕ)
+      < s.poolSize + s.offset i + (p : ℕ) := by
+    have := ((s.comps i).rank p).isLt
+    omega
+  omega
+
 end LeanNbadet.Determinize
