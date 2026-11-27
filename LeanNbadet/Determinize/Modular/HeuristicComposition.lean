@@ -9700,4 +9700,30 @@ lemma heuristicLeftVisitKcutLastGe [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)
 
+/-- **Accepting visits are left-child visits (family).** -/
+lemma heuristicRunVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∃ᶠ n in Filter.atTop, N ≤ n ∧
+      ∃ j : Fin ((heuristicRun nba dec σs w n).comps i).arity,
+        u (n + 1) ∈ MComponent.leftChild nba
+          ((heuristicRun nba dec σs w n).comps i) j (w n) := by
+  have hfreq : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept ∧ N ≤ n :=
+    hinf.and_eventually (Filter.eventually_ge_atTop N)
+  refine hfreq.mono ?_
+  rintro n ⟨hnacc, hnN⟩
+  have hq : u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt := htrack n hnN
+  have himg : u (n + 1) ∈ nba.setImage
+      (((heuristicRun nba dec σs w n).comps i).Qt) (w n) := by
+    rw [LTS.mem_setImage]
+    exact ⟨u n, hq, hrun n⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba
+    ((heuristicRun nba dec σs w n).comps i) (w n)] at himg
+  simp only [Set.mem_iUnion] at himg
+  obtain ⟨j, hj⟩ := himg
+  exact ⟨hnN, j, ⟨hj, hnacc⟩⟩
+
 end LeanNbadet.Determinize
