@@ -11880,7 +11880,8 @@ lemma heuristicKNeverRedRes3 [Fintype Q] (nba : NA.Buchi Q Symbol)
         1 + 2 * (B : ℕ)]'hB_slot_lt).s.Nonempty →
       (∃ m, lo < m ∧ m < 1 + 2 * (B : ℕ) ∧
         ∃ hm : m < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length,
-          ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[m]'hm).s.Nonempty) → False := by
+          ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[m]'hm).s.Nonempty) → False
+    := by
   intro lo hlo hlo_star hj_empty hbet
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   have hprune : s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) := by
