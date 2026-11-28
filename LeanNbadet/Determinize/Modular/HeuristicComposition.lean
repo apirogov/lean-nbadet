@@ -13304,4 +13304,99 @@ lemma heuristicSuccInStepEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact Or.inl ⟨hp_reduced, hacc⟩
   · exact Or.inr ⟨hp_reduced, hacc⟩
 
+/-- **The run's successor entry (`e*` construction, family σ_lt_pool part 2):**
+    the run's successor lies in a left/right child of some `p ≤ pos`; that
+    child's relocated pre-slice entry `e*` is nonempty and contains the
+    successor, and every pruned survivor of `e*`'s set has rank `> k`. -/
+lemma heuristicKNeverRedSigmaEstar [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hk : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (hdense : ∀ v : ℕ, v < k → v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+      (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (h34 : k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hnotMem : k ∉ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice.map (·.r)) :
+    ∃ (e_star : PreEntry Q) (p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+      (pos : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity),
+      e_star ∈ ((heuristicRun nba dec σs w (N + m)).relocCompFam
+        (heuristicFamily nba) nba (w (N + m)) i).toPreSlice ∧
+      e_star.s.Nonempty ∧ (u (N + m + 1) ∈ e_star.s) ∧ ((p : ℕ) ≤ (pos : ℕ)) ∧
+      (u (N + m) ∈ ((heuristicRun nba dec σs w (N + m)).comps i).sets pos) ∧
+      ((∃ h : 2 * (p : ℕ) < ((heuristicRun nba dec σs w (N + m)).relocCompFam
+          (heuristicFamily nba) nba (w (N + m)) i).toPreSlice.length,
+          ((heuristicRun nba dec σs w (N + m)).relocCompFam
+            (heuristicFamily nba) nba (w (N + m)) i).toPreSlice[2 * (p : ℕ)]'h = e_star) ∨
+       (∃ h : 1 + 2 * (p : ℕ) < ((heuristicRun nba dec σs w (N + m)).relocCompFam
+          (heuristicFamily nba) nba (w (N + m)) i).toPreSlice.length,
+          ((heuristicRun nba dec σs w (N + m)).relocCompFam
+            (heuristicFamily nba) nba (w (N + m)) i).toPreSlice[
+              1 + 2 * (p : ℕ)]'h = e_star)) ∧
+      (∀ e' ∈ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).slice,
+        e'.s = e_star.s → k < e'.r) := by
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  obtain ⟨pos, p, _hidx, hpos_mem, hp_le, hp_lr⟩ :=
+    heuristicSuccInStepEntry nba dec σs w i N m htrack hrun hprt
+  have hprt' := hprt (N + m + 1) (by omega)
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  rcases hp_lr with hL | hR
+  · have hposL : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+      rw [harity]; dsimp only [s]; have := p.isLt; omega
+    have hlenL : 2 * (p : ℕ)
+        < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+      rw [MComponent.toPreSlice_length]; exact hposL
+    let e_star : PreEntry Q :=
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'hlenL
+    have he_s : e_star.s = (MComponent.leftChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i) := by
+      rw [show e_star = (⟨MComponent.leftChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i, s.poolSize + s.offset i + (p : ℕ)⟩
+          : PreEntry Q) from by
+        simpa only [e_star] using heuristicRelocEntryLeft nba s x i hstd p hposL]
+    have hnotW : u (N + m + 1) ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hW; exact hW.2 hprt'
+    have hmem : u (N + m + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hL, hnotW⟩
+    have hs_ne : e_star.s.Nonempty := ⟨u (N + m + 1), hmem⟩
+    have h_gt : ∀ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+        e'.s = e_star.s → k < e'.r :=
+      heuristicKNeverRedSurvivorGt nba dec σs w i N m htrack hk hdense h34 hnotMem e_star hmem
+    exact ⟨e_star, p, pos, List.getElem_mem hlenL, hs_ne, hmem, hp_le, hpos_mem,
+      Or.inl ⟨hlenL, rfl⟩, h_gt⟩
+  · have hposR : 1 + 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+      rw [harity]; dsimp only [s]; have := p.isLt; omega
+    have hlenR : 1 + 2 * (p : ℕ)
+        < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+      rw [MComponent.toPreSlice_length]; exact hposR
+    let e_star : PreEntry Q :=
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[1 + 2 * (p : ℕ)]'hlenR
+    have he_s : e_star.s = (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i) := by
+      rw [show e_star = (⟨MComponent.rightChild nba (s.comps i) p x
+          \ s.WiFam (heuristicFamily nba) nba x i, ((s.comps i).rank p : ℕ)⟩
+          : PreEntry Q) from by
+        simpa only [e_star] using heuristicRelocEntryRight nba s x i hstd p hposR]
+    have hnotW : u (N + m + 1) ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hW; exact hW.2 hprt'
+    have hmem : u (N + m + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hR, hnotW⟩
+    have hs_ne : e_star.s.Nonempty := ⟨u (N + m + 1), hmem⟩
+    have h_gt : ∀ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+        e'.s = e_star.s → k < e'.r :=
+      heuristicKNeverRedSurvivorGt nba dec σs w i N m htrack hk hdense h34 hnotMem e_star hmem
+    exact ⟨e_star, p, pos, List.getElem_mem hlenR, hs_ne, hmem, hp_le, hpos_mem,
+      Or.inr ⟨hlenR, rfl⟩, h_gt⟩
+
 end LeanNbadet.Determinize
