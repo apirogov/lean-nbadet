@@ -2627,17 +2627,30 @@ Combined with `heuristicMlpsiFParent`, the successor profile is
 if the successor's `mlpsiF` final rank is `≥ k`, stability and the short
 tracked cut contradict.
 
-**Remaining subcase: successor final rank `< k` and fresh rank `≥ K`.**
-- If `k ≤ poolSize`, density below `k` gives `rankShift K ≥ k`, so a merged
-  group with raw rank `≥ K` has final rank `≥ k`; hence `fresh < K`, and a
-  generalized parent lemma (`fresh < K` instead of `fresh < k`) plus the
-  length argument gives the contradiction.
-- If `k > poolSize`, the raw pool can have gaps below `k`, so a merged group
-  with raw rank `≥ K = k` can normalize below `k`; the raw-cut argument does
-  not close. This is precisely the case that needs the **normalized frozen
-  cut** (`K_n = rankShift (incoming allRanks) k`): `K_n ≤ poolSize`, no events
-  below it, and it is eventually constant. This is the last residual for the
-  standard-tuple Step 3.
+**Step 3/4 under the pool bound is complete (commit `69750ea`).**
+
+- `heuristicMlpsiFFinalRankGeOfFreshGe`: fresh rank `≥ k` (with `k ≤ poolSize`
+  and density) forces the successor final rank `≥ k`.
+- `heuristicClaimerProfileLe`: the claimer profile is `profileLEk k`-dominated
+  by the tracked profile.
+- `heuristicLeftVisitContraOfPool` / `heuristicStep34OfPool`: the full Step 3/4
+  under `k ≤ poolSize`, with **no** raw `hdense` hypothesis; the left-visit
+  contradiction covers all cases.
+
+**Remaining: bootstrap `k ≤ poolSize` at the settling threshold.**
+
+Once `k ≤ poolSize` holds at some late time, `heuristicStep34OfPool` gives
+`k ≤ kcutLast k (profile)`. The cut-last is a component rank (or the profile's
+first rank `≥ k`), hence `< poolSize`, so `k < poolSize` at the same time and
+the bound is self-sustaining.
+
+The only open case is the initial step when the minimal event rank `k` is a
+*fresh* rank `> poolSize`. There the raw pool can have deterministic-tuple
+gaps below `k`, so the base density bootstrap does not apply. This is the
+**normalized frozen cut** case: `K_n = rankShift (incoming allRanks) k`,
+`K_n ≤ poolSize`, no events below `K_n`, eventually constant; apply
+`heuristicStep34OfPool` at `K_n` and map the raw priority back. This is the
+last residual for the standard-tuple soundness analysis.
 
 After these, package the contradiction as a `NoDense` left-visit bound, drop
 `hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
