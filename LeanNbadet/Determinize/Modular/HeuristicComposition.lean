@@ -13764,7 +13764,8 @@ lemma heuristicKNeverRedSigma [Fintype Q] (nba : NA.Buchi Q Symbol)
       heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
     have hlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k := by
       rw [h_at']
-      have hri : (((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rank pos_i : ℕ) < k := by
+      have hri :
+          (((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rank pos_i : ℕ) < k := by
         rw [hkpool]; exact Fin.isLt _
       exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt
         (c := ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple) pos_i hri
