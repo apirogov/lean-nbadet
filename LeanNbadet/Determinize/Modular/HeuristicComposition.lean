@@ -12678,4 +12678,36 @@ lemma heuristicKNeverRedResSurvivorSet [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hn_eq]; exact hn_z_eq
   exact (congrArg PreEntry.s hz_eq).trans hez_s
 
+/-- **Step pre-slice entry shape (family):** every entry is a left child with a
+    fresh rank or a right child with its inherited rank. -/
+lemma heuristicStepEntryShape [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (e : PreEntry Q) (he : e ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice) :
+    (∃ p : Fin (s.comps i).arity,
+        e = ⟨MComponent.leftChild nba (s.comps i) p x,
+          s.poolSize + s.offset i + (p : ℕ)⟩)
+    ∨ (∃ p : Fin (s.comps i).arity,
+        e = ⟨MComponent.rightChild nba (s.comps i) p x, ((s.comps i).rank p : ℕ)⟩) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  have hpf : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice
+      = List.ofFn (fun (j : Fin ((s.comps i).arity * 2)) =>
+          (⟨(s.comps i).stepSet nba x j,
+            ((s.comps i).stepRank (s.offset i) s.stepPool hstepb j).val⟩ : PreEntry Q)) := by
+    rw [RawState.stepCompFam, hstd]
+    rfl
+  rw [hpf, List.mem_ofFn] at he
+  obtain ⟨j, hj⟩ := he
+  rw [← hj]
+  by_cases hb : ((s.comps i).stepSplit j).2.val = 0
+  · left
+    refine ⟨((s.comps i).stepSplit j).1, ?_⟩
+    rw [MComponent.stepSet_left nba (s.comps i) x hb,
+      MComponent.stepRank_left (s.comps i) (s.offset i) s.stepPool hstepb hb]
+  · right
+    refine ⟨((s.comps i).stepSplit j).1, ?_⟩
+    rw [MComponent.stepSet_right nba (s.comps i) x hb,
+      MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool hstepb hb]
+
 end LeanNbadet.Determinize
