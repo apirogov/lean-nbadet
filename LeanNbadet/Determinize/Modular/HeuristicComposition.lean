@@ -14035,4 +14035,25 @@ lemma totalArityLeCardOfSets [Fintype Q] (nba : NA.Buchi Q Symbol)
       rawOffsetNatOf_eq_sum s.comps (extSetup nba).m le_rfl]
   omega
 
+/-- **Along the heuristic run (from step 1 on), the total arity is at most
+    `|Q|`,** because all sets are nonempty and lie in the disjoint responsibility
+    sets. -/
+lemma heuristicRun_totalArity_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n, 1 ≤ n → (heuristicRun nba dec σs w n).totalArity ≤ Fintype.card Q := by
+  intro n hn
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  let s := heuristicRun nba dec σs w (k + 1)
+  have hs : s = (heuristicRun nba dec σs w k).finalStepFam (heuristicFamily nba)
+      nba (w k) dec σs := heuristicRun_succ nba dec σs w k
+  have hne : ∀ i j, ((s.comps i).sets j).Nonempty := by
+    intro i j
+    exact finalCompCFamSetsNonempty nba (heuristicRun nba dec σs w k) (w k) dec σs i j
+  have hsub : ∀ i, (s.comps i).Qt ⊆ (extSetup nba).prt i := by
+    intro i
+    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (k + 1)
+  have := totalArityLeCardOfSets nba s hne hsub
+  simpa only [s] using this
+
 end LeanNbadet.Determinize
