@@ -11141,4 +11141,96 @@ lemma heuristicStepProfileMonoAtCut [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicStepProfileMono nba dec σs w i N m htrack hrun hprt hstd hsp
     hKmin hKdom hdense p hu
 
+/-- `rankShift` of a list is at most its length. -/
+lemma rankShift_le_length (ranks : List ℕ) (r : ℕ) : rankShift ranks r ≤ ranks.length :=
+  List.length_filter_le _ _
+
+/-- **The frozen cut of a family state is bounded by the successor pool.** -/
+lemma heuristicFrozenCutLeSuccPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n k : ℕ) :
+    rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) k
+      ≤ (heuristicRun nba dec σs w (n + 1)).poolSize := by
+  rw [heuristicRun_succ]
+  exact le_trans (rankShift_le_length _ _) (le_of_eq rfl)
+
+set_option maxHeartbeats 4000000 in
+-- The dependent profile terms are large; elaboration needs extra budget.
+/-- **Profile stabilization at a frozen cut.** If the minimal event rank `k`
+    is bounded below from `N₀`, the frozen cut `K_n = rankShift (allRanks at
+    s_n) k` is eventually constant from `M`, then the tracked profile at base
+    `M+1` has constant `K_M`-cut. -/
+lemma heuristicProfileStabilizesAtFrozenCut [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N₀ M : ℕ)
+    {k : ℕ}
+    (htrack : ∀ n ≥ N₀, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N₀, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hkmin : ∀ n ≥ N₀, k ≤ (heuristicRun nba dec σs w n).mKFam
+      (heuristicFamily nba) nba (w n) dec)
+    (kdom : ∀ n ≥ N₀, k ≤ ((heuristicRun nba dec σs w n).pruneCompFam
+      (heuristicFamily nba) nba (w n) dec i).domRank)
+    (hstabCut : ∀ n ≥ M,
+      rankShift ((heuristicRun nba dec σs w n).allRanksFam
+          (heuristicFamily nba) nba (w n) dec σs) k
+        = rankShift ((heuristicRun nba dec σs w (n + 1)).allRanksFam
+            (heuristicFamily nba) nba (w (n + 1)) dec σs) k)
+    (hMN : N₀ ≤ M + 1) :
+    ∃ i₀, ∀ m ≥ i₀,
+      Soundness.profileEqk
+        (rankShift ((heuristicRun nba dec σs w M).allRanksFam
+          (heuristicFamily nba) nba (w M) dec σs) k)
+        (heuristicProfileFrom nba dec σs w i (M + 1)
+          (fun n hn => htrack n (le_trans hMN hn)) m)
+        (heuristicProfileFrom nba dec σs w i (M + 1)
+          (fun n hn => htrack n (le_trans hMN hn)) (m + 1)) := by
+  classical
+  let K : ℕ → ℕ := fun n =>
+    rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) k
+  have hKconst : ∀ t, K (M + t) = K M := by
+    intro t
+    induction t with
+    | zero => rfl
+    | succ t ih =>
+      have h2 : K (M + t + 1) = K (M + t) := (hstabCut (M + t) (by omega)).symm
+      change K (M + t + 1) = K M
+      rw [h2, ih]
+  let htrack' : ∀ n ≥ M + 1, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt :=
+    fun n hn => htrack n (le_trans hMN hn)
+  have hKk : K M ≤ k :=
+    rankShift_le_self_of_nodup
+      (RawState.allRanksFam_nodup (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w M) (w M) dec σs) k
+  have hstep : ∀ m, Soundness.profileLEk (K M)
+      (heuristicProfileFrom nba dec σs w i (M + 1) htrack' (m + 1))
+      (heuristicProfileFrom nba dec σs w i (M + 1) htrack' m) := by
+    intro m
+    have hstep_mono : ∀ p : Fin ((heuristicRun nba dec σs w ((M + 1) + m)).comps i).arity,
+        u ((M + 1) + m + 1) ∈ MComponent.reducedSucc nba
+          ((heuristicRun nba dec σs w ((M + 1) + m)).comps i) p (w ((M + 1) + m)) →
+        Soundness.profileLEk (K M)
+          (heuristicProfileFrom nba dec σs w i (M + 1) htrack' (m + 1))
+          (RankTuple.rankProfile
+            ((heuristicRun nba dec σs w ((M + 1) + m)).comps i).toRankTuple p) := by
+      intro p hp
+      have hKpool : K M ≤ (heuristicRun nba dec σs w ((M + 1) + m)).poolSize := by
+        have hcut := heuristicFrozenCutLeSuccPool nba dec σs w (M + m) k
+        change K (M + m) ≤ (heuristicRun nba dec σs w (M + m + 1)).poolSize at hcut
+        rw [hKconst m] at hcut
+        simpa only [show (M + 1) + m = M + m + 1 from by omega] using hcut
+      have hN₀ : N₀ ≤ (M + 1) + m := by omega
+      exact heuristicStepProfileMonoAtCut nba dec σs w i (M + 1) m htrack' hrun
+        (fun n hn => hprt n (le_trans hMN hn)) hstd
+        (runFam_poolSize_le_stepPool (heuristicFamily nba) nba dec σs w ((M + 1) + m))
+        hKk (hkmin ((M + 1) + m) hN₀) (kdom ((M + 1) + m) hN₀) hKpool
+        (runFam_poolSize_eq_totalArity (heuristicFamily nba) nba dec σs w ((M + 1) + m))
+        p hp
+    exact heuristicHmonoStep nba dec σs w i (M + 1) htrack' hrun (K M) m hstep_mono
+  exact heuristicProfileStabilizes nba dec σs w i (M + 1) htrack' (K M) 0
+    (fun m _ => hstep m)
+
 end LeanNbadet.Determinize
