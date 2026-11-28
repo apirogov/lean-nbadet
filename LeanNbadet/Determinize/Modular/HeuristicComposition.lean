@@ -13980,4 +13980,59 @@ lemma finalCompCFamSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [mergeSlice_getElem σm j' (by rw [mergeSlice_length]; exact hgrp)]
   exact mergedEntrySetNonempty σm (fun e he => prune_keeps_nonempty _ e he) j'
 
+lemma rawOffsetNatOf_eq_sum {σ : ModularSetup Q} {poolSize : ℕ}
+    (comps : Fin σ.m → MComponent Q poolSize) :
+    ∀ (n : ℕ) (hn : n ≤ σ.m),
+      rawOffsetNatOf comps n hn
+        = ∑ i : Fin n, (comps ⟨i.val, lt_of_lt_of_le i.isLt hn⟩).arity
+  | 0, _ => by simp [rawOffsetNatOf]
+  | n + 1, h => by
+    rw [rawOffsetNatOf, rawOffsetNatOf_eq_sum comps n (Nat.le_of_succ_le h)]
+    rw [Fin.sum_univ_castSucc]
+    simp
+
+/-- **Total arity bound from disjointness and the responsibility partition.**
+    If every set of every component is nonempty and each component's tracked
+    set lies in its responsibility set, the total arity is at most `|Q|`. -/
+lemma totalArityLeCardOfSets [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba))
+    (hne : ∀ i j, ((s.comps i).sets j).Nonempty)
+    (hsub : ∀ i, (s.comps i).Qt ⊆ (extSetup nba).prt i) :
+    s.totalArity ≤ Fintype.card Q := by
+  classical
+  let q : (Σ i : Fin (extSetup nba).m, Fin ((s.comps i).arity)) → Q :=
+    fun p => Classical.choose (hne p.1 p.2)
+  have hq : ∀ p, q p ∈ (s.comps p.1).sets p.2 :=
+    fun p => Classical.choose_spec (hne p.1 p.2)
+  have hinj : Function.Injective q := by
+    rintro ⟨i, j⟩ ⟨i', j'⟩ hEq
+    have hii : i = i' := by
+      by_contra hne
+      have h1 : q ⟨i, j⟩ ∈ (extSetup nba).prt i :=
+        hsub i (Set.mem_iUnion.mpr ⟨j, hq ⟨i, j⟩⟩)
+      have h2 : q ⟨i, j⟩ ∈ (extSetup nba).prt i' :=
+        hEq ▸ hsub i' (Set.mem_iUnion.mpr ⟨j', hq ⟨i', j'⟩⟩)
+      exact Set.disjoint_left.mp ((extSetup nba).prt_disjoint i i' hne) h1 h2
+    refine Sigma.ext hii ?_
+    cases hii
+    have hq1 : q ⟨i, j⟩ ∈ (s.comps i).sets j := hq ⟨i, j⟩
+    have hq2 : q ⟨i, j⟩ ∈ (s.comps i).sets j' := hEq ▸ hq ⟨i, j'⟩
+    have hjj : j = j' := by
+      by_contra hne
+      exact Set.disjoint_left.mp ((s.comps i).disjoint j j' hne) hq1 hq2
+    exact heq_of_eq hjj
+  have hcard : (Finset.univ.image q).card
+      = Fintype.card (Σ i : Fin (extSetup nba).m, Fin ((s.comps i).arity)) :=
+    Finset.card_image_of_injective _ hinj
+  have hle : (Finset.univ.image q).card ≤ Fintype.card Q := by
+    rw [← Finset.card_univ]
+    exact Finset.card_le_card (Finset.subset_univ _)
+  have htot : Fintype.card (Σ i : Fin (extSetup nba).m, Fin ((s.comps i).arity))
+      = s.totalArity := by
+    rw [Fintype.card_sigma]
+    simp only [Fintype.card_fin]
+    rw [RawState.totalArity, RawState.rawOffsetNat,
+      rawOffsetNatOf_eq_sum s.comps (extSetup nba).m le_rfl]
+  omega
+
 end LeanNbadet.Determinize
