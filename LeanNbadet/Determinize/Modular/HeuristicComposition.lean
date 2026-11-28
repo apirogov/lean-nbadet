@@ -11544,4 +11544,50 @@ lemma heuristicKNeverRedPosSplit [Fintype Q] (nba : NA.Buchi Q Symbol)
         (by rw [hlen]; have := p.isLt; omega) hj0lt (by omega) hslotE hslotK
         (fun m h1 h2 hm => Set.not_nonempty_iff_eq_empty.mpr (hcon m (by omega) h2 hm))).elim
 
+/-- **Every member of `e_star`'s group has rank `> k` (family):** a `≤ k`
+    member would be `= k` (contra `k ∉` slice) or `< k` (a `<k` singleton,
+    hence `n_s`, whose rank is `> k`). -/
+lemma heuristicKNeverRedGrpGt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (h_not_mem : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r))
+    (e_star : PreEntry Q)
+    (h_gt : ∀ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e'.s = e_star.s → k < e'.r)
+    (n_s : ℕ) (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hs_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s
+      = e_star.s) :
+    ∀ i' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length,
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp i'
+        = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_s, hn_s⟩ →
+      k < ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r := by
+  intro i' hig
+  by_contra hle
+  have hmem' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r
+      ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt),
+      List.getElem_mem i'.isLt, rfl⟩
+  have hne_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r
+      ≠ k := by
+    intro h; rw [h] at hmem'; exact h_not_mem hmem'
+  rcases Nat.lt_or_ge ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i']'i'.isLt).r k
+    with hlt' | hge'
+  · have hsingle :=
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).lt_k_single i'
+        (Nat.lt_of_lt_of_le hlt' hk) ⟨n_s, hn_s⟩ hig.symm
+    have hfin : (⟨n_s, hn_s⟩ : Fin
+        (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) = i' := Fin.ext hsingle
+    subst hfin
+    exact hle (h_gt _ (List.getElem_mem hn_s) hs_set)
+  · omega
+
 end LeanNbadet.Determinize
