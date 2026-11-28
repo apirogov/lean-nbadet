@@ -13147,4 +13147,36 @@ lemma heuristicKNeverRedTail [Fintype Q] (nba : NA.Buchi Q Symbol)
           fun m hm1 hm2 hmlen hcon => hbet ⟨m, hm1, hm2, hmlen, hcon⟩
         exact (h_case2 (1 + 2 * (p : ℕ)) h2p1 (by omega) hE hbet2 hRCB).elim
 
+/-- **Profile facts (family `σ_lt_pool` stage 1):** the run's positions at times
+    `m` and `m+1`, the global-profile equations, the boundary bound, and the cut
+    stability. -/
+lemma heuristicKNeverRedSigmaProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hstable : Soundness.profileEqk k
+      (heuristicProfileFrom nba dec σs w i N htrack m)
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))) :
+    ∃ (pos_i : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+      (pos_i1 : Fin ((heuristicRun nba dec σs w (N + (m + 1))).comps i).arity),
+      heuristicProfileFrom nba dec σs w i N htrack m
+        = RankTuple.rankProfile
+          ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos_i ∧
+      heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+        = RankTuple.rankProfile
+          ((heuristicRun nba dec σs w (N + (m + 1))).comps i).toRankTuple pos_i1 ∧
+      (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        ≤ (((heuristicRun nba dec σs w (N + (m + 1))).comps i).rank pos_i1).val) ∧
+      kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m)
+        = kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+  have hstate : N + (m + 1) = N + m + 1 := by omega
+  obtain ⟨pos_i, _hidx, h_at⟩ :=
+    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+  obtain ⟨pos_i1, _hidx1, h_at1⟩ :=
+    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack (m + 1)
+  refine ⟨pos_i, pos_i1, h_at, h_at1, ?_, ?_⟩
+  · rw [h_at1]
+    exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
+  · rw [kcutLast, kcutLast, hstable]
+
 end LeanNbadet.Determinize
