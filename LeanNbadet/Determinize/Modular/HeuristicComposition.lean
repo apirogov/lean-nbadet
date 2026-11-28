@@ -10840,4 +10840,64 @@ lemma heuristicLeftVisitContraOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
         hkmin kdom p hu
     exact heuristicLeftVisitGeContra nba s i p hrankp hstab hle_next_p hp_base hcutlt
 
+/-- **Family Step 3/4 under the pool bound.** Same as `heuristicStep34` but the
+    left-visit step uses the density-free contradiction
+    `heuristicLeftVisitContraOfPool`; only `k ≤ poolSize` is needed. -/
+lemma heuristicStep34OfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : ∀ m, (heuristicRun nba dec σs w (N + m)).poolSize
+      ≤ (heuristicRun nba dec σs w (N + m)).stepPool)
+    (hpoolEq : ∀ m, (heuristicRun nba dec σs w (N + m)).poolSize
+      = (heuristicRun nba dec σs w (N + m)).totalArity)
+    (k i₀ : ℕ)
+    (hstable : ∀ m ≥ i₀,
+      Soundness.profileEqk k
+        (heuristicProfileFrom nba dec σs w i N htrack m)
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hk : ∀ m ≥ i₀, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : ∀ m ≥ i₀, k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hpool : ∀ m ≥ i₀, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ m ≥ i₀, k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) := by
+  intro m hm
+  by_contra hcontra
+  have hlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k := by
+    omega
+  have hconst : ∀ j ≥ m,
+      heuristicProfileFrom nba dec σs w i N htrack j
+        = heuristicProfileFrom nba dec σs w i N htrack m := by
+    intro j hj
+    induction hj with
+    | refl => rfl
+    | @step j' hj' ih =>
+      have hj'i₀ : i₀ ≤ j' := Nat.le_trans hm hj'
+      have hstab := hstable j' hj'i₀
+      have hlt_j' : kcutLast k
+          (heuristicProfileFrom nba dec σs w i N htrack j') < k := by
+        rw [ih]; exact hlt
+      have hthis := profile_eq_of_profileEqk_of_kcutLast_lt hstab hlt_j'
+      rw [← hthis, ih]
+  have hvis := heuristicProfileVisitsLeftChildInf nba dec σs w i N m htrack hrun hinf
+  rw [Filter.frequently_atTop] at hvis
+  obtain ⟨m', hm'_ge, _, p, hp_lc⟩ := hvis m
+  have hm'i₀ : i₀ ≤ m' := Nat.le_trans hm hm'_ge
+  have huW : u (N + m' + 1) ∉ (heuristicRun nba dec σs w (N + m')).WiFam
+      (heuristicFamily nba) nba (w (N + m')) i := by
+    intro hW
+    exact hW.2 (hprt (N + m' + 1) (by omega))
+  have hcutlt' : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m') < k := by
+    rw [hconst m' (by omega)]
+    exact hlt
+  exact heuristicLeftVisitContraOfPool nba dec σs w i N m' htrack hrun hprt hstd
+    (hsp m') (hpoolEq m') (hpool m' hm'i₀) (hk m' hm'i₀) (kdom m' hm'i₀)
+    (hstable m' hm'i₀).symm hcutlt' p hp_lc huW
+
+
 end LeanNbadet.Determinize
