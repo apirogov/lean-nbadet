@@ -11777,7 +11777,8 @@ lemma heuristicKNeverRedLanding [Fintype Q] (nba : NA.Buchi Q Symbol)
         ((z : ℕ) ≤ (v' : ℕ)) ∧
         ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val < k := by
   intro v' hv'_lt hv'_le
-  have harity_pos : 1 ≤ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity := by
+  have harity_pos :
+      1 ≤ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity := by
     have := pos_i1.isLt; omega
   have hfuel : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity
     - 1 + 1 = (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity
