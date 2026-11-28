@@ -12009,4 +12009,128 @@ lemma heuristicKNeverRedCase2 [Fintype Q] (nba : NA.Buchi Q Symbol)
     hgrp_gt ⟨n_s, hn_s⟩ rfl
   omega
 
+/-- **The `n_s < v''` order fact of the residual kill (family):** the
+    run-successor slot `n_s` lies strictly left of the RC(`B`)-survivor slot
+    `v''` (the `p = B` case is excluded by the skeleton-chain contradiction). -/
+lemma heuristicKNeverRedTailOrd [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (k b bnew rho1 : ℕ)
+    (pos_i1 : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (n_s : ℕ) (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (he_star : e_star ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (e_s : PreEntry Q) (he_s_s : e_s.s = e_star.s)
+    (hn_s_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s) = e_s)
+    {rho : Q} (h_rho_star : rho ∈ e_star.s)
+    (_hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (h_rho_pruned_ns : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s)
+    (h_gt : ∀ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e'.s = e_star.s → k < e'.r)
+    (B : Fin (s.comps i).arity)
+    (hB_slot_lt : 1 + 2 * (B : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (hB_r : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (B : ℕ)]'hB_slot_lt).r = b)
+    (pos_i : ℕ) (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
+    (hn_n : (pos_i1 : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hrank_c : rho1 = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i)[(pos_i1 : ℕ)]'hn_n).r)
+    (h_fact3 : bnew ≤ rho1) (h_meq : b = bnew)
+    (h_dropσ : rho1 ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1)
+    (p : Fin (s.comps i).arity)
+    (h2p : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (h2p1 : 1 + 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (hp_le : (p : ℕ) ≤ (pos_i : ℕ))
+    (h_slot : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
+      ∨ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        1 + 2 * (p : ℕ)]'h2p1) = e_star)
+    (e_v : PreEntry Q)
+    (he_v_set : e_v.s = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (B : ℕ)]'hB_slot_lt).s)
+    (v'' : ℕ) (hv''_lt : v'' < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hv''_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt) = e_v)
+    (hRCB : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (B : ℕ)]'hB_slot_lt).s.Nonempty) :
+    n_s < v'' := by
+  have hstep_disj := toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  have hps_star : ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).slice[n_s]'hn_s).s = e_star.s := by
+    change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s = e_star.s
+    exact (congrArg PreEntry.s hn_s_eq).trans he_s_s
+  have hv''_set : ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).slice[v'']'hv''_lt).s
+      = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        1 + 2 * (B : ℕ)]'hB_slot_lt).s := by
+    change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).s = _
+    rw [hv''_eq]; exact he_v_set
+  rcases h_slot with hE | hE
+  · exact prune_survivor_index_lt (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      hstep_disj h2p hB_slot_lt (by have h1 := hp_le; have h2 := hB_ge; omega)
+      (by rw [hE]; exact hne_star) hRCB hn_s hv''_lt (by rw [hps_star, hE]) hv''_set
+  · rcases Nat.lt_or_ge (p : ℕ) (B : ℕ) with hpb | hpB
+    · exact prune_survivor_index_lt (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        hstep_disj h2p1 hB_slot_lt (by omega)
+        (by rw [hE]; exact hne_star) hRCB hn_s hv''_lt (by rw [hps_star, hE]) hv''_set
+    · have hpB_eq : (B : ℕ) = (p : ℕ) := by omega
+      have hBp : B = p := Fin.ext hpB_eq
+      subst hBp
+      have he_r : e_star.r = b := by rw [← hE]; exact hB_r
+      obtain ⟨e_s2, he_s2_mem, he_s2_set, he_s2_rle⟩ :=
+        nonempty_entry_survives_prune_rank_le
+          (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e_star he_star hne_star
+      have hps2 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r
+        = e_s2.r := by
+        have hstep_pair := prune_slice_pairwise_disjoint
+          (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice hstep_disj
+        obtain ⟨nE2, hnE2, hnE2_eq⟩ := List.mem_iff_getElem.mp he_s2_mem
+        have hsame2 : nE2 = n_s := by
+          by_contra hne
+          rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+          · have hd : Disjoint ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s
+                ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s := by
+              change Disjoint ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                (dec := dec)).slice[nE2]'hnE2).s
+                ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                  (dec := dec)).slice[n_s]'hn_s).s
+              exact List.pairwise_iff_get.mp hstep_pair _ _ hlt
+            have hm1 : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
+              change rho ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                (dec := dec)).slice[nE2].s
+              rw [hnE2_eq, he_s2_set]; exact h_rho_star
+            exact Set.disjoint_left.mp hd hm1 h_rho_pruned_ns
+          · have hd : Disjoint ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s
+                ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
+              change Disjoint ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                (dec := dec)).slice[n_s]'hn_s).s
+                ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                  (dec := dec)).slice[nE2]'hnE2).s
+              exact List.pairwise_iff_get.mp hstep_pair _ _ hgt
+            have hm1 : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
+              change rho ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+                (dec := dec)).slice[nE2].s
+              rw [hnE2_eq, he_s2_set]; exact h_rho_star
+            exact Set.disjoint_left.mp hd h_rho_pruned_ns hm1
+        obtain rfl : nE2 = n_s := hsame2
+        exact congrArg PreEntry.r hnE2_eq
+      have hchain1 : b ≤ rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+          ((s.mergedFam (heuristicFamily nba) nba x dec σs i)[(pos_i1 : ℕ)]'hn_n).r := by
+        rw [← hrank_c, h_meq]
+        exact h_fact3
+      have h_dropσ' : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+            ((s.mergedFam (heuristicFamily nba) nba x dec σs i)[(pos_i1 : ℕ)]'hn_n).r
+          ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1 := by
+        rw [← hrank_c]; exact h_dropσ
+      have hchain2 : b ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1 :=
+        hchain1.trans h_dropσ'
+      have hRpos : 0 < ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r :=
+        Nat.lt_of_le_of_lt (Nat.zero_le _) (h_gt _ (List.getElem_mem hn_s)
+          ((congrArg PreEntry.s hn_s_eq).trans he_s_s))
+      have h8 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r ≤ b := by
+        rw [hps2]
+        exact le_trans he_s2_rle he_r.le
+      have hcon : b < b :=
+        lt_of_le_of_lt hchain2 (lt_of_lt_of_le (Nat.sub_lt hRpos (by omega)) h8)
+      exact absurd hcon (Nat.lt_irrefl _)
+
 end LeanNbadet.Determinize
