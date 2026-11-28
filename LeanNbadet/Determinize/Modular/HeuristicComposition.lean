@@ -11806,4 +11806,44 @@ lemma heuristicKNeverRedLanding [Fintype Q] (nba : NA.Buchi Q Symbol)
     hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
   omega
 
+/-- **The maximal nonempty slot below a bound** (generic slice fact): if some
+    nonempty position lies in `(lo, k₀]` of `L`, there is a MAXIMAL such position.
+    Descending induction on `k₀`. -/
+lemma heuristicExistsMaxNonemptyLe (L : PreSlice Q) (lo k₀ : ℕ)
+    (h : ∃ m, lo < m ∧ m ≤ k₀ ∧
+      ∃ hm : m < L.length, (L[m]'hm).s.Nonempty) :
+    ∃ m, lo < m ∧ m ≤ k₀ ∧
+      (∃ hm : m < L.length, (L[m]'hm).s.Nonempty) ∧
+      (∀ m', m < m' → m' ≤ k₀ →
+        ∀ hm' : m' < L.length, ¬((L[m']'hm').s.Nonempty)) := by
+  classical
+  revert h
+  induction k₀ with
+  | zero =>
+    intro hex
+    obtain ⟨m, hm1, hm2, _, _⟩ := hex
+    omega
+  | succ k₁ ih =>
+    intro hex
+    by_cases htop : ∃ hm : k₁ + 1 < L.length, (L[k₁+1]'hm).s.Nonempty
+    · refine ⟨k₁+1, ?_, by omega, htop, ?_⟩
+      · obtain ⟨mm, hmm1, hmm2, _, _⟩ := hex; omega
+      · intro m' hm'1 hm'2 hm'len hcon
+        omega
+    · obtain ⟨mm, hmm1, hmm2, hmm3⟩ := hex
+      have hmm2' : mm ≤ k₁ := by
+        rcases Nat.lt_or_ge mm (k₁ + 1) with hlt' | hge'
+        · omega
+        · have heq'' : mm = k₁ + 1 := by omega
+          subst heq''
+          exact absurd hmm3 htop
+      obtain ⟨m'', hm1'', hm2'', hm3'', hm4''⟩ := ih ⟨mm, hmm1, hmm2', hmm3⟩
+      refine ⟨m'', hm1'', by omega, hm3'', ?_⟩
+      intro m' hm'1 hm'2 hm'len hcon
+      rcases Nat.lt_or_ge m' (k₁ + 1) with hlt' | hge'
+      · exact hm4'' m' hm'1 (by omega) hm'len hcon
+      · have heq' : m' = k₁ + 1 := by omega
+        subst heq'
+        exact htop ⟨hm'len, hcon⟩
+
 end LeanNbadet.Determinize
