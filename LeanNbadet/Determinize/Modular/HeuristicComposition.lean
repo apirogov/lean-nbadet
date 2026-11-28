@@ -13179,4 +13179,49 @@ lemma heuristicKNeverRedSigmaProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
   · rw [kcutLast, kcutLast, hstable]
 
+/-- **Rank-`k` relocated entries are empty when `domRank = k` and `k` is red
+    (family).** -/
+lemma heuristicRelocRankKEntryEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hdom_eq : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank = k)
+    (hk_red : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    ∀ e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+      e.r = k → ¬ e.s.Nonempty := by
+  intro e he hrk hne
+  have hdisj : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.Pairwise
+      (fun a b => Disjoint a.s b.s) :=
+    toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  change (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).domRank = k at hdom_eq
+  change k ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).red at hk_red
+  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
+    nonempty_entry_survives_prune_rank_le
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e he hne
+  have hle : e'.r ≤ k := by rw [hrk] at he'r_le; exact he'r_le
+  have h_r_map : e'.r ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).slice.map
+      (·.r) :=
+    List.mem_map.mpr ⟨e', he'mem, rfl⟩
+  by_cases hr_eq : e'.r = k
+  · rw [hr_eq] at h_r_map
+    obtain ⟨_, h2⟩ := (red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice k).mp hk_red
+    exact h2 h_r_map
+  · have hlt : e'.r < k := by omega
+    have h_uniq : ∀ e'' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+        e''.s = e.s → e''.r = e.r := by
+      intro e'' he'' hs''
+      have heq := pairwise_set_entry_eq _ hdisj e e'' he he'' hne (hs''.symm)
+      exact congrArg PreEntry.r heq.symm
+    have h_rae : e'.r ∈ (pruneWalk (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        none [] ⟨[], [], []⟩).ranksAtEmpty :=
+      consolidated_lt_original_in_ranksAtEmpty
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e he hne h_uniq e'.r
+        ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
+    have h_green : e'.r ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice).green :=
+      (green_iff_in_slice_and_ranksAtEmpty
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e'.r).mpr ⟨h_r_map, h_rae⟩
+    have h_dom_le := domRank_le_of_green
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e'.r h_green
+    rw [hdom_eq] at h_dom_le
+    omega
+
 end LeanNbadet.Determinize
