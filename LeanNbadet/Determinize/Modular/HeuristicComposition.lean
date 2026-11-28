@@ -13570,4 +13570,154 @@ lemma heuristicKNeverRedSigmaTailconfig [Fintype Q] (nba : NA.Buchi Q Symbol)
       hk_lt_merged pos_i1 hpos_val
   exact ⟨hB_slot_lt, hB_r, hn_n, hrank_c, by rw [hrho1]; exact h_dropσ⟩
 
+/-- **`σ_lt_pool` assembly (family):** with `k < poolSize`, the config layer
+    (`estar`/`ek`/`resconfig`/`tailconfig`) feeds the residual/tail killers,
+    contradicting `k ∈ red`. -/
+lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hm : 0 < ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice.length)
+    (kdom : k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hdom : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (hpool : k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (h_step3_4 : k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+    (hstable : Soundness.profileEqk k
+      (heuristicProfileFrom nba dec σs w i N htrack m)
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hdense : ∀ v : ℕ, v < k → v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+      (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (h_hat_not : k ∉ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice.map (·.r))
+    (hk_not_allRanks : k ∉ (heuristicRun nba dec σs w (N + m)).allRanksFam
+      (heuristicFamily nba) nba (w (N + m)) dec σs) :
+    False := by
+  classical
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  have h_meq : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m)
+      = kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+    rw [kcutLast, kcutLast, hstable]
+  have h34 : k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
+    rw [← h_meq]; exact h_step3_4
+  obtain ⟨e_star, p, pos_i, he_star, hne_star, h_rho_star, hp_le, hpos_mem, h_slot, h_gt⟩ :=
+    heuristicKNeverRedSigmaEstar nba dec σs w i N m k htrack hrun hprt hstd hdom hdense h34
+      h_hat_not
+  obtain ⟨hq_succ, heq_succ⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+  have hq_qt : u (N + m + 1) ∈
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt := by
+    have hqt : u (N + m + 1) ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).Qt := by
+      simpa only [s, x, heuristicRun_succ] using htrack (N + m + 1) (by omega)
+    simpa only [RawState.finalStepFam] using hqt
+  have hq_qt' : u (N + m + 1) ∈
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt := hq_qt
+  rw [MComponent.mem_Qt] at hq_qt
+  obtain ⟨pos_i1, hpos_i1⟩ := hq_qt
+  have hidx_i1 : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).idxOf
+      (u (N + m + 1)) = some pos_i1 :=
+    RankTuple.idxOf_eq_some_of_mem
+      (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) hpos_i1
+  have heq_succ' : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      = RankTuple.rankProfileOf
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (u (N + m + 1)) hq_qt' := by
+    simpa only [RawState.finalStepFam] using heq_succ
+  have h_at_i1 : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      = RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1 := by
+    rw [heq_succ']
+    exact RankTuple.rankProfileOf_eq_of_mem
+      (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
+      (u (N + m + 1)) hq_qt' pos_i1 hpos_i1
+  have h_rho_i1 : u (N + m + 1) ∈
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets pos_i1 := hpos_i1
+  have h_at' : heuristicProfileFrom nba dec σs w i N htrack m
+      = RankTuple.rankProfile (s.comps i).toRankTuple pos_i := by
+    unfold heuristicProfileFrom
+    exact RankTuple.rankProfileOf_eq_of_mem (c := (s.comps i).toRankTuple)
+      (u (N + m)) _ pos_i hpos_mem
+  have h_fact3 : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val := by
+    rw [h_at_i1]
+    exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
+  have h_mi_prof : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) ∈
+      heuristicProfileFrom nba dec σs w i N htrack m := by
+    have hne : kcut k (heuristicProfileFrom nba dec σs w i N htrack m) ≠ [] := by
+      obtain ⟨q, _hidxq, hq⟩ := heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+      rw [hq]
+      have hne_prof : ((s.comps i).rankProfile q) ≠ [] := by
+        intro hnil
+        have h := RankTuple.rankProfile_nonempty (s.comps i).toRankTuple q
+        rw [hnil] at h
+        exact Nat.not_succ_le_zero 0 h
+      exact kcut_ne_nil_of_ne_nil hne_prof
+    have hmem : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) ∈
+        kcut k (heuristicProfileFrom nba dec σs w i N htrack m) := by
+      rw [kcutLast]
+      cases hgl : (kcut k (heuristicProfileFrom nba dec σs w i N htrack m)).getLast? with
+      | none => exact (hne (List.getLast?_eq_none_iff.mp hgl)).elim
+      | some y => exact List.mem_of_getLast? hgl
+    exact kcut_subset_self k _ _ hmem
+  obtain ⟨n_s, hn_s, e_s, hn_s_eq, he_s_s, hgrp_s, h_rho_pruned_ns, B, hB_rank, hB_ge⟩ :=
+    heuristicKNeverRedSigmaResconfig nba s x dec σs i
+      (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m)) hm pos_i pos_i1
+      (heuristicProfileFrom nba dec σs w i N htrack m) h_at' h_mi_prof
+      h_rho_i1 e_star he_star hne_star h_rho_star
+  have hs_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s = e_star.s := by
+    rw [hn_s_eq]; exact he_s_s
+  obtain ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩ :=
+    heuristicKNeverRedSigmaTailconfig nba s x dec σs i hstd k
+      (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val
+      hm hdom h_hat_not n_s hn_s pos_i1 hgrp_s hk_not_allRanks e_star h_gt hs_set B hB_rank rfl
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have h2p : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, harity]; have := p.isLt; omega
+  have h2p1 : 1 + 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, harity]; have := p.isLt; omega
+  have h_slot' : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
+      ∨ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        1 + 2 * (p : ℕ)]'h2p1) = e_star := by
+    rcases h_slot with ⟨h, hEq⟩ | ⟨h, hEq⟩
+    · exact Or.inl hEq
+    · exact Or.inr hEq
+  have hgrp_gt := heuristicKNeverRedGrpGt nba s x dec σs i k hm hdom h_hat_not
+    e_star h_gt n_s hn_s hs_set
+  have h_case2 := heuristicKNeverRedCase2 nba s x dec σs i k
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val
+    n_s hn_s e_star hne_star h_rho_star h_rho_pruned_ns hm hgrp_gt B hB_slot_lt hB_r
+    h_fact3 h_meq h_dropσ
+  have h_res := heuristicKNeverRedRes nba s x dec σs i hstd k
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val
+    hm hdom kdom hpool hdense pos_i1 n_s hn_s B hB_slot_lt hB_r pos_i hB_ge hrank_c
+    h_fact3 h_meq hgrp_s h_hat_not hk_not_allRanks h_step3_4
+    (heuristicProfileFrom nba dec σs w i N htrack m)
+    (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) h_at' h_mi_prof rfl h_at_i1
+    hstable.symm
+  exact heuristicKNeverRedTail nba s x dec σs i k
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+    (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val
+    hm pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star h_rho_pruned_ns
+    h_gt B hB_slot_lt hB_r pos_i hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le
+    h_slot' h_case2 (fun t ht htle htne n_v hnv hnslt hrle hset =>
+      h_res t ht (by omega) htne n_v hnv hnslt hrle hset)
+
 end LeanNbadet.Determinize
