@@ -13225,4 +13225,35 @@ lemma heuristicRelocRankKEntryEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hdom_eq] at h_dom_le
     omega
 
+/-- **The rank-`k` entry (`e_k` construction, family σ_lt_pool part 1):** from
+    `domRank = k` and `k ∈ red`, produce a rank-`k` relocated entry `e_k` — the
+    right child of some `j₀`, with `e_k.r = rank j₀ = k`, which is empty. -/
+lemma heuristicKNeverRedSigmaEk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (k n : ℕ)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hklt : k < (heuristicRun nba dec σs w n).poolSize)
+    (hdom_eq : ((heuristicRun nba dec σs w n).pruneCompFam
+      (heuristicFamily nba) nba (w n) dec i).domRank = k)
+    (hk_red : k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+      (heuristicFamily nba) nba (w n) dec i).red) :
+    ∃ (e_k : PreEntry Q) (j₀ : Fin ((heuristicRun nba dec σs w n).comps i).arity),
+      e_k ∈ ((heuristicRun nba dec σs w n).relocCompFam
+        (heuristicFamily nba) nba (w n) i).toPreSlice ∧
+      (e_k.s = (MComponent.rightChild nba ((heuristicRun nba dec σs w n).comps i) j₀ (w n)
+          \ (heuristicRun nba dec σs w n).WiFam (heuristicFamily nba) nba (w n) i)) ∧
+      (e_k.r = (((heuristicRun nba dec σs w n).comps i).rank j₀ : ℕ)) ∧
+      (e_k.r = k) ∧ ¬ e_k.s.Nonempty := by
+  obtain ⟨h_hat, _⟩ := (red_iff ((heuristicRun nba dec σs w n).relocCompFam
+    (heuristicFamily nba) nba (w n) i).toPreSlice k).mp hk_red
+  obtain ⟨e_k, he_k, hr_k⟩ := imgAlphaHat_rank_of_entry ((heuristicRun nba dec σs w n).relocCompFam
+    (heuristicFamily nba) nba (w n) i).toPreSlice k h_hat
+  have he_k_pool : e_k.r < (heuristicRun nba dec σs w n).poolSize := by
+    rw [hr_k]; exact hklt
+  obtain ⟨j₀, hj₀s, hj₀r⟩ := heuristicRelocRankLtPoolIsRightChild nba
+    (heuristicRun nba dec σs w n) (w n) i hstd e_k he_k he_k_pool
+  have h_empty := heuristicRelocRankKEntryEmpty nba (heuristicRun nba dec σs w n) (w n)
+    dec i k hdom_eq hk_red e_k he_k hr_k
+  exact ⟨e_k, j₀, he_k, hj₀s, hj₀r, hr_k, h_empty⟩
+
 end LeanNbadet.Determinize
