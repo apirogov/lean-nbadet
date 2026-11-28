@@ -12195,4 +12195,18 @@ lemma heuristicKNeverRedResJzGtB {poolSize : ℕ} (c : RankTuple Q poolSize)
       omega
     omega
 
+/-- **Final rank floor from a merged-rank floor (family):** with density below
+    `k`, a merged group rank `≥ k` normalizes to a final rank `≥ k`. -/
+lemma heuristicFinalCompRankGeOfMergedGe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (g : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hg : k ≤ ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r) :
+    k ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank g).val := by
+  change k ≤ rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r
+  exact heuristicRankShiftGeOfDense nba s x dec σs hdense hg
+
 end LeanNbadet.Determinize
