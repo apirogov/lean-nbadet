@@ -12909,4 +12909,127 @@ lemma heuristicFinalCompRankEqMergedOfLtK [Fintype Q] (nba : NA.Buchi Q Symbol)
     (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs)
     (fun v hv => hdense v (lt_trans hv hg))
 
+/-- **The family k-never-red residual kill:** a residual slot `n_v > n_s` with
+    rank `≤ b` and set `= toPreSlice[t].s` (`t ≤ 2B+1`) is impossible. -/
+lemma heuristicKNeverRedRes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k b bnew rho1 : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hdom : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (hpool : k ≤ s.poolSize)
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (pos_i1 : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (n_s : ℕ) (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (B : Fin (s.comps i).arity)
+    (hB_slot_lt : 1 + 2 * (B : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (hB_r : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (B : ℕ)]'hB_slot_lt).r = b)
+    (pos_i : ℕ) (hB_ge : (pos_i : ℕ) ≤ (B : ℕ))
+    (hrank_c : rho1 = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get pos_i1).r)
+    (h_fact3 : bnew ≤ rho1) (h_meq : b = bnew)
+    (hgrp_s : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ))
+    (h_hat_not : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r))
+    (hk_not_allRanks : k ∉ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (h_step3_4 : k ≤ b)
+    (p_old p_new : List ℕ)
+    (h_at' : p_old = RankTuple.rankProfile (s.comps i).toRankTuple
+      ⟨pos_i, by have := hB_ge; have := B.isLt; omega⟩)
+    (p_old_mi : b ∈ p_old)
+    (h_prof_new : kcutLast k p_new = bnew)
+    (h_at_i1 : p_new = RankTuple.rankProfile
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1)
+    (hcut_eq : kcut k p_new = kcut k p_old)
+ :
+    ∀ (t : ℕ) (ht : t < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+      (_htle : t ≤ 2 * (B : ℕ) + 1)
+      (_htne : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[t]'ht).s.Nonempty)
+      (n_v : ℕ) (hnv : n_v < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+      (_hnslt : n_s < n_v)
+      (_hrle : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).r ≤ b)
+      (_hset : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).s
+        = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[t]'ht).s), False := by
+  intro t ht _htle _htne n_v hnv _hnslt _hrle _hset
+  have huv := heuristicKNeverRedResGrpGtPos nba s x dec σs i k b bnew rho1 hm pos_i1
+    n_s n_v hn_s hnv _hnslt hgrp_s _hrle h_hat_not hk_not_allRanks h_fact3 hrank_c h_meq h_step3_4
+  have hbnd : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_v, hnv⟩
+      < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := by
+    have h1 := (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp_le_grpMax ⟨n_v, hnv⟩
+    have h2 := mergeSlice_length (σs.choose
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm)
+    have h3 := congrArg List.length
+      (RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm)
+    omega
+  have hrk := heuristicKNeverRedResGrpRankLt nba s x dec σs i k b hm n_v hnv _hrle
+    h_hat_not hk_not_allRanks h_step3_4 hbnd
+  have hprof_new_eq : kcutLast k p_new
+      ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val := by
+    change kcutLast k p_new ≤ rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get pos_i1).r
+    rw [h_prof_new, ← hrank_c]
+    exact h_fact3
+  obtain ⟨z, hz_mem, hz_le, hz_rk⟩ := heuristicKNeverRedLanding nba s x dec σs i k
+    pos_i1 p_new p_new h_at_i1 hprof_new_eq rfl
+    ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩ huv
+    (by rw [h_prof_new, ← h_meq]; exact hrk)
+  have hz_raw := heuristicMergedRankLtOfFinalRankLt nba s x dec σs i hdense z hz_rk
+  obtain ⟨n', j_z, hn'grp, hz_set, hjz_rank_m, hn'lt⟩ :=
+    heuristicKNeverRedResProvenanceJz nba s x dec σs i hstd k hm kdom hpool z hz_raw
+  have hz_dense := heuristicFinalCompRankEqMergedOfLtK nba s x dec σs i hdense z hz_raw
+  have hjz_rank : ((s.comps i).rank j_z : ℕ)
+      = ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val := by
+    rw [hjz_rank_m, ← hz_dense]
+  have hjz_prof : ((s.comps i).rank j_z : ℕ) ∈
+      RankTuple.rankProfile (s.comps i).toRankTuple
+        ⟨pos_i, by have := hB_ge; have := B.isLt; omega⟩ := by
+    have hinc : (RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1).Pairwise (· < ·) :=
+      RankTuple.rankProfile_strictly_increasing ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) pos_i1
+    have hz_in_cut : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val ∈
+        kcut k (RankTuple.rankProfile
+          (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1) :=
+      kcut_mem_lt (p := RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1)
+        hinc hz_mem hz_rk
+    rw [← h_at_i1] at hz_in_cut
+    rw [hcut_eq, h_at'] at hz_in_cut
+    have h1 := kcut_subset_self k _ _ hz_in_cut
+    exact hjz_rank.symm ▸ h1
+  have hjz_lt_k : ((s.comps i).rank j_z : ℕ) < k := by rw [hjz_rank]; exact hz_rk
+  have hB_rank : ((s.comps i).rank B : ℕ) = b := by
+    have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+        = (s.comps i).arity * 2 + 1 := by
+      rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      simp only [standardComponentRule]
+      change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+        = (s.comps i).arity * 2 + 1
+      rw [RawState.stepCompFam, hstd]
+      simp [MComponent.step]
+    have hpos : 1 + 2 * (B : ℕ)
+        < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+      rw [harity]; have := B.isLt; omega
+    have hentry := heuristicRelocEntryRight nba s x i hstd B hpos
+    rw [← hB_r]
+    exact (congrArg PreEntry.r hentry).symm
+  have hjz_gt_B := heuristicKNeverRedResJzGtB (s.comps i).toRankTuple k b h_step3_4
+    ⟨pos_i, by have := hB_ge; have := B.isLt; omega⟩ B j_z hB_rank (h_at' ▸ p_old_mi)
+    hjz_prof hjz_lt_k
+  exact heuristicKNeverRedResSlotOrder nba s x dec σs i hstd k hm hdom B t ht
+    (by omega) _htne n_v hnv _hset z hz_le n' hn'grp hn'lt j_z hjz_gt_B hz_set
+
 end LeanNbadet.Determinize
