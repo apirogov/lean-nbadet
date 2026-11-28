@@ -13399,4 +13399,71 @@ lemma heuristicKNeverRedSigmaEstar [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact ⟨e_star, p, pos, List.getElem_mem hlenR, hs_ne, hmem, hp_le, hpos_mem,
       Or.inr ⟨hlenR, rfl⟩, h_gt⟩
 
+/-- **Residual config (family σ_lt_pool stage 2a):** the run successor's
+    survivor `e_s` at slot `n_s`, with `grp n_s = pos_i1`, the pruned-slice
+    membership, and the `mᵢ` holder `B` on the old profile. -/
+lemma heuristicKNeverRedSigmaResconfig [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (b : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (pos_i : Fin (s.comps i).arity)
+    (pos_i1 : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (p_old : List ℕ)
+    (h_at' : p_old = RankTuple.rankProfile (s.comps i).toRankTuple pos_i)
+    (h_mi_prof : b ∈ p_old)
+    {rho : Q} (h_rho_i1 : rho ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      pos_i1)
+    (e_star : PreEntry Q) (he_star : e_star ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (hne_star : e_star.s.Nonempty) (h_rho_star : rho ∈ e_star.s) :
+    ∃ (n_s : ℕ) (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+      (e_s : PreEntry Q),
+      ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s) = e_s ∧
+      e_s.s = e_star.s ∧
+      ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ)) ∧
+      (rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s) ∧
+      ∃ (B : Fin (s.comps i).arity),
+        ((s.comps i).rank B : ℕ) = b ∧ (pos_i : ℕ) ≤ (B : ℕ) := by
+  obtain ⟨e_s, he_s_mem, he_s_s⟩ := nonempty_entry_survives_prune
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e_star he_star hne_star
+  obtain ⟨n_s, hn_s, hn_s_eq⟩ := List.mem_iff_getElem.mp
+    (show e_s ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice from he_s_mem)
+  have h_rho_pruned_ns : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+      n_s]'hn_s).s := by
+    rw [hn_s_eq]; rw [he_s_s]; exact h_rho_star
+  let g : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length :=
+    ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_s, hn_s⟩, by
+      have h1 := (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grp_le_grpMax ⟨n_s, hn_s⟩
+      have hmlen := congrArg List.length
+        (RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm)
+      have h2 := mergeSlice_length (σs.choose
+        (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm)
+      omega⟩
+  have h_rho_merged : rho ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets g :=
+    heuristicPrunedSlotMemFinalComp nba s x dec σs i hm n_s hn_s rho h_rho_pruned_ns
+  have hgrp_s : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ) := by
+    have hfin_eq : g = pos_i1 := by
+      by_contra hne
+      have hd := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).disjoint g pos_i1 hne
+      rw [Set.disjoint_iff_inter_eq_empty] at hd
+      have hmem : rho ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets g ∩
+          (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets pos_i1 :=
+        ⟨h_rho_merged, h_rho_i1⟩
+      rw [hd] at hmem
+      exact hmem
+    exact congrArg Fin.val hfin_eq
+  obtain ⟨B, hB_rank, hB_ge⟩ := RankTuple.rankProfile_mem_pos (s.comps i).toRankTuple pos_i b
+    (by rw [← h_at']; exact h_mi_prof)
+  exact ⟨n_s, hn_s, e_s, hn_s_eq, he_s_s, hgrp_s, h_rho_pruned_ns, B, hB_rank, hB_ge⟩
+
 end LeanNbadet.Determinize
