@@ -12710,4 +12710,22 @@ lemma heuristicStepEntryShape [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [MComponent.stepSet_right nba (s.comps i) x hb,
       MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool hstepb hb]
 
+/-- **A rank-`< poolSize` step pre-slice entry is a right child (family).** -/
+lemma heuristicStepEntryRightOfLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (e : PreEntry Q) (he : e ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (hr : e.r < s.poolSize) :
+    ∃ p : Fin (s.comps i).arity,
+      e.s = MComponent.rightChild nba (s.comps i) p x ∧
+      e.r = ((s.comps i).rank p : ℕ) := by
+  rcases heuristicStepEntryShape nba s x i hstd e he with ⟨p, hpe⟩ | ⟨p, hpe⟩
+  · exfalso
+    rw [hpe] at hr
+    change s.poolSize + s.offset i + (p : ℕ) < s.poolSize at hr
+    omega
+  · refine ⟨p, ?_, ?_⟩
+    · rw [hpe]
+    · rw [hpe]
+
 end LeanNbadet.Determinize
