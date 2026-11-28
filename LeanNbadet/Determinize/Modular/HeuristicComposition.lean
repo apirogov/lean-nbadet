@@ -10747,4 +10747,97 @@ lemma heuristicClaimerProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [← h_at_n] at h_pos_mono
   exact h_pos_mono
 
+/-- **Left-visit contradiction under `k ≤ poolSize`.** -/
+lemma heuristicLeftVisitContraOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hsp : (heuristicRun nba dec σs w (N + m)).poolSize
+      ≤ (heuristicRun nba dec σs w (N + m)).stepPool)
+    {k : ℕ}
+    (hpoolEq : (heuristicRun nba dec σs w (N + m)).poolSize
+      = (heuristicRun nba dec σs w (N + m)).totalArity)
+    (hpool : k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (hkmin : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (kdom : k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hstab : Soundness.profileEqk k
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (heuristicProfileFrom nba dec σs w i N htrack m))
+    (hcutlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k)
+    (p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity)
+    (hl : u (N + m + 1) ∈ MComponent.leftChild nba
+      ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)))
+    (huW : u (N + m + 1) ∉ (heuristicRun nba dec σs w (N + m)).WiFam
+      (heuristicFamily nba) nba (w (N + m)) i) :
+    False := by
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  have hu : u (N + m + 1) ∈ MComponent.reducedSucc nba (s.comps i) p x := hl.1
+  have hneL : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := ⟨u (N + m + 1), hl, huW⟩
+  have hp_base : Soundness.profileLEk k
+      (RankTuple.rankProfile (s.comps i).toRankTuple p)
+      (heuristicProfileFrom nba dec σs w i N htrack m) :=
+    heuristicClaimerProfileLe nba dec σs w i N m htrack hrun p hu
+  by_cases hp : ((s.comps i).rank p : ℕ) < k
+  · have hle_next_p : Soundness.profileLEk k
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+      heuristicStepProfileMonoSucc nba dec σs w i N m htrack hrun hprt hstd hsp
+        hkmin kdom p hp hu
+    by_cases hneR : (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
+    · -- successor profile = mlpsiF profile
+      obtain ⟨hq, heq⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+      have hqset : u (N + m + 1) ∈
+          (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).sets
+            (heuristicMlpsiF nba s x dec σs i hstd p hneL)) :=
+        heuristicMlpsiF_subset nba s x dec σs i hstd p hneL ⟨hl, huW⟩
+      have hprof : RankTuple.rankProfileOf
+            ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple
+            (u (N + m + 1)) hq
+          = RankTuple.rankProfile
+            ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple
+            (heuristicMlpsiF nba s x dec σs i hstd p hneL) :=
+        RankTuple.rankProfileOf_eq_of_mem
+          (c := ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).toRankTuple)
+          (u (N + m + 1)) hq (heuristicMlpsiF nba s x dec σs i hstd p hneL) hqset
+      have hnext_eq : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+          = RankTuple.rankProfile
+            (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+            (heuristicMlpsiF nba s x dec σs i hstd p hneL) := by
+        rw [heq, hprof]
+        rfl
+      by_cases hfinal : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+          (heuristicMlpsiF nba s x dec σs i hstd p hneL)).val < k
+      · -- fresh rank must be < k
+        have hLfresh : s.poolSize + s.offset i + (p : ℕ) < k := by
+          by_contra hge
+          have hge' : k ≤ s.poolSize + s.offset i + (p : ℕ) := Nat.le_of_not_lt hge
+          have hfinalge := heuristicMlpsiFFinalRankGeOfFreshGe nba s x dec σs i hstd
+            hpoolEq (by simpa only [s] using hpool) hkmin kdom p hneL hge'
+          omega
+        exact heuristicLeftVisitLengthContra nba dec σs w i N m htrack hstd hsp
+          hkmin kdom hstab hcutlt p (by simpa only [s] using hp) hneR
+          (by simpa only [s] using hLfresh) hle_next_p hp_base
+          (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) hl huW
+      · have hfinalge : k ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+            (heuristicMlpsiF nba s x dec σs i hstd p hneL)).val := Nat.le_of_not_lt hfinal
+        exact heuristicLeftVisitFinalRankGeContra nba s x dec σs w i N htrack hstd
+          p hneL hnext_eq hstab hcutlt hfinalge
+    · exact heuristicEmptyRightContra nba s x dec i hstd kdom p
+        (by simpa only [s] using hp) hneL hneR
+  · have hrankp : k ≤ ((s.comps i).rank p : ℕ) := Nat.le_of_not_lt hp
+    have hle_next_p : Soundness.profileLEk k
+        (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
+      heuristicStepProfileMonoOfMinEvent nba dec σs w i N m htrack hrun hprt hstd hsp
+        hkmin kdom p hu
+    exact heuristicLeftVisitGeContra nba s i p hrankp hstab hle_next_p hp_base hcutlt
+
 end LeanNbadet.Determinize
