@@ -13836,4 +13836,76 @@ lemma heuristicKNeverRedGlobal [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstable_ev m hm) (hdense_ev m hm) h_hat_not
     (heuristicPrunedRedNotMemAllRanks nba s x dec σs hredj)
 
+/-- **Global never-red pack from the pool bound (family):** the pool bound
+    supplies density, profile stabilization, Step 3/4, and the global
+    never-red engine. -/
+lemma heuristicKNeverRedGlobalPackOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N M k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hk : ∀ m ≥ M, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hpool : ∀ m ≥ M, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ m in Filter.atTop,
+      k ∉ (heuristicRun nba dec σs w (N + m)).redFam
+        (heuristicFamily nba) nba (w (N + m)) dec := by
+  have hkdom : ∀ m ≥ M, k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).domRank := by
+    intro m hm
+    have hne : 0 < ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).slice.length :=
+      heuristicStepRegimeHlenFrom nba dec σs w i N (N + m) (by omega) htrack hprt hrun
+    by_cases hA : pruneA ((heuristicRun nba dec σs w (N + m)).relocCompFam
+        (heuristicFamily nba) nba (w (N + m)) i).toPreSlice = []
+    · have hdr : ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+          (heuristicFamily nba) nba (w (N + m)) dec i).domRank = 2 * Fintype.card Q + 1 := by
+        change (prune ((heuristicRun nba dec σs w (N + m)).relocCompFam
+          (heuristicFamily nba) nba (w (N + m)) i).toPreSlice).domRank = _
+        rw [prune_domRank', hA]
+        rfl
+      rw [hdr]; omega
+    · exact le_trans (hk m hm)
+        (mKFam_le_pruneDomRankOfStandard nba _ (w (N + m)) dec i hstd hA)
+  have hdense : ∀ m ≥ M, ∀ v : ℕ, v < k → v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+      (heuristicFamily nba) nba (w (N + m)) dec σs := by
+    intro m hm v hv
+    have hnotEv : ∀ w' : ℕ, w' < k → w' ∉ (heuristicRun nba dec σs w (N + m)).eventsFam
+        (heuristicFamily nba) nba (w (N + m)) dec := by
+      intro w' hw' hmem
+      have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec hmem
+      have := hk m hm
+      omega
+    have hpoolEq : (heuristicRun nba dec σs w (N + m)).poolSize
+        = (heuristicRun nba dec σs w (N + m)).totalArity := by
+      simpa [heuristicRun] using runFam_poolSize_eq_totalArity (heuristicFamily nba)
+        nba dec σs w (N + m)
+    exact heuristicAllRanksDenseBelowOfPool nba _ (w (N + m)) dec σs hpoolEq
+      (hpool m hm) (hk m hm) hnotEv v hv
+  obtain ⟨i₁, hstab⟩ := heuristicProfileStabilizesOfMinEvent nba dec σs w i N
+    htrack hrun hprt hstd k M hk hkdom
+  have h34 : ∀ m ≥ max i₁ M, k ≤ kcutLast k
+      (heuristicProfileFrom nba dec σs w i N htrack m) :=
+    heuristicStep34OfPool nba dec σs w i N htrack hrun hprt hstd
+      (fun m => by
+        simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba)
+          nba dec σs w (N + m))
+      (fun m => by
+        simpa [heuristicRun] using runFam_poolSize_eq_totalArity (heuristicFamily nba)
+          nba dec σs w (N + m))
+      k (max i₁ M) (fun m hm => hstab m (by omega)) (fun m hm => hk m (by omega))
+      (fun m hm => hkdom m (by omega)) (fun m hm => hpool m (by omega)) hinf
+  set i₀ := max i₁ M
+  have kill := heuristicKNeverRedGlobal nba dec σs w i N i₀ k htrack hrun hprt hstd
+    (fun m _ => heuristicStepRegimeHlenFrom nba dec σs w i N (N + m) (by omega) htrack hprt hrun)
+    (fun m hm => hstab m (by omega)) (fun m hm => hkdom m (by omega))
+    (fun m hm => hpool m (by omega)) (fun m hm => h34 m (by omega))
+    (fun m hm => hdense m (by omega)) (fun m hm => hk m (by omega))
+  exact Filter.eventually_atTop.mpr ⟨i₀, kill⟩
+
 end LeanNbadet.Determinize
