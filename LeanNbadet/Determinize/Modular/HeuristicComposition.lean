@@ -11414,4 +11414,30 @@ lemma heuristicKNeverRedRcRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hq, ← hj₀s] at hne_star
     exact _h_empty hne_star
 
+/-- **Absorber contradiction (family):** if `e_star` (slot `nE`, nonempty)
+    precedes the empty entry `e_k` (slot `nK`, rank `k`) and all entries
+    strictly between are empty, then a `prune` survivor of `e_star`'s set has
+    rank `≤ k`, contradicting the floor `h_gt`. -/
+lemma heuristicPruneAbsorbBetween [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (ps : PreSlice Q) (k : ℕ) (e_star e_k : PreEntry Q)
+    (hne_star : e_star.s.Nonempty) (h_empty : ¬ e_k.s.Nonempty) (hr_k : e_k.r = k)
+    (h_gt : ∀ e' ∈ (prune ps).slice, e'.s = e_star.s → k < e'.r)
+    (nE nK : ℕ) (hnE : nE < ps.length) (hnK : nK < ps.length) (hlt : nE < nK)
+    (hgetE : ps[nE]'hnE = e_star) (hgetK : ps[nK]'hnK = e_k)
+    (hbetween : ∀ m, nE < m → m < nK → ∀ hm : m < ps.length,
+      ¬ (ps[m]'hm).s.Nonempty) :
+    False := by
+  obtain ⟨s', hs_mem, hs_set, hs_r⟩ :=
+    prune_survivor_le_of_empty_between ps nE nK hnE hnK hlt
+      (by rw [hgetE]; exact hne_star) (by rw [hgetK]; exact h_empty) hbetween
+  have h_slice : (prune ps).slice
+      = (pruneWalk ps none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse := by
+    simp only [prune]
+  have hs_prune : s' ∈ (prune ps).slice := by
+    rw [h_slice]; exact List.mem_reverse.mpr hs_mem
+  have hgt := h_gt s' hs_prune (by rw [hs_set, hgetE])
+  have hrk : s'.r ≤ k := by rw [hgetK, hr_k] at hs_r; exact hs_r
+  omega
+
 end LeanNbadet.Determinize
