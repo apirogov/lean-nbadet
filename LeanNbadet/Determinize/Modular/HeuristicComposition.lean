@@ -12087,26 +12087,30 @@ lemma heuristicKNeverRedTailOrd [Fintype Q] (nba : NA.Buchi Q Symbol)
         have hsame2 : nE2 = n_s := by
           by_contra hne
           rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-          · have hd : Disjoint ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s
+          · have hd : Disjoint
+                ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s
                 ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s := by
               change Disjoint ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                 (dec := dec)).slice[nE2]'hnE2).s
                 ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                   (dec := dec)).slice[n_s]'hn_s).s
               exact List.pairwise_iff_get.mp hstep_pair _ _ hlt
-            have hm1 : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
+            have hm1 : rho
+                ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
               change rho ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                 (dec := dec)).slice[nE2].s
               rw [hnE2_eq, he_s2_set]; exact h_rho_star
             exact Set.disjoint_left.mp hd hm1 h_rho_pruned_ns
-          · have hd : Disjoint ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s
+          · have hd : Disjoint
+                ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s
                 ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
               change Disjoint ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                 (dec := dec)).slice[n_s]'hn_s).s
                 ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                   (dec := dec)).slice[nE2]'hnE2).s
               exact List.pairwise_iff_get.mp hstep_pair _ _ hgt
-            have hm1 : rho ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
+            have hm1 : rho
+                ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[nE2]'hnE2).s := by
               change rho ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
                 (dec := dec)).slice[nE2].s
               rw [hnE2_eq, he_s2_set]; exact h_rho_star
@@ -12121,7 +12125,8 @@ lemma heuristicKNeverRedTailOrd [Fintype Q] (nba : NA.Buchi Q Symbol)
             ((s.mergedFam (heuristicFamily nba) nba x dec σs i)[(pos_i1 : ℕ)]'hn_n).r
           ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1 := by
         rw [← hrank_c]; exact h_dropσ
-      have hchain2 : b ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1 :=
+      have hchain2 :
+          b ≤ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r - 1 :=
         hchain1.trans h_dropσ'
       have hRpos : 0 < ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).r :=
         Nat.lt_of_le_of_lt (Nat.zero_le _) (h_gt _ (List.getElem_mem hn_s)
