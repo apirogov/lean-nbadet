@@ -2714,9 +2714,13 @@ Residual configuration ported (commits `a5639f5`–`c8177bb`):
 `heuristicKNeverRedTail` (the tail assembly), plus
 `heuristicFinalCompRankEqMergedOfLtK`.
 
+**σ_lt_pool plumbing ported before this stretch (commits `2f2a4ce`, `a07f649`):**
+`heuristicRelocRankKEntryEmpty`, `heuristicKNeverRedSigmaProfile`,
+`heuristicKNeverRedSigmaEk`.
+
 Remaining (base → family):
-1. `mRun_k_never_redσ_ek` (construct the rank-`k` empty relocated entry),
-   `_σ_profile`/`_σ_estar`/`_σ_resconfig`/`_σ_tailconfig` plumbing.
+1. `_σ_estar`/`_σ_resconfig`/`_σ_tailconfig` plumbing (the run's successor
+   step entry and the residual config).
 2. `mRun_k_never_redσ_lt_pool` (instantiate `heuristicKNeverRedRes` and
    `heuristicKNeverRedTail` with the concrete profile facts), `_σ`, and the
    global pack (`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`)
