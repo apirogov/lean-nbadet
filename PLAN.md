@@ -2727,15 +2727,22 @@ Residual configuration ported (commits `a5639f5`–`c8177bb`):
 `heuristicKNeverRedGlobal`, `heuristicKNeverRedGlobalPackOfPool`,
 `heuristicHnredOfPack`.
 
+**Run-size bounds complete (commits `f303af1`–`41803d5`):**
+`mergedEntrySetNonempty`, `finalCompCFamSetsNonempty`,
+`rawOffsetNatOf_eq_sum`, `totalArityLeCardOfSets`,
+`heuristicRun_totalArity_le_card`, `heuristicStepPool_eq_two_totalArity`
+(commit `0553606`).  Hence `poolSize = totalArity ≤ |Q|` along the run and the
+global pack now **derives** `k < 2|Q|+1` internally; the `hkbound` hypothesis is
+gone.
+
 Remaining (base → family):
-1. `heuristicEventBound`: the minimal i.o. event satisfies `k < 2|Q|+1`
-   (currently an explicit `hkbound` hypothesis of the pack).  Route: show
-   `totalArity ≤ |Q|` along the run from the disjoint `extSetup.prt` partition,
-   then `stepPool ≤ 2|Q|` and all genuine (non-`Snew`) event ranks are
-   `< stepPool`.
-2. `TailSoundFam` assembly for the standard tuple, then the frozen cut `K` for
-   the regime where the raw `k` is not immediately below the pool, and the
-   completeness port (`RunDag`/`TailTransfer`).
+1. Bootstrap the eventual pool bound `k ≤ poolSize` from the frozen cut `K`
+   (`heuristicFrozenCountStabilizes`, `heuristicProfileStabilizesAtFrozenCut`,
+   `heuristicStep34OfPool`), so `heuristicHnredOfPack` can be applied.
+2. `TailSoundFam` assembly for the standard tuple: at hits `mKFam = k`, the
+   eventual pool bound gives `k ∈ eventsFam` (`mKFam_mem_events_of_le`), and
+   `heuristicHnredOfPack` gives `k ∉ redFam`, hence `k ∈ greenFam`.
+3. Then the completeness port (`RunDag`/`TailTransfer`).
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
