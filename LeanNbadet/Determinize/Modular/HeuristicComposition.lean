@@ -11752,4 +11752,57 @@ lemma heuristicKNeverRedDropSigma [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hrankval]
   exact hdrop.trans (Nat.pred_le_pred hle)
 
+/-- **Landing engine (family):** any node `v'` strictly right of `pos_i1` with
+    rank below the old boundary forces a chain node `z` on the new σ-path (rank
+    `< k`), using `walkUp_landing` + the boundary engine. -/
+lemma heuristicKNeverRedLanding [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (pos_i1 : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
+    (p0 p1 : List ℕ)
+    (h_at_i1 : p1 = RankTuple.rankProfile
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1)
+    (h_fact3 : kcutLast k p1
+      ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank pos_i1).val)
+    (h_meq : kcutLast k p0 = kcutLast k p1) :
+    ∀ v' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
+      (pos_i1 : ℕ) < (v' : ℕ) →
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank v').val
+        < kcutLast k p0 →
+      ∃ z : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
+        ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val
+          ∈ RankTuple.rankProfile
+            (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1 ∧
+        ((z : ℕ) ≤ (v' : ℕ)) ∧
+        ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val < k := by
+  intro v' hv'_lt hv'_le
+  have harity_pos : 1 ≤ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity := by
+    have := pos_i1.isLt; omega
+  have hfuel : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity
+    - 1 + 1 = (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity
+    := by omega
+  obtain ⟨z, hz_mem, hz_le, hz_rank⟩ :=
+    RankTuple.walkUp_landing
+      (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple v'
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.arity - 1) pos_i1
+      hv'_lt (by have h3 := h_fact3; have hme := h_meq; omega)
+      (by have := v'.isLt; omega)
+  rw [hfuel] at hz_mem
+  have hmem_prof : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.rank z).val
+      ∈ RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1 := by
+    rw [RankTuple.rankProfile, List.mem_reverse]; exact hz_mem
+  have hlt_cut : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.rank z).val
+      < kcutLast k p1 := by
+    rw [← h_meq]; omega
+  refine ⟨z, hmem_prof, hz_le, ?_⟩
+  by_contra hge
+  push Not at hge
+  have hlt_k := RankTuple.rankProfile_lt_kcutLast_lt_k
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+    pos_i1 k ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple.rank z).val
+    hmem_prof (by rw [← h_at_i1]; exact hlt_cut)
+  omega
+
 end LeanNbadet.Determinize
