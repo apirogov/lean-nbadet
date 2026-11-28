@@ -12383,7 +12383,8 @@ lemma heuristicKNeverRedResGrpRankLt [Fintype Q] (nba : NA.Buchi Q Symbol)
         omega
       · omega
     · have hb_eq : b = k := by omega
-      have hslice_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).r = k := by
+      have hslice_eq :
+          ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).r = k := by
         omega
       have hmemk : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
         List.mem_map.mpr ⟨_, List.getElem_mem hnv, hslice_eq⟩
