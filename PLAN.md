@@ -2678,10 +2678,17 @@ state `s_n`, the cut of the *next* profile by
 - `heuristicFrozenCountStabilizes`: the frozen count is eventually constant,
   via `aux_anti_bounded_stabilizes`.
 
+**One-step engine at a frozen cut complete (commit `de0b577`):**
+`heuristicStepProfileMonoAtCut` derives the density input from `K ≤ k`,
+`K ≤ poolSize`, `K ≤ mKFam`, `K ≤ domRank`, and no events below `K`, then
+applies the Step-1 engine at cut `K`.
+
 Remaining:
-1. Instantiate the Step 3/4 engine at the constant cut `K`: `K ≤ poolSize`,
-   `K ≤ mKFam`, `K ≤ domRank`, and density below `K` at the successor state,
-   then `heuristicStepProfileMono`/`heuristicProfileStabilizes` at cut `K`.
+1. Instantiate `heuristicProfileStabilizes` at the constant cut `K = K_M`
+   (from `heuristicFrozenCountStabilizes`): for state `M+1+m`, use
+   `K (M+m) = K`, `K ≤ s_{M+1+m}.poolSize` (`rankShift ≤ allRanks length` plus
+   `heuristicRun_succ`), `K ≤ mKFam`, `K ≤ domRank`, and the per-step wrapper.
+   The shift `N' = M+1` aligns the incoming cut with the profile.
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
