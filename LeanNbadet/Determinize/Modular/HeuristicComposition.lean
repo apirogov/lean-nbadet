@@ -13908,4 +13908,31 @@ lemma heuristicKNeverRedGlobalPackOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun m hm => hdense m (by omega)) (fun m hm => hk m (by omega))
   exact Filter.eventually_atTop.mpr ⟨i₀, kill⟩
 
+/-- **Weak `hnred` from the global pack (family):** global red elimination is
+    stronger than the required implication at `mKFam = k`. -/
+lemma heuristicHnredOfPack [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N M k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hk : ∀ m ≥ M, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (hkbound : k < 2 * Fintype.card Q + 1)
+    (hpool : ∀ m ≥ M, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
+    ∀ᶠ m in Filter.atTop,
+      (heuristicRun nba dec σs w (N + m)).mKFam
+          (heuristicFamily nba) nba (w (N + m)) dec = k →
+        (heuristicRun nba dec σs w (N + m)).mKFam
+            (heuristicFamily nba) nba (w (N + m)) dec
+          ∉ (heuristicRun nba dec σs w (N + m)).redFam
+            (heuristicFamily nba) nba (w (N + m)) dec := by
+  filter_upwards [heuristicKNeverRedGlobalPackOfPool nba dec σs w i N M k htrack hrun hprt
+    hstd hk hkbound hpool hinf] with m hm
+  intro hmk
+  rw [hmk]
+  exact hm
+
 end LeanNbadet.Determinize
