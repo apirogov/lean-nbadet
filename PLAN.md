@@ -2622,13 +2622,22 @@ Combined with `heuristicMlpsiFParent`, the successor profile is
    fresh rank, contradicting `≤ rank p < fresh`. No green-event branch is
    needed.
 
-**Remaining subcase:** `rank p < k`, nonempty right, and fresh rank `≥ k`.
-If the left group's merged rank is `≥ k`, the normalized final rank is `≥ k`
-under density below `k`, and stability with a short cut contradicts. If the
-merged rank is `< k`, the group may merge (for fresh `≥ K`) and the parent
-lemma needs a version stated with `fresh < K` rather than `fresh < k`; the
-length argument then applies to the final rank. This is the last subcase to
-case-split before packaging the density-free left-visit bound.
+**Final-rank floor branch complete (commit `d5d1e40`):**
+`kcutLast_ge_stable_contra` + `heuristicLeftVisitFinalRankGeContra` show that
+if the successor's `mlpsiF` final rank is `≥ k`, stability and the short
+tracked cut contradict.
+
+**Remaining subcase: successor final rank `< k` and fresh rank `≥ K`.**
+- If `k ≤ poolSize`, density below `k` gives `rankShift K ≥ k`, so a merged
+  group with raw rank `≥ K` has final rank `≥ k`; hence `fresh < K`, and a
+  generalized parent lemma (`fresh < K` instead of `fresh < k`) plus the
+  length argument gives the contradiction.
+- If `k > poolSize`, the raw pool can have gaps below `k`, so a merged group
+  with raw rank `≥ K = k` can normalize below `k`; the raw-cut argument does
+  not close. This is precisely the case that needs the **normalized frozen
+  cut** (`K_n = rankShift (incoming allRanks) k`): `K_n ≤ poolSize`, no events
+  below it, and it is eventually constant. This is the last residual for the
+  standard-tuple Step 3.
 
 After these, package the contradiction as a `NoDense` left-visit bound, drop
 `hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
