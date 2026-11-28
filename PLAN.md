@@ -2718,13 +2718,17 @@ Residual configuration ported (commits `a5639f5`–`c8177bb`):
 `heuristicRelocRankKEntryEmpty`, `heuristicKNeverRedSigmaProfile`,
 `heuristicKNeverRedSigmaEk`.
 
+**Full k-never-red σ chain ported (commits `3c894c6`–`b7bd702`):**
+`heuristicSuccInStepEntry`, `heuristicKNeverRedSigmaEstar`,
+`heuristicKNeverRedSigmaResconfig`, `heuristicKNeverRedSigmaTailconfig`,
+`heuristicKNeverRedSigmaLtPool`, and `heuristicKNeverRedSigma`.
+
 Remaining (base → family):
-1. `_σ_estar`/`_σ_resconfig`/`_σ_tailconfig` plumbing (the run's successor
-   step entry and the residual config).
-2. `mRun_k_never_redσ_lt_pool` (instantiate `heuristicKNeverRedRes` and
-   `heuristicKNeverRedTail` with the concrete profile facts), `_σ`, and the
-   global pack (`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`)
-   using the frozen cut `K` where the raw `k` is not below the pool.
+1. The global pack (`mRun_k_never_red_global_pack_of_pool`,
+   `mRun_hnred_of_pack`), combining the σ engine with the frozen cut `K` for
+   the regime where the raw `k` is not below the pool.
+2. `TailSoundFam` assembly and then the completeness port
+   (`RunDag`/`TailTransfer`).
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
