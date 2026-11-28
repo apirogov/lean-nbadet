@@ -13724,4 +13724,64 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     h_slot' h_case2 (fun t ht htle htne n_v hnv hnslt hrle hset =>
       h_res t ht (by omega) htne n_v hnv hnslt hrle hset)
 
+/-- **`k_never_redσ` (family wrapper):** for every `m ≥ i₀`, `k` cannot be a red
+    rank of the pruned step. Case `k = poolSize` dies via `kcutLast < k`; case
+    `k < poolSize` is `heuristicKNeverRedSigmaLtPool`. -/
+lemma heuristicKNeverRedSigma [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N i₀ k : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hm_ev : ∀ m ≥ i₀,
+      0 < ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).slice.length)
+    (hstable_ev : ∀ m ≥ i₀, Soundness.profileEqk k
+      (heuristicProfileFrom nba dec σs w i N htrack m)
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hdom_ev : ∀ m ≥ i₀,
+      k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
+    (hpool_ev : ∀ m ≥ i₀, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize)
+    (h_step3_4_ev : ∀ m ≥ i₀,
+      k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m))
+    (hdense_ev : ∀ m ≥ i₀, ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (hdom_mK_ev : ∀ m ≥ i₀,
+      k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+        (heuristicFamily nba) nba (w (N + m)) dec) :
+    ∀ m ≥ i₀,
+      ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).domRank = k →
+      k ∈ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).red → False := by
+  intro m hm hdom_eq hk_red
+  by_cases hkpool : k = (heuristicRun nba dec σs w (N + m)).poolSize
+  · exfalso
+    obtain ⟨pos_i, _hidx, h_at'⟩ :=
+      heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+    have hlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k := by
+      rw [h_at']
+      have hri : (((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rank pos_i : ℕ) < k := by
+        rw [hkpool]; exact Fin.isLt _
+      exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt
+        (c := ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple) pos_i hri
+    have h34 := h_step3_4_ev m hm
+    omega
+  · have hklt : k < (heuristicRun nba dec σs w (N + m)).poolSize := by
+      have := hpool_ev m hm; omega
+    have h_hat_not : k ∉ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+        (heuristicFamily nba) nba (w (N + m)) dec i).slice.map (·.r) :=
+      ((red_iff (dec := dec) ((heuristicRun nba dec σs w (N + m)).relocCompFam
+        (heuristicFamily nba) nba (w (N + m)) i).toPreSlice k).mp hk_red).2
+    have hk_not_allRanks : k ∉ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs :=
+      heuristicPrunedRedNotMemAllRanks nba (heuristicRun nba dec σs w (N + m))
+        (w (N + m)) dec σs hk_red
+    exact heuristicKNeverRedSigmaLtPool nba dec σs w i N m k htrack hrun hprt hstd
+      (hm_ev m hm) (hdom_ev m hm) (hdom_mK_ev m hm) (hpool_ev m hm) (h_step3_4_ev m hm)
+      (hstable_ev m hm) (hdense_ev m hm) h_hat_not hk_not_allRanks
+
 end LeanNbadet.Determinize
