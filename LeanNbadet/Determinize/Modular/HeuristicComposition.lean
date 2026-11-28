@@ -14056,4 +14056,33 @@ lemma heuristicRun_totalArity_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
   have := totalArityLeCardOfSets nba s hne hsub
   simpa only [s] using this
 
+/-- **Along the heuristic run, `stepPool = 2 * totalArity`.** -/
+lemma heuristicRun_stepPool_eq_two_totalArity [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ∀ n, (heuristicRun nba dec σs w n).stepPool
+      = 2 * (heuristicRun nba dec σs w n).totalArity := by
+  intro n
+  induction n with
+  | zero =>
+    have htot : (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)).totalArity
+        = (extSetup nba).m := by
+      rw [RawState.totalArity, RawState.rawOffsetNat, rawOffsetNatOf_eq_sum]
+      simp [RawState.initFam]
+    rw [heuristicRun_zero]
+    change (extSetup nba).m + (extSetup nba).m
+      = 2 * (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)).totalArity
+    rw [htot]
+    ring
+  | succ n ih =>
+    rw [heuristicRun_succ]
+    rw [show ((heuristicRun nba dec σs w n).finalStepFam (heuristicFamily nba)
+        nba (w n) dec σs).stepPool
+        = ((heuristicRun nba dec σs w n).finalStepFam (heuristicFamily nba)
+            nba (w n) dec σs).poolSize
+          + ((heuristicRun nba dec σs w n).finalStepFam (heuristicFamily nba)
+              nba (w n) dec σs).totalArity from rfl]
+    rw [finalStepFam_poolSize_eq_totalArity]
+    ring
+
 end LeanNbadet.Determinize
