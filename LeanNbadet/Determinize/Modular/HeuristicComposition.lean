@@ -11643,4 +11643,45 @@ lemma heuristicKNeverRedMergedMissing [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hkey] at hk_mem
   exact h_not_mem hk_mem
 
+/-- **Pruned-slot → final-component membership (family):** a state in pruned
+    slot `n`'s set lies in the final component's set at the merged position of
+    `n`. -/
+lemma heuristicPrunedSlotMemFinalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (n : ℕ) (hn : n < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (q : Q) (hq : q ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n]'hn).s) :
+    q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n, hn⟩,
+        by
+          have h1 := (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.greenFam (heuristicFamily nba) nba x dec) hm).grp_le_grpMax ⟨n, hn⟩
+          rw [finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]
+          omega⟩ := by
+  have hgtop : (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n, hn⟩
+      < (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1 :=
+    Nat.lt_succ_of_le ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grp_le_grpMax ⟨n, hn⟩)
+  have hq_me : q ∈ (mergedEntry
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm)
+      ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n, hn⟩, hgtop⟩).s := by
+    rw [mem_mergedEntry_s]
+    exact ⟨⟨n, hn⟩, rfl, hq⟩
+  exact heuristicFinalComp_sets_mergedEntry nba s x dec σs i hm _ hq_me
+
 end LeanNbadet.Determinize
