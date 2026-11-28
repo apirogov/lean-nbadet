@@ -2683,12 +2683,24 @@ state `s_n`, the cut of the *next* profile by
 `K ≤ poolSize`, `K ≤ mKFam`, `K ≤ domRank`, and no events below `K`, then
 applies the Step-1 engine at cut `K`.
 
+**Profile stabilization at the frozen cut complete (commit `756277e`):**
+`heuristicProfileStabilizesAtFrozenCut` instantiates the generic stabilization
+at the constant cut `K = K_M`, with base `M+1`; `heuristicFrozenCutLeSuccPool`
+supplies `K_n ≤ s_{n+1}.poolSize`.
+
+**Red-shrink engine port in progress (commits `921de7f`–`8f582c8`):**
+ported the family pieces of the base `k_never_red` engine:
+`heuristicDeathSurvivor`, `heuristicKNeverRedSurvivorGt`,
+`heuristicKNeverRedRcRank`, `heuristicPruneAbsorbBetween`,
+`heuristicKNeverRedPosSplit`, `heuristicKNeverRedGrpGt`,
+`heuristicKNeverRedMergedMissing`.  These are the rank-floor and positional
+parts of the base `mRun_k_never_redσ_lt_pool`; the remaining port is the
+`dropσ`/`landing`/`res`/`tail` residual configuration.
+
 Remaining:
-1. Instantiate `heuristicProfileStabilizes` at the constant cut `K = K_M`
-   (from `heuristicFrozenCountStabilizes`): for state `M+1+m`, use
-   `K (M+m) = K`, `K ≤ s_{M+1+m}.poolSize` (`rankShift ≤ allRanks length` plus
-   `heuristicRun_succ`), `K ≤ mKFam`, `K ≤ domRank`, and the per-step wrapper.
-   The shift `N' = M+1` aligns the incoming cut with the profile.
+1. Port the residual configuration (`mRun_k_never_red_dropσ`, `_landing`,
+   `_res3`, `_case2`, `_tail_ord`, `_res_*`) to the family, using the frozen
+   cut `K` where the raw `k` is not below the pool.
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
