@@ -11440,4 +11440,108 @@ lemma heuristicPruneAbsorbBetween [Fintype Q]
   have hrk : s'.r ≤ k := by rw [hgetK, hr_k] at hs_r; exact hs_r
   omega
 
+/-- **Positional split (family):** either the rank-`k` position `j₀` is left of
+    `p`, or a nonempty entry sits strictly between `p`'s RC slot and `e_k`'s
+    slot (else the absorber contradicts the survivor floor). -/
+lemma heuristicKNeverRedPosSplit [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k : ℕ)
+    (e_star e_k : PreEntry Q) (j₀ p : Fin (s.comps i).arity) (rho : Q)
+    (hne_star : e_star.s.Nonempty) (h_empty : ¬ e_k.s.Nonempty) (hr_k : e_k.r = k)
+    (hj₀s : e_k.s = (MComponent.rightChild nba (s.comps i) j₀ x
+      \ s.WiFam (heuristicFamily nba) nba x i))
+    (hj₀r : e_k.r = ((s.comps i).rank j₀ : ℕ))
+    (h_gt : ∀ e' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e'.s = e_star.s → k < e'.r)
+    (h_rho_star : rho ∈ e_star.s)
+    (h_or : rho ∈ (MComponent.leftChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i)
+      ∨ rho ∈ (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i))
+    (hp2 : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (hp21 : 1 + 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (h_slot : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'hp2 = e_star
+      ∨ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[1 + 2 * (p : ℕ)]'hp21 = e_star) :
+    (j₀ : ℕ) < (p : ℕ) ∨ ∃ m, 2 * (p : ℕ) < m ∧ m < 1 + 2 * (j₀ : ℕ) ∧
+      ∃ (hm : m < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length),
+        ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[m]'hm).s.Nonempty := by
+  have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 + 1 := by
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
+      = (s.comps i).arity * 2 + 1
+    rw [RawState.stepCompFam, hstd]
+    simp [MComponent.step]
+  have hlen : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length
+      = (s.comps i).arity * 2 + 1 := by
+    rw [MComponent.toPreSlice_length, harity]
+  have hposj0 : 1 + 2 * (j₀ : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+    rw [harity]; have := j₀.isLt; omega
+  have hj0lt : 1 + 2 * (j₀ : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [hlen]; have := j₀.isLt; omega
+  have hslotK : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (j₀ : ℕ)]'hj0lt = e_k := by
+    cases e_k with
+    | mk sk rk =>
+      rw [heuristicRelocEntryRight nba s x i hstd j₀ hposj0]
+      rw [← hj₀s, ← hj₀r]
+  have hlcrc : ∀ q ∈ (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i),
+      q ∉ (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i) := by
+    intro q hq hr
+    simp only [MComponent.leftChild, MComponent.rightChild, Set.mem_sdiff,
+      Set.mem_inter_iff] at hq hr
+    exact hr.1.2 hq.1.2
+  rcases h_or with hLc | hRc
+  · have hslotE : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        2 * (p : ℕ)]'(by rw [hlen]; have := p.isLt; omega) = e_star := by
+      rcases h_slot with h | h
+      · exact h
+      · exfalso
+        have hsetRC : (MComponent.rightChild nba (s.comps i) p x
+            \ s.WiFam (heuristicFamily nba) nba x i) = e_star.s := by
+          rw [← congrArg PreEntry.s h, heuristicRelocEntryRight nba s x i hstd p
+            (by rw [harity]; have := p.isLt; omega)]
+        exact hlcrc _ hLc (by rw [hsetRC]; exact h_rho_star)
+    by_cases hj0p : (j₀ : ℕ) < (p : ℕ)
+    · exact Or.inl hj0p
+    · right
+      by_contra hcon
+      push Not at hcon
+      exact (heuristicPruneAbsorbBetween (dec := dec)
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice k
+        e_star e_k hne_star h_empty hr_k h_gt (2 * (p : ℕ)) (1 + 2 * (j₀ : ℕ))
+        (by rw [hlen]; have := p.isLt; omega) hj0lt (by omega) hslotE hslotK
+        (fun m h1 h2 hm => Set.not_nonempty_iff_eq_empty.mpr (hcon m h1 h2 hm))).elim
+  · have hslotE : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        1 + 2 * (p : ℕ)]'(by rw [hlen]; have := p.isLt; omega) = e_star := by
+      rcases h_slot with h | h
+      · exfalso
+        have hsetLC : (MComponent.leftChild nba (s.comps i) p x
+            \ s.WiFam (heuristicFamily nba) nba x i) = e_star.s := by
+          rw [← congrArg PreEntry.s h, heuristicRelocEntryLeft nba s x i hstd p
+            (by rw [harity]; have := p.isLt; omega)]
+        exact hlcrc _ (by rw [hsetLC]; exact h_rho_star) hRc
+      · exact h
+    rcases Nat.lt_trichotomy (j₀ : ℕ) (p : ℕ) with hj0p | hj0p | hj0p
+    · exact Or.inl hj0p
+    · exfalso
+      have hfin : j₀ = p := Fin.ext hj0p
+      subst hfin
+      exact h_empty (by rw [hslotK.symm.trans hslotE]; exact hne_star)
+    · right
+      by_contra hcon
+      push Not at hcon
+      exact (heuristicPruneAbsorbBetween (dec := dec)
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice k
+        e_star e_k hne_star h_empty hr_k h_gt (1 + 2 * (p : ℕ)) (1 + 2 * (j₀ : ℕ))
+        (by rw [hlen]; have := p.isLt; omega) hj0lt (by omega) hslotE hslotK
+        (fun m h1 h2 hm => Set.not_nonempty_iff_eq_empty.mpr (hcon m (by omega) h2 hm))).elim
+
 end LeanNbadet.Determinize
