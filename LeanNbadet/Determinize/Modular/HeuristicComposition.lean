@@ -10982,39 +10982,39 @@ lemma heuristicAllRanksMemFinalRank [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Frozen-count monotonicity:** if the successor state has no events below
     `k`, the number of merged ranks below `k` does not decrease across a step. -/
 lemma heuristicFrozenCountMono [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (s : RawState Q (extSetup nba)) (xstep xnext : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     {k : ℕ}
-    (hK' : k ≤ (s.finalStepFam (heuristicFamily nba) nba x dec σs).mKFam
-      (heuristicFamily nba) nba x dec)
+    (hK' : k ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).mKFam
+      (heuristicFamily nba) nba xnext dec)
     (hnotEv' : ∀ v : ℕ, v < k →
-      v ∉ (s.finalStepFam (heuristicFamily nba) nba x dec σs).eventsFam
-        (heuristicFamily nba) nba x dec) :
-    rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) k
-      ≤ rankShift ((s.finalStepFam (heuristicFamily nba) nba x dec σs).allRanksFam
-          (heuristicFamily nba) nba x dec σs) k := by
+      v ∉ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).eventsFam
+        (heuristicFamily nba) nba xnext dec) :
+    rankShift (s.allRanksFam (heuristicFamily nba) nba xstep dec σs) k
+      ≤ rankShift ((s.finalStepFam (heuristicFamily nba) nba xstep dec σs).allRanksFam
+          (heuristicFamily nba) nba xnext dec σs) k := by
   classical
-  let L := s.allRanksFam (heuristicFamily nba) nba x dec σs
-  let L' := (s.finalStepFam (heuristicFamily nba) nba x dec σs).allRanksFam
-    (heuristicFamily nba) nba x dec σs
+  let L := s.allRanksFam (heuristicFamily nba) nba xstep dec σs
+  let L' := (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).allRanksFam
+    (heuristicFamily nba) nba xnext dec σs
   let A := L.filter (· < k)
-  have hLnod : L.Nodup := RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs
+  have hLnod : L.Nodup := RawState.allRanksFam_nodup (heuristicFamily nba) nba s xstep dec σs
   have hL'nod : L'.Nodup :=
     RawState.allRanksFam_nodup (heuristicFamily nba) nba
-      (s.finalStepFam (heuristicFamily nba) nba x dec σs) x dec σs
+      (s.finalStepFam (heuristicFamily nba) nba xstep dec σs) xnext dec σs
   have hsub : A.toFinset.image (rankShift L) ⊆ (L'.filter (· < k)).toFinset := by
     intro m hm
     rw [Finset.mem_image] at hm
     obtain ⟨v, hvA, rfl⟩ := hm
     have hvL : v ∈ L := (List.mem_filter.mp (List.mem_toFinset.mp hvA)).1
     have hvk : v < k := of_decide_eq_true (List.mem_filter.mp (List.mem_toFinset.mp hvA)).2
-    obtain ⟨i, g, hrank⟩ := heuristicAllRanksMemFinalRank nba s x dec σs hvL
+    obtain ⟨i, g, hrank⟩ := heuristicAllRanksMemFinalRank nba s xstep dec σs hvL
     have hmlt : rankShift L v < k :=
       lt_of_le_of_lt (rankShift_le_self_of_nodup hLnod v) hvk
-    have hmem' : (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).rank g).val
+    have hmem' : (((s.finalStepFam (heuristicFamily nba) nba xstep dec σs).comps i).rank g).val
         ∈ L' := by
       exact heuristicCompRankMemAllRanks nba
-        (s.finalStepFam (heuristicFamily nba) nba x dec σs) x dec σs i hK' hnotEv' g
+        (s.finalStepFam (heuristicFamily nba) nba xstep dec σs) xnext dec σs i hK' hnotEv' g
         (by simpa only [RawState.finalStepFam, hrank, L] using hmlt)
     rw [List.mem_toFinset, List.mem_filter]
     exact ⟨by simpa only [RawState.finalStepFam, hrank, L, L'] using hmem',
