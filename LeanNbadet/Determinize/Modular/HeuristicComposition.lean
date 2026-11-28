@@ -12728,4 +12728,34 @@ lemma heuristicStepEntryRightOfLt [Fintype Q] (nba : NA.Buchi Q Symbol)
     · rw [hpe]
     · rw [hpe]
 
+/-- **Relocated-pre-slice rank `< poolSize` entries are right-child entries
+    (family).** -/
+lemma heuristicRelocRankLtPoolIsRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (e : PreEntry Q) (he : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (hr : e.r < s.poolSize) :
+    ∃ p : Fin (s.comps i).arity,
+      e.s = (MComponent.rightChild nba (s.comps i) p x
+        \ s.WiFam (heuristicFamily nba) nba x i) ∧
+      e.r = ((s.comps i).rank p : ℕ) := by
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd] at he
+  rcases List.mem_append.mp he with he' | he'
+  · obtain ⟨e0, he0, heeq⟩ := List.mem_map.mp he'
+    rw [← heeq] at hr ⊢
+    have hr0 : e0.r < s.poolSize := hr
+    obtain ⟨p, hsp, hrp⟩ :=
+      heuristicStepEntryRightOfLt nba s x i hstd e0 he0 hr0
+    refine ⟨p, ?_, ?_⟩
+    · simpa only [PreEntry.s] using
+        congrArg (fun st => st \ s.WiFam (heuristicFamily nba) nba x i) hsp
+    · simpa only [PreEntry.r] using hrp
+  · rw [List.mem_singleton] at he'
+    subst he'
+    exfalso
+    change s.stepPool + (i : ℕ) < s.poolSize at hr
+    omega
+
 end LeanNbadet.Determinize
