@@ -11590,4 +11590,57 @@ lemma heuristicKNeverRedGrpGt [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hle (h_gt _ (List.getElem_mem hn_s) hs_set)
   · omega
 
+/-- **The merged image misses `k` (family).** -/
+lemma heuristicKNeverRedMergedMissing [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (h_not_mem : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r)) :
+    k ∉ (s.mergedFam (heuristicFamily nba) nba x dec σs i).map (·.r) := by
+  intro hmem
+  rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm] at hmem
+  obtain ⟨idx, hidx, hidx_r⟩ := List.mem_iff_getElem.mp hmem
+  have hidx_len : (idx : ℕ) <
+      (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm)).length := by
+    rw [List.length_map] at hidx; exact hidx
+  have hidx_grp : (idx : ℕ) < (σs.choose
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1 := by
+    rw [← mergeSlice_length]
+    exact hidx_len
+  have hMent := mergeSlice_getElem (σs.choose
+    (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.greenFam (heuristicFamily nba) nba x dec) hm)
+    ⟨(idx : ℕ), hidx_grp⟩ hidx_len
+  have hmap_idx :
+      ((mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm)).map (·.r))[idx]'hidx
+      = ((mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm))[idx]'hidx_len).r := by
+    simp only [List.getElem_map]
+  obtain ⟨i'', hi''grp, hi''r⟩ := mergedEntry_rank_mem
+    (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm)
+    ⟨(idx : ℕ), hidx_grp⟩
+  have hk_mem : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i'']'i''.isLt).r
+      ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    List.mem_map.mpr
+      ⟨((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i'']'i''.isLt),
+        List.getElem_mem i''.isLt, rfl⟩
+  have hkey : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[i'']'i''.isLt).r = k := by
+    rw [← hi''r, ← congrArg PreEntry.r hMent, ← hmap_idx]; exact hidx_r
+  rw [hkey] at hk_mem
+  exact h_not_mem hk_mem
+
 end LeanNbadet.Determinize
