@@ -13944,4 +13944,40 @@ lemma mergedEntrySetNonempty {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   intro q hq
   exact (mem_mergedEntry_s σ j q).mpr ⟨i, hi, hq⟩
 
+/-- **Family final-component sets are nonempty.** -/
+lemma finalCompCFamSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (j : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity) :
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j).Nonempty := by
+  classical
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+    by_contra h0
+    have hnil : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
+      unfold RawState.mergedFam
+      rw [dite_eq_right h0]
+    have hjlen : (j : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := j.isLt
+    rw [hnil] at hjlen
+    simp at hjlen
+  have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
+  set σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm with hσm
+  have hgrp : (j : ℕ) < σm.grpMax + 1 := by
+    rw [← mergeSlice_length σm, ← hms]
+    exact j.isLt
+  set j' : Fin (σm.grpMax + 1) := ⟨(j : ℕ), hgrp⟩ with hj'
+  have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get j
+      = (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm)[
+          (j : ℕ)]'(by rw [mergeSlice_length]; exact hgrp) :=
+    List.getElem_of_eq hms j.isLt
+  have hsets : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j
+      = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get j).s := rfl
+  rw [hsets, hget]
+  rw [mergeSlice_getElem σm j' (by rw [mergeSlice_length]; exact hgrp)]
+  exact mergedEntrySetNonempty σm (fun e he => prune_keeps_nonempty _ e he) j'
+
 end LeanNbadet.Determinize
