@@ -2697,10 +2697,21 @@ ported the family pieces of the base `k_never_red` engine:
 parts of the base `mRun_k_never_redσ_lt_pool`; the remaining port is the
 `dropσ`/`landing`/`res`/`tail` residual configuration.
 
-Remaining:
-1. Port the residual configuration (`mRun_k_never_red_dropσ`, `_landing`,
-   `_res3`, `_case2`, `_tail_ord`, `_res_*`) to the family, using the frozen
-   cut `K` where the raw `k` is not below the pool.
+**Red-shrink engine port (cont.):** additionally ported
+`heuristicPrunedSlotMemFinalComp`, `heuristicKNeverRedDropSigma`,
+`heuristicKNeverRedLanding`, `heuristicExistsMaxNonemptyLe`,
+`heuristicKNeverRedRes3`, `heuristicKNeverRedCase2`,
+`heuristicKNeverRedTailOrd`, `heuristicKNeverRedResJzGtB`,
+`heuristicFinalCompRankGeOfMergedGe`, `heuristicMergedRankLtOfFinalRankLt`.
+
+Remaining (base → family):
+1. Residual configuration: `mRun_k_never_red_res_grp_rank_lt`,
+   `_res_grp_gt_pos`, `_res_group_mem`, `_res_provenance_entry`,
+   `mReloc_rank_eq_of_set_eq`, `_res_survivor_set`, `_res_provenance_jz`,
+   `mReloc_toPreSlice_rightChild_set`, `_res_slot_order`, `_res`, `_tail`.
+2. Then `mRun_k_never_redσ_lt_pool`, `_σ`, and the global pack
+   (`mRun_k_never_red_global_pack_of_pool`, `mRun_hnred_of_pack`), using the
+   frozen cut `K` where the raw `k` is not below the pool.
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
