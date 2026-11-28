@@ -11846,4 +11846,92 @@ lemma heuristicExistsMaxNonemptyLe (L : PreSlice Q) (lo k₀ : ℕ)
         subst heq'
         exact htop ⟨hm'len, hcon⟩
 
+/-- **Case-3 residual (family):** if the rank-`b` entry at slot `1+2B` is empty
+    and every entry strictly between an `e_star`-slot `lo < 1+2B` and `1+2B`
+    includes a nonempty one, the maximal such nonempty entry's survivor is a
+    witness for the recursive residual `h_res`. -/
+lemma heuristicKNeverRedRes3 [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (b : ℕ) (B : Fin (s.comps i).arity)
+    (hB_slot_lt : 1 + 2 * (B : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (n_s : ℕ)
+    (h_res : ∀ (t : ℕ)
+      (ht : t < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+      (_htle : t ≤ 1 + 2 * (B : ℕ))
+      (_htne : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[t]'ht).s.Nonempty)
+      (n_v : ℕ) (hnv : n_v < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+      (_hnslt : n_s < n_v)
+      (_hrle : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).r ≤ b)
+      (_hset : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_v]'hnv).s
+        = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[t]'ht).s),
+      False)
+    (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
+    (e_s : PreEntry Q) (he_s_s : e_s.s = e_star.s)
+    (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hn_s_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s) = e_s)
+    (hB_r : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (B : ℕ)]'hB_slot_lt).r = b) :
+    ∀ lo : ℕ, lo < 1 + 2 * (B : ℕ) →
+      (∃ hlo' : lo < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length,
+        ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[lo]'hlo') = e_star) →
+      ¬((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        1 + 2 * (B : ℕ)]'hB_slot_lt).s.Nonempty →
+      (∃ m, lo < m ∧ m < 1 + 2 * (B : ℕ) ∧
+        ∃ hm : m < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length,
+          ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[m]'hm).s.Nonempty) → False := by
+  intro lo hlo hlo_star hj_empty hbet
+  set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
+  have hprune : s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) := by
+    rw [RawState.pruneCompFam, hps]
+  have hdesc : ∀ k₀ : ℕ, k₀ ≤ 1 + 2 * (B : ℕ) →
+      (∃ m, lo < m ∧ m ≤ k₀ ∧
+        ∃ hm : m < ps.length, (ps[m]'hm).s.Nonempty) →
+      ∃ m, lo < m ∧ m ≤ k₀ ∧ (∃ hm : m < ps.length, (ps[m]'hm).s.Nonempty) ∧
+        (∀ m', m < m' → m' ≤ k₀ → ∀ hm' : m' < ps.length, ¬((ps[m']'hm').s.Nonempty)) :=
+    fun k₀ _ hk => heuristicExistsMaxNonemptyLe ps lo k₀ hk
+  obtain ⟨m, hm1, hm2, ⟨hm, hmne⟩, hmaxi⟩ := hdesc (2 * (B : ℕ))
+    (by have h := hB_slot_lt; omega)
+    (by obtain ⟨m₀, hm01, hm02, hm03⟩ := hbet
+        exact ⟨m₀, hm01, by omega, by simpa [hps] using hm03⟩)
+  obtain ⟨s', hs_mem, hs_set, hs_rle⟩ :=
+    prune_survivor_le_of_empty_between ps m (1 + 2 * (B : ℕ)) (by simpa [hps] using hm)
+      (by simpa [hps] using hB_slot_lt)
+      (by omega) (by simpa [hps] using hmne)
+      (by simpa [hps] using hj_empty)
+      (by intro m'' hm''1 hm''2 hm''len hcon
+          exact hmaxi m'' hm''1 (by omega) (by simpa [hps] using hm''len) hcon)
+  have hs_prune : s' ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice := by
+    change s' ∈ (prune ps (dec := dec)).slice
+    rw [prune_slice]; exact List.mem_reverse.mpr hs_mem
+  obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp hs_prune
+  have hv''_ord : n_s < v'' := by
+    have hstep_disj := toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+    have hn_s' : n_s < (prune ps (dec := dec)).slice.length := by
+      simpa only [RawState.pruneCompFam, hps] using hn_s
+    have hn_s_eq' : (prune ps (dec := dec)).slice[n_s]'hn_s' = e_s := by
+      simpa only [RawState.pruneCompFam, hps] using hn_s_eq
+    have hps_star : ((prune ps (dec := dec)).slice[n_s]'hn_s').s = e_star.s :=
+      (congrArg PreEntry.s hn_s_eq').trans he_s_s
+    obtain ⟨hlo'', hlo_get⟩ := hlo_star
+    have hv''_lt' : v'' < (prune ps (dec := dec)).slice.length := by
+      simpa only [RawState.pruneCompFam, hps] using hv''_lt
+    have hv''_eq' : (prune ps (dec := dec)).slice[v'']'hv''_lt' = s' := by
+      simpa only [RawState.pruneCompFam, hps] using hv''_eq
+    have hv''_set : ((prune ps (dec := dec)).slice[v'']'hv''_lt').s = (ps[m]'hm).s := by
+      rw [hv''_eq']; exact hs_set
+    exact prune_survivor_index_lt ps hstep_disj (by simpa [hps] using hlo'')
+      (by simpa [hps] using hm) (by omega) (by rw [hlo_get]; exact hne_star) hmne
+      hn_s' hv''_lt' (by rw [hps_star, hlo_get]) hv''_set
+  have hrle'' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r ≤ b := by
+    have h1 : s'.r ≤ (ps[1 + 2 * (B : ℕ)]'hB_slot_lt).r := hs_rle
+    have h2 : (ps[1 + 2 * (B : ℕ)]'hB_slot_lt).r = b := by
+      simpa only [hps] using hB_r
+    have h3 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r = s'.r := by
+      rw [hv''_eq]
+    omega
+  exact (h_res m (by simpa [hps] using hm) (by omega) (by simpa [hps] using hmne)
+    v'' hv''_lt hv''_ord hrle'' (by rw [hv''_eq]; exact hs_set)).elim
+
 end LeanNbadet.Determinize
