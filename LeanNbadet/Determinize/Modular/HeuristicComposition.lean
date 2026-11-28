@@ -12758,4 +12758,42 @@ lemma heuristicRelocRankLtPoolIsRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     change s.stepPool + (i : ℕ) < s.poolSize at hr
     omega
 
+/-- **Provenance assembly (family residual):** from the landing `z` with `< k`
+    merged raw rank, produce the group member `n'` and the right-child index
+    `j_z` — the ψ-image of a `< k` old-chain member. -/
+lemma heuristicKNeverRedResProvenanceJz [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (k : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (hpool : k ≤ s.poolSize)
+    (z : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hz_raw : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z).r < k) :
+    ∃ (n' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+      (j_z : Fin (s.comps i).arity),
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grp n' = (z : ℕ) ∧
+      ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).s =
+        (MComponent.rightChild nba (s.comps i) j_z x
+          \ s.WiFam (heuristicFamily nba) nba x i) ∧
+      (((s.comps i).rank j_z : ℕ)
+        = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z).r) ∧
+      (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r < k) := by
+  obtain ⟨n', hn'grp, hn'r, hn'lt⟩ :=
+    heuristicKNeverRedResGroupMem nba s x dec σs i k hm z hz_raw
+  obtain ⟨e, he_mem, he_ne, he_r⟩ :=
+    heuristicKNeverRedResProvenanceEntry nba s x dec i k kdom n' hn'lt
+  have he_pool : e.r < s.poolSize := by
+    rw [he_r]; exact lt_of_lt_of_le hn'lt hpool
+  obtain ⟨j_z, he_s, hjz_r⟩ :=
+    heuristicRelocRankLtPoolIsRightChild nba s x i hstd e he_mem he_pool
+  have hz_set := heuristicKNeverRedResSurvivorSet nba s x dec i k kdom n' hn'lt e
+    he_mem he_ne he_r
+  exact ⟨n', j_z, hn'grp, by rw [hz_set]; exact he_s,
+    by rw [← hjz_r, he_r, hn'r], hn'lt⟩
+
 end LeanNbadet.Determinize
