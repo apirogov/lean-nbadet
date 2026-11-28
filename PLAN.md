@@ -2723,12 +2723,19 @@ Residual configuration ported (commits `a5639f5`–`c8177bb`):
 `heuristicKNeverRedSigmaResconfig`, `heuristicKNeverRedSigmaTailconfig`,
 `heuristicKNeverRedSigmaLtPool`, and `heuristicKNeverRedSigma`.
 
+**Global never-red pack ported (commits `2dcd31c`–`716d9b0`):**
+`heuristicKNeverRedGlobal`, `heuristicKNeverRedGlobalPackOfPool`,
+`heuristicHnredOfPack`.
+
 Remaining (base → family):
-1. The global pack (`mRun_k_never_red_global_pack_of_pool`,
-   `mRun_hnred_of_pack`), combining the σ engine with the frozen cut `K` for
-   the regime where the raw `k` is not below the pool.
-2. `TailSoundFam` assembly and then the completeness port
-   (`RunDag`/`TailTransfer`).
+1. `heuristicEventBound`: the minimal i.o. event satisfies `k < 2|Q|+1`
+   (currently an explicit `hkbound` hypothesis of the pack).  Route: show
+   `totalArity ≤ |Q|` along the run from the disjoint `extSetup.prt` partition,
+   then `stepPool ≤ 2|Q|` and all genuine (non-`Snew`) event ranks are
+   `< stepPool`.
+2. `TailSoundFam` assembly for the standard tuple, then the frozen cut `K` for
+   the regime where the raw `k` is not immediately below the pool, and the
+   completeness port (`RunDag`/`TailTransfer`).
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
