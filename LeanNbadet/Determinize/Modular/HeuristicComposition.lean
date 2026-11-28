@@ -12562,4 +12562,87 @@ lemma heuristicKNeverRedResGroupMem [Fintype Q] (nba : NA.Buchi Q Symbol)
       (s.greenFam (heuristicFamily nba) nba x dec) hm) ⟨(z : ℕ), hbndz⟩
   exact ⟨n', hn'grp, by rw [← hn'r, ← hkey], by rw [← hn'r, ← hkey]; exact hz_raw⟩
 
+/-- **Pruned-slice rank injectivity (family):** distinct slots of the pruned
+    family slice carry distinct ranks. -/
+lemma heuristicPrunedSliceRankInj [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    {n m : ℕ}
+    (hn : n < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hm : m < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (h : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n]'hn).r
+      = ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[m]'hm).r) :
+    n = m := by
+  by_contra hne
+  have hnod : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r)).Nodup := by
+    change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).slice.map (·.r)).Nodup
+    exact prune_ranks_nodup _ (toPreSlice_ranks_nodup _) (dec := dec)
+  exact ranks_injective_of_map_nodup hnod n m hn hm hne h
+
+/-- **Provenance to a non-empty pre-slice entry (family):** a pruned rank `< k`
+    comes from a non-empty relocated-pre-slice entry (not from an emptied rank,
+    which would be green `< k`, contradicting `k ≤ domRank`). -/
+lemma heuristicKNeverRedResProvenanceEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (n' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hn'lt : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r < k) :
+    ∃ e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice, e.s.Nonempty ∧
+      e.r = ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r := by
+  have hz_r_mem : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r ∈
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨_, List.getElem_mem _, rfl⟩
+  have htrack := consolidated_rank_tracking
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice _ hz_r_mem
+  rcases htrack with h_rae | ⟨e, he_mem, he_ne, he_r⟩
+  · exfalso
+    have h_green : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r ∈
+        (s.pruneCompFam (heuristicFamily nba) nba x dec i).green :=
+      (green_iff_in_slice_and_ranksAtEmpty
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice _).mpr ⟨hz_r_mem, h_rae⟩
+    have hdom : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank ≤
+        ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r :=
+      domRank_le_of_green (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice _ h_green
+    omega
+  · exact ⟨e, he_mem, he_ne, he_r⟩
+
+/-- **Relocated-pre-slice entries with the same set have the same rank
+    (family).** -/
+lemma heuristicRelocRankEqOfSetEq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (e₀ e' : PreEntry Q)
+    (he₀ : e₀ ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (he' : e' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (hs : e'.s = e₀.s) (hne₀ : e₀.s.Nonempty) :
+    e'.r = e₀.r := by
+  have hpw := toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  obtain ⟨i', hi', hget'⟩ := List.mem_iff_getElem.mp he'
+  obtain ⟨i₀, hi₀, hget₀⟩ := List.mem_iff_getElem.mp he₀
+  have hget'' : List.get (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      ⟨i', hi'⟩ = e' := by
+    rw [List.get_eq_getElem]; exact hget'
+  have hget₀' : List.get (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      ⟨i₀, hi₀⟩ = e₀ := by
+    rw [List.get_eq_getElem]; exact hget₀
+  have h_idx_eq : i' = i₀ := by
+    by_contra hne_idx
+    rcases Nat.lt_or_gt_of_ne hne_idx with hlt | hgt
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i', hi'⟩ ⟨i₀, hi₀⟩ hlt
+      rw [hget'', hget₀'] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+    · have h_pair := List.pairwise_iff_get.mp hpw ⟨i₀, hi₀⟩ ⟨i', hi'⟩ hgt
+      rw [hget₀', hget''] at h_pair
+      rw [hs] at h_pair
+      have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
+      rw [Set.inter_self] at h_inter
+      exact absurd h_inter hne₀.ne_empty
+  subst h_idx_eq
+  exact congrArg PreEntry.r (hget''.symm.trans hget₀')
+
 end LeanNbadet.Determinize
