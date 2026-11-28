@@ -13823,8 +13823,9 @@ lemma heuristicKNeverRedGlobal [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hredj⟩ := hred
   have h_hat_not : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
     intro hmem
-    have hreloc := prune_slice_ranks_subset (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-      (dec := dec) k hmem
+    have hreloc :=
+      prune_slice_ranks_subset (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        (dec := dec) k hmem
     by_cases hji : j = i
     · subst j
       exact (red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
