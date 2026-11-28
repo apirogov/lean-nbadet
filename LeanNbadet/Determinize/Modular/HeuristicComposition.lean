@@ -13256,4 +13256,52 @@ lemma heuristicKNeverRedSigmaEk [Fintype Q] (nba : NA.Buchi Q Symbol)
     dec i k hdom_eq hk_red e_k he_k hr_k
   exact ⟨e_k, j₀, he_k, hj₀s, hj₀r, hr_k, h_empty⟩
 
+/-- **Run successor lies in a step entry (family):** the run's position `pos` has
+    index `idxOf (u (N+m))`, and the successor `u (N+m+1)` lies in `leftChild` or
+    `rightChild` of a claimer `p ≤ pos`. -/
+lemma heuristicSuccInStepEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (_hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i) :
+    ∃ pos p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
+      ((heuristicRun nba dec σs w (N + m)).comps i).idxOf (u (N + m)) = some pos ∧
+      u (N + m) ∈ ((heuristicRun nba dec σs w (N + m)).comps i).sets pos ∧
+      (p : ℕ) ≤ (pos : ℕ) ∧
+      (u (N + m + 1) ∈ MComponent.leftChild nba
+          ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))
+        ∨ u (N + m + 1) ∈ MComponent.rightChild nba
+          ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))) := by
+  let c := (heuristicRun nba dec σs w (N + m)).comps i
+  let x := w (N + m)
+  have h_rc_qt : u (N + m) ∈ c.Qt := htrack (N + m) (by omega)
+  have h_rc_i := h_rc_qt
+  rw [MComponent.mem_Qt] at h_rc_i
+  obtain ⟨pos, hpos⟩ := h_rc_i
+  have hidx : c.idxOf (u (N + m)) = some pos :=
+    RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
+  have h_img_pos : u (N + m + 1) ∈ nba.setImage (c.sets pos) x := by
+    rw [LTS.mem_setImage]; exact ⟨u (N + m), hpos, hrun (N + m)⟩
+  have h_img_qt : u (N + m + 1) ∈ nba.setImage c.Qt x := by
+    rw [LTS.mem_setImage]; exact ⟨u (N + m), h_rc_qt, hrun (N + m)⟩
+  rw [← MComponent.reducedSucc_union_eq_image nba c x] at h_img_qt
+  simp only [Set.mem_iUnion] at h_img_qt
+  obtain ⟨p, hp_reduced⟩ := h_img_qt
+  have hp_le : (p : ℕ) ≤ (pos : ℕ) := by
+    by_contra hnot
+    have hp_gt : (pos : ℕ) < (p : ℕ) := by omega
+    have h_subset : c.sets pos ⊆ c.leftUnion p := by
+      intro q hq; exact Set.mem_iUnion.mpr ⟨⟨pos, hp_gt⟩, hq⟩
+    have h_img_sub : nba.setImage (c.sets pos) x ⊆ nba.setImage (c.leftUnion p) x := by
+      intro q' hq'; rw [LTS.mem_setImage] at hq' ⊢
+      obtain ⟨s, hs, htr⟩ := hq'; exact ⟨s, h_subset hs, htr⟩
+    have hpd := hp_reduced
+    rw [MComponent.reducedSucc] at hpd
+    exact absurd (h_img_sub h_img_pos) hpd.2
+  refine ⟨pos, p, hidx, hpos, hp_le, ?_⟩
+  by_cases hacc : u (N + m + 1) ∈ nba.accept
+  · exact Or.inl ⟨hp_reduced, hacc⟩
+  · exact Or.inr ⟨hp_reduced, hacc⟩
+
 end LeanNbadet.Determinize
