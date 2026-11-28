@@ -10533,4 +10533,46 @@ lemma heuristicEmptyRightContra [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   omega
 
+/-- **Stable-cut floor contradiction (generic).** -/
+lemma kcutLast_ge_stable_contra {k : ℕ} {next base : List ℕ}
+    (hstab : profileEqk k next base) (hcutlt : kcutLast k base < k)
+    (hge : k ≤ kcutLast k next) : False := by
+  have := kcutLast_eq_of_profileEqk hstab
+  omega
+
+/-- **Left-visit successor final rank `≥ k` contradicts stability.** -/
+lemma heuristicLeftVisitFinalRankGeContra [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (i : Fin (extSetup nba).m) (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    {k : ℕ}
+    (p : Fin (s.comps i).arity)
+    (hneL : (MComponent.leftChild nba (s.comps i) p x
+      \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
+    {m : ℕ}
+    (hnext_eq : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      = RankTuple.rankProfile
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+        (heuristicMlpsiF nba s x dec σs i hstd p hneL))
+    (hstab : Soundness.profileEqk k
+      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (heuristicProfileFrom nba dec σs w i N htrack m))
+    (hcutlt : kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m) < k)
+    (hfinal : k ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hneL)).val) : False := by
+  apply kcutLast_ge_stable_contra hstab hcutlt
+  rw [hnext_eq]
+  apply kcutLast_ge_of_exists_ge
+  refine ⟨((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicMlpsiF nba s x dec σs i hstd p hneL)).val, ?_, hfinal⟩
+  have hl2 := RankTuple.rankProfile_last
+    (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+    (heuristicMlpsiF nba s x dec σs i hstd p hneL)
+  obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
+  rw [hys]
+  exact List.mem_append_right _ (List.mem_singleton_self _)
+
 end LeanNbadet.Determinize
