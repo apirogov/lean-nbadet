@@ -13612,7 +13612,8 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨hq_succ, heq_succ⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
   have hq_qt : u (N + m + 1) ∈
       (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt := by
-    have hqt : u (N + m + 1) ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).Qt := by
+    have hqt : u (N + m + 1)
+        ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).Qt := by
       simpa only [s, x, heuristicRun_succ] using htrack (N + m + 1) (by omega)
     simpa only [RawState.finalStepFam] using hqt
   have hq_qt' : u (N + m + 1) ∈
@@ -13669,7 +13670,8 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
       (kcutLast k (heuristicProfileFrom nba dec σs w i N htrack m)) hm pos_i pos_i1
       (heuristicProfileFrom nba dec σs w i N htrack m) h_at' h_mi_prof
       h_rho_i1 e_star he_star hne_star h_rho_star
-  have hs_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s = e_star.s := by
+  have hs_set :
+      ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_s]'hn_s).s = e_star.s := by
     rw [hn_s_eq]; exact he_s_s
   obtain ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩ :=
     heuristicKNeverRedSigmaTailconfig nba s x dec σs i hstd k
@@ -13686,9 +13688,11 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     simp [MComponent.step]
   have h2p : 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length, harity]; have := p.isLt; omega
-  have h2p1 : 1 + 2 * (p : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+  have h2p1 : 1 + 2 * (p : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length, harity]; have := p.isLt; omega
-  have h_slot' : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
+  have h_slot' :
+      ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (p : ℕ)]'h2p) = e_star
       ∨ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
         1 + 2 * (p : ℕ)]'h2p1) = e_star := by
     rcases h_slot with ⟨h, hEq⟩ | ⟨h, hEq⟩
