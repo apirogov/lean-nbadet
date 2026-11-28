@@ -12523,4 +12523,43 @@ lemma heuristicKNeverRedResGrpGtPos [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hmemk : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
       List.mem_map.mpr ⟨_, List.getElem_mem hnv, hslice_eq⟩
     exact h_hat_not hmemk
+/-- **The group member of `z` (family):** the merged group of `z` contains a
+    slice slot `n'` whose pruned rank is `z`'s raw rank. -/
+lemma heuristicKNeverRedResGroupMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (z : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hz_raw : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z).r < k) :
+    ∃ n' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length,
+      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grp n' = (z : ℕ) ∧
+      (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r =
+        ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z).r) ∧
+      (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r < k) := by
+  have hmlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
+      = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1 := by
+    rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm, mergeSlice_length]
+  have hbndz : (z : ℕ) < (σs.choose
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1 := by
+    rw [← hmlen]; exact z.isLt
+  have hkey : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z).r =
+      (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm)
+        ⟨(z : ℕ), hbndz⟩).r :=
+    heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm z hbndz
+  obtain ⟨n', hn'grp, hn'r⟩ := mergedEntry_rank_mem
+    (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm) ⟨(z : ℕ), hbndz⟩
+  exact ⟨n', hn'grp, by rw [← hn'r, ← hkey], by rw [← hn'r, ← hkey]; exact hz_raw⟩
+
 end LeanNbadet.Determinize
