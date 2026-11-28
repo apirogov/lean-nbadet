@@ -12645,4 +12645,37 @@ lemma heuristicRelocRankEqOfSetEq [Fintype Q] (nba : NA.Buchi Q Symbol)
   subst h_idx_eq
   exact congrArg PreEntry.r (hget''.symm.trans hget₀')
 
+/-- **The survivor's set (family residual):** the group member `n'` of `z` is
+    the survivor of the provenance entry `e`, so its set is `e.s`. -/
+lemma heuristicKNeverRedResSurvivorSet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin (extSetup nba).m) (k : ℕ)
+    (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
+    (n' : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hn'lt : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r < k)
+    (e : PreEntry Q) (he_mem : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (he_ne : e.s.Nonempty)
+    (he_r : e.r = ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r) :
+    ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).s = e.s := by
+  have hunique : ∀ e' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+      e'.s = e.s → e'.r = e.r :=
+    fun e' he' hs' => heuristicRelocRankEqOfSetEq nba s x i e e' he_mem he' hs' he_ne
+  have he_lt : e.r < (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank := by
+    rw [he_r]; exact lt_of_lt_of_le hn'lt kdom
+  obtain ⟨ez, hez_mem, hez_s, hez_r⟩ := prune_preserves_low_rank_nonempty
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e he_mem he_ne hunique he_lt
+  obtain ⟨n_z, hn_z, hn_z_eq⟩ := List.mem_iff_getElem.mp
+    (show ez ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice from hez_mem)
+  have hnz_r : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_z]'hn_z).r = e.r := by
+    rw [hn_z_eq]; exact hez_r
+  have hsame : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r =
+      ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n_z]'hn_z).r :=
+    (hnz_r.trans he_r).symm
+  have hn_eq : n' = ⟨n_z, hn_z⟩ :=
+    Fin.ext (heuristicPrunedSliceRankInj nba s x dec i n'.isLt hn_z hsame)
+  have hz_eq : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt) = ez := by
+    rw [hn_eq]; exact hn_z_eq
+  exact (congrArg PreEntry.s hz_eq).trans hez_s
+
 end LeanNbadet.Determinize
