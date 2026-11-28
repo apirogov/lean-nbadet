@@ -10957,4 +10957,77 @@ lemma heuristicCompRankMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact List.mem_ofFn.mpr ⟨⟨σg.grp ⟨sl, hsl⟩,
     Nat.lt_succ_of_le (σg.grp_le_grpMax ⟨sl, hsl⟩)⟩, rfl⟩
 
+/-- **Every global merged rank is a rankShift value at a final-component
+    position.** -/
+lemma heuristicAllRanksMemFinalRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {v : ℕ} (hv : v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs) :
+    ∃ (i : Fin (extSetup nba).m)
+      (g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank g).val
+        = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) v := by
+  rw [RawState.allRanksFam, List.mem_flatten] at hv
+  obtain ⟨l, hl, hvl⟩ := hv
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
+  rw [List.mem_map] at hvl
+  obtain ⟨e, he, her⟩ := hvl
+  obtain ⟨g, hgg, hge⟩ := List.mem_iff_getElem.mp he
+  refine ⟨i, ⟨g, hgg⟩, ?_⟩
+  change rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get ⟨g, hgg⟩).r
+    = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) v
+  rw [List.get_eq_getElem, hge, her]
+
+/-- **Frozen-count monotonicity:** if the successor state has no events below
+    `k`, the number of merged ranks below `k` does not decrease across a step. -/
+lemma heuristicFrozenCountMono [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {k : ℕ}
+    (hK' : k ≤ (s.finalStepFam (heuristicFamily nba) nba x dec σs).mKFam
+      (heuristicFamily nba) nba x dec)
+    (hnotEv' : ∀ v : ℕ, v < k →
+      v ∉ (s.finalStepFam (heuristicFamily nba) nba x dec σs).eventsFam
+        (heuristicFamily nba) nba x dec) :
+    rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) k
+      ≤ rankShift ((s.finalStepFam (heuristicFamily nba) nba x dec σs).allRanksFam
+          (heuristicFamily nba) nba x dec σs) k := by
+  classical
+  let L := s.allRanksFam (heuristicFamily nba) nba x dec σs
+  let L' := (s.finalStepFam (heuristicFamily nba) nba x dec σs).allRanksFam
+    (heuristicFamily nba) nba x dec σs
+  let A := L.filter (· < k)
+  have hLnod : L.Nodup := RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs
+  have hL'nod : L'.Nodup :=
+    RawState.allRanksFam_nodup (heuristicFamily nba) nba
+      (s.finalStepFam (heuristicFamily nba) nba x dec σs) x dec σs
+  have hsub : A.toFinset.image (rankShift L) ⊆ (L'.filter (· < k)).toFinset := by
+    intro m hm
+    rw [Finset.mem_image] at hm
+    obtain ⟨v, hvA, rfl⟩ := hm
+    have hvL : v ∈ L := (List.mem_filter.mp (List.mem_toFinset.mp hvA)).1
+    have hvk : v < k := of_decide_eq_true (List.mem_filter.mp (List.mem_toFinset.mp hvA)).2
+    obtain ⟨i, g, hrank⟩ := heuristicAllRanksMemFinalRank nba s x dec σs hvL
+    have hmlt : rankShift L v < k :=
+      lt_of_le_of_lt (rankShift_le_self_of_nodup hLnod v) hvk
+    have hmem' : (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).rank g).val
+        ∈ L' := by
+      exact heuristicCompRankMemAllRanks nba
+        (s.finalStepFam (heuristicFamily nba) nba x dec σs) x dec σs i hK' hnotEv' g
+        (by simpa only [RawState.finalStepFam, hrank, L] using hmlt)
+    rw [List.mem_toFinset, List.mem_filter]
+    exact ⟨by simpa only [RawState.finalStepFam, hrank, L, L'] using hmem',
+      decide_eq_true hmlt⟩
+  have hinj : Set.InjOn (rankShift L) ↑A.toFinset := by
+    intro a ha b hb hab
+    have haL : a ∈ L := (List.mem_filter.mp (List.mem_toFinset.mp ha)).1
+    have hbL : b ∈ L := (List.mem_filter.mp (List.mem_toFinset.mp hb)).1
+    exact rankShift_inj_of_mem haL hbL hab
+  have hcard := Finset.card_le_card hsub
+  rw [Finset.card_image_of_injOn hinj] at hcard
+  rw [List.toFinset_card_of_nodup (hLnod.filter _),
+    List.toFinset_card_of_nodup (hL'nod.filter _)] at hcard
+  simpa only [rankShift, L, L', A] using hcard
+
 end LeanNbadet.Determinize
