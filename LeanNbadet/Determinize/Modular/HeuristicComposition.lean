@@ -10900,4 +10900,61 @@ lemma heuristicStep34OfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstable m' hm'i₀).symm hcutlt' p hp_lc huW
 
 
+/-- **A current component rank below the event threshold is in the raw merged
+    pool** (no pool-size hypothesis needed). -/
+lemma heuristicCompRankMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (hK : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hnotEv : ∀ v : ℕ, v < k → v ∉ s.eventsFam (heuristicFamily nba) nba x dec)
+    (j : Fin (s.comps i).arity) (hj : ((s.comps i).rank j).val < k) :
+    ((s.comps i).rank j).val ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
+  classical
+  set v : ℕ := ((s.comps i).rank j).val with hvdef
+  have hv : v < k := by simpa only [hvdef] using hj
+  have hreloc : v ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
+    rw [hvdef]
+    exact heuristicCompRankMemReloc nba s x i j
+  obtain ⟨e_reloc, he_reloc, her_reloc⟩ := List.mem_map.mp hreloc
+  have hnotRed : v ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+    intro hred
+    refine hnotEv v hv ?_
+    rw [RawState.eventsFam]
+    exact Or.inr ((heuristicRedFam nba s x dec).mpr ⟨i, hred⟩)
+  have hpr : v ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
+    by_contra hnot
+    have himg : v ∈ (pruneWalk (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        none [] ⟨[], [], []⟩).imgAlphaHat := by
+      rw [← her_reloc]
+      exact imgAlphaHat_mem_of_mem _ e_reloc he_reloc
+    exact hnotRed ((red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice v).mpr
+      ⟨himg, hnot⟩)
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hpr
+  obtain ⟨sl, hsl, hse⟩ := List.mem_iff_getElem.mp he
+  have hslr : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[sl]'hsl).r = v := by
+    rw [hse]; exact her
+  have hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
+  let σg : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hpos
+  have hvK : v < s.mKFam (heuristicFamily nba) nba x dec := lt_of_lt_of_le hv hK
+  have hmerged : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σg
+      ⟨σg.grp ⟨sl, hsl⟩, Nat.lt_succ_of_le (σg.grp_le_grpMax ⟨sl, hsl⟩)⟩).r = v :=
+    mergedEntry_rank_of_lt_k (sl := ⟨sl, hsl⟩) σg hslr hvK
+  have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i
+      = mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σg := by
+    unfold RawState.mergedFam
+    rw [dite_eq_left hpos]
+  rw [RawState.allRanksFam]
+  refine List.mem_flatten.mpr ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, ?_⟩
+  rw [hms]
+  refine List.mem_map.mpr ⟨_, ?_, hmerged⟩
+  rw [mergeSlice_eq]
+  exact List.mem_ofFn.mpr ⟨⟨σg.grp ⟨sl, hsl⟩,
+    Nat.lt_succ_of_le (σg.grp_le_grpMax ⟨sl, hsl⟩)⟩, rfl⟩
+
 end LeanNbadet.Determinize
