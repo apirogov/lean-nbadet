@@ -11296,4 +11296,84 @@ lemma heuristicDeathSurvivor [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt
     (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) g hri
 
+/-- **`k`-never-red survivor floor (family):** for a step entry `e_star` that
+    contains the tracked successor, every pruned survivor of `e_star`'s set has
+    rank `> k`, given Step 3/4 at `m+1`, `k ≤ mKFam`, density below `k`, and
+    `k` absent from the tuple's pruned slice. -/
+lemma heuristicKNeverRedSurvivorGt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
+    {k : ℕ}
+    (hk : k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec)
+    (hdense : ∀ v : ℕ, v < k →
+      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
+        (heuristicFamily nba) nba (w (N + m)) dec σs)
+    (h34 : k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (hnotMem : k ∉ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice.map (·.r))
+    (e_star : PreEntry Q) (hstar : u (N + m + 1) ∈ e_star.s) :
+    ∀ e' ∈ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
+      (heuristicFamily nba) nba (w (N + m)) dec i).slice,
+      e'.s = e_star.s → k < e'.r := by
+  classical
+  let s := heuristicRun nba dec σs w (N + m)
+  let x := w (N + m)
+  intro e' he' hs'
+  have hne : e'.r ≠ k := fun hr => hnotMem (List.mem_map.mpr ⟨e', he', hr⟩)
+  rcases Nat.lt_or_ge e'.r k with hlt | hge
+  · exfalso
+    obtain ⟨n₀, hn₀, hn₀_eq⟩ := List.mem_iff_getElem.mp he'
+    have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+      List.length_pos_iff_exists_mem.mpr ⟨e', he'⟩
+    have h_rho_n : u (N + m + 1)
+        ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n₀]'hn₀).s := by
+      rw [hn₀_eq, hs']; exact hstar
+    have hrk : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n₀]'hn₀).r)
+        < k := by rw [hn₀_eq]; exact hlt
+    have hdeath := heuristicDeathSurvivor nba s x dec σs i hk hdense hm n₀ hn₀ hrk
+    set gfin : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
+      ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.greenFam (heuristicFamily nba) nba x dec) hm).grp ⟨n₀, hn₀⟩,
+        by
+          have h1 := (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.greenFam (heuristicFamily nba) nba x dec) hm).grp_le_grpMax ⟨n₀, hn₀⟩
+          rw [finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]; omega⟩ with hgfin
+    have hdeath' : kcutLast k
+        (RankTuple.rankProfile
+          (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+          gfin) < k := hdeath
+    set σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec) :=
+      σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.greenFam (heuristicFamily nba) nba x dec) hm with hσm
+    have hgtop : (σm.grp ⟨n₀, hn₀⟩) < σm.grpMax + 1 :=
+      Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨n₀, hn₀⟩)
+    have hq_me : u (N + m + 1) ∈ (mergedEntry
+        (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
+        ⟨σm.grp ⟨n₀, hn₀⟩, hgtop⟩).s := by
+      rw [mem_mergedEntry_s]; exact ⟨⟨n₀, hn₀⟩, rfl, h_rho_n⟩
+    have hq_fin : u (N + m + 1) ∈
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+        ⟨σm.grp ⟨n₀, hn₀⟩, by
+          rw [finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]; exact hgtop⟩ :=
+      heuristicFinalComp_sets_mergedEntry nba s x dec σs i hm
+        ⟨σm.grp ⟨n₀, hn₀⟩, hgtop⟩ hq_me
+    obtain ⟨h', heq'⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+    have hprof : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+        = RankTuple.rankProfile
+          (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
+          gfin := by
+      rw [heq']
+      exact RankTuple.rankProfileOf_eq_of_mem
+        (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
+        (u (N + m + 1)) h' gfin (by rw [hgfin]; exact hq_fin)
+    rw [hprof] at h34
+    omega
+  · omega
+
 end LeanNbadet.Determinize
