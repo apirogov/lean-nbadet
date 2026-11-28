@@ -12998,8 +12998,10 @@ lemma heuristicKNeverRedRes [Fintype Q] (nba : NA.Buchi Q Symbol)
       RankTuple.rankProfile (s.comps i).toRankTuple
         ⟨pos_i, by have := hB_ge; have := B.isLt; omega⟩ := by
     have hinc : (RankTuple.rankProfile
-        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1).Pairwise (· < ·) :=
-      RankTuple.rankProfile_strictly_increasing ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) pos_i1
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1).Pairwise
+          (· < ·) :=
+      RankTuple.rankProfile_strictly_increasing
+        ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) pos_i1
     have hz_in_cut : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z).val ∈
         kcut k (RankTuple.rankProfile
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1) :=
