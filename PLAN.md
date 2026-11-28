@@ -2646,11 +2646,29 @@ the bound is self-sustaining.
 
 The only open case is the initial step when the minimal event rank `k` is a
 *fresh* rank `> poolSize`. There the raw pool can have deterministic-tuple
-gaps below `k`, so the base density bootstrap does not apply. This is the
-**normalized frozen cut** case: `K_n = rankShift (incoming allRanks) k`,
-`K_n ≤ poolSize`, no events below `K_n`, eventually constant; apply
-`heuristicStep34OfPool` at `K_n` and map the raw priority back. This is the
-last residual for the standard-tuple soundness analysis.
+gaps below `k`, so the base density bootstrap does not apply.
+
+**Normalized frozen-cut bootstrap (last residual).** Define, for the run
+state `s_n`, the cut of the *next* profile by
+`K_n = rankShift (allRanksFam at s_n) k`. Then:
+
+1. `K_n ≤ s_{n+1}.poolSize` by construction (`rankShift ≤ length`), and no raw
+   rank `< K_n` is an event because `K_n ≤ k` and `k` is minimal. Hence
+   `heuristicAllRanksDenseBelowOfPool` applies at `s_{n+1}` with cut `K_n`.
+2. `K_n` is monotone and bounded by `k`: after the settling threshold no rank
+   below `k` is red/merged, so the current ranks below `k` survive; only fresh
+   left/Snew ranks below `k` can be added, finitely many. Hence `K_n` is
+   eventually constant, say `K`.
+3. At the constant cut `K`, `heuristicStep34OfPool` applies to the profile at
+   each late state and gives `K ≤ kcutLast K (profile)`. The cut-last is a
+   component rank `< poolSize`, so `K < poolSize`.
+4. Red at the raw important rank `k` removes exactly one rank from the frozen
+   zone and strictly decreases `K`, contradicting constancy. Therefore `k` is
+   eventually not red; being active infinitely often, it is green infinitely
+   often, yielding `TailSoundFam` at the raw `k`.
+
+The remaining formal work is exactly (2) and (4): the monotone/bounded frozen
+count and the red-shrink. All the profile/Step 3/4 machinery is in place.
 
 After these, package the contradiction as a `NoDense` left-visit bound, drop
 `hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
