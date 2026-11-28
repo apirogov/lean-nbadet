@@ -13105,10 +13105,12 @@ lemma heuristicKNeverRedTail [Fintype Q] (nba : NA.Buchi Q Symbol)
       pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hm h_rho_pruned_ns
       h_gt B hB_slot_lt hB_r pos_i hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le
       h_slot e_v he_v_set v'' hv''_lt hv''_eq hRCB
-    have hrle'' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r ≤ b := by
+    have hrle'' :
+        ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r ≤ b := by
       have h1 := he_v_rle
       have h2 := hB_r
-      have h3 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r = e_v.r := by
+      have h3 : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[v'']'hv''_lt).r
+          = e_v.r := by
         rw [hv''_eq]
       omega
     exact (h_res (1 + 2 * (B : ℕ)) hB_slot_lt (Nat.le_refl _) hRCB v'' hv''_lt hv''_ord hrle''
