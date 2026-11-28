@@ -12209,4 +12209,19 @@ lemma heuristicFinalCompRankGeOfMergedGe [Fintype Q] (nba : NA.Buchi Q Symbol)
     ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r
   exact heuristicRankShiftGeOfDense nba s x dec σs hdense hg
 
+/-- **A `< k` final rank has a `< k` merged raw rank (family)** (contrapositive
+    of `heuristicFinalCompRankGeOfMergedGe`). -/
+lemma heuristicMergedRankLtOfFinalRankLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (g : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hg : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank g).val < k) :
+    ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r < k := by
+  by_contra hcon
+  push Not at hcon
+  have := heuristicFinalCompRankGeOfMergedGe nba s x dec σs i hdense g hcon
+  omega
+
 end LeanNbadet.Determinize
