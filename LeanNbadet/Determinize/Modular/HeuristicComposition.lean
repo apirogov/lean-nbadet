@@ -13414,7 +13414,8 @@ lemma heuristicKNeverRedSigmaResconfig [Fintype Q] (nba : NA.Buchi Q Symbol)
     (h_mi_prof : b ∈ p_old)
     {rho : Q} (h_rho_i1 : rho ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
       pos_i1)
-    (e_star : PreEntry Q) (he_star : e_star ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
+    (e_star : PreEntry Q)
+    (he_star : e_star ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
     (hne_star : e_star.s.Nonempty) (h_rho_star : rho ∈ e_star.s) :
     ∃ (n_s : ℕ) (hn_s : n_s < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
       (e_s : PreEntry Q),
