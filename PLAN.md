@@ -2667,8 +2667,25 @@ state `s_n`, the cut of the *next* profile by
    eventually not red; being active infinitely often, it is green infinitely
    often, yielding `TailSoundFam` at the raw `k`.
 
-The remaining formal work is exactly (2) and (4): the monotone/bounded frozen
-count and the red-shrink. All the profile/Step 3/4 machinery is in place.
+**Progress (commits `6d40d33`, `bd34518`, `58ef9a6`, `2e5989b`):**
+
+- `heuristicCompRankMemAllRanks`: a current component rank below `k` is in the
+  raw merged pool (no pool bound needed).
+- `heuristicAllRanksMemFinalRank`: every merged rank is a `rankShift` value at
+  a final-component position.
+- `heuristicFrozenCountMono` (two-symbol form): `#(allRanks below k)` does not
+  decrease across a step when the successor has no event below `k`.
+- `heuristicFrozenCountStabilizes`: the frozen count is eventually constant,
+  via `aux_anti_bounded_stabilizes`.
+
+Remaining:
+1. Instantiate the Step 3/4 engine at the constant cut `K`: `K ≤ poolSize`,
+   `K ≤ mKFam`, `K ≤ domRank`, and density below `K` at the successor state,
+   then `heuristicStepProfileMono`/`heuristicProfileStabilizes` at cut `K`.
+2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
+   the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
+   (`kcut` boundary), not just the count. Contradicts the stability of the
+   `K`-cut. Then the raw `k` is eventually green and `TailSoundFam` follows.
 
 After these, package the contradiction as a `NoDense` left-visit bound, drop
 `hdense`/`hpool` from `heuristicStep34`, and proceed to the never-red pack.
