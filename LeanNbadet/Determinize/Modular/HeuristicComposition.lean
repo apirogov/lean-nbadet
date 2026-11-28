@@ -11030,4 +11030,70 @@ lemma heuristicFrozenCountMono [Fintype Q] (nba : NA.Buchi Q Symbol)
     List.toFinset_card_of_nodup (hL'nod.filter _)] at hcard
   simpa only [rankShift, L, L', A] using hcard
 
+set_option maxHeartbeats 10000000 in
+-- The explicit run terms are large; elaboration needs more heartbeats.
+/-- **Frozen count eventually stabilizes.** If from `N` on no rank below `k` is
+    an event, then the number of merged ranks below `k` is eventually constant
+    across steps. -/
+lemma heuristicFrozenCountStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (N : ℕ) {k : ℕ}
+    (hK' : ∀ n ≥ N, k ≤ (heuristicRun nba dec σs w n).mKFam
+      (heuristicFamily nba) nba (w n) dec)
+    (hnotEv : ∀ n ≥ N, ∀ v : ℕ, v < k →
+      v ∉ (heuristicRun nba dec σs w n).eventsFam
+        (heuristicFamily nba) nba (w n) dec) :
+    ∃ M, ∀ n ≥ M,
+      rankShift ((heuristicRun nba dec σs w n).allRanksFam
+          (heuristicFamily nba) nba (w n) dec σs) k
+        = rankShift ((heuristicRun nba dec σs w (n + 1)).allRanksFam
+            (heuristicFamily nba) nba (w (n + 1)) dec σs) k := by
+  classical
+  let K : ℕ → ℕ := fun n =>
+    rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) k
+  have hmono : ∀ n ≥ N, K n ≤ K (n + 1) := by
+    intro n hn
+    let s := heuristicRun nba dec σs w n
+    let xstep := w n
+    let xnext := w (n + 1)
+    have hs : s.finalStepFam (heuristicFamily nba) nba xstep dec σs
+        = heuristicRun nba dec σs w (n + 1) := by
+      dsimp only [s, xstep]
+      exact (heuristicRun_succ nba dec σs w n).symm
+    have hK'' : k ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).mKFam
+        (heuristicFamily nba) nba xnext dec := by
+      simpa only [hs, xnext] using hK' (n + 1) (by omega)
+    have hnotEv'' : ∀ v : ℕ, v < k →
+        v ∉ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).eventsFam
+          (heuristicFamily nba) nba xnext dec := by
+      intro v hv
+      simpa only [hs, xnext] using hnotEv (n + 1) (by omega) v hv
+    exact heuristicFrozenCountMono nba s xstep xnext dec σs hK'' hnotEv''
+  have hbound : ∀ n, K n ≤ k := by
+    intro n
+    exact rankShift_le_self_of_nodup
+      (RawState.allRanksFam_nodup (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w n) (w n) dec σs) k
+  obtain ⟨m₀, hm₀⟩ := aux_anti_bounded_stabilizes
+    (fun m => k - K (N + m)) 0 k
+    (fun m => by
+      have h := hmono (N + m) (by omega)
+      have hEq : N + (m + 1) = N + m + 1 := by omega
+      rw [hEq]
+      omega)
+    (fun m => Nat.zero_le _)
+    (fun m => Nat.sub_le _ _)
+  refine ⟨N + m₀, fun n hn => ?_⟩
+  have hm : N + (n - N) = n := Nat.add_sub_cancel' (by omega)
+  have hthis := hm₀ (n - N) (by omega)
+  have hthis' : k - K (n + 1) = k - K n := by
+    conv_lhs => rw [show n + 1 = N + (n - N + 1) from by omega]
+    conv_rhs => rw [show n = N + (n - N) from by omega]
+    exact hthis
+  have h := hbound n
+  have h' := hbound (n + 1)
+  have hEq : K (n + 1) = K n := by omega
+  simpa only [K] using hEq.symm
+
 end LeanNbadet.Determinize
