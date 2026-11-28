@@ -13203,7 +13203,8 @@ lemma heuristicRelocRankKEntryEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     List.mem_map.mpr ⟨e', he'mem, rfl⟩
   by_cases hr_eq : e'.r = k
   · rw [hr_eq] at h_r_map
-    obtain ⟨_, h2⟩ := (red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice k).mp hk_red
+    obtain ⟨_, h2⟩ :=
+      (red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice k).mp hk_red
     exact h2 h_r_map
   · have hlt : e'.r < k := by omega
     have h_uniq : ∀ e'' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
