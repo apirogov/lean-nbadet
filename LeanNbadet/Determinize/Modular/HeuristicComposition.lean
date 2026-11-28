@@ -12893,4 +12893,20 @@ lemma heuristicKNeverRedResSlotOrder [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact absurd hsing (Nat.ne_of_lt hnslt2)
   exact (Nat.not_le.mpr hstrict) hz_le
 
+/-- **Final rank equals merged rank below `k` (family),** given density. -/
+lemma heuristicFinalCompRankEqMergedOfLtK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m) {k : ℕ}
+    (hdense : ∀ v : ℕ, v < k → v ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    (g : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
+    (hg : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r < k) :
+    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank g).val
+      = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r := by
+  change rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get g).r = _
+  exact rankShift_eq_of_dense
+    (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs)
+    (fun v hv => hdense v (lt_trans hv hg))
+
 end LeanNbadet.Determinize
