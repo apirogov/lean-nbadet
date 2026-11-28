@@ -13935,4 +13935,13 @@ lemma heuristicHnredOfPack [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hmk]
   exact hm
 
+/-- **Merged entries are nonempty** when all pre-slice entries are. -/
+lemma mergedEntrySetNonempty {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
+    (hne : ∀ e ∈ ps, e.s.Nonempty) (j : Fin (σ.grpMax + 1)) :
+    (mergedEntry ps σ j).s.Nonempty := by
+  obtain ⟨i, hi⟩ := σ.grp_surj (j : ℕ) (Nat.lt_succ_iff.mp j.isLt)
+  refine Set.Nonempty.mono ?_ (hne _ (List.getElem_mem i.isLt))
+  intro q hq
+  exact (mem_mergedEntry_s σ j q).mpr ⟨i, hi, hq⟩
+
 end LeanNbadet.Determinize
