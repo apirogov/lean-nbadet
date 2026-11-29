@@ -14459,4 +14459,25 @@ theorem heuristicDPAFam_language_of_complete [Fintype Q] (nba : NA.Buchi Q Symbo
       exact heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf)
     hCompleteAnalysis hCompleteTransfer
 
+/-- **Priority floor gives the event-rank bound (family).** -/
+lemma le_mKFam_of_prioFamFaithful_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
+    (h : 2 * (k + 1) ≤ s.prioFamFaithful (heuristicFamily nba) nba x dec) :
+    k ≤ s.mKFam (heuristicFamily nba) nba x dec := by
+  unfold RawState.prioFamFaithful at h
+  dsimp only at h
+  by_cases hg : s.mKFam (heuristicFamily nba) nba x dec
+      ∈ s.greenFam (heuristicFamily nba) nba x dec
+  · rw [ite_eq_left hg] at h
+    omega
+  · rw [ite_eq_right hg] at h
+    by_contra hcon
+    push Not at hcon
+    have hmk : max 1 (s.mKFam (heuristicFamily nba) nba x dec) ≤ k := by
+      rcases Nat.eq_zero_or_pos k with hk0 | hkpos
+      · omega
+      · exact max_le hkpos (le_of_lt hcon)
+    omega
+
 end LeanNbadet.Determinize
