@@ -2735,14 +2735,21 @@ Residual configuration ported (commits `a5639f5`–`c8177bb`):
 global pack now **derives** `k < 2|Q|+1` internally; the `hkbound` hypothesis is
 gone.
 
-Remaining (base → family):
-1. Bootstrap the eventual pool bound `k ≤ poolSize` from the frozen cut `K`
-   (`heuristicFrozenCountStabilizes`, `heuristicProfileStabilizesAtFrozenCut`,
-   `heuristicStep34OfPool`), so `heuristicHnredOfPack` can be applied.
-2. `TailSoundFam` assembly for the standard tuple: at hits `mKFam = k`, the
-   eventual pool bound gives `k ∈ eventsFam` (`mKFam_mem_events_of_le`), and
-   `heuristicHnredOfPack` gives `k ∉ redFam`, hence `k ∈ greenFam`.
-3. Then the completeness port (`RunDag`/`TailTransfer`).
+**SOUNDNESS COMPLETE (commits `d24bc82`–`ab8c4c8`):**
+- `heuristicEventuallyPoolSizeGe`: frozen-cut bootstrap of `k ≤ poolSize`.
+- `heuristicSoundAnalysisOfStandard`: standard-tuple `TailSoundFam`.
+- `heuristicSoundAnalysisAll`: full SCC dispatch (det/breakpoint/standard,
+  rejecting buffer eliminated).
+- `heuristicDPAFam_accepts_of_nba`: NBA ⊆ heuristic DPA, unconditionally.
+- `heuristicDPAFam_language_of_complete`: the language theorem reduced to the
+  completeness analysis + transfer.
+
+Remaining: the completeness direction only.
+
+1. Port `RunDag.lean`/`TailTransfer.lean` to the family:
+   `TailCompleteFam` analysis (`tailComplete_of_accepts_of_settled`) and the
+   run-DAG transfer (`tailComplete_transfer`), then instantiate
+   `heuristicDPAFam_language_of_complete`.
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
