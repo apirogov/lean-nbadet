@@ -2813,13 +2813,31 @@ family):
      `heuristicSnewMemImpliesGrpMax`,
      `heuristicRankIdxLtGrpMaxOfSnewHne`,
      `heuristicGoodSetNotSnew` (standard rule).
-   Remaining: `heuristicGoodPred` (needs family `LeftNoEntry`/`RightCore`),
-   `heuristicGoodReach`, `heuristicUnmarkedLengthBound`,
-   `heuristicGoodpieces`, and the `heuristicTailCompleteTransferFam`
-   König assembly.  The family store is non-empty (`backgroundStoreRule`),
-   so the DAG arguments must account for store entrants; the good interval is
-   protected because new/store sets get fresh ranks right of the rank-`k`
-   set.
+   Completed (commits `198da09`–`fa04ff9`):
+   - `heuristicPruneNotGreenOfRightChildNonempty`,
+     `heuristicExistsNaccSpecN`, `heuristicKLineageStepOfRightChild`,
+     `heuristicNotBadFromSameNOfRankEqK`.
+   - `heuristicKSlotSourceLe`, `heuristicCountLeKSlotOfNonemptyLt`,
+     `heuristicKSlotLtCountOfRight`.
+   - `heuristicRelocLeftChildSubsetAccept`, `heuristicChildSlotOfStandard`,
+     `heuristicRelocRightChildRankK`, `heuristicFinalCompSetsEqGrp`.
+   - `heuristicLeftNoEntry`, `heuristicRightCore`, `heuristicGoodPred`.
+   - `heuristicGoodLeftSomeOfMemCand`,
+     `heuristicMemReducedSuccSameOfMemFinalComp`,
+     `heuristicUnmarkedRun`, `heuristicGoodReach`,
+     `heuristicMReach`/`heuristicUReach`/`heuristicBadRel`,
+     `heuristicUnmarkedLengthBound`, `heuristicGoodLeft_none_iff`,
+     `heuristicGoodpieces`.
+   - `heuristicReachFromStartOfQs`, `heuristicRunCompsSetsNonempty`, and the
+     König assembly `heuristicTailCompleteTransferFam` (**standard rule**:
+     `TailCompleteFam → NBA accepting run`).
+   Remaining for the full language theorem:
+   1. DPA-accepts ⇒ `TailCompleteFam` analysis (family analogue of
+      `tailComplete_of_accepts_of_settled`).
+   2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer
+      (normalized-cut treatment; the standard-rule path is complete).
+   3. Instantiate `heuristicDPAFam_language_of_analyses` /
+      `heuristicDPAFam_language_of_complete`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
    run (`heuristicTailCompleteTransferFam`).
 4. Analysis direction: `tailComplete_of_accepts_of_settled` analogue from
