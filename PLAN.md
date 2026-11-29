@@ -2761,10 +2761,18 @@ family):
    Also ported (commits `21f62d0`, `82398d9`, `3aa5a50`):
    - `heuristicDetRelocPreSlice`, `heuristicExistsCompRankSuccOfDet`,
    - `heuristicExistsCompRankSuccOfBreakpoint`.
-   Remaining:
-   - family `heuristicRegimeStep`/`heuristicRegime` definitions,
-   - the assembly `heuristicRegimeOfTailCompleteFam` (using the three
-     persistence lemmas and the old-rank property of the green rank).
+   Also ported (commits `c4d74f0`, `d370238`):
+   - `heuristicRegimeStep` / `heuristicRegime`.
+   Remaining for the assembly:
+   - `heuristicGreenRankLtPool`: a green rank of the standard rule is an old
+     rank (`r < poolSize`); fresh empty ranks are always red, so the frozen
+     `rankShift` identity applies.
+   - `heuristicRegimeOfTailCompleteFam`: priority floor → eventually
+     `r ≤ mKFam`; green hit → slice/final rank; iterate the rule-specific
+     persistence lemmas; package the regime.
+   Note: deterministic and breakpoint tuples may need dedicated completeness
+   transfers (breakpoint green ranks can be fresh), so the standard-rule
+   regime remains the main path.
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
