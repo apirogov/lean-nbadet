@@ -15309,4 +15309,205 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨n0 + 1, hper, hgreeninf⟩
 
 
+/-- Family cross-tuple DAG piece (nat positions). -/
+def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
+    (i2 : Fin (extSetup nba).m) (j' : ℕ)
+    (hj' : j' < ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).arity) :
+    Set Q :=
+  (s.comps i1).reducedSucc nba ⟨j, hj⟩ x
+    ∩ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).sets ⟨j', hj'⟩
+
+/-- Family cross-tuple run-DAG edge. -/
+def heuristicDagEdgeXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
+    (i2 : Fin (extSetup nba).m) (j' : ℕ)
+    (hj' : j' < ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).arity) :
+    Prop :=
+  (heuristicDagPieceXN nba dec σs s x i1 j hj i2 j' hj').Nonempty
+
+/-- Marked family cross-tuple run-DAG edge: all edge states accepting. -/
+def heuristicDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
+    (i2 : Fin (extSetup nba).m) (j' : ℕ)
+    (hj' : j' < ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).arity) :
+    Prop :=
+  heuristicDagPieceXN nba dec σs s x i1 j hj i2 j' hj' ⊆ nba.accept
+
+/-- A bad path in tuple `i0`'s family run-DAG. -/
+def heuristicBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin (extSetup nba).m) (j0 : ℕ) : Prop :=
+  ∃ (v : ℕ → RawState Q (extSetup nba)) (x : ℕ → Symbol)
+    (hv : ∀ n, v (n + 1)
+      = (v n).finalStepFam (heuristicFamily nba) nba (x n) dec σs)
+    (h0 : ∀ s, v s = heuristicRun nba dec σs w (t0 + s))
+    (hx : ∀ s, x s = w (t0 + s))
+    (j : ℕ → ℕ) (hj : ∀ s, j s < ((v s).comps i0).arity) (hj0 : j 0 = j0),
+    (∀ s, heuristicDagEdgeXN nba dec σs (v s) (x s) i0 (j s) (hj s) i0 (j (s + 1))
+        (by
+          have h := hj (s + 1)
+          rw [hv s] at h
+          exact h))
+    ∧ (∀ s, ¬ heuristicDagMarkedXN nba dec σs (v s) (x s) i0 (j s) (hj s) i0 (j (s + 1))
+        (by
+          have h := hj (s + 1)
+          rw [hv s] at h
+          exact h))
+
+/-- Definitional one-step tail of a family bad path. -/
+lemma heuristicBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin (extSetup nba).m) (j0 : ℕ)
+    (h : heuristicBadFromSameN nba dec σs w t0 i0 j0) :
+    ∃ j1, heuristicBadFromSameN nba dec σs w (t0 + 1) i0 j1 := by
+  obtain ⟨v, x, hv, h0, hx, j, hj, hj0, hedge, hnm⟩ := h
+  refine ⟨j 1, fun s => v (s + 1), fun s => x (s + 1), (fun n => hv (n + 1)),
+    ?_, ?_, fun s => j (s + 1), fun s => hj (s + 1), rfl, ?_, ?_⟩
+  · intro s
+    exact (h0 (s + 1)).trans
+      (congrArg (fun n => heuristicRun nba dec σs w n) (by omega))
+  · intro s
+    exact (hx (s + 1)).trans (congrArg w (by omega))
+  · intro s
+    exact hedge (s + 1)
+  · intro s
+    exact hnm (s + 1)
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+
+attribute [local instance] Classical.propDecidable
+
+variable {Q Symbol : Type*}
+
+/-- Position of the rank-`k` set in the family run's tuple `i` at time `t`. -/
+noncomputable def heuristicRankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
+    Fin ((heuristicRun nba dec σs w t).comps i).arity :=
+  Classical.choose hk
+
+lemma heuristicRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
+    (((heuristicRun nba dec σs w t).comps i).rank
+      (heuristicRankIdx nba dec σs w t i k hk)).val = k :=
+  Classical.choose_spec hk
+
+/-- `heuristicRankIdx` is independent of the existence witness. -/
+lemma heuristicRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk1 hk2 : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
+    heuristicRankIdx nba dec σs w t i k hk1
+      = heuristicRankIdx nba dec σs w t i k hk2 := by
+  apply ((heuristicRun nba dec σs w t).comps i).rank_injective
+  apply Fin.ext
+  exact (heuristicRankIdx_spec nba dec σs w t i k hk1).trans
+    (heuristicRankIdx_spec nba dec σs w t i k hk2).symm
+
+/-- Candidate bad-left neighbours below the rank-`k` set. -/
+noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) : Finset ℕ := by
+  classical
+  exact (Finset.range ((heuristicRun nba dec σs w t).comps i).arity).filter
+    (fun j => if j < ((heuristicRankIdx nba dec σs w t i k hk : Fin _) : ℕ) then
+        heuristicBadFromSameN nba dec σs w t i j
+      else false)
+
+/-- The maximal bad-path starting position below the rank-`k` set. -/
+noncomputable def heuristicGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) : Option ℕ :=
+  if h : (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty then
+    some ((heuristicGoodLeftCand nba dec σs w t i k hk).max' h)
+  else none
+
+lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l : ℕ}
+    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l) :
+    (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty
+    ∧ l ∈ heuristicGoodLeftCand nba dec σs w t i k hk
+    ∧ ∀ j ∈ heuristicGoodLeftCand nba dec σs w t i k hk, j ≤ l := by
+  unfold heuristicGoodLeft at hl
+  split at hl
+  · rename_i h
+    rw [Option.some.injEq] at hl
+    subst hl
+    exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
+  · exact absurd hl (by simp)
+
+lemma heuristicGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l : ℕ}
+    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l) :
+    l < (heuristicRankIdx nba dec σs w t i k hk : Fin _) := by
+  have hmem := (heuristicGoodLeft_spec nba dec σs w t i k hk hl).2.1
+  rw [heuristicGoodLeftCand, Finset.mem_filter] at hmem
+  by_cases hl' : l < ((heuristicRankIdx nba dec σs w t i k hk : Fin _) : ℕ)
+  · exact hl'
+  · simp only [hl', Bool.false_eq_true] at hmem
+    exact absurd hmem.2 (by simp)
+
+/-- The family good set on the `k`-cut. -/
+def heuristicGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) : Set Q :=
+  {q | ∃ j : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (∀ l, heuristicGoodLeft nba dec σs w t i k hk = some l → l < (j : ℕ))
+      ∧ (j : ℕ) ≤ (heuristicRankIdx nba dec σs w t i k hk : Fin _)
+      ∧ q ∈ ((heuristicRun nba dec σs w t).comps i).sets j}
+
+/-- `heuristicGoodSet` is independent of the rank-`k` existence witness. -/
+lemma heuristicGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk1 hk2 : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
+    heuristicGoodSet nba dec σs w t i k hk1
+      = heuristicGoodSet nba dec σs w t i k hk2 := by
+  unfold heuristicGoodSet
+  rw [heuristicRankIdx_eq_of_heq nba dec σs w t i k hk1 hk2]
+
+/-- The good set is non-empty: it contains the rank-`k` set. -/
+lemma heuristicGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    (hne : ∀ j, (((heuristicRun nba dec σs w t).comps i).sets j).Nonempty) :
+    (heuristicGoodSet nba dec σs w t i k hk).Nonempty := by
+  obtain ⟨q, hq⟩ := hne (heuristicRankIdx nba dec σs w t i k hk)
+  exact ⟨q, heuristicRankIdx nba dec σs w t i k hk,
+    fun l hl => heuristicGoodLeft_lt nba dec σs w t i k hk hl, le_rfl, hq⟩
+
+
+
+
 end LeanNbadet.Determinize
