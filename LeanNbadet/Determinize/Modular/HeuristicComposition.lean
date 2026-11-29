@@ -14427,4 +14427,36 @@ lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
           heuristicSoundAnalysisOfStandard nba dec σs w i (N + 1) hstart hrun hinf
             (fun n hn => hprt n (by omega)) hstd htrack⟩
 
+/-- **NBA-to-DPA inclusion (family, all mixed SCCs included):** the heuristic
+    DPA accepts every word accepted by the NBA. -/
+lemma heuristicDPAFam_accepts_of_nba [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts nba w →
+      ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w := by
+  rintro ⟨u, ⟨hstart, hrun⟩, hinf⟩
+  obtain ⟨i, N, hS⟩ := heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf
+  exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
+
+/-- **Family language theorem reduced to completeness:** soundness is fully
+    discharged; the remaining inputs are the complete analysis and its
+    transfer. -/
+theorem heuristicDPAFam_language_of_complete [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hCompleteAnalysis : ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w →
+      ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
+        TailCompleteFam (heuristicFamily nba) nba dec σs w i j r)
+    (hCompleteTransfer : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  heuristicDPAFam_language_of_analyses nba dec σs w
+    (fun hacc => by
+      obtain ⟨u, ⟨hstart, hrun⟩, hinf⟩ := hacc
+      exact heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf)
+    hCompleteAnalysis hCompleteTransfer
+
 end LeanNbadet.Determinize
