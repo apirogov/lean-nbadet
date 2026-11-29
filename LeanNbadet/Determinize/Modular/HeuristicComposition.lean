@@ -14744,7 +14744,8 @@ lemma heuristicExistsCompRankSuccOfBreakpoint [Fintype Q] (nba : NA.Buchi Q Symb
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk hfrozen slF hsl_r
 
 /-- The family per-step good-regime condition at time `n`. -/
-def heuristicRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+def heuristicRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k n : ℕ) (i : Fin (extSetup nba).m) : Prop :=
   k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
   ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
