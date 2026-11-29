@@ -16530,4 +16530,212 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
 
 
 
+/-- A non-empty right child is not green (family standard rule). -/
+lemma heuristicPruneNotGreenOfRightChildNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (j : Fin (s.comps i).arity) {q : Q}
+    (hq : q ∈ MComponent.rightChild nba (s.comps i) j x) (hqprt : q ∈ (extSetup nba).prt i) :
+    ((s.comps i).rank j : ℕ) ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green := by
+  classical
+  have harity : (s.stepCompFam (heuristicFamily nba) nba x i).arity = (s.comps i).arity * 2 := by
+    rw [RawState.stepCompFam, hstd]; rfl
+  have hpE : 2 * (j : ℕ) + 1
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd]
+    simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
+      RawState.stepCompFam, hstd, standardComponentRule, MComponent.step]
+    have := j.isLt; omega
+  let e : PreEntry Q := ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+    2 * (j : ℕ) + 1]'hpE)
+  have he_mem : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice :=
+    List.getElem_mem hpE
+  have hset := heuristicRelocSetRight nba s x i hstd j hpE
+  have hstepLen : 1 + 2 * (j : ℕ)
+      < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, harity]
+    have := j.isLt; omega
+  have hright : ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (j : ℕ)]'hstepLen).r = ((s.comps i).rank j : ℕ) :=
+    heuristicStepPreSliceRightRank nba s x i hstd j
+  have he_r : e.r = ((s.comps i).rank j : ℕ) := by
+    have hstepArity : 2 * (j : ℕ) + 1
+        < (s.stepCompFam (heuristicFamily nba) nba x i).arity := by
+      rw [harity]
+      have := j.isLt; omega
+    have hrelocRank := heuristicStandardRelocPreSliceRank nba s x i hstd
+      (2 * (j : ℕ) + 1) hstepArity hpE
+    change ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      2 * (j : ℕ) + 1]'hpE).r = ((s.comps i).rank j : ℕ)
+    rw [hrelocRank]
+    rw [getElem_congr_idx (by omega : 2 * (j : ℕ) + 1 = 1 + 2 * (j : ℕ))
+      (by rw [MComponent.toPreSlice_length]; exact hstepArity) hstepLen]
+    exact hright
+  have hne : e.s.Nonempty := by
+    have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hw; exact hw.2 hqprt
+    change ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      2 * (j : ℕ) + 1]'hpE).s.Nonempty
+    rw [hset]
+    exact ⟨q, hq, hqW⟩
+  have hnod : ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r)).Nodup :=
+    toPreSlice_ranks_nodup _
+  have h := not_green_of_nonempty_entry (dec := dec)
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e he_mem hne hnod he_r
+  simpa only [RawState.pruneCompFam] using h
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+/-- An unmarked family DAG edge carries a non-accepting reduced successor. -/
+lemma heuristicExistsNaccSpecN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
+    (i2 : Fin (extSetup nba).m) (j' : ℕ)
+    (hj' : j' < ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).arity)
+    (hedge : heuristicDagEdgeXN nba dec σs s x i1 j hj i2 j' hj')
+    (hnm : ¬ heuristicDagMarkedXN nba dec σs s x i1 j hj i2 j' hj') :
+    ∃ q, q ∈ (s.comps i1).reducedSucc nba ⟨j, hj⟩ x
+      ∧ q ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).sets ⟨j', hj'⟩
+      ∧ q ∉ nba.accept := by
+  classical
+  obtain ⟨q, hq⟩ := hedge
+  by_cases hacc : q ∈ nba.accept
+  · by_contra hcon
+    push Not at hcon
+    exact hnm fun q' hq' => hcon q' hq'.1 hq'.2
+  · exact ⟨q, hq.1, hq.2, hacc⟩
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 8000000 in
+-- Large run/merge terms.
+/-- **The family rank-`k` lineage step** (standard rule): an unmarked edge out
+of the rank-`k` set lands on the rank-`k` set at the next level and keeps `k`
+from being green. -/
+lemma heuristicKLineageStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
+    (hk_le : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) k = k)
+    (hk_pool : k ≤ (heuristicRun nba dec σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
+      (heuristicFamily nba) nba (w n) dec)
+    (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (j : Fin ((heuristicRun nba dec σs w n).comps i).arity)
+    (hj : (((heuristicRun nba dec σs w n).comps i).rank j).val = k)
+    (q : Q)
+    (hqr : q ∈ MComponent.rightChild nba ((heuristicRun nba dec σs w n).comps i) j (w n))
+    (j' : Fin ((heuristicRun nba dec σs w n).finalCompCFam
+      (heuristicFamily nba) nba (w n) dec σs i).arity)
+    (hqj' : q ∈ ((heuristicRun nba dec σs w n).finalCompCFam
+      (heuristicFamily nba) nba (w n) dec σs i).sets j') :
+    (((heuristicRun nba dec σs w n).finalCompCFam
+        (heuristicFamily nba) nba (w n) dec σs i).rank j').val = k
+    ∧ k ∉ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).green := by
+  have hqprt : q ∈ (extSetup nba).prt i := by
+    have hqQt : q ∈ ((heuristicRun nba dec σs w (n + 1)).comps i).Qt := by
+      rw [heuristicRun_succ]
+      exact Set.mem_iUnion.mpr ⟨j', hqj'⟩
+    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (n + 1) (by simpa [heuristicRun] using hqQt)
+  refine ⟨heuristicFinalCompRankEqKOfRightChild nba dec σs w n hn hk_le hfrozen hk_pool
+    hno i hstd j hj q hqr j' hqj', ?_⟩
+  rw [← hj]
+  exact heuristicPruneNotGreenOfRightChildNonempty nba (heuristicRun nba dec σs w n) (w n)
+    dec i hstd j hqr hqprt
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 8000000 in
+-- Large run/merge terms.
+/-- **A rank-`k` node starts no bad path (family standard rule).** -/
+lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hreg : ∀ n ≥ t0,
+      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+      ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
+      ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
+          (heuristicFamily nba) nba (w n) dec)
+      ∧ rankShift ((heuristicRun nba dec σs w n).allRanksFam
+          (heuristicFamily nba) nba (w n) dec σs) k = k)
+    (hgreen : ∃ᶠ n in atTop,
+      k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).green)
+    (j0 : ℕ) (hj0 : j0 < ((heuristicRun nba dec σs w t0).comps i).arity)
+    (hj0rank : (((heuristicRun nba dec σs w t0).comps i).rank ⟨j0, hj0⟩).val = k) :
+    ¬ heuristicBadFromSameN nba dec σs w t0 i j0 := by
+  classical
+  rintro ⟨v, x, hv, h0, hx, j, hj, hj0eq, hedge, hnm⟩
+  have hv_eq : v = fun s => heuristicRun nba dec σs w (t0 + s) :=
+    funext (fun s => by simpa [heuristicRun] using h0 s)
+  have hx_eq : x = fun s => w (t0 + s) := funext hx
+  subst hv_eq
+  subst hx_eq
+  subst hj0eq
+  have hstep : ∀ s, (((heuristicRun nba dec σs w (t0 + s)).comps i).rank
+      ⟨j s, hj s⟩).val = k →
+      (((heuristicRun nba dec σs w (t0 + s + 1)).comps i).rank
+        ⟨j (s + 1), hj (s + 1)⟩).val = k
+      ∧ k ∉ ((heuristicRun nba dec σs w (t0 + s)).pruneCompFam
+          (heuristicFamily nba) nba (w (t0 + s)) dec i).green := by
+    intro s ih
+    obtain ⟨q, hqred, hqfc, hqna⟩ :=
+      heuristicExistsNaccSpecN nba dec σs (heuristicRun nba dec σs w (t0 + s))
+        (w (t0 + s)) i (j s) (hj s) i (j (s + 1)) (hj (s + 1))
+        (by simpa using hedge s) (by simpa using hnm s)
+    have hqr : q ∈ MComponent.rightChild nba
+        ((heuristicRun nba dec σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
+      ⟨hqred, hqna⟩
+    obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
+    let j1 : Fin (((heuristicRun nba dec σs w (t0 + s)).finalCompCFam
+        (heuristicFamily nba) nba (w (t0 + s)) dec σs i).arity) :=
+      ⟨j (s + 1), by
+        have h := hj (s + 1)
+        simp only at h
+        rw [show t0 + (s + 1) = (t0 + s) + 1 from by omega] at h
+        rw [heuristicRun_succ] at h
+        exact h⟩
+    have hres := heuristicKLineageStepOfRightChild nba dec σs w (t0 + s) (by omega)
+      hreg1 hfrozen hreg2 hreg3 i hstd ⟨j s, hj s⟩ ih q hqr j1 hqfc
+    refine ⟨?_, hres.2⟩
+    have hnext := hres.1
+    change (((heuristicRun nba dec σs w (t0 + s)).finalCompCFam
+      (heuristicFamily nba) nba (w (t0 + s)) dec σs i).rank j1).val = k
+    exact hnext
+  have hrank : ∀ s, (((heuristicRun nba dec σs w (t0 + s)).comps i).rank
+      ⟨j s, hj s⟩).val = k := by
+    intro s
+    induction s with
+    | zero => simpa using hj0rank
+    | succ s ih =>
+      exact (hstep s ih).1
+  have hng : ∀ s, k ∉ ((heuristicRun nba dec σs w (t0 + s)).pruneCompFam
+      (heuristicFamily nba) nba (w (t0 + s)) dec i).green := fun s => (hstep s (hrank s)).2
+  obtain ⟨n, hgn, hnge⟩ :=
+    (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
+  exact hng (n - t0) (by
+    rw [show t0 + (n - t0) = n from by omega]
+    exact hgn)
+
+
+
+
 end LeanNbadet.Determinize
