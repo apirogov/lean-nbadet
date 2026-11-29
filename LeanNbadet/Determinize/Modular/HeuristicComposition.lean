@@ -15183,4 +15183,130 @@ lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
       simpa only [hps] using hlt
     omega
 
+open Filter MacroState
+
+/-- **The family good-pieces regime from `TailCompleteFam` (standard tuple).** -/
+theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (j r : ℕ)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    ∃ t0, heuristicRegime nba dec σs w r t0 i := by
+  classical
+  have hprio_ge : ∀ᶠ n in atTop,
+      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+        (heuristicFamily nba) nba (w n) dec :=
+    eventually_two_mul_le_of_forall_lt_not_frequently
+      (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
+        (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hprio_ge.and hT.2.1)
+  obtain ⟨n0, hn0_green, hn0_ge⟩ :=
+    (hT.2.2.1.and_eventually (Filter.eventually_atTop.2 ⟨max N 1, fun n hn => hn⟩)).exists
+  have hn0N : N ≤ n0 := le_trans (le_max_left N 1) hn0_ge
+  have hn0_1 : 1 ≤ n0 := le_trans (le_max_right N 1) hn0_ge
+  have hex_base : ∃ p : Fin ((heuristicRun nba dec σs w (n0 + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (n0 + 1)).comps i).rank p).val = r := by
+    let s := heuristicRun nba dec σs w n0
+    let x := w n0
+    have hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec :=
+      le_mKFam_of_prioFamFaithful_ge nba s x dec (hN n0 hn0N).1
+    have hno : ∀ v < r, v ∉ s.eventsFam (heuristicFamily nba) nba x dec := by
+      intro v hv hmem
+      exact absurd
+        (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec hmem) (by omega)
+    have hgreen : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green := by
+      simpa only [s, x, heuristicRun, hstd, standardComponentRule] using hn0_green
+    have hgreen_old : r < s.poolSize :=
+      heuristicGreenRankLtPool nba s x dec i hstd hgreen
+    have hpoolEq : s.poolSize = s.totalArity := by
+      simpa only [s, heuristicRun] using
+        runFam_poolSize_eq_totalArity (heuristicFamily nba) nba dec σs w n0
+    have hfrozen := heuristicRankShiftAllRanksEqOfNoEvents nba s x dec σs hpoolEq
+      (le_of_lt hgreen_old) hk_le hno
+    obtain ⟨e, he_mem, he_r, -⟩ :=
+      heuristicExistsSliceEntryOfGreen nba s x dec i hgreen
+    obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he_mem
+    let slF : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+      ⟨sl, hsl_idx⟩
+    have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+      List.length_pos_iff_exists_mem.mpr ⟨e, he_mem⟩
+    have hsl_r : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get slF).r = r := by
+      change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[sl]'hsl_idx).r = r
+      rw [hsl_eq]; exact he_r
+    have hres := heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk_le hfrozen slF hsl_r
+    rw [heuristicRun_succ]
+    exact hres
+  have hex : ∀ d, ∃ p : Fin ((heuristicRun nba dec σs w ((n0 + 1) + d)).comps i).arity,
+      (((heuristicRun nba dec σs w ((n0 + 1) + d)).comps i).rank p).val = r := by
+    intro d
+    induction d with
+    | zero => simpa using hex_base
+    | succ d ih =>
+      have hN' : N ≤ (n0 + 1) + d := le_trans hn0N (by omega)
+      have hNd := hN ((n0 + 1) + d) hN'
+      have hk_le : r ≤ (heuristicRun nba dec σs w ((n0 + 1) + d)).mKFam
+          (heuristicFamily nba) nba (w ((n0 + 1) + d)) dec :=
+        le_mKFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
+      have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w ((n0 + 1) + d)).eventsFam
+          (heuristicFamily nba) nba (w ((n0 + 1) + d)) dec := by
+        intro v hv hmem
+        exact absurd
+          (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by omega)
+      obtain ⟨p, hp⟩ := ih
+      have hpool : r < (heuristicRun nba dec σs w ((n0 + 1) + d)).poolSize := by
+        rw [← hp]
+        exact (((heuristicRun nba dec σs w ((n0 + 1) + d)).comps i).rank p).isLt
+      have hpoolEq : (heuristicRun nba dec σs w ((n0 + 1) + d)).poolSize
+          = (heuristicRun nba dec σs w ((n0 + 1) + d)).totalArity := by
+        simpa only [heuristicRun] using
+          runFam_poolSize_eq_totalArity (heuristicFamily nba) nba dec σs w ((n0 + 1) + d)
+      have hfrozen := heuristicRankShiftAllRanksEqOfNoEvents nba _ _ dec σs hpoolEq
+        (le_of_lt hpool) hk_le hno
+      have hred : r ∉ ((heuristicRun nba dec σs w ((n0 + 1) + d)).pruneCompFam
+          (heuristicFamily nba) nba (w ((n0 + 1) + d)) dec i).red := by
+        simpa only [heuristicRun, hstd, standardComponentRule] using hNd.2
+      have hstep := heuristicExistsCompRankSuccOfStandard nba _ (w ((n0 + 1) + d)) dec σs i
+        hstd ⟨p, hp⟩ hred hk_le hfrozen
+      rw [show (n0 + 1) + (d + 1) = (n0 + 1) + d + 1 from by omega]
+      rw [heuristicRun_succ]
+      exact hstep
+  have hper : ∀ n, n0 + 1 ≤ n → heuristicRegimeStep nba dec σs w r n i := by
+    intro n hn
+    have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
+    have hNd := hN n (le_trans hn0N (by omega))
+    have hk_le : r ≤ (heuristicRun nba dec σs w n).mKFam
+        (heuristicFamily nba) nba (w n) dec :=
+      le_mKFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
+    have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w n).eventsFam
+        (heuristicFamily nba) nba (w n) dec := by
+      intro v hv hmem
+      exact absurd
+        (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by omega)
+    obtain ⟨p, hp⟩ := hidx ▸ hex (n - (n0 + 1))
+    have hpool : r < (heuristicRun nba dec σs w n).poolSize := by
+      rw [← hp]
+      exact (((heuristicRun nba dec σs w n).comps i).rank p).isLt
+    have hrB : r < (heuristicRun nba dec σs w n).poolSize := hpool
+    have hpoolEq : (heuristicRun nba dec σs w n).poolSize
+        = (heuristicRun nba dec σs w n).totalArity := by
+      simpa only [heuristicRun] using
+        runFam_poolSize_eq_totalArity (heuristicFamily nba) nba dec σs w n
+    have hfrozen := heuristicRankShiftAllRanksEqOfNoEvents nba _ _ dec σs hpoolEq
+      (le_of_lt hpool) hk_le hno
+    have hred : r ∉ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).red := by
+      simpa only [heuristicRun, hstd, standardComponentRule] using hNd.2
+    refine ⟨hk_le, le_of_lt hpool, hno, hred, hfrozen, ⟨p, hp⟩, ?_⟩
+    have hsp : (heuristicRun nba dec σs w n).poolSize
+        ≤ (heuristicRun nba dec σs w n).stepPool := by
+      simpa only [heuristicRun] using
+        runFam_poolSize_le_stepPool (heuristicFamily nba) nba dec σs w n
+    omega
+  have hgreeninf : ∃ᶠ n in atTop,
+      r ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).green := by
+    simpa only [hstd, standardComponentRule, heuristicRun] using hT.2.2.1
+  exact ⟨n0 + 1, hper, hgreeninf⟩
+
+
 end LeanNbadet.Determinize
