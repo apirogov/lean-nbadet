@@ -2806,6 +2806,13 @@ family):
      `heuristicSlot_spec`, `heuristicRankSet`,
      `heuristicExistsSliceEntryOfNred`, `heuristicRankIdxEqGrpKSlot`
      (successor rank-`k` index = merge group of the rank-`k` slot).
+   - Snew / group-order chain (`6db07cc`):
+     `heuristicRankIdxLtGrpMaxOfSlotLt`,
+     `heuristicKSlotLtLastOfSnewHne`,
+     `heuristicFinalCompSetsMergedEntry`,
+     `heuristicSnewMemImpliesGrpMax`,
+     `heuristicRankIdxLtGrpMaxOfSnewHne`,
+     `heuristicGoodSetNotSnew` (standard rule).
    Remaining: `heuristicGoodPred` (needs family `LeftNoEntry`/`RightCore`),
    `heuristicGoodReach`, `heuristicUnmarkedLengthBound`,
    `heuristicGoodpieces`, and the `heuristicTailCompleteTransferFam`
