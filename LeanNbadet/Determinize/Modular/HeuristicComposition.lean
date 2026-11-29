@@ -15886,4 +15886,75 @@ lemma heuristicMemFinalCompOfMemMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol
 
 
 
+/-- The slot carrying rank `r` in tuple `i'` at time `t`. -/
+noncomputable def heuristicSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ)
+    (hr : r ∈ (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i').slice.map (·.r))) :
+    Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i').slice.length) :=
+  ⟨Classical.choose (List.mem_iff_getElem.mp hr),
+    by simpa [List.length_map] using (Classical.choose_spec (List.mem_iff_getElem.mp hr)).1⟩
+
+/-- The slot's rank is `r`. -/
+lemma heuristicSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ)
+    (hr : r ∈ (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i').slice.map (·.r))) :
+    (((heuristicRun nba dec σs w t).pruneCompFam (heuristicFamily nba) nba (w t) dec i').slice.get
+      (heuristicSlot nba dec σs w t i' r hr)).r = r := by
+  have h := (Classical.choose_spec (List.mem_iff_getElem.mp hr)).2
+  rw [List.getElem_map] at h
+  rw [List.get_eq_getElem]
+  exact h
+
+/-- The rank-`r` carrier of tuple `i'` at time `t`. -/
+noncomputable def heuristicRankSet [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ) : Set Q :=
+  ⋃ e : Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i').slice.length),
+    if (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i').slice.get e).r = r
+      then (((heuristicRun nba dec σs w t).pruneCompFam
+        (heuristicFamily nba) nba (w t) dec i').slice.get e).s
+      else ∅
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+/-- A non-red old rank of a family tuple survives in the pruned slice. -/
+lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {k : ℕ}
+    (hk_t : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = k)
+    (hnred : k ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    ∃ e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice, e.r = k := by
+  classical
+  obtain ⟨p, hp⟩ := hk_t
+  have hmem := heuristicCompRankMemReloc nba s x i p
+  rw [hp] at hmem
+  have himg : k ∈ (pruneWalk (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      none [] ⟨[], [], []⟩).imgAlphaHat := by
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
+    rw [← her]
+    exact imgAlphaHat_mem_of_mem _ e he
+  by_contra hcon
+  apply hnred
+  change k ∈ (prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+    (dec := dec)).red
+  rw [prune_red, Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_iff]
+  refine ⟨himg, ?_⟩
+  intro hsl
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
+  exact hcon ⟨e, he, her⟩
+
+
+
+
 end LeanNbadet.Determinize
