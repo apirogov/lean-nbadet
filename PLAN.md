@@ -2758,10 +2758,13 @@ family):
    - `heuristicRankShiftAllRanksEqOfNoEvents`,
    - `heuristicNotRedMemSliceOfRank`,
    - `heuristicExistsCompRankSuccOfStandard`.
-   Remaining family lemmas:
-   - deterministic/breakpoint rank persistence
-     (`heuristicExistsCompRankSuccOfDet`/`OfBreakpoint`),
-   - the regime predicates and the assembly.
+   Also ported (commits `21f62d0`, `82398d9`, `3aa5a50`):
+   - `heuristicDetRelocPreSlice`, `heuristicExistsCompRankSuccOfDet`,
+   - `heuristicExistsCompRankSuccOfBreakpoint`.
+   Remaining:
+   - family `heuristicRegimeStep`/`heuristicRegime` definitions,
+   - the assembly `heuristicRegimeOfTailCompleteFam` (using the three
+     persistence lemmas and the old-rank property of the green rank).
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
