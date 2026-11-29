@@ -14385,4 +14385,46 @@ lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicTailSoundFamOfEventGreen nba dec σs w i N hstart hrun hinf htrack k
     hdom_all hhits hgreen
 
+/-- **Full sound analysis (family):** every accepting NBA run yields a
+    `TailSoundFam` in the tuple containing its terminal SCC, dispatched by the
+    SCC heuristic. -/
+lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept) :
+    ∃ (i : Fin (extSetup nba).m) (N : ℕ),
+      TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
+  obtain ⟨N, i, hprt⟩ :=
+    family_eventually_mem_prt nba (extSetup nba) (extSetup_sccPreserving nba) hrun
+  by_cases hi : i = extBufferIndex nba
+  · exfalso
+    have hrej : ∀ q ∈ rejectingStates nba, q ∉ nba.accept := fun q hq => hq q rfl
+    have hprtR : ∀ n ≥ N, u n ∈ rejectingStates nba := fun n hn => by
+      have := hprt n hn
+      rwa [hi, extSetup_buffer_prt] at this
+    have htrail : ∀ᶠ n in Filter.atTop, u n ∈ rejectingStates nba :=
+      Filter.eventually_atTop.2 ⟨N, hprtR⟩
+    obtain ⟨n, hacc, hrejq⟩ := (hinf.and_eventually htrail).exists
+    exact hrej (u n) hrejq hacc
+  · by_cases hdet : DeterministicOnIn nba ((extSetup nba).prt i)
+    · have hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule :=
+        heuristicFamily_ruleOf_active_of_det nba i hi hdet
+      exact ⟨i, N + 1,
+        heuristicDetTailSoundFamOfSettles nba dec σs w i N hrule hstart hrun hinf hprt⟩
+    · by_cases hacc : (extSetup nba).prt i ⊆ nba.accept
+      · have hbrk : (heuristicFamily nba).component.ruleOf i
+            = acceptingBreakpointComponentRule ((extSetup nba).prt i) :=
+          heuristicFamily_ruleOf_active_of_not_det nba i hi hdet hacc
+        obtain ⟨M, hM⟩ := heuristicBreakpointTailSoundFamOfSettlesAcc nba dec σs w i N hbrk
+          hacc hstart hrun hinf hprt
+        exact ⟨i, M, hM⟩
+      · have hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule :=
+          heuristicFamily_ruleOf_active_of_not_det_of_not_acc nba i hi hdet hacc
+        have htrack := heuristicRunTrackedFromOfMemPrt nba dec σs w i N (Or.inr hstd)
+          hstart hrun hprt
+        exact ⟨i, N + 1,
+          heuristicSoundAnalysisOfStandard nba dec σs w i (N + 1) hstart hrun hinf
+            (fun n hn => hprt n (by omega)) hstd htrack⟩
+
 end LeanNbadet.Determinize
