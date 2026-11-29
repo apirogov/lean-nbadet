@@ -14743,4 +14743,29 @@ lemma heuristicExistsCompRankSuccOfBreakpoint [Fintype Q] (nba : NA.Buchi Q Symb
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk hfrozen slF hsl_r
 
+/-- The family per-step good-regime condition at time `n`. -/
+def heuristicRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (k n : ℕ) (i : Fin (extSetup nba).m) : Prop :=
+  k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+  ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
+  ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
+      (heuristicFamily nba) nba (w n) dec)
+  ∧ k ∉ ((heuristicRun nba dec σs w n).pruneCompFam
+      (heuristicFamily nba) nba (w n) dec i).red
+  ∧ rankShift ((heuristicRun nba dec σs w n).allRanksFam
+      (heuristicFamily nba) nba (w n) dec σs) k = k
+  ∧ (∃ p : Fin ((heuristicRun nba dec σs w n).comps i).arity,
+      (((heuristicRun nba dec σs w n).comps i).rank p).val = k)
+  ∧ k < (heuristicRun nba dec σs w n).stepPool + i
+
+/-- The family good-regime on a tail: per-step facts plus `k` green infinitely
+    often. -/
+def heuristicRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (k t0 : ℕ) (i : Fin (extSetup nba).m) : Prop :=
+  (∀ n ≥ t0, heuristicRegimeStep nba dec σs w k n i)
+  ∧ (∃ᶠ n in Filter.atTop,
+      k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).green)
+
 end LeanNbadet.Determinize
