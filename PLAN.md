@@ -2771,8 +2771,17 @@ family):
      `r ≤ mKFam`; green hit → slice/final rank; iterate the rule-specific
      persistence lemmas; package the regime.
    Note: deterministic and breakpoint tuples may need dedicated completeness
-   transfers (breakpoint green ranks can be fresh), so the standard-rule
-   regime remains the main path.
+   transfers.  Refined analysis of the rank-space issue:
+   - Standard rule: a green rank is a slice rank; fresh empty ranks are always
+     red, so green ranks are old (`r < poolSize`) and `rankShift r = r`.  The
+     old-rank route is valid for standard.
+   - Breakpoint rule: a green rank can be a fresh surviving slice rank
+     (`r ≥ poolSize`).  It is in the raw pool `L_n`, and the next state's comp
+     rank is `K = rankShift L_n r < r`.  The completeness transfer must track
+     this normalized image `K` (not the raw priority rank `r`); the priority
+     condition at the green hit still refers to `r`.
+   - Deterministic rule: no fresh step ranks, so all ranks are old; the old-rank
+     route applies directly.
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
