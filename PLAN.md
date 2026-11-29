@@ -2763,13 +2763,19 @@ family):
    - `heuristicExistsCompRankSuccOfBreakpoint`.
    Also ported (commits `c4d74f0`, `d370238`):
    - `heuristicRegimeStep` / `heuristicRegime`.
-   Remaining for the assembly:
-   - `heuristicGreenRankLtPool`: a green rank of the standard rule is an old
-     rank (`r < poolSize`); fresh empty ranks are always red, so the frozen
-     `rankShift` identity applies.
-   - `heuristicRegimeOfTailCompleteFam`: priority floor → eventually
-     `r ≤ mKFam`; green hit → slice/final rank; iterate the rule-specific
-     persistence lemmas; package the regime.
+   Completed (`9408a74`, `cb05608`):
+   - `heuristicStandardRelocRankLtOfFresh`: in the standard relocated
+     pre-slice, any fresh rank exceeds all earlier ranks.
+   - `heuristicGreenRankLtPool`: standard green ranks are old (`< poolSize`),
+     so the frozen `rankShift` identity applies.
+   - Dec-generic ports of the prune source lemmas:
+     `existsSourceOfFilterGetElemDec`, `sliceSourceCountDec`,
+     `sliceRankSourceSpanDec`.
+   - `heuristicRegimeOfTailCompleteFam` (standard tuple): priority floor →
+     eventually `r ≤ mKFam`; green hit → slice/final rank; iterate
+     `heuristicExistsCompRankSuccOfStandard`; package the regime.
+   Remaining for the general regime: the deterministic/breakpoint tuples need
+   the normalized-cut treatment (their green ranks can be fresh).
    Note: deterministic and breakpoint tuples may need dedicated completeness
    transfers.  Refined analysis of the rank-space issue:
    - Standard rule: a green rank is a slice rank; fresh empty ranks are always
@@ -2784,6 +2790,25 @@ family):
      route applies directly.
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
+   Started (`764ee7a`, `07a8321`, `5f134cf`):
+   - `heuristicDagPieceXN`/`heuristicDagEdgeXN`/`heuristicDagMarkedXN`,
+     `heuristicBadFromSameN` (+ tail), `heuristicRankIdx`,
+     `heuristicGoodLeftCand`/`heuristicGoodLeft` (+ spec/lt/bad/mem_bounds),
+     `heuristicGoodSet` (+ congr/nonempty), `heuristicPredSplit`,
+     `heuristicMemFinalCompOfMemMergedEntry`.
+   - Coverage: `mcomponentStepEntryShape`,
+     `mcomponentStepEntryMemReducedSucc`, `deterministicStepEntryShape`,
+     `heuristicStepEntryMemReducedSucc`, `heuristicStepSetsMemReducedSucc`,
+     `heuristicRelocEntryMemReducedSuccOrStore`,
+     `heuristicFinalSetMemReducedSuccOrStore` (cross-tuple + background-store
+     entrant cases).
+   Remaining: `heuristicGoodPred` (needs family `LeftNoEntry`/`RightCore`),
+   `heuristicGoodReach`, `heuristicUnmarkedLengthBound`,
+   `heuristicGoodpieces`, and the `heuristicTailCompleteTransferFam`
+   König assembly.  The family store is non-empty (`backgroundStoreRule`),
+   so the DAG arguments must account for store entrants; the good interval is
+   protected because new/store sets get fresh ranks right of the rank-`k`
+   set.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
    run (`heuristicTailCompleteTransferFam`).
 4. Analysis direction: `tailComplete_of_accepts_of_settled` analogue from
