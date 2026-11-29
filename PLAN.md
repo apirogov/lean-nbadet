@@ -2744,12 +2744,23 @@ gone.
 - `heuristicDPAFam_language_of_complete`: the language theorem reduced to the
   completeness analysis + transfer.
 
-Remaining: the completeness direction only.
+Remaining: the completeness direction only.  Concrete dependency chain (base →
+family):
 
-1. Port `RunDag.lean`/`TailTransfer.lean` to the family:
-   `TailCompleteFam` analysis (`tailComplete_of_accepts_of_settled`) and the
-   run-DAG transfer (`tailComplete_transfer`), then instantiate
-   `heuristicDPAFam_language_of_complete`.
+1. `Regime.lean`: `mRegime_of_TailComplete` — from `TailCompleteFam`, produce
+   a late position of rank `r` in the run tuple at every step
+   (`heuristicRegimeOfTailCompleteFam`).  Needed auxiliary family lemmas:
+   `exists_slice_entry_of_green`, `finalComp_exists_rank_of_slice`,
+   `exists_comp_rank_succ`, `rankShift_allRanks_eq_of_no_events` analogues
+   (all over `pruneCompFam`/`finalCompCFam`/`heurProfile`).
+2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
+   using the rule-specific `signals` and `prioFamFaithful`.
+3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
+   run (`heuristicTailCompleteTransferFam`).
+4. Analysis direction: `tailComplete_of_accepts_of_settled` analogue from
+   `heuristicDPAFam_accepts` + zero-red settlement.
+
+Then instantiate `heuristicDPAFam_language_of_complete`.
 2. Red-shrink: a red at the raw important rank `k` removes the *boundary* of
    the `K`-cut (the image of `k`), not a rank below `K`; track the cut length
    (`kcut` boundary), not just the count. Contradicts the stability of the
