@@ -14685,4 +14685,62 @@ lemma heuristicExistsCompRankSuccOfDet [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk hfrozen slF hsl_r
 
+/-- **Rank persistence across a breakpoint step (family).** -/
+lemma heuristicExistsCompRankSuccOfBreakpoint [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i)) {r : ℕ}
+    (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
+    (hred : r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red)
+    (hk : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hfrozen : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r = r) :
+    ∃ p : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length,
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val = r := by
+  classical
+  obtain ⟨j, hj⟩ := hex
+  have hstepEq0 : s.stepCompFam (heuristicFamily nba) nba x i
+      = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool
+          (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
+    rw [RawState.stepCompFam, hbrk]
+    rfl
+  have harity : (s.stepCompFam (heuristicFamily nba) nba x i).arity
+      = (s.comps i).arity * 2 := by
+    rw [hstepEq0]; rfl
+  have hlen : 1 + 2 * (j : ℕ)
+      < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [MComponent.toPreSlice_length, harity]
+    have := j.isLt; omega
+  have hstepRank : ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      1 + 2 * (j : ℕ)]'hlen).r = r := by
+    have h := heuristicStepPreSliceRightRankOfEq nba s x i hstepEq0 j
+    rw [h, hj]
+  let e0 : PreEntry Q :=
+    (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[1 + 2 * (j : ℕ)]'hlen
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  have hmap_step : r
+      ∈ ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F).map (·.r) := by
+    refine List.mem_map.mpr ⟨F e0, ?_, ?_⟩
+    · exact List.mem_map.mpr ⟨e0, List.getElem_mem hlen, rfl⟩
+    · exact hstepRank
+  have hreloc : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
+    by_cases hemp : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
+    · rw [heuristicToPreSliceOfEmpty nba s x i hbrk hemp, List.map_append]
+      exact List.mem_append_left _ hmap_step
+    · rw [heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hemp]
+      exact hmap_step
+  have hsl_mem := heuristicNotRedMemSliceOfRank nba s x dec i hreloc hred
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl_mem
+  obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he
+  let slF : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    ⟨sl, hsl_idx⟩
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨e, he⟩
+  have hsl_r : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get slF).r = r := by
+    change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[sl]'hsl_idx).r = r
+    rw [hsl_eq]; exact her
+  exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk hfrozen slF hsl_r
+
 end LeanNbadet.Determinize
