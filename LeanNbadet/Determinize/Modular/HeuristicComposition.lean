@@ -14480,4 +14480,17 @@ lemma le_mKFam_of_prioFamFaithful_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
       · exact max_le hkpos (le_of_lt hcon)
     omega
 
+/-- **A green rank is a nonempty pruned-slice entry (family).** -/
+lemma heuristicExistsSliceEntryOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
+    (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green) :
+    ∃ e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e.r = r ∧ e.s.Nonempty := by
+  have hslice := (green_iff_in_slice_and_ranksAtEmpty
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice (dec := dec) r).mp h |>.1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
+  refine ⟨e, ?_, her, prune_keeps_nonempty _ (dec := dec) e he⟩
+  simpa only [RawState.pruneCompFam] using he
+
 end LeanNbadet.Determinize
