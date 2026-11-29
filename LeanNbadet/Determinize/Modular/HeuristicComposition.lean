@@ -14493,4 +14493,46 @@ lemma heuristicExistsSliceEntryOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
   refine ⟨e, ?_, her, prune_keeps_nonempty _ (dec := dec) e he⟩
   simpa only [RawState.pruneCompFam] using he
 
+/-- **A slice entry of rank `r` survives to a final-component position of rank
+    `r` (family),** given `r ≤ mKFam` and the frozen-rerank identity. -/
+lemma heuristicFinalCompExistsRankOfSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    {r : ℕ}
+    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hfrozen : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r = r)
+    (sl : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
+    (hsl : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get sl).r = r) :
+    ∃ p : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length,
+      ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val = r := by
+  classical
+  let sp : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec) :=
+    σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm
+  have hsl' : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[sl.val]'sl.isLt).r = r := by
+    have h := hsl; rw [List.get_eq_getElem] at h; exact h
+  have hmerged : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice sp
+      ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩).r = r :=
+    mergedEntry_rank_eq_of_member sp hk_le sl hsl'
+  have hgrpMax : sp.grp sl ≤ sp.grpMax := sp.grp_le_grpMax sl
+  have hmlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = sp.grpMax + 1 := by
+    rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm, mergeSlice_length]
+  have hgK_lt : (sp.grp sl : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := by
+    rw [hmlen]; omega
+  have hget := heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm
+    ⟨sp.grp sl, hgK_lt⟩ (by
+      change (sp.grp sl : ℕ) < sp.grpMax + 1
+      omega)
+  have hraw : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+      ⟨sp.grp sl, hgK_lt⟩).r = r := by
+    rw [hget]; exact hmerged
+  refine ⟨⟨sp.grp sl, hgK_lt⟩, ?_⟩
+  change rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+    ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r
+  rw [hraw, hfrozen]
+
 end LeanNbadet.Determinize
