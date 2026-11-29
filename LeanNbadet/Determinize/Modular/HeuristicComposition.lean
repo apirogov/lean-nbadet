@@ -14535,4 +14535,32 @@ lemma heuristicFinalCompExistsRankOfSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
     ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r
   rw [hraw, hfrozen]
 
+/-- **Frozen rerank identity (family):** with no events below `r`, `r ≤ mKFam`
+    and `r ≤ poolSize`, the raw rank `r` is unchanged by `rankShift`. -/
+lemma heuristicRankShiftAllRanksEqOfNoEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {r : ℕ}
+    (hpoolEq : s.poolSize = s.totalArity)
+    (hpool : r ≤ s.poolSize)
+    (hk : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hno : ∀ v < r, v ∉ s.eventsFam (heuristicFamily nba) nba x dec) :
+    rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r = r :=
+  rankShift_eq_of_dense
+    (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs)
+    (heuristicAllRanksDenseBelowOfPool nba s x dec σs hpoolEq hpool hk hno)
+
+/-- **A rank present in the relocated pre-slice and not red survives prune
+    (family).** -/
+lemma heuristicNotRedMemSliceOfRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
+    (hr : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r))
+    (h : r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
+  by_contra hc
+  refine h ((red_iff (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice r).mpr ⟨?_, hc⟩)
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+  have hmem := imgAlphaHat_mem_of_mem (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice e he
+  rwa [her] at hmem
+
 end LeanNbadet.Determinize
