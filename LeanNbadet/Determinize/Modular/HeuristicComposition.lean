@@ -14654,7 +14654,8 @@ lemma heuristicExistsCompRankSuccOfDet [Fintype Q] (nba : NA.Buchi Q Symbol)
       = r := by
     have hlist : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice
         = (deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool
-            (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)).toPreSlice := by
+            (by simpa [RawState.offset, RawState.rawOffsetNat] using
+              s.stepPool_bound i)).toPreSlice := by
       rw [hcomp]
     rw [List.getElem_of_eq hlist (i := (j : ℕ)) hjlt]
     rw [toPreSlice_getElem (deterministicComponentRule.step nba (s.comps i) x (s.offset i)
