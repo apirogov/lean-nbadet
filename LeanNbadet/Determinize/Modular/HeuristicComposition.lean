@@ -15957,4 +15957,89 @@ lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **The successor rank-`k` index is the merge group of the rank-`k` slot
+(family).** -/
+lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length))
+    (hslot : ((((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.get kSlot).r = k))
+    (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
+    ∃ (hg : (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
+          (heuristicFamily nba) nba (w t) dec i).slice
+          ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+          ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grp kSlot
+        < ((heuristicRun nba dec σs w t).finalCompCFam
+            (heuristicFamily nba) nba (w t) dec σs i).arity),
+      heuristicRankIdx nba dec σs w (t + 1) i k hk'
+        = ⟨(σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
+              (heuristicFamily nba) nba (w t) dec i).slice
+              ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+              ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grp
+            kSlot, hg⟩ := by
+  classical
+  let s := heuristicRun nba dec σs w t
+  let x := w t
+  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.greenFam (heuristicFamily nba) nba x dec) hm
+  have hslot' : (sl.get kSlot).r = k := hslot
+  have hgk_rank : (mergedEntry sl σm
+      ⟨σm.grp kSlot, Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)⟩).r = k :=
+    mergedEntry_rank_eq_of_member σm hk_le kSlot (by
+      rw [List.get_eq_getElem] at hslot'
+      exact hslot')
+  have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
+  have hlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
+      = (mergeSlice sl σm).length := by rw [hms]
+  have hgrpMax : (σm.grp kSlot : ℕ) < (mergeSlice sl σm).length := by
+    rw [mergeSlice_length]
+    exact Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)
+  have hgK_merged : (σm.grp kSlot : ℕ)
+      < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := by
+    rw [hlen]; exact hgrpMax
+  have hraw : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+      ⟨(σm.grp kSlot : ℕ), hgK_merged⟩).r = k := by
+    let jg : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length :=
+      ⟨(σm.grp kSlot : ℕ), hgK_merged⟩
+    let jm : Fin (mergeSlice sl σm).length := Fin.cast hlen jg
+    have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg
+        = (mergeSlice sl σm).get jm := by
+      rw [List.get_eq_getElem, List.get_eq_getElem]
+      exact List.getElem_of_eq hms jg.isLt
+    have hjm : jm = ⟨(σm.grp kSlot : ℕ), hgrpMax⟩ := Fin.ext rfl
+    rw [hget, hjm, List.get_eq_getElem]
+    rw [mergeSlice_getElem σm ⟨(σm.grp kSlot : ℕ),
+      mergeSlotOf_lt_grpMax σm kSlot⟩ hgrpMax]
+    exact hgk_rank
+  have hgK_lt : (σm.grp kSlot : ℕ)
+      < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity := by
+    change (σm.grp kSlot : ℕ)
+      < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
+    exact hgK_merged
+  have hrank_g : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      ⟨(σm.grp kSlot : ℕ), hgK_lt⟩).val = k := by
+    change rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
+      ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
+        ⟨(σm.grp kSlot : ℕ), hgK_merged⟩).r = k
+    rw [hraw, hfrozen]
+  refine ⟨hgK_lt, ?_⟩
+  apply (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank_injective
+  apply Fin.ext
+  exact (show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
+      (heuristicRankIdx nba dec σs w (t + 1) i k hk')).val = k from by
+    simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using
+      heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
+
+
+
+
 end LeanNbadet.Determinize
