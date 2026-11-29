@@ -2749,10 +2749,19 @@ family):
 
 1. `Regime.lean`: `mRegime_of_TailComplete` — from `TailCompleteFam`, produce
    a late position of rank `r` in the run tuple at every step
-   (`heuristicRegimeOfTailCompleteFam`).  Needed auxiliary family lemmas:
-   `exists_slice_entry_of_green`, `finalComp_exists_rank_of_slice`,
-   `exists_comp_rank_succ`, `rankShift_allRanks_eq_of_no_events` analogues
-   (all over `pruneCompFam`/`finalCompCFam`/`heurProfile`).
+   (`heuristicRegimeOfTailCompleteFam`).  Ported so far (commits `210a871`,
+   `7cd99cc`, `ece8e35`):
+   - `le_mKFam_of_prioFamFaithful_ge`,
+   - `heuristicExistsSliceEntryOfGreen`,
+   - `heuristicFinalCompExistsRankOfSlice`.
+   Remaining family lemmas:
+   - `heuristicRankShiftAllRanksEqOfNoEvents` (needs `r < poolSize`; for the
+     standard rule green ranks are old, but breakpoint tuples can have fresh
+     green ranks, so this must be rule-specific),
+   - `heuristicExistsCompRankSucc` (rule-specific rank persistence:
+     standard right-child inheritance, deterministic inherited rank,
+     breakpoint standard step),
+   - the regime predicates and the assembly.
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
