@@ -14308,4 +14308,81 @@ lemma heuristicEventuallyPoolSizeGe [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   omega
 
+/-- **Standard-tuple sound analysis (family):** an accepting run tracked in a
+    standard-rule tuple from `N` yields `TailSoundFam`. -/
+lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) :
+    TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
+  obtain ⟨k, _hkbound, hdom_all, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
+  obtain ⟨M₀, hM₀⟩ := Filter.eventually_atTop.mp hdom_all
+  let M := max 1 M₀
+  have hM : 1 ≤ M := le_max_left _ _
+  have hkmin : ∀ m ≥ M, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec := by
+    intro m hm
+    exact hM₀ (N + m) (by have := le_max_right 1 M₀; omega)
+  have hinf' : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro N'
+    obtain ⟨n, hn, hacc⟩ := hinf (N' + 1)
+    refine ⟨n - 1, by omega, ?_⟩
+    have hidx : n - 1 + 1 = n := by omega
+    rwa [hidx]
+  obtain ⟨Mpool, hpool⟩ := heuristicEventuallyPoolSizeGe nba dec σs w i N M k
+    htrack hrun hprt hstd hM hkmin hinf'
+  let Mbig := max M Mpool
+  have hMbig : 1 ≤ Mbig := le_trans hM (le_max_left _ _)
+  have hkminBig : ∀ m ≥ Mbig, k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
+      (heuristicFamily nba) nba (w (N + m)) dec :=
+    fun m hm => hkmin m (by have := le_max_left M Mpool; omega)
+  have hpoolBig : ∀ m ≥ Mbig, k ≤ (heuristicRun nba dec σs w (N + m)).poolSize :=
+    fun m hm => hpool m (by have := le_max_right M Mpool; omega)
+  have hnred := heuristicHnredOfPack nba dec σs w i N Mbig k htrack hrun hprt hstd hMbig
+    hkminBig hpoolBig hinf'
+  have hpoolEv : ∀ᶠ m in Filter.atTop,
+      k ≤ (heuristicRun nba dec σs w (N + m)).poolSize :=
+    Filter.eventually_atTop.2 ⟨Mpool, hpool⟩
+  have hev : ∀ᶠ m in Filter.atTop,
+      (heuristicRun nba dec σs w (N + m)).mKFam (heuristicFamily nba) nba (w (N + m)) dec = k →
+      k ∈ (heuristicRun nba dec σs w (N + m)).eventsFam
+        (heuristicFamily nba) nba (w (N + m)) dec := by
+    filter_upwards [hpoolEv] with m hp hmk
+    have hle : (heuristicRun nba dec σs w (N + m)).mKFam
+        (heuristicFamily nba) nba (w (N + m)) dec ≤ k := le_of_eq hmk
+    have hsp : (heuristicRun nba dec σs w (N + m)).poolSize
+        ≤ (heuristicRun nba dec σs w (N + m)).stepPool := by
+      simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba)
+        nba dec σs w (N + m)
+    have hR : k < (heuristicRun nba dec σs w (N + m)).stepPool
+        + (extSetup nba).m + 1 := by omega
+    have hmem := mKFam_mem_events_of_le (heuristicFamily nba) nba
+      (heuristicRun nba dec σs w (N + m)) (w (N + m)) dec hle hR
+    rwa [hmk] at hmem
+  have hgreen : ∀ᶠ n in Filter.atTop,
+      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+    rw [Filter.eventually_atTop] at hnred hev ⊢
+    obtain ⟨M₁, hM₁⟩ := hnred
+    obtain ⟨M₂, hM₂⟩ := hev
+    refine ⟨N + max M₁ M₂, fun n hn hmk => ?_⟩
+    obtain ⟨m, rfl⟩ : ∃ m, n = N + m := ⟨n - N, by omega⟩
+    have hm1 : M₁ ≤ m := by omega
+    have hm2 : M₂ ≤ m := by omega
+    have hmem := hM₂ m hm2 hmk
+    rw [RawState.eventsFam, Set.mem_union] at hmem
+    rcases hmem with hg | hr
+    · exact hg
+    · have hnr := hM₁ m hm1 hmk
+      rw [hmk] at hnr
+      exact absurd hr hnr
+  exact heuristicTailSoundFamOfEventGreen nba dec σs w i N hstart hrun hinf htrack k
+    hdom_all hhits hgreen
+
 end LeanNbadet.Determinize
