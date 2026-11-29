@@ -2802,6 +2802,10 @@ family):
      `heuristicRelocEntryMemReducedSuccOrStore`,
      `heuristicFinalSetMemReducedSuccOrStore` (cross-tuple + background-store
      entrant cases).
+   - Also ported (`b63ddb6`, `d866c4f`): `heuristicSlot`,
+     `heuristicSlot_spec`, `heuristicRankSet`,
+     `heuristicExistsSliceEntryOfNred`, `heuristicRankIdxEqGrpKSlot`
+     (successor rank-`k` index = merge group of the rank-`k` slot).
    Remaining: `heuristicGoodPred` (needs family `LeftNoEntry`/`RightCore`),
    `heuristicGoodReach`, `heuristicUnmarkedLengthBound`,
    `heuristicGoodpieces`, and the `heuristicTailCompleteTransferFam`
