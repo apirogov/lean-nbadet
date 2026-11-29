@@ -17587,4 +17587,146 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- A family unmarked run of length `S` starting at level `t` in tuple `i`. -/
+def heuristicUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t S : ℕ) (i : Fin (extSetup nba).m) (p : ℕ → ℕ) : Prop :=
+  ∃ (hp : ∀ r ≤ S, p r < ((heuristicRun nba dec σs w (t + r)).comps i).arity),
+    (∀ r (hr : r < S), heuristicDagEdgeXN nba dec σs
+        (heuristicRun nba dec σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr))
+        i (p (r + 1)) (by
+          have h := hp (r + 1) (by omega)
+          rwa [show t + (r + 1) = (t + r) + 1 from rfl] at h))
+    ∧ (∀ r (hr : r < S), ¬ heuristicDagMarkedXN nba dec σs
+        (heuristicRun nba dec σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr))
+        i (p (r + 1)) (by
+          have h := hp (r + 1) (by omega)
+          rwa [show t + (r + 1) = (t + r) + 1 from rfl] at h))
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 16000000 in
+-- Large good-set/regime terms.
+/-- **Good-pieces path half (family standard rule):** every state of the good
+set at `t+S` is reached from a good-set state at `t` by an accepting segment. -/
+theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hreg : heuristicRegime nba dec σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
+    (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    (hS : ∀ (p : ℕ → ℕ),
+      p 0 ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) →
+      (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
+      ¬ heuristicUnmarkedRun nba dec σs w t S i p)
+    {q : Q}
+    (hq : q ∈ heuristicGoodSet nba dec σs w (t + S) i k
+      ((hreg.1 (t + S) (by omega)).2.2.2.2.2.1)) :
+    ∃ (p : Q), p ∈ heuristicGoodSet nba dec σs w t i k hk_t ∧
+      ∃ (qs : ℕ → Q), qs 0 = p ∧ qs S = q ∧
+        (∀ r < S, nba.Tr (qs r) (w (t + r)) (qs (r + 1))) ∧
+        ∃ r < S, qs (r + 1) ∈ nba.accept := by
+  classical
+  let hkAt : ∀ r, ∃ p : Fin ((heuristicRun nba dec σs w (t + r)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + r)).comps i).rank p).val = k :=
+    fun r => (hreg.1 (t + r) (by omega)).2.2.2.2.2.1
+  let G : ℕ → Set Q := fun r => heuristicGoodSet nba dec σs w (t + r) i k (hkAt r)
+  let RR : ℕ → Q → Q → Prop := fun r p q' =>
+    ∃ j : Fin ((heuristicRun nba dec σs w (t + r)).comps i).arity,
+      p ∈ ((heuristicRun nba dec σs w (t + r)).comps i).sets j
+      ∧ q' ∈ ((heuristicRun nba dec σs w (t + r)).comps i).reducedSucc nba j (w (t + r))
+      ∧ nba.Tr p (w (t + r)) q'
+  have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
+    intro r q' hq'
+    obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hklt⟩ := hreg.1 (t + r) (by omega)
+    have hk_t1 := hkAt (r + 1)
+    have hreg1 : ∀ n ≥ (t + r) + 1,
+        k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+        ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
+        ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
+            (heuristicFamily nba) nba (w n) dec)
+        ∧ rankShift ((heuristicRun nba dec σs w n).allRanksFam
+            (heuristicFamily nba) nba (w n) dec σs) k = k := by
+      intro n hn
+      obtain ⟨a, b, c, -, d, -, -⟩ := hreg.1 n (by omega)
+      exact ⟨a, b, c, d⟩
+    obtain ⟨j, p, hpS, hpG, htr, hred⟩ :=
+      heuristicGoodPred nba dec σs w i hstd hk hk_pool hno hnred hfrozen (hkAt r) hk_t1
+        hreg1 hreg.2 hklt (by exact hq')
+    exact ⟨p, hpG, j, hpS, hred, htr⟩
+  obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
+    ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
+  have hspec : ∀ r, r ≤ S → ∃ j : Fin ((heuristicRun nba dec σs w (t + r)).comps i).arity,
+      (∀ l, heuristicGoodLeft nba dec σs w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
+      ∧ (j : ℕ) ≤ (heuristicRankIdx nba dec σs w (t + r) i k (hkAt r) : ℕ)
+      ∧ pf r ∈ ((heuristicRun nba dec σs w (t + r)).comps i).sets j := by
+    intro r hr
+    exact hpfIP.inS r (by omega) hr
+  choose pos hpos using hspec
+  let Qpos : ℕ → ℕ := fun r => if hr : r ≤ S then (pos r hr : ℕ) else 0
+  have hQpos : ∀ r (hr : r ≤ S), Qpos r = (pos r hr : ℕ) := by
+    intro r hr
+    simp only [Qpos]
+    rw [dite_eq_left hr]
+  refine ⟨pf 0, ?_, pf, rfl, hpfS, ?_, ?_⟩
+  · rw [heuristicGoodSet_congr_hk nba dec σs w t i k hk_t (hkAt 0)]
+    exact hpf0
+  · intro r hr
+    exact (hpfIP.step r (by omega) hr).choose_spec.2.2
+  · by_contra hnoacc
+    push Not at hnoacc
+    have hbound : ∀ r ≤ S, Qpos r < ((heuristicRun nba dec σs w (t + r)).comps i).arity := by
+      intro r hr
+      rw [hQpos r hr]
+      exact (pos r hr).isLt
+    have hpath : heuristicUnmarkedRun nba dec σs w t S i Qpos := by
+      refine ⟨hbound, ?_, ?_⟩
+      · intro r hr
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((heuristicRun nba dec σs w (t + r)).comps i).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        refine ⟨pf (r + 1), ?_, ?_⟩
+        · simpa only [hQpos r (by omega), huniq] using
+            (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · change pf (r + 1) ∈ ((heuristicRun nba dec σs w (t + r + 1)).comps i).sets
+            ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
+          rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+                Fin ((heuristicRun nba dec σs w (t + r + 1)).comps i).arity)
+              = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
+          exact (hpos (r + 1) (by omega)).2.2
+      · intro r hr hmarked
+        have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
+          by_contra hneq
+          exact (Set.disjoint_left.mp (((heuristicRun nba dec σs w (t + r)).comps i).disjoint
+            (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
+            (hpos r (by omega)).2.2)
+            ((hpfIP.step r (by omega) hr).choose_spec.1)
+        refine hnoacc r hr (hmarked ?_)
+        refine ⟨?_, ?_⟩
+        · simpa only [hQpos r (by omega), huniq] using
+            (hpfIP.step r (by omega) hr).choose_spec.2.1
+        · change pf (r + 1) ∈ ((heuristicRun nba dec σs w (t + r + 1)).comps i).sets
+            ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
+          rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
+                Fin ((heuristicRun nba dec σs w (t + r + 1)).comps i).arity)
+              = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
+          exact (hpos (r + 1) (by omega)).2.2
+    refine hS Qpos ?_ ?_ hpath
+    · rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).2.1
+    · intro l hl
+      rw [hQpos 0 (by omega)]
+      exact (hpos 0 (by omega)).1 l hl
+
+
+
+
 end LeanNbadet.Determinize
