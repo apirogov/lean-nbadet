@@ -16960,4 +16960,257 @@ lemma heuristicCountLeKSlotOfNonemptyLt [Fintype Q]
 
 
 
+/-- A bad-left candidate yields a `some` good-left neighbour at least as
+large. -/
+lemma heuristicGoodLeftSomeOfMemCand [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    {j : ℕ} (hj : j ∈ heuristicGoodLeftCand nba dec σs w t i k hk) :
+    ∃ l', heuristicGoodLeft nba dec σs w t i k hk = some l' ∧ j ≤ l' := by
+  have hne : (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty := ⟨j, hj⟩
+  set l' := (heuristicGoodLeftCand nba dec σs w t i k hk).max' hne with hl'
+  have hl : heuristicGoodLeft nba dec σs w t i k hk = some l' := by
+    unfold heuristicGoodLeft
+    rw [dite_eq_left hne]
+  exact ⟨l', hl, heuristicGoodLeft_mem_bounds nba dec σs w t i k hk hl hj⟩
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 16000000 in
+-- Large run/prune/merge terms.
+set_option linter.style.haveILetI false in
+-- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
+/-- **Left-side no-entry (family standard rule):** a successor entering the
+pruned slice from a position at or left of the bad-left boundary stays at or
+left of the next bad-left boundary. -/
+theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (_hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
+    (_hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
+      (heuristicFamily nba) nba (w t) dec)
+    (hnred : k ∉ ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).red)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    (hk_t1 : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    {l : ℕ} (hl : heuristicGoodLeft nba dec σs w t i k hk_t = some l)
+    (j : Fin ((heuristicRun nba dec σs w t).comps i).arity) (hjle : (j : ℕ) ≤ l)
+    {q : Q} (hq : q ∈ ((heuristicRun nba dec σs w t).comps i).reducedSucc nba j (w t))
+    (j' : Fin ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).arity)
+    (hqj' : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).sets j')
+    (hreg1 : ∀ n ≥ t + 1,
+      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+      ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
+      ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
+          (heuristicFamily nba) nba (w n) dec)
+      ∧ rankShift ((heuristicRun nba dec σs w n).allRanksFam
+          (heuristicFamily nba) nba (w n) dec σs) k = k)
+    (hgreen1 : ∃ᶠ n in atTop,
+      k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).green) :
+    ∃ l', heuristicGoodLeft nba dec σs w (t + 1) i k hk_t1 = some l'
+      ∧ (j' : ℕ) ≤ l' := by
+  classical
+  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let s := heuristicRun nba dec σs w t
+  let x := w t
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  have hqprt : q ∈ (extSetup nba).prt i := by
+    have hqQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
+      rw [heuristicRun_succ]
+      exact Set.mem_iUnion.mpr ⟨j', hqj'⟩
+    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) (by simpa [heuristicRun] using hqQt)
+  obtain ⟨e, he, her⟩ :=
+    heuristicExistsSliceEntryOfNred nba s x dec i hk_t (by simpa only [s, x] using hnred)
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    List.length_pos_of_mem he
+  let sp := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.greenFam (heuristicFamily nba) nba x dec) hm
+  have hk_mem : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e, he, her⟩
+  let kSlot := heuristicSlot nba dec σs w t i k (by simpa only [s, x] using hk_mem)
+  have hkSl_lt : (kSlot : ℕ) < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    kSlot.isLt
+  have hslot : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get
+      ⟨(kSlot : ℕ), hkSl_lt⟩).r = k := by
+    simpa only [s, x] using
+      heuristicSlot_spec nba dec σs w t i k (by simpa only [s, x] using hk_mem)
+  have hkSl_lt' : (kSlot : ℕ) < (prune ps).slice.length := by
+    change (kSlot : ℕ) < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length
+    exact hkSl_lt
+  have hslot' : ((prune ps).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k := by
+    change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get
+      ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k
+    exact hslot
+  have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
+    simpa only [ps] using
+      toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
+  -- q's slot
+  obtain ⟨pE_q, hpE_q, u_q, hpE_q_eq, hq_slot_q, huset_q⟩ :=
+    heuristicChildSlotOfStandard nba s x dec i hstd j hqprt hq
+  have hpE_q_lt : pE_q < ps.length := by simpa only [ps] using hpE_q
+  have hne_q : (ps[pE_q]'hpE_q_lt).s.Nonempty := ⟨q, huset_q ▸ hq_slot_q⟩
+  have hqmem_q : q ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u_q).s := by
+    simpa only [ps] using hq_slot_q
+  obtain ⟨hg_q, hj'_eq⟩ :=
+    heuristicFinalCompSetsEqGrp nba s x dec σs i hm u_q hqmem_q j' hqj'
+  have hj'_le_grp : (j' : ℕ) ≤ (sp.grp u_q : ℕ) := by
+    rw [hj'_eq]
+  -- destruct the bad path from l and canonicalise
+  have hl_bad : heuristicBadFromSameN nba dec σs w t i l :=
+    heuristicGoodLeft_bad nba dec σs w t i k hk_t hl
+  obtain ⟨v, xx, hv, h0, hx, jj, hj, hj0, hedge, hnm⟩ := hl_bad
+  have hv_eq : v = fun r => heuristicRun nba dec σs w (t + r) :=
+    funext (fun r => by simpa [heuristicRun] using h0 r)
+  have hx_eq : xx = fun r => w (t + r) := funext hx
+  subst hv_eq
+  subst hx_eq
+  have hj0' : jj 0 = l := hj0
+  have hjle' : (j : ℕ) ≤ jj 0 := hj0'.symm ▸ hjle
+  have hl_lt : jj 0 < (s.comps i).arity := by
+    have h3 := heuristicGoodLeft_lt nba dec σs w t i k hk_t hl
+    have h4 : l < ((heuristicRun nba dec σs w t).comps i).arity :=
+      lt_trans h3 (heuristicRankIdx nba dec σs w t i k hk_t).isLt
+    have h5 : jj 0 < ((heuristicRun nba dec σs w t).comps i).arity := by rw [hj0']; exact h4
+    simpa only [s] using h5
+  obtain ⟨q_l, hq_l_red, hq_l_fc, hq_l_na⟩ :=
+    heuristicExistsNaccSpecN nba dec σs (heuristicRun nba dec σs w t) (w t)
+      i (jj 0) (hj 0) i (jj 1) (hj 1) (by simpa [Nat.add_zero] using hedge 0)
+      (by simpa [Nat.add_zero] using hnm 0)
+  have hq_l_red_l : q_l ∈ (s.comps i).reducedSucc nba ⟨jj 0, hl_lt⟩ (w t) :=
+    (by simpa only [s, x] using hq_l_red)
+  have hq_l_prt : q_l ∈ (extSetup nba).prt i := by
+    have hqQt : q_l ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
+      rw [heuristicRun_succ]
+      exact Set.mem_iUnion.mpr ⟨⟨jj 1, hj 1⟩, hq_l_fc⟩
+    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) (by simpa [heuristicRun] using hqQt)
+  obtain ⟨pE_l, hpE_l, u_l, hpE_l_eq, hq_l_slot, huset_l⟩ :=
+    heuristicChildSlotOfStandard nba s x dec i hstd ⟨jj 0, hl_lt⟩ hq_l_prt hq_l_red_l
+  have hpE_l_lt : pE_l < ps.length := by simpa only [ps] using hpE_l
+  have hne_l : (ps[pE_l]'hpE_l_lt).s.Nonempty := ⟨q_l, huset_l ▸ hq_l_slot⟩
+  have hpE_l_right : pE_l = 2 * (jj 0) + 1 := by
+    rcases hpE_l_eq with h | h
+    · exfalso
+      have hpE_num : 2 * (jj 0) < ps.length := h ▸ hpE_l_lt
+      have hentry : ps[pE_l]'hpE_l_lt = ps[2 * (jj 0)]'hpE_num :=
+        getElem_congr_idx h hpE_l_lt hpE_num
+      have hq : q_l ∈ (ps[2 * (jj 0)]'hpE_num).s := hentry ▸ (huset_l ▸ hq_l_slot)
+      exact hq_l_na (heuristicRelocLeftChildSubsetAccept nba s x i hstd ⟨jj 0, hl_lt⟩ hpE_num hq)
+    · exact h
+  have hu_le : (u_q : ℕ) ≤ (u_l : ℕ) := by
+    have hpE_q_le : pE_q ≤ pE_l := by
+      rw [hpE_l_right]; rcases hpE_q_eq with h | h <;> omega
+    exact prune_slot_le_of_le ps hdisj hpE_q_lt hpE_l_lt hpE_q_le hne_q hne_l
+      u_q.isLt u_l.isLt huset_q huset_l
+  have hgrp_le : sp.grp u_q ≤ sp.grp u_l := sp.mono u_q u_l hu_le
+  have hq_l_fc' : q_l ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
+      ⟨jj 1, hj 1⟩ := hq_l_fc
+  have hq_l_mem : q_l ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u_l).s := by
+    simpa only [ps] using hq_l_slot
+  obtain ⟨hg_l, hj1_eq⟩ :=
+    heuristicFinalCompSetsEqGrp nba s x dec σs i hm u_l hq_l_mem ⟨jj 1, hj 1⟩ hq_l_fc'
+  have hj'_le_j1 : (j' : ℕ) ≤ jj 1 := by
+    have h1 : (j' : ℕ) = (sp.grp u_q : ℕ) := by rw [hj'_eq]
+    have h2 : (jj 1 : ℕ) = (sp.grp u_l : ℕ) := by
+      have := congrArg Fin.val hj1_eq
+      simpa using this
+    omega
+  -- u_l ≤ kSlot
+  have hu_l_le_k : (u_l : ℕ) ≤ (kSlot : ℕ) := by
+    obtain ⟨p_k, hp_k, hp_k_eq, hrank_k⟩ :=
+      heuristicRelocRightChildRankK nba s x i hstd
+        (heuristicRankIdx nba dec σs w t i k hk_t)
+    have hp_k_lt : p_k < ps.length := by simpa only [ps] using hp_k
+    have hp_k_num : p_k = 2 * ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ) + 1 :=
+      hp_k_eq
+    have huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
+        (ps[a]'ha).r = (ps[b]'hb).r → a = b := by
+      intro a b ha hb hab
+      have ha' : a < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+        simpa only [ps, MComponent.toPreSlice_length] using ha
+      have hb' : b < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
+        simpa only [ps, MComponent.toPreSlice_length] using hb
+      have e1 : (ps[a]'ha).r = ((s.relocCompFam (heuristicFamily nba) nba x i).rank
+          ⟨a, ha'⟩).val := by
+        simp only [ps]; rw [toPreSlice_getElem]
+      have e2 : (ps[b]'hb).r = ((s.relocCompFam (heuristicFamily nba) nba x i).rank
+          ⟨b, hb'⟩).val := by
+        simp only [ps]; rw [toPreSlice_getElem]
+      rw [e1, e2] at hab
+      exact congrArg Fin.val
+        ((s.relocCompFam (heuristicFamily nba) nba x i).rank_injective (Fin.ext hab))
+    have hlt : pE_l < p_k := by
+      rw [hpE_l_right, hp_k_num]
+      have hle : (jj 0) < (heuristicRankIdx nba dec σs w t i k hk_t : Fin _) :=
+        hj0'.symm ▸ heuristicGoodLeft_lt nba dec σs w t i k hk_t hl
+      omega
+    have hrank_k' : ((ps.get ⟨p_k, hp_k_lt⟩)).r = k := by
+      rw [show ((ps.get ⟨p_k, hp_k_lt⟩)).r
+          = ((s.comps i).rank (heuristicRankIdx nba dec σs w t i k hk_t)).val from hrank_k]
+      exact heuristicRankIdx_spec nba dec σs w t i k hk_t
+    have hle_slot := heuristicCountLeKSlotOfNonemptyLt ps hdisj p_k hp_k_lt hrank_k' huniq
+      (kSlot : ℕ) hkSl_lt' hslot' (g := pE_l) hpE_l_lt hne_l hlt
+    have hu_l_count : (u_l : ℕ) = ((ps.take pE_l).filter (·.s.Nonempty)).length :=
+      prune_slice_slot_eq_filter_count ps hdisj pE_l hpE_l_lt hne_l u_l u_l.isLt huset_l
+    rw [hu_l_count]
+    exact hle_slot
+  have hj1_le_mr : (jj 1 : ℕ) ≤
+      (heuristicRankIdx nba dec σs w (t + 1) i k hk_t1 : ℕ) := by
+    have h1 : (jj 1 : ℕ) = (sp.grp u_l : ℕ) := by
+      have := congrArg Fin.val hj1_eq
+      simpa using this
+    let hres := heuristicRankIdxEqGrpKSlot nba dec σs w i hm hk_le hfrozen kSlot hslot hk_t1
+    have h2 : (heuristicRankIdx nba dec σs w (t + 1) i k hk_t1 : ℕ) = (sp.grp kSlot : ℕ) := by
+      have := congrArg Fin.val hres.choose_spec
+      simpa using this
+    rw [h1, h2]
+    exact sp.mono u_l kSlot hu_l_le_k
+  have htail : heuristicBadFromSameN nba dec σs w (t + 1) i (jj 1) := by
+    refine ⟨fun r => heuristicRun nba dec σs w (t + (r + 1)), fun r => w (t + (r + 1)),
+      fun r => rfl, fun r => ?_, fun r => ?_, fun r => jj (r + 1), fun r => hj (r + 1),
+      rfl, ?_, ?_⟩
+    · exact congrArg (fun n => heuristicRun nba dec σs w n) (by omega)
+    · exact congrArg w (by omega)
+    · intro r; exact hedge (r + 1)
+    · intro r; exact hnm (r + 1)
+  by_cases hj1lt : (jj 1 : ℕ) < (heuristicRankIdx nba dec σs w (t + 1) i k hk_t1 : ℕ)
+  · have hcand : jj 1 ∈ heuristicGoodLeftCand nba dec σs w (t + 1) i k hk_t1 := by
+      rw [heuristicGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+      refine ⟨?_, ?_⟩
+      · have := (heuristicRankIdx nba dec σs w (t + 1) i k hk_t1).isLt; omega
+      · rw [ite_eq_left hj1lt]; exact htail
+    obtain ⟨l', hl', hle⟩ :=
+      heuristicGoodLeftSomeOfMemCand nba dec σs w (t + 1) i k hk_t1 hcand
+    exact ⟨l', hl', le_trans hj'_le_j1 hle⟩
+  · exfalso
+    have hj1eq : (jj 1 : ℕ)
+        = (heuristicRankIdx nba dec σs w (t + 1) i k hk_t1 : ℕ) := by omega
+    have hj0rank : (((heuristicRun nba dec σs w (t + 1)).comps i).rank
+        ⟨jj 1, hj 1⟩).val = k := by
+      have hspec := heuristicRankIdx_spec nba dec σs w (t + 1) i k hk_t1
+      have hfin : (⟨jj 1, hj 1⟩ : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity)
+          = heuristicRankIdx nba dec σs w (t + 1) i k hk_t1 := by
+        apply Fin.ext; simpa using hj1eq
+      rw [hfin]; exact hspec
+    exact heuristicNotBadFromSameNOfRankEqK nba dec σs w (by omega) i hstd hreg1 hgreen1
+      (jj 1) (hj 1) hj0rank htail
+
+
+
+
 end LeanNbadet.Determinize
