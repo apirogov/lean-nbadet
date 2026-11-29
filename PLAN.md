@@ -2754,13 +2754,13 @@ family):
    - `le_mKFam_of_prioFamFaithful_ge`,
    - `heuristicExistsSliceEntryOfGreen`,
    - `heuristicFinalCompExistsRankOfSlice`.
+   Also ported (commits `d9b6717`, `92fa275`):
+   - `heuristicRankShiftAllRanksEqOfNoEvents`,
+   - `heuristicNotRedMemSliceOfRank`,
+   - `heuristicExistsCompRankSuccOfStandard`.
    Remaining family lemmas:
-   - `heuristicRankShiftAllRanksEqOfNoEvents` (needs `r < poolSize`; for the
-     standard rule green ranks are old, but breakpoint tuples can have fresh
-     green ranks, so this must be rule-specific),
-   - `heuristicExistsCompRankSucc` (rule-specific rank persistence:
-     standard right-child inheritance, deterministic inherited rank,
-     breakpoint standard step),
+   - deterministic/breakpoint rank persistence
+     (`heuristicExistsCompRankSuccOfDet`/`OfBreakpoint`),
    - the regime predicates and the assembly.
 2. `GoodSet.lean`: family `mGoodSet`/`mGoodpieces`/`mReachFromStart_of_Qs`
    using the rule-specific `signals` and `prioFamFaithful`.
