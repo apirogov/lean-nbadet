@@ -2893,6 +2893,17 @@ family):
         rank-`k` set (`heuristicRankKSetEventuallyNonempty`), König
         extraction on the lineage tree, and the all-accepting/deterministic
         branch-acceptance lemmas.
+      Breakpoint groundwork ported (`d34c799`–`56f6ee8`):
+      `heuristicBreakpointRelocSetLeft`/`Right`, `heuristicBreakpointRelocLen`,
+      `heuristicBreakpointChildSlot`,
+      `heuristicBreakpointRelocLeftChildSubsetAccept`,
+      `heuristicBreakpointSnewMemImpliesGrpMax`,
+      `heuristicBreakpointKSlotLtLastOfSnewHne`,
+      `heuristicBreakpointGoodSetNotSnew`.
+      Note: the standard `LeftNoEntry`/`RightCore` proofs are tied to the
+      standard green semantics (`prune.green`); the breakpoint green signal is
+      "nonempty set" (all `prt i` accepting), so its no-entry/good-interval
+      argument must be re-derived rather than mechanically ported.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
