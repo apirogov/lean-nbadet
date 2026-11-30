@@ -2856,20 +2856,26 @@ family):
    analysis (discharged via `heuristicTailCompleteOfAccepts`, with `hzero_red`
    exposed), the standard transfer (discharged), and the deterministic /
    breakpoint transfers (exposed as hypotheses).
+   Rank-`0` red elimination now covers all rules (`79164fe`):
+   - `heuristicDetZeroNotRedOfSettled`,
+     `heuristicBreakpointZeroNotRedOfSettled` (both via the first-two-entry
+     decomposition of the relocated pre-slice and
+     `prune_zero_not_red_of_two_head`), and
+   - `heuristicZeroRedOfEventuallySettled` (rule dispatch via
+     `heuristicSignalRedEq`).
+   Completed (`ddd6911`):
+   - `heuristicTailCompleteOfAcceptsOfSettled` — DPA acceptance +
+     eventual settledness ⇒ `TailCompleteFam`,
+   - `heuristicDPAFam_language_of_settled` — the family language equivalence
+     with only the deterministic/breakpoint transfers exposed.
    Remaining for the full language theorem:
-   1. Discharge `hzero_red` for deterministic/breakpoint tuples (standard is
-      done).  Route: rank `0` can only arise from the inherited position-`0`
-      lineage (fresh ranks are `poolSize + offset > 0`); once the rank-`0`
-      slice entry becomes empty it can never become nonempty again (images of
-      empty sets are empty), so signal-green infinitely often forces the
-      rank-`0` entry nonempty eventually, hence not red eventually.
-      Attempt note: the direct `prune_zero_not_red_of_two_head` port for the
-      deterministic rule hit a kernel whnf timeout when decomposing the det
-      relocated pre-slice (large `deterministicComponentRule.step` term under
-      `List.map`/append).  A case-split on the explicit list (nil/cons/cons)
-      before applying the two-head lemma is the preferred fix, or prove the
-      lemma for the explicit det pre-slice and transport by
-      `List.getElem_of_eq`.
+   1. Deterministic/breakpoint `TailCompleteFam → NBA` transfer (standard is
+      done).  Routes:
+      - breakpoint: `prt i ⊆ accept`; the rank-`k` set lineage (nonempty,
+        not red eventually) yields a tracked accepting run;
+      - deterministic: green = tracked set containing an accepting state;
+        determinism makes the successor run unique, so a König branch through
+        rank-`k` sets reaching accepting states is itself accepting.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
