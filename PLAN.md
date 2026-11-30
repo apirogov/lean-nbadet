@@ -2850,19 +2850,30 @@ family):
      settled-tuple hypothesis for the standard rule),
    - `heuristicSettledAt`,
    - `heuristicZeroRedOfEventuallySettledStandard`.
+   Conditional end-to-end theorem (`04d4531`):
+   `heuristicDPAFam_language_of_ruleTransfers` — the family language
+   equivalence follows from the sound analysis (discharged), the completeness
+   analysis (discharged via `heuristicTailCompleteOfAccepts`, with `hzero_red`
+   exposed), the standard transfer (discharged), and the deterministic /
+   breakpoint transfers (exposed as hypotheses).
    Remaining for the full language theorem:
    1. Discharge `hzero_red` for deterministic/breakpoint tuples (standard is
-      done).
+      done).  Route: rank `0` can only arise from the inherited position-`0`
+      lineage (fresh ranks are `poolSize + offset > 0`); once the rank-`0`
+      slice entry becomes empty it can never become nonempty again (images of
+      empty sets are empty), so signal-green infinitely often forces the
+      rank-`0` entry nonempty eventually, hence not red eventually.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
-      - breakpoint: `prt i ⊆ accept`; green signal = slice set containing an
-        accepting state;
-      - deterministic: green signal = tracked set containing an accepting
-        state; the deterministic successor lineage of the rank-`k` set gives
-        an accepting run (König on the set lineage).
-   3. Instantiate `heuristicDPAFam_language_of_analyses` /
-      `heuristicDPAFam_language_of_complete`.
+      - breakpoint: `prt i ⊆ accept`; green signal = nonempty slice set
+        containing an accepting state; the rank-`k` set lineage (nonempty and
+        not red eventually) yields a tracked accepting run;
+      - deterministic: green = tracked set containing an accepting state;
+        determinism makes the successor run unique, so a König branch through
+        rank-`k` sets reaching accepting states is itself accepting.
+   3. Replace the hypotheses of `heuristicDPAFam_language_of_ruleTransfers`
+      and obtain the unconditional language theorem.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
    run (`heuristicTailCompleteTransferFam`).
 4. Analysis direction: `tailComplete_of_accepts_of_settled` analogue from
