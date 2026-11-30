@@ -19575,4 +19575,115 @@ lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **No bad path in an all-accepting breakpoint tuple.** -/
+lemma heuristicBreakpointNoBadPath [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t0 : ℕ) (i : Fin (extSetup nba).m)
+    (hacc : (extSetup nba).prt i ⊆ nba.accept) (j0 : ℕ) :
+    ¬ heuristicBadFromSameN nba dec σs w t0 i j0 := by
+  classical
+  rintro ⟨v, x, hv, h0, hx, j, hj, hj0, hedge, hnm⟩
+  have hv_eq : v = fun r => heuristicRun nba dec σs w (t0 + r) :=
+    funext (fun r => by simpa [heuristicRun] using h0 r)
+  have hx_eq : x = fun r => w (t0 + r) := funext hx
+  subst hv_eq
+  subst hx_eq
+  have hnm0 := hnm 0
+  apply hnm0
+  intro q hq
+  have hqTarget : q ∈ ((heuristicRun nba dec σs w (t0 + 1)).comps i).sets ⟨j 1, hj 1⟩ := by
+    have h := hq.2
+    simp only [heuristicRun, Nat.zero_add] at h ⊢
+    exact h
+  have hqQt : q ∈ ((heuristicRun nba dec σs w (t0 + 1)).comps i).Qt :=
+    Set.mem_iUnion.mpr ⟨⟨j 1, hj 1⟩, hqTarget⟩
+  have hqprt : q ∈ (extSetup nba).prt i :=
+    heuristicRunCompsQtSubsetPrt nba dec σs w i (t0 + 1) hqQt
+  exact hacc hqprt
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+/-- The successor rank-`k` index is below `grpMax` when `S_new` is nonempty
+(family breakpoint rule). -/
+lemma heuristicBreakpointRankIdxLtGrpMaxOfSnewHne [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hQt : ((heuristicRun nba dec σs w t).stepCompFam
+      (heuristicFamily nba) nba (w t) i).Qt = ∅)
+    (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length))
+    (hslot : ((((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.get kSlot).r = k))
+    (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (heuristicRun nba dec σs w t).stepPool + (i : ℕ))
+    (hne : ((heuristicRun nba dec σs w t).SnewFam
+      (heuristicFamily nba) nba (w t) i).Nonempty) :
+    (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ)
+      < (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
+          (heuristicFamily nba) nba (w t) dec i).slice
+          ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+          ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grpMax := by
+  have hlast := heuristicBreakpointKSlotLtLastOfSnewHne nba
+    (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt hne
+  exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlast
+
+/-- No good-left candidate in an all-accepting breakpoint tuple. -/
+lemma heuristicBreakpointGoodLeftEqNone [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m)
+    (hacc : (extSetup nba).prt i ⊆ nba.accept) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
+    heuristicGoodLeft nba dec σs w t i k hk = none := by
+  classical
+  rw [heuristicGoodLeft_none_iff]
+  rw [Finset.eq_empty_iff_forall_notMem]
+  intro j hj
+  rw [heuristicGoodLeftCand, Finset.mem_filter] at hj
+  by_cases hlt : j < ((heuristicRankIdx nba dec σs w t i k hk : Fin _) : ℕ)
+  · have hbad : heuristicBadFromSameN nba dec σs w t i j := by
+      have h := hj.2
+      simp only [hlt, ite_true] at h
+      exact h
+    exact heuristicBreakpointNoBadPath nba dec σs w t i hacc j hbad
+  · have h := hj.2
+    simp only [hlt, ite_false, Bool.false_eq_true] at h
+
+/-- Good-set membership in an all-accepting breakpoint tuple. -/
+lemma heuristicBreakpointGoodSetMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
+    (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    (hgl : heuristicGoodLeft nba dec σs w t i k hk = none) {q : Q} :
+    q ∈ heuristicGoodSet nba dec σs w t i k hk
+      ↔ ∃ j : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+          (j : ℕ) ≤ (heuristicRankIdx nba dec σs w t i k hk : ℕ)
+          ∧ q ∈ ((heuristicRun nba dec σs w t).comps i).sets j := by
+  rw [heuristicGoodSet]
+  constructor
+  · rintro ⟨j, -, hjle, hq⟩
+    exact ⟨j, hjle, hq⟩
+  · rintro ⟨j, hjle, hq⟩
+    refine ⟨j, ?_, hjle, hq⟩
+    intro l hl
+    rw [hgl] at hl
+    exact absurd hl (by simp)
+
+
+
+
 end LeanNbadet.Determinize
