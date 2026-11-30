@@ -18838,4 +18838,208 @@ theorem heuristicDPAFam_language_of_ruleTransfers [Fintype Q] (nba : NA.Buchi Q 
 
 
 
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
+/-- **Rank `0` is not red under the settled-tuple hypothesis (family
+deterministic rule).** -/
+lemma heuristicDetZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
+    (harS : 0 < (s.comps i).arity)
+    (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ (extSetup nba).prt i).Nonempty) :
+    0 ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+  classical
+  letI : ∀ (q : Set Q), Decidable q.Nonempty := dec
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  let detC : MComponent Q s.stepPool :=
+    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba
+      (s.comps i) x (s.offset i) s.stepPool hstepb
+  have hstep : s.stepCompFam (heuristicFamily nba) nba x i = detC := by
+    simp only [detC, RawState.stepCompFam, hdet]
+  have hpre : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice = detC.toPreSlice :=
+    congrArg MComponent.toPreSlice hstep
+  let step := detC.toPreSlice
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  have hstep0len : 0 < step.length := by
+    dsimp only [step, detC]
+    simp only [deterministicComponentRule, MComponent.toPreSlice_length]
+    exact harS
+  have hstep0 : step[0]'hstep0len
+      = (⟨(s.comps i).reducedSucc nba ⟨0, harS⟩ x,
+          ((s.comps i).rank ⟨0, harS⟩).val⟩ : PreEntry Q) := by
+    dsimp only [step, detC]
+    exact detStep_entry nba (s.comps i) x (s.offset i) s.stepPool hstepb
+      (⟨0, harS⟩ : Fin (s.comps i).arity)
+  let s0 := step[0]'hstep0len
+  have hs0 : s0 = (⟨(s.comps i).reducedSucc nba ⟨0, harS⟩ x,
+      ((s.comps i).rank ⟨0, harS⟩).val⟩ : PreEntry Q) := hstep0
+  have hdec : detC.toPreSlice = s0 :: detC.toPreSlice.drop 1 := by
+    conv_lhs => rw [← List.drop_zero (l := detC.toPreSlice)]
+    rw [List.drop_eq_getElem_cons hstep0len]
+  have hmap : detC.toPreSlice.map F = F s0 :: (detC.toPreSlice.drop 1).map F := by
+    calc detC.toPreSlice.map F
+        = (s0 :: detC.toPreSlice.drop 1).map F := by
+          conv_lhs => rw [hdec]
+      _ = F s0 :: (detC.toPreSlice.drop 1).map F := rfl
+  have hps : ps = F s0 :: ((detC.toPreSlice.drop 1).map F
+      ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i, s.stepPool + (i : ℕ)⟩ : PreEntry Q)]) := by
+    have hpre' : ps = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F
+        ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i, s.stepPool + (i : ℕ)⟩ : PreEntry Q)] := by
+      simpa only [ps, F] using heuristicDetRelocPreSlice nba s x i hdet
+    rw [hpre', hpre, hmap]
+    rfl
+  have he0_ne : (F s0).s.Nonempty := by
+    obtain ⟨q, hqred, hqprt⟩ := hΔ
+    have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hW; exact hW.2 hqprt
+    change (s0.s \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
+    rw [hs0]
+    exact ⟨q, hqred, hqW⟩
+  by_cases he0r : (F s0).r = 0
+  · have hmem : 0 ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
+      have hFmem : F s0 ∈ ps := by
+        rw [hps]; exact List.mem_cons_self ..
+      obtain ⟨e', he', he's, he'r⟩ :=
+        nonempty_entry_survives_prune_rank_le ps (F s0) hFmem he0_ne (dec := dec)
+      refine List.mem_map.mpr ⟨e', ?_, ?_⟩
+      · simpa only [ps, RawState.pruneCompFam] using he'
+      · rw [he0r] at he'r
+        omega
+    intro hred
+    have hred' : 0 ∈ (prune ps (dec := dec)).red := hred
+    exact ((red_iff ps 0).mp hred').2 hmem
+  · rw [show s.pruneCompFam (heuristicFamily nba) nba x dec i
+        = prune ps (dec := dec) from rfl]
+    cases hdrop : detC.toPreSlice.drop 1 with
+    | nil =>
+      rw [hps, hdrop]
+      simp only [List.map_nil, List.nil_append]
+      exact prune_zero_not_red_of_two_head _ _ _ he0r (Or.inl he0_ne)
+    | cons e1 rest =>
+      rw [hps, hdrop]
+      simp only [List.map_cons]
+      exact prune_zero_not_red_of_two_head _ _ _ he0r (Or.inl he0_ne)
+
+
+
+
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
+/-- **Rank `0` is not red under the settled-tuple hypothesis (family
+breakpoint rule).** -/
+lemma heuristicBreakpointZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (harS : 0 < (s.comps i).arity)
+    (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ (extSetup nba).prt i).Nonempty)
+    (hpool : s.poolSize + s.offset i ≠ 0) :
+    0 ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+  classical
+  letI : ∀ (q : Set Q), Decidable q.Nonempty := dec
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  let stepC : MComponent Q s.stepPool :=
+    MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool hstepb
+  have hstep : s.stepCompFam (heuristicFamily nba) nba x i = stepC := by
+    simp only [stepC, RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+  have hpre : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice = stepC.toPreSlice :=
+    congrArg MComponent.toPreSlice hstep
+  let step := stepC.toPreSlice
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  have harity : stepC.arity = (s.comps i).arity * 2 := rfl
+  have hstep2len : 2 ≤ step.length := by
+    dsimp only [step]; rw [MComponent.toPreSlice_length, harity]
+    have := harS; omega
+  have hstep0len : 0 < step.length := by omega
+  have hstep1len : 1 < step.length := by omega
+  have hstep0 : step[0]'hstep0len
+      = (⟨(s.comps i).leftChild nba ⟨0, harS⟩ x,
+          s.poolSize + s.offset i⟩ : PreEntry Q) := by
+    dsimp only [step]
+    exact step_entry_even nba (s.comps i) x (s.offset i) s.stepPool hstepb
+      (⟨0, harS⟩ : Fin (s.comps i).arity)
+  have hstep1 : step[1]'hstep1len
+      = (⟨(s.comps i).rightChild nba ⟨0, harS⟩ x,
+          ((s.comps i).rank ⟨0, harS⟩).val⟩ : PreEntry Q) := by
+    dsimp only [step]
+    exact step_entry_odd nba (s.comps i) x (s.offset i) s.stepPool hstepb
+      (⟨0, harS⟩ : Fin (s.comps i).arity)
+  let s0 := step[0]'hstep0len
+  let s1 := step[1]'hstep1len
+  have hs0 : s0 = (⟨(s.comps i).leftChild nba ⟨0, harS⟩ x,
+      s.poolSize + s.offset i⟩ : PreEntry Q) := hstep0
+  have hs1 : s1 = (⟨(s.comps i).rightChild nba ⟨0, harS⟩ x,
+      ((s.comps i).rank ⟨0, harS⟩).val⟩ : PreEntry Q) := hstep1
+  have hdec : step = s0 :: s1 :: step.drop 2 := by
+    dsimp only [s0, s1]
+    conv_lhs => rw [← List.drop_zero (l := step)]
+    rw [List.drop_eq_getElem_cons hstep0len, List.drop_eq_getElem_cons hstep1len]
+  have hmap : step.map F = F s0 :: F s1 :: (step.drop 2).map F := by
+    calc step.map F = (s0 :: s1 :: step.drop 2).map F := by
+          conv_lhs => rw [hdec]
+      _ = F s0 :: F s1 :: (step.drop 2).map F := rfl
+  have he0r : (F s0).r ≠ 0 := by
+    change s0.r ≠ 0
+    rw [hs0]; exact hpool
+  have hne : (F s0).s.Nonempty ∨ (F s1).s.Nonempty := by
+    have hget0 : (F s0).s
+        = (s.comps i).leftChild nba ⟨0, harS⟩ x \ s.WiFam (heuristicFamily nba) nba x i := by
+      change (s0.s \ s.WiFam (heuristicFamily nba) nba x i) = _
+      rw [hs0]
+    have hget1 : (F s1).s
+        = (s.comps i).rightChild nba ⟨0, harS⟩ x \ s.WiFam (heuristicFamily nba) nba x i := by
+      change (s1.s \ s.WiFam (heuristicFamily nba) nba x i) = _
+      rw [hs1]
+    rw [hget0, hget1]
+    obtain ⟨q, hqred, hqprt⟩ := hΔ
+    have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hW; exact hW.2 hqprt
+    have hun : (s.comps i).reducedSucc nba ⟨0, harS⟩ x
+        = (s.comps i).leftChild nba ⟨0, harS⟩ x
+          ∪ (s.comps i).rightChild nba ⟨0, harS⟩ x := by
+      rw [MComponent.leftChild, MComponent.rightChild]
+      exact (Set.inter_union_sdiff _ _).symm
+    rw [hun] at hqred
+    rw [Set.mem_union] at hqred
+    rcases hqred with hL | hR
+    · exact Or.inl ⟨q, hL, hqW⟩
+    · exact Or.inr ⟨q, hR, hqW⟩
+  by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
+  · -- empty Qt: ps = mapped ++ [Snew ∪ store ∩ prt]
+    have hpreE := heuristicToPreSliceOfEmpty nba s x i hbrk hQt
+    have hps : ps = F s0 :: F s1 :: ((step.drop 2).map F
+        ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i
+              ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
+            s.stepPool + (i : ℕ)⟩ : PreEntry Q)]) := by
+      have hpreE' : ps = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F
+          ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i
+                ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
+              s.stepPool + (i : ℕ)⟩ : PreEntry Q)] := by
+        simpa only [ps, F] using hpreE
+      rw [hpreE', hpre, hmap]
+      rfl
+    rw [show s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) from rfl,
+      hps]
+    exact prune_zero_not_red_of_two_head _ _ _ he0r hne
+  · -- nonempty Qt: ps = removeWrong (mapped)
+    have hpreN := heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt
+    have hps : ps = F s0 :: F s1 :: (step.drop 2).map F := by
+      have hpreN' : ps = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F := by
+        simpa only [ps, F] using hpreN
+      rw [hpreN', hpre, hmap]
+    rw [show s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) from rfl,
+      hps]
+    exact prune_zero_not_red_of_two_head _ _ _ he0r hne
+
+
+
+
 end LeanNbadet.Determinize
