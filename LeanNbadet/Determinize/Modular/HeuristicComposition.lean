@@ -19418,7 +19418,8 @@ lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symb
         by have := hm; omega⟩
     have hlast_entry : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get lastFin)
         = e := by
-      have h2 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]? = some e := by
+      have h2 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
+          lastFin.val]? = some e := by
         rw [← List.getLast?_eq_getElem?]; exact hlast?
       have h4 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]'lastFin.isLt
           = e := by
