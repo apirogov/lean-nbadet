@@ -18202,4 +18202,241 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- Every rule's red signal is the component prune's red set. -/
+lemma heuristicSignalRedEq [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (i : Fin (extSetup nba).m) (pr : PruneResult Q) :
+    (((heuristicFamily nba).component.ruleOf i).signals nba pr).2 = pr.red := by
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
+  · rw [hstd, standardComponentRule]
+  · rw [hdet, deterministicComponentRule]
+  · rw [hbrk, acceptingBreakpointComponentRule, deterministicComponentRule]
+
+/-- Every rule's green signal rank lies in the pruned slice. -/
+lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
+    (h : r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i)).1) :
+    r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
+  · rw [hstd, standardComponentRule] at h
+    exact ((green_iff_in_slice_and_ranksAtEmpty _ r).mp h).1
+  · rw [hdet, deterministicComponentRule] at h
+    obtain ⟨e, he, her, -⟩ := h
+    exact List.mem_map.mpr ⟨e, he, her⟩
+  · rw [hbrk, acceptingBreakpointComponentRule, deterministicComponentRule] at h
+    obtain ⟨e, he, her, -⟩ := h
+    exact List.mem_map.mpr ⟨e, he, her⟩
+
+/-- A pruned-slice rank is the rank of a relocated component position. -/
+lemma heuristicSliceRankRelocRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
+    (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r)) :
+    ∃ k : Fin (s.relocCompFam (heuristicFamily nba) nba x i).arity,
+      ((s.relocCompFam (heuristicFamily nba) nba x i).rank k).val = r := by
+  have hmem : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
+    exact prune_slice_ranks_subset _ r h
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
+  rw [MComponent.toPreSlice] at he
+  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
+  exact ⟨k, by rw [← her, ← hk]⟩
+
+/-- A family event rank bounds the emitted priority. -/
+lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
+    (h : r ∈ s.eventsFam (heuristicFamily nba) nba x dec) :
+    s.prioFamFaithful (heuristicFamily nba) nba x dec ≤ 2 * (r + 1) := by
+  have hk := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec h
+  unfold RawState.prioFamFaithful
+  dsimp only
+  by_cases hg : s.mKFam (heuristicFamily nba) nba x dec
+      ∈ s.greenFam (heuristicFamily nba) nba x dec
+  · rw [ite_eq_left hg]
+    omega
+  · rw [ite_eq_right hg]
+    omega
+
+/-- Same-tuple green/red disjointness (family). -/
+lemma heuristicPruneNotMemGreenOfMemRed [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
+    (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green :=
+  not_mem_green_of_mem_red (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice h
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+
+/-- A red rank of a component's prune is the rank of one of its positions. -/
+lemma heuristicPruneRedRankOf [Fintype Q] (c : MComponent Q ps)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (MComponent.mPrune c).red) : ∃ k : Fin c.arity, (c.rank k).val = r := by
+  have hmem : r ∈ (pruneWalk c.toPreSlice none [] ⟨[], [], []⟩).imgAlphaHat := by
+    rw [MComponent.mPrune, prune_red, Set.mem_ofPred_eq] at hr
+    exact (List.mem_filter.mp hr).1
+  obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry c.toPreSlice r hmem
+  rw [MComponent.toPreSlice] at he
+  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
+  exact ⟨k, by rw [← her, ← hk]⟩
+
+/-- A green rank of a component's prune is the rank of one of its positions. -/
+lemma heuristicPruneGreenRankOf [Fintype Q] (c : MComponent Q ps)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
+    (hr : r ∈ (MComponent.mPrune c).green) : ∃ k : Fin c.arity, (c.rank k).val = r := by
+  have hmem : r ∈ c.toPreSlice.map (·.r) := by
+    rw [MComponent.mPrune, prune_green, Set.mem_ofPred_eq] at hr
+    exact prune_slice_ranks_subset c.toPreSlice r (List.mem_filter.mp hr).1
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
+  rw [MComponent.toPreSlice] at he
+  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
+  exact ⟨k, by rw [← her, ← hk]⟩
+
+/-- Cross-tuple green/red disjointness (family). -/
+lemma heuristicPruneNotGreenOfRedOfNe [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin (extSetup nba).m}
+    (hij : i ≠ j) {r : ℕ}
+    (hred : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
+    r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec j).green := by
+  intro hgreen
+  obtain ⟨a, ha⟩ := heuristicPruneRedRankOf (s.relocCompFam (heuristicFamily nba) nba x i) hred
+  obtain ⟨b, hb⟩ := heuristicPruneGreenRankOf (s.relocCompFam (heuristicFamily nba) nba x j) hgreen
+  have heq : (s.relocCompFam (heuristicFamily nba) nba x i).rank a
+      = (s.relocCompFam (heuristicFamily nba) nba x j).rank b := by
+    apply Fin.ext
+    omega
+  exact (Set.disjoint_left.mp
+    (RawState.relocCompFam_rank_disjoint (heuristicFamily nba) nba s x
+      (RawState.stepCompFam_rank_disjoint (heuristicFamily nba) nba s x
+        (fun i j hij => s.rank_disjoint i j hij)) i j hij))
+    (Set.mem_range.mpr ⟨a, heq⟩) (Set.mem_range.mpr ⟨b, rfl⟩)
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+open MacroState
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 8000000 in
+-- Large run/event terms.
+/-- **Eventual non-red from the minimal-priority condition (family):** if no
+priority below `2*(k+1)` occurs infinitely often, then rank `k` is eventually
+not red in tuple `i`. -/
+lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {i : Fin (extSetup nba).m} {k : ℕ} (hkpos : 0 < k)
+    (hno : ∀ p < 2 * (k + 1), ¬ ∃ᶠ n in atTop,
+      (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec = p) :
+    ∀ᶠ n in atTop,
+      k ∉ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).red := by
+  classical
+  have hno_small : ∀ s < k, ¬ ∃ᶠ n in atTop,
+      s ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec := by
+    intro s hsk hf
+    have hshort : ∃ᶠ n in atTop,
+        (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec
+          < 2 * (k + 1) := by
+      refine hf.mono ?_
+      intro n hn
+      have hle := heuristicPrioFamLeOfMemEvents nba (heuristicRun nba dec σs w n) (w n) dec hn
+      omega
+    have hge := eventually_two_mul_le_of_forall_lt_not_frequently
+      (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
+        (heuristicFamily nba) nba (w n) dec) hno
+    obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
+    omega
+  have hno_active : ∀ᶠ n in atTop,
+      ∀ s, s ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec
+        → k ≤ s := by
+    have key : ∀ m, (∀ s < m, ¬ ∃ᶠ n in atTop,
+          s ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec) →
+        ∀ᶠ n in atTop, ∀ s < m,
+          s ∉ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        exact Filter.Eventually.of_forall (fun n s hs => absurd hs (Nat.not_lt_zero s))
+      | succ m ih =>
+        intro hm
+        have h1 := ih (fun s hs => hm s (Nat.lt_succ_of_lt hs))
+        have h2 : ∀ᶠ n in atTop,
+            m ∉ (heuristicRun nba dec σs w n).eventsFam
+              (heuristicFamily nba) nba (w n) dec :=
+          Filter.not_frequently.mp (hm m (Nat.lt_succ_self m))
+        exact (h1.and h2).mono (fun n hn s hs =>
+          match Nat.lt_succ_iff_lt_or_eq.mp hs with
+          | Or.inl hlt => hn.1 s hlt
+          | Or.inr heq => heq ▸ hn.2)
+    exact (key k hno_small).mono (fun n hn s hs => le_of_not_gt (fun hlt => hn s hlt hs))
+  by_contra h
+  have hfreq : ∃ᶠ n in atTop,
+      k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).red :=
+    (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
+  have hodd : ∃ᶠ n in atTop,
+      (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec
+        = 2 * (k + 1) - 1 := by
+    refine (hfreq.and_eventually hno_active).mono ?_
+    intro n hn
+    obtain ⟨hred, hna⟩ := hn
+    have hmem : k ∈ (heuristicRun nba dec σs w n).eventsFam
+        (heuristicFamily nba) nba (w n) dec := by
+      rw [RawState.eventsFam, Set.mem_union]
+      refine Or.inr ?_
+      rw [RawState.redFam]
+      refine Set.mem_iUnion.mpr ⟨i, ?_⟩
+      rwa [heuristicSignalRedEq nba i]
+    have hmkeq : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+        = k := by
+      unfold RawState.mKFam
+      rw [dite_eq_left (show ((heuristicRun nba dec σs w n).eventsFam
+          (heuristicFamily nba) nba (w n) dec).Nonempty from ⟨k, hmem⟩)]
+      exact le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨k, hmem⟩ (fun b hb => hna b hb))
+    have hnotg : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+        ∉ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
+      rw [hmkeq]
+      intro hg
+      rw [RawState.greenFam, Set.mem_iUnion] at hg
+      obtain ⟨j, hj⟩ := hg
+      have hslice_j := heuristicSignalGreenMemSlice nba
+        (heuristicRun nba dec σs w n) (w n) dec j hj
+      by_cases hji : j = i
+      · rw [hji] at hslice_j
+        have hred' : k ∈ (prune ((heuristicRun nba dec σs w n).relocCompFam
+            (heuristicFamily nba) nba (w n) i).toPreSlice (dec := dec)).red := hred
+        exact ((red_iff ((heuristicRun nba dec σs w n).relocCompFam
+          (heuristicFamily nba) nba (w n) i).toPreSlice k).mp hred').2 hslice_j
+      · obtain ⟨a, ha⟩ := heuristicSliceRankRelocRank nba
+          (heuristicRun nba dec σs w n) (w n) dec j hslice_j
+        obtain ⟨b, hb⟩ := heuristicPruneRedRankOf
+          ((heuristicRun nba dec σs w n).relocCompFam (heuristicFamily nba) nba (w n) i) hred
+        have heq : ((heuristicRun nba dec σs w n).relocCompFam
+              (heuristicFamily nba) nba (w n) i).rank b
+            = ((heuristicRun nba dec σs w n).relocCompFam
+              (heuristicFamily nba) nba (w n) j).rank a := by
+          apply Fin.ext
+          omega
+        exact (Set.disjoint_left.mp
+          (RawState.relocCompFam_rank_disjoint (heuristicFamily nba) nba
+            (heuristicRun nba dec σs w n) (w n)
+            (RawState.stepCompFam_rank_disjoint (heuristicFamily nba) nba
+              (heuristicRun nba dec σs w n) (w n)
+              (fun i j hij => (heuristicRun nba dec σs w n).rank_disjoint i j hij))
+            i j (Ne.symm hji)))
+          (Set.mem_range.mpr ⟨b, heq⟩) (Set.mem_range.mpr ⟨a, rfl⟩)
+    rw [RawState.prioFamFaithful, ite_eq_right hnotg, hmkeq]
+  exact hno (2 * (k + 1) - 1) (by omega) hodd
+
+
+
+
 end LeanNbadet.Determinize
