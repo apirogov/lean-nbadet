@@ -19455,4 +19455,124 @@ lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symb
 
 
 
+/-- **The rank-`k` slot is before the last slot when `S_new` is nonempty
+(family breakpoint rule, empty-`Qt` relocation).** -/
+lemma heuristicBreakpointKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅) {k : ℕ}
+    (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
+    (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = k))
+    (hklt : k < s.stepPool + (i : ℕ))
+    (hne : (s.SnewFam (heuristicFamily nba) nba x i).Nonempty) :
+    kSlot < ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1, by
+      have := kSlot.isLt; omega⟩ := by
+  classical
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i
+      ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
+    s.stepPool + (i : ℕ)⟩
+  let front : PreSlice Q := ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).map
+    (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
+  have hps : ps = front ++ [e] := by
+    simpa only [ps, front, e] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
+  obtain ⟨q, hqS⟩ := hne
+  have hhne' : e.s.Nonempty := ⟨q, Or.inl hqS⟩
+  have hhead := pruneWalk_append_singleton_head front e hhne' none [] ⟨[], [], []⟩
+  have hlast? : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := by
+    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
+    rw [List.getLast?_reverse, hps, hhead]
+  set lastFin : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :=
+    ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1,
+      by have := kSlot.isLt; omega⟩
+  have hlastval : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get lastFin).r
+      = s.stepPool + (i : ℕ)) := by
+    have h1 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := hlast?
+    have h2 := List.getLast?_eq_getElem?
+      (l := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice)
+    have h3 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]? = some e := by
+      rw [← h2]; exact h1
+    have h4 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]'lastFin.isLt
+        = e := by
+      have := List.getElem?_eq_getElem lastFin.isLt
+      rw [this] at h3; exact Option.some.inj h3
+    rw [List.get_eq_getElem, h4]
+  have hne_last : kSlot ≠ lastFin := by
+    intro heq
+    have h1 : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r
+        = s.stepPool + (i : ℕ)) := by rw [heq]; exact hlastval
+    rw [hslot] at h1; omega
+  exact Fin.lt_def.mpr (by
+    have hval : (kSlot : ℕ)
+        ≠ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1 := by
+      intro hv; exact hne_last (Fin.ext hv)
+    exact lt_of_le_of_ne (Nat.le_pred_of_lt kSlot.isLt) hval)
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 16000000 in
+-- Large rank/merge terms.
+/-- **No good-set state is an `S_new` state (family breakpoint rule).** -/
+lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length))
+    (hslot : ((((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.get kSlot).r = k))
+    (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (heuristicRun nba dec σs w t).stepPool + (i : ℕ))
+    (j : Fin ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).arity)
+    (hj : (j : ℕ) ≤ (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ))
+    {q : Q}
+    (hqj : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).sets j) :
+    q ∉ (heuristicRun nba dec σs w t).SnewFam (heuristicFamily nba) nba (w t) i := by
+  classical
+  by_cases hQt : ((heuristicRun nba dec σs w t).stepCompFam
+      (heuristicFamily nba) nba (w t) i).Qt = ∅
+  · intro hqSnew
+    have hne : ((heuristicRun nba dec σs w t).SnewFam
+        (heuristicFamily nba) nba (w t) i).Nonempty := ⟨q, hqSnew⟩
+    have hlast := heuristicBreakpointKSlotLtLastOfSnewHne nba
+      (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt hne
+    have hgrp := heuristicBreakpointSnewMemImpliesGrpMax nba
+      (heuristicRun nba dec σs w t) (w t) dec σs i hbrk hm hqSnew j hqj
+    have hlt := heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen
+      kSlot hslot hk' hlast
+    omega
+  · intro hqSnew
+    have hqQtF : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
+        (heuristicFamily nba) nba (w t) dec σs i).Qt := Set.mem_iUnion.mpr ⟨j, hqj⟩
+    have hqQt : q ∈ ((heuristicRun nba dec σs w t).relocCompFam
+        (heuristicFamily nba) nba (w t) i).Qt :=
+      RawState.finalCompCFam_Qt_subset_relocCompFam (heuristicFamily nba) nba
+        (heuristicRun nba dec σs w t) (w t) dec σs i hqQtF
+    have hQtEq := heuristicRelocCompFam_Qt_breakpoint_of_nonempty nba
+      (heuristicRun nba dec σs w t) (w t) i hbrk hQt
+    rw [hQtEq] at hqQt
+    have hqStep : q ∈ ((heuristicRun nba dec σs w t).stepCompFam
+        (heuristicFamily nba) nba (w t) i).Qt := hqQt.1
+    rw [RawState.SnewFam] at hqSnew
+    exact hqSnew.2 hqStep
+
+
+
+
 end LeanNbadet.Determinize
