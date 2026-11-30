@@ -16114,7 +16114,8 @@ lemma heuristicKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
   have hps : ps = front ++ [e] := by
     simpa only [ps, front, e] using heuristicStandardRelocPreSliceOfRule nba s x i hstd
-  have hhne : e.s.Nonempty := hne
+  obtain ⟨q, hqS⟩ := hne
+  have hhne : e.s.Nonempty := ⟨q, hqS⟩
   have hhead := pruneWalk_append_singleton_head front e hhne none [] ⟨[], [], []⟩
   have hlast? : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := by
     change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
@@ -19455,9 +19456,9 @@ lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symb
 
 
 
-/-- **The rank-`k` slot is before the last slot when `S_new` is nonempty
-(family breakpoint rule, empty-`Qt` relocation).** -/
-lemma heuristicBreakpointKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **The rank-`k` slot is before the last slot when the breakpoint last entry
+(`S_new ∪ store ∩ prt`) is nonempty.** -/
+lemma heuristicBreakpointKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -19467,7 +19468,8 @@ lemma heuristicBreakpointKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symb
     (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
     (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = k))
     (hklt : k < s.stepPool + (i : ℕ))
-    (hne : (s.SnewFam (heuristicFamily nba) nba x i).Nonempty) :
+    (hne : (s.SnewFam (heuristicFamily nba) nba x i
+      ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i)).Nonempty) :
     kSlot < ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1, by
       have := kSlot.isLt; omega⟩ := by
   classical
@@ -19480,7 +19482,7 @@ lemma heuristicBreakpointKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symb
   have hps : ps = front ++ [e] := by
     simpa only [ps, front, e] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
   obtain ⟨q, hqS⟩ := hne
-  have hhne' : e.s.Nonempty := ⟨q, Or.inl hqS⟩
+  have hhne' : e.s.Nonempty := ⟨q, hqS⟩
   have hhead := pruneWalk_append_singleton_head front e hhne' none [] ⟨[], [], []⟩
   have hlast? : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := by
     change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
@@ -19550,8 +19552,9 @@ lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
   · intro hqSnew
     have hne : ((heuristicRun nba dec σs w t).SnewFam
         (heuristicFamily nba) nba (w t) i).Nonempty := ⟨q, hqSnew⟩
-    have hlast := heuristicBreakpointKSlotLtLastOfSnewHne nba
-      (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt hne
+    have hlast := heuristicBreakpointKSlotLtLastOfLastHne nba
+      (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt
+      ⟨q, Or.inl hqSnew⟩
     have hgrp := heuristicBreakpointSnewMemImpliesGrpMax nba
       (heuristicRun nba dec σs w t) (w t) dec σs i hbrk hm hqSnew j hqj
     have hlt := heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen
@@ -19609,7 +19612,7 @@ variable {Q Symbol : Type*}
 
 /-- The successor rank-`k` index is below `grpMax` when `S_new` is nonempty
 (family breakpoint rule). -/
-lemma heuristicBreakpointRankIdxLtGrpMaxOfSnewHne [Fintype Q]
+lemma heuristicBreakpointRankIdxLtGrpMaxOfLastHne [Fintype Q]
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin (extSetup nba).m)
@@ -19629,15 +19632,16 @@ lemma heuristicBreakpointRankIdxLtGrpMaxOfSnewHne [Fintype Q]
     (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
       (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
     (hklt : k < (heuristicRun nba dec σs w t).stepPool + (i : ℕ))
-    (hne : ((heuristicRun nba dec σs w t).SnewFam
-      (heuristicFamily nba) nba (w t) i).Nonempty) :
+    (hne : ((heuristicRun nba dec σs w t).SnewFam (heuristicFamily nba) nba (w t) i
+      ∪ ((heuristicRun nba dec σs w t).stepStoreFam (heuristicFamily nba) nba (w t)
+          ∩ (extSetup nba).prt i)).Nonempty) :
     (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ)
       < (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
           (heuristicFamily nba) nba (w t) dec i).slice
           ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
           ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec)
           hm).grpMax := by
-  have hlast := heuristicBreakpointKSlotLtLastOfSnewHne nba
+  have hlast := heuristicBreakpointKSlotLtLastOfLastHne nba
     (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt hne
   exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlast
 
