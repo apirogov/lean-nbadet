@@ -2941,10 +2941,25 @@ family):
         (green rank a fresh slice/S_new rank) remains open; that is exactly
         the normalized-cut gap above.
 
-      Build hygiene: `HeuristicComposition.lean` (≈19k lines) compiles in
-      ≈500 s, so the breakpoint tail was split into
-      `HeuristicBreakpointTransfer.lean` (≈20–40 s per rebuild).  New
-      breakpoint work belongs in that module.  Note the family priority
+      Build hygiene: `HeuristicComposition.lean` (≈19k lines, ≈500 s) was
+      split at declaration boundaries into a chain of five modules with
+      identical declaration order (`3b3f17f`):
+      - `HeuristicComposition/Soundness.lean` (family, soundness, tracking;
+        26 s)
+      - `HeuristicComposition/ProfileMono.lean` (profile/ψ-map monotonicity;
+        41 s)
+      - `HeuristicComposition/RankStabilization.lean` (frozen-rank analysis;
+        38 s)
+      - `HeuristicComposition/Engine.lean` (step engines, `heuristicRegime`;
+        38 s)
+      - `HeuristicComposition.lean` (good sets, regimes, transfers, language
+        theorems; 44 s), re-exporting the chain, then
+        `HeuristicBreakpointTransfer.lean` (16–38 s).
+      Any edit now rebuilds only its own module and the downstream chain, so
+      iterations cost tens of seconds instead of ~9 minutes.  New breakpoint
+      work belongs in `HeuristicBreakpointTransfer.lean`; the split script
+      cuts only at top-level declaration boundaries (doc comments travel with
+      their declaration), so no dependency analysis is needed.  Note the family priority
       helper `eventually_two_mul_le_of_forall_lt_not_frequently` lives in
       namespace `MacroState` (Modular/Correctness.lean) and must be qualified
       there or used via `open MacroState`; also `obtain … := h` consumes the
