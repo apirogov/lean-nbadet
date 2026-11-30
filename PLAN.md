@@ -2863,6 +2863,13 @@ family):
       slice entry becomes empty it can never become nonempty again (images of
       empty sets are empty), so signal-green infinitely often forces the
       rank-`0` entry nonempty eventually, hence not red eventually.
+      Attempt note: the direct `prune_zero_not_red_of_two_head` port for the
+      deterministic rule hit a kernel whnf timeout when decomposing the det
+      relocated pre-slice (large `deterministicComponentRule.step` term under
+      `List.map`/append).  A case-split on the explicit list (nil/cons/cons)
+      before applying the two-head lemma is the preferred fix, or prove the
+      lemma for the explicit det pre-slice and transport by
+      `List.getElem_of_eq`.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
