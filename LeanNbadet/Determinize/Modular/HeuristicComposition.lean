@@ -19635,7 +19635,8 @@ lemma heuristicBreakpointRankIdxLtGrpMaxOfSnewHne [Fintype Q]
       < (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
           (heuristicFamily nba) nba (w t) dec i).slice
           ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
-          ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grpMax := by
+          ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec)
+          hm).grpMax := by
   have hlast := heuristicBreakpointKSlotLtLastOfSnewHne nba
     (heuristicRun nba dec σs w t) (w t) dec i hbrk hQt kSlot hslot hklt hne
   exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlast
