@@ -18676,4 +18676,123 @@ theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+set_option maxHeartbeats 8000000 in
+-- Large relocation/prune terms.
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
+/-- **Rank `0` is not red under the settled-tuple hypothesis (family standard
+rule).** -/
+lemma heuristicStandardZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (harS : 0 < (s.comps i).arity)
+    (hΔ : ((s.comps i).reducedSucc nba ⟨0, harS⟩ x ∩ (extSetup nba).prt i).Nonempty)
+    (hpool : s.poolSize + s.offset i ≠ 0) :
+    0 ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
+  classical
+  letI : ∀ (q : Set Q), Decidable q.Nonempty := dec
+  let step := (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  have harity : (s.stepCompFam (heuristicFamily nba) nba x i).arity = (s.comps i).arity * 2 := by
+    rw [RawState.stepCompFam, hstd]; rfl
+  have hstep0len : 0 < step.length := by
+    dsimp only [step]; rw [MComponent.toPreSlice_length, harity]; omega
+  have hstep1len : 1 < step.length := by
+    dsimp only [step]; rw [MComponent.toPreSlice_length, harity]; omega
+  have hstep0 : step[0]'hstep0len
+      = (⟨(s.comps i).leftChild nba ⟨0, harS⟩ x, s.poolSize + s.offset i⟩ : PreEntry Q) := by
+    have h := step_entry_even nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      (⟨0, harS⟩ : Fin (s.comps i).arity)
+    simpa only [step, RawState.stepCompFam, hstd, standardComponentRule, Nat.add_zero] using h
+  have hstep1 : step[1]'hstep1len
+      = (⟨(s.comps i).rightChild nba ⟨0, harS⟩ x, ((s.comps i).rank ⟨0, harS⟩).val⟩ :
+        PreEntry Q) := by
+    have h := step_entry_odd nba (s.comps i) x (s.offset i) s.stepPool
+      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+      (⟨0, harS⟩ : Fin (s.comps i).arity)
+    simpa only [step, RawState.stepCompFam, hstd, standardComponentRule] using h
+  let s0 := step[0]'hstep0len
+  let s1 := step[1]'hstep1len
+  have hdec : step = s0 :: s1 :: step.drop 2 := by
+    dsimp only [s0, s1]
+    conv_lhs => rw [← List.drop_zero (l := step)]
+    rw [List.drop_eq_getElem_cons hstep0len, List.drop_eq_getElem_cons hstep1len]
+  have hps : ps = F s0 :: F s1
+      :: ((step.drop 2).map F ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i,
+          s.stepPool + (i : ℕ)⟩ : PreEntry Q)]) := by
+    have hpre : ps = step.map F ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i,
+        s.stepPool + (i : ℕ)⟩ : PreEntry Q)] := by
+      simpa only [ps, step, F] using heuristicStandardRelocPreSliceOfRule nba s x i hstd
+    rw [hpre, hdec]
+    rfl
+  have hs0eq : s0 = (⟨(s.comps i).leftChild nba ⟨0, harS⟩ x,
+      s.poolSize + s.offset i⟩ : PreEntry Q) := hstep0
+  have hs1eq : s1 = (⟨(s.comps i).rightChild nba ⟨0, harS⟩ x,
+      ((s.comps i).rank ⟨0, harS⟩).val⟩ : PreEntry Q) := hstep1
+  have he0r : (F s0).r ≠ 0 := by
+    change s0.r ≠ 0
+    rw [hs0eq]; exact hpool
+  have hne : (F s0).s.Nonempty ∨ (F s1).s.Nonempty := by
+    have hget0 : (F s0).s
+        = (s.comps i).leftChild nba ⟨0, harS⟩ x \ s.WiFam (heuristicFamily nba) nba x i := by
+      change (s0.s \ s.WiFam (heuristicFamily nba) nba x i) = _
+      rw [hs0eq]
+    have hget1 : (F s1).s
+        = (s.comps i).rightChild nba ⟨0, harS⟩ x \ s.WiFam (heuristicFamily nba) nba x i := by
+      change (s1.s \ s.WiFam (heuristicFamily nba) nba x i) = _
+      rw [hs1eq]
+    rw [hget0, hget1]
+    obtain ⟨q, hqred, hqprt⟩ := hΔ
+    have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
+      intro hW; exact hW.2 hqprt
+    have hun : (s.comps i).reducedSucc nba ⟨0, harS⟩ x
+        = (s.comps i).leftChild nba ⟨0, harS⟩ x
+          ∪ (s.comps i).rightChild nba ⟨0, harS⟩ x := by
+      rw [MComponent.leftChild, MComponent.rightChild]
+      exact (Set.inter_union_sdiff _ _).symm
+    rw [hun] at hqred
+    rw [Set.mem_union] at hqred
+    rcases hqred with hL | hR
+    · exact Or.inl ⟨q, hL, hqW⟩
+    · exact Or.inr ⟨q, hR, hqW⟩
+  rw [show s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) from rfl, hps]
+  exact prune_zero_not_red_of_two_head _ _ _ he0r hne
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+/-- Family settled-tuple condition at step `n`. -/
+def heuristicSettledAt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (n : ℕ) : Prop :=
+  ∃ (h : 0 < ((heuristicRun nba dec σs w n).comps i).arity),
+    (((heuristicRun nba dec σs w n).comps i).reducedSucc nba ⟨0, h⟩ (w n)
+        ∩ (extSetup nba).prt i).Nonempty ∧
+    (heuristicRun nba dec σs w n).poolSize
+      + (heuristicRun nba dec σs w n).offset i ≠ 0
+
+/-- **`hzero_red` from eventual settledness (family standard rule).** -/
+lemma heuristicZeroRedOfEventuallySettledStandard [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (h : ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
+    ∀ᶠ n in atTop,
+      0 ∉ ((heuristicRun nba dec σs w n).pruneCompFam
+        (heuristicFamily nba) nba (w n) dec i).red := by
+  refine h.mono ?_
+  rintro n ⟨har, hΔ, hpool⟩
+  exact heuristicStandardZeroNotRedOfSettled nba (heuristicRun nba dec σs w n) (w n)
+    dec i hstd har hΔ hpool
+
+
+
+
 end LeanNbadet.Determinize
