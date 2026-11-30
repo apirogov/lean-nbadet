@@ -19282,4 +19282,100 @@ lemma heuristicBreakpointRelocSetRight [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- Relocated breakpoint pre-slice length in the two relocation regimes. -/
+lemma heuristicBreakpointRelocLen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i)) :
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length
+      = (s.comps i).arity * 2 ∨
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length
+      = (s.comps i).arity * 2 + 1 := by
+  classical
+  by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
+  · right
+    rw [heuristicToPreSliceOfEmpty nba s x i hbrk hQt]
+    simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
+      RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+    rfl
+  · left
+    rw [heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt]
+    simp only [List.length_map, MComponent.toPreSlice_length,
+      RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+
+set_option maxHeartbeats 8000000 in
+-- Large relocation/prune terms.
+/-- **A reduced successor has a child pre-position and a pruned slot
+(breakpoint rule).** -/
+lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (j : Fin (s.comps i).arity) {q : Q} (hqprt : q ∈ (extSetup nba).prt i)
+    (hq : q ∈ (s.comps i).reducedSucc nba j x) :
+    ∃ (pE : ℕ) (hpE : pE < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+      (u : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)),
+      (pE = 2 * (j : ℕ) ∨ pE = 2 * (j : ℕ) + 1)
+      ∧ q ∈ (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u).s)
+      ∧ (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u).s
+          = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[pE]'hpE).s) := by
+  classical
+  have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
+    intro hW; exact hW.2 hqprt
+  have hlen2 : 2 * (j : ℕ)
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rcases heuristicBreakpointRelocLen nba s x i hbrk with h | h <;> omega
+  have hlen2' : 2 * (j : ℕ) + 1
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rcases heuristicBreakpointRelocLen nba s x i hbrk with h | h <;> omega
+  by_cases hacc : q ∈ nba.accept
+  · have hleft : q ∈ MComponent.leftChild nba (s.comps i) j x := ⟨hq, hacc⟩
+    have hset := heuristicBreakpointRelocSetLeft nba s x i hbrk j hlen2
+    have hqE : q ∈ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        2 * (j : ℕ)]'hlen2).s := by
+      rw [hset]; exact ⟨hleft, hqW⟩
+    obtain ⟨u, hu, huset, -⟩ := prune_slice_getElem_of_nonempty
+      (dec := dec) (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (2 * (j : ℕ)) hlen2 ⟨q, hqE⟩
+    refine ⟨2 * (j : ℕ), hlen2, ⟨u, hu⟩, Or.inl rfl, ?_, ?_⟩
+    · change q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        (dec := dec)).slice.get ⟨u, hu⟩).s
+      rw [List.get_eq_getElem, huset]; exact hqE
+    · change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        (dec := dec)).slice.get ⟨u, hu⟩).s = _
+      rw [List.get_eq_getElem]; exact huset
+  · have hright : q ∈ MComponent.rightChild nba (s.comps i) j x := ⟨hq, hacc⟩
+    have hset := heuristicBreakpointRelocSetRight nba s x i hbrk j hlen2'
+    have hqE : q ∈ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+        2 * (j : ℕ) + 1]'hlen2').s := by
+      rw [hset]; exact ⟨hright, hqW⟩
+    obtain ⟨u, hu, huset, -⟩ := prune_slice_getElem_of_nonempty
+      (dec := dec) (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (2 * (j : ℕ) + 1) hlen2' ⟨q, hqE⟩
+    refine ⟨2 * (j : ℕ) + 1, hlen2', ⟨u, hu⟩, Or.inr rfl, ?_, ?_⟩
+    · change q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        (dec := dec)).slice.get ⟨u, hu⟩).s
+      rw [List.get_eq_getElem, huset]; exact hqE
+    · change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        (dec := dec)).slice.get ⟨u, hu⟩).s = _
+      rw [List.get_eq_getElem]; exact huset
+
+/-- The left-child entry of the breakpoint relocated pre-slice is accepting. -/
+lemma heuristicBreakpointRelocLeftChildSubsetAccept [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (j : Fin (s.comps i).arity)
+    (hpE : 2 * (j : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length) :
+    (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[2 * (j : ℕ)]'hpE).s
+      ⊆ nba.accept) := by
+  rw [heuristicBreakpointRelocSetLeft nba s x i hbrk j hpE]
+  intro y hy
+  exact hy.1.2
+
+
+
+
 end LeanNbadet.Determinize
