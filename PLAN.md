@@ -2903,7 +2903,22 @@ family):
       Note: the standard `LeftNoEntry`/`RightCore` proofs are tied to the
       standard green semantics (`prune.green`); the breakpoint green signal is
       "nonempty set" (all `prt i` accepting), so its no-entry/good-interval
-      argument must be re-derived rather than mechanically ported.
+      argument was re-derived:
+      - `heuristicBreakpointNoBadPath`: all intra-tuple edges are marked;
+      - `heuristicBreakpointGoodLeftEqNone` and
+        `heuristicBreakpointGoodSetMem`: the good set is the union of tuple
+        sets up to `rankIdx`;
+      - `heuristicBreakpointMemReducedSuccSameOfMemFinalComp` (+ nonempty-`Qt`
+        variant) and `heuristicBreakpointGoodSetNotLast`: predecessors avoid
+        the last (`Snew ∪ store`) entry;
+      - `heuristicBreakpointRightCore`,
+        `heuristicBreakpointRelocRightChildRankK`,
+        `heuristicBreakpointGoodPred`.
+      Remaining breakpoint gap: the König assembly still needs the
+      **normalized cut** `K = rankShift allRanks k` when the green rank `k` is
+      fresh (breakpoint green can be a fresh slice rank), because the raw rank
+      `k` need not be a component rank at `t+1`.  For old/frozen `k` the
+      GoodPred-based König assembly is ready.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
