@@ -2990,10 +2990,25 @@ family):
       (nonemptiness propagation: a rank `K ≤ r` plus the tail thresholds keeps
       a rank `≤ r` at every later time), `heuristicDetExistsSliceEntryOfGreen`,
       `heuristicDetGreenNext` (a deterministic green step gives a next rank
-      `K ≤ r` and an accepting tracked state).  Still needed: the
-      lineage/König extraction of an accepting run from frequent green steps
-      in a deterministic SCC (per-letter successor uniqueness), then `hdet` in
-      `heuristicDPAFam_language_of_settled_of_det`.
+      `K ≤ r` and an accepting tracked state).  Still needed, following
+      `determinization.tex` `lem:goodpieces` + `lem:dpa_to_nba` (the SAME
+      run-DAG/checkpoint-König proof already ported for the standard rule —
+      NOT a bespoke lineage/pigeonhole argument):
+      (a) a deterministic regime (`heuristicRegimeStep` at every late step),
+      (b) deterministic no-entry/GoodPred/GoodReach/unmarked-bound/Goodpieces
+      using the deterministic green semantics (accepting state in the set),
+      (c) the checkpoint-König assembly (rule-independent, mirror
+      `heuristicTailCompleteTransferFam`).
+      Fresh-rank regime closure for deterministic tuples (counting argument):
+      a green lineage whose next rank is `K < r` can never be green at rank
+      `r` again (ranks only decrease, and a green at rank `K < r` would be a
+      smaller priority, forbidden by tail minimality); it must also stay
+      nonempty (a red at `K < r` would likewise be a smaller priority), so it
+      permanently occupies one of the at most `r` positions with rank `< r`
+      (`MComponent.rank_injective`).  Hence only finitely many green events
+      can come from fresh lineages with next rank `< r`, and at late green
+      times the rank-`r` lineage has next rank `r`, giving the old-rank regime
+      base.  Then `hdet` in `heuristicDPAFam_language_of_settled_of_det`.
       The other rules need their own marked/lineage argument:
       - breakpoint: `prt i ⊆ accept`; green signal = nonempty slice set
         containing an accepting state; the rank-`k` set lineage (nonempty and
