@@ -2831,11 +2831,31 @@ family):
    - `heuristicReachFromStartOfQs`, `heuristicRunCompsSetsNonempty`, and the
      König assembly `heuristicTailCompleteTransferFam` (**standard rule**:
      `TailCompleteFam → NBA accepting run`).
+   Analysis direction completed (commits `1b8a78e`, `7c26b8c`, `3233449`):
+   - `heuristicPrioFamLeOfMemEvents`, `heuristicSignalRedEq`,
+     `heuristicSignalGreenMemSlice`, `heuristicSliceRankRelocRank`,
+     `heuristicPruneRedRankOf`/`heuristicPruneGreenRankOf`,
+     `heuristicPruneNotMemGreenOfMemRed`/`heuristicPruneNotGreenOfRedOfNe`,
+     `heuristicRedFinOfNoSmaller`.
+   - `heuristicRunTrackedNonempty`; `TailCompleteFam`'s first field now uses
+     the global tracked set (`Tracked.Nonempty`), matching the thesis/base and
+     provable from `hne`+`htotal`.
+   - `heuristicExistsFrequentlyOfFinset`,
+     `heuristicTailCompleteOfGreenPos`,
+     `heuristicTailCompleteOfGreenZeroOfSettled`,
+     `heuristicTailCompleteOfAccepts` (DPA accepts ⇒ `TailCompleteFam`,
+     modulo the rank-0 red-finiteness obligation `hzero_red`).
    Remaining for the full language theorem:
-   1. DPA-accepts ⇒ `TailCompleteFam` analysis (family analogue of
-      `tailComplete_of_accepts_of_settled`).
-   2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer
-      (normalized-cut treatment; the standard-rule path is complete).
+   1. Discharge `hzero_red` (settled-tuple argument, base
+      `hzero_red_of_eventually_settled` analogue).
+   2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
+      rule is complete (`heuristicTailCompleteTransferFam`); the other rules
+      need their own marked/lineage argument:
+      - breakpoint: `prt i ⊆ accept`; green signal = slice set containing an
+        accepting state;
+      - deterministic: green signal = tracked set containing an accepting
+        state; the deterministic successor lineage of the rank-`k` set gives
+        an accepting run (König on the set lineage).
    3. Instantiate `heuristicDPAFam_language_of_analyses` /
       `heuristicDPAFam_language_of_complete`.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
