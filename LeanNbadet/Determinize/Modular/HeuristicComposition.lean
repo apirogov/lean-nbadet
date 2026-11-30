@@ -20047,6 +20047,8 @@ lemma heuristicBreakpointRelocRightChildRankK [Fintype Q] (nba : NA.Buchi Q Symb
 
 
 
+set_option linter.style.haveILetI false in
+-- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
