@@ -533,4 +533,81 @@ lemma heuristicDetGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+set_option maxHeartbeats 8000000 in
+-- Large relocation/prune/merge terms.
+/-- A non-`S_new` state of a final-component set has a same-tuple reduced
+successor (deterministic rule). -/
+lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
+    (j' : Fin ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)) {q : Q}
+    (hq : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j')
+    (hnotSnew : q ∉ s.SnewFam (heuristicFamily nba) nba x i) :
+    ∃ p : Fin (s.comps i).arity, q ∈ (s.comps i).reducedSucc nba p x := by
+  classical
+  let p := heuristicFamily nba
+  let sl := (s.pruneCompFam p nba x dec i).slice
+  by_cases hm : 0 < sl.length
+  · set σm := σs.choose sl (s.mKFam p nba x dec) (s.greenFam p nba x dec) hm
+    have hms := RawState.mergedPosFam s p nba x dec σs i hm
+    have hlen : (s.mergedFam p nba x dec σs i).length = (mergeSlice sl σm).length := by rw [hms]
+    let jg : Fin (s.mergedFam p nba x dec σs i).length := ⟨(j' : ℕ), j'.isLt⟩
+    let jm : Fin (mergeSlice sl σm).length := Fin.cast hlen jg
+    have hget : (s.mergedFam p nba x dec σs i).get jg = (mergeSlice sl σm).get jm := by
+      rw [List.get_eq_getElem, List.get_eq_getElem]
+      exact List.getElem_of_eq hms jg.isLt
+    have hq' : q ∈ ((mergeSlice sl σm).get jm).s := by
+      have hset : (s.finalCompCFam p nba x dec σs i).sets j'
+          = ((s.mergedFam p nba x dec σs i).get jg).s := rfl
+      rw [hset] at hq
+      rw [hget] at hq
+      exact hq
+    obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp (mergeSlice_entry_s_subset σm jm hq')
+    obtain ⟨b, hqb⟩ := Set.mem_iUnion.mp
+      (prune_slice_entry_s_subset (dec := dec)
+        (s.relocCompFam p nba x i).toPreSlice a hqa)
+    let e : PreEntry Q := (s.relocCompFam p nba x i).toPreSlice.get b
+    have he_mem : e ∈ (s.relocCompFam p nba x i).toPreSlice := List.get_mem _ _
+    have hq_e : q ∈ e.s := hqb
+    let front : PreSlice Q := ((s.stepCompFam p nba x i).toPreSlice).map
+      (fun e => (⟨e.s \ s.WiFam p nba x i, e.r⟩ : PreEntry Q))
+    let last : PreEntry Q := ⟨s.SnewFam p nba x i, s.stepPool + (i : ℕ)⟩
+    have hps : (s.relocCompFam p nba x i).toPreSlice = front ++ [last] := by
+      simpa only [front, last] using detRelocPreSliceOfRule p nba s x i hdet
+    have he_cases : e ∈ front ∨ e = last := by
+      rw [hps] at he_mem
+      rcases List.mem_append.mp he_mem with h | h
+      · exact Or.inl h
+      · exact Or.inr (List.mem_singleton.mp h)
+    rcases he_cases with hef | hel
+    · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hef
+      have hq0 : q ∈ e0.s := by
+        rw [← heq] at hq_e
+        exact hq_e.1
+      have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+        simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+      have hstepEq : s.stepCompFam p nba x i
+          = deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := by
+        simp only [RawState.stepCompFam, p, hdet]
+      rw [hstepEq] at he0
+      obtain ⟨pp, hpp⟩ := deterministicStepEntryShape nba (s.comps i) x (s.offset i) s.stepPool
+        hstepb e0 he0
+      exact ⟨pp, by rw [hpp] at hq0; exact hq0⟩
+    · exfalso
+      rw [hel] at hq_e
+      exact hnotSnew hq_e
+  · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
+    have hms : s.mergedFam p nba x dec σs i = [] := by
+      unfold RawState.mergedFam
+      exact dite_eq_right hm
+    have har : (s.finalCompCFam p nba x dec σs i).arity = 0 := by
+      change (s.mergedFam p nba x dec σs i).length = 0
+      rw [hms]; rfl
+    exact Fin.elim0 (har ▸ j')
+
+
+
+
 end LeanNbadet.Determinize
