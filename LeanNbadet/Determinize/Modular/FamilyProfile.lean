@@ -53,15 +53,15 @@ def TailSoundFam [Fintype Q] (p : PluginFamily Q Symbol σ)
           k ∈ (RawState.runFam p nba dec σs
             (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec)
 
-/-- Family-level completeness regime for tuple `i`: its tracked set is
+/-- Family-level completeness regime for tuple `i`: the globally tracked set is
     nonempty from `j`, rank `r` is eventually green and not red there, and the
     faithful priority `2*(r+1)` is minimal infinitely often. -/
 def TailCompleteFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
     (j r : ℕ) : Prop :=
-  (∀ n ≥ j, ((RawState.runFam p nba dec σs
-    (RawState.initFam p.store nba σ) w n).comps i).Qt.Nonempty) ∧
+  (∀ n ≥ j, (RawState.runFam p nba dec σs
+    (RawState.initFam p.store nba σ) w n).Tracked.Nonempty) ∧
   (∀ᶠ n in Filter.atTop,
     r ∉ (((p.component.ruleOf i).signals nba
       ((RawState.runFam p nba dec σs

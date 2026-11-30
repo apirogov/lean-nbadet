@@ -18439,4 +18439,27 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- Totality and a nonempty start make the family run's tracked set nonempty at
+every level. -/
+lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∀ n, (heuristicRun nba dec σs w n).Tracked.Nonempty := by
+  intro n
+  induction n with
+  | zero =>
+    obtain ⟨q, hq⟩ := hne
+    refine ⟨q, ?_⟩
+    rw [heuristicRun_zero, heuristicFamily_store,
+      RawState.initFam_tracked nba (extSetup nba) (Set.univ : Set Q)]
+    exact hq
+  | succ n ih =>
+    obtain ⟨q, hq⟩ := ih
+    obtain ⟨q', htr⟩ := htotal q (w n)
+    exact ⟨q', heuristicTrackedStep nba (heuristicRun nba dec σs w n) (w n) dec σs hq htr⟩
+
+
+
+
 end LeanNbadet.Determinize
