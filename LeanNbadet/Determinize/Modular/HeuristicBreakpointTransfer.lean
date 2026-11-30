@@ -1291,4 +1291,84 @@ theorem heuristicBreakpointAcceptsOfEventuallyNonempty [Fintype Q]
 
 
 
+/-- **Green slice entry for the breakpoint rule:** a green rank of a
+breakpoint tuple has a nonempty pruned-slice entry of that rank. -/
+lemma heuristicBreakpointExistsSliceEntryOfGreen [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i)) {r : ℕ}
+    (h : r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
+      (s.pruneCompFam (heuristicFamily nba) nba x dec i)).1) :
+    ∃ e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice,
+      e.r = r ∧ e.s.Nonempty := by
+  rw [hbrk, acceptingBreakpointComponentRule] at h
+  simp only [deterministicComponentRule, Set.mem_ofPred_eq] at h
+  obtain ⟨e, he, her, q, hq, -⟩ := h
+  exact ⟨e, he, her, ⟨q, hq⟩⟩
+
+set_option maxHeartbeats 8000000 in
+-- Large relocation/merge terms.
+/-- **Breakpoint rank persistence:** a component rank `r` that is present, not
+red, below the dominating rank, and frozen survives to the next component. -/
+lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i)) {r : ℕ}
+    (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
+    (hred : r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red)
+    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hfrozen : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r = r) :
+    ∃ p : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).arity,
+      (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).rank p).val = r := by
+  classical
+  obtain ⟨j, hj⟩ := hex
+  obtain ⟨pk, hpk, -, hrank⟩ :=
+    heuristicBreakpointRelocRightChildRankK nba s x i hbrk j
+  have hreloc : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
+    refine List.mem_map.mpr ⟨_, List.getElem_mem hpk, ?_⟩
+    rw [hrank, hj]
+  have hslice := heuristicNotRedMemSliceOfRank nba s x dec i hreloc hred
+  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
+  have hmem : e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice := he
+  obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp hmem
+  let slF : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    ⟨sl, hsl_idx⟩
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
+    List.length_pos_iff_exists_mem.mpr ⟨e, hmem⟩
+  have hsl_r : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get slF).r = r := by
+    change ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[sl]'hsl_idx).r = r
+    rw [hsl_eq]; exact her
+  exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk_le hfrozen slF hsl_r
+
+set_option maxHeartbeats 16000000 in
+-- Large regime/run terms.
+/-- **Breakpoint transfer from a rank regime:** if the all-accepting breakpoint
+tuple has a component rank `r` at every step of a tail (as captured by the
+family regime), then the DPA accepts the word only if the NBA does. -/
+theorem heuristicBreakpointAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) {r : ℕ}
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hacc : (extSetup nba).prt i ⊆ nba.accept)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hreg : ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i) :
+    ωAcceptor.Accepts nba w := by
+  obtain ⟨t0, hreg⟩ := hreg
+  refine heuristicBreakpointAcceptsOfEventuallyNonempty nba dec σs w i hbrk hacc htotal
+    (N := t0 + 1) ?_
+  intro n hn
+  obtain ⟨-, -, -, -, -, hex, -⟩ := hreg n (by omega)
+  obtain ⟨p, -⟩ := hex
+  have hset : (((heuristicRun nba dec σs w n).comps i).sets p).Nonempty :=
+    heuristicRunCompsSetsNonempty nba dec σs w n (by omega) i p
+  obtain ⟨q, hq⟩ := hset
+  exact ⟨q, Set.mem_iUnion.mpr ⟨p, hq⟩⟩
+
+
+
+
 end LeanNbadet.Determinize
