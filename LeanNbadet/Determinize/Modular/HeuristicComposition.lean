@@ -19143,7 +19143,8 @@ lemma heuristicBreakpointRelocSetLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hstepEq' : s.stepCompFam (heuristicFamily nba) nba x i = stepC := hstepEq
   let F : PreEntry Q → PreEntry Q :=
     fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
-  have hlenStep : 2 * (j : ℕ) < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+  have hlenStep : 2 * (j : ℕ)
+      < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length]
     have hc : stepC.arity = (s.comps i).arity * 2 := rfl
     rw [hstepEq]
