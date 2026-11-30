@@ -1205,4 +1205,90 @@ theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **Every same-tuple run-DAG edge of an all-accepting breakpoint tuple is
+marked:** its states are tracked by the tuple at the next time, hence lie in
+the accepting responsibility set. -/
+lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m)
+    (hacc : (extSetup nba).prt i ⊆ nba.accept)
+    (j : ℕ) (hj : j < ((heuristicRun nba dec σs w t).comps i).arity)
+    (j' : ℕ) (hj' : j' < ((heuristicRun nba dec σs w (t + 1)).comps i).arity) :
+    heuristicDagMarkedXN nba dec σs (heuristicRun nba dec σs w t) (w t)
+      i j hj i j' (by
+        have h := hj'
+        rwa [heuristicRun_succ, RawState.finalStepFam] at h) := by
+  intro q hq
+  have hq' : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).sets
+      ⟨j', by
+        have h := hj'
+        rwa [heuristicRun_succ, RawState.finalStepFam] at h⟩ := hq.2
+  have hQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt :=
+    Set.mem_iUnion.mpr ⟨_, hq'⟩
+  exact hacc (heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) hQt)
+
+set_option maxHeartbeats 8000000 in
+-- Large run/DAG terms.
+/-- **No positive-length unmarked run exists in an all-accepting breakpoint
+tuple:** every edge is marked. -/
+lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t S : ℕ) (i : Fin (extSetup nba).m)
+    (hacc : (extSetup nba).prt i ⊆ nba.accept) (p : ℕ → ℕ) (hS : 0 < S) :
+    ¬ heuristicUnmarkedRun nba dec σs w t S i p := by
+  rintro ⟨hp, -, hnm⟩
+  exact hnm 0 hS
+    (heuristicBreakpointDagMarkedXN nba dec σs w t i hacc (p 0) (hp 0 (by omega))
+      (p 1) (hp 1 (by omega)))
+
+set_option maxHeartbeats 8000000 in
+-- Large run/final-step terms.
+/-- **König extraction from eventual nonemptiness of a breakpoint track set:**
+an eventually nonempty all-accepting breakpoint tuple contains an infinite
+tracked accepting run. -/
+theorem heuristicBreakpointTrackedRunOfEventuallyNonempty [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hacc : (extSetup nba).prt i ⊆ nba.accept)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {N : ℕ} (hne : ∀ n ≥ N, ((heuristicRun nba dec σs w n).comps i).Qt.Nonempty) :
+    ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
+      (∀ n, nba.Tr (u n) (w n) (u (n + 1))) ∧
+      (∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) ∧
+      (∀ n ≥ N, u n ∈ nba.accept) := by
+  have hstep : ∀ n ≥ N,
+      ((heuristicRun nba dec σs w n).stepCompFam
+        (heuristicFamily nba) nba (w n) i).Qt.Nonempty := by
+    intro n hn
+    obtain ⟨q, hq⟩ := hne n hn
+    obtain ⟨q', htr⟩ := htotal q (w n)
+    refine ⟨q', ?_⟩
+    rw [heuristicStepCompQt_eq_image]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  exact heuristicBreakpointTrackedRunOfNoBreakpoints nba dec σs w i N hbrk hne hstep hacc
+
+
+set_option maxHeartbeats 8000000 in
+-- Large run/acceptance terms.
+/-- **Breakpoint transfer from eventual track-set nonemptiness:** an
+all-accepting breakpoint tuple that tracks states from some time on yields an
+accepting NBA run. -/
+theorem heuristicBreakpointAcceptsOfEventuallyNonempty [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hacc : (extSetup nba).prt i ⊆ nba.accept)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {N : ℕ} (hne : ∀ n ≥ N, ((heuristicRun nba dec σs w n).comps i).Qt.Nonempty) :
+    ωAcceptor.Accepts nba w := by
+  obtain ⟨u, hstart, hrun, -, huacc⟩ :=
+    heuristicBreakpointTrackedRunOfEventuallyNonempty nba dec σs w i hbrk hacc htotal hne
+  exact ⟨u, ⟨hstart, hrun⟩, (Filter.eventually_atTop.2 ⟨N, huacc⟩).frequently⟩
+
+
+
+
 end LeanNbadet.Determinize
