@@ -2870,12 +2870,29 @@ family):
      with only the deterministic/breakpoint transfers exposed.
    Remaining for the full language theorem:
    1. Deterministic/breakpoint `TailCompleteFam → NBA` transfer (standard is
-      done).  Routes:
-      - breakpoint: `prt i ⊆ accept`; the rank-`k` set lineage (nonempty,
-        not red eventually) yields a tracked accepting run;
-      - deterministic: green = tracked set containing an accepting state;
-        determinism makes the successor run unique, so a König branch through
-        rank-`k` sets reaching accepting states is itself accepting.
+      done).  Refined route (lineage/König):
+      - The rank-`k` final-set lineage stays inside tuple `i` when `k` is an
+        old (frozen) rank: the mapped rank-`k` entry is the right child of the
+        rank-`k` position, and `Snew` has a fresh rank.  Hence every state of
+        the rank-`k` set at `n+1` has a predecessor in the rank-`k` set at
+        `n`, and the sets are nonempty at all sufficiently late times (green
+        i.o. + backward closure).
+      - breakpoint (`prt i ⊆ accept`): any infinite backward branch of the
+        rank-`k` set tree is an accepting run (all lineage states accepting).
+      - deterministic: restrict the tree to states whose unique forward run
+        reaches an accepting state at a future green time; an infinite branch
+        then visits accepting states i.o. (determinism identifies the branch
+        with the unique run).
+      - Fresh green ranks: when `k` is fresh (breakpoint left-child/Snew), the
+        next state keeps only `K = rankShift allRanks k < k` for that set;
+        the transfer must be stated on the normalized cut `K` (the raw `k`
+        only drives the priority).  This is the remaining rank-space gap;
+        the old-rank case above is ready to be formalized first.
+      - Required building blocks: rank-`k` lineage predecessor
+        (`heuristicRankKPredOfFinalSet`), eventual nonemptiness of the
+        rank-`k` set (`heuristicRankKSetEventuallyNonempty`), König
+        extraction on the lineage tree, and the all-accepting/deterministic
+        branch-acceptance lemmas.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
