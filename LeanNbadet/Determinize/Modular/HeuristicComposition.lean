@@ -19791,4 +19791,94 @@ lemma heuristicBreakpointMemReducedSuccSameOfMemFinalComp [Fintype Q]
 
 
 
+/-- **A good-set state is not in the breakpoint last entry** (empty-`Qt`
+relocation): its merge group would be `grpMax`, but the rank index is strictly
+below `grpMax`. -/
+lemma heuristicBreakpointGoodSetNotLast [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hQt : ((heuristicRun nba dec σs w t).stepCompFam
+      (heuristicFamily nba) nba (w t) i).Qt = ∅)
+    (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.length))
+    (hslot : ((((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).slice.get kSlot).r = k))
+    (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (heuristicRun nba dec σs w t).stepPool + (i : ℕ))
+    (j' : Fin ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).arity)
+    (hj' : (j' : ℕ) ≤ (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ))
+    {q : Q}
+    (hqj' : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).sets j') :
+    q ∉ (heuristicRun nba dec σs w t).SnewFam (heuristicFamily nba) nba (w t) i
+      ∪ ((heuristicRun nba dec σs w t).stepStoreFam (heuristicFamily nba) nba (w t)
+          ∩ (extSetup nba).prt i) := by
+  classical
+  intro hqU
+  let s := heuristicRun nba dec σs w t
+  let x := w t
+  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.greenFam (heuristicFamily nba) nba x dec) hm
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i
+      ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
+    s.stepPool + (i : ℕ)⟩
+  let front : PreSlice Q := ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).map
+    (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
+  have hps : ps = front ++ [e] := by
+    simpa only [ps, front, e, s, x] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
+  have hne : e.s.Nonempty := ⟨q, by simpa only [e] using hqU⟩
+  have hhead := pruneWalk_append_singleton_head front e hne none [] ⟨[], [], []⟩
+  have hlast? : sl.getLast? = some e := by
+    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
+    rw [List.getLast?_reverse, hps, hhead]
+  let lastFin : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :=
+    ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1,
+      by
+        have hm' : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := hm
+        omega⟩
+  have hlast_entry : sl.get lastFin = e := by
+    have h2 : sl[lastFin.val]? = some e := by
+      rw [← List.getLast?_eq_getElem?]; exact hlast?
+    have h4 : sl[lastFin.val]'lastFin.isLt = e := by
+      have := List.getElem?_eq_getElem lastFin.isLt
+      rw [this] at h2; exact Option.some.inj h2
+    rw [List.get_eq_getElem, h4]
+  have hq_last : q ∈ (sl.get lastFin).s := by
+    rw [hlast_entry]
+    exact hqU
+  have hlast_r : (sl.get lastFin).r = s.stepPool + (i : ℕ) := by
+    rw [hlast_entry]
+  have hgrp := heuristicFinalCompSetsEqGrp nba s x dec σs i hm lastFin
+    (by simpa only [sl] using hq_last) j' hqj'
+  obtain ⟨hg, hj_eq⟩ := hgrp
+  have hval : (j' : ℕ) = σm.grpMax := by
+    have h := congrArg Fin.val hj_eq
+    rw [show (j' : ℕ) = (⟨(σm.grp lastFin : ℕ), hg⟩ : Fin
+        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity).val from h]
+    change (σm.grp lastFin : ℕ) = σm.grpMax
+    rfl
+  have hlt := heuristicBreakpointRankIdxLtGrpMaxOfLastHne nba dec σs w i hbrk hQt
+    (by simpa only [s, x] using hm) (by simpa only [s, x] using hk_le)
+    (by simpa only [s, x] using hfrozen) (by simpa only [s, x] using kSlot)
+    (by simpa only [s, x] using hslot) (by simpa only [s, x] using hk')
+    (by simpa only [s, x] using hklt) (by simpa only [e, s, x] using hne)
+  have hlt' : (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ) < (j' : ℕ) := by
+    rw [hval]
+    exact hlt
+  omega
+
+
+
+
 end LeanNbadet.Determinize
