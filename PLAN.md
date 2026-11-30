@@ -2914,11 +2914,26 @@ family):
       - `heuristicBreakpointRightCore`,
         `heuristicBreakpointRelocRightChildRankK`,
         `heuristicBreakpointGoodPred`.
-      Remaining breakpoint gap: the König assembly still needs the
-      **normalized cut** `K = rankShift allRanks k` when the green rank `k` is
-      fresh (breakpoint green can be a fresh slice rank), because the raw rank
-      `k` need not be a component rank at `t+1`.  For old/frozen `k` the
-      GoodPred-based König assembly is ready.
+      **Breakpoint transfer COMPLETE** (`8f16994`, `297e46a`), including the
+      fresh-rank case; the normalized-cut gap is closed.  The full chain is in
+      `Modular/HeuristicBreakpointTransfer.lean`:
+      - `heuristicBreakpointEventOfCompRank`: every old component rank of a
+        breakpoint tuple is an event (right-child rank in the relocated
+        pre-slice; not red ⇒ surviving nonempty accepting set).
+      - `heuristicBreakpointOldRankOfGreen`: a green rank below the pool size
+        is an old component rank (`pruneCompFam_rank_origin`).
+      - `heuristicBreakpointNextRankLeOfEmpty`: an empty tuple with green `r`
+        has a next component rank `K ≤ r`.
+      - `heuristicBreakpointRegimeFromExists`: one old-rank witness plus the
+        tail thresholds gives the full regime.
+      - `heuristicBreakpointTailCompleteTransferFam`: the unconditional
+        transfer.  At a minimal green witness (`mK = r` from
+        `heuristicPrioLtOfMKLt`/`heuristicMKLeOfTupleEvent`), either the old
+        rank `r` is present (arity > 0), or the tuple is empty and the next
+        rank `K ≤ r` must equal `r`: `K < r` would be an event below `r`,
+        giving a smaller priority and contradicting the tail minimality.
+      - `heuristicDPAFam_language_of_settled_of_det`: the language theorem
+        with `hbrk` discharged; only `hdet` remains.
 
       **Old-rank breakpoint transfer DONE** (module
       `Modular/HeuristicBreakpointTransfer.lean`, split out of
@@ -2966,8 +2981,20 @@ family):
       local name `h` in this toolchain, so keep a `have h' := h` copy when the
       hypothesis is needed again.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
-      rule is complete (`heuristicTailCompleteTransferFam`); the other rules
-      need their own marked/lineage argument:
+      rule is complete (`heuristicTailCompleteTransferFam`) and the accepting
+      breakpoint rule is complete (`heuristicBreakpointTailCompleteTransferFam`).
+      Remaining: the deterministic accepting-run extraction.  Building blocks
+      done (`649e593`, module `Modular/HeuristicDetTransfer.lean`):
+      `heuristicFinalCompExistsRankLeOfSliceEntry` (rule-generic next rank
+      `K ≤ R` from a pruned-slice entry), `heuristicCompsRankLeFrom`
+      (nonemptiness propagation: a rank `K ≤ r` plus the tail thresholds keeps
+      a rank `≤ r` at every later time), `heuristicDetExistsSliceEntryOfGreen`,
+      `heuristicDetGreenNext` (a deterministic green step gives a next rank
+      `K ≤ r` and an accepting tracked state).  Still needed: the
+      lineage/König extraction of an accepting run from frequent green steps
+      in a deterministic SCC (per-letter successor uniqueness), then `hdet` in
+      `heuristicDPAFam_language_of_settled_of_det`.
+      The other rules need their own marked/lineage argument:
       - breakpoint: `prt i ⊆ accept`; green signal = nonempty slice set
         containing an accepting state; the rank-`k` set lineage (nonempty and
         not red eventually) yields a tracked accepting run;
