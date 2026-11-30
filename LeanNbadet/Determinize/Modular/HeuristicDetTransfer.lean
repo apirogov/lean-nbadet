@@ -610,4 +610,86 @@ lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
 
 
 
+set_option maxHeartbeats 8000000 in
+-- Large relocation terms.
+/-- The relocated pre-slice position of a component position `j` (deterministic
+rule): position and rank are preserved. -/
+lemma heuristicDetRelocRankKPosition [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
+    (j : Fin (s.comps i).arity) :
+    ∃ (p_k : ℕ) (hp_k : p_k < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length),
+      p_k = (j : ℕ)
+      ∧ (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[p_k]'hp_k).r
+          = ((s.comps i).rank j).val)
+      ∧ (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[p_k]'hp_k).s
+          = (s.comps i).reducedSucc nba j x
+            \ s.WiFam (heuristicFamily nba) nba x i) := by
+  classical
+  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+  have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
+      = deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := by
+    simp only [RawState.stepCompFam, hdet]
+  have hstep_len : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length
+      = (s.comps i).arity := by
+    rw [MComponent.toPreSlice_length, hstepEq]
+    simp only [deterministicComponentRule]
+  have hlen : (j : ℕ) < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [detRelocPreSliceOfRule (heuristicFamily nba) nba s x i hdet, List.length_append,
+      List.length_map, hstep_len]
+    have := j.isLt
+    simp only [List.length_cons, List.length_nil]
+    omega
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  let last : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i, s.stepPool + (i : ℕ)⟩
+  have hpre : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F ++ [last] := by
+    simpa only [F, last] using detRelocPreSliceOfRule (heuristicFamily nba) nba s x i hdet
+  have hlen2 : (j : ℕ)
+      < ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F).length := by
+    rw [List.length_map, hstep_len]
+    exact j.isLt
+  have hlen3 : (j : ℕ) < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [hstep_len]
+    exact j.isLt
+  have hget : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[(j : ℕ)]'hlen
+      = F ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[(j : ℕ)]'hlen3) := by
+    rw [List.getElem_of_eq hpre hlen]
+    rw [List.getElem_append_left
+      (as := (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F)
+      (bs := [last]) hlen2]
+    rw [List.getElem_map]
+  have hentry : F ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[(j : ℕ)]'hlen3)
+      = (⟨(s.comps i).reducedSucc nba j x \ s.WiFam (heuristicFamily nba) nba x i,
+          ((s.comps i).rank j).val⟩ : PreEntry Q) := by
+    rw [List.getElem_of_eq (congrArg MComponent.toPreSlice hstepEq) hlen3]
+    simp only [F, deterministicComponentRule, MComponent.toPreSlice, List.getElem_ofFn,
+      Fin.val_castLE, Fin.eta]
+  refine ⟨j, hlen, rfl, ?_, ?_⟩
+  · rw [hget, hentry]
+  · rw [hget, hentry]
+
+set_option maxHeartbeats 8000000 in
+-- Large relocation terms.
+/-- A reduced successor of position `j` lies in the relocated pre-slice at
+position `j` (deterministic rule). -/
+lemma heuristicDetChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
+    (j : Fin (s.comps i).arity) {q : Q}
+    (hqprt : q ∈ (extSetup nba).prt i)
+    (hq : q ∈ (s.comps i).reducedSucc nba j x) :
+    ∃ (pE : ℕ) (hpE : pE < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length),
+      pE = (j : ℕ) ∧ q ∈ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[pE]'hpE).s := by
+  obtain ⟨pk, hpk, hpk_eq, hrank, hset⟩ :=
+    heuristicDetRelocRankKPosition nba s x i hdet j
+  refine ⟨pk, hpk, hpk_eq, ?_⟩
+  rw [hset]
+  exact ⟨hq, fun hW => hW.2 hqprt⟩
+
+
+
+
 end LeanNbadet.Determinize
