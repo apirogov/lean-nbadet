@@ -20283,7 +20283,8 @@ theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
           (by simpa only [s, x] using hj'r)
           (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
       exact heuristicBreakpointMemReducedSuccSameOfMemFinalComp nba s x dec σs i hbrk
-        j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj') (by simpa only [s, x] using hnotLast)
+        j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+        (by simpa only [s, x] using hnotLast)
     · exact heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt nba s x dec σs i
         hbrk hQt j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
   obtain ⟨p, hqred⟩ := hqred
