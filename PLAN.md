@@ -2919,6 +2919,37 @@ family):
       fresh (breakpoint green can be a fresh slice rank), because the raw rank
       `k` need not be a component rank at `t+1`.  For old/frozen `k` the
       GoodPred-based König assembly is ready.
+
+      **Old-rank breakpoint transfer DONE** (module
+      `Modular/HeuristicBreakpointTransfer.lean`, split out of
+      `HeuristicComposition.lean` in `4c66e6d`):
+      - `heuristicBreakpointDagMarkedXN`: every same-tuple edge of an
+        all-accepting breakpoint tuple is marked (target states lie in
+        `prt i ⊆ accept`), hence `heuristicBreakpointNotUnmarkedRun`.
+      - `heuristicBreakpointTrackedRunOfEventuallyNonempty` and
+        `heuristicBreakpointAcceptsOfEventuallyNonempty`: König extraction of
+        an accepting run from eventual nonemptiness of the track set
+        (successor images are nonempty by `htotal`).
+      - `heuristicBreakpointExistsSliceEntryOfGreen`,
+        `heuristicBreakpointExistsCompRankSucc` (rank persistence: present +
+        not red + `k ≤ mK` + frozen ⇒ present at `t+1`, via the relocated
+        right-child rank and `heuristicFinalCompExistsRankOfSlice`),
+        `heuristicBreakpointAcceptsOfRegime` (regime ⇒ accepting run).
+      - `heuristicBreakpointRegimeOfTailCompleteFamOld`: `TailCompleteFam`
+        plus **old green ranks arbitrarily late** yields the regime, so the
+        transfer is complete for the old-rank case.  Only the fresh-rank case
+        (green rank a fresh slice/S_new rank) remains open; that is exactly
+        the normalized-cut gap above.
+
+      Build hygiene: `HeuristicComposition.lean` (≈19k lines) compiles in
+      ≈500 s, so the breakpoint tail was split into
+      `HeuristicBreakpointTransfer.lean` (≈20–40 s per rebuild).  New
+      breakpoint work belongs in that module.  Note the family priority
+      helper `eventually_two_mul_le_of_forall_lt_not_frequently` lives in
+      namespace `MacroState` (Modular/Correctness.lean) and must be qualified
+      there or used via `open MacroState`; also `obtain … := h` consumes the
+      local name `h` in this toolchain, so keep a `have h' := h` copy when the
+      hypothesis is needed again.
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
