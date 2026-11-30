@@ -19042,4 +19042,85 @@ lemma heuristicBreakpointZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbo
 
 
 
+/-- **`hzero_red` from eventual settledness (all family rules).** -/
+lemma heuristicZeroRedOfEventuallySettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
+    (h : ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
+    ∀ᶠ n in atTop,
+      0 ∉ (((heuristicFamily nba).component.ruleOf i).signals nba
+        ((heuristicRun nba dec σs w n).pruneCompFam
+          (heuristicFamily nba) nba (w n) dec i)).2 := by
+  refine h.mono ?_
+  rintro n ⟨har, hΔ, hpool⟩
+  rw [heuristicSignalRedEq nba i]
+  rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
+  · exact heuristicStandardZeroNotRedOfSettled nba (heuristicRun nba dec σs w n) (w n)
+      dec i hstd har hΔ hpool
+  · exact heuristicDetZeroNotRedOfSettled nba (heuristicRun nba dec σs w n) (w n)
+      dec i hdet har hΔ
+  · exact heuristicBreakpointZeroNotRedOfSettled nba (heuristicRun nba dec σs w n) (w n)
+      dec i hbrk har hΔ hpool
+
+set_option maxHeartbeats 16000000 in
+-- Large run/priority terms.
+/-- **Completeness analysis from eventual settledness (family):** DPA
+acceptance yields `TailCompleteFam`, with the rank-`0` red-finiteness
+obligation discharged by eventual settledness of the green-`0` tuples. -/
+theorem heuristicTailCompleteOfAcceptsOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hacc : ωAcceptor.Accepts
+      (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w)
+    (hsettled : ∀ i : Fin (extSetup nba).m,
+      (∃ᶠ n in atTop,
+        0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
+          ((heuristicRun nba dec σs w n).pruneCompFam
+            (heuristicFamily nba) nba (w n) dec i)).1) →
+      ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
+    ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r :=
+  heuristicTailCompleteOfAccepts nba dec σs w hne htotal hacc
+    (fun i hgi => heuristicZeroRedOfEventuallySettled nba dec σs w i (hsettled i hgi))
+
+end LeanNbadet.Determinize
+
+namespace LeanNbadet.Determinize
+open Set Cslib Automata Filter
+variable {Q Symbol : Type*}
+
+set_option maxHeartbeats 16000000 in
+-- Large run/completeness terms.
+/-- **Family language theorem with settledness and the per-rule transfers.** -/
+theorem heuristicDPAFam_language_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hsettled : ∀ i : Fin (extSetup nba).m,
+      (∃ᶠ n in atTop,
+        0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
+          ((heuristicRun nba dec σs w n).pruneCompFam
+            (heuristicFamily nba) nba (w n) dec i)).1) →
+      ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n)
+    (hdet : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      (heuristicFamily nba).component.ruleOf i = deterministicComponentRule →
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w)
+    (hbrk : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      (extSetup nba).prt i ⊆ nba.accept →
+      (heuristicFamily nba).component.ruleOf i
+        = acceptingBreakpointComponentRule ((extSetup nba).prt i) →
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  heuristicDPAFam_language_of_ruleTransfers nba dec σs w hne htotal
+    (fun i hgi => heuristicZeroRedOfEventuallySettled nba dec σs w i (hsettled i hgi))
+    hdet hbrk
+
+
+
+
 end LeanNbadet.Determinize
