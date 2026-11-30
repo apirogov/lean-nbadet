@@ -862,4 +862,31 @@ theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+set_option maxHeartbeats 8000000 in
+-- Large relocation/prune terms.
+/-- A reduced successor of position `j` has a pruned-slice slot with the same
+set (deterministic rule), in the form used by the no-entry arguments. -/
+lemma heuristicDetChildSlotPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
+    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
+    (j : Fin (s.comps i).arity) {q : Q}
+    (hqprt : q ∈ (extSetup nba).prt i)
+    (hq : q ∈ (s.comps i).reducedSucc nba j x) :
+    ∃ (pE : ℕ) (hpE : pE < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+      (u : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)),
+      pE = (j : ℕ)
+      ∧ q ∈ ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u).s
+      ∧ (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u).s
+          = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[pE]'hpE).s) := by
+  obtain ⟨pE, hpE, hpEeq, hqE⟩ := heuristicDetChildSlot nba s x i hdet j hqprt hq
+  obtain ⟨a, ha, hset, -⟩ := prune_slice_getElem_of_nonempty
+    (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice pE hpE ⟨q, hqE⟩
+  refine ⟨pE, hpE, ⟨a, ha⟩, hpEeq, ?_, hset⟩
+  simp only [RawState.pruneCompFam, List.get_eq_getElem, hset]
+  exact hqE
+
+
+
+
 end LeanNbadet.Determinize
