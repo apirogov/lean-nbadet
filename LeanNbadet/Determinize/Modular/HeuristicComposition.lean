@@ -18795,4 +18795,47 @@ lemma heuristicZeroRedOfEventuallySettledStandard [Fintype Q]
 
 
 
+/-- **Family language theorem with the per-rule transfers exposed.**  The
+standard-rule transfer is discharged; the deterministic and breakpoint
+transfers and the rank-`0` red-finiteness obligation remain explicit. -/
+theorem heuristicDPAFam_language_of_ruleTransfers [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hzero_red : ∀ i : Fin (extSetup nba).m,
+      (∃ᶠ n in atTop,
+        0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
+          ((heuristicRun nba dec σs w n).pruneCompFam
+            (heuristicFamily nba) nba (w n) dec i)).1) →
+      ∀ᶠ n in atTop,
+        0 ∉ (((heuristicFamily nba).component.ruleOf i).signals nba
+          ((heuristicRun nba dec σs w n).pruneCompFam
+            (heuristicFamily nba) nba (w n) dec i)).2)
+    (hdet : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      (heuristicFamily nba).component.ruleOf i = deterministicComponentRule →
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w)
+    (hbrk : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
+      (extSetup nba).prt i ⊆ nba.accept →
+      (heuristicFamily nba).component.ruleOf i
+        = acceptingBreakpointComponentRule ((extSetup nba).prt i) →
+      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+        ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  heuristicDPAFam_language_of_analyses nba dec σs w
+    (fun hacc => by
+      obtain ⟨u, ⟨hstart, hrun⟩, hinf⟩ := hacc
+      exact heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf)
+    (fun hacc => heuristicTailCompleteOfAccepts nba dec σs w hne htotal hacc hzero_red)
+    (fun i j r hT => by
+      rcases heuristicFamily_ruleOf_cases nba i with hstd | hdetr | ⟨hacc, hbrk'⟩
+      · exact heuristicTailCompleteTransferFam nba dec σs w hne i hstd j r hT
+      · exact hdet i j r hdetr hT
+      · exact hbrk i j r hacc hbrk' hT)
+
+
+
+
 end LeanNbadet.Determinize
