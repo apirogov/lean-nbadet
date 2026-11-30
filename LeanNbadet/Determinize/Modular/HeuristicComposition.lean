@@ -20218,4 +20218,91 @@ theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
+/-- **Breakpoint `GoodPred`:** a good-set state at `t+1` has a predecessor in
+the good set at `t` (all-accepting tuple). -/
+theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hbrk : (heuristicFamily nba).component.ruleOf i
+      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
+    (hacc : (extSetup nba).prt i ⊆ nba.accept)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
+    (hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
+      (heuristicFamily nba) nba (w t) dec)
+    (hnred : k ∉ ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).red)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
+      (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
+    (hk_t1 : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    (hklt : k < (heuristicRun nba dec σs w t).stepPool + (i : ℕ))
+    {q : Q}
+    (hq : q ∈ heuristicGoodSet nba dec σs w (t + 1) i k hk_t1) :
+    ∃ (j : Fin ((heuristicRun nba dec σs w t).comps i).arity) (p : Q),
+      p ∈ ((heuristicRun nba dec σs w t).comps i).sets j
+      ∧ p ∈ heuristicGoodSet nba dec σs w t i k hk_t
+      ∧ nba.Tr p (w t) q
+      ∧ q ∈ ((heuristicRun nba dec σs w t).comps i).reducedSucc nba j (w t) := by
+  classical
+  let s := heuristicRun nba dec σs w t
+  let x := w t
+  obtain ⟨j', hcond', hj'r, hqj'⟩ := hq
+  have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
+    by_contra h
+    have hnil : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice = [] :=
+      List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
+    have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
+      change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
+      rw [show s.mergedFam (heuristicFamily nba) nba x dec σs i = []
+        from by unfold RawState.mergedFam; exact dite_eq_right h]
+      rfl
+    exact Fin.elim0 (har ▸ j')
+  obtain ⟨e, he, her⟩ :=
+    heuristicExistsSliceEntryOfNred nba s x dec i (by simpa only [s, x] using hk_t)
+      (by simpa only [s, x] using hnred)
+  have hk_mem : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) :=
+    List.mem_map.mpr ⟨e, he, her⟩
+  let kSlot := heuristicSlot nba dec σs w t i k (by simpa only [s, x] using hk_mem)
+  have hslot : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = k := by
+    simpa only [s, x] using
+      heuristicSlot_spec nba dec σs w t i k (by simpa only [s, x] using hk_mem)
+  have hqred : ∃ p : Fin (s.comps i).arity, q ∈ (s.comps i).reducedSucc nba p x := by
+    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
+    · have hnotLast : q ∉ s.SnewFam (heuristicFamily nba) nba x i
+          ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i) :=
+        heuristicBreakpointGoodSetNotLast nba dec σs w i hbrk hQt
+          (by simpa only [s, x] using hm) (by simpa only [s, x] using hk_le)
+          (by simpa only [s, x] using hfrozen) (by simpa only [s, x] using kSlot)
+          (by simpa only [s, x] using hslot)
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hk_t1)
+          (by simpa only [s, x] using hklt)
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using j')
+          (by simpa only [s, x] using hj'r)
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+      exact heuristicBreakpointMemReducedSuccSameOfMemFinalComp nba s x dec σs i hbrk
+        j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj') (by simpa only [s, x] using hnotLast)
+    · exact heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt nba s x dec σs i
+        hbrk hQt j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+  obtain ⟨p, hqred⟩ := hqred
+  obtain ⟨r, hrj, htr⟩ := LTS.mem_setImage.mp hqred.1
+  have hple : (p : ℕ) ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) := by
+    by_contra hcon
+    push Not at hcon
+    exact absurd hj'r (not_le.mpr
+      (heuristicBreakpointRightCore nba dec σs w i hbrk hk_le hk_pool hno hnred hfrozen
+        (heuristicRankIdx nba dec σs w t i k hk_t)
+        (heuristicRankIdx_spec nba dec σs w t i k hk_t) p hcon hqred j' hqj'
+        (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hk_t1)))
+  have hgl : heuristicGoodLeft nba dec σs w t i k hk_t = none :=
+    heuristicBreakpointGoodLeftEqNone nba dec σs w t i hacc k hk_t
+  have hpGood : r ∈ heuristicGoodSet nba dec σs w t i k hk_t :=
+    (heuristicBreakpointGoodSetMem nba dec σs w t i k hk_t hgl).mpr ⟨p, hple, hrj⟩
+  exact ⟨p, r, hrj, hpGood, htr, hqred⟩
+
+
+
+
 end LeanNbadet.Determinize
