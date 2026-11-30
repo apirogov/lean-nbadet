@@ -2845,9 +2845,14 @@ family):
      `heuristicTailCompleteOfGreenZeroOfSettled`,
      `heuristicTailCompleteOfAccepts` (DPA accepts ⇒ `TailCompleteFam`,
      modulo the rank-0 red-finiteness obligation `hzero_red`).
+   Also ported (`15439e5`):
+   - `heuristicStandardZeroNotRedOfSettled` (rank-0 non-red under the family
+     settled-tuple hypothesis for the standard rule),
+   - `heuristicSettledAt`,
+   - `heuristicZeroRedOfEventuallySettledStandard`.
    Remaining for the full language theorem:
-   1. Discharge `hzero_red` (settled-tuple argument, base
-      `hzero_red_of_eventually_settled` analogue).
+   1. Discharge `hzero_red` for deterministic/breakpoint tuples (standard is
+      done).
    2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
       rule is complete (`heuristicTailCompleteTransferFam`); the other rules
       need their own marked/lineage argument:
