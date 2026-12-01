@@ -2337,6 +2337,48 @@ lemma stepPoolStrategy_corr {nba : NA.Buchi Q Symbol}
   congr 1
   exact Finset.sum_congr rfl fun i _ => (hcomps i).length_eq
 
+/-- **Generic executable transition correspondence.**  It is parameterized by
+an arbitrary abstract `PluginFamily`, arbitrary per-tuple rule kinds, and an
+arbitrary compatible merge strategy. -/
+theorem transitionStrategy_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam p nba x i)
+        (s.reloc kinds (fun q x => δ q x) F i x))
+    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
+      sAbs.greenFam p nba x dec)
+    (hstore : (sAbs.finalStepFam p nba x dec σsAbs).store =
+      (↑(s.transitionStrategy kinds (fun q x => δ q x) F σsE x).store : Set Q)) :
+    Corr σ (sAbs.finalStepFam p nba x dec σsAbs)
+      (s.transitionStrategy kinds (fun q x => δ q x) F σsE x) := by
+  classical
+  have hmerged : ∀ i,
+      (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map toPre =
+        sAbs.mergedFam p nba x dec σsAbs i :=
+    fun i => mergedStrategy_map_eq δ s sAbs p F kinds i x dec σsE σsAbs hσ
+      (hreloc i) hmK hgreen
+  have hranks := allRanksStrategy_corr δ s sAbs p F kinds x dec σsE σsAbs hmerged
+  have hcomps : ∀ i, SliceCorr (sAbs.finalCompCFam p nba x dec σsAbs i)
+      ((s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map fun e =>
+        (⟨e.s, rankShift
+          (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) e.r⟩ : EEntry Q)) :=
+    fun i => finalCompStrategy_corr δ s sAbs p F kinds i x dec σsE σsAbs
+      (hmerged i) hranks
+  have hsp := stepPoolStrategy_corr δ s sAbs p F kinds x dec σsE σsAbs hranks hcomps
+  refine ⟨?_, hsp, ?_, hstore⟩
+  · change (sAbs.allRanksFam p nba x dec σsAbs).length =
+      (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length
+    rw [hranks]
+  · intro i
+    exact hcomps i
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
