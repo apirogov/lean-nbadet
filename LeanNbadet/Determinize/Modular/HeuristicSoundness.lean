@@ -283,6 +283,47 @@ def merged (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (x : Symbol) : ESlice Q :=
   (s.prune kinds δ F i x).slice
 
+/-- The merged slice under an arbitrary executable merge strategy. -/
+def mergedStrategy (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
+  mergeSliceGEOpt (s.prune kinds δ F i x).slice (s.mK kinds δ F x)
+    (s.green kinds δ F x) σs
+
+/-- All merged ranks under an arbitrary executable merge strategy. -/
+def allRanksStrategy (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (x : Symbol) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (s.mergedStrategy kinds δ F σs i x).map (·.r)).flatten
+
+/-- Executable family transition under an arbitrary executable merge strategy. -/
+def transitionStrategy (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (x : Symbol) : FamStateE Q σ where
+  poolSize := (s.allRanksStrategy kinds δ F σs x).length
+  comps := fun i =>
+    (s.mergedStrategy kinds δ F σs i x).map
+      (fun e => ⟨e.s, rankShift (s.allRanksStrategy kinds δ F σs x) e.r⟩)
+  store := Finset.univ.biUnion fun i => (s.relocStore kinds δ F i x).2.1
+
+/-- Iterated executable family transition under a merge strategy. -/
+def runStrategy (s0 : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (w : ωSequence Symbol) : ℕ → FamStateE Q σ
+  | 0 => s0
+  | n + 1 => (runStrategy s0 kinds δ F σs w n).transitionStrategy kinds δ F σs (w n)
+
+@[simp] lemma runStrategy_zero (s0 : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (w : ωSequence Symbol) :
+    runStrategy s0 kinds δ F σs w 0 = s0 := rfl
+
+@[simp] lemma runStrategy_succ (s0 : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σs : EMergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    runStrategy s0 kinds δ F σs w (n + 1) =
+      (runStrategy s0 kinds δ F σs w n).transitionStrategy kinds δ F σs (w n) := rfl
+
 /-- All merged ranks, in tuple order. -/
 def allRanks (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
