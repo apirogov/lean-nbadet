@@ -2608,6 +2608,16 @@ def familyDPAEFaithful {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : Setu
   start := FamStateE.init start σ
   prio s x := s.prioFaithful kinds δ F x
 
+/-- Generic faithful executable DPA: arbitrary setup, per-tuple rule kinds, and
+executable merge strategy. -/
+def familyDPAEFaithfulStrategy {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+    (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (σsE : EMergeStrategy Q) :
+    DPA (FamStateE Q σ) Symbol where
+  tr s x := s.transitionStrategy kinds δ F σsE x
+  start := FamStateE.init start σ
+  prio s x := s.prioFaithful kinds δ F x
+
 namespace FamStateE
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
