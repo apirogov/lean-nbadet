@@ -754,6 +754,29 @@ lemma mergedIdentity_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
       (identityMergeStrategy Q) i hmAbs]
     simp [hnil]
 
+/-- The executable merged rank pool equals the abstract pooled rank list. -/
+lemma allRanks_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+        (s.reloc kinds (fun q x => δ q x) F i x)) :
+    s.allRanks kinds (fun q x => δ q x) F x =
+      sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) := by
+  classical
+  unfold FamStateE.allRanks RawState.allRanksFam
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  have hm := mergedIdentity_map_eq δ s sAbs F kinds i x dec (hreloc i)
+  have hr := congrArg (List.map PreEntry.r) hm
+  have hcomp : (PreEntry.r ∘ toPre) = (fun e : EEntry Q => e.r) := by
+    funext e
+    rfl
+  simpa only [List.map_map, hcomp] using hr
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
