@@ -2421,6 +2421,29 @@ theorem runStrategy_corr {nba : NA.Buchi Q Symbol}
         (hreloc _ _ ih (w n)) (hmK _ _ ih (w n)) (hgreen _ _ ih (w n))
         (hstore _ _ ih (w n))
 
+/-- Fully generic faithful-priority correspondence. -/
+lemma prioFaithful_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
+      sAbs.greenFam p nba x dec) :
+    s.prioFaithful kinds (fun q x => δ q x) F x =
+      sAbs.prioFamFaithful p nba x dec := by
+  unfold FamStateE.prioFaithful RawState.prioFamFaithful
+  dsimp only
+  rw [hmK]
+  let k := sAbs.mKFam p nba x dec
+  by_cases hg : k ∈ s.green kinds (fun q x => δ q x) F x
+  · have hg' : k ∈ sAbs.greenFam p nba x dec := (Set.ext_iff.mp hgreen k).mp hg
+    simp [k, hg, hg']
+  · have hg' : k ∉ sAbs.greenFam p nba x dec := by
+      intro h
+      exact hg ((Set.ext_iff.mp hgreen k).mpr h)
+    simp [k, hg, hg']
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
