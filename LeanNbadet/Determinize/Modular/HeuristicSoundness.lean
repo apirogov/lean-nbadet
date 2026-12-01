@@ -294,6 +294,51 @@ def prioSeq (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (n : ℕ) : ℕ :=
   (run s0 kinds δ F w n).prio kinds δ F (w n)
 
+/-- Pointwise correspondence between an abstract tuple and an executable slice:
+same length, sets and rank values. -/
+structure SliceCorr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q) : Prop where
+  length_eq : c.arity = ps.length
+  sets_eq : ∀ j : Fin ps.length,
+    (↑(ps.get j).s : Set Q) = c.sets (Fin.cast length_eq.symm j)
+  rank_eq : ∀ j : Fin ps.length,
+    (ps.get j).r = (c.rank (Fin.cast length_eq.symm j)).val
+
+/-- Correspondence between an abstract raw family state and an executable
+family state over the same executable setup. -/
+structure Corr [DecidableEq Q] (σ : SetupE Q)
+    (s : RawState Q σ.toSetup) (sE : FamStateE Q σ) : Prop where
+  pool_eq : s.poolSize = sE.poolSize
+  comps : ∀ i : Fin σ.m, SliceCorr (s.comps i) (sE.comps i)
+  store_eq : s.store = (↑sE.store : Set Q)
+
+omit [Fintype Q] in
+/-- The executable and abstract family initial states correspond. -/
+lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
+    Corr σ (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
+      (FamStateE.init startE σ) := by
+  classical
+  refine ⟨rfl, ?_, ?_⟩
+  · intro i
+    refine ⟨rfl, ?_, ?_⟩
+    · intro j
+      have hj0 : (j : ℕ) = 0 := by
+        have := j.isLt
+        simpa [FamStateE.init] using this
+      have hj : j = ⟨0, by simp [FamStateE.init]⟩ := Fin.ext hj0
+      rw [hj]
+      change ((startE ∩ σ.prtE i : Finset Q) : Set Q) = nba.start ∩ ↑(σ.prtE i)
+      rw [← hstart]
+      simp
+    · intro j
+      have hj0 : (j : ℕ) = 0 := by
+        have := j.isLt
+        simpa [FamStateE.init] using this
+      have hj : j = ⟨0, by simp [FamStateE.init]⟩ := Fin.ext hj0
+      rw [hj]
+      simp [FamStateE.init, RawState.initFam]
+  · simp [FamStateE.init, RawState.initFam, emptyStoreRule]
+
 end FamStateE
 
 /-- The executable family DPA for a fixed setup and rule assignment. -/
