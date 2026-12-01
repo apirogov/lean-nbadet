@@ -2622,6 +2622,47 @@ namespace FamStateE
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
 
+/-- Generic faithful executable DPA run. -/
+lemma familyDPAEFaithfulStrategyRunEq (σ : SetupE Q) (start : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (σsE : EMergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAEFaithfulStrategy σ start kinds δ F σsE).run w n =
+      FamStateE.runStrategy (FamStateE.init start σ) kinds δ F σsE w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, ih]; rfl
+
+/-- Generic faithful executable priority sequence. -/
+theorem familyDPAEFaithfulStrategy_prioSeq_eq {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (σ : SetupE Q) {startE : Finset Q}
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (w : ωSequence Symbol)
+    (hrun : ∀ n, Corr σ
+      (RawState.runFam p nba dec σsAbs
+        (RawState.initFam p.store nba σ.toSetup) w n)
+      (FamStateE.runStrategy (FamStateE.init startE σ) kinds
+        (fun q x => δ q x) F σsE w n))
+    (hmK : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        {r : ℕ | r ∈ s.green kinds (fun q x => δ q x) F x} =
+          sAbs.greenFam p nba x dec) :
+    ∀ n,
+      (familyDPAEFaithfulStrategy σ startE kinds (fun q x => δ q x) F σsE).prioSeq w n =
+      (RawState.runFam p nba dec σsAbs
+        (RawState.initFam p.store nba σ.toSetup) w n).prioFamFaithful
+          p nba (w n) dec := by
+  intro n
+  rw [DPA.prioSeq, familyDPAEFaithfulStrategyRunEq]
+  exact runStrategyPrio_corr (fun q x => δ q x) w
+    (FamStateE.init startE σ) (RawState.initFam p.store nba σ.toSetup)
+    p F kinds dec σsE σsAbs hrun hmK hgreen n
+
 /-- The faithful executable family DPA run is the executable family run. -/
 lemma familyDPAEFaithfulRunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
     (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
