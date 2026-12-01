@@ -1289,6 +1289,33 @@ lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
   exact prioFaithful_corr (fun q x => δ q x) s sAbs F x dec hmK hgreen
 
 omit [Fintype Q] in
+/-- The executable split step in product order is the flattened left/right
+pair order used by `FamStateE.stepSlice`. -/
+lemma stepSliceE_flatten {poolSize : ℕ} (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) (c : EComponent Q poolSize) (off : ℕ) (x : Symbol) :
+    stepSliceE δ F c off x =
+      (List.ofFn fun i : Fin c.arity =>
+        [(⟨leftChildE δ F c i x, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨rightChildE δ F c i x, (c.rank i : ℕ)⟩ : EEntry Q)]).flatten := by
+  rw [stepSliceE, List.ofFn_mul]
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  simp only [finProdFinEquiv_symm_apply, Fin.divNat, Fin.coe_modNat,
+    Nat.mul_add_mod_self_right, List.ofFn_succ, Fin.isValue,
+    Fin.coe_ofNat_eq_mod, Nat.zero_mod,
+    reduceIte, add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+    mul_div_cancel_right₀, Fin.val_succ, Fin.val_eq_zero, zero_add, Nat.mod_succ,
+    one_ne_zero, List.ofFn_zero, List.cons.injEq, EEntry.mk.injEq,
+    and_true]
+  have hdiv : (↑i * 2 + 1) / 2 = (i : ℕ) := by omega
+  repeat' first
+    | rfl
+    | constructor
+    | (simp only [true_and])
+    | (congr 1; apply Fin.ext; simp [hdiv])
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
