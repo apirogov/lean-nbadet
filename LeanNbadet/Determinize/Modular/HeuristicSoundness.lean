@@ -1315,6 +1315,75 @@ lemma stepSliceE_flatten {poolSize : ℕ} (δ : Q → Symbol → Finset Q)
     | (simp only [true_and])
     | (congr 1; apply Fin.ext; simp [hdiv])
 
+/-- Executable component associated with a corresponding executable slice. -/
+def componentOfSliceCorr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) : EComponent Q poolSize where
+  arity := ps.length
+  sets := fun j => (ps.get j).s
+  rank := fun j => ⟨(ps.get j).r, by
+    rw [h.rank_eq j]
+    exact (c.rank (Fin.cast h.length_eq.symm j)).isLt⟩
+
+omit [DecidableEq Q] [Fintype Q] in
+/-- The constructed executable component corresponds to the abstract tuple. -/
+lemma componentOfSliceCorr_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) : EComponentCorr c (componentOfSliceCorr c ps h) := by
+  refine ⟨rfl, h.length_eq, ?_, ?_⟩
+  · intro j hj hjE
+    have hidx : Fin.cast h.length_eq.symm ⟨j, hjE⟩ = ⟨j, hj⟩ := Fin.ext rfl
+    simpa [componentOfSliceCorr, hidx] using h.sets_eq ⟨j, hjE⟩
+  · intro j hj hjE
+    have hidx : Fin.cast h.length_eq.symm ⟨j, hjE⟩ = ⟨j, hj⟩ := Fin.ext rfl
+    simpa [componentOfSliceCorr, hidx] using h.rank_eq ⟨j, hjE⟩
+
+omit [Fintype Q] in
+/-- Executable reduced successors of the reconstructed component agree with the
+slice-level reduced successors. -/
+lemma reducedSuccE_componentOfSliceCorr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (j : Fin ps.length) (x : Symbol) :
+    reducedSuccE δ (componentOfSliceCorr c ps h) j x = reducedSuccAt δ ps j x := by
+  apply Finset.coe_injective
+  trans MComponent.reducedSucc nba c (Fin.cast h.length_eq.symm j) x
+  · have hc := coe_reducedSuccE_mcomp δ hδ c (componentOfSliceCorr c ps h)
+        (componentOfSliceCorr_corr c ps h) j x
+    have hidx : (Fin.cast (componentOfSliceCorr_corr c ps h).arity_eq.symm j
+        : Fin c.arity) = Fin.cast h.length_eq.symm j := Fin.ext rfl
+    rwa [hidx] at hc
+  · exact (coe_reducedSuccAt δ hδ c ps h j x).symm
+
+omit [Fintype Q] in
+/-- Executable left children agree with the reduced successor intersect the
+acceptance set. -/
+lemma leftChildE_componentOfSliceCorr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (F : Finset Q) (j : Fin ps.length) (x : Symbol) :
+    leftChildE δ F (componentOfSliceCorr c ps h) j x = reducedSuccAt δ ps j x ∩ F := by
+  apply Finset.coe_injective
+  change (↑(reducedSuccE δ (componentOfSliceCorr c ps h) j x ∩ F) : Set Q) =
+    ↑(reducedSuccAt δ ps j x ∩ F)
+  rw [Finset.coe_inter, Finset.coe_inter,
+    reducedSuccE_componentOfSliceCorr δ hδ c ps h j x]
+
+omit [Fintype Q] in
+/-- Executable right children agree with the reduced successor minus the
+acceptance set. -/
+lemma rightChildE_componentOfSliceCorr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (F : Finset Q) (j : Fin ps.length) (x : Symbol) :
+    rightChildE δ F (componentOfSliceCorr c ps h) j x = reducedSuccAt δ ps j x \ F := by
+  apply Finset.coe_injective
+  change (↑(reducedSuccE δ (componentOfSliceCorr c ps h) j x \ F) : Set Q) =
+    ↑(reducedSuccAt δ ps j x \ F)
+  rw [Finset.coe_sdiff, Finset.coe_sdiff,
+    reducedSuccE_componentOfSliceCorr δ hδ c ps h j x]
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
