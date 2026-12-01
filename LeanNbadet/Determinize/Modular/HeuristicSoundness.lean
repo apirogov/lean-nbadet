@@ -125,6 +125,19 @@ noncomputable def allDetPlugin {Q Symbol : Type*} [DecidableEq Q]
     (σ : SetupE Q) :
     (allDetPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
 
+/-- The all-standard abstract family over an executable setup. -/
+noncomputable def allStdPlugin {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) : PluginFamily Q Symbol σ.toSetup :=
+  PluginFamily.ofPlugin (basePlugin (Q := Q) (Symbol := Symbol))
+
+@[simp] lemma allStdPlugin_ruleOf {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (i : Fin σ.m) :
+    (allStdPlugin (Symbol := Symbol) σ).component.ruleOf i = standardComponentRule := rfl
+
+@[simp] lemma allStdPlugin_store {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) :
+    (allStdPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
+
 namespace FamStateE
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
