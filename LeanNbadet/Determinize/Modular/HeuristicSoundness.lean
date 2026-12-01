@@ -1601,13 +1601,16 @@ found by search (exhaustive for two-state NBAs, random for up to four-state
 NBAs; two letters; periodic words of period at most four; rejecting states in
 one ranked standard buffer tuple).  The abstract rank-lineage obligation is
 resolved by the fixed-tracked-set/König transfer in
-`Modular/HeuristicDetTransfer.lean`; this module therefore retains only the
-executable correspondence obligation:
+`Modular/HeuristicDetTransfer.lean`.  The executable deterministic transition
+and whole-run correspondence is mechanized by `detTransition_corr_auto` and
+`detRun_corr`: `SliceCorr`, `Wi`, wall, `Snew`, standard relocation, pruning,
+identity merge, reranking, total arity and successor `stepPool` all bridge to
+the abstract all-deterministic family.
 
-* a bridge from the executable `FamStateE` transition to the abstract
-  `pluginDPAFam` for the concrete `ComponentRuleFamily` (the existing
-  `*_corr` lemmas of `Modular/Exec.lean` cover only the standard step and the
-  standard relocation).
+The remaining executable work is the priority/signal correspondence
+(`green`/`red`/`mK`/faithful priority) and the dispatch layer for the full
+per-SCC `heuristicFamily`; the standard and accepting-breakpoint executable
+branches also still need their transition bridges.
 
 The breakpoint witnesses above are checked against the `Finset` mirror.  The
 abstract release mechanism is proved unconditionally
