@@ -309,6 +309,7 @@ family state over the same executable setup. -/
 structure Corr [DecidableEq Q] (σ : SetupE Q)
     (s : RawState Q σ.toSetup) (sE : FamStateE Q σ) : Prop where
   pool_eq : s.poolSize = sE.poolSize
+  stepPool_eq : s.stepPool = sE.stepPool
   comps : ∀ i : Fin σ.m, SliceCorr (s.comps i) (sE.comps i)
   store_eq : s.store = (↑sE.store : Set Q)
 
@@ -498,6 +499,17 @@ lemma standardRelocateSlice_corr {poolSize poolSize' freshRank : ℕ}
       change (ps.get jp).r = (c.rank (Fin.cast h.length_eq.symm jp)).val
       exact h.rank_eq jp
 
+omit [DecidableEq Q] [Fintype Q] in
+/-- Folding executable slice lengths computes the sum of those lengths. -/
+lemma foldl_add_length_eq_sum (l : List (ESlice Q)) (acc : ℕ) :
+    l.foldl (fun acc c => acc + c.length) acc = acc + (l.map List.length).sum := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons c t ih =>
+      rw [List.foldl_cons, ih]
+      simp only [List.map_cons, List.sum_cons]
+      omega
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
@@ -505,7 +517,10 @@ lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     Corr σ (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
       (FamStateE.init startE σ) := by
   classical
-  refine ⟨rfl, ?_, ?_⟩
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · simp only [FamStateE.init, FamStateE.stepPool, FamStateE.totalArity, RawState.initFam]
+    rw [foldl_add_length_eq_sum]
+    simp [Function.comp_def, List.ofFn_const, List.sum_replicate]
   · intro i
     refine ⟨rfl, ?_, ?_⟩
     · intro j
