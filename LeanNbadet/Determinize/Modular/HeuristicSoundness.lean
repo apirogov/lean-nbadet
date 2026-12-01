@@ -855,6 +855,46 @@ lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
         (identityMergeStrategy Q)) (pa.get jpa).r
     rw [hranks, hraw]
 
+/-- The successor step pools agree once final slices correspond. -/
+lemma detStepPool_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hranks : s.allRanks kinds (fun q x => δ q x) F x =
+      sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q))
+    (hcomps : ∀ i : Fin σ.toSetup.m, SliceCorr
+      (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) i)
+      ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
+        (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q))) :
+    (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q)).stepPool =
+      (s.transition kinds (fun q x => δ q x) F x).stepPool := by
+  classical
+  simp only [RawState.finalStepFam, FamStateE.transition, FamStateE.stepPool,
+    FamStateE.totalArity, SetupE.toSetup_m]
+  have hAlen : (sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q)).length =
+      (s.allRanks kinds (fun q x => δ q x) F x).length := by
+    rw [hranks]
+  nth_rewrite 1 [hAlen]
+  change (s.allRanks kinds (fun q x => δ q x) F x).length +
+      rawOffsetNatOf (fun i : Fin σ.toSetup.m =>
+        sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+          (identityMergeStrategy Q) i) σ.toSetup.m _ =
+    (s.allRanks kinds (fun q x => δ q x) F x).length +
+      List.foldl (fun acc c => acc + List.length c) 0
+        (List.ofFn fun i : Fin σ.toSetup.m =>
+          List.map (fun e =>
+            (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q))
+            (s.merged kinds (fun q x => δ q x) F i x))
+  rw [rawOffsetNatOf_eq_finSum, foldl_add_length_eq_sum]
+  simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => (hcomps i).length_eq
+
 /-- A full deterministic executable transition preserves the abstract
 correspondence.  The successor `stepPool` equality is kept explicit; the
 remaining components are derived from the slice bridges. -/
