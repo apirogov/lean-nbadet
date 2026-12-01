@@ -1210,6 +1210,64 @@ lemma stdStepPool_corr {nba : NA.Buchi Q Symbol}
   exact Finset.sum_congr rfl fun i _ => (hcomps i).length_eq
 
 
+/-- A full standard executable transition preserves the abstract
+correspondence.  The successor `stepPool` equality is kept explicit; the
+remaining components are derived from the slice bridges. -/
+theorem stdTransition_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstd : ∀ i, kinds i = .standardRule)
+    (hstep : ∀ i, SliceCorr
+      (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice kinds (fun q x => δ q x) F i x))
+    (hwi : ∀ i, (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+    (hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i) :
+    Corr σ (sAbs.finalStepFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q))
+      (s.transition kinds (fun q x => δ q x) F x) := by
+  classical
+  have hreloc : ∀ i, SliceCorr
+      (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc kinds (fun q x => δ q x) F i x) :=
+    fun i => stdReloc_corr δ s sAbs hcorr F kinds i x (hstd i) (hstep i) (hwi i) (hsnew i)
+  have hmerged : ∀ i,
+      (s.merged kinds (fun q x => δ q x) F i x).map toPre =
+        sAbs.mergedFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
+          (identityMergeStrategy Q) i :=
+    fun i => mergedIdentity_map_eq_std δ s sAbs F kinds i x dec (hreloc i)
+  have hranks : s.allRanks kinds (fun q x => δ q x) F x =
+      sAbs.allRanksFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) :=
+    allRanks_corr_std δ s sAbs F kinds x dec hreloc
+  have hcomps : ∀ i, SliceCorr
+      (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) i)
+      ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
+        (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) :=
+    fun i => finalComp_corr_std δ s sAbs F kinds i x dec (hmerged i) hranks
+  have hsp := stdStepPool_corr δ s sAbs F kinds x dec hranks hcomps
+  refine ⟨?_, hsp, ?_, ?_⟩
+  · change (sAbs.allRanksFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q)).length =
+      (s.allRanks kinds (fun q x => δ q x) F x).length
+    rw [hranks]
+  · intro i
+    exact hcomps i
+  · have hempty := RawState.storeEmptyFinalStepFamOfNoDeferral
+      (allStdPlugin (Symbol := Symbol) σ) nba
+      (fun i => Or.inl (allStdPlugin_ruleOf σ i))
+      (allStdPlugin_store σ) sAbs x dec (identityMergeStrategy Q)
+    rw [hempty]
+    have hdefer : ∀ i, (s.relocStore kinds (fun q x => δ q x) F i x).2.1 = ∅ := by
+      intro i
+      simp [FamStateE.relocStore, hstd i]
+    simp [FamStateE.transition, hdefer]
+
+
 /-- The deterministic executable transition corresponds to the abstract
 all-deterministic family transition, with all step/relocation inputs derived. -/
 theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
