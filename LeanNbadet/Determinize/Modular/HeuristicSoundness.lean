@@ -600,6 +600,15 @@ lemma map_toPre_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
     congr 1
 
 omit [Fintype Q] in
+/-- Removing the executable responsibility set corresponds to removing the
+abstract tuple responsibility. -/
+lemma coe_wrongSet {poolSize : ℕ} (σ : SetupE Q) (c : MComponent Q poolSize)
+    (ps : ESlice Q) (h : SliceCorr c ps) (i : Fin σ.m) :
+    (↑(sliceUnion ps \ σ.prtE i) : Set Q) = c.Qt \ σ.toSetup.prt i := by
+  rw [Finset.coe_sdiff, coe_sliceUnion c ps h]
+  rfl
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
