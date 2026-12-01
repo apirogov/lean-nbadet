@@ -121,7 +121,8 @@ def sliceUnion (c : ESlice Q) : Finset Q :=
 
 /-- Union of the sets strictly left of position `i`. -/
 def sliceLeftUnion (c : ESlice Q) (i : ℕ) : Finset Q :=
-  (c.take i).foldl (fun acc e => acc ∪ e.s) ∅
+  (Finset.univ.filter (fun j : Fin c.length => (j : ℕ) < i)).biUnion
+    (fun j => (c.get j).s)
 
 /-- Reduced successor of position `i`: successors already reached from a
     position to the left are removed (the mirror of `MComponent.reducedSucc`). -/
@@ -310,6 +311,47 @@ structure Corr [DecidableEq Q] (σ : SetupE Q)
   pool_eq : s.poolSize = sE.poolSize
   comps : ∀ i : Fin σ.m, SliceCorr (s.comps i) (sE.comps i)
   store_eq : s.store = (↑sE.store : Set Q)
+
+omit [Fintype Q] in
+/-- The executable left union corresponds to the abstract tuple left union. -/
+lemma coe_sliceLeftUnion {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (j : Fin ps.length) :
+    (↑(sliceLeftUnion ps j.val) : Set Q) =
+      c.leftUnion (Fin.cast h.length_eq.symm j) := by
+  ext q
+  simp only [sliceLeftUnion, Finset.mem_coe, Finset.mem_biUnion, Finset.mem_filter,
+    Finset.mem_univ, true_and, MComponent.leftUnion, Set.mem_iUnion]
+  constructor
+  · rintro ⟨k, hk, hq⟩
+    refine ⟨⟨Fin.cast h.length_eq.symm k, ?_⟩, ?_⟩
+    · simpa using hk
+    · rw [← h.sets_eq k]
+      exact hq
+  · rintro ⟨⟨k, hk⟩, hq⟩
+    let kE : Fin ps.length := Fin.cast h.length_eq k
+    refine ⟨kE, ?_, ?_⟩
+    · rw [Fin.val_cast]
+      simpa using hk
+    · change q ∈ (↑(List.get ps kE).s : Set Q)
+      rw [h.sets_eq kE]
+      have hcast : Fin.cast h.length_eq.symm kE = k := by
+        apply Fin.ext
+        rfl
+      rw [hcast]
+      exact hq
+
+omit [Fintype Q] in
+/-- Executable reduced successors agree with the abstract operation. -/
+lemma coe_reducedSuccAt {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (j : Fin ps.length) (x : Symbol) :
+    (↑(reducedSuccAt δ ps j x) : Set Q) =
+      c.reducedSucc nba (Fin.cast h.length_eq.symm j) x := by
+  unfold reducedSuccAt MComponent.reducedSucc
+  rw [Finset.coe_sdiff, coe_imageE δ hδ (ps.get j).s x,
+    coe_imageE δ hδ (sliceLeftUnion ps j.val) x, coe_sliceLeftUnion c ps h j,
+    h.sets_eq j]
 
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
