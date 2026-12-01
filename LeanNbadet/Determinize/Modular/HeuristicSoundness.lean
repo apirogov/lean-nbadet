@@ -2161,6 +2161,55 @@ lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     (by simpa [FamStateE.stepPool, RawState.stepPool] using hcorr.stepPool_eq.symm) hev
   exact prioFaithful_corr_std (fun q x => δ q x) s sAbs F x dec hmK hgreen
 
+/-- Merge correspondence for an arbitrary compatible executable/abstract
+strategy pair. -/
+lemma mergedStrategy_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.toSetup.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i)
+      (s.reloc kinds (fun q x => δ q x) F i x))
+    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
+      sAbs.greenFam p nba x dec) :
+    (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map toPre =
+      sAbs.mergedFam p nba x dec σsAbs i := by
+  classical
+  have hpr := prune_slice_map_eq (sAbs.relocCompFam p nba x i)
+    (s.reloc kinds (fun q x => δ q x) F i x) hreloc dec
+  change (mergeSliceGEOpt
+      (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice
+      (s.mK kinds (fun q x => δ q x) F x)
+      (s.green kinds (fun q x => δ q x) F x) σsE).map toPre =
+    sAbs.mergedFam p nba x dec σsAbs i
+  by_cases hmE : 0 < (pruneE
+      (s.reloc kinds (fun q x => δ q x) F i x)).slice.length
+  · have hmA : 0 < (sAbs.pruneCompFam p nba x dec i).slice.length := by
+      change 0 < (LeanNbadet.Determinize.prune
+        (sAbs.relocCompFam p nba x i).toPreSlice (dec := dec)).slice.length
+      have hlen := congrArg List.length hpr
+      rw [← hlen]
+      simpa using hmE
+    rw [mergeSliceGEOpt, dite_eq_left hmE,
+      RawState.mergedPosFam sAbs p nba x dec σsAbs i hmA]
+    rw [mergeSlice_bridge_gen]
+    exact (hσ.compat _ _ _ hmE _
+      (sAbs.mKFam p nba x dec) (sAbs.greenFam p nba x dec) hmA
+      hpr.symm hmK.symm hgreen.symm).symm
+  · have hmA : ¬ 0 < (sAbs.pruneCompFam p nba x dec i).slice.length := by
+      change ¬ 0 < (LeanNbadet.Determinize.prune
+        (sAbs.relocCompFam p nba x i).toPreSlice (dec := dec)).slice.length
+      intro hpos
+      have hlen := congrArg List.length hpr
+      rw [← hlen] at hpos
+      exact hmE (by simpa using hpos)
+    rw [mergeSliceGEOpt, dite_eq_right hmE,
+      RawState.mergedNegFam sAbs p nba x dec σsAbs i hmA]
+    simp
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
