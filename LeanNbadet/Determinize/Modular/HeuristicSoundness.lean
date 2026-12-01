@@ -88,9 +88,14 @@ inductive RuleKind where
   /-- The deterministic-SCC rule: no splitting, inherited ranks, and green
       ranks whose set contains an accepting state. -/
   | deterministicRule
-  /-- The accepting-SCC breakpoint rule: standard splitting, every surviving
-      rank green, and store deferral/release on relocation. -/
+  /-- The legacy breakpoint rule used by the regression probes: standard
+      splitting, every surviving rank green, and store deferral/release on
+      relocation. -/
   | breakpointRule
+  /-- The thesis accepting-breakpoint rule: acceptance-aware green signals,
+      `removeWrong`/deferred incoming states on nonempty tuples, and release of
+      `store ∩ prt` at a breakpoint. -/
+  | acceptingBreakpointRule
 deriving DecidableEq, Repr
 
 /-- Executable family macro-state: a shared rank pool, one executable slice per
@@ -176,7 +181,7 @@ def stepSlice (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let off := (List.ofFn s.comps).take i.val |>.foldl
     (fun acc c => acc + c.length) 0
   match kinds i with
-  | .standardRule | .breakpointRule =>
+  | .standardRule | .breakpointRule | .acceptingBreakpointRule =>
     (List.ofFn fun j : Fin c.length =>
       let e := c.get j
       let red := reducedSuccAt δ c j x
@@ -224,6 +229,14 @@ def relocStore (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
         [⟨sn ∪ s.store, s.stepPool + i.val⟩], ∅, s.store)
     else
       (st.map fun e => ⟨e.s \ w, e.r⟩, sn, ∅)
+  | .acceptingBreakpointRule =>
+    let steppedStore := imageE δ s.store x
+    if sliceUnion st = ∅ then
+      ((st.map fun e => ⟨e.s \ w, e.r⟩) ++
+        [⟨sn ∪ (steppedStore ∩ σ.prtE i), s.stepPool + i.val⟩], ∅,
+        steppedStore ∩ σ.prtE i)
+    else
+      (st.map fun e => ⟨e.s \ w, e.r⟩, w ∪ sn, ∅)
 
 /-- The relocated tuple `i`. -/
 def reloc (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
@@ -244,7 +257,7 @@ def green (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     match kinds i with
     | .standardRule => (s.prune kinds δ F i x).green
     | .breakpointRule => (s.prune kinds δ F i x).slice.map (·.r)
-    | .deterministicRule =>
+    | .deterministicRule | .acceptingBreakpointRule =>
         ((s.prune kinds δ F i x).slice.filter
           fun e => (e.s ∩ F).Nonempty).map (·.r)).flatten
 
