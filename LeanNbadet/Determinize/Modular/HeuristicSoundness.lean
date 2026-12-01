@@ -510,6 +510,32 @@ lemma foldl_add_length_eq_sum (l : List (ESlice Q)) (acc : ℕ) :
       simp only [List.map_cons, List.sum_cons]
       omega
 
+omit [DecidableEq Q] [Fintype Q] in
+/-- Recursive fresh-rank offsets as a finite sum of tuple arities. -/
+lemma rawOffsetNatOf_eq_finSum {σ : ModularSetup Q} {poolSize : ℕ}
+    (comps : Fin σ.m → MComponent Q poolSize) :
+    ∀ (n : ℕ) (hn : n ≤ σ.m),
+      rawOffsetNatOf comps n hn
+        = ∑ i : Fin n, (comps ⟨i.val, lt_of_lt_of_le i.isLt hn⟩).arity
+  | 0, _ => by simp [rawOffsetNatOf]
+  | n + 1, h => by
+    rw [rawOffsetNatOf, rawOffsetNatOf_eq_finSum comps n (Nat.le_of_succ_le h)]
+    rw [Fin.sum_univ_castSucc]
+    simp
+
+omit [Fintype Q] in
+/-- Corresponding family states have equal total arity. -/
+lemma totalArity_corr {σ : SetupE Q}
+    {s : RawState Q σ.toSetup} {sE : FamStateE Q σ} (h : Corr σ s sE) :
+    s.totalArity = sE.totalArity := by
+  rw [RawState.totalArity, RawState.rawOffsetNat]
+  simp only [SetupE.toSetup_m]
+  rw [rawOffsetNatOf_eq_finSum s.comps σ.m le_rfl]
+  unfold FamStateE.totalArity
+  rw [foldl_add_length_eq_sum]
+  simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn, SetupE.toSetup_m]
+  exact Finset.sum_congr rfl fun i _ => (h.comps i).length_eq
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
