@@ -1892,6 +1892,30 @@ theorem detRun_corr {nba : NA.Buchi Q Symbol}
       rw [RawState.runFam_succ, FamStateE.runSucc]
       exact detTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F kinds (w n) dec hdet
 
+/-- The all-standard executable run corresponds to the abstract family run. -/
+theorem stdRun_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind)
+    (hstd : ∀ i, kinds i = .standardRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) :
+    ∀ n, Corr σ
+      (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
+        (identityMergeStrategy Q)
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup) w n)
+      (FamStateE.run (FamStateE.init startE σ) kinds (fun q x => δ q x) F w n) := by
+  intro n
+  induction n with
+  | zero =>
+      simpa only [RawState.runFam_zero, FamStateE.runZero] using
+        init_corr nba σ hstart
+  | succ n ih =>
+      rw [RawState.runFam_succ, FamStateE.runSucc]
+      exact stdTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F hF kinds (w n) dec hstd
+
+
 /-- Executable and abstract deterministic priority sequences agree. -/
 theorem detRunPrio_corr {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
