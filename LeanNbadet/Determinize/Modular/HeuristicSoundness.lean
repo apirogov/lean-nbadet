@@ -649,6 +649,51 @@ lemma coe_snew {wallE prtE stepE : Finset Q} {wallS prtS stepS : Set Q}
   rw [Finset.coe_sdiff, Finset.coe_inter, hwall, hprt, hstep]
 
 omit [Fintype Q] in
+/-- Deterministic relocation preserves the executable/abstract correspondence. -/
+lemma detReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hdet : kinds i = .deterministicRule)
+    (hstep : SliceCorr (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice kinds (fun q x => δ q x) F i x))
+    (hwi : (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+    (hsnew : (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i) :
+    SliceCorr (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc kinds (fun q x => δ q x) F i x) := by
+  classical
+  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, allDetPlugin_ruleOf,
+    hcorr.stepPool_eq]
+  simp only [deterministicComponentRule, FamStateE.reloc, FamStateE.relocStore, hdet]
+  apply standardRelocateSlice_corr
+    (c := sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+    (ps := s.stepSlice kinds (fun q x => δ q x) F i x)
+    (poolSize' := sAbs.stepPool + σ.toSetup.m) (freshRank := s.stepPool + (i : ℕ)) hstep
+    (s.wi kinds (fun q x => δ q x) F i x) (sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+    (s.snew kinds (fun q x => δ q x) F i x)
+    (sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+    (hincoming := hsnew)
+    (hwrong := hwi)
+    (hfresh := by
+      have hsp := hcorr.stepPool_eq
+      change s.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
+      omega)
+    (hle := by
+      change sAbs.stepPool ≤ sAbs.stepPool + σ.m
+      omega)
+    (hpoolFresh := by
+      have hsp := hcorr.stepPool_eq
+      change sAbs.stepPool ≤ s.stepPool + (i : ℕ)
+      omega)
+    (hin := by
+      unfold RawState.SnewFam
+      apply Set.disjoint_left.mpr
+      intro q hq hq'
+      exact hq.2 hq')
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
