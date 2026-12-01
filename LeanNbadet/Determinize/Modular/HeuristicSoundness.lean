@@ -143,6 +143,62 @@ noncomputable def allStdPlugin {Q Symbol : Type*} [DecidableEq Q]
     (σ : SetupE Q) :
     (allStdPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
 
+/-- The abstract family selected by an arbitrary per-tuple assignment of
+executable rule kinds.  Standard, deterministic, and the corrected
+acceptance-aware breakpoint rule on the tuple's responsibility are the sound
+thesis rules; the legacy `breakpointRule` branch is kept only so the
+regression probes typecheck and is excluded from the executable correctness
+theorem.  The unmanaged store is the thesis all-state background store. -/
+noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) :
+    PluginFamily Q Symbol σ.toSetup where
+  component :=
+    { ruleOf := fun i =>
+        match kinds i with
+        | .standardRule => standardComponentRule
+        | .deterministicRule => deterministicComponentRule
+        | .breakpointRule => breakpointComponentRule
+        | .acceptingBreakpointRule =>
+            acceptingBreakpointComponentRule (σ.toSetup.prt i) }
+  store := backgroundStoreRule (Set.univ : Set Q)
+
+@[simp] lemma kindFamily_store {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) :
+    (kindFamily (Symbol := Symbol) σ kinds).store =
+      backgroundStoreRule (Set.univ : Set Q) := rfl
+
+@[simp] lemma kindFamily_ruleOf_standard {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
+    (h : kinds i = .standardRule) :
+    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+      standardComponentRule := by
+  unfold kindFamily
+  simp [h]
+
+@[simp] lemma kindFamily_ruleOf_deterministic {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
+    (h : kinds i = .deterministicRule) :
+    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+      deterministicComponentRule := by
+  unfold kindFamily
+  simp [h]
+
+@[simp] lemma kindFamily_ruleOf_breakpoint {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
+    (h : kinds i = .breakpointRule) :
+    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+      breakpointComponentRule := by
+  unfold kindFamily
+  simp [h]
+
+@[simp] lemma kindFamily_ruleOf_acceptingBreakpoint {Q Symbol : Type*}
+    [DecidableEq Q] (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
+    (h : kinds i = .acceptingBreakpointRule) :
+    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+      acceptingBreakpointComponentRule (σ.toSetup.prt i) := by
+  unfold kindFamily
+  simp [h]
+
 namespace FamStateE
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
