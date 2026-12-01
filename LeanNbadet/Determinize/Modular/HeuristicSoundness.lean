@@ -727,6 +727,129 @@ lemma coe_sliceUnion {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q
     have hcast : Fin.cast h.length_eq.symm kE = k := Fin.ext rfl
     rwa [hcast]
 
+omit [Fintype Q] in
+/-- Removing wrong states preserves the executable/abstract slice
+correspondence. -/
+lemma removeWrongSlice_corr {poolSize poolSize' : ℕ}
+    (c : MComponent Q poolSize) (ps : ESlice Q) (h : SliceCorr c ps)
+    (wrongE : Finset Q) (wrongS : Set Q)
+    (hwrong : (↑wrongE : Set Q) = wrongS) (hle : poolSize ≤ poolSize') :
+    SliceCorr (MComponent.removeWrong hle c wrongS)
+      (ps.map fun e => (⟨e.s \ wrongE, e.r⟩ : EEntry Q)) := by
+  let out : ESlice Q := ps.map fun e => (⟨e.s \ wrongE, e.r⟩ : EEntry Q)
+  change SliceCorr (MComponent.removeWrong hle c wrongS) out
+  have hlen : (MComponent.removeWrong hle c wrongS).arity = out.length := by
+    simp [out, MComponent.removeWrong, h.length_eq]
+  refine ⟨hlen, ?_, ?_⟩
+  · intro j
+    have hj : (j : ℕ) < ps.length := by simpa [out] using j.isLt
+    let jp : Fin ps.length := ⟨j, hj⟩
+    have hout : out.get j = (⟨(ps.get jp).s \ wrongE, (ps.get jp).r⟩ : EEntry Q) := by
+      simp [out, jp]
+    change (↑(out.get j).s : Set Q) =
+      (MComponent.removeWrong hle c wrongS).sets (Fin.cast hlen.symm j)
+    rw [hout]
+    have hidx : (Fin.cast hlen.symm j : Fin (MComponent.removeWrong hle c wrongS).arity) =
+        Fin.cast h.length_eq.symm jp := Fin.ext rfl
+    rw [hidx]
+    simp only [MComponent.removeWrong, Finset.coe_sdiff, h.sets_eq jp, hwrong]
+  · intro j
+    have hj : (j : ℕ) < ps.length := by simpa [out] using j.isLt
+    let jp : Fin ps.length := ⟨j, hj⟩
+    have hout : out.get j = (⟨(ps.get jp).s \ wrongE, (ps.get jp).r⟩ : EEntry Q) := by
+      simp [out, jp]
+    change (out.get j).r =
+      ((MComponent.removeWrong hle c wrongS).rank (Fin.cast hlen.symm j)).val
+    rw [hout]
+    have hidx : (Fin.cast hlen.symm j : Fin (MComponent.removeWrong hle c wrongS).arity) =
+        Fin.cast h.length_eq.symm jp := Fin.ext rfl
+    rw [hidx]
+    simp only [MComponent.removeWrong, Fin.val_castLE]
+    exact h.rank_eq jp
+
+omit [Fintype Q] in
+/-- The corrected accepting-breakpoint store relocation corresponds to the
+executable branch, including the deferred and released sets. -/
+lemma acceptingBreakpointRelocStore_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hrule : p.component.ruleOf i =
+      acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q))
+    (hkind : kinds i = .acceptingBreakpointRule)
+    (hstore : (↑(imageE δ s.store x) : Set Q) = sAbs.stepStoreFam p nba x)
+    (hstep : SliceCorr (sAbs.stepCompFam p nba x i)
+      (s.stepSlice kinds δ F i x))
+    (hwi : (↑(s.wi kinds δ F i x) : Set Q) = sAbs.WiFam p nba x i)
+    (hsnew : (↑(s.snew kinds δ F i x) : Set Q) = sAbs.SnewFam p nba x i) :
+    SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) ∧
+      (↑(s.relocStore kinds δ F i x).2.1 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.1 ∧
+      (↑(s.relocStore kinds δ F i x).2.2 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.2 := by
+  classical
+  have hsp := hcorr.stepPool_eq
+  have hc := coe_sliceUnion (sAbs.stepCompFam p nba x i)
+    (s.stepSlice kinds δ F i x) hstep
+  have hempty : sliceUnion (s.stepSlice kinds δ F i x) = ∅ ↔
+      (sAbs.stepCompFam p nba x i).Qt = ∅ := by
+    constructor
+    · intro h
+      have h' : (↑(sliceUnion (s.stepSlice kinds δ F i x)) : Set Q) = (∅ : Set Q) := by
+        simp [h]
+      rw [hc] at h'
+      simpa using h'
+    · intro h
+      have h' : (sAbs.stepCompFam p nba x i).Qt = (∅ : Set Q) := h
+      rw [← hc] at h'
+      simpa using h' 
+  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+    acceptingBreakpointComponentRule, FamStateE.reloc, FamStateE.relocStore,
+    hkind]
+  by_cases h : sliceUnion (s.stepSlice kinds δ F i x) = ∅
+  · have hQt : (sAbs.stepCompFam p nba x i).Qt = ∅ := hempty.mp h
+    simp only [acceptingBreakpointRelocateStore, h, hQt, ↓reduceIte, dite_true]
+    have hfresh : s.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
+      change s.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
+      omega
+    have hle : sAbs.stepPool ≤ sAbs.stepPool + σ.toSetup.m := by
+      change sAbs.stepPool ≤ sAbs.stepPool + σ.m
+      omega
+    have hpoolFresh : sAbs.stepPool ≤ s.stepPool + (i : ℕ) := by omega
+    have hrank : s.stepPool + (i : ℕ) = sAbs.stepPool + (i : ℕ) := by omega
+    rw [hrank]
+    refine ⟨?_, ?_, ?_⟩
+    · apply standardRelocateSlice_corr
+        (c := sAbs.stepCompFam p nba x i)
+        (ps := s.stepSlice kinds δ F i x)
+        (poolSize' := sAbs.stepPool + σ.toSetup.m)
+        (freshRank := sAbs.stepPool + (i : ℕ))
+        hstep
+        (wrongE := s.wi kinds δ F i x)
+        (wrongS := sAbs.WiFam p nba x i)
+        (incomingE := s.snew kinds δ F i x ∪
+          (imageE δ s.store x ∩ σ.prtE i))
+        (incomingS := sAbs.SnewFam p nba x i ∪
+          (sAbs.stepStoreFam p nba x ∩ σ.toSetup.prt i))
+        (hwrong := hwi)
+        (hincoming := by
+          simp only [Finset.coe_union, Finset.coe_inter, hsnew, hstore,
+            SetupE.toSetup_prt])
+        (hfresh := by omega) (hle := hle) (hpoolFresh := by omega)
+        (hin := by rw [hQt]; exact Set.disjoint_empty _)
+    · simp
+    · simp only [Finset.coe_inter, hstore]
+  · have hQt : (sAbs.stepCompFam p nba x i).Qt ≠ ∅ := fun hq => h (hempty.mpr hq)
+    simp only [acceptingBreakpointRelocateStore, h, hQt, ↓reduceIte, dite_false]
+    have hle : sAbs.stepPool ≤ sAbs.stepPool + σ.toSetup.m := by
+      change sAbs.stepPool ≤ sAbs.stepPool + σ.m
+      omega
+    refine ⟨?_, ?_, ?_⟩
+    · exact removeWrongSlice_corr _ _ hstep _ _ hwi hle
+    · simp only [Finset.coe_union, hwi, hsnew]
+    · simp
+
 omit [DecidableEq Q] [Fintype Q] in
 /-- A corresponding slice maps to the abstract tuple's pre-slice. -/
 lemma map_toPre_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
