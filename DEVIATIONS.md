@@ -168,9 +168,10 @@ defined here.  Thesis locations use the project's citation prefixes:
   unstepped-release counterexample for the current family DPA.
   `soundBreakpointComponentRule` additionally makes the green signal
   acceptance-aware.  The legacy `breakpointComponentRule` remains as the subject
-  of the first (wrong-SCC-class) counterexample and is not used by the sound
-  family `soundBreakpointPluginFamily`.  A full language theorem for the sound
-  breakpoint family is still open.
+  of the first (wrong-SCC-class) counterexample.  The final per-SCC construction
+  `heuristicFamily` uses `acceptingBreakpointComponentRule` only on all-accepting
+  SCCs; that case is covered by the unconditional language theorem
+  `heuristicDPAFam_language` (`Modular/HeuristicDetTransfer.lean`).
 
 - **Breakpoint background store (2026-11-19).**  `emptyStoreRule` erased
   deferred breakpoint states.  `backgroundStoreRule` keeps the stepped store
@@ -178,7 +179,8 @@ defined here.  Thesis locations use the project's citation prefixes:
   `Modular/BreakpointSoundProbe.lean` kernel-checks that the previous
   incompleteness witness is accepted, and exhaustive 2–3-state probes find no
   remaining soundness or completeness counterexample on periodic words of
-  period ≤ 4.  A full abstract language theorem is still open.
+  period ≤ 4.  The abstract all-accepting breakpoint case is now part of the
+  full `heuristicDPAFam_language` theorem.
 
 - **Removed non-thesis `buffer_subset` invariant (2026-11-20).**  The Lean
   `MacroState` had an extra field `buffer ⊆ (⋃ prt)ᶜ` that the thesis macrostate
@@ -209,8 +211,14 @@ defined here.  Thesis locations use the project's citation prefixes:
   (`optimizations.tex`, deterministic-SCC paragraph).  The language theorem
   `deterministicDPA_language_all_accept` is proved without `htotal` on the
   all-accepting single-tuple class; the failure event remains `pr.red`, so the
-  rank-0 red/green distinction uses the faithful 1-based encoding.  Composition
-  with rejecting-SCC tuples is still open.
+  rank-0 red/green distinction uses the faithful 1-based encoding.  The
+  deterministic tuple is fully composed into `heuristicFamily`; its transfer is
+  `heuristicDetTailCompleteTransferFam`, and the family language theorem is
+  `heuristicDPAFam_language`.
 
 
-- **Weak two-tuple scaffold is not the final rejecting composition (2026-11-22).**  `weakBreakpointFamily` uses a standard tuple for the rejecting states (tuple `1`).  This scaffold proves the partition, tracking, arity and accepting-run rank invariants, but it is not claimed as the final composition theorem.  The standard rejecting tuple still contributes structural green/red ranks, and after a breakpoint the accepting tuple's fresh rank can be numerically larger than the rejecting tuple's ranks; the component-level rank-`0` proof does not establish eventual dominance.  The sound rejecting construction remains the ranked extended setup (`extSetup`, `pluginDPA_extSetup_language`), where rejecting states are isolated from active-tuple events.  A full composition proof must either port the breakpoint heuristic to that setup or prove the outer minimal-event/rank-dynamics argument.
+- **Weak two-tuple scaffold is not the final rejecting composition (2026-11-22).**  `weakBreakpointFamily` uses a standard tuple for the rejecting states (tuple `1`).  This scaffold proves the partition, tracking, arity and accepting-run rank invariants, but it is not claimed as the final composition theorem.  The standard rejecting tuple still contributes structural green/red ranks, and after a breakpoint the accepting tuple's fresh rank can be numerically larger than the rejecting tuple's ranks; the component-level rank-`0` proof does not establish eventual dominance.  The sound rejecting construction is the ranked extended setup (`extSetup`),
+  where rejecting states are isolated from active-tuple events.  The final
+  per-SCC composition is `heuristicFamily` on that setup, with unconditional
+  language theorem `heuristicDPAFam_language`; the weak scaffold remains a
+  regression example rather than the capstone.
