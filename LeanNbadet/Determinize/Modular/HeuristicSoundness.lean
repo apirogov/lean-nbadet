@@ -952,6 +952,63 @@ theorem detTransition_corr {nba : NA.Buchi Q Symbol}
       simp [FamStateE.relocStore, hdet i]
     simp [FamStateE.transition, hdefer]
 
+/-- The deterministic executable transition corresponds to the abstract
+all-deterministic family transition, with all step/relocation inputs derived. -/
+theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hdet : ∀ i, kinds i = .deterministicRule) :
+    Corr σ (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q))
+      (s.transition kinds (fun q x => δ q x) F x) := by
+  classical
+  have hstep : ∀ i, SliceCorr
+      (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice kinds (fun q x => δ q x) F i x) := by
+    intro i
+    have hslice : s.stepSlice kinds (fun q x => δ q x) F i x =
+        List.ofFn fun j : Fin (s.comps i).length =>
+          (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x,
+            (s.comps i).get j |>.r⟩ : EEntry Q) := by
+      simp [FamStateE.stepSlice, hdet i]
+    rw [hslice]
+    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
+      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
+    exact detStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
+      (hcorr.comps i) x hle
+  have hwi : ∀ i, (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
+    intro i
+    have h := coe_wrongSet σ (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i) i
+    simpa [FamStateE.wi, RawState.WiFam] using h
+  have hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
+    intro i
+    have hwallExec : (↑(s.wall kinds (fun q x => δ q x) F x) : Set Q) =
+        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j :=
+      coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
+        (fun j => sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j) hwi
+    have hwallAbs : sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x =
+        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
+      simp [RawState.WallFam, allDetPlugin_store, emptyStoreRule]
+    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i)
+    have h := coe_snew (wallE := s.wall kinds (fun q x => δ q x) F x)
+      (prtE := σ.prtE i) (stepE := sliceUnion
+        (s.stepSlice kinds (fun q x => δ q x) F i x))
+      (wallS := sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x)
+      (prtS := (σ.toSetup).prt i)
+      (stepS := (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).Qt)
+      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
+    simpa [FamStateE.snew, RawState.SnewFam] using h
+  exact detTransition_corr (fun q x => δ q x) s sAbs hcorr F kinds x dec hdet
+    hstep hwi hsnew
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
