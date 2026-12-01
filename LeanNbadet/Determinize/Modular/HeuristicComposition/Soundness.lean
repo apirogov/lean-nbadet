@@ -3652,10 +3652,11 @@ theorem heuristicDPAFam_accepts_of_nba_noMixed [Fintype Q] (nba : NA.Buchi Q Sym
   heuristicDPAFam_accepts_of_nba_detOrAcc nba dec σs w
     (fun j hj => Or.inr (extSetup_active_prt_subset_accept_of_noMixed nba hnoMixed j hj))
 
-/-- The final heuristic-family language theorem, reduced to the two remaining
-    per-tuple analyses: sound analysis (NBA accepts → `TailSoundFam`) and
-    complete analysis/transfer (DPA accepts → `TailCompleteFam` → NBA accepts).
-    The sound transfer is discharged by `pluginDPAFam_accepts_of_tailSoundFam`. -/
+/-- Reduced heuristic-family language interface: sound analysis (NBA accepts →
+    `TailSoundFam`), complete analysis (DPA accepts → `TailCompleteFam`), and
+    the completeness transfer.  The sound transfer is discharged by
+    `pluginDPAFam_accepts_of_tailSoundFam`.  The final instantiated theorem is
+    `heuristicDPAFam_language` in `Modular/HeuristicDetTransfer.lean`. -/
 theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol)

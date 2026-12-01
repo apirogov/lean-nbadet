@@ -45,9 +45,11 @@ The deterministic rule is not refuted here.  An exhaustive check of all
 two-state NBAs (two letters, all periodic words of period at most four) and a
 random search on up to four-state NBAs (two letters, period at most four) found
 no mismatch when the rule is restricted to SCCs that are deterministic (that
-is, every state has at most one successor inside the SCC).  A soundness proof
-for that class is not available yet; see the final section for the exact
-residual obligation.
+is, every state has at most one successor inside the SCC).  The abstract
+deterministic transfer in the composed family is now proved by
+`heuristicDetTailCompleteTransferFam` / `heuristicDPAFam_language`
+(`Modular/HeuristicDetTransfer.lean`).  The remaining limitation in this module
+is the executable `FamStateE` bridge, stated at the end.
 
 ## Executable mirror
 
@@ -829,13 +831,11 @@ end BreakpointStoreRelease
 No counterexample to `deterministicComponentRule` on deterministic SCCs was
 found by search (exhaustive for two-state NBAs, random for up to four-state
 NBAs; two letters; periodic words of period at most four; rejecting states in
-one ranked standard buffer tuple).  The rule is *not* proved sound here.  The residual obligations
-are:
+one ranked standard buffer tuple).  The abstract rank-lineage obligation is
+resolved by the fixed-tracked-set/König transfer in
+`Modular/HeuristicDetTransfer.lean`; this module therefore retains only the
+executable correspondence obligation:
 
-* a rank-lineage argument that, on a deterministic SCC, the accepting-state
-  green signal has a unique infinite trajectory: green rank `0` infinitely
-  often implies an accepting run, and an accepting run forces some fixed
-  lineage to become rank `0` and stay green eventually;
 * a bridge from the executable `FamStateE` transition to the abstract
   `pluginDPAFam` for the concrete `ComponentRuleFamily` (the existing
   `*_corr` lemmas of `Modular/Exec.lean` cover only the standard step and the
