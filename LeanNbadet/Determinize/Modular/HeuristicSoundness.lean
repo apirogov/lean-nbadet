@@ -317,7 +317,9 @@ def transitionStrategy (s : FamStateE Q σ)
   comps := fun i =>
     (s.mergedStrategy kinds δ F σs i x).map
       (fun e => ⟨e.s, rankShift (s.allRanksStrategy kinds δ F σs x) e.r⟩)
-  store := Finset.univ.biUnion fun i => (s.relocStore kinds δ F i x).2.1
+  store := (imageE δ s.store x \
+      Finset.univ.biUnion (fun i => (s.relocStore kinds δ F i x).2.2)) ∪
+    Finset.univ.biUnion (fun i => (s.relocStore kinds δ F i x).2.1)
 
 /-- Iterated executable family transition under a merge strategy. -/
 def runStrategy (s0 : FamStateE Q σ)
