@@ -1380,6 +1380,40 @@ def familyDPAEFaithful {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : Setu
   start := FamStateE.init start σ
   prio s x := s.prioFaithful kinds δ F x
 
+namespace FamStateE
+
+variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+
+/-- The faithful executable family DPA run is the executable family run. -/
+lemma familyDPAEFaithfulRunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+    (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAEFaithful σ start kinds δ F).run w n =
+      FamStateE.run (FamStateE.init start σ) kinds δ F w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, ih]; rfl
+
+/-- Faithful executable priority sequence equals the abstract deterministic
+family priority sequence. -/
+theorem familyDPAEFaithful_prioSeq_eq {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAEFaithful σ startE
+        (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F).prioSeq w n =
+      (RawState.runFam (allDetPlugin (Symbol := Symbol) σ) nba dec
+        (identityMergeStrategy Q)
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
+        w n).prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba (w n) dec := by
+  classical
+  rw [DPA.prioSeq, familyDPAEFaithfulRunEq]
+  exact detRunPrio_corr δ hδ σ hstart F hF dec w n
+
+end FamStateE
+
 /-- The family DPA's run is the iterated executable family transition. -/
 lemma familyDPAERunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
     (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
