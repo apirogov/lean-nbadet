@@ -2210,6 +2210,95 @@ lemma mergedStrategy_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
       RawState.mergedNegFam sAbs p nba x dec σsAbs i hmA]
     simp
 
+/-- Pools agree under an arbitrary merge strategy. -/
+lemma allRanksStrategy_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hmerged : ∀ i : Fin σ.m,
+      (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map toPre =
+        sAbs.mergedFam p nba x dec σsAbs i) :
+    s.allRanksStrategy kinds (fun q x => δ q x) F σsE x =
+      sAbs.allRanksFam p nba x dec σsAbs := by
+  classical
+  unfold FamStateE.allRanksStrategy RawState.allRanksFam
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  have hm := hmerged i
+  have hr := congrArg (List.map PreEntry.r) hm
+  have hcomp : (PreEntry.r ∘ toPre) = (fun e : EEntry Q => e.r) := by
+    funext e
+    rfl
+  simpa only [List.map_map, hcomp] using hr
+
+/-- Final reranked slices agree under an arbitrary merge strategy. -/
+lemma finalCompStrategy_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hmerged : (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map toPre =
+      sAbs.mergedFam p nba x dec σsAbs i)
+    (hranks : s.allRanksStrategy kinds (fun q x => δ q x) F σsE x =
+      sAbs.allRanksFam p nba x dec σsAbs) :
+    SliceCorr (sAbs.finalCompCFam p nba x dec σsAbs i)
+      ((s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map fun e =>
+        (⟨e.s, rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) e.r⟩ :
+          EEntry Q)) := by
+  classical
+  let pm := s.mergedStrategy kinds (fun q x => δ q x) F σsE i x
+  let pa := sAbs.mergedFam p nba x dec σsAbs i
+  let pf : ESlice Q := pm.map fun e =>
+    (⟨e.s, rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) e.r⟩ :
+      EEntry Q)
+  change SliceCorr (sAbs.finalCompCFam p nba x dec σsAbs i) pf
+  have hmerged' : pm.map toPre = pa := by simpa [pm, pa] using hmerged
+  have hlenpa : pa.length = pm.length := by
+    simpa only [List.length_map] using (congrArg List.length hmerged').symm
+  have hlen : (sAbs.finalCompCFam p nba x dec σsAbs i).arity = pf.length := by
+    change pa.length = pf.length
+    simp only [pf, List.length_map]
+    exact hlenpa
+  refine ⟨hlen, ?_, ?_⟩
+  · intro j
+    have hjp : (j : ℕ) < pm.length := by simpa [pf] using j.isLt
+    have hjpa : (j : ℕ) < pa.length := by rw [hlenpa]; exact hjp
+    let jp : Fin pm.length := ⟨j, hjp⟩
+    let jpa : Fin pa.length := ⟨j, hjpa⟩
+    have hidx : (Fin.cast hlen.symm j : Fin
+        (sAbs.finalCompCFam p nba x dec σsAbs i).arity) = jpa := Fin.ext rfl
+    have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
+    have hset : (↑(pm.get jp).s : Set Q) = (pa.get jpa).s := by
+      simpa [toPre, pm, pa, jp, jpa] using congrArg PreEntry.s hget
+    change (↑(pf.get j).s : Set Q) = _
+    rw [hidx]
+    simp only [pf, List.get_eq_getElem, List.getElem_map]
+    change (↑(pm.get jp).s : Set Q) = (sAbs.finalCompCFam p nba x dec σsAbs i).sets jpa
+    change (↑(pm.get jp).s : Set Q) = (pa.get jpa).s
+    exact hset
+  · intro j
+    have hjp : (j : ℕ) < pm.length := by simpa [pf] using j.isLt
+    have hjpa : (j : ℕ) < pa.length := by rw [hlenpa]; exact hjp
+    let jp : Fin pm.length := ⟨j, hjp⟩
+    let jpa : Fin pa.length := ⟨j, hjpa⟩
+    have hidx : (Fin.cast hlen.symm j : Fin
+        (sAbs.finalCompCFam p nba x dec σsAbs i).arity) = jpa := Fin.ext rfl
+    have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
+    have hraw : (pm.get jp).r = (pa.get jpa).r := by
+      simpa [toPre, pm, pa, jp, jpa] using congrArg PreEntry.r hget
+    change (pf.get j).r = _
+    rw [hidx]
+    simp only [pf, List.get_eq_getElem, List.getElem_map]
+    change rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) (pm.get jp).r =
+      ((sAbs.finalCompCFam p nba x dec σsAbs i).rank jpa).val
+    change rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) (pm.get jp).r =
+      rankShift (sAbs.allRanksFam p nba x dec σsAbs) (pa.get jpa).r
+    rw [hranks, hraw]
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
