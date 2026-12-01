@@ -1384,6 +1384,85 @@ lemma rightChildE_componentOfSliceCorr {nba : NA.Buchi Q Symbol}
   rw [Finset.coe_sdiff, Finset.coe_sdiff,
     reducedSuccE_componentOfSliceCorr δ hδ c ps h j x]
 
+omit [DecidableEq Q] [Fintype Q] in
+/-- A mapped executable slice equal to an abstract pre-slice is a corresponding
+slice. -/
+lemma sliceCorr_of_map_toPre {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : ps.map toPre = c.toPreSlice) : SliceCorr c ps := by
+  have hlen : c.arity = ps.length := by
+    have := congrArg List.length h.symm
+    simpa [MComponent.toPreSlice_length] using this
+  refine ⟨hlen, ?_, ?_⟩
+  · intro j
+    have hjp : (j : ℕ) < ps.length := j.isLt
+    have hj2 : (j : ℕ) < c.toPreSlice.length := by
+      rw [MComponent.toPreSlice_length]
+      exact Fin.cast hlen.symm j |>.isLt
+    have hget := getElem_toPre_of_map_eq h hjp hj2
+    have hidx : Fin.cast hlen.symm j =
+        (⟨j, by simpa [MComponent.toPreSlice_length] using hj2⟩ : Fin c.arity) :=
+      Fin.ext rfl
+    simpa [toPre, MComponent.toPreSlice, hidx] using congrArg PreEntry.s hget
+  · intro j
+    have hjp : (j : ℕ) < ps.length := j.isLt
+    have hj2 : (j : ℕ) < c.toPreSlice.length := by
+      rw [MComponent.toPreSlice_length]
+      exact Fin.cast hlen.symm j |>.isLt
+    have hget := getElem_toPre_of_map_eq h hjp hj2
+    have hidx : Fin.cast hlen.symm j =
+        (⟨j, by simpa [MComponent.toPreSlice_length] using hj2⟩ : Fin c.arity) :=
+      Fin.ext rfl
+    simpa [toPre, MComponent.toPreSlice, hidx] using congrArg PreEntry.r hget
+
+omit [Fintype Q] in
+/-- The executable standard step corresponds to `MComponent.step`. -/
+lemma stdStepSlice_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize poolSize' off : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (x : Symbol) (hle : poolSize + off + c.arity ≤ poolSize') :
+    SliceCorr (MComponent.step nba c x off poolSize' hle)
+      ((List.ofFn fun i : Fin ps.length =>
+        [(⟨reducedSuccAt δ ps i x ∩ F, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ ps i x \ F, (ps.get i).r⟩ : EEntry Q)]).flatten) := by
+  let cE := componentOfSliceCorr c ps h
+  have hcorr := componentOfSliceCorr_corr c ps h
+  have hpool : poolSize = poolSize := rfl
+  have hflat := stepSliceE_flatten δ F cE off x
+  have hmap := stepSliceE_bridge δ hδ F hF c cE hcorr hpool hle x
+  rw [hflat] at hmap
+  have hlist : (List.ofFn fun i : Fin ps.length =>
+        [(⟨leftChildE δ F cE i x, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨rightChildE δ F cE i x, (cE.rank i : ℕ)⟩ : EEntry Q)]).flatten =
+      (List.ofFn fun i : Fin ps.length =>
+        [(⟨reducedSuccAt δ ps i x ∩ F, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ ps i x \ F, (ps.get i).r⟩ : EEntry Q)]).flatten := by
+    apply congrArg List.flatten
+    apply List.ofFn_inj.mpr
+    funext i
+    have hl := leftChildE_componentOfSliceCorr δ hδ c ps h F i x
+    have hr := rightChildE_componentOfSliceCorr δ hδ c ps h F i x
+    have hrank : (cE.rank i : ℕ) = (ps.get i).r := by
+      simp [cE, componentOfSliceCorr]
+    simp [cE, hl, hr, hrank]
+  have hmapeq : List.map toPre
+      (List.ofFn fun i : Fin ps.length =>
+        [(⟨leftChildE δ F cE i x, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨rightChildE δ F cE i x, (cE.rank i : ℕ)⟩ : EEntry Q)]).flatten =
+      List.map toPre
+      (List.ofFn fun i : Fin ps.length =>
+        [(⟨reducedSuccAt δ ps i x ∩ F, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ ps i x \ F, (ps.get i).r⟩ : EEntry Q)]).flatten :=
+    congrArg (List.map toPre) hlist
+  have hmap' : List.map toPre
+      (List.ofFn fun i : Fin ps.length =>
+        [(⟨reducedSuccAt δ ps i x ∩ F, poolSize + off + (i : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ ps i x \ F, (ps.get i).r⟩ : EEntry Q)]).flatten =
+      (MComponent.step nba c x off poolSize' hle).toPreSlice := by
+    rw [← hmapeq]
+    exact hmap
+  exact sliceCorr_of_map_toPre _ _ hmap'
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
