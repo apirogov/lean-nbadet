@@ -1380,6 +1380,62 @@ lemma red_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [← hred] at hr
     exact hr
 
+/-- Executable red ranks agree with the abstract all-standard red set. -/
+lemma red_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+        (s.reloc kinds (fun q x => δ q x) F i x)) :
+    {r : ℕ | r ∈ s.red kinds (fun q x => δ q x) F x} =
+      sAbs.redFam (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
+  classical
+  ext r
+  simp only [FamStateE.red, List.mem_flatten, List.mem_ofFn, RawState.redFam,
+    Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    refine ⟨i, ?_⟩
+    have hmap : (s.reloc kinds (fun q x => δ q x) F i x).map toPre =
+        (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).toPreSlice :=
+      map_toPre_eq _ _ (hreloc i)
+    have hred : {r : ℕ | r ∈ (pruneE
+        (s.reloc kinds (fun q x => δ q x) F i x)).red} =
+        (((allStdPlugin (Symbol := Symbol) σ).component.ruleOf i).signals nba
+          (sAbs.pruneCompFam (allStdPlugin (Symbol := Symbol) σ) nba x dec i)).2 := by
+      have h := congrArg PruneResult.red (prune_bridge dec
+        (s.reloc kinds (fun q x => δ q x) F i x))
+      rw [hmap] at h
+      change {r : ℕ | r ∈ (pruneE
+        (s.reloc kinds (fun q x => δ q x) F i x)).red} =
+        (LeanNbadet.Determinize.prune
+          (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).toPreSlice
+          (dec := dec)).red
+      simpa [toPruneResult] using h
+    exact hred ▸ hr
+  · rintro ⟨i, hr⟩
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    have hmap : (s.reloc kinds (fun q x => δ q x) F i x).map toPre =
+        (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).toPreSlice :=
+      map_toPre_eq _ _ (hreloc i)
+    have hred : {r : ℕ | r ∈ (pruneE
+        (s.reloc kinds (fun q x => δ q x) F i x)).red} =
+        (((allStdPlugin (Symbol := Symbol) σ).component.ruleOf i).signals nba
+          (sAbs.pruneCompFam (allStdPlugin (Symbol := Symbol) σ) nba x dec i)).2 := by
+      have h := congrArg PruneResult.red (prune_bridge dec
+        (s.reloc kinds (fun q x => δ q x) F i x))
+      rw [hmap] at h
+      change {r : ℕ | r ∈ (pruneE
+        (s.reloc kinds (fun q x => δ q x) F i x)).red} =
+        (LeanNbadet.Determinize.prune
+          (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).toPreSlice
+          (dec := dec)).red
+      simpa [toPruneResult] using h
+    rw [← hred] at hr
+    exact hr
+
+
 /-- Executable deterministic green ranks agree with the abstract green set. -/
 lemma green_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
