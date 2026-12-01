@@ -2037,6 +2037,89 @@ lemma green_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [← hgreen] at hr'
     simpa [FamStateE.prune] using hr'
 
+/-- Faithful priorities agree at any corresponding standard states. -/
+lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.prioFaithful (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F x =
+      sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
+  classical
+  have hstep : ∀ i, SliceCorr
+      (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F i x) := by
+    intro i
+    let offE := ((List.ofFn s.comps).take i.val).foldl
+      (fun acc c => acc + c.length) 0
+    have hslice : s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F i x =
+        (List.ofFn fun j : Fin (s.comps i).length =>
+          [(⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x ∩ F,
+              s.poolSize + offE + (j : ℕ)⟩ : EEntry Q),
+            (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x \ F,
+              (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten := by
+      simp [FamStateE.stepSlice, offE]
+    rw [hslice]
+    have hoff : offE = sAbs.offset i := by
+      let i' : Fin σ.m := ⟨i.val, by simpa using i.isLt⟩
+      exact (offset_corr hcorr i').symm
+    rw [hoff, ← hcorr.pool_eq]
+    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
+      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
+    exact stdStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
+      (hcorr.comps i) F hF x hle
+  have hwi : ∀ i, (↑(s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
+    intro i
+    have h := coe_wrongSet σ (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F i x) (hstep i) i
+    simpa [FamStateE.wi, RawState.WiFam] using h
+  have hsnew : ∀ i, (↑(s.snew (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F i x) : Set Q) =
+      sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
+    intro i
+    have hwallExec : (↑(s.wall (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F x) : Set Q) =
+        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j :=
+      coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F j x)
+        (fun j => sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j) hwi
+    have hwallAbs : sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x =
+        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
+      simp [RawState.WallFam, allStdPlugin_store, emptyStoreRule]
+    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F i x) (hstep i)
+    have h := coe_snew (wallE := s.wall (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F x)
+      (prtE := σ.prtE i) (stepE := sliceUnion
+        (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
+          (fun q x => δ q x) F i x))
+      (wallS := sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x)
+      (prtS := (σ.toSetup).prt i)
+      (stepS := (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).Qt)
+      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
+    simpa [FamStateE.snew, RawState.SnewFam] using h
+  have hreloc : ∀ i, SliceCorr
+      (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F i x) :=
+    fun i => stdReloc_corr δ s sAbs hcorr F
+      (fun _ : Fin σ.m => RuleKind.standardRule) i x rfl (hstep i) (hwi i) (hsnew i)
+  have hgreen := green_corr_std (fun q x => δ q x) s sAbs F x dec hreloc
+  have hred := red_corr_std (fun q x => δ q x) s sAbs F
+    (fun _ : Fin σ.m => RuleKind.standardRule) x dec hreloc
+  have hev := events_corr_std (fun q x => δ q x) s sAbs F x dec hgreen hred
+  have hmK := mK_corr_std (fun q x => δ q x) s sAbs F x dec
+    (by simpa [FamStateE.stepPool, RawState.stepPool] using hcorr.stepPool_eq.symm) hev
+  exact prioFaithful_corr_std (fun q x => δ q x) s sAbs F x dec hmK hgreen
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
