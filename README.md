@@ -6,7 +6,7 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Oct 3 2026)
+## Status (Dec 1 2026)
 
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
@@ -73,6 +73,15 @@ depends only on the three standard Lean axioms (`propext`,
   from the stabilized profile (not assumed).  No bottom-SCC, settledness,
   fresh-set or prune-activity hypothesis is used.  The `m = 1` regression gate
   `mDPA_single_language` is unconditional.
+- **The thesis-faithful per-SCC heuristic family**
+  (`Modular/HeuristicDetTransfer.lean`): `heuristicDPAFam_language` proves
+  `L(heuristicFamily nba) = L(nba)` with the ranked rejecting buffer, the
+  all-accepting breakpoint rule, and the deterministic-SCC rule dispatched per
+  SCC.  The deterministic transfer uses the thesis's fixed-tracked-set/König
+  argument; fresh green ranks are handled by frozen-rank counting.  Rank-zero
+  red finiteness is derived directly from red/green disjointness, so no
+  settledness hypothesis remains.  `heuristicDPAFam_language_total_any` gives
+  the empty-start-safe `totalizeStart` form.
 
 **Optional items (not needed for the theorem):**
 
@@ -122,7 +131,7 @@ Workflow rules in [`AGENTS.md`](./AGENTS.md) (mandatory build-after-every-edit).
 ```
 lean-nbadet/
 ├── lakefile.toml          # project + cslib git dep (pinned)
-├── lean-toolchain         # leanprover/lean4:v4.31.0-rc2
+├── lean-toolchain         # leanprover/lean4:v4.35.0-rc3
 ├── LeanNbadet.lean        # library root
 ├── AGENTS.md              # build workflow rules for AI assistants
 ├── PLAN.md                # status log + roadmap
