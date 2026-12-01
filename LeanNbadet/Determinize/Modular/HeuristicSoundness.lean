@@ -1914,10 +1914,13 @@ and whole-run correspondence is mechanized by `detTransition_corr_auto` and
 identity merge, reranking, total arity and successor `stepPool` all bridge to
 the abstract all-deterministic family.
 
-The remaining executable work is the priority/signal correspondence
-(`green`/`red`/`mK`/faithful priority) and the dispatch layer for the full
-per-SCC `heuristicFamily`; the standard and accepting-breakpoint executable
-branches also still need their transition bridges.
+The executable signal correspondence is complete for the deterministic
+branch: `green_corr`, `red_corr`, `events_corr`, `mK_corr`,
+`prioFaithful_corr`, `detRunPrio_corr`, and the faithful executable DPA
+`familyDPAEFaithful`.  Remaining executable work is the DPA priority-sequence
+packaging theorem and the dispatch layer for the full per-SCC `heuristicFamily`;
+the standard and accepting-breakpoint executable branches also still need their
+transition bridges.
 
 The breakpoint witnesses above are checked against the `Finset` mirror.  The
 abstract release mechanism is proved unconditionally
