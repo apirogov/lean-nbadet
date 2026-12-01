@@ -850,6 +850,103 @@ lemma acceptingBreakpointRelocStore_corr {nba : NA.Buchi Q Symbol}
     · simp only [Finset.coe_union, hwi, hsnew]
     · simp
 
+omit [Fintype Q] in
+/-- Generic standard relocation correspondence, including the store sets. -/
+lemma stdRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hrule : p.component.ruleOf i = standardComponentRule)
+    (hkind : kinds i = .standardRule)
+    (hstep : SliceCorr (sAbs.stepCompFam p nba x i)
+      (s.stepSlice kinds δ F i x))
+    (hwi : (↑(s.wi kinds δ F i x) : Set Q) = sAbs.WiFam p nba x i)
+    (hsnew : (↑(s.snew kinds δ F i x) : Set Q) = sAbs.SnewFam p nba x i) :
+    SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) ∧
+      (↑(s.relocStore kinds δ F i x).2.1 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.1 ∧
+      (↑(s.relocStore kinds δ F i x).2.2 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.2 := by
+  classical
+  have hsp := hcorr.stepPool_eq
+  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+    standardComponentRule, FamStateE.reloc, FamStateE.relocStore, hkind]
+  have hfresh : sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
+    change sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
+    omega
+  have hle : sAbs.stepPool ≤ sAbs.stepPool + σ.toSetup.m := by
+    change sAbs.stepPool ≤ sAbs.stepPool + σ.m
+    omega
+  have hrank : s.stepPool + (i : ℕ) = sAbs.stepPool + (i : ℕ) := by omega
+  rw [hrank]
+  refine ⟨?_, ?_, ?_⟩
+  · apply standardRelocateSlice_corr
+      (c := sAbs.stepCompFam p nba x i)
+      (ps := s.stepSlice kinds δ F i x)
+      (poolSize' := sAbs.stepPool + σ.toSetup.m)
+      (freshRank := sAbs.stepPool + (i : ℕ))
+      hstep
+      (wrongE := s.wi kinds δ F i x) (wrongS := sAbs.WiFam p nba x i)
+      (incomingE := s.snew kinds δ F i x)
+      (incomingS := sAbs.SnewFam p nba x i)
+      (hwrong := hwi) (hincoming := hsnew)
+      (hfresh := hfresh) (hle := hle) (hpoolFresh := by omega)
+      (hin := by
+        unfold RawState.SnewFam
+        exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
+  · simp
+  · simp
+
+omit [Fintype Q] in
+/-- Generic deterministic relocation correspondence, including the store
+sets. -/
+lemma detRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hrule : p.component.ruleOf i = deterministicComponentRule)
+    (hkind : kinds i = .deterministicRule)
+    (hstep : SliceCorr (sAbs.stepCompFam p nba x i)
+      (s.stepSlice kinds δ F i x))
+    (hwi : (↑(s.wi kinds δ F i x) : Set Q) = sAbs.WiFam p nba x i)
+    (hsnew : (↑(s.snew kinds δ F i x) : Set Q) = sAbs.SnewFam p nba x i) :
+    SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) ∧
+      (↑(s.relocStore kinds δ F i x).2.1 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.1 ∧
+      (↑(s.relocStore kinds δ F i x).2.2 : Set Q) =
+        (sAbs.relocCompStoreFam p nba x i).2.2 := by
+  classical
+  have hsp := hcorr.stepPool_eq
+  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+    deterministicComponentRule, FamStateE.reloc, FamStateE.relocStore, hkind]
+  have hfresh : sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
+    change sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
+    omega
+  have hle : sAbs.stepPool ≤ sAbs.stepPool + σ.toSetup.m := by
+    change sAbs.stepPool ≤ sAbs.stepPool + σ.m
+    omega
+  have hrank : s.stepPool + (i : ℕ) = sAbs.stepPool + (i : ℕ) := by omega
+  rw [hrank]
+  refine ⟨?_, ?_, ?_⟩
+  · apply standardRelocateSlice_corr
+      (c := sAbs.stepCompFam p nba x i)
+      (ps := s.stepSlice kinds δ F i x)
+      (poolSize' := sAbs.stepPool + σ.toSetup.m)
+      (freshRank := sAbs.stepPool + (i : ℕ))
+      hstep
+      (wrongE := s.wi kinds δ F i x) (wrongS := sAbs.WiFam p nba x i)
+      (incomingE := s.snew kinds δ F i x)
+      (incomingS := sAbs.SnewFam p nba x i)
+      (hwrong := hwi) (hincoming := hsnew)
+      (hfresh := hfresh) (hle := hle) (hpoolFresh := by omega)
+      (hin := by
+        unfold RawState.SnewFam
+        exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
+  · simp
+  · simp
+
 omit [DecidableEq Q] [Fintype Q] in
 /-- A corresponding slice maps to the abstract tuple's pre-slice. -/
 lemma map_toPre_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
@@ -2138,6 +2235,102 @@ lemma stdStepSlice_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
     rw [← hmapeq]
     exact hmap
   exact sliceCorr_of_map_toPre _ _ hmap'
+
+omit [Fintype Q] in
+/-- Generic standard step-slice correspondence. -/
+lemma stdStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hrule : p.component.ruleOf i = standardComponentRule)
+    (hkind : kinds i = .standardRule) :
+    SliceCorr (sAbs.stepCompFam p nba x i) (s.stepSlice kinds δ F i x) := by
+  classical
+  let offE := ((List.ofFn s.comps).take i.val).foldl
+    (fun acc c => acc + c.length) 0
+  have hslice : s.stepSlice kinds δ F i x =
+      (List.ofFn fun j : Fin (s.comps i).length =>
+        [(⟨reducedSuccAt δ (s.comps i) j x ∩ F,
+            s.poolSize + offE + (j : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ (s.comps i) j x \ F,
+            (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten := by
+    simp [FamStateE.stepSlice, hkind, offE]
+  rw [hslice]
+  have hoff : offE = sAbs.offset i := by
+    exact (offset_corr hcorr i).symm
+  rw [hoff, ← hcorr.pool_eq]
+  have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
+  have hstepEq : sAbs.stepCompFam p nba x i =
+      MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
+    simp only [RawState.stepCompFam, hrule, standardComponentRule]
+  rw [hstepEq]
+  exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
+
+omit [Fintype Q] in
+/-- Generic deterministic step-slice correspondence. -/
+lemma detStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (hrule : p.component.ruleOf i = deterministicComponentRule)
+    (hkind : kinds i = .deterministicRule) :
+    SliceCorr (sAbs.stepCompFam p nba x i) (s.stepSlice kinds δ F i x) := by
+  classical
+  let offE := ((List.ofFn s.comps).take i.val).foldl
+    (fun acc c => acc + c.length) 0
+  have hslice : s.stepSlice kinds δ F i x =
+      List.ofFn fun j : Fin (s.comps i).length =>
+        (⟨reducedSuccAt δ (s.comps i) j x, (s.comps i).get j |>.r⟩ : EEntry Q) := by
+    simp [FamStateE.stepSlice, hkind]
+  rw [hslice]
+  have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
+  have hstepEq : sAbs.stepCompFam p nba x i =
+      deterministicComponentRule.step nba (sAbs.comps i) x (sAbs.offset i)
+        sAbs.stepPool hle := by
+    simp only [RawState.stepCompFam, hrule]
+  rw [hstepEq]
+  exact detStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) x hle
+
+omit [Fintype Q] in
+/-- Generic accepting-breakpoint step-slice correspondence. -/
+lemma acceptingBreakpointStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol) (A : Set Q)
+    (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A)
+    (hkind : kinds i = .acceptingBreakpointRule) :
+    SliceCorr (sAbs.stepCompFam p nba x i) (s.stepSlice kinds δ F i x) := by
+  classical
+  let offE := ((List.ofFn s.comps).take i.val).foldl
+    (fun acc c => acc + c.length) 0
+  have hslice : s.stepSlice kinds δ F i x =
+      (List.ofFn fun j : Fin (s.comps i).length =>
+        [(⟨reducedSuccAt δ (s.comps i) j x ∩ F,
+            s.poolSize + offE + (j : ℕ)⟩ : EEntry Q),
+          (⟨reducedSuccAt δ (s.comps i) j x \ F,
+            (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten := by
+    simp [FamStateE.stepSlice, hkind, offE]
+  rw [hslice]
+  have hoff : offE = sAbs.offset i := by
+    exact (offset_corr hcorr i).symm
+  rw [hoff, ← hcorr.pool_eq]
+  have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
+    simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
+  have hstepEq : sAbs.stepCompFam p nba x i =
+      MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
+    simp only [RawState.stepCompFam, hrule, acceptingBreakpointComponentRule]
+  rw [hstepEq]
+  exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
 
 /-- The standard executable transition corresponds to the abstract
 all-deterministic family transition, with all step/relocation inputs derived. -/
