@@ -2216,6 +2216,26 @@ theorem detRunPrio_corr {nba : NA.Buchi Q Symbol}
     (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun _ => rfl) dec w n
   exact detPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
 
+
+/-- Executable and abstract standard priority sequences agree. -/
+theorem stdRunPrio_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
+    (FamStateE.run (FamStateE.init startE σ)
+        (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F w n).prioFaithful
+        (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F (w n) =
+      (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
+        (identityMergeStrategy Q)
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
+        w n).prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba (w n) dec := by
+  classical
+  have hcorr := stdRun_corr δ hδ σ hstart F hF
+    (fun _ : Fin σ.m => RuleKind.standardRule) (fun _ => rfl) dec w n
+  exact stdPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
+
 end FamStateE
 
 /-- The executable family DPA for a fixed setup and rule assignment. -/
