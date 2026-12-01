@@ -910,10 +910,7 @@ theorem detTransition_corr {nba : NA.Buchi Q Symbol}
     (hwi : ∀ i, (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
       sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
     (hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-    (hstepPool : (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q)).stepPool =
-      (s.transition kinds (fun q x => δ q x) F x).stepPool) :
+      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i) :
     Corr σ (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q))
       (s.transition kinds (fun q x => δ q x) F x) := by
@@ -937,7 +934,8 @@ theorem detTransition_corr {nba : NA.Buchi Q Symbol}
       ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
         (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) :=
     fun i => finalComp_corr δ s sAbs F kinds i x dec (hmerged i) hranks
-  refine ⟨?_, hstepPool, ?_, ?_⟩
+  have hsp := detStepPool_corr δ s sAbs F kinds x dec hranks hcomps
+  refine ⟨?_, hsp, ?_, ?_⟩
   · change (sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q)).length =
       (s.allRanks kinds (fun q x => δ q x) F x).length
