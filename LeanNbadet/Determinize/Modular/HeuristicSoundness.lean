@@ -117,7 +117,7 @@ variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
 
 /-- Union of the sets in an executable slice. -/
 def sliceUnion (c : ESlice Q) : Finset Q :=
-  c.foldl (fun acc e => acc ∪ e.s) ∅
+  Finset.univ.biUnion fun j : Fin c.length => (c.get j).s
 
 /-- Union of the sets strictly left of position `i`. -/
 def sliceLeftUnion (c : ESlice Q) (i : ℕ) : Finset Q :=
@@ -559,6 +559,27 @@ lemma offset_corr {σ : SetupE Q} {s : RawState Q σ.toSetup} {sE : FamStateE Q 
   apply Finset.sum_congr rfl
   intro j _
   exact (h.comps ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt i.isLt)⟩).length_eq
+
+omit [Fintype Q] in
+/-- The executable slice union corresponds to the abstract tuple's tracked set. -/
+lemma coe_sliceUnion {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) :
+    (↑(sliceUnion ps) : Set Q) = c.Qt := by
+  ext q
+  simp only [sliceUnion, Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ,
+    true_and, MComponent.Qt, Set.mem_iUnion]
+  constructor
+  · rintro ⟨j, hq⟩
+    refine ⟨Fin.cast h.length_eq.symm j, ?_⟩
+    rw [← h.sets_eq j]
+    exact hq
+  · rintro ⟨k, hq⟩
+    let kE : Fin ps.length := Fin.cast h.length_eq k
+    refine ⟨kE, ?_⟩
+    change q ∈ (↑(List.get ps kE).s : Set Q)
+    rw [h.sets_eq kE]
+    have hcast : Fin.cast h.length_eq.symm kE = k := Fin.ext rfl
+    rwa [hcast]
 
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
