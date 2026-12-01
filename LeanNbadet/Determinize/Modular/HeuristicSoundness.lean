@@ -1960,6 +1960,423 @@ lemma mK_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil h]
     rw [hevents]
 
+omit [DecidableEq Q] in
+/-- Executable prune green ranks are the abstract prune green set. -/
+lemma prune_green_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    {r : ℕ | r ∈ (pruneE ps).green} =
+      (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).green := by
+  have hbridge := prune_bridge dec ps
+  have hsl := congrArg PruneResult.green hbridge
+  simpa [toPruneResult, map_toPre_eq c ps h] using hsl
+
+omit [DecidableEq Q] in
+/-- Executable prune red ranks are the abstract prune red set. -/
+lemma prune_red_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    {r : ℕ | r ∈ (pruneE ps).red} =
+      (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).red := by
+  have hbridge := prune_bridge dec ps
+  have hsl := congrArg PruneResult.red hbridge
+  simpa [toPruneResult, map_toPre_eq c ps h] using hsl
+
+omit [DecidableEq Q] in
+/-- All surviving executable ranks equal the abstract all-surviving signal. -/
+lemma prune_allGreen_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    {r : ℕ | r ∈ (pruneE ps).slice.map (·.r)} =
+      {r : ℕ | ∃ e ∈ (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).slice,
+        e.r = r} := by
+  classical
+  have hmap := prune_slice_map_eq c ps h dec
+  ext r
+  simp only [List.mem_map, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨toPre e, by rw [← hmap]; exact List.mem_map.mpr ⟨e, he, rfl⟩, rfl⟩
+  · rintro ⟨e', he', rfl⟩
+    have hpre : e' ∈ (pruneE ps).slice.map toPre := by
+      rw [hmap]
+      exact he'
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hpre
+    exact ⟨e, he, rfl⟩
+
+/-- Acceptance-aware executable green ranks are the abstract deterministic
+signal set. -/
+lemma prune_acceptGreen_corr {nba : NA.Buchi Q Symbol} {poolSize : ℕ}
+    (c : MComponent Q poolSize) (ps : ESlice Q) (h : SliceCorr c ps)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    {r : ℕ | r ∈ ((pruneE ps).slice.filter
+        fun e => (e.s ∩ F).Nonempty).map (·.r)} =
+      {r : ℕ | ∃ e ∈ (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).slice,
+        e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept} := by
+  classical
+  have hmap := prune_slice_map_eq c ps h dec
+  ext r
+  simp only [List.mem_map, List.mem_filter, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨e, ⟨he, hne⟩, rfl⟩
+    have hpre : toPre e ∈ (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).slice := by
+      rw [← hmap]
+      exact List.mem_map.mpr ⟨e, he, rfl⟩
+    refine ⟨toPre e, hpre, rfl, ?_⟩
+    obtain ⟨q, hq⟩ := of_decide_eq_true hne
+    rw [Finset.mem_inter] at hq
+    exact ⟨q, hq.1, by rw [← hF]; exact hq.2⟩
+  · rintro ⟨e', he', rfl, q, hq, hacc⟩
+    have hpre : e' ∈ (pruneE ps).slice.map toPre := by
+      rw [hmap]
+      exact he'
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hpre
+    refine ⟨e, ⟨he, ?_⟩, rfl⟩
+    have hmem : q ∈ e.s ∩ F := by
+      rw [Finset.mem_inter]
+      refine ⟨hq, ?_⟩
+      exact show q ∈ (↑F : Set Q) from hF.symm ▸ hacc
+    exact decide_eq_true ⟨q, hmem⟩
+
+/-- Per-kind standard green set correspondence. -/
+lemma greenSet_std_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = standardComponentRule) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).green} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).1 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, standardComponentRule] using
+    prune_green_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Per-kind breakpoint (all-surviving) green set correspondence. -/
+lemma greenSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = breakpointComponentRule) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).slice.map (·.r)} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).1 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, breakpointComponentRule] using
+    prune_allGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Per-kind deterministic green set correspondence. -/
+lemma greenSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = deterministicComponentRule) :
+    {r : ℕ | r ∈ ((s.prune kinds δ F i x).slice.filter
+        fun e => (e.s ∩ F).Nonempty).map (·.r)} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).1 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, deterministicComponentRule] using
+    prune_acceptGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x)
+      hreloc F hF dec
+
+/-- Per-kind accepting-breakpoint green set correspondence. -/
+lemma greenSet_acc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A) :
+    {r : ℕ | r ∈ ((s.prune kinds δ F i x).slice.filter
+        fun e => (e.s ∩ F).Nonempty).map (·.r)} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).1 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, acceptingBreakpointComponentRule,
+    deterministicComponentRule] using
+    prune_acceptGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x)
+      hreloc F hF dec
+
+/-- Per-kind standard red set correspondence. -/
+lemma redSet_std_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = standardComponentRule) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).red} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).2 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, standardComponentRule] using
+    prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Per-kind deterministic red set correspondence. -/
+lemma redSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = deterministicComponentRule) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).red} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).2 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, deterministicComponentRule] using
+    prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Per-kind breakpoint red set correspondence. -/
+lemma redSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = breakpointComponentRule) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).red} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).2 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, breakpointComponentRule] using
+    prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Per-kind accepting-breakpoint red set correspondence. -/
+lemma redSet_acc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol) (A : Set Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
+    (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A) :
+    {r : ℕ | r ∈ (s.prune kinds δ F i x).red} =
+      ((p.component.ruleOf i).signals nba
+        (sAbs.pruneCompFam p nba x dec i)).2 := by
+  rw [hrule]
+  simpa [FamStateE.prune, RawState.pruneCompFam, acceptingBreakpointComponentRule,
+    deterministicComponentRule] using
+    prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
+
+/-- Executable green ranks agree with the kind-generic abstract family. -/
+lemma green_corr_kindFamily {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
+        (s.reloc kinds δ F i x)) :
+    {r : ℕ | r ∈ s.green kinds δ F x} =
+      sAbs.greenFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
+  classical
+  ext r
+  simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    refine ⟨i, ?_⟩
+    rcases hki : kinds i with _ | _ | _ | _
+    · rw [hki] at hr
+      have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          standardComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
+      exact hr
+    · rw [hki] at hr
+      have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          deterministicComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_det_corr δ s sAbs _ F hF kinds i x dec (hreloc i) hrule]
+      exact hr
+    · rw [hki] at hr
+      have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          breakpointComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
+      exact hr
+    · rw [hki] at hr
+      have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
+        simp [kindFamily, hki]
+      rw [← greenSet_acc_corr δ s sAbs _ F hF kinds i x _ dec (hreloc i) hrule]
+      exact hr
+  · rintro ⟨i, hr⟩
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    rcases hki : kinds i with _ | _ | _ | _
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          standardComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          deterministicComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_det_corr δ s sAbs _ F hF kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          breakpointComponentRule := by simp [kindFamily, hki]
+      rw [← greenSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
+        simp [kindFamily, hki]
+      rw [← greenSet_acc_corr δ s sAbs _ F hF kinds i x _ dec (hreloc i) hrule] at hr
+      exact hr
+
+/-- Executable red ranks agree with the kind-generic abstract family. -/
+lemma red_corr_kindFamily {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
+        (s.reloc kinds δ F i x)) :
+    {r : ℕ | r ∈ s.red kinds δ F x} =
+      sAbs.redFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
+  classical
+  rw [show sAbs.redFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec =
+      ⋃ i : Fin σ.m,
+        (((kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i).signals nba
+          (sAbs.pruneCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec i)).2
+      from rfl]
+  ext r
+  simp only [FamStateE.red, List.mem_flatten, List.mem_ofFn,
+    Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    refine ⟨i, ?_⟩
+    rcases hki : kinds i with _ | _ | _ | _
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          standardComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          deterministicComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_det_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          breakpointComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
+        simp [kindFamily, hki]
+      rw [← redSet_acc_corr δ s sAbs _ F kinds i x _ dec (hreloc i) hrule]
+      exact hr
+  · rintro ⟨i, hr⟩
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    rcases hki : kinds i with _ | _ | _ | _
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          standardComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          deterministicComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_det_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          breakpointComponentRule := by simp [kindFamily, hki]
+      rw [← redSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
+      exact hr
+    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
+          acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
+        simp [kindFamily, hki]
+      rw [← redSet_acc_corr δ s sAbs _ F kinds i x _ dec (hreloc i) hrule] at hr
+      exact hr
+
+/-- Executable events agree with the kind-generic abstract family. -/
+lemma events_corr_kindFamily {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hgreen : {r : ℕ | r ∈ s.green kinds δ F x} =
+      sAbs.greenFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec)
+    (hred : {r : ℕ | r ∈ s.red kinds δ F x} =
+      sAbs.redFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec) :
+    {r : ℕ | r ∈ s.events kinds δ F x} =
+      sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
+  ext r
+  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
+    Set.mem_ofPred_eq]
+  rw [show (r ∈ s.green kinds δ F x) ↔
+      r ∈ sAbs.greenFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec from
+    Set.ext_iff.mp hgreen r]
+  rw [show (r ∈ s.red kinds δ F x) ↔
+      r ∈ sAbs.redFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec from
+    Set.ext_iff.mp hred r]
+
+/-- Executable and abstract dominating ranks agree for the kind-generic
+family. -/
+lemma mK_corr_kindFamily {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstepPool : s.stepPool = sAbs.stepPool)
+    (hevents : {r : ℕ | r ∈ s.events kinds δ F x} =
+      sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec) :
+    s.mK kinds δ F x =
+      sAbs.mKFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
+  classical
+  unfold FamStateE.mK RawState.mKFam
+  by_cases h : s.events kinds δ F x = []
+  · have hset : ¬ (sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds)
+        nba x dec).Nonempty := by
+      intro hc
+      obtain ⟨r, hr⟩ := hc
+      have : r ∈ s.events kinds δ F x := (Set.ext_iff.mp hevents r).mpr hr
+      rw [h] at this
+      simp at this
+    rw [dite_eq_right hset, h]
+    simp [List.minD, hstepPool, SetupE.toSetup_m]
+  · have hset : (sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds)
+        nba x dec).Nonempty := by
+      obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ h
+      exact ⟨r, (Set.ext_iff.mp hevents r).mp hr⟩
+    rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil h]
+    rw [hevents]
+
+/-- Store correspondence for the kind-generic family with the background
+store. -/
+lemma store_corr_kindFamily {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hdefer : ∀ i : Fin σ.m,
+      (↑(s.relocStore kinds δ F i x).2.1 : Set Q) =
+        (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.1)
+    (hrelease : ∀ i : Fin σ.m,
+      (↑(s.relocStore kinds δ F i x).2.2 : Set Q) =
+        (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.2) :
+    (sAbs.finalStepFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec σsAbs).store =
+      (↑(s.transitionStrategy kinds δ F σsE x).store : Set Q) := by
+  classical
+  have himg : (↑(imageE δ s.store x) : Set Q) = nba.setImage (↑s.store) x :=
+    coe_imageE δ hδ s.store x
+  have hunionD := coe_wallUnion σ
+    (fun i : Fin σ.m => (s.relocStore kinds δ F i x).2.1)
+    (fun i : Fin σ.m =>
+      (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.1)
+    hdefer
+  have hunionR := coe_wallUnion σ
+    (fun i : Fin σ.m => (s.relocStore kinds δ F i x).2.2)
+    (fun i : Fin σ.m =>
+      (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.2)
+    hrelease
+  simp only [RawState.finalStepFam, RawState.relocStateFam, kindFamily_store,
+    backgroundStoreRule, RawState.stepStoreFam, FamStateE.transitionStrategy,
+    hcorr.store_eq, SetupE.toSetup_m, Finset.coe_union, Finset.coe_sdiff]
+  rw [himg, hunionR, hunionD]
+  simp
+
 /-- Executable standard faithful priority equals the abstract faithful priority. -/
 lemma prioFaithful_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
