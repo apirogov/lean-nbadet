@@ -2379,6 +2379,48 @@ theorem transitionStrategy_corr {nba : NA.Buchi Q Symbol}
   · intro i
     exact hcomps i
 
+/-- Generic executable-run correspondence.  The per-step facts are uniform over
+all corresponding states, so this theorem is independent of the concrete rule
+assignment, partition, and merge strategy. -/
+theorem runStrategy_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (w : ωSequence Symbol)
+    (s0 : FamStateE Q σ) (s0Abs : RawState Q σ.toSetup)
+    (h0 : Corr σ s0Abs s0)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs)
+    (hreloc : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ (x : Symbol) (i : Fin σ.m),
+        SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds (fun q x => δ q x) F i x))
+    (hmK : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        {r : ℕ | r ∈ s.green kinds (fun q x => δ q x) F x} =
+          sAbs.greenFam p nba x dec)
+    (hstore : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        (sAbs.finalStepFam p nba x dec σsAbs).store =
+          (↑(s.transitionStrategy kinds (fun q x => δ q x) F σsE x).store : Set Q)) :
+    ∀ n, Corr σ
+      (RawState.runFam p nba dec σsAbs s0Abs w n)
+      (FamStateE.runStrategy s0 kinds (fun q x => δ q x) F σsE w n) := by
+  classical
+  intro n
+  induction n with
+  | zero => simpa only [RawState.runFam_zero, FamStateE.runStrategy_zero] using h0
+  | succ n ih =>
+      rw [RawState.runFam_succ, FamStateE.runStrategy_succ]
+      exact transitionStrategy_corr (fun q x => δ q x)
+        (FamStateE.runStrategy s0 kinds (fun q x => δ q x) F σsE w n)
+        (RawState.runFam p nba dec σsAbs s0Abs w n) p F kinds (w n) dec
+        σsE σsAbs hσ
+        (hreloc _ _ ih (w n)) (hmK _ _ ih (w n)) (hgreen _ _ ih (w n))
+        (hstore _ _ ih (w n))
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
