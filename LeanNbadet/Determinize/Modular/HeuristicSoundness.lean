@@ -256,6 +256,13 @@ def prio (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let k := s.mK kinds δ F x
   if k ∈ s.green kinds δ F x then 2 * k else 2 * max 1 k - 1
 
+/-- Thesis-faithful executable priority: internal rank `k` emits `2*(k+1)`
+when green and `2*(k+1)-1` when red. -/
+def prioFaithful (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
+  let k := s.mK kinds δ F x
+  if k ∈ s.green kinds δ F x then 2 * (k + 1) else 2 * (k + 1) - 1
+
 /-- The merged slice.  This mirror uses the identity merge, which is
     definitionally the pruned slice (`mergeSliceGEOpt_identity`). -/
 def merged (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
