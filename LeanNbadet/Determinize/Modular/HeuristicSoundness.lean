@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadet.Determinize.Modular.Transition
 
 /-!
 # Soundness of the deterministic and breakpoint component heuristics
@@ -702,6 +703,56 @@ lemma prune_slice_map_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESli
   have hbridge := prune_bridge dec ps
   have hsl := congrArg PruneResult.slice hbridge
   simpa [toPruneResult, map_toPre_eq c ps h] using hsl
+
+/-- Identity merge preserves the executable/abstract pre-slice correspondence. -/
+lemma mergedIdentity_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : SliceCorr (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc kinds (fun q x => δ q x) F i x)) :
+    (s.merged kinds (fun q x => δ q x) F i x).map toPre =
+      sAbs.mergedFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) i := by
+  classical
+  have hpr := prune_slice_map_eq
+    (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+    (s.reloc kinds (fun q x => δ q x) F i x) hreloc dec
+  change (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice.map toPre =
+    sAbs.mergedFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q) i
+  by_cases hm : 0 < (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice.length
+  · have hmAbs : 0 < (sAbs.pruneCompFam
+        (allDetPlugin (Symbol := Symbol) σ) nba x dec i).slice.length := by
+      have hlen := congrArg List.length hpr
+      have hm' : 0 < (List.map toPre
+          (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice).length := by
+        simpa using hm
+      rw [hlen] at hm'
+      exact hm'
+    rw [RawState.mergedPosFam sAbs (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q) i hmAbs,
+      MacroState.identityMergeStrategy_mergeSlice _ _ _ hmAbs]
+    exact hpr
+  · have hnil : (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice = [] :=
+      List.length_eq_zero_iff.mp (by omega)
+    have hmAbs : ¬ 0 < (sAbs.pruneCompFam
+        (allDetPlugin (Symbol := Symbol) σ) nba x dec i).slice.length := by
+      intro hpos
+      have hnilAbs : (LeanNbadet.Determinize.prune
+          (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).toPreSlice
+          (dec := dec)).slice = [] := by
+        have hlen := congrArg List.length hpr
+        rw [hnil] at hlen
+        exact List.length_eq_zero_iff.mp (by simpa using hlen.symm)
+      change 0 < (LeanNbadet.Determinize.prune
+        (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).toPreSlice
+        (dec := dec)).slice.length at hpos
+      rw [hnilAbs] at hpos
+      simp at hpos
+    rw [RawState.mergedNegFam sAbs (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q) i hmAbs]
+    simp [hnil]
 
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
