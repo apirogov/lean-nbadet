@@ -2444,6 +2444,34 @@ lemma prioFaithful_corr_gen {nba : NA.Buchi Q Symbol}
       exact hg ((Set.ext_iff.mp hgreen k).mpr h)
     simp [k, hg, hg']
 
+/-- Generic executable priority sequence from a generic run correspondence. -/
+theorem runStrategyPrio_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (w : ωSequence Symbol)
+    (s0 : FamStateE Q σ) (s0Abs : RawState Q σ.toSetup)
+    (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hrun : ∀ n, Corr σ
+      (RawState.runFam p nba dec σsAbs s0Abs w n)
+      (FamStateE.runStrategy s0 kinds (fun q x => δ q x) F σsE w n))
+    (hmK : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : ∀ (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup),
+      Corr σ sAbs s → ∀ x : Symbol,
+        {r : ℕ | r ∈ s.green kinds (fun q x => δ q x) F x} =
+          sAbs.greenFam p nba x dec) :
+    ∀ n,
+      (FamStateE.runStrategy s0 kinds (fun q x => δ q x) F σsE w n).prioFaithful
+        kinds (fun q x => δ q x) F (w n) =
+      (RawState.runFam p nba dec σsAbs s0Abs w n).prioFamFaithful p nba (w n) dec := by
+  intro n
+  exact prioFaithful_corr_gen (fun q x => δ q x)
+    (FamStateE.runStrategy s0 kinds (fun q x => δ q x) F σsE w n)
+    (RawState.runFam p nba dec σsAbs s0Abs w n) p F kinds (w n) dec
+    (hmK _ _ (hrun n) (w n)) (hgreen _ _ (hrun n) (w n))
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
