@@ -2299,6 +2299,44 @@ lemma finalCompStrategy_corr {nba : NA.Buchi Q Symbol}
       rankShift (sAbs.allRanksFam p nba x dec σsAbs) (pa.get jpa).r
     rw [hranks, hraw]
 
+/-- Successor step pools agree under an arbitrary merge strategy. -/
+lemma stepPoolStrategy_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
+    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hranks : s.allRanksStrategy kinds (fun q x => δ q x) F σsE x =
+      sAbs.allRanksFam p nba x dec σsAbs)
+    (hcomps : ∀ i : Fin σ.m, SliceCorr
+      (sAbs.finalCompCFam p nba x dec σsAbs i)
+      ((s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map fun e =>
+        (⟨e.s, rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) e.r⟩ :
+          EEntry Q))) :
+    (sAbs.finalStepFam p nba x dec σsAbs).stepPool =
+      (s.transitionStrategy kinds (fun q x => δ q x) F σsE x).stepPool := by
+  classical
+  simp only [RawState.finalStepFam, FamStateE.transitionStrategy,
+    FamStateE.stepPool, FamStateE.totalArity, SetupE.toSetup_m]
+  have hAlen : (sAbs.allRanksFam p nba x dec σsAbs).length =
+      (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length := by
+    rw [hranks]
+  nth_rewrite 1 [hAlen]
+  change (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length +
+      rawOffsetNatOf (fun i : Fin σ.toSetup.m =>
+        sAbs.finalCompCFam p nba x dec σsAbs i) σ.toSetup.m _ =
+    (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length +
+      List.foldl (fun acc c => acc + List.length c) 0
+        (List.ofFn fun i : Fin σ.toSetup.m =>
+          List.map (fun e =>
+            (⟨e.s, rankShift (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x) e.r⟩ :
+              EEntry Q))
+            (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x))
+  rw [rawOffsetNatOf_eq_finSum, foldl_add_length_eq_sum]
+  simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => (hcomps i).length_eq
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
