@@ -581,6 +581,24 @@ lemma coe_sliceUnion {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q
     have hcast : Fin.cast h.length_eq.symm kE = k := Fin.ext rfl
     rwa [hcast]
 
+omit [DecidableEq Q] [Fintype Q] in
+/-- A corresponding slice maps to the abstract tuple's pre-slice. -/
+lemma map_toPre_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) : ps.map toPre = c.toPreSlice := by
+  apply List.ext_getElem
+  · simp [h.length_eq]
+  · intro j hj1 hj2
+    have hj : (j : ℕ) < c.arity := by
+      simpa [h.length_eq] using hj1
+    have hjp : j < ps.length := by simpa using hj1
+    have hget : ps[j] = ps.get ⟨j, hjp⟩ := rfl
+    have hgetA : c.toPreSlice[j] = (⟨c.sets ⟨j, hj⟩, (c.rank ⟨j, hj⟩).val⟩ : PreEntry Q) := by
+      simp [MComponent.toPreSlice]
+    rw [List.getElem_map, hgetA]
+    change (⟨(ps.get ⟨j, hjp⟩).s, (ps.get ⟨j, hjp⟩).r⟩ : PreEntry Q) = _
+    rw [h.sets_eq ⟨j, hjp⟩, h.rank_eq ⟨j, hjp⟩]
+    congr 1
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
