@@ -2288,6 +2288,25 @@ theorem familyDPAEFaithful_prioSeq_eq {nba : NA.Buchi Q Symbol}
   rw [DPA.prioSeq, familyDPAEFaithfulRunEq]
   exact detRunPrio_corr δ hδ σ hstart F hF dec w n
 
+
+/-- Faithful executable priority sequence equals the abstract all-standard
+family priority sequence. -/
+theorem familyDPAEFaithful_prioSeq_eq_std {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
+    (familyDPAEFaithful σ startE
+        (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F).prioSeq w n =
+      (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
+        (identityMergeStrategy Q)
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
+        w n).prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba (w n) dec := by
+  classical
+  rw [DPA.prioSeq, familyDPAEFaithfulRunEq]
+  exact stdRunPrio_corr δ hδ σ hstart F hF dec w n
+
 end FamStateE
 
 /-- The family DPA's run is the iterated executable family transition. -/
