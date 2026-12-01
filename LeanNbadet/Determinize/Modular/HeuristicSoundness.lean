@@ -1341,6 +1341,25 @@ theorem detRun_corr {nba : NA.Buchi Q Symbol}
       rw [RawState.runFam_succ, FamStateE.runSucc]
       exact detTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F kinds (w n) dec hdet
 
+/-- Executable and abstract deterministic priority sequences agree. -/
+theorem detRunPrio_corr {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
+    (FamStateE.run (FamStateE.init startE σ)
+        (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F w n).prioFaithful
+        (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F (w n) =
+      (RawState.runFam (allDetPlugin (Symbol := Symbol) σ) nba dec
+        (identityMergeStrategy Q)
+        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
+        w n).prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba (w n) dec := by
+  classical
+  have hcorr := detRun_corr δ hδ σ hstart F
+    (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun _ => rfl) dec w n
+  exact detPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
+
 end FamStateE
 
 /-- The executable family DPA for a fixed setup and rule assignment. -/
@@ -1351,6 +1370,15 @@ def familyDPAE {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
   tr s x := s.transition kinds δ F x
   start := FamStateE.init start σ
   prio s x := s.prio kinds δ F x
+
+/-- The executable family DPA with the thesis-faithful priority encoding. -/
+def familyDPAEFaithful {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
+    (start : Finset Q) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) :
+    DPA (FamStateE Q σ) Symbol where
+  tr s x := s.transition kinds δ F x
+  start := FamStateE.init start σ
+  prio s x := s.prioFaithful kinds δ F x
 
 /-- The family DPA's run is the iterated executable family transition. -/
 lemma familyDPAERunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
