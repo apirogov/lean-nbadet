@@ -111,6 +111,19 @@ instance {Q : Type*} [DecidableEq Q] (σ : SetupE Q) :
       isTrue (by cases a; cases b; simp_all)
     else isFalse (by intro hc; exact h ⟨hc ▸ rfl, hc ▸ rfl, hc ▸ rfl⟩)
 
+/-- The all-deterministic abstract family over an executable setup. -/
+noncomputable def allDetPlugin {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) : PluginFamily Q Symbol σ.toSetup :=
+  deterministicPluginFamily σ.toSetup
+
+@[simp] lemma allDetPlugin_ruleOf {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) (i : Fin σ.m) :
+    (allDetPlugin (Symbol := Symbol) σ).component.ruleOf i = deterministicComponentRule := rfl
+
+@[simp] lemma allDetPlugin_store {Q Symbol : Type*} [DecidableEq Q]
+    (σ : SetupE Q) :
+    (allDetPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
+
 namespace FamStateE
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
