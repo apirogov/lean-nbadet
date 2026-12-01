@@ -256,10 +256,12 @@ def wi (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
 def setupUniv (σ : SetupE Q) : Finset Q :=
   Finset.univ.biUnion σ.prtE
 
-/-- Relocation wall (the empty store contributes nothing). -/
+/-- Relocation wall: the stepped background store restricted to the managed
+union (`W₀` in the thesis) together with all wrong states. -/
 def wall (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : Finset Q :=
-  Finset.univ.biUnion fun i => s.wi kinds δ F i x
+  (imageE δ s.store x ∩ setupUniv σ) ∪
+    Finset.univ.biUnion (fun i => s.wi kinds δ F i x)
 
 /-- New rightmost set of tuple `i`. -/
 def snew (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
@@ -434,6 +436,66 @@ def run (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (n : ℕ) :
     run s0 kinds δ F w (n + 1)
       = (run s0 kinds δ F w n).transition kinds δ F (w n) := rfl
+
+omit [Fintype Q] in
+/-- With an empty store the relocation wall is just the union of wrong
+states. -/
+lemma wall_of_store_empty (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol)
+    (hstore : s.store = ∅) :
+    s.wall kinds δ F x = Finset.univ.biUnion fun i => s.wi kinds δ F i x := by
+  ext q
+  simp [FamStateE.wall, hstore, imageE]
+
+omit [Fintype Q] in
+/-- The deterministic rule never defers states to the store. -/
+lemma relocStore_deferred_empty_of_det (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (i : Fin σ.m) (x : Symbol) (h : kinds i = .deterministicRule) :
+    (s.relocStore kinds δ F i x).2.1 = ∅ := by
+  simp [FamStateE.relocStore, h]
+
+omit [Fintype Q] in
+/-- The standard rule never defers states to the store. -/
+lemma relocStore_deferred_empty_of_std (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (i : Fin σ.m) (x : Symbol) (h : kinds i = .standardRule) :
+    (s.relocStore kinds δ F i x).2.1 = ∅ := by
+  simp [FamStateE.relocStore, h]
+
+/-- A transition with no deferred sets has an empty store. -/
+lemma transition_store_eq_empty_of_deferred (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (x : Symbol) (hdefer : ∀ i, (s.relocStore kinds δ F i x).2.1 = ∅) :
+    (s.transition kinds δ F x).store = ∅ := by
+  ext q
+  simp [FamStateE.transition, hdefer]
+
+/-- An all-deterministic run from an empty store keeps the store empty. -/
+lemma run_store_empty_of_det {s0 : FamStateE Q σ} (hs0 : s0.store = ∅)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (hdet : ∀ i, kinds i = .deterministicRule) (w : ωSequence Symbol) :
+    ∀ n, (run s0 kinds δ F w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero => simpa [FamStateE.runZero] using hs0
+  | succ n ih =>
+      rw [FamStateE.runSucc]
+      exact transition_store_eq_empty_of_deferred _ _ _ _ _
+        (fun i => relocStore_deferred_empty_of_det _ _ _ _ _ _ (hdet i))
+
+/-- An all-standard run from an empty store keeps the store empty. -/
+lemma run_store_empty_of_std {s0 : FamStateE Q σ} (hs0 : s0.store = ∅)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (hstd : ∀ i, kinds i = .standardRule) (w : ωSequence Symbol) :
+    ∀ n, (run s0 kinds δ F w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero => simpa [FamStateE.runZero] using hs0
+  | succ n ih =>
+      rw [FamStateE.runSucc]
+      exact transition_store_eq_empty_of_deferred _ _ _ _ _
+        (fun i => relocStore_deferred_empty_of_std _ _ _ _ _ _ (hstd i))
 
 /-- Priority sequence of the executable family run. -/
 def prioSeq (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
@@ -1609,7 +1671,7 @@ theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
     (F : Finset Q)
     (kinds : Fin σ.m → RuleKind) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hdet : ∀ i, kinds i = .deterministicRule) :
+    (hdet : ∀ i, kinds i = .deterministicRule) (hstore : s.store = ∅) :
     Corr σ (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q))
       (s.transition kinds (fun q x => δ q x) F x) := by
@@ -1638,8 +1700,9 @@ theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
       sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
     intro i
     have hwallExec : (↑(s.wall kinds (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j :=
-      coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
+        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
+      rw [wall_of_store_empty s kinds (fun q x => δ q x) F x hstore]
+      exact coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
         (fun j => sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j) hwi
     have hwallAbs : sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x =
         ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
@@ -2409,7 +2472,8 @@ lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstore : s.store = ∅) :
     s.prioFaithful (fun _ : Fin σ.m => RuleKind.deterministicRule)
       (fun q x => δ q x) F x =
       sAbs.prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
@@ -2444,8 +2508,10 @@ lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     intro i
     have hwallExec : (↑(s.wall (fun _ : Fin σ.m => RuleKind.deterministicRule)
         (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j :=
-      coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.deterministicRule)
+        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
+      rw [wall_of_store_empty s (fun _ : Fin σ.m => RuleKind.deterministicRule)
+        (fun q x => δ q x) F x hstore]
+      exact coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.deterministicRule)
         (fun q x => δ q x) F j x)
         (fun j => sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j) hwi
     have hwallAbs : sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x =
@@ -2758,7 +2824,7 @@ theorem stdTransition_corr_auto {nba : NA.Buchi Q Symbol}
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (kinds : Fin σ.m → RuleKind) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hstd : ∀ i, kinds i = .standardRule) :
+    (hstd : ∀ i, kinds i = .standardRule) (hstore : s.store = ∅) :
     Corr σ (sAbs.finalStepFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q))
       (s.transition kinds (fun q x => δ q x) F x) := by
@@ -2795,8 +2861,9 @@ theorem stdTransition_corr_auto {nba : NA.Buchi Q Symbol}
       sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
     intro i
     have hwallExec : (↑(s.wall kinds (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j :=
-      coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
+        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
+      rw [wall_of_store_empty s kinds (fun q x => δ q x) F x hstore]
+      exact coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
         (fun j => sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j) hwi
     have hwallAbs : sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x =
         ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
@@ -2888,7 +2955,8 @@ lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstore : s.store = ∅) :
     s.prioFaithful (fun _ : Fin σ.m => RuleKind.standardRule)
       (fun q x => δ q x) F x =
       sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
@@ -2931,8 +2999,10 @@ lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     intro i
     have hwallExec : (↑(s.wall (fun _ : Fin σ.m => RuleKind.standardRule)
         (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j :=
-      coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
+        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
+      rw [wall_of_store_empty s (fun _ : Fin σ.m => RuleKind.standardRule)
+        (fun q x => δ q x) F x hstore]
+      exact coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
         (fun q x => δ q x) F j x)
         (fun j => sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j) hwi
     have hwallAbs : sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x =
@@ -3328,6 +3398,8 @@ theorem detRun_corr {nba : NA.Buchi Q Symbol}
   | succ n ih =>
       rw [RawState.runFam_succ, FamStateE.runSucc]
       exact detTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F kinds (w n) dec hdet
+        (run_store_empty_of_det (s0 := FamStateE.init startE σ) rfl kinds
+          (fun q x => δ q x) F hdet w n)
 
 /-- The all-standard executable run corresponds to the abstract family run. -/
 theorem stdRun_corr {nba : NA.Buchi Q Symbol}
@@ -3351,6 +3423,8 @@ theorem stdRun_corr {nba : NA.Buchi Q Symbol}
   | succ n ih =>
       rw [RawState.runFam_succ, FamStateE.runSucc]
       exact stdTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F hF kinds (w n) dec hstd
+        (run_store_empty_of_std (s0 := FamStateE.init startE σ) rfl kinds
+          (fun q x => δ q x) F hstd w n)
 
 
 /-- Executable and abstract deterministic priority sequences agree. -/
@@ -3371,6 +3445,9 @@ theorem detRunPrio_corr {nba : NA.Buchi Q Symbol}
   have hcorr := detRun_corr δ hδ σ hstart F
     (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun _ => rfl) dec w n
   exact detPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
+    (run_store_empty_of_det (s0 := FamStateE.init startE σ) rfl
+      (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F
+      (fun _ => rfl) w n)
 
 
 /-- Executable and abstract standard priority sequences agree. -/
@@ -3391,6 +3468,9 @@ theorem stdRunPrio_corr {nba : NA.Buchi Q Symbol}
   have hcorr := stdRun_corr δ hδ σ hstart F hF
     (fun _ : Fin σ.m => RuleKind.standardRule) (fun _ => rfl) dec w n
   exact stdPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
+    (run_store_empty_of_std (s0 := FamStateE.init startE σ) rfl
+      (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F
+      (fun _ => rfl) w n)
 
 end FamStateE
 
