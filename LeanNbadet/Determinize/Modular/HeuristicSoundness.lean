@@ -1064,6 +1064,73 @@ lemma red_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [← hred] at hr
     exact hr
 
+/-- Executable deterministic green ranks agree with the abstract green set. -/
+lemma green_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hreloc : ∀ i : Fin σ.m,
+      SliceCorr (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+        (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F i x)) :
+    {r : ℕ | r ∈ s.green (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F x} =
+      sAbs.greenFam (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
+  classical
+  ext r
+  simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    Set.mem_iUnion, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨l, ⟨i, rfl⟩, hr⟩
+    have hpr := prune_slice_map_eq
+      (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule)
+        (fun q x => δ q x) F i x) (hreloc i) dec
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hr
+    rw [List.mem_filter] at he
+    obtain ⟨hem, hne⟩ := he
+    rw [decide_eq_true_eq] at hne
+    let q := Classical.choose hne
+    obtain ⟨hq1, hq2⟩ := Finset.mem_inter.mp (Classical.choose_spec hne)
+    refine ⟨i, ?_⟩
+    change ∃ e' ∈ (sAbs.pruneCompFam (allDetPlugin (Symbol := Symbol) σ) nba x dec i).slice,
+      e'.r = r ∧ ∃ q ∈ e'.s, q ∈ nba.accept
+    refine ⟨toPre e, ?_, ?_, q, ?_, ?_⟩
+    · change toPre e ∈ (LeanNbadet.Determinize.prune
+        (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).toPreSlice
+        (dec := dec)).slice
+      rw [← hpr]
+      exact List.mem_map.mpr ⟨e, hem, rfl⟩
+    · simpa [toPre] using her
+    · simpa [toPre] using hq1
+    · have : q ∈ (↑F : Set Q) := hq2
+      rwa [hF] at this
+  · rintro ⟨i, e, he, her, q, hq, hqacc⟩
+    have hpr := prune_slice_map_eq
+      (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
+      (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule)
+        (fun q x => δ q x) F i x) (hreloc i) dec
+    have he' : e ∈ List.map toPre
+        (pruneE (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule)
+          (fun q x => δ q x) F i x)).slice := by
+      rw [hpr]
+      exact he
+    obtain ⟨eE, heE, heq⟩ := List.mem_map.mp he'
+    refine ⟨_, ⟨i, rfl⟩, ?_⟩
+    refine List.mem_map.mpr ⟨eE, ?_, ?_⟩
+    · rw [List.mem_filter]
+      refine ⟨heE, ?_⟩
+      rw [decide_eq_true_eq]
+      refine ⟨q, ?_⟩
+      rw [Finset.mem_inter]
+      constructor
+      · have hq' : q ∈ (toPre eE).s := by
+          rw [heq]
+          exact hq
+        simpa [toPre] using hq'
+      · have : q ∈ nba.accept := hqacc
+        rwa [← hF] at this
+    · have her' : (toPre eE).r = r := by rw [heq]; exact her
+      simpa [toPre] using her'
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
