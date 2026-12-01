@@ -514,11 +514,18 @@ library).  **Remaining: U9 (API/branding/scope)** — namespace/module move
 `LeanNbadet.*` → `Cslib.*`, naming/public-surface decisions, splitting into
 reviewable PRs, README/porting notes (needs maintainer discussion).
 
-**M6 — heuristics (future).** Instantiate the framework: rejecting-SCC buffer,
-accepting-SCC breakpoint construction, deterministic SCCs, language-inclusion
-pruning, smart successor selection, powerset/topological reduction, Mealy
-minimization, edge redirection.  First instance `sccSetup` (one tuple per SCC)
-+ `sccSetup_sccPreserving` is done (`Modular/Scc.lean`).
+**M6 — heuristics (core per-SCC instantiation done).** `heuristicFamily`
+(`Modular/HeuristicComposition/Soundness.lean`) instantiates the ranked
+rejecting buffer, the all-accepting breakpoint rule, and the deterministic-SCC
+rule, with unconditional language theorem `heuristicDPAFam_language` and
+totalized form `heuristicDPAFam_language_total_any`
+(`Modular/HeuristicDetTransfer.lean`).  The first general modular instance
+`sccSetup` + `sccSetup_sccPreserving` remains in `Modular/Scc.lean`.
+
+The remaining M6 items are separate optimizer features, not correctness
+obligations for the per-SCC construction: language-inclusion pruning, smart
+successor selection, powerset/topological reduction, Mealy minimization, and
+edge redirection.
 
 ---
 
