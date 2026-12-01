@@ -397,6 +397,108 @@ lemma detStepSlice_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
     simp [deterministicComponentRule]
 
 omit [Fintype Q] in
+/-- Executable standard relocation corresponds to the abstract one. -/
+lemma standardRelocateSlice_corr {poolSize poolSize' freshRank : ℕ}
+    (c : MComponent Q poolSize) (ps : ESlice Q) (h : SliceCorr c ps)
+    (wrongE : Finset Q) (wrongS : Set Q) (incomingE : Finset Q)
+    (incomingS : Set Q)
+    (hwrong : (↑wrongE : Set Q) = wrongS)
+    (hincoming : (↑incomingE : Set Q) = incomingS)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank)
+    (hin : Disjoint incomingS c.Qt) :
+    SliceCorr (standardRelocate c wrongS incomingS freshRank poolSize'
+      hfresh hle hpoolFresh hin)
+      (ps.map (fun e => (⟨e.s \ wrongE, e.r⟩ : EEntry Q))
+        ++ [(⟨incomingE, freshRank⟩ : EEntry Q)]) := by
+  let out : ESlice Q :=
+    ps.map (fun e => (⟨e.s \ wrongE, e.r⟩ : EEntry Q))
+      ++ [(⟨incomingE, freshRank⟩ : EEntry Q)]
+  change SliceCorr (standardRelocate c wrongS incomingS freshRank poolSize'
+    hfresh hle hpoolFresh hin) out
+  have hlen : (standardRelocate c wrongS incomingS freshRank poolSize'
+      hfresh hle hpoolFresh hin).arity = out.length := by
+    simp [out, standardRelocate, h.length_eq]
+  refine ⟨hlen, ?_, ?_⟩
+  · intro j
+    have hjlt : (j : ℕ) < ps.length + 1 := by
+      simpa [out] using j.isLt
+    by_cases hlast : (j : ℕ) = ps.length
+    · have hout : out.get j = (⟨incomingE, freshRank⟩ : EEntry Q) := by
+        dsimp only [out]
+        rw [List.get_eq_getElem]
+        rw [List.getElem_append_right (by simp [hlast])]
+        simp [hlast]
+      change (↑(out.get j).s : Set Q) =
+        (standardRelocate c wrongS incomingS freshRank poolSize'
+          hfresh hle hpoolFresh hin).sets (Fin.cast hlen.symm j)
+      have hidx : (Fin.cast hlen.symm j : Fin
+          (standardRelocate c wrongS incomingS freshRank poolSize'
+            hfresh hle hpoolFresh hin).arity) = Fin.last c.arity := by
+        apply Fin.ext
+        rw [Fin.val_cast, hlast]
+        exact h.length_eq.symm
+      rw [hidx, standardRelocate_sets_last, hout]
+      exact hincoming
+    · have hjlt' : (j : ℕ) < ps.length := by omega
+      let jp : Fin ps.length := ⟨j, hjlt'⟩
+      have hout : out.get j =
+          (⟨(ps.get jp).s \ wrongE, (ps.get jp).r⟩ : EEntry Q) := by
+        dsimp only [out]
+        rw [List.get_eq_getElem, List.getElem_append_left (by simp [hjlt'])]
+        rw [List.getElem_map]
+        simp [jp]
+      change (↑(out.get j).s : Set Q) =
+        (standardRelocate c wrongS incomingS freshRank poolSize'
+          hfresh hle hpoolFresh hin).sets (Fin.cast hlen.symm j)
+      have hidx : (Fin.cast hlen.symm j : Fin
+          (standardRelocate c wrongS incomingS freshRank poolSize'
+            hfresh hle hpoolFresh hin).arity) = Fin.castSucc (Fin.cast h.length_eq.symm jp) := by
+        apply Fin.ext
+        simp [out, jp]
+      rw [hidx, standardRelocate_sets_castSucc, hout]
+      simp only [Finset.coe_sdiff, h.sets_eq jp, hwrong]
+  · intro j
+    have hjlt : (j : ℕ) < ps.length + 1 := by
+      simpa [out] using j.isLt
+    by_cases hlast : (j : ℕ) = ps.length
+    · have hout : out.get j = (⟨incomingE, freshRank⟩ : EEntry Q) := by
+        dsimp only [out]
+        rw [List.get_eq_getElem]
+        rw [List.getElem_append_right (by simp [hlast])]
+        simp [hlast]
+      change (out.get j).r =
+        ((standardRelocate c wrongS incomingS freshRank poolSize'
+          hfresh hle hpoolFresh hin).rank (Fin.cast hlen.symm j)).val
+      have hidx : (Fin.cast hlen.symm j : Fin
+          (standardRelocate c wrongS incomingS freshRank poolSize'
+            hfresh hle hpoolFresh hin).arity) = Fin.last c.arity := by
+        apply Fin.ext
+        rw [Fin.val_cast, hlast]
+        exact h.length_eq.symm
+      rw [hidx, hout]
+      simp [standardRelocate]
+    · have hjlt' : (j : ℕ) < ps.length := by omega
+      let jp : Fin ps.length := ⟨j, hjlt'⟩
+      have hout : out.get j =
+          (⟨(ps.get jp).s \ wrongE, (ps.get jp).r⟩ : EEntry Q) := by
+        dsimp only [out]
+        rw [List.get_eq_getElem, List.getElem_append_left (by simp [hjlt'])]
+        rw [List.getElem_map]
+        simp [jp]
+      change (out.get j).r =
+        ((standardRelocate c wrongS incomingS freshRank poolSize'
+          hfresh hle hpoolFresh hin).rank (Fin.cast hlen.symm j)).val
+      have hidx : (Fin.cast hlen.symm j : Fin
+          (standardRelocate c wrongS incomingS freshRank poolSize'
+            hfresh hle hpoolFresh hin).arity) = Fin.castSucc (Fin.cast h.length_eq.symm jp) := by
+        apply Fin.ext
+        simp [out, jp]
+      rw [hidx, hout, standardRelocate_rank_castSucc]
+      change (ps.get jp).r = (c.rank (Fin.cast h.length_eq.symm jp)).val
+      exact h.rank_eq jp
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
