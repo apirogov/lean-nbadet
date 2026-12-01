@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Engine
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 
 /-!
 # Thesis heuristic family: good sets, regimes, and language theorems

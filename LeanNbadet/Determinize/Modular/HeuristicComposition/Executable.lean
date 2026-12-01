@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
+public import LeanNbadet.Determinize.Modular.HeuristicDetTransfer
 
 /-!
 # Executable heuristic family over the extended setup
@@ -18,10 +19,9 @@ family.  `extSetupE` is the executable version of the extended all-SCC setup
 per-tuple rule dispatch, and `heuristicFamilyE` is the resulting abstract
 family over the executable setup.
 
-The main result here is the priority-sequence theorem: the executable DPA
-`familyDPAEFaithfulStrategy` over `extSetupE` emits the same faithful priority
-sequence as the abstract family `heuristicFamilyE`, for every executable merge
-strategy compatible with the abstract merge strategy.
+The main result is the executable language theorem: the DPA
+`familyDPAEFaithfulStrategy` over `extSetupE` accepts exactly the NBA's words,
+for every executable merge strategy compatible with the abstract one.
 -/
 
 @[expose] public section
@@ -59,27 +59,67 @@ lemma extSetupE_toSetup [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol) :
   simp only [extSetupE, SetupE.toSetup, Finset.mem_coe, Finset.mem_filter,
     Finset.mem_univ, true_and]
 
-/-- The executable copy of the thesis heuristic family over the executable
-extended setup. -/
-noncomputable def heuristicFamilyE [Fintype Q] [DecidableEq Q]
-    (nba : NA.Buchi Q Symbol) : PluginFamily Q Symbol (extSetupE nba).toSetup := by
+/-- The thesis heuristic family over an arbitrary setup and buffer index. -/
+noncomputable def heuristicFamilyOf (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (buffer : Fin σ.m) :
+    PluginFamily Q Symbol σ := by
   classical
   exact
     { component := ⟨fun j =>
-        if (j : ℕ) = (extBufferIndex nba).val then standardComponentRule
-        else if DeterministicOnIn nba ((extSetupE nba).toSetup.prt j) then
-          deterministicComponentRule
-        else if (extSetupE nba).toSetup.prt j ⊆ nba.accept then
-          acceptingBreakpointComponentRule ((extSetupE nba).toSetup.prt j)
+        if (j : ℕ) = (buffer : ℕ) then standardComponentRule
+        else if DeterministicOnIn nba (σ.prt j) then deterministicComponentRule
+        else if σ.prt j ⊆ nba.accept then
+          acceptingBreakpointComponentRule (σ.prt j)
         else standardComponentRule⟩
       store := backgroundStoreRule (Set.univ : Set Q) }
+
+lemma heuristicFamilyOf_extSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
+    heuristicFamilyOf (Q := Q) (Symbol := Symbol) nba (extSetup nba)
+      (extBufferIndex nba) = heuristicFamily nba := by
+  rw [PluginFamily.mk.injEq, ComponentRuleFamily.mk.injEq]
+  constructor
+  · funext j
+    simp only [heuristicFamilyOf, heuristicFamily]
+    by_cases h : j = extBufferIndex nba
+    · have hv : (j : ℕ) = (extBufferIndex nba).val := by rw [h]
+      rw [ite_eq_left hv]
+      rw [ite_eq_left h]
+      try simp
+    · have hv : ¬ ((j : ℕ) = (extBufferIndex nba).val) := fun hv => h (Fin.ext hv)
+      rw [ite_eq_right hv]
+      rw [ite_eq_right h]
+      try simp
+  · rfl
+
+/-- `heuristicFamilyOf` is stable under transporting the setup. -/
+lemma heuristicFamilyOf_transport [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} (h : extSetup nba = σ) (buffer : Fin σ.m)
+    (hb : buffer = Fin.cast (congrArg ModularSetup.m h) (extBufferIndex nba)) :
+    heuristicFamilyOf (Q := Q) (Symbol := Symbol) nba σ buffer =
+      h ▸ heuristicFamily nba := by
+  subst h
+  change buffer = extBufferIndex nba at hb
+  subst hb
+  change heuristicFamilyOf nba (extSetup nba) (extBufferIndex nba) = heuristicFamily nba
+  exact heuristicFamilyOf_extSetup nba
+
+/-- The buffer index in the executable extended setup. -/
+noncomputable abbrev heuristicBufferE [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) : Fin (extSetupE nba).toSetup.m :=
+  Fin.cast (congrArg ModularSetup.m (extSetupE_toSetup nba).symm) (extBufferIndex nba)
+
+/-- The executable copy of the thesis heuristic family over the executable
+extended setup. -/
+noncomputable def heuristicFamilyE [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) : PluginFamily Q Symbol (extSetupE nba).toSetup :=
+  heuristicFamilyOf nba (extSetupE nba).toSetup (heuristicBufferE nba)
 
 /-- The executable per-tuple rule kinds matching the thesis dispatch. -/
 noncomputable def heuristicKinds [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) : Fin (extSetupE nba).m → RuleKind := by
   classical
   exact fun j =>
-    if (j : ℕ) = (extBufferIndex nba).val then .standardRule
+    if (j : ℕ) = (heuristicBufferE nba).val then .standardRule
     else if DeterministicOnIn nba ((extSetupE nba).toSetup.prt j) then
       .deterministicRule
     else if (extSetupE nba).toSetup.prt j ⊆ nba.accept then
@@ -103,14 +143,17 @@ lemma kindFamily_heuristicFamilyE [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) :
     kindFamily (extSetupE nba) (heuristicKinds nba) = heuristicFamilyE nba := by
   classical
-  simp only [kindFamily, heuristicFamilyE, heuristicKinds]
+  simp only [kindFamily, heuristicFamilyE, heuristicFamilyOf, heuristicKinds,
+    heuristicBufferE]
   rw [PluginFamily.mk.injEq, ComponentRuleFamily.mk.injEq]
   constructor
   · funext j
-    by_cases hb : (j : ℕ) = (extBufferIndex nba).val
-    · rw [ite_eq_left hb]
+    by_cases hb : (j : ℕ) = (heuristicBufferE nba).val
+    · simp only [heuristicBufferE] at hb
+      rw [ite_eq_left hb]
       simp [hb]
-    · rw [ite_eq_right hb]
+    · simp only [heuristicBufferE] at hb
+      rw [ite_eq_right hb]
       simp only [hb, ite_false]
       by_cases hd : DeterministicOnIn nba ((extSetupE nba).toSetup.prt j)
       · rw [ite_eq_left hd]
@@ -123,6 +166,15 @@ lemma kindFamily_heuristicFamilyE [Fintype Q] [DecidableEq Q]
         · rw [ite_eq_right ha]
           simp [ha]
   · rfl
+
+/-- The executable family is the transport of the thesis heuristic family. -/
+lemma heuristicFamilyE_eq_transport [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    heuristicFamilyE nba =
+      (extSetupE_toSetup nba).symm ▸ heuristicFamily nba := by
+  unfold heuristicFamilyE
+  exact heuristicFamilyOf_transport nba (extSetupE_toSetup nba).symm
+    (heuristicBufferE nba) rfl
 
 /-- The initial states are covered by the executable extended responsibilities. -/
 lemma extSetupE_covers_start [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol) :
@@ -174,5 +226,57 @@ theorem executableHeuristic_prioSeq_eq [Fintype Q] [DecidableEq Q]
     (init_corr_bg nba hstart) F hF (heuristicKinds nba) dec σsE σsAbs hσ
     (heuristicKinds_noLegacy nba) n
   simpa [kindFamily_heuristicFamilyE] using hprio
+
+/-- Transport of the thesis heuristic-family language theorem along a setup
+equality. -/
+lemma pluginDPAFamFaithful_transport_language [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    {σ : ModularSetup Q} (h : extSetup nba = σ)
+    (p : PluginFamily Q Symbol σ) (hp : p = h ▸ heuristicFamily nba) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w ↔
+      ωAcceptor.Accepts nba w := by
+  cases h
+  subst hp
+  exact heuristicDPAFam_language nba dec σs w hne htotal
+
+/-- Abstract language theorem for the executable heuristic family, obtained by
+transporting the thesis heuristic-family theorem. -/
+theorem heuristicFamilyE_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamilyE nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  pluginDPAFamFaithful_transport_language nba dec σs w hne htotal
+    (σ := (extSetupE nba).toSetup) (p := heuristicFamilyE nba)
+    (extSetupE_toSetup nba).symm (heuristicFamilyE_eq_transport nba)
+
+/-- **Executable heuristic-family language theorem.**  The executable DPA over
+the extended SCC setup accepts exactly the NBA language, for every executable
+merge strategy compatible with the abstract one. -/
+theorem executableHeuristic_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  have hprio : (familyDPAEFaithfulStrategy (extSetupE nba) startE
+        (heuristicKinds nba) δ F σsE).prioSeq w =
+      (pluginDPAFamFaithful (heuristicFamilyE nba) nba dec σsAbs).prioSeq w := by
+    funext n
+    rw [pluginDPAFamFaithful_prioSeq]
+    exact executableHeuristic_prioSeq_eq nba δ hδ hstart F hF dec σsE σsAbs hσ w n
+  exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans
+    (heuristicFamilyE_language nba dec σsAbs w hne htotal)
 
 end LeanNbadet.Determinize
