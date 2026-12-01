@@ -354,6 +354,49 @@ lemma coe_reducedSuccAt {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
     h.sets_eq j]
 
 omit [Fintype Q] in
+/-- The executable deterministic step slice corresponds to the abstract
+deterministic component step. -/
+lemma detStepSlice_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {poolSize poolSize' off : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (x : Symbol) (hle : poolSize + off + c.arity ≤ poolSize') :
+    SliceCorr (deterministicComponentRule.step nba c x off poolSize' hle)
+      (List.ofFn fun j : Fin ps.length =>
+        (⟨reducedSuccAt δ ps j x, (ps.get j).r⟩ : EEntry Q)) := by
+  let ps' : ESlice Q := List.ofFn fun j : Fin ps.length =>
+    (⟨reducedSuccAt δ ps j x, (ps.get j).r⟩ : EEntry Q)
+  change SliceCorr (deterministicComponentRule.step nba c x off poolSize' hle) ps'
+  have hlen : (deterministicComponentRule.step nba c x off poolSize' hle).arity = ps'.length := by
+    simp [ps', deterministicComponentRule, h.length_eq]
+  refine ⟨hlen, ?_, ?_⟩
+  · intro j
+    have hj : (j : ℕ) < ps.length := by simpa [ps'] using j.isLt
+    let jp : Fin ps.length := ⟨j, hj⟩
+    have hget : ps'.get j = (⟨reducedSuccAt δ ps jp x, (ps.get jp).r⟩ : EEntry Q) := by
+      simp [ps', jp]
+    change (↑(ps'.get j).s : Set Q) = _
+    rw [hget]
+    have hidx : (Fin.cast h.length_eq.symm jp : Fin c.arity) =
+        (Fin.cast hlen.symm j : Fin (deterministicComponentRule.step
+          nba c x off poolSize' hle).arity) := Fin.ext rfl
+    change (↑(reducedSuccAt δ ps jp x) : Set Q) =
+      (deterministicComponentRule.step nba c x off poolSize' hle).sets
+        (Fin.cast h.length_eq.symm jp)
+    exact coe_reducedSuccAt δ hδ c ps h jp x
+  · intro j
+    have hj : (j : ℕ) < ps.length := by simpa [ps'] using j.isLt
+    let jp : Fin ps.length := ⟨j, hj⟩
+    have hget : ps'.get j = (⟨reducedSuccAt δ ps jp x, (ps.get jp).r⟩ : EEntry Q) := by
+      simp [ps', jp]
+    change (ps'.get j).r = _
+    rw [hget]
+    change (ps.get jp).r =
+      ((deterministicComponentRule.step nba c x off poolSize' hle).rank
+        (Fin.cast h.length_eq.symm jp)).val
+    rw [h.rank_eq jp]
+    simp [deterministicComponentRule]
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
