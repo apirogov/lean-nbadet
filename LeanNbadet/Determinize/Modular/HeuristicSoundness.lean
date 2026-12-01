@@ -2843,14 +2843,17 @@ and whole-run correspondence is mechanized by `detTransition_corr_auto` and
 identity merge, reranking, total arity and successor `stepPool` all bridge to
 the abstract all-deterministic family.
 
-The executable bridge is complete for the deterministic branch:
-`green_corr`, `red_corr`, `events_corr`, `mK_corr`, `prioFaithful_corr`,
-`detRunPrio_corr`, the faithful executable DPA `familyDPAEFaithful`, and
-`familyDPAEFaithful_prioSeq_eq` (its priority sequence equals the abstract
-all-deterministic family run's faithful priority).  Remaining executable work
-is the dispatch layer for the full per-SCC `heuristicFamily`; the standard and
-accepting-breakpoint executable branches also still need their transition,
-signal and priority bridges.
+The executable bridge is complete for the deterministic and standard branches.
+For deterministic tuples: `green_corr`, `red_corr`, `events_corr`, `mK_corr`,
+`prioFaithful_corr`, `detRunPrio_corr`, and
+`familyDPAEFaithful_prioSeq_eq`.  For standard tuples: `stdStepSlice_corr`,
+`stdReloc_corr`, `stdTransition_corr_auto`, `stdRun_corr`, `red_corr_std`,
+`green_corr_std`, `events_corr_std`, `mK_corr_std`,
+`prioFaithful_corr_std`, `stdRunPrio_corr`, and
+`familyDPAEFaithful_prioSeq_eq_std`.  Remaining executable work is a corrected
+accepting-breakpoint rule matching `acceptingBreakpointComponentRule` (the
+current `FamStateE.breakpointRule` is the legacy rule) together with its
+transition/signal/priority bridges, and the full per-SCC dispatch layer.
 
 The breakpoint witnesses above are checked against the `Finset` mirror.  The
 abstract release mechanism is proved unconditionally
