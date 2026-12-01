@@ -10,10 +10,10 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-`lake build` (root target) is green: **1878 jobs, 0 errors, 0 sorries,
-0 warnings, 0 `maxHeartbeats`** (toolchain `v4.35.0-rc3`).  Every theorem is
-kernel-checked with only the three standard axioms; the project has **zero
-`native_decide`**; the pre-commit hook blocks any `sorry` (baseline 0).
+`lake build` (root target) is green: **1908 jobs, 0 errors, 0 sorries,
+0 warnings** (toolchain `v4.35.0-rc3`).  Every theorem is kernel-checked with
+only the three standard axioms; the project has **zero `native_decide`**; the
+pre-commit hook blocks any `sorry` (baseline 0).
 
 **The base thesis statement is proven, for all merge strategies.**  Soundness
 `nba_to_dpaσ` (arbitrary `MergeStrategy`), completeness `determinizeG_complete`
@@ -31,6 +31,15 @@ modular DPA accepts exactly the NBA's words.  Soundness runs the faithful
 completeness analysis uses zero-red finiteness from any infinite run.  The
 canonical instance is `modular_language_scc` (`sccSetup`).  The `m = 1` theorem
 `mDPA_single_language` remains the regression gate.
+
+**The per-SCC heuristic family is also complete** (commit `254d288`,
+`Modular/HeuristicDetTransfer.lean`): `heuristicDPAFam_language` proves
+`Accepts (heuristicFamily nba) w ↔ Accepts nba w` from only
+`nba.start.Nonempty` and totality, and `heuristicDPAFam_language_total_any`
+gives the empty-start-safe `totalizeStart` form.  The deterministic transfer
+uses the thesis's fixed-tracked-set/König argument; fresh green ranks are
+handled by frozen-count stabilization; rank-zero red finiteness is derived
+directly from red/green disjointness, so no settledness hypothesis remains.
 
 ---
 
@@ -484,6 +493,8 @@ quality gate — live in `AGENTS.md`, not here.)
 | modular SCC-partition instance `modular_language_scc` | `Modular/PoolFrom.lean` |
 | modular eventual pool bound from the run profile | `Modular/PoolFrom.lean` |
 | modular single-tuple regression gate `mDPA_single_language` | `Modular/Correctness.lean` |
+| **per-SCC heuristic family language theorem** `heuristicDPAFam_language` | `Modular/HeuristicDetTransfer.lean` |
+| empty-start-safe heuristic language theorem `heuristicDPAFam_language_total_any` | `Modular/HeuristicDetTransfer.lean` |
 | calibration: DBA ⊂ DPA (`dba_to_dpa_language`) | `Automata/Dpa.lean` |
 | thesis `fig:concreteex`: successors, full determinization tables/runs, language instantiations | `Examples.lean` (`ex_successor_*`, `e2e_*`, `e2e_language_*`) |
 | thesis trace bridges `thesisPruned_eq_expected`, `thesisNormalized_eq_expected` | `Examples.lean` |
