@@ -536,6 +536,30 @@ lemma totalArity_corr {σ : SetupE Q}
   simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn, SetupE.toSetup_m]
   exact Finset.sum_congr rfl fun i _ => (h.comps i).length_eq
 
+omit [DecidableEq Q] [Fintype Q] in
+/-- Taking a prefix of `List.ofFn` is the `ofFn` over the restricted index type. -/
+lemma take_ofFn {α : Type*} {n m : ℕ} (hm : m ≤ n) (f : Fin n → α) :
+    (List.ofFn f).take m =
+      List.ofFn fun j : Fin m => f ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ := by
+  apply List.ext_getElem
+  · simp [Nat.min_eq_left hm]
+  · intro k h1 h2
+    rw [List.getElem_take, List.getElem_ofFn, List.getElem_ofFn]
+
+omit [Fintype Q] in
+/-- Executable and abstract tuple-local fresh-rank offsets agree. -/
+lemma offset_corr {σ : SetupE Q} {s : RawState Q σ.toSetup} {sE : FamStateE Q σ}
+    (h : Corr σ s sE) (i : Fin σ.m) :
+    s.offset i = ((List.ofFn sE.comps).take i.val).foldl
+      (fun acc c => acc + c.length) 0 := by
+  simp only [RawState.offset, RawState.rawOffsetNat]
+  rw [rawOffsetNatOf_eq_finSum s.comps i.val (Nat.le_of_lt i.isLt),
+    take_ofFn (Nat.le_of_lt i.isLt) sE.comps, foldl_add_length_eq_sum]
+  simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn]
+  apply Finset.sum_congr rfl
+  intro j _
+  exact (h.comps ⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_of_lt i.isLt)⟩).length_eq
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
