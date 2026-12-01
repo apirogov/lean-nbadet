@@ -2980,44 +2980,39 @@ family):
       there or used via `open MacroState`; also `obtain … := h` consumes the
       local name `h` in this toolchain, so keep a `have h' := h` copy when the
       hypothesis is needed again.
-   2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  Standard
-      rule is complete (`heuristicTailCompleteTransferFam`) and the accepting
-      breakpoint rule is complete (`heuristicBreakpointTailCompleteTransferFam`).
-      Remaining: the deterministic accepting-run extraction.  Building blocks
-      done (`649e593`, module `Modular/HeuristicDetTransfer.lean`):
-      `heuristicFinalCompExistsRankLeOfSliceEntry` (rule-generic next rank
-      `K ≤ R` from a pruned-slice entry), `heuristicCompsRankLeFrom`
-      (nonemptiness propagation: a rank `K ≤ r` plus the tail thresholds keeps
-      a rank `≤ r` at every later time), `heuristicDetExistsSliceEntryOfGreen`,
-      `heuristicDetGreenNext` (a deterministic green step gives a next rank
-      `K ≤ r` and an accepting tracked state).  Still needed, following
-      `determinization.tex` `lem:goodpieces` + `lem:dpa_to_nba` (the SAME
-      run-DAG/checkpoint-König proof already ported for the standard rule —
-      NOT a bespoke lineage/pigeonhole argument):
-      (a) a deterministic regime (`heuristicRegimeStep` at every late step),
-      (b) deterministic no-entry/GoodPred/GoodReach/unmarked-bound/Goodpieces
-      using the deterministic green semantics (accepting state in the set),
-      (c) the checkpoint-König assembly (rule-independent, mirror
-      `heuristicTailCompleteTransferFam`).
-      Fresh-rank regime closure for deterministic tuples (counting argument):
-      a green lineage whose next rank is `K < r` can never be green at rank
-      `r` again (ranks only decrease, and a green at rank `K < r` would be a
-      smaller priority, forbidden by tail minimality); it must also stay
-      nonempty (a red at `K < r` would likewise be a smaller priority), so it
-      permanently occupies one of the at most `r` positions with rank `< r`
-      (`MComponent.rank_injective`).  Hence only finitely many green events
-      can come from fresh lineages with next rank `< r`, and at late green
-      times the rank-`r` lineage has next rank `r`, giving the old-rank regime
-      base.  Then `hdet` in `heuristicDPAFam_language_of_settled_of_det`.
-      The other rules need their own marked/lineage argument:
-      - breakpoint: `prt i ⊆ accept`; green signal = nonempty slice set
-        containing an accepting state; the rank-`k` set lineage (nonempty and
-        not red eventually) yields a tracked accepting run;
-      - deterministic: green = tracked set containing an accepting state;
-        determinism makes the successor run unique, so a König branch through
-        rank-`k` sets reaching accepting states is itself accepting.
-   3. Replace the hypotheses of `heuristicDPAFam_language_of_ruleTransfers`
-      and obtain the unconditional language theorem.
+   2. Deterministic/breakpoint `TailCompleteFam → NBA` transfer.  **COMPLETE.**
+      Standard and accepting-breakpoint transfers were already complete.  The
+      deterministic transfer in `Modular/HeuristicDetTransfer.lean` follows the
+      dedicated deterministic-SCC proof in `optimizations.tex`: green means that
+      a tracked set contains an accepting state, so the standard-rule
+      `NotBad`/`GoodPred` argument does not apply.  Instead:
+      - `existsAcceptingRunOfIterImageSeq` implements the thesis's fixed-family
+        tracked-set/König argument: split iterated tracked sets by their finite
+        initial states, apply finite-set pigeonhole, and use `DeterministicOnIn`
+        to identify green witnesses with the extracted run;
+      - `heuristicCompRankSet`, `heuristicDetCompRankSetPred`, and
+        `heuristicDetCompRankSetSubsetIterImageSeq` give predecessor closure and
+        iterated-image membership of the rank carrier;
+      - `heuristicDetFrequentlyAcceptCompRankSet` places green witnesses in that
+        carrier, and `heuristicDetAcceptsOfRegime` prepends a reachable prefix to
+        obtain an accepting NBA run.
+      Fresh green ranks are covered by `heuristicDetRegimeOfTailCompleteFam`:
+      `heuristicFinalCompExistsRankShiftOfSlice` produces the normalized
+      successor rank `rankShift allRanks r`.  If it were below `r`,
+      `heuristicFrozenCountLtOfNormalizedRank` would strictly increase the frozen
+      rank count, contradicting `heuristicFrozenCountStabilizes`.  Hence a late
+      green successor carries rank `r`, with no old-rank side condition.
+      `heuristicDetTailCompleteTransferFam` is therefore unconditional.
+   3. **Final language theorem COMPLETE.**  Rank-zero red finiteness no longer
+      needs a settledness assumption: `heuristicSignalNotGreenOfRed` proves
+      same/cross-tuple red-green exclusion for every rule's signal, so red zero
+      forces odd priority `1`; `heuristicZeroRedFinOfNoSmaller` then applies the
+      minimal-priority condition.  `heuristicTailCompleteOfAcceptsUnconditional`
+      discharges the completeness analysis, and `heuristicDPAFam_language`
+      proves the language equivalence from only `nba.start.Nonempty` and
+      totality; `heuristicDPAFam_language_total_any` gives the canonical
+      empty-start-safe `totalizeStart` form.  Full build and quality gate:
+      0 errors, 0 warnings, 0 sorries, `runLinter` clean.
 3. `RunDag.lean` + `TailTransfer.lean`: König extraction of an accepting NBA
    run (`heuristicTailCompleteTransferFam`).
 4. Analysis direction: `tailComplete_of_accepts_of_settled` analogue from
