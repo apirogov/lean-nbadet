@@ -279,4 +279,58 @@ theorem executableHeuristic_language [Fintype Q] [DecidableEq Q]
   exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans
     (heuristicFamilyE_language nba dec σsAbs w hne htotal)
 
+/-- The executable heuristic DPA is language-correct under the identity merge
+strategy. -/
+theorem executableHeuristic_language_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (identityEMergeStrategy (Q := Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF dec
+    (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    (Packaging.strategyCorr_identity) w hne htotal
+
+/-- The executable heuristic DPA is language-correct under the Safra merge
+strategy. -/
+theorem executableHeuristic_language_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (safraEMergeStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF dec
+    (safraEMergeStrategy Q) (safraStrategy Q) Packaging.strategyCorr_safra
+    w hne htotal
+
+/-- The executable heuristic DPA is language-correct under the max-collapse
+merge strategy. -/
+theorem executableHeuristic_language_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (maxCollapseEMergeStrategy (Q := Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF dec
+    (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
+    (Packaging.strategyCorr_maxCollapse) w hne htotal
+
 end LeanNbadet.Determinize

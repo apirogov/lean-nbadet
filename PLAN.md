@@ -522,6 +522,27 @@ totalized form `heuristicDPAFam_language_total_any`
 (`Modular/HeuristicDetTransfer.lean`).  The first general modular instance
 `sccSetup` + `sccSetup_sccPreserving` remains in `Modular/Scc.lean`.
 
+**Executable M6 bridge (DONE).**  `Modular/HeuristicSoundness.lean` now has a
+fully generic executable bridge: arbitrary executable setup `SetupE`, arbitrary
+per-tuple `RuleKind`, arbitrary abstract `PluginFamily`, and arbitrary
+compatible merge strategy (`StrategyCorr`).  The key declarations are
+`transitionStrategy_corr`, `runStrategy_corr`, `runStrategyPrio_corr`, and the
+kind-generic family `kindFamily` with its `transitionStrategy_corr_kindFamily`
+and `runStrategyPrio_corr_kindFamily` instances.  The corrected
+acceptance-aware breakpoint rule uses the thesis background store (stepped
+store retained and released only at breakpoints), and the relocation wall
+includes the stepped store image (`W₀`), as in `opt:217–235`.
+
+`Modular/HeuristicComposition/Executable.lean` supplies the executable extended
+SCC setup `extSetupE`, the thesis rule dispatch `heuristicKinds`, and the
+capstone `executableHeuristic_language`: for any NBA and any executable merge
+strategy compatible with the abstract strategy, the executable DPA over
+`extSetupE` accepts exactly the NBA's words.  This theorem is obtained from
+the abstract `heuristicDPAFam_language` through the priority-sequence bridge
+and `dpa_accepts_congr_prioSeq`; the fixed canonical dispatch is only the final
+instantiation, while the bridge itself supports every partition, per-tuple
+sound rule kind, and merge strategy.
+
 The remaining M6 items are separate optimizer features, not correctness
 obligations for the per-SCC construction: language-inclusion pruning, smart
 successor selection, powerset/topological reduction, Mealy minimization, and

@@ -153,6 +153,14 @@ defined here.  Thesis locations use the project's citation prefixes:
   document the exact (false in general) `hzero_red` premise of the unranked
   route and are not used by the final construction.
 
+- **Executable heuristic bridge excludes the legacy breakpoint kind
+  (2026-12-01).**  `FamStateE.RuleKind` keeps the legacy `.breakpointRule`
+  constructor for the regression probes, but the executable correctness
+  theorem `executableHeuristic_language` is stated for arbitrary per-tuple
+  kinds with the side condition `kinds i ≠ .breakpointRule` (discharged by
+  `heuristicKinds_noLegacy` for the actual dispatch).  The legacy rule is
+  documented as unsound above and remains interface/regression material only.
+
 - **Breakpoint rule as formalized is unsound (2026-11-19).**
   `Modular/HeuristicSoundness.lean` contains two kernel-checked counterexamples:
   (1) the breakpoint rule marks every surviving pruned rank green even for a
