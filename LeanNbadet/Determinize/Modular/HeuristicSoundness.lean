@@ -609,6 +609,33 @@ lemma coe_wrongSet {poolSize : ℕ} (σ : SetupE Q) (c : MComponent Q poolSize)
   rfl
 
 omit [Fintype Q] in
+/-- A finite union of corresponding wrong-state sets corresponds to the
+abstract relocation wall. -/
+lemma coe_wallUnion (σ : SetupE Q) (wiE : Fin σ.m → Finset Q)
+    (wiS : Fin σ.m → Set Q) (h : ∀ i, (↑(wiE i) : Set Q) = wiS i) :
+    (↑(Finset.univ.biUnion wiE) : Set Q) = ⋃ i, wiS i := by
+  ext q
+  simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ, true_and,
+    Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    exact ⟨i, by rw [← h i]; exact hi⟩
+  · rintro ⟨i, hi⟩
+    exact ⟨i, by
+      change q ∈ (↑(wiE i) : Set Q)
+      rw [h i]
+      exact hi⟩
+
+omit [Fintype Q] in
+/-- The fresh incoming set is the wall/ responsibility intersection minus the
+stepped tracked set. -/
+lemma coe_snew {wallE prtE stepE : Finset Q} {wallS prtS stepS : Set Q}
+    (hwall : (↑wallE : Set Q) = wallS) (hprt : (↑prtE : Set Q) = prtS)
+    (hstep : (↑stepE : Set Q) = stepS) :
+    (↑((wallE ∩ prtE) \ stepE) : Set Q) = (wallS ∩ prtS) \ stepS := by
+  rw [Finset.coe_sdiff, Finset.coe_inter, hwall, hprt, hstep]
+
+omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start) :
