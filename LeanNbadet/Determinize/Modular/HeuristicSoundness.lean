@@ -693,6 +693,16 @@ lemma detReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       intro q hq hq'
       exact hq.2 hq')
 
+omit [DecidableEq Q] in
+/-- Executable pruning maps to abstract pruning of a corresponding pre-slice. -/
+lemma prune_slice_map_eq {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
+    (h : SliceCorr c ps) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    (pruneE ps).slice.map toPre =
+      (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).slice := by
+  have hbridge := prune_bridge dec ps
+  have hsl := congrArg PruneResult.slice hbridge
+  simpa [toPruneResult, map_toPre_eq c ps h] using hsl
+
 omit [Fintype Q] in
 /-- The executable and abstract family initial states correspond. -/
 lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
