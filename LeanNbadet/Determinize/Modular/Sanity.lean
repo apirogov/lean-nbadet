@@ -121,6 +121,14 @@ lemma thesisSucc_corr (q : Fin 6) (x : Unit) (q' : Fin 6) :
     q' ∈ thesisSucc q x ↔ Examples.exNBA.Tr q x q' := by
   simp [thesisSucc, Examples.exNBA]
 
+/-- Kernel-checked executable value: the thesis example's initial modular
+    priority is `3` under the single-tuple setup. -/
+theorem thesisExample_initial_prio :
+    (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+      (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio
+      (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 3 := by
+  decide
+
 /-- **The thesis example through the modular construction:** the executable
     tuple-per-SCC DPA accepts exactly the running example's language. -/
 theorem thesisExample_language (w : ωSequence Unit) :
@@ -130,6 +138,25 @@ theorem thesisExample_language (w : ωSequence Unit) :
       ωAcceptor.Accepts Examples.exNBA w :=
   mDPAE_language_sccE thesisStartE_coe thesisSucc thesisSucc_corr thesisF thesisF_coe
     _ _ Packaging.strategyCorr_identity Examples.e2e_start_nonempty Examples.e2e_total w
+
+/-- Safra merge on the thesis running example through the modular DPA. -/
+theorem thesisExample_language_safra (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+          (safraEMergeStrategy (Fin 6)) (sccSetupE Examples.exNBA)) w ↔
+      ωAcceptor.Accepts Examples.exNBA w :=
+  mDPAE_language_sccE thesisStartE_coe thesisSucc thesisSucc_corr thesisF thesisF_coe
+    _ _ Packaging.strategyCorr_safra Examples.e2e_start_nonempty Examples.e2e_total w
+
+/-- Max-collapse merge on the thesis running example through the modular DPA. -/
+theorem thesisExample_language_maxCollapse (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+          (maxCollapseEMergeStrategy (Q := Fin 6)) (sccSetupE Examples.exNBA)) w ↔
+      ωAcceptor.Accepts Examples.exNBA w :=
+  mDPAE_language_sccE thesisStartE_coe thesisSucc thesisSucc_corr thesisF thesisF_coe
+    _ _ Packaging.strategyCorr_maxCollapse Examples.e2e_start_nonempty
+    Examples.e2e_total w
 
 /-- Decidable transition relation for the thesis example. -/
 local instance thesisDecTr : ∀ (q : Fin 6) (x : Unit) (q' : Fin 6),
@@ -151,6 +178,32 @@ theorem thesisExample_language_eq_base (w : ωSequence Unit) :
           (Packaging.startSlice_rank_lt Examples.exNBA)) w :=
   mDPAE_language_eq_determinizeG thesisStartE_coe thesisSucc thesisSucc_corr thesisF
     thesisF_coe _ _ Packaging.strategyCorr_identity Examples.e2e_start_nonempty
+    Examples.e2e_total w
+
+/-- **Thesis example, Safra:** modular and base constructions agree. -/
+theorem thesisExample_language_eq_base_safra (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+          (safraEMergeStrategy (Fin 6)) (sccSetupE Examples.exNBA)) w ↔
+      ωAcceptor.Accepts
+        (determinizeG Examples.exNBA (safraEMergeStrategy (Fin 6))
+          (Packaging.startSlice Examples.exNBA)
+          (Packaging.startSlice_rank_lt Examples.exNBA)) w :=
+  mDPAE_language_eq_determinizeG thesisStartE_coe thesisSucc thesisSucc_corr thesisF
+    thesisF_coe _ _ Packaging.strategyCorr_safra Examples.e2e_start_nonempty
+    Examples.e2e_total w
+
+/-- **Thesis example, max-collapse:** modular and base constructions agree. -/
+theorem thesisExample_language_eq_base_maxCollapse (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+          (maxCollapseEMergeStrategy (Q := Fin 6)) (sccSetupE Examples.exNBA)) w ↔
+      ωAcceptor.Accepts
+        (determinizeG Examples.exNBA (maxCollapseEMergeStrategy (Q := Fin 6))
+          (Packaging.startSlice Examples.exNBA)
+          (Packaging.startSlice_rank_lt Examples.exNBA)) w :=
+  mDPAE_language_eq_determinizeG thesisStartE_coe thesisSucc thesisSucc_corr thesisF
+    thesisF_coe _ _ Packaging.strategyCorr_maxCollapse Examples.e2e_start_nonempty
     Examples.e2e_total w
 
 /-! ## Same language, different SCC structures -/
