@@ -25,6 +25,11 @@ rules:
 * accepting breakpoint, only on an all-accepting responsibility.
 
 The legacy breakpoint rule is deliberately excluded.
+
+This module is intentionally imported directly by `HeuristicComposition/Executable`
+and the top-level aggregator, not by the heavy `HeuristicComposition` barrel.
+Keeping it out of that barrel avoids rebuilding the full family-composition
+chain on every admissibility-only edit.
 -/
 
 @[expose] public section
@@ -521,5 +526,21 @@ lemma relocQtOfMemStoreOfPrtOfAdmissible
       rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
         (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
       exact Or.inr hnew
+
+/-- A tracked successor that stays in its responsibility survives relocation
+for any admissible rule. -/
+lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
+    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam p nba x i).Qt := by
+  rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+  · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard p nba s x i hstd
+      hq htr hprt
+  · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic p nba s x i hdet
+      hq htr hprt
+  · exact RawState.relocCompFamQtOfMemCompOfMemPrt p nba s (σ.prt i) x i hbrk
+      hq htr hprt
 
 end LeanNbadet.Determinize
