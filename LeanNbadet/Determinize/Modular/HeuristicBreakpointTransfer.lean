@@ -11,10 +11,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition
 /-!
 # Breakpoint transfer for the heuristic family
 
-Relocation geometry, good-set analysis, right-side no-entry, and the
-good-predecessor theorem for all-accepting SCC tuples of the heuristic
-family (`acceptingBreakpointComponentRule`), used by the completeness
-transfer.
+Canonical concrete specialization of the generic breakpoint transfer in
+`HeuristicComposition/Generic/BreakpointTransfer.lean`.
 -/
 
 @[expose] public section

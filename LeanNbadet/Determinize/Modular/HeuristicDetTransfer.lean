@@ -12,10 +12,9 @@ public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 /-!
 # Deterministic-tuple transfer for the heuristic family
 
-Rank bounds and nonemptiness propagation for the completeness transfer of
-deterministic-SCC tuples (`deterministicComponentRule`), together with the
-rule-generic rank bound used by both the deterministic and the accepting
-breakpoint transfers.
+Canonical concrete specialization of the generic deterministic transfer in
+`HeuristicComposition/Generic/DetTransfer.lean`.  The canonical language
+theorem is now a corollary of `AdmissibleLanguage`.
 -/
 
 @[expose] public section

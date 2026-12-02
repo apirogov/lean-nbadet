@@ -12,7 +12,9 @@ public import LeanNbadet.Determinize.Modular.DeterministicSCC
 /-!
 # Thesis heuristic family over the extended setup
 
-This file defines the concrete per-SCC heuristic family used by the modular
+This file defines the canonical concrete per-SCC heuristic family.  The
+setup-generic counterpart lives in `HeuristicComposition/Generic/Soundness.lean`;
+this file remains the canonical specialization used by executable regressions.
 composition proof.  Every non-rejecting SCC is assigned to a ranked tuple of
 `extSetup`; rejecting SCCs are the only states in the ranked buffer.  Following
 the thesis SCC heuristics, the component rule of a tuple is chosen per SCC:

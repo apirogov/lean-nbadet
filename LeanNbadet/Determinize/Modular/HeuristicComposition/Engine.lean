@@ -11,8 +11,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.RankStabilizat
 /-!
 # Heuristic family: Engine
 
-Continuation of the per-SCC heuristic-family development; imports the
-previous part and keeps the original declaration order.
+Canonical concrete specialization of the generic terminal-regime engine in
+`HeuristicComposition/Generic/Engine.lean`.
 -/
 
 @[expose] public section

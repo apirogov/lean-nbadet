@@ -11,8 +11,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
 /-!
 # Heuristic family: ProfileMono
 
-Continuation of the per-SCC heuristic-family development; imports the
-previous part and keeps the original declaration order.
+Canonical concrete specialization of the generic profile-monotonicity
+interface in `HeuristicComposition/Generic/ProfileMono.lean`.
 -/
 
 @[expose] public section

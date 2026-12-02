@@ -11,8 +11,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.ProfileMono
 /-!
 # Heuristic family: RankStabilization
 
-Continuation of the per-SCC heuristic-family development; imports the
-previous part and keeps the original declaration order.
+Canonical concrete specialization of the generic rank-stabilization
+interface in `HeuristicComposition/Generic/RankStabilization.lean`.
 -/
 
 @[expose] public section

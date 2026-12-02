@@ -11,8 +11,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Engine
 /-!
 # Thesis heuristic family: good sets, regimes, and language theorems
 
-Final part of the heuristic-family development (good sets, regimes, transfers,
-and the conditional language theorems), importing the earlier parts.
+Canonical concrete specialization of the generic good-set and regime
+interface in `HeuristicComposition/Generic/Composition.lean`.
 -/
 
 @[expose] public section
