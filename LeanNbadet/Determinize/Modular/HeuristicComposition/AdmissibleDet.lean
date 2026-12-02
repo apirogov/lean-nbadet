@@ -462,4 +462,31 @@ lemma detEventGreenFromOfStableOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol
       hM hconst hn hrred
     omega
 
+/-- From-`N` deterministic event-green from tracking alone. -/
+lemma detEventGreenFromOfTrackedOfAdmissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ)
+    (htrack : ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).Qt)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt j)
+    {k : ℕ}
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+      k ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec := by
+  obtain ⟨r, M, hM, hr, hconst⟩ :=
+    detRunRankEventuallyConstantFromOfGenericRule p nba dec σs w j hrule N htrack hrun hprt
+  exact detEventGreenFromOfStableOfAdmissible nba h dec σs w j hrule N hr hrun hinf
+    hprt hM hconst hdom
+
 end LeanNbadet.Determinize
