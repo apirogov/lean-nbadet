@@ -202,6 +202,14 @@ lemma tailSoundFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
     TailSoundFam p nba dec σs w i N :=
   ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
 
+/-- An admissible family starts tracking exactly the NBA start states. -/
+lemma initFam_tracked_of_admissible (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) :
+    (RawState.initFam p.store nba σ).Tracked = nba.start := by
+  rw [h.store]
+  exact RawState.initFam_tracked nba σ (Set.univ : Set Q)
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
