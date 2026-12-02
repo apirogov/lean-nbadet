@@ -280,6 +280,21 @@ lemma stepCompFamQtOfMemCompOfAdmissible
     simp only [acceptingBreakpointComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
 
+/-- A state released from the background store by an admissible breakpoint
+tuple enters that tuple. -/
+lemma relocCompOfReleasedOfAdmissible (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol) {q : Q}
+    (hq : q ∈ ⋃ i, (s.relocCompStoreFam p nba x i).2.2) :
+    ∃ j : Fin σ.m, q ∈ (s.relocCompFam p nba x j).Qt := by
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
+  rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+  · rw [RawState.relocCompStoreFam, hstd] at hi
+    simp [standardComponentRule] at hi
+  · rw [RawState.relocCompStoreFam, hdet] at hi
+    simp [deterministicComponentRule] at hi
+  · exact ⟨i, RawState.relocCompFamQtOfReleased p nba s (σ.prt i) x i hbrk hi⟩
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
