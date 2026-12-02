@@ -508,4 +508,23 @@ lemma detTailSoundFamOfTrackedOfAdmissible [Fintype Q]
     (detEventGreenFromOfTrackedOfAdmissible nba h dec σs w j hrule N htrack hrun hinf
       hprt hdom)
 
+/-- Deterministic SCC sound analysis from an accepting run settling in its
+responsibility. -/
+lemma detSoundAnalysisOfSettlesOfAdmissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
+    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
+    (j : Fin σ.m) (N : ℕ)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt j) :
+    TailSoundFam p nba dec σs w j (N + 1) := by
+  have htrack := runTrackedFromOfMemPrtOfAdmissible nba hSCC h dec σs w j N
+    (Or.inl hrule) hstart hrun hprt
+  exact detTailSoundFamOfTrackedOfAdmissible nba h dec σs w j (N + 1) hrule hstart
+    hrun hinf htrack (fun n hn => hprt n (by omega))
+
 end LeanNbadet.Determinize
