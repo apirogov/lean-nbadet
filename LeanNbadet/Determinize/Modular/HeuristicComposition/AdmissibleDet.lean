@@ -370,4 +370,96 @@ lemma detRunGreenMemFromOfGenericRule [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨((RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).pruneCompFam
     p nba (w n) dec j).slice.get l, List.get_mem _ l, hlR, u (n + 1), hlmem, hacc⟩
 
+/-- From-`N` deterministic event-green condition from a stable rank. -/
+lemma detEventGreenFromOfStableOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ) {r : ℕ → ℕ}
+    (hr : ∀ n ≥ N, ∃ k : Fin ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).arity,
+        u n ∈ ((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).sets k ∧
+        r n = (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).rank k).val)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt j)
+    {M : ℕ} (hM : M ≥ N) (hconst : ∀ n ≥ M, r (n + 1) = r n)
+    {k : ℕ}
+    (hdom : ∀ᶠ n in Filter.atTop,
+      k ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) :
+    ∀ᶠ n in Filter.atTop,
+      (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+      k ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec := by
+  let R : ℕ := r M
+  have hrconst : ∀ n ≥ M, r n = R := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => rfl
+    | succ n hn ih => rw [hconst n hn, ih]
+  have hgreenfreq : ∃ᶠ n in Filter.atTop,
+      R ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec := by
+    rw [Filter.frequently_atTop] at hinf ⊢
+    intro M'
+    obtain ⟨m, hmM, hacc⟩ := hinf (max M M' + 1)
+    refine ⟨m - 1, by omega, ?_⟩
+    have hstep : m - 1 + 1 = m := by omega
+    rw [← hstep] at hacc
+    have hnM : M ≤ m - 1 := by omega
+    have hgreen := detRunGreenMemFromOfGenericRule nba p dec σs w j hrule N hr hrun
+      hprt hM hconst hnM hacc
+    rwa [hrconst (m - 1) hnM] at hgreen
+  have hRfreq : ∃ᶠ n in Filter.atTop,
+      (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec ≤ R :=
+    hgreenfreq.mono fun n hn =>
+      RawState.mKFam_le_of_mem_events p nba
+        (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) dec
+        (Set.mem_union_left _ hn)
+  have hkR : k ≤ R := by
+    by_contra hlt
+    have hlt' : R < k := by omega
+    obtain ⟨M', hM'⟩ := Filter.eventually_atTop.mp hdom
+    rw [Filter.frequently_atTop] at hRfreq
+    obtain ⟨n, hnM', hle⟩ := hRfreq (max M' M)
+    have hdomn : k ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec :=
+      hM' n (le_trans (le_max_left _ _) hnM')
+    omega
+  refine Filter.eventually_atTop.2 ⟨M, fun n hn hmk => ?_⟩
+  have hrn : r n = R := hrconst n hn
+  obtain ⟨pos, hpos, hrpos⟩ := hr n (le_trans hM hn)
+  have hRpool : R < (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).poolSize := by
+    rw [← hrn, hrpos]
+    exact (((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).rank pos).isLt
+  have hstep_le : (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).poolSize
+      ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).stepPool :=
+    runFam_poolSize_le_stepPool p nba dec σs w n
+  have hRlt : R < (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).stepPool + σ.m + 1 := by omega
+  have hmemKF : (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+      ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).eventsFam p nba (w n) dec :=
+    mKFam_mem_events_of_le p nba
+      (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) dec
+      (by rw [hmk]; exact hkR) hRlt
+  rw [hmk] at hmemKF
+  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rcases hmemKF with hg | hrred
+  · exact hg
+  · have := detRunRedRankGtFromOfGenericRule nba h dec σs w j hrule N hr hrun hprt
+      hM hconst hn hrred
+    omega
+
 end LeanNbadet.Determinize
