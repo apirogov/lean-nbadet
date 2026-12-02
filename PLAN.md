@@ -560,65 +560,21 @@ Target path for that generalization:
    always allowed.  `heuristicKindsOf` is the canonical arbitrary-setup
    dispatch, `heuristicKindsOf_admissible` proves it admissible, and
    `extSetup_admissible` connects it to the canonical extended setup.
-2. **OPEN — abstract refactor.** Parameterize the abstract soundness analysis
-   and completeness transfer over an admissible setup/dispatch, discharging the
-   four obligations of `pluginDPAFam_complete` without `extSetup`-specific
-   assumptions.  `Admissibility.lean` now provides `AdmissibleFamily`,
-   `ruleCases`, `detOnIn`, and `exists_mem_prt_of_scc`; `AdmissibleConcrete`
-   proves `heuristicFamily_admissible` for the canonical family, and
-   `heuristicFamilyOf_admissible` covers the generic canonical construction,
-   `kindFamily_admissible` proves every admissible executable dispatch yields
-   an abstract `AdmissibleFamily`, `kindFamily_admissible_of_dispatch` covers
-   the canonical dispatch.  `Admissibility.lean` also now provides
-   `signalsBoundedOfAdmissible`, `existsMKFamEventOfAdmissible`, the
-   generic `tailSoundFamOfEventGreen`, and `initFam_store_eq_empty`, so the
-   generic soundness chain already has its signal/event/terminal-regime and
-   initial-store inputs.  The generic tracking chain is also in place:
-   `initFam_tracked_of_admissible`, `trackedStepOfAdmissible`,
-   `runFamTrackedOfAdmissible`, `relocCompFamQtSubsetPrtOfAdmissible`,
-   `runFamCompsQtSubsetPrtOfAdmissible`,
-   `runFamMemCompOrStoreOfMemPrtOfAdmissible`,
-   `runFamMemCompOfMemPrtFromOfAdmissible`, and
-   `runTrackedFromOfMemPrtOfAdmissible`.
-   `HeuristicComposition/AdmissibleDet.lean` now contains the full generic
-   deterministic sound-analysis chain: `redFamOfAdmissible`,
-   `redFam_not_mem_allRanksOfAdmissible`,
-   `detRunRankNonincreaseFromOfGenericRule`,
-   `detRunRankEventuallyConstantFromOfGenericRule`,
-   `detStablePruneRankOfGenericRule`, `detStableAllRanksOfGenericRule`,
-   `detRunRedRankGtFromOfGenericRule`, `detRunGreenMemFromOfGenericRule`,
-   `detEventGreenFromOfStableOfAdmissible`,
-   `detEventGreenFromOfTrackedOfAdmissible`,
-   `detTailSoundFamOfTrackedOfAdmissible`, and
-   `detSoundAnalysisOfSettlesOfAdmissible`.  Keep
-   `Admissibility.lean` out of the heavy `HeuristicComposition` barrel so
-   admissibility-only edits rebuild in seconds rather than rebuilding the whole
-   family-composition chain.  Finally,
-   `executableHeuristic_language_of_admissible_extSetup` re-derives the
-   canonical theorem through the generic interface.
-   The remaining work is statement threading through
-   `HeuristicComposition/Soundness.lean`, `ProfileMono.lean`,
-   `RankStabilization.lean`, `Engine.lean`, `HeuristicComposition.lean`,
-   `HeuristicBreakpointTransfer.lean`, and `HeuristicDetTransfer.lean`.
-   Genuine non-mechanical replacements are limited to
-   `heuristicDeterministicOnInOfRule` (use `AdmissibleFamily.detOnIn`), the
-   buffer branch of `heuristicSoundAnalysisAll` (replace by rule dispatch plus
-   SCC coverage), and the store/coverage assumptions in
-   `heuristicTrackedStep`, `heuristicRunTracked`,
-   `heuristicRelocQtOfMemStoreOfPrt`, `heuristicRunMemCompOrStoreOfMemPrt`, and
-   `heuristicRunTrackedNonempty`.  Section-variable shadowing of
-   `extSetup`/`heuristicFamily` is the lowest-edit route, but it must be applied
-   across the whole chain at once because it changes all declaration types; a
-   partial staged change does not keep downstream imports green.
-3. **DONE on the executable side** (`cf91701`, `0f99de8`).  For any executable
-   setup, arbitrary non-legacy dispatch, and compatible merge strategy,
-   `executableHeuristic_prioSeq_eq_of_kinds` proves the executable DPA has the
-   same faithful priority sequence as the abstract `kindFamily`.
-   `executableHeuristic_language_of_abstract` turns that into the executable
-   language theorem assuming only the abstract language theorem for the same
-   `kindFamily`; `executableHeuristic_language_of_admissible` derives the
-   initial-state coverage from `SCCPreserving`.  No setup-specific executable
-   assumption remains.
+2. **DONE.** `Modular/AdmissibleLanguage.lean` proves
+   `heuristicDPAFam_language_of_admissible` for every SCC-preserving setup and
+   every `AdmissibleFamily`, with the canonical `heuristicDPAFam_language` as a
+   corollary.  The generic composition/transfer chain lives in
+   `HeuristicCompositionGeneric/*`, `HeuristicBreakpointTransferGeneric.lean`,
+   and `HeuristicDetTransferGeneric.lean`; it is parameterized by bundled
+   `HeuristicData`, so no global setup or admissibility assumption remains.
+   The main-tree `Admissibility.lean` and `AdmissibleDet.lean` contain the
+   reusable generic tracking and deterministic-soundness facts.
+3. **DONE.** `executableHeuristic_language_generic` combines the generic
+   abstract theorem with `executableHeuristic_language_of_admissible`: for every
+   executable setup, every admissible per-tuple dispatch, and every compatible
+   merge strategy, the executable DPA is language-equivalent.
+   `executableHeuristic_language_generic_total_any` removes the nonempty-start
+   and totality assumptions via `totalizeStart`.
 4. **DONE.** The canonical `extSetupE` instantiation and
    `executableHeuristic_language_total_any` remain as regression special cases.
 

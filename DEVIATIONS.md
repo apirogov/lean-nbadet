@@ -153,18 +153,16 @@ defined here.  Thesis locations use the project's citation prefixes:
   document the exact (false in general) `hzero_red` premise of the unranked
   route and are not used by the final construction.
 
-- **Executable heuristic bridge is setup-generic; abstract language theorem is
-  currently canonical (2026-12-02).**  `AdmissibleFamily` and
-  `AdmissibleSCCDispatch` define the thesis-sound rule choices.  The executable
-  DPA has a proven priority-sequence bridge for every executable setup, every
-  non-legacy dispatch, and every compatible merge strategy
-  (`executableHeuristic_prioSeq_eq_of_kinds`).  The unconditional executable
-  language theorems currently use the canonical extended SCC setup
-  (`executableHeuristic_language`,
-  `executableHeuristic_language_total_any`).  The arbitrary-setup executable
-  language theorem is reduced to the abstract `kindFamily` language theorem
-  (`executableHeuristic_language_of_admissible`); generalizing that abstract
-  theorem from `extSetup` is tracked in `PLAN.md` and is not claimed complete.
+- **Executable heuristic bridge and abstract language theorem are both
+  setup-generic (2026-12-02).**  `AdmissibleFamily` and
+  `AdmissibleSCCDispatch` define the thesis-sound rule choices.  The abstract
+  theorem `heuristicDPAFam_language_of_admissible` covers every SCC-preserving
+  setup and admissible family, with the canonical `heuristicFamily` theorem as
+  a corollary (`Modular/AdmissibleLanguage.lean`).  On the executable side,
+  `executableHeuristic_language_generic` and
+  `executableHeuristic_language_generic_total_any` cover every admissible
+  executable setup, per-tuple dispatch, and compatible merge strategy, the
+  latter without start-nonempty or totality assumptions.
 
 - **Executable heuristic bridge excludes the legacy breakpoint kind
   (2026-12-01).**  `FamStateE.RuleKind` keeps the legacy `.breakpointRule`
