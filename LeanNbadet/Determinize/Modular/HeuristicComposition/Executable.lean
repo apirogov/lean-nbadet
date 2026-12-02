@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
+public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.HeuristicDetTransfer
 
 /-!
