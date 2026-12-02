@@ -31,7 +31,7 @@ The legacy breakpoint rule is deliberately excluded.
 
 namespace LeanNbadet.Determinize
 
-open Set Cslib Automata
+open Set Cslib Automata Filter
 
 variable {Q Symbol : Type*}
 
@@ -160,6 +160,21 @@ lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     · exact hinput (prune_red_mem_input_ranks (ps :=
         (s.relocCompFam p nba x i).toPreSlice) (by
           simpa [RawState.pruneCompFam] using hred))
+
+/-- Every admissible family has an eventually-minimal event rank with the
+standard finite bound. -/
+lemma existsMKFamEventOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
+    ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
+      (∀ᶠ n in atTop,
+        k ≤ (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+      (∃ᶠ n in atTop,
+        (RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
+  runFam_exists_mKFam_event p nba dec σs w (signalsBoundedOfAdmissible nba h)
 
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
