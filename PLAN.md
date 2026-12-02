@@ -582,6 +582,30 @@ obligations for the per-SCC construction: language-inclusion pruning, smart
 successor selection, powerset/topological reduction, Mealy minimization, and
 edge redirection.
 
+### Publication-quality audit (2026-12-02)
+
+The generic theorem is kernel-clean and the module fan-out has been reduced,
+but the following structural debt remains before publication:
+
+- `HeuristicComposition/Generic/*` is a **parallel generic copy** of the
+  concrete heuristic chain.  It is organized and partially deduplicated against
+  `Admissibility.lean`, but replacing the concrete files by generic instances is
+  a larger refactor.  Until then, the concrete files are explicitly labelled as
+  canonical specializations.
+- `Generic.HeuristicData` bundles setup, family, SCC preservation, and
+  admissibility **per NBA**.  `localizedHeuristicData` extends target data to
+  all NBAs by falling back to `sccSetup` plus the all-standard family.  This is
+  logically sound and documented, but a publication version should use fixed
+  setup/family data with per-NBA hypotheses.
+- The generic chain retains inherited `set_option maxHeartbeats` overrides
+  (75 sites) and two local `Classical.propDecidable` instances.  They are proof
+  engineering aids, not axioms; a performance pass should remove most of them.
+- Full rebuild takes about ten minutes because all generic copies are compiled;
+  incremental admissibility edits are seconds and generic-file edits are one to
+  two minutes.  The no-op root build remains a few seconds.
+- No `sorry`, `admit`, `native_decide`, custom axioms, or linter suppression was
+  introduced.
+
 ---
 
 ## Module layout
