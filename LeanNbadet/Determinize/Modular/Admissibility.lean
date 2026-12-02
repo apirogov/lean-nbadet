@@ -64,6 +64,55 @@ lemma ruleCases (h : AdmissibleFamily nba σ p) (i : Fin σ.m) :
 
 end AdmissibleFamily
 
+/-- The standard and deterministic component rules are distinct. -/
+lemma standardComponentRule_ne_deterministic {Q Symbol : Type*}
+    (nba : NA.Buchi Q Symbol) (x : Symbol) :
+    standardComponentRule (Q := Q) (Symbol := Symbol) ≠
+      deterministicComponentRule := by
+  intro heq
+  let c : MComponent Q 1 :=
+    { arity := 1
+      sets := fun _ => ∅
+      rank := fun _ => ⟨0, by omega⟩
+      rank_injective := by intro a b _; exact Subsingleton.elim _ _
+      disjoint := by intro a b _; simp }
+  have hc : 1 + 0 + c.arity ≤ 2 := by simp [c]
+  have ha := congrArg (fun rule : ComponentRule Q Symbol =>
+    (rule.step nba c x 0 2 hc).arity) heq
+  simp [standardComponentRule, deterministicComponentRule, MComponent.step, c] at ha
+
+/-- The accepting breakpoint and deterministic component rules are distinct. -/
+lemma acceptingBreakpointComponentRule_ne_deterministic {Q Symbol : Type*}
+    (nba : NA.Buchi Q Symbol) (x : Symbol) (A : Set Q) :
+    acceptingBreakpointComponentRule (Q := Q) (Symbol := Symbol) A ≠
+      deterministicComponentRule := by
+  intro heq
+  let c : MComponent Q 1 :=
+    { arity := 1
+      sets := fun _ => ∅
+      rank := fun _ => ⟨0, by omega⟩
+      rank_injective := by intro a b _; exact Subsingleton.elim _ _
+      disjoint := by intro a b _; simp }
+  have hc : 1 + 0 + c.arity ≤ 2 := by simp [c]
+  have ha := congrArg (fun rule : ComponentRule Q Symbol =>
+    (rule.step nba c x 0 2 hc).arity) heq
+  simp [acceptingBreakpointComponentRule, deterministicComponentRule, MComponent.step, c] at ha
+
+/-- A tuple using the deterministic rule in an admissible family is responsible
+for a deterministic region. -/
+lemma AdmissibleFamily.detOnIn {Q Symbol : Type*}
+    {nba : NA.Buchi Q Symbol} {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p) (x : Symbol)
+    {i : Fin σ.m}
+    (hrule : p.component.ruleOf i = deterministicComponentRule) :
+    DeterministicOnIn nba (σ.prt i) := by
+  rcases h.ruleCases i with hstd | ⟨hdet, hD⟩ | ⟨hbrk, _hacc⟩
+  · exact (standardComponentRule_ne_deterministic (Q := Q) (Symbol := Symbol)
+      nba x (hstd.symm.trans hrule)).elim
+  · exact hD
+  · exact (acceptingBreakpointComponentRule_ne_deterministic (Q := Q) (Symbol := Symbol)
+      nba x (σ.prt i) (hbrk.symm.trans hrule)).elim
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
