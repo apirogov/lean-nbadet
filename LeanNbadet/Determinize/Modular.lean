@@ -34,6 +34,7 @@ public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.HeuristicComposition
 public import LeanNbadet.Determinize.Modular.HeuristicBreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicDetTransfer
+public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleDet

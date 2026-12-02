@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicBreakpointTransfer
+public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 
 /-!
 # Deterministic-tuple transfer for the heuristic family
@@ -1771,15 +1772,8 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ωAcceptor.Accepts
         (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  apply heuristicDPAFam_language_of_complete nba dec σs w
-  · intro hacc
-    exact heuristicTailCompleteOfAcceptsUnconditional nba dec σs w hne htotal hacc
-  · intro i j r hT
-    rcases heuristicFamily_ruleOf_cases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-    · exact heuristicTailCompleteTransferFam nba dec σs w hne i hstd j r hT
-    · exact heuristicDetTailCompleteTransferFam nba dec σs w i j r hdet hT
-    · exact heuristicBreakpointTailCompleteTransferFam nba dec σs w i j r hbrk hacc htotal hT
+      ωAcceptor.Accepts nba w :=
+  heuristicDPAFam_language_viaAdmissible nba dec σs w hne htotal
 
 
 set_option maxHeartbeats 16000000 in
