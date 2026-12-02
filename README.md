@@ -12,8 +12,10 @@ Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
 `native_decide`**.  The pinned gate (`scripts/check-quality.sh`) also runs the
-strict CSLib environment linters (`runLinter`), text-style linting, root-import
-completeness (`mk_all --check`), and the transitive `Cslib.Init` check.  Every
+strict CSLib environment linters (`runLinter`), text-style linting, the test
+driver (`lake test`), root-import completeness (`mk_all --check`), the
+transitive `Cslib.Init` check, and public-API-preserving import minimization
+(`lake shake`).  Every
 theorem, including the merge-strategy and end-to-end example checks, is
 kernel-checked and depends only on the three standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
