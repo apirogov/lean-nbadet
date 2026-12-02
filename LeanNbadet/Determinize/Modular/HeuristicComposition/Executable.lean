@@ -103,6 +103,48 @@ lemma heuristicFamilyOf_transport [Fintype Q] (nba : NA.Buchi Q Symbol)
   change heuristicFamilyOf nba (extSetup nba) (extBufferIndex nba) = heuristicFamily nba
   exact heuristicFamilyOf_extSetup nba
 
+/-- Canonical heuristic rule dispatch for an arbitrary executable setup and
+buffer tuple: the buffer stays standard, deterministic responsibilities use the
+no-split rule, all-accepting responsibilities use the corrected breakpoint
+rule, and everything else uses the standard rule. -/
+noncomputable def heuristicKindsOf [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (buffer : Fin σ.toSetup.m) : Fin σ.m → RuleKind := by
+  classical
+  exact fun i =>
+    if (i : ℕ) = (buffer : ℕ) then .standardRule
+    else if DeterministicOnIn nba (σ.toSetup.prt i) then .deterministicRule
+    else if σ.toSetup.prt i ⊆ nba.accept then .acceptingBreakpointRule
+    else .standardRule
+
+/-- The canonical dispatch corresponds exactly to the abstract heuristic
+family over the same setup and buffer tuple. -/
+lemma kindFamily_heuristicFamilyOf [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q) (buffer : Fin σ.toSetup.m) :
+    kindFamily σ (heuristicKindsOf nba σ buffer) =
+      heuristicFamilyOf nba σ.toSetup buffer := by
+  classical
+  simp only [kindFamily, heuristicFamilyOf, heuristicKindsOf]
+  rw [PluginFamily.mk.injEq, ComponentRuleFamily.mk.injEq]
+  constructor
+  · funext j
+    by_cases hb : (j : ℕ) = (buffer : ℕ)
+    · rw [ite_eq_left hb]
+      simp [hb]
+    · rw [ite_eq_right hb]
+      simp only [hb, ite_false]
+      by_cases hd : DeterministicOnIn nba (σ.toSetup.prt j)
+      · rw [ite_eq_left hd]
+        simp [hd]
+      · rw [ite_eq_right hd]
+        simp only [hd, ite_false]
+        by_cases ha : σ.toSetup.prt j ⊆ nba.accept
+        · rw [ite_eq_left ha]
+          simp [ha]
+        · rw [ite_eq_right ha]
+          simp [ha]
+  · rfl
+
 /-- The buffer index in the executable extended setup. -/
 noncomputable abbrev heuristicBufferE [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) : Fin (extSetupE nba).toSetup.m :=
