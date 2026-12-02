@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
+public import LeanNbadet.Determinize.Modular.FamilyProfile
 
 /-!
 # Admissible per-tuple heuristic families
@@ -112,6 +113,53 @@ lemma AdmissibleFamily.detOnIn {Q Symbol : Type*}
   · exact hD
   · exact (acceptingBreakpointComponentRule_ne_deterministic (Q := Q) (Symbol := Symbol)
       nba x (σ.prt i) (hbrk.symm.trans hrule)).elim
+
+/-- Every admissible family has bounded observable signal ranks. -/
+lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) :
+    SignalsBounded p nba := by
+  intro s x dec i r hr
+  have hinput : r ∈ (s.relocCompFam p nba x i).toPreSlice.map (·.r) →
+      r < s.stepPool + σ.m := by
+    intro hr'
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hr'
+    obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
+    have hk' : k < (s.relocCompFam p nba x i).arity := by
+      have hlen := MComponent.toPreSlice_length (s.relocCompFam p nba x i)
+      omega
+    have hlt : e.r < s.stepPool + σ.m := by
+      rw [← hek, toPreSlice_getElem]
+      exact ((s.relocCompFam p nba x i).rank ⟨k, hk'⟩).isLt
+    simpa [← her] using hlt
+  rcases h.ruleCases i with hstd | ⟨hdet, _hD⟩ | ⟨hbrk, _hacc⟩
+  · rw [hstd] at hr
+    simp only [standardComponentRule] at hr
+    rcases hr with hg | hred
+    · exact hinput (prune_green_mem_input_ranks (ps :=
+        (s.relocCompFam p nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hg))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam p nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+  · rw [hdet] at hr
+    simp only [deterministicComponentRule] at hr
+    rcases hr with hg | hred
+    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
+      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
+        (List.mem_map.mpr ⟨e, he, her⟩))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam p nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
+  · rw [hbrk] at hr
+    simp only [acceptingBreakpointComponentRule, deterministicComponentRule] at hr
+    rcases hr with hg | hred
+    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
+      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
+        (List.mem_map.mpr ⟨e, he, her⟩))
+    · exact hinput (prune_red_mem_input_ranks (ps :=
+        (s.relocCompFam p nba x i).toPreSlice) (by
+          simpa [RawState.pruneCompFam] using hred))
 
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
