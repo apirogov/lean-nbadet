@@ -2985,7 +2985,7 @@ theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol
         (heuristicFamily nba) nba (w n) dec = e := by
       have h' := hpn
       rw [pluginDPAFamFaithful_prioSeq] at h'
-      simpa [heuristicRun] using h' 
+      simpa [heuristicRun] using h'
     have heven' : Even ((heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) := by
       rw [hpn']

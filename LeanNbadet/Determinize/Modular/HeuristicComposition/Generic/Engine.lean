@@ -869,7 +869,7 @@ lemma heuristicKNeverRedRes3 [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Case 2 of the k-never-red endgame (family):** if the `e_star` slot
     `nE < 2B+1`, all entries strictly between `nE` and `2B+1` are empty, and the
-    rank-`b` entry `2B+1` is empty, then False (the `α̃` chain
+    rank-`b` entry `2B+1` is empty, then False (the `α` chain
     `slice[n_s].r ≤ b ≤ rho1 ≤ slice[n_s].r - 1` contradicts itself). -/
 lemma heuristicKNeverRedCase2 [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol)

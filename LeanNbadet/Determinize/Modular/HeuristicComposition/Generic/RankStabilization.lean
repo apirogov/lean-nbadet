@@ -3089,7 +3089,7 @@ lemma heuristicLeftVisitLengthContra [Fintype Q] (nba : NA.Buchi Q Symbol)
           (heuristicMhpsiFOr nba s x dec σs i hstd dlt p) := by
         rwa [hmh_eq] at hy
       exact heuristicMhpsiFOr_rankProfile_elems_lt nba s x dec σs i hstd hsp hk kdom dlt
-        (j := p) (by simpa only [s] using hrankp) y hy' 
+        (j := p) (by simpa only [s] using hrankp) y hy'
     · rw [List.mem_singleton] at hy
       rw [hy]
       exact lt_of_le_of_lt (heuristicMlpsiF_rank_le' nba s x dec σs i hstd p hneL)
