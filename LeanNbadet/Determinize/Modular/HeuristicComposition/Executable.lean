@@ -299,6 +299,21 @@ lemma init_corr_bg [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   simp only [FamStateE.init, RawState.initFam, backgroundStoreRule, Set.inter_univ]
   simpa [SetupE.toSetup_prt] using extSetupE_covers_start nba
 
+/-- Initial-state correspondence for the thesis background store over an
+arbitrary executable setup, assuming the initial states are covered by the
+responsibilities. -/
+lemma init_corr_bg_of_cover [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (hcover : nba.start \ ⋃ i, σ.toSetup.prt i = ∅) :
+    FamStateE.Corr σ
+      (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ.toSetup)
+      (FamStateE.init startE σ) := by
+  have h := FamStateE.init_corr nba σ (startE := startE) hstart
+  refine ⟨h.pool_eq, h.stepPool_eq, h.comps, ?_⟩
+  simp only [FamStateE.init, RawState.initFam, backgroundStoreRule, Set.inter_univ]
+  simpa [SetupE.toSetup_prt] using hcover
+
 /-- **Executable priority sequence for the thesis heuristic family.** -/
 theorem executableHeuristic_prioSeq_eq [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
@@ -330,6 +345,70 @@ theorem executableHeuristic_prioSeq_eq [Fintype Q] [DecidableEq Q]
     (init_corr_bg nba hstart) F hF (heuristicKinds nba) dec σsE σsAbs hσ
     (heuristicKinds_noLegacy nba) n
   simpa [kindFamily_heuristicFamilyE] using hprio
+
+/-- **Generic executable priority sequence.**  For an arbitrary executable
+setup, arbitrary per-tuple rule dispatch without the legacy rule, and any
+compatible merge strategy, the executable DPA has the same faithful priority
+sequence as the abstract kind-generic family. -/
+theorem executableHeuristic_prioSeq_eq_of_kinds [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (hcover : nba.start \ ⋃ i, σ.toSetup.prt i = ∅)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (kinds : Fin σ.m → RuleKind)
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
+    ∀ n,
+      (familyDPAEFaithfulStrategy σ startE kinds δ F σsE).prioSeq w n =
+      (RawState.runFam (kindFamily σ kinds) nba dec σsAbs
+        (RawState.initFam (kindFamily σ kinds).store nba σ.toSetup) w n).prioFamFaithful
+        (kindFamily σ kinds) nba (w n) dec := by
+  intro n
+  rw [DPA.prioSeq, FamStateE.familyDPAEFaithfulStrategyRunEq]
+  change (FamStateE.runStrategy (FamStateE.init startE σ) kinds δ F σsE w n).prioFaithful
+      kinds δ F (w n) =
+    (RawState.runFam (kindFamily σ kinds) nba dec σsAbs
+      (RawState.initFam (kindFamily σ kinds).store nba σ.toSetup) w n).prioFamFaithful
+      (kindFamily σ kinds) nba (w n) dec
+  have hprio := FamStateE.runStrategyPrio_corr_kindFamily (σ := σ) δ hδ w
+    (FamStateE.init startE σ)
+    (RawState.initFam (kindFamily σ kinds).store nba σ.toSetup)
+    (by simpa [kindFamily_store] using init_corr_bg_of_cover nba σ hstart hcover)
+    F hF kinds dec σsE σsAbs hσ hnoLegacy n
+  simpa using hprio
+
+/-- **Generic executable language reduction.**  Once the abstract kind-generic
+family is known to be language-equivalent, the executable DPA over an arbitrary
+setup and admissible dispatch is language-equivalent as well, for every
+compatible merge strategy. -/
+theorem executableHeuristic_language_of_abstract [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (hcover : nba.start \ ⋃ i, σ.toSetup.prt i = ∅)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (kinds : Fin σ.m → RuleKind)
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (habs : ωAcceptor.Accepts
+        (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs) w ↔
+      ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  have hprio : (familyDPAEFaithfulStrategy σ startE kinds δ F σsE).prioSeq w =
+      (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs).prioSeq w := by
+    funext n
+    rw [pluginDPAFamFaithful_prioSeq]
+    exact executableHeuristic_prioSeq_eq_of_kinds nba σ δ hδ hstart hcover F hF
+      dec kinds hnoLegacy σsE σsAbs hσ w n
+  exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans habs
 
 /-- Transport of the thesis heuristic-family language theorem along a setup
 equality. -/
