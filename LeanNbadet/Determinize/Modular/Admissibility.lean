@@ -476,4 +476,50 @@ lemma runFamMemCompOrStoreOfMemPrtOfAdmissible [Fintype Q]
     subst hji
     exact hj
 
+/-- A stored successor entering a standard or deterministic responsibility is
+kept by relocation. -/
+lemma relocQtOfMemStoreOfPrtOfAdmissible
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
+    (hrule : p.component.ruleOf i = deterministicComponentRule ∨
+      p.component.ruleOf i = standardComponentRule)
+    {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
+    (hprt : q' ∈ σ.prt i) :
+    q' ∈ (s.relocCompFam p nba x i).Qt := by
+  have hstepStore : q' ∈ s.stepStoreFam p nba x := by
+    rw [RawState.stepStoreFam, h.store, backgroundStoreRule_step]
+    exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
+  have hU : q' ∈ Relocate.U σ := by
+    rw [Relocate.U]
+    exact Set.mem_iUnion.mpr ⟨i, hprt⟩
+  have hwall : q' ∈ s.WallFam p nba x := by
+    rw [RawState.WallFam, h.store]
+    simp only [backgroundStoreRule]
+    exact Set.mem_union_left _ ⟨hstepStore, hU⟩
+  by_cases hstep : q' ∈ (s.stepCompFam p nba x i).Qt
+  · rcases hrule with hdet | hstd
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+      simp only [deterministicComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
+        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      simp only [standardComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
+        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
+  · have hnew : q' ∈ s.SnewFam p nba x i := ⟨⟨hwall, hprt⟩, hstep⟩
+    rcases hrule with hdet | hstd
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+      simp only [deterministicComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
+        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+      exact Or.inr hnew
+    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      simp only [standardComponentRule]
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
+        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+      exact Or.inr hnew
+
 end LeanNbadet.Determinize
