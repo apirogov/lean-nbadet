@@ -410,6 +410,36 @@ theorem executableHeuristic_language_of_abstract [Fintype Q] [DecidableEq Q]
       dec kinds hnoLegacy σsE σsAbs hσ w n
   exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans habs
 
+/-- **Admissibility-facing executable language theorem.**  For any
+SCC-preserving executable setup and admissible rule dispatch, the executable
+DPA is language-correct as soon as the corresponding abstract kind-generic
+family is.  The initial-state coverage obligation is derived from
+SCC preservation, so no setup-specific assumption remains on the executable
+side. -/
+theorem executableHeuristic_language_of_admissible [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (kinds : Fin σ.m → RuleKind)
+    (hAdm : AdmissibleSCCDispatch nba σ kinds)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (habs : ωAcceptor.Accepts
+        (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs) w ↔
+      ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  have hU : Relocate.U σ.toSetup = (Set.univ : Set Q) :=
+    sccPreserving_U_eq_univ nba σ.toSetup hAdm.1
+  have hcover : nba.start \ ⋃ i, σ.toSetup.prt i = ∅ := by
+    rw [← Relocate.U, hU]
+    simp
+  exact executableHeuristic_language_of_abstract nba σ δ hδ hstart hcover F hF
+    dec kinds (fun i => (hAdm.2 i).1) σsE σsAbs hσ w habs
+
 /-- Transport of the thesis heuristic-family language theorem along a setup
 equality. -/
 lemma pluginDPAFamFaithful_transport_language [Fintype Q]
