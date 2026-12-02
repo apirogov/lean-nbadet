@@ -599,4 +599,32 @@ lemma runTrackedFromOfMemPrtOfAdmissible [Fintype Q]
     (RawState.initFam p.store nba σ) i (N + 1) hbase
     (fun n hn => hprt n (by omega)) hrun
 
+/-- Setup-generic sound-analysis dispatcher.  Once each of the three admissible
+rule types has a per-tuple soundness analysis, every accepting NBA run yields a
+`TailSoundFam` for some tuple of the family. -/
+lemma soundAnalysisAllOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (hSCC : SCCPreserving nba σ) (h : AdmissibleFamily nba σ p)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q}
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hstd : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule →
+      ∃ N, TailSoundFam p nba dec σs w i N)
+    (hdet : ∀ i : Fin σ.m, p.component.ruleOf i = deterministicComponentRule →
+      DeterministicOnIn nba (σ.prt i) →
+      ∃ N, TailSoundFam p nba dec σs w i N)
+    (hbrk : ∀ i : Fin σ.m,
+      p.component.ruleOf i = acceptingBreakpointComponentRule (σ.prt i) →
+      σ.prt i ⊆ nba.accept →
+      ∃ N, TailSoundFam p nba dec σs w i N) :
+    ∃ (i : Fin σ.m) (N : ℕ), TailSoundFam p nba dec σs w i N := by
+  obtain ⟨N, i, hprt⟩ := family_eventually_mem_prt nba σ hSCC hrun
+  rcases h.ruleCases i with hstdRule | ⟨hdetRule, hDet⟩ | ⟨hbrkRule, hacc⟩
+  · obtain ⟨M, hM⟩ := hstd i hstdRule
+    exact ⟨i, M, hM⟩
+  · obtain ⟨M, hM⟩ := hdet i hdetRule hDet
+    exact ⟨i, M, hM⟩
+  · obtain ⟨M, hM⟩ := hbrk i hbrkRule hacc
+    exact ⟨i, M, hM⟩
+
 end LeanNbadet.Determinize
