@@ -559,6 +559,28 @@ noncomputable def totalizedAcceptE [Fintype Q]
   ext q
   simp [totalizedAcceptE]
 
+/-- The canonical executable theorem obtained through the generic
+admissibility interface, as an integration check. -/
+theorem executableHeuristic_language_of_admissible_extSetup [Fintype Q]
+    [DecidableEq Q] (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine executableHeuristic_language_of_admissible nba (extSetupE nba) δ hδ
+    hstart F hF dec (heuristicKinds nba) (extSetup_admissible nba)
+    σsE σsAbs hσ w ?_
+  rw [kindFamily_heuristicFamilyE]
+  exact heuristicFamilyE_language nba dec σsAbs w hne htotal
+
 /-- The executable heuristic DPA is language-correct under the identity merge
 strategy. -/
 theorem executableHeuristic_language_identity [Fintype Q] [DecidableEq Q]
