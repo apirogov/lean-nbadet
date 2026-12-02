@@ -604,6 +604,26 @@ theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
   exact heuristicDPAFam_language_of_admissible nba σ.toSetup (kindFamily σ kinds)
     dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.2)
 
+/-- **Unconditional setup-generic executable heuristic language theorem.**
+Every NBA, including empty starts and non-total transitions, is handled by
+`totalizeStart`; the executable DPA over any admissible SCC-preserving
+executable setup and compatible merge strategy is language-equivalent. -/
+theorem executableHeuristic_language_generic_total_any [Fintype Q]
+    [DecidableEq Q] (nba : NA.Buchi Q Symbol) (σ : SetupE (Option Q))
+    (kinds : Fin σ.m → RuleKind)
+    (hAdm : AdmissibleSCCDispatch (totalizeStart nba) σ kinds)
+    (σsE : EMergeStrategy (Option Q)) (σsAbs : MergeStrategy (Option Q))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy σ (totalizedStartE nba) kinds
+          (totalizedSucc nba) (totalizedAcceptE nba) σsE) w ↔
+      ωAcceptor.Accepts nba w :=
+  (executableHeuristic_language_generic (totalizeStart nba) σ
+    (totalizedSucc nba) (totalizedSucc_mem nba) (totalizedStartE_coe nba)
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) (ambientDec (Option Q))
+    kinds hAdm σsE σsAbs hσ w (totalizeStart_start_nonempty nba)
+    (totalizeStart_total nba)).trans (totalizeStart_accepts_iff nba w)
+
 /-- The canonical executable theorem obtained through the generic
 admissibility interface, as an integration check. -/
 theorem executableHeuristic_language_of_admissible_extSetup [Fintype Q]
