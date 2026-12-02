@@ -45,10 +45,10 @@ tuples allowed (opt:167–168) |
 | `ModularSetup` | the tuple count `m` and the assignment `prt : [1..m] ↪ P` (opt:146–158) |
 | `MacroState σ` | a macrostate `((αᵢ,tᵢ)_{i=1}^m, B)` (opt:160–166) |
 | `StepState` | the intermediate state after `step`, before `relocate` (opt:216–221) |
-| `Relocate.U/W0/Wi/Wall/Bcircle/Scircle/Snew` | the placement sets `U`, `W₀`, `Wᵢ`, `B̊`, `S̃ᵢⱼ`
+| `Relocate.U/W0/Wi/Wall/Bcircle/Scircle/Snew` | the placement sets `U`, `W₀`, `Wᵢ`, `B°`, `S~ᵢⱼ`
 and the new set `S_new` (opt:222–234) |
-| `StepState.relocatedComp` | the relocated tuple `t̊ᵢ` (opt:227–234) |
-| `MacroState.relocate` | the `relocate` operation `s ↦ s̊` (opt:218–234) |
+| `StepState.relocatedComp` | the relocated tuple `t°ᵢ` (opt:227–234) |
+| `MacroState.relocate` | the `relocate` operation `s ↦ s°` (opt:218–234) |
 
 ## Deviations from the thesis (technical, with reasons)
 
@@ -668,10 +668,10 @@ variable {Q : Type*} {σ : ModularSetup Q} {poolSize : ℕ}
 /-- `U := ⋃ᵢ prt(i)`: all states managed by some tuple. -/
 def U (σ : ModularSetup Q) : Set Q := ⋃ i, σ.prt i
 
-/-- `W₀ := B̃ ∩ U`: buffer-image states that belong to some tuple (opt:222). -/
+/-- `W₀ := B~ ∩ U`: buffer-image states that belong to some tuple (opt:222). -/
 def W0 (σ : ModularSetup Q) (Btilde : Set Q) : Set Q := Btilde ∩ U σ
 
-/-- `Wᵢ := Q_{t̃ᵢ} \ prt(i)`: wrongly placed states of tuple `i` (opt:223). -/
+/-- `Wᵢ := Q_{t~ᵢ} \ prt(i)`: wrongly placed states of tuple `i` (opt:223). -/
 def Wi (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (i : Fin σ.m) : Set Q := (comps i).Qt \ σ.prt i
 
@@ -679,8 +679,8 @@ def Wi (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
 def Wall (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (Btilde : Set Q) : Set Q := W0 σ Btilde ∪ ⋃ i, Wi σ comps i
 
-/-- The new buffer `B̊` (opt:224–225): reached states outside every `prt(i)`.
-    `Bcircle_eq` shows the equivalent closed form `(B̃ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
+/-- The new buffer `B°` (opt:224–225): reached states outside every `prt(i)`.
+    `Bcircle_eq` shows the equivalent closed form `(B~ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
 def Bcircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (Btilde : Set Q) : Set Q :=
   (Btilde \ W0 σ Btilde) ∪ ((⋃ i, Wi σ comps i) \ U σ)
@@ -695,7 +695,7 @@ lemma mem_W0 {Btilde : Set Q} {q : Q} :
     q ∈ W0 σ Btilde ↔ q ∈ Btilde ∧ q ∈ U σ := by
   simp [W0]
 
-/-- **Buffer identity (opt:224):** `B̊ = (B̃ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
+/-- **Buffer identity (opt:224):** `B° = (B~ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
 lemma Bcircle_eq (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q) :
     Bcircle σ comps Btilde = (Btilde ∪ ⋃ i, Wi σ comps i) ∩ (U σ)ᶜ := by
   ext q
@@ -709,7 +709,7 @@ lemma Bcircle_eq (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q) :
     · exact Or.inl ⟨hB, fun h => hnotU h.2⟩
     · exact Or.inr ⟨⟨i, hWi⟩, hnotU⟩
 
-/-- The kept part of tuple `i`'s sets: `S̃ᵢⱼ \ Wᵢ`. -/
+/-- The kept part of tuple `i`'s sets: `S~ᵢⱼ \ Wᵢ`. -/
 def Scircle (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
     (i : Fin σ.m) (j : Fin (comps i).arity) : Set Q :=
   (comps i).sets j \ Wi σ comps i
@@ -744,7 +744,7 @@ def Snew (σ : ModularSetup Q) (comps : Fin σ.m → MComponent Q poolSize)
   (Wall σ comps Btilde ∩ σ.prt i) \ (comps i).Qt
 
 /-- **Tuple identity (opt:227–230):** after relocate, tuple `i` tracks exactly
-    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` — its own states in `prt(i)` plus the placed
+    `(Q_{t~ᵢ} ∪ W) ∩ prt(i)` — its own states in `prt(i)` plus the placed
     states of `W` that belong to `prt(i)`. -/
 lemma Qt_after (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q)
     (i : Fin σ.m) :
@@ -776,7 +776,7 @@ end Relocate
 
 /-- **Intermediate state after `step`, before `relocate`** (opt:216–221):
     per-tuple components with possibly misplaced states, the buffer image
-    `B̃`, and global rank injectivity (the modular `step` allocates fresh
+    `B~`, and global rank injectivity (the modular `step` allocates fresh
     ranks globally).  Cross-tuple set disjointness is *not* assumed — the
     same state can be reached from different tuples. -/
 structure StepState (Q : Type*) (σ : ModularSetup Q) where
@@ -784,7 +784,7 @@ structure StepState (Q : Type*) (σ : ModularSetup Q) where
   poolSize : ℕ
   /-- The stepped components, before relocation. -/
   comps : Fin σ.m → MComponent Q poolSize
-  /-- The step image of the buffer, `B̃`. -/
+  /-- The step image of the buffer, `B~`. -/
   buffer : Set Q
   rank_disjoint : ∀ i j : Fin σ.m, i ≠ j → Disjoint (comps i).rankSet (comps j).rankSet
 
@@ -920,7 +920,7 @@ lemma mem_relocatedComp_Qt {i : Fin σ.m} {q : Q} :
     · exact ⟨Fin.last _, by simpa only [relocatedComp, relocatedSets_last] using hnew⟩
 
 /-- **Tuple identity:** after relocate, tuple `i` tracks exactly
-    `(Q_{t̃ᵢ} ∪ W) ∩ prt(i)` (`Relocate.Qt_after`). -/
+    `(Q_{t~ᵢ} ∪ W) ∩ prt(i)` (`Relocate.Qt_after`). -/
 lemma relocatedComp_Qt (i : Fin σ.m) :
     (t.relocatedComp i).Qt =
       ((t.comps i).Qt ∪ Relocate.Wall σ t.comps t.buffer) ∩ σ.prt i := by
@@ -1100,7 +1100,7 @@ lemma offset_add_arity_le_offset (s : MacroState Q σ) {i j : Fin σ.m}
   simpa [offset] using h
 
 /-- **Modular `step`** (opt:216–221): run `step` on every tuple with its dense
-    fresh-rank offset, and take the buffer successor image `B̃ = Δ(B,x)`. -/
+    fresh-rank offset, and take the buffer successor image `B~ = Δ(B,x)`. -/
 def mStep (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) :
     StepState Q σ where
   poolSize := s.stepPool

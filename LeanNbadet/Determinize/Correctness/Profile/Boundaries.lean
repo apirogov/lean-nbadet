@@ -304,7 +304,7 @@ lemma profileLT_trans {a b c : List ℕ} (hab : profileLT a b) (hbc : profileLT 
         exact profileLT_asymm hab hbc
       · exact hn_lt_ca hgt
 
-/-- `profileLEk` is transitive: `a ⪯_k b` and `b ⪯_k c` imply `a ⪯_k c`.
+/-- `profileLEk` is transitive: `a ≼_k b` and `b ≼_k c` imply `a ≼_k c`.
     Four cases from the two disjunctions (profileLT or kcut-equal), using
     `profileLT_trans` for the (LT, LT) case and `eq_trans` for (eq, eq). -/
 lemma profileLEk_trans (k : ℕ) {a b c : List ℕ}
@@ -771,7 +771,7 @@ lemma profileLEk_of_pointwise_le (a b : List ℕ) (k : ℕ) (hlen : a.length = b
 
     *Proof idea:* The k-cut `kcut k (profiles i)` is a list with elements
     in `{0, …, poolSize-1}` and length ≤ `arity`. There are finitely many such
-    lists. Under the non-increasing `⪰_k` order (Step 1), a non-increasing
+    lists. Under the non-increasing `≽_k` order (Step 1), a non-increasing
     sequence over a finite set must eventually be constant (no infinite strict
     decreasing chain in a finite partial order).
 

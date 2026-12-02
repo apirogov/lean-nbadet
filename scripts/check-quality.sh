@@ -20,4 +20,16 @@ if ! lake exe runLinter LeanNbadet; then
   echo "QUALITY FAIL: runLinter findings" >&2
   exit 1
 fi
-echo "QUALITY OK: 0 errors, 0 warnings, 0 sorries, runLinter clean"
+if ! lake exe lint-style LeanNbadet; then
+  echo "QUALITY FAIL: text-style findings" >&2
+  exit 1
+fi
+if ! lake exe mk_all --check --lib LeanNbadet; then
+  echo "QUALITY FAIL: root import aggregator is stale" >&2
+  exit 1
+fi
+if ! python3 scripts/check-init-imports.py; then
+  echo "QUALITY FAIL: modules missing transitive Cslib.Init import" >&2
+  exit 1
+fi
+echo "QUALITY OK: build, tests, runLinter, text style, root imports, init imports"

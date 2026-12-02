@@ -32,7 +32,7 @@ variable {Q Symbol : Type*}
 attribute [local instance] Classical.propDecidable
 
 /-- **The merged-group floor** (k-never-red Fact 2σ, part 1): under the
-    survivor floor `h_gt` and `k ∉ img(α̃)`, every member of the pruned slot
+    survivor floor `h_gt` and `k ∉ img(α~)`, every member of the pruned slot
     `n_s`'s C1/merge group carries rank `> k` (a member with rank `< k`
     would be a C1 singleton, hence `n_s` itself, whose survivor rank is
     `> k` by `h_gt`; a member with rank `k` would put `k` back in the
@@ -73,7 +73,7 @@ lemma k_never_red_grp_gt
 
 /-- **The merged-image misses `k`** (k-never-red Fact 2σ, part 2): a merged
     rank equal to `k` would come from a group member of rank `k`
-    (`mergedEntry_rank_mem`), contradicting `k ∉ img(α̃)`. -/
+    (`mergedEntry_rank_mem`), contradicting `k ∉ img(α~)`. -/
 lemma k_never_red_merged_missing
     {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) (k : ℕ) (σs : MergeStrategy Q)
@@ -725,7 +725,7 @@ lemma k_never_red_res3
 
 /-- **The survivor floor of the run's successor entry (the `h_gt` fact of
     the k-never-red engine, det:1518–1532):** if `k` is red (so
-    `k ∉ img(α̃)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
+    `k ∉ img(α~)`) and step 3's bound `k ≤ kcutLast k (profileAtσ (i + 1))`
     holds, then every pruned survivor of the run's successor entry `e_star`
     carries rank `> k`.  A survivor with rank `< k` would exhibit a rank-`< k`
     MERGED survivor carrying `ρ(i + 1)`, making the successor profile's `k`-cut
@@ -755,7 +755,7 @@ lemma k_never_red_survivor_gt
   intro e' he' hs'
   have hne : e'.r ≠ k := h_ne_k e' he' hs'
   rcases Nat.lt_or_ge e'.r k with hlt | hge
-  · -- α̃ < k: the σ death lemma + h_step3_4 at i+1
+  · -- α~ < k: the σ death lemma + h_step3_4 at i+1
     exfalso
     have h0 := List.mem_iff_getElem?.mp he'
     obtain ⟨n, hn_get⟩ := h0

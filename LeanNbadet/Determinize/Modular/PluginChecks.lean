@@ -295,7 +295,7 @@ lemma rejecting_reloc_store_subset {R U st Wi released deferred : Set Q}
     (((st \ (st ∩ U)) ∪ (Wi \ U)) \ released) ∪ deferred ⊆ R := by
   intro q hq
   simp only [Set.mem_union, Set.mem_sdiff, Set.mem_inter_iff] at hq
-  rcases hq with ⟨hleft, _hreleased⟩ | hdeferred' 
+  rcases hq with ⟨hleft, _hreleased⟩ | hdeferred'
   · have hqRU : q ∈ R ∪ U := by
       rw [hRU]
       exact Set.mem_univ q

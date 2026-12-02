@@ -29,12 +29,12 @@ attribute [local instance] Classical.propDecidable
     Thesis (det:1358–1360): lex order on the common prefix, with longer being
     better on ties (a strict prefix is WORSE, not better).
 
-    By lem:rp_idx (det:1367–1372): `idx(p) < idx(q) ⟺ rp(p) ≺ rp(q)`. -/
+    By lem:rp_idx (det:1367–1372): `idx(p) < idx(q) ↔ rp(p) ≺ rp(q)`. -/
 def profileLT (a b : List ℕ) : Prop :=
   let m := min a.length b.length
   a.take m < b.take m ∨ (a.take m = b.take m ∧ a.length > b.length)
 
-/-- `a ⪯_k b`: comparing k-cuts. `a ≤_k b` iff `cut_k(a) ≺ cut_k(b)` or
+/-- `a ≼_k b`: comparing k-cuts. `a ≤_k b` iff `cut_k(a) ≺ cut_k(b)` or
     `cut_k(a) = cut_k(b)`. -/
 def profileLEk (k : ℕ) (a b : List ℕ) : Prop :=
   profileLT (kcut k a) (kcut k b) ∨ kcut k a = kcut k b

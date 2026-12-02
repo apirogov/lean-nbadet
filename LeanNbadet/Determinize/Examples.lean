@@ -301,8 +301,8 @@ ranks into the *next* non-empty to the right, contradicting thesis det:402–404
 | 6        | {q5} | 2 (wrong pending)| **6** = min{7,6,7}         |
 
 The bug also extended to the green/red classification: the rule
-`pending.filter (· ≠ newRank)` did not match `G := img(α̃) ∩ {α̂(j) | Ŝ_j = ∅}`
-(det:421–422) — it both included ranks not in `img(α̃)` and excluded
+`pending.filter (· ≠ newRank)` did not match `G := img(α~) ∩ {α̂(j) | S^_j = ∅}`
+(det:421–422) — it both included ranks not in `img(α~)` and excluded
 `newRank` itself.
 
 ### The fix
@@ -313,8 +313,8 @@ The bug also extended to the green/red classification: the rule
   `held` is emitted with consolidated rank `min(held.r :: trailing)`
   (thesis det:413–414). Bookkeeping (`ranksAtEmpty`, `imgAlphaHat`) is
   collected along the way.
-- `prune` — post-processes the walk: computes `img(α̃)` from the consolidated
-  slice, then `G = img(α̃) ∩ ranksAtEmpty` and `R = img(α̂) \ img(α̃)` exactly
+- `prune` — post-processes the walk: computes `img(α~)` from the consolidated
+  slice, then `G = img(α~) ∩ ranksAtEmpty` and `R = img(α̂) \ img(α~)` exactly
   as the thesis does (det:421–425). The priority formula is
   `if k ∈ G then 2*k else 2*max 1 k - 1` (thesis det:428–429 with a
   `max 1 k` guard so it is well-defined for `k = 0` in the 0-based convention).
@@ -347,14 +347,14 @@ Stepping `pruneWalk`:
 So the consolidated slice is `[{q2}^7, {q1}^3, {q3}^2, {q5}^6, {q4}^4, {q0}^1]`
 — exactly matching thesis det:411–414.
 
-- `img(α̃) = {7, 3, 2, 6, 4, 1}`.
+- `img(α~) = {7, 3, 2, 6, 4, 1}`.
 - `ranksAtEmpty = [5, 7, 2, 6, 7, 7]` (ranks at the 6 empty positions).
-- `G = img(α̃) ∩ ranksAtEmpty = {7, 3, 2, 6, 4, 1} ∩ {2, 5, 6, 7} = {2, 6, 7}`.
+- `G = img(α~) ∩ ranksAtEmpty = {7, 3, 2, 6, 4, 1} ∩ {2, 5, 6, 7} = {2, 6, 7}`.
   - (The thesis caption for this example writes `G = {2, 6}`, informally
     excluding the "fresh" rank 7; the formal definition det:421–422
     includes 7 because it marks empty positions and survives. Either way
     `k = min A` is unaffected.)
-- `R = img(α̂) \ img(α̃) = {1,2,3,4,5,6,7} \ {1,2,3,4,6,7} = {5}`.
+- `R = img(α̂) \ img(α~) = {1,2,3,4,5,6,7} \ {1,2,3,4,6,7} = {5}`.
 - `A = G ∪ R = {2, 5, 6, 7}`, `k = min A = 2`. ✓
 - Priority: `k ∈ G` ⇒ `2 * k = 4` (even, green). ✓
 

@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import Cslib.Init
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.DA.Buchi
 public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor

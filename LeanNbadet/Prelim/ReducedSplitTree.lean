@@ -15,7 +15,7 @@ public import LeanNbadet.Prelim.Konig
 For an NBA `𝒜` and an ω-word `w`, the **reduced split-tree** `t^{rs}_{𝒜,w}` is
 the `2^Q`-labelled infinite binary tree built level by level: from each node's
 set `P`, the *left* child carries the **accepting** successors `Δ_F(P, w_i)`
-and the *right* child the **non-accepting** successors `Δ_{F̄}(P, w_i)`; after
+and the *right* child the **non-accepting** successors `Δ_{Fᶜ}(P, w_i)`; after
 each letter the level is **normalized** — the leftmost occurrence of each state
 is kept, and empty nodes are dropped.
 
@@ -44,7 +44,7 @@ attribute [local instance] Classical.propDecidable
 def imageAcc (nba : NA.Buchi Q Symbol) (P : Set Q) (a : Symbol) : Set Q :=
   nba.setImage P a ∩ nba.accept
 
-/-- Non-accepting successors of `P` under `a`:  `Δ_{F̄}(P,a) = Δ(P,a) \\ F`. -/
+/-- Non-accepting successors of `P` under `a`:  `Δ_{Fᶜ}(P,a) = Δ(P,a) \\ F`. -/
 def imageNacc (nba : NA.Buchi Q Symbol) (P : Set Q) (a : Symbol) : Set Q :=
   nba.setImage P a \ nba.accept
 
@@ -66,7 +66,7 @@ noncomputable def dropEmpty : List (Set Q) → List (Set Q)
 noncomputable def reduceLevel (L : List (Set Q)) : List (Set Q) :=
   dropEmpty (dedupLeft L)
 
-/-- One raw expansion step: each set `P` contributes `[Δ_F(P,a), Δ_{F̄}(P,a)]`
+/-- One raw expansion step: each set `P` contributes `[Δ_F(P,a), Δ_{Fᶜ}(P,a)]`
     in that left-to-right order (accepting successors first). -/
 def splitStep (nba : NA.Buchi Q Symbol) (Lv : List (Set Q)) (a : Symbol) : List (Set Q) :=
   Lv.flatMap (fun P => [imageAcc nba P a, imageNacc nba P a])
@@ -237,11 +237,11 @@ following **raw** binary tree. A node at address `addr` (a list of bits;
 `false` = left, `true` = right) carries a set of states, built by following the
 bits from the root; at depth `|addr|` the **left** child takes the *accepting*
 successors `Δ_F` and the **right** child the *non-accepting* successors
-`Δ_{F̄}`. Normalization (the `level` machinery above) is what gives the
+`Δ_{Fᶜ}`. Normalization (the `level` machinery above) is what gives the
 *reduced* tree its finite-paths property (Kahler'08 part 1). The
 acceptance equivalence (part 2) already holds for the raw tree, and that is
 where the run-tracking technique lives — a dry-run for **soundness** (⟹) and
-**completeness + König** (⟸). -/
+**completeness + König** (←). -/
 
 /-- `Reach nba w addr i q`: state `q` is reached at level `i` by following the
     branch decisions `addr` from the start — step `i` consumes letter `w i`,
@@ -282,7 +282,7 @@ theorem accepts_iff_leftPath [Finite Q] (nba : NA.Buchi Q Symbol)
         · simp [addr, h]
     refine ⟨addr, ?_, fun i => ⟨ss i, hReach i⟩⟩
     · simpa [addr] using hacc
-  · -- (⟸) left-path ⇒ accepting run  [completeness — reduces to `konig_finite`]
+  · -- (←) left-path ⇒ accepting run  [completeness — reduces to `konig_finite`]
     --
     -- **Natural-language argument (Kahler'08):**
     -- "Every level reachable" means each level `i` has *some* reachable state.

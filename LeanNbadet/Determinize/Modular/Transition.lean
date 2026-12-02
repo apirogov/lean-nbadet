@@ -1495,7 +1495,7 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
       have h' := h1
       rw [MComponent.toPreSlice_length] at h'
       simp only [MComponent.step, MComponent.ofComponent] at h'
-      exact h' 
+      exact h'
     have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x 0
         poolSize' h).toPreSlice)[n]'h1 =
         (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,

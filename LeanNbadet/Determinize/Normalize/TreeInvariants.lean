@@ -567,7 +567,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
       exact h.of_append_left
     | some e =>
       -- pruneWalk [] (some e) trailing acc emits ⟨e.s, minD⟩.
-      simp only [Option.toList_some, List.map_cons, List.map_nil, 
+      simp only [Option.toList_some, List.map_cons, List.map_nil,
                  List.append_nil, List.singleton_append] at h
       -- h : (acc.sliceRev.map (·.r) ++ e.r :: trailing).Nodup
       have hA : (acc.sliceRev.map (·.r)).Nodup := h.of_append_left
@@ -589,7 +589,7 @@ lemma pruneWalk_ranks_nodup (ps : PreSlice Q)
       | some hd =>
         simp only [pruneWalk, ↓ite_eq_left hne]
         apply ih
-        simp only [Option.toList_some, List.map_cons, List.map_nil, 
+        simp only [Option.toList_some, List.map_cons, List.map_nil,
                     List.singleton_append, List.map_cons ] at h
         -- h : (acc.sliceRev.map (·.r) ++ hd.r :: trailing ++ e.r :: rest.map).Nodup
         change ((⟨hd.s, (hd.r :: trailing).minD hd.r⟩ :: acc.sliceRev).map (·.r) ++

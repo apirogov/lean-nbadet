@@ -686,11 +686,11 @@ lemma rankProfile_lt_kcutLast_lt_k {poolSize : ℕ} (c : RankTuple Q poolSize)
 
 
 /-- If `parent i = some p` and `i < j < p`, then `parent j = some r` with `r ≤ p`.
-    
+
     Proof: `rank p < rank i` (parent_rank_lt) and `rank i ≤ rank j` (parent_interval),
     so `rank p < rank j`. Since `j < p` and `rank p < rank j`, there exists a
     position to the right of `j` with smaller rank, so `parent j ≠ none`.
-    
+
     For the interval property (condition 3), we use strong induction on `p - j - 1`
     to find the nearest position satisfying all three conditions. The nearest
     such position `r ≤ p` because `p` is a candidate satisfying conditions 1-2
@@ -884,7 +884,7 @@ lemma chain_split_of_bounded_candidate {poolSize : ℕ} (c : RankTuple Q poolSiz
 
 /-- If `parent i = some p` and `i < k < p`, then `rankProfile c k` has
     `rankProfile c p` as a prefix: `rp k = rp p ++ suffix` with `suffix ≠ []`.
-    
+
     Proof: strong induction on `p - k - 1`. If `parent k = r` (exists by
     `parent_in_interval`), then `rp k = rp r ++ [rank k]`. If `r = p`, done.
     If `r < p`, by IH (since `p - r - 1 < p - k - 1`), `rp r = rp p ++ suffix_r`,
@@ -1084,7 +1084,7 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : RankTuple Q poolSize) (K : �
 
 /-- If `parent i = none` and `i < m`, then for every element `x` of
     `rankProfile c m`, `(c.rank i : ℕ) ≤ x` (and by injectivity, `< x`).
-    
+
     Proof: strong induction on `arity - 1 - m`. All positions on the parent chain
     from `m` to the root are > i (since parent goes right and `m > i`), so by
     `parent_none_no_smaller`, their ranks are ≥ `rank i`. -/

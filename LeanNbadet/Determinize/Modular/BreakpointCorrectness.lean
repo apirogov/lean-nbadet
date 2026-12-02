@@ -2128,7 +2128,7 @@ lemma filter_nonempty_length_le_of_odd_empty (n : ℕ) :
         have ih' := ih rest hlen' hodd'
         have hfilter : (a :: b :: rest).filter (·.s.Nonempty)
             = (if a.s.Nonempty then [a] else []) ++ rest.filter (·.s.Nonempty) := by
-          have hb_bool : decide b.s.Nonempty = false := by simpa using hb' 
+          have hb_bool : decide b.s.Nonempty = false := by simpa using hb'
           rw [List.filter_cons, List.filter_cons]
           simp only [hb_bool]
           by_cases ha : decide a.s.Nonempty = true
@@ -2768,12 +2768,12 @@ lemma pruneWalk_reaches_held (front : PreSlice Q) (h : PreEntry Q) (back : PreSl
           { acc with
             sliceRev := (⟨hp.s, (hp.r :: tr).minD hp.r⟩ : PreEntry Q) :: acc.sliceRev
             imgAlphaHat := e.r :: acc.imgAlphaHat }
-        exact ih (some e) [] acc' 
+        exact ih (some e) [] acc'
     · simp only [List.cons_append, pruneWalk, ↓ite_eq_right he]
       let acc' : PruneWalkResult Q :=
         { acc with ranksAtEmpty := e.r :: acc.ranksAtEmpty,
                    imgAlphaHat := e.r :: acc.imgAlphaHat }
-      exact ih held (e.r :: tr) acc' 
+      exact ih held (e.r :: tr) acc'
 
 /-- A survivor from a nonempty entry `h` at position `i` has rank at least `B`
     if `B` bounds `h.r` and all empty entries after `i`. -/

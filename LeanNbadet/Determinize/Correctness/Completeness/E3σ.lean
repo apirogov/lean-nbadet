@@ -1080,7 +1080,7 @@ theorem exists_accepting_runσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : Merg
       obtain ⟨p, hpstart, hrun⟩ := reach_from_startσ nba σs hne htotal w i₀ hmem'
       exact ⟨p, by rw [hG0]; exact hpstart, (hRR0 p q').mpr ⟨hrun, hpstart⟩⟩
     · obtain ⟨p, hpG, hrun⟩ := ckLen_specσ nba σs hne htotal w R (ts j')
-        (hts_ge j') (hts_one j') hq' 
+        (hts_ge j') (hts_one j') hq'
       exact ⟨p, by rw [hGsucc j']; exact hpG, (hRRsucc j' p q').mpr hrun⟩
   obtain ⟨f, hfS, hfR⟩ := konig_finite G RR hS hSfin hR
   -- the first segment (start to `f 1`)

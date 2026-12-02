@@ -930,8 +930,8 @@ private lemma k_never_red_tail_ord (nba : NA.Buchi Q Symbol) [Fintype Q]
         have hpe2 : hnE2 = hn_s := Subsingleton.elim _ _
         rw [hpe2] at hnE2_eq
         rw [hnE2_eq]
-      -- the skeleton chain: mᵢ ≤ α̃-new ≤ α̃-pruned − 1, while
-      -- α̃-pruned = e_s2.r ≤ e*.r = mᵢ and α̃-pruned > k ≥ 0.
+      -- the skeleton chain: mᵢ ≤ α~-new ≤ α~-pruned − 1, while
+      -- α~-pruned = e_s2.r ≤ e*.r = mᵢ and α~-pruned > k ≥ 0.
       have hchain1 : kcutLast k (profileAtσ nba σs w haccept ms0 hinit htrans i) ≤
           ((normalize (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -1076,7 +1076,7 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
         exact (h_res3 (2 * (p : ℕ))
           (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
           ⟨h2p, hE⟩ hRCB hbet).elim
-      · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
+      · -- case 2: α~ ≤ mᵢ — the skeleton contradicts
         have hbet2 : ∀ m, 2 * (p : ℕ) < m → m < 2 * (B : ℕ) + 1 → ∀ hm : m <
             (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i)).length,
@@ -1108,7 +1108,7 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
         exact (h_res3 (2 * (p : ℕ) + 1)
           (by obtain ⟨m, hm1, hm2, _⟩ := hbet; omega)
           ⟨h2p1, hE⟩ hRCB hbet).elim
-      · -- case 2: α̃ ≤ mᵢ — the skeleton contradicts
+      · -- case 2: α~ ≤ mᵢ — the skeleton contradicts
         have hbet2 : ∀ m, 2 * (p : ℕ) + 1 < m → m < 2 * (B : ℕ) + 1 → ∀ hm : m <
             (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
               (w i)).length,
@@ -1122,7 +1122,7 @@ private lemma k_never_red_tail (nba : NA.Buchi Q Symbol) [Fintype Q]
 /-- **The k-never-red case-2 kill (`h_case2` of `k_never_redσ_lt_pool`,
     extracted):** if the mᵢ-entry is empty and every entry strictly between
     `e*`'s slot and it is empty, the σ-slot's survivor is the mᵢ-entry's
-    survivor, forcing `α̃ ≤ mᵢ` — contradiction. -/
+    survivor, forcing `α~ ≤ mᵢ` — contradiction. -/
 private lemma k_never_red_case2 (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : Cslib.ωSequence Symbol)
     (haccept : ωAcceptor.Accepts nba w)
@@ -1238,8 +1238,8 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   let ps_i := step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)
   have hdom : k ≤ (prune ps_i).domRank := hdom_ev i hi
   --     empty; the run state's entry e* survives with pruned rank
-  --     > k (death lemma + k ∈ red), and the live case α̃(e*) > k
-  --     ⟹ mᵢ₊₁ ≤ new-rank(σ) < α̃(e*) remains to be closed against
+  --     > k (death lemma + k ∈ red), and the live case α~(e*) > k
+  --     ⟹ mᵢ₊₁ ≤ new-rank(σ) < α~(e*) remains to be closed against
   --     mᵢ = mᵢ₊₁ (hstable) — see PLAN.md WP-2 item 6.
   have hpool_le : k ≤ (macroStateSeqσ nba σs ms0 w htrans i).poolSize :=
     hpool_ev i hi
@@ -1410,7 +1410,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   obtain ⟨n_s, hn_s, hn_s_eq⟩ := List.mem_iff_getElem.mp he_s_mem
   -- Fact (2σ): the new component's rank at the run state's new
   -- slot pos_i1 (the MERGED slot of n_s, the pruned slot of e_s)
-  -- is at most α̃ − 1 where α̃ := e_s's pruned rank: the group inf
+  -- is at most α~ − 1 where α~ := e_s's pruned rank: the group inf
   -- of e_s's group is > k (every member > k: <k members are C1
   -- singletons hence = n_s whose rank > k; rank-k members don't
   -- exist since k ∈ red), and k is missing from the merged ranks.
@@ -1473,7 +1473,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- pos_i1 IS the merged slot of n_s (idxOf is unique)
   have hfin_eq := (macroStateSeqσ nba σs ms0 w htrans (i + 1)).comp.idxOf_unique
     h_rho_merged h_rho_i1
-  -- the new rank at pos_i1 ≤ α̃ − 1 (α̃ := e_s's pruned rank)
+  -- the new rank at pos_i1 ≤ α~ − 1 (α~ := e_s's pruned rank)
   -- The merged-image misses k (Fact 2σ, part 2).
   have hMk : k ∉ (mergeSlice (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
       (w i))).slice (stepMergeSpec nba (macroStateSeqσ nba σs ms0 w htrans i).comp
@@ -1635,7 +1635,7 @@ private lemma k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) [Fintype Q]
           (w i) σs hne)))[(pos_i1 : ℕ)]'hnormbnd).r := rfl
     exact h2c.trans (h1c.trans h3c)
   -- Case 2 (rank-provenance): the mᵢ-entry empty ∧ all entries
-  -- strictly between e*'s slot and 2B+1 empty ⟹ α̃ ≤ mᵢ ⟹ contra.
+  -- strictly between e*'s slot and 2B+1 empty ⟹ α~ ≤ mᵢ ⟹ contra.
   have h_case2 := k_never_red_case2 nba σs w haccept ms0 hinit htrans k i
     pos_i1 n_s hn_s e_star hne_star h_rho_star hne h_rho_pruned_ns hgrp_gt
     B hB_slot_lt hB_r h_fact3 h_meq h_dropσ

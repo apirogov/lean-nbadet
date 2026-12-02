@@ -865,7 +865,7 @@ lemma acceptingBreakpointRelocStore_corr {nba : NA.Buchi Q Symbol}
     · intro h
       have h' : (sAbs.stepCompFam p nba x i).Qt = (∅ : Set Q) := h
       rw [← hc] at h'
-      simpa using h' 
+      simpa using h'
   simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
     acceptingBreakpointComponentRule, FamStateE.reloc, FamStateE.relocStore,
     hkind]

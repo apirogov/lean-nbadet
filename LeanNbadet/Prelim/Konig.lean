@@ -6,11 +6,12 @@ Authors: Anton Pirogov
 
 module
 
+public import Cslib.Init
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
-# König's lemma (finite-set form) — shared by split-tree (⟸) and Phase 5
+# König's lemma (finite-set form) — shared by split-tree (←) and Phase 5
 
 If each `S i` is nonempty and finite, and every element of `S (i + 1)` has an
 `R i`-predecessor in `S i`, then there is an infinite chain `f` with

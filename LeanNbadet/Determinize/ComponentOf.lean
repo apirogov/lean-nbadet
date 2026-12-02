@@ -223,7 +223,7 @@ lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
 
     `prune` computes priority as
         `if k ∈ G then 2*k else 2 * max 1 k - 1`
-    where `G = img(α̃) ∩ ranksAtEmpty` and `k = (G ++ R).minD 1`. Both branches
+    where `G = img(α~) ∩ ranksAtEmpty` and `k = (G ++ R).minD 1`. Both branches
     have the right parity for any natural `k`:
       - `2*k` is even for any `k`.
       - `2 * max 1 k - 1` is odd for any `k` (since `max 1 k ≥ 1`).
@@ -300,7 +300,7 @@ lemma priority_le_two_domRank_add_one_of_active (ps : PreSlice Q)
     · simp only [hg, ↓reduceIte]; omega
 
 /-- **Green ranks are never red** (`G` and `R` are disjoint by construction:
-    green ranks are in `img(α̃)`, red ranks are not). -/
+    green ranks are in `img(α~)`, red ranks are not). -/
 lemma not_mem_red_of_mem_green (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -361,7 +361,7 @@ lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
 
 
 /-- **`slice.length = ps.length` when `red = ∅`:** if no rank disappears,
-    then every step rank survives as some pruned rank (`img α̂ ⊆ img α̃` as
+    then every step rank survives as some pruned rank (`img α̂ ⊆ img α~` as
     sets), the toFinset cards satisfy `ps.length ≤ slice.length`, and the
     prune-walk only emits non-empty entries (`slice.length ≤ ps.length`). -/
 lemma slice_length_eq_of_red_empty (ps : PreSlice Q)
@@ -467,7 +467,7 @@ lemma ranksAtEmpty_mem_imgAlphaHat (ps : PreSlice Q)
 /-- **Every active rank is a step rank:** green and red ranks are
     `< poolSize + arity` (factoring).  Green ranks lie in `ranksAtEmpty`
     (hence in `img(α̂)` via `ranksAtEmpty_mem_imgAlphaHat`); red ranks lie in
-    `img(α̂) \ img(α̃)` directly; both are step-entry ranks, bounded by
+    `img(α̂) \ img(α~)` directly; both are step-entry ranks, bounded by
     `mem_step_rank_lt`. -/
 lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
     [Fintype Q]

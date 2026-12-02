@@ -707,7 +707,7 @@ lemma detRunGreenRankNonincrease [Fintype Q] (nba : NA.Buchi Q Symbol)
       intro hab
       apply hne
       subst hab
-      exact h1'.symm.trans h2' 
+      exact h1'.symm.trans h2'
     rcases Nat.lt_or_gt_of_ne hab with hlt | hlt
     · have hd := (List.pairwise_iff_getElem.mp hdisj) a b ha hb hlt
       exact (Set.disjoint_left.mp hd (h1' ▸ h1)) (h2' ▸ h2)

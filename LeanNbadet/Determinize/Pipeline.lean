@@ -58,7 +58,7 @@ producing 2 entries each. O(n) entries.
 **`pruneWalk`** (det:402–429): Walk the pre-slice, holding one non-empty entry
 (`held`) until the next non-empty appears. Trailing empties accumulate into
 `trailing`. On next non-empty: emit `held` with consolidated rank
-`min(held.r :: trailing)` (thesis det:413–414: `α̃(i) := min{α̂(j) | xᵢ ≤ j < xᵢ₊₁}`).
+`min(held.r :: trailing)` (thesis det:413–414: `α~(i) := min{α̂(j) | xᵢ ≤ j < xᵢ₊₁}`).
 
 *Lean shape:* A recursive function on the list, with accumulators:
 `held : Option PreEntry` (the current non-empty being held), `trailing : List ℕ`
@@ -66,9 +66,9 @@ producing 2 entries each. O(n) entries.
 empties absorb into the PREVIOUS non-empty (to the LEFT), matching det:402–404.
 
 **`prune`** (det:402–429): Post-processes `pruneWalk`'s output:
-- Computes `img(α̃)` from the consolidated slice.
-- `G = img(α̃) ∩ ranksAtEmpty` (det:421–422).
-- `R = img(α̂) \ img(α̃)` (det:424–425).
+- Computes `img(α~)` from the consolidated slice.
+- `G = img(α~) ∩ ranksAtEmpty` (det:421–422).
+- `R = img(α̂) \ img(α~)` (det:424–425).
 - `k = min A` (det:426); when `A = ∅` the sentinel `2|Q|+1` is used.
 - Priority: `if k ∈ G then 2*k else 2*max 1 k - 1` (det:428–429).
 
@@ -469,13 +469,13 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     exact ⟨k, hk_img, hk_notin_left⟩
 
 /-- The **left child** of `S_i`: accepting reduced successors.
-    Thesis (det:395): `Ŝ_{2i-1} := Δ_t(S_i, x) ∩ F`. -/
+    Thesis (det:395): `S^_{2i-1} := Δ_t(S_i, x) ∩ F`. -/
 def leftChild (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
   reducedSucc nba c i x ∩ nba.accept
 
 /-- The **right child** of `S_i`: non-accepting reduced successors.
-    Thesis (det:396): `Ŝ_{2i} := Δ_t(S_i, x) ∩ F̄`. -/
+    Thesis (det:396): `S^_{2i} := Δ_t(S_i, x) ∩ Fᶜ`. -/
 def rightChild (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
   reducedSucc nba c i x \ nba.accept
@@ -504,14 +504,14 @@ def step (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
 /-! ## `prune` (det:402–429)
 
 The thesis algorithm:
-1. Find the non-empty positions `x₁ < x₂ < … < xₙ̃` (det:409–410).
-2. `t̃ := (Ŝ_{x₁}, …, Ŝ_{xₙ̃})` — keep only non-empty sets (det:411–412).
-3. `α̃(i) := min { α̂(j) | xᵢ ≤ j < xᵢ₊₁ }` with `xₙ̃₊₁ := |t̂|+1` (det:413–414).
+1. Find the non-empty positions `x₁ < x₂ < … < xₙ~` (det:409–410).
+2. `t~ := (S^_{x₁}, …, S^_{xₙ~})` — keep only non-empty sets (det:411–412).
+3. `α~(i) := min { α̂(j) | xᵢ ≤ j < xᵢ₊₁ }` with `xₙ~₊₁ := |t̂|+1` (det:413–414).
    So each surviving set absorbs the ranks of the *trailing* empties in its
    interval — that is, empties to its **right** up to the next non-empty.
-4. `G := img(α̃) ∩ {α̂(j) | Ŝ_j = ∅}` (det:421–422) — ranks that marked empty
+4. `G := img(α~) ∩ {α̂(j) | S^_j = ∅}` (det:421–422) — ranks that marked empty
    sets AND survived (still appear in the consolidated image).
-5. `R := img(α̂) \ img(α̃)` (det:424–425) — ranks that disappeared.
+5. `R := img(α̂) \ img(α~)` (det:424–425) — ranks that disappeared.
 6. `A := G ⊎ R`, `k := min A` (or `|Q|+1` if `A = ∅`) (det:426–427).
 7. **Priority**: `2k` if `k ∈ G`, else `2k − 1` (det:428–429).
 -/
@@ -552,7 +552,7 @@ structure PruneWalkResult (Q : Type*) where
 
     Empties seen before any non-empty just contribute their rank to
     `ranksAtEmpty` (they cannot be absorbed left; their rank is in `img(α̂)`
-    but not in `img(α̃)`, hence **red**).
+    but not in `img(α~)`, hence **red**).
 
     Defined as a top-level function (not a `where` helper) so its equational
     lemmas are directly available for `induction`. -/
@@ -622,10 +622,10 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
     1. Walk the pre-slice holding a non-empty until the next non-empty appears;
        consolidate `min(held.r :: trailing)` into `held` at that point.
        Empties' ranks are recorded.
-    2. After the walk, compute `img(α̃)` = ranks of the consolidated slice.
-    3. `G := img(α̃) ∩ ranksAtEmpty` (det:421–422) — surviving ranks that were
+    2. After the walk, compute `img(α~)` = ranks of the consolidated slice.
+    3. `G := img(α~) ∩ ranksAtEmpty` (det:421–422) — surviving ranks that were
        at empty positions.
-    4. `R := img(α̂) \ img(α̃)` (det:424–425) — disappeared ranks.
+    4. `R := img(α̂) \ img(α~)` (det:424–425) — disappeared ranks.
     5. `A := G ∪ R`, `k := min A` (det:426).  If `A = ∅` the sentinel
        `k = 2|Q|+1` is used: the thesis uses `|Q|+1` (its 1-based world), and
        any value strictly above every genuine dominating rank plays the same

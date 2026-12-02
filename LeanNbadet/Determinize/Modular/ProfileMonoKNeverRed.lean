@@ -977,8 +977,8 @@ set_option maxHeartbeats 2000000 in
 -- Large `mReloc`/`mPruneOf`/`profileAtGlobal` terms; elaboration needs heartbeats.
 /-- **Case 2 of the k-never-red endgame (modular `k_never_red_case2`):** if the
     `e_star`-slot `nE < 2B+1`, all entries strictly between `nE` and `2B+1` are
-    empty, and the rank-`mᵢ` entry `2B+1` is empty, then False (the `α̃` chain
-    `kcutLast ≤ α̃-new ≤ α̃-pruned − 1 ≤ kcutLast` contradicts itself). -/
+    empty, and the rank-`mᵢ` entry `2B+1` is empty, then False (the `α~` chain
+    `kcutLast ≤ α~-new ≤ α~-pruned − 1 ≤ kcutLast` contradicts itself). -/
 lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -1177,7 +1177,7 @@ lemma mRun_k_never_red_tail_ord (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         rw [← hrank_c]; exact h_dropσ
       have hchain2 : kcutLast k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) ≤
           (((prune ((mReloc nba s x).comps i).toPreSlice (dec := dec))).slice[n_s]'hn_s).r - 1 :=
-        hchain1.trans h_dropσ' 
+        hchain1.trans h_dropσ'
       have hRpos : 0 < (((prune ((mReloc nba s x).comps i).toPreSlice (dec :=
         dec))).slice[n_s]'hn_s).r :=
         Nat.lt_of_le_of_lt (Nat.zero_le _) (h_gt _ (List.getElem_mem hn_s)
@@ -2075,7 +2075,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
-    exact ⟨e_star, p, pos, List.getElem_mem h2p, hs_ne, hmem, hp_le, hpos_mem, 
+    exact ⟨e_star, p, pos, List.getElem_mem h2p, hs_ne, hmem, hp_le, hpos_mem,
       Or.inl ⟨h2p, rfl⟩, h_gt⟩
   · obtain ⟨h_rc, hset_rc⟩ := mReloc_toPreSlice_rightChild_set nba σ
       (mRun nba σs dec (mInit nba σ) w n) (w n) i p
@@ -2106,7 +2106,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i hstart hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
-    exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, hpos_mem, 
+    exact ⟨e_star, p, pos, List.getElem_mem h2p1, hs_ne, hmem, hp_le, hpos_mem,
       Or.inr ⟨h2p1, rfl⟩, h_gt⟩
 
 

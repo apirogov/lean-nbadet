@@ -195,11 +195,11 @@ lemma nonempty_entry_survives_prune_rank_le (ps : PreSlice Q) (e : PreEntry Q)
   exact he'
 
 /-- **B1 helper: Non-empty entry survives prune with same set.**
-    
+
     If an entry `e` is in the pre-slice and `e.s` is non-empty, then there
     exists an entry in the pruned slice with the SAME set (only the rank may
     change due to consolidation).
-    
+
     *Thesis meaning (det:410–414):* `prune` drops EMPTY entries but preserves
     the `.s` field of non-empty entries. The rank consolidation (`min` over
     trailing empties) only affects `.r`, not `.s`. -/
@@ -216,7 +216,7 @@ lemma nonempty_entry_survives_prune (ps : PreSlice Q) (e : PreEntry Q)
     into `h`'s trailing consolidation window, so the entry emitted for `h`'s
     slot has rank `≤ e.r` (the consolidated rank is `min(h.r :: trailing)` and
     `e.r` lies in the trailing list; thesis det:413–414). This is the
-    "surviving entry's α̃ is at most the rank of any empty entry it absorbs"
+    "surviving entry's α~ is at most the rank of any empty entry it absorbs"
     bound used for the ≥k parent case. -/
 lemma prune_absorb_empty_rank_le (ps : PreSlice Q) (i j : ℕ) (h e : PreEntry Q)
     [Fintype Q]
@@ -428,8 +428,8 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
 
 /-- **Every component rank below k survives the prune** (k-never-red asset):
     a position j with rank r < k has its RC entry in the step with rank r;
-    if r were not in img(α̃), r would be red (r ∈ img(α̂), r ∉ img(α̃)),
-    forcing domRank ≤ r < k — contradicting domRank ≥ k.  Hence r ∈ img(α̃). -/
+    if r were not in img(α~), r would be red (r ∈ img(α̂), r ∉ img(α~)),
+    forcing domRank ≤ r < k — contradicting domRank ≥ k.  Hence r ∈ img(α~). -/
 lemma rank_lt_k_in_slice {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
