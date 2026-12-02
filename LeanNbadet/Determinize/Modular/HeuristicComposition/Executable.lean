@@ -580,6 +580,30 @@ noncomputable def totalizedAcceptE [Fintype Q]
   ext q
   simp [totalizedAcceptE]
 
+/-- **Setup-generic executable heuristic language theorem.**  For every
+SCC-preserving executable setup, every admissible per-tuple rule dispatch, and
+every executable merge strategy compatible with the abstract strategy, the
+executable DPA accepts exactly the NBA language. -/
+theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (kinds : Fin σ.m → RuleKind)
+    (hAdm : AdmissibleSCCDispatch nba σ kinds)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine executableHeuristic_language_of_admissible nba σ δ hδ hstart F hF dec
+    kinds hAdm σsE σsAbs hσ w ?_
+  exact heuristicDPAFam_language_of_admissible nba σ.toSetup (kindFamily σ kinds)
+    dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.2)
+
 /-- The canonical executable theorem obtained through the generic
 admissibility interface, as an integration check. -/
 theorem executableHeuristic_language_of_admissible_extSetup [Fintype Q]
