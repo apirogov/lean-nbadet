@@ -566,4 +566,37 @@ lemma runFamMemCompOfMemPrtFromOfAdmissible [Fintype Q]
     exact relocCompFamQtOfMemCompOfMemPrtOfAdmissible nba h _ (w m) i ih
       (hrun m) (hprt (m + 1) (by omega))
 
+/-- A run settling in a standard or deterministic responsibility is tracked by
+that tuple from the next step on. -/
+lemma runTrackedFromOfMemPrtOfAdmissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
+    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
+    (hrule : p.component.ruleOf i = deterministicComponentRule ∨
+      p.component.ruleOf i = standardComponentRule)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt i) :
+    ∀ n ≥ N + 1, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps i).Qt := by
+  have hbase : u (N + 1) ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w (N + 1)).comps i).Qt := by
+    rw [show RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w (N + 1)
+        = (RawState.runFam p nba dec σs
+            (RawState.initFam p.store nba σ) w N).finalStepFam
+              p nba (w N) dec σs from rfl]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    have hN := runFamMemCompOrStoreOfMemPrtOfAdmissible nba hSCC h dec σs w
+      hstart hrun i N hprt N le_rfl
+    rcases hN with hmem | hstore
+    · exact relocCompFamQtOfMemCompOfMemPrtOfAdmissible nba h _ (w N) i hmem
+        (hrun N) (hprt (N + 1) (by omega))
+    · exact relocQtOfMemStoreOfPrtOfAdmissible nba h _ (w N) i hrule hstore
+        (hrun N) (hprt (N + 1) (by omega))
+  exact runFamMemCompOfMemPrtFromOfAdmissible nba h dec σs w
+    (RawState.initFam p.store nba σ) i (N + 1) hbase
+    (fun n hn => hprt n (by omega)) hrun
+
 end LeanNbadet.Determinize
