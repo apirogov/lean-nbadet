@@ -632,4 +632,43 @@ theorem executableHeuristic_language_total_any [Fintype Q] [DecidableEq Q]
     σsE σsAbs hσ w (totalizeStart_start_nonempty nba)
     (totalizeStart_total nba)).trans (totalizeStart_accepts_iff nba w)
 
+/-- Totalized executable heuristic theorem under the identity merge. -/
+theorem executableHeuristic_language_total_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
+          (totalizedStartE nba) (heuristicKinds (totalizeStart nba))
+          (totalizedSucc nba) (totalizedAcceptE nba)
+          (identityEMergeStrategy (Q := Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language_total_any nba
+    (identityEMergeStrategy (Q := Option Q)) (identityMergeStrategy (Option Q))
+    (Packaging.strategyCorr_identity) w
+
+/-- Totalized executable heuristic theorem under the Safra merge. -/
+theorem executableHeuristic_language_total_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
+          (totalizedStartE nba) (heuristicKinds (totalizeStart nba))
+          (totalizedSucc nba) (totalizedAcceptE nba)
+          (safraEMergeStrategy (Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language_total_any nba
+    (safraEMergeStrategy (Option Q)) (safraStrategy (Option Q))
+    Packaging.strategyCorr_safra w
+
+/-- Totalized executable heuristic theorem under max-collapse merge. -/
+theorem executableHeuristic_language_total_maxCollapse [Fintype Q]
+    [DecidableEq Q] (nba : NA.Buchi Q Symbol) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
+          (totalizedStartE nba) (heuristicKinds (totalizeStart nba))
+          (totalizedSucc nba) (totalizedAcceptE nba)
+          (maxCollapseEMergeStrategy (Q := Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language_total_any nba
+    (maxCollapseEMergeStrategy (Q := Option Q))
+    (maxCollapseStrategy (Option Q)) (Packaging.strategyCorr_maxCollapse) w
+
 end LeanNbadet.Determinize
