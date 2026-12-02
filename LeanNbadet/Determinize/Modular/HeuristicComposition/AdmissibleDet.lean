@@ -489,4 +489,23 @@ lemma detEventGreenFromOfTrackedOfAdmissible [Fintype Q]
   exact detEventGreenFromOfStableOfAdmissible nba h dec σs w j hrule N hr hrun hinf
     hprt hM hconst hdom
 
+/-- Deterministic terminal-regime reduction for an admissible family. -/
+lemma detTailSoundFamOfTrackedOfAdmissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin σ.m) (N : ℕ)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
+    (htrack : ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt j) :
+    TailSoundFam p nba dec σs w j N := by
+  obtain ⟨k, _hkbound, hdom, hhits⟩ := existsMKFamEventOfAdmissible nba h dec σs w
+  exact tailSoundFamOfEventGreen p nba dec σs w j N hstart hrun hinf htrack k hdom hhits
+    (detEventGreenFromOfTrackedOfAdmissible nba h dec σs w j hrule N htrack hrun hinf
+      hprt hdom)
+
 end LeanNbadet.Determinize
