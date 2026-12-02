@@ -567,8 +567,9 @@ Target path for that generalization:
    `ruleCases`, `detOnIn`, and `exists_mem_prt_of_scc`; `AdmissibleConcrete`
    proves `heuristicFamily_admissible` for the canonical family, and
    `heuristicFamilyOf_admissible` covers the generic canonical construction,
-   `kindFamily_admissible_of_dispatch` connects the executable dispatch to
-   abstract admissibility, and
+   `kindFamily_admissible` proves every admissible executable dispatch yields
+   an abstract `AdmissibleFamily`, `kindFamily_admissible_of_dispatch` covers
+   the canonical dispatch, and
    `executableHeuristic_language_of_admissible_extSetup` re-derives the
    canonical theorem through the generic interface.
    The remaining work is statement threading through
