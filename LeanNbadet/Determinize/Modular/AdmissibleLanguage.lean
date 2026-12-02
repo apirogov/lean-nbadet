@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicDetTransferGeneric
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
 
 /-!

@@ -6,14 +6,14 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicCompositionGeneric.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
 public import LeanNbadet.Determinize.Modular.Admissibility
 
 /-!
-# Thesis heuristic family: good sets, regimes, and language theorems
+# Generic heuristic family: good sets and regimes
 
-Final part of the heuristic-family development (good sets, regimes, transfers,
-and the conditional language theorems), importing the earlier parts.
+Setup-generic good-set analysis and terminal-regime machinery for the
+per-SCC heuristic family.
 -/
 
 @[expose] public section

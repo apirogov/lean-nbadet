@@ -6,15 +6,14 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicBreakpointTransferGeneric
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
 
 /-!
-# Deterministic-tuple transfer for the heuristic family
+# Generic deterministic-tuple transfer
 
 Rank bounds and nonemptiness propagation for the completeness transfer of
-deterministic-SCC tuples (`deterministicComponentRule`), together with the
-rule-generic rank bound used by both the deterministic and the accepting
-breakpoint transfers.
+deterministic responsibilities in an arbitrary admissible family, together with
+the rule-generic rank bound used by deterministic and breakpoint transfers.
 -/
 
 @[expose] public section

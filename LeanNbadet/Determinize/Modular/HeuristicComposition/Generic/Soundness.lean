@@ -11,24 +11,18 @@ public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 
 /-!
-# Thesis heuristic family over the extended setup
+# Generic thesis heuristic family: interface
 
-This file defines the concrete per-SCC heuristic family used by the modular
-composition proof.  Every non-rejecting SCC is assigned to a ranked tuple of
-`extSetup`; rejecting SCCs are the only states in the ranked buffer.  Following
-the thesis SCC heuristics, the component rule of a tuple is chosen per SCC:
+This file is the setup-generic version of the per-SCC heuristic composition
+interface.  It is parameterized by bundled `HeuristicData`: an SCC-preserving
+setup and an admissible plugin family.  The local abbreviations `extSetup`,
+`heuristicFamily`, `hSCC`, and `hadm` expose that data without repeating the
+bundle in every declaration.
 
-* rejecting SCCs (the buffer tuple): `standardComponentRule`;
-* deterministic SCCs: `deterministicComponentRule`;
-* all-accepting SCCs (every state accepting): `acceptingBreakpointComponentRule`;
-* mixed SCCs: `standardComponentRule`.
-
-The accepting-SCC heuristic in `optimizations.tex` is explicitly restricted to
-accepting SCCs with no rejecting runs, i.e. SCCs where each state can be assumed
-accepting; mixed SCCs therefore stay on the standard rule.  The background store
-is the thesis all-state background store.  No correctness claim is made in this
-file; it is the construction interface for the thesis-faithful composition
-proof.
+The concrete canonical instance (`extSetup nba`, `heuristicFamily nba`) is
+provided in `Modular.lean` through `AdmissibleLanguage`.  This file contains the
+generic interface only; there is no hidden choice of partition or merge
+strategy.
 -/
 
 @[expose] public section
@@ -94,53 +88,11 @@ lemma admissibleRuleCases (nba : NA.Buchi Q Symbol) (i : Fin (extSetup nba).m) :
 
 /-- The heuristic family has bounded observable signal ranks. -/
 lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    SignalsBounded (heuristicFamily nba) nba := by
-  intro s x dec i r hr
-  have hinput : r ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) →
-      r < s.stepPool + (extSetup nba).m := by
-    intro hr'
-    obtain ⟨e, he, her⟩ := List.mem_map.mp hr'
-    obtain ⟨k, hk, hek⟩ := List.mem_iff_getElem.mp he
-    have hk' : k < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
-      have hlen := MComponent.toPreSlice_length
-        (s.relocCompFam (heuristicFamily nba) nba x i)
-      omega
-    have hlt : e.r < s.stepPool + (extSetup nba).m := by
-      rw [← hek, toPreSlice_getElem]
-      exact ((s.relocCompFam (heuristicFamily nba) nba x i).rank ⟨k, hk'⟩).isLt
-    simpa [← her] using hlt
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · rw [hstd] at hr
-    simp only [standardComponentRule] at hr
-    rcases hr with hg | hred
-    · exact hinput (prune_green_mem_input_ranks (ps :=
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
-          simpa [RawState.pruneCompFam] using hg))
-    · exact hinput (prune_red_mem_input_ranks (ps :=
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
-          simpa [RawState.pruneCompFam] using hred))
-  · rw [hdet] at hr
-    simp only [deterministicComponentRule] at hr
-    rcases hr with hg | hred
-    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
-      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
-        (List.mem_map.mpr ⟨e, he, her⟩))
-    · exact hinput (prune_red_mem_input_ranks (ps :=
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
-          simpa [RawState.pruneCompFam] using hred))
-  · rw [hbrk] at hr
-    simp only [acceptingBreakpointComponentRule, deterministicComponentRule] at hr
-    rcases hr with hg | hred
-    · obtain ⟨e, he, her, _hacc, _q⟩ := hg
-      exact hinput (prune_slice_ranks_subset _ (dec := dec) r
-        (List.mem_map.mpr ⟨e, he, her⟩))
-    · exact hinput (prune_red_mem_input_ranks (ps :=
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) (by
-          simpa [RawState.pruneCompFam] using hred))
-
+    SignalsBounded (heuristicFamily nba) nba :=
+  signalsBoundedOfAdmissible nba (hadm nba)
 
 /-- The heuristic family's run has a smallest infinitely-often event with an
-    explicit finite bound. -/
+explicit finite bound. -/
 lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
@@ -154,12 +106,9 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.runFam (heuristicFamily nba) nba dec σs
           (RawState.initFam (heuristicFamily nba).store nba
             (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k) :=
-  runFam_exists_mKFam_event (heuristicFamily nba) nba dec σs w
-    (heuristicSignalsBounded nba)
+  existsMKFamEventOfAdmissible nba (hadm nba) dec σs w
 
-/-- **Terminal-regime reduction for the heuristic family.**  Once an accepting
-    run is tracked from `N` in tuple `i`, the event regime plus the terminal
-    green condition gives `TailSoundFam`. -/
+/-- **Terminal-regime reduction for the heuristic family.** -/
 lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -185,7 +134,9 @@ lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.initFam (heuristicFamily nba).store nba
           (extSetup nba)) w n).greenFam (heuristicFamily nba) nba (w n) dec) :
     TailSoundFam (heuristicFamily nba) nba dec σs w i N :=
-  ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
+  tailSoundFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
+    htrack k hdom hhits hgreen
+
 lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')

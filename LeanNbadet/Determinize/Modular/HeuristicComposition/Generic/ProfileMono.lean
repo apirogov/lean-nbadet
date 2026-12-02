@@ -6,13 +6,13 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicCompositionGeneric.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
 
 /-!
-# Heuristic family: ProfileMono
+# Generic heuristic family: ProfileMono
 
-Continuation of the per-SCC heuristic-family development; imports the
-previous part and keeps the original declaration order.
+Setup-generic continuation of the per-SCC heuristic-family development,
+parameterized by `HeuristicData` and importing the previous generic stage.
 -/
 
 @[expose] public section

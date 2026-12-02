@@ -6,13 +6,13 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicCompositionGeneric.RankStabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
 
 /-!
-# Heuristic family: Engine
+# Generic heuristic family: Engine
 
-Continuation of the per-SCC heuristic-family development; imports the
-previous part and keeps the original declaration order.
+Setup-generic continuation of the per-SCC heuristic-family development,
+parameterized by `HeuristicData` and importing the previous generic stage.
 -/
 
 @[expose] public section
