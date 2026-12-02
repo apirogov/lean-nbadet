@@ -295,6 +295,35 @@ lemma relocCompOfReleasedOfAdmissible (nba : NA.Buchi Q Symbol)
     simp [deterministicComponentRule] at hi
   · exact ⟨i, RawState.relocCompFamQtOfReleased p nba s (σ.prt i) x i hbrk hi⟩
 
+/-- A stepped state already in its responsibility is kept by relocation for
+any admissible rule. -/
+lemma relocCompOfMemStepOfMemPrtOfAdmissible
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (s : RawState Q σ) (x : Symbol) (j : Fin σ.m) {q' : Q}
+    (hj : q' ∈ (s.stepCompFam p nba x j).Qt) (hprt : q' ∈ σ.prt j) :
+    q' ∈ (s.relocCompFam p nba x j).Qt := by
+  rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+      (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+    exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+    simp only [deterministicComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+      (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+    exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+    simp only [acceptingBreakpointComponentRule]
+    by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
+    · exact absurd hj (by simp [hQt])
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (σ.prt j)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+        (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
+      exact ⟨hj, fun hqW => hqW.2 hprt⟩
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
