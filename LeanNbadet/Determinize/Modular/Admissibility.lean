@@ -210,6 +210,34 @@ lemma initFam_tracked_of_admissible (nba : NA.Buchi Q Symbol)
   rw [h.store]
   exact RawState.initFam_tracked nba σ (Set.univ : Set Q)
 
+/-- A relocated tuple of an admissible family stays inside its responsibility
+set. -/
+lemma relocCompFamQtSubsetPrtOfAdmissible (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (j : Fin σ.m) :
+    (s.relocCompFam p nba x j).Qt ⊆ σ.prt j := by
+  rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _hacc⟩
+  · exact relocCompFamQtSubsetPrtOfNoDeferral p nba s x j (Or.inl hstd)
+  · exact relocCompFamQtSubsetPrtOfNoDeferral p nba s x j (Or.inr hdet)
+  · intro q hq
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk] at hq
+    simp only [acceptingBreakpointComponentRule] at hq
+    by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (σ.prt j)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+        (by have := j.isLt; omega) (by omega) (by omega) _ hQt] at hq
+      rcases hq with hq | hq
+      · exact hq.1.2
+      · exact hq.2
+    · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (σ.prt j)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+        (by have := j.isLt; omega) (by omega) (by omega) _ hQt] at hq
+      by_contra hprt
+      exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
