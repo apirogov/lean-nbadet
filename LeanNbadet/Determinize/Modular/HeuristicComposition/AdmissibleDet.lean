@@ -182,4 +182,54 @@ lemma redFam_not_mem_allRanksOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
       (mem_rankSet_of_mem_ranks hreloc_i hklt_i)
   exact hnot_i (hii ▸ hpr)
 
+/-- Stable tracked rank forces the survivor rank for a generic deterministic
+tuple. -/
+lemma detStablePruneRankOfGenericRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} (p : PluginFamily Q Symbol σ)
+    (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {u u' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
+    (hpos : u ∈ (s.comps j).sets pos) (htr : nba.Tr u x u')
+    (hprt : u' ∈ σ.prt j)
+    (R : ℕ) (hR : ((s.comps j).rank pos).val = R)
+    (pos' : Fin ((s.finalStepFam p nba x dec σs).comps j).arity)
+    (hpos' : u' ∈ ((s.finalStepFam p nba x dec σs).comps j).sets pos')
+    (hR' : (((s.finalStepFam p nba x dec σs).comps j).rank pos').val = R) :
+    ∃ (l : Fin ((s.pruneCompFam p nba x dec j).slice.length)),
+      u' ∈ ((s.pruneCompFam p nba x dec j).slice.get l).s ∧
+      ((s.pruneCompFam p nba x dec j).slice.get l).r = R := by
+  obtain ⟨l, hlmem, hlq⟩ :=
+    detPruneRankLeOfRule p nba s x j hrule dec pos hmono hpos htr hprt
+  obtain ⟨m, hmmem, hmq⟩ :=
+    detMergedLeOfPrunedOfFamily p nba s x j dec σs (List.get_mem _ l) hlmem
+  let m' : Fin ((s.finalStepFam p nba x dec σs).comps j).arity :=
+    ⟨m.val, by
+      change m.val < (s.mergedFam p nba x dec σs j).length
+      exact m.isLt⟩
+  have hmem' : u' ∈ ((s.finalStepFam p nba x dec σs).comps j).sets m' := by
+    simp only [RawState.finalStepFam, RawState.finalCompCFam]
+    exact hmmem
+  have hm'eq : m' = pos' := by
+    by_contra hne
+    have hdisj := ((s.finalStepFam p nba x dec σs).comps j).disjoint m' pos' hne
+    exact (Set.disjoint_left.mp hdisj hmem') hpos'
+  have hrankEq : rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs j).get m).r = R := by
+    rw [← hR', ← hm'eq]
+    rfl
+  have hnod := RawState.allRanksFam_nodup p nba s x dec σs
+  have hshift_le : rankShift (s.allRanksFam p nba x dec σs)
+      ((s.mergedFam p nba x dec σs j).get m).r
+        ≤ ((s.mergedFam p nba x dec σs j).get m).r :=
+    rankShift_le_self_of_nodup hnod _
+  have hqle : ((s.pruneCompFam p nba x dec j).slice.get l).r ≤ R := by
+    rw [← hR]
+    exact hlq
+  have hmle : ((s.mergedFam p nba x dec σs j).get m).r ≤ R :=
+    le_trans hmq hqle
+  have hy : ((s.mergedFam p nba x dec σs j).get m).r = R := by omega
+  have hq : ((s.pruneCompFam p nba x dec j).slice.get l).r = R := by omega
+  exact ⟨l, hlmem, hq⟩
+
 end LeanNbadet.Determinize
