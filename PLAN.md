@@ -553,20 +553,27 @@ substantial refactor rather than a bridge completion issue.
 
 Target path for that generalization:
 
-1. Introduce the admissibility predicate for an SCC-preserving setup and its
-   per-tuple dispatch: rejecting responsibilities stay standard/buffered,
-   deterministic responsibilities use the deterministic rule, all-accepting
-   responsibilities use the accepting breakpoint rule, and mixed
-   responsibilities use the standard rule.  No legacy breakpoint kind.
-2. Parameterize the abstract soundness analysis and completeness transfer over
-   that setup/dispatch, discharging the four obligations of
-   `pluginDPAFam_complete` without `extSetup`-specific assumptions.
-3. Instantiate `transitionStrategy_corr_kindFamily` and
-   `runStrategyPrio_corr_kindFamily` for the executable version of the same
-   setup/dispatch, then compose with `dpa_accepts_congr_prioSeq` to obtain the
-   executable language theorem for every compatible merge strategy.
-4. Retain the canonical `extSetupE` instantiation and the
-   `executableHeuristic_language_total_any` regression as special cases.
+1. **DONE** (`726de95`, `e4a9665`).  `AdmissibleKinds` and
+   `AdmissibleSCCDispatch` encode the thesis restrictions: no legacy
+   breakpoint rule, deterministic rule only on a deterministic responsibility,
+   accepting breakpoint only on an all-accepting responsibility, standard rule
+   always allowed.  `heuristicKindsOf` is the canonical arbitrary-setup
+   dispatch, `heuristicKindsOf_admissible` proves it admissible, and
+   `extSetup_admissible` connects it to the canonical extended setup.
+2. **OPEN.** Parameterize the abstract soundness analysis and completeness
+   transfer over an admissible setup/dispatch, discharging the four obligations
+   of `pluginDPAFam_complete` without `extSetup`-specific assumptions.
+3. **DONE on the executable side** (`cf91701`, `0f99de8`).  For any executable
+   setup, arbitrary non-legacy dispatch, and compatible merge strategy,
+   `executableHeuristic_prioSeq_eq_of_kinds` proves the executable DPA has the
+   same faithful priority sequence as the abstract `kindFamily`.
+   `executableHeuristic_language_of_abstract` turns that into the executable
+   language theorem assuming only the abstract language theorem for the same
+   `kindFamily`; `executableHeuristic_language_of_admissible` derives the
+   initial-state coverage from `SCCPreserving`.  No setup-specific executable
+   assumption remains.
+4. **DONE.** The canonical `extSetupE` instantiation and
+   `executableHeuristic_language_total_any` remain as regression special cases.
 
 The remaining M6 items are separate optimizer features, not correctness
 obligations for the per-SCC construction: language-inclusion pruning, smart
