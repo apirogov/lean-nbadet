@@ -564,8 +564,7 @@ Target path for that generalization:
    `heuristicDPAFam_language_of_admissible` for every SCC-preserving setup and
    every `AdmissibleFamily`, with the canonical `heuristicDPAFam_language` as a
    corollary.  The generic composition/transfer chain lives in
-   `HeuristicCompositionGeneric/*`, `HeuristicBreakpointTransferGeneric.lean`,
-   and `HeuristicDetTransferGeneric.lean`; it is parameterized by bundled
+   `HeuristicComposition/Generic/*`; it is parameterized by bundled
    `HeuristicData`, so no global setup or admissibility assumption remains.
    The main-tree `Admissibility.lean` and `AdmissibleDet.lean` contain the
    reusable generic tracking and deterministic-soundness facts.
