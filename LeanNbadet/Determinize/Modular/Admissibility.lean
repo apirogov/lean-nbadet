@@ -209,4 +209,18 @@ lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
   obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
   exact ⟨i, hi q rfl⟩
 
+/-- Under SCC preservation an admissible family starts with an empty background
+store. -/
+lemma initFam_store_eq_empty (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
+    (h : AdmissibleFamily nba σ p) :
+    (RawState.initFam p.store nba σ).store = ∅ := by
+  simp only [RawState.initFam, h.store, backgroundStoreRule, Set.inter_univ]
+  ext q
+  simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_empty_iff_false, iff_false,
+    not_exists, not_and]
+  intro _hstart hnot
+  obtain ⟨i, hi⟩ := exists_mem_prt_of_scc nba hSCC q
+  exact hnot i hi
+
 end LeanNbadet.Determinize
