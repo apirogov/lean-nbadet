@@ -580,9 +580,17 @@ Target path for that generalization:
    `runFamMemCompOrStoreOfMemPrtOfAdmissible`,
    `runFamMemCompOfMemPrtFromOfAdmissible`, and
    `runTrackedFromOfMemPrtOfAdmissible`.
-   `HeuristicComposition/AdmissibleDet.lean` adds the generic deterministic
-   rank chain `detRunRankNonincreaseFromOfGenericRule` and
-   `detRunRankEventuallyConstantFromOfGenericRule`.  Keep
+   `HeuristicComposition/AdmissibleDet.lean` now contains the full generic
+   deterministic sound-analysis chain: `redFamOfAdmissible`,
+   `redFam_not_mem_allRanksOfAdmissible`,
+   `detRunRankNonincreaseFromOfGenericRule`,
+   `detRunRankEventuallyConstantFromOfGenericRule`,
+   `detStablePruneRankOfGenericRule`, `detStableAllRanksOfGenericRule`,
+   `detRunRedRankGtFromOfGenericRule`, `detRunGreenMemFromOfGenericRule`,
+   `detEventGreenFromOfStableOfAdmissible`,
+   `detEventGreenFromOfTrackedOfAdmissible`,
+   `detTailSoundFamOfTrackedOfAdmissible`, and
+   `detSoundAnalysisOfSettlesOfAdmissible`.  Keep
    `Admissibility.lean` out of the heavy `HeuristicComposition` barrel so
    admissibility-only edits rebuild in seconds rather than rebuilding the whole
    family-composition chain.  Finally,
