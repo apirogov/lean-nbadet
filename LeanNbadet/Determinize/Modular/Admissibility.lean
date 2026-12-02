@@ -262,6 +262,24 @@ lemma runFamCompsQtSubsetPrtOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
       (RawState.finalCompCFam_Qt_subset_relocCompFam p nba _ (w n) dec σs j)
       (relocCompFamQtSubsetPrtOfAdmissible nba h _ (w n) j)
 
+/-- A successor of a tracked tuple state stays in the stepped tuple for any
+admissible rule. -/
+lemma stepCompFamQtOfMemCompOfAdmissible
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
+    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
+    q' ∈ (s.stepCompFam p nba x i).Qt := by
+  rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+  · rw [RawState.stepCompFam, hstd]
+    simp only [standardComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  · rw [RawState.stepCompFam, hdet, deterministicComponentRule_step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+  · rw [RawState.stepCompFam, hbrk]
+    simp only [acceptingBreakpointComponentRule, MComponent.step_Qt]
+    exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
