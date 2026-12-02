@@ -213,6 +213,23 @@ noncomputable def heuristicKinds [Fintype Q] [DecidableEq Q]
       .acceptingBreakpointRule
     else .standardRule
 
+/-- The canonical executable rule assignment is the generic dispatch for the
+extended setup and its buffer index. -/
+lemma heuristicKinds_eq_heuristicKindsOf [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    heuristicKinds nba =
+      heuristicKindsOf nba (extSetupE nba) (heuristicBufferE nba) := rfl
+
+/-- The canonical extended executable setup and dispatch are admissible. -/
+lemma extSetup_admissible [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    AdmissibleSCCDispatch nba (extSetupE nba) (heuristicKinds nba) := by
+  constructor
+  · rw [extSetupE_toSetup]
+    exact extSetup_sccPreserving nba
+  · rw [heuristicKinds_eq_heuristicKindsOf]
+    exact heuristicKindsOf_admissible nba (extSetupE nba) (heuristicBufferE nba)
+
 /-- The executable rule assignment never uses the legacy breakpoint rule. -/
 lemma heuristicKinds_noLegacy [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (i : Fin (extSetupE nba).m) :
