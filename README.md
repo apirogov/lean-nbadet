@@ -150,6 +150,8 @@ scripts/check-quality.sh           # build + tests + strict CSLib gates
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
+The quality gate also runs `lake test` and the public-API-preserving
+`lake shake --keep-public --keep-implied --keep-prefix LeanNbadet`.
 Workflow rules in [`AGENTS.md`](./AGENTS.md) (mandatory build-after-every-edit).
 
 ## Layout

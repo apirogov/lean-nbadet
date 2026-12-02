@@ -477,10 +477,11 @@ quality gate — live in `AGENTS.md`, not here.)
   position indices, never on `sets`** (`if ∃ j, i < j ∧ rank j < rank i ∧ …`).
   So a merged group's *set* growth is irrelevant to profile invariance; only
   rank preservation matters.
-* **`maxHeartbeats` bumps are a symptom, not a fix.**  The root cause was a
-  `dec` / ambient-`Classical.propDecidable` mismatch, fixed via `ambientDec`
-  (`Modular/ProfileMono.lean`).  Repo-wide there are **zero** `maxHeartbeats`;
-  restructure rather than bump.
+* **`maxHeartbeats` bumps are a symptom, not a fix.**  The root cause of the
+  historical profile-mono blowup was a `dec` / ambient-`Classical.propDecidable`
+  mismatch, fixed via `ambientDec` (`Modular/ProfileMono.lean`).  The remaining
+  overrides are inherited proof-performance debt; restructure rather than add
+  new ones.
 
 ---
 
@@ -621,10 +622,10 @@ regression corollaries.  Remaining structural debt:
   all NBAs by falling back to `sccSetup` plus the all-standard family.  This is
   logically sound and documented, but a publication version should use fixed
   setup/family data with per-NBA hypotheses.
-- The generic chain retains inherited `set_option maxHeartbeats` overrides
-  (75 sites) and two local `Classical.propDecidable` instances.  They are proof
-  engineering aids, not axioms; a performance/golf pass should remove most of
-  them.
+- The library retains **115** `set_option maxHeartbeats` overrides and **47**
+  local `attribute [local instance] Classical.propDecidable` declarations
+  (**131** `Classical.propDecidable` uses overall).  They are proof-engineering
+  aids, not axioms; a performance/golf pass should remove most of them.
 - `lake shake --keep-public --keep-implied --keep-prefix` is clean.  The
   stricter `--add-public` variant would flatten the aggregator modules; the
   public aggregator API is intentional, so that rewrite is not applied.  The
