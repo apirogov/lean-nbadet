@@ -279,6 +279,41 @@ theorem executableHeuristic_language [Fintype Q] [DecidableEq Q]
   exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans
     (heuristicFamilyE_language nba dec σsAbs w hne htotal)
 
+/-- Executable successor table for `totalizeStart nba`. -/
+noncomputable def totalizedSucc [Fintype Q]
+    (nba : NA.Buchi Q Symbol) : Option Q → Symbol → Finset (Option Q) := by
+  classical
+  exact fun q x => Finset.univ.filter (fun q' => (totalizeStart nba).Tr q x q')
+
+@[simp] lemma totalizedSucc_mem [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (q : Option Q) (x : Symbol) (q' : Option Q) :
+    q' ∈ totalizedSucc nba q x ↔ (totalizeStart nba).Tr q x q' := by
+  simp [totalizedSucc]
+
+/-- Executable initial-state set for `totalizeStart nba`. -/
+noncomputable def totalizedStartE [Fintype Q]
+    (nba : NA.Buchi Q Symbol) : Finset (Option Q) := by
+  classical
+  exact Finset.univ.filter (fun q => q ∈ (totalizeStart nba).start)
+
+@[simp] lemma totalizedStartE_coe [Fintype Q]
+    (nba : NA.Buchi Q Symbol) :
+    (↑(totalizedStartE nba) : Set (Option Q)) = (totalizeStart nba).start := by
+  ext q
+  simp [totalizedStartE]
+
+/-- Executable accepting-state set for `totalizeStart nba`. -/
+noncomputable def totalizedAcceptE [Fintype Q]
+    (nba : NA.Buchi Q Symbol) : Finset (Option Q) := by
+  classical
+  exact Finset.univ.filter (fun q => q ∈ (totalizeStart nba).accept)
+
+@[simp] lemma totalizedAcceptE_coe [Fintype Q]
+    (nba : NA.Buchi Q Symbol) :
+    (↑(totalizedAcceptE nba) : Set (Option Q)) = (totalizeStart nba).accept := by
+  ext q
+  simp [totalizedAcceptE]
+
 /-- The executable heuristic DPA is language-correct under the identity merge
 strategy. -/
 theorem executableHeuristic_language_identity [Fintype Q] [DecidableEq Q]
@@ -332,5 +367,24 @@ theorem executableHeuristic_language_maxCollapse [Fintype Q] [DecidableEq Q]
   executableHeuristic_language nba δ hδ hstart F hF dec
     (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
     (Packaging.strategyCorr_maxCollapse) w hne htotal
+
+/-- **Totalized executable heuristic-family theorem.**  Every NBA, including
+empty start sets and non-total transitions, is handled by `totalizeStart`;
+the executable DPA for that automaton accepts exactly the original NBA
+language. -/
+theorem executableHeuristic_language_total_any [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σsE : EMergeStrategy (Option Q))
+    (σsAbs : MergeStrategy (Option Q))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
+          (totalizedStartE nba) (heuristicKinds (totalizeStart nba))
+          (totalizedSucc nba) (totalizedAcceptE nba) σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  exact (executableHeuristic_language (totalizeStart nba)
+    (totalizedSucc nba) (totalizedSucc_mem nba) (totalizedStartE_coe nba)
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) (ambientDec (Option Q))
+    σsE σsAbs hσ w (totalizeStart_start_nonempty nba)
+    (totalizeStart_total nba)).trans (totalizeStart_accepts_iff nba w)
 
 end LeanNbadet.Determinize
