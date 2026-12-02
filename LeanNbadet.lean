@@ -1,44 +1,123 @@
-/-
-Copyright (c) 2026 Anton Pirogov. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anton Pirogov
--/
-
-module
+module  -- shake: keep-all --deprecated_module: ignore
 
 public import LeanNbadet.Automata.Dpa
-public import LeanNbadet.Prelim.ReducedSplitTree
 public import LeanNbadet.Determinize.Component
-public import LeanNbadet.Determinize.Pipeline
-public import LeanNbadet.Determinize.MergeTheory
-public import LeanNbadet.Determinize.Normalize
-public import LeanNbadet.Determinize.PruneFacts
 public import LeanNbadet.Determinize.ComponentOf
-public import LeanNbadet.Determinize.Exec
-public import LeanNbadet.Determinize.Examples
-public import LeanNbadet.Determinize.StateCount
-public import LeanNbadet.Determinize.Modular
-public import LeanNbadet.Determinize.Correctness.Hpsi
-public import LeanNbadet.Determinize.Correctness.Soundness
-public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Completeness
-
-/-!
-# LeanNbadet — NBA → DPA determinization (Pirogov's thesis)
-
-Root of the library; imports every module.  Thesis locations are cited as
-`det:<line>` (`determinization.tex`), `opt:<line>` (`optimizations.tex`) and
-`prelim:<line>` (`preliminaries.tex`); the design decisions and the deviation
-register are in `DEVIATIONS.md`.
-
-## Contents
-- `Automata/Dpa`: transition-based DPA with min-even acceptance (D1/D2).
-- `Prelim/*`: König's lemma and the reduced split-tree oracle.
-- `Determinize/*`: pipeline (`step`/`prune`/`merge`/`normalize`), executable
-  mirror, size counting, examples; `Determinize/Modular/*` is the separate
-  optimizing construction (macro-states, transition, DPA packaging).
-- `Determinize/Correctness/*`: σ-general soundness (`lem:nba_to_dpa`),
-  completeness (`lem:dpa_to_nba`), packaging and the language theorems.
--/
-
-@[expose] public section
+public import LeanNbadet.Determinize.Correctness.Completeness.E0
+public import LeanNbadet.Determinize.Correctness.Completeness.E1
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
+public import LeanNbadet.Determinize.Correctness.Completeness.E3
+public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
+public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Determinize.Correctness.Hpsi
+public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
+public import LeanNbadet.Determinize.Correctness.Profile.Kcut
+public import LeanNbadet.Determinize.Correctness.Profile.Level
+public import LeanNbadet.Determinize.Correctness.Profile.Measure
+public import LeanNbadet.Determinize.Correctness.Profile.Monotone
+public import LeanNbadet.Determinize.Correctness.Profile.Order
+public import LeanNbadet.Determinize.Correctness.ProfileTheory
+public import LeanNbadet.Determinize.Correctness.RankTree
+public import LeanNbadet.Determinize.Correctness.RankTreeCore
+public import LeanNbadet.Determinize.Correctness.Soundness
+public import LeanNbadet.Determinize.Correctness.Soundness.Basic
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
+public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
+public import LeanNbadet.Determinize.Correctness.Soundness.Main
+public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.StepCtx
+public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
+public import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
+public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
+public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
+public import LeanNbadet.Determinize.Examples
+public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Modular
+public import LeanNbadet.Determinize.Modular.Admissibility
+public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+public import LeanNbadet.Determinize.Modular.BreakpointSoundProbe
+public import LeanNbadet.Determinize.Modular.BufferDag
+public import LeanNbadet.Determinize.Modular.Correctness
+public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
+public import LeanNbadet.Determinize.Modular.DeterministicSCC
+public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.EngineFrom
+public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadet.Determinize.Modular.ExecGate
+public import LeanNbadet.Determinize.Modular.ExtBits
+public import LeanNbadet.Determinize.Modular.FamilyProfile
+public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.GlobalProfileMono
+public import LeanNbadet.Determinize.Modular.GoodPred
+public import LeanNbadet.Determinize.Modular.GoodSet
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleDet
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicFamily
+public import LeanNbadet.Determinize.Modular.HeuristicSoundness
+public import LeanNbadet.Determinize.Modular.Language
+public import LeanNbadet.Determinize.Modular.LeftNoEntry
+public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.Plugin
+public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.PluginCore
+public import LeanNbadet.Determinize.Modular.PluginFamily
+public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.PluginRegression
+public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ProfileMono
+public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
+public import LeanNbadet.Determinize.Modular.RankBlock
+public import LeanNbadet.Determinize.Modular.RankEmbedding
+public import LeanNbadet.Determinize.Modular.RankProfile
+public import LeanNbadet.Determinize.Modular.RankPrune
+public import LeanNbadet.Determinize.Modular.RankZero
+public import LeanNbadet.Determinize.Modular.Regime
+public import LeanNbadet.Determinize.Modular.Regression
+public import LeanNbadet.Determinize.Modular.RightNoEntry
+public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Modular.Settled
+public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Modular.TailTransfer
+public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Determinize.Modular.Transfer
+public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.UnmarkedBound
+public import LeanNbadet.Determinize.Modular.WeakBreakpoint
+public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.Normalize.Defs
+public import LeanNbadet.Determinize.Normalize.Ranks
+public import LeanNbadet.Determinize.Normalize.TreeInvariants
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.Prune.Absorption
+public import LeanNbadet.Determinize.Prune.Invariants
+public import LeanNbadet.Determinize.Prune.Order
+public import LeanNbadet.Determinize.Prune.Preservation
+public import LeanNbadet.Determinize.Prune.Survivors
+public import LeanNbadet.Determinize.PruneFacts
+public import LeanNbadet.Determinize.PruneZero
+public import LeanNbadet.Determinize.RankTuple
+public import LeanNbadet.Determinize.StateCount
+public import LeanNbadet.Prelim.Konig
+public import LeanNbadet.Prelim.ReducedSplitTree
