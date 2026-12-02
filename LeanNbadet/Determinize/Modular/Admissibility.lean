@@ -238,6 +238,30 @@ lemma relocCompFamQtSubsetPrtOfAdmissible (nba : NA.Buchi Q Symbol)
       by_contra hprt
       exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
 
+/-- Every run tuple of an admissible family stays inside its responsibility
+set. -/
+lemma runFamCompsQtSubsetPrtOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m) :
+    ∀ n, ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).Qt ⊆ σ.prt j := by
+  intro n
+  induction n with
+  | zero =>
+    intro q hq
+    simp only [RawState.runFam_zero, RawState.initFam, MComponent.Qt] at hq
+    simp only [Set.mem_iUnion] at hq
+    obtain ⟨a, ha⟩ := hq
+    have ha' : a = ⟨0, by omega⟩ := Fin.ext (by have := a.isLt; omega)
+    subst ha'
+    simpa using ha.2
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact Set.Subset.trans
+      (RawState.finalCompCFam_Qt_subset_relocCompFam p nba _ (w n) dec σs j)
+      (relocCompFamQtSubsetPrtOfAdmissible nba h _ (w n) j)
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
