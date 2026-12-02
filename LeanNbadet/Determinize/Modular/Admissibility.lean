@@ -176,6 +176,32 @@ lemma existsMKFamEventOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
           (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
   runFam_exists_mKFam_event p nba dec σs w (signalsBoundedOfAdmissible nba h)
 
+/-- Generic terminal-regime constructor: a tracked accepting run plus an
+eventually minimal green rank yields `TailSoundFam`. -/
+lemma tailSoundFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
+    (i : Fin σ.m) (N : ℕ)
+    (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hinf : ∃ᶠ n in atTop, u n ∈ nba.accept)
+    (htrack : ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps i).Qt)
+    (k : ℕ)
+    (hdom : ∀ᶠ n in atTop,
+      k ≤ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec)
+    (hhits : ∃ᶠ n in atTop,
+      (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k)
+    (hgreen : ∀ᶠ n in atTop,
+      (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+      k ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec) :
+    TailSoundFam p nba dec σs w i N :=
+  ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
