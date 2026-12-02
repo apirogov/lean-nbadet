@@ -32,4 +32,8 @@ if ! python3 scripts/check-init-imports.py; then
   echo "QUALITY FAIL: modules missing transitive Cslib.Init import" >&2
   exit 1
 fi
-echo "QUALITY OK: build, tests, runLinter, text style, root imports, init imports"
+if ! lake shake --keep-public --keep-implied --keep-prefix LeanNbadet; then
+  echo "QUALITY FAIL: unused imports" >&2
+  exit 1
+fi
+echo "QUALITY OK: build, tests, runLinter, text style, root imports, init imports, minimized imports"

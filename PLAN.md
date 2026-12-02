@@ -527,14 +527,17 @@ The CSLib validation steps are wired and green:
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
 - `python3 scripts/check-init-imports.py` (all 121 modules reach `Cslib.Init`);
+- `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
+  imports in the public-API-preserving mode);
 - `lake build LeanNbadetTests` (the `#eval` demos live outside the library).
 
 All of these run through `scripts/check-quality.sh` and the pre-commit hook.
 **Remaining before an upstream PR:** U9 (API/branding/scope) — namespace/module
 move `LeanNbadet.*` → `Cslib.*`, naming/public-surface decisions, splitting into
-reviewable PRs, and porting notes (needs maintainer discussion).  A minimized
-import pass with `lake shake` is still pending because `shake` is not available
-in this project; the current import edges are deliberately conservative.
+reviewable PRs, and porting notes (needs maintainer discussion).  The stricter
+CSLib shake invocation (`--add-public` without `--keep-public`) proposes
+flattening the aggregator modules into direct submodule imports; that is not
+adopted because the aggregators are the intended public surface.
 
 **M6 — heuristics (core per-SCC instantiation done).** `heuristicFamily`
 (`Modular/HeuristicComposition/HeuristicFamilyDefs.lean`) instantiates the
@@ -622,9 +625,10 @@ regression corollaries.  Remaining structural debt:
   (75 sites) and two local `Classical.propDecidable` instances.  They are proof
   engineering aids, not axioms; a performance/golf pass should remove most of
   them.
-- `lake shake` is unavailable in this project, so minimized imports are not yet
-  machine-checked.  The `Cslib.Init` cut is deliberately attached to the four
-  import-graph leaves.
+- `lake shake --keep-public --keep-implied --keep-prefix` is clean.  The
+  stricter `--add-public` variant would flatten the aggregator modules; the
+  public aggregator API is intentional, so that rewrite is not applied.  The
+  `Cslib.Init` cut is deliberately attached to the four import-graph leaves.
 - Full rebuild takes about twenty minutes with the `Cslib.Init` tactic set;
   incremental edits are seconds to a few minutes.  A no-op root build remains a
   few seconds.

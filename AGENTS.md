@@ -52,10 +52,12 @@ Every change must keep the full build at **0 errors and 0 warnings** under the
 strict CSLib lints (`weak.linter.mathlibStandardSet = true` in
 `lakefile.toml`), at **0 sorries**, and at **0 findings** from
 `lake exe runLinter LeanNbadet` and `lake exe lint-style LeanNbadet`.  The root
-aggregator must satisfy `lake exe mk_all --check --lib LeanNbadet`, and every
+aggregator must satisfy `lake exe mk_all --check --lib LeanNbadet`, every
 library module must transitively import `Cslib.Init` (checked by
-`scripts/check-init-imports.py`).  Run `scripts/check-quality.sh` before
-committing; the pre-commit hook enforces the whole gate for `.lean` changes.
+`scripts/check-init-imports.py`), and `lake shake --keep-public --keep-implied
+--keep-prefix LeanNbadet` must report no unused imports.  Run
+`scripts/check-quality.sh` before committing; the pre-commit hook enforces the
+whole gate for `.lean` changes.
 
 Do NOT disable linters, add `allowNonModules`, or attach `@[nolint]`/options
 without a documented reason (commit message; deviations in `DEVIATIONS.md`).
