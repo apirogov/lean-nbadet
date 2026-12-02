@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Admissibility
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
 
 /-!
 # Admissible-family deterministic rank chain
@@ -22,6 +22,7 @@ heavy soundness module from the base interface.
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata Filter
+open LeanNbadet.Determinize.GenericHeuristic
 
 variable {Q Symbol : Type*}
 

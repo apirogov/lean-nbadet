@@ -69,7 +69,6 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Profil
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.Language
