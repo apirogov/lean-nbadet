@@ -329,4 +329,45 @@ lemma detRunRedRankGtFromOfGenericRule [Fintype Q] (nba : NA.Buchi Q Symbol)
     (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) dec σs
     hred (hall k hkR)
 
+/-- From-`N` green witness on a tracked deterministic tail. -/
+lemma detRunGreenMemFromOfGenericRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} (p : PluginFamily Q Symbol σ)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (j : Fin σ.m)
+    (hrule : p.component.ruleOf j = deterministicComponentRule)
+    {u : ℕ → Q} (N : ℕ) {r : ℕ → ℕ}
+    (hr : ∀ n ≥ N, ∃ k : Fin ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).arity,
+        u n ∈ ((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).sets k ∧
+        r n = (((RawState.runFam p nba dec σs
+          (RawState.initFam p.store nba σ) w n).comps j).rank k).val)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt j)
+    {M : ℕ} (hM : M ≥ N) (hconst : ∀ n ≥ M, r (n + 1) = r n)
+    {n : ℕ} (hn : M ≤ n) (hacc : u (n + 1) ∈ nba.accept) :
+    r n ∈ (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec := by
+  have hnN : N ≤ n := le_trans hM hn
+  obtain ⟨pos, hpos, hrpos⟩ := hr n hnN
+  obtain ⟨pos', hpos', hrpos'⟩ := hr (n + 1) (by omega)
+  have hmono : ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).RankMono := by
+    have := detRunRankMonoOfRule p nba dec σs w j hrule n
+    simpa using this
+  have hR : (((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).comps j).rank pos).val = r n := hrpos.symm
+  have hR' : (((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w (n + 1)).comps j).rank pos').val = r n := by
+    rw [← hrpos', hconst n hn]
+  obtain ⟨l, hlmem, hlR⟩ := detStablePruneRankOfGenericRule nba p
+    (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) j hrule
+    dec σs pos hmono hpos (hrun n) (hprt (n + 1) (by omega)) (r n) hR pos' hpos' hR'
+  rw [RawState.greenFam]
+  refine Set.mem_iUnion.mpr ⟨j, ?_⟩
+  rw [hrule]
+  simp only [deterministicComponentRule, Set.mem_ofPred_eq]
+  exact ⟨((RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).pruneCompFam
+    p nba (w n) dec j).slice.get l, List.get_mem _ l, hlR, u (n + 1), hlmem, hacc⟩
+
 end LeanNbadet.Determinize
