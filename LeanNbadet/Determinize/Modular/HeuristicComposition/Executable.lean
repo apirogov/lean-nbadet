@@ -91,6 +91,29 @@ lemma heuristicFamilyOf_extSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
       try simp
   · rfl
 
+/-- The canonical abstract heuristic family over an arbitrary setup and buffer
+tuple is admissible. -/
+lemma heuristicFamilyOf_admissible (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (buffer : Fin σ.m) :
+    AdmissibleFamily nba σ (heuristicFamilyOf nba σ buffer) := by
+  constructor
+  · rfl
+  · intro i
+    unfold heuristicFamilyOf
+    by_cases hb : (i : ℕ) = (buffer : ℕ)
+    · left
+      simp [hb]
+    · by_cases hd : DeterministicOnIn nba (σ.prt i)
+      · right
+        left
+        simp [hb, hd]
+      · by_cases hacc : σ.prt i ⊆ nba.accept
+        · right
+          right
+          simp [hb, hd, hacc]
+        · left
+          simp [hb, hd, hacc]
+
 /-- `heuristicFamilyOf` is stable under transporting the setup. -/
 lemma heuristicFamilyOf_transport [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} (h : extSetup nba = σ) (buffer : Fin σ.m)
