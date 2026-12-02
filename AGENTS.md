@@ -32,8 +32,9 @@ lemma. Never write multiple lemmas without building.
 
 ## MANDATORY: Pipe build output to temp file
 
-NEVER re-run `lake build` repeatedly to inspect errors. Builds take 2+ minutes.
-Always pipe to `/tmp/build_check.log` and use `grep`/`read` to inspect.
+NEVER re-run `lake build` repeatedly to inspect errors. A cold build can take
+20+ minutes. Always pipe to `/tmp/build_check.log` and use `grep`/`read` to
+inspect.
 
 ## MANDATORY: NEVER run `lake clean`
 
@@ -49,9 +50,12 @@ Only a human may decide to run `lake clean` (e.g., for actual cache corruption).
 
 Every change must keep the full build at **0 errors and 0 warnings** under the
 strict CSLib lints (`weak.linter.mathlibStandardSet = true` in
-`lakefile.toml`), at **0 sorries**, and `lake exe runLinter LeanNbadet` must
-report **0 findings**.  Run `scripts/check-quality.sh` before committing; the
-pre-commit hook enforces it for `.lean` changes.
+`lakefile.toml`), at **0 sorries**, and at **0 findings** from
+`lake exe runLinter LeanNbadet` and `lake exe lint-style LeanNbadet`.  The root
+aggregator must satisfy `lake exe mk_all --check --lib LeanNbadet`, and every
+library module must transitively import `Cslib.Init` (checked by
+`scripts/check-init-imports.py`).  Run `scripts/check-quality.sh` before
+committing; the pre-commit hook enforces the whole gate for `.lean` changes.
 
 Do NOT disable linters, add `allowNonModules`, or attach `@[nolint]`/options
 without a documented reason (commit message; deviations in `DEVIATIONS.md`).

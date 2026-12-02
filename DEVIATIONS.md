@@ -190,7 +190,7 @@ defined here.  Thesis locations use the project's citation prefixes:
   of the first (wrong-SCC-class) counterexample.  The final per-SCC construction
   `heuristicFamily` uses `acceptingBreakpointComponentRule` only on all-accepting
   SCCs; that case is covered by the unconditional language theorem
-  `heuristicDPAFam_language` (`Modular/HeuristicDetTransfer.lean`).
+  `heuristicDPAFam_language` (`Modular/AdmissibleLanguage.lean`).
 
 - **Breakpoint background store (2026-11-19).**  `emptyStoreRule` erased
   deferred breakpoint states.  `backgroundStoreRule` keeps the stepped store

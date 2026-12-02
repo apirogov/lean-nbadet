@@ -6,14 +6,16 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Dec 1 2026)
+## Status (Dec 2 2026)
 
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
-**0 errors, 0 sorries, no project-specific axioms, zero `native_decide`**
-(the pre-commit hook guards the sorry count at 0).  Every theorem, including
-the merge-strategy and end-to-end example checks, is kernel-checked and
-depends only on the three standard Lean axioms (`propext`,
+**0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
+`native_decide`**.  The pinned gate (`scripts/check-quality.sh`) also runs the
+strict CSLib environment linters (`runLinter`), text-style linting, root-import
+completeness (`mk_all --check`), and the transitive `Cslib.Init` check.  Every
+theorem, including the merge-strategy and end-to-end example checks, is
+kernel-checked and depends only on the three standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
 
 **Proven:**
@@ -74,23 +76,24 @@ depends only on the three standard Lean axioms (`propext`,
   fresh-set or prune-activity hypothesis is used.  The `m = 1` regression gate
   `mDPA_single_language` is unconditional.
 - **The thesis-faithful per-SCC heuristic family**
-  (`Modular/HeuristicDetTransfer.lean`): `heuristicDPAFam_language` proves
-  `L(heuristicFamily nba) = L(nba)` with the ranked rejecting buffer, the
-  all-accepting breakpoint rule, and the deterministic-SCC rule dispatched per
-  SCC.  The deterministic transfer uses the thesis's fixed-tracked-set/König
-  argument; fresh green ranks are handled by frozen-rank counting.  Rank-zero
-  red finiteness is derived directly from red/green disjointness, so no
-  settledness hypothesis remains.  `heuristicDPAFam_language_total_any` gives
-  the empty-start-safe `totalizeStart` form.
+  (`Modular/AdmissibleLanguage.lean`): the setup-generic theorem
+  `heuristicDPAFam_language_of_admissible` proves language equivalence for
+  every `SCCPreserving` setup and every admissible per-tuple dispatch, with the
+  canonical `heuristicFamily` theorem `heuristicDPAFam_language` and its
+  empty-start-safe `totalizeStart` form as corollaries.  The family uses the
+  ranked rejecting buffer, the all-accepting breakpoint rule, and the
+  deterministic-SCC rule.  The deterministic transfer uses the thesis's
+  fixed-tracked-set/König argument; fresh green ranks are handled by
+  frozen-rank counting, and rank-zero red finiteness is derived from red/green
+  disjointness, so no settledness hypothesis remains.  The proof chain lives
+  in `Modular/HeuristicComposition/Generic/`; the canonical family definitions
+  are in `HeuristicComposition/HeuristicFamilyDefs.lean`.
 - **Executable heuristic family** (`Modular/HeuristicSoundness.lean`,
   `Modular/HeuristicComposition/Executable.lean`): the executable modular DPA
   is bridged to the abstract heuristic family for arbitrary executable setups,
   per-tuple rule dispatches, abstract plugin families, and compatible merge
   strategies.  The corrected accepting-breakpoint rule uses the thesis
-  background store and relocation wall `W₀`.  The abstract
-  `heuristicDPAFam_language_of_admissible` covers every SCC-preserving setup
-  and admissible family, with the canonical `heuristicFamily` theorem as a
-  corollary.  The executable capstones
+  background store and relocation wall `W₀`.  The executable capstones
   `executableHeuristic_language_generic` and
   `executableHeuristic_language_generic_total_any` prove language equality for
   every admissible executable setup and compatible merge strategy, the latter
@@ -135,6 +138,7 @@ inventory.
 cd lean-nbadet
 lake build                         # full library (root imports every module)
 lake build LeanNbadet.Determinize.Correctness.Completeness  # completeness half
+scripts/check-quality.sh           # build + tests + strict CSLib gates
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
@@ -148,8 +152,12 @@ lean-nbadet/
 ├── lean-toolchain         # leanprover/lean4:v4.35.0-rc3
 ├── LeanNbadet.lean        # library root
 ├── AGENTS.md              # build workflow rules for AI assistants
-├── PLAN.md                # status log + roadmap
+├── PLAN.md                # status, deliverables, publication checklist
 ├── README.md              # this file (thin entry point)
+├── scripts/
+│   ├── check-quality.sh             # pinned build + CSLib gate
+│   └── check-init-imports.py        # transitive `Cslib.Init` check
+├── wip/legacy-heuristic/            # archived concrete proof chain (not built)
 └── LeanNbadet/
     ├── Automata/Dpa.lean              # transition-based DPA + DBA→DPA bridge
     ├── Prelim/
@@ -160,7 +168,15 @@ lean-nbadet/
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── State.lean             # MComponent/MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
-        │   └── Dpa.lean               # modular DPA packaging (M4)
+        │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
+        │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
+        │   ├── HeuristicSoundness.lean # executable bridge for generic rules
+        │   └── HeuristicComposition/
+        │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
+        │       ├── AdmissibleConcrete.lean  # canonical admissibility instance
+        │       ├── AdmissibleDet.lean       # generic deterministic rank chain
+        │       ├── Executable.lean          # executable language capstones
+        │       └── Generic/                 # setup-generic proof chain
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
         ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
         ├── Normalize.lean             # aggregator → Normalize/{Defs, Ranks, TreeInvariants}
