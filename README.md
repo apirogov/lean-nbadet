@@ -87,11 +87,15 @@ depends only on the three standard Lean axioms (`propext`,
   is bridged to the abstract heuristic family for arbitrary executable setups,
   per-tuple rule dispatches, abstract plugin families, and compatible merge
   strategies.  The corrected accepting-breakpoint rule uses the thesis
-  background store and relocation wall `W₀`.  The capstone
-  `executableHeuristic_language` proves language equality for the canonical
-  extended SCC setup, and `executableHeuristic_language_total_any` removes the
-  nonempty-start and totality assumptions via `totalizeStart`.  Concrete
-  identity, Safra, and max-collapse totalized corollaries are included.
+  background store and relocation wall `W₀`.  The abstract
+  `heuristicDPAFam_language_of_admissible` covers every SCC-preserving setup
+  and admissible family, with the canonical `heuristicFamily` theorem as a
+  corollary.  The executable capstones
+  `executableHeuristic_language_generic` and
+  `executableHeuristic_language_generic_total_any` prove language equality for
+  every admissible executable setup and compatible merge strategy, the latter
+  without start-nonempty or totality assumptions.  Concrete identity, Safra,
+  and max-collapse totalized corollaries are included.
 
 **Optional items (not needed for the theorem):**
 
