@@ -560,9 +560,27 @@ Target path for that generalization:
    always allowed.  `heuristicKindsOf` is the canonical arbitrary-setup
    dispatch, `heuristicKindsOf_admissible` proves it admissible, and
    `extSetup_admissible` connects it to the canonical extended setup.
-2. **OPEN.** Parameterize the abstract soundness analysis and completeness
-   transfer over an admissible setup/dispatch, discharging the four obligations
-   of `pluginDPAFam_complete` without `extSetup`-specific assumptions.
+2. **OPEN — abstract refactor.** Parameterize the abstract soundness analysis
+   and completeness transfer over an admissible setup/dispatch, discharging the
+   four obligations of `pluginDPAFam_complete` without `extSetup`-specific
+   assumptions.  `Admissibility.lean` now provides `AdmissibleFamily`,
+   `ruleCases`, `detOnIn`, and `exists_mem_prt_of_scc`; `AdmissibleConcrete`
+   proves `heuristicFamily_admissible` for the canonical family, and
+   `heuristicFamilyOf_admissible` covers the generic canonical construction.
+   The remaining work is statement threading through
+   `HeuristicComposition/Soundness.lean`, `ProfileMono.lean`,
+   `RankStabilization.lean`, `Engine.lean`, `HeuristicComposition.lean`,
+   `HeuristicBreakpointTransfer.lean`, and `HeuristicDetTransfer.lean`.
+   Genuine non-mechanical replacements are limited to
+   `heuristicDeterministicOnInOfRule` (use `AdmissibleFamily.detOnIn`), the
+   buffer branch of `heuristicSoundAnalysisAll` (replace by rule dispatch plus
+   SCC coverage), and the store/coverage assumptions in
+   `heuristicTrackedStep`, `heuristicRunTracked`,
+   `heuristicRelocQtOfMemStoreOfPrt`, `heuristicRunMemCompOrStoreOfMemPrt`, and
+   `heuristicRunTrackedNonempty`.  Section-variable shadowing of
+   `extSetup`/`heuristicFamily` is the lowest-edit route, but it must be applied
+   across the whole chain at once because it changes all declaration types; a
+   partial staged change does not keep downstream imports green.
 3. **DONE on the executable side** (`cf91701`, `0f99de8`).  For any executable
    setup, arbitrary non-legacy dispatch, and compatible merge strategy,
    `executableHeuristic_prioSeq_eq_of_kinds` proves the executable DPA has the
