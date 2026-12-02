@@ -110,4 +110,34 @@ lemma detRunRankEventuallyConstantFromOfGenericRule [Fintype Q]
   obtain ⟨N', hN', hconst⟩ := eventually_constant_of_nonincreasing_from hmono
   exact ⟨r, N', hN', hr, hconst⟩
 
+/-- For an admissible family the global red set is exactly the union of the
+ordinary prune red sets. -/
+lemma redFamOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ} :
+    k ∈ s.redFam p nba x dec ↔
+      ∃ i, k ∈ (s.pruneCompFam p nba x dec i).red := by
+  rw [RawState.redFam]
+  simp only [Set.mem_iUnion]
+  constructor
+  · rintro ⟨i, hi⟩
+    refine ⟨i, ?_⟩
+    rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+    · rw [hstd] at hi
+      simpa [standardComponentRule] using hi
+    · rw [hdet] at hi
+      simpa [deterministicComponentRule] using hi
+    · rw [hbrk] at hi
+      simpa [acceptingBreakpointComponentRule, deterministicComponentRule] using hi
+  · rintro ⟨i, hi⟩
+    refine ⟨i, ?_⟩
+    rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+    · rw [hstd]
+      simpa [standardComponentRule] using hi
+    · rw [hdet]
+      simpa [deterministicComponentRule] using hi
+    · rw [hbrk]
+      simpa [acceptingBreakpointComponentRule, deterministicComponentRule] using hi
+
 end LeanNbadet.Determinize
