@@ -42,22 +42,18 @@ lemma standardPluginFamily_admissible (nba : NA.Buchi Q Symbol)
   · intro i
     exact Or.inl rfl
 
-/-- **Setup-generic admissible heuristic language theorem.**  For every finite
-total NBA, every SCC-preserving modular setup, every admissible per-tuple plugin
-family, and every merge strategy, the faithful family DPA recognises exactly the
-NBA language. -/
-theorem heuristicDPAFam_language_of_admissible [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (p : PluginFamily Q Symbol σ) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ)
-    (hadm : AdmissibleFamily nba σ p) :
-    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w ↔
-      ωAcceptor.Accepts nba w := by
+/-- Extend data for one distinguished NBA to the whole type of NBAs.  The
+generic composition interface bundles setup and admissibility data per NBA;
+outside the distinguished `nba` this falls back to the canonical SCC setup and
+the all-standard admissible family.  The fallback is never inspected by the
+theorem proof for the distinguished NBA. -/
+@[instance_reducible]
+noncomputable def localizedHeuristicData [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (p : PluginFamily Q Symbol σ)
+    (hSCC : SCCPreserving nba σ) (hadm : AdmissibleFamily nba σ p) :
+    GenericHeuristic.HeuristicData Q Symbol := by
   classical
-  let data : GenericHeuristic.HeuristicData Q Symbol :=
+  exact
     { bundle := fun nba' =>
         if nba' = nba then ⟨σ, p⟩
         else ⟨sccSetup nba', standardPluginFamily (sccSetup nba')⟩
@@ -75,13 +71,29 @@ theorem heuristicDPAFam_language_of_admissible [Fintype Q]
           exact hadm
         · rw [ite_eq_right h]
           exact standardPluginFamily_admissible nba' (sccSetup nba') }
+
+/-- **Setup-generic admissible heuristic language theorem.**  For every finite
+total NBA, every SCC-preserving modular setup, every admissible per-tuple plugin
+family, and every merge strategy, the faithful family DPA recognises exactly the
+NBA language. -/
+theorem heuristicDPAFam_language_of_admissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (p : PluginFamily Q Symbol σ) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ)
+    (hadm : AdmissibleFamily nba σ p) :
+    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w ↔
+      ωAcceptor.Accepts nba w := by
+  classical
+  let data := localizedHeuristicData nba σ p hSCC hadm
   have hgen := GenericHeuristic.heuristicDPAFam_language (heuristicData := data)
     nba dec σs w hne htotal
   have hbundle : data.bundle nba = ⟨σ, p⟩ := by
-    change (if nba = nba then
-        (⟨σ, p⟩ : Σ τ : ModularSetup Q, PluginFamily Q Symbol τ)
-      else ⟨sccSetup nba, standardPluginFamily (sccSetup nba)⟩) =
-      (⟨σ, p⟩ : Σ τ : ModularSetup Q, PluginFamily Q Symbol τ)
+    change (localizedHeuristicData nba σ p hSCC hadm).bundle nba = ⟨σ, p⟩
+    unfold localizedHeuristicData
+    dsimp only
     rw [ite_eq_left rfl]
   exact Eq.ndrec
     (motive := fun b : Σ τ : ModularSetup Q, PluginFamily Q Symbol τ =>
