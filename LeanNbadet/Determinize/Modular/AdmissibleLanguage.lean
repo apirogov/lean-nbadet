@@ -125,4 +125,25 @@ theorem heuristicDPAFam_language_viaAdmissible [Fintype Q]
         ωAcceptor.Accepts nba w)
     hgen hbundle
 
+/-- Canonical thesis heuristic-family language theorem. -/
+theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  heuristicDPAFam_language_viaAdmissible nba dec σs w hne htotal
+
+/-- Empty-start-safe canonical heuristic-family language theorem. -/
+theorem heuristicDPAFam_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (pluginDPAFamFaithful (heuristicFamily (totalizeStart nba))
+          (totalizeStart nba) (ambientDec (Option Q)) σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  (heuristicDPAFam_language (totalizeStart nba) (ambientDec (Option Q)) σs w
+    (totalizeStart_start_nonempty nba) (totalizeStart_total nba)).trans
+    (totalizeStart_accepts_iff nba w)
+
 end LeanNbadet.Determinize

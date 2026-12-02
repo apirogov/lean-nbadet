@@ -6,10 +6,10 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.Admissibility
-public import LeanNbadet.Determinize.Modular.HeuristicDetTransfer
+public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 
 /-!
 # Executable heuristic family over the extended setup
