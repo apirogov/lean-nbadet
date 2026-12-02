@@ -573,7 +573,15 @@ Target path for that generalization:
    `signalsBoundedOfAdmissible`, `existsMKFamEventOfAdmissible`, the
    generic `tailSoundFamOfEventGreen`, and `initFam_store_eq_empty`, so the
    generic soundness chain already has its signal/event/terminal-regime and
-   initial-store inputs.  Finally,
+   initial-store inputs.  The generic tracking chain is also in place:
+   `initFam_tracked_of_admissible`, `trackedStepOfAdmissible`,
+   `runFamTrackedOfAdmissible`, `relocCompFamQtSubsetPrtOfAdmissible`,
+   `runFamCompsQtSubsetPrtOfAdmissible`,
+   `runFamMemCompOrStoreOfMemPrtOfAdmissible`,
+   `runFamMemCompOfMemPrtFromOfAdmissible`, and
+   `runTrackedFromOfMemPrtOfAdmissible`.  Keep `Admissibility.lean` out of the
+   heavy `HeuristicComposition` barrel so admissibility-only edits rebuild in
+   seconds rather than rebuilding the whole family-composition chain.  Finally,
    `executableHeuristic_language_of_admissible_extSetup` re-derives the
    canonical theorem through the generic interface.
    The remaining work is statement threading through
