@@ -99,6 +99,14 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   every admissible executable setup and compatible merge strategy, the latter
   without start-nonempty or totality assumptions.  Concrete identity, Safra,
   and max-collapse totalized corollaries are included.
+- **Concrete modular sanity checks** (`Modular/Sanity.lean`): the thesis
+  running example is run through the executable tuple-per-SCC modular DPA and
+  proved language-equivalent to both the NBA and the base `determinizeG`; the
+  two-SCC gate NBA is checked with both the single-tuple and tuple-per-SCC
+  component choices; and one-SCC versus two-SCC NBAs with the same all-words
+  or empty language are proved to yield language-equivalent modular DPAs.
+  `LeanNbadetTests/ModularDemo.lean` evaluates the corresponding modular
+  priorities and transitions.
 
 **Optional items (not needed for the theorem):**
 
@@ -171,6 +179,7 @@ lean-nbadet/
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── HeuristicSoundness.lean # executable bridge for generic rules
+        │   ├── Sanity.lean            # concrete modular examples and comparisons
         │   └── HeuristicComposition/
         │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │       ├── AdmissibleConcrete.lean  # canonical admissibility instance

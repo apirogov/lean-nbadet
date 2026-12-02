@@ -94,6 +94,7 @@ public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.Regression
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.Sanity
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.State

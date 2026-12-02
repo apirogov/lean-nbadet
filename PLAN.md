@@ -506,6 +506,9 @@ quality gate — live in `AGENTS.md`, not here.)
 | canonical per-SCC heuristic language theorem `heuristicDPAFam_language` | `Modular/AdmissibleLanguage.lean` |
 | empty-start-safe heuristic language theorem `heuristicDPAFam_language_total_any` | `Modular/AdmissibleLanguage.lean` |
 | executable generic heuristic capstones `executableHeuristic_language_generic(_total_any)` | `Modular/HeuristicComposition/Executable.lean` |
+| thesis running example through the modular DPA `thesisExample_language(_eq_base)` | `Modular/Sanity.lean` |
+| alternate setup sanity `gate_language_single_eq_scc` | `Modular/Sanity.lean` |
+| same-language / different-SCC sanity `allWords_modular_language_eq`, `empty_modular_language_eq` | `Modular/Sanity.lean` |
 | calibration: DBA ⊂ DPA (`dba_to_dpa_language`) | `Automata/Dpa.lean` |
 | thesis `fig:concreteex`: successors, full determinization tables/runs, language instantiations | `Examples.lean` (`ex_successor_*`, `e2e_*`, `e2e_language_*`) |
 | thesis trace bridges `thesisPruned_eq_expected`, `thesisNormalized_eq_expected` | `Examples.lean` |

@@ -60,6 +60,7 @@ public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.Regression
+public import LeanNbadet.Determinize.Modular.Sanity
 public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!
