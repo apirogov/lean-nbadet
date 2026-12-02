@@ -541,7 +541,15 @@ strategy compatible with the abstract strategy, the executable DPA over
 the abstract `heuristicDPAFam_language` through the priority-sequence bridge
 and `dpa_accepts_congr_prioSeq`; the fixed canonical dispatch is only the final
 instantiation, while the bridge itself supports every partition, per-tuple
-sound rule kind, and merge strategy.
+sound rule kind, and merge strategy.  The companion
+`executableHeuristic_language_total_any` handles arbitrary NBAs via
+`totalizeStart`, including empty starts and non-total transitions.
+
+The remaining generalization is to state the abstract heuristic language
+theorem over an arbitrary SCC-preserving setup with an admissible per-tuple
+dispatch.  The executable core is already setup-generic; the abstract analysis
+and transfer files currently hard-wire `extSetup`, so this is a separate
+substantial refactor rather than a bridge completion issue.
 
 The remaining M6 items are separate optimizer features, not correctness
 obligations for the per-SCC construction: language-inclusion pruning, smart
