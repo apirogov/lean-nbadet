@@ -82,6 +82,16 @@ depends only on the three standard Lean axioms (`propext`,
   red finiteness is derived directly from red/green disjointness, so no
   settledness hypothesis remains.  `heuristicDPAFam_language_total_any` gives
   the empty-start-safe `totalizeStart` form.
+- **Executable heuristic family** (`Modular/HeuristicSoundness.lean`,
+  `Modular/HeuristicComposition/Executable.lean`): the executable modular DPA
+  is bridged to the abstract heuristic family for arbitrary executable setups,
+  per-tuple rule dispatches, abstract plugin families, and compatible merge
+  strategies.  The corrected accepting-breakpoint rule uses the thesis
+  background store and relocation wall `W₀`.  The capstone
+  `executableHeuristic_language` proves language equality for the canonical
+  extended SCC setup, and `executableHeuristic_language_total_any` removes the
+  nonempty-start and totality assumptions via `totalizeStart`.  Concrete
+  identity, Safra, and max-collapse totalized corollaries are included.
 
 **Optional items (not needed for the theorem):**
 
