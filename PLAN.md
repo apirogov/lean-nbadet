@@ -570,9 +570,10 @@ Target path for that generalization:
    `kindFamily_admissible` proves every admissible executable dispatch yields
    an abstract `AdmissibleFamily`, `kindFamily_admissible_of_dispatch` covers
    the canonical dispatch.  `Admissibility.lean` also now provides
-   `signalsBoundedOfAdmissible`, `existsMKFamEventOfAdmissible`, and the
-   generic `tailSoundFamOfEventGreen`, so the generic soundness chain already
-   has its signal/event/terminal-regime inputs.  Finally,
+   `signalsBoundedOfAdmissible`, `existsMKFamEventOfAdmissible`, the
+   generic `tailSoundFamOfEventGreen`, and `initFam_store_eq_empty`, so the
+   generic soundness chain already has its signal/event/terminal-regime and
+   initial-store inputs.  Finally,
    `executableHeuristic_language_of_admissible_extSetup` re-derives the
    canonical theorem through the generic interface.
    The remaining work is statement threading through
