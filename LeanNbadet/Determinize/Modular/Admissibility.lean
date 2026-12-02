@@ -324,6 +324,49 @@ lemma relocCompOfMemStepOfMemPrtOfAdmissible
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
       exact ⟨hj, fun hqW => hqW.2 hprt⟩
 
+/-- A newly relocated state of an admissible family either enters the tuple or
+is deferred to the background store. -/
+lemma snewRelocOrStoreOfAdmissible (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (j : Fin σ.m) {q : Q} (hnew : q ∈ s.SnewFam p nba x j) :
+    q ∈ (s.relocCompFam p nba x j).Qt ∨
+      q ∈ (s.relocStateFam p nba x).store := by
+  rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
+  · left
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    simp only [standardComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+      (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+    exact Or.inr hnew
+  · left
+    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+    simp only [deterministicComponentRule]
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
+      (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
+    exact Or.inr hnew
+  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+    simp only [acceptingBreakpointComponentRule]
+    by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
+    · left
+      rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (σ.prt j)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+        (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
+      exact Or.inl hnew
+    · right
+      unfold RawState.relocStateFam
+      apply Or.inr
+      apply Set.mem_iUnion.mpr
+      refine ⟨j, ?_⟩
+      rw [RawState.relocCompStoreFam, hbrk]
+      simp only [acceptingBreakpointComponentRule]
+      rw [acceptingBreakpointRelocateStore_deferred_of_nonempty (σ.prt j)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+        (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
+      exact Or.inr hnew
+
 /-- SCC preservation gives full responsibility coverage. -/
 lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
     (hSCC : SCCPreserving nba σ) (q : Q) :
