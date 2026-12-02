@@ -145,6 +145,51 @@ lemma kindFamily_heuristicFamilyOf [DecidableEq Q]
           simp [ha]
   · rfl
 
+/-- Admissibility of a per-tuple executable rule dispatch for the thesis SCC
+heuristics.  The legacy breakpoint rule is excluded; the deterministic rule may
+only be used on a deterministic responsibility, and the accepting breakpoint
+rule only on an all-accepting responsibility.  The standard rule is always
+permitted. -/
+def AdmissibleKinds [DecidableEq Q] (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (kinds : Fin σ.m → RuleKind) : Prop :=
+  ∀ i : Fin σ.m,
+    kinds i ≠ .breakpointRule ∧
+      (kinds i = .deterministicRule →
+        DeterministicOnIn nba (σ.toSetup.prt i)) ∧
+      (kinds i = .acceptingBreakpointRule →
+        σ.toSetup.prt i ⊆ nba.accept)
+
+/-- A setup/dispatch pair admissible for the thesis per-SCC heuristics: the
+setup is SCC-preserving and the dispatch satisfies `AdmissibleKinds`. -/
+def AdmissibleSCCDispatch [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) : Prop :=
+  SCCPreserving nba σ.toSetup ∧ AdmissibleKinds nba σ kinds
+
+/-- The canonical heuristic dispatch is admissible for every executable
+setup and buffer tuple. -/
+lemma heuristicKindsOf_admissible [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    (σ : SetupE Q) (buffer : Fin σ.toSetup.m) :
+    AdmissibleKinds nba σ (heuristicKindsOf nba σ buffer) := by
+  intro i
+  unfold heuristicKindsOf
+  by_cases hb : (i : ℕ) = (buffer : ℕ)
+  · simp [hb]
+  · by_cases hd : DeterministicOnIn nba (σ.toSetup.prt i)
+    · have hd' : DeterministicOnIn nba (↑(σ.prtE i) : Set Q) := by
+        simpa [SetupE.toSetup_prt] using hd
+      simp [hb, hd']
+    · have hd' : ¬ DeterministicOnIn nba (↑(σ.prtE i) : Set Q) := by
+        intro h
+        exact hd (by simpa [SetupE.toSetup_prt] using h)
+      by_cases ha : σ.toSetup.prt i ⊆ nba.accept
+      · have ha' : (↑(σ.prtE i) : Set Q) ⊆ nba.accept := by
+          simpa [SetupE.toSetup_prt] using ha
+        simp [hb, hd', ha']
+      · have ha' : ¬ (↑(σ.prtE i) : Set Q) ⊆ nba.accept := by
+          intro h
+          exact ha (by simpa [SetupE.toSetup_prt] using h)
+        simp [hb, hd', ha']
+
 /-- The buffer index in the executable extended setup. -/
 noncomputable abbrev heuristicBufferE [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) : Fin (extSetupE nba).toSetup.m :=
