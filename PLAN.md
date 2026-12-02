@@ -566,7 +566,11 @@ Target path for that generalization:
    assumptions.  `Admissibility.lean` now provides `AdmissibleFamily`,
    `ruleCases`, `detOnIn`, and `exists_mem_prt_of_scc`; `AdmissibleConcrete`
    proves `heuristicFamily_admissible` for the canonical family, and
-   `heuristicFamilyOf_admissible` covers the generic canonical construction.
+   `heuristicFamilyOf_admissible` covers the generic canonical construction,
+   `kindFamily_admissible_of_dispatch` connects the executable dispatch to
+   abstract admissibility, and
+   `executableHeuristic_language_of_admissible_extSetup` re-derives the
+   canonical theorem through the generic interface.
    The remaining work is statement threading through
    `HeuristicComposition/Soundness.lean`, `ProfileMono.lean`,
    `RankStabilization.lean`, `Engine.lean`, `HeuristicComposition.lean`,
