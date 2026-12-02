@@ -579,9 +579,13 @@ Target path for that generalization:
    `runFamCompsQtSubsetPrtOfAdmissible`,
    `runFamMemCompOrStoreOfMemPrtOfAdmissible`,
    `runFamMemCompOfMemPrtFromOfAdmissible`, and
-   `runTrackedFromOfMemPrtOfAdmissible`.  Keep `Admissibility.lean` out of the
-   heavy `HeuristicComposition` barrel so admissibility-only edits rebuild in
-   seconds rather than rebuilding the whole family-composition chain.  Finally,
+   `runTrackedFromOfMemPrtOfAdmissible`.
+   `HeuristicComposition/AdmissibleDet.lean` adds the generic deterministic
+   rank chain `detRunRankNonincreaseFromOfGenericRule` and
+   `detRunRankEventuallyConstantFromOfGenericRule`.  Keep
+   `Admissibility.lean` out of the heavy `HeuristicComposition` barrel so
+   admissibility-only edits rebuild in seconds rather than rebuilding the whole
+   family-composition chain.  Finally,
    `executableHeuristic_language_of_admissible_extSetup` re-derives the
    canonical theorem through the generic interface.
    The remaining work is statement threading through
