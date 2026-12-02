@@ -543,4 +543,27 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible
   · exact RawState.relocCompFamQtOfMemCompOfMemPrt p nba s (σ.prt i) x i hbrk
       hq htr hprt
 
+/-- A tracked run that stays in one responsibility remains in that tuple for
+an admissible family. -/
+lemma runFamMemCompOfMemPrtFromOfAdmissible [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (s0 : RawState Q σ) {u : ℕ → Q}
+    (i : Fin σ.m) (N : ℕ)
+    (hN : u N ∈ ((RawState.runFam p nba dec σs s0 w N).comps i).Qt)
+    (hprt : ∀ n ≥ N, u n ∈ σ.prt i)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs s0 w n).comps i).Qt := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base => exact hN
+  | succ m hm ih =>
+    rw [show RawState.runFam p nba dec σs s0 w (m + 1)
+        = (RawState.runFam p nba dec σs s0 w m).finalStepFam
+            p nba (w m) dec σs from rfl]
+    apply RawState.relocCompFam_Qt_subset_finalCompCFam
+    exact relocCompFamQtOfMemCompOfMemPrtOfAdmissible nba h _ (w m) i ih
+      (hrun m) (hprt (m + 1) (by omega))
+
 end LeanNbadet.Determinize
