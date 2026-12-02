@@ -529,7 +529,7 @@ The CSLib validation steps are wired and green:
 - `python3 scripts/check-init-imports.py` (all 121 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
-- `lake build LeanNbadetTests` (the `#eval` demos live outside the library).
+- `lake test` (runs the `#eval` demos in the test driver, outside the library).
 
 All of these run through `scripts/check-quality.sh` and the pre-commit hook.
 **Remaining before an upstream PR:** U9 (API/branding/scope) — namespace/module

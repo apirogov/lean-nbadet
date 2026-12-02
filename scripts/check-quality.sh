@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 LOG=$(mktemp)
 trap 'rm -f "$LOG"' EXIT
 lake build > "$LOG" 2>&1 || { cat "$LOG"; echo "QUALITY FAIL: build errors" >&2; exit 1; }
-lake build LeanNbadetTests >> "$LOG" 2>&1 || { cat "$LOG"; echo "QUALITY FAIL: test-driver build errors" >&2; exit 1; }
+lake test >> "$LOG" 2>&1 || { cat "$LOG"; echo "QUALITY FAIL: test-driver build/run errors" >&2; exit 1; }
 errs=$(grep -c '^error:' "$LOG" || true)
 warns=$(grep -c '^warning:' "$LOG" || true)
 sorries=$(grep -c 'declaration uses.*sorry' "$LOG" || true)
