@@ -114,6 +114,27 @@ lemma AdmissibleFamily.detOnIn {Q Symbol : Type*}
   · exact (acceptingBreakpointComponentRule_ne_deterministic (Q := Q) (Symbol := Symbol)
       nba x (σ.prt i) (hbrk.symm.trans hrule)).elim
 
+/-- SCC preservation gives full responsibility coverage. -/
+lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    (hSCC : SCCPreserving nba σ) (q : Q) :
+    ∃ i : Fin σ.m, q ∈ σ.prt i := by
+  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
+  exact ⟨i, hi q rfl⟩
+
+/-- Under SCC preservation an admissible family starts with an empty background
+store. -/
+lemma initFam_store_eq_empty (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
+    (h : AdmissibleFamily nba σ p) :
+    (RawState.initFam p.store nba σ).store = ∅ := by
+  simp only [RawState.initFam, h.store, backgroundStoreRule, Set.inter_univ]
+  ext q
+  simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_empty_iff_false, iff_false,
+    not_exists, not_and]
+  intro _hstart hnot
+  obtain ⟨i, hi⟩ := exists_mem_prt_of_scc nba hSCC q
+  exact hnot i hi
+
 /-- Every admissible family has bounded observable signal ranks. -/
 lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
@@ -367,25 +388,47 @@ lemma snewRelocOrStoreOfAdmissible (nba : NA.Buchi Q Symbol)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
       exact Or.inr hnew
 
-/-- SCC preservation gives full responsibility coverage. -/
-lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    (hSCC : SCCPreserving nba σ) (q : Q) :
-    ∃ i : Fin σ.m, q ∈ σ.prt i := by
-  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
-  exact ⟨i, hi q rfl⟩
+/-- Every successor of a tracked state remains tracked by an admissible family. -/
+lemma trackedStepOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (hSCC : SCCPreserving nba σ) (h : AdmissibleFamily nba σ p)
+    (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
+    q' ∈ (s.finalStepFam p nba x dec σs).Tracked := by
+  rw [RawState.mem_tracked] at hq ⊢
+  rcases hq with hst | ⟨i, hi⟩
+  · have hstepStore : q' ∈ s.stepStoreFam p nba x := by
+      rw [RawState.stepStoreFam, h.store]
+      simpa [backgroundStoreRule] using LTS.mem_setImage.mpr ⟨q, hst, htr⟩
+    by_cases hrel : q' ∈ ⋃ i, (s.relocCompStoreFam p nba x i).2.2
+    · obtain ⟨j, hj⟩ := relocCompOfReleasedOfAdmissible nba h s x hrel
+      exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam p nba s x dec σs j hj⟩
+    · exact Or.inl (by
+        unfold RawState.finalStepFam RawState.relocStateFam
+        rw [h.store]
+        simp only [backgroundStoreRule]
+        exact Or.inl ⟨hstepStore, hrel⟩)
+  · have hstep : q' ∈ (s.stepCompFam p nba x i).Qt :=
+      stepCompFamQtOfMemCompOfAdmissible nba h s x i hi htr
+    by_cases hprt : q' ∈ σ.prt i
+    · exact Or.inr ⟨i, RawState.relocCompFam_Qt_subset_finalCompCFam p nba s x dec σs i
+        (relocCompOfMemStepOfMemPrtOfAdmissible nba h s x i hstep hprt)⟩
+    · have hwall : q' ∈ s.WallFam p nba x := by
+        rw [RawState.WallFam]
+        exact Or.inr (Set.mem_iUnion.mpr ⟨i, by
+          rw [RawState.WiFam]
+          exact ⟨hstep, hprt⟩⟩)
+      obtain ⟨j, hjprt⟩ := exists_mem_prt_of_scc nba hSCC q'
+      by_cases hstepj : q' ∈ (s.stepCompFam p nba x j).Qt
+      · exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam p nba s x dec σs j
+          (relocCompOfMemStepOfMemPrtOfAdmissible nba h s x j hstepj hjprt)⟩
+      · have hnew : q' ∈ s.SnewFam p nba x j := by
+          rw [RawState.SnewFam]
+          exact ⟨⟨hwall, hjprt⟩, hstepj⟩
+        rcases snewRelocOrStoreOfAdmissible nba h s x j hnew with hcomp | hstore
+        · exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam p nba s x dec σs j hcomp⟩
+        · exact Or.inl (by simpa [RawState.finalStepFam] using hstore)
 
-/-- Under SCC preservation an admissible family starts with an empty background
-store. -/
-lemma initFam_store_eq_empty (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
-    (h : AdmissibleFamily nba σ p) :
-    (RawState.initFam p.store nba σ).store = ∅ := by
-  simp only [RawState.initFam, h.store, backgroundStoreRule, Set.inter_univ]
-  ext q
-  simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_empty_iff_false, iff_false,
-    not_exists, not_and]
-  intro _hstart hnot
-  obtain ⟨i, hi⟩ := exists_mem_prt_of_scc nba hSCC q
-  exact hnot i hi
 
 end LeanNbadet.Determinize
