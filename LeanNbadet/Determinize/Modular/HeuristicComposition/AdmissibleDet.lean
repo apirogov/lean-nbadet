@@ -140,4 +140,46 @@ lemma redFamOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     · rw [hbrk]
       simpa [acceptingBreakpointComponentRule, deterministicComponentRule] using hi
 
+/-- A red rank of an admissible family is not a final pooled rank. -/
+lemma redFam_not_mem_allRanksOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {k : ℕ}
+    (hred : k ∈ s.redFam p nba x dec) :
+    k ∉ s.allRanksFam p nba x dec σs := by
+  obtain ⟨i, hi⟩ := (redFamOfAdmissible nba h s x dec).mp hred
+  have hreloc_i : k ∈ (s.relocCompFam p nba x i).toPreSlice.map (·.r) :=
+    prune_red_mem_input_ranks (ps := (s.relocCompFam p nba x i).toPreSlice) hi
+  have hnot_i : k ∉ (s.pruneCompFam p nba x dec i).slice.map (·.r) :=
+    ((red_iff _ k).mp hi).2
+  have hklt_i : k < s.stepPool + σ.m := by
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hreloc_i
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+    have hval : ((s.relocCompFam p nba x i).rank j).val = k := her
+    have := ((s.relocCompFam p nba x i).rank j).isLt
+    omega
+  intro hk
+  rw [RawState.allRanksFam, List.mem_flatten] at hk
+  obtain ⟨l, hl, hkl⟩ := hk
+  obtain ⟨i', rfl⟩ := List.mem_ofFn.mp hl
+  have hpr : k ∈ (s.pruneCompFam p nba x dec i').slice.map (·.r) :=
+    RawState.mergedRanksSubsetFam s p nba x dec σs i' k hkl
+  have hreloc_i' : k ∈ (s.relocCompFam p nba x i').toPreSlice.map (·.r) :=
+    prune_slice_ranks_subset _ (dec := dec) k hpr
+  have hklt_i' : k < s.stepPool + σ.m := by
+    obtain ⟨e, he, her⟩ := List.mem_map.mp hreloc_i'
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
+    have hval : ((s.relocCompFam p nba x i').rank j).val = k := her
+    have := ((s.relocCompFam p nba x i').rank j).isLt
+    omega
+  have hii : i' = i := by
+    by_contra hne
+    have hdisj := RawState.relocCompFam_rank_disjoint p nba s x
+      (RawState.stepCompFam_rank_disjoint p nba s x
+        (fun i j hij => s.rank_disjoint i j hij)) i' i hne
+    exact (Set.disjoint_left.mp hdisj
+      (mem_rankSet_of_mem_ranks hreloc_i' hklt_i'))
+      (mem_rankSet_of_mem_ranks hreloc_i hklt_i)
+  exact hnot_i (hii ▸ hpr)
+
 end LeanNbadet.Determinize
