@@ -551,6 +551,23 @@ dispatch.  The executable core is already setup-generic; the abstract analysis
 and transfer files currently hard-wire `extSetup`, so this is a separate
 substantial refactor rather than a bridge completion issue.
 
+Target path for that generalization:
+
+1. Introduce the admissibility predicate for an SCC-preserving setup and its
+   per-tuple dispatch: rejecting responsibilities stay standard/buffered,
+   deterministic responsibilities use the deterministic rule, all-accepting
+   responsibilities use the accepting breakpoint rule, and mixed
+   responsibilities use the standard rule.  No legacy breakpoint kind.
+2. Parameterize the abstract soundness analysis and completeness transfer over
+   that setup/dispatch, discharging the four obligations of
+   `pluginDPAFam_complete` without `extSetup`-specific assumptions.
+3. Instantiate `transitionStrategy_corr_kindFamily` and
+   `runStrategyPrio_corr_kindFamily` for the executable version of the same
+   setup/dispatch, then compose with `dpa_accepts_congr_prioSeq` to obtain the
+   executable language theorem for every compatible merge strategy.
+4. Retain the canonical `extSetupE` instantiation and the
+   `executableHeuristic_language_total_any` regression as special cases.
+
 The remaining M6 items are separate optimizer features, not correctness
 obligations for the per-SCC construction: language-inclusion pruning, smart
 successor selection, powerset/topological reduction, Mealy minimization, and
