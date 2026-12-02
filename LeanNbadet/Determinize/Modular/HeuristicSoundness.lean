@@ -49,7 +49,7 @@ no mismatch when the rule is restricted to SCCs that are deterministic (that
 is, every state has at most one successor inside the SCC).  The abstract
 deterministic transfer in the composed family is now proved by
 `heuristicDetTailCompleteTransferFam` / `heuristicDPAFam_language`
-(`Modular/HeuristicDetTransfer.lean`).  The remaining limitation in this module
+(`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The remaining limitation in this module
 is the executable `FamStateE` bridge, stated at the end.
 
 ## Executable mirror
@@ -4371,7 +4371,7 @@ found by search (exhaustive for two-state NBAs, random for up to four-state
 NBAs; two letters; periodic words of period at most four; rejecting states in
 one ranked standard buffer tuple).  The abstract rank-lineage obligation is
 resolved by the fixed-tracked-set/König transfer in
-`Modular/HeuristicDetTransfer.lean`.  The executable deterministic transition
+`Modular/HeuristicComposition/Generic/DetTransfer.lean`.  The executable deterministic transition
 and whole-run correspondence is mechanized by `detTransition_corr_auto` and
 `detRun_corr`: `SliceCorr`, `Wi`, wall, `Snew`, standard relocation, pruning,
 identity merge, reranking, total arity and successor `stepPool` all bridge to

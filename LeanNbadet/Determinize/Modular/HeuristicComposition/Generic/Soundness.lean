@@ -3285,7 +3285,8 @@ lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q 
     `TailSoundFam`), complete analysis (DPA accepts → `TailCompleteFam`), and
     the completeness transfer.  The sound transfer is discharged by
     `pluginDPAFam_accepts_of_tailSoundFam`.  The final instantiated theorem is
-    `heuristicDPAFam_language` in `Modular/HeuristicDetTransfer.lean`. -/
+    `heuristicDPAFam_language` in
+    `Modular/HeuristicComposition/Generic/DetTransfer.lean`. -/
 theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol)

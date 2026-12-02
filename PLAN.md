@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **120 library modules** and is green:
+The root target builds all **121 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -526,7 +526,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 120 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 121 modules reach `Cslib.Init`);
 - `lake build LeanNbadetTests` (the `#eval` demos live outside the library).
 
 All of these run through `scripts/check-quality.sh` and the pre-commit hook.
