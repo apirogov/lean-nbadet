@@ -36,6 +36,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicBreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicDetTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleDet
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Settled
