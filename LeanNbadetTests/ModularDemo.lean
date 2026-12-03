@@ -31,16 +31,28 @@ def gateSetupE : SetupE (Fin 4) where
     fin_cases i <;> fin_cases j <;> simp at hij ⊢
 
 -- The initial gate macro-state emits priority 1 on the only letter.
+example : (MacroStateE.mInitE gateStartE gateSetupE).mPrioE gateSucc gateF () = 1 := by
+  decide
 #eval (MacroStateE.mInitE gateStartE gateSetupE).mPrioE gateSucc gateF ()
 
 -- Its buffer is empty; both tuples start with a singleton tracked set.
+example : (MacroStateE.mTransitionE gateSucc gateF (identityEMergeStrategy (Q := Fin 4))
+    (MacroStateE.mInitE gateStartE gateSetupE) ()).buffer = (∅ : Finset (Fin 4)) := by
+  decide
 #eval (MacroStateE.mTransitionE gateSucc gateF (identityEMergeStrategy (Q := Fin 4))
   (MacroStateE.mInitE gateStartE gateSetupE) ()).buffer
 
+example : ((MacroStateE.mTransitionE gateSucc gateF (identityEMergeStrategy (Q := Fin 4))
+    (MacroStateE.mInitE gateStartE gateSetupE) ()).comps ⟨0, by decide⟩).arity = 2 := by
+  decide
 #eval (MacroStateE.mTransitionE gateSucc gateF (identityEMergeStrategy (Q := Fin 4))
   (MacroStateE.mInitE gateStartE gateSetupE) ()).comps ⟨0, by decide⟩ |>.arity
 
 -- The thesis example's initial modular macro-state emits priority 3.
+example : (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
+    (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio
+    (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 3 := by
+  decide
 #eval (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
   (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio
   (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) ()
