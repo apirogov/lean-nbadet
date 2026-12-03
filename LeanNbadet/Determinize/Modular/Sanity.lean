@@ -108,15 +108,18 @@ def thesisF : Finset (Fin 6) := Examples.exAccept
 def thesisSucc (q : Fin 6) (_ : Unit) : Finset (Fin 6) :=
   Finset.univ.filter (fun q' => (q, q') ∈ Examples.exEdges)
 
+/-- The finite start set represents the thesis example start set. -/
 lemma thesisStartE_coe : (↑thesisStartE : Set (Fin 6)) = Examples.exNBA.start := by
   ext q
   fin_cases q <;> simp [thesisStartE, Examples.exNBA]
 
+/-- The finite accepting set represents the thesis example accepting set. -/
 lemma thesisF_coe : (↑thesisF : Set (Fin 6)) = Examples.exNBA.accept := by
   ext q
   change q ∈ (↑Examples.exAccept : Set (Fin 6)) ↔ q ∈ Examples.exAccept
   rfl
 
+/-- The finite transition table realizes the thesis example transition relation. -/
 lemma thesisSucc_corr (q : Fin 6) (x : Unit) (q' : Fin 6) :
     q' ∈ thesisSucc q x ↔ Examples.exNBA.Tr q x q' := by
   simp [thesisSucc, Examples.exNBA]
@@ -221,6 +224,7 @@ def allWordsTwo : NA.Buchi (Fin 2) Unit where
   start := {0}
   accept := {0}
 
+/-- The one-state NBA accepts every word. -/
 lemma allWordsOne_accepts (w : ωSequence Unit) : ωAcceptor.Accepts allWordsOne w := by
   refine ⟨ωSequence.const 0, ⟨?_, ?_⟩, ?_⟩
   · simp [allWordsOne]
@@ -228,6 +232,7 @@ lemma allWordsOne_accepts (w : ωSequence Unit) : ωAcceptor.Accepts allWordsOne
     simp [allWordsOne]
   · exact Filter.Frequently.of_forall (fun n => by simp [allWordsOne])
 
+/-- The two-SCC NBA accepts every word. -/
 lemma allWordsTwo_accepts (w : ωSequence Unit) : ωAcceptor.Accepts allWordsTwo w := by
   refine ⟨ωSequence.const 0, ⟨?_, ?_⟩, ?_⟩
   · simp [allWordsTwo]
@@ -248,11 +253,13 @@ def emptyTwo : NA.Buchi (Fin 2) Unit where
   start := {0}
   accept := ∅
 
+/-- The one-state NBA accepts no word. -/
 lemma emptyOne_not_accepts (w : ωSequence Unit) : ¬ ωAcceptor.Accepts emptyOne w := by
   rintro ⟨ss, -, hacc⟩
   have h : ¬ (∃ᶠ n in Filter.atTop, ss n ∈ (∅ : Set (Fin 1))) := by simp
   exact h hacc
 
+/-- The two-SCC NBA accepts no word. -/
 lemma emptyTwo_not_accepts (w : ωSequence Unit) : ¬ ωAcceptor.Accepts emptyTwo w := by
   rintro ⟨ss, -, hacc⟩
   have h : ¬ (∃ᶠ n in Filter.atTop, ss n ∈ (∅ : Set (Fin 2))) := by simp
@@ -272,6 +279,7 @@ def allWordsTwoSucc (q : Fin 2) (_ : Unit) : Finset (Fin 2) := {q}
 /-- Accepting states of the two-SCC all-words NBA. -/
 def allWordsTwoF : Finset (Fin 2) := {0}
 
+/-- Finite start, transition, and accepting data for the one-state all-words NBA. -/
 lemma allWordsOne_data :
     (↑allWordsOneStart : Set (Fin 1)) = allWordsOne.start ∧
       (∀ (q : Fin 1) (x : Unit) (q' : Fin 1),
@@ -288,6 +296,7 @@ lemma allWordsOne_data :
     fin_cases q
     simp [allWordsOneF, allWordsOne]
 
+/-- Finite start, transition, and accepting data for the two-SCC all-words NBA. -/
 lemma allWordsTwo_data :
     (↑allWordsTwoStart : Set (Fin 2)) = allWordsTwo.start ∧
       (∀ (q : Fin 2) (x : Unit) (q' : Fin 2),
@@ -297,20 +306,25 @@ lemma allWordsTwo_data :
   intro q x q'
   simp [allWordsTwoSucc, allWordsTwo]
 
+/-- The one-state all-words NBA has a nonempty start set. -/
 lemma allWordsOne_start_nonempty : allWordsOne.start.Nonempty := by
   simp [allWordsOne]
 
+/-- The one-state all-words NBA is total. -/
 lemma allWordsOne_total : ∀ (q : Fin 1) (x : Unit), ∃ q', allWordsOne.Tr q x q' := by
   intro q x
   exact ⟨0, by simp [allWordsOne]⟩
 
+/-- The two-SCC all-words NBA has a nonempty start set. -/
 lemma allWordsTwo_start_nonempty : allWordsTwo.start.Nonempty := by
   simp [allWordsTwo]
 
+/-- The two-SCC all-words NBA is total. -/
 lemma allWordsTwo_total : ∀ (q : Fin 2) (x : Unit), ∃ q', allWordsTwo.Tr q x q' := by
   intro q x
   exact ⟨q, by simp [allWordsTwo]⟩
 
+/-- The one-state all-words NBA has a language-correct modular DPA. -/
 theorem allWordsOne_modular_language :
     ωAcceptor.language
         (MacroStateE.mDPAE allWordsOneStart allWordsOneSucc allWordsOneF
@@ -321,6 +335,7 @@ theorem allWordsOne_modular_language :
   exact mDPAE_language_sccE hstart allWordsOneSucc hδ allWordsOneF hF _ _
     Packaging.strategyCorr_identity allWordsOne_start_nonempty allWordsOne_total w
 
+/-- The two-SCC all-words NBA has a language-correct modular DPA. -/
 theorem allWordsTwo_modular_language :
     ωAcceptor.language
         (MacroStateE.mDPAE allWordsTwoStart allWordsTwoSucc allWordsTwoF
@@ -344,6 +359,7 @@ theorem allWords_modular_language_eq :
   ext w
   exact ⟨fun _ => allWordsTwo_accepts w, fun _ => allWordsOne_accepts w⟩
 
+/-- The one-state empty-language NBA has a language-correct modular DPA. -/
 theorem emptyOne_modular_language :
     ωAcceptor.language
         (MacroStateE.mDPAE allWordsOneStart allWordsOneSucc (∅ : Finset (Fin 1))
@@ -361,6 +377,7 @@ theorem emptyOne_modular_language :
     _ _ Packaging.strategyCorr_identity (by simp [emptyOne])
     (by intro q x; exact ⟨0, by simp [emptyOne]⟩) w
 
+/-- The two-SCC empty-language NBA has a language-correct modular DPA. -/
 theorem emptyTwo_modular_language :
     ωAcceptor.language
         (MacroStateE.mDPAE allWordsTwoStart allWordsTwoSucc (∅ : Finset (Fin 2))
