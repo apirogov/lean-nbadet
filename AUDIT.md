@@ -1,0 +1,724 @@
+# LeanNbadet architecture and thesis-conformance audit
+
+**Commit audited:** `b5a96e7` (clean tree)
+**Date:** 2026-12-03
+**Method:** module-by-module static review, import-graph inspection, duplicate-name
+and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
+`PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
+audit.  Line numbers are from the audited commit.
+
+Severity: **P0** = correctness/API hazard or misleading public claim;
+**P1** = major proof-architecture duplication or thesis-conformance issue;
+**P2** = dead code, layering, or maintenance problem;
+**P3** = documentation/performance debt.
+
+---
+
+## Executive summary
+
+The formalization is sound and the final capstones are kernel-clean, but the
+proof development is substantially larger and more duplicated than the public
+story suggests.  The highest-value cleanup is not cosmetic: several public
+definitions have no matching correctness theorem, and several “final” theorem
+families use different semantics from the heuristic capstone.
+
+Highest-priority findings:
+
+1. **P0 — `FamStateE.transition` / `familyDPAE` discard the background store.**
+   The production path uses `transitionStrategy`, but the public
+   `familyDPAE`/`familyDPAEFaithful` use `transition`, which has different
+   semantics and no language theorem.  The breakpoint counterexamples are
+   stated against this unverified machine.
+2. **P0 — Two priority encodings coexist.** `pluginDPA`/`pluginDPAFam` use the
+   legacy `2*k` / `2*max 1 k - 1` formula; the heuristic capstone uses
+   `prioFamFaithful` (`2*(k+1)` / `2*(k+1)-1`).  There is no transfer theorem
+   between the resulting languages.
+3. **P0 — The legacy unsound breakpoint rule remains publicly dispatchable.**
+   It is exposed by `breakpointPluginFamily`, `RuleKind.breakpointRule`, and
+   `kindFamily`; the final executable theorem excludes it only by a side
+   condition.  The corrected `soundBreakpointComponentRule` has no language
+   theorem.
+4. **P1 — The arbitrary-start engine is re-proved wholesale.**
+   `EngineFrom.lean` duplicates every `mRun_k_never_red_*` lemma from
+   `ProfileMonoKNeverRed.lean` for `s0` instead of deriving the `mInit` case.
+   `Language.lean` and `PoolFrom.lean` add further `…From` copies.
+5. **P1 — The σ-general completeness proof is forked.**
+   `E3σ` imports `E3` and re-declares 28 of its 32 declarations; the same
+   pattern exists for `E2Transition`/`E2σ` and the base/σ assemblies in
+   `Completeness/Main.lean`.
+6. **P1 — The rank-tree theory exists twice.**
+   `RankTree.lean` is a near-copy of `RankTreeCore.lean` after replacing
+   `RankTuple` by `Component`, and `RankTuple.lean` already owns the generic
+   definitions.
+7. **P1 — Rule semantics are implemented four times.**
+   `Plugin`/`PluginCore`, `PluginFamily`, `FamStateE`, and the probe modules
+   independently encode the same step/prune/relocate/store logic.
+8. **P1 — The per-NBA `HeuristicData` class forces an `if` fallback.**
+   `localizedHeuristicData` constructs a fake bundle for every other NBA and
+   transports the theorem by `Eq.ndrec`; the generic chain should take the
+   distinguished setup/family as explicit parameters.
+9. **P1 — The canonical `sccSetup` theorem is not the thesis’s literal
+   unranked rejecting-buffer construction.**  `ZeroRedBuffer.lean` contains a
+   kernel-checked counterexample to that literal construction; the sound
+   rejecting construction is the ranked `extSetup`.  The docs must not present
+   `modular_language_scc` as the thesis-literal heuristic.
+10. **P2 — Test/regression/probe modules are shipped in the library and
+    re-exported by the public aggregator.**  `Sanity`, `PluginRegression`,
+    `Regression`, and `BreakpointSoundProbe` are root-built; the actual test
+    driver contains only unasserted `#eval` prints.
+
+---
+
+## 1. Duplication and proof architecture
+
+### 1.1 Arbitrary-start engine duplication (confirmed, P1)
+
+`EngineFrom.lean` is a near-wholesale clone of `ProfileMonoKNeverRed.lean`.
+Every one of its 23 declaration names also occurs in the latter; the bodies are
+the same proofs with `mInit nba σ` replaced by an arbitrary `s0` plus
+`hQs`/`hinit`.
+
+- `EngineFrom.lean:36` `mRun_succ_in_step_entry` vs
+  `ProfileMonoKNeverRed.lean:185`.
+- `EngineFrom.lean:174` `mRun_k_never_red_landing` vs
+  `ProfileMonoKNeverRed.lean:841`.
+- `EngineFrom.lean:833` `mRun_k_never_red_res` vs
+  `ProfileMonoKNeverRed.lean:1769`.
+- `EngineFrom.lean:1462` `mRun_k_never_redσ` vs
+  `ProfileMonoKNeverRed.lean:2410`.
+- `EngineFrom.lean:1524` `mRun_k_never_red_global` vs
+  `ProfileMonoKNeverRed.lean:2716`.
+- `EngineFrom.lean:1674` `mRun_hnred_of_pack` vs
+  `ProfileMonoKNeverRed.lean:2909`.
+
+`EngineFrom` imports `Language`, which already reaches
+`ProfileMonoKNeverRed`, so both copies compile in the same closure.
+
+**Recommendation.** Prove the engine once for arbitrary `s0` with
+`hQs`/`hinit`; derive the `mInit` versions by instantiation; delete
+`EngineFrom` or reduce it to thin specializations.
+
+The same pattern appears one layer up:
+
+- `Language.lean:144–951` contains 26 `…From` declarations
+  (`profileAtGlobalFrom`, `hmono_step_global_from`, `mRun_step3_4_from`, …)
+  that are arbitrary-start copies of `TerminalRegime`/`ProfileMonoReloc`/
+  `ProfileMonoKNeverRed` results.
+- `PoolFrom.lean:89–570` re-proves the Step 2/3/4 profile analysis a third
+  time (`step_profile_mono_succ_from_mK`, `profileAtGlobalFrom_stabilizes_mK`,
+  `mRun_poolSize_ge_k_eventually_from`, …).
+
+**Recommendation.** Make one arbitrary-start analysis primary, parameterized
+by the density/`mK` supplier; make all `mInit` versions one-line
+instantiations.  This is the single largest line-count reduction available.
+
+### 1.2 Base/σ completeness fork (confirmed, P1)
+
+`E3σ.lean:10` imports `E3.lean`, then re-declares 28 of its 32 declarations
+under σ names:
+
+- `E3.lean:44` `Reach` / `E3σ.lean:38` `Reachσ`.
+- `E3.lean:536` `left_no_entry` / `E3σ.lean:383` `left_no_entryσ`.
+- `E3.lean:1197` `exists_accepting_run` /
+  `E3σ.lean:1028` `exists_accepting_runσ`.
+
+Only four E3 declarations are absent from E3σ.  `E2Transition`/`E2σ` repeat
+the pattern: `right_core` (`E2Transition.lean:232`) and `right_no_entry`
+(`E2Transition.lean:362`) are reproduced in `E2σ.lean:754/886`.
+
+`Completeness/Main.lean` then duplicates the final assembly:
+`arity_succ_gt_of` (`:40`) vs `arity_succ_gt_ofσ` (`:200`),
+`regime_of_witness` (`:106`) vs `regime_of_witnessσ` (`:318`),
+`determinizeE_complete` (`:175`) vs `determinizeG_complete` (`:384`).
+
+**Recommendation.** Make the σ versions primary and derive the base path at
+`identityMergeStrategy`, as `E0` already does for `exists_rank_witness`.
+Delete the duplicate base proof.
+
+### 1.3 Rank-tree duplication (confirmed, P1)
+
+`RankTreeCore.lean` (1552 lines) and `RankTree.lean` (1452 lines) are
+near-textual copies after substituting `RankTuple → Component`:
+
+- `parent_right_of`: `RankTreeCore.lean:57` vs `RankTree.lean:70`.
+- `rankProfile_prefix_of_mem`: `:407` vs `:308`.
+- `profile_monotone`: `:1320` vs `:1222`.
+
+`RankTree.lean` also redefines `walkUp` (`:35` vs `RankTuple.lean:104`),
+`rankProfile` (`:52` vs `:119`), `rankProfileOf` (`:56` vs `:123`), and
+`rankProfileOf_eq_of_mem` (`:63` vs `:129`).
+
+This already causes proof friction: `Modular/ProfileMono.lean:651` must
+rewrite both `LeanNbadet.Determinize.Soundness.walkUp_succ` and
+`RankTuple.walkUp_succ`.
+
+`RankTreeCore.lean` also imports `Component` (`:10`) although its declarations
+are over `RankTuple`; `Component` occurs only in the import and docstrings.
+Its header still says “Depends on: `MacroState`” (`:36`), a nonexistent module.
+
+**Recommendation.** Keep the generic `RankTuple` API; turn `RankTree` into thin
+`Component` wrappers or delete it; remove the stale imports/header.
+
+### 1.4 `Hpsi` and `StepCtx` generic/σ duplication (confirmed, P1)
+
+`Hpsi.lean` defines generic `hpsi` (`:136`) and σ-specialized `hpsiσ`
+(`:176`), then proves the same facts twice:
+
+- `hpsi_val` `:158` vs `hpsiσ_val` `:208`.
+- `hpsi_trans_lt_k` `:278` vs `hpsiσ_trans_lt_k` `:543`.
+- `hpsi_pos_lt` `:447` vs `hpsiσ_pos_lt` `:639`.
+- `hpsi_rank` `:415` vs `hpsiσ_rank` `:746`.
+- `hpsi_val_count` `:830` vs `hpsiσ_val_count` `:791`.
+- `hpsi_parent` `:1117` vs `hpsiσ_parent` `:871`.
+
+`StepCtx/LeftChild.lean` and `RightChild.lean` repeat the same pattern:
+σ versions at `LeftChild:43/550`, generic versions at `291/871`; σ versions at
+`RightChild:39/284/349`, generic versions at `157/315/397`.  The signatures
+differ only by substituting the step merge spec and `le_rfl`.
+
+**Recommendation.** Define `hpsiσ` as `hpsi` at the step spec and derive its
+lemmas by `simpa`; make the generic `MergeSpec` StepCtx lemmas primary.
+
+### 1.5 `ProfileMono` generic/spec duplication (confirmed, P1)
+
+`Soundness/ProfileMono.lean` has `step_profile_monoσ` (`:248`) and
+`step_profile_mono_spec` (`:677`); the latter’s docstring (`:670`) explicitly
+calls itself the `MergeSpec`-generic form of the former.  Both proofs are large
+and feed different consumers (`hmono_stepσ` at `:1643`; Modular
+`TerminalRegime.lean:108/3347/3436`).
+
+**Recommendation.** Prove the generic form once and obtain the run-level σ
+form by specialization, or factor the shared body.
+
+### 1.6 Plugin rule semantics implemented four times (confirmed, P1)
+
+The same rule interpreter is encoded in at least four places:
+
+1. `Plugin.lean:84–145` `ComponentRule`.
+2. `PluginCore.lean:109–165` `RawState.init` and the step/prune/relocate
+   implementation.
+3. `PluginFamily.lean:104–160` `RawState.initFam` plus a near-copy of
+   `PluginCore.lean:188–477` with `p.component` replaced by
+   `p.component.ruleOf i`.
+4. `HeuristicSoundness.lean:105–439` `FamStateE`, plus
+   `BreakpointSoundProbe.lean:71–205`.
+
+Concrete evidence of copy-paste:
+
+- `PluginCore.lean:188–242` vs `PluginFamily.lean:167–211`: same
+  `stepComp/stepStore/Wi/Wall/Snew/relocCompStore/relocComp`.
+- `PluginCore.lean:245–305` vs `PluginFamily.lean:214–274`
+  (`stepComp_rank_disjoint`).
+- `PluginCore.lean:308–367` vs `PluginFamily.lean:277–336`
+  (`relocComp_rank_disjoint`).
+- `PluginCore.lean:370–388` vs `PluginFamily.lean:340–358` (`relocState`).
+- `PluginCore.lean:414–477` vs `PluginFamily.lean:363–455`
+  (prune/green/red/mK/prio/merge/final/transition).
+- `HeuristicSoundness.lean:1725–1777` (`red_corr`) vs `:1780–1832`
+  (`red_corr_std`) are identical after replacing `allDetPlugin` by
+  `allStdPlugin`.
+- `FamStateE.stepSlice/relocStore/green` (`HeuristicSoundness.lean:234–321`)
+  re-encode the four `ComponentRule` branches.
+- `PluginCore.lean:592–630` contains the bridge lemmas `base_Wi_eq`,
+  `base_Wall_eq`, `base_Snew_eq`; these exist only because `RawState`
+  redeclares `Relocate.Wi/Wall/Snew` from `State.lean:675–744`.
+
+**Recommendation.** Keep one rule interpreter parameterized by
+`ruleOf : Fin σ.m → ComponentRule`; define `Plugin` as the constant family;
+make `FamStateE` a thin wrapper over `MacroStateE` with a rule-kind argument.
+Delete the bridge lemmas once `RawState` reuses the `State` definitions.
+
+### 1.7 `PluginFinal` rejecting-plugin clone (confirmed, P1)
+
+`PluginFinal.lean` contains a 14-declaration clone of the base-plugin
+correspondence for `rejectingPlugin`:
+
+- `rejecting_relocComp_eq_standard` `:54–68`.
+- `rejecting_stepComp_eq_mStep` `:70–75`.
+- `rejecting_Wi_eq` `:77–86`.
+- `rejecting_green_eq/red_eq/events_eq/mK_eq/merged_eq/allRanks_eq/finalComp_eq`
+  `:175–254`.
+- `rejecting_transition_eq` `:759–773`.
+- `rejecting_finalStep_eq_ofMacroState` `:779–834`.
+- `rejecting_prio_eq` `:837–843`.
+
+The base counterparts are in `PluginCore.lean:484–813` and
+`PluginFinal.lean:559–670`.  Several are direct `exact`/`rfl` wrappers.
+
+**Recommendation.** Derive the rejecting lemmas from
+`PluginFamily.ofPlugin`/projection lemmas, or delete the specialization and
+use `PluginFamily.ofPlugin basePlugin` with the rejecting store.
+
+### 1.8 Base/modular step duplication (confirmed, P1)
+
+`Modular/State.lean:176–403` duplicates the base `Pipeline.lean:306–540`
+development:
+
+- `MComponent.leftUnion` (`State:176`) vs `leftUnion` (`Pipeline:306`).
+- `MComponent.reducedSucc` (`State:182`) vs `reducedSucc` (`Pipeline:317`).
+- `leftChild/rightChild` (`State:332/337`) vs (`Pipeline:473/479`).
+- The union proof `State:247–330` repeats the leftmost-witness induction of
+  `Pipeline:371–471`.
+
+`MComponent` is only `RankTuple` plus empty-set tolerance
+(`State.lean:129–145`), so the mathematics does not need a second type.
+
+**Recommendation.** Define these operations once over `RankTuple`; derive the
+`Component` and `MComponent` views.
+
+### 1.9 Other confirmed duplicate pairs
+
+- `Scc.mRun_tracks` (`Scc.lean:178`) vs `Dpa.mRun_tracks_from`
+  (`Dpa.lean:228`); the latter is the generalization.
+- `RunDag.mem_reducedSucc_of_mem_finalComp` (`RunDag.lean:50–130`) vs
+  `BufferDag.mem_reducedSucc_or_buffer_of_mem_finalComp`
+  (`BufferDag.lean:31–114`); the latter is the buffer-aware version.
+- `Lineage.mDagPiece/mDagEdge/mDagMarked/mBadPath`
+  (`Lineage.lean:174–233`) vs `RunDag.mDagPieceX/mDagEdgeX/mDagMarkedX/BadSeq`
+  (`RunDag.lean:222–350`); the `Lineage` DAG section has no external
+  consumers.
+- `GlobalProfileMono.profileAtGlobal_stabilizes`
+  (`GlobalProfileMono.lean:112`), `TerminalRegime.profileAt_stabilizes`
+  (`TerminalRegime.lean:4119`), and `Language.profileAtGlobalFrom_stabilizes`
+  (`Language.lean:238`) repeat the same wrapper proof.
+- `Correctness.mRun_poolSize_le` (`Correctness.lean:316`) vs
+  `PoolFrom.mRun_poolSize_le_card_from` (`PoolFrom.lean:89`).
+- `RankZero.stepSplit_zero/one` (`RankZero.lean:46–63`) vs
+  `BreakpointCorrectness.stepSplit_zero/one` (`:1486–1492`).
+- `preSliceToRankTuple` (`ComponentOf.lean:68–83`) repeats the field proofs of
+  `preSliceToComponent` (`:45–63`).
+- `filter_nonempty_position_mono` (`Normalize/TreeInvariants.lean:182–194`) and
+  `filter_count_mono` (`:1239–1250`) prove the same statement;
+  `filter_count_mono` also carries an unused `_hlen₂` argument.
+
+### 1.10 Wrapper-theorem chains
+
+The heuristic language theorem has eight progressively weakened wrappers with
+the same conclusion:
+
+- `Generic/Soundness.lean:3290` `heuristicDPAFam_language_of_analyses`.
+- `Generic/Engine.lean:3358` `_of_complete`.
+- `Generic/Composition.lean:4057` `_of_ruleTransfers`, `:4354` `_of_settled`.
+- `Generic/BreakpointTransfer.lean:1868` `_of_settled_of_det`.
+- `Generic/DetTransfer.lean:1586` `_of_settled_complete`, `:1733`
+  `heuristicDPAFam_language`.
+- `AdmissibleLanguage.lean:107` `_viaAdmissible`, `:129` the final alias.
+
+`AdmissibleLanguage.heuristicDPAFam_language` is a one-line `exact` of
+`_viaAdmissible`, which repeats the `Eq.ndrec` transport already present in
+`_of_admissible` (`:98–102` and `:122–126`).
+
+**Recommendation.** Keep `_of_analyses` as the reusable interface and one
+final theorem; make the intermediate wrappers `private` or delete them.
+
+---
+
+## 2. Module-by-module findings
+
+### Prelim
+
+| Module | Findings |
+|---|---|
+| `Prelim/Konig.lean` | Fine. Direct `Cslib.Init` import is required by the project init gate. |
+| `Prelim/ReducedSplitTree.lean` | **P2 dead half.** `splitStep` (`:71`), `reduceLevel` (`:66`), `dedupLeft` (`:53`), `dropEmpty` (`:61`), and `level_*` (`:212–227`) have no consumers; `accepts_iff_leftPath` (`:266`) uses the raw `Reach` tree, not `level`. The header (`:22–25`) claims the level machinery reappears as `step`/`prune`, but no bridge theorem exists. Either prove the correspondence or delete the level half. |
+
+### Automata
+
+| Module | Findings |
+|---|---|
+| `Automata/Dpa.lean` | No architecture issue found. |
+
+### Determinize core
+
+| Module | Findings |
+|---|---|
+| `Determinize/Component.lean` | **P3 aliases.** `idxOf_unique` (`:59`), `idxOf_eq_some_of_mem` (`:64`), `rankProfileOf_eq_of_mem` (`:69`) are one-line delegations to `RankTuple`; the `Coe` instance at `:55` is marked `noncomputable` although it is just `toRankTuple`. |
+| `Determinize/RankTuple.lean` | Owns the generic rank-tree API. Local `Classical.propDecidable` at `:54` is required by `idxOf` (`:84`) and `leftBound` (`:71`). |
+| `Determinize/Pipeline.lean` | **P2 duplicated survivor-order API.** `prune_survivor_sets_split` (`:892`), `prune_survivor_index_lt` (`:953`), and helpers (`:838–933`) are superseded by `Prune/Order.lean:301/610` and `Prune/Survivors.lean:529`, but `Prune/Order` imports `Pipeline`, so the newer API cannot be reused downward. Move the shared prune-slot API above the definitions. |
+| `Determinize/MergeTheory.lean` | Large but coherent. `MergeSpec` instances are duplicated in `Modular/RankPrune.lean:567` (see dead-code section). |
+| `Determinize/ComponentOf.lean` | **P3 duplication** `preSliceToRankTuple` vs `preSliceToComponent` (see 1.9). Stale comment at `:226` says `k = (G ++ R).minD 1`, but `Pipeline.prune_domRank'` (`:758`) uses the `2|Q|+1` sentinel. |
+| `Determinize/Exec.lean` | **P1 overgrown module** (1821 lines): Finset mirror, bridges, examples, merge/slot map, DPA assembly, strategy implementations, and the second `exNBA` all in one module. Imported by `StateCount`/`Packaging`, so strategy/example edits invalidate downstream builds. The header at `:30` says the `#eval` demos are at the bottom, but they moved to `LeanNbadetTests/ExecDemo.lean`; `:237–243` are orphan comments. |
+| `Determinize/StateCount.lean` | Parallel finite-state construction with `Packaging.determinizeEFin`; see `Correctness/Packaging` finding. |
+| `Determinize/Examples.lean` | **P1/P2 two different “thesis examples.”** `Examples.exNBA` (`:412–420`) has 14 edges; `Exec.exNBA` (`Exec.lean:1184`) has 7 solid edges. They have different languages. `Exec.lean:30` calls its execution “the thesis’s worked example (described in `Examples.lean`)”, although the edge sets differ. Orphan comments at `Exec.lean:1189–1191`; stale `expectedPruned` wording at `Examples.lean:363–368`. |
+| `Determinize/Normalize/` | **P2 import inversion:** `Normalize/Defs.lean:10` imports `MergeTheory`, but only `Normalize/Ranks.lean` uses `MergeSpec`; `Defs` should import `Pipeline` only. Duplicate filter lemma (see 1.9). |
+| `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
+| `Determinize/PruneZero.lean` | **P2 dead code.** Only `zeroBit` (`:28`) is used externally (`Modular/ExtBits.lean:41–59`). `zeroSliceAux` (`:33`), `zeroImgAux` (`:41`), `zeroEmptyAux` (`:46`), `prune_zero_green_congr` (`:254`), and `prune_zero_red_congr` (`:282`) have no consumers; `zeroSliceAux` has no specification theorem. Delete the unused half or connect it to `prune`. |
+
+### Correctness
+
+| Module | Findings |
+|---|---|
+| `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 orphan/dead lemmas.** Every declaration in `Profile/Level.lean` has zero references outside the file; the only importer is `ProfileTheory.lean:14`. In `Profile/Monotone.lean`, `kcut_mono_of_prefix` (`:201`), `kcut_mono_of_common_prefix_lt` (`:168`), `kcut_append_lt` (`:456`), `list_lt_diverge` (`:121`), and `profileLT_cons_cons` (`:66`) are unreferenced. Delete or wire into the room-bound proof. |
+| `Correctness/RankTreeCore.lean` | **P1 duplicate** of `RankTree.lean`; unused `Component` import (`:10`); stale “Depends on `MacroState`” header (`:36`). |
+| `Correctness/RankTree.lean` | **P1 duplicate** of `RankTreeCore`; redefines `walkUp`/`rankProfile` already in `RankTuple`. |
+| `Correctness/Hpsi.lean` | **P1 generic/σ duplication** (see 1.4). |
+| `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
+| `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean:914` embeds a build-status claim (“fully proven, 0 errors, 0 sorries”) in a docstring; replace with a gate reference. |
+| `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone (`:15`), but `Completeness/E0.lean:9` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`. Move the shared setup into a lower `Correctness/Setup.lean`. Also parallel finite-DPA construction: `determinizeEFin` (`:527`) vs `determinizeVFin` (`Completeness/Main.lean:621`), with duplicate run/prio/accepts lemmas. |
+| `Correctness/Completeness/E0–E3` | **P1 base/σ fork** (see 1.2). `E3σ.lean:13–15` still says “in progress / Chunk 1” although `Completeness/Main.lean:406` uses the finished theorem. |
+
+### Modular core
+
+| Module | Findings |
+|---|---|
+| `Modular/State.lean` | **P1 duplicate base step** (1.8). **P2 stale doc:** `:570–571` says the buffer only holds states outside every responsibility; the `buffer_subset` field was removed. `RunDag.lean:22–24` repeats the stale claim. |
+| `Modular/Transition.lean` | **P1 legacy priority encoding** `mPrio` (`:1149`) uses `2*max 1 k - 1`; `prioFamFaithful` uses `2*(k+1)-1`. No bridge theorem. `opt:NNN` placeholder at `:26`. |
+| `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
+| `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
+| `Modular/RankZero.lean`, `Settled.lean` | **P2 largely dead route.** `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
+| `Modular/Language.lean` | **P1 arbitrary-start copies** (1.1). Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) has no consumers. Header says it “isolates the remaining” premises; now that `PoolFrom` discharges them, the wording is stale. |
+| `Modular/Correctness.lean` | **P2 dead wrappers** `mPruneOf_zero_not_red_of_prefix/two_head` (`:203–228`); `single_zero_not_mem_mRed'` (`:1172`) is a pure wrapper. Settlement lemmas `hzero_red_of_QtClosed`/`_closed` are only used by the dead branch. |
+| `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 naming/params:** `modular_language_unconditional` (`:785`) still requires `hne`/`htotal`; `modular_language_of_mK` (`:674`) has unused `_hne`/`_htotal`. `accepts_mDPA_of_eventual_mK` (`:464–515`) has no consumer. Either rename or make the totalized form the unconditional name. |
+| `Modular/EngineFrom.lean` | **P1 wholesale clone** (1.1). |
+| `Modular/EventFrom.lean` | **P2 dead capstone** `accepts_mDPA_of_event_hits` (`:111–174`) has no consumers. |
+| `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono` has dead `mState_poolSize_add_offset_ne_zero` (`:1179`). |
+| `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 duplication:** `Lineage` DAG section has no external consumers; `RunDag`/`BufferDag` duplicate the same reachability proof. |
+| `Modular/RankPrune.lean` | **P2 dead settled lemmas** `mPruneOf_green_settled` (`:860`), `mPruneOf_domRank_settled` (`:888`). |
+| `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
+| `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
+| `Modular/Regression.lean`, `Sanity.lean` | **P2 test material in the library**; see tests section. |
+| `Modular/RankBlock.lean` | **P2 empty orphan.** Zero declarations; only imported by `LeanNbadet.lean:88`. The actual `RankBlock` predicate lives in `Plugin.lean:42`. Delete the file/import. |
+
+### Plugin and heuristic layer
+
+| Module | Findings |
+|---|---|
+| `Modular/Plugin.lean` | **P0** legacy unsound `breakpointComponentRule` (`:645`) is public; docstring at `:672–675` says it is “kept only as the subject of the counterexamples,” but it is used by `PluginFamily.breakpointPluginFamily`, `RuleKind.breakpointRule`, and `kindFamily`. `soundBreakpointComponentRule` (`:676`) has no language theorem. **P2** `ComponentRule` carries unused `step_rank_block`, `relocateStore_rank_block`, `relocate`, and `StoreRule.absorb` fields (`:84–145`, `:353–363`); they are set five times but never consumed outside `Plugin.lean`. |
+| `Modular/PluginCore.lean` | **P1** duplicate of `PluginFamily` rule interpreter (1.6); `RawState.Wi/Wall/Snew` redeclare `Relocate` sets (`:170–210`), with bridge lemmas at `:592–630`. |
+| `Modular/PluginFamily.lean` | **P1** duplicate rule interpreter (1.6). **P0** `acceptingBreakpointFamily` (`:942`) applies the breakpoint rule to every tuple and releases `store ∩ A` in every emptied tuple; the only language theorem requires `m = 1`, univ responsibilities, all-accepting. `breakpointWithStandardFamily` (`:962`) is the intended single-tuple version, but the type does not enforce it. **P2** `deterministicPluginFamily` docstring (`:86–89`) still says “interface only; no correctness claim” although `deterministicDPA` and `DeterministicCorrectness` use it. |
+| `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
+| `Modular/PluginChecks.lean` | **P1 layering inversion.** This “sanity checks” module defines core setup data: `RejectingSCC`/`rejectingStates`/`activeSCCSetup` (`:90–127`), `AcceptingSCC`/`acceptingStates` (`:478–484`), and `ActiveSCC`/`extSetup` (`:1030–1086`). `HeuristicFamilyDefs` imports it for `extSetup`; via `PluginChecks → ExecGate → Completeness.Main`, the heuristic chain depends on the completeness development just to obtain setup definitions. |
+| `Modular/ExecGate.lean` | **P1 mixing setup and regressions.** `sccSetupE` (`:33–64`) is reusable; `gateNBA`/`gate_*` (`:79–215`) are concrete regressions. `totalizeStart` lives here. Split into a light setup module and a test/regression module. |
+| `Modular/HeuristicSoundness.lean` | **P0** `FamStateE.transition` (`:409`) discards the background store; `transitionStrategy` (`:372`) retains it. `familyDPAE`/`familyDPAEFaithful` (`:3726–3741`) use the former; production uses `familyDPAEFaithfulStrategy` (`:3745`). The breakpoint counterexamples (`:3976–4366`) refute the mirror/legacy transition, not necessarily the abstract `pluginDPAFam`. **P1** 4401-line file mixing bridge, counterexamples, and status docs. Header at `:56–64` still says the mirror uses “the identity merge and the empty store”; the production path uses a background store. |
+| `Modular/Admissibility.lean` | **P1 stale docstring:** `:29–32` claims it avoids the heavy `HeuristicComposition` chain, but `:12` imports `FamilyProfile → FamilyRegime → WeakBreakpoint → HeuristicFamily → DeterministicCorrectness → BreakpointCorrectness`, plus `PluginChecks → ExecGate → Completeness.Main`. |
+| `Modular/AdmissibleLanguage.lean` | **P1 per-NBA `if` workaround.** `localizedHeuristicData` (`:45–73`) builds a fake bundle for every other NBA and transports by `Eq.ndrec`. The generic theorem (`:79`) should take `σ`, `p`, `hSCC`, `hadm` as explicit parameters. |
+| `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
+| `HeuristicComposition/AdmissibleConcrete.lean` | **P2** third copy of the dispatch case analysis (`:29–46`). |
+| `HeuristicComposition/Executable.lean` | **P2** duplicated admissibility/equality case splits (`:97–116`, `:194–215`, `:298–325`). |
+| `HeuristicComposition/Generic/*` | **P1** 18k-line linear chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → Soundness → DetTransfer`) with arbitrary chunk boundaries; 75 `maxHeartbeats` overrides, 31 at 16M. The wrappers in 1.10. |
+| `Modular/Sanity.lean` | **P2** regression material in the library; should move to tests. |
+
+---
+
+## 3. Thesis-conformance and semantic deviations
+
+### 3.1 cslib pin in D0 is wrong (confirmed, P3)
+
+`DEVIATIONS.md:16` says cslib is pinned at `87c249d`.  The actual pin is
+`e806c8e639ed114bae022841ee2a3e92c0082dbe` (`lakefile.toml:29`,
+`lake-manifest.json:8`).  `DEPS.md:8` records the correct pin.
+
+### 3.2 Two priority encodings (confirmed, P0/P1)
+
+- Legacy `mPrio` (`Modular/Transition.lean:1149`) and `RawState.prio`
+  (`PluginCore.lean:441`) use `2*k` / `2*max 1 k - 1`.
+- Faithful `prioFamFaithful` (`PluginFamily.lean:403`) and
+  `pluginDPAFamFaithful` (`HeuristicFamily.lean:28`) use
+  `2*(k+1)` / `2*(k+1)-1`.
+
+The heuristic capstone is about the faithful DPA.  `pluginDPA_base_language`,
+`pluginDPA_rejecting_*`, and `pluginDPA_extSetup_language`
+(`PluginChecks.lean:622–1178`) are about the legacy DPA.  There is no theorem
+relating the two priority sequences.
+
+**Question for the thesis mapping:** which of these is the intended final
+semantics?  The docs call both the “sound final construction” and the
+“heuristic capstone” final.  This must be resolved before publication.
+
+### 3.3 Canonical SCC setup vs literal thesis buffer (confirmed, P1)
+
+`ZeroRedBuffer.lean:29–64` contains a kernel-checked counterexample showing
+that the literal unranked rejecting buffer is unsound in the 0-based model.
+The sound construction is the ranked `extSetup` (`PluginChecks.lean:1058`),
+whose theorem is `pluginDPA_extSetup_language*`.  `sccSetup`
+(`Scc.lean:143`) and `modular_language_scc` (`PoolFrom.lean:808`) are a
+different, ranked-tuple construction.
+
+Do not describe `modular_language_scc` as the thesis-literal heuristic.  The
+README currently says the canonical family uses the ranked rejecting buffer;
+check all public prose for consistency.
+
+### 3.4 Legacy breakpoint rule exposure (confirmed, P0)
+
+`breakpointComponentRule` is still in:
+`Plugin.lean:645`, `PluginFamily.breakpointPluginFamily:91`,
+`RuleKind.breakpointRule:95`, and `kindFamily:161`.
+The final executable theorem excludes it through `hnoLegacy`
+(`Executable.lean:415/450`, `HeuristicSoundness.lean:3469`), not by type.
+
+`soundBreakpointComponentRule` is used only by `PluginRegression`; no
+language/transfer theorem exists for it.
+
+### 3.5 `acceptingBreakpointFamily` has hidden `m = 1` restrictions
+(confirmed, P0/P1)
+
+`PluginFamily.lean:942` applies the breakpoint rule to every tuple and uses
+`backgroundStoreRule Set.univ`.  The release rule removes `store ∩ A` in every
+emptied tuple, so with `m > 1` the same `A`-states can be released into
+multiple tuples.  The only language theorems require `σ.m = 1`, univ
+responsibilities, and (often) all-accepting (`BreakpointCorrectness.lean:1171`,
+`:1947–1948`, `:1985–1986`; `HeuristicFamily.lean:90`).
+
+`breakpointWithStandardFamily` (`PluginFamily.lean:962`) is the intended
+single-tuple version, but the type allows arbitrary `i0`/`A`.
+
+### 3.6 `FamStateE.transition` vs `transitionStrategy` (confirmed, P0)
+
+`FamStateE.transition` (`HeuristicSoundness.lean:409–416`) sets
+
+`store := ⋃ deferred`
+
+and drops the stepped background store.  `transitionStrategy`
+(`:372–381`) sets
+
+`store := (image s.store x \ ⋃ released) ∪ ⋃ deferred`.
+
+`familyDPAE`/`familyDPAEFaithful` use `transition`; the production bridge and
+the final executable theorem use `transitionStrategy`
+(`HeuristicSoundness.lean:3504–3530`,
+`HeuristicComposition/Executable.lean:380–399`).
+
+The breakpoint store-release counterexample (`:4134–4366`) is stated for
+`familyDPAE`, i.e. the store-discarding machine.  It is not automatically a
+counterexample to the abstract `pluginDPAFam`/`RawState.finalStepFam`, which
+passes the stepped store.
+
+**Recommendation.** Delete `familyDPAE`/`familyDPAEFaithful`/`transition`, or
+redefine `transition` as `transitionStrategy` with the identity strategy.  Add
+a theorem separating the two semantics and relabel the counterexample scope.
+
+### 3.7 `Generic.HeuristicData` per-NBA bundle (confirmed, P1)
+
+`HeuristicData` (`Generic/Soundness.lean:40–47`) bundles setup/family/SCC/
+admissibility for every NBA.  `localizedHeuristicData`
+(`AdmissibleLanguage.lean:45–73`) fabricates a fallback for every other NBA and
+transports the theorem by `Eq.ndrec`.  The fallback is never inspected, but it
+is a proof-engineering workaround, not a mathematical statement.
+
+**Recommendation.** Thread `σ`, `p`, `hSCC`, `hadm` explicitly through the
+generic chain; keep the per-NBA bundle only if there is a real consumer that
+needs uniformity across all NBAs.
+
+### 3.8 `SCCPreserving` quantifies over unreachable SCCs (likely, P2)
+
+`Scc.lean:136` requires every SCC to be contained in a responsibility.  A
+setup covering only reachable SCCs fails the definition although the run never
+visits the others.  This is a strengthening, not an unsoundness; document it
+or restrict to reachable SCCs.
+
+### 3.9 `modular_language_unconditional` naming (confirmed, P2)
+
+`PoolFrom.lean:785` requires `hne`/`htotal`; the truly unconditional statement
+is `ExecGate.lean:375` `modular_language_scc_total_any` for the SCC instance.
+`PoolFrom.lean:674` `modular_language_of_mK` has unused `_hne`/`_htotal`.
+Rename or make the totalized form the unconditional name.
+
+---
+
+## 4. Dead code, orphan modules, and layering
+
+Confirmed dead or orphaned:
+
+- `Modular/RankBlock.lean`: zero declarations; only `LeanNbadet.lean:88`
+  imports it.  Delete.
+- `Modular/RankZero/Settled` route: key lemmas have no external consumers;
+  `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`.
+  Verify and move to `wip/`.
+- `Correctness/Profile/Level.lean`: every declaration unreferenced outside
+  the file; only `ProfileTheory.lean:14` imports it.
+- `PruneZero.lean`: unused scan/congruence half (see section 2).
+- `Lineage.lean:174–233`: DAG section unreferenced.
+- `ReducedSplitTree.lean:53–227`: level machinery unreferenced.
+- `Modular/Language.lean:1100`, `PoolFrom.lean:464/674`,
+  `EventFrom.lean:111`, `ProfileMonoKNeverRed.lean:2584/2606/2641/2700/2884`,
+  `Correctness.lean:203–228`: dead capstones/wrappers.
+- `GlobalProfileMono.lean:1179`, `RankPrune.lean:860/888`: dead settled
+  lemmas.
+- `RunDag`/`BufferDag`: duplicated reachability proof; the buffer-aware version
+  should be primary.
+- `Modular.lean:11–12`: only plain (non-`public`) imports in the library.
+- `Normalize/Defs.lean:10`: unnecessary `MergeTheory` import; `Ranks` gets it
+  transitively.
+- `RankTreeCore.lean:10`: unused `Component` import.
+- `Exec.lean`: overgrown; `Examples.lean`: orphan comments and duplicate
+  example data.
+
+---
+
+## 5. Documentation staleness
+
+Confirmed stale or contradictory documentation:
+
+- `README.md:131–132` claims “every file ≤ 1795 lines.”  Fifteen library
+  files exceed 1795 lines; the maximum is 5654.
+- `README.md:162–174/213–215` layout omits `E2σ`, `E3σ`, `StateCount`,
+  `PruneZero`, and the whole `LeanNbadetTests` tree.
+- `PLAN.md:171–179` still lists σ_lt_pool/`mRun_k_never_redσ`/`hev` as
+  “Remaining” while `PLAN.md:64` says “Status: complete.”
+- `PLAN.md:575–579` says the abstract heuristic generalization remains open
+  and hard-wires `extSetup`; the generic theorem is finished at
+  `AdmissibleLanguage.lean:79`.
+- `PLAN.md:636` says “No … linter suppression was introduced”; the library has
+  11 `haveILetI` suppressions and 9 `@[nolint unusedArguments]`.
+- `PLAN.md:695` says aggregators have a `## Contents` header; none do.
+- `DEVIATIONS.md:16` has the wrong cslib pin.
+- `DEVIATIONS.md:246` says 12 `haveILetI` sites; the source has 11.
+- `DEPS.md:34–41` says the root no longer imports everything and that no
+  `allowNonModules` opt-out is needed; both are false.
+- `E3σ.lean:13–15` still says “in progress / Chunk 1.”
+- `HeuristicSoundness.lean:56–64` still describes the mirror as using the
+  identity merge and empty store; production uses `transitionStrategy` and a
+  background store.
+- `HeuristicSoundness.lean:4381–4398` attributes the full per-SCC dispatch to
+  `familyDPAEFaithful_prioSeq_eq`, which is only the all-deterministic
+  theorem.
+- `Plugin.lean:672–675` says the legacy breakpoint rule is “kept only as the
+  subject of the counterexamples,” but it is publicly dispatchable.
+- `HeuristicFamilyDefs.lean:18–19` points to `wip/legacy-heuristic/`, whose
+  files import nonexistent modules.
+- `Modular.lean:69–72` says the directory only imports the basic pipeline and
+  `Component`; it imports the full correctness, plugin, heuristic, and exec
+  stack.
+- `State.lean:570–571` and `RunDag.lean:22–24` repeat the removed
+  `buffer_subset` invariant.
+- `Exec.lean:30`/`:237–243` claim `#eval` demos at the bottom; they moved to
+  `LeanNbadetTests/ExecDemo.lean`.
+- `Examples.lean:363–368` refers to `expectedPruned` where the check concerns
+  `expectedNormalized`; `:1189–1191` are orphan comments;
+  `Soundness/Main.lean:914` embeds a build-status claim.
+- `opt:NNN` placeholders remain in `Correctness.lean:45`, `Lineage.lean:22`,
+  `RankZero.lean:28`, `Scc.lean:32`, `Settled.lean:22`, `Transition.lean:26`.
+- `PLAN.md:695` vs `:696` conflict on whether root imports aggregators or
+  every module.
+
+---
+
+## 6. Tests, CI, and repository hygiene
+
+- **P1 test driver has no assertions.** `LeanNbadetTests/ExecDemo.lean:23–46`
+  and `ModularDemo.lean:34–46` are unasserted `#eval` prints.  A wrong value
+  still exits 0.  Replace with `#guard`/`example … := by decide`, or add a
+  real executable `main` that compares expected values.
+- **P1 regression/probe modules are library modules.** `Sanity`,
+  `PluginRegression`, `Regression`, `BreakpointSoundProbe`, and the `gate_*`
+  theorems in `ExecGate` are compiled by the default library and re-exported
+  by `Modular.lean`.  Move them to `LeanNbadetTests` or a separate
+  `LeanNbadetRegressions` library.
+- **P2 CI is coarse.** `.github/workflows/lean_action_ci.yml` has no
+  `paths`/`paths-ignore`, `concurrency`, or `timeout-minutes`; it runs the
+  ~20-minute gate for docs/wip changes and uses a floating action tag.  Add
+  path filtering, concurrency, timeout, and pin the action SHA if desired.
+- **P2 pre-commit hook is not tracked.** `AGENTS.md:59` and `PLAN.md`
+  promise a hook, but only `.git/hooks/pre-commit` exists locally.  Add a
+  tracked hook/install script or remove the repository-level guarantee.
+- **P2 archived `wip` tree is text-only and has broken imports.**
+  `wip/legacy-heuristic/*.lean` import old module paths that no longer exist;
+  `wip/ExtSim.lean` imports `ExtReloc`, which is archived as `wip/ExtReloc.lean`.
+  Add a README stating the archive is not buildable, or fix the imports.
+- **P3 `.lake.old-4.31` is a 2.5 GB local artifact** documented in
+  `DEPS.md:54–55`; delete if the revert procedure is no longer needed.
+- **P3 `RankBlock.lean` empty module** (see section 4).
+
+---
+
+## 7. Performance and classical-choice debt
+
+- **115 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M and 2
+  at 20M (`EventFrom.lean:106/172`).  The largest clusters are on the
+  duplicated arbitrary-start/global-profile proofs.  Several comments say
+  “temporary workaround … refactor pending” (`GoodSet.lean:453`,
+  `GoodPred.lean:24`, `LeftNoEntry.lean:147`, `UnmarkedBound.lean:81`).
+  Document each remaining override or remove it after the duplication
+  refactor.
+- **47 file-scoped `attribute [local instance] Classical.propDecidable`**
+  declarations and 131 `Classical.propDecidable` uses.  Some are genuinely
+  required by `if h : ∃ …` definitions (`RankTuple.lean:54`; removal breaks
+  elaboration), but file-scoped attributes in `PluginChecks.lean:31` and
+  `Generic/Composition.lean:584/996` make every later `Prop` classically
+  decidable and hide the classical footprint.  Scope them to declarations.
+- **`ambientDec` is `Classical.propDecidable`** (`ProfileMono.lean:185–186`);
+  the “executable” final theorems instantiated with it are not computational.
+- **11 `haveILetI` suppressions, 9 `unusedArguments` suppressions.**  The
+  `DEVIATIONS.md` count is off by one; `RightNoEntry.lean:26` is file-scoped,
+  not local.  Correct and, where possible, scope locally.
+
+---
+
+## 8. Recommended remediation order
+
+### P0 — resolve semantic/API hazards before calling this publication-ready
+
+1. Decide the final priority encoding.  Either delete the legacy
+   `pluginDPA`/`pluginDPAFam` path or prove a bridge to the faithful
+   `pluginDPAFamFaithful`.
+2. Resolve `FamStateE.transition` vs `transitionStrategy`: delete the
+   store-discarding API or redefine it in terms of the strategy version.  Scope
+   the breakpoint counterexamples to the machine they actually refute.
+3. Remove the legacy breakpoint rule from the public dispatch or gate it
+   behind a tests-only namespace.  Prove or delete
+   `soundBreakpointComponentRule`.
+4. State `acceptingBreakpointFamily`/`breakpointWithStandardFamily` with the
+   actual single-tuple/all-accepting restrictions in the types, or generalize
+   them.
+5. Fix the wrong cslib pin and the “final construction” claims in
+   `DEVIATIONS.md`/`README.md`.
+
+### P1 — reduce the proof-architecture duplication
+
+6. Make one arbitrary-start global-never-red engine primary; delete
+   `EngineFrom` and the `…From` copies in `Language`/`PoolFrom`.
+7. Make σ-general E2/E3 primary; derive the base path at identity.
+8. Collapse `RankTree`/`RankTreeCore` onto `RankTuple`; delete aliases.
+9. Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.
+10. Collapse `PluginCore`/`PluginFamily`/`FamStateE` onto one rule
+    interpreter; delete the `RawState` relocation bridge lemmas.
+11. Replace the per-NBA `HeuristicData` bundle with explicit setup/family
+    parameters.
+12. Unify the six heuristic-dispatch case splits and the six wrapper
+    language theorems.
+
+### P2 — delete dead code and fix layering
+
+13. Delete/fix `RankBlock` (empty), `Profile/Level`, `PruneZero`’s unused
+    half, `Lineage`’s DAG section, `ReducedSplitTree`’s level half, and the
+    dead capstones/wrappers listed in section 4.
+14. Move `Sanity`/`PluginRegression`/`Regression`/`BreakpointSoundProbe` and
+    `ExecGate`’s `gate_*` regressions to tests.
+15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the
+    Generic chain into semantic modules.
+16. Move `extSetup`/`rejectingStates`/`activeSCCSetup` out of `PluginChecks`
+    into a light `HeuristicSetup`; move `startSlice`/`initialMacroState` out of
+    `Packaging` into `Correctness/Setup`.
+17. Fix `Normalize/Defs` and `RankTreeCore` imports.
+
+### P3 — documentation and performance
+
+18. Correct all stale docs in section 5; make `README`/`PLAN`/`DEVIATIONS`
+    describe the actual final semantics and module layout.
+19. Replace unasserted `#eval` demos with real tests; add CI path filtering
+    and tracking for the hook.
+20. After duplication is removed, lower/remove `maxHeartbeats` and scope
+    `Classical.propDecidable`.
+
+---
+
+## 9. Verification notes
+
+- Duplication pairs were checked by declaration-name search and direct source
+  comparison at the cited lines.
+- Dead-code claims were checked by searching for references outside the
+  defining module.  “No external reference” means no other `.lean` file
+  mentions the declaration; it does not rule out use by `simp`/typeclass
+  search.
+- The `FamStateE.transition`/`transitionStrategy` difference and the
+  `mPrio`/`prioFamFaithful` difference were checked directly in the
+  definitions.
+- The `acceptingBreakpointFamily` restriction was checked in the language
+  theorems (`σ.m = 1`, `prt = univ`, `nba.accept = univ`).
+- Documentation counts were checked against the source at this commit:
+  11 `haveILetI`, 9 `unusedArguments`, 115 `maxHeartbeats`, 47 local
+  `Classical.propDecidable` attributes.
+- `RankZero`/`Settled` is marked “largely dead” rather than “definitely dead”
+  because a few settlement names still appear in `Correctness.lean` and
+  `GlobalProfileMono.lean`; those uses should be traced to the final capstone
+  before deletion.

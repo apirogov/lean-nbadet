@@ -165,6 +165,7 @@ lean-nbadet/
 ├── lean-toolchain         # leanprover/lean4:v4.35.0-rc3
 ├── LeanNbadet.lean        # library root
 ├── AGENTS.md              # build workflow rules for AI assistants
+├── AUDIT.md               # architecture + thesis-conformance audit
 ├── PLAN.md                # status, deliverables, publication checklist
 ├── README.md              # this file (thin entry point)
 ├── scripts/
