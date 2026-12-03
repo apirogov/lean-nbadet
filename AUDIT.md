@@ -25,8 +25,16 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `24fcbbe` corrected the stale README/PLAN/DEVIATIONS/DEPS counts, the cslib
   pin, the σ-E3 status header, the `FamStateE` transition description, the
   removed `buffer_subset` claim, the run-DAG buffer hypothesis, the `opt:NNN`
-  placeholders, and the `Exec` demo/header drift.  The library is now
-  **120 modules**.
+  placeholders, and the `Exec` demo/header drift.
+- `9750df3` renamed the empty-store family DPAs to `legacyFamilyDPAE` /
+  `legacyFamilyDPAEFaithful`, and `bea24be` renamed the old breakpoint rule
+  constructor to `legacyBreakpointRule`; `7a07913` removed the unused
+  `breakpointPluginFamily`.
+- `cb68347` removed the orphan `Profile/Level` module; `6d81297` reduced
+  `PruneZero` to the externally used `zeroBit` interface; `0d20186` removed the
+  unused `Lineage` DAG/carrier API; `31e3665` fixed the `Normalize/Defs` and
+  `RankTree`/`RankTreeCore` import layering.  The library is now **119
+  modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -358,7 +366,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Determinize/ComponentOf.lean` | **P3 duplication** `preSliceToRankTuple` vs `preSliceToComponent` (see 1.9). Stale comment at `:226` says `k = (G ++ R).minD 1`, but `Pipeline.prune_domRank'` (`:758`) uses the `2|Q|+1` sentinel. |
 | `Determinize/Exec.lean` | **P1 overgrown module** (1821 lines): Finset mirror, bridges, examples, merge/slot map, DPA assembly, strategy implementations, and the second `exNBA` all in one module. Imported by `StateCount`/`Packaging`, so strategy/example edits invalidate downstream builds. The header at `:30` says the `#eval` demos are at the bottom, but they moved to `LeanNbadetTests/ExecDemo.lean`; `:237–243` are orphan comments. |
 | `Determinize/StateCount.lean` | Parallel finite-state construction with `Packaging.determinizeEFin`; see `Correctness/Packaging` finding. |
-| `Determinize/Examples.lean` | **P1/P2 two different “thesis examples.”** `Examples.exNBA` (`:412–420`) has 14 edges; `Exec.exNBA` (`Exec.lean:1184`) has 7 solid edges. They have different languages. `Exec.lean:30` calls its execution “the thesis’s worked example (described in `Examples.lean`)”, although the edge sets differ. Orphan comments at `Exec.lean:1189–1191`; stale `expectedPruned` wording at `Examples.lean:363–368`. |
+| `Determinize/Examples.lean` | **P1/P2 two different “thesis examples.”** `Examples.exNBA` (`:412–420`) has 14 edges; `Exec.exNBA` (`Exec.lean:1184`) has 7 solid edges. They have different languages. `Exec.lean:30` calls its execution “the thesis’s worked example (described in `Examples.lean`)”, although the edge sets differ.  The orphan demo comments and the `expectedPruned` wording were corrected in `24fcbbe`; the duplicate example data remains open. |
 | `Determinize/Normalize/` | **P2 import inversion:** `Normalize/Defs.lean:10` imports `MergeTheory`, but only `Normalize/Ranks.lean` uses `MergeSpec`; `Defs` should import `Pipeline` only. Duplicate filter lemma (see 1.9). |
 | `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
 | `Determinize/PruneZero.lean` | **P2 dead code.** Only `zeroBit` (`:28`) is used externally (`Modular/ExtBits.lean:41–59`). `zeroSliceAux` (`:33`), `zeroImgAux` (`:41`), `zeroEmptyAux` (`:46`), `prune_zero_green_congr` (`:254`), and `prune_zero_red_congr` (`:282`) have no consumers; `zeroSliceAux` has no specification theorem. Delete the unused half or connect it to `prune`. |
@@ -603,7 +611,7 @@ Confirmed stale or contradictory documentation:
 - `Exec.lean:30`/`:237–243` claim `#eval` demos at the bottom; they moved to
   `LeanNbadetTests/ExecDemo.lean`.
 - `Examples.lean:363–368` refers to `expectedPruned` where the check concerns
-  `expectedNormalized`; `:1189–1191` are orphan comments;
+  `expectedNormalized`; the orphan demo comments were removed in `24fcbbe`;
   `Soundness/Main.lean:914` embeds a build-status claim.
 - `opt:NNN` placeholders remain in `Correctness.lean:45`, `Lineage.lean:22`,
   `RankZero.lean:28`, `Scc.lean:32`, `Settled.lean:22`, `Transition.lean:26`.
