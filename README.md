@@ -101,6 +101,13 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   every admissible executable setup and compatible merge strategy, the latter
   without start-nonempty or totality assumptions.  Concrete identity, Safra,
   and max-collapse totalized corollaries are included.
+- **Consumer-facing canonical entry point** (`Modular/NbaToDpa.lean`):
+  `nbaToDpa` uses `totalizeStart`, `extSetupE`, and `heuristicKinds`, so no
+  plumbing hypotheses are needed for the canonical path.  `nbaToDpa_language`,
+  `_identity`, `_safra`, and `_maxCollapse` prove language equivalence for
+  every finite NBA and compatible merge strategy.  Custom setups and rule
+  dispatches remain available through `executableHeuristic_language_generic`,
+  with explicit SCC-preservation and admissibility proofs.
 - **Concrete modular sanity checks** (`Modular/Sanity.lean`): the thesis
   running example is run through the executable tuple-per-SCC modular DPA for
   identity, Safra, and max-collapse, and proved language-equivalent to both the

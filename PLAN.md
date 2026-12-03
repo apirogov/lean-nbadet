@@ -503,6 +503,7 @@ quality gate — live in `AGENTS.md`, not here.)
 | canonical per-SCC heuristic language theorem `heuristicDPAFam_language` | `Modular/AdmissibleLanguage.lean` |
 | empty-start-safe heuristic language theorem `heuristicDPAFam_language_total_any` | `Modular/AdmissibleLanguage.lean` |
 | executable generic heuristic capstones `executableHeuristic_language_generic(_total_any)` | `Modular/HeuristicComposition/Executable.lean` |
+| consumer-facing canonical entry point `nbaToDpa`, `nbaToDpa_language`, `_identity`, `_safra`, `_maxCollapse` | `Modular/NbaToDpa.lean` |
 | thesis running example through the modular DPA for identity/Safra/max-collapse (`thesisExample_language_*`, `thesisExample_language_eq_base_*`) | `Modular/Sanity.lean` |
 | alternate setup sanity `gate_language_single_eq_scc` | `Modular/Sanity.lean` |
 | same-language / different-SCC sanity `allWords_modular_language_eq`, `empty_modular_language_eq` | `Modular/Sanity.lean` |
@@ -629,6 +630,58 @@ regression corollaries.  Remaining structural debt:
 - No `sorry`, `admit`, `native_decide`, or custom axioms were introduced.  The
   11 `haveILetI` and 9 `unusedArguments` suppressions are local presentation
   exceptions documented in `DEVIATIONS.md`.
+
+---
+
+### Consumer API and remaining refactor roadmap
+
+The canonical consumer entry point is now `Modular/NbaToDpa.lean`:
+`nbaToDpa` uses `totalizeStart`, `extSetupE`, and `heuristicKinds`, and
+`nbaToDpa_language` (plus `_identity`, `_safra`, `_maxCollapse`) gives language
+equivalence for every finite NBA and compatible merge strategy, without asking
+for start-nonempty, totality, SCC-preservation, or admissibility proofs.  It is
+noncomputable, as expected for the abstract rank machinery.
+
+For custom setups and dispatches, use
+`executableHeuristic_language_generic` or its totalized form.  These are **not**
+boolean validators: `SCCPreserving` and `AdmissibleSCCDispatch` are propositions
+that must be proved.  There is currently no computable checker that returns
+"accepted/rejected" for an arbitrary partition.  A future helper should either
+construct those proofs or report the failing SCC/tuple; it must not silently
+accept an invalid partition.
+
+Remaining API and architecture work, with evidence in `AUDIT.md`:
+
+- **Deduplicate arbitrary-start analysis:** `EngineFrom.lean` clones
+  `ProfileMonoKNeverRed.lean`; `Language.lean` and `PoolFrom.lean` add further
+  `…From` copies.  Make the arbitrary-`s0` engine primary and instantiate
+  `mInit`.
+- **Deduplicate base/σ completeness:** `E3σ` imports and re-declares most of
+  `E3`; `E2Transition`/`E2σ` and `Completeness/Main` repeat the base assembly.
+  Make the σ versions primary and derive the base at identity.
+- **Collapse rank-tree duplication:** `RankTree.lean` is a near-copy of
+  `RankTreeCore.lean`; `RankTuple` should be the only API.  `Hpsi`, `StepCtx`,
+  and `ProfileMono` also have separate generic and σ-specialized proofs.
+- **Unify the rule interpreter:** `PluginCore`, `PluginFamily`, and `FamStateE`
+  implement the same step/prune/relocate/store logic; `PluginFinal` has a
+  rejecting-plugin clone.  Parameterize once by per-tuple `ruleOf` and derive
+  the others.
+- **Replace the per-NBA `HeuristicData` bundle:** `localizedHeuristicData`
+  uses an `if nba' = nba` fallback plus `Eq.ndrec`.  Thread the distinguished
+  setup/family explicitly instead.
+- **Resolve the two transition semantics:** `FamStateE.transition` and
+  `transitionStrategy` still coexist.  The legacy empty-store machine is now
+  named `legacyFamilyDPAE`; decide whether to delete it or make it a thin
+  specialization of `transitionStrategy`.
+- **Type the breakpoint single-tuple restriction:**
+  `acceptingBreakpointFamily` still has an `m = 1` / univ-responsibility /
+  all-accepting requirement only in theorem hypotheses, not in its type.
+- **Split or delete remaining dead code and move regressions to tests:**
+  `Profile/Monotone` unused lemmas, `RankZero`/`Settled` branch, `Sanity`,
+  `PluginRegression`, `Regression`, and probe modules.
+- **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
+  `Classical.propDecidable` attributes remain.  These are documented debt, not
+  semantic assumptions; remove them after the duplication refactors.
 
 ---
 

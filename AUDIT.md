@@ -37,8 +37,11 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `5e636ce` migrated every priority producer and its proof chain to the faithful
   0-based encoding: green `2k+2`, red `2k+1`.  The base `prune`, modular
   `mPrio`, plugin `prio`/`prioFam`, executable `FamStateE`, completeness and
-  soundness analyses, and all examples/tests now use one encoding.  The library
-  is now **119 modules**.
+  soundness analyses, and all examples/tests now use one encoding.
+- `317bca0` added the consumer-facing `nbaToDpa` entry point with friendly
+  `nbaToDpa_language`, `_identity`, `_safra`, and `_maxCollapse` aliases; the
+  canonical totalized path hides all plumbing hypotheses.  Custom setups still
+  require admissibility proofs.  The library is now **120 modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
