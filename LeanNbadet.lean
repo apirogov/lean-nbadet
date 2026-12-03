@@ -16,7 +16,6 @@ public import LeanNbadet.Determinize.Correctness.Hpsi
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 public import LeanNbadet.Determinize.Correctness.Profile.Kcut
-public import LeanNbadet.Determinize.Correctness.Profile.Level
 public import LeanNbadet.Determinize.Correctness.Profile.Measure
 public import LeanNbadet.Determinize.Correctness.Profile.Monotone
 public import LeanNbadet.Determinize.Correctness.Profile.Order
