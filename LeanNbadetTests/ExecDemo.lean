@@ -24,7 +24,7 @@ example : (stepE exδ exF exInit ()).length = 12 := by decide
 #eval (stepE exδ exF exInit ()).map (fun e => (e.s, e.r))
 
 -- Print the pruned slice and the signals.
-example : (pruneE (stepE exδ exF exInit ())).priority = 2 := by decide
+example : (pruneE (stepE exδ exF exInit ())).priority = 4 := by decide
 #eval let pr := pruneE (stepE exδ exF exInit ())
       (pr.slice.map (fun e => (e.s, e.r)), pr.green, pr.red, pr.domRank, pr.priority)
 
@@ -32,7 +32,7 @@ example : (pruneE (stepE exδ exF exInit ())).priority = 2 := by decide
 #eval (transitionE exδ exF exInit ()).1.map (fun e => (e.s, e.r))
 
 -- Print the emitted priority of the example transition.
-example : (transitionE exδ exF exInit ()).2 = 2 := by decide
+example : (transitionE exδ exF exInit ()).2 = 4 := by decide
 #eval (transitionE exδ exF exInit ()).2
 
 -- Run the example four transitions deep (word `x x x x`).

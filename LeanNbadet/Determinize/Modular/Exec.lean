@@ -318,7 +318,7 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
 def mPrioE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (x : Symbol) : ℕ :=
   let k := s.mKE δ F x
-  if k ∈ s.greenE δ F x then 2 * k else 2 * max 1 k - 1
+  if k ∈ s.greenE δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- The executable modular initial macro-state (mirror of `mInit`). -/
 def mInitE (startE : Finset Q) (σ : SetupE Q) : MacroStateE Q σ where

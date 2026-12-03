@@ -31,7 +31,7 @@ def gateSetupE : SetupE (Fin 4) where
     fin_cases i <;> fin_cases j <;> simp at hij ⊢
 
 -- The initial gate macro-state emits priority 1 on the only letter.
-example : (MacroStateE.mInitE gateStartE gateSetupE).mPrioE gateSucc gateF () = 1 := by
+example : (MacroStateE.mInitE gateStartE gateSetupE).mPrioE gateSucc gateF () = 3 := by
   decide
 #eval (MacroStateE.mInitE gateStartE gateSetupE).mPrioE gateSucc gateF ()
 
@@ -51,7 +51,7 @@ example : ((MacroStateE.mTransitionE gateSucc gateF (identityEMergeStrategy (Q :
 -- The thesis example's initial modular macro-state emits priority 3.
 example : (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
     (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio
-    (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 3 := by
+    (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 5 := by
   decide
 #eval (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
   (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio

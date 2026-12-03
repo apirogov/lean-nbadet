@@ -180,9 +180,9 @@ example : (cS4.pruneCompE cδ cF cIdx false).green = [] := by decide
 example : (cS4.pruneCompE cδ cF cIdx false).red = [] := by decide
 
 /-- Priorities: even (`0`) on `keep` at `s1`, odd (`1`, `3`) elsewhere. -/
-example : cS1.mPrioE cδ cF false = 0 := by decide
+example : cS1.mPrioE cδ cF false = 2 := by decide
 example : cS1.mPrioE cδ cF true = 1 := by decide
-example : cS4.mPrioE cδ cF false = 3 := by decide
+example : cS4.mPrioE cδ cF false = 5 := by decide
 example : (mInitE cStart cSetup).mPrioE cδ cF false = 1 := by decide
 
 /-- `s1 --keep--> s1` (state data, hence the whole state). -/

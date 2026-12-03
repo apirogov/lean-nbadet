@@ -392,7 +392,7 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hprio_ge : ∀ᶠ n in atTop,
       2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
-    eventually_two_mul_le_of_forall_lt_not_frequently
+    eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hprio_ge.and hT.2.1)
@@ -3581,7 +3581,7 @@ priority below `2*(k+1)` occurs infinitely often, then rank `k` is eventually
 not red in tuple `i`. -/
 lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {i : Fin (extSetup nba).m} {k : ℕ} (hkpos : 0 < k)
+    (w : ωSequence Symbol) {i : Fin (extSetup nba).m} {k : ℕ} (_hkpos : 0 < k)
     (hno : ∀ p < 2 * (k + 1), ¬ ∃ᶠ n in atTop,
       (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec = p) :
     ∀ᶠ n in atTop,
@@ -3598,7 +3598,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
       intro n hn
       have hle := heuristicPrioFamLeOfMemEvents nba (heuristicRun nba dec σs w n) (w n) dec hn
       omega
-    have hge := eventually_two_mul_le_of_forall_lt_not_frequently
+    have hge := eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hno
     obtain ⟨n, h1, h2⟩ := (hshort.and_eventually hge).exists
@@ -3634,7 +3634,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
     (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
   have hodd : ∃ᶠ n in atTop,
       (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec
-        = 2 * (k + 1) - 1 := by
+        = 2 * k + 1 := by
     refine (hfreq.and_eventually hno_active).mono ?_
     intro n hn
     obtain ⟨hred, hna⟩ := hn
@@ -3684,7 +3684,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
             i j (Ne.symm hji)))
           (Set.mem_range.mpr ⟨b, heq⟩) (Set.mem_range.mpr ⟨a, rfl⟩)
     rw [RawState.prioFamFaithful, ite_eq_right hnotg, hmkeq]
-  exact hno (2 * (k + 1) - 1) (by omega) hodd
+  exact hno (2 * k + 1) (by omega) hodd
 
 
 
@@ -3764,7 +3764,7 @@ theorem heuristicTailCompleteOfGreenPos [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hred := heuristicRedFinOfNoSmaller nba dec σs w hkpos hno (i := i)
   have hprio : ∃ᶠ n in atTop,
       (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec
-        = 2 * (k + 1) := by
+        = 2 * k + 2 := by
     refine hgreen_io.mono ?_
     rintro n ⟨hmk, hg⟩
     rw [RawState.prioFamFaithful, ite_eq_left (hmk ▸ hg), hmk]

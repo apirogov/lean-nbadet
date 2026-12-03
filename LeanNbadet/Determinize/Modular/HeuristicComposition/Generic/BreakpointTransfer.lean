@@ -1398,9 +1398,9 @@ theorem heuristicBreakpointRegimeOfTailCompleteFamOld [Fintype Q]
     ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i := by
   classical
   have hprio : ∀ᶠ n in atTop,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
-    MacroState.eventually_two_mul_le_of_forall_lt_not_frequently
+    MacroState.eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
   have hredEv : ∀ᶠ n in atTop,
@@ -1669,7 +1669,7 @@ lemma heuristicBreakpointRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
     (hT' : ∀ n ≥ n0,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec
       ∧ r ∉ ((heuristicRun nba dec σs w n).pruneCompFam
         (heuristicFamily nba) nba (w n) dec i).red)
@@ -1788,9 +1788,9 @@ theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
     ωAcceptor.Accepts nba w := by
   classical
   have hprio : ∀ᶠ n in atTop,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
-    MacroState.eventually_two_mul_le_of_forall_lt_not_frequently
+    MacroState.eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
   have hredEv : ∀ᶠ n in atTop,
@@ -1802,7 +1802,7 @@ theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
       r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         ((heuristicRun nba dec σs w n).pruneCompFam
           (heuristicFamily nba) nba (w n) dec i)).1
-      ∧ 2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      ∧ 2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
     hT.2.2.1.and_eventually hprio
   obtain ⟨n, ⟨hg, hge⟩, hnT⟩ := (hwit.and_eventually

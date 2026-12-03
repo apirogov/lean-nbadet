@@ -222,21 +222,20 @@ lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
     (det:428–429).
 
     `prune` computes priority as
-        `if k ∈ G then 2*k else 2 * max 1 k - 1`
+        `if k ∈ G then 2*k + 2 else 2*k + 1`
     where `G = img(α~) ∩ ranksAtEmpty` and `k = (G ++ R).minD 1`. Both branches
     have the right parity for any natural `k`:
-      - `2*k` is even for any `k`.
-      - `2 * max 1 k - 1` is odd for any `k` (since `max 1 k ≥ 1`).
+      - `2*k + 2` is even for any `k`.
+      - `2*k + 1` is odd for any `k`.
     So `Even priority ↔ k ∈ G`. -/
 lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     Even (prune ps).priority ↔ (prune ps).domRank ∈ (prune ps).green := by
   rw [prune_priority, prune_green, Set.mem_ofPred_eq]
-  have h_even : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
-  have h_odd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
+  have h_even : ∀ n : ℕ, Even (2 * n + 2) := fun n => ⟨n + 1, by omega⟩
+  have h_odd : ∀ n : ℕ, ¬ Even (2 * n + 1) := by
     intro n hn
     obtain ⟨m, hm⟩ := hn
-    have : max 1 n ≥ 1 := Nat.le_max_left 1 n
     omega
   have h_odd_big : ¬ Even (2 *
       ((pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 + 1) + 1) := by
@@ -256,17 +255,31 @@ lemma priority_even_iff_green (ps : PreSlice Q) [Fintype Q]
     · rw [ite_eq_right hg]
       exact ⟨fun heven => (h_odd _ heven).elim, fun h => (hg h).elim⟩
 
+/-- Every emitted priority is positive. -/
+lemma priority_pos (ps : PreSlice Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    0 < (prune ps).priority := by
+  rw [prune_priority]
+  by_cases hA : pruneA ps = []
+  · rw [ite_eq_left hA]
+    omega
+  · rw [ite_eq_right hA]
+    by_cases hg : (prune ps).domRank ∈ pruneG ps
+    · rw [ite_eq_left hg]
+      omega
+    · rw [ite_eq_right hg]
+      omega
+
 /-- **Priority lower bound (off the default):** if the dominating rank is not
-    the `A = ∅` default `2|Q|+1`, then `priority ≥ 2 * domRank - 1`.
-    From the formula: if green, `priority = 2*domRank ≥ 2*domRank - 1`;
-    if red, `priority = 2*max 1 domRank - 1 ≥ 2*domRank - 1` (since `max 1 r ≥ r`).
-    The `A = ∅` case is excluded by the hypothesis: there the dominating rank
-    equals the default. -/
-lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
+    the `A = ∅` default `2|Q|+1`, then `priority ≥ 2 * domRank + 1`.
+    From the formula: if green, `priority = 2*domRank + 2`; if red,
+    `priority = 2*domRank + 1`.  The `A = ∅` case is excluded by the
+    hypothesis: there the dominating rank equals the default. -/
+lemma priority_ge_two_domRank_add_one (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
-    2 * (prune ps).domRank - 1 ≤ (prune ps).priority := by
+    2 * (prune ps).domRank + 1 ≤ (prune ps).priority := by
   rw [prune_priority]
   by_cases hA : pruneA ps = []
   · exfalso
@@ -280,16 +293,15 @@ lemma priority_ge_2_domRank_minus_1 (ps : PreSlice Q)
     · simp only [hg, ↓reduceIte]; omega
 
 /-- **Priority upper bound (off the default):** if some rank is active
-    (`green` or `red`), then `priority ≤ 2 * domRank + 1`.  From the formula:
-    if green, `priority = 2*domRank ≤ 2*domRank + 1`; if red,
-    `priority = 2*max 1 domRank - 1 ≤ 2*domRank + 1` (the `+ 1` covers the
-    `domRank = 0` red case, where `2*max 1 0 - 1 = 1`).  The activity
-    hypothesis excludes the `A = ∅` default branch. -/
-lemma priority_le_two_domRank_add_one_of_active (ps : PreSlice Q)
+    (`green` or `red`), then `priority ≤ 2 * domRank + 2`.  From the formula:
+    if green, `priority = 2*domRank + 2`; if red,
+    `priority = 2*domRank + 1`.  The activity hypothesis excludes the
+    `A = ∅` default branch. -/
+lemma priority_le_two_domRank_add_two_of_active (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {r : ℕ} (hr : r ∈ (prune ps).green ∪ (prune ps).red) :
-    (prune ps).priority ≤ 2 * (prune ps).domRank + 1 := by
+    (prune ps).priority ≤ 2 * (prune ps).domRank + 2 := by
   rw [← mem_pruneA] at hr
   rw [prune_priority]
   by_cases hA : pruneA ps = []
@@ -331,13 +343,13 @@ lemma domRank_mem_green_or_red_of_red (ps : PreSlice Q)
   exact minD_mem_of_ne_nil (fun hnil => by rw [hnil] at hred'; simp at hred')
 
 /-- **Priority in the red case:** if the dominating rank is red, then
-    `priority = 2 * max 1 domRank - 1` (odd).  The membership excludes the
+    `priority = 2 * domRank + 1` (odd).  The membership excludes the
     `A = ∅` default and the green branch. -/
 lemma priority_eq_of_domRank_red (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hred : (prune ps).domRank ∈ (prune ps).red) :
-    (prune ps).priority = 2 * max 1 (prune ps).domRank - 1 := by
+    (prune ps).priority = 2 * (prune ps).domRank + 1 := by
   rw [prune_red, Set.mem_ofPred_eq] at hred
   rw [prune_priority]
   have hA : pruneA ps ≠ [] :=
@@ -347,12 +359,12 @@ lemma priority_eq_of_domRank_red (ps : PreSlice Q)
     exact of_decide_eq_true (List.mem_filter.mp hred).2 (List.mem_of_mem_filter hg)
   rw [ite_eq_right hA, ite_eq_right hkG]
 
-/-- **Priority = 2*domRank when green.** -/
-lemma priority_eq_2_domRank_of_green (ps : PreSlice Q)
+/-- **Priority = 2*domRank + 2 when green.** -/
+lemma priority_eq_two_domRank_add_two_of_green (ps : PreSlice Q)
     [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hgreen : (prune ps).domRank ∈ (prune ps).green) :
-    (prune ps).priority = 2 * (prune ps).domRank := by
+    (prune ps).priority = 2 * (prune ps).domRank + 2 := by
   rw [prune_green, Set.mem_ofPred_eq] at hgreen
   rw [prune_priority]
   have hA : pruneA ps ≠ [] :=
@@ -485,18 +497,18 @@ lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
     obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v (List.mem_filter.mp hv).1
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
 
-/-- **At an `A = ∅` step the priority exceeds `2 · poolSize`:** with no active
-    rank the priority takes the `A = ∅` branch `2·(max img(α̂)+1)+1`, and the
-    left-child rank `poolSize + 0` appears in `img(α̂)` unconditionally
-    (`imgAlphaHat` records every pre-slice rank).  Feeds GOAL-2's `A = ∅`
-    case via `k ≤ poolSize`. -/
-lemma priority_gt_double_poolSize_of_A_empty (nba : NA.Buchi Q Symbol)
+/-- **At an `A = ∅` step the priority exceeds `2 · poolSize + 2`:** with no
+    active rank the priority takes the `A = ∅` branch
+    `2·(max img(α̂)+1)+1`, and the left-child rank `poolSize + 0` appears in
+    `img(α̂)` unconditionally (`imgAlphaHat` records every pre-slice rank).
+    Feeds GOAL-2's `A = ∅` case via `k ≤ poolSize`. -/
+lemma priority_gt_two_poolSize_add_two_of_A_empty (nba : NA.Buchi Q Symbol)
     [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hG : (prune (step nba c x)).green = ∅)
     (hR : (prune (step nba c x)).red = ∅) :
-    2 * poolSize < (prune (step nba c x)).priority := by
+    2 * poolSize + 2 < (prune (step nba c x)).priority := by
   set ps := step nba c x with hps
   have hG_nil : pruneG ps = [] := pruneG_eq_nil_of_green_eq_empty ps hG
   have hR_nil : pruneR ps = [] := pruneR_eq_nil_of_red_eq_empty ps hR
@@ -572,9 +584,18 @@ lemma prune_priority_le (nba : NA.Buchi Q Symbol)
     rcases domRank_le_poolSize_plus_arity nba c x with h | h
     · omega
     · omega
-  split
-  · omega
-  · split <;> omega
+  by_cases hA : pruneA (step nba c x) = []
+  · rw [show pruneA (step nba c x) = [] from hA]
+    simp only [ite_true]
+    omega
+  · have hdA : (prune (step nba c x)).domRank ≤ poolSize + c.arity := by
+      have hmem : (prune (step nba c x)).domRank ∈ pruneA (step nba c x) := by
+        rw [prune_domRank']
+        exact minD_mem_of_ne_nil hA
+      have hgr := (mem_pruneA (step nba c x) _).mp hmem
+      exact le_of_lt (active_rank_lt_step nba c x _ hgr)
+    rw [ite_eq_right hA]
+    split <;> omega
 
 end classical
 

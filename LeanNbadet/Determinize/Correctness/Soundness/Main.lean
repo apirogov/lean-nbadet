@@ -635,8 +635,8 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
     ∃ i₀', ∀ i ≥ i₀',
       ((prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k →
         (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red ≠ ∅ →
-        priority i = 2 * k) ∧
-      (priority i ≠ 2 * k → priority i > 2 * k) := by
+        priority i = 2 * k + 2) ∧
+      (priority i ≠ 2 * k + 2 → priority i > 2 * k + 2) := by
     refine ⟨i₀, fun i hi => ?_⟩
     have hprio_i : priority i =
         (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority := by
@@ -645,13 +645,13 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
         hdom_ev i (by omega)
     have h_kill_red := h_kill_red_gen i hi
     refine ⟨?_, ?_⟩
-    · -- GOAL 1: domRank = k with some active rank (red ≠ ∅) → priority = 2k.
+    · -- GOAL 1: domRank = k with some active rank (red ≠ ∅) → priority = 2k+2.
       intro hdomeq hredne
       by_cases hgreen : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank
           ∈ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).green
       · rw [hpriority i]
-        rw [priority_eq_2_domRank_of_green (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w
-            i)) hgreen, hdomeq]
+        rw [priority_eq_two_domRank_add_two_of_green
+            (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hgreen, hdomeq]
       · rcases red_or_A_empty_of_domRank_eq
           (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) k hdomeq
             (by rw [← hdomeq]; exact hgreen) with hk_red | hAempty
@@ -666,9 +666,9 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
       -- (hpool_ev, since i ≥ i₀ ≥ N₂).
       by_cases hAe : (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).green = ∅
           ∧ (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).red = ∅
-      · have hprio_gt : 2 * (macroStateSeqσ nba σs ms0 w htrans i).poolSize
+      · have hprio_gt : 2 * (macroStateSeqσ nba σs ms0 w htrans i).poolSize + 2
             < (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority :=
-          priority_gt_double_poolSize_of_A_empty nba
+          priority_gt_two_poolSize_add_two_of_A_empty nba
             (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) hAe.1 hAe.2
         have hpool := hpool_ev i (by omega)
         omega
@@ -705,42 +705,37 @@ private lemma soundness_green_pre (nba : NA.Buchi Q Symbol) [Fintype Q]
             omega
         by_cases hdom_eq :
             (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank = k
-        · -- domRank = k. If green: priority = 2*k (contradicts hne). If red: h_kill_red.
+        · -- domRank = k.  If green: priority = 2*k+2 (contradicts hne).  If red:
+          -- h_kill_red rules it out.
           by_cases hgreen :
               (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank ∈
               (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).green
-          · -- Green: priority = 2*k, contradicting hne
+          · -- Green: priority = 2*k+2, contradicting hne
             exfalso
             have hprio :
                 (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority = 2 *
-                k :=
-              (priority_eq_2_domRank_of_green (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp
-                  (w i)) hgreen).trans (congrArg (fun r => 2 * r) hdom_eq)
+                k + 2 :=
+              (priority_eq_two_domRank_add_two_of_green
+                (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hgreen).trans
+                (congrArg (fun r => 2 * r + 2) hdom_eq)
             exact hne hprio
           · -- Red: k = 0 trivial; else h_kill_red or the A-∅ edge (k = 2|Q|+1,
             -- contradicting hD since domRank = k there).
-            by_cases hkz : k = 0
-            · have hprio_lb : 2 *
-                (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank - 1 ≤
-                (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority :=
-                priority_ge_2_domRank_minus_1
-                    (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hD
-              omega
-            · rcases red_or_A_empty_of_domRank_eq
+            rcases red_or_A_empty_of_domRank_eq
                 (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) k hdom_eq
                   (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
-              · exact (h_kill_red hdom_eq hk_red).elim
-              · -- A = ∅ edge: k = 2|Q|+1 contradicts hD (domRank = k there).
-                obtain ⟨hgE, hrE, hk1⟩ := hAempty
-                omega
-        · -- domRank > k: priority ≥ 2*domRank - 1 ≥ 2 * (k+1) - 1 = 2*k + 1 > 2*k
+            · exact (h_kill_red hdom_eq hk_red).elim
+            · -- A = ∅ edge: k = 2|Q|+1 contradicts hD (domRank = k there).
+              obtain ⟨hgE, hrE, hk1⟩ := hAempty
+              omega
+        · -- domRank > k: priority ≥ 2*domRank + 1 ≥ 2*(k+1)+1 > 2*k+2
           have hdom_gt : k <
               (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank := by
               omega
           have hprio_lb : 2 *
-              (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank - 1 ≤
+              (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).domRank + 1 ≤
               (prune (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i))).priority :=
-            priority_ge_2_domRank_minus_1
+            priority_ge_two_domRank_add_one
                 (step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i)) hD
           omega
 
@@ -850,8 +845,8 @@ lemma k_never_red_packσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- Bridge: hgreen_io (no priority < 2k after i₀) + hgreen (priority 2k i.o.)
   -- → soundness_conclusion.
 
-  -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k,
-  -- and (2) if priority ≠ 2k then priority > 2k.
+  -- hgreen_pre: after i₀, (1) domRank = k with some active rank → priority = 2k+2,
+  -- and (2) if priority ≠ 2k+2 then priority > 2k+2.
   -- The k-never-red core (det:1518–1532), GENERALIZED over i so that the
   -- i.o.-hit witnesses below can invoke it at arbitrary late steps.
   have h_kill_red_gen := k_never_redσ nba σs w haccept ms0 hinit htrans k i₀ hi₀_pos
@@ -961,7 +956,7 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
   -- (domRank = k): A = ∅ would force the default dominating rank 2|Q|+1,
   -- but a hit at i ≥ 1 bounds k ≤ poolSize + arity ≤ 2|Q| — so A ≠ ∅,
   -- k = min A ∈ A; k ∈ red is impossible (h_kill_red); hence k ∈ green
-  -- and priority = 2k (GOAL 1's first clause).
+  -- and priority = 2k+2 (GOAL 1's first clause).
   -- k ≤ 2|Q|: at a red ≠ ∅ step i ≥ max(N₁, 1), the eventual domination
   -- gives k ≤ domRank_i, and a red rank is an active rank < poolSize + arity
   -- ≤ 2|Q| (the default-disjunct is excluded by red ≠ ∅).
@@ -975,7 +970,7 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hpc := macroStateSeqσ_poolSize_le_card nba σs ms0 w htrans i hi1
     have har := Component.arity_le_card (macroStateSeqσ nba σs ms0 w htrans i).comp
     omega
-  have hgreen : ∀ j, ∃ i ≥ j, priority i = 2 * k := by
+  have hgreen : ∀ j, ∃ i ≥ j, priority i = 2 * k + 2 := by
     intro j
     obtain ⟨i, hi_ge, hdom_eq⟩ := hk_hits (max (max j i₀) i₀')
     refine ⟨i, Nat.le_trans (Nat.le_max_left j i₀)
@@ -983,7 +978,7 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     set psi := step nba (macroStateSeqσ nba σs ms0 w htrans i).comp (w i) with hpsi
     by_cases hgreen : (prune psi).domRank ∈ (prune psi).green
     · unfold priority
-      rw [priority_eq_2_domRank_of_green psi hgreen, hdom_eq]
+      rw [priority_eq_two_domRank_add_two_of_green psi hgreen, hdom_eq]
     · rcases red_or_A_empty_of_domRank_eq psi k hdom_eq
           (by rw [← hdom_eq]; exact hgreen) with hk_red | hAempty
       · exact absurd (h_kill_red_gen i (by omega) hdom_eq hk_red)
@@ -991,7 +986,7 @@ theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       · -- A = ∅ edge: k = 2|Q|+1 contradicts k ≤ 2|Q|
         obtain ⟨hgE, hrE, hkD⟩ := hAempty
         omega
-  have hgreen_io : ∃ i₀', ∀ i ≥ i₀', priority i ≠ 2 * k → priority i > 2 * k :=
+  have hgreen_io : ∃ i₀', ∀ i ≥ i₀', priority i ≠ 2 * k + 2 → priority i > 2 * k + 2 :=
     ⟨i₀', fun i hi => (hpre i hi).2⟩
   exact soundness_conclusion priority k hgreen_io hgreen
 

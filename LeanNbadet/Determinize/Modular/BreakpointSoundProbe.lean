@@ -153,7 +153,7 @@ def mKS (s : FamStateE Q σ) (ks : Fin σ.m → KindS)
 def prioS (s : FamStateE Q σ) (ks : Fin σ.m → KindS)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
   let k := s.mKS ks δ F x
-  if k ∈ s.greenS ks δ F x then 2 * k else 2 * max 1 k - 1
+  if k ∈ s.greenS ks δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- The merged slice (identity merge). -/
 def mergedS (s : FamStateE Q σ) (ks : Fin σ.m → KindS)
@@ -324,17 +324,17 @@ example : s4.transitionSBg kinds delta accept 0 = s3 := by decide
 
 example : s4.transitionSBg kinds delta accept 1 = s3 := by decide
 
-example : s0.prioS kinds delta accept 1 = 0 := by decide
+example : s0.prioS kinds delta accept 1 = 2 := by decide
 
-example : s1.prioS kinds delta accept 1 = 0 := by decide
+example : s1.prioS kinds delta accept 1 = 2 := by decide
 
 example : s2.prioS kinds delta accept 0 = 1 := by decide
 
-example : s3.prioS kinds delta accept 1 = 0 := by decide
+example : s3.prioS kinds delta accept 1 = 2 := by decide
 
-example : s4.prioS kinds delta accept 0 = 0 := by decide
+example : s4.prioS kinds delta accept 0 = 2 := by decide
 
-example : s4.prioS kinds delta accept 1 = 0 := by decide
+example : s4.prioS kinds delta accept 1 = 2 := by decide
 
 lemma wordZero : word 0 = 1 := by decide
 
@@ -401,33 +401,37 @@ lemma runThreeAdd (k : ℕ) :
 
 /-- Every priority from step `3` on is the even value `0`. -/
 lemma prioSeqEqZeroOfThreeLe {n : ℕ} (hn : 3 ≤ n) :
-    FamStateE.prioSeqSBg (FamStateE.init start setup) kinds delta accept word n = 0 := by
+    FamStateE.prioSeqSBg (FamStateE.init start setup) kinds delta accept word n = 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [FamStateE.prioSeqSBg, runThreeAdd k]
   by_cases hk : k % 2 = 0
   · rw [ite_eq_left hk]
     have hw : word (3 + k) = 1 := wordOdd (by omega)
     rw [hw]
-    exact (by decide : s3.prioS kinds delta accept 1 = 0)
+    exact (by decide : s3.prioS kinds delta accept 1 = 2)
   · rw [ite_eq_right hk]
     rcases wordZeroOrOne (3 + k) with hw | hw
     · rw [hw]
-      exact (by decide : s4.prioS kinds delta accept 0 = 0)
+      exact (by decide : s4.prioS kinds delta accept 0 = 2)
     · rw [hw]
-      exact (by decide : s4.prioS kinds delta accept 1 = 0)
+      exact (by decide : s4.prioS kinds delta accept 1 = 2)
 
 /-- The corrected-store family DPA accepts the previous incompleteness
     word. -/
 theorem dpaAccepts :
     ωAcceptor.Accepts (familyDPAESBg setup start kinds delta accept) word := by
-  refine ⟨0, ⟨0, rfl⟩, ?_, ?_⟩
+  refine ⟨2, ⟨1, by omega⟩, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro a
     refine ⟨max 3 a, le_max_right _ _, ?_⟩
     rw [FamStateE.familyDPAESBgPrioSeqEq]
     exact prioSeqEqZeroOfThreeLe (le_max_left _ _)
   · intro p hp
-    omega
+    rw [Filter.not_frequently]
+    exact Filter.eventually_atTop.2 ⟨3, fun n hn hpn => by
+      have h2 := prioSeqEqZeroOfThreeLe (n := n) hn
+      rw [FamStateE.familyDPAESBgPrioSeqEq] at hpn
+      omega⟩
 
 /-- The accepting NBA run `2 → 0 → 1 → 0 → 1 → …`. -/
 def ss : ωSequence Q :=

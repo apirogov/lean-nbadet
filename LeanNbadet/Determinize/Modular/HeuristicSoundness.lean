@@ -338,14 +338,14 @@ def mK (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
 def prio (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
   let k := s.mK kinds δ F x
-  if k ∈ s.green kinds δ F x then 2 * k else 2 * max 1 k - 1
+  if k ∈ s.green kinds δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- Thesis-faithful executable priority: internal rank `k` emits `2*(k+1)`
 when green and `2*(k+1)-1` when red. -/
 def prioFaithful (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
   let k := s.mK kinds δ F x
-  if k ∈ s.green kinds δ F x then 2 * (k + 1) else 2 * (k + 1) - 1
+  if k ∈ s.green kinds δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- The merged slice.  This mirror uses the identity merge, which is
     definitionally the pruned slice (`mergeSliceGEOpt_identity`). -/
@@ -3972,7 +3972,7 @@ lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
 The NBA has an SCC `{0, 1}` containing the accepting state `0`.  On the word
 `1^ω` the only run is `0 → 1 → 1 → …`, which never returns to `0`; the NBA
 rejects.  The breakpoint tuple for `{0, 1}` survives at rank `0` and marks the
-surviving (non-accepting!) set green, so the DPA emits priority `0` forever and
+surviving (non-accepting!) set green, so the DPA emits priority `2` forever and
 accepts.
 -/
 
@@ -4040,10 +4040,10 @@ example : s0.transition kinds delta accept 1 = s1 := by decide
 example : s1.transition kinds delta accept 1 = s1 := by decide
 
 /-- The first priority is even. -/
-example : s0.prio kinds delta accept 1 = 0 := by decide
+example : s0.prio kinds delta accept 1 = 2 := by decide
 
 /-- The fixed-point priority is even. -/
-example : s1.prio kinds delta accept 1 = 0 := by decide
+example : s1.prio kinds delta accept 1 = 2 := by decide
 
 /-- The run reaches `s1` after one step. -/
 lemma runOne : FamStateE.run (FamStateE.init start setup) kinds delta accept word 1
@@ -4063,24 +4063,29 @@ lemma runAddOne (k : ℕ) :
       FamStateE.runSucc, ih]
     exact (by decide : s1.transition kinds delta accept 1 = s1)
 
-/-- Every priority from step `1` on is `0`. -/
-lemma prioSeqEqZero {n : ℕ} (hn : 1 ≤ n) :
-    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 0 := by
+/-- Every priority from step `1` on is `2`. -/
+lemma prioSeqEqTwo {n : ℕ} (hn : 1 ≤ n) :
+    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [FamStateE.prioSeq, runAddOne k]
-  exact (by decide : s1.prio kinds delta accept 1 = 0)
+  exact (by decide : s1.prio kinds delta accept 1 = 2)
 
 /-- The executable family DPA accepts `1^ω`. -/
 theorem dpaAccepts :
     ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word := by
-  refine ⟨0, ⟨0, rfl⟩, ?_, ?_⟩
+  refine ⟨2, ⟨1, by omega⟩, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro a
     refine ⟨max 1 a, le_max_right _ _, ?_⟩
     rw [legacyFamilyDPAEPrioSeqEq]
-    exact prioSeqEqZero (le_max_left _ _)
+    exact prioSeqEqTwo (le_max_left _ _)
   · intro p hp
-    omega
+    rw [Filter.not_frequently]
+    exact Filter.eventually_atTop.2 ⟨1, fun n hn => by
+      have h2 : (legacyFamilyDPAE setup start kinds delta accept).prioSeq word n = 2 := by
+        rw [legacyFamilyDPAEPrioSeqEq]
+        exact prioSeqEqTwo hn
+      omega⟩
 
 /-- The NBA rejects `1^ω`: the only run is `0 → 1 → 1 → …`. -/
 theorem nbaRejects : ¬ ωAcceptor.Accepts nba word := by
@@ -4226,16 +4231,16 @@ example : s3.transition kinds delta accept 1 = s3 := by decide
 /-- The first priority is `1` (odd). -/
 example : s0.prio kinds delta accept 0 = 1 := by decide
 
-/-- The second priority is `1` (odd). -/
-example : s1.prio kinds delta accept 0 = 1 := by decide
+/-- The second priority is `3` (odd). -/
+example : s1.prio kinds delta accept 0 = 3 := by decide
 
 /-- The third priority is `2` (even). -/
-example : s2.prio kinds delta accept 1 = 2 := by decide
+example : s2.prio kinds delta accept 1 = 4 := by decide
 
 /-- The fixed-point priorities are `2` (even). -/
-example : s3.prio kinds delta accept 0 = 2 := by decide
+example : s3.prio kinds delta accept 0 = 4 := by decide
 
-example : s3.prio kinds delta accept 1 = 2 := by decide
+example : s3.prio kinds delta accept 1 = 4 := by decide
 
 /-- `word 0 = 0`. -/
 lemma wordZero : word 0 = 0 := by decide
@@ -4284,28 +4289,28 @@ lemma runThreeAdd (k : ℕ) :
     · rw [h]; exact (by decide : s3.transition kinds delta accept 0 = s3)
     · rw [h]; exact (by decide : s3.transition kinds delta accept 1 = s3)
 
-/-- Every priority from step `3` on is the even value `2`. -/
-lemma prioSeqEqTwoOfThreeLe {n : ℕ} (hn : 3 ≤ n) :
-    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 2 := by
+/-- Every priority from step `3` on is the even value `4`. -/
+lemma prioSeqEqFourOfThreeLe {n : ℕ} (hn : 3 ≤ n) :
+    FamStateE.prioSeq (FamStateE.init start setup) kinds delta accept word n = 4 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
   rw [FamStateE.prioSeq, runThreeAdd k]
   rcases wordZeroOrOne (3 + k) with h | h
-  · rw [h]; exact (by decide : s3.prio kinds delta accept 0 = 2)
-  · rw [h]; exact (by decide : s3.prio kinds delta accept 1 = 2)
+  · rw [h]; exact (by decide : s3.prio kinds delta accept 0 = 4)
+  · rw [h]; exact (by decide : s3.prio kinds delta accept 1 = 4)
 
 /-- The executable family DPA accepts `(0, 0, 1)^ω`. -/
 theorem dpaAccepts :
     ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word := by
-  refine ⟨2, ⟨1, by decide⟩, ?_, ?_⟩
+  refine ⟨4, ⟨2, by omega⟩, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro a
     refine ⟨max 3 a, le_max_right _ _, ?_⟩
     rw [legacyFamilyDPAEPrioSeqEq]
-    exact prioSeqEqTwoOfThreeLe (le_max_left _ _)
+    exact prioSeqEqFourOfThreeLe (le_max_left _ _)
   · intro p hp
     rw [Filter.not_frequently]
     exact Filter.eventually_atTop.2 ⟨3, fun n hn hpn => by
-      have h2 := prioSeqEqTwoOfThreeLe (n := n) hn
+      have h2 := prioSeqEqFourOfThreeLe (n := n) hn
       rw [legacyFamilyDPAEPrioSeqEq] at hpn
       omega⟩
 

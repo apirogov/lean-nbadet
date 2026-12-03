@@ -442,7 +442,7 @@ noncomputable def prio [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbo
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact let k := s.mK p nba x dec
-    if k ∈ s.green p nba x dec then 2 * k else 2 * max 1 k - 1
+    if k ∈ s.green p nba x dec then 2 * k + 2 else 2 * k + 1
 
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def merged [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)

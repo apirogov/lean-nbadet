@@ -386,7 +386,7 @@ noncomputable def prioFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact let k := s.mKFam p nba x dec
-    if k ∈ s.greenFam p nba x dec then 2 * k else 2 * max 1 k - 1
+    if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
 
 /-- Thesis-faithful parity encoding: an internal 0-based rank `k` is thesis
     rank `k + 1`, so green emits `2*(k+1)` and red emits `2*(k+1)-1`.  In
@@ -397,7 +397,7 @@ noncomputable def prioFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact let k := s.mKFam p nba x dec
-    if k ∈ s.greenFam p nba x dec then 2 * (k + 1) else 2 * (k + 1) - 1
+    if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
 
 /-- The global dominating rank is at most any event rank. -/
 lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)

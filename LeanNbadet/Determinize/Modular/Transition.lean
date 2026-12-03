@@ -1150,26 +1150,28 @@ noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact let k := mK nba s x dec
-    if k ∈ mGreen nba s x dec then 2 * k else 2 * max 1 k - 1
+    if k ∈ mGreen nba s x dec then 2 * k + 2 else 2 * k + 1
 
-/-- **`mK` is at least `k` from the emitted priority:** if `2k ≤ mPrio` then
-    `k ≤ mK` (the odd branch is `2·max 1 mK − 1`, still `≥ 2k` only when
-    `mK ≥ k`). -/
+/-- Every modular priority is positive. -/
+lemma mPrio_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : 0 < mPrio nba s x dec := by
+  unfold mPrio
+  dsimp only
+  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  · rw [ite_eq_left hg]; omega
+  · rw [ite_eq_right hg]; omega
+
+/-- **`mK` is at least `k` from the emitted priority:** if `2k+2 ≤ mPrio`
+    then `k ≤ mK`.  The `+2` is the faithful green offset at the dominating
+    rank; the red branch is `2·mK + 1`, which is even stronger. -/
 lemma le_mK_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (h : 2 * k ≤ mPrio nba s x dec) : k ≤ mK nba s x dec := by
+    (h : 2 * k + 2 ≤ mPrio nba s x dec) : k ≤ mK nba s x dec := by
   unfold mPrio at h
   dsimp only at h
   by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg] at h; omega
-  · rw [ite_eq_right hg] at h
-    by_contra hcon
-    push Not at hcon
-    have hmk : max 1 (mK nba s x dec) ≤ k := by
-      rcases Nat.eq_zero_or_pos k with hk0 | hkpos
-      · omega
-      · exact max_le hkpos (le_of_lt hcon)
-    omega
+  · rw [ite_eq_right hg] at h; omega
 
 end MacroState
 
@@ -2672,11 +2674,10 @@ theorem single_mPrio_even_iff (nba : NA.Buchi Q Symbol) (c : Component Q poolSiz
           ∈ (prune (LeanNbadet.Determinize.step nba c x)).green := by
   have hk := single_mK nba c x (dec := dec) hnd
   have hgreen := single_mGreen nba c x (dec := dec)
-  have heven : ∀ n : ℕ, Even (2 * n) := fun n => ⟨n, by omega⟩
-  have hodd : ∀ n : ℕ, ¬ Even (2 * max 1 n - 1) := by
+  have heven : ∀ n : ℕ, Even (2 * n + 2) := fun n => ⟨n + 1, by omega⟩
+  have hodd : ∀ n : ℕ, ¬ Even (2 * n + 1) := by
     intro n hn
     obtain ⟨m, hm⟩ := hn
-    have : max 1 n ≥ 1 := Nat.le_max_left 1 n
     omega
   unfold mPrio
   rw [hk, hgreen]

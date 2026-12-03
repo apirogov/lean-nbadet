@@ -110,14 +110,14 @@ lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
     ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w := by
   obtain ⟨_hRun, k, hdom, hhits, hgreen⟩ := h
   have hfreq : ∃ᶠ n in atTop,
-      (pluginDPAFamFaithful p nba dec σs).prioSeq w n = 2 * (k + 1) := by
+      (pluginDPAFamFaithful p nba dec σs).prioSeq w n = 2 * k + 2 := by
     refine (hhits.and_eventually hgreen).mono ?_
     intro n hn
     rw [pluginDPAFamFaithful_prioSeq]
     obtain ⟨hmk, hg⟩ := hn
     have hg' := hg hmk
     simp [RawState.prioFamFaithful, hmk, hg']
-  refine ⟨2 * (k + 1), ⟨k + 1, by omega⟩, hfreq, ?_⟩
+  refine ⟨2 * k + 2, ⟨k + 1, by omega⟩, hfreq, ?_⟩
   intro q hq hfreqq
   -- q < 2*(k+1) occurs infinitely often; contradict hdom/hgreen
   rw [Filter.frequently_atTop] at hfreqq

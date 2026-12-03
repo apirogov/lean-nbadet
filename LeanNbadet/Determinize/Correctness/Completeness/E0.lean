@@ -270,8 +270,14 @@ theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
       ∧ (0 < k → ∀ᶠ n in atTop, k ∉ (pipePruneσ nba σs hne htotal w n).red) := by
   classical
   obtain ⟨e, heven, hio, hno⟩ := hacc
-  obtain ⟨k, hk2⟩ : ∃ k, e = 2 * k := by
-    obtain ⟨k, hk⟩ := heven
+  obtain ⟨k, hk2⟩ : ∃ k, e = 2 * k + 2 := by
+    obtain ⟨m, hm⟩ := heven
+    obtain ⟨n, hnprio⟩ := hio.exists
+    have hpos : 0 < (pipePruneσ nba σs hne htotal w n).priority := by
+      simpa only [pipePruneσ] using
+        priority_pos (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))
+    have hmpos : 0 < m := by omega
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     exact ⟨k, by omega⟩
   -- (1) infinitely often: domRank = k and k green
   have hio_green : ∃ᶠ n in atTop, (pipePruneσ nba σs hne htotal w n).domRank = k
@@ -287,7 +293,7 @@ theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact heven
     have hgr := (priority_even_iff_green
       (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))).mp hEven
-    have h2 := priority_eq_2_domRank_of_green
+    have h2 := priority_eq_two_domRank_add_two_of_green
       (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n)) hgr
     have hdom : (prune (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))).domRank
         = k := by
@@ -309,7 +315,7 @@ theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
         (prune (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))).priority < e := by
       refine hf'.mono ?_
       intro n hn
-      have hle := priority_le_two_domRank_add_one_of_active
+      have hle := priority_le_two_domRank_add_two_of_active
         (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n)) hn
       have hdisj : r ∈ (prune (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))).green
           ∨ r ∈ (prune (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n))).red := by
@@ -362,7 +368,7 @@ theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hfreq : ∃ᶠ n in atTop, k ∈ (pipePruneσ nba σs hne htotal w n).red :=
       (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
     have hodd : ∃ᶠ n in atTop,
-        (pipePruneσ nba σs hne htotal w n).priority = 2 * max 1 k - 1 := by
+        (pipePruneσ nba σs hne htotal w n).priority = 2 * k + 1 := by
       refine (hfreq.and_eventually hno_active).mono ?_
       intro n hn
       obtain ⟨hred, hna⟩ := hn
@@ -385,12 +391,12 @@ theorem exists_rank_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol)
             simpa only [pipePruneσ] using hmemA
           exact (not_le_of_gt hlt') (hna _ hmemA')
       have hformula : (pipePruneσ nba σs hne htotal w n).priority
-          = 2 * max 1 (pipePruneσ nba σs hne htotal w n).domRank - 1 := by
+          = 2 * (pipePruneσ nba σs hne htotal w n).domRank + 1 := by
         have := priority_eq_of_domRank_red
           (step nba ((pipeSeqσ nba σs hne htotal w) n).comp (w n)) (hdomle.symm ▸ hred')
         simpa only [pipePruneσ] using this
       rw [hformula, hdomle]
-    exact hno (2 * max 1 k - 1) (by omega) hodd
+    exact hno (2 * k + 1) (by omega) hodd
 
 /-- **E0 — witness extraction (def:dpanbadefs, det:1691–1707).**  From DPA acceptance, extract
     the rank `k` witnessing acceptance: `k` is infinitely often the dominating

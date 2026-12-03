@@ -396,18 +396,17 @@ lemma profileAt_hboundedσ
 lemma soundness_conclusion
     (priority : ℕ → ℕ) -- priority sequence of the DPA run
     (k : ℕ)
-    (hgreen_io : ∃ i₀, ∀ i ≥ i₀, priority i ≠ 2 * k → priority i > 2 * k)
-    -- After i₀, no priority below 2k appears (no rank < k is active).
-    (hgreen : ∀ j, ∃ i ≥ j, priority i = 2 * k) :
-    -- Priority 2k appears i.o.
+    (hgreen_io : ∃ i₀, ∀ i ≥ i₀, priority i ≠ 2 * k + 2 → priority i > 2 * k + 2)
+    -- After i₀, no priority below 2k+2 appears (no rank < k is active).
+    (hgreen : ∀ j, ∃ i ≥ j, priority i = 2 * k + 2) :
+    -- Priority 2k+2 appears i.o.
     -- Conclusion: the smallest i.o. priority is even (it's 2k).
     ∃ m, (∀ j, ∃ i ≥ j, priority i = m) ∧ Even m ∧
           ∀ m' < m, ∃ i₀, ∀ i ≥ i₀, priority i ≠ m' := by
-  -- m = 2k is i.o. (by hgreen), even (trivially), and no smaller priority
-  -- is i.o. (by hgreen_io: after some i₀, all priorities are either 2k or > 2k).
+  -- m = 2k+2 is i.o. (by hgreen), even, and no smaller priority is i.o.
   obtain ⟨i₀, h_no_below⟩ := hgreen_io
-  refine ⟨2 * k, hgreen, ⟨k, by omega⟩, ?_⟩
-  -- Show: for all m' < 2k, m' is not i.o.
+  refine ⟨2 * k + 2, hgreen, ⟨k + 1, by omega⟩, ?_⟩
+  -- Show: for all m' < 2k+2, m' is not i.o.
   intro m' hm'
   -- After i₀, priority ≠ m' (since m' < 2k, and after i₀ priority ≥ 2k).
   refine ⟨i₀, fun i hi => ?_⟩
@@ -415,7 +414,7 @@ lemma soundness_conclusion
   by_contra heq
   -- heq : priority i = m'
   -- m' < 2k, so priority i < 2k
-  have hne : priority i ≠ 2 * k := by omega
+  have hne : priority i ≠ 2 * k + 2 := by omega
   -- h hne : priority i > 2 * k
   have := h hne
   omega

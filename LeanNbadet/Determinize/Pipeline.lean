@@ -70,7 +70,8 @@ empties absorb into the PREVIOUS non-empty (to the LEFT), matching det:402–404
 - `G = img(α~) ∩ ranksAtEmpty` (det:421–422).
 - `R = img(α̂) \ img(α~)` (det:424–425).
 - `k = min A` (det:426); when `A = ∅` the sentinel `2|Q|+1` is used.
-- Priority: `if k ∈ G then 2*k else 2*max 1 k - 1` (det:428–429).
+- Priority: `if k ∈ G then 2*k + 2 else 2*k + 1` (det:428–429,
+  0-based ranks: green rank `k` is priority `2(k+1)`, red is `2(k+1)-1`).
 
 *Why the post-processing?* The thesis defines G and R AFTER seeing the full
 result. In Lean, we walk the list first (collecting bookkeeping), then compute
@@ -88,7 +89,7 @@ rank tree (and hence multi-element rank profiles) survives.
 - **`prune_keeps_nonempty`**: every entry in the pruned slice is non-empty.
   Proved by structural induction on `pruneWalk` (det:410–414).
 - **`priority_even_iff_green`**: `Even(priority) ↔ domRank ∈ green`
-  (det:428–429). Proved by case-split on `k ∈ G`: `2*k` is even, `2*max 1 k - 1`
+  (det:428–429). Proved by case-split on `k ∈ G`: `2*k + 2` is even, `2*k + 1`
   is odd.
 - `preSliceToComponentNormalize` consumes `prune_slice_pairwise_disjoint`
   (from `step_pairwise_disjoint`) and `prune_keeps_nonempty` +
@@ -630,11 +631,10 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
        `k = 2|Q|+1` is used: the thesis uses `|Q|+1` (its 1-based world), and
        any value strictly above every genuine dominating rank plays the same
        role (such a transition can never be the parity witness).
-    6. **Priority**: `2k` if `k ∈ G` (green, even), else `2 * max 1 k − 1`
-       (red, odd). The thesis formula is `2k − 1` (det:428–429), which assumes
-       1-based ranks and thus `k ≥ 1`. We use `max 1 k` so the formula is also
-       valid for `k = 0` (0-based convention), preserving parity.  When
-       `A = ∅` (step 5) the branch instead emits the odd
+    6. **Priority**: `2k + 2` if `k ∈ G` (green, even), else `2k + 1`
+       (red, odd).  This is the thesis formula `2k`/`2k-1` translated to
+       0-based ranks: green rank `k` is priority `2(k+1)`, red rank `k` is
+       `2(k+1)-1`.  When `A = ∅` (step 5) the branch instead emits the odd
        `2 * (largest pre-slice rank + 1) + 1`, above every priority from a
        nonempty `A`. -/
 def prune (ps : PreSlice Q) [Fintype Q]
@@ -659,7 +659,7 @@ def prune (ps : PreSlice Q) [Fintype Q]
   -- `domRank = 2|Q|+1` and emits an odd priority from the largest rank in the
   -- pre-slice; both stay above the genuine range of the distinct-rank model.
   let prio := if A = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
-              else if k ∈ G then 2 * k else 2 * max 1 k - 1
+              else if k ∈ G then 2 * k + 2 else 2 * k + 1
   ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩
 
 /-- List plumbing (not in det): the minimum-with-default of a nonempty
@@ -720,8 +720,8 @@ lemma prune_priority (ps : PreSlice Q) [Fintype Q]
     (prune ps).priority =
       (if pruneA ps = [] then
           2 * ((pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 + 1) + 1
-        else if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank
-        else 2 * max 1 (prune ps).domRank - 1) := rfl
+        else if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank + 2
+        else 2 * (prune ps).domRank + 1) := rfl
 
 /-- `sliceRev` grows along `pruneWalk` (new emissions are prepended). -/
 lemma sliceRev_subset_pruneWalk (l : PreSlice Q)
@@ -788,8 +788,8 @@ lemma pruneR_eq_nil_of_red_eq_empty (ps : PreSlice Q) [Fintype Q]
 lemma priority_eq_ite_of_ne_empty (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hA : pruneA ps ≠ []) :
     (prune ps).priority =
-      (if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank
-       else 2 * max 1 (prune ps).domRank - 1) := by
+      (if (prune ps).domRank ∈ pruneG ps then 2 * (prune ps).domRank + 2
+       else 2 * (prune ps).domRank + 1) := by
   rw [prune_priority, ite_eq_right hA]
 
 /-- **Walk set-decomposition** (pruned-index→slot order bridge): walking `rest`

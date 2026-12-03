@@ -179,7 +179,7 @@ def pruneE [Fintype Q] (ps : ESlice Q) : PruneResultE Q :=
   let A := G ++ R
   let k := List.minD (2 * Fintype.card Q + 1) A
   let prio := if A = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
-              else if k ∈ G then 2 * k else 2 * max 1 k - 1
+              else if k ∈ G then 2 * k + 2 else 2 * k + 1
   ⟨slice, G, R, k, prio⟩
 
 /-! ## `merge` (identity instance) and `normalize` (verbatim) -/
@@ -242,7 +242,8 @@ the two documented conventions: 0-based ranks (thesis minus 1) and D6
 distinct fresh left-child ranks.  The ties to the thesis: the SET sequence
 is verbatim; the consolidated ranks are the thesis's minus 1; the
 normalized component (sets and dense ranks) is verbatim (dense ranks are
-already 0-based); the priority is `2·domRank` (parity preserved). -/
+already 0-based); the priority is `2·domRank + 2` for green and
+`2·domRank + 1` for red (the thesis parity encoding shifted to 0-based ranks). -/
 
 /-- `step` produces exactly the thesis pre-slice's SET sequence; the ranks
     are the D6 fresh/inherited values in the 0-based convention. -/
@@ -262,16 +263,16 @@ theorem ex_prune :
     (pruneE (stepE exδ exF exInit ())).green = [1, 5] ∧
     (pruneE (stepE exδ exF exInit ())).red = [11, 10, 9, 8, 4, 7] ∧
     (pruneE (stepE exδ exF exInit ())).domRank = 1 ∧
-    (pruneE (stepE exδ exF exInit ())).priority = 2 := by
+    (pruneE (stepE exδ exF exInit ())).priority = 4 := by
   decide
 
 /-- The full transition reproduces the thesis's final normalized component
     (sets AND dense ranks verbatim: `({q₂}⁵, {q₁}², {q₃}¹, {q₅}⁴, {q₄}³,
-    {q₀}⁰)`), emitting priority `2 = 2·1` (thesis `4 = 2·2`). -/
+    {q₀}⁰)`), emitting priority `4 = 2·(1+1)` (thesis `4 = 2·2`). -/
 theorem ex_transition :
     (transitionE exδ exF exInit ()).1.map (fun e => (e.s, e.r)) =
       [({2}, 5), ({1}, 2), ({3}, 1), ({5}, 4), ({4}, 3), ({0}, 0)] ∧
-    (transitionE exδ exF exInit ()).2 = 2 := by
+    (transitionE exδ exF exInit ()).2 = 4 := by
   decide
 
 /-! ## The bridge to the abstract pipeline
@@ -933,7 +934,7 @@ def exInitSlice : ESlice (Fin 6) :=
 /-- The priority sequence of the example over four `x`-steps. -/
 theorem ex_run :
     (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map (·.2)
-      = [2, 2, 2, 2] := by
+      = [4, 4, 4, 4] := by
   decide
 
 /-! ## From an NBA to a DPA (the packaging)

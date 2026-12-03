@@ -129,7 +129,7 @@ lemma thesisSucc_corr (q : Fin 6) (x : Unit) (q' : Fin 6) :
 theorem thesisExample_initial_prio :
     (MacroStateE.mDPAE thesisStartE thesisSucc thesisF
       (identityEMergeStrategy (Q := Fin 6)) (singleSetupE (Fin 6))).prio
-      (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 3 := by
+      (MacroStateE.mInitE thesisStartE (singleSetupE (Fin 6))) () = 5 := by
   decide
 
 /-- **The thesis example through the modular construction:** the executable

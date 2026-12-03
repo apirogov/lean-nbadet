@@ -223,7 +223,7 @@ lemma heuristicCompsRankLeFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (r N : ℕ)
     (hT' : ∀ n ≥ N,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec
       ∧ r ∉ ((heuristicRun nba dec σs w n).pruneCompFam
         (heuristicFamily nba) nba (w n) dec i).red)
@@ -349,7 +349,7 @@ lemma heuristicRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (r n0 : ℕ)
     (hT' : ∀ n ≥ n0,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec
       ∧ r ∉ ((heuristicRun nba dec σs w n).pruneCompFam
         (heuristicFamily nba) nba (w n) dec i).red)
@@ -437,9 +437,9 @@ theorem heuristicDetRegimeOfTailCompleteFamOld [Fintype Q]
     ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i := by
   classical
   have hprio : ∀ᶠ n in atTop,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
-    MacroState.eventually_two_mul_le_of_forall_lt_not_frequently
+    MacroState.eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
   have hredEv : ∀ᶠ n in atTop,
@@ -1486,9 +1486,9 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
     ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i := by
   classical
   have hprio : ∀ᶠ n in atTop,
-      2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
+      2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec :=
-    MacroState.eventually_two_mul_le_of_forall_lt_not_frequently
+    MacroState.eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => (heuristicRun nba dec σs w n).prioFamFaithful
         (heuristicFamily nba) nba (w n) dec) hT.2.2.2.2
   have hredEv : ∀ᶠ n in atTop,

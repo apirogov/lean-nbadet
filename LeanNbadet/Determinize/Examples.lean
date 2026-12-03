@@ -179,7 +179,7 @@ def expectedPruned : PruneResult (Fin 6) :=
     green := {2, 6, 7}
     red := {5}
     domRank := 2
-    priority := 4 }
+    priority := 6 }
 
 /-- Executable mirror of the expected prune result (`green` is the order the
     walk produces: `[7, 2, 6]`). -/
@@ -188,7 +188,7 @@ def expectedPrunedE : PruneResultE (Fin 6) :=
   , green := [7, 2, 6]
   , red := [5]
   , domRank := 2
-  , priority := 4 }
+  , priority := 6 }
 
 /-- `toPruneResult` of the executable mirror is the abstract expected result. -/
 theorem toPruneResult_expected : toPruneResult expectedPrunedE = expectedPruned := by
@@ -271,8 +271,8 @@ theorem expectedPruned_length : expectedPruned.slice.length = 6 := by decide
 /-- The dominating rank is 2 (min of green {2,6,7} and red {5}). -/
 theorem expectedPruned_domRank : expectedPruned.domRank = 2 := by decide
 
-/-- The priority is 4 (= 2·k, even, green event). -/
-theorem expectedPruned_priority : expectedPruned.priority = 4 := by decide
+/-- The priority is 6 (= 2·k+2 for the green rank `k = 2`). -/
+theorem expectedPruned_priority : expectedPruned.priority = 6 := by decide
 
 /-- The normalized slice also has 6 entries. -/
 theorem expectedNormalized_length : expectedNormalized.length = 6 := by decide
@@ -316,8 +316,8 @@ The bug also extended to the green/red classification: the rule
 - `prune` — post-processes the walk: computes `img(α~)` from the consolidated
   slice, then `G = img(α~) ∩ ranksAtEmpty` and `R = img(α̂) \ img(α~)` exactly
   as the thesis does (det:421–425). The priority formula is
-  `if k ∈ G then 2*k else 2*max 1 k - 1` (thesis det:428–429 with a
-  `max 1 k` guard so it is well-defined for `k = 0` in the 0-based convention).
+  `if k ∈ G then 2*k+2 else 2*k+1` (the thesis `2k`/`2k-1` formula
+  translated to 0-based ranks).
 
 ### Hand-trace of the FIXED `prune thesisPreSlice`
 
@@ -356,7 +356,7 @@ So the consolidated slice is `[{q2}^7, {q1}^3, {q3}^2, {q5}^6, {q4}^4, {q0}^1]`
     `k = min A` is unaffected.)
 - `R = img(α̂) \ img(α~) = {1,2,3,4,5,6,7} \ {1,2,3,4,6,7} = {5}`.
 - `A = G ∪ R = {2, 5, 6, 7}`, `k = min A = 2`. ✓
-- Priority: `k ∈ G` ⇒ `2 * k = 4` (even, green). ✓
+- Priority: `k ∈ G` ⇒ `2 * k + 2 = 6` (even, green). ✓
 
 ### The example theorems
 
@@ -364,7 +364,7 @@ Four theorems are proved via `decide`, against the hand-computed
 `expectedPruned`/`expectedNormalized` data:
 - `expectedPruned_length = 6`
 - `expectedPruned_domRank = 2`
-- `expectedPruned_priority = 4`
+- `expectedPruned_priority = 6`
 - `expectedNormalized_length = 6`
 
 The bridges themselves are machine-checked: `thesisPruned_eq_expected`
@@ -469,9 +469,9 @@ theorem ex_successor_maxCollapse :
   rw [← List.map_inj_right e2eEntryInj]
   decide
 
-/-- The transition's priority is `2*k = 2` (0-based `k = 1`; thesis `4`). -/
+/-- The transition's priority is `2*k+2 = 4` for the green 0-based rank `k = 1`. -/
 theorem ex_priority :
-    dprioG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v () = 2 := by
+    dprioG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v () = 4 := by
   decide
 
 
@@ -545,11 +545,11 @@ theorem e2e_identity_reach :
 theorem e2e_identity_table :
     e2eTable identityEMergeStrategy (e2eReach identityEMergeStrategy 8) =
       [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
-       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 4)]),
        ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
-        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)]),
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 4)]),
        ([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)],
-        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)])] := by
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 4)])] := by
   decide
 
 /-- Identity strategy, assembled DPA run on the constant word. -/
@@ -560,7 +560,7 @@ theorem e2e_identity_run :
 
 /-- Identity strategy, emitted priority (`2` is even — the accepting loop). -/
 theorem e2e_identity_prio :
-    (determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).prioSeq e2eWord 4 = 2 := by
+    (determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).prioSeq e2eWord 4 = 4 := by
   decide
 
 /-- Safra strategy, reachable states: one extra state (the merged
@@ -578,13 +578,13 @@ theorem e2e_safra_reach :
 theorem e2e_safra_table :
     e2eTable (safraEMergeStrategy (Fin 6)) (e2eReach (safraEMergeStrategy (Fin 6)) 8) =
       [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
-       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 4)]),
        ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
-        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)]),
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 4)]),
        ([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)],
-        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)]),
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 4)]),
        ([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)],
-        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 2)])] := by
+        [([({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)], 4)])] := by
   decide
 
 /-- Safra strategy, assembled DPA run (period-2 cycle, step 5 back at the
@@ -598,7 +598,7 @@ theorem e2e_safra_run :
 /-- Safra strategy, emitted priority. -/
 theorem e2e_safra_prio :
     (determinizeG exNBA (safraEMergeStrategy (Fin 6)) e2eStartE (by decide)).prioSeq
-      e2eWord 5 = 2 := by
+      e2eWord 5 = 4 := by
   decide
 
 /-- Maximal-collapse strategy, reachable states: the merge goes straight to
@@ -616,11 +616,11 @@ theorem e2e_maxCollapse_table :
     e2eTable (maxCollapseEMergeStrategy (Q := Fin 6))
         (e2eReach (maxCollapseEMergeStrategy (Q := Fin 6)) 8) =
       [([({0}, 0)], [([({5}, 1), ({0, 1, 4}, 0)], 5)]),
-       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 2)]),
+       ([({5}, 1), ({0, 1, 4}, 0)], [([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)], 4)]),
        ([({5}, 1), ({3}, 2), ({0, 1, 4}, 0)],
-        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)]),
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 4)]),
        ([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)],
-        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 2)])] := by
+        [([({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)], 4)])] := by
   decide
 
 /-- Maximal-collapse strategy, assembled DPA run (self-loop). -/
@@ -633,7 +633,7 @@ theorem e2e_maxCollapse_run :
 /-- Maximal-collapse strategy, emitted priority. -/
 theorem e2e_maxCollapse_prio :
     (determinizeG exNBA (maxCollapseEMergeStrategy (Q := Fin 6)) e2eStartE
-      (by decide)).prioSeq e2eWord 4 = 2 := by
+      (by decide)).prioSeq e2eWord 4 = 4 := by
   decide
 
 

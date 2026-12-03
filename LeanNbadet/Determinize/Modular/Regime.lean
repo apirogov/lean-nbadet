@@ -33,8 +33,8 @@ theorem mRegime_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
     ∃ t0, mRegime nba σ σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
-      2 * r ≤ mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
-    eventually_two_mul_le_of_forall_lt_not_frequently
+      2 * r + 2 ≤ mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+    eventually_two_mul_add_two_le_of_forall_lt_not_frequently
       (fun n => mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q)) hT.2.2.2.2.2
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hprio_ge.and hT.2.2.1)
   obtain ⟨n0, hn0_green, hn0_ge⟩ :=
