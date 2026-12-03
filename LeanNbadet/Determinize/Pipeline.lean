@@ -25,9 +25,9 @@ produces a new macro-state plus a priority. It decomposes into four phases:
 4. **`normalize`** (det:434–443): rerank to a dense order-respecting bijection
    (tree-preserving: keeps the slot order, only renumbers).
 
-The priority is `2k` (green, even) or `2·max 1 k − 1` (red, odd) where `k` is the
-dominating rank (det:428–429). The `max 1 k` guard handles the 0-based rank
-convention (thesis uses 1-based). When no rank is active (`A = ∅`) an odd
+The priority is `2k+2` (green, even) or `2k+1` (red, odd) where `k` is the
+dominating rank.  This is the thesis `2k`/`2k-1` encoding translated to
+0-based ranks: rank 0 is green 2, red 1. When no rank is active (`A = ∅`) an odd
 default above every genuine priority is emitted instead.
 
 This module implements phases 1 and 2 on the abstract `Set` level.  Those

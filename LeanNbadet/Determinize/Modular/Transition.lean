@@ -1143,9 +1143,9 @@ lemma mTransition_Qs_subset_image (nba : NA.Buchi Q Symbol) (s : MacroState Q σ
       · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hwi
         exact hstep j hj.1
 
-/-- **The modular transition's priority** (opt:241–244): `2k` if the global
-    dominating rank `k` is green, `2·max 1 k − 1` otherwise (the `max 1`
-    guard is the 0-based convention of `Pipeline.prune`). -/
+/-- **The modular transition's priority** (opt:241–244): `2k+2` if the global
+    dominating rank `k` is green, `2k+1` otherwise (the faithful 0-based
+    translation of the thesis `2k`/`2k-1` formula). -/
 noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical

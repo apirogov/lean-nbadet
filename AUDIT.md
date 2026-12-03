@@ -33,8 +33,12 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `cb68347` removed the orphan `Profile/Level` module; `6d81297` reduced
   `PruneZero` to the externally used `zeroBit` interface; `0d20186` removed the
   unused `Lineage` DAG/carrier API; `31e3665` fixed the `Normalize/Defs` and
-  `RankTree`/`RankTreeCore` import layering.  The library is now **119
-  modules**.
+  `RankTree`/`RankTreeCore` import layering.
+- `5e636ce` migrated every priority producer and its proof chain to the faithful
+  0-based encoding: green `2k+2`, red `2k+1`.  The base `prune`, modular
+  `mPrio`, plugin `prio`/`prioFam`, executable `FamStateE`, completeness and
+  soundness analyses, and all examples/tests now use one encoding.  The library
+  is now **119 modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -55,10 +59,10 @@ Highest-priority findings:
    `familyDPAE`/`familyDPAEFaithful` use `transition`, which has different
    semantics and no language theorem.  The breakpoint counterexamples are
    stated against this unverified machine.
-2. **P0 — Two priority encodings coexist.** `pluginDPA`/`pluginDPAFam` use the
-   legacy `2*k` / `2*max 1 k - 1` formula; the heuristic capstone uses
-   `prioFamFaithful` (`2*(k+1)` / `2*(k+1)-1`).  There is no transfer theorem
-   between the resulting languages.
+2. **P0 — Two priority encodings coexisted (fixed in `5e636ce`).**
+   `pluginDPA`/`pluginDPAFam` used the legacy formula while the heuristic
+   capstone used `prioFamFaithful`.  All producers and proofs now use green
+   `2k+2`, red `2k+1`.
 3. **P0 — The legacy unsound breakpoint rule remains publicly dispatchable.**
    It is exposed by `breakpointPluginFamily`, `RuleKind.breakpointRule`, and
    `kindFamily`; the final executable theorem excludes it only by a side
@@ -389,7 +393,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | Module | Findings |
 |---|---|
 | `Modular/State.lean` | **P1 duplicate base step** (1.8). **P2 stale doc:** `:570–571` says the buffer only holds states outside every responsibility; the `buffer_subset` field was removed. `RunDag.lean:22–24` repeats the stale claim. |
-| `Modular/Transition.lean` | **P1 legacy priority encoding** `mPrio` (`:1149`) uses `2*max 1 k - 1`; `prioFamFaithful` uses `2*(k+1)-1`. No bridge theorem. `opt:NNN` placeholder at `:26`. |
+| `Modular/Transition.lean` | **Priority encoding fixed in `5e636ce`:** `mPrio` now uses green `2k+2`, red `2k+1`, matching the rest of the library. |
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
 | `Modular/RankZero.lean`, `Settled.lean` | **P2 largely dead route.** `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
@@ -435,7 +439,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 `e806c8e639ed114bae022841ee2a3e92c0082dbe` (`lakefile.toml:29`,
 `lake-manifest.json:8`).  `DEPS.md:8` records the correct pin.
 
-### 3.2 Two priority encodings (confirmed, P0/P1)
+### 3.2 Two priority encodings (fixed in `5e636ce`)
 
 - Legacy `mPrio` (`Modular/Transition.lean:1149`) and `RawState.prio`
   (`PluginCore.lean:441`) use `2*k` / `2*max 1 k - 1`.
@@ -677,9 +681,8 @@ Confirmed stale or contradictory documentation:
 
 ### P0 — resolve semantic/API hazards before calling this publication-ready
 
-1. Decide the final priority encoding.  Either delete the legacy
-   `pluginDPA`/`pluginDPAFam` path or prove a bridge to the faithful
-   `pluginDPAFamFaithful`.
+1. ~~Decide the final priority encoding.~~  Fixed in `5e636ce`: green `2k+2`,
+   red `2k+1` everywhere.
 2. Resolve `FamStateE.transition` vs `transitionStrategy`: delete the
    store-discarding API or redefine it in terms of the strategy version.  Scope
    the breakpoint counterexamples to the machine they actually refute.

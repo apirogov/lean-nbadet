@@ -561,7 +561,7 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
 
 /-- **Global priority upper bound:** every priority emitted by the pipeline is
     at most `4|Q| + 3`.  Both the dominating rank (≤ `poolSize + arity` or the
-    default `2|Q|+1`) and the priority formula (`2·domRank`, `2·max 1 domRank − 1`,
+    default `2|Q|+1`) and the priority formula (`2·domRank+2`, `2·domRank+1`,
     or the `A = ∅` branch `2·(max img(α̂)+1)+1`) stay within that range, using
     `poolSize ≤ |Q|` and `arity ≤ |Q|`. -/
 lemma prune_priority_le (nba : NA.Buchi Q Symbol)

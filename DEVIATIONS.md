@@ -38,10 +38,12 @@ defined here.  Thesis locations use the project's citation prefixes:
   per macro-state/letter pair (`det:445–448`).  A state-based repainting would
   have to choose arbitrarily among incoming transitions; the edge-based model
   is the construction's natural output.  Acceptance is unchanged.
-- **`prune` red-priority guard.** The thesis formula `2k−1` (`det:428–429`)
-  assumes `k ≥ 1`.  In the 0-based model `k` can be `0`, where `2*0-1 = 0`
-  would be *even*; the formalization uses `2 * max 1 k - 1`, preserving the
-  odd parity.  Explained at `Pipeline.prune`.
+- **0-based priority encoding (faithful).**  The thesis formula
+  `2k`/`2k−1` (`det:428–429`) is translated to internal 0-based ranks as
+  green `2k+2`, red `2k+1`.  Thus rank `0` emits green priority `2` and red
+  priority `1`, preserving the thesis order (red immediately below green at
+  each rank).  This encoding is used uniformly by the base `prune`, the
+  modular transition, the plugin families, and the executable mirror.
 - **The `A = ∅` sentinel.** When no rank is green or red the thesis uses
   `k = |Q|+1` and an odd default priority (`det:426–429`).  The formalization
   uses the sentinel `domRank = 2|Q|+1` (strictly above every genuine
@@ -111,8 +113,8 @@ defined here.  Thesis locations use the project's citation prefixes:
   *priority values* agree only in the genuine-event regime (`A ≠ ∅`, i.e.
   `pruneA ≠ []`): there `mK = domRank` and `mPrio = priority`.  In the
   `A = ∅` regime the base emits the odd `2·(max img(α̂)+1)+1` while the modular
-  transition emits the odd `2·max 1 (poolSize+arity) − 1` (the fresh rank left
-  in `red` by `relocate`); both are odd but the values differ.  This is the
+  transition emits the odd `2·mK+1` (the fresh rank left in `red` by
+  `relocate`); both are odd but the values differ.  This is the
   sentinel deviation already recorded for the single bridge; the m=1
   language-equivalence through `determinizeG_language` therefore cannot be
   closed by pointwise priority equality — it needs the sentinel-role argument
@@ -212,16 +214,13 @@ defined here.  Thesis locations use the project's citation prefixes:
   Consequence: the unranked rejecting-buffer rank-0 issue is separate and still
   requires the ranked one-buffer construction for rejecting SCCs.
 
-- **0-based priority encoding (2026-11-20).**  The theorem's parity formula
-  `2k` (green) / `2k-1` (red) assumes 1-based ranks; internal rank `k`
-  corresponds to thesis rank `k+1`.  The legacy core formula
-  `2*k` / `2*max 1 k - 1` is order-faithful for `k ≥ 1` but not at `k = 0`.
-  The heuristic family therefore exposes `prioFamFaithful`, the exact
-  translation `2*(k+1)` (green) / `2*(k+1)-1` (red); in particular red at
-  rank 0 is priority 1 and dominates green at rank 0 (priority 2).  This is a
-  priority-encoding change only: ranks are untouched.  `extSetup` remains the
-  separate ranked-buffer construction for rejecting SCCs; it is not needed to
-  compensate for rank 0 under the faithful encoding.
+- **Priority migration completed (2026-12-03).**  The former legacy formula
+  `2*k` / `2*max 1 k - 1` was replaced everywhere by the faithful 0-based
+  formula green `2*k+2`, red `2*k+1`.  `prioFamFaithful` and the core
+  `prioFam` now agree definitionally; the base completeness/soundness
+  priorities and the executable examples were updated accordingly.  Ranks are
+  untouched.  `extSetup` remains the separate ranked-buffer construction for
+  rejecting SCCs.
 
 
 - **Deterministic-SCC rule (2026-11-22).**  `deterministicComponentRule` skips
