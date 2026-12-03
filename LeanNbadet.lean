@@ -74,6 +74,7 @@ public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.NbaToDpa
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginChecks
 public import LeanNbadet.Determinize.Modular.PluginCore
