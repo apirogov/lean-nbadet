@@ -49,8 +49,9 @@ no mismatch when the rule is restricted to SCCs that are deterministic (that
 is, every state has at most one successor inside the SCC).  The abstract
 deterministic transfer in the composed family is now proved by
 `heuristicDetTailCompleteTransferFam` / `heuristicDPAFam_language`
-(`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The remaining limitation in this module
-is the executable `FamStateE` bridge, stated at the end.
+(`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The executable
+`FamStateE` bridge is mechanized below for arbitrary per-tuple rule kinds; the
+legacy breakpoint witnesses remain as regression counterexamples.
 
 ## Executable mirror
 
@@ -4384,16 +4385,17 @@ For deterministic tuples: `green_corr`, `red_corr`, `events_corr`, `mK_corr`,
 `stdReloc_corr`, `stdTransition_corr_auto`, `stdRun_corr`, `red_corr_std`,
 `green_corr_std`, `events_corr_std`, `mK_corr_std`,
 `prioFaithful_corr_std`, `stdRunPrio_corr`, and
-`familyDPAEFaithful_prioSeq_eq_std`.  Remaining executable work is a corrected
-accepting-breakpoint rule matching `acceptingBreakpointComponentRule` (the
-current `FamStateE.breakpointRule` is the legacy rule) together with its
-transition/signal/priority bridges, and the full per-SCC dispatch layer.
+`familyDPAEFaithful_prioSeq_eq_std`.  The corrected accepting-breakpoint rule
+and the full per-SCC dispatch layer are mechanized by `kindFamily`,
+`transitionStrategy_corr_kindFamily`, `runStrategyPrio_corr_kindFamily`, and
+`familyDPAEFaithful_prioSeq_eq`.
 
-The breakpoint witnesses above are checked against the `Finset` mirror.  The
-abstract release mechanism is proved unconditionally
-(`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`), so the
-remaining gap for the second witness is exactly the family-level executable
-bridge, not the rule semantics.
+The breakpoint witnesses above are checked against the `Finset` mirror and
+remain regression checks for the legacy rules.  The abstract release mechanism
+is proved unconditionally
+(`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`); the
+sound accepting-breakpoint rule is handled by the kind-generic executable
+bridge.
 -/
 
 end LeanNbadet.Determinize
