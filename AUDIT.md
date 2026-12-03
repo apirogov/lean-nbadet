@@ -12,6 +12,24 @@ Severity: **P0** = correctness/API hazard or misleading public claim;
 **P2** = dead code, layering, or maintenance problem;
 **P3** = documentation/performance debt.
 
+## Remediation status (post-audit)
+
+The audit itself was taken at `b5a96e7`.  Since then:
+
+- `de8bf44` removed the empty `RankBlock` module.
+- `9f464c8` added kernel-checked `example … := by decide` assertions to the
+  executable demos for step length, prune priority, transition priority, and
+  the modular gate/thesis values.  The full `determinizeE` priority and
+  reachable-cardinality prints remain `#eval` only because kernel reduction
+  exceeds the default heartbeat budget.
+- `24fcbbe` corrected the stale README/PLAN/DEVIATIONS/DEPS counts, the cslib
+  pin, the σ-E3 status header, the `FamStateE` transition description, the
+  removed `buffer_subset` claim, the run-DAG buffer hypothesis, the `opt:NNN`
+  placeholders, and the `Exec` demo/header drift.  The library is now
+  **120 modules**.
+- Findings below are therefore a mix of open items and historical evidence;
+  each item that has been fixed carries a short status note.
+
 ---
 
 ## Executive summary
@@ -65,7 +83,8 @@ Highest-priority findings:
 10. **P2 — Test/regression/probe modules are shipped in the library and
     re-exported by the public aggregator.**  `Sanity`, `PluginRegression`,
     `Regression`, and `BreakpointSoundProbe` are root-built; the actual test
-    driver contains only unasserted `#eval` prints.
+    driver is mostly unasserted `#eval` prints; some kernel-checked
+    `example` assertions were added in `9f464c8`.
 
 ---
 
@@ -377,7 +396,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
 | `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
 | `Modular/Regression.lean`, `Sanity.lean` | **P2 test material in the library**; see tests section. |
-| `Modular/RankBlock.lean` | **P2 empty orphan.** Zero declarations; only imported by `LeanNbadet.lean:88`. The actual `RankBlock` predicate lives in `Plugin.lean:42`. Delete the file/import. |
+| `Modular/RankBlock.lean` | **P2 empty orphan (fixed).** Zero declarations; only imported by `LeanNbadet.lean:88`. The actual `RankBlock` predicate lives in `Plugin.lean:42`. Removed in `de8bf44`. |
 
 ### Plugin and heuristic layer
 
@@ -520,7 +539,7 @@ Rename or make the totalized form the unconditional name.
 Confirmed dead or orphaned:
 
 - `Modular/RankBlock.lean`: zero declarations; only `LeanNbadet.lean:88`
-  imports it.  Delete.
+  imported it.  Removed in `de8bf44`.
 - `Modular/RankZero/Settled` route: key lemmas have no external consumers;
   `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`.
   Verify and move to `wip/`.
@@ -595,10 +614,12 @@ Confirmed stale or contradictory documentation:
 
 ## 6. Tests, CI, and repository hygiene
 
-- **P1 test driver has no assertions.** `LeanNbadetTests/ExecDemo.lean:23–46`
-  and `ModularDemo.lean:34–46` are unasserted `#eval` prints.  A wrong value
-  still exits 0.  Replace with `#guard`/`example … := by decide`, or add a
-  real executable `main` that compares expected values.
+- **P1 test driver is mostly unasserted.** As audited,
+  `LeanNbadetTests/ExecDemo.lean:23–46` and `ModularDemo.lean:34–46` were
+  unasserted `#eval` prints; a wrong value still exited 0.  `9f464c8` added
+  kernel-checked `example … := by decide` assertions for the inexpensive
+  values.  The full `determinizeE` priority and reachable-cardinality checks
+  still need a dedicated test executable or a higher-heartbeat kernel check.
 - **P1 regression/probe modules are library modules.** `Sanity`,
   `PluginRegression`, `Regression`, `BreakpointSoundProbe`, and the `gate_*`
   theorems in `ExecGate` are compiled by the default library and re-exported
@@ -679,9 +700,9 @@ Confirmed stale or contradictory documentation:
 
 ### P2 — delete dead code and fix layering
 
-13. Delete/fix `RankBlock` (empty), `Profile/Level`, `PruneZero`’s unused
-    half, `Lineage`’s DAG section, `ReducedSplitTree`’s level half, and the
-    dead capstones/wrappers listed in section 4.
+13. Delete/fix `Profile/Level`, `PruneZero`’s unused half, `Lineage`’s DAG
+    section, `ReducedSplitTree`’s level half, and the dead capstones/wrappers
+    listed in section 4.  (`RankBlock` is already removed in `de8bf44`.)
 14. Move `Sanity`/`PluginRegression`/`Regression`/`BreakpointSoundProbe` and
     `ExecGate`’s `gate_*` regressions to tests.
 15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the
@@ -695,8 +716,8 @@ Confirmed stale or contradictory documentation:
 
 18. Correct all stale docs in section 5; make `README`/`PLAN`/`DEVIATIONS`
     describe the actual final semantics and module layout.
-19. Replace unasserted `#eval` demos with real tests; add CI path filtering
-    and tracking for the hook.
+19. Replace the remaining unasserted `#eval` demos with real tests; add CI
+    path filtering and tracking for the hook.
 20. After duplication is removed, lower/remove `maxHeartbeats` and scope
     `Classical.propDecidable`.
 
