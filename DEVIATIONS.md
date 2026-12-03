@@ -241,3 +241,16 @@ defined here.  Thesis locations use the project's citation prefixes:
   per-SCC composition is `heuristicFamily` on that setup, with unconditional
   language theorem `heuristicDPAFam_language`; the weak scaffold remains a
   regression example rather than the capstone.
+
+- **Local linter suppressions (reviewed 2026-12-02).**  `set_option
+  linter.style.haveILetI false` appears at 12 sites (`Modular/LeftNoEntry.lean`,
+  `Modular/RightNoEntry.lean`, and the generic composition/transfer files).
+  Each `haveI` installs an instance that a later `simp`/`exact` consumes
+  implicitly; the style linter cannot see that use, so removing the suppressions
+  breaks elaboration rather than improving the proof.  The nine
+  `@[nolint unusedArguments]` annotations in `Modular/PluginFinal.lean` mark the
+  base-plugin correspondence lemmas whose `Fintype Q` argument is required to
+  elaborate the prune sentinel inside `mTransition` even though it does not
+  occur in the resulting proposition.  Both are local presentation exceptions,
+  not soundness assumptions, and the surrounding declarations remain at zero
+  warnings under the rest of `mathlibStandardSet`.
