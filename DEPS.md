@@ -30,15 +30,15 @@ module system**.  Full build: 1838 jobs, 0 errors, 0 warnings.
 - **Module system: adopted.**  All library files are `module` files using
   `public import` (preserves the old transitive-import behavior) and
   `@[expose] public section` (preserves definitional unfolding across
-  modules).  The library declares `globs = ["LeanNbadet", "LeanNbadet.+"]`
-  so every module is a build target (the root no longer imports everything,
-  because of the one non-`module` leaf below).  The single exception is
-  `Determinize/ExecDemo.lean`, a deliberately non-`module` *leaf* holding
-  the `#eval` demos: a `module` file cannot import a non-`module` file, but
-  the reverse is fine, and the classic interpreter keeps `#eval` working
-  without native precompilation (`precompileImports` would otherwise be
-  needed, at the cost of a one-time native build of mathlib).  No
-  `allowNonModules` opt-out is needed.
+  modules).  The library declares `globs = ["LeanNbadet", "LeanNbadet.+"]`,
+  and the generated root `LeanNbadet.lean` imports every module (checked by
+  `lake exe mk_all --check`).  The executable demos live in the separate
+  `LeanNbadetTests` library (`LeanNbadetTests/ExecDemo.lean` and
+  `ModularDemo.lean`).  That library sets `allowNonModules = true` because
+  those demos are deliberately non-`module` leaves: a `module` file cannot
+  import a non-`module` file, and the classic interpreter keeps `#eval`
+  working without native precompilation (`precompileImports` would otherwise
+  be needed, at the cost of a one-time native build of mathlib).
 
 ## Reverting
 

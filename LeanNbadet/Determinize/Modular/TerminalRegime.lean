@@ -12,7 +12,7 @@ public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 /-!
 # Modular terminal-regime assembly (M5 Layer 3)
 
-Leaf module for the `hstep_mono` assembly brick: it composes the base pipeline's
+Assembly module for the `hstep_mono` brick: it composes the base pipeline's
 `step_profile_mono_spec` with the full successor correspondence
 (`hcomp_toComponentLocal_profile`) to bound the modular successor tuple's
 rank-profile by the predecessor position's local-dense profile.

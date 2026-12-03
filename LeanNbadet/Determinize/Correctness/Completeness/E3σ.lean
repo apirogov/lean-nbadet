@@ -10,9 +10,10 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 
 /-!
-# completeness E3 — the σ-general König/goodpieces finale (in progress)
+# completeness E3 — the σ-general König/goodpieces finale
 
-Chunk 1: the σ run-DAG (`Reachσ` family) over `pipeSeqσ`.
+This module develops the σ run-DAG (`Reachσ` family) over `pipeSeqσ` and the
+final accepting-run extraction used by the completeness capstone.
 
 ## Contents
 - `Reachσ`/`BadReachσ`/`BadRelσ`, `badReach_stepsσ`, `badFrom_of_rank_ltσ`,

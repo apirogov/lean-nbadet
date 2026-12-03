@@ -567,8 +567,10 @@ end ModularSetup
 
     Invariants: ranks are globally distinct (`rank_disjoint`); tracked sets
     are pairwise disjoint across components and from the buffer; each tuple
-    only tracks states in its responsibility `prt i`; the buffer only holds
-    states outside every responsibility.
+    only tracks states in its responsibility `prt i`.  The buffer is only
+    required to be disjoint from the tracked sets (`buffer_disjoint`); it is
+    not a type-level invariant that the buffer is the complement of the
+    responsibility union.
 
     Construction-specific facts (`poolSize` = total arity after `normalize`,
     dense ranks, one component for the basic construction) are *not*

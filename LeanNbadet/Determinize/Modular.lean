@@ -66,10 +66,9 @@ public import LeanNbadet.Determinize.Modular.PoolFrom
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
 
-This directory is separate from the completed basic construction
-(`Determinize/*`); it only *imports* the basic pipeline and the shared
-`Component` type (`Determinize/Component.lean`) and adds the multi-tuple
-framework.  Contents:
+This directory contains the optimizing construction and its proof chain.  It
+imports the completed basic construction and correctness development, the
+plugin/heuristic layer, and the executable modular refinement.  Contents:
 
 - `Modular/State`: `MComponent`, `ModularSetup`, `MacroState`, `Relocate`,
   `StepState`, the modular `step` and `relocate` (opt:145–234).

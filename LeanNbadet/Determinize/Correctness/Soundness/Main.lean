@@ -911,7 +911,8 @@ theorem exists_k_never_redσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     would force the default `2|Q|+1` dominating rank (≠ k, since a hit at
     `i ≥ 1` bounds `k ≤ 2|Q|`), so `k = min A ∈ A`; `k ∈ red` is killed by
     the k-never-red engine; hence `k ∈ green` and priority `2k`.
-    The theorem is fully proven (0 errors, 0 `sorry`s). -/
+    The theorem is kernel-checked; see `scripts/check-quality.sh` for the
+    pinned build and linter gate. -/
 theorem soundnessσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q)
     (w : Cslib.ωSequence Symbol)

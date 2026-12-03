@@ -57,19 +57,18 @@ legacy breakpoint witnesses remain as regression counterexamples.
 
 The abstract transition is stated over `Set` and an arbitrary merge strategy,
 so it cannot be `#eval`ed.  `FamStateE` is the verbatim `Finset` mirror of
-`RawState`/`PluginFamily` with per-tuple rule kinds, the identity merge and the
-empty store.  The local rule branches copy `deterministicComponentRule` and
-`breakpointComponentRule` definition for definition; the prune/rerank part is
-the existing executable pipeline of `Determinize/Exec.lean`.  The periodic
-orbits and priorities below are checked by `by decide`.
+`RawState`/`PluginFamily` with per-tuple rule kinds.  Two transition functions
+coexist: `transition` is the legacy empty-store mirror used by the breakpoint
+counterexamples, while `transitionStrategy` is the production mirror with the
+stepped background store and an arbitrary executable merge strategy.  The
+periodic orbits and priorities below are checked by `by decide`.
 
-The formal bridge from this mirror to the abstract `pluginDPAFam` for the
-concrete `ComponentRuleFamily` is *not* mechanized here (the existing
-`*_corr` lemmas of `Modular/Exec.lean` are specialized to the standard step and
-standard relocation).  The abstract mechanism behind the second witness is,
-however, proved unconditionally below: `breakpointRelocateStoreQtOfEmpty` and
-`relocStateFamStoreOfEmptyStore` show that the release inserts the old store
-unchanged.
+The kind-generic bridge from `transitionStrategy` to the abstract
+`pluginDPAFam` is mechanized by `transitionStrategy_corr_kindFamily`,
+`runStrategy_corr_kindFamily`, and `runStrategyPrio_corr_kindFamily`; the
+breakpoint counterexamples below are regressions for the legacy empty-store
+transition.  The abstract release mechanism is proved unconditionally
+(`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`).
 -/
 
 @[expose] public section

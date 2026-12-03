@@ -671,8 +671,9 @@ def deterministicPlugin : Plugin Q Symbol where
 
 /-- Corrected accepting-SCC breakpoint rule: acceptance-aware green signal and
     stepped store release (the global core passes the stepped store to
-    `relocateStore`).  The legacy `breakpointComponentRule` is kept only as the
-    subject of the counterexamples in `HeuristicSoundness.lean`. -/
+    `relocateStore`).  The legacy `breakpointComponentRule` is kept for
+    regression counterexamples and is excluded from the final admissible
+    dispatch. -/
 noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
   step := fun nba {poolSize} c x off poolSize' h =>
     MComponent.step (poolSize := poolSize) nba c x off poolSize' h

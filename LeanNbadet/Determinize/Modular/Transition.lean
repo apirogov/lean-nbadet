@@ -23,7 +23,7 @@ The parts of the modular construction that operate on the list representation
 `merge` (opt:246–249) and the global `normalize` (opt:250–251).  The state
 types and `step`/`relocate` live in `Modular/State.lean`.
 
-Thesis references: `opt:NNN` = `optimizations.tex`, `det:NNN` =
+Thesis references: `opt` = `optimizations.tex`, `det:NNN` =
 `determinization.tex`.
 -/
 

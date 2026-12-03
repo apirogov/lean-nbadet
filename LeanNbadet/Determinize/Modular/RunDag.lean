@@ -18,10 +18,10 @@ responsibility, so an edge can go from tuple `i₁` to a different tuple `i₂`.
 
 This module proves the fundamental structural fact: every state of the next
 component's set has a predecessor in *some* tuple whose reduced successors
-(under the current letter) reach it.  The only ingredient beyond the
-construction is that the buffer is empty — which follows from `SCCPreserving`
-(every state's SCC lies in some `prt`, hence `⋃ prt = Q` and
-`buffer ⊆ (⋃ prt)ᶜ = ∅`).
+(under the current letter) reach it.  The statements take the buffer-empty
+hypothesis `s.buffer = ∅` explicitly; for the canonical run it is supplied by
+the construction's tracking invariant rather than by the `MacroState` type
+alone.
 
 Thesis references: `det:1530–1560` (run-DAG), `opt:190–255` (`relocate`).
 -/

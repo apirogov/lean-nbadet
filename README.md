@@ -128,11 +128,10 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   are also kernel `decide` (canonical `(set, rank)` pair form); there is now
   zero `native_decide` in the project — the former `ex_reach_card` demo is
   the kernel-checked `ex_reach_two`.
-- **Structure/hygiene:** the seven former >2k-line files are now aggregators
-  over per-topic subtrees (every file ≤ 1795 lines).  The R4 documentation
-  sweep (module headers, Lean-only notes) is done; a few reviewed-but-
-  coherent over-200-line declarations are accepted as units; no statement
-  changes.
+- **Structure/hygiene:** the former >2k-line files were split into aggregators
+  over per-topic subtrees.  Several proof modules remain large (largest:
+  `Modular/ProfileMonoReloc.lean`, 5654 lines); the remaining duplication and
+  split plan is tracked in [`AUDIT.md`](./AUDIT.md).
 - **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), but `thesisPruned =
   expectedPruned` and `thesisNormalized = expectedNormalized` are

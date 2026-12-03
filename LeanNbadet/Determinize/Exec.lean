@@ -27,8 +27,8 @@ nonemptiness, minimum) is computable.  The rank bookkeeping (hold/trailing
 consolidation, green/red, the dominating rank, the dense rerank) is copied
 verbatim from the abstract definitions — it is representation-independent.
 
-`#eval` demos at the bottom run the thesis's worked example (described in
-`Examples.lean`) through the transitions.
+The executable `#eval` demos live in `LeanNbadetTests/ExecDemo.lean`; this
+module contains the Finset mirror and its correctness bridges.
 
 The bridge theorems connecting `stepE`/`pruneE`/… to the abstract
 `step`/`prune`/… are the `*_bridge` lemmas in this file, culminating in
@@ -233,14 +233,6 @@ def exInit : EComponent (Fin 6) 6 :=
   , rank := fun i => match i with
       | 0 => 2 | 1 => 4 | 2 => 1
       | 3 => 5 | 4 => 3 | 5 => 0 }
-
--- Print the step slice (mirror of the thesis's pre-slice table).
-
--- Print the pruned slice and the signals (thesis: k = 2, priority = 4).
-
--- Print the normalized component slot sets and dense ranks.
-
--- Print the emitted priority of the example transition.
 
 /-! ## Machine-checked validation on the thesis example
 
@@ -1185,11 +1177,6 @@ def exNBA : NA.Buchi (Fin 6) Unit where
   Tr q _ q' := (q, q') ∈ exGraph
   start := {0}
   accept := {2, 3, 5}
-
--- The example's DPA transition and priority agree with the executable mirror.
-
--- Reachable states of the example after `n` steps (it stabilizes at 2).
-
 
 /-! ## The generic transition, the executable max-collapse and strategies -/
 

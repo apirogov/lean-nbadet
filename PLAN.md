@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **121 library modules** and is green:
+The root target builds all **120 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -168,15 +168,11 @@ changes); then apply `lem:nba_to_dpa` to the tuples `t_{i,k}`.
   `mRun_k_never_redσ_estar` (`e*` successor entry + `h_gt`),
   `mRun_k_never_redσ_profile` (stage 1: `pos_i`/`pos_i1`/profile eqns/`h_fact3`/
   `h_meq`).
-* **Remaining:** (i) **σ_lt_pool Stage 2 (residual config)** for
-  `mRun_k_never_redσ_lt_pool` — derive `e_s`/`n_s`/`hn_s`/`hgrp_s`,
-  `hk_lt_merged`/`hu_s_val`, `h_mi_prof`/`B`/`hB_rank`/`hB_ge`/`hB_slot_lt`/`hB_r`,
-  `hMk`/`h_dropσ`/`h_dist`/`hM_inj`, `h_rc_rank`/`h_absorb`/`h_pos`/`h_mi_gt`;
-  then assemble σ_lt_pool (call `res`/`case2`/`tail` → False); (ii)
-  **`mRun_k_never_redσ`** (case-split: `k = poolSize` dies, `k < poolSize` via
-  σ_lt_pool) → per-tuple `domRank_i = k → k ∉ red_i`; then derive the weak
-  `hnred : ∀ᶠ n, mK = k → mK ∉ mRed` (`mPruneOf_domRank_eq_mK` + rank-disjoint;
-  `mK ≠ k` steps vacuous); (iii) `hev : ∀ᶠ n, mEvents.Nonempty`; (iv) `hzero_red`.
+* **Resolved (historical plan):** the σ_lt_pool residual configuration,
+  `mRun_k_never_redσ`, the weak `hnred`, `hev`, and `hzero_red` are all
+  discharged in `ProfileMonoKNeverRed.lean`, `EngineFrom.lean`, and
+  `PoolFrom.lean`.  The remaining work in this area is duplication/refactor
+  cleanup, tracked in `AUDIT.md`, not a missing proof obligation.
 
 ### Block B — Completeness analysis (faithful: priority + same-tuple)
 
@@ -527,7 +523,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 121 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 120 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
 - `lake test` (runs the `#eval` demos in the test driver, outside the library).
@@ -572,13 +568,10 @@ sound rule kind, and merge strategy.  The companion
 `executableHeuristic_language_total_any` handles arbitrary NBAs via
 `totalizeStart`, including empty starts and non-total transitions.
 
-The remaining generalization is to state the abstract heuristic language
-theorem over an arbitrary SCC-preserving setup with an admissible per-tuple
-dispatch.  The executable core is already setup-generic; the abstract analysis
-and transfer files currently hard-wire `extSetup`, so this is a separate
-substantial refactor rather than a bridge completion issue.
-
-Target path for that generalization:
+The setup-generic generalization is complete: the abstract heuristic language
+theorem is stated over an arbitrary SCC-preserving setup with an admissible
+per-tuple dispatch, and the executable core is setup-generic.  The historical
+target path below records how it was reached:
 
 1. **DONE** (`726de95`, `e4a9665`).  `AdmissibleKinds` and
    `AdmissibleSCCDispatch` encode the thesis restrictions: no legacy
@@ -633,8 +626,9 @@ regression corollaries.  Remaining structural debt:
 - Full rebuild takes about twenty minutes with the `Cslib.Init` tactic set;
   incremental edits are seconds to a few minutes.  A no-op root build remains a
   few seconds.
-- No `sorry`, `admit`, `native_decide`, custom axioms, or linter suppression was
-  introduced.
+- No `sorry`, `admit`, `native_decide`, or custom axioms were introduced.  The
+  11 `haveILetI` and 9 `unusedArguments` suppressions are local presentation
+  exceptions documented in `DEVIATIONS.md`.
 
 ---
 
@@ -692,9 +686,9 @@ lean-nbadet/
             └── Completeness.lean      # aggregator → Completeness/{E0,E1,E2,E2Transition,E3,E2σ,E3σ,Main}
 ```
 
-Aggregators re-export their submodules (a `## Contents` header, no
-declarations of their own); the root imports every module, so the whole
-library is covered by the root build.
+Aggregators re-export their submodules (a module header, no declarations
+of their own); the root imports every module, so the whole library is covered
+by the root build.
 
 Build: `lake build` (root), then `scripts/check-quality.sh`.  The pre-commit
 hook runs the full gate and blocks on errors, warnings, `sorry`, linter

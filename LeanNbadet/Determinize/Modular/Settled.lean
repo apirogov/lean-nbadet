@@ -19,7 +19,7 @@ non-trivial.  `hzero_red_of_eventually_settled` turns eventual settledness
 into red-finiteness of rank `0`, and `settledAt_of_closed` / `hzero_red_of_closed`
 discharge it for a successor-closed (sink) tuple.
 
-Thesis references: `opt:NNN` = `optimizations.tex`.
+Thesis references: `opt` = `optimizations.tex`.
 -/
 
 @[expose] public section

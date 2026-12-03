@@ -42,7 +42,7 @@ The four obligations:
   whose tracked sets realize the rank `r` forever contains an accepting NBA
   run (Layer 3, König extraction).
 
-Thesis references: `opt:NNN` = `optimizations.tex`, `det:NNN` =
+Thesis references: `opt` = `optimizations.tex`, `det:NNN` =
 `determinization.tex`.
 -/
 

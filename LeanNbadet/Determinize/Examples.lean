@@ -361,7 +361,7 @@ So the consolidated slice is `[{q2}^7, {q1}^3, {q3}^2, {q5}^6, {q4}^4, {q0}^1]`
 ### The example theorems
 
 Four theorems are proved via `decide`, against the hand-computed
-`expectedPruned`:
+`expectedPruned`/`expectedNormalized` data:
 - `expectedPruned_length = 6`
 - `expectedPruned_domRank = 2`
 - `expectedPruned_priority = 4`

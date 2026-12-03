@@ -13,7 +13,7 @@ defined here.  Thesis locations use the project's citation prefixes:
 
 | # | Decision |
 |---|---|
-| D0 | cslib is integrated as a **pinned git dependency** (commit `87c249d`). |
+| D0 | cslib is integrated as a **pinned git dependency** (commit `e806c8e639ed114bae022841ee2a3e92c0082dbe`; the pre-migration tag `87c249d` is recorded in `DEPS.md`). |
 | D1 | The DPA has a **transition-based** priority (`prio : state → letter → ℕ`), matching the determinization chapter (det:445–448) rather than the state-based definition of the preliminaries. Rationale below. |
 | D2 | Acceptance is **min-even** (prelim:472–478; the `2k`/`2k−1` priority encoding is det:428–429): a run is accepting iff the minimum priority occurring infinitely often is even. Stated over unbounded `ℕ`; no boundedness is assumed. |
 | D3 | No NBA completeness preprocessing (cslib's `NA` is relation-based). *Dropped.* |
@@ -243,7 +243,7 @@ defined here.  Thesis locations use the project's citation prefixes:
   regression example rather than the capstone.
 
 - **Local linter suppressions (reviewed 2026-12-02).**  `set_option
-  linter.style.haveILetI false` appears at 12 sites (`Modular/LeftNoEntry.lean`,
+  linter.style.haveILetI false` appears at 11 sites (`Modular/LeftNoEntry.lean`,
   `Modular/RightNoEntry.lean`, and the generic composition/transfer files).
   Each `haveI` installs an instance that a later `simp`/`exact` consumes
   implicitly; the style linter cannot see that use, so removing the suppressions

@@ -26,10 +26,9 @@ rules:
 
 The legacy breakpoint rule is deliberately excluded.
 
-This module is intentionally imported directly by `HeuristicComposition/Executable`
-and the top-level aggregator, not by the heavy `HeuristicComposition` barrel.
-Keeping it out of that barrel avoids rebuilding the full family-composition
-chain on every admissibility-only edit.
+This module is imported by `HeuristicComposition/Executable` and the
+top-level aggregator.  It depends on `FamilyProfile` for the profile API, so
+it is not a lightweight, dependency-free interface.
 -/
 
 @[expose] public section

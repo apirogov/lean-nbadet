@@ -19,7 +19,7 @@ rank-`0` set's lineage is carried.  This module develops that infrastructure:
 * `finalComp_Qt_eq` — the exact advance identity
   `Qt_i(n+1) = (setImage(Qt_i(n)) ∪ Wall) ∩ prt i`.
 
-Thesis references: `opt:NNN` = `optimizations.tex`.
+Thesis references: `opt` = `optimizations.tex`.
 -/
 
 @[expose] public section

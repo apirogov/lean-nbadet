@@ -29,7 +29,7 @@ form a subset of the image of the finite vertex set (`Set.Finite`), not a
 `Finset`; for the concrete `sccSetup` instance we additionally derive a
 `Fintype` from `Finite` (noncomputably, via the surjective SCC map).
 
-Thesis references: `opt:NNN` = `optimizations.tex` (§2, thm:inclusions and the
+Thesis references: `opt` = `optimizations.tex` (§2, thm:inclusions and the
 SCC/breakpoint construction), `det:NNN` = `determinization.tex`.
 -/
 

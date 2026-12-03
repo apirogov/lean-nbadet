@@ -25,7 +25,7 @@ lifted through `MComponent.step` and `relocate`:
 * `mPruneOf_zero_not_red_of_settled` — the `mPruneOf` form, with the settled
   hypothesis `hΔ : reducedSucc(0) ∩ prt i ≠ ∅`.
 
-Thesis references: `opt:NNN` = `optimizations.tex`, `det:NNN` =
+Thesis references: `opt` = `optimizations.tex`, `det:NNN` =
 `determinization.tex`.
 -/
 
