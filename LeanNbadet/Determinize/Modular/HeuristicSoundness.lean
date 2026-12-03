@@ -3721,8 +3721,10 @@ theorem stdRunPrio_corr {nba : NA.Buchi Q Symbol}
 
 end FamStateE
 
-/-- The executable family DPA for a fixed setup and rule assignment. -/
-def familyDPAE {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
+/-- Legacy regression DPA: the executable family with the empty-store
+    `FamStateE.transition`.  This is used only by the breakpoint
+    counterexamples; production uses `familyDPAEFaithfulStrategy`. -/
+def legacyFamilyDPAE {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
     (start : Finset Q) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) :
     DPA (FamStateE Q σ) Symbol where
@@ -3730,8 +3732,10 @@ def familyDPAE {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
   start := FamStateE.init start σ
   prio s x := s.prio kinds δ F x
 
-/-- The executable family DPA with the thesis-faithful priority encoding. -/
-def familyDPAEFaithful {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
+/-- Legacy regression DPA with the faithful priority encoding but the
+    empty-store `FamStateE.transition`.  Production uses
+    `familyDPAEFaithfulStrategy`. -/
+def legacyFamilyDPAEFaithful {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] (σ : SetupE Q)
     (start : Finset Q) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) :
     DPA (FamStateE Q σ) Symbol where
@@ -3795,10 +3799,10 @@ theorem familyDPAEFaithfulStrategy_prioSeq_eq {nba : NA.Buchi Q Symbol}
     p F kinds dec σsE σsAbs hrun hmK hgreen n
 
 /-- The faithful executable family DPA run is the executable family run. -/
-lemma familyDPAEFaithfulRunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+lemma legacyFamilyDPAEFaithfulRunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
     (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
-    (familyDPAEFaithful σ start kinds δ F).run w n =
+    (legacyFamilyDPAEFaithful σ start kinds δ F).run w n =
       FamStateE.run (FamStateE.init start σ) kinds δ F w n := by
   induction n with
   | zero => rfl
@@ -3806,60 +3810,60 @@ lemma familyDPAEFaithfulRunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
 
 /-- Faithful executable priority sequence equals the abstract deterministic
 family priority sequence. -/
-theorem familyDPAEFaithful_prioSeq_eq {nba : NA.Buchi Q Symbol}
+theorem legacyFamilyDPAEFaithful_prioSeq_eq {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
-    (familyDPAEFaithful σ startE
+    (legacyFamilyDPAEFaithful σ startE
         (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F).prioSeq w n =
       (RawState.runFam (allDetPlugin (Symbol := Symbol) σ) nba dec
         (identityMergeStrategy Q)
         (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
         w n).prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba (w n) dec := by
   classical
-  rw [DPA.prioSeq, familyDPAEFaithfulRunEq]
+  rw [DPA.prioSeq, legacyFamilyDPAEFaithfulRunEq]
   exact detRunPrio_corr δ hδ σ hstart F hF dec w n
 
 
 /-- Faithful executable priority sequence equals the abstract all-standard
 family priority sequence. -/
-theorem familyDPAEFaithful_prioSeq_eq_std {nba : NA.Buchi Q Symbol}
+theorem legacyFamilyDPAEFaithful_prioSeq_eq_std {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
-    (familyDPAEFaithful σ startE
+    (legacyFamilyDPAEFaithful σ startE
         (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F).prioSeq w n =
       (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
         (identityMergeStrategy Q)
         (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
         w n).prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba (w n) dec := by
   classical
-  rw [DPA.prioSeq, familyDPAEFaithfulRunEq]
+  rw [DPA.prioSeq, legacyFamilyDPAEFaithfulRunEq]
   exact stdRunPrio_corr δ hδ σ hstart F hF dec w n
 
 end FamStateE
 
 /-- The family DPA's run is the iterated executable family transition. -/
-lemma familyDPAERunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+lemma legacyFamilyDPAERunEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
     (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
-    (familyDPAE σ start kinds δ F).run w n
+    (legacyFamilyDPAE σ start kinds δ F).run w n
       = FamStateE.run (FamStateE.init start σ) kinds δ F w n := by
   induction n with
   | zero => rfl
   | succ n ih => rw [DA.run_succ, ih]; rfl
 
 /-- The family DPA's priority sequence is the executable priority sequence. -/
-lemma familyDPAEPrioSeqEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
+lemma legacyFamilyDPAEPrioSeqEq {Q Symbol : Type*} [DecidableEq Q] [Fintype Q]
     (σ : SetupE Q) (start : Finset Q) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) (n : ℕ) :
-    (familyDPAE σ start kinds δ F).prioSeq w n
+    (legacyFamilyDPAE σ start kinds δ F).prioSeq w n
       = FamStateE.prioSeq (FamStateE.init start σ) kinds δ F w n := by
-  rw [DPA.prioSeq, familyDPAERunEq]
+  rw [DPA.prioSeq, legacyFamilyDPAERunEq]
   rfl
 
 /-! ## The abstract mechanism behind the store-release counterexample
@@ -4068,12 +4072,12 @@ lemma prioSeqEqZero {n : ℕ} (hn : 1 ≤ n) :
 
 /-- The executable family DPA accepts `1^ω`. -/
 theorem dpaAccepts :
-    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word := by
+    ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word := by
   refine ⟨0, ⟨0, rfl⟩, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro a
     refine ⟨max 1 a, le_max_right _ _, ?_⟩
-    rw [familyDPAEPrioSeqEq]
+    rw [legacyFamilyDPAEPrioSeqEq]
     exact prioSeqEqZero (le_max_left _ _)
   · intro p hp
     omega
@@ -4109,7 +4113,7 @@ theorem nbaRejects : ¬ ωAcceptor.Accepts nba word := by
 /-- **Breakpoint is unsound on non-rejecting, not all-accepting SCCs:** the
     executable breakpoint family DPA accepts `1^ω` while the NBA rejects it. -/
 theorem breakpointNonRejectingCounterexample :
-    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word ∧
+    ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word ∧
       ¬ ωAcceptor.Accepts nba word :=
   ⟨dpaAccepts, nbaRejects⟩
 
@@ -4291,18 +4295,18 @@ lemma prioSeqEqTwoOfThreeLe {n : ℕ} (hn : 3 ≤ n) :
 
 /-- The executable family DPA accepts `(0, 0, 1)^ω`. -/
 theorem dpaAccepts :
-    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word := by
+    ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word := by
   refine ⟨2, ⟨1, by decide⟩, ?_, ?_⟩
   · rw [Filter.frequently_atTop]
     intro a
     refine ⟨max 3 a, le_max_right _ _, ?_⟩
-    rw [familyDPAEPrioSeqEq]
+    rw [legacyFamilyDPAEPrioSeqEq]
     exact prioSeqEqTwoOfThreeLe (le_max_left _ _)
   · intro p hp
     rw [Filter.not_frequently]
     exact Filter.eventually_atTop.2 ⟨3, fun n hn hpn => by
       have h2 := prioSeqEqTwoOfThreeLe (n := n) hn
-      rw [familyDPAEPrioSeqEq] at hpn
+      rw [legacyFamilyDPAEPrioSeqEq] at hpn
       omega⟩
 
 /-- The NBA rejects `(0, 0, 1)^ω`: every run reaches the sink `3` and stays. -/
@@ -4358,7 +4362,7 @@ theorem nbaRejects : ¬ ωAcceptor.Accepts nba word := by
     `emptyStoreRule` releases deferred states without stepping them, so the
     executable family DPA accepts `(0, 0, 1)^ω` while the NBA rejects it. -/
 theorem breakpointStoreReleaseCounterexample :
-    ωAcceptor.Accepts (familyDPAE setup start kinds delta accept) word ∧
+    ωAcceptor.Accepts (legacyFamilyDPAE setup start kinds delta accept) word ∧
       ¬ ωAcceptor.Accepts nba word :=
   ⟨dpaAccepts, nbaRejects⟩
 
@@ -4380,14 +4384,14 @@ the abstract all-deterministic family.
 The executable bridge is complete for the deterministic and standard branches.
 For deterministic tuples: `green_corr`, `red_corr`, `events_corr`, `mK_corr`,
 `prioFaithful_corr`, `detRunPrio_corr`, and
-`familyDPAEFaithful_prioSeq_eq`.  For standard tuples: `stdStepSlice_corr`,
+`legacyFamilyDPAEFaithful_prioSeq_eq`.  For standard tuples: `stdStepSlice_corr`,
 `stdReloc_corr`, `stdTransition_corr_auto`, `stdRun_corr`, `red_corr_std`,
 `green_corr_std`, `events_corr_std`, `mK_corr_std`,
 `prioFaithful_corr_std`, `stdRunPrio_corr`, and
-`familyDPAEFaithful_prioSeq_eq_std`.  The corrected accepting-breakpoint rule
+`legacyFamilyDPAEFaithful_prioSeq_eq_std`.  The corrected accepting-breakpoint rule
 and the full per-SCC dispatch layer are mechanized by `kindFamily`,
 `transitionStrategy_corr_kindFamily`, `runStrategyPrio_corr_kindFamily`, and
-`familyDPAEFaithful_prioSeq_eq`.
+`legacyFamilyDPAEFaithful_prioSeq_eq`.
 
 The breakpoint witnesses above are checked against the `Finset` mirror and
 remain regression checks for the legacy rules.  The abstract release mechanism
