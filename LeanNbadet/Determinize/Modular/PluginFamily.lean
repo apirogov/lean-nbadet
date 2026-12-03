@@ -81,18 +81,10 @@ noncomputable def deterministicFamily (σ : ModularSetup Q) :
     ComponentRuleFamily Q Symbol σ :=
   ⟨fun _ => deterministicComponentRule⟩
 
-/-- The deterministic per-tuple plugin family with an empty store (interface
-    only; no correctness claim). -/
+/-- The deterministic per-tuple plugin family with an empty store. -/
 noncomputable def deterministicPluginFamily (σ : ModularSetup Q) :
     PluginFamily Q Symbol σ where
   component := deterministicFamily σ
-  store := emptyStoreRule
-
-/-- The breakpoint per-tuple plugin family with an empty store (interface only;
-    no correctness claim). -/
-noncomputable def breakpointPluginFamily (σ : ModularSetup Q) :
-    PluginFamily Q Symbol σ where
-  component := ⟨fun _ => breakpointComponentRule⟩
   store := emptyStoreRule
 
 namespace RawState
