@@ -85,7 +85,6 @@ public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
-public import LeanNbadet.Determinize.Modular.RankBlock
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
