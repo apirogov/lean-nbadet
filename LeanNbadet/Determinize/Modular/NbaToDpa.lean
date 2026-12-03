@@ -69,4 +69,98 @@ theorem nbaToDpa_maxCollapse [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbo
       ωAcceptor.Accepts nba w :=
   nbaToDpa_language nba _ _ Packaging.strategyCorr_maxCollapse w
 
+/-- Set-level CSLib `ωAcceptor.language` form of `nbaToDpa_language`. -/
+theorem nbaToDpa_language_eq [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    (σsE : EMergeStrategy (Option Q)) (σsAbs : MergeStrategy (Option Q))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) :
+    ωAcceptor.language (nbaToDpa nba σsE) = ωAcceptor.language nba := by
+  ext w
+  exact nbaToDpa_language nba σsE σsAbs hσ w
+
+/-- The two optional thesis heuristics.  Disabling one falls back to the
+standard Muller–Schupp rule on that responsibility. -/
+structure HeuristicOptions where
+  /-- Use the accepting-breakpoint optimization on all-accepting SCCs. -/
+  useBreakpointOptimization : Bool
+  /-- Use the no-split deterministic-SCC optimization. -/
+  useDeterministicSCCOptimization : Bool
+
+/-- Both thesis heuristics enabled (the canonical behavior). -/
+def defaultHeuristicOptions : HeuristicOptions where
+  useBreakpointOptimization := true
+  useDeterministicSCCOptimization := true
+
+/-- The canonical dispatch with optional heuristics.  The buffer always uses
+the standard rule. -/
+noncomputable def heuristicKindsWith [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    Fin (extSetupE nba).m → RuleKind := by
+  classical
+  exact fun j =>
+    if (j : ℕ) = (heuristicBufferE nba).val then .standardRule
+    else if opts.useDeterministicSCCOptimization &&
+        DeterministicOnIn nba ((extSetupE nba).toSetup.prt j) then
+      .deterministicRule
+    else if opts.useBreakpointOptimization &&
+        (extSetupE nba).toSetup.prt j ⊆ nba.accept then
+      .acceptingBreakpointRule
+    else .standardRule
+
+/-- Optional dispatch remains admissible: disabled heuristics fall back to the
+standard rule, which is always permitted. -/
+lemma heuristicKindsWith_admissible [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    AdmissibleKinds nba (extSetupE nba) (heuristicKindsWith nba opts) := by
+  classical
+  rcases opts with ⟨hbp, hdet⟩
+  intro i
+  unfold heuristicKindsWith
+  by_cases hb : (i : ℕ) = (heuristicBufferE nba).val
+  · simp [hb]
+  · by_cases hd : DeterministicOnIn nba ((extSetupE nba).toSetup.prt i)
+    · have hd' : DeterministicOnIn nba (↑((extSetupE nba).prtE i) : Set Q) := by
+        simpa [SetupE.toSetup_prt] using hd
+      cases hdet <;> cases hbp <;>
+        by_cases ha : (extSetupE nba).toSetup.prt i ⊆ nba.accept <;>
+        have ha' := ha <;>
+        simp [SetupE.toSetup_prt] at ha' <;>
+        simp_all
+    · have hd' : ¬ DeterministicOnIn nba (↑((extSetupE nba).prtE i) : Set Q) := by
+        simpa [SetupE.toSetup_prt] using hd
+      cases hdet <;> cases hbp <;>
+        by_cases ha : (extSetupE nba).toSetup.prt i ⊆ nba.accept <;>
+        have ha' := ha <;>
+        simp [SetupE.toSetup_prt] at ha' <;>
+        simp_all
+
+/-- The optional dispatch and canonical setup are jointly admissible. -/
+lemma extSetup_options_admissible [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    AdmissibleSCCDispatch nba (extSetupE nba) (heuristicKindsWith nba opts) := by
+  constructor
+  · rw [extSetupE_toSetup]
+    exact extSetup_sccPreserving nba
+  · exact heuristicKindsWith_admissible nba opts
+
+/-- Canonical executable construction with optional heuristic dispatch. -/
+noncomputable def nbaToDpaWithOptions [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (σsE : EMergeStrategy (Option Q)) :=
+  familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
+    (totalizedStartE nba) (heuristicKindsWith (totalizeStart nba) opts)
+    (totalizedSucc nba) (totalizedAcceptE nba) σsE
+
+/-- **Language equivalence for every heuristic toggle combination.**  Turning
+on or off the breakpoint/deterministic-SCC optimizations changes only the
+implementation, never the accepted language. -/
+theorem nbaToDpaWithOptions_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (σsE : EMergeStrategy (Option Q)) (σsAbs : MergeStrategy (Option Q))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts (nbaToDpaWithOptions nba opts σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  exact executableHeuristic_language_generic_total_any nba
+    (extSetupE (totalizeStart nba)) (heuristicKindsWith (totalizeStart nba) opts)
+    (extSetup_options_admissible (totalizeStart nba) opts) σsE σsAbs hσ w
+
 end LeanNbadet.Determinize
