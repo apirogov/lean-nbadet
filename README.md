@@ -111,7 +111,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   states the same result at the CSLib `ωAcceptor.language` level, and
   `nbaToDpaWithOptions` lets users toggle breakpoint and deterministic-SCC
   optimizations while preserving admissibility and the language theorem.
-- **Concrete modular sanity checks** (`Modular/Sanity.lean`): the thesis
+- **Concrete modular sanity checks** (`LeanNbadetTests/Sanity.lean`): the thesis
   running example is run through the executable tuple-per-SCC modular DPA for
   identity, Safra, and max-collapse, and proved language-equivalent to both the
   NBA and the base `determinizeG`; the two-SCC gate NBA is checked with both
@@ -180,6 +180,7 @@ lean-nbadet/
 ├── scripts/
 │   ├── check-quality.sh             # pinned build + CSLib gate
 │   └── check-init-imports.py        # transitive `Cslib.Init` check
+├── LeanNbadetTests/                 # executable demos + regression/sanity checks
 ├── wip/legacy-heuristic/            # archived concrete proof chain (not built)
 └── LeanNbadet/
     ├── Automata/Dpa.lean              # transition-based DPA + DBA→DPA bridge
@@ -194,7 +195,6 @@ lean-nbadet/
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── HeuristicSoundness.lean # executable bridge for generic rules
-        │   ├── Sanity.lean            # concrete modular examples and comparisons
         │   └── HeuristicComposition/
         │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │       ├── AdmissibleConcrete.lean  # canonical admissibility instance

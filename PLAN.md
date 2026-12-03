@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **119 library modules** and is green:
+The root target builds all **116 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -505,9 +505,9 @@ quality gate — live in `AGENTS.md`, not here.)
 | executable generic heuristic capstones `executableHeuristic_language_generic(_total_any)` | `Modular/HeuristicComposition/Executable.lean` |
 | consumer-facing canonical entry point `nbaToDpa`, `nbaToDpa_language`, `_identity`, `_safra`, `_maxCollapse` | `Modular/NbaToDpa.lean` |
 | CSLib language-level form `nbaToDpa_language_eq` and optimization toggles `nbaToDpaWithOptions` | `Modular/NbaToDpa.lean` |
-| thesis running example through the modular DPA for identity/Safra/max-collapse (`thesisExample_language_*`, `thesisExample_language_eq_base_*`) | `Modular/Sanity.lean` |
-| alternate setup sanity `gate_language_single_eq_scc` | `Modular/Sanity.lean` |
-| same-language / different-SCC sanity `allWords_modular_language_eq`, `empty_modular_language_eq` | `Modular/Sanity.lean` |
+| thesis running example through the modular DPA for identity/Safra/max-collapse (`thesisExample_language_*`, `thesisExample_language_eq_base_*`) | `LeanNbadetTests/Sanity.lean` |
+| alternate setup sanity `gate_language_single_eq_scc` | `LeanNbadetTests/Sanity.lean` |
+| same-language / different-SCC sanity `allWords_modular_language_eq`, `empty_modular_language_eq` | `LeanNbadetTests/Sanity.lean` |
 | calibration: DBA ⊂ DPA (`dba_to_dpa_language`) | `Automata/Dpa.lean` |
 | thesis `fig:concreteex`: successors, full determinization tables/runs, language instantiations | `Examples.lean` (`ex_successor_*`, `e2e_*`, `e2e_language_*`) |
 | thesis trace bridges `thesisPruned_eq_expected`, `thesisNormalized_eq_expected` | `Examples.lean` |
@@ -525,7 +525,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 119 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 116 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
 - `lake test` (runs the `#eval` demos in the test driver, outside the library).
@@ -694,9 +694,10 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Type the breakpoint single-tuple restriction:**
   `acceptingBreakpointFamily` still has an `m = 1` / univ-responsibility /
   all-accepting requirement only in theorem hypotheses, not in its type.
-- **Split or delete remaining dead code and move regressions to tests:**
-  `Profile/Monotone` unused lemmas, `RankZero`/`Settled` branch, `Sanity`,
-  `PluginRegression`, `Regression`, and probe modules.
+- **Split or delete remaining dead code:** `Profile/Monotone` unused lemmas and
+  the `RankZero`/`Settled` branch.  `Sanity`, `PluginRegression`, `Regression`,
+  and `BreakpointSoundProbe` are already in `LeanNbadetTests`; the `gate_*`
+  regressions inside `ExecGate` still need splitting out.
 - **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
   `Classical.propDecidable` attributes remain.  These are documented debt, not
   semantic assumptions; remove them after the duplication refactors.

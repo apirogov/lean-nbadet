@@ -45,6 +45,9 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `29ab08e` added `nbaToDpa_language_eq` for CSLib's `ωAcceptor.language` and
   `nbaToDpaWithOptions` with admissibility-preserving toggles for the breakpoint
   and deterministic-SCC optimizations.
+- `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
+  `BreakpointSoundProbe` to `LeanNbadetTests`; the library is now **116
+  modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -413,7 +416,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/RankPrune.lean` | **P2 dead settled lemmas** `mPruneOf_green_settled` (`:860`), `mPruneOf_domRank_settled` (`:888`). |
 | `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
 | `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
-| `Modular/Regression.lean`, `Sanity.lean` | **P2 test material in the library**; see tests section. |
+| `Modular/Regression.lean`, `Sanity.lean` | **P2 test material (fixed).** Moved to `LeanNbadetTests` in `1bcd0b8`. |
 | `Modular/RankBlock.lean` | **P2 empty orphan (fixed).** Zero declarations; only imported by `LeanNbadet.lean:88`. The actual `RankBlock` predicate lives in `Plugin.lean:42`. Removed in `de8bf44`. |
 
 ### Plugin and heuristic layer
@@ -433,7 +436,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2** third copy of the dispatch case analysis (`:29–46`). |
 | `HeuristicComposition/Executable.lean` | **P2** duplicated admissibility/equality case splits (`:97–116`, `:194–215`, `:298–325`). |
 | `HeuristicComposition/Generic/*` | **P1** 18k-line linear chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → Soundness → DetTransfer`) with arbitrary chunk boundaries; 75 `maxHeartbeats` overrides, 31 at 16M. The wrappers in 1.10. |
-| `Modular/Sanity.lean` | **P2** regression material in the library; should move to tests. |
+| `Modular/Sanity.lean` | **P2 (fixed).** Moved to `LeanNbadetTests/Sanity.lean` in `1bcd0b8`. |
 
 ---
 
@@ -638,11 +641,10 @@ Confirmed stale or contradictory documentation:
   kernel-checked `example … := by decide` assertions for the inexpensive
   values.  The full `determinizeE` priority and reachable-cardinality checks
   still need a dedicated test executable or a higher-heartbeat kernel check.
-- **P1 regression/probe modules are library modules.** `Sanity`,
-  `PluginRegression`, `Regression`, `BreakpointSoundProbe`, and the `gate_*`
-  theorems in `ExecGate` are compiled by the default library and re-exported
-  by `Modular.lean`.  Move them to `LeanNbadetTests` or a separate
-  `LeanNbadetRegressions` library.
+- **P1 regression/probe modules were library modules (mostly fixed).**
+  `Sanity`, `PluginRegression`, `Regression`, and `BreakpointSoundProbe` moved
+  to `LeanNbadetTests` in `1bcd0b8`; the `gate_*` regressions inside `ExecGate`
+  still need splitting out.
 - **P2 CI is coarse.** `.github/workflows/lean_action_ci.yml` has no
   `paths`/`paths-ignore`, `concurrency`, or `timeout-minutes`; it runs the
   ~20-minute gate for docs/wip changes and uses a floating action tag.  Add
@@ -720,8 +722,8 @@ Confirmed stale or contradictory documentation:
 13. Delete/fix `Profile/Level`, `PruneZero`’s unused half, `Lineage`’s DAG
     section, `ReducedSplitTree`’s level half, and the dead capstones/wrappers
     listed in section 4.  (`RankBlock` is already removed in `de8bf44`.)
-14. Move `Sanity`/`PluginRegression`/`Regression`/`BreakpointSoundProbe` and
-    `ExecGate`’s `gate_*` regressions to tests.
+14. Move `ExecGate`’s remaining `gate_*` regressions to tests.  The other
+    regression/probe modules are already moved.
 15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the
     Generic chain into semantic modules.
 16. Move `extSetup`/`rejectingStates`/`activeSCCSetup` out of `PluginChecks`
