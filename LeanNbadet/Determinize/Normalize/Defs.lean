@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Pipeline
-public import LeanNbadet.Determinize.MergeTheory
 public import Cslib.Computability.Automata.NA.Basic
 
 /-!

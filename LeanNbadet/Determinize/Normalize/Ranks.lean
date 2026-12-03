@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Normalize.Defs
+public import LeanNbadet.Determinize.MergeTheory
 
 /-!
 # Dense-rank arithmetic of `normalize`
