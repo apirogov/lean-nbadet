@@ -91,7 +91,7 @@ inductive RuleKind where
   /-- The legacy breakpoint rule used by the regression probes: standard
       splitting, every surviving rank green, and store deferral/release on
       relocation. -/
-  | breakpointRule
+  | legacyBreakpointRule
   /-- The thesis accepting-breakpoint rule: acceptance-aware green signals,
       `removeWrong`/deferred incoming states on nonempty tuples, and release of
       `store ∩ prt` at a breakpoint. -/
@@ -146,7 +146,7 @@ noncomputable def allStdPlugin {Q Symbol : Type*} [DecidableEq Q]
 /-- The abstract family selected by an arbitrary per-tuple assignment of
 executable rule kinds.  Standard, deterministic, and the corrected
 acceptance-aware breakpoint rule on the tuple's responsibility are the sound
-thesis rules; the legacy `breakpointRule` branch is kept only so the
+thesis rules; the `legacyBreakpointRule` branch is kept only so the
 regression probes typecheck and is excluded from the executable correctness
 theorem.  The unmanaged store is the thesis all-state background store. -/
 noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
@@ -157,7 +157,7 @@ noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
         match kinds i with
         | .standardRule => standardComponentRule
         | .deterministicRule => deterministicComponentRule
-        | .breakpointRule => breakpointComponentRule
+        | .legacyBreakpointRule => breakpointComponentRule
         | .acceptingBreakpointRule =>
             acceptingBreakpointComponentRule (σ.toSetup.prt i) }
   store := backgroundStoreRule (Set.univ : Set Q)
@@ -185,7 +185,7 @@ noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
 
 @[simp] lemma kindFamily_ruleOf_breakpoint {Q Symbol : Type*} [DecidableEq Q]
     (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
-    (h : kinds i = .breakpointRule) :
+    (h : kinds i = .legacyBreakpointRule) :
     (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
       breakpointComponentRule := by
   unfold kindFamily
@@ -237,7 +237,7 @@ def stepSlice (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let off := (List.ofFn s.comps).take i.val |>.foldl
     (fun acc c => acc + c.length) 0
   match kinds i with
-  | .standardRule | .breakpointRule | .acceptingBreakpointRule =>
+  | .standardRule | .legacyBreakpointRule | .acceptingBreakpointRule =>
     (List.ofFn fun j : Fin c.length =>
       let e := c.get j
       let red := reducedSuccAt δ c j x
@@ -281,7 +281,7 @@ def relocStore (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   match kinds i with
   | .standardRule | .deterministicRule =>
     ((st.map fun e => ⟨e.s \ w, e.r⟩) ++ [⟨sn, s.stepPool + i.val⟩], ∅, ∅)
-  | .breakpointRule =>
+  | .legacyBreakpointRule =>
     if sliceUnion st = ∅ then
       ((st.map fun e => ⟨e.s \ w, e.r⟩) ++
         [⟨sn ∪ s.store, s.stepPool + i.val⟩], ∅, s.store)
@@ -314,7 +314,7 @@ def green (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   (List.ofFn fun i : Fin σ.m =>
     match kinds i with
     | .standardRule => (s.prune kinds δ F i x).green
-    | .breakpointRule => (s.prune kinds δ F i x).slice.map (·.r)
+    | .legacyBreakpointRule => (s.prune kinds δ F i x).slice.map (·.r)
     | .deterministicRule | .acceptingBreakpointRule =>
         ((s.prune kinds δ F i x).slice.filter
           fun e => (e.s ∩ F).Nonempty).map (·.r)).flatten
@@ -3465,7 +3465,7 @@ lemma relocStore_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
     (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule)
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule)
     (hstep : ∀ i : Fin σ.m,
       SliceCorr (sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
         (s.stepSlice kinds δ F i x)) :
@@ -3509,7 +3509,7 @@ theorem transitionStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule) :
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
     Corr σ
       (sAbs.finalStepFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec σsAbs)
       (s.transitionStrategy kinds δ F σsE x) := by
@@ -3540,7 +3540,7 @@ theorem runStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule) :
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
     ∀ n, Corr σ
       (RawState.runFam (kindFamily (Symbol := Symbol) σ kinds) nba dec σsAbs s0Abs w n)
       (FamStateE.runStrategy s0 kinds δ F σsE w n) := by
@@ -3563,7 +3563,7 @@ theorem runStrategyPrio_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule) :
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
     ∀ n,
       (FamStateE.runStrategy s0 kinds δ F σsE w n).prioFaithful
         kinds δ F (w n) =
@@ -4004,7 +4004,7 @@ def setup : SetupE Q where
 
 /-- The rule assignment: breakpoint for the active SCC, standard for the
     rejecting buffer tuple. -/
-def kinds : Fin setup.m → RuleKind := ![.breakpointRule, .standardRule]
+def kinds : Fin setup.m → RuleKind := ![.legacyBreakpointRule, .standardRule]
 
 /-- The initial states. -/
 def start : Finset Q := {0}
@@ -4165,7 +4165,7 @@ def setup : SetupE Q where
 
 /-- The rule assignment. -/
 def kinds : Fin setup.m → RuleKind :=
-  ![.breakpointRule, .breakpointRule, .breakpointRule, .standardRule]
+  ![.legacyBreakpointRule, .legacyBreakpointRule, .legacyBreakpointRule, .standardRule]
 
 /-- The initial states. -/
 def start : Finset Q := {1, 2}

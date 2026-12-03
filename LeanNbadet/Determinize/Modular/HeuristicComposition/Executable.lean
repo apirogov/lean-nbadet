@@ -177,7 +177,7 @@ permitted. -/
 def AdmissibleKinds [DecidableEq Q] (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
     (kinds : Fin σ.m → RuleKind) : Prop :=
   ∀ i : Fin σ.m,
-    kinds i ≠ .breakpointRule ∧
+    kinds i ≠ .legacyBreakpointRule ∧
       (kinds i = .deterministicRule →
         DeterministicOnIn nba (σ.toSetup.prt i)) ∧
       (kinds i = .acceptingBreakpointRule →
@@ -286,7 +286,7 @@ lemma extSetup_admissible [Fintype Q] [DecidableEq Q]
 /-- The executable rule assignment never uses the legacy breakpoint rule. -/
 lemma heuristicKinds_noLegacy [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (i : Fin (extSetupE nba).m) :
-    heuristicKinds nba i ≠ .breakpointRule := by
+    heuristicKinds nba i ≠ .legacyBreakpointRule := by
   classical
   unfold heuristicKinds
   split
@@ -412,7 +412,7 @@ theorem executableHeuristic_prioSeq_eq_of_kinds [Fintype Q] [DecidableEq Q]
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (kinds : Fin σ.m → RuleKind)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule)
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
     ∀ n,
@@ -447,7 +447,7 @@ theorem executableHeuristic_language_of_abstract [Fintype Q] [DecidableEq Q]
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (kinds : Fin σ.m → RuleKind)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .breakpointRule)
+    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
     (habs : ωAcceptor.Accepts

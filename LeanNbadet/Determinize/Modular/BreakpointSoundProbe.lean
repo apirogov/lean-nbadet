@@ -73,7 +73,7 @@ def stepSliceS (s : FamStateE Q σ) (ks : Fin σ.m → KindS)
     (x : Symbol) : ESlice Q :=
   s.stepSlice (fun i => match ks i with
     | .std => .standardRule
-    | .sound => .breakpointRule) δ F i x
+    | .sound => .legacyBreakpointRule) δ F i x
 
 /-- Wrongly placed states of tuple `i` after the corrected step. -/
 def wiS (s : FamStateE Q σ) (ks : Fin σ.m → KindS)
