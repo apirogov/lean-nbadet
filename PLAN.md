@@ -618,6 +618,16 @@ language-inclusion pruning, smart successor selection, powerset/topological
 reduction, Mealy minimization, and edge redirection.  These are separate
 optimizer passes, not correctness obligations of the modular construction.
 
+**Post-cleanup extension candidates that could fit the current rule framework:**
+
+- **smart successor selection** — a new `ComponentRule.step` variant, once a
+  soundness/rank-transfer theorem is added to the admissible-rule catalogue;
+- **edge redirection** — a new `relocate`/`step` rule variant, with the same
+  requirement.
+
+The other three are preprocessing, state-space reduction, or postprocessing
+passes and do not fit as per-tuple `ComponentRule`s.
+
 ### Publication-quality audit (2026-12-02)
 
 The generic theorem is kernel-clean, the module fan-out has been reduced, and
@@ -695,9 +705,8 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   `acceptingBreakpointFamily` still has an `m = 1` / univ-responsibility /
   all-accepting requirement only in theorem hypotheses, not in its type.
 - **Split or delete remaining dead code:** `Profile/Monotone` unused lemmas and
-  the `RankZero`/`Settled` branch.  `Sanity`, `PluginRegression`, `Regression`,
-  and `BreakpointSoundProbe` are already in `LeanNbadetTests`; the `gate_*`
-  regressions inside `ExecGate` still need splitting out.
+  the `RankZero`/`Settled` branch.  Regression/sanity/probe modules, including
+  the `gate_*` block, are now in `LeanNbadetTests`.
 - **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
   `Classical.propDecidable` attributes remain.  These are documented debt, not
   semantic assumptions; remove them after the duplication refactors.

@@ -46,7 +46,8 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `nbaToDpaWithOptions` with admissibility-preserving toggles for the breakpoint
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
-  `BreakpointSoundProbe` to `LeanNbadetTests`; the library is now **116
+  `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
+  `gate_*` regression block out of `ExecGate`.  The library is now **116
   modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -641,10 +642,10 @@ Confirmed stale or contradictory documentation:
   kernel-checked `example … := by decide` assertions for the inexpensive
   values.  The full `determinizeE` priority and reachable-cardinality checks
   still need a dedicated test executable or a higher-heartbeat kernel check.
-- **P1 regression/probe modules were library modules (mostly fixed).**
+- **P1 regression/probe modules were library modules (fixed).**
   `Sanity`, `PluginRegression`, `Regression`, and `BreakpointSoundProbe` moved
-  to `LeanNbadetTests` in `1bcd0b8`; the `gate_*` regressions inside `ExecGate`
-  still need splitting out.
+  to `LeanNbadetTests` in `1bcd0b8`; the `gate_*` regressions moved in
+  `2f4a108`.
 - **P2 CI is coarse.** `.github/workflows/lean_action_ci.yml` has no
   `paths`/`paths-ignore`, `concurrency`, or `timeout-minutes`; it runs the
   ~20-minute gate for docs/wip changes and uses a floating action tag.  Add
@@ -722,8 +723,8 @@ Confirmed stale or contradictory documentation:
 13. Delete/fix `Profile/Level`, `PruneZero`’s unused half, `Lineage`’s DAG
     section, `ReducedSplitTree`’s level half, and the dead capstones/wrappers
     listed in section 4.  (`RankBlock` is already removed in `de8bf44`.)
-14. Move `ExecGate`’s remaining `gate_*` regressions to tests.  The other
-    regression/probe modules are already moved.
+14. ~~Move `ExecGate`’s remaining `gate_*` regressions to tests.~~  Done in
+    `2f4a108`; all regression/probe modules are now in `LeanNbadetTests`.
 15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the
     Generic chain into semantic modules.
 16. Move `extSetup`/`rejectingStates`/`activeSCCSetup` out of `PluginChecks`
