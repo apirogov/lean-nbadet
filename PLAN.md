@@ -504,6 +504,7 @@ quality gate — live in `AGENTS.md`, not here.)
 | empty-start-safe heuristic language theorem `heuristicDPAFam_language_total_any` | `Modular/AdmissibleLanguage.lean` |
 | executable generic heuristic capstones `executableHeuristic_language_generic(_total_any)` | `Modular/HeuristicComposition/Executable.lean` |
 | consumer-facing canonical entry point `nbaToDpa`, `nbaToDpa_language`, `_identity`, `_safra`, `_maxCollapse` | `Modular/NbaToDpa.lean` |
+| CSLib language-level form `nbaToDpa_language_eq` and optimization toggles `nbaToDpaWithOptions` | `Modular/NbaToDpa.lean` |
 | thesis running example through the modular DPA for identity/Safra/max-collapse (`thesisExample_language_*`, `thesisExample_language_eq_base_*`) | `Modular/Sanity.lean` |
 | alternate setup sanity `gate_language_single_eq_scc` | `Modular/Sanity.lean` |
 | same-language / different-SCC sanity `allWords_modular_language_eq`, `empty_modular_language_eq` | `Modular/Sanity.lean` |
@@ -640,7 +641,10 @@ The canonical consumer entry point is now `Modular/NbaToDpa.lean`:
 `nbaToDpa_language` (plus `_identity`, `_safra`, `_maxCollapse`) gives language
 equivalence for every finite NBA and compatible merge strategy, without asking
 for start-nonempty, totality, SCC-preservation, or admissibility proofs.  It is
-noncomputable, as expected for the abstract rank machinery.
+noncomputable, as expected for the abstract rank machinery.  The CSLib set-level
+form is `nbaToDpa_language_eq`.  `HeuristicOptions` and `nbaToDpaWithOptions`
+allow toggling the breakpoint and deterministic-SCC optimizations; every toggle
+combination is admissible and language-equivalent.
 
 For custom setups and dispatches, use
 `executableHeuristic_language_generic` or its totalized form.  These are **not**

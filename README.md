@@ -107,7 +107,10 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   `_identity`, `_safra`, and `_maxCollapse` prove language equivalence for
   every finite NBA and compatible merge strategy.  Custom setups and rule
   dispatches remain available through `executableHeuristic_language_generic`,
-  with explicit SCC-preservation and admissibility proofs.
+  with explicit SCC-preservation and admissibility proofs.  `nbaToDpa_language_eq`
+  states the same result at the CSLib `ωAcceptor.language` level, and
+  `nbaToDpaWithOptions` lets users toggle breakpoint and deterministic-SCC
+  optimizations while preserving admissibility and the language theorem.
 - **Concrete modular sanity checks** (`Modular/Sanity.lean`): the thesis
   running example is run through the executable tuple-per-SCC modular DPA for
   identity, Safra, and max-collapse, and proved language-equivalent to both the

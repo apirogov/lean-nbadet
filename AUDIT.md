@@ -41,7 +41,10 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `317bca0` added the consumer-facing `nbaToDpa` entry point with friendly
   `nbaToDpa_language`, `_identity`, `_safra`, and `_maxCollapse` aliases; the
   canonical totalized path hides all plumbing hypotheses.  Custom setups still
-  require admissibility proofs.  The library is now **120 modules**.
+  require admissibility proofs.
+- `29ab08e` added `nbaToDpa_language_eq` for CSLib's `ωAcceptor.language` and
+  `nbaToDpaWithOptions` with admissibility-preserving toggles for the breakpoint
+  and deterministic-SCC optimizations.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
