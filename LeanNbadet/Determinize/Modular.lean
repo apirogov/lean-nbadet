@@ -21,10 +21,8 @@ public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.Admissibility
-public import LeanNbadet.Determinize.Modular.PluginRegression
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
-public import LeanNbadet.Determinize.Modular.BreakpointSoundProbe
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
@@ -59,8 +57,6 @@ public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
-public import LeanNbadet.Determinize.Modular.Regression
-public import LeanNbadet.Determinize.Modular.Sanity
 public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!

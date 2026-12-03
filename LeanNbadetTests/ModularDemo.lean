@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Anton Pirogov
 -/
 
-import LeanNbadet.Determinize.Modular.Sanity
+import LeanNbadetTests.Sanity
 
 /-!
 # Executable modular `#eval` demos
@@ -14,7 +14,7 @@ These prints exercise the executable modular transition on
 * the two-SCC `gateNBA` with an explicit two-tuple setup, and
 * the thesis running example `Examples.exNBA` with the single-tuple setup.
 
-The machine-checked language statements live in `Modular/Sanity.lean`; this
+The machine-checked language statements live in `LeanNbadetTests/Sanity.lean`; this
 file is a non-`module` leaf for the same reason as `ExecDemo.lean`.
 -/
 

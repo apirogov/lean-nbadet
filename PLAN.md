@@ -599,10 +599,24 @@ target path below records how it was reached:
 4. **DONE.** The canonical `extSetupE` instantiation and
    `executableHeuristic_language_total_any` remain as regression special cases.
 
-The remaining M6 items are separate optimizer features, not correctness
-obligations for the per-SCC construction: language-inclusion pruning, smart
-successor selection, powerset/topological reduction, Mealy minimization, and
-edge redirection.
+### Optimization coverage
+
+Formalized in the modular construction:
+
+- `relocate` / tuple relocation with the thesis background store and wall `W₀`;
+- ranked rejecting buffer (the sound replacement for the literal unranked
+  buffer; see `ZeroRedBuffer.lean`);
+- deterministic-SCC no-split rule;
+- accepting-breakpoint rule with acceptance-aware signals and stepped release;
+- arbitrary SCC-preserving tuple partitions and per-tuple rule dispatch;
+- compatible merge strategies (identity, Safra, max-collapse);
+- consumer toggles `HeuristicOptions` for breakpoint and deterministic-SCC
+  optimizations.
+
+**Not formalized** (optional optimizer features from `optimizations.tex`):
+language-inclusion pruning, smart successor selection, powerset/topological
+reduction, Mealy minimization, and edge redirection.  These are separate
+optimizer passes, not correctness obligations of the modular construction.
 
 ### Publication-quality audit (2026-12-02)
 

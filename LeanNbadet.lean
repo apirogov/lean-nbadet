@@ -41,7 +41,6 @@ public import LeanNbadet.Determinize.Modular
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
-public import LeanNbadet.Determinize.Modular.BreakpointSoundProbe
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
@@ -80,7 +79,6 @@ public import LeanNbadet.Determinize.Modular.PluginChecks
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.PluginFinal
-public import LeanNbadet.Determinize.Modular.PluginRegression
 public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
@@ -90,10 +88,8 @@ public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
 public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Regime
-public import LeanNbadet.Determinize.Modular.Regression
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag
-public import LeanNbadet.Determinize.Modular.Sanity
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.State
