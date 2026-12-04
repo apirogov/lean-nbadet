@@ -91,11 +91,13 @@ Highest-priority findings:
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
    `Language.lean` instantiates the general engine at `mInit`.  The remaining
    `…From` Step 2/3/4 copy in `PoolFrom.lean` is still open.
-5. **P1 — The σ-general completeness proof was forked (E3 fixed; E2/Main
-   remain).** `E3σ` no longer imports `E3`: the shared segment/leaf lemmas
+5. **P1 — The σ-general completeness proof was forked (E3/E2 fixed; `Main`
+   remains).** `E3σ` no longer imports `E3`: the shared segment/leaf lemmas
    moved to `E2`, and `E3` is now a 177-line identity-merge layer deriving its
-   finale from `exists_accepting_runσ`.  The `E2Transition`/`E2σ` and
-   `Completeness/Main` base/σ assembly duplication remains.
+   finale from `exists_accepting_runσ`.  `E2σ` no longer imports
+   `E2Transition`, which is reduced to the 71-line identity-transition bridge
+   used by `Main`.  The `Completeness/Main` base/σ assembly duplication
+   remains.
 6. **P1 — The rank-tree theory exists twice.**
    `RankTree.lean` is a near-copy of `RankTreeCore.lean` after replacing
    `RankTuple` by `Component`, and `RankTuple.lean` already owns the generic
@@ -181,7 +183,11 @@ instantiations.  This is the single largest line-count reduction available.
 `E3`; `E3` converts a base `Regime` to the identity-merge `Regimeσ` and derives
 `exists_accepting_run` from `exists_accepting_runσ`.  The base
 reachability/goodpieces chain was deleted (**1,427 → 177 lines**).
-`E2Transition`/`E2σ` and the `Main` assembly still duplicate the pattern; the
+**Resolution (E2Transition).** The shared count lemma moved to `E2`;
+`E2σ` no longer imports `E2Transition`; the large `right_core`/`right_no_entry`/
+`bad_step` block was deleted, leaving `pipeSpec` and
+`msComponentTransition_arity_eq` for the base `Main` assembly (**597 → 71
+lines**).  The `Main` assembly still duplicates the base/σ pattern; the
 historical finding follows.
 
 `E3σ.lean` used to import `E3.lean`, then re-declare 28 of its 32 declarations
@@ -192,9 +198,9 @@ under σ names:
 - `E3.lean:1197` `exists_accepting_run` /
   `E3σ.lean:1028` `exists_accepting_runσ`.
 
-Only four E3 declarations are absent from E3σ.  `E2Transition`/`E2σ` repeat
-the pattern: `right_core` (`E2Transition.lean:232`) and `right_no_entry`
-(`E2Transition.lean:362`) are reproduced in `E2σ.lean:754/886`.
+Only four E3 declarations are absent from E3σ.  Historically, `E2Transition`/`E2σ` repeated the pattern: `right_core`
+(`E2Transition.lean:232`) and `right_no_entry` (`E2Transition.lean:362`) were
+reproduced in `E2σ.lean:754/886`; those base copies are now deleted.
 
 `Completeness/Main.lean` then duplicates the final assembly:
 `arity_succ_gt_of` (`:40`) vs `arity_succ_gt_ofσ` (`:200`),
@@ -425,7 +431,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone (`:15`), but `Completeness/E0.lean:9` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`. Move the shared setup into a lower `Correctness/Setup.lean`. Also parallel finite-DPA construction: `determinizeEFin` (`:527`) vs `determinizeVFin` (`Completeness/Main.lean:621`), with duplicate run/prio/accepts lemmas. |
-| `Correctness/Completeness/E0–E3` | **P1 E3 fork fixed.** `E3σ` is primary and independent; `E3` is a 177-line identity-merge layer. The `E2Transition`/`E2σ` and `Main` assembly duplication remains open. |
+| `Correctness/Completeness/E0–E3` | **P1 E3/E2 forks fixed.** `E3σ` is primary and independent; `E3` is a 177-line identity-merge layer. `E2Transition` is a 71-line identity bridge, independent of `E2σ`. The `Main` base/σ assembly duplication remains open. |
 
 ### Modular core
 

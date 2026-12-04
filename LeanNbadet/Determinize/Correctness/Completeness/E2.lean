@@ -1253,4 +1253,30 @@ lemma k_not_green_of_rightChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hemp (by rw [hee]; exact hne_rc)
 
 
+/-- The number of merged ranks below `d` is at most `d` (distinct values in
+    `{0, …, d-1}`). -/
+lemma merged_rank_below_count_le {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {d : ℕ}
+    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
+    ((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).length ≤ d := by
+  have hnod := mergeSlice_ranks_nodup σ h_dist
+  have hnodf : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map (·.r)).Nodup :=
+    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
+      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < d)) (l := _)))
+  have hcard : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
+      (·.r)).toFinset.card ≤ d := by
+    have hsub : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
+        (·.r)).toFinset ⊆ Finset.range d := by
+      intro x hx
+      rw [Finset.mem_range]
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
+      rw [List.mem_filter] at he
+      exact decide_eq_true_iff.mp he.2
+    have h1 := Finset.card_le_card hsub
+    rwa [Finset.card_range] at h1
+  rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
+  exact hcard
+
+
 end LeanNbadet.Determinize.Completeness

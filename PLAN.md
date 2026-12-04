@@ -687,11 +687,12 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   was reduced from 3,121 to 1,000 lines of shared pruning utilities, and
   `Language` instantiates the engine at `mInit`.  The remaining `…From` Step
   2/3/4 copy in `PoolFrom` is still tracked in `AUDIT.md`.
-- **Deduplicate base/σ completeness (E3 DONE):** `E3σ` no longer imports `E3`;
-  the shared segment/leaf lemmas live in `E2`, and `E3` is a 177-line
+- **Deduplicate base/σ completeness (E3/E2 DONE):** `E3σ` no longer imports
+  `E3`; the shared segment/leaf lemmas live in `E2`, and `E3` is a 177-line
   identity-merge layer deriving `exists_accepting_run` from
-  `exists_accepting_runσ`.  `E2Transition`/`E2σ` and `Completeness/Main` still
-  repeat the base assembly.
+  `exists_accepting_runσ`.  `E2σ` no longer imports `E2Transition`, which is a
+  71-line identity bridge.  `Completeness/Main` still repeats the base
+  assembly (`arity_succ_gt_of`, `regime_of_witness`, `determinizeE_complete`).
 - **Collapse rank-tree duplication:** `RankTree.lean` is a near-copy of
   `RankTreeCore.lean`; `RankTuple` should be the only API.  `Hpsi`, `StepCtx`,
   and `ProfileMono` also have separate generic and σ-specialized proofs.

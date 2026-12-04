@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
+public import LeanNbadet.Determinize.Correctness.Completeness.E2
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 
 /-!
