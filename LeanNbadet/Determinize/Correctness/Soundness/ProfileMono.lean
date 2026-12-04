@@ -480,14 +480,16 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
       exact rankProfileOf_eq_of_mem c_i1.comp (ρ (i+1)) h_qt u_lc h_rho_lc
     rw [h_at_i1_lc]
     by_cases hp_rank : (c_i.rank p : ℕ) < k
-    · exact left_child_lt_k_stepσ nba c_i c_i1.comp (w i) k hdom_ps h_inj σs hne
+    · exact left_child_lt_k_step nba c_i c_i1.comp (w i) k hdom_ps h_inj
+        (stepMergeSpec nba c_i (w i) σs hne) hdom_ps
         h_arityσ h_c1_rank_nsσ ψ (fun j => h_ψ_rank j) (fun j => h_ψ_parent j)
         h_parent_stays (fun j' hjk' => h_ψ_img j' hjk') p hp_rank u_lc
         h_lc_nonempty hslot_lc
     · have h_ge : k ≤ (c_i.rank p : ℕ) := Nat.not_lt.mp hp_rank
       have hquietσ := macroStateSeqσ_quiet_of_rank_ge nba σs ms0 w htrans i
         (by omega) k hdom_ps p h_ge
-      exact left_child_ge_k_stepσ nba c_i c_i1.comp (w i) k hdom_ps h_inj σs hne
+      exact left_child_ge_k_step nba c_i c_i1.comp (w i) k hdom_ps h_inj
+        (stepMergeSpec nba c_i (w i) σs hne) hdom_ps
         h_arityσ h_c1_rank_nsσ h_c1_setsσ ψ (fun j' hjk' => h_ψ_valσ j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays h_classify
         hquietσ p u_lc (ρ (i+1)) h_rho_lc h_lc_nonempty hslot_lc h_ge
@@ -594,7 +596,8 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
           = rightChild nba c_i p (w i)
         rw [hnsE, hmgE, hme']
         exact hu_raw_s
-      exact right_child_lt_k_stepσ nba c_i c_i1.comp (w i) k hdom_ps σs hne
+      exact right_child_lt_k_step nba c_i c_i1.comp (w i) k hdom_ps
+        (stepMergeSpec nba c_i (w i) σs hne) hdom_ps
         h_arityσ ψ (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays
         (fun j' hjk' => h_ψ_img j' hjk') p hp_rank u hu_s
     · -- the RC ≥k case: the survivor floor + the seam master at J = 2p+1
@@ -662,7 +665,8 @@ lemma step_profile_monoσ (nba : NA.Buchi Q Symbol) [Fintype Q]
             _ = ((prune ps).slice[u_raw]'hu_raw_mem).r := rfl
         rw [hget2]
         exact hu_raw_r
-      exact right_child_ge_k_stepσ nba c_i c_i1.comp (w i) k hdom_ps h_inj σs hne
+      exact right_child_ge_k_step nba c_i c_i1.comp (w i) k hdom_ps h_inj
+        (stepMergeSpec nba c_i (w i) σs hne) hdom_ps
         h_arityσ h_c1_rank_nsσ ψ (fun j' hjk' => h_ψ_valσ j' hjk')
         (fun j => h_ψ_rank j) (fun j => h_ψ_parent j) h_parent_stays h_classify
         hquietσ p u h_ge hge₁ hp21 h_rc_ps_nonempty hw_raw_r hslot_u
