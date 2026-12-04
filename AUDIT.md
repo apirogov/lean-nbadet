@@ -52,7 +52,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
 - `0630bd3` collapsed `RawState.prioFam` into an alias of the faithful
-  `prioFamFaithful`.
+  `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 

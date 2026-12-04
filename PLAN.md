@@ -709,7 +709,8 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   the `gate_*` block, are now in `LeanNbadetTests`.
 - **Completed small dedups:** test/probe modules moved to `LeanNbadetTests`;
   `ExecGate` regressions split out; duplicate `filter_count_mono` removed;
-  `RawState.prioFam` is now an alias of `prioFamFaithful`.
+  `RawState.prioFam` and `FamStateE.prio` are now aliases of their faithful
+  priority counterparts.
 - **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
   `Classical.propDecidable` attributes remain.  These are documented debt, not
   semantic assumptions; remove them after the duplication refactors.
