@@ -398,9 +398,9 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Determinize/Pipeline.lean` | **P2 duplicated survivor-order API.** `prune_survivor_sets_split` (`:892`), `prune_survivor_index_lt` (`:953`), and helpers (`:838–933`) are superseded by `Prune/Order.lean:301/610` and `Prune/Survivors.lean:529`, but `Prune/Order` imports `Pipeline`, so the newer API cannot be reused downward. Move the shared prune-slot API above the definitions. |
 | `Determinize/MergeTheory.lean` | Large but coherent. `MergeSpec` instances are duplicated in `Modular/RankPrune.lean:567` (see dead-code section). |
 | `Determinize/ComponentOf.lean` | **P3 duplication** `preSliceToRankTuple` vs `preSliceToComponent` (see 1.9). Stale comment at `:226` says `k = (G ++ R).minD 1`, but `Pipeline.prune_domRank'` (`:758`) uses the `2|Q|+1` sentinel. |
-| `Determinize/Exec.lean` | **P1 overgrown module** (1821 lines): Finset mirror, bridges, examples, merge/slot map, DPA assembly, strategy implementations, and the second `exNBA` all in one module. Imported by `StateCount`/`Packaging`, so strategy/example edits invalidate downstream builds. The header at `:30` says the `#eval` demos are at the bottom, but they moved to `LeanNbadetTests/ExecDemo.lean`; `:237–243` are orphan comments. |
+| `Determinize/Exec.lean` | **P1 overgrown module** (still ~1800 lines): Finset mirror, bridges, merge/slot map, DPA assembly, and strategies. Imported by `StateCount`/`Packaging`, so strategy edits invalidate downstream builds. The unused 7-edge `exNBA`/`exGraph` pair was removed; the header correctly points at `LeanNbadetTests/ExecDemo.lean`. |
 | `Determinize/StateCount.lean` | Parallel finite-state construction with `Packaging.determinizeEFin`; see `Correctness/Packaging` finding. |
-| `Determinize/Examples.lean` | **P1/P2 two different “thesis examples.”** `Examples.exNBA` (`:412–420`) has 14 edges; `Exec.exNBA` (`Exec.lean:1184`) has 7 solid edges. They have different languages. `Exec.lean:30` calls its execution “the thesis’s worked example (described in `Examples.lean`)”, although the edge sets differ.  The orphan demo comments and the `expectedPruned` wording were corrected in `24fcbbe`; the duplicate example data remains open. |
+| `Determinize/Examples.lean` | **P2 fixed.** `Examples.exNBA` is now the single shipped example; the unused 7-edge `Exec.exNBA`/`exGraph` definitions were removed. `ExecDemo` uses the canonical example for its DPA demo and keeps the executable trace data (`exδ`/`exInitSlice`) local to the demo. |
 | `Determinize/Normalize/` | **P2 import inversion:** `Normalize/Defs.lean:10` imports `MergeTheory`, but only `Normalize/Ranks.lean` uses `MergeSpec`; `Defs` should import `Pipeline` only. Duplicate filter lemma (see 1.9). |
 | `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
 | `Determinize/PruneZero.lean` | **P2 dead code.** Only `zeroBit` (`:28`) is used externally (`Modular/ExtBits.lean:41–59`). `zeroSliceAux` (`:33`), `zeroImgAux` (`:41`), `zeroEmptyAux` (`:46`), `prune_zero_green_congr` (`:254`), and `prune_zero_red_congr` (`:282`) have no consumers; `zeroSliceAux` has no specification theorem. Delete the unused half or connect it to `prune`. |
@@ -587,8 +587,10 @@ Confirmed dead or orphaned:
 - `Modular/RankZero/Settled` route: deleted in `354b71c`; its key lemmas had no
   external consumers.
 - `Correctness/Profile/Level.lean`: removed in `cb68347`.
-- `PruneZero.lean`: unused scan/congruence half (see section 2).
-- `Lineage.lean:174–233`: DAG section unreferenced.
+- `PruneZero.lean`: reduced to the externally used `zeroBit` interface in
+  `6d81297`; no further dead half remains.
+- `Lineage.lean`: the unused DAG/carrier API was removed in `0d20186`; the
+  remaining `mSlot` API is used by `GoodPred`/`LeftNoEntry`/`RightNoEntry`.
 - `ReducedSplitTree.lean:53–227`: level machinery unreferenced.
 - Dead capstones/wrappers removed: `Language`’s event capstone,
   `PoolFrom`’s `accepts_mDPA_of_eventual_mK`, `EventFrom`’s event capstone,

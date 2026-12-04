@@ -1163,22 +1163,6 @@ theorem determinize_spec [Fintype Q] [DecidableEq Q]
     (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc hpool x dec hpos
   exact ⟨hb.2, hb.1⟩
 
-/-! ### The thesis example as an NBA, determinized
-
-The example's transition relation as a concrete `NA.Buchi`: graph
-`q₀↦q₀, q₁↦q₁, q₂↦{q₁,q₂}, q₃↦q₃, q₄↦q₄, q₅↦q₅`, accepting
-`{q₂, q₃, q₅}`. -/
-
-/-- The example's transition graph. -/
-def exGraph : Finset (Fin 6 × Fin 6) :=
-  {(0, 0), (1, 1), (2, 1), (2, 2), (3, 3), (4, 4), (5, 5)}
-
-/-- The example NBA. -/
-def exNBA : NA.Buchi (Fin 6) Unit where
-  Tr q _ q' := (q, q') ∈ exGraph
-  start := {0}
-  accept := {2, 3, 5}
-
 /-! ## The generic transition, the executable max-collapse and strategies -/
 
 /-- **One generic executable transition** (`stepE → pruneE → mergeSliceGE

@@ -5,6 +5,7 @@ Authors: Anton Pirogov
 -/
 
 import LeanNbadet.Determinize.Exec
+import LeanNbadet.Determinize.Examples
 
 /-!
 # Executable `#eval` demos (deliberately a non-`module` leaf)
@@ -17,6 +18,7 @@ native precompilation.  The module system's one-way restriction is why the
 demos cannot stay in `Exec.lean` itself.
 -/
 
+open LeanNbadet.Determinize
 open LeanNbadet.Determinize.Exec
 
 -- Print the step slice (mirror of the thesis's pre-slice table).
@@ -39,10 +41,10 @@ example : (transitionE exδ exF exInit ()).2 = 4 := by decide
 #eval (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map
   (fun r => (r.1.map (fun e => (e.s, e.r)), r.2))
 
--- The example's DPA transition and priority agree with the executable mirror.
-#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) exNBA exInitSlice (by decide)
-    (decTr := fun q _ q' => decidable_of_iff ((q, q') ∈ exGraph) Iff.rfl)
-    (decAcc := fun q => by unfold exNBA; infer_instance)).prio
+-- The canonical example's DPA transition and priority agree with the mirror.
+#eval ((determinizeE (Q := Fin 6) (Symbol := Unit) Examples.exNBA exInitSlice (by decide)
+    (decTr := fun q _ q' => inferInstanceAs (Decidable ((q, q') ∈ Examples.exEdges)))
+    (decAcc := fun q => inferInstanceAs (Decidable (q ∈ Examples.exAccept)))).prio
     ⟨exInitSlice, by decide⟩ ())
 
 -- Reachable states of the example after `n` steps (it stabilizes at 2).
