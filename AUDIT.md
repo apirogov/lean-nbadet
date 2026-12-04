@@ -745,9 +745,10 @@ Confirmed stale or contradictory documentation:
 
 ### P2 — delete dead code and fix layering
 
-13. Delete/fix `Profile/Level`, `PruneZero`’s unused half, `Lineage`’s DAG
-    section, `ReducedSplitTree`’s level half, and the dead capstones/wrappers
-    listed in section 4.  (`RankBlock` is already removed in `de8bf44`.)
+13. Dead-code sweep largely done: `Profile/Level`, `PruneZero`’s unused half,
+    `Lineage`’s DAG section, and the dead capstones/wrappers are removed.
+    Remaining: `ReducedSplitTree`’s unreferenced level half.  (`RankBlock` was
+    removed in `de8bf44`.)
 14. ~~Move `ExecGate`’s remaining `gate_*` regressions to tests.~~  Done in
     `2f4a108`; all regression/probe modules are now in `LeanNbadetTests`.
 15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the

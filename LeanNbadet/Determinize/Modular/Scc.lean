@@ -132,7 +132,11 @@ theorem nba_scc_eventually_constant [Finite Q] (nba : NA.Buchi Q Symbol) (u : �
 
 /-- **SCC preservation** (the per-instance obligation of the framework): every
     strongly connected component of the NBA is contained in a single
-    responsibility set `prt i`. -/
+    responsibility set `prt i`.
+
+    This quantifies over *all* SCCs, including unreachable ones, so it is
+    stronger than the run-level obligation, which only needs the SCCs visited
+    by the accepting run. -/
 def SCCPreserving (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) : Prop :=
   ∀ c : NbaSCC nba, ∃ i : Fin σ.m, ∀ q : Q, (q : NbaSCC nba) = c → q ∈ σ.prt i
 
