@@ -125,7 +125,7 @@ Deleted `Modular/GreenZeroSettled.lean`, `Modular/AcceptingRun.lean`, and the
 Kept (genuinely general): `Scc.exists_hom_same_scc_of_ne` /
 `path_exists_hom_of_length_ne_zero`; `Prune/Absorption`
 (`pruneWalk_some/none_ranks_ne_zero`, `zero_not_mem_slice_of_two_head_empty`);
-`GlobalProfileMono.mState_poolSize_pos`, `mState_poolSize_add_offset_ne_zero`.
+`GlobalProfileMono` no longer contains the retired settledness pool helpers.
 
 ### Block A — Soundness (faithful: run profile, no closed SCC)
 

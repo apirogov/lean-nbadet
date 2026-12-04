@@ -54,7 +54,8 @@ The audit itself was taken at `b5a96e7`.  Since then:
 - `0630bd3` collapsed `RawState.prioFam` into an alias of the faithful
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
-  correctness wrappers; the library is now **114 modules**.
+  correctness wrappers; `3b80130` removed the remaining dead settledness pool
+  helpers in `GlobalProfileMono`.  The library is now **114 modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -418,7 +419,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 naming/params:** `modular_language_unconditional` (`:785`) still requires `hne`/`htotal`; `modular_language_of_mK` (`:674`) has unused `_hne`/`_htotal`. `accepts_mDPA_of_eventual_mK` (`:464–515`) has no consumer. Either rename or make the totalized form the unconditional name. |
 | `Modular/EngineFrom.lean` | **P1 wholesale clone** (1.1). |
 | `Modular/EventFrom.lean` | **P2 dead capstone** `accepts_mDPA_of_event_hits` (`:111–174`) has no consumers. |
-| `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono` has dead `mState_poolSize_add_offset_ne_zero` (`:1179`). |
+| `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
 | `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 duplication:** `Lineage` DAG section has no external consumers; `RunDag`/`BufferDag` duplicate the same reachability proof. |
 | `Modular/RankPrune.lean` | **P2 dead settled lemmas** `mPruneOf_green_settled` (`:860`), `mPruneOf_domRank_settled` (`:888`). |
 | `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
