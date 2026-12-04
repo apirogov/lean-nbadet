@@ -64,7 +64,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   not) has an equivalent DPA over a genuinely finite state type.  Non-total
   NBAs go through the `totalize` sink wrapper, empty start through the
   one-state empty DPA; the run bound (`determinizeE_run_length_le`), the
-  bounded-slice `Fintype`, the finite-state DPA `determinizeEFin`, and the
+  bounded-slice `Fintype`, the finite-state DPA `determinizeVFin`, and the
   language-level equalities (`determinizeE_language`, `determinizeG_language`,
   ...) are all landed.
 - **The modular (optimizing) general-`m` language theorem**

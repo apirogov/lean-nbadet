@@ -414,7 +414,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Determinize/MergeTheory.lean` | Large but coherent. `MergeSpec` instances are duplicated in `Modular/RankPrune.lean:567` (see dead-code section). |
 | `Determinize/ComponentOf.lean` | **P3 duplication** `preSliceToRankTuple` vs `preSliceToComponent` (see 1.9). Stale comment at `:226` says `k = (G ++ R).minD 1`, but `Pipeline.prune_domRank'` (`:758`) uses the `2|Q|+1` sentinel. |
 | `Determinize/Exec.lean` | **P1 overgrown module** (still ~1800 lines): Finset mirror, bridges, merge/slot map, DPA assembly, and strategies. Imported by `StateCount`/`Packaging`, so strategy edits invalidate downstream builds. The unused 7-edge `exNBA`/`exGraph` pair was removed; the header correctly points at `LeanNbadetTests/ExecDemo.lean`. |
-| `Determinize/StateCount.lean` | Parallel finite-state construction with `Packaging.determinizeEFin`; see `Correctness/Packaging` finding. |
+| `Determinize/StateCount.lean` | Provides the `VState` cardinality bound consumed by `determinizeVFin` in `Completeness/Main.lean`; the earlier `Packaging.determinizeEFin` parallel construction was removed. |
 | `Determinize/Examples.lean` | **P2 fixed.** `Examples.exNBA` is now the single shipped example; the unused 7-edge `Exec.exNBA`/`exGraph` definitions were removed. `ExecDemo` uses the canonical example for its DPA demo and keeps the executable trace data (`exδ`/`exInitSlice`) local to the demo. |
 | `Determinize/Normalize/` | **P2 import inversion:** `Normalize/Defs.lean:10` imports `MergeTheory`, but only `Normalize/Ranks.lean` uses `MergeSpec`; `Defs` should import `Pipeline` only. Duplicate filter lemma (see 1.9). |
 | `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
@@ -430,7 +430,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/Hpsi.lean` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
-| `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone (`:15`), but `Completeness/E0.lean:9` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`. Move the shared setup into a lower `Correctness/Setup.lean`. Also parallel finite-DPA construction: `determinizeEFin` (`:527`) vs `determinizeVFin` (`Completeness/Main.lean:621`), with duplicate run/prio/accepts lemmas. |
+| `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone, but `Completeness/E0.lean` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`; moving the shared setup into a lower `Correctness/Setup.lean` remains open. The parallel finite-DPA construction was fixed: `exists_finite_dpa` now uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
 | `Correctness/Completeness/E0–E3` | **P1 fixed.** `E3σ`/`E2σ` are primary and independent; `E3` is a 177-line identity-merge layer; the base `Main` assembly is the identity specialization of `determinizeG_complete`; `E2Transition` was deleted. |
 
 ### Modular core

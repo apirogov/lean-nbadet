@@ -491,7 +491,7 @@ quality gate — live in `AGENTS.md`, not here.)
 | generic soundness/language/completeness `determinizeG_*` (any `StrategyCorr`) | `Correctness/Packaging.lean`, `Completeness/Main.lean` |
 | identity / Safra / max-collapse `StrategyCorr` + accepts + language + complete | `Packaging.lean`, `Completeness/Main.lean` |
 | executable DPA `determinizeE`, generic `determinizeG` + spec | `Exec.lean` |
-| finite output DPA `determinizeEFin` + `exists_finite_dpa` | `Packaging.lean`, `Completeness/Main.lean` |
+| finite output DPA `determinizeVFin` + `exists_finite_dpa` | `Completeness/Main.lean` |
 | non-total / empty-start / unconditional `exists_finite_dpa_all` | `Completeness/Main.lean` |
 | priority range `≤ 4|Q|+3` (`determinizeE_prioSeq_le`) | `Completeness/Main.lean`, `ComponentOf.lean` |
 | size-bounded DPA `determinizeVFin`, `exists_finite_dpa_card` (`(|Q|²+1)^{|Q|}`) | `StateCount.lean`, `Completeness/Main.lean` |

@@ -359,130 +359,6 @@ theorem determinizeMaxCollapse_language [Fintype Q] [DecidableEq Q] (nba : NA.Bu
     strategyCorr_maxCollapse hne htotal
 
 
-/-- **The finite-state DPA accepts exactly the NBA's language.** -/
-theorem determinizeEFin_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) :
-    ωAcceptor.Accepts (determinizeEFin nba hne) w ↔ ωAcceptor.Accepts nba w := by
-  change (∃ e : ℕ, Even e
-      ∧ (∃ᶠ n in atTop, (determinizeEFin nba hne).prioSeq w n = e)
-      ∧ ∀ p < e, ¬ ∃ᶠ n in atTop, (determinizeEFin nba hne).prioSeq w n = p)
-    ↔ ωAcceptor.Accepts nba w
-  rw [show (determinizeEFin nba hne).prioSeq w
-      = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w
-      from determinizeEFin_prioSeq nba hne htotal w]
-  exact determinizeE_accepts_iff nba hne htotal w
-
-/-- **The thesis's existence statement, with a genuinely finite state type:**
-    every total NBA with nonempty start has an equivalent DPA over a finite
-    state space (the slices of length at most `|Q|`). -/
-theorem exists_finite_dpa [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ∃ B : DPA {c : DState Q // c.1.length ≤ Fintype.card Q} Symbol,
-      ωAcceptor.language B = ωAcceptor.language nba :=
-  ⟨determinizeEFin nba hne, by
-    ext w
-    exact determinizeEFin_accepts_iff nba hne htotal w⟩
-
-
-/-! ## Degenerate NBAs (WP-DEG)
-
-Non-total NBAs are totalized over `Option Q` (a non-accepting sink); empty
-start gives the one-state empty DPA. Together with `exists_finite_dpa` this
-covers every NBA, with no hypotheses. -/
-
-/-- **Non-total NBAs:** the totalized NBA has an equivalent finite DPA over
-    `DState (Option Q)`. -/
-theorem exists_finite_dpa_nonTotal [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty) :
-    ∃ B : DPA {c : DState (Option Q) // c.1.length ≤ Fintype.card (Option Q)} Symbol,
-      ωAcceptor.language B = ωAcceptor.language nba := by
-  classical
-  obtain ⟨B, hB⟩ := exists_finite_dpa (Q := Option Q) (totalize nba)
-    (totalize_start_nonempty nba hne) (totalize_total nba)
-  refine ⟨B, ?_⟩
-  rw [hB]
-  ext w
-  exact totalize_accepts_iff nba w
-
-/-- **Empty-start NBAs:** the one-state DPA with odd priority accepts exactly
-    the same (empty) language. -/
-theorem exists_finite_dpa_emptyStart (nba : NA.Buchi Q Symbol)
-    (hemp : ¬ nba.start.Nonempty) :
-    ∃ B : DPA PUnit Symbol, ωAcceptor.language B = ωAcceptor.language nba :=
-  ⟨emptyDPA Symbol, by
-    ext w
-    constructor
-    · intro h
-      exact absurd h (emptyDPA_accepts_false Symbol w)
-    · intro h
-      exact absurd h (by
-        rintro ⟨ss, hrun, -⟩
-        exact hemp ⟨ss 0, hrun.start⟩)⟩
-
-/-- **The thesis's existence statement, unconditionally:** every NBA has an
-    equivalent DPA over a finite state type. -/
-theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Finite Q]
-    (nba : NA.Buchi Q Symbol) :
-    ∃ (S : Type u) (_ : Fintype S) (_ : Nonempty S) (B : DPA S Symbol),
-      ωAcceptor.language B = ωAcceptor.language nba := by
-  classical
-  have : Fintype Q := Fintype.ofFinite Q
-  by_cases hne : nba.start.Nonempty
-  · by_cases htot : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q'
-    · obtain ⟨B, hB⟩ := exists_finite_dpa nba hne htot
-      exact ⟨_, inferInstance, ⟨B.start⟩, B, hB⟩
-    · obtain ⟨B, hB⟩ := exists_finite_dpa_nonTotal nba hne
-      exact ⟨_, inferInstance, ⟨B.start⟩, B, hB⟩
-  · obtain ⟨B, hB⟩ := exists_finite_dpa_emptyStart nba hne
-    exact ⟨PUnit, inferInstance, ⟨⟨⟩⟩, B, hB⟩
-
-
-/-- **The executable DPA's priorities are bounded by `4|Q| + 3`.**  A direct
-    corollary of `prune_priority_le`: every reachable macro state has
-    `poolSize = arity ≤ |Q|` (the initial one has `poolSize = 1`). -/
-theorem determinizeE_prioSeq_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (n : ℕ) :
-    (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      ≤ 4 * Fintype.card Q + 3 := by
-  rw [prioSeq_eq_pipeline nba htotal hne w n]
-  refine prune_priority_le nba ((macroStateSeqσ nba (identityMergeStrategy Q)
-    (initialMacroState nba hne) w (htrans_of_total nba htotal w)) n).comp (w n) ?_
-  rcases n with _ | m
-  · change (initialMacroState nba hne).poolSize ≤ Fintype.card Q
-    rw [initialMacroState_poolSize]
-    have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
-    simp only [startSlice, List.length_cons, List.length_nil]
-    omega
-  · rw [← macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
-      (initialMacroState nba hne) w (htrans_of_total nba htotal w) (m + 1) (by omega)]
-    exact Component.arity_le_card _
-
-
-
-/-! ## Size bounds
-
-`card_validState_le` (`StateCount.lean`) bounds the number of bounded valid states
-by `(n²+1)^n` with `n = |Q|` — the `2^{O(n log n)}` class.  The automaton
-below is over that subtype, so the bound applies to the delivered DPA.
-
-**This is weaker than the bound in the thesis.**  `thm:det_correctness`
-(`determinization.tex:1308–1313`) proves the optimal `O(n!²)` bound, derived
-there from Schewe's upper bound (`schewe2009tighter`, Proposition 2), Schewe's
-lower bound (`schewe2014determinising`) and the ranked-slices ↔
-ranked-Safra-trees bijection.  The `(n²+1)^n` bound here has the same
-exponent order (`2^{O(n log n)}`) but a larger polynomial factor; reaching
-the literal `n!²` would require formalizing that bijection and Schewe's
-count. -/
-
 /-- The bounded valid states, the finite carrier of the size-bounded DPA. -/
 abbrev VState (Q : Type*) (n : ℕ) :=
   {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}
@@ -595,6 +471,113 @@ theorem determinizeVFin_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi 
       = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w
       from determinizeVFin_prioSeq nba hne htotal w]
   exact determinizeE_accepts_iff nba hne htotal w
+
+/-- **The thesis's existence statement, with a genuinely finite state type:**
+    every total NBA with nonempty start has an equivalent DPA over a finite
+    state space (the slices of length at most `|Q|`). -/
+theorem exists_finite_dpa [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∃ B : DPA (VState Q (Fintype.card Q)) Symbol,
+      ωAcceptor.language B = ωAcceptor.language nba :=
+  ⟨determinizeVFin nba hne, by
+    ext w
+    exact determinizeVFin_accepts_iff nba hne htotal w⟩
+
+
+/-! ## Degenerate NBAs (WP-DEG)
+
+Non-total NBAs are totalized over `Option Q` (a non-accepting sink); empty
+start gives the one-state empty DPA. Together with `exists_finite_dpa` this
+covers every NBA, with no hypotheses. -/
+
+/-- **Non-total NBAs:** the totalized NBA has an equivalent finite DPA over
+    `DState (Option Q)`. -/
+theorem exists_finite_dpa_nonTotal [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (hne : nba.start.Nonempty) :
+    ∃ B : DPA (VState (Option Q) (Fintype.card (Option Q))) Symbol,
+      ωAcceptor.language B = ωAcceptor.language nba := by
+  classical
+  obtain ⟨B, hB⟩ := exists_finite_dpa (Q := Option Q) (totalize nba)
+    (totalize_start_nonempty nba hne) (totalize_total nba)
+  refine ⟨B, ?_⟩
+  rw [hB]
+  ext w
+  exact totalize_accepts_iff nba w
+
+/-- **Empty-start NBAs:** the one-state DPA with odd priority accepts exactly
+    the same (empty) language. -/
+theorem exists_finite_dpa_emptyStart (nba : NA.Buchi Q Symbol)
+    (hemp : ¬ nba.start.Nonempty) :
+    ∃ B : DPA PUnit Symbol, ωAcceptor.language B = ωAcceptor.language nba :=
+  ⟨emptyDPA Symbol, by
+    ext w
+    constructor
+    · intro h
+      exact absurd h (emptyDPA_accepts_false Symbol w)
+    · intro h
+      exact absurd h (by
+        rintro ⟨ss, hrun, -⟩
+        exact hemp ⟨ss 0, hrun.start⟩)⟩
+
+/-- **The thesis's existence statement, unconditionally:** every NBA has an
+    equivalent DPA over a finite state type. -/
+theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Finite Q]
+    (nba : NA.Buchi Q Symbol) :
+    ∃ (S : Type u) (_ : Fintype S) (_ : Nonempty S) (B : DPA S Symbol),
+      ωAcceptor.language B = ωAcceptor.language nba := by
+  classical
+  have : Fintype Q := Fintype.ofFinite Q
+  by_cases hne : nba.start.Nonempty
+  · by_cases htot : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q'
+    · obtain ⟨B, hB⟩ := exists_finite_dpa nba hne htot
+      exact ⟨_, inferInstance, ⟨B.start⟩, B, hB⟩
+    · obtain ⟨B, hB⟩ := exists_finite_dpa_nonTotal nba hne
+      exact ⟨_, inferInstance, ⟨B.start⟩, B, hB⟩
+  · obtain ⟨B, hB⟩ := exists_finite_dpa_emptyStart nba hne
+    exact ⟨PUnit, inferInstance, ⟨⟨⟩⟩, B, hB⟩
+
+
+/-- **The executable DPA's priorities are bounded by `4|Q| + 3`.**  A direct
+    corollary of `prune_priority_le`: every reachable macro state has
+    `poolSize = arity ≤ |Q|` (the initial one has `poolSize = 1`). -/
+theorem determinizeE_prioSeq_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : Cslib.ωSequence Symbol) (n : ℕ) :
+    (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
+      ≤ 4 * Fintype.card Q + 3 := by
+  rw [prioSeq_eq_pipeline nba htotal hne w n]
+  refine prune_priority_le nba ((macroStateSeqσ nba (identityMergeStrategy Q)
+    (initialMacroState nba hne) w (htrans_of_total nba htotal w)) n).comp (w n) ?_
+  rcases n with _ | m
+  · change (initialMacroState nba hne).poolSize ≤ Fintype.card Q
+    rw [initialMacroState_poolSize]
+    have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
+    simp only [startSlice, List.length_cons, List.length_nil]
+    omega
+  · rw [← macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+      (initialMacroState nba hne) w (htrans_of_total nba htotal w) (m + 1) (by omega)]
+    exact Component.arity_le_card _
+
+
+
+/-! ## Size bounds
+
+`card_validState_le` (`StateCount.lean`) bounds the number of bounded valid states
+by `(n²+1)^n` with `n = |Q|` — the `2^{O(n log n)}` class.  The automaton
+below is over that subtype, so the bound applies to the delivered DPA.
+
+**This is weaker than the bound in the thesis.**  `thm:det_correctness`
+(`determinization.tex:1308–1313`) proves the optimal `O(n!²)` bound, derived
+there from Schewe's upper bound (`schewe2009tighter`, Proposition 2), Schewe's
+lower bound (`schewe2014determinising`) and the ranked-slices ↔
+ranked-Safra-trees bijection.  The `(n²+1)^n` bound here has the same
+exponent order (`2^{O(n log n)}`) but a larger polynomial factor; reaching
+the literal `n!²` would require formalizing that bijection and Schewe's
+count. -/
 
 /-- **The size-bounded finite DPA, with the `2^{O(n log n)}` state count.**
     The thesis proves the stronger optimal `O(n!²)` bound
