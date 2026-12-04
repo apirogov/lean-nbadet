@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **115 library modules** and is green:
+The root target builds all **114 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -526,7 +526,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 115 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 114 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
 - `lake test` (runs the `#eval` demos in the test driver, outside the library).
@@ -687,12 +687,12 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   was reduced from 3,121 to 1,000 lines of shared pruning utilities, and
   `Language` instantiates the engine at `mInit`.  The remaining `…From` Step
   2/3/4 copy in `PoolFrom` is still tracked in `AUDIT.md`.
-- **Deduplicate base/σ completeness (E3/E2 DONE):** `E3σ` no longer imports
-  `E3`; the shared segment/leaf lemmas live in `E2`, and `E3` is a 177-line
-  identity-merge layer deriving `exists_accepting_run` from
-  `exists_accepting_runσ`.  `E2σ` no longer imports `E2Transition`, which is a
-  71-line identity bridge.  `Completeness/Main` still repeats the base
-  assembly (`arity_succ_gt_of`, `regime_of_witness`, `determinizeE_complete`).
+- **Deduplicate base/σ completeness (DONE):** `E3σ` is primary and independent;
+  `E3` is a 177-line identity-merge layer deriving `exists_accepting_run` from
+  `exists_accepting_runσ`.  `E2σ` is independent, and the base assembly in
+  `Completeness/Main` is now the identity specialization via
+  `determinizeG_complete` + `determinizeG_identity`; the separate
+  `E2Transition` module was deleted.
 - **Collapse rank-tree duplication:** `RankTree.lean` is a near-copy of
   `RankTreeCore.lean`; `RankTuple` should be the only API.  `Hpsi`, `StepCtx`,
   and `ProfileMono` also have separate generic and σ-specialized proofs.
@@ -775,7 +775,7 @@ lean-nbadet/
             ├── StepCtx.lean           # aggregator → StepCtx/{Seam,BoundaryFacts,RightChild,LeftChild}
             ├── Soundness.lean         # aggregator → Soundness/{Basic,ProfileMono,RoomBound,KNeverRedPieces,KNeverRed,Main}
             ├── Packaging.lean         # run correspondence + language theorems
-            └── Completeness.lean      # aggregator → Completeness/{E0,E1,E2,E2Transition,E3,E2σ,E3σ,Main}
+            └── Completeness.lean      # aggregator → Completeness/{E0,E1,E2,E2σ,E3,E3σ,Main}
 ```
 
 Aggregators re-export their submodules (a module header, no declarations

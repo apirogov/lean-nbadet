@@ -7,7 +7,6 @@ public import LeanNbadet.Determinize.Correctness.Completeness
 public import LeanNbadet.Determinize.Correctness.Completeness.E0
 public import LeanNbadet.Determinize.Correctness.Completeness.E1
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
-public import LeanNbadet.Determinize.Correctness.Completeness.E2Transition
 public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ

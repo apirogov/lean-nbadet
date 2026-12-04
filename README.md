@@ -221,6 +221,6 @@ lean-nbadet/
             │                          #   nba_to_dpaσ (det:1423-1537) — COMPLETE
             ├── Packaging.lean         # run correspondence + determinizeE/G_accepts
             └── Completeness.lean      # aggregator → Completeness/{E0, E1, E2,
-                                       #   E2Transition, E3, Main}
+                                       #   E3, E2σ, E3σ, Main}
                                        #   dpa_to_nba (det:1536-1953) + the iff
 ```
