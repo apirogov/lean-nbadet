@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **114 library modules** and is green:
+The root target builds all **115 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -170,9 +170,10 @@ changes); then apply `lem:nba_to_dpa` to the tuples `t_{i,k}`.
   `h_meq`).
 * **Resolved (historical plan):** the σ_lt_pool residual configuration,
   `mRun_k_never_redσ`, the weak `hnred`, `hev`, and `hzero_red` are all
-  discharged in `ProfileMonoKNeverRed.lean`, `EngineFrom.lean`, and
-  `PoolFrom.lean`.  The remaining work in this area is duplication/refactor
-  cleanup, tracked in `AUDIT.md`, not a missing proof obligation.
+  discharged in the arbitrary-start engine (`EngineFrom.lean`), its shared
+  utility core (`ProfileMonoKNeverRed.lean`), and `PoolFrom.lean`.  The engine
+  duplication is resolved (see below); the remaining `…From` profile analysis
+  in `PoolFrom` is tracked in `AUDIT.md`.
 
 ### Block B — Completeness analysis (faithful: priority + same-tuple)
 
@@ -525,7 +526,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 114 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 115 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
 - `lake test` (runs the `#eval` demos in the test driver, outside the library).
@@ -680,10 +681,12 @@ accept an invalid partition.
 
 Remaining API and architecture work, with evidence in `AUDIT.md`:
 
-- **Deduplicate arbitrary-start analysis (next):** `EngineFrom.lean` clones
-  `ProfileMonoKNeverRed.lean`; `Language.lean` and `PoolFrom.lean` add further
-  `…From` copies.  Make the arbitrary-`s0` engine primary and instantiate
-  `mInit`.
+- **Deduplicate arbitrary-start analysis (DONE in `90e414e`):** the
+  arbitrary-`s0` engine in `EngineFrom.lean` is now primary.  Its profile
+  helpers live below it in the new `ProfileFrom.lean`; `ProfileMonoKNeverRed`
+  was reduced from 3,121 to 1,000 lines of shared pruning utilities, and
+  `Language` instantiates the engine at `mInit`.  The remaining `…From` Step
+  2/3/4 copy in `PoolFrom` is still tracked in `AUDIT.md`.
 - **Deduplicate base/σ completeness:** `E3σ` imports and re-declares most of
   `E3`; `E2Transition`/`E2σ` and `Completeness/Main` repeat the base assembly.
   Make the σ versions primary and derive the base at identity.

@@ -14,8 +14,9 @@ public import LeanNbadet.Determinize.Modular.TailTransfer
 /-!
 # Language equivalence from a tracked accepting run
 
-The global never-red engine discharges the soundness and zero-red analysis.  This
-file isolates the remaining eventual activity and tracking premises.
+The arbitrary-start engine in `EngineFrom` discharges the soundness and zero-red
+analysis; this file instantiates it at `mInit` and isolates the remaining
+eventual activity and tracking premises.
 -/
 
 @[expose] public section

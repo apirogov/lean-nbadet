@@ -74,6 +74,14 @@ plugin/heuristic layer, and the executable modular refinement.  Contents:
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
+- `Modular/ProfileFrom`: the arbitrary-start global profile helpers
+  (`profileAtGlobalFrom`, stabilization, Step-3/4 and density bridges).
+- `Modular/EngineFrom`: the primary arbitrary-start never-red engine; the
+  `mInit` instances are derived in `Language`.
+- `Modular/ProfileMonoKNeverRed`: the shared `mStep`/`mReloc`/`mPruneOf`
+  pruning utilities used by the engine.
+- `Modular/Language`: language equivalence from a tracked accepting run,
+  instantiating the engine at `mInit`.
 - `Modular/PoolFrom`: the faithful thesis Steps 1–4 on the accepting run's
   terminal-tuple profile, the derived eventual pool bound, and the
   unconditional general-`m` language theorem

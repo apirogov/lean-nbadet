@@ -12,10 +12,12 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 /-!
 # Arbitrary-start global never-red engine
 
-Port of the global never-red residual engine and pack from the initial
-macro-state `mInit` to an arbitrary start macro-state `s0`, under the
-tracking hypotheses `u 0 ∈ s0.Qs` and
-`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.
+The global never-red residual engine and pack for an arbitrary start
+macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
+`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary engine:
+`Language` obtains the `mInit` versions by instantiating it.  The shared
+pruning utilities live in `ProfileMonoKNeverRed`; the shifted-run profile
+helpers live in `ProfileFrom`.
 -/
 
 @[expose] public section

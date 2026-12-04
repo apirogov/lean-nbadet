@@ -55,7 +55,8 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **114 modules**.
+  helpers in `GlobalProfileMono`.  The library is now **115 modules** after
+  `90e414e` extracted `Modular/ProfileFrom.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -85,10 +86,11 @@ Highest-priority findings:
    `kindFamily`; the final executable theorem excludes it only by a side
    condition.  The corrected `soundBreakpointComponentRule` has no language
    theorem.
-4. **P1 — The arbitrary-start engine is re-proved wholesale.**
-   `EngineFrom.lean` duplicates every `mRun_k_never_red_*` lemma from
-   `ProfileMonoKNeverRed.lean` for `s0` instead of deriving the `mInit` case.
-   `Language.lean` and `PoolFrom.lean` add further `…From` copies.
+4. **P1 — The arbitrary-start engine was re-proved wholesale (fixed in
+   `90e414e`).** `EngineFrom.lean` is now the only never-red engine;
+   `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
+   `Language.lean` instantiates the general engine at `mInit`.  The remaining
+   `…From` Step 2/3/4 copy in `PoolFrom.lean` is still open.
 5. **P1 — The σ-general completeness proof is forked.**
    `E3σ` imports `E3` and re-declares 28 of its 32 declarations; the same
    pattern exists for `E2Transition`/`E2σ` and the base/σ assemblies in
@@ -119,7 +121,17 @@ Highest-priority findings:
 
 ## 1. Duplication and proof architecture
 
-### 1.1 Arbitrary-start engine duplication (confirmed, P1)
+### 1.1 Arbitrary-start engine duplication (fixed in `90e414e`)
+
+**Resolution.** The arbitrary-`s0` engine is now primary.  Its 26 profile
+helpers were extracted from `Language` into the new lower module
+`Modular/ProfileFrom.lean`; `EngineFrom` imports that module and the shared
+utility core instead of `Language`, so the import cycle disappeared.
+`Language` imports `EngineFrom` and obtains `hnred`/`hzero_red` by
+instantiating it at `mInit`; the 47 specialized engine declarations in
+`ProfileMonoKNeverRed` were deleted (3,121 → 1,000 lines), leaving only the
+33 shared micro-lemmas that both engines use.  What follows is the historical
+finding and the residual `PoolFrom` copy.
 
 `EngineFrom.lean` is a near-wholesale clone of `ProfileMonoKNeverRed.lean`.
 Every one of its 23 declaration names also occurs in the latter; the bodies are
@@ -142,16 +154,17 @@ the same proofs with `mInit nba σ` replaced by an arbitrary `s0` plus
 `EngineFrom` imports `Language`, which already reaches
 `ProfileMonoKNeverRed`, so both copies compile in the same closure.
 
-**Recommendation.** Prove the engine once for arbitrary `s0` with
-`hQs`/`hinit`; derive the `mInit` versions by instantiation; delete
-`EngineFrom` or reduce it to thin specializations.
+**Historical recommendation (implemented).** Prove the engine once for
+arbitrary `s0` with `hQs`/`hinit`; derive the `mInit` versions by
+instantiation.  The primary is now `EngineFrom`, and `Language` performs the
+`mInit` instantiation.
 
 The same pattern appears one layer up:
 
-- `Language.lean:144–951` contains 26 `…From` declarations
-  (`profileAtGlobalFrom`, `hmono_step_global_from`, `mRun_step3_4_from`, …)
-  that are arbitrary-start copies of `TerminalRegime`/`ProfileMonoReloc`/
-  `ProfileMonoKNeverRed` results.
+- `Language.lean:144–951` used to contain 26 `…From` declarations
+  (`profileAtGlobalFrom`, `hmono_step_global_from`, `mRun_step3_4_from`, …);
+  they now live in `Modular/ProfileFrom.lean` and are shared below the engine.
+  They still partially mirror `TerminalRegime`/`ProfileMonoReloc` results.
 - `PoolFrom.lean:89–570` re-proves the Step 2/3/4 profile analysis a third
   time (`step_profile_mono_succ_from_mK`, `profileAtGlobalFrom_stabilizes_mK`,
   `mRun_poolSize_ge_k_eventually_from`, …).
@@ -414,10 +427,10 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
 | `Modular/RankZero.lean`, `Settled.lean` | **P2 (fixed in `354b71c`).** Deleted; the final proof uses `mRun_hzero_red_auto`. Historical finding: `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
-| `Modular/Language.lean` | **P1 arbitrary-start copies** (1.1). Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) has no consumers. Header says it “isolates the remaining” premises; now that `PoolFrom` discharges them, the wording is stale. |
+| `Modular/Language.lean` | **P1 fixed in `90e414e`.** The arbitrary-start helpers moved to `ProfileFrom`; the file now instantiates `EngineFrom` at `mInit`. Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) still has no consumers. |
 | `Modular/Correctness.lean` | **P2 dead wrappers** `mPruneOf_zero_not_red_of_prefix/two_head` (`:203–228`); `single_zero_not_mem_mRed'` (`:1172`) is a pure wrapper. Settlement lemmas `hzero_red_of_QtClosed`/`_closed` are only used by the dead branch. |
 | `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 naming/params:** `modular_language_unconditional` (`:785`) still requires `hne`/`htotal`; `modular_language_of_mK` (`:674`) has unused `_hne`/`_htotal`. `accepts_mDPA_of_eventual_mK` (`:464–515`) has no consumer. Either rename or make the totalized form the unconditional name. |
-| `Modular/EngineFrom.lean` | **P1 wholesale clone** (1.1). |
+| `Modular/EngineFrom.lean` | **P1 fixed in `90e414e`.** Now the primary arbitrary-start engine; the specialized engine was deleted from `ProfileMonoKNeverRed`, which is reduced to 33 shared utility declarations. |
 | `Modular/EventFrom.lean` | **P2 dead capstone** `accepts_mDPA_of_event_hits` (`:111–174`) has no consumers. |
 | `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
 | `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 duplication:** `Lineage` DAG section has no external consumers; `RunDag`/`BufferDag` duplicate the same reachability proof. |
@@ -712,8 +725,9 @@ Confirmed stale or contradictory documentation:
 
 ### P1 — reduce the proof-architecture duplication
 
-6. Make one arbitrary-start global-never-red engine primary; delete
-   `EngineFrom` and the `…From` copies in `Language`/`PoolFrom`.
+6. ~~Make one arbitrary-start global-never-red engine primary; delete the
+   `…From` copies.~~ Done in `90e414e` for the engine and `Language`; the
+   `PoolFrom` Step 2/3/4 copy remains.
 7. Make σ-general E2/E3 primary; derive the base path at identity.
 8. Collapse `RankTree`/`RankTreeCore` onto `RankTuple`; delete aliases.
 9. Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.
