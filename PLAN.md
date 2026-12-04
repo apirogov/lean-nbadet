@@ -693,6 +693,9 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Collapse rank-tree duplication:** `RankTree.lean` is a near-copy of
   `RankTreeCore.lean`; `RankTuple` should be the only API.  `Hpsi`, `StepCtx`,
   and `ProfileMono` also have separate generic and σ-specialized proofs.
+- **Rule-interface trim (DONE):** removed the unused `ComponentRule`
+  rank-block proof fields and their helpers; the interpreter unification below
+  remains.
 - **Unify the rule interpreter:** `PluginCore`, `PluginFamily`, and `FamStateE`
   implement the same step/prune/relocate/store logic; `PluginFinal` has a
   rejecting-plugin clone.  Parameterize once by per-tuple `ruleOf` and derive
