@@ -49,6 +49,10 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
   `gate_*` regression block out of `ExecGate`.  The library is now **116
   modules**.
+- `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
+  callers to `filter_nonempty_position_mono`.
+- `0630bd3` collapsed `RawState.prioFam` into an alias of the faithful
+  `prioFamFaithful`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 

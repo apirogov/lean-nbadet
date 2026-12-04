@@ -680,7 +680,7 @@ accept an invalid partition.
 
 Remaining API and architecture work, with evidence in `AUDIT.md`:
 
-- **Deduplicate arbitrary-start analysis:** `EngineFrom.lean` clones
+- **Deduplicate arbitrary-start analysis (next):** `EngineFrom.lean` clones
   `ProfileMonoKNeverRed.lean`; `Language.lean` and `PoolFrom.lean` add further
   `…From` copies.  Make the arbitrary-`s0` engine primary and instantiate
   `mInit`.
@@ -707,6 +707,9 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Split or delete remaining dead code:** `Profile/Monotone` unused lemmas and
   the `RankZero`/`Settled` branch.  Regression/sanity/probe modules, including
   the `gate_*` block, are now in `LeanNbadetTests`.
+- **Completed small dedups:** test/probe modules moved to `LeanNbadetTests`;
+  `ExecGate` regressions split out; duplicate `filter_count_mono` removed;
+  `RawState.prioFam` is now an alias of `prioFamFaithful`.
 - **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
   `Classical.propDecidable` attributes remain.  These are documented debt, not
   semantic assumptions; remove them after the duplication refactors.
