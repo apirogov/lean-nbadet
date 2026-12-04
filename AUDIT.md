@@ -243,10 +243,26 @@ Its header still says “Depends on: `MacroState`” (`:36`), a nonexistent modu
 **Recommendation.** Keep the generic `RankTuple` API; turn `RankTree` into thin
 `Component` wrappers or delete it; remove the stale imports/header.
 
-### 1.4 `Hpsi` and `StepCtx` generic/σ duplication (confirmed, P1)
+### 1.4 `Hpsi` and `StepCtx` generic/σ duplication (StepCtx fixed; Hpsi partial)
 
-`Hpsi.lean` defines generic `hpsi` (`:136`) and σ-specialized `hpsiσ`
-(`:176`), then proves the same facts twice:
+**Resolution (StepCtx).** The five σ step lemmas in `StepCtx/LeftChild` and
+`StepCtx/RightChild` were deleted; the generic `MergeSpec` lemmas are primary,
+and `Correctness/Soundness/ProfileMono.lean` instantiates them at
+`stepMergeSpec`.  `LeftChild.lean` is **1,196 → 605 lines** and
+`RightChild.lean` is **444 → 232 lines**.
+
+**Resolution (Hpsi, partial).** `hpsiσ` is now a wrapper around `hpsi` at
+`stepMergeSpec`; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`,
+`lt_of_hpsiσ_lt`, and `hpsiσ_val_count` are derived from their generic
+counterparts (`Hpsi.lean` **1,603 → 1,405 lines**).  `hpsiσ_rank`,
+`hpsiσ_parent`, and `hpsiσ_rankProfile_eq` remain specialized because their
+dependent `hcomp`/`msComponentTransition` indices make the definitional
+transport awkward; a future pass can add a structure-equality bridge.
+
+The historical finding follows.
+
+`Hpsi.lean` defined generic `hpsi` (`:136`) and σ-specialized `hpsiσ`
+(`:176`), then proved the same facts twice:
 
 - `hpsi_val` `:158` vs `hpsiσ_val` `:208`.
 - `hpsi_trans_lt_k` `:278` vs `hpsiσ_trans_lt_k` `:543`.
@@ -435,8 +451,8 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 largely fixed.** `Profile/Level.lean` was deleted in `cb68347`. The five `Profile/Monotone` lemmas named in the old audit are used by later declarations in the same file, so they are not dead; the module’s public lemmas are consumed by the profile proofs. |
 | `Correctness/RankTreeCore.lean` | **Canonical.** The `RankTuple` rank-tree lemma layer; no `Component` dependency. |
 | `Correctness/RankTree.lean` | **Fixed.** **1,453 → 383 lines**; `Component` operations delegate to the canonical `RankTuple` theory. |
-| `Correctness/Hpsi.lean` | **P1 generic/σ duplication** (see 1.4). |
-| `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
+| `Correctness/Hpsi.lean` | **P1 partially fixed.** `hpsiσ` is a wrapper and five σ lemmas delegate to the generic forms (**1,603 → 1,405 lines**); `rank`/`parent`/`rankProfile` remain specialized. |
+| `Correctness/StepCtx/*` | **P1 fixed.** The σ step lemmas were deleted; the generic `MergeSpec` lemmas are primary (**1,640 → 837 lines**). |
 | `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone, but `Completeness/E0.lean` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`; moving the shared setup into a lower `Correctness/Setup.lean` remains open. The parallel finite-DPA construction was fixed: `exists_finite_dpa` now uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
 | `Correctness/Completeness/E0–E3` | **P1 fixed.** `E3σ`/`E2σ` are primary and independent; `E3` is a 177-line identity-merge layer; the base `Main` assembly is the identity specialization of `determinizeG_complete`; `E2Transition` was deleted. |
@@ -724,7 +740,7 @@ cosmetic gaps:
    `PoolFrom` Step 2/3/4 copy remains.
 7. Make σ-general E2/E3 primary; derive the base path at identity.
 8. ~~Collapse `RankTree`/`RankTreeCore` onto `RankTuple`.~~ Done in `221b0b4`.
-9. Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.
+9. ~~Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.~~ StepCtx done in `8c088d9`; Hpsi partially done in `d925c60` (`hpsiσ` wrapper + five lemmas).
 10. Collapse `PluginCore`/`PluginFamily`/`FamStateE` onto one rule
     interpreter; delete the `RawState` relocation bridge lemmas.
 11. Replace the per-NBA `HeuristicData` bundle with explicit setup/family
