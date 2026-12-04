@@ -380,14 +380,6 @@ noncomputable def mKFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   exact if h : (s.eventsFam p nba x dec).Nonempty then sInf (s.eventsFam p nba x dec)
     else s.stepPool + σ.m + 1
 
-/-- Generic emitted priority from the per-tuple global signals. -/
-noncomputable def prioFam [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
-  classical
-  exact let k := s.mKFam p nba x dec
-    if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
-
 /-- Thesis-faithful parity encoding: an internal 0-based rank `k` is thesis
     rank `k + 1`, so green emits `2*(k+1)` and red emits `2*(k+1)-1`.  In
     particular red at rank `0` is priority `1`, below green at rank `0`
@@ -398,6 +390,12 @@ noncomputable def prioFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
   classical
   exact let k := s.mKFam p nba x dec
     if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
+
+/-- Alias for the faithful priority, retained for the legacy plugin packaging. -/
+noncomputable abbrev prioFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ :=
+  s.prioFamFaithful p nba x dec
 
 /-- The global dominating rank is at most any event rank. -/
 lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
