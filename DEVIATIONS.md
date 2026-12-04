@@ -242,7 +242,7 @@ defined here.  Thesis locations use the project's citation prefixes:
   regression example rather than the capstone.
 
 - **Local linter suppressions (reviewed 2026-12-02).**  `set_option
-  linter.style.haveILetI false` appears at 11 sites (`Modular/LeftNoEntry.lean`,
+  linter.style.haveILetI false` appears at 12 sites (`Modular/LeftNoEntry.lean`,
   `Modular/RightNoEntry.lean`, and the generic composition/transfer files).
   Each `haveI` installs an instance that a later `simp`/`exact` consumes
   implicitly; the style linter cannot see that use, so removing the suppressions

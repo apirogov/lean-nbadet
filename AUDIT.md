@@ -627,45 +627,16 @@ Confirmed dead or orphaned:
 
 ## 5. Documentation staleness
 
-Confirmed stale or contradictory documentation:
+The high-impact contradictions in this section have been resolved: the dependency
+pin, the priority encoding, the E3/E2 completeness forks, the engine/`PoolFrom`
+duplication notes, and the build-status claims now match the tree.  Remaining
+cosmetic gaps:
 
-- `README.md:162–174/213–215` layout omits `E2σ`, `E3σ`, `StateCount`,
-  `PruneZero`, and the whole `LeanNbadetTests` tree.
-- `PLAN.md:171–179` still lists σ_lt_pool/`mRun_k_never_redσ`/`hev` as
-  “Remaining” while `PLAN.md:64` says “Status: complete.”
-- `PLAN.md:575–579` says the abstract heuristic generalization remains open
-  and hard-wires `extSetup`; the generic theorem is finished at
-  `AdmissibleLanguage.lean:79`.
-- `PLAN.md:636` says “No … linter suppression was introduced”; the library has
-  11 `haveILetI` suppressions and 9 `@[nolint unusedArguments]`.
-- `PLAN.md:695` says aggregators have a `## Contents` header; none do.
-- `DEVIATIONS.md:246` says 12 `haveILetI` sites; the source has 11.
-- `DEPS.md:34–41` says the root no longer imports everything and that no
-  `allowNonModules` opt-out is needed; both are false.
-- `HeuristicSoundness.lean:56–64` still describes the mirror as using the
-  identity merge and empty store; production uses `transitionStrategy` and a
-  background store.
-- `HeuristicSoundness.lean:4381–4398` attributes the full per-SCC dispatch to
-  `familyDPAEFaithful_prioSeq_eq`, which is only the all-deterministic
-  theorem.
-- `Plugin.lean:672–675` says the legacy breakpoint rule is “kept only as the
-  subject of the counterexamples,” but it is publicly dispatchable.
-- `HeuristicFamilyDefs.lean:18–19` points to `wip/legacy-heuristic/`, whose
-  files import nonexistent modules.
-- `Modular.lean:69–72` says the directory only imports the basic pipeline and
-  `Component`; it imports the full correctness, plugin, heuristic, and exec
-  stack.
-- `State.lean:570–571` and `RunDag.lean:22–24` repeat the removed
-  `buffer_subset` invariant.
-- `Exec.lean:30`/`:237–243` claim `#eval` demos at the bottom; they moved to
-  `LeanNbadetTests/ExecDemo.lean`.
-- `Examples.lean:363–368` refers to `expectedPruned` where the check concerns
-  `expectedNormalized`; the orphan demo comments were removed in `24fcbbe`;
-  `Soundness/Main.lean:914` embeds a build-status claim.
-- `opt:NNN` placeholders remain in `Correctness.lean:45`, `Lineage.lean:22`,
-  `RankZero.lean:28`, `Scc.lean:32`, `Settled.lean:22`, `Transition.lean:26`.
-- `PLAN.md:695` vs `:696` conflict on whether root imports aggregators or
-  every module.
+- `README.md`’s module diagram omits `StateCount.lean` and `PruneZero.lean`
+  (the completeness and test sections are now present).
+- A few `PLAN.md` historical blocks retain “remaining” wording for work that is
+  now done; they are explicitly marked historical and should be read with the
+  completed-cleanup list.
 
 ---
 
