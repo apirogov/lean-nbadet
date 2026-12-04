@@ -6,7 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.Language
+public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 
 /-!
 # Arbitrary-start global never-red engine

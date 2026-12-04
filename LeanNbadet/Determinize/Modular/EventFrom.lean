@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.EngineFrom
+public import LeanNbadet.Determinize.Modular.Language
 
 /-!
 # Event analysis from hit-local activity
