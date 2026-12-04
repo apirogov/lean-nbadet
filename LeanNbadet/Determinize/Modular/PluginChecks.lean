@@ -681,7 +681,7 @@ theorem pluginDPA_base_language [Fintype Q] (nba : NA.Buchi Q Symbol)
       ↔ ωAcceptor.Accepts nba w :=
   (pluginDPA_base_accepts_iff nba σs (ambientDec Q) w
     (sccPreserving_U_eq_univ nba σ hSCC)).trans
-  (modular_language_unconditional nba σ σs w hne htotal hSCC)
+  (modular_language_of_nonempty_total nba σ σs w hne htotal hSCC)
 
 
 lemma activeRejectingInit_eq_mInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
@@ -773,7 +773,7 @@ theorem pluginDPA_rejecting_language_of_no_rejecting [Fintype Q]
           (ambientDec Q) σs) w
       ↔ ωAcceptor.Accepts nba w :=
   (pluginDPA_rejecting_accepts_iff nba σs w).trans
-    (modular_language_unconditional nba
+    (modular_language_of_nonempty_total nba
       (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) σs w hne htotal
       (activeSCCSetup_sccPreserving_of_no_rejecting nba hno))
 

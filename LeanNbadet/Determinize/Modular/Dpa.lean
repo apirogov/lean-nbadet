@@ -22,7 +22,7 @@ transition emits `mPrio` (opt:241–244).  The run of the packaged DPA is by
 construction the iteration `mRun`.
 
 The correctness theorem (language equivalence, M5) is proved in
-`Modular/PoolFrom.lean` (`modular_language_unconditional`); this module supplies
+`Modular/PoolFrom.lean` (`modular_language_of_nonempty_total`); this module supplies
 the state/priority packaging over which it is stated.
 -/
 

@@ -512,26 +512,6 @@ theorem mRun_poolSize_ge_k_eventually_of_dom [Fintype Q] (nba : NA.Buchi Q Symbo
   rw [heq, hshift]
   exact h
 
-/-- **Modular language equivalence from a tracked accepting run and the event
-    bound only:** the pool premise of `modular_language_of_tracked_run_of_pool`
-    is discharged internally by the Step-3 profile argument. -/
-theorem modular_language_of_tracked_run_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ) (u : ℕ → Q) (i : Fin σ.m) (k N : ℕ)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (hinf : ∃ᶠ n in atTop, u (n + 1) ∈ nba.accept)
-    (hdom : ∀ n ≥ N, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hhits : ∃ᶠ n in atTop, mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k) :
-    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔ ωAcceptor.Accepts nba w := by
-  obtain ⟨Np, hpool⟩ := mRun_poolSize_ge_k_eventually_of_dom nba σ σs w u i k
-    hstart hrun ⟨0, fun n _ => hprt n⟩ hinf (Filter.eventually_atTop.mpr ⟨N, hdom⟩)
-  exact modular_language_of_tracked_run_of_pool nba σ σs w hne htotal hSCC u i k
-    (max N Np) hstart hrun hprt hinf (fun n hn => hdom n (by omega)) hhits
-    (fun n hn => hpool n (by omega))
-
 /-- **The event conjunct from the accepting run alone:** the minimal event rank
     `k` is green infinitely often and never red at its hits.  The never-red
     engine is fed by the pool bound derived in Step 3, so no pool, density,
@@ -611,32 +591,6 @@ theorem mRun_hEvent_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hevOrig := mRun_hev_at_hits_of_pool nba σ σs w k N₀ hN₀
   exact hEvent_of_eventually_not_mRed nba σ σs (ambientDec Q) w k hklt hdom hhits
     hnrM hevOrig
-
-/-- **The m-general language theorem with the soundness analysis fully
-    discharged:** the only remaining hypotheses are `SCCPreserving`, the two
-    completeness obligations, and the automaton data.  In particular there is
-    no pool bound, no event/non-redness premise, and no prune-activity
-    assumption: all of them are derived from the accepting run's stabilized
-    terminal-tuple profile (thesis `det:1441–1536`). -/
-theorem modular_language_of_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (_hne : nba.start.Nonempty)
-    (_htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ)
-    (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w →
-      ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ (ambientDec Q) σs w i j r)
-    (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
-      TailComplete nba σ (ambientDec Q) σs w i j r → ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ hCompleteAnalysis
-    hCompleteTransfer
-  · intro hacc
-    obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
-    exact tailSound_of_event nba σ σs (ambientDec Q) w hSCC hacc
-      (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
-  · intro i N hT
-    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
 
 /-- **Existence of an infinite NBA run** from a nonempty start set and a total
     transition relation. -/
@@ -728,8 +682,9 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     every SCC-preserving tuple setup, assuming only a nonempty start set and a
     total transition relation.  Soundness uses the accepting run's stabilized
     terminal-tuple profile (Steps 1–4, including the Step-3 pool bound); the
-    completeness analysis uses zero-red finiteness from *any* infinite run. -/
-theorem modular_language_unconditional [Fintype Q] (nba : NA.Buchi Q Symbol)
+    completeness analysis uses zero-red finiteness from *any* infinite run.
+    For the totalized canonical construction, use `nbaToDpa_language`. -/
+theorem modular_language_of_nonempty_total [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -758,7 +713,7 @@ theorem modular_language_scc [Fintype Q] (nba : NA.Buchi Q Symbol)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ωAcceptor.Accepts (mDPA nba (sccSetup nba) (ambientDec Q) σs) w ↔
       ωAcceptor.Accepts nba w :=
-  modular_language_unconditional nba (sccSetup nba) σs w hne htotal
+  modular_language_of_nonempty_total nba (sccSetup nba) σs w hne htotal
     (sccSetup_sccPreserving nba)
 
 

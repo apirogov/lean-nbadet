@@ -68,7 +68,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   language-level equalities (`determinizeE_language`, `determinizeG_language`,
   ...) are all landed.
 - **The modular (optimizing) general-`m` language theorem**
-  (`Modular/PoolFrom.lean`): `modular_language_unconditional` proves
+  (`Modular/PoolFrom.lean`): `modular_language_of_nonempty_total` proves
   `L(mDPA nba σ σs) = L(nba)` for every finite total NBA, every
   `MergeStrategy`, and every `SCCPreserving` tuple setup; the canonical
   one-tuple-per-SCC instance is `modular_language_scc` (`sccSetup`).  The

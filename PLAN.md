@@ -26,9 +26,9 @@ strategies with executable DPAs and language-equality theorems;
 `≤ 4|Q|+3`; size bound on `(|Q|²+1)^{|Q|}` states.  (See *Deliverables* below.)
 
 **The modular (optimizing) general-`m` language theorem (`m > 1`) is proven**
-(`modular_language_unconditional`, `Modular/PoolFrom.lean`): for every finite
-total NBA, every merge strategy and every `SCCPreserving` tuple setup, the
-modular DPA accepts exactly the NBA's words.  Soundness runs the faithful
+(`modular_language_of_nonempty_total`, `Modular/PoolFrom.lean`): for every finite
+NBA with nonempty start and total transition, every merge strategy and every
+`SCCPreserving` tuple setup, the modular DPA accepts exactly the NBA's words.  Soundness runs the faithful
 `det:1441–1536` Steps 1–4 on the accepting run's terminal-tuple profile
 (including the Step-3 pool bound, which is *derived*, not assumed); the
 completeness analysis uses zero-red finiteness from any infinite run.  The
@@ -87,7 +87,7 @@ All four are now discharged:
 * (3) by `tailComplete_of_accepts_of_settled` with the above `hzero_red`;
 * (4) by `tailComplete_transfer` (`Modular/TailTransfer.lean`).
 
-Hence `modular_language_unconditional` and its SCC instance
+Hence `modular_language_of_nonempty_total` and its SCC instance
 `modular_language_scc` are unconditional in the analysis facts.  No `hpool`,
 `hA` (prune activity), `hdense`, `kdom`, `hclosed`/`hsub`, `hr0` or invented
 graph argument appears in the final statements; the pool comparison is an
@@ -393,7 +393,7 @@ set lies in a fixed tuple `i`; apply `lem:dpa_to_nba` to `t_{i,k}`.
 
 ### Block D — Assembly
 
-**DONE** (`Modular/PoolFrom.lean`): `modular_language_unconditional` feeds the
+**DONE** (`Modular/PoolFrom.lean`): `modular_language_of_nonempty_total` feeds the
 derived `hnred`/`hev` (`mRun_hEvent_of_mK`) and `hzero_red`
 (`mRun_hzero_red_auto`) into `modular_complete`; `modular_language_scc`
 instantiates `σ = sccSetup nba`.
@@ -411,7 +411,7 @@ clean:
 3. **B** `hzero_red` without settledness (`mRun_hzero_red_auto`) and
    `TailComplete` (`tailComplete_of_accepts_of_settled`).
 4. **C** `tailComplete_transfer` (general SCC).
-5. **D** assembly (`modular_language_unconditional`, `modular_language_scc`).
+5. **D** assembly (`modular_language_of_nonempty_total`, `modular_language_scc`).
 
 The `m = 1` theorem `mDPA_single_language` guards regressions.
 
@@ -496,7 +496,7 @@ quality gate — live in `AGENTS.md`, not here.)
 | priority range `≤ 4|Q|+3` (`determinizeE_prioSeq_le`) | `Completeness/Main.lean`, `ComponentOf.lean` |
 | size-bounded DPA `determinizeVFin`, `exists_finite_dpa_card` (`(|Q|²+1)^{|Q|}`) | `StateCount.lean`, `Completeness/Main.lean` |
 | σ-general chain E0–E3 | `Completeness/{E0,E1,E2σ,E3σ}.lean` |
-| **modular general-`m` language theorem** (unconditional) `modular_language_unconditional` | `Modular/PoolFrom.lean` |
+| **modular general-`m` language theorem** (nonempty/total) `modular_language_of_nonempty_total` | `Modular/PoolFrom.lean` |
 | modular SCC-partition instance `modular_language_scc` | `Modular/PoolFrom.lean` |
 | modular eventual pool bound from the run profile | `Modular/PoolFrom.lean` |
 | modular single-tuple regression gate `mDPA_single_language` | `Modular/Correctness.lean` |

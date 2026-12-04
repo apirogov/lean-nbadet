@@ -19,9 +19,9 @@ rank-profile by the predecessor position's local-dense profile.
 
 The final composition uses the `Soundness`/`RankTuple` profile-API bridges from
 `Modular/ProfileMono.lean`, and the forms are chosen so the dependent defeq
-checks stay cheap (default heartbeat limit).  It is a **leaf** (imported only by
-the `Modular` barrel), so it is checked once and then cached; editing it does not
-rebuild any other module.
+checks stay cheap (default heartbeat limit).  It is a shared profile-analysis
+module imported by `ProfileMonoReloc`, `GlobalProfileMono`, `GoodSet`, and
+`Correctness`.
 
 Thesis references: `opt:216–273`, `det:1348–1372`.
 -/

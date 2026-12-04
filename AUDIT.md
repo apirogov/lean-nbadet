@@ -409,32 +409,32 @@ final theorem; make the intermediate wrappers `private` or delete them.
 
 | Module | Findings |
 |---|---|
-| `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 orphan/dead lemmas.** Every declaration in `Profile/Level.lean` has zero references outside the file; the only importer is `ProfileTheory.lean:14`. In `Profile/Monotone.lean`, `kcut_mono_of_prefix` (`:201`), `kcut_mono_of_common_prefix_lt` (`:168`), `kcut_append_lt` (`:456`), `list_lt_diverge` (`:121`), and `profileLT_cons_cons` (`:66`) are unreferenced. Delete or wire into the room-bound proof. |
-| `Correctness/RankTreeCore.lean` | **P1 duplicate** of `RankTree.lean`; unused `Component` import (`:10`); stale “Depends on `MacroState`” header (`:36`). |
+| `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 largely fixed.** `Profile/Level.lean` was deleted in `cb68347`. The five `Profile/Monotone` lemmas named in the old audit are used by later declarations in the same file, so they are not dead; the module’s public lemmas are consumed by the profile proofs. |
+| `Correctness/RankTreeCore.lean` | **P1 duplicate** of `RankTree.lean`; the unused `Component` import is gone. |
 | `Correctness/RankTree.lean` | **P1 duplicate** of `RankTreeCore`; redefines `walkUp`/`rankProfile` already in `RankTuple`. |
 | `Correctness/Hpsi.lean` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
-| `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean:914` embeds a build-status claim (“fully proven, 0 errors, 0 sorries”) in a docstring; replace with a gate reference. |
+| `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone (`:15`), but `Completeness/E0.lean:9` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`. Move the shared setup into a lower `Correctness/Setup.lean`. Also parallel finite-DPA construction: `determinizeEFin` (`:527`) vs `determinizeVFin` (`Completeness/Main.lean:621`), with duplicate run/prio/accepts lemmas. |
-| `Correctness/Completeness/E0–E3` | **P1 base/σ fork** (see 1.2). `E3σ.lean:13–15` still says “in progress / Chunk 1” although `Completeness/Main.lean:406` uses the finished theorem. |
+| `Correctness/Completeness/E0–E3` | **P1 base/σ fork** (see 1.2). The stale “in progress / Chunk 1” wording in `E3σ` is gone. |
 
 ### Modular core
 
 | Module | Findings |
 |---|---|
-| `Modular/State.lean` | **P1 duplicate base step** (1.8). **P2 stale doc:** `:570–571` says the buffer only holds states outside every responsibility; the `buffer_subset` field was removed. `RunDag.lean:22–24` repeats the stale claim. |
+| `Modular/State.lean` | **P1 duplicate base step** (1.8). The buffer doc now states only disjointness; `RunDag` correctly takes `s.buffer = ∅` as an explicit hypothesis. |
 | `Modular/Transition.lean` | **Priority encoding fixed in `5e636ce`:** `mPrio` now uses green `2k+2`, red `2k+1`, matching the rest of the library. |
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
 | `Modular/RankZero.lean`, `Settled.lean` | **P2 (fixed in `354b71c`).** Deleted; the final proof uses `mRun_hzero_red_auto`. Historical finding: `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
 | `Modular/Language.lean` | **P1 fixed in `90e414e`.** The arbitrary-start helpers moved to `ProfileFrom`; the file now instantiates `EngineFrom` at `mInit`. Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) still has no consumers. |
-| `Modular/Correctness.lean` | **P2 dead wrappers** `mPruneOf_zero_not_red_of_prefix/two_head` (`:203–228`); `single_zero_not_mem_mRed'` (`:1172`) is a pure wrapper. Settlement lemmas `hzero_red_of_QtClosed`/`_closed` are only used by the dead branch. |
-| `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 naming/params:** `modular_language_unconditional` (`:785`) still requires `hne`/`htotal`; `modular_language_of_mK` (`:674`) has unused `_hne`/`_htotal`. `accepts_mDPA_of_eventual_mK` (`:464–515`) has no consumer. Either rename or make the totalized form the unconditional name. |
+| `Modular/Correctness.lean` | **P2 fixed in `2d93bfe`.** The dead prefix/two-head wrappers were removed; `single_zero_not_mem_mRed'` is still used by the single-run priority analysis. The retired settlement wrappers were removed with the settledness branch. |
+| `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 fixed:** `modular_language_unconditional` was renamed to `modular_language_of_nonempty_total`, matching its `hne`/`htotal` hypotheses; the unused `modular_language_of_mK` and `modular_language_of_tracked_run_of_mK` capstones were deleted, as was `accepts_mDPA_of_eventual_mK` (in `2d93bfe` and the `_of_mK` cleanup). |
 | `Modular/EngineFrom.lean` | **P1 fixed in `90e414e`.** Now the primary arbitrary-start engine; the specialized engine was deleted from `ProfileMonoKNeverRed`, which is reduced to 33 shared utility declarations. |
-| `Modular/EventFrom.lean` | **P2 dead capstone** `accepts_mDPA_of_event_hits` (`:111–174`) has no consumers. |
+| `Modular/EventFrom.lean` | **P2 fixed in `2d93bfe`.** The dead `accepts_mDPA_of_event_hits` capstone was removed. |
 | `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
 | `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 duplication:** `Lineage` DAG section has no external consumers; `RunDag`/`BufferDag` duplicate the same reachability proof. |
-| `Modular/RankPrune.lean` | **P2 dead settled lemmas** `mPruneOf_green_settled` (`:860`), `mPruneOf_domRank_settled` (`:888`). |
+| `Modular/RankPrune.lean` | **P2 fixed in `2d93bfe`.** The dead `mPruneOf_green_settled`/`mPruneOf_domRank_settled` bridges and their `Transition` step forms were removed. |
 | `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
 | `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
 | `Modular/Regression.lean`, `Sanity.lean` | **P2 test material (fixed).** Moved to `LeanNbadetTests` in `1bcd0b8`. |
@@ -567,12 +567,14 @@ setup covering only reachable SCCs fails the definition although the run never
 visits the others.  This is a strengthening, not an unsoundness; document it
 or restrict to reachable SCCs.
 
-### 3.9 `modular_language_unconditional` naming (confirmed, P2)
+### 3.9 `modular_language_of_nonempty_total` naming (fixed)
 
-`PoolFrom.lean:785` requires `hne`/`htotal`; the truly unconditional statement
-is `ExecGate.lean:375` `modular_language_scc_total_any` for the SCC instance.
-`PoolFrom.lean:674` `modular_language_of_mK` has unused `_hne`/`_htotal`.
-Rename or make the totalized form the unconditional name.
+The theorem was renamed from `modular_language_unconditional` to
+`modular_language_of_nonempty_total`, which states its `hne`/`htotal`
+hypotheses.  The totalized canonical form is `nbaToDpa_language`
+(`Modular/NbaToDpa.lean`); `ExecGate.lean` retains the SCC-instance totalized
+form `modular_language_scc_total_any`.  The unused `modular_language_of_mK`
+capstone was deleted.
 
 ---
 
@@ -584,16 +586,17 @@ Confirmed dead or orphaned:
   imported it.  Removed in `de8bf44`.
 - `Modular/RankZero/Settled` route: deleted in `354b71c`; its key lemmas had no
   external consumers.
-- `Correctness/Profile/Level.lean`: every declaration unreferenced outside
-  the file; only `ProfileTheory.lean:14` imports it.
+- `Correctness/Profile/Level.lean`: removed in `cb68347`.
 - `PruneZero.lean`: unused scan/congruence half (see section 2).
 - `Lineage.lean:174–233`: DAG section unreferenced.
 - `ReducedSplitTree.lean:53–227`: level machinery unreferenced.
-- `Modular/Language.lean:1100`, `PoolFrom.lean:464/674`,
-  `EventFrom.lean:111`, `ProfileMonoKNeverRed.lean:2584/2606/2641/2700/2884`,
-  `Correctness.lean:203–228`: dead capstones/wrappers.
-- `GlobalProfileMono.lean:1179`, `RankPrune.lean:860/888`: dead settled
-  lemmas.
+- Dead capstones/wrappers removed: `Language`’s event capstone,
+  `PoolFrom`’s `accepts_mDPA_of_eventual_mK`, `EventFrom`’s event capstone,
+  `Correctness`’s prefix/two-head wrappers, and the specialized engine in
+  `ProfileMonoKNeverRed` (`90e414e`, `2d93bfe`).
+- Dead settled bridges removed: `GlobalProfileMono`’s pool helpers,
+  `RankPrune`’s green/domRank bridges, and their `Transition` step forms
+  (`3b80130`, `2d93bfe`).
 - `RunDag`/`BufferDag`: duplicated reachability proof; the buffer-aware version
   should be primary.
 - `Modular.lean:11–12`: only plain (non-`public`) imports in the library.

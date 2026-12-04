@@ -1109,7 +1109,7 @@ theorem mDPAE_language [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   have hseq := mDPAE_prioSeq_eq (σ := σ) hstart δ hδ F hF (ambientDec Q) σs σsAbs hσ w
   exact (dpa_accepts_congr_prioSeq (MacroStateE.mDPAE startE δ F σs σ)
     (MacroState.mDPA nba σ.toSetup (ambientDec Q) σsAbs) w hseq).trans
-    (modular_language_unconditional nba σ.toSetup σsAbs w hne htotal hSCC)
+    (modular_language_of_nonempty_total nba σ.toSetup σsAbs w hne htotal hSCC)
 
 /-- Identity merge: the executable modular DPA is language-correct. -/
 theorem mDPAE_language_identity [DecidableEq Q] [Fintype Q] {σ : SetupE Q}

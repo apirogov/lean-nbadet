@@ -60,7 +60,7 @@ accepting run (every run entering `{a}` is killed at the next `kill` letter,
 and `x, r ∉ accept`).  The unranked-buffer construction is therefore unsound;
 keeping the rejecting states in a *ranked* tuple (the `extSetup` of
 `PluginChecks.lean`, which is `SCCPreserving`) avoids the phenomenon, and its
-language theorem is already available (`modular_language_unconditional`).
+language theorem is already available (`modular_language_of_nonempty_total`).
 
 All counterexample facts are machine-checked below against the executable
 mirror `MacroStateE`/`mTransitionE` of `Modular/Exec.lean`; its faithfulness to

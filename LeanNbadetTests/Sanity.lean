@@ -23,7 +23,7 @@ This module collects concrete regression checks for the modular construction:
   that their modular DPAs remain language-equivalent.
 
 All language statements are consequences of the general theorems
-`mDPAE_language` and `modular_language_unconditional`; the point of the
+`mDPAE_language` and `modular_language_of_nonempty_total`; the point of the
 examples is to exercise the concrete setups and executable transitions.
 -/
 
