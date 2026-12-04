@@ -855,57 +855,6 @@ lemma mergeSlice_unrelabel_map_relabel {ps : PreSlice Q} {k K : ℕ} {φ : ℕ �
   rw [MergeSpec.relabel_grp, MergeSpec.unrelabel_grp]
   congr 1
 
-/-- **Settled green bridge:** in the settled regime, tuple `i`'s pruned green
-    signal is the `φ`-image of the base `step`-prune's green signal. -/
-lemma mPruneOf_green_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (s : MacroState Q σ)
-    (x : A) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
-    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
-      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
-    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
-    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
-        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
-        e.r < (mStep nba s x).poolSize + i) :
-    ∀ y, y ∈ (mPruneOf nba s x dec i).green
-      ↔ ∃ g ∈ (prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
-          (dec := dec)).green,
-          (fun r => if s.poolSize ≤ r then r + s.offset i else r) g = y := by
-  intro y
-  rw [mPruneOf_green_settled_step nba s x dec i hsub hSnew,
-      mStep_comps_eq_relabel nba s x i hpos hne]
-  rw [(prune_snoc_empty_slice_green
-        ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
-          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
-        ((mStep nba s x).poolSize + i) hbig).2]
-  exact prune_green_relabel _ _
-    (fun a ha b hb hab =>
-      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
-        ha hb hab) y
-
-/-- **Settled domRank bridge:** in the settled regime, tuple `i`'s pruned
-    dominating rank is the `φ`-image of the base `step`-prune's dominating
-    rank. -/
-lemma mPruneOf_domRank_settled (nba : Cslib.Automata.NA.Buchi Q A) [Fintype Q] (s : MacroState Q σ)
-    (x : A) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
-    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
-      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
-    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
-    (hbig : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice, e.r < (mStep nba s x).poolSize + i)
-    (hnd : (prune ((mStep nba s x).comps i).toPreSlice (dec := dec)).domRank
-      < 2 * Fintype.card Q + 1)
-    (hA : pruneA (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x) ≠ []) :
-    (mPruneOf nba s x dec i).domRank
-      = (fun r => if s.poolSize ≤ r then r + s.offset i else r)
-          ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
-            (dec := dec)).domRank) := by
-  rw [mPruneOf_domRank_settled_step nba s x dec i hsub hSnew hbig hnd,
-      mStep_comps_eq_relabel nba s x i hpos hne]
-  exact prune_domRank_relabel _ _
-    (fun a ha b hb hab =>
-      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
-        ha hb hab) hA
-
 /-- **Merged-slice correspondence for a settled tuple** (the merge step of the
     terminal-regime reduction): `mergedSlices i` (merged under the global spec at
     threshold `mK`) is the base `mergeSlice` of tuple `i`'s `toComponent` pruned
