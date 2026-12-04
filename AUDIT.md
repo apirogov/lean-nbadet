@@ -98,10 +98,11 @@ Highest-priority findings:
    replaced by the identity specialization
    (`determinizeG_complete` + `determinizeG_identity`), and the separate
    `E2Transition` module was deleted.
-6. **P1 — The rank-tree theory exists twice.**
-   `RankTree.lean` is a near-copy of `RankTreeCore.lean` after replacing
-   `RankTuple` by `Component`, and `RankTuple.lean` already owns the generic
-   definitions.
+6. **P1 — The rank-tree theory exists twice (fixed).**
+   `RankTree.lean` was a near-copy of `RankTreeCore.lean` after replacing
+   `RankTuple` by `Component`.  It is now a 383-line compatibility view:
+   `RankTreeCore`/`RankTuple` is canonical, and the `Component` definitions
+   delegate through `walkUp_eq`/`rankProfile_eq`/`rankProfileOf_eq`.
 7. **P1 — Rule semantics are implemented four times.**
    `Plugin`/`PluginCore`, `PluginFamily`, `FamStateE`, and the probe modules
    independently encode the same step/prune/relocate/store logic.
@@ -211,9 +212,16 @@ reproduced in `E2σ.lean:754/886`; those base copies are now deleted.
 `identityMergeStrategy`, as `E0` already does for `exists_rank_witness`.
 Delete the duplicate base proof.
 
-### 1.3 Rank-tree duplication (confirmed, P1)
+### 1.3 Rank-tree duplication (fixed)
 
-`RankTreeCore.lean` (1552 lines) and `RankTree.lean` (1452 lines) are
+**Resolution.** `RankTuple`/`RankTreeCore` is the single canonical rank-tree
+theory.  `RankTree.lean` is now a 383-line `Component` compatibility view:
+the recursive definitions are kept for downstream defeq, and three
+compatibility lemmas (`walkUp_eq`, `rankProfile_eq`, `rankProfileOf_eq`) let
+every lemma delegate to its `RankTuple` counterpart.  The historical finding
+follows.
+
+`RankTreeCore.lean` (1552 lines) and `RankTree.lean` (1452 lines) were
 near-textual copies after substituting `RankTuple → Component`:
 
 - `parent_right_of`: `RankTreeCore.lean:57` vs `RankTree.lean:70`.
@@ -425,8 +433,8 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | Module | Findings |
 |---|---|
 | `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 largely fixed.** `Profile/Level.lean` was deleted in `cb68347`. The five `Profile/Monotone` lemmas named in the old audit are used by later declarations in the same file, so they are not dead; the module’s public lemmas are consumed by the profile proofs. |
-| `Correctness/RankTreeCore.lean` | **P1 duplicate** of `RankTree.lean`; the unused `Component` import is gone. |
-| `Correctness/RankTree.lean` | **P1 duplicate** of `RankTreeCore`; redefines `walkUp`/`rankProfile` already in `RankTuple`. |
+| `Correctness/RankTreeCore.lean` | **Canonical.** The `RankTuple` rank-tree lemma layer; no `Component` dependency. |
+| `Correctness/RankTree.lean` | **Fixed.** **1,453 → 383 lines**; `Component` operations delegate to the canonical `RankTuple` theory. |
 | `Correctness/Hpsi.lean` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
@@ -619,7 +627,6 @@ Confirmed dead or orphaned:
 - `Modular.lean:11–12`: only plain (non-`public`) imports in the library.
 - `Normalize/Defs.lean:10`: unnecessary `MergeTheory` import; `Ranks` gets it
   transitively.
-- `RankTreeCore.lean:10`: unused `Component` import.
 - `Exec.lean`: overgrown; `Examples.lean`: orphan comments and duplicate
   example data.
 
@@ -716,7 +723,7 @@ cosmetic gaps:
    `…From` copies.~~ Done in `90e414e` for the engine and `Language`; the
    `PoolFrom` Step 2/3/4 copy remains.
 7. Make σ-general E2/E3 primary; derive the base path at identity.
-8. Collapse `RankTree`/`RankTreeCore` onto `RankTuple`; delete aliases.
+8. ~~Collapse `RankTree`/`RankTreeCore` onto `RankTuple`.~~ Done in `221b0b4`.
 9. Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.
 10. Collapse `PluginCore`/`PluginFamily`/`FamStateE` onto one rule
     interpreter; delete the `RawState` relocation bridge lemmas.

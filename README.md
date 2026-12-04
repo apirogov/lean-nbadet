@@ -212,7 +212,7 @@ lean-nbadet/
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut, Order, Monotone,
             │                          #              Measure, Boundaries, Level}
-            ├── RankTree.lean          # rank-tree parent/chain/profile theory
+            ├── RankTree.lean          # Component view of the RankTuple rank tree
             ├── Hpsi.lean              # macroTransition + the ψ parent-map
             ├── StepCtx.lean           # aggregator → StepCtx/{Seam, BoundaryFacts,
             │                          #              RightChild, LeftChild}

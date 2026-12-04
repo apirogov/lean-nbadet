@@ -12,14 +12,17 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import Mathlib.Data.List.TakeWhile
 
 /-!
-# Rank-tree theory: parent structure and rank profiles of components
+# Rank-tree theory for ranked tuples (canonical)
 
-The **rank tree** of a `Component` (thesis det:494–516): each position's parent
-is the nearest position to the right with a strictly smaller rank. This module
-provides:
+The **rank tree** of a `RankTuple` (thesis det:494–516): each position's parent
+is the nearest position to the right with a strictly smaller rank.  This is the
+canonical lemma layer: the basic construction's `Component` view lives in
+`Correctness/RankTree.lean`, and the modular construction uses this module
+directly.
 
-- The **`walkUp` / `rankProfile`** definitions (det:1348–1355): the sequence of
-  ranks along the parent path from a position's root to the position itself.
+This module develops the laws for the `walkUp` / `rankProfile` definitions from
+`RankTuple` (det:1348–1355):
+
 - The **parent properties**: `parent_right_of` (parent to the right),
   `parent_rank_lt`, `parent_interval` (minimality), `parent_eq_some`
   (existence+sufficiency), `parent_none_no_smaller`, and interval lemmas.
@@ -27,12 +30,11 @@ provides:
   (det:1367), prefix/suffix bounds along the tree, `rankProfile_extends`,
   and `rp_idx` — the profile order matches the left-to-right position order
   (lem:rp_idx, det:1367–1372).
-- The **within-component monotonicity lemma** `profile_monotone`, the
-  left-child assembly (`leftChild_profileLEk`), the **normalize**
-  monotonicity (det:1462–1466), and the
-  **cross-component profileLEk** machinery used by `hmono` (det:1479).
+- The **within-tuple monotonicity lemma** `profile_monotone`, the **normalize**
+  monotonicity (det:1462–1466), and the **cross-component profileLEk** machinery
+  used by `hmono` (det:1479).
 
-Depends on: `MacroState` (Component structure), `ProfileTheory` (profile
+Depends on: `RankTuple` (shared vocabulary) and `ProfileTheory` (profile
 orderings + kcuts). It mentions no run-tracking or pipeline lemmas.
 -/
 

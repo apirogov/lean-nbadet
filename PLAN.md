@@ -693,9 +693,10 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   `Completeness/Main` is now the identity specialization via
   `determinizeG_complete` + `determinizeG_identity`; the separate
   `E2Transition` module was deleted.
-- **Collapse rank-tree duplication:** `RankTree.lean` is a near-copy of
-  `RankTreeCore.lean`; `RankTuple` should be the only API.  `Hpsi`, `StepCtx`,
-  and `ProfileMono` also have separate generic and σ-specialized proofs.
+- **Collapse rank-tree duplication (DONE in `221b0b4`):** `RankTuple`/
+  `RankTreeCore` is the single canonical API; `RankTree.lean` is now a
+  383-line `Component` compatibility view.  `Hpsi`, `StepCtx`, and
+  `ProfileMono` still have separate generic and σ-specialized proofs.
 - **Rule-interface trim (DONE):** removed the unused `ComponentRule`
   rank-block proof fields and their helpers; the interpreter unification below
   remains.
@@ -770,7 +771,7 @@ lean-nbadet/
         ├── Examples.lean              # thesis trace + fig:concreteex/e2e machine checks
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut,Order,Monotone,Measure,Boundaries,Level}
-            ├── RankTree.lean          # rank-tree parent/chain/profile theory
+            ├── RankTree.lean          # Component view of the RankTuple rank tree
             ├── Hpsi.lean              # macroTransition + ψ family
             ├── StepCtx.lean           # aggregator → StepCtx/{Seam,BoundaryFacts,RightChild,LeftChild}
             ├── Soundness.lean         # aggregator → Soundness/{Basic,ProfileMono,RoomBound,KNeverRedPieces,KNeverRed,Main}
