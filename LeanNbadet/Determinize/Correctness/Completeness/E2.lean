@@ -20,6 +20,8 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E1
 - The transition regime `Regime` and its rank-tracking machinery
   (`domRank_mem_green_or_red_of_nonempty`, `kSlot_spec`, `leftBound_spec`,
   `slice_rank_source_span`, `frozen_all_below`, ...).
+- The shared run segments `RunSeg`/`RunSegAcc` and the leaf fact
+  `k_not_green_of_rightChild_nonempty`, used by both the base and σ finales.
 -/
 
 @[expose] public section
@@ -1194,6 +1196,61 @@ lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   change q ∈ ⋃ i : Fin ps.length, if σ.grp i = (σ.grp l) then (ps[i]'i.isLt).s else ∅
   rw [Set.mem_iUnion]
   exact ⟨l, by rw [ite_eq_left rfl]; exact hq⟩
+
+
+/-- A finite NBA run segment from `p` to `q` over the levels
+    `base, …, base + len - 1`. -/
+def RunSeg (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+    (base len : ℕ) (p q : Q) : Prop :=
+  ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
+    ∧ ∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1))
+
+/-- A finite NBA run segment that VISITS an accepting state. -/
+def RunSegAcc (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
+    (base len : ℕ) (p q : Q) : Prop :=
+  ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
+    ∧ (∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1)))
+    ∧ ∃ r < len, qs (r + 1) ∈ nba.accept
+
+
+/-- **If the rank-`k` set's right child is nonempty, `k` is not green at
+    this transition**: the label `k` sits at a nonempty position. -/
+lemma k_not_green_of_rightChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol) {k : ℕ}
+    (j : Fin c.arity) (hj : (c.rank j : ℕ) = k)
+    {q : Q} (hq : q ∈ rightChild nba c j x) :
+    k ∉ (prune (step nba c x)).green := by
+  intro hgreen
+  have hrae : k ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty := by
+    have := (green_iff_in_slice_and_ranksAtEmpty (step nba c x) k).mp hgreen
+    exact this.2
+  obtain ⟨e, he, her, hemp⟩ := exists_empty_of_mem_ranksAtEmpty (step nba c x) hrae
+  have hmem_rc : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈ step nba c x :=
+    rightChild_rank_is_original nba c j x
+  have hne_rc : (rightChild nba c j x).Nonempty := ⟨q, hq⟩
+  have hrc_rank : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r = e.r := by
+    rw [her, hj]
+  -- the rank-k entry is unique, so `e` IS the nonempty right child
+  have hpair := List.pairwise_iff_getElem.mp
+    (show ((step nba c x).map (·.r)).Pairwise (· ≠ ·) from step_ranks_nodup_gen nba c x)
+  obtain ⟨a, ha, hea⟩ := List.mem_iff_getElem.mp he
+  obtain ⟨b, hb, hrb⟩ := List.mem_iff_getElem.mp hmem_rc
+  have hab : a = b := by
+    by_contra hne'
+    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+    · have hdis := hpair a b (by rw [List.length_map]; exact ha)
+        (by rw [List.length_map]; exact hb) hlt
+      rw [List.getElem_map, List.getElem_map] at hdis
+      exact hdis (by rw [hea, hrb, hrc_rank])
+    · have hdis := hpair b a (by rw [List.length_map]; exact hb)
+        (by rw [List.length_map]; exact ha) hgt
+      rw [List.getElem_map, List.getElem_map] at hdis
+      exact hdis (by rw [hrb, hea, hrc_rank])
+  have hee : e = (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) := by
+    rw [← hea, ← hrb]
+    subst hab
+    rfl
+  exact hemp (by rw [hee]; exact hne_rc)
 
 
 end LeanNbadet.Determinize.Completeness

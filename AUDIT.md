@@ -91,10 +91,11 @@ Highest-priority findings:
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
    `Language.lean` instantiates the general engine at `mInit`.  The remaining
    `…From` Step 2/3/4 copy in `PoolFrom.lean` is still open.
-5. **P1 — The σ-general completeness proof is forked.**
-   `E3σ` imports `E3` and re-declares 28 of its 32 declarations; the same
-   pattern exists for `E2Transition`/`E2σ` and the base/σ assemblies in
-   `Completeness/Main.lean`.
+5. **P1 — The σ-general completeness proof was forked (E3 fixed; E2/Main
+   remain).** `E3σ` no longer imports `E3`: the shared segment/leaf lemmas
+   moved to `E2`, and `E3` is now a 177-line identity-merge layer deriving its
+   finale from `exists_accepting_runσ`.  The `E2Transition`/`E2σ` and
+   `Completeness/Main` base/σ assembly duplication remains.
 6. **P1 — The rank-tree theory exists twice.**
    `RankTree.lean` is a near-copy of `RankTreeCore.lean` after replacing
    `RankTuple` by `Component`, and `RankTuple.lean` already owns the generic
@@ -173,9 +174,17 @@ The same pattern appears one layer up:
 by the density/`mK` supplier; make all `mInit` versions one-line
 instantiations.  This is the single largest line-count reduction available.
 
-### 1.2 Base/σ completeness fork (confirmed, P1)
+### 1.2 Base/σ completeness fork (E3 fixed; E2/Main remain)
 
-`E3σ.lean:10` imports `E3.lean`, then re-declares 28 of its 32 declarations
+**Resolution (E3).** `RunSeg`, `RunSegAcc`, and
+`k_not_green_of_rightChild_nonempty` moved to `E2`; `E3σ` no longer imports
+`E3`; `E3` converts a base `Regime` to the identity-merge `Regimeσ` and derives
+`exists_accepting_run` from `exists_accepting_runσ`.  The base
+reachability/goodpieces chain was deleted (**1,427 → 177 lines**).
+`E2Transition`/`E2σ` and the `Main` assembly still duplicate the pattern; the
+historical finding follows.
+
+`E3σ.lean` used to import `E3.lean`, then re-declare 28 of its 32 declarations
 under σ names:
 
 - `E3.lean:44` `Reach` / `E3σ.lean:38` `Reachσ`.
@@ -416,7 +425,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/StepCtx/*` | **P1 generic/σ duplication** (see 1.4). |
 | `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone (`:15`), but `Completeness/E0.lean:9` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`. Move the shared setup into a lower `Correctness/Setup.lean`. Also parallel finite-DPA construction: `determinizeEFin` (`:527`) vs `determinizeVFin` (`Completeness/Main.lean:621`), with duplicate run/prio/accepts lemmas. |
-| `Correctness/Completeness/E0–E3` | **P1 base/σ fork** (see 1.2). The stale “in progress / Chunk 1” wording in `E3σ` is gone. |
+| `Correctness/Completeness/E0–E3` | **P1 E3 fork fixed.** `E3σ` is primary and independent; `E3` is a 177-line identity-merge layer. The `E2Transition`/`E2σ` and `Main` assembly duplication remains open. |
 
 ### Modular core
 
@@ -614,8 +623,6 @@ Confirmed dead or orphaned:
 
 Confirmed stale or contradictory documentation:
 
-- `README.md:131–132` claims “every file ≤ 1795 lines.”  Fifteen library
-  files exceed 1795 lines; the maximum is 5654.
 - `README.md:162–174/213–215` layout omits `E2σ`, `E3σ`, `StateCount`,
   `PruneZero`, and the whole `LeanNbadetTests` tree.
 - `PLAN.md:171–179` still lists σ_lt_pool/`mRun_k_never_redσ`/`hev` as
@@ -626,11 +633,9 @@ Confirmed stale or contradictory documentation:
 - `PLAN.md:636` says “No … linter suppression was introduced”; the library has
   11 `haveILetI` suppressions and 9 `@[nolint unusedArguments]`.
 - `PLAN.md:695` says aggregators have a `## Contents` header; none do.
-- `DEVIATIONS.md:16` has the wrong cslib pin.
 - `DEVIATIONS.md:246` says 12 `haveILetI` sites; the source has 11.
 - `DEPS.md:34–41` says the root no longer imports everything and that no
   `allowNonModules` opt-out is needed; both are false.
-- `E3σ.lean:13–15` still says “in progress / Chunk 1.”
 - `HeuristicSoundness.lean:56–64` still describes the mirror as using the
   identity merge and empty store; production uses `transitionStrategy` and a
   background store.

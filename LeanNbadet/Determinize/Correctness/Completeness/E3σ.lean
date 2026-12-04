@@ -7,13 +7,13 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
-public import LeanNbadet.Determinize.Correctness.Completeness.E3
 
 /-!
 # completeness E3 — the σ-general König/goodpieces finale
 
 This module develops the σ run-DAG (`Reachσ` family) over `pipeSeqσ` and the
-final accepting-run extraction used by the completeness capstone.
+primary final accepting-run extraction used by the completeness capstone.  The
+identity-merge case is derived in the compatibility layer `E3`.
 
 ## Contents
 - `Reachσ`/`BadReachσ`/`BadRelσ`, `badReach_stepsσ`, `badFrom_of_rank_ltσ`,
