@@ -7,8 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.RankZero
-public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 public import LeanNbadet.Determinize.Modular.TerminalRegime
@@ -1967,50 +1965,6 @@ theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : Mo
     rw [mPrio_eq_of_green nba _ (w n) dec hmg, hmk]
   exact ⟨0, hr_lt, fun n _ => hQs n, hred, hgreen', hprio, hno0⟩
 
-/-- **Obligation #3, `r = 0` case for a closed tuple:** given green-`0`
-    infinitely often in a successor-closed tuple, `TailComplete` holds there
-    with `r = 0`. -/
-theorem tailComplete_of_closed_zero (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
-    (hclosed : ∀ q ∈ σ.prt i, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
-    (hgreen_i : ∃ᶠ n in atTop,
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
-      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
-    (har : ∀ n, 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hne' : ∀ n, (((mRun nba σs dec (mInit nba σ) w n).comps i).sets
-      ⟨0, har n⟩).Nonempty)
-    (hpool : ∀ n, (mRun nba σs dec (mInit nba σ) w n).poolSize
-      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0)
-    (hno0 : ∀ p < 2, ¬ ∃ᶠ n in atTop,
-      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
-    ∃ j : ℕ, TailComplete nba σ dec σs w i j 0 :=
-  tailComplete_of_green_zero_of_settled nba σ σs dec w hne htotal i hgreen_i
-    (hzero_red_of_closed nba σ σs dec w i hclosed htotal har hne' hpool) hno0
-
-/-- **Obligation #3, `r = 0` case for a `Qt`-closed tuple:** given green-`0`
-    infinitely often in a tuple whose tracked set is eventually successor-closed,
-    `TailComplete` holds there with `r = 0`. -/
-theorem tailComplete_of_QtClosed_zero (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
-    (hclosed : ∀ᶠ n in atTop, QtClosedAt nba σ σs dec w i n)
-    (hgreen_i : ∃ᶠ n in atTop,
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
-      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
-    (har : ∀ n, 0 < ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hne' : ∀ n, (((mRun nba σs dec (mInit nba σ) w n).comps i).sets
-      ⟨0, har n⟩).Nonempty)
-    (hpool : ∀ n, (mRun nba σs dec (mInit nba σ) w n).poolSize
-      + (mRun nba σs dec (mInit nba σ) w n).offset i ≠ 0)
-    (hno0 : ∀ p < 2, ¬ ∃ᶠ n in atTop,
-      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
-    ∃ j : ℕ, TailComplete nba σ dec σs w i j 0 :=
-  tailComplete_of_green_zero_of_settled nba σ σs dec w hne htotal i hgreen_i
-    (hzero_red_of_QtClosed nba σ σs dec w i hclosed htotal har hne' hpool) hno0
-
 /-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
     DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —
     *given* the `r = 0` red-finiteness hypothesis `hzero_red` (for any tuple in
@@ -2061,23 +2015,6 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
     obtain ⟨i, j, hT⟩ :=
       tailComplete_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
     exact ⟨i, j, r, hT⟩
-
-/-- **Obligation #3 from eventual settledness:** if every tuple carrying green
-    rank `0` infinitely often is eventually settled, then DPA acceptance yields
-    `TailComplete`.  This is `tailComplete_of_accepts_of_settled` with
-    `hzero_red` discharged by `hzero_red_of_eventually_settled`. -/
-theorem tailComplete_of_accepts_of_eventually_settled (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w)
-    (hsettled : ∀ i : Fin σ.m,
-      (∃ᶠ n in atTop,
-        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
-      ∀ᶠ n in atTop, SettledAt nba σ σs dec w i n) :
-    ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r :=
-  tailComplete_of_accepts_of_settled nba σ σs dec w hne htotal hacc
-    (fun i hgi => hzero_red_of_eventually_settled nba σ σs dec w i (hsettled i hgi))
 
 /-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations

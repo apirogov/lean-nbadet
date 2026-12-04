@@ -33,9 +33,7 @@ public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleDet
-public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.RankProfile
@@ -72,10 +70,6 @@ plugin/heuristic layer, and the executable modular refinement.  Contents:
   rerank, the global signals `G`/`R`/`k` and priority `mPrio`, the modular
   transition with all invariants (opt:236–251), and the `MacroState.single`
   bridge back to the basic pipeline (M3c).
-- `Modular/RankZero`: rank-`0` red elimination through `step`/`relocate`
-  (`mPruneOf_zero_not_red_of_settled`), the `r = 0` core of obligation #3.
-- `Modular/Settled`: the `SettledAt` condition, `hzero_red_of_eventually_settled`
-  and its closed-tuple discharge.
 - `Modular/Lineage`: the tracked-set advance identity (`finalComp_Qt_eq`) and
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA

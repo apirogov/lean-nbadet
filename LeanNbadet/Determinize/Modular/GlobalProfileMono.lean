@@ -9,7 +9,6 @@ module
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.TerminalRegime
-public import LeanNbadet.Determinize.Modular.Settled
 
 /-!
 # Global-dense profile monotonicity (M5 Layer 3, soundness)

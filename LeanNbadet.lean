@@ -86,12 +86,10 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
-public import LeanNbadet.Determinize.Modular.RankZero
 public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
-public import LeanNbadet.Determinize.Modular.Settled
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
