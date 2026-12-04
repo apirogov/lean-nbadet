@@ -3127,7 +3127,7 @@ lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
   have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < ps.length →
       ((ps.take j₁).filter (·.s.Nonempty)).length ≤
         ((ps.take j₂).filter (·.s.Nonempty)).length :=
-    filter_count_mono ps
+    fun j₁ j₂ hle _ => filter_nonempty_position_mono ps j₁ j₂ hle
   have hj021 : 2 * (j₀ : ℕ) + 1 < ps.length := by rw [harity]; omega
   have hpos0 : 2 * (j₀ : ℕ) + 1
       < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
@@ -3291,7 +3291,7 @@ lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
   have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < ps.length →
       ((ps.take j₁).filter (·.s.Nonempty)).length ≤
         ((ps.take j₂).filter (·.s.Nonempty)).length :=
-    filter_count_mono ps
+    fun j₁ j₂ hle _ => filter_nonempty_position_mono ps j₁ j₂ hle
   -- (α) the RC(t₀) survivor anchor: the pruned entry at σ(2t₀ + 1) has rank t₀
   have hq21 : 2 * (t₀ : ℕ) + 1 < ps.length := by
     rw [harity]; omega

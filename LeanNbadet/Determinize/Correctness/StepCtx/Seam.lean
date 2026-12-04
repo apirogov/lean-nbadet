@@ -350,7 +350,7 @@ lemma gek_regime_gap {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < ps.length →
       ((ps.take j₁).filter (·.s.Nonempty)).length ≤
         ((ps.take j₂).filter (·.s.Nonempty)).length :=
-    filter_count_mono ps
+    fun j₁ j₂ hle _ => filter_nonempty_position_mono ps j₁ j₂ hle
   -- (α) the RC(t₀) survivor anchor: the pruned entry at σ(2t₀ + 1) has rank t₀
   have hq21 : 2 * (t₀ : ℕ) + 1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
@@ -640,7 +640,7 @@ lemma gek_regime_all_ge {poolSize poolSize₁ : ℕ} [Fintype Q]
   have hcount_mono : ∀ j₁ j₂ : ℕ, j₁ ≤ j₂ → j₂ < (step nba c x).length →
       ((ps.take j₁).filter (·.s.Nonempty)).length ≤
         ((ps.take j₂).filter (·.s.Nonempty)).length :=
-    filter_count_mono (step nba c x)
+    fun j₁ j₂ hle _ => filter_nonempty_position_mono (step nba c x) j₁ j₂ hle
   have hj021 : 2 * (j₀ : ℕ) + 1 < (step nba c x).length := by
     rw [step_length nba c x]; omega
   have hrc_j0 : ((step nba c x)[2 * (j₀ : ℕ) + 1]'hj021)

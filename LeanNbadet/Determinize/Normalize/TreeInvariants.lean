@@ -17,7 +17,7 @@ public import LeanNbadet.Determinize.Normalize.Ranks
   `prune_ranks_nodup`).
 - `step` shape facts (`step_pairwise_disjoint`, `step_rank_eq_of_set_eq`,
   `step_length`, the `leftChild`/`rightChild` entry lemmas) and
-  `filter_count_mono`.
+  `filter_nonempty_position_mono`.
 -/
 
 @[expose] public section
@@ -1234,19 +1234,5 @@ lemma step_getElem_rank_rightChild {poolSize : ℕ}
       ((step nba c x)[j]'h' : PreEntry Q) := rfl
   rw [hEq, hget']
 
-/-- **The nonempty-filter count is monotone in the take-bound (M4.4c, was 3
-    inline copies inside `step_profile_mono`).** -/
-lemma filter_count_mono (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (j₁ j₂ : ℕ) (hle : j₁ ≤ j₂) (_hlen₂ : j₂ < ps.length) :
-    ((ps.take j₁).filter (·.s.Nonempty)).length
-      ≤ ((ps.take j₂).filter (·.s.Nonempty)).length := by
-  have htake : ps.take j₁ = (ps.take j₂).take j₁ := by
-    rw [List.take_take, Nat.min_eq_left hle]
-  calc ((ps.take j₁).filter (·.s.Nonempty)).length
-      = (((ps.take j₂).take j₁).filter (·.s.Nonempty)).length := by rw [htake]
-    _ ≤ ((ps.take j₂).filter (·.s.Nonempty)).length :=
-      List.Sublist.length_le (List.Sublist.filter _
-        (List.take_sublist j₁ (ps.take j₂)))
 
 end LeanNbadet.Determinize
