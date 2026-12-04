@@ -53,6 +53,8 @@ The audit itself was taken at `b5a96e7`.  Since then:
   callers to `filter_nonempty_position_mono`.
 - `0630bd3` collapsed `RawState.prioFam` into an alias of the faithful
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
+- `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
+  correctness wrappers; the library is now **114 modules**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -410,7 +412,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/Transition.lean` | **Priority encoding fixed in `5e636ce`:** `mPrio` now uses green `2k+2`, red `2k+1`, matching the rest of the library. |
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
-| `Modular/RankZero.lean`, `Settled.lean` | **P2 largely dead route.** `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
+| `Modular/RankZero.lean`, `Settled.lean` | **P2 (fixed in `354b71c`).** Deleted; the final proof uses `mRun_hzero_red_auto`. Historical finding: `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
 | `Modular/Language.lean` | **P1 arbitrary-start copies** (1.1). Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) has no consumers. Header says it “isolates the remaining” premises; now that `PoolFrom` discharges them, the wording is stale. |
 | `Modular/Correctness.lean` | **P2 dead wrappers** `mPruneOf_zero_not_red_of_prefix/two_head` (`:203–228`); `single_zero_not_mem_mRed'` (`:1172`) is a pure wrapper. Settlement lemmas `hzero_red_of_QtClosed`/`_closed` are only used by the dead branch. |
 | `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 naming/params:** `modular_language_unconditional` (`:785`) still requires `hne`/`htotal`; `modular_language_of_mK` (`:674`) has unused `_hne`/`_htotal`. `accepts_mDPA_of_eventual_mK` (`:464–515`) has no consumer. Either rename or make the totalized form the unconditional name. |
@@ -566,9 +568,8 @@ Confirmed dead or orphaned:
 
 - `Modular/RankBlock.lean`: zero declarations; only `LeanNbadet.lean:88`
   imported it.  Removed in `de8bf44`.
-- `Modular/RankZero/Settled` route: key lemmas have no external consumers;
-  `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`.
-  Verify and move to `wip/`.
+- `Modular/RankZero/Settled` route: deleted in `354b71c`; its key lemmas had no
+  external consumers.
 - `Correctness/Profile/Level.lean`: every declaration unreferenced outside
   the file; only `ProfileTheory.lean:14` imports it.
 - `PruneZero.lean`: unused scan/congruence half (see section 2).

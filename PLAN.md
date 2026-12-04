@@ -10,7 +10,7 @@ Workflow rules are in `AGENTS.md`; the deviation register in `DEVIATIONS.md`.
 
 ## Current state
 
-The root target builds all **116 library modules** and is green:
+The root target builds all **114 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` also enforces
@@ -525,7 +525,7 @@ The CSLib validation steps are wired and green:
 - `lake exe runLinter LeanNbadet` (0 findings);
 - `lake exe lint-style LeanNbadet` (0 findings);
 - `lake exe mk_all --check --lib LeanNbadet` (root aggregator complete);
-- `python3 scripts/check-init-imports.py` (all 116 modules reach `Cslib.Init`);
+- `python3 scripts/check-init-imports.py` (all 114 modules reach `Cslib.Init`);
 - `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet` (no unused
   imports in the public-API-preserving mode);
 - `lake test` (runs the `#eval` demos in the test driver, outside the library).
@@ -704,9 +704,9 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Type the breakpoint single-tuple restriction:**
   `acceptingBreakpointFamily` still has an `m = 1` / univ-responsibility /
   all-accepting requirement only in theorem hypotheses, not in its type.
-- **Split or delete remaining dead code:** `Profile/Monotone` unused lemmas and
-  the `RankZero`/`Settled` branch.  Regression/sanity/probe modules, including
-  the `gate_*` block, are now in `LeanNbadetTests`.
+- **Split or delete remaining dead code:** `Profile/Monotone` unused lemmas.
+  The `RankZero`/`Settled` branch has been deleted; regression/sanity/probe
+  modules, including the `gate_*` block, are now in `LeanNbadetTests`.
 - **Completed small dedups:** test/probe modules moved to `LeanNbadetTests`;
   `ExecGate` regressions split out; duplicate `filter_count_mono` removed;
   `RawState.prioFam` and `FamStateE.prio` are now aliases of their faithful
@@ -741,8 +741,6 @@ lean-nbadet/
         ├── Modular/                   # optimizing construction (opt:145–252)
         │   ├── State.lean             # macro-states, relocate, step
         │   ├── Transition.lean        # prune/merge/rerank/signals/bridge
-        │   ├── RankZero.lean          # rank-0 red elimination (step/relocate)
-        │   ├── Settled.lean           # SettledAt, hzero_red (r = 0 case)
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── HeuristicSoundness.lean # executable bridge for generic rules
