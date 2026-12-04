@@ -1146,7 +1146,7 @@ lemma merged_prelude_of_lt_k_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   exact absurd hkge (not_le.mpr hj'k)
 
 /-- **The modular rank pool is positive after the first step** (the `hpool`
-    conjunct of `SettledAt`): a tuple tracking the run is nonempty, so the
+    conjunct of the retired settledness condition): a tuple tracking the run is nonempty, so the
     merged slices — and hence the global rank pool `mPool` — are nonempty. -/
 lemma mState_poolSize_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -1173,7 +1173,7 @@ lemma mState_poolSize_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (f := fun j : Fin σ.m => (mergedSlices nba (mState nba σ σs w m) (w m)
         (ambientDec Q) σs j).length) (fun j _ => Nat.zero_le _) (Finset.mem_univ i))
 
-/-- **`SettledAt`'s pool conjunct for a tracked run:** after the first step the
+/-- **The settledness pool conjunct for a tracked run:** after the first step the
     global pool is positive, so `poolSize + offset i` is nonzero. -/
 lemma mState_poolSize_add_offset_ne_zero (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)

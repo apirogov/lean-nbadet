@@ -21,7 +21,7 @@ to its left is empty.  Consequently, a red rank-`0` event in a modular tuple
 `i` means that the relocated pre-slice has an all-empty prefix ending at the
 rank-`0` entry; in particular no state of the corresponding parent entries has
 a successor inside `prt i`.  The dual (green) case is the one used by
-`Settled.lean`: green rank `0` needs a non-empty entry to the left of the
+the retired settledness branch: green rank `0` needs a non-empty entry to the left of the
 (empty) rank-`0` entry.
 
 ## Counterexample: `hzero_red` is false for the unranked rejecting buffer
