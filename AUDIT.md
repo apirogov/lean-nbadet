@@ -306,11 +306,15 @@ would need a kind case split.
 `PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`).
 The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/`relocState`
 and prune/transition bodies are still duplicated.  A `Wi` unification was
-attempted twice and reverted: even with reducible `abbrev` cores, downstream
-`simpa` could not rewrite the *hypotheses* through the plugin/rule reduction
-(`stepCompFam allStdPlugin` vs the unfolded `MComponent.step`).  The next pass
-must convert those hypotheses explicitly (or change the wrapper transparency),
-not just add aliases.
+attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
+`allDetPlugin`/`allStdPlugin` reducible, plus `abbrev` cores, still failed at
+`ofMacroState` projection/definitional equality in the `PluginFinal` bridge:
+`simpa` cannot rewrite the *hypotheses* from `stepCompFam allStdPlugin` to the
+unfolded `MComponent.step` form.  The structural conclusion is to stop aliasing
+`Wi` and instead add per-plugin bridge lemmas of the form
+`s.WiFam p nba x i = (MComponent.step ...).Qt \ prt`, then rewrite the affected
+hypotheses with those lemmas explicitly.  This is a proof-decomposition task,
+not a wrapper rename.
 
 The same rule interpreter is encoded in at least four places:
 
