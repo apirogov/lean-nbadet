@@ -279,22 +279,18 @@ differ only by substituting the step merge spec and `le_rfl`.
 **Recommendation.** Define `hpsiσ` as `hpsi` at the step spec and derive its
 lemmas by `simpa`; make the generic `MergeSpec` StepCtx lemmas primary.
 
-### 1.5 `ProfileMono` generic/spec duplication (investigated; interface refactor needed)
+### 1.5 `ProfileMono` generic/spec duplication (fixed in `5311e71`)
 
-`Soundness/ProfileMono.lean` has `step_profile_monoσ` (`:248`) and
-`step_profile_mono_spec` (`:677`); the latter’s docstring (`:670`) explicitly
-calls itself the `MergeSpec`-generic form of the former.  Both proofs are large
-and feed different consumers (`hmono_stepσ` at `:1643`; Modular
-`TerminalRegime.lean:108/3347/3436`).
+`step_profile_mono_spec` is now the primary form.  Its `hquiet` hypothesis was
+made branch-conditional (`k ≤ c.rank p → ∀ v < k, …`), matching its only uses
+in the `p ≥ k` branch.  `hmono_stepσ` calls the generic lemma directly,
+constructing `hquiet` from `macroStateSeqσ_quiet_of_rank_ge` and the per-position
+density from `macroStateSeqσ_rank_density`; `step_profile_monoσ` was deleted.
+`TerminalRegime`’s three callers pass `fun _ => hquiet`.
+`Soundness/ProfileMono.lean` is **1,749 → 1,359 lines**.
 
-**Investigation (2026-12-05).** `step_profile_monoσ` has one real consumer,
-`hmono_stepσ` (the `BoundaryFacts` hits are docstrings).  A mechanical
-specialization is blocked: `step_profile_mono_spec` requires a *global*
-`hquiet : ∀ v < k, v ∈ pruned ranks`, while the σ proof derives quietness only
-in the `≥ k` branch via `macroStateSeqσ_quiet_of_rank_ge`.  The generic lemma
-needs a branch-conditional quiet hypothesis, or the shared body should be
-factored with that case split inside.  This is a proof-interface refactor, not
-a one-line delegation.
+Historical finding: the σ proof had one real consumer (`hmono_stepσ`); a
+mechanical specialization was blocked until `hquiet` became conditional.
 
 ### 1.6 Plugin rule semantics implemented four times (confirmed, P1)
 
@@ -459,7 +455,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/RankTree.lean` | **Fixed.** **1,453 → 383 lines**; `Component` operations delegate to the canonical `RankTuple` theory. |
 | `Correctness/Hpsi.lean` | **P1 partially fixed.** `hpsiσ` is a wrapper and five σ lemmas delegate to the generic forms (**1,603 → 1,405 lines**); `rank`/`parent`/`rankProfile` remain specialized. |
 | `Correctness/StepCtx/*` | **P1 fixed.** The σ step lemmas were deleted; the generic `MergeSpec` lemmas are primary (**1,640 → 837 lines**). |
-| `Correctness/Soundness/*` | `ProfileMono` has generic/spec duplication (1.5). `Main.lean` now points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
+| `Correctness/Soundness/*` | **`ProfileMono` generic/spec fixed in `5311e71`** (1,749 → 1,359 lines); `Main.lean` points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone, but `Completeness/E0.lean` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`; moving the shared setup into a lower `Correctness/Setup.lean` remains open. The parallel finite-DPA construction was fixed: `exists_finite_dpa` now uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
 | `Correctness/Completeness/E0–E3` | **P1 fixed.** `E3σ`/`E2σ` are primary and independent; `E3` is a 177-line identity-merge layer; the base `Main` assembly is the identity specialization of `determinizeG_complete`; `E2Transition` was deleted. |
 
