@@ -292,7 +292,17 @@ density from `macroStateSeqσ_rank_density`; `step_profile_monoσ` was deleted.
 Historical finding: the σ proof had one real consumer (`hmono_stepσ`); a
 mechanical specialization was blocked until `hquiet` became conditional.
 
-### 1.6 Plugin rule semantics implemented four times (confirmed, P1)
+### 1.6 Plugin rule semantics implemented four times (partially fixed)
+
+**Bounded fix (`0c1e10d`).** `red_corr` and `red_corr_std` were exact copies
+modulo the plugin.  They now share `red_corr_of_plugin`, with an explicit
+`hsig` hypothesis for the rule's red signal; the det/std wrappers discharge it
+by `rfl` (**−35 lines**).
+
+The rule interpreter itself is still duplicated between `PluginCore` and
+`PluginFamily`.  A full `ruleOf`-parameterized core is possible, but many
+downstream proofs `simp` on the current wrapper bodies, so it requires a
+coordinated simp/API migration rather than a local alias.
 
 The same rule interpreter is encoded in at least four places:
 
