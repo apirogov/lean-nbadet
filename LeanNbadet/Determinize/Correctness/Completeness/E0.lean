@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Prelim.Konig
 
 /-!

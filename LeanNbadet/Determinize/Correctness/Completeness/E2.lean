@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E1
+public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 
 /-!
 # completeness E2 — `good(i)`, the interval argument and the regime

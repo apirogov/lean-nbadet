@@ -11,6 +11,7 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E2σ
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Determinize.Correctness.Hpsi
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries

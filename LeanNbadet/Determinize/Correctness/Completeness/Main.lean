@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
+public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.StateCount
 
 /-!

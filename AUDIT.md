@@ -55,7 +55,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **114 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **115 modules** after
   `90e414e` extracted `Modular/ProfileFrom.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -478,7 +478,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/Hpsi.lean` | **P1 partially fixed.** `hpsiσ` is a wrapper and five σ lemmas delegate to the generic forms (**1,603 → 1,405 lines**); `rank`/`parent`/`rankProfile` remain specialized. |
 | `Correctness/StepCtx/*` | **P1 fixed.** The σ step lemmas were deleted; the generic `MergeSpec` lemmas are primary (**1,640 → 837 lines**). |
 | `Correctness/Soundness/*` | **`ProfileMono` generic/spec fixed in `5311e71`** (1,749 → 1,359 lines); `Main.lean` points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
-| `Correctness/Packaging.lean` | **P2 layering inversion.** Header calls it the downstream capstone, but `Completeness/E0.lean` imports it for `startSlice`, `initialMacroState`, `htrans_of_total`; moving the shared setup into a lower `Correctness/Setup.lean` remains open.  A setup-only extraction was attempted and reverted: `E0` also needs `dpRun_corr_G`/`prioSeq_eq_pipeline`, so the fix must move the generic executable correspondence below both soundness and completeness, not just `startSlice`/`initialMacroState`. The parallel finite-DPA construction was fixed: `exists_finite_dpa` now uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
+| `Correctness/Packaging.lean` | **P2 layering inversion fixed.** The setup, generic `StrategyCorr` correspondence, strategy witnesses, and `prioSeq_eq_pipeline` moved to the lower `Correctness/ExecCorr.lean`; `Completeness/E0` imports `ExecCorr`, not `Packaging`.  The parallel finite-DPA construction was also fixed: `exists_finite_dpa` uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
 | `Correctness/Completeness/E0–E3` | **P1 fixed.** `E3σ`/`E2σ` are primary and independent; `E3` is a 177-line identity-merge layer; the base `Main` assembly is the identity specialization of `determinizeG_complete`; `E2Transition` was deleted. |
 
 ### Modular core

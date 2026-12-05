@@ -219,7 +219,8 @@ lean-nbadet/
             ├── Soundness.lean         # aggregator → Soundness/{Basic, ProfileMono,
             │                          #   RoomBound, KNeverRedPieces, KNeverRed, Main}
             │                          #   nba_to_dpaσ (det:1423-1537) — COMPLETE
-            ├── Packaging.lean         # run correspondence + determinizeE/G_accepts
+            ├── ExecCorr.lean          # setup + StrategyCorr + pipeline correspondence
+            ├── Packaging.lean         # soundness capstones + determinizeE/G_accepts
             └── Completeness.lean      # aggregator → Completeness/{E0, E1, E2,
                                        #   E3, E2σ, E3σ, Main}
                                        #   dpa_to_nba (det:1536-1953) + the iff
