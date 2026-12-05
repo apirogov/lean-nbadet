@@ -113,7 +113,7 @@ lemma profileLEk_finalComp (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState
         (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
         ).toRankTuple).rankProfileOf q hq_qt)
       (rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
-    simpa only [rankProfileOf_eq_rankTuple] using hsp
+    simpa only [Soundness.rankProfileOf_eq] using hsp
   have hcr' : ((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
         ).toRankTuple).rankProfileOf q hq_qt
@@ -3354,7 +3354,7 @@ lemma profileLEk_finalComp_general_sep (nba : NA.Buchi Q Symbol) [Fintype Q]
           (by rw [List.length_map] at hprefix; exact hprefix) hρ)
         ).toRankTuple).rankProfileOf q hq_qt)
       (rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
-    simpa only [rankProfileOf_eq_rankTuple] using hsp
+    simpa only [Soundness.rankProfileOf_eq] using hsp
   have hcr' : ((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
           (by rw [List.length_map] at hprefix; exact hprefix) hρ)
@@ -3443,7 +3443,7 @@ lemma profileLEk_finalComp_general_join (nba : NA.Buchi Q Symbol) [Fintype Q]
           (by rw [List.length_map] at hprefix; exact hprefix) hρ)
         ).toRankTuple).rankProfileOf q hq_qt)
       (rankProfile ((s.comps i).toComponentLocal hpos hne) p) := by
-    simpa only [rankProfileOf_eq_rankTuple] using hsp
+    simpa only [Soundness.rankProfileOf_eq] using hsp
   have hcr' : ((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
           (by rw [List.length_map] at hprefix; exact hprefix) hρ)
@@ -3688,7 +3688,7 @@ lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   rw [profileAt_succ_eq_finalComp nba σ σs (ambientDec Q) w u i hstart hrun hprt n]
   have hR : RankTuple.rankProfile (s.comps i).toRankTupleLocal p
       = Soundness.rankProfile ((s.comps i).toComponentLocal hpos hne) p :=
-    (rankProfile_eq_rankTuple ((s.comps i).toComponentLocal hpos hne) p).symm
+    (Soundness.rankProfile_eq ((s.comps i).toComponentLocal hpos hne) p).symm
   rw [hR]
   exact hfinal
 
@@ -3789,7 +3789,8 @@ lemma hstep_mono_of_regime (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fint
     have hR : Soundness.rankProfile
         (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) p
         = RankTuple.rankProfile ((mState nba σ σs w n).comps i).toRankTupleLocal p :=
-      rankProfile_eq_rankTuple (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) p
+      Soundness.rankProfile_eq
+        (((mState nba σ σs w n).comps i).toComponentLocal d.hpos d.hne) p
     rw [hR] at h
     exact h
   · exact hstep_mono_general nba σ σs w u i hstart hrun hprt n d.hpos d.hne d.hsub hneed
