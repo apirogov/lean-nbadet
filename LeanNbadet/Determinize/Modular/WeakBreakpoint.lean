@@ -503,7 +503,7 @@ lemma weak_step_zero_Qt (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
     (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt
       = nba.setImage (s.comps 0).Qt x := by
-  rw [RawState.stepCompFam]
+  rw [RawState.stepCompFam, RawState.stepCompOf]
   change (MComponent.step nba (s.comps 0) x (s.offset 0) s.stepPool _).Qt
     = nba.setImage (s.comps 0).Qt x
   rw [MComponent.step_Qt]
@@ -671,7 +671,7 @@ lemma weak_step_zero_second_mapped_empty (nba : NA.Buchi Q Symbol)
     simpa using hlen
   have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length
       = (s.comps 0).arity * 2 := by
-    simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
       weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
   have har : (s.comps 0).arity = 1 := by omega
   have harpos : 0 < (s.comps 0).arity := by omega
@@ -680,7 +680,7 @@ lemma weak_step_zero_second_mapped_empty (nba : NA.Buchi Q Symbol)
       (⟨(s.comps 0).rightChild nba j x, ((s.comps 0).rank j).val⟩ : PreEntry Q) := by
     have h := step_entry_odd nba (s.comps 0) x (s.offset 0) s.stepPool
       (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0) j
-    simpa only [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+    simpa only [RawState.stepCompFam, RawState.stepCompOf, weakBreakpointFamily_rule_zero,
       acceptingBreakpointComponentRule, j, Nat.zero_mul, Nat.zero_add] using h
   have hmapget : ((s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.map
       (fun e => (⟨e.s \ s.WiFam (weakBreakpointFamily nba) nba x 0, e.r⟩ :
@@ -736,7 +736,7 @@ lemma weak_prune_zero_length_le_one [Fintype Q] (nba : NA.Buchi Q Symbol)
     apply filter_nonempty_length_le_one_of_second_empty
     · have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length
           = (s.comps 0).arity * 2 := by
-        simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
           weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
       simp only [List.length_map, hstepLen]
       omega
@@ -913,7 +913,7 @@ lemma weak_reloc_zero_entry_zero_of_nonempty (nba : NA.Buchi Q Symbol)
           s.poolSize + (s.offset 0) + 0⟩ : PreEntry Q) := by
     rw [weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt, List.getElem?_map]
     have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length = 2 := by
-      simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
         weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
       omega
     have hsomeStep : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice[0]? =
@@ -921,7 +921,7 @@ lemma weak_reloc_zero_entry_zero_of_nonempty (nba : NA.Buchi Q Symbol)
           s.poolSize + (s.offset 0) + 0⟩ : PreEntry Q) := by
       rw [List.getElem?_eq_getElem (by omega)]
       exact congrArg some (by
-        simpa only [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+        simpa only [RawState.stepCompFam, RawState.stepCompOf, weakBreakpointFamily_rule_zero,
           acceptingBreakpointComponentRule, Nat.zero_mul, Nat.mul_zero, Nat.zero_add] using
           step_entry_even nba (s.comps 0) x (s.offset 0) s.stepPool
             (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0)
@@ -950,11 +950,11 @@ lemma weak_reloc_zero_entry_one_of_nonempty (nba : NA.Buchi Q Symbol)
         some (⟨(s.comps 0).rightChild nba ⟨0, by omega⟩ x,
           ((s.comps 0).rank ⟨0, by omega⟩).val⟩ : PreEntry Q) := by
       rw [List.getElem?_eq_getElem (by
-        simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
           weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
         omega)]
       exact congrArg some (by
-        simpa only [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+        simpa only [RawState.stepCompFam, RawState.stepCompOf, weakBreakpointFamily_rule_zero,
           acceptingBreakpointComponentRule, Nat.zero_mul, Nat.mul_zero, Nat.zero_add] using
           step_entry_odd nba (s.comps 0) x (s.offset 0) s.stepPool
             (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound 0)
@@ -1007,7 +1007,7 @@ lemma weakStepZeroPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hpslen : ps.length = 2 := by
     have hpre := weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt
     have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length = 2 := by
-      simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
         weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
       omega
     rw [show ps = _ from hpre, List.length_map, hstepLen]
@@ -1071,7 +1071,7 @@ lemma weak_step_zero_prune_head_of_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hpslen : ps.length = 2 := by
     have hpre := weak_reloc_zero_toPreSlice_of_nonempty nba s x hQt
     have hstepLen : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).toPreSlice.length = 2 := by
-      simp only [MComponent.toPreSlice_length, RawState.stepCompFam,
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf,
         weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule, MComponent.step]
       omega
     rw [show ps = _ from hpre, List.length_map, hstepLen]
@@ -1313,7 +1313,7 @@ lemma weak_step_one_Qt (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
     (s.stepCompFam (weakBreakpointFamily nba) nba x 1).Qt
       = nba.setImage (s.comps 1).Qt x := by
-  rw [RawState.stepCompFam]
+  rw [RawState.stepCompFam, RawState.stepCompOf]
   change (MComponent.step nba (s.comps 1) x (s.offset 1) s.stepPool _).Qt
     = nba.setImage (s.comps 1).Qt x
   rw [MComponent.step_Qt]

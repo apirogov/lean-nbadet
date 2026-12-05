@@ -732,7 +732,7 @@ lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
         simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
       have hstepEq : s.stepCompFam p nba x i
           = deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := by
-        simp only [RawState.stepCompFam, p, hdet]
+        simp only [RawState.stepCompFam, RawState.stepCompOf, p, hdet]
       rw [hstepEq] at he0
       obtain ⟨pp, hpp⟩ := deterministicStepEntryShape nba (s.comps i) x (s.offset i) s.stepPool
         hstepb e0 he0
@@ -772,7 +772,7 @@ lemma heuristicDetRelocRankKPosition (nba : NA.Buchi Q Symbol)
     simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
   have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
       = deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool hstepb := by
-    simp only [RawState.stepCompFam, hdet]
+    simp only [RawState.stepCompFam, RawState.stepCompOf, hdet]
   have hstep_len : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length
       = (s.comps i).arity := by
     rw [MComponent.toPreSlice_length, hstepEq]

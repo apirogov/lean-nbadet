@@ -286,7 +286,7 @@ lemma heuristicRightChildSubsetWi (nba : NA.Buchi Q Symbol)
   intro q hq
   rw [RawState.WiFam]
   refine ⟨?_, ?_⟩
-  · rw [RawState.stepCompFam, hbrk]
+  · rw [RawState.stepCompFam, RawState.stepCompOf, hbrk]
     simp only [acceptingBreakpointComponentRule, MComponent.step_Qt]
     have himg : q ∈ nba.setImage ((s.comps j).sets p) x := hq.1.1
     obtain ⟨r, hr, htr⟩ := LTS.mem_setImage.mp himg
@@ -311,7 +311,7 @@ lemma heuristicSecondMappedEmpty (nba : NA.Buchi Q Symbol)
     simpa using hlen
   have hstepLen : (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.length
       = (s.comps j).arity * 2 := by
-    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf, hbrk,
       acceptingBreakpointComponentRule, MComponent.step]
   have har : (s.comps j).arity = 1 := by omega
   have harpos : 0 < (s.comps j).arity := by omega
@@ -320,7 +320,10 @@ lemma heuristicSecondMappedEmpty (nba : NA.Buchi Q Symbol)
       (⟨(s.comps j).rightChild nba p x, ((s.comps j).rank p).val⟩ : PreEntry Q) := by
     have h := step_entry_odd nba (s.comps j) x (s.offset j) s.stepPool
       (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j) p
-    simpa only [RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, p] using h
+    simpa only [RawState.stepCompFam,
+      RawState.stepCompOf,
+      hbrk,
+      acceptingBreakpointComponentRule, p] using h
   have hmapget : ((s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.map
       (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ :
         PreEntry Q)))[1]'hlen
@@ -428,7 +431,7 @@ lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
     apply filter_nonempty_length_le_one_of_second_empty
     · have hstepLen : (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.length
           = (s.comps j).arity * 2 := by
-        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf, hbrk,
           acceptingBreakpointComponentRule, MComponent.step]
       simp only [List.length_map, hstepLen]
       omega
@@ -495,7 +498,7 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hpslen : ps.length = 2 := by
     have hpre := heuristicBreakpointToPreSliceOfNonempty nba s x j hbrk hQt
     have hstepLen : (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.length = 2 := by
-      simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+      simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf, hbrk,
         acceptingBreakpointComponentRule, MComponent.step]
       omega
     rw [show ps = _ from hpre, List.length_map, hstepLen]
@@ -508,11 +511,14 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
         some (⟨(s.comps j).leftChild nba j0 x,
           s.poolSize + (s.offset j) + 0⟩ : PreEntry Q) := by
       rw [List.getElem?_eq_getElem (by
-        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf, hbrk,
           acceptingBreakpointComponentRule, MComponent.step]
         omega)]
       exact congrArg some (by
-        simpa only [RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, j0,
+        simpa only [RawState.stepCompFam,
+          RawState.stepCompOf,
+          hbrk,
+          acceptingBreakpointComponentRule, j0,
           Nat.mul_zero] using
           step_entry_even nba (s.comps j) x (s.offset j) s.stepPool
             (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j) j0)
@@ -525,11 +531,14 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
         some (⟨(s.comps j).rightChild nba j0 x,
           ((s.comps j).rank j0).val⟩ : PreEntry Q) := by
       rw [List.getElem?_eq_getElem (by
-        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+        simp only [MComponent.toPreSlice_length, RawState.stepCompFam, RawState.stepCompOf, hbrk,
           acceptingBreakpointComponentRule, MComponent.step]
         omega)]
       exact congrArg some (by
-        simpa only [RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, j0,
+        simpa only [RawState.stepCompFam,
+          RawState.stepCompOf,
+          hbrk,
+          acceptingBreakpointComponentRule, j0,
           Nat.mul_zero, Nat.zero_add] using
           step_entry_odd nba (s.comps j) x (s.offset j) s.stepPool
             (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j) j0)
@@ -821,7 +830,7 @@ lemma detStepRankMonoOfRule (p : PluginFamily Q Symbol σ)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (hmono : (s.comps j).RankMono) :
     (s.stepCompFam p nba x j).RankMono := by
-  rw [RawState.stepCompFam, hrule]
+  rw [RawState.stepCompFam, RawState.stepCompOf, hrule]
   intro a b hab
   simp only [deterministicComponentRule, Fin.val_castLE]
   exact hmono a b hab
@@ -843,7 +852,7 @@ lemma detRelocPreSliceEntryRankLeOfRule (p : PluginFamily Q Symbol σ)
   let sc : MComponent Q s.stepPool :=
     deterministicComponentRule.step nba (s.comps j) x (s.offset j) s.stepPool hb
   have hstepEq : s.stepCompFam p nba x j = sc := by
-    unfold RawState.stepCompFam
+    unfold RawState.stepCompFam RawState.stepCompOf
     rw [hrule]
   have hstepEntry : q' ∈ sc.sets k := by
     rw [show sc.sets k = (s.comps j).reducedSucc nba k x from rfl]
@@ -1409,7 +1418,7 @@ lemma relocCompFam_rank_origin (p : PluginFamily Q Symbol σ)
   rcases hreloc with hold | hfresh
   · obtain ⟨k, hk⟩ := hold
     have hkr : ((s.stepCompFam p nba x i).rank k).val = r := hk.trans her
-    simp only [RawState.stepCompFam] at hkr
+    simp only [RawState.stepCompFam, RawState.stepCompOf] at hkr
     have hstep := (p.component.ruleOf i).step_rank_old_or_fresh nba
       (s.comps i) x (s.offset i) s.stepPool
       (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) k
@@ -2648,7 +2657,7 @@ lemma heuristicExistsPredOfMemWall (nba : NA.Buchi Q Symbol)
   · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hWi
     have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt := hi.1
     have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
-      rw [RawState.stepCompFam] at hstep
+      rw [RawState.stepCompFam, RawState.stepCompOf] at hstep
       rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
       · rw [hstd, standardComponentRule, MComponent.step_Qt] at hstep
         exact hstep
@@ -2723,7 +2732,7 @@ lemma heuristicExistsPredOfMemStepComp (nba : NA.Buchi Q Symbol)
     {q' : Q} (hq : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt) :
     ∃ q ∈ (s.comps i).Qt, nba.Tr q x q' := by
   have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
-    rw [RawState.stepCompFam] at hq
+    rw [RawState.stepCompFam, RawState.stepCompOf] at hq
     rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
     · rw [hstd, standardComponentRule, MComponent.step_Qt] at hq
       exact hq
@@ -3055,7 +3064,7 @@ lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symb
     (Set.Nonempty.ne_empty hne)
   have hstep : ((s.stepCompFam (heuristicFamily nba) nba x j).Qt)
       = nba.setImage ((s.comps j).Qt) x := by
-    rw [RawState.stepCompFam]
+    rw [RawState.stepCompFam, RawState.stepCompOf]
     rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
   ext q
   constructor
@@ -3122,7 +3131,7 @@ lemma heuristicStepCompQt_eq_image (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m) :
     ((s.stepCompFam (heuristicFamily nba) nba x i).Qt)
       = nba.setImage ((s.comps i).Qt) x := by
-  rw [RawState.stepCompFam]
+  rw [RawState.stepCompFam, RawState.stepCompOf]
   rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
   · rw [hstd, standardComponentRule, MComponent.step_Qt]
   · rw [hdet, deterministicComponentRule_step_Qt]

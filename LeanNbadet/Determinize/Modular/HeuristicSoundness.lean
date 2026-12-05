@@ -2720,7 +2720,7 @@ lemma stdStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
     simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
   have hstepEq : sAbs.stepCompFam p nba x i =
       MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
-    simp only [RawState.stepCompFam, hrule, standardComponentRule]
+    simp only [RawState.stepCompFam, RawState.stepCompOf, hrule, standardComponentRule]
   rw [hstepEq]
   exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
 
@@ -2748,7 +2748,7 @@ lemma detStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
   have hstepEq : sAbs.stepCompFam p nba x i =
       deterministicComponentRule.step nba (sAbs.comps i) x (sAbs.offset i)
         sAbs.stepPool hle := by
-    simp only [RawState.stepCompFam, hrule]
+    simp only [RawState.stepCompFam, RawState.stepCompOf, hrule]
   rw [hstepEq]
   exact detStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) x hle
 
@@ -2782,7 +2782,7 @@ lemma acceptingBreakpointStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
     simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
   have hstepEq : sAbs.stepCompFam p nba x i =
       MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
-    simp only [RawState.stepCompFam, hrule, acceptingBreakpointComponentRule]
+    simp only [RawState.stepCompFam, RawState.stepCompOf, hrule, acceptingBreakpointComponentRule]
   rw [hstepEq]
   exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
 
@@ -3359,7 +3359,7 @@ lemma stepSlice_corr_kindFamily {nba : NA.Buchi Q Symbol}
       simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
     have hstepEq : sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i =
         MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
-      simp only [RawState.stepCompFam, hrule, breakpointComponentRule]
+      simp only [RawState.stepCompFam, RawState.stepCompOf, hrule, breakpointComponentRule]
     rw [hstepEq]
     exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =

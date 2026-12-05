@@ -40,7 +40,11 @@ lemma heuristicBreakpointRelocSetLeft (nba : NA.Buchi Q Symbol)
   let stepC : MComponent Q s.stepPool :=
     MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool hstepb
   have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i = stepC := by
-    simp only [stepC, RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+    simp only [stepC,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      hbrk,
+      acceptingBreakpointComponentRule]
   have hstepEq' : s.stepCompFam (heuristicFamily nba) nba x i = stepC := hstepEq
   let F : PreEntry Q → PreEntry Q :=
     fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
@@ -123,7 +127,11 @@ lemma heuristicBreakpointRelocSetRight (nba : NA.Buchi Q Symbol)
   let stepC : MComponent Q s.stepPool :=
     MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool hstepb
   have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i = stepC := by
-    simp only [stepC, RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+    simp only [stepC,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      hbrk,
+      acceptingBreakpointComponentRule]
   let F : PreEntry Q → PreEntry Q :=
     fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
   have hlenStep : 2 * (j : ℕ) + 1
@@ -199,12 +207,20 @@ lemma heuristicBreakpointRelocLen (nba : NA.Buchi Q Symbol)
   · right
     rw [heuristicToPreSliceOfEmpty nba s x i hbrk hQt]
     simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
-      RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+      RawState.stepCompFam,
+        RawState.stepCompOf,
+        hbrk,
+        acceptingBreakpointComponentRule,
+        MComponent.step]
     rfl
   · left
     rw [heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt]
     simp only [List.length_map, MComponent.toPreSlice_length,
-      RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+      RawState.stepCompFam,
+        RawState.stepCompOf,
+        hbrk,
+        acceptingBreakpointComponentRule,
+        MComponent.step]
 
 set_option maxHeartbeats 8000000 in
 -- Large relocation/prune terms.
@@ -644,7 +660,7 @@ lemma heuristicBreakpointMemReducedSuccSameOfMemFinalComp [Fintype Q]
     have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
         = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
             s.stepPool hstepb := by
-      simp only [RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+      simp only [RawState.stepCompFam, RawState.stepCompOf, hbrk, acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
     · have hpre := heuristicToPreSliceOfEmpty nba s x i hbrk hQt
       have hpre' : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
@@ -833,7 +849,7 @@ lemma heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt [Fintype Q]
     have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
         = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
             s.stepPool hstepb := by
-      simp only [RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+      simp only [RawState.stepCompFam, RawState.stepCompOf, hbrk, acceptingBreakpointComponentRule]
     have hpre := heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt
     have hpre' : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
         = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map
@@ -877,7 +893,11 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
   let stepC : MComponent Q s.stepPool :=
     MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool hstepb
   have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i = stepC := by
-    simp only [stepC, RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule]
+    simp only [stepC,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      hbrk,
+      acceptingBreakpointComponentRule]
   let F : PreEntry Q → PreEntry Q :=
     fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
   have hstepPre : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice = stepC.toPreSlice :=
@@ -914,7 +934,11 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
         < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
       rw [hpre']
       simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
-        RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+        RawState.stepCompFam,
+          RawState.stepCompOf,
+          hbrk,
+          acceptingBreakpointComponentRule,
+          MComponent.step]
       have := j.isLt; omega
     refine ⟨2 * (j : ℕ) + 1, hlen, rfl, ?_⟩
     have hget : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
@@ -936,7 +960,11 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
         < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
       rw [hpre']
       simp only [List.length_map, MComponent.toPreSlice_length,
-        RawState.stepCompFam, hbrk, acceptingBreakpointComponentRule, MComponent.step]
+        RawState.stepCompFam,
+          RawState.stepCompOf,
+          hbrk,
+          acceptingBreakpointComponentRule,
+          MComponent.step]
       have := j.isLt; omega
     refine ⟨2 * (j : ℕ) + 1, hlen, rfl, ?_⟩
     have hget : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
@@ -1622,7 +1650,10 @@ lemma heuristicBreakpointNextRankLeOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hmap : (s.stepCompFam p nba x i).toPreSlice.map
         (fun e => (⟨e.s \ s.WiFam p nba x i, e.r⟩ : PreEntry Q)) = [] := by
       apply List.length_eq_zero_iff.mp
-      rw [List.length_map, MComponent.toPreSlice_length, RawState.stepCompFam, hbrk,
+      rw [List.length_map,
+        MComponent.toPreSlice_length,
+        RawState.stepCompFam,
+        RawState.stepCompOf, hbrk,
         acceptingBreakpointComponentRule]
       simp [MComponent.step, h0]
     rw [hmap] at h

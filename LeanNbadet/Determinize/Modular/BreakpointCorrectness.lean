@@ -426,7 +426,8 @@ lemma relocCompFamQtOfMemCompOfMemPrt (p : PluginFamily Q Symbol σ)
     (hprt : q' ∈ σ.prt i) :
     q' ∈ (s.relocCompFam p nba x i).Qt := by
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
-    rw [RawState.stepCompFam, hrule, acceptingBreakpointComponentRule, MComponent.step_Qt]
+    rw [RawState.stepCompFam, RawState.stepCompOf, hrule,
+      acceptingBreakpointComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
   have hQt : (s.stepCompFam p nba x i).Qt ≠ ∅ :=
     Set.Nonempty.ne_empty ⟨q', hstep⟩
@@ -450,7 +451,7 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfStandard (p : PluginFamily Q Symbol σ)
     (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
     q' ∈ (s.relocCompFam p nba x i).Qt := by
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
-    rw [RawState.stepCompFam, hrule, standardComponentRule, MComponent.step_Qt]
+    rw [RawState.stepCompFam, RawState.stepCompOf, hrule, standardComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
   rw [RawState.relocCompFam, RawState.relocCompStoreFam]
   simp only [hrule, standardComponentRule]
@@ -1553,7 +1554,7 @@ lemma greenFam_zero_of_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact Set.Nonempty.ne_empty ⟨q', this⟩
   have hgreenStep :
       0 ∈ (prune (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice).green := by
-    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using step_prune_green_zero nba (s.comps i) x (s.offset i)
       s.stepPool (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
       hacc htotal har hne hr0
@@ -1917,7 +1918,7 @@ lemma first_inv_finalStep_of_left [Fintype Q] (nba : NA.Buchi Q Symbol) (s : Raw
   have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
     obtain ⟨q, hq⟩ := hleft
     have h0lt : 0 < (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).arity := by
-      simp only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      simp only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
         acceptingBreakpointComponentRule, MComponent.step]
       omega
     refine Set.Nonempty.ne_empty ⟨q, Set.mem_iUnion.mpr ⟨⟨0, h0lt⟩, ?_⟩⟩
@@ -2250,10 +2251,10 @@ lemma relocCompFam_filter_length_le_arity (nba : NA.Buchi Q Symbol)
       acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt,
       toPreSlice_standardRelocate]
     simp only [hwrong, hsn, hstoreA, Set.sdiff_empty, Set.union_empty]
-    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using hstep
   · rw [RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i (hprt i) hQt]
-    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using
       (step_preSlice_filter_nonempty_length_le nba (s.comps i) x (s.offset i) s.stepPool
         (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc)
@@ -2385,10 +2386,10 @@ lemma relocCompFam_filter_length_le_arity_pred (nba : NA.Buchi Q Symbol)
       acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt,
       toPreSlice_standardRelocate]
     simp only [hwrong, hsn, hstoreA, Set.sdiff_empty, Set.union_empty]
-    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using hstep
   · rw [RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i (hprt i) hQt]
-    simpa [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using
       (step_preSlice_filter_nonempty_length_le_pred nba (s.comps i) x (s.offset i) s.stepPool
         (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc har hleft)
@@ -3350,7 +3351,7 @@ lemma greenFam_zero_of_first_rank_zero_of_left [Fintype Q] (nba : NA.Buchi Q Sym
   have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
     obtain ⟨q, hq⟩ := hleft
     have h0lt : 0 < (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).arity := by
-      simp only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+      simp only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
         acceptingBreakpointComponentRule, MComponent.step]
       omega
     refine Set.Nonempty.ne_empty ⟨q, Set.mem_iUnion.mpr ⟨⟨0, h0lt⟩, ?_⟩⟩
@@ -3360,7 +3361,7 @@ lemma greenFam_zero_of_first_rank_zero_of_left [Fintype Q] (nba : NA.Buchi Q Sym
     exact hq
   have hgreenStep :
       0 ∈ (prune (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice).green := by
-    simpa only [RawState.stepCompFam, acceptingBreakpointFamily_ruleOf,
+    simpa only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
       acceptingBreakpointComponentRule] using step_prune_green_zero_of_left nba (s.comps i) x
       (s.offset i) s.stepPool
       (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)

@@ -158,8 +158,7 @@ variable (s : RawState Q σ)
 /-- Per-component post-step tuple, using the rule assigned to tuple `i`. -/
 def stepCompFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q s.stepPool :=
-  (p.component.ruleOf i).step nba (s.comps i) x (s.offset i) s.stepPool
-    (by simpa [offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+  s.stepCompOf p.component.ruleOf nba x i
 
 /-- Post-step unmanaged store (global store rule). -/
 def stepStoreFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
@@ -229,13 +228,13 @@ lemma stepCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q
         (s.poolSize + s.offset i ≤ ((s.stepCompFam p nba x i).rank a).val ∧
           ((s.stepCompFam p nba x i).rank a).val
             < s.poolSize + s.offset i + (s.comps i).arity) := by
-    simpa [RawState.stepCompFam] using hi
+    simpa [RawState.stepCompFam, RawState.stepCompOf] using hi
   have hj' : ((s.stepCompFam p nba x j).rank b).val ∈
       Set.range (fun k : Fin (s.comps j).arity => ((s.comps j).rank k).val) ∨
         (s.poolSize + s.offset j ≤ ((s.stepCompFam p nba x j).rank b).val ∧
           ((s.stepCompFam p nba x j).rank b).val
             < s.poolSize + s.offset j + (s.comps j).arity) := by
-    simpa [RawState.stepCompFam] using hj
+    simpa [RawState.stepCompFam, RawState.stepCompOf] using hj
   rw [show ((s.stepCompFam p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
   rw [show ((s.stepCompFam p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
   rcases hi' with hi_old | hi_fresh

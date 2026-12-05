@@ -184,11 +184,16 @@ lemma offset_add_arity_le_total (i : Fin σ.m) :
     s.offset i + (s.comps i).arity ≤ s.totalArity :=
   rawOffsetNatOf_add_arity_le_total s.comps i
 
-/-- Per-component post-step tuple. -/
+/-- Per-component post-step tuple for a per-tuple rule family. -/
+def stepCompOf (rules : Fin σ.m → ComponentRule Q Symbol)
+    (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) : MComponent Q s.stepPool :=
+  (rules i).step nba (s.comps i) x (s.offset i) s.stepPool
+    (by simpa [offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+
+/-- Per-component post-step tuple (constant rule family). -/
 def stepComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q s.stepPool :=
-  p.component.step nba (s.comps i) x (s.offset i) s.stepPool
-    (by simpa [offset, RawState.rawOffsetNat] using s.stepPool_bound i)
+  s.stepCompOf (fun _ => p.component) nba x i
 
 /-- Post-step unmanaged store. -/
 def stepStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
@@ -268,13 +273,13 @@ lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
         (s.poolSize + s.offset i ≤ ((s.stepComp p nba x i).rank a).val ∧
           ((s.stepComp p nba x i).rank a).val
             < s.poolSize + s.offset i + (s.comps i).arity) := by
-    simpa [RawState.stepComp] using hi
+    simpa [RawState.stepComp, RawState.stepCompOf] using hi
   have hj' : ((s.stepComp p nba x j).rank b).val ∈
       Set.range (fun k : Fin (s.comps j).arity => ((s.comps j).rank k).val) ∨
         (s.poolSize + s.offset j ≤ ((s.stepComp p nba x j).rank b).val ∧
           ((s.stepComp p nba x j).rank b).val
             < s.poolSize + s.offset j + (s.comps j).arity) := by
-    simpa [RawState.stepComp] using hj
+    simpa [RawState.stepComp, RawState.stepCompOf] using hj
   rw [show ((s.stepComp p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
   rw [show ((s.stepComp p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
   rcases hi' with hi_old | hi_fresh
@@ -563,7 +568,8 @@ lemma base_stepComp_eq_mStep {σ : ModularSetup Q}
     RawState.stepComp (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
       (show MComponent Q s.stepPool from (MacroState.mStep nba s x).comps i) := by
-  simp only [RawState.stepComp, basePlugin, standardComponentRule, RawState.ofMacroState]
+  simp only [RawState.stepComp, RawState.stepCompOf, basePlugin,
+    standardComponentRule, RawState.ofMacroState]
   apply MComponent.ext
   · rfl
   · apply heq_of_eq

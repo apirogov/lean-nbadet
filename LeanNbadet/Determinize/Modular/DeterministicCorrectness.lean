@@ -223,7 +223,10 @@ lemma detRelocPreSliceEntryRankLe (nba : NA.Buchi Q Symbol)
         ≤ ((s.comps i).rank pos).val := by
   obtain ⟨p, hp, hple⟩ := existsReducedSuccLeOfMemSet nba (s.comps i) x pos hq htr
   have hstepEntry : q' ∈ (s.stepCompFam (deterministicPluginFamily σ) nba x i).sets p := by
-    simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+    simpa only [RawState.stepCompFam,
+      RawState.stepCompOf,
+      deterministicPluginFamily,
+      deterministicFamily,
       deterministicComponentRule] using hp
   have hstepEntryPs : q' ∈ ((s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice[p.val]'
       (by rw [MComponent.toPreSlice_length]; exact p.isLt)).s := by
@@ -234,7 +237,10 @@ lemma detRelocPreSliceEntryRankLe (nba : NA.Buchi Q Symbol)
       (by rw [MComponent.toPreSlice_length]; exact p.isLt)).r
       = ((s.comps i).rank p).val := by
     rw [toPreSlice_getElem]
-    simp only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+    simp only [RawState.stepCompFam,
+      RawState.stepCompOf,
+      deterministicPluginFamily,
+      deterministicFamily,
       deterministicComponentRule, Fin.val_castLE]
   have hlen : p.val < (s.relocCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length]
@@ -248,14 +254,20 @@ lemma detRelocPreSliceEntryRankLe (nba : NA.Buchi Q Symbol)
   · simp only [detRelocPreSlice nba s x i]
     rw [List.getElem_append_left (by
       rw [List.length_map, MComponent.toPreSlice_length]
-      simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+      simpa only [RawState.stepCompFam,
+        RawState.stepCompOf,
+        deterministicPluginFamily,
+        deterministicFamily,
         deterministicComponentRule] using p.isLt)]
     rw [List.getElem_map]
     exact ⟨hstepEntryPs, fun hqW => hqW.2 hprt⟩
   · simp only [detRelocPreSlice nba s x i]
     rw [List.getElem_append_left (by
       rw [List.length_map, MComponent.toPreSlice_length]
-      simpa only [RawState.stepCompFam, deterministicPluginFamily, deterministicFamily,
+      simpa only [RawState.stepCompFam,
+        RawState.stepCompOf,
+        deterministicPluginFamily,
+        deterministicFamily,
         deterministicComponentRule] using p.isLt)]
     rw [List.getElem_map]
     rw [hstepRank]
@@ -850,7 +862,10 @@ lemma det_finalStep_arity_lt_of_head_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
   have h1 := finalCompCFam_arity_le_prune (deterministicPluginFamily σ) nba s x dec σs i
   have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
       = (s.comps i).arity := by
-    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+    simp only [MComponent.toPreSlice_length,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      deterministicPluginFamily,
       deterministicFamily, deterministicComponentRule]
   have h0' : 0 < (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
     rw [hstepLen]; exact har
@@ -903,7 +918,10 @@ lemma det_finalStep_arity_le [Fintype Q] (nba : NA.Buchi Q Symbol)
   have h1 := finalCompCFam_arity_le_prune (deterministicPluginFamily σ) nba s x dec σs i
   have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
       = (s.comps i).arity := by
-    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+    simp only [MComponent.toPreSlice_length,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      deterministicPluginFamily,
       deterministicFamily, deterministicComponentRule]
   have h2 := det_prune_length_eq_step_filter nba s x dec i hprt
   have h3 := List.length_filter_le (fun e : PreEntry Q => e.s.Nonempty)
@@ -957,7 +975,10 @@ lemma det_reloc_head (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
             ((s.comps i).rank ⟨0, har⟩).val⟩ : PreEntry Q) := by
   have hstepLen : (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length
       = (s.comps i).arity := by
-    simp only [MComponent.toPreSlice_length, RawState.stepCompFam, deterministicPluginFamily,
+    simp only [MComponent.toPreSlice_length,
+      RawState.stepCompFam,
+      RawState.stepCompOf,
+      deterministicPluginFamily,
       deterministicFamily, deterministicComponentRule]
   have h0step : 0 < (s.stepCompFam (deterministicPluginFamily σ) nba x i).toPreSlice.length := by
     rw [hstepLen]; exact har

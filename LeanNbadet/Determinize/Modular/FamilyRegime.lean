@@ -191,7 +191,7 @@ lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hempty : ((S n).comps 0).Qt = ∅ := Set.not_nonempty_iff_eq_empty.mp hQt
     have hrel : u (n + 1) ∈ ((S n).relocCompFam (weakBreakpointFamily nba) nba (w n) 0).Qt :=
       weakStoreSuccMemRelocZeroOfBreakpoint nba (S n) (w n) hstore (hrun n) (hA (n + 1)) (by
-        simp [RawState.stepCompFam, weakBreakpointFamily_rule_zero,
+        simp [RawState.stepCompFam, RawState.stepCompOf, weakBreakpointFamily_rule_zero,
           acceptingBreakpointComponentRule, MComponent.step_Qt, hempty,
           LTS.setImage_empty])
     have hcomp : u (n + 1) ∈ ((S (n + 1)).comps 0).Qt := by
@@ -211,7 +211,7 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfDeterministic (p : PluginFamily Q Symbol 
     (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
     q' ∈ (s.relocCompFam p nba x i).Qt := by
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
-    rw [RawState.stepCompFam, hrule, deterministicComponentRule_step_Qt]
+    rw [RawState.stepCompFam, RawState.stepCompOf, hrule, deterministicComponentRule_step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
   rw [RawState.relocCompFam, RawState.relocCompStoreFam]
   simp only [hrule, deterministicComponentRule]
@@ -231,7 +231,7 @@ lemma detGreenNonemptyOfTrackedSucc [Fintype Q] (p : PluginFamily Q Symbol σ)
     (hprt : q' ∈ σ.prt i) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     (s.greenFam p nba x dec).Nonempty := by
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
-    rw [RawState.stepCompFam, hrule, deterministicComponentRule_step_Qt]
+    rw [RawState.stepCompFam, RawState.stepCompOf, hrule, deterministicComponentRule_step_Qt]
     exact LTS.mem_setImage.mpr
       ⟨q, (MComponent.mem_Qt (c := s.comps i)).mpr ⟨pos, hq⟩, htr⟩
   have hrel : q' ∈ (s.relocCompFam p nba x i).Qt :=
@@ -272,7 +272,7 @@ lemma trackedFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
   · rw [hs] at hst
     exact absurd hst (by simp)
   · have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
-      rw [RawState.stepCompFam]
+      rw [RawState.stepCompFam, RawState.stepCompOf]
       rcases hrule i with h | h
       · rw [h]
         simp only [standardComponentRule, MComponent.step_Qt]

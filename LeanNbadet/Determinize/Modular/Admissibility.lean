@@ -296,12 +296,12 @@ lemma stepCompFamQtOfMemCompOfAdmissible
     (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
     q' ∈ (s.stepCompFam p nba x i).Qt := by
   rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-  · rw [RawState.stepCompFam, hstd]
+  · rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
     simp only [standardComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
-  · rw [RawState.stepCompFam, hdet, deterministicComponentRule_step_Qt]
+  · rw [RawState.stepCompFam, RawState.stepCompOf, hdet, deterministicComponentRule_step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
-  · rw [RawState.stepCompFam, hbrk]
+  · rw [RawState.stepCompFam, RawState.stepCompOf, hbrk]
     simp only [acceptingBreakpointComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
 
