@@ -294,15 +294,19 @@ mechanical specialization was blocked until `hquiet` became conditional.
 
 ### 1.6 Plugin rule semantics implemented four times (partially fixed)
 
-**Bounded fix (`0c1e10d`).** `red_corr` and `red_corr_std` were exact copies
-modulo the plugin.  They now share `red_corr_of_plugin`, with an explicit
-`hsig` hypothesis for the rule's red signal; the det/std wrappers discharge it
-by `rfl` (**−35 lines**).
+**Bounded fixes.** `red_corr`/`red_corr_std` now share `red_corr_of_plugin`
+(`0c1e10d`), and `events_corr`, `mK_corr`, `prioFaithful_corr` share generic
+rule-kind forms with det/std wrappers (`b2c8536`).
 
-The rule interpreter itself is still duplicated between `PluginCore` and
-`PluginFamily`.  A full `ruleOf`-parameterized core is possible, but many
-downstream proofs `simp` on the current wrapper bodies, so it requires a
-coordinated simp/API migration rather than a local alias.
+**Interpreter progress.** `stepComp` and `stepStore` now have single
+`ruleOf`/`store`-parameterized cores (`stepCompOf`, `stepStoreOf`); both
+`PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`).
+The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/`relocState`
+and prune/transition bodies are still duplicated.  A `Wi` unification was
+attempted and reverted: the wrapper forced `stepCompOf` through many dependent
+`simp`/`rw` sites and caused proof churn disproportionate to its size.  The
+next pass should migrate those functions together with their proofs, not one
+symbol at a time.
 
 The same rule interpreter is encoded in at least four places:
 
