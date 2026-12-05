@@ -308,8 +308,9 @@ would need a kind case split.
 **Interpreter progress.** `stepComp` and `stepStore` now have single
 `ruleOf`/`store`-parameterized cores (`stepCompOf`, `stepStoreOf`); both
 `PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`).
-The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/`relocState`
-and prune/transition bodies are still duplicated.  A `Wi` unification was
+Their rank-disjointness proof is shared too (`stepCompOf_rank_disjoint`,
+`31eb479`).  The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/
+`relocState` and prune/transition bodies are still duplicated.  A `Wi` unification was
 attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
 `allDetPlugin`/`allStdPlugin` reducible, plus `abbrev` cores, still failed at
 `ofMacroState` projection/definitional equality in the `PluginFinal` bridge:
