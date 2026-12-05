@@ -305,12 +305,14 @@ plugin forms with det/std wrappers (`1e33dc8`).  `green_corr`/`_std` remain
 separate because `FamStateE.green` matches on `RuleKind`, so a generic proof
 would need a kind case split.
 
-**Interpreter progress.** `stepComp` and `stepStore` now have single
-`ruleOf`/`store`-parameterized cores (`stepCompOf`, `stepStoreOf`); both
-`PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`).
-Their rank-disjointness proof is shared too (`stepCompOf_rank_disjoint`,
-`31eb479`).  The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/
-`relocState` and prune/transition bodies are still duplicated.  A `Wi` unification was
+**Interpreter progress.** `stepComp`/`stepStore` and the store-aware
+relocation now have single `ruleOf`/`store`-parameterized cores
+(`stepCompOf`, `stepStoreOf`, `relocCompStoreOf`, `relocCompOf`); both
+`PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`,
+`31eb479`).  Their rank-disjointness proofs are shared too
+(`stepCompOf_rank_disjoint`, `relocCompOf_rank_disjoint`).  The remaining
+`Wi`/`Wall`/`Snew`/`relocState` and prune/transition bodies are still
+duplicated.  A `Wi` unification was
 attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
 `allDetPlugin`/`allStdPlugin` reducible, plus `abbrev` cores, still failed at
 `ofMacroState` projection/definitional equality in the `PluginFinal` bridge:

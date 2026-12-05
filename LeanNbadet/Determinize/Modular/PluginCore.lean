@@ -218,6 +218,28 @@ def Snew (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
   (s.Wall p nba x ∩ σ.prt i) \ (s.stepComp p nba x i).Qt
 
+/-- Store-aware relocated component for a generic rule family, store, and
+    `wi`/`snew` suppliers. -/
+noncomputable def relocCompStoreOf (rules : Fin σ.m → ComponentRule Q Symbol)
+    (store : StoreRule Q Symbol) (wi snew : Fin σ.m → Set Q)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (hdisj : ∀ i : Fin σ.m,
+      Disjoint (snew i) (s.stepCompOf rules nba x i).Qt) (i : Fin σ.m) :
+    MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
+  (rules i).relocateStore (s.stepCompOf rules nba x i) (wi i) (snew i)
+    (s.stepStoreOf store nba x)
+    (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega) (hdisj i)
+
+/-- Store-aware relocated component `i` for a generic rule family. -/
+noncomputable def relocCompOf (rules : Fin σ.m → ComponentRule Q Symbol)
+    (store : StoreRule Q Symbol) (wi snew : Fin σ.m → Set Q)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (hdisj : ∀ i : Fin σ.m,
+      Disjoint (snew i) (s.stepCompOf rules nba x i).Qt) (i : Fin σ.m) :
+    MComponent Q (s.stepPool + σ.m) :=
+  (s.relocCompStoreOf rules store wi snew nba x hdisj i).1
+
 /-- Old non-store-aware relocated component (bridge helper). -/
 def relocCompOld (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
@@ -235,20 +257,22 @@ def relocCompOld (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
 noncomputable def relocCompStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (i : Fin σ.m) :
     MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
-  p.component.relocateStore (s.stepComp p nba x i) (s.Wi p nba x i)
-    (s.Snew p nba x i) (s.stepStore p nba x)
-    (s.stepPool + i.val) (s.stepPool + σ.m)
-    (by have := i.isLt; omega) (by omega) (by omega)
-    (by
+  s.relocCompStoreOf (fun _ => p.component) p.store (s.Wi p nba x) (s.Snew p nba x) nba x
+    (fun i => by
       rw [Snew]
       refine Set.disjoint_left.mpr ?_
       intro q hq hq'
-      exact hq.2 hq')
+      exact hq.2 hq') i
 
 /-- Store-aware relocated component `i`. -/
 noncomputable def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
-  (s.relocCompStore p nba x i).1
+  s.relocCompOf (fun _ => p.component) p.store (s.Wi p nba x) (s.Snew p nba x) nba x
+    (fun i => by
+      rw [Snew]
+      refine Set.disjoint_left.mpr ?_
+      intro q hq hq'
+      exact hq.2 hq') i
 
 /-- The step transition preserves global rank-set disjointness for any
     per-tuple rule family. -/
@@ -325,6 +349,70 @@ lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
   simpa only [RawState.stepComp, RawState.stepCompOf] using
     stepCompOf_rank_disjoint (fun _ => p.component) nba s x hdisj
 
+/-- Generic relocation preserves global rank-set disjointness. -/
+lemma relocCompOf_rank_disjoint (rules : Fin σ.m → ComponentRule Q Symbol)
+    (store : StoreRule Q Symbol) (wi snew : Fin σ.m → Set Q)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (hdisj : ∀ i : Fin σ.m,
+      Disjoint (snew i) (s.stepCompOf rules nba x i).Qt)
+    (hrank : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.stepCompOf rules nba x i).rankSet
+        (s.stepCompOf rules nba x j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.relocCompOf rules store wi snew nba x hdisj i).rankSet
+        (s.relocCompOf rules store wi snew nba x hdisj j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hi := (rules i).relocateStore_rank_old_or_fresh
+    (s.stepCompOf rules nba x i) (wi i) (snew i)
+    (s.stepStoreOf store nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
+    (by have := i.isLt; omega) (by omega) (by omega) (hdisj i) a
+  have hj := (rules j).relocateStore_rank_old_or_fresh
+    (s.stepCompOf rules nba x j) (wi j) (snew j)
+    (s.stepStoreOf store nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
+    (by have := j.isLt; omega) (by omega) (by omega) (hdisj j) b
+  have hi' : ((s.relocCompOf rules store wi snew nba x hdisj i).rank a).val ∈
+      Set.range (fun k : Fin (s.stepCompOf rules nba x i).arity =>
+        ((s.stepCompOf rules nba x i).rank k).val) ∨
+        ((s.relocCompOf rules store wi snew nba x hdisj i).rank a).val =
+          s.stepPool + i.val := by
+    simpa [RawState.relocCompOf, RawState.relocCompStoreOf] using hi
+  have hj' : ((s.relocCompOf rules store wi snew nba x hdisj j).rank b).val ∈
+      Set.range (fun k : Fin (s.stepCompOf rules nba x j).arity =>
+        ((s.stepCompOf rules nba x j).rank k).val) ∨
+        ((s.relocCompOf rules store wi snew nba x hdisj j).rank b).val =
+          s.stepPool + j.val := by
+    simpa [RawState.relocCompOf, RawState.relocCompStoreOf] using hj
+  rw [show ((s.relocCompOf rules store wi snew nba x hdisj i).rank a).val = (r : ℕ)
+    from congrArg Fin.val ha] at hi'
+  rw [show ((s.relocCompOf rules store wi snew nba x hdisj j).rank b).val = (r : ℕ)
+    from congrArg Fin.val hb] at hj'
+  rcases hi' with hi_old | hi_fresh
+  · rcases hj' with hj_old | hj_fresh
+    · obtain ⟨a', ha'⟩ := hi_old
+      obtain ⟨b', hb'⟩ := hj_old
+      have heq : (s.stepCompOf rules nba x i).rank a' =
+          (s.stepCompOf rules nba x j).rank b' := Fin.ext (ha'.trans hb'.symm)
+      exact (Set.disjoint_left.mp (hrank i j hij) ⟨a', rfl⟩) ⟨b', heq.symm⟩
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨a', ha'⟩ := hi_old
+        rw [← ha']
+        exact (s.stepCompOf rules nba x i).rank a' |>.isLt
+      omega
+  · rcases hj' with hj_old | hj_fresh
+    · have hlt : (r : ℕ) < s.stepPool := by
+        obtain ⟨b', hb'⟩ := hj_old
+        rw [← hb']
+        exact (s.stepCompOf rules nba x j).rank b' |>.isLt
+      omega
+    · have hvals : s.stepPool + i.val = s.stepPool + j.val := by omega
+      exact hij (Fin.ext (by omega))
+
+/-- Relocation preserves global rank-set disjointness of stepped tuples. -/
 lemma relocComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (s : RawState Q σ) (x : Symbol)
     (hdisj : ∀ i j : Fin σ.m, i ≠ j →
@@ -333,58 +421,14 @@ lemma relocComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     ∀ i j : Fin σ.m, i ≠ j →
       Disjoint (s.relocComp p nba x i).rankSet
         (s.relocComp p nba x j).rankSet := by
-  intro i j hij
-  refine Set.disjoint_left.mpr ?_
-  intro r hri hrj
-  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
-  obtain ⟨a, ha⟩ := hri
-  obtain ⟨b, hb⟩ := hrj
-  have hi := (p.component).relocateStore_rank_old_or_fresh
-    (s.stepComp p nba x i) (s.Wi p nba x i) (s.Snew p nba x i)
-    (s.stepStore p nba x) (s.stepPool + i.val) (s.stepPool + σ.m)
-    (by have := i.isLt; omega) (by omega) (by omega)
-    (by
-      rw [RawState.Snew]
-      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) a
-  have hj := (p.component).relocateStore_rank_old_or_fresh
-    (s.stepComp p nba x j) (s.Wi p nba x j) (s.Snew p nba x j)
-    (s.stepStore p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
-    (by have := j.isLt; omega) (by omega) (by omega)
-    (by
-      rw [RawState.Snew]
-      exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) b
-  have hi' : ((s.relocComp p nba x i).rank a).val ∈
-      Set.range (fun k : Fin (s.stepComp p nba x i).arity =>
-        ((s.stepComp p nba x i).rank k).val) ∨
-        ((s.relocComp p nba x i).rank a).val = s.stepPool + i.val := by
-    simpa [RawState.relocComp, RawState.relocCompStore] using hi
-  have hj' : ((s.relocComp p nba x j).rank b).val ∈
-      Set.range (fun k : Fin (s.stepComp p nba x j).arity =>
-        ((s.stepComp p nba x j).rank k).val) ∨
-        ((s.relocComp p nba x j).rank b).val = s.stepPool + j.val := by
-    simpa [RawState.relocComp, RawState.relocCompStore] using hj
-  rw [show ((s.relocComp p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
-  rw [show ((s.relocComp p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
-  rcases hi' with hi_old | hi_fresh
-  · rcases hj' with hj_old | hj_fresh
-    · obtain ⟨a', ha'⟩ := hi_old
-      obtain ⟨b', hb'⟩ := hj_old
-      have heq : (s.stepComp p nba x i).rank a' =
-          (s.stepComp p nba x j).rank b' := Fin.ext (ha'.trans hb'.symm)
-      exact (Set.disjoint_left.mp (hdisj i j hij) ⟨a', rfl⟩) ⟨b', heq.symm⟩
-    · have hlt : (r : ℕ) < s.stepPool := by
-        obtain ⟨a', ha'⟩ := hi_old
-        rw [← ha']
-        exact (s.stepComp p nba x i).rank a' |>.isLt
-      omega
-  · rcases hj' with hj_old | hj_fresh
-    · have hlt : (r : ℕ) < s.stepPool := by
-        obtain ⟨b', hb'⟩ := hj_old
-        rw [← hb']
-        exact (s.stepComp p nba x j).rank b' |>.isLt
-      omega
-    · have hvals : s.stepPool + i.val = s.stepPool + j.val := by omega
-      exact hij (Fin.ext (by omega))
+  simpa only [RawState.relocComp] using
+    relocCompOf_rank_disjoint (fun _ => p.component) p.store (s.Wi p nba x)
+      (s.Snew p nba x) nba s x
+      (fun i => by
+        rw [RawState.Snew]
+        exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
+      (fun i j hij => by
+        simpa only [RawState.stepComp, RawState.stepCompOf] using hdisj i j hij)
 
 /-- Generic post-step + relocation state. -/
 noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
@@ -716,7 +760,9 @@ lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
     RawState.relocComp (RawState.ofMacroState s) basePlugin nba x i
       = baseMRelocCompRaw nba s x i := by
-  rw [RawState.relocComp]
+  rw [RawState.relocComp, RawState.relocCompOf]
+  change (RawState.relocCompStore (RawState.ofMacroState s) basePlugin nba x i).1
+      = baseMRelocCompRaw nba s x i
   rw [base_relocCompStore_eq nba s x i hbuffer]
 
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
@@ -833,7 +879,7 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
         RawState.stepStoreOf,
         basePlugin,
       emptyStoreRule, hU]
-    simp [RawState.relocCompStore, standardComponentRule,
+    simp [RawState.relocCompStore, RawState.relocCompStoreOf, standardComponentRule,
       MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
       hbuffer, hU, LTS.setImage_empty]
 

@@ -318,9 +318,9 @@ lemma activeRejecting_relocState_store_subset [Fintype Q]
   classical
   have hRU := rejectingStates_union_activeSCCSetup (Q := Q) (Symbol := Symbol) nba
   intro q hq
-  simp only [RawState.relocState, RawState.relocCompStore, RawState.stepStore, RawState.stepStoreOf,
-    RawState.stepComp, RawState.Wi, RawState.Snew, Relocate.U, rejectingPlugin,
-    standardComponentRule, rejectingStoreRule] at hq ⊢
+  simp only [RawState.relocState, RawState.relocCompStore, RawState.relocCompStoreOf,
+    RawState.stepStore, RawState.stepStoreOf, RawState.stepComp, RawState.Wi, RawState.Snew,
+    Relocate.U, rejectingPlugin, standardComponentRule, rejectingStoreRule] at hq ⊢
   exact rejecting_reloc_store_subset hRU (by simp) hq
 
 
@@ -365,7 +365,8 @@ lemma activeRejecting_relocComp_Qt_subset [Fintype Q]
   change ((s.relocComp (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i).Qt)
       ⊆ {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)}
   apply Set.Subset.trans ?_ hprt
-  simp only [RawState.relocComp, RawState.relocCompStore, RawState.Wi, RawState.Snew,
+  simp only [RawState.relocComp, RawState.relocCompOf, RawState.relocCompStoreOf,
+    RawState.stepComp, RawState.stepCompOf, RawState.stepStoreOf, RawState.Wi, RawState.Snew,
     rejectingPlugin, standardComponentRule]
   apply standardRelocate_Qt_subset
   · intro q hq

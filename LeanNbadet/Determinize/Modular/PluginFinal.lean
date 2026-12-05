@@ -64,8 +64,8 @@ lemma rejecting_relocComp_eq_standard {σ : ModularSetup Q} (s : RawState Q σ)
             refine Set.disjoint_left.mpr ?_
             intro q hq hq'
             exact hq.2 hq') := by
-  simp only [RawState.relocComp, RawState.relocCompStore, rejectingPlugin,
-    standardComponentRule]
+  simp only [RawState.relocComp, RawState.relocCompOf, RawState.relocCompStoreOf,
+    RawState.stepComp, rejectingPlugin, standardComponentRule]
 
 lemma rejecting_stepComp_eq_mStep {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
@@ -264,7 +264,8 @@ lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     (RawState.relocState (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
       = (MacroState.mReloc nba s x).buffer := by
-  simp only [RawState.relocState, RawState.stepStore, RawState.stepStoreOf, RawState.relocCompStore]
+  simp only [RawState.relocState, RawState.stepStore, RawState.stepStoreOf,
+    RawState.relocCompStore, RawState.relocCompStoreOf]
   rw [show (RawState.ofMacroState s).store = s.buffer from rfl]
   simp only [rejecting_Wi_eq]
   simp only [rejectingPlugin, standardComponentRule, rejectingStoreRule,
