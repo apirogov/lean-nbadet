@@ -221,8 +221,12 @@ compatibility lemmas (`walkUp_eq`, `rankProfile_eq`, `rankProfileOf_eq`) let
 every lemma delegate to its `RankTuple` counterpart.  The historical finding
 follows.
 
-`RankTreeCore.lean` (1552 lines) and `RankTree.lean` (1452 lines) were
-near-textual copies after substituting `RankTuple → Component`:
+The redundant `walkUp_eq_rankTuple`/`rankProfile_eq_rankTuple`/
+`rankProfileOf_eq_rankTuple` bridges in `Modular/ProfileMono.lean` were removed
+in `f974e16`; consumers now use the canonical `RankTree` compatibility lemmas.
+
+Historically, `RankTreeCore.lean` (1552 lines) and `RankTree.lean` (1452
+lines) were near-textual copies after substituting `RankTuple → Component`:
 
 - `parent_right_of`: `RankTreeCore.lean:57` vs `RankTree.lean:70`.
 - `rankProfile_prefix_of_mem`: `:407` vs `:308`.
