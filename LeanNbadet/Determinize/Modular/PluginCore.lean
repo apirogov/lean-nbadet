@@ -250,14 +250,15 @@ noncomputable def relocComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x :
     (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
   (s.relocCompStore p nba x i).1
 
-/-- The step transition preserves global rank-set disjointness. -/
-lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (x : Symbol)
+/-- The step transition preserves global rank-set disjointness for any
+    per-tuple rule family. -/
+lemma stepCompOf_rank_disjoint (rules : Fin σ.m → ComponentRule Q Symbol)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (hdisj : ∀ i j : Fin σ.m, i ≠ j →
       Disjoint (s.comps i).rankSet (s.comps j).rankSet) :
     ∀ i j : Fin σ.m, i ≠ j →
-      Disjoint (s.stepComp p nba x i).rankSet
-        (s.stepComp p nba x j).rankSet := by
+      Disjoint (s.stepCompOf rules nba x i).rankSet
+        (s.stepCompOf rules nba x j).rankSet := by
   intro i j hij
   refine Set.disjoint_left.mpr ?_
   intro r hri hrj
@@ -268,24 +269,24 @@ lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
   have bound_j : s.poolSize + s.offset j + (s.comps j).arity ≤ s.stepPool := by
     simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound j
-  have hi := (p.component).step_rank_old_or_fresh nba (s.comps i) x
+  have hi := (rules i).step_rank_old_or_fresh nba (s.comps i) x
     (s.offset i) s.stepPool bound_i a
-  have hj := (p.component).step_rank_old_or_fresh nba (s.comps j) x
+  have hj := (rules j).step_rank_old_or_fresh nba (s.comps j) x
     (s.offset j) s.stepPool bound_j b
-  have hi' : ((s.stepComp p nba x i).rank a).val ∈
+  have hi' : ((s.stepCompOf rules nba x i).rank a).val ∈
       Set.range (fun k : Fin (s.comps i).arity => ((s.comps i).rank k).val) ∨
-        (s.poolSize + s.offset i ≤ ((s.stepComp p nba x i).rank a).val ∧
-          ((s.stepComp p nba x i).rank a).val
+        (s.poolSize + s.offset i ≤ ((s.stepCompOf rules nba x i).rank a).val ∧
+          ((s.stepCompOf rules nba x i).rank a).val
             < s.poolSize + s.offset i + (s.comps i).arity) := by
-    simpa [RawState.stepComp, RawState.stepCompOf] using hi
-  have hj' : ((s.stepComp p nba x j).rank b).val ∈
+    simpa [RawState.stepCompOf] using hi
+  have hj' : ((s.stepCompOf rules nba x j).rank b).val ∈
       Set.range (fun k : Fin (s.comps j).arity => ((s.comps j).rank k).val) ∨
-        (s.poolSize + s.offset j ≤ ((s.stepComp p nba x j).rank b).val ∧
-          ((s.stepComp p nba x j).rank b).val
+        (s.poolSize + s.offset j ≤ ((s.stepCompOf rules nba x j).rank b).val ∧
+          ((s.stepCompOf rules nba x j).rank b).val
             < s.poolSize + s.offset j + (s.comps j).arity) := by
-    simpa [RawState.stepComp, RawState.stepCompOf] using hj
-  rw [show ((s.stepComp p nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
-  rw [show ((s.stepComp p nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
+    simpa [RawState.stepCompOf] using hj
+  rw [show ((s.stepCompOf rules nba x i).rank a).val = (r : ℕ) from congrArg Fin.val ha] at hi'
+  rw [show ((s.stepCompOf rules nba x j).rank b).val = (r : ℕ) from congrArg Fin.val hb] at hj'
   rcases hi' with hi_old | hi_fresh
   · rcases hj' with hj_old | hj_fresh
     · obtain ⟨a', ha'⟩ := hi_old
@@ -314,6 +315,16 @@ lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
         omega
 
 /-- Relocation preserves global rank-set disjointness of stepped tuples. -/
+lemma stepComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol)
+    (hdisj : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.comps i).rankSet (s.comps j).rankSet) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (s.stepComp p nba x i).rankSet
+        (s.stepComp p nba x j).rankSet := by
+  simpa only [RawState.stepComp, RawState.stepCompOf] using
+    stepCompOf_rank_disjoint (fun _ => p.component) nba s x hdisj
+
 lemma relocComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (s : RawState Q σ) (x : Symbol)
     (hdisj : ∀ i j : Fin σ.m, i ≠ j →
