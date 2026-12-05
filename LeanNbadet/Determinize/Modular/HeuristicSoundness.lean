@@ -1863,6 +1863,29 @@ lemma green_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     · have her' : (toPre eE).r = r := by rw [heq]; exact her
       simpa [toPre] using her'
 
+/-- Executable events equal the abstract event set for a constant rule kind. -/
+private lemma events_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
+    (kind : RuleKind) (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hgreen : {r : ℕ | r ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.greenFam p nba x dec)
+    (hred : {r : ℕ | r ∈ s.red (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.redFam p nba x dec) :
+    {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.eventsFam p nba x dec := by
+  ext r
+  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
+    Set.mem_ofPred_eq]
+  rw [show (r ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x) ↔
+      r ∈ sAbs.greenFam (p) nba x dec from
+    Set.ext_iff.mp hgreen r]
+  rw [show (r ∈ s.red (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x) ↔
+      r ∈ sAbs.redFam (p) nba x dec from
+    Set.ext_iff.mp hred r]
+
 /-- Executable events equal the abstract event set. -/
 lemma events_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
@@ -1872,18 +1895,38 @@ lemma events_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (hred : {r : ℕ | r ∈ s.red (fun _ : Fin σ.m => RuleKind.deterministicRule)
       (fun q x => δ q x) F x} = sAbs.redFam (allDetPlugin (Symbol := Symbol) σ) nba x dec) :
     {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x} = sAbs.eventsFam (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
-  ext r
-  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
-    Set.mem_ofPred_eq]
-  rw [show (r ∈ s.green (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x) ↔
-      r ∈ sAbs.greenFam (allDetPlugin (Symbol := Symbol) σ) nba x dec from
-    Set.ext_iff.mp hgreen r]
-  rw [show (r ∈ s.red (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x) ↔
-      r ∈ sAbs.redFam (allDetPlugin (Symbol := Symbol) σ) nba x dec from
-    Set.ext_iff.mp hred r]
+      (fun q x => δ q x) F x} = sAbs.eventsFam (allDetPlugin (Symbol := Symbol) σ) nba x dec :=
+  events_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ) RuleKind.deterministicRule
+    s sAbs F x dec hgreen hred
+
+/-- Executable and abstract dominating ranks agree for a constant rule kind. -/
+private lemma mK_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
+    (kind : RuleKind) (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hstepPool : s.stepPool = sAbs.stepPool)
+    (hevents : {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.eventsFam p nba x dec) :
+    s.mK (fun _ : Fin σ.m => kind) (fun q x => δ q x) F x =
+      sAbs.mKFam p nba x dec := by
+  classical
+  unfold FamStateE.mK RawState.mKFam
+  by_cases h : s.events (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x = []
+  · have hset : ¬ (sAbs.eventsFam (p) nba x dec).Nonempty := by
+      intro hc
+      obtain ⟨r, hr⟩ := hc
+      have : r ∈ s.events (fun _ : Fin σ.m => kind)
+          (fun q x => δ q x) F x := (Set.ext_iff.mp hevents r).mpr hr
+      rw [h] at this
+      simp at this
+    rw [dite_eq_right hset, h]
+    simp [List.minD, hstepPool, SetupE.toSetup_m]
+  · have hset : (sAbs.eventsFam (p) nba x dec).Nonempty := by
+      obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ h
+      exact ⟨r, (Set.ext_iff.mp hevents r).mp hr⟩
+    rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil h]
+    rw [hevents]
 
 /-- Executable and abstract dominating ranks agree for corresponding states. -/
 lemma mK_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
@@ -1893,25 +1936,36 @@ lemma mK_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (hevents : {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => RuleKind.deterministicRule)
       (fun q x => δ q x) F x} = sAbs.eventsFam (allDetPlugin (Symbol := Symbol) σ) nba x dec) :
     s.mK (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F x =
-      sAbs.mKFam (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
-  classical
-  unfold FamStateE.mK RawState.mKFam
-  by_cases h : s.events (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x = []
-  · have hset : ¬ (sAbs.eventsFam (allDetPlugin (Symbol := Symbol) σ) nba x dec).Nonempty := by
-      intro hc
-      obtain ⟨r, hr⟩ := hc
-      have : r ∈ s.events (fun _ : Fin σ.m => RuleKind.deterministicRule)
-          (fun q x => δ q x) F x := (Set.ext_iff.mp hevents r).mpr hr
-      rw [h] at this
-      simp at this
-    rw [dite_eq_right hset, h]
-    simp [List.minD, hstepPool, SetupE.toSetup_m]
-  · have hset : (sAbs.eventsFam (allDetPlugin (Symbol := Symbol) σ) nba x dec).Nonempty := by
-      obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ h
-      exact ⟨r, (Set.ext_iff.mp hevents r).mp hr⟩
-    rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil h]
-    rw [hevents]
+      sAbs.mKFam (allDetPlugin (Symbol := Symbol) σ) nba x dec :=
+  mK_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ) RuleKind.deterministicRule
+    s sAbs F x dec hstepPool hevents
+
+/-- Executable faithful priority equals the abstract faithful priority for a
+    constant rule kind. -/
+private lemma prioFaithful_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
+    (kind : RuleKind) (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmK : s.mK (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : {r : ℕ | r ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.greenFam p nba x dec) :
+    s.prioFaithful (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x =
+      sAbs.prioFamFaithful p nba x dec := by
+  unfold FamStateE.prioFaithful RawState.prioFamFaithful
+  dsimp only
+  rw [hmK]
+  let k := sAbs.mKFam (p) nba x dec
+  by_cases hg : k ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x
+  · have hg' : k ∈ sAbs.greenFam (p) nba x dec :=
+      (Set.ext_iff.mp hgreen k).mp hg
+    simp [k, hg, hg']
+  · have hg' : k ∉ sAbs.greenFam (p) nba x dec := by
+      intro h
+      exact hg ((Set.ext_iff.mp hgreen k).mpr h)
+    simp [k, hg, hg']
 
 /-- Executable faithful priority equals the abstract faithful priority. -/
 lemma prioFaithful_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
@@ -1923,20 +1977,9 @@ lemma prioFaithful_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
       (fun q x => δ q x) F x} = sAbs.greenFam (allDetPlugin (Symbol := Symbol) σ) nba x dec) :
     s.prioFaithful (fun _ : Fin σ.m => RuleKind.deterministicRule)
       (fun q x => δ q x) F x =
-      sAbs.prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
-  unfold FamStateE.prioFaithful RawState.prioFamFaithful
-  dsimp only
-  rw [hmK]
-  let k := sAbs.mKFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-  by_cases hg : k ∈ s.green (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x
-  · have hg' : k ∈ sAbs.greenFam (allDetPlugin (Symbol := Symbol) σ) nba x dec :=
-      (Set.ext_iff.mp hgreen k).mp hg
-    simp [k, hg, hg']
-  · have hg' : k ∉ sAbs.greenFam (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
-      intro h
-      exact hg ((Set.ext_iff.mp hgreen k).mpr h)
-    simp [k, hg, hg']
+      sAbs.prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba x dec :=
+  prioFaithful_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ)
+    RuleKind.deterministicRule s sAbs F x dec hmK hgreen
 
 /-- Executable standard events equal the abstract event set. -/
 lemma events_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
@@ -1947,18 +1990,9 @@ lemma events_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (hred : {r : ℕ | r ∈ s.red (fun _ : Fin σ.m => RuleKind.standardRule)
       (fun q x => δ q x) F x} = sAbs.redFam (allStdPlugin (Symbol := Symbol) σ) nba x dec) :
     {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x} = sAbs.eventsFam (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
-  ext r
-  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
-    Set.mem_ofPred_eq]
-  rw [show (r ∈ s.green (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x) ↔
-      r ∈ sAbs.greenFam (allStdPlugin (Symbol := Symbol) σ) nba x dec from
-    Set.ext_iff.mp hgreen r]
-  rw [show (r ∈ s.red (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x) ↔
-      r ∈ sAbs.redFam (allStdPlugin (Symbol := Symbol) σ) nba x dec from
-    Set.ext_iff.mp hred r]
+      (fun q x => δ q x) F x} = sAbs.eventsFam (allStdPlugin (Symbol := Symbol) σ) nba x dec :=
+  events_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ) RuleKind.standardRule
+    s sAbs F x dec hgreen hred
 
 /-- Executable and abstract standard dominating ranks agree for corresponding states. -/
 lemma mK_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
@@ -1968,25 +2002,9 @@ lemma mK_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (hevents : {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => RuleKind.standardRule)
       (fun q x => δ q x) F x} = sAbs.eventsFam (allStdPlugin (Symbol := Symbol) σ) nba x dec) :
     s.mK (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F x =
-      sAbs.mKFam (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
-  classical
-  unfold FamStateE.mK RawState.mKFam
-  by_cases h : s.events (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x = []
-  · have hset : ¬ (sAbs.eventsFam (allStdPlugin (Symbol := Symbol) σ) nba x dec).Nonempty := by
-      intro hc
-      obtain ⟨r, hr⟩ := hc
-      have : r ∈ s.events (fun _ : Fin σ.m => RuleKind.standardRule)
-          (fun q x => δ q x) F x := (Set.ext_iff.mp hevents r).mpr hr
-      rw [h] at this
-      simp at this
-    rw [dite_eq_right hset, h]
-    simp [List.minD, hstepPool, SetupE.toSetup_m]
-  · have hset : (sAbs.eventsFam (allStdPlugin (Symbol := Symbol) σ) nba x dec).Nonempty := by
-      obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil _ h
-      exact ⟨r, (Set.ext_iff.mp hevents r).mp hr⟩
-    rw [dite_eq_left hset, minD_eq_sInf_of_ne_nil h]
-    rw [hevents]
+      sAbs.mKFam (allStdPlugin (Symbol := Symbol) σ) nba x dec :=
+  mK_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ) RuleKind.standardRule
+    s sAbs F x dec hstepPool hevents
 
 omit [DecidableEq Q] in
 /-- Executable prune green ranks are the abstract prune green set. -/
@@ -2415,21 +2433,9 @@ lemma prioFaithful_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
       (fun q x => δ q x) F x} = sAbs.greenFam (allStdPlugin (Symbol := Symbol) σ) nba x dec) :
     s.prioFaithful (fun _ : Fin σ.m => RuleKind.standardRule)
       (fun q x => δ q x) F x =
-      sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
-  unfold FamStateE.prioFaithful RawState.prioFamFaithful
-  dsimp only
-  rw [hmK]
-  let k := sAbs.mKFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-  by_cases hg : k ∈ s.green (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x
-  · have hg' : k ∈ sAbs.greenFam (allStdPlugin (Symbol := Symbol) σ) nba x dec :=
-      (Set.ext_iff.mp hgreen k).mp hg
-    simp [k, hg, hg']
-  · have hg' : k ∉ sAbs.greenFam (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
-      intro h
-      exact hg ((Set.ext_iff.mp hgreen k).mpr h)
-    simp [k, hg, hg']
-
+      sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec :=
+  prioFaithful_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ)
+    RuleKind.standardRule s sAbs F x dec hmK hgreen
 
 /-- Faithful priorities agree at any corresponding deterministic states. -/
 lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
