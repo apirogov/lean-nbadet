@@ -699,8 +699,12 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Hpsi/StepCtx generic-σ dedup (StepCtx DONE in `8c088d9`):** the σ StepCtx
   lemmas were deleted and `ProfileMono` instantiates the generic `MergeSpec`
   lemmas.  `hpsiσ` is a wrapper and five σ lemmas are derived (`d925c60`);
-  `hpsiσ_rank`/`hpsiσ_parent`/`hpsiσ_rankProfile_eq` remain.  `ProfileMono`
-  still has separate generic/spec proofs.
+  `hpsiσ_rank`/`hpsiσ_parent`/`hpsiσ_rankProfile_eq` remain.
+- **ProfileMono generic/spec dedup (investigated):** `step_profile_monoσ` has
+  one real consumer (`hmono_stepσ`), but the generic
+  `step_profile_mono_spec` requires a global quiet-values hypothesis that the
+  σ proof only has in the `≥ k` branch.  The next attempt must make the
+  generic quiet hypothesis branch-conditional or factor the shared body.
 - **Rule-interface trim (DONE):** removed the unused `ComponentRule`
   rank-block proof fields and their helpers; the interpreter unification below
   remains.

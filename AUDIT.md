@@ -279,7 +279,7 @@ differ only by substituting the step merge spec and `le_rfl`.
 **Recommendation.** Define `hpsiσ` as `hpsi` at the step spec and derive its
 lemmas by `simpa`; make the generic `MergeSpec` StepCtx lemmas primary.
 
-### 1.5 `ProfileMono` generic/spec duplication (confirmed, P1)
+### 1.5 `ProfileMono` generic/spec duplication (investigated; interface refactor needed)
 
 `Soundness/ProfileMono.lean` has `step_profile_monoσ` (`:248`) and
 `step_profile_mono_spec` (`:677`); the latter’s docstring (`:670`) explicitly
@@ -287,8 +287,14 @@ calls itself the `MergeSpec`-generic form of the former.  Both proofs are large
 and feed different consumers (`hmono_stepσ` at `:1643`; Modular
 `TerminalRegime.lean:108/3347/3436`).
 
-**Recommendation.** Prove the generic form once and obtain the run-level σ
-form by specialization, or factor the shared body.
+**Investigation (2026-12-05).** `step_profile_monoσ` has one real consumer,
+`hmono_stepσ` (the `BoundaryFacts` hits are docstrings).  A mechanical
+specialization is blocked: `step_profile_mono_spec` requires a *global*
+`hquiet : ∀ v < k, v ∈ pruned ranks`, while the σ proof derives quietness only
+in the `≥ k` branch via `macroStateSeqσ_quiet_of_rank_ge`.  The generic lemma
+needs a branch-conditional quiet hypothesis, or the shared body should be
+factored with that case split inside.  This is a proof-interface refactor, not
+a one-line delegation.
 
 ### 1.6 Plugin rule semantics implemented four times (confirmed, P1)
 
