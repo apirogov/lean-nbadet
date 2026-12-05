@@ -318,7 +318,7 @@ lemma activeRejecting_relocState_store_subset [Fintype Q]
   classical
   have hRU := rejectingStates_union_activeSCCSetup (Q := Q) (Symbol := Symbol) nba
   intro q hq
-  simp only [RawState.relocState, RawState.relocCompStore, RawState.stepStore,
+  simp only [RawState.relocState, RawState.relocCompStore, RawState.stepStore, RawState.stepStoreOf,
     RawState.stepComp, RawState.Wi, RawState.Snew, Relocate.U, rejectingPlugin,
     standardComponentRule, rejectingStoreRule] at hq ⊢
   exact rejecting_reloc_store_subset hRU (by simp) hq

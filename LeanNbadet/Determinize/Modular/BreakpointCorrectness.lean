@@ -2208,7 +2208,7 @@ lemma SnewFam_eq_empty_of_prt_univ (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     obtain ⟨p, hp, _⟩ := hq
     exact hp
   have hstepStore : s.stepStoreFam (acceptingBreakpointFamily σ A) nba x = ∅ := by
-    simp [RawState.stepStoreFam, himg]
+    simp [RawState.stepStoreFam, RawState.stepStoreOf, himg]
   unfold RawState.SnewFam RawState.WallFam
   rw [hstepStore]
   simp [RawState.WiFam, hprt, acceptingBreakpointFamily, backgroundStoreRule_carrier]
@@ -2223,7 +2223,7 @@ lemma stepStoreFam_eq_empty_of_store_empty (nba : NA.Buchi Q Symbol) (s : RawSta
     rw [LTS.mem_setImage] at hq
     obtain ⟨p, hp, _⟩ := hq
     exact hp
-  simp [RawState.stepStoreFam, himg]
+  simp [RawState.stepStoreFam, RawState.stepStoreOf, himg]
 
 /-- Under `prt i = univ`, an empty store, and all-accepting `accept = univ`,
     the relocated pre-slice has at most the old arity many nonempty entries. -/

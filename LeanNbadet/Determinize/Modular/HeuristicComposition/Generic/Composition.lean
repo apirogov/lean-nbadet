@@ -866,7 +866,10 @@ lemma heuristicRelocEntryMemReducedSuccOrStore (nba : NA.Buchi Q Symbol)
   have storeCase : ∀ {q : Q}, q ∈ s.stepStoreFam (heuristicFamily nba) nba x →
       ∃ q0 ∈ s.store, nba.Tr q0 x q := by
     intro q hq
-    rw [RawState.stepStoreFam, admissibleStore, backgroundStoreRule_step] at hq
+    rw [RawState.stepStoreFam,
+      RawState.stepStoreOf,
+      admissibleStore,
+      backgroundStoreRule_step] at hq
     obtain ⟨q0, hq0, htr⟩ := LTS.mem_setImage.mp hq.1
     exact ⟨q0, hq0, htr⟩
   have wallCase : ∀ {q : Q}, q ∈ s.WallFam (heuristicFamily nba) nba x →

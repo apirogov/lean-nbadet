@@ -163,7 +163,7 @@ def stepCompFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Sy
 /-- Post-step unmanaged store (global store rule). -/
 def stepStoreFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) : Set Q :=
-  p.store.step nba s.store x
+  s.stepStoreOf p.store nba x
 
 /-- Wrong states of component `i` after step. -/
 def WiFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Symbol)

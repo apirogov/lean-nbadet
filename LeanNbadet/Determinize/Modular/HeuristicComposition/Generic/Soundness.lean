@@ -2543,7 +2543,7 @@ lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol)
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
   have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
-    rw [RawState.stepStoreFam, admissibleStore, backgroundStoreRule_step]
+    rw [RawState.stepStoreFam, RawState.stepStoreOf, admissibleStore, backgroundStoreRule_step]
     exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
   have hU : q' ∈ Relocate.U (extSetup nba) := by
     rw [Relocate.U]
@@ -2639,7 +2639,7 @@ lemma heuristicExistsPredOfMemStepStore (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) {q' : Q}
     (hq : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x) :
     ∃ q ∈ s.store, nba.Tr q x q' := by
-  rw [RawState.stepStoreFam, admissibleStore, backgroundStoreRule_step] at hq
+  rw [RawState.stepStoreFam, RawState.stepStoreOf, admissibleStore, backgroundStoreRule_step] at hq
   obtain ⟨q, hq, htr⟩ := LTS.mem_setImage.mp hq.1
   exact ⟨q, hq, htr⟩
 
@@ -3092,7 +3092,7 @@ lemma heuristicStoreSuccMemRelocOfBreakpoint (nba : NA.Buchi Q Symbol)
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
   have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
-    rw [RawState.stepStoreFam, admissibleStore, backgroundStoreRule_step]
+    rw [RawState.stepStoreFam, RawState.stepStoreOf, admissibleStore, backgroundStoreRule_step]
     exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
   rw [heuristicRelocCompFam_Qt_breakpoint_of_empty nba s x i hbrk hQt]
   exact Or.inr ⟨hstepStore, hprt⟩

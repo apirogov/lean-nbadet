@@ -102,7 +102,7 @@ lemma detStep_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
 @[simp] lemma det_stepStoreFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (x : Symbol) :
     s.stepStoreFam (deterministicPluginFamily σ) nba x = ∅ := by
-  simp only [RawState.stepStoreFam, deterministicPluginFamily, emptyStoreRule]
+  simp only [RawState.stepStoreFam, RawState.stepStoreOf, deterministicPluginFamily, emptyStoreRule]
 
 /-- With `prt = univ`, the deterministic component has no wrong states. -/
 lemma det_WiFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
@@ -119,7 +119,7 @@ lemma det_SnewFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     rw [RawState.WallFam]
     rw [show (deterministicPluginFamily (Symbol := Symbol) σ).store.carrier
         (s.stepStoreFam (deterministicPluginFamily σ) nba x) = ∅ by
-      simp [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam]]
+      simp [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam, RawState.stepStoreOf]]
     rw [show (⋃ j, s.WiFam (deterministicPluginFamily σ) nba x j) = ∅ from
       Set.iUnion_eq_empty.mpr fun j => det_WiFam_eq_empty nba s x j (hprt j)]
     simp
@@ -1129,7 +1129,10 @@ lemma det_relocCompFam_Qt_subset_stepUnion (nba : NA.Buchi Q Symbol) (s : RawSta
   · exact Set.mem_iUnion.mpr ⟨i, hq.1⟩
   · have hwall : q ∈ s.WallFam (deterministicPluginFamily σ) nba x := hq.1.1
     rw [RawState.WallFam] at hwall
-    simp only [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam,
+    simp only [deterministicPluginFamily,
+      emptyStoreRule,
+      RawState.stepStoreFam,
+      RawState.stepStoreOf,
       Set.empty_inter, Set.empty_union] at hwall
     obtain ⟨j, hqj⟩ := Set.mem_iUnion.mp hwall
     exact Set.mem_iUnion.mpr ⟨j, hqj.1⟩

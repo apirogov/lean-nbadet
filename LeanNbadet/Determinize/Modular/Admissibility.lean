@@ -403,7 +403,7 @@ lemma trackedStepOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [RawState.mem_tracked] at hq ⊢
   rcases hq with hst | ⟨i, hi⟩
   · have hstepStore : q' ∈ s.stepStoreFam p nba x := by
-      rw [RawState.stepStoreFam, h.store]
+      rw [RawState.stepStoreFam, RawState.stepStoreOf, h.store]
       simpa [backgroundStoreRule] using LTS.mem_setImage.mpr ⟨q, hst, htr⟩
     by_cases hrel : q' ∈ ⋃ i, (s.relocCompStoreFam p nba x i).2.2
     · obtain ⟨j, hj⟩ := relocCompOfReleasedOfAdmissible nba h s x hrel
@@ -492,7 +492,7 @@ lemma relocQtOfMemStoreOfPrtOfAdmissible
     (hprt : q' ∈ σ.prt i) :
     q' ∈ (s.relocCompFam p nba x i).Qt := by
   have hstepStore : q' ∈ s.stepStoreFam p nba x := by
-    rw [RawState.stepStoreFam, h.store, backgroundStoreRule_step]
+    rw [RawState.stepStoreFam, RawState.stepStoreOf, h.store, backgroundStoreRule_step]
     exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
   have hU : q' ∈ Relocate.U σ := by
     rw [Relocate.U]

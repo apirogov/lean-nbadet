@@ -195,9 +195,13 @@ def stepComp (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : MComponent Q s.stepPool :=
   s.stepCompOf (fun _ => p.component) nba x i
 
-/-- Post-step unmanaged store. -/
+/-- Post-step unmanaged store for a store rule. -/
+def stepStoreOf (store : StoreRule Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
+  store.step nba s.store x
+
+/-- Post-step unmanaged store (plugin). -/
 def stepStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
-  p.store.step nba s.store x
+  s.stepStoreOf p.store nba x
 
 /-- Wrong states of component `i` after step. -/
 def Wi (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
@@ -610,7 +614,7 @@ lemma base_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x =
       Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
         (nba.setImage s.buffer x) := by
-  simp only [RawState.Wall, RawState.stepStore, basePlugin, emptyStoreRule,
+  simp only [RawState.Wall, RawState.stepStore, RawState.stepStoreOf, basePlugin, emptyStoreRule,
     Relocate.Wall, Relocate.W0, hbuffer, LTS.setImage_empty]
   simp only [Set.empty_inter, Set.empty_union]
   change (⋃ i, RawState.Wi (RawState.ofMacroState s)
@@ -812,7 +816,11 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
     simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition]
     rw [base_finalComp_eq nba s x hbuffer dec σs i]
   · simp only [RawState.transition, RawState.relocState, FinalState.ofMacroState,
-      MacroState.mTransition, MacroState.mReloc, RawState.stepStore, basePlugin,
+      MacroState.mTransition,
+        MacroState.mReloc,
+        RawState.stepStore,
+        RawState.stepStoreOf,
+        basePlugin,
       emptyStoreRule, hU]
     simp [RawState.relocCompStore, standardComponentRule,
       MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,

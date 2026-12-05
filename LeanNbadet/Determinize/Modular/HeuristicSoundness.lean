@@ -2418,7 +2418,7 @@ lemma store_corr_kindFamily {nba : NA.Buchi Q Symbol}
       (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.2)
     hrelease
   simp only [RawState.finalStepFam, RawState.relocStateFam, kindFamily_store,
-    backgroundStoreRule, RawState.stepStoreFam, FamStateE.transitionStrategy,
+    backgroundStoreRule, RawState.stepStoreFam, RawState.stepStoreOf, FamStateE.transitionStrategy,
     hcorr.store_eq, SetupE.toSetup_m, Finset.coe_union, Finset.coe_sdiff]
   rw [himg, hunionR, hunionD]
   simp
@@ -3412,7 +3412,7 @@ lemma snew_corr_kindFamily {nba : NA.Buchi Q Symbol}
         ⋃ j, sAbs.WiFam (kindFamily (Symbol := Symbol) σ kinds) nba x j := by
     rw [FamStateE.wall, Finset.coe_union, Finset.coe_inter,
       coe_imageE δ hδ s.store x, ← hcorr.store_eq, coe_setupUniv, hunionWi]
-    simp [RawState.stepStoreFam, kindFamily_store, backgroundStoreRule]
+    simp [RawState.stepStoreFam, RawState.stepStoreOf, kindFamily_store, backgroundStoreRule]
   have hwallAbs : sAbs.WallFam (kindFamily (Symbol := Symbol) σ kinds) nba x =
       (sAbs.stepStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x ∩
           Relocate.U σ.toSetup) ∪
@@ -3453,7 +3453,7 @@ lemma relocStore_corr_kindFamily {nba : NA.Buchi Q Symbol}
   have hstoreImg : (↑(imageE δ s.store x) : Set Q) =
       sAbs.stepStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x := by
     rw [coe_imageE δ hδ s.store x, ← hcorr.store_eq]
-    simp [RawState.stepStoreFam, kindFamily_store, backgroundStoreRule]
+    simp [RawState.stepStoreFam, RawState.stepStoreOf, kindFamily_store, backgroundStoreRule]
   rcases hki : kinds i with _ | _ | _ | _
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         standardComponentRule := by simp [kindFamily, hki]

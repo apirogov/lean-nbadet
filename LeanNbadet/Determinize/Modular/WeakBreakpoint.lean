@@ -312,7 +312,7 @@ lemma weak_run_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
 @[simp] lemma weak_stepStoreFam (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
     s.stepStoreFam (weakBreakpointFamily nba) nba x = nba.setImage s.store x := by
-  simp [RawState.stepStoreFam, weakBreakpointFamily, backgroundStoreRule]
+  simp [RawState.stepStoreFam, RawState.stepStoreOf, weakBreakpointFamily, backgroundStoreRule]
 
 /-- Tuple `0`'s incoming set is disjoint from its stepped set. -/
 lemma weak_Snew_zero_disjoint (nba : NA.Buchi Q Symbol)

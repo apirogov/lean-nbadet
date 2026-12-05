@@ -91,7 +91,7 @@ lemma rejecting_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x
       = Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
           (nba.setImage s.buffer x) := by
-  simp only [RawState.Wall, Relocate.Wall, Relocate.W0, RawState.stepStore,
+  simp only [RawState.Wall, Relocate.Wall, Relocate.W0, RawState.stepStore, RawState.stepStoreOf,
     rejectingPlugin, rejectingStoreRule]
   rfl
 
@@ -102,7 +102,7 @@ lemma rejecting_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       = Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
           (nba.setImage s.buffer x) i := by
   simp only [RawState.Snew, Relocate.Snew, RawState.Wall, Relocate.Wall,
-    Relocate.W0, RawState.stepStore, rejectingPlugin, rejectingStoreRule]
+    Relocate.W0, RawState.stepStore, RawState.stepStoreOf, rejectingPlugin, rejectingStoreRule]
   rfl
 
 /-- `rawOffsetNatOf` depends only on component pre-slices. -/
@@ -264,7 +264,7 @@ lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     (RawState.relocState (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
       = (MacroState.mReloc nba s x).buffer := by
-  simp only [RawState.relocState, RawState.stepStore, RawState.relocCompStore]
+  simp only [RawState.relocState, RawState.stepStore, RawState.stepStoreOf, RawState.relocCompStore]
   rw [show (RawState.ofMacroState s).store = s.buffer from rfl]
   simp only [rejecting_Wi_eq]
   simp only [rejectingPlugin, standardComponentRule, rejectingStoreRule,
