@@ -1402,4 +1402,17 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
         rw [h_old, h_new, ih_p, hrk j' hjk']
   have hj_le : c.arity ≤ (j : ℕ) + c.arity := by omega
   exact main c.arity j hj_le hjk hchain
+/-- The generic `hcomp` at the strategy's step spec is the σ-component
+    transition. -/
+lemma hcomp_stepMergeSpec_eq_msComponentTransition {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q] (c : Component Q poolSize) (x : Symbol)
+    (σs : MergeStrategy Q)
+    (hpos : 0 < (normalize (prune (step nba c x)).slice).length) :
+    hcomp nba c x (stepMergeSpec nba c x σs
+      (by have hlen := normalize_length (prune (step nba c x)).slice; omega))
+      = msComponentTransition nba c x σs hpos := by
+  unfold hcomp msComponentTransition
+  rfl
+
+
 end LeanNbadet.Determinize.Soundness

@@ -107,7 +107,7 @@ lemma profileLEk_finalComp (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState
     reducedSucc_toComponentLocal nba (s.comps i) hpos hne p x ▸ hmem
   have hsp := step_profile_mono_spec nba ((s.comps i).toComponentLocal hpos hne) x
     (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
-    K hdom hkt p q hmem' hq_qt hquiet hdensity hne'
+    K hdom hkt p q hmem' hq_qt (fun _ => hquiet) hdensity hne'
   have hsp' : profileLEk K
       (((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocal nba s x σs i hpos hne hsub hSnew hbig hlen ks hκ hmono hρ)
@@ -3347,7 +3347,7 @@ lemma profileLEk_finalComp_general_sep (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hsp := step_profile_mono_spec nba ((s.comps i).toComponentLocal hpos hne) x
     (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix) hρ)
-    K hdom hkt p q hmem' hq_qt hquiet hdensity hne'
+    K hdom hkt p q hmem' hq_qt (fun _ => hquiet) hdensity hne'
   have hsp' : profileLEk K
       (((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
@@ -3436,7 +3436,7 @@ lemma profileLEk_finalComp_general_join (nba : NA.Buchi Q Symbol) [Fintype Q]
   have hsp := step_profile_mono_spec nba ((s.comps i).toComponentLocal hpos hne) x
     (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono
       (by rw [List.length_map] at hprefix; exact hprefix) hρ)
-    K hdom hkt p q hmem' hq_qt hquiet hdensity hne'
+    K hdom hkt p q hmem' hq_qt (fun _ => hquiet) hdensity hne'
   have hsp' : profileLEk K
       (((hcomp nba ((s.comps i).toComponentLocal hpos hne) x
         (settledSpecLocalGeneral nba s x σs i hpos hne hsub hneed hlen ks hκ hmono

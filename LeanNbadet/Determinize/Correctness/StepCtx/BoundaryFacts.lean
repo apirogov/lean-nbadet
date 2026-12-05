@@ -339,7 +339,7 @@ lemma boundary_facts_σ_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q
     `< k` prelude from `merged_prelude_of_lt_k` (C1 + M1 + S1 at the
     quiet-values fact), and the per-parent boundary facts from
     `boundary_facts_σ_of_survivor_slot`.  This is the form
-    `step_profile_monoσ` consumes. -/
+    `step_profile_mono_spec` consumes. -/
 lemma boundary_facts_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
@@ -568,7 +568,7 @@ lemma boundary_facts_of_survivor_slot {poolSize poolSize₁ : ℕ} [Fintype Q]
     `< k` prelude from `merged_prelude_of_lt_k` (C1 + M1 + S1 at the
     quiet-values fact), and the per-parent boundary facts from
     `boundary_facts_σ_of_survivor_slot`.  This is the form
-    `step_profile_monoσ` consumes. -/
+    `step_profile_mono_spec` consumes. -/
 lemma gek_seam_profileLEk_σ {poolSize poolSize₁ : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (c₁ : Component Q poolSize₁) (x : Symbol) (k : ℕ)
