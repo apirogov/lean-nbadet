@@ -1214,6 +1214,30 @@ lemma mergedIdentity_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
       (identityMergeStrategy Q) i hmAbs]
     simp [hnil]
 
+/-- The executable merged rank pool equals the abstract pooled rank list for a
+    plugin family. -/
+private lemma allRanks_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmerged : ∀ i : Fin σ.m,
+      (s.merged kinds (fun q x => δ q x) F i x).map toPre =
+        sAbs.mergedFam p nba x dec (identityMergeStrategy Q) i) :
+    s.allRanks kinds (fun q x => δ q x) F x =
+      sAbs.allRanksFam p nba x dec (identityMergeStrategy Q) := by
+  classical
+  unfold FamStateE.allRanks RawState.allRanksFam
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  have hm := hmerged i
+  have hr := congrArg (List.map PreEntry.r) hm
+  have hcomp : (PreEntry.r ∘ toPre) = (fun e : EEntry Q => e.r) := by
+    funext e
+    rfl
+  simpa only [List.map_map, hcomp] using hr
+
 /-- The executable merged rank pool equals the abstract pooled rank list. -/
 lemma allRanks_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
@@ -1224,47 +1248,37 @@ lemma allRanks_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
         (s.reloc kinds (fun q x => δ q x) F i x)) :
     s.allRanks kinds (fun q x => δ q x) F x =
       sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q) := by
-  classical
-  unfold FamStateE.allRanks RawState.allRanksFam
-  congr 1
-  apply List.ofFn_inj.mpr
-  funext i
-  have hm := mergedIdentity_map_eq δ s sAbs F kinds i x dec (hreloc i)
-  have hr := congrArg (List.map PreEntry.r) hm
-  have hcomp : (PreEntry.r ∘ toPre) = (fun e : EEntry Q => e.r) := by
-    funext e
-    rfl
-  simpa only [List.map_map, hcomp] using hr
+        (identityMergeStrategy Q) :=
+  allRanks_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ) s sAbs F kinds x dec
+    (fun i => mergedIdentity_map_eq δ s sAbs F kinds i x dec (hreloc i))
 
 /-- The final reranked executable slice corresponds to the abstract final
-component. -/
-lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    component for a plugin family. -/
+private lemma finalComp_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
     (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (hmerged : (s.merged kinds (fun q x => δ q x) F i x).map toPre =
-      sAbs.mergedFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q) i)
+      sAbs.mergedFam p nba x dec (identityMergeStrategy Q) i)
     (hranks : s.allRanks kinds (fun q x => δ q x) F x =
-      sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q)) :
-    SliceCorr (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      sAbs.allRanksFam p nba x dec (identityMergeStrategy Q)) :
+    SliceCorr (sAbs.finalCompCFam p nba x dec
       (identityMergeStrategy Q) i)
       ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
         (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) := by
   classical
   let pm := s.merged kinds (fun q x => δ q x) F i x
-  let pa := sAbs.mergedFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+  let pa := sAbs.mergedFam (p) nba x dec
     (identityMergeStrategy Q) i
   let pf : ESlice Q := pm.map fun e =>
     (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)
-  change SliceCorr (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+  change SliceCorr (sAbs.finalCompCFam (p) nba x dec
     (identityMergeStrategy Q) i) pf
   have hmerged' : pm.map toPre = pa := by simpa [pm, pa] using hmerged
   have hlenpa : pa.length = pm.length := by
     simpa only [List.length_map] using (congrArg List.length hmerged').symm
-  have hlen : (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+  have hlen : (sAbs.finalCompCFam (p) nba x dec
       (identityMergeStrategy Q) i).arity = pf.length := by
     change pa.length = pf.length
     simp only [pf, List.length_map]
@@ -1278,7 +1292,7 @@ lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     let jp : Fin pm.length := ⟨j, hjp⟩
     let jpa : Fin pa.length := ⟨j, hjpa⟩
     have hidx : (Fin.cast hlen.symm j : Fin
-        (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (sAbs.finalCompCFam (p) nba x dec
           (identityMergeStrategy Q) i).arity) = jpa := Fin.ext rfl
     have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
     have hset : (↑(pm.get jp).s : Set Q) = (pa.get jpa).s := by
@@ -1287,7 +1301,7 @@ lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [hidx]
     simp only [pf, List.get_eq_getElem, List.getElem_map]
     change (↑(pm.get jp).s : Set Q) =
-      ((sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      ((sAbs.finalCompCFam (p) nba x dec
         (identityMergeStrategy Q) i).sets jpa)
     change (↑(pm.get jp).s : Set Q) = (pa.get jpa).s
     exact hset
@@ -1299,7 +1313,7 @@ lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     let jp : Fin pm.length := ⟨j, hjp⟩
     let jpa : Fin pa.length := ⟨j, hjpa⟩
     have hidx : (Fin.cast hlen.symm j : Fin
-        (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (sAbs.finalCompCFam (p) nba x dec
           (identityMergeStrategy Q) i).arity) = jpa := Fin.ext rfl
     have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
     have hraw : (pm.get jp).r = (pa.get jpa).r := by
@@ -1308,12 +1322,31 @@ lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     rw [hidx]
     simp only [pf, List.get_eq_getElem, List.getElem_map]
     change rankShift (s.allRanks kinds (fun q x => δ q x) F x) (pm.get jp).r =
-      ((sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      ((sAbs.finalCompCFam (p) nba x dec
         (identityMergeStrategy Q) i).rank jpa).val
     change rankShift (s.allRanks kinds (fun q x => δ q x) F x) (pm.get jp).r =
-      rankShift (sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      rankShift (sAbs.allRanksFam (p) nba x dec
         (identityMergeStrategy Q)) (pa.get jpa).r
     rw [hranks, hraw]
+
+/-- The final reranked executable slice corresponds to the abstract final
+    component. -/
+lemma finalComp_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
+    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmerged : (s.merged kinds (fun q x => δ q x) F i x).map toPre =
+      sAbs.mergedFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q) i)
+    (hranks : s.allRanks kinds (fun q x => δ q x) F x =
+      sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+        (identityMergeStrategy Q)) :
+    SliceCorr (sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
+      (identityMergeStrategy Q) i)
+      ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
+        (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) :=
+  finalComp_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ) s sAbs F kinds i x dec
+    hmerged hranks
 
 /-- The successor step pools agree once final slices correspond. -/
 lemma detStepPool_corr {nba : NA.Buchi Q Symbol}
@@ -1472,18 +1505,9 @@ lemma allRanks_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
         (s.reloc kinds (fun q x => δ q x) F i x)) :
     s.allRanks kinds (fun q x => δ q x) F x =
       sAbs.allRanksFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q) := by
-  classical
-  unfold FamStateE.allRanks RawState.allRanksFam
-  congr 1
-  apply List.ofFn_inj.mpr
-  funext i
-  have hm := mergedIdentity_map_eq_std δ s sAbs F kinds i x dec (hreloc i)
-  have hr := congrArg (List.map PreEntry.r) hm
-  have hcomp : (PreEntry.r ∘ toPre) = (fun e : EEntry Q => e.r) := by
-    funext e
-    rfl
-  simpa only [List.map_map, hcomp] using hr
+        (identityMergeStrategy Q) :=
+  allRanks_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ) s sAbs F kinds x dec
+    (fun i => mergedIdentity_map_eq_std δ s sAbs F kinds i x dec (hreloc i))
 
 /-- The final reranked standard executable slice corresponds to the abstract final
 component. -/
@@ -1500,68 +1524,9 @@ lemma finalComp_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset
     SliceCorr (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q) i)
       ((s.merged kinds (fun q x => δ q x) F i x).map fun e =>
-        (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) := by
-  classical
-  let pm := s.merged kinds (fun q x => δ q x) F i x
-  let pa := sAbs.mergedFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-    (identityMergeStrategy Q) i
-  let pf : ESlice Q := pm.map fun e =>
-    (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)
-  change SliceCorr (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-    (identityMergeStrategy Q) i) pf
-  have hmerged' : pm.map toPre = pa := by simpa [pm, pa] using hmerged
-  have hlenpa : pa.length = pm.length := by
-    simpa only [List.length_map] using (congrArg List.length hmerged').symm
-  have hlen : (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-      (identityMergeStrategy Q) i).arity = pf.length := by
-    change pa.length = pf.length
-    simp only [pf, List.length_map]
-    exact hlenpa
-  refine ⟨hlen, ?_, ?_⟩
-  · intro j
-    have hjp : (j : ℕ) < pm.length := by simpa [pf] using j.isLt
-    have hjpa : (j : ℕ) < pa.length := by
-      rw [hlenpa]
-      exact hjp
-    let jp : Fin pm.length := ⟨j, hjp⟩
-    let jpa : Fin pa.length := ⟨j, hjpa⟩
-    have hidx : (Fin.cast hlen.symm j : Fin
-        (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-          (identityMergeStrategy Q) i).arity) = jpa := Fin.ext rfl
-    have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
-    have hset : (↑(pm.get jp).s : Set Q) = (pa.get jpa).s := by
-      simpa [toPre, pm, pa, jp, jpa] using congrArg PreEntry.s hget
-    change (↑(pf.get j).s : Set Q) = _
-    rw [hidx]
-    simp only [pf, List.get_eq_getElem, List.getElem_map]
-    change (↑(pm.get jp).s : Set Q) =
-      ((sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q) i).sets jpa)
-    change (↑(pm.get jp).s : Set Q) = (pa.get jpa).s
-    exact hset
-  · intro j
-    have hjp : (j : ℕ) < pm.length := by simpa [pf] using j.isLt
-    have hjpa : (j : ℕ) < pa.length := by
-      rw [hlenpa]
-      exact hjp
-    let jp : Fin pm.length := ⟨j, hjp⟩
-    let jpa : Fin pa.length := ⟨j, hjpa⟩
-    have hidx : (Fin.cast hlen.symm j : Fin
-        (sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-          (identityMergeStrategy Q) i).arity) = jpa := Fin.ext rfl
-    have hget := getElem_toPre_of_map_eq hmerged' hjp hjpa
-    have hraw : (pm.get jp).r = (pa.get jpa).r := by
-      simpa [toPre, pm, pa, jp, jpa] using congrArg PreEntry.r hget
-    change (pf.get j).r = _
-    rw [hidx]
-    simp only [pf, List.get_eq_getElem, List.getElem_map]
-    change rankShift (s.allRanks kinds (fun q x => δ q x) F x) (pm.get jp).r =
-      ((sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q) i).rank jpa).val
-    change rankShift (s.allRanks kinds (fun q x => δ q x) F x) (pm.get jp).r =
-      rankShift (sAbs.allRanksFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-        (identityMergeStrategy Q)) (pa.get jpa).r
-    rw [hranks, hraw]
+        (⟨e.s, rankShift (s.allRanks kinds (fun q x => δ q x) F x) e.r⟩ : EEntry Q)) :=
+  finalComp_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ) s sAbs F kinds i x dec
+    hmerged hranks
 
 /-- The standard successor step pools agree once final slices correspond. -/
 lemma stdStepPool_corr {nba : NA.Buchi Q Symbol}
