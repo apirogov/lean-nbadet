@@ -295,18 +295,22 @@ mechanical specialization was blocked until `hquiet` became conditional.
 ### 1.6 Plugin rule semantics implemented four times (partially fixed)
 
 **Bounded fixes.** `red_corr`/`red_corr_std` now share `red_corr_of_plugin`
-(`0c1e10d`), and `events_corr`, `mK_corr`, `prioFaithful_corr` share generic
-rule-kind forms with det/std wrappers (`b2c8536`).
+(`0c1e10d`); `events_corr`, `mK_corr`, `prioFaithful_corr` share generic
+rule-kind forms (`b2c8536`); and `allRanks_corr`/`finalComp_corr` share generic
+plugin forms with det/std wrappers (`1e33dc8`).  `green_corr`/`_std` remain
+separate because `FamStateE.green` matches on `RuleKind`, so a generic proof
+would need a kind case split.
 
 **Interpreter progress.** `stepComp` and `stepStore` now have single
 `ruleOf`/`store`-parameterized cores (`stepCompOf`, `stepStoreOf`); both
 `PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`).
 The remaining `Wi`/`Wall`/`Snew`/`relocCompStore`/`relocComp`/`relocState`
 and prune/transition bodies are still duplicated.  A `Wi` unification was
-attempted and reverted: the wrapper forced `stepCompOf` through many dependent
-`simp`/`rw` sites and caused proof churn disproportionate to its size.  The
-next pass should migrate those functions together with their proofs, not one
-symbol at a time.
+attempted twice and reverted: even with reducible `abbrev` cores, downstream
+`simpa` could not rewrite the *hypotheses* through the plugin/rule reduction
+(`stepCompFam allStdPlugin` vs the unfolded `MComponent.step`).  The next pass
+must convert those hypotheses explicitly (or change the wrapper transparency),
+not just add aliases.
 
 The same rule interpreter is encoded in at least four places:
 
