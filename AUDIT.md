@@ -2,7 +2,7 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
-**Last status update:** `2d45d85` (green gate; 115 modules, 0 errors/warnings/sorries)
+**Last status update:** `9726d1f` (green gate; 115 modules, 0 errors/warnings/sorries)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
@@ -78,9 +78,9 @@ Highest-priority findings:
    `legacyFamilyDPAE`/`legacyFamilyDPAEFaithful` are documented as
    regression-only, and production uses `familyDPAEFaithfulStrategy`, whose
    `transitionStrategy` retains the background store and has the language
-   theorem via `transitionStrategy_corr_kindFamily`.  Remaining: move the
-   legacy definitions and counterexamples to `LeanNbadetTests` before final
-   publication.
+   theorem via `transitionStrategy_corr_kindFamily`.  The legacy DPAs and both
+   counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean` in
+   `9726d1f`; the shipped API no longer exposes a store-discarding DPA wrapper.
 2. **P0 — Two priority encodings coexisted (fixed in `5e636ce`).**
    `pluginDPA`/`pluginDPAFam` used the legacy formula while the heuristic
    capstone used `prioFamFaithful`.  All producers and proofs now use green
@@ -90,8 +90,9 @@ Highest-priority findings:
    `RuleKind.legacyBreakpointRule`, documented as regression-only, and the
    executable correctness theorem excludes it by the explicit `hnoLegacy`
    side condition.  The sound accepting-breakpoint rule is handled by the
-   kind-generic bridge.  Remaining: move the legacy rule and counterexamples
-   to `LeanNbadetTests`.
+   kind-generic bridge.  The legacy DPAs and counterexamples moved to
+   `LeanNbadetTests/LegacyBreakpoint.lean` in `9726d1f`; the rule kind remains
+   for the executable mirror and is excluded by `hnoLegacy`.
 4. **P1 — The arbitrary-start engine was re-proved wholesale (fixed in
    `90e414e`).** `EngineFrom.lean` is now the only never-red engine;
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
@@ -528,7 +529,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion.** This “sanity checks” module defines core setup data: `RejectingSCC`/`rejectingStates`/`activeSCCSetup` (`:90–127`), `AcceptingSCC`/`acceptingStates` (`:478–484`), and `ActiveSCC`/`extSetup` (`:1030–1086`). `HeuristicFamilyDefs` imports it for `extSetup`; via `PluginChecks → ExecGate → Completeness.Main`, the heuristic chain depends on the completeness development just to obtain setup definitions. |
 | `Modular/ExecGate.lean` | **P1 mixing setup and regressions.** `sccSetupE` (`:33–64`) is reusable; `gateNBA`/`gate_*` (`:79–215`) are concrete regressions. `totalizeStart` lives here. Split into a light setup module and a test/regression module. |
-| `Modular/HeuristicSoundness.lean` | **P0 mitigated.** `FamStateE.transition` is the legacy store-discarding mirror; `transitionStrategy` retains the stepped store. The former is exposed only as `legacyFamilyDPAE`/`legacyFamilyDPAEFaithful` (documented regression-only); production uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The breakpoint counterexamples refute the legacy mirror, not `pluginDPAFam`. **P1** 4,330-line file mixing bridge, counterexamples, and status docs. Remaining: move the legacy DPAs and counterexamples to `LeanNbadetTests`. |
+| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** `FamStateE.transition` remains the empty-store mirror used by the no-store bridge; `transitionStrategy` retains the stepped store. The store-discarding DPA wrappers (`legacyFamilyDPAE`/`legacyFamilyDPAEFaithful`) and the two breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. **P1** 3,837-line file mixing bridge and status docs. |
 | `Modular/Admissibility.lean` | **P1 stale docstring:** `:29–32` claims it avoids the heavy `HeuristicComposition` chain, but `:12` imports `FamilyProfile → FamilyRegime → WeakBreakpoint → HeuristicFamily → DeterministicCorrectness → BreakpointCorrectness`, plus `PluginChecks → ExecGate → Completeness.Main`. |
 | `Modular/AdmissibleLanguage.lean` | **P1 per-NBA `if` workaround.** `localizedHeuristicData` (`:45–73`) builds a fake bundle for every other NBA and transports by `Eq.ndrec`. The generic theorem (`:79`) should take `σ`, `p`, `hSCC`, `hadm` as explicit parameters. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
@@ -765,10 +766,11 @@ cosmetic gaps:
    `legacyFamilyDPAEFaithful`, production uses
    `familyDPAEFaithfulStrategy`, and the counterexamples are scoped to the
    legacy machine.  Remaining: move the legacy definitions to tests.
-3. ~~Remove the legacy breakpoint rule from the public dispatch~~ **Mitigated:**
-   the rule is now `legacyBreakpointRule`, the executable theorem requires
-   `hnoLegacy`, and `breakpointPluginFamily` is gone.  Remaining: move the
-   legacy rule and counterexamples to tests.
+3. ~~Remove the legacy breakpoint rule from the public dispatch~~ **Fixed for
+   the DPA API:** the legacy DPAs and counterexamples moved to
+   `LeanNbadetTests/LegacyBreakpoint.lean` (`9726d1f`); `kindFamily` still has
+   the branch for the executable mirror, but the correctness theorem requires
+   `hnoLegacy`.
 4. State `acceptingBreakpointFamily`/`breakpointWithStandardFamily` with the
    actual single-tuple/all-accepting restrictions in the types, or generalize
    them.
