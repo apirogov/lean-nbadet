@@ -1538,7 +1538,7 @@ lemma heuristicKNeverRedResProvenanceEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
         (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice _).mpr ⟨hz_r_mem, h_rae⟩
     have hmemEv : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[n']'n'.isLt).r
         ∈ s.eventsFam (heuristicFamily nba) nba x dec := by
-      rw [RawState.eventsFam]
+      rw [RawState.eventsFam, RawState.greenFam_eq]
       refine Or.inl (Set.mem_iUnion.mpr ⟨i, ?_⟩)
       rw [hstd]
       exact h_green
@@ -1617,7 +1617,7 @@ lemma heuristicKNeverRedResSurvivorSet [Fintype Q] (nba : NA.Buchi Q Symbol)
       (green_iff_in_slice_and_ranksAtEmpty
         (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice ez.r).mpr ⟨hz_slice, h_rae⟩
     have hmemEv : ez.r ∈ s.eventsFam (heuristicFamily nba) nba x dec := by
-      rw [RawState.eventsFam]
+      rw [RawState.eventsFam, RawState.greenFam_eq]
       refine Or.inl (Set.mem_iUnion.mpr ⟨i, ?_⟩)
       rw [hstd]
       exact h_green

@@ -1263,7 +1263,7 @@ lemma weak_green_zero_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
       (RawState.initFam (weakBreakpointFamily nba).store nba
         (weakBreakpointSetup nba)) w n) (w n) dec 0 (List.getElem_mem h0) hqmem
   have hqA : q ∈ acceptingStates nba := weak_reloc_zero_Qt_subset nba _ (w n) hqreloc
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨0, ?_⟩
   change 0 ∈ ((acceptingBreakpointComponentRule (acceptingStates nba)).signals nba
     ((RawState.runFam (weakBreakpointFamily nba) nba dec σs

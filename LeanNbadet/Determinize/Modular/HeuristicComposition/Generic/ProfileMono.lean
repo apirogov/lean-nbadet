@@ -265,7 +265,7 @@ lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     s.mKFam (heuristicFamily nba) nba x dec
       ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank := by
   apply RawState.mKFam_le_of_mem_events
-  rw [RawState.eventsFam, Set.mem_union, RawState.greenFam, RawState.redFam]
+  rw [RawState.eventsFam, Set.mem_union, RawState.greenFam_eq, RawState.redFam_eq]
   have hmem : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank
       ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green
         ∪ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by

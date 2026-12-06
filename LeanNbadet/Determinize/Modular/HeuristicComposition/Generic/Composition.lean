@@ -1599,10 +1599,10 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
       rw [RawState.eventsFam, Set.mem_union]
       rcases hmem with hg | hrr
       · refine Or.inl ?_
-        rw [RawState.greenFam]
+        rw [RawState.greenFam_eq]
         exact Set.mem_iUnion.mpr ⟨i, by rw [hstd]; exact hg⟩
       · refine Or.inr ?_
-        rw [RawState.redFam]
+        rw [RawState.redFam_eq]
         exact Set.mem_iUnion.mpr ⟨i, by rw [hstd]; exact hrr⟩
     · have hpoolEq : s.poolSize = s.totalArity := by
         simpa only [s, heuristicRun] using
@@ -3645,7 +3645,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicFamily nba) nba (w n) dec := by
       rw [RawState.eventsFam, Set.mem_union]
       refine Or.inr ?_
-      rw [RawState.redFam]
+      rw [RawState.redFam_eq]
       refine Set.mem_iUnion.mpr ⟨i, ?_⟩
       rwa [heuristicSignalRedEq nba i]
     have hmkeq : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
@@ -3658,7 +3658,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
         ∉ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
       rw [hmkeq]
       intro hg
-      rw [RawState.greenFam, Set.mem_iUnion] at hg
+      rw [RawState.greenFam_eq, Set.mem_iUnion] at hg
       obtain ⟨j, hj⟩ := hg
       have hslice_j := heuristicSignalGreenMemSlice nba
         (heuristicRun nba dec σs w n) (w n) dec j hj
@@ -3761,7 +3761,7 @@ theorem heuristicTailCompleteOfGreenPos [Fintype Q] (nba : NA.Buchi Q Symbol)
           (heuristicFamily nba) nba (w n) dec i)).1 := by
     refine hgreen_io.mono ?_
     rintro n ⟨-, hg⟩
-    rw [RawState.greenFam, Set.mem_iUnion] at hg
+    rw [RawState.greenFam_eq, Set.mem_iUnion] at hg
     exact hg
   obtain ⟨i, hi⟩ := Filter.frequently_exists.mp hfreq
   have hred := heuristicRedFinOfNoSmaller nba dec σs w hkpos hno (i := i)
@@ -3913,7 +3913,7 @@ theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
             (heuristicFamily nba) nba (w n) dec i)).1 := by
       refine hgreen_io0.mono ?_
       rintro n ⟨hmk, hg⟩
-      rw [RawState.greenFam, Set.mem_iUnion] at hg
+      rw [RawState.greenFam_eq, Set.mem_iUnion] at hg
       obtain ⟨i, hi⟩ := hg
       exact ⟨i, hmk, hi⟩
     obtain ⟨i, hi⟩ := Filter.frequently_exists.mp hfreqG

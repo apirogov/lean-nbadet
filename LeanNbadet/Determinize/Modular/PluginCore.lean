@@ -495,15 +495,47 @@ noncomputable abbrev pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
   s.pruneCompOf (s.relocComp p nba x) dec i
 
+/-- Global green ranks from any per-tuple signal family. -/
+def greenOf (signals : Fin σ.m → PruneResult Q → Set ℕ)
+    (pruneComp : Fin σ.m → PruneResult Q) : Set ℕ :=
+  ⋃ i, signals i (pruneComp i)
+
+@[simp] lemma greenOf_eq (signals : Fin σ.m → PruneResult Q → Set ℕ)
+    (pruneComp : Fin σ.m → PruneResult Q) :
+    greenOf signals pruneComp = ⋃ i, signals i (pruneComp i) := rfl
+
+/-- Global red ranks from any per-tuple signal family. -/
+def redOf (signals : Fin σ.m → PruneResult Q → Set ℕ)
+    (pruneComp : Fin σ.m → PruneResult Q) : Set ℕ :=
+  ⋃ i, signals i (pruneComp i)
+
+@[simp] lemma redOf_eq (signals : Fin σ.m → PruneResult Q → Set ℕ)
+    (pruneComp : Fin σ.m → PruneResult Q) :
+    redOf signals pruneComp = ⋃ i, signals i (pruneComp i) := rfl
+
 /-- Global green ranks from the plugin signal rules. -/
 def green [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).1
+  greenOf (fun _ r => (p.component.signals nba r).1) (s.pruneComp p nba x dec)
 
 /-- Global red ranks from the plugin signal rules. -/
 def red [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).2
+  redOf (fun _ r => (p.component.signals nba r).2) (s.pruneComp p nba x dec)
+
+/-- The plugin green set unfolds to the per-rule signal union. -/
+lemma green_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.green p nba x dec =
+      ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).1 := by
+  simp [green, greenOf, pruneComp, pruneCompOf]
+
+/-- The plugin red set unfolds to the per-rule signal union. -/
+lemma red_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.red p nba x dec =
+      ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).2 := by
+  simp [red, redOf, pruneComp, pruneCompOf]
 
 /-- Global event ranks. -/
 def events [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -797,7 +829,7 @@ lemma base_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.green (RawState.ofMacroState s) basePlugin nba x dec
       = MacroState.mGreen nba s x dec := by
-  simp only [RawState.green, MacroState.mGreen, basePlugin, standardComponentRule]
+  simp only [RawState.green_eq, MacroState.mGreen, basePlugin, standardComponentRule]
   apply Set.iUnion_congr
   intro i
   change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).green
@@ -809,7 +841,7 @@ lemma base_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.red (RawState.ofMacroState s) basePlugin nba x dec
       = MacroState.mRed nba s x dec := by
-  simp only [RawState.red, MacroState.mRed, basePlugin, standardComponentRule]
+  simp only [RawState.red_eq, MacroState.mRed, basePlugin, standardComponentRule]
   apply Set.iUnion_congr
   intro i
   change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).red

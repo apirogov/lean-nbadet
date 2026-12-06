@@ -119,7 +119,7 @@ lemma redFamOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ} :
     k ∈ s.redFam p nba x dec ↔
       ∃ i, k ∈ (s.pruneCompFam p nba x dec i).red := by
-  rw [RawState.redFam]
+  rw [RawState.redFam_eq]
   simp only [Set.mem_iUnion]
   constructor
   · rintro ⟨i, hi⟩
@@ -364,7 +364,7 @@ lemma detRunGreenMemFromOfGenericRule [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨l, hlmem, hlR⟩ := detStablePruneRankOfGenericRule nba p
     (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) j hrule
     dec σs pos hmono hpos (hrun n) (hprt (n + 1) (by omega)) (r n) hR pos' hpos' hR'
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨j, ?_⟩
   rw [hrule]
   simp only [deterministicComponentRule, Set.mem_ofPred_eq]

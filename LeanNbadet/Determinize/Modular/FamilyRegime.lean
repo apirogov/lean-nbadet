@@ -253,7 +253,7 @@ lemma detGreenNonemptyOfTrackedSucc [Fintype Q] (p : PluginFamily Q Symbol σ)
       (s.pruneCompFam p nba x dec i)).1 := by
     rw [hrule]
     exact ⟨e', he'prune, rfl, q', by rw [hset]; exact hj, hqA⟩
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   exact ⟨e'.r, Set.mem_iUnion.mpr ⟨i, hgreen⟩⟩
 
 /-- **No-deferral tracking, one step.**  For a family whose rules are standard

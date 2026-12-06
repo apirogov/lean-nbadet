@@ -1715,7 +1715,7 @@ private theorem red_corr_of_plugin {nba : NA.Buchi Q Symbol}
       sAbs.redFam p nba x dec := by
   classical
   ext r
-  simp only [FamStateE.red, List.mem_flatten, List.mem_ofFn, RawState.redFam,
+  simp only [FamStateE.red, List.mem_flatten, List.mem_ofFn, RawState.redFam_eq,
     Set.mem_iUnion, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨l, ⟨i, rfl⟩, hr⟩
@@ -2138,7 +2138,7 @@ lemma green_corr_kindFamily {nba : NA.Buchi Q Symbol}
       sAbs.greenFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
   classical
   ext r
-  simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+  simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam_eq,
     Set.mem_iUnion, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨l, ⟨i, rfl⟩, hr⟩
@@ -2209,7 +2209,7 @@ private lemma green_corr_of_const {nba : NA.Buchi Q Symbol}
   cases kind with
   | standardRule =>
     ext r
-    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam_eq,
       Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨l, ⟨i, rfl⟩, hr⟩
@@ -2224,7 +2224,7 @@ private lemma green_corr_of_const {nba : NA.Buchi Q Symbol}
       exact hr
   | deterministicRule =>
     ext r
-    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam_eq,
       Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨l, ⟨i, rfl⟩, hr⟩
@@ -2239,7 +2239,7 @@ private lemma green_corr_of_const {nba : NA.Buchi Q Symbol}
       exact hr
   | legacyBreakpointRule =>
     ext r
-    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam_eq,
       Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨l, ⟨i, rfl⟩, hr⟩
@@ -2254,7 +2254,7 @@ private lemma green_corr_of_const {nba : NA.Buchi Q Symbol}
       exact hr
   | acceptingBreakpointRule =>
     ext r
-    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam,
+    simp only [FamStateE.green, List.mem_flatten, List.mem_ofFn, RawState.greenFam_eq,
       Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨l, ⟨i, rfl⟩, hr⟩

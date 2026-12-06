@@ -1181,7 +1181,7 @@ lemma zero_not_mem_greenFam_of_breakpoint_single (nba : NA.Buchi Q Symbol)
     (h0lt : 0 < s.stepPool) :
     0 ∉ s.greenFam (acceptingBreakpointFamily σ A) nba x dec := by
   intro hg
-  rw [greenFam] at hg
+  rw [greenFam_eq] at hg
   simp only [Set.mem_iUnion] at hg
   obtain ⟨j, hj⟩ := hg
   have hji : j = i := Fin.ext (by
@@ -1209,7 +1209,7 @@ lemma prioFamFaithful_eq_one_of_breakpoint_single (nba : NA.Buchi Q Symbol)
       ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).rankSet) :
     s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 1 := by
   apply prioFamFaithful_eq_one_of_red_zero
-  · rw [redFam]
+  · rw [redFam_eq]
     exact Set.mem_iUnion.mpr ⟨i, by
       simpa [acceptingBreakpointFamily, acceptingBreakpointComponentRule,
         deterministicComponentRule] using
@@ -1335,7 +1335,7 @@ lemma exists_reach_of_greenFam_run (nba : NA.Buchi Q Symbol) (A : Set Q)
         (acceptingBreakpointFamily σ A) nba (w n) dec)).Nonempty) :
     ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
   obtain ⟨a, ha⟩ := hgreen
-  rw [greenFam] at ha
+  rw [greenFam_eq] at ha
   simp only [Set.mem_iUnion] at ha
   obtain ⟨i, hi⟩ := ha
   rw [acceptingBreakpointFamily_ruleOf] at hi
@@ -1579,7 +1579,7 @@ lemma greenFam_zero_of_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
       (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
     simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
     exact ⟨e, he, her, q, hq, hqacc⟩
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   exact Set.mem_iUnion.mpr ⟨i, by simpa [acceptingBreakpointFamily_ruleOf] using hsig⟩
 
 
@@ -3387,7 +3387,7 @@ lemma greenFam_zero_of_first_rank_zero_of_left [Fintype Q] (nba : NA.Buchi Q Sym
       (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
     simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
     exact ⟨e, he, her, q, hq, hqacc⟩
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   exact Set.mem_iUnion.mpr ⟨i, by simpa [acceptingBreakpointFamily_ruleOf] using hsig⟩
 
 /-- Totality-free priority 2 from the first-position and first-left invariants. -/

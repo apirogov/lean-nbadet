@@ -1675,7 +1675,7 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicRun nba dec σs w n).greenFam
           (heuristicFamily nba) nba (w n) dec := by
       intro hg
-      rw [hmk0, RawState.greenFam] at hg
+      rw [hmk0, RawState.greenFam_eq] at hg
       obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hg
       exact heuristicSignalNotGreenOfRed nba (heuristicRun nba dec σs w n) (w n) dec i j
         hred' hj

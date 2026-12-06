@@ -320,7 +320,7 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
   split
   · rename_i hne
     have hmem := Nat.sInf_mem hne
-    rw [RawState.eventsFam, RawState.greenFam, RawState.redFam] at hmem
+    rw [RawState.eventsFam, RawState.greenFam_eq, RawState.redFam_eq] at hmem
     simp only [Set.mem_union, Set.mem_iUnion] at hmem
     rcases hmem with (⟨i, hi⟩ | ⟨i, hi⟩)
     · exact le_trans
@@ -693,7 +693,7 @@ lemma weakGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hqreloc := RawState.pruneCompFam_entry_mem_reloc (weakBreakpointFamily nba) nba
     _ (w n) dec 0 (hsl ▸ List.mem_singleton_self e) hqmem
   have hqA : q ∈ acceptingStates nba := weak_reloc_zero_Qt_subset nba _ (w n) hqreloc
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨0, ?_⟩
   change (((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).rank
       ⟨0, by

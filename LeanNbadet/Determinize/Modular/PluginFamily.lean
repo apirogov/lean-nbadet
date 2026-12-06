@@ -230,12 +230,28 @@ noncomputable abbrev pruneCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
 /-- Global green ranks from the per-tuple signal rules. -/
 def greenFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  ⋃ i, ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).1
+  greenOf (fun i r => ((p.component.ruleOf i).signals nba r).1)
+    (s.pruneCompFam p nba x dec)
 
 /-- Global red ranks from the per-tuple signal rules. -/
 def redFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  ⋃ i, ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).2
+  redOf (fun i r => ((p.component.ruleOf i).signals nba r).2)
+    (s.pruneCompFam p nba x dec)
+
+/-- The family green set unfolds to the per-tuple signal union. -/
+lemma greenFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.greenFam p nba x dec =
+      ⋃ i, ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).1 := by
+  simp [greenFam, greenOf, pruneCompFam, pruneCompOf]
+
+/-- The family red set unfolds to the per-tuple signal union. -/
+lemma redFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.redFam p nba x dec =
+      ⋃ i, ((p.component.ruleOf i).signals nba (s.pruneCompFam p nba x dec i)).2 := by
+  simp [redFam, redOf, pruneCompFam, pruneCompOf]
 
 /-- Global event ranks. -/
 def eventsFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)

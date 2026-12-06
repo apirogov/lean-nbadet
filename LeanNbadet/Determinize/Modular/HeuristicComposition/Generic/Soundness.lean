@@ -1453,7 +1453,7 @@ lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ} :
     k ∈ s.redFam (heuristicFamily nba) nba x dec ↔
       ∃ i, k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
-  rw [RawState.redFam]
+  rw [RawState.redFam_eq]
   simp only [Set.mem_iUnion]
   constructor
   · rintro ⟨i, hi⟩
@@ -1785,7 +1785,7 @@ lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨l, hlmem, hlR⟩ := detStablePruneRank nba (heuristicRun nba dec σs w n) (w n)
     j hrule dec σs (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1)) (r n) hR
     (posOf (n + 1)) (by simpa [heuristicRun] using hposOf (n + 1)) hR'
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨j, ?_⟩
   rw [hrule]
   simp only [deterministicComponentRule, Set.mem_ofPred_eq]
@@ -2051,7 +2051,7 @@ lemma detRunGreenMemFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [← hrpos', hconst n hn]
   obtain ⟨l, hlmem, hlR⟩ := detStablePruneRank nba (heuristicRun nba dec σs w n) (w n)
     j hrule dec σs pos hmono hpos (hrun n) (hprt (n + 1) (by omega)) (r n) hR pos' hpos' hR'
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨j, ?_⟩
   rw [hrule]
   simp only [deterministicComponentRule, Set.mem_ofPred_eq]
@@ -2316,7 +2316,7 @@ lemma heuristicBreakpointGreenMem [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨e, hsl, hqe, _hne, her⟩ :=
     heuristicBreakpointPruneSlice nba (heuristicRun nba dec σs w n) (w n) j hbrk hprt_acc
       h1n hq0 htr (hprt_acc hprt) hprt dec
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨j, ?_⟩
   rw [hbrk]
   simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
@@ -2935,7 +2935,7 @@ lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicFamily nba) nba (w n) dec).Nonempty) :
     ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
   obtain ⟨a, ha⟩ := hgreen
-  rw [RawState.greenFam] at ha
+  rw [RawState.greenFam_eq] at ha
   simp only [Set.mem_iUnion] at ha
   obtain ⟨i, hi⟩ := ha
   have hfinish : ∀ {q : Q}, q ∈ ((heuristicRun nba dec σs w n).relocCompFam

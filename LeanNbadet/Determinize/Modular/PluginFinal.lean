@@ -177,7 +177,7 @@ lemma rejecting_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
     RawState.green (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
       = MacroState.mGreen nba s x dec := by
-  simp only [RawState.green, MacroState.mGreen]
+  simp only [RawState.green_eq, MacroState.mGreen]
   apply Set.iUnion_congr
   intro i
   change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)
@@ -190,7 +190,7 @@ lemma rejecting_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbo
     RawState.red (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
       = MacroState.mRed nba s x dec := by
-  simp only [RawState.red, MacroState.mRed]
+  simp only [RawState.red_eq, MacroState.mRed]
   apply Set.iUnion_congr
   intro i
   change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)

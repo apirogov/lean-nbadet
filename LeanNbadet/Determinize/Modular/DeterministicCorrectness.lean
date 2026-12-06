@@ -1078,7 +1078,7 @@ lemma detGreen_zero_of_head [Fintype Q] (nba : NA.Buchi Q Symbol)
     0 ∈ s.greenFam (deterministicPluginFamily σ) nba x dec := by
   obtain ⟨h0, hne, hr⟩ := det_prune_head_of_head nba s x dec i hprt har hhead hr0
   obtain ⟨q, hq⟩ := hne
-  rw [RawState.greenFam]
+  rw [RawState.greenFam_eq]
   refine Set.mem_iUnion.mpr ⟨i, ?_⟩
   change 0 ∈ ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba
     (s.pruneCompFam (deterministicPluginFamily σ) nba x dec i)).1
@@ -1259,7 +1259,7 @@ lemma det_greenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
         (deterministicPluginFamily σ) nba (w n) dec)).Nonempty) :
     ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
   obtain ⟨a, ha⟩ := hgreen
-  rw [RawState.greenFam] at ha
+  rw [RawState.greenFam_eq] at ha
   simp only [Set.mem_iUnion] at ha
   obtain ⟨i', hi⟩ := ha
   change a ∈ ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba
