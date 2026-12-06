@@ -246,21 +246,19 @@ lemma relocCompFamQtSubsetPrtOfAdmissible (nba : NA.Buchi Q Symbol)
   · exact relocCompFamQtSubsetPrtOfNoDeferral p nba s x j (Or.inl hstd)
   · exact relocCompFamQtSubsetPrtOfNoDeferral p nba s x j (Or.inr hdet)
   · intro q hq
-    rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hbrk] at hq
+    rw [RawState.relocCompFam_eq, hbrk] at hq
     simp only [acceptingBreakpointComponentRule] at hq
     by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
     · rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (σ.prt j)
-        (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
-        (s.SnewFam p nba x j) (s.stepStoreOf p.store nba x)
-        (s.stepPool + j.val) (s.stepPool + σ.m)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt] at hq
       rcases hq with hq | hq
       · exact hq.1.2
       · exact hq.2
     · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (σ.prt j)
-        (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
-        (s.SnewFam p nba x j) (s.stepStoreOf p.store nba x)
-        (s.stepPool + j.val) (s.stepPool + σ.m)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt] at hq
       by_contra hprt
       exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
@@ -316,9 +314,9 @@ lemma relocCompOfReleasedOfAdmissible (nba : NA.Buchi Q Symbol)
     ∃ j : Fin σ.m, q ∈ (s.relocCompFam p nba x j).Qt := by
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
   rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-  · rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf, hstd] at hi
+  · rw [RawState.relocCompStoreFam_eq, hstd] at hi
     simp [standardComponentRule] at hi
-  · rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf, hdet] at hi
+  · rw [RawState.relocCompStoreFam_eq, hdet] at hi
     simp [deterministicComponentRule] at hi
   · exact ⟨i, RawState.relocCompFamQtOfReleased p nba s (σ.prt i) x i hbrk hi⟩
 
@@ -331,24 +329,23 @@ lemma relocCompOfMemStepOfMemPrtOfAdmissible
     (hj : q' ∈ (s.stepCompFam p nba x j).Qt) (hprt : q' ∈ σ.prt j) :
     q' ∈ (s.relocCompFam p nba x j).Qt := by
   rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-  · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hstd]
+  · rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
     exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
-  · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hdet]
+  · rw [RawState.relocCompFam_eq, hdet]
     simp only [deterministicComponentRule]
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
     exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
-  · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hbrk]
+  · rw [RawState.relocCompFam_eq, hbrk]
     simp only [acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
     · exact absurd hj (by simp [hQt])
     · rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty (σ.prt j)
-        (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
-        (s.SnewFam p nba x j) (s.stepStoreOf p.store nba x)
-        (s.stepPool + j.val) (s.stepPool + σ.m)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
       exact ⟨hj, fun hqW => hqW.2 hprt⟩
 
@@ -362,25 +359,24 @@ lemma snewRelocOrStoreOfAdmissible (nba : NA.Buchi Q Symbol)
       q ∈ (s.relocStateFam p nba x).store := by
   rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
   · left
-    rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
     exact Or.inr hnew
   · left
-    rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hdet]
+    rw [RawState.relocCompFam_eq, hdet]
     simp only [deterministicComponentRule]
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
     exact Or.inr hnew
-  · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hbrk]
+  · rw [RawState.relocCompFam_eq, hbrk]
     simp only [acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
     · left
       rw [acceptingBreakpointRelocateStore_fst_Qt_of_empty (σ.prt j)
-        (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
-        (s.SnewFam p nba x j) (s.stepStoreOf p.store nba x)
-        (s.stepPool + j.val) (s.stepPool + σ.m)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
       exact Or.inl hnew
     · right
@@ -388,12 +384,11 @@ lemma snewRelocOrStoreOfAdmissible (nba : NA.Buchi Q Symbol)
       apply Or.inr
       apply Set.mem_iUnion.mpr
       refine ⟨j, ?_⟩
-      rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf, hbrk]
+      rw [RawState.relocCompStoreFam_eq, hbrk]
       simp only [acceptingBreakpointComponentRule]
       rw [acceptingBreakpointRelocateStore_deferred_of_nonempty (σ.prt j)
-        (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
-        (s.SnewFam p nba x j) (s.stepStoreOf p.store nba x)
-        (s.stepPool + j.val) (s.stepPool + σ.m)
+        (s.stepCompFam p nba x j) (s.WiFam p nba x j) (s.SnewFam p nba x j)
+        (s.stepStoreFam p nba x) (s.stepPool + j.val) (s.stepPool + σ.m)
         (by have := j.isLt; omega) (by omega) (by omega) _ hQt]
       exact Or.inr hnew
 
@@ -508,26 +503,26 @@ lemma relocQtOfMemStoreOfPrtOfAdmissible
     exact Set.mem_union_left _ ⟨hstepStore, hU⟩
   by_cases hstep : q' ∈ (s.stepCompFam p nba x i).Qt
   · rcases hrule with hdet | hstd
-    · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hdet]
+    · rw [RawState.relocCompFam_eq, hdet]
       simp only [deterministicComponentRule]
-      rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i) (s.WiFam p nba x i)
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
         (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
       exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
-    · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hstd]
+    · rw [RawState.relocCompFam_eq, hstd]
       simp only [standardComponentRule]
-      rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i) (s.WiFam p nba x i)
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
         (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
       exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
   · have hnew : q' ∈ s.SnewFam p nba x i := ⟨⟨hwall, hprt⟩, hstep⟩
     rcases hrule with hdet | hstd
-    · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hdet]
+    · rw [RawState.relocCompFam_eq, hdet]
       simp only [deterministicComponentRule]
-      rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i) (s.WiFam p nba x i)
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
         (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
       exact Or.inr hnew
-    · rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf, hstd]
+    · rw [RawState.relocCompFam_eq, hstd]
       simp only [standardComponentRule]
-      rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i) (s.WiFam p nba x i)
+      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
         (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
       exact Or.inr hnew
 

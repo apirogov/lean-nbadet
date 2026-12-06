@@ -213,9 +213,9 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfDeterministic (p : PluginFamily Q Symbol 
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
     rw [RawState.stepCompFam, RawState.stepCompOf, hrule, deterministicComponentRule_step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
-  rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf]
+  rw [RawState.relocCompFam_eq]
   simp only [hrule, deterministicComponentRule]
-  rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i)
+  rw [standardRelocate_Qt (s.stepCompFam p nba x i)
     (s.WiFam p nba x i) (s.SnewFam p nba x i)
     (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
   exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
@@ -283,14 +283,14 @@ lemma trackedFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
         q' ∈ ((s.finalStepFam p nba x dec σs).comps j).Qt := by
       intro j hj hjprt
       apply RawState.relocCompFam_Qt_subset_finalCompCFam
-      rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf]
+      rw [RawState.relocCompFam_eq]
       rcases hrule j with h | h <;> rw [h]
       · simp only [standardComponentRule]
-        rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+        rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
           (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
         exact Or.inl ⟨hj, fun hqW => hqW.2 hjprt⟩
       · simp only [deterministicComponentRule]
-        rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+        rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
           (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
         exact Or.inl ⟨hj, fun hqW => hqW.2 hjprt⟩
     by_cases hprti : q' ∈ σ.prt i
@@ -307,14 +307,14 @@ lemma trackedFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
           rw [RawState.SnewFam]
           exact ⟨⟨hwall, hjprt⟩, hstepj⟩
         have hincomp : q' ∈ (s.relocCompFam p nba x j).Qt := by
-          rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf]
+          rw [RawState.relocCompFam_eq]
           rcases hrule j with h | h <;> rw [h]
           · simp only [standardComponentRule]
-            rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+            rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
               (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
             exact Or.inr hnew
           · simp only [deterministicComponentRule]
-            rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+            rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
               (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _]
             exact Or.inr hnew
         exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam
@@ -357,17 +357,17 @@ lemma relocCompFamQtSubsetPrtOfNoDeferral (p : PluginFamily Q Symbol σ)
       p.component.ruleOf j = deterministicComponentRule) :
     (s.relocCompFam p nba x j).Qt ⊆ σ.prt j := by
   intro q hq
-  rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf] at hq
+  rw [RawState.relocCompFam_eq] at hq
   rcases hrule with h | h <;> rw [h] at hq
   · simp only [standardComponentRule] at hq
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _] at hq
     rcases hq with hq | hq
     · by_contra hprt
       exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
     · exact hq.1.2
   · simp only [deterministicComponentRule] at hq
-    rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x j) (s.WiFam p nba x j)
+    rw [standardRelocate_Qt (s.stepCompFam p nba x j) (s.WiFam p nba x j)
       (s.SnewFam p nba x j) (s.stepPool + j.val) (s.stepPool + σ.m) _ _ _ _] at hq
     rcases hq with hq | hq
     · by_contra hprt

@@ -431,13 +431,13 @@ lemma relocCompFamQtOfMemCompOfMemPrt (p : PluginFamily Q Symbol σ)
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
   have hQt : (s.stepCompFam p nba x i).Qt ≠ ∅ :=
     Set.Nonempty.ne_empty ⟨q', hstep⟩
-  rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf]
+  rw [RawState.relocCompFam_eq]
   simp only [hrule, acceptingBreakpointComponentRule]
   rw [acceptingBreakpointRelocateStore_fst_Qt_of_nonempty A
-    (s.stepCompOf p.component.ruleOf nba x i)
+    (s.stepCompFam p nba x i)
     (s.WiFam p nba x i)
     (s.SnewFam p nba x i)
-    (s.stepStoreOf p.store nba x)
+    (s.stepStoreFam p nba x)
     (s.stepPool + i.val) (s.stepPool + σ.m) (by have := i.isLt; omega) (by omega)
     (by omega) _ hQt]
   exact ⟨hstep, fun hqW => hqW.2 hprt⟩
@@ -453,9 +453,9 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfStandard (p : PluginFamily Q Symbol σ)
   have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := by
     rw [RawState.stepCompFam, RawState.stepCompOf, hrule, standardComponentRule, MComponent.step_Qt]
     exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
-  rw [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf]
+  rw [RawState.relocCompFam_eq]
   simp only [hrule, standardComponentRule]
-  rw [standardRelocate_Qt (s.stepCompOf p.component.ruleOf nba x i)
+  rw [standardRelocate_Qt (s.stepCompFam p nba x i)
     (s.WiFam p nba x i) (s.SnewFam p nba x i)
     (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
   exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
@@ -521,8 +521,8 @@ lemma relocCompFamQtOfReleased (p : PluginFamily Q Symbol σ)
     (i : Fin σ.m) (hrule : p.component.ruleOf i = acceptingBreakpointComponentRule A)
     {q : Q} (hq : q ∈ (s.relocCompStoreFam p nba x i).2.2) :
     q ∈ (s.relocCompFam p nba x i).Qt := by
-  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf at hq
-  unfold RawState.relocCompFam RawState.relocCompOf RawState.relocCompStoreOf
+  rw [RawState.relocCompStoreFam_eq] at hq
+  rw [RawState.relocCompFam_eq]
   simp only [hrule, acceptingBreakpointComponentRule] at hq ⊢
   exact acceptingBreakpointRelocateStore_released_subset_fst A
     (s.stepCompFam p nba x i) (s.WiFam p nba x i) (s.SnewFam p nba x i)
@@ -643,8 +643,8 @@ lemma relocCompFam_eq_relocStore (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
             refine Set.disjoint_left.mpr ?_
             intro q hq hq'
             exact hq.2 hq')).1 := by
-  unfold relocCompFam relocCompOf relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   rfl
 
 omit [Fintype Q] in
@@ -658,8 +658,8 @@ lemma relocCompStoreFam_released_of_empty (nba : NA.Buchi Q Symbol) (s : RawStat
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompStoreFam relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompStoreFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_released_of_empty A _ _ _ _ _ _ _ _ _ hin hQt
 
 omit [Fintype Q] in
@@ -672,8 +672,8 @@ lemma relocCompStoreFam_released_of_nonempty (nba : NA.Buchi Q Symbol)
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompStoreFam relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompStoreFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_released_of_nonempty A _ _ _ _ _ _ _ _ _ hin hQt
 
 omit [Fintype Q] in
@@ -688,8 +688,8 @@ lemma relocCompFam_Qt_of_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompFam relocCompOf relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_fst_Qt_of_empty A
     (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
     (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
@@ -710,8 +710,8 @@ lemma relocCompFam_Qt_of_nonempty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompFam relocCompOf relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_fst_Qt_of_nonempty A
     (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
     (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
@@ -730,8 +730,8 @@ lemma relocCompStoreFam_deferred_of_empty (nba : NA.Buchi Q Symbol) (s : RawStat
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompStoreFam relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompStoreFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_deferred_of_empty A
     (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
     (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
@@ -752,8 +752,8 @@ lemma relocCompStoreFam_deferred_of_nonempty (nba : NA.Buchi Q Symbol) (s : RawS
       (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
     rw [SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold relocCompStoreFam relocCompStoreOf acceptingBreakpointFamily
-    acceptingBreakpointComponentRule
+  rw [RawState.relocCompStoreFam_eq]
+  unfold acceptingBreakpointFamily acceptingBreakpointComponentRule
   exact acceptingBreakpointRelocateStore_deferred_of_nonempty A
     (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
     (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
