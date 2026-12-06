@@ -301,9 +301,9 @@ mechanical specialization was blocked until `hquiet` became conditional.
 **Bounded fixes.** `red_corr`/`red_corr_std` now share `red_corr_of_plugin`
 (`0c1e10d`); `events_corr`, `mK_corr`, `prioFaithful_corr` share generic
 rule-kind forms (`b2c8536`); and `allRanks_corr`/`finalComp_corr` share generic
-plugin forms with det/std wrappers (`1e33dc8`).  `green_corr`/`_std` remain
-separate because `FamStateE.green` matches on `RuleKind`, so a generic proof
-would need a kind case split.
+plugin forms with det/std wrappers (`1e33dc8`).  `green_corr`/`_std` now
+delegate to a single constant-kind case split, `green_corr_of_const`
+(`9961b0d`).
 
 **Interpreter progress.** `stepComp`/`stepStore` and the store-aware
 relocation now have single `ruleOf`/`store`-parameterized cores
