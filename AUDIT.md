@@ -328,11 +328,11 @@ wrappers (`4da13c6`, `4202efa`, `f01a404`, `2c184e5`, `bd98a8d`, `729ce9d`,
 `8cf9d64`, `7beaa14`, `5ecb929`).  The transition and run recursion cores are
 shared as well (`transitionOf`, `runOf`, `9d83908`), and the wrong-set/wall/
 fresh-set/store layer now delegates to `WiOf`, `WallOf`, `SnewOf`, and
-`relocStoreOf` (`0787f4d`).  The executable family interpreter is therefore
-fully shared; the remaining duplication is a handful of proof-level
-specializations (for example `mergedFam_rank_mem_reloc` and
-`finalCompCFam_rank_disjoint`), plus the per-plugin `Wi` bridge task described
-below.  The `WiFam` alias remains intentionally avoided.  A `Wi` unification was
+`relocStoreOf` (`0787f4d`).  The executable family interpreter and the final
+rank-disjoint proof are therefore fully shared (`0b5c551`).  The remaining
+items are the family-specific `allRanksFam_nodup` lemma and the per-plugin
+`Wi` bridge task described below; the `WiFam` alias remains intentionally
+avoided.  A `Wi` unification was
 attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
 `allDetPlugin`/`allStdPlugin` reducible, plus `abbrev` cores, still failed at
 `ofMacroState` projection/definitional equality in the `PluginFinal` bridge:
@@ -352,8 +352,9 @@ The same rule interpreter is encoded in at least four places:
    canonical core; the same holds for `stepComp`, `stepStore`, `relocCompStore`,
    `relocComp`, `pruneComp`, `green`/`red`, `events`, `merged`, `allRanks`,
    `finalComp`, `finalCompC`, `finalStep`, `transition`, `run`, `Wi`, `Wall`,
-   `Snew`, and the `relocState` store.  All executable definitions are shared;
-   only the proof-level family specializations remain.
+   `Snew`, and the `relocState` store.  All executable definitions and the
+   final rank-disjoint proof are shared; only `allRanksFam_nodup` remains
+   family-specific.
 4. `HeuristicSoundness.lean` `FamStateE`, plus
    `BreakpointSoundProbe.lean`.
 
