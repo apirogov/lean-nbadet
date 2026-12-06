@@ -233,7 +233,7 @@ lemma allRanksFam_length_le_card [Fintype Q]
         ≤ ∑ _i : Fin σ.m, Fintype.card Q := by
           apply Finset.sum_le_sum
           intro i _
-          simpa [RawState.finalCompCFam] using
+          simpa [RawState.finalCompCFam, RawState.finalCompCOf] using
             finalCompCFam_arity_le_card p nba s x dec σs i
     _ = σ.m * Fintype.card Q := by simp
 

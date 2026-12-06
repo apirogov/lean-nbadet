@@ -384,33 +384,10 @@ lemma merged_entry_s_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
 /-- Proof-carrying final component for tuple `i` after merge and reranking. -/
 noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : MComponent Q (s.allRanks p nba x dec σs).length where
-  arity := (s.merged p nba x dec σs i).length
-  sets := fun j => ((s.merged p nba x dec σs i).get j).s
-  rank := fun j =>
-    ⟨rankShift (s.allRanks p nba x dec σs) ((s.merged p nba x dec σs i).get j).r,
-      rankShift_lt_length (mem_allRanks_get s p nba x dec σs i j)⟩
-  rank_injective := by
-    intro j k h
-    have hmemj := mem_allRanks_get s p nba x dec σs i j
-    have hmemk := mem_allRanks_get s p nba x dec σs i k
-    have hraw : ((s.merged p nba x dec σs i).get j).r
-        = ((s.merged p nba x dec σs i).get k).r :=
-      rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
-    have hnod := merged_ranks_nodup s p nba x dec σs i
-    by_contra hjk
-    have hraw' : (List.map (·.r) (s.merged p nba x dec σs i))[j.1]'(by simp)
-        = (List.map (·.r) (s.merged p nba x dec σs i))[k.1]'(by simp) := by
-      simpa only [List.getElem_map, List.get_eq_getElem] using hraw
-    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
-      (fun hh => hjk (Fin.ext hh))) hraw'
-  disjoint := by
-    intro j k hjk
-    have hpair := merged_pairwise_disjoint s p nba x dec σs i
-    rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
-    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
-
+    (i : Fin σ.m) : MComponent Q (s.allRanks p nba x dec σs).length :=
+  finalCompCOf (s.merged p nba x dec σs)
+    (fun i => s.merged_ranks_nodup p nba x dec σs i)
+    (fun i => s.merged_pairwise_disjoint p nba x dec σs i) i
 
 @[simp] lemma finalCompC_toPreSlice (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)

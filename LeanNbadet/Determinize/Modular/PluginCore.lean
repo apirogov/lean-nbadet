@@ -683,6 +683,37 @@ lemma finalComp_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     s.finalComp p nba x dec σs i =
       finalCompOf (s.merged p nba x dec σs) (s.allRanks p nba x dec σs) i := rfl
 
+/-- Proof-carrying final component from generic merged slices. -/
+noncomputable def finalCompCOf (merged : Fin σ.m → PreSlice Q)
+    (hmergedNodup : ∀ i : Fin σ.m, ((merged i).map (·.r)).Nodup)
+    (hmergedPair : ∀ i : Fin σ.m,
+      (merged i).Pairwise (fun a b => Disjoint a.s b.s))
+    (i : Fin σ.m) : MComponent Q (allRanksOf merged).length where
+  arity := (merged i).length
+  sets := fun j => ((merged i).get j).s
+  rank := fun j =>
+    ⟨rankShift (allRanksOf merged) ((merged i).get j).r,
+      rankShift_lt_length (memAllRanksGetOf merged i j)⟩
+  rank_injective := by
+    intro j k h
+    have hmemj := memAllRanksGetOf merged i j
+    have hmemk := memAllRanksGetOf merged i k
+    have hraw : ((merged i).get j).r = ((merged i).get k).r :=
+      rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
+    have hnod := hmergedNodup i
+    by_contra hjk
+    have hraw' : (List.map (·.r) (merged i))[j.1]'(by simp)
+        = (List.map (·.r) (merged i))[k.1]'(by simp) := by
+      simpa only [List.getElem_map, List.get_eq_getElem] using hraw
+    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
+      (fun hh => hjk (Fin.ext hh))) hraw'
+  disjoint := by
+    intro j k hjk
+    have hpair := hmergedPair i
+    rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
+    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
+    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+
 /-- The generic raw transition. -/
 noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :

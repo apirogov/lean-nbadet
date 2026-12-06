@@ -1176,7 +1176,8 @@ lemma weakFinalStepZeroHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
       = rankShift (s.allRanksFam p nba x dec σs) e.r := by
     change ((s.finalCompCFam p nba x dec σs 0).rank ⟨0, har⟩).val
       = rankShift (s.allRanksFam p nba x dec σs) e.r
-    simp only [RawState.finalCompCFam]
+    simp only [RawState.finalCompCFam, RawState.finalCompCOf, RawState.allRanksFam,
+      RawState.allRanksOf]
     simp [hms]
   rw [hval, hr]
 

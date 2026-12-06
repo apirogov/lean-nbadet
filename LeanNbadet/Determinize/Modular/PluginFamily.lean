@@ -414,32 +414,10 @@ lemma memAllRanksGetFam [Fintype Q] (p : PluginFamily Q Symbol σ)
 noncomputable def finalCompCFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : MComponent Q (s.allRanksFam p nba x dec σs).length where
-  arity := (s.mergedFam p nba x dec σs i).length
-  sets := fun j => ((s.mergedFam p nba x dec σs i).get j).s
-  rank := fun j =>
-    ⟨rankShift (s.allRanksFam p nba x dec σs) ((s.mergedFam p nba x dec σs i).get j).r,
-      rankShift_lt_length (memAllRanksGetFam s p nba x dec σs i j)⟩
-  rank_injective := by
-    intro j k h
-    have hmemj := memAllRanksGetFam s p nba x dec σs i j
-    have hmemk := memAllRanksGetFam s p nba x dec σs i k
-    have hraw : ((s.mergedFam p nba x dec σs i).get j).r
-        = ((s.mergedFam p nba x dec σs i).get k).r :=
-      rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
-    have hnod := mergedRanksNodupFam s p nba x dec σs i
-    by_contra hjk
-    have hraw' : (List.map (·.r) (s.mergedFam p nba x dec σs i))[j.1]'(by simp)
-        = (List.map (·.r) (s.mergedFam p nba x dec σs i))[k.1]'(by simp) := by
-      simpa only [List.getElem_map, List.get_eq_getElem] using hraw
-    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
-      (fun hh => hjk (Fin.ext hh))) hraw'
-  disjoint := by
-    intro j k hjk
-    have hpair := mergedPairwiseDisjointFam s p nba x dec σs i
-    rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
-    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+    (i : Fin σ.m) : MComponent Q (s.allRanksFam p nba x dec σs).length :=
+  finalCompCOf (s.mergedFam p nba x dec σs)
+    (fun i => s.mergedRanksNodupFam p nba x dec σs i)
+    (fun i => s.mergedPairwiseDisjointFam p nba x dec σs i) i
 
 @[simp] lemma finalCompCFam_toPreSlice [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)

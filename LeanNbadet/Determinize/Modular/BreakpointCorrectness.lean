@@ -1739,10 +1739,14 @@ lemma finalCompCFam_head_identity [Fintype Q] (p : PluginFamily Q Symbol σ)
   have hmerged := mergedFam_identity p nba s x dec i h0
   have hlen : 0 < (s.mergedFam p nba x dec (identityMergeStrategy Q) i).length := by
     rw [hmerged]; exact h0
-  refine ⟨by simp [RawState.finalCompCFam, hlen], ?_, ?_⟩
+  refine ⟨by simp [RawState.finalCompCFam, RawState.finalCompCOf, hlen], ?_, ?_⟩
   · change ((s.mergedFam p nba x dec (identityMergeStrategy Q) i).get ⟨0, hlen⟩).s.Nonempty
     simpa [hmerged, List.get_eq_getElem] using hne
-  · simp [RawState.finalCompCFam, hmerged, rankShift, hr]
+  · have hr0e : ((s.mergedFam p nba x dec (identityMergeStrategy Q) i)[0]'(by
+        simp [hlen])).r = 0 := by
+      simpa [hmerged] using hr
+    simp [RawState.finalCompCFam, RawState.finalCompCOf, rankShift, hr0e,
+      List.sum_ofFn]
 
 /-- First-pruned-slot form of the two-head lemma, using the first two list
     positions. -/
@@ -1864,10 +1868,13 @@ lemma finalCompCFam_head [Fintype Q] (p : PluginFamily Q Symbol σ)
   have hlen : 0 < (s.mergedFam p nba x dec σs i).length := by
     rw [hmerged]
     exact hm
-  refine ⟨by simp [RawState.finalCompCFam, hlen], ?_, ?_⟩
+  refine ⟨by simp [RawState.finalCompCFam, RawState.finalCompCOf, hlen], ?_, ?_⟩
   · change ((s.mergedFam p nba x dec σs i).get ⟨0, hlen⟩).s.Nonempty
     simpa [hmerged, List.get_eq_getElem] using hms
-  · simp [RawState.finalCompCFam, hmerged, rankShift, hmr]
+  · have hr0e : ((s.mergedFam p nba x dec σs i)[0]'(by simp [hlen])).r = 0 := by
+      simpa [hmerged] using hmr
+    simp [RawState.finalCompCFam, RawState.finalCompCOf, rankShift, hr0e,
+      List.sum_ofFn]
 
 
 /-- Preservation of the first-position invariant for one transition, under the
