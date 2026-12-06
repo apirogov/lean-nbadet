@@ -290,7 +290,7 @@ lemma heuristicStandardRelocPreSliceOfRule (nba : NA.Buchi Q Symbol)
           (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ : PreEntry Q))
         ++ [(⟨s.SnewFam (heuristicFamily nba) nba x j,
             s.stepPool + j.val⟩ : PreEntry Q)] := by
-  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+  rw [RawState.relocCompFam_eq, hstd]
   simp only [standardComponentRule]
   rw [toPreSlice_standardRelocate]
 
@@ -987,7 +987,7 @@ lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hr₂' := (heuristicRightChildSurvivorPos nba s x i dec hstd j₂ hne₂).choose_spec.choose_spec.2
   have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -1612,7 +1612,7 @@ lemma heuristicLeftChildGroupLeMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1 = (s.comps i).arity * 2 + 1
     rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
@@ -2088,7 +2088,7 @@ lemma heuristicMhpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -2325,7 +2325,7 @@ lemma heuristicMhpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol)
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -2696,7 +2696,7 @@ lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol)
   have ha_s := (heuristicRightChildSurvivorPos nba s x i dec hstd p hneP).choose_spec.choose_spec.1
   have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -2955,7 +2955,7 @@ lemma heuristicMhpsiFRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
       < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
     have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
         = (s.comps i).arity * 2 + 1 := by
-      rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      rw [RawState.relocCompFam_eq, hstd]
       simp only [standardComponentRule]
       change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
         = (s.comps i).arity * 2 + 1
@@ -3021,7 +3021,7 @@ lemma heuristicMhpsiFRcSurvivorRankAtCount [Fintype Q] (nba : NA.Buchi Q Symbol)
       < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
     have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
         = (s.comps i).arity * 2 + 1 := by
-      rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+      rw [RawState.relocCompFam_eq, hstd]
       simp only [standardComponentRule]
       change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
         = (s.comps i).arity * 2 + 1
@@ -3112,7 +3112,7 @@ lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
     change (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length
       = (s.comps i).arity * 2 + 1
     rw [MComponent.toPreSlice_length]
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -3269,7 +3269,7 @@ lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
       (RankTuple.rankProfile (s.comps i).toRankTuple parent_p ++ [((s.comps i).rank p : ℕ)]) := by
   have harityArity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
       = (s.comps i).arity * 2 + 1 := by
-    rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+    rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
       = (s.comps i).arity * 2 + 1
@@ -3597,7 +3597,7 @@ lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
       let J := 2 * (p : ℕ) + 1
       have harity : (s.relocCompFam (heuristicFamily nba) nba x i).arity
           = (s.comps i).arity * 2 + 1 := by
-        rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+        rw [RawState.relocCompFam_eq, hstd]
         simp only [standardComponentRule]
         change (s.stepCompFam (heuristicFamily nba) nba x i).arity + 1
           = (s.comps i).arity * 2 + 1

@@ -332,7 +332,7 @@ lemma weak_relocStore_zero_deferred_of_empty (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
     (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.1 = ∅ := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_deferred_of_empty
     (A := acceptingStates nba)
@@ -350,7 +350,7 @@ lemma weak_relocStore_zero_released_of_empty (nba : NA.Buchi Q Symbol)
     (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt = ∅) :
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.2
       = s.stepStoreFam (weakBreakpointFamily nba) nba x ∩ acceptingStates nba := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_released_of_empty
     (A := acceptingStates nba)
@@ -369,7 +369,7 @@ lemma weak_relocStore_zero_deferred_of_nonempty (nba : NA.Buchi Q Symbol)
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.1
       = s.WiFam (weakBreakpointFamily nba) nba x 0
         ∪ s.SnewFam (weakBreakpointFamily nba) nba x 0 := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_deferred_of_nonempty
     (A := acceptingStates nba)
@@ -386,7 +386,7 @@ lemma weak_relocStore_zero_released_of_nonempty (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol)
     (hQt : (s.stepCompFam (weakBreakpointFamily nba) nba x 0).Qt ≠ ∅) :
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 0).2.2 = ∅ := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_zero, acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_released_of_nonempty
     (A := acceptingStates nba)
@@ -402,14 +402,14 @@ lemma weak_relocStore_zero_released_of_nonempty (nba : NA.Buchi Q Symbol)
 @[simp] lemma weak_relocStore_one_deferred (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 1).2.1 = ∅ := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_one, standardComponentRule]
 
 /-- Tuple `1` (standard) never releases states. -/
 @[simp] lemma weak_relocStore_one_released (nba : NA.Buchi Q Symbol)
     (s : RawState Q (weakBreakpointSetup nba)) (x : Symbol) :
     (s.relocCompStoreFam (weakBreakpointFamily nba) nba x 1).2.2 = ∅ := by
-  unfold RawState.relocCompStoreFam
+  unfold RawState.relocCompStoreFam RawState.relocCompStoreOf
   simp only [weakBreakpointFamily_rule_one, standardComponentRule]
 
 /-- At a breakpoint, a stored accepting successor is released into tuple `0`. -/

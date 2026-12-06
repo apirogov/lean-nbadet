@@ -866,12 +866,15 @@ lemma acceptingBreakpointRelocStore_corr {nba : NA.Buchi Q Symbol}
       have h' : (sAbs.stepCompFam p nba x i).Qt = (∅ : Set Q) := h
       rw [← hc] at h'
       simpa using h'
-  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+  simp only [RawState.relocCompFam, RawState.relocCompOf,
+    RawState.relocCompStoreFam, RawState.relocCompStoreOf, hrule,
     acceptingBreakpointComponentRule, FamStateE.reloc, FamStateE.relocStore,
     hkind]
   by_cases h : sliceUnion (s.stepSlice kinds δ F i x) = ∅
   · have hQt : (sAbs.stepCompFam p nba x i).Qt = ∅ := hempty.mp h
-    simp only [acceptingBreakpointRelocateStore, h, hQt, ↓reduceIte, dite_true]
+    have hQt' : (sAbs.stepCompOf p.component.ruleOf nba x i).Qt = ∅ := by
+      simpa only [RawState.stepCompFam] using hQt
+    simp only [acceptingBreakpointRelocateStore, h, hQt', ↓reduceIte, dite_true]
     have hfresh : s.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
       change s.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
       omega
@@ -901,9 +904,11 @@ lemma acceptingBreakpointRelocStore_corr {nba : NA.Buchi Q Symbol}
         (hfresh := by omega) (hle := hle) (hpoolFresh := by omega)
         (hin := by rw [hQt]; exact Set.disjoint_empty _)
     · simp
-    · simp only [Finset.coe_inter, hstore]
+    · simp only [Finset.coe_inter, hstore, RawState.stepStoreFam]
   · have hQt : (sAbs.stepCompFam p nba x i).Qt ≠ ∅ := fun hq => h (hempty.mpr hq)
-    simp only [acceptingBreakpointRelocateStore, h, hQt, ↓reduceIte, dite_false]
+    have hQt' : (sAbs.stepCompOf p.component.ruleOf nba x i).Qt ≠ ∅ := by
+      simpa only [RawState.stepCompFam] using hQt
+    simp only [acceptingBreakpointRelocateStore, h, hQt', ↓reduceIte, dite_false]
     have hle : sAbs.stepPool ≤ sAbs.stepPool + σ.toSetup.m := by
       change sAbs.stepPool ≤ sAbs.stepPool + σ.m
       omega
@@ -932,7 +937,8 @@ lemma stdRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
         (sAbs.relocCompStoreFam p nba x i).2.2 := by
   classical
   have hsp := hcorr.stepPool_eq
-  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+  simp only [RawState.relocCompFam, RawState.relocCompOf,
+    RawState.relocCompStoreFam, RawState.relocCompStoreOf, hrule,
     standardComponentRule, FamStateE.reloc, FamStateE.relocStore, hkind]
   have hfresh : sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
     change sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
@@ -981,7 +987,8 @@ lemma detRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
         (sAbs.relocCompStoreFam p nba x i).2.2 := by
   classical
   have hsp := hcorr.stepPool_eq
-  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, hrule,
+  simp only [RawState.relocCompFam, RawState.relocCompOf,
+    RawState.relocCompStoreFam, RawState.relocCompStoreOf, hrule,
     deterministicComponentRule, FamStateE.reloc, FamStateE.relocStore, hkind]
   have hfresh : sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.toSetup.m := by
     change sAbs.stepPool + (i : ℕ) < sAbs.stepPool + σ.m
@@ -1079,7 +1086,8 @@ lemma stdReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     SliceCorr (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
       (s.reloc kinds (fun q x => δ q x) F i x) := by
   classical
-  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, allStdPlugin_ruleOf,
+  simp only [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf,
+    allStdPlugin_ruleOf,
     hcorr.stepPool_eq]
   simp only [standardComponentRule, FamStateE.reloc, FamStateE.relocStore, hstd]
   apply standardRelocateSlice_corr
@@ -1125,7 +1133,8 @@ lemma detReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     SliceCorr (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
       (s.reloc kinds (fun q x => δ q x) F i x) := by
   classical
-  simp only [RawState.relocCompFam, RawState.relocCompStoreFam, allDetPlugin_ruleOf,
+  simp only [RawState.relocCompFam, RawState.relocCompOf, RawState.relocCompStoreOf,
+    allDetPlugin_ruleOf,
     hcorr.stepPool_eq]
   simp only [deterministicComponentRule, FamStateE.reloc, FamStateE.relocStore, hdet]
   apply standardRelocateSlice_corr
@@ -3866,7 +3875,7 @@ lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
     (hQt : (s.stepCompFam p nba x i).Qt = ∅) :
     (s.relocCompFam p nba x i).Qt = s.SnewFam p nba x i ∪ s.stepStoreFam p nba x := by
   classical
-  unfold RawState.relocCompFam RawState.relocCompStoreFam
+  unfold RawState.relocCompFam RawState.relocCompOf RawState.relocCompStoreOf
   rw [hrule]
   exact breakpointRelocateStoreQtOfEmpty (s.stepCompFam p nba x i)
     (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)

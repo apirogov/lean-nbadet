@@ -310,7 +310,9 @@ relocation now have single `ruleOf`/`store`-parameterized cores
 (`stepCompOf`, `stepStoreOf`, `relocCompStoreOf`, `relocCompOf`); both
 `PluginCore` and `PluginFamily` are thin wrappers (`2ace8d5`, `334bea8`,
 `31eb479`).  Their rank-disjointness proofs are shared too
-(`stepCompOf_rank_disjoint`, `relocCompOf_rank_disjoint`).  The remaining
+(`stepCompOf_rank_disjoint`, `relocCompOf_rank_disjoint`), and the family
+relocation now calls the generic core directly (`relocCompStoreFam_eq` /
+`relocCompFam_eq` are the bridge equations).  The remaining
 `Wi`/`Wall`/`Snew`/`relocState` and prune/transition bodies are still
 duplicated.  A `Wi` unification was
 attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
@@ -329,10 +331,10 @@ The same rule interpreter is encoded in at least four places:
 2. `PluginCore.lean` `RawState.initFam` (canonical, store-generic) and the
    step/prune/relocate implementation.
 3. `PluginFamily.lean` `RawState.initFam` is now a one-line wrapper around the
-   canonical core; the same holds for `stepComp`, `stepStore`,
-   `relocCompStore`, and `relocComp`.  `WiFam`/`WallFam`/`SnewFam`,
-   `relocState`, and the prune/green/red/mK/prio/merge/final/transition layer
-   are still near-copies of `PluginCore`.
+   canonical core; the same holds for `stepComp`, `stepStore`, `relocCompStore`,
+   and `relocComp`.  `WiFam`/`WallFam`/`SnewFam`, `relocState`, and the
+   prune/green/red/mK/prio/merge/final/transition layer are still near-copies
+   of `PluginCore`.
 4. `HeuristicSoundness.lean` `FamStateE`, plus
    `BreakpointSoundProbe.lean`.
 

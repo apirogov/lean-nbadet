@@ -121,25 +121,56 @@ def SnewFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Symbol
     (i : Fin σ.m) : Set Q :=
   (s.WallFam p nba x ∩ σ.prt i) \ (s.stepCompFam p nba x i).Qt
 
+/-- The new-rightmost sets are disjoint from the stepped tuples. -/
+private lemma SnewFam_disjoint (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) :
+    ∀ i : Fin σ.m, Disjoint (s.SnewFam p nba x i) (s.stepCompFam p nba x i).Qt := by
+  intro i
+  rw [SnewFam]
+  exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
+
 /-- Store-aware relocated component of tuple `i`: the component, states
     deferred to the store, and states released from it. -/
 noncomputable def relocCompStoreFam (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
     MComponent Q (s.stepPool + σ.m) × Set Q × Set Q :=
-  (p.component.ruleOf i).relocateStore (s.stepCompFam p nba x i)
-    (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
-    (s.stepPool + i.val) (s.stepPool + σ.m)
-    (by have := i.isLt; omega) (by omega) (by omega)
-    (by
-      rw [SnewFam]
-      refine Set.disjoint_left.mpr ?_
-      intro q hq hq'
-      exact hq.2 hq')
+  s.relocCompStoreOf p.component.ruleOf p.store (s.WiFam p nba x) (s.SnewFam p nba x)
+    nba x (fun i => by
+      simpa only [RawState.stepCompFam] using SnewFam_disjoint p nba s x i) i
 
 /-- Store-aware relocated component `i`. -/
 noncomputable def relocCompFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (i : Fin σ.m) : MComponent Q (s.stepPool + σ.m) :=
-  (s.relocCompStoreFam p nba x i).1
+  s.relocCompOf p.component.ruleOf p.store (s.WiFam p nba x) (s.SnewFam p nba x)
+    nba x (fun i => by
+      simpa only [RawState.stepCompFam] using SnewFam_disjoint p nba s x i) i
+
+/-- The generic store-aware relocation unfolds to the direct rule relocation. -/
+lemma relocCompStoreFam_eq (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) :
+    s.relocCompStoreFam p nba x i =
+      (p.component.ruleOf i).relocateStore (s.stepCompFam p nba x i)
+        (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
+        (s.stepPool + i.val) (s.stepPool + σ.m)
+        (by have := i.isLt; omega) (by omega) (by omega)
+        (by
+          rw [SnewFam]
+          exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')) := by
+  simp [relocCompStoreFam, relocCompStoreOf, stepCompFam, stepStoreFam]
+
+/-- The generic family relocation unfolds to the direct rule relocation. -/
+lemma relocCompFam_eq (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) :
+    s.relocCompFam p nba x i =
+      ((p.component.ruleOf i).relocateStore (s.stepCompFam p nba x i)
+        (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
+        (s.stepPool + i.val) (s.stepPool + σ.m)
+        (by have := i.isLt; omega) (by omega) (by omega)
+        (by
+          rw [SnewFam]
+          exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))).1 := by
+  rw [relocCompFam, relocCompOf]
+  exact congrArg Prod.fst (relocCompStoreFam_eq p nba s x i)
 
 /-- The step transition preserves global rank-set disjointness. -/
 lemma stepCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
@@ -160,14 +191,10 @@ lemma relocCompFam_rank_disjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi 
     ∀ i j : Fin σ.m, i ≠ j →
       Disjoint (s.relocCompFam p nba x i).rankSet
         (s.relocCompFam p nba x j).rankSet := by
-  simpa only [RawState.relocCompFam, RawState.relocCompStoreFam,
-    RawState.relocCompOf, RawState.relocCompStoreOf, RawState.stepCompFam,
-    RawState.stepStoreFam, RawState.stepCompOf, RawState.stepStoreOf] using
+  simpa only [RawState.relocCompFam] using
     relocCompOf_rank_disjoint p.component.ruleOf p.store (s.WiFam p nba x)
       (s.SnewFam p nba x) nba s x
-      (fun i => by
-        rw [RawState.SnewFam]
-        exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
+      (fun i => by simpa only [RawState.stepCompFam] using SnewFam_disjoint p nba s x i)
       (fun i j hij => by
         simpa only [RawState.stepCompFam, RawState.stepCompOf] using hdisj i j hij)
 
@@ -523,13 +550,13 @@ lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol 
     (s.finalStepFam p nba x dec σs).store = ∅ := by
   have hdefer : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.1 = ∅ := by
     intro i
-    rw [RawState.relocCompStoreFam]
+    rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf]
     rcases hrule i with h | h
     · simp [h, standardComponentRule]
     · simp [h, deterministicComponentRule]
   have hrel : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.2 = ∅ := by
     intro i
-    rw [RawState.relocCompStoreFam]
+    rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf]
     rcases hrule i with h | h
     · simp [h, standardComponentRule]
     · simp [h, deterministicComponentRule]

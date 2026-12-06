@@ -187,19 +187,19 @@ lemma heuristicRelocCompOfMemStepOfMemPrt (nba : NA.Buchi Q Symbol)
     (hprt : q' ∈ (extSetup nba).prt j) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt := by
   rcases admissibleRuleCases nba j with hstd | hdet | ⟨hacc, hbrk⟩
-  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd]
+  · rw [RawState.relocCompFam_eq, hstd]
     simp only [standardComponentRule]
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
       (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
       (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
     exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
-  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet]
+  · rw [RawState.relocCompFam_eq, hdet]
     simp only [deterministicComponentRule]
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x j)
       (s.WiFam (heuristicFamily nba) nba x j) (s.SnewFam (heuristicFamily nba) nba x j)
       (s.stepPool + j.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
     exact Or.inl ⟨hj, fun hqW => hqW.2 hprt⟩
-  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+  · rw [RawState.relocCompFam_eq, hbrk]
     simp only [acceptingBreakpointComponentRule]
     by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
     · exact absurd hj (by simp [hQt])
@@ -344,7 +344,7 @@ lemma heuristicBreakpointToPreSliceOfNonempty (nba : NA.Buchi Q Symbol)
     (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice
       = (s.stepCompFam (heuristicFamily nba) nba x j).toPreSlice.map
           (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x j, e.r⟩ : PreEntry Q)) := by
-  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+  rw [RawState.relocCompFam_eq, hbrk]
   simp only [acceptingBreakpointComponentRule]
   rw [acceptingBreakpointRelocateStore_fst_of_nonempty (A := (extSetup nba).prt j)
     (c := s.stepCompFam (heuristicFamily nba) nba x j)
@@ -367,7 +367,7 @@ lemma heuristicToPreSliceOfEmpty (nba : NA.Buchi Q Symbol)
         ++ [(⟨s.SnewFam (heuristicFamily nba) nba x j
               ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt j),
             s.stepPool + j.val⟩ : PreEntry Q)] := by
-  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hbrk]
+  rw [RawState.relocCompFam_eq, hbrk]
   simp only [acceptingBreakpointComponentRule]
   rw [acceptingBreakpointRelocateStore_fst_of_empty (A := (extSetup nba).prt j)
     (c := s.stepCompFam (heuristicFamily nba) nba x j)
@@ -810,7 +810,7 @@ lemma detRelocCompFamEqStandardOfRule (p : PluginFamily Q Symbol σ)
             refine Set.disjoint_left.mpr ?_
             intro q hq hq'
             exact hq.2 hq') := by
-  rw [RawState.relocCompFam, RawState.relocCompStoreFam, hrule]
+  rw [RawState.relocCompFam_eq, hrule]
   simp only [deterministicComponentRule]
 
 omit heuristicData in
@@ -2553,13 +2553,13 @@ lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol)
     exact Set.mem_union_left _ ⟨by simpa using hstepStore, hU⟩
   by_cases hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt
   · rcases hrule with h | h
-    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+    · rw [RawState.relocCompFam_eq, h]
       simp only [deterministicComponentRule]
       rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
         (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
         (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
       exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
-    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+    · rw [RawState.relocCompFam_eq, h]
       simp only [standardComponentRule]
       rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
         (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
@@ -2567,13 +2567,13 @@ lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol)
       exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
   · have hnew : q' ∈ s.SnewFam (heuristicFamily nba) nba x i := ⟨⟨hwall, hprt⟩, hstep⟩
     rcases hrule with h | h
-    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+    · rw [RawState.relocCompFam_eq, h]
       simp only [deterministicComponentRule]
       rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
         (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
         (s.stepPool + i.val) (s.stepPool + (extSetup nba).m) _ _ _ _]
       exact Or.inr hnew
-    · rw [RawState.relocCompFam, RawState.relocCompStoreFam, h]
+    · rw [RawState.relocCompFam_eq, h]
       simp only [standardComponentRule]
       rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
         (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
@@ -2686,7 +2686,7 @@ lemma heuristicRelocCompFam_Qt_breakpoint_of_empty (nba : NA.Buchi Q Symbol)
       (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
     rw [RawState.SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold RawState.relocCompFam RawState.relocCompStoreFam
+  rw [RawState.relocCompFam_eq]
   rw [hbrk]
   simp only [acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_fst_Qt_of_empty ((extSetup nba).prt i)
@@ -2711,7 +2711,7 @@ lemma heuristicRelocCompFam_Qt_breakpoint_of_nonempty (nba : NA.Buchi Q Symbol)
       (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
     rw [RawState.SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold RawState.relocCompFam RawState.relocCompStoreFam
+  rw [RawState.relocCompFam_eq]
   rw [hbrk]
   simp only [acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_fst_Qt_of_nonempty ((extSetup nba).prt i)
@@ -2768,7 +2768,7 @@ lemma heuristicExistsPredOfMemReloc (nba : NA.Buchi Q Symbol)
     obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba s x hq'
     exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
   rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hstd] at hq
+  · rw [RawState.relocCompFam_eq, hstd] at hq
     simp only [standardComponentRule] at hq
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
       (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
@@ -2776,7 +2776,7 @@ lemma heuristicExistsPredOfMemReloc (nba : NA.Buchi Q Symbol)
     rcases hq with ⟨hstep, _⟩ | hnew
     · exact hstepTracked hstep
     · exact hnewTracked hnew
-  · rw [RawState.relocCompFam, RawState.relocCompStoreFam, hdet] at hq
+  · rw [RawState.relocCompFam_eq, hdet] at hq
     simp only [deterministicComponentRule] at hq
     rw [standardRelocate_Qt (s.stepCompFam (heuristicFamily nba) nba x i)
       (s.WiFam (heuristicFamily nba) nba x i) (s.SnewFam (heuristicFamily nba) nba x i)
@@ -2807,7 +2807,7 @@ lemma heuristicRelocCompStoreFam_deferred_of_empty (nba : NA.Buchi Q Symbol)
       (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
     rw [RawState.SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold RawState.relocCompStoreFam
+  rw [RawState.relocCompStoreFam_eq]
   rw [hbrk]
   simp only [acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_deferred_of_empty ((extSetup nba).prt i)
@@ -2831,7 +2831,7 @@ lemma heuristicRelocCompStoreFam_deferred_of_nonempty (nba : NA.Buchi Q Symbol)
       (s.stepCompFam (heuristicFamily nba) nba x i).Qt := by
     rw [RawState.SnewFam]
     exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq')
-  unfold RawState.relocCompStoreFam
+  rw [RawState.relocCompStoreFam_eq]
   rw [hbrk]
   simp only [acceptingBreakpointComponentRule]
   exact acceptingBreakpointRelocateStore_deferred_of_nonempty ((extSetup nba).prt i)
@@ -2865,9 +2865,9 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
     · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hdefer
       rcases admissibleRuleCases nba j with hstd | hdet | ⟨hacc, hbrk⟩
-      · rw [RawState.relocCompStoreFam, hstd] at hj
+      · rw [RawState.relocCompStoreFam_eq, hstd] at hj
         simp at hj
-      · rw [RawState.relocCompStoreFam, hdet] at hj
+      · rw [RawState.relocCompStoreFam_eq, hdet] at hj
         simp at hj
       · by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
         · rw [heuristicRelocCompStoreFam_deferred_of_empty nba s x j hbrk hQt] at hj
