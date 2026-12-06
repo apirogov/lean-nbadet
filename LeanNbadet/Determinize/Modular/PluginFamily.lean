@@ -347,10 +347,9 @@ lemma finalCompFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
 noncomputable def transitionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    FinalState Q σ where
-  poolSize := (s.allRanksFam p nba x dec σs).length
-  comps := fun i => s.finalCompFam p nba x dec σs i
-  store := (s.relocStateFam p nba x).store
+    FinalState Q σ :=
+  transitionOf (s.allRanksFam p nba x dec σs).length
+    (fun i => s.finalCompFam p nba x dec σs i) (s.relocStateFam p nba x).store
 
 /-! ## Merge facts for the proof-carrying family component -/
 
@@ -563,7 +562,7 @@ lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol 
 noncomputable def runFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q σ) (w : ωSequence Symbol) : ℕ → RawState Q σ :=
-  Nat.rec s0 fun n s => s.finalStepFam p nba (w n) dec σs
+  runOf (fun s x => s.finalStepFam p nba x dec σs) s0 w
 
 @[simp] lemma runFam_zero [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)

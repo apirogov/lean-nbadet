@@ -443,7 +443,7 @@ lemma activeRejecting_transition_store_subset [Fintype Q] (nba : NA.Buchi Q Symb
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     (s.transition (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec σs).store
       ⊆ rejectingStates nba := by
-  simpa only [RawState.transition] using
+  simpa only [RawState.transition, RawState.transitionOf] using
     activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x
 
 

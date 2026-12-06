@@ -729,13 +729,25 @@ noncomputable def finalStepOf (poolSize : ℕ)
     omega
   rank_disjoint := hdisj
 
+/-- A final raw state from generic pool/component/store data. -/
+def transitionOf (poolSize : ℕ) (comps : Fin σ.m → RawComp Q) (store : Set Q) :
+    FinalState Q σ where
+  poolSize := poolSize
+  comps := comps
+  store := store
+
 /-- The generic raw transition. -/
 noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    FinalState Q σ where
-  poolSize := (s.allRanks p nba x dec σs).length
-  comps := fun i => s.finalComp p nba x dec σs i
-  store := (s.relocState p nba x).store
+    FinalState Q σ :=
+  transitionOf (s.allRanks p nba x dec σs).length
+    (fun i => s.finalComp p nba x dec σs i) (s.relocState p nba x).store
+
+/-- Iterated raw-state transition from an arbitrary step function. -/
+noncomputable def runOf (step : RawState Q σ → Symbol → RawState Q σ)
+    (s0 : RawState Q σ) (w : ωSequence Symbol) : ℕ → RawState Q σ
+  | 0 => s0
+  | n + 1 => step (runOf step s0 w n) (w n)
 
 end RawState
 
@@ -1064,13 +1076,16 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
     RawState.transition (RawState.ofMacroState s) basePlugin nba x dec σs
       = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
   apply FinalState.ext
-  · simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition,
+  · simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
+      MacroState.mTransition,
       MacroState.mPool]
     rw [← base_allRanks_eq nba s x hbuffer dec σs]
   · funext i
-    simp only [RawState.transition, FinalState.ofMacroState, MacroState.mTransition]
+    simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
+      MacroState.mTransition]
     rw [base_finalComp_eq nba s x hbuffer dec σs i]
-  · simp only [RawState.transition, RawState.relocState, FinalState.ofMacroState,
+  · simp only [RawState.transition, RawState.transitionOf, RawState.relocState,
+      FinalState.ofMacroState,
       MacroState.mTransition,
         MacroState.mReloc,
         RawState.stepStore,
