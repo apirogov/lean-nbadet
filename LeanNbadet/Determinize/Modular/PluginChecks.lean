@@ -211,7 +211,7 @@ noncomputable def activeRejectingInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
 lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
     (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).store
       = nba.start ∩ rejectingStates nba := by
-  simp [activeRejectingInit, RawState.init, rejectingPlugin, rejectingStoreRule,
+  simp [activeRejectingInit, RawState.init, RawState.initFam, rejectingPlugin, rejectingStoreRule,
     activeSCCSetup_start_sdiff]
 
 
@@ -407,7 +407,8 @@ lemma activeRejectingInit_comps_Qt_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hprt := activeSCCSetup_prt_subset_nonrejecting (Q := Q) (Symbol := Symbol) nba i
   intro q hq
   apply hprt
-  simp only [activeRejectingInit, RawState.init, MComponent.Qt, Set.mem_iUnion] at hq
+  simp only [activeRejectingInit, RawState.init, RawState.initFam, MComponent.Qt,
+    Set.mem_iUnion] at hq
   obtain ⟨j, hj⟩ := hq
   have hj0 : j = 0 := Fin.ext (by have := j.isLt; omega)
   subst hj0

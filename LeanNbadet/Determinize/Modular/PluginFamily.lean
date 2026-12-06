@@ -91,66 +91,6 @@ namespace RawState
 
 variable {σ : ModularSetup Q}
 
-/-- The family-generic initial raw state: one singleton set per responsibility
-    and the store rule's initial unmanaged store. -/
-noncomputable def initFam (st : StoreRule Q Symbol) (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) : RawState Q σ where
-  poolSize := σ.m
-  comps := fun i =>
-    { arity := 1
-      sets := fun _ => nba.start ∩ σ.prt i
-      rank := fun _ => ⟨i.val, i.isLt⟩
-      rank_injective := by
-        intro a b _
-        apply Fin.ext
-        have ha := a.isLt
-        have hb := b.isLt
-        omega
-      disjoint := by
-        intro a b hab
-        exact absurd (Fin.ext (by have ha := a.isLt; have hb := b.isLt; omega)) hab }
-  store := st.init (nba.start \ ⋃ i, σ.prt i)
-  rank_disjoint := by
-    intro i j hij
-    refine Set.disjoint_left.mpr ?_
-    intro r hr hr'
-    change r ∈ Set.range (fun _ : Fin 1 => (⟨i.val, i.isLt⟩ : Fin σ.m)) at hr
-    change r ∈ Set.range (fun _ : Fin 1 => (⟨j.val, j.isLt⟩ : Fin σ.m)) at hr'
-    simp only [Set.mem_range] at hr hr'
-    obtain ⟨a, ha⟩ := hr
-    obtain ⟨b, hb⟩ := hr'
-    have hav : (i : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val ha
-    have hbv : (j : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val hb
-    exact hij (Fin.ext (by omega))
-  stepPool := σ.m + σ.m
-  stepPool_bound := by
-    intro i
-    have hoff : ∀ {n : ℕ} (hn : n ≤ σ.m),
-        rawOffsetNatOf (fun j : Fin σ.m =>
-          ({ arity := 1
-             sets := fun _ => nba.start ∩ σ.prt j
-             rank := fun _ => ⟨j.val, j.isLt⟩
-             rank_injective := by
-               intro a b _
-               apply Fin.ext
-               have ha := a.isLt
-               have hb := b.isLt
-               omega
-             disjoint := by
-               intro a b hab
-               exact absurd (Fin.ext (by
-                 have ha := a.isLt
-                 have hb := b.isLt
-                 omega)) hab } : MComponent Q σ.m)) n hn = n := by
-      intro n hn
-      induction n with
-      | zero => rfl
-      | succ n ih =>
-        simp only [rawOffsetNatOf, ih (Nat.le_of_succ_le hn)]
-    change σ.m + rawOffsetNatOf _ i.val (Nat.le_of_lt i.isLt) + 1 ≤ σ.m + σ.m
-    rw [hoff (Nat.le_of_lt i.isLt)]
-    omega
-
 variable (s : RawState Q σ)
 
 /-! ## Step and relocation -/

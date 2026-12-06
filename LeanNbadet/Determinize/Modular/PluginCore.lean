@@ -104,9 +104,9 @@ structure RawState (Q : Type*) (σ : ModularSetup Q) where
 
 namespace RawState
 
-/-- The generic initial raw state: one singleton set per responsibility and the
-    plugin's initial unmanaged store. -/
-noncomputable def init (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+/-- Store-generic initial raw state: one singleton set per responsibility and
+    the store rule's initial unmanaged store.  Shared by `init` and `initFam`. -/
+noncomputable def initFam (st : StoreRule Q Symbol) (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) : RawState Q σ where
   poolSize := σ.m
   comps := fun i =>
@@ -122,7 +122,19 @@ noncomputable def init (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
       disjoint := by
         intro a b hab
         exact absurd (Fin.ext (by have ha := a.isLt; have hb := b.isLt; omega)) hab }
-  store := p.store.init (nba.start \ ⋃ i, σ.prt i)
+  store := st.init (nba.start \ ⋃ i, σ.prt i)
+  rank_disjoint := by
+    intro i j hij
+    refine Set.disjoint_left.mpr ?_
+    intro r hr hr'
+    change r ∈ Set.range (fun _ : Fin 1 => (⟨i.val, i.isLt⟩ : Fin σ.m)) at hr
+    change r ∈ Set.range (fun _ : Fin 1 => (⟨j.val, j.isLt⟩ : Fin σ.m)) at hr'
+    simp only [Set.mem_range] at hr hr'
+    obtain ⟨a, ha⟩ := hr
+    obtain ⟨b, hb⟩ := hr'
+    have hav : (i : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val ha
+    have hbv : (j : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val hb
+    exact hij (Fin.ext (by omega))
   stepPool := σ.m + σ.m
   stepPool_bound := by
     intro i
@@ -151,18 +163,11 @@ noncomputable def init (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     change σ.m + rawOffsetNatOf _ i.val (Nat.le_of_lt i.isLt) + 1 ≤ σ.m + σ.m
     rw [hoff (Nat.le_of_lt i.isLt)]
     omega
-  rank_disjoint := by
-    intro i j hij
-    refine Set.disjoint_left.mpr ?_
-    intro r hr hr'
-    change r ∈ Set.range (fun _ : Fin 1 => (⟨i.val, i.isLt⟩ : Fin σ.m)) at hr
-    change r ∈ Set.range (fun _ : Fin 1 => (⟨j.val, j.isLt⟩ : Fin σ.m)) at hr'
-    simp only [Set.mem_range] at hr hr'
-    obtain ⟨a, ha⟩ := hr
-    obtain ⟨b, hb⟩ := hr'
-    have hav : (i : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val ha
-    have hbv : (j : ℕ) = (r : ℕ) := by simpa using congrArg Fin.val hb
-    exact hij (Fin.ext (by omega))
+
+/-- The generic initial raw state for a plugin. -/
+noncomputable def init (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) : RawState Q σ :=
+  initFam p.store nba σ
 
 variable {σ : ModularSetup Q} (s : RawState Q σ)
 

@@ -325,26 +325,25 @@ not a wrapper rename.
 
 The same rule interpreter is encoded in at least four places:
 
-1. `Plugin.lean:84–145` `ComponentRule`.
-2. `PluginCore.lean:109–165` `RawState.init` and the step/prune/relocate
-   implementation.
-3. `PluginFamily.lean:104–160` `RawState.initFam` plus a near-copy of
-   `PluginCore.lean:188–477` with `p.component` replaced by
-   `p.component.ruleOf i`.
-4. `HeuristicSoundness.lean:105–439` `FamStateE`, plus
-   `BreakpointSoundProbe.lean:71–205`.
+1. `Plugin.lean` `ComponentRule`.
+2. `PluginCore.lean` `RawState.initFam` (canonical, store-generic) and the
+   step/prune/relocate implementation.
+3. `PluginFamily.lean` `RawState.initFam` is now a one-line wrapper around the
+   canonical core; the same holds for `stepComp`, `stepStore`,
+   `relocCompStore`, and `relocComp`.  `WiFam`/`WallFam`/`SnewFam`,
+   `relocState`, and the prune/green/red/mK/prio/merge/final/transition layer
+   are still near-copies of `PluginCore`.
+4. `HeuristicSoundness.lean` `FamStateE`, plus
+   `BreakpointSoundProbe.lean`.
 
-Concrete evidence of copy-paste:
+Concrete evidence of remaining copy-paste:
 
-- `PluginCore.lean:188–242` vs `PluginFamily.lean:167–211`: same
-  `stepComp/stepStore/Wi/Wall/Snew/relocCompStore/relocComp`.
-- `PluginCore.lean:245–305` vs `PluginFamily.lean:214–274`
-  (`stepComp_rank_disjoint`).
-- `PluginCore.lean:308–367` vs `PluginFamily.lean:277–336`
-  (`relocComp_rank_disjoint`).
-- `PluginCore.lean:370–388` vs `PluginFamily.lean:340–358` (`relocState`).
-- `PluginCore.lean:414–477` vs `PluginFamily.lean:363–455`
-  (prune/green/red/mK/prio/merge/final/transition).
+- `PluginCore.lean` `Wi`/`Wall`/`Snew` vs `PluginFamily.lean`
+  `WiFam`/`WallFam`/`SnewFam`.
+- `PluginCore.lean` `relocState` vs `PluginFamily.lean` `relocStateFam`
+  (the store field is the same computation).
+- The prune/green/red/mK/prio/merge/final/transition definitions in
+  `PluginCore` vs the `…Fam` versions in `PluginFamily`.
 - `HeuristicSoundness.lean:1725–1777` (`red_corr`) vs `:1780–1832`
   (`red_corr_std`) are identical after replacing `allDetPlugin` by
   `allStdPlugin`.
