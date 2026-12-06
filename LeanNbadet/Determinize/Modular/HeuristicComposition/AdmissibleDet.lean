@@ -160,7 +160,7 @@ lemma redFam_not_mem_allRanksOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     have := ((s.relocCompFam p nba x i).rank j).isLt
     omega
   intro hk
-  rw [RawState.allRanksFam, List.mem_flatten] at hk
+  rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq, List.mem_flatten] at hk
   obtain ⟨l, hl, hkl⟩ := hk
   obtain ⟨i', rfl⟩ := List.mem_ofFn.mp hl
   have hpr : k ∈ (s.pruneCompFam p nba x dec i').slice.map (·.r) :=

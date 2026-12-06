@@ -320,7 +320,13 @@ lemma mergedFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
 noncomputable def allRanksFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=
-  (List.ofFn fun i : Fin σ.m => (s.mergedFam p nba x dec σs i).map (·.r)).flatten
+  allRanksOf (s.mergedFam p nba x dec σs)
+
+/-- The family rank list unfolds to the generic merged-rank list. -/
+lemma allRanksFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    s.allRanksFam p nba x dec σs = allRanksOf (s.mergedFam p nba x dec σs) := rfl
 
 /-- The final raw component after global reranking. -/
 noncomputable def finalCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -396,10 +402,8 @@ lemma memAllRanksGetFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) (j : Fin (s.mergedFam p nba x dec σs i).length) :
     ((s.mergedFam p nba x dec σs i).get j).r ∈ s.allRanksFam p nba x dec σs := by
-  rw [RawState.allRanksFam]
-  refine List.mem_flatten.mpr ⟨(s.mergedFam p nba x dec σs i).map (·.r), ?_, ?_⟩
-  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
-  · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
+  rw [allRanksFam_eq]
+  exact memAllRanksGetOf _ _ _
 
 /-- Proof-carrying family final component after merge and reranking. -/
 noncomputable def finalCompCFam [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -498,7 +502,7 @@ lemma allRanksFam_nodup [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     (s.allRanksFam p nba x dec σs).Nodup := by
-  rw [RawState.allRanksFam, List.nodup_flatten]
+  rw [allRanksFam_eq, allRanksOf_eq, List.nodup_flatten]
   constructor
   · intro l hl
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl

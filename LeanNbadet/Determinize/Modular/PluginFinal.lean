@@ -238,7 +238,7 @@ lemma rejecting_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q 
     (σs : MergeStrategy Q) :
     RawState.allRanks (RawState.ofMacroState s) rejectingPlugin nba x dec σs
       = MacroState.allRanks nba s x dec σs := by
-  simp only [RawState.allRanks, MacroState.allRanks]
+  simp only [RawState.allRanks, RawState.allRanksOf, MacroState.allRanks]
   congr 1
   apply List.ofFn_inj.mpr
   funext i
@@ -358,10 +358,8 @@ lemma mem_allRanks_get (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symb
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) (j : Fin (s.merged p nba x dec σs i).length) :
     ((s.merged p nba x dec σs i).get j).r ∈ s.allRanks p nba x dec σs := by
-  rw [RawState.allRanks]
-  refine List.mem_flatten.mpr ⟨(s.merged p nba x dec σs i).map (·.r), ?_, ?_⟩
-  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
-  · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
+  rw [allRanks_eq]
+  exact memAllRanksGetOf _ _ _
 
 /-- Every merged set is contained in the relocated tuple's tracked set. -/
 lemma merged_entry_s_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)

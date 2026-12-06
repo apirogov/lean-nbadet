@@ -1239,7 +1239,8 @@ private lemma allRanks_corr_of_plugin {nba : NA.Buchi Q Symbol}
     s.allRanks kinds (fun q x => δ q x) F x =
       sAbs.allRanksFam p nba x dec (identityMergeStrategy Q) := by
   classical
-  unfold FamStateE.allRanks RawState.allRanksFam
+  rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq]
+  unfold FamStateE.allRanks
   congr 1
   apply List.ofFn_inj.mpr
   funext i
@@ -3025,7 +3026,8 @@ lemma allRanksStrategy_corr {nba : NA.Buchi Q Symbol}
     s.allRanksStrategy kinds (fun q x => δ q x) F σsE x =
       sAbs.allRanksFam p nba x dec σsAbs := by
   classical
-  unfold FamStateE.allRanksStrategy RawState.allRanksFam
+  rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq]
+  unfold FamStateE.allRanksStrategy
   congr 1
   apply List.ofFn_inj.mpr
   funext i

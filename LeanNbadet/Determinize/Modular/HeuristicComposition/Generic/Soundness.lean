@@ -1278,7 +1278,8 @@ lemma finalStepFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol
       = ∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length := by
     rw [show (s.finalStepFam p nba x dec σs).poolSize
         = (s.allRanksFam p nba x dec σs).length from rfl]
-    rw [RawState.allRanksFam, List.length_flatten, List.map_ofFn, List.sum_ofFn]
+    rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq, List.length_flatten,
+      List.map_ofFn, List.sum_ofFn]
     congr 1
     funext i
     simp only [Function.comp_apply, List.length_map]
@@ -1495,7 +1496,7 @@ lemma heuristicRedFam_not_mem_allRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
     have := ((s.relocCompFam (heuristicFamily nba) nba x i).rank j).isLt
     omega
   intro hk
-  rw [RawState.allRanksFam, List.mem_flatten] at hk
+  rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq, List.mem_flatten] at hk
   obtain ⟨l, hl, hkl⟩ := hk
   obtain ⟨i', rfl⟩ := List.mem_ofFn.mp hl
   have hpr : k ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i').slice.map (·.r) :=
@@ -2387,7 +2388,7 @@ lemma heuristicBreakpointRedRankGt [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact mergeSliceSingleton e _
   have hRmem : r n ∈ (heuristicRun nba dec σs w n).allRanksFam
       (heuristicFamily nba) nba (w n) dec σs := by
-    rw [RawState.allRanksFam]
+    rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq]
     refine List.mem_flatten.mpr ⟨[e.r], ?_, ?_⟩
     · rw [List.mem_ofFn]
       refine ⟨j, ?_⟩

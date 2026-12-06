@@ -637,10 +637,31 @@ lemma mergedPairwiseDisjointOf (pruneComp : PruneResult Q) (mK : ℕ) (green : S
   · rw [mergedNegOf pruneComp mK green σs hm]
     simp
 
+/-- All merged ranks, in tuple order, from any merged-slice family. -/
+def allRanksOf (merged : Fin σ.m → PreSlice Q) : List ℕ :=
+  (List.ofFn fun i : Fin σ.m => (merged i).map (·.r)).flatten
+
+@[simp] lemma allRanksOf_eq (merged : Fin σ.m → PreSlice Q) :
+    allRanksOf merged = (List.ofFn fun i : Fin σ.m => (merged i).map (·.r)).flatten := rfl
+
 /-- All merged ranks, in tuple order. -/
 noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=
-  (List.ofFn fun i : Fin σ.m => (s.merged p nba x dec σs i).map (·.r)).flatten
+  allRanksOf (s.merged p nba x dec σs)
+
+/-- The plugin rank list unfolds to the generic merged-rank list. -/
+lemma allRanks_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
+    s.allRanks p nba x dec σs = allRanksOf (s.merged p nba x dec σs) := rfl
+
+/-- A merged rank of tuple `i` belongs to the global rank pool. -/
+lemma memAllRanksGetOf (merged : Fin σ.m → PreSlice Q)
+    (i : Fin σ.m) (j : Fin (merged i).length) :
+    ((merged i).get j).r ∈ allRanksOf merged := by
+  rw [allRanksOf]
+  refine List.mem_flatten.mpr ⟨(merged i).map (·.r), ?_, ?_⟩
+  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
+  · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
 
 /-- The final raw component after global reranking. -/
 noncomputable def finalComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -960,7 +981,7 @@ lemma base_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbo
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     RawState.allRanks (RawState.ofMacroState s) basePlugin nba x dec σs
       = MacroState.allRanks nba s x dec σs := by
-  simp only [RawState.allRanks, MacroState.allRanks]
+  simp only [RawState.allRanks, RawState.allRanksOf, MacroState.allRanks]
   congr 1
   apply List.ofFn_inj.mpr
   funext i

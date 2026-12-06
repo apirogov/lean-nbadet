@@ -224,7 +224,8 @@ lemma allRanksFam_length_le_card [Fintype Q]
     (s.allRanksFam p nba x dec σs).length ≤ σ.m * Fintype.card Q := by
   have hlen : (s.allRanksFam p nba x dec σs).length
       = ∑ i : Fin σ.m, (s.mergedFam p nba x dec σs i).length := by
-    rw [RawState.allRanksFam, List.length_flatten, List.map_ofFn, List.sum_ofFn]
+    rw [RawState.allRanksFam_eq, RawState.allRanksOf_eq, List.length_flatten, List.map_ofFn,
+      List.sum_ofFn]
     simp
   rw [hlen]
   calc

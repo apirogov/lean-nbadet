@@ -3250,7 +3250,7 @@ lemma finalCompCFam_first_rank_zero [Fintype Q] (p : PluginFamily Q Symbol σ)
     omega
   have hlen : (s.allRanksFam p nba x dec σs).length
       = (s.mergedFam p nba x dec σs i).length := by
-    simp only [RawState.allRanksFam, hσ]
+    simp only [RawState.allRanksFam, RawState.allRanksOf, hσ]
     simp [hidx2]
   exact first_rank_zero_of_rankMono (s.finalCompCFam p nba x dec σs i) hmono har (by
     change (s.allRanksFam p nba x dec σs).length
