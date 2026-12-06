@@ -388,6 +388,55 @@ lemma hcomp_sets_eq {poolSize : ℕ} (nba : NA.Buchi Q Symbol) [Fintype Q]
     (i : Fin (hcomp nba c x σ).arity) :
     (hcomp nba c x σ).sets i = ((mergeNormSlice nba c x σ).get i).s := rfl
 
+/-- **Exact generic σ-transition rank at ψ j:** below `k`, the merged
+    component's rank at the slot-map image is the old rank. -/
+lemma hpsi_rank_eq {poolSize : ℕ}
+    (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (c : Component Q poolSize) (x : Symbol)
+    {t : ℕ} (σ : MergeSpec (prune (step nba c x)).slice t)
+    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank) (hkt : k ≤ t)
+    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
+    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
+      v ∈ (prune (step nba c x)).slice.map (·.r)) :
+    ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ) = (c.rank j : ℕ) := by
+  have hs := rc_survives_position nba c x k j hdom hjk
+  have hpr_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
+      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
+      ((prune (step nba c x)).slice[a]'ha).r
+        ≠ ((prune (step nba c x)).slice[b]'hb).r :=
+    ranks_injective_of_map_nodup
+      (prune_ranks_nodup (step nba c x) (step_ranks_nodup_gen nba c x))
+  have hval_j : ∀ v : ℕ, v < ((prune (step nba c x)).slice[
+      hs.choose]'hs.choose_spec.choose).r →
+      v ∈ (prune (step nba c x)).slice.map (·.r) := by
+    intro v hv
+    have hrv : ((prune (step nba c x)).slice[hs.choose]'hs.choose_spec.choose).r
+        = (c.rank j : ℕ) := by
+      simpa only [List.get_eq_getElem] using rc_survivor_rank nba c x k hdom hjk
+    rw [hrv] at hv
+    exact h_val v hv
+  have hdense := normalize_dense_rank_eq_of_lt_k (prune (step nba c x)).slice
+    hpr_inj hs.choose hs.choose_spec.choose hval_j
+  have hnorm : ((normalize (prune (step nba c x)).slice).get
+      ⟨hs.choose, by rw [normalize_length]; exact hs.choose_spec.choose⟩).r
+      = (c.rank j : ℕ) := by
+    have hform : ((normalize (prune (step nba c x)).slice).get
+        ⟨hs.choose, by rw [normalize_length]; exact hs.choose_spec.choose⟩).r
+        = ((normalize (prune (step nba c x)).slice)[hs.choose]'
+            (by rw [normalize_length]; exact hs.choose_spec.choose)).r := rfl
+    rw [hform, hdense]
+    simpa only [List.get_eq_getElem] using rc_survivor_rank nba c x k hdom hjk
+  have hrank_def : ((hcomp nba c x σ).rank
+      (hpsi nba c x σ k hdom j) : ℕ)
+      = ((mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j)).r := rfl
+  have hgetdefeq : ((mergeNormSlice nba c x σ).get
+      (hpsi nba c x σ k hdom j))
+      = ((mergeNormSlice nba c x σ)[(hpsi nba c x σ k hdom j : ℕ)]'
+        (hpsi nba c x σ k hdom j).isLt) := rfl
+  have hset_part := (hpsi_trans_lt_k nba c x σ k hdom hkt hjk h_val).2
+  rw [hrank_def, hgetdefeq, hset_part]
+  exact hnorm
+
 /-- **The generic σ-component's rank at ψ j is at most the old rank**
     (`MergeSpec`-generic `hpsiσ_rank`). -/
 lemma hpsi_rank {poolSize : ℕ}
@@ -398,30 +447,9 @@ lemma hpsi_rank {poolSize : ℕ}
     {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
     (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
       v ∈ (prune (step nba c x)).slice.map (·.r)) :
-    ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ) ≤ (c.rank j : ℕ) := by
-  have hset_part := (hpsi_trans_lt_k nba c x σ k hdom hkt hjk h_val).2
-  have hrank_def : ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ)
-      = ((mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j)).r := rfl
-  have hgetdefeq : ((mergeNormSlice nba c x σ).get (hpsi nba c x σ k hdom j))
-      = ((mergeNormSlice nba c x σ)[(hpsi nba c x σ k hdom j : ℕ)]'
-        (hpsi nba c x σ k hdom j).isLt) := rfl
-  rw [hrank_def, hgetdefeq, hset_part]
-  have h_inj := ranks_injective_of_map_nodup
-    (prune_ranks_nodup _ (step_ranks_nodup_gen nba c x))
-  have h_norm_le := normalize_dense_rank_le (prune (step nba c x)).slice
-    (rc_survives_position nba c x k j hdom hjk).choose
-    (rc_survives_position nba c x k j hdom hjk).choose_spec.choose h_inj
-  exact h_norm_le.trans (by
-    have hget2 : ((prune (step nba c x)).slice[
-        (rc_survives_position nba c x k j hdom hjk).choose]'
-        (rc_survives_position nba c x k j hdom hjk).choose_spec.choose).r
-        = (((prune (step nba c x)).slice).get
-          ⟨(rc_survives_position nba c x k j hdom hjk).choose,
-            (rc_survives_position nba c x k j hdom hjk).choose_spec.choose⟩).r := rfl
-    rw [hget2, rc_survivor_rank nba c x k hdom hjk])
+    ((hcomp nba c x σ).rank (hpsi nba c x σ k hdom j) : ℕ) ≤ (c.rank j : ℕ) :=
+  le_of_eq (hpsi_rank_eq nba c x σ k hdom hkt hjk h_val)
 
-/-- **Strict monotonicity of ψ on `< k` positions** (`MergeSpec`-generic
-    `hpsiσ_pos_lt`). -/
 lemma hpsi_pos_lt {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol)
@@ -1021,49 +1049,17 @@ lemma hpsiσ_rankProfile_eq {poolSize : ℕ}
   -- entry at the ψσ-slot is the identity pipeline's at the survivor
   -- (`hpsiσ_trans_lt_k`), whose dense rank below k is the survivor's pruned
   -- rank (`normalize_dense_rank_eq_of_lt_k`, density from `h_val`) = the old rank
+  have hne : 0 < (prune (step nba c x)).slice.length := by
+    have hlen := normalize_length (prune (step nba c x)).slice
+    omega
   have hrk : ∀ l : Fin c.arity, (c.rank l : ℕ) < k →
       ((msComponentTransition nba c x σs hpos).rank
         (hpsiσ nba c x σs hpos k hdom l) : ℕ) = (c.rank l : ℕ) := by
     intro l hl
-    have hs := rc_survives_position nba c x k l hdom hl
-    have hpr_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
-        (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-        ((prune (step nba c x)).slice[a]'ha).r
-          ≠ ((prune (step nba c x)).slice[b]'hb).r :=
-      ranks_injective_of_map_nodup
-        (prune_ranks_nodup (step nba c x) (step_ranks_nodup_gen nba c x))
-    have hval_l : ∀ v : ℕ, v < ((prune (step nba c x)).slice[
-        hs.choose]'hs.choose_spec.choose).r →
-        v ∈ (prune (step nba c x)).slice.map (·.r) := by
-      intro v hv
-      have hrv : ((prune (step nba c x)).slice[hs.choose]'hs.choose_spec.choose).r
-          = (c.rank l : ℕ) := by
-        simpa only [List.get_eq_getElem] using rc_survivor_rank nba c x k hdom hl
-      rw [hrv] at hv
-      exact h_val l hl v hv
-    have hdense := normalize_dense_rank_eq_of_lt_k (prune (step nba c x)).slice
-      hpr_inj hs.choose hs.choose_spec.choose hval_l
-    have hnorm : ((normalize (prune (step nba c x)).slice).get
-        ⟨hs.choose, by rw [normalize_length]; exact hs.choose_spec.choose⟩).r
-        = (c.rank l : ℕ) := by
-      have hform : ((normalize (prune (step nba c x)).slice).get
-          ⟨hs.choose, by rw [normalize_length]; exact hs.choose_spec.choose⟩).r
-          = ((normalize (prune (step nba c x)).slice)[hs.choose]'
-              (by rw [normalize_length]; exact hs.choose_spec.choose)).r := rfl
-      rw [hform, hdense]
-      simpa only [List.get_eq_getElem] using rc_survivor_rank nba c x k hdom hl
-    have hrank_def : ((msComponentTransition nba c x σs hpos).rank
-        (hpsiσ nba c x σs hpos k hdom l) : ℕ)
-        = ((transSliceM nba c x σs hpos).get
-          (hpsiσ nba c x σs hpos k hdom l)).r :=
-      macroTransition_rank_eq_r nba ⟨poolSize, c⟩ x σs hpos _
-    have hgetdefeq : ((transSliceM nba c x σs hpos).get
-        (hpsiσ nba c x σs hpos k hdom l))
-        = ((transSliceM nba c x σs hpos)[(hpsiσ nba c x σs hpos k hdom l : ℕ)]'
-          (hpsiσ nba c x σs hpos k hdom l).isLt) := rfl
-    have hset_part := (hpsiσ_trans_lt_k nba c x σs hpos k hdom hl (h_val l hl)).2
-    rw [hrank_def, hgetdefeq, hset_part]
-    exact hnorm
+    change ((hcomp nba c x (stepMergeSpec nba c x σs hne)).rank
+      (hpsi nba c x (stepMergeSpec nba c x σs hne) k hdom l) : ℕ) = (c.rank l : ℕ)
+    exact hpsi_rank_eq nba c x (stepMergeSpec nba c x σs hne) k hdom hdom hl
+      (h_val l hl)
   -- the induction on the chain: peel one parent step at a time
   have main : ∀ (fuel : ℕ) (j' : Fin c.arity), c.arity ≤ (j' : ℕ) + fuel →
       (c.rank j' : ℕ) < k →
