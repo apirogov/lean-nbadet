@@ -320,9 +320,15 @@ relocation now have single `ruleOf`/`store`-parameterized cores
 `31eb479`).  Their rank-disjointness proofs are shared too
 (`stepCompOf_rank_disjoint`, `relocCompOf_rank_disjoint`), and the family
 relocation now calls the generic core directly (`relocCompStoreFam_eq` /
-`relocCompFam_eq` are the bridge equations).  The remaining
-`Wi`/`Wall`/`Snew`/`relocState` and prune/transition bodies are still
-duplicated.  A `Wi` unification was
+`relocCompFam_eq` are the bridge equations).  The signal, merge, rank and
+final layers are shared as well: `pruneCompOf`, `greenOf`/`redOf`,
+`eventsOf`, `mergedOf` (+ the generic merge-fact lemmas), `allRanksOf`,
+`finalCompOf`, `finalCompCOf`, and `finalStepOf` back both plugin and family
+wrappers (`4da13c6`, `4202efa`, `f01a404`, `2c184e5`, `bd98a8d`, `729ce9d`,
+`8cf9d64`, `7beaa14`, `5ecb929`).  The remaining duplication is
+`Wi`/`Wall`/`Snew`, the `relocState` store field, and the small
+`transition`/`run` recursion bodies; a `Wi` unification remains blocked as
+described below.  A `Wi` unification was
 attempted three times and reverted.  Making `basePlugin`/`rejectingPlugin` and
 `allDetPlugin`/`allStdPlugin` reducible, plus `abbrev` cores, still failed at
 `ofMacroState` projection/definitional equality in the `PluginFinal` bridge:
@@ -340,9 +346,10 @@ The same rule interpreter is encoded in at least four places:
    step/prune/relocate implementation.
 3. `PluginFamily.lean` `RawState.initFam` is now a one-line wrapper around the
    canonical core; the same holds for `stepComp`, `stepStore`, `relocCompStore`,
-   and `relocComp`.  `WiFam`/`WallFam`/`SnewFam`, `relocState`, and the
-   prune/green/red/mK/prio/merge/final/transition layer are still near-copies
-   of `PluginCore`.
+   `relocComp`, `pruneComp`, `green`/`red`, `events`, `merged`, `allRanks`,
+   `finalComp`, `finalCompC`, and `finalStep`.  `WiFam`/`WallFam`/`SnewFam`,
+   the `relocState` store field, and the small `transition`/`run` recursion
+   bodies are still near-copies of `PluginCore`.
 4. `HeuristicSoundness.lean` `FamStateE`, plus
    `BreakpointSoundProbe.lean`.
 
