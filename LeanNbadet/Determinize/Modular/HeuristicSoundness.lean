@@ -964,7 +964,7 @@ lemma stdRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
       (hwrong := hwi) (hincoming := hsnew)
       (hfresh := hfresh) (hle := hle) (hpoolFresh := by omega)
       (hin := by
-        unfold RawState.SnewFam
+        unfold RawState.SnewFam RawState.SnewOf
         exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
   · simp
   · simp
@@ -1014,7 +1014,7 @@ lemma detRelocStore_corr_gen {nba : NA.Buchi Q Symbol}
       (hwrong := hwi) (hincoming := hsnew)
       (hfresh := hfresh) (hle := hle) (hpoolFresh := by omega)
       (hin := by
-        unfold RawState.SnewFam
+        unfold RawState.SnewFam RawState.SnewOf
         exact Set.disjoint_left.mpr (fun q hq hq' => hq.2 hq'))
   · simp
   · simp
@@ -1114,7 +1114,7 @@ lemma stdReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       change sAbs.stepPool ≤ s.stepPool + (i : ℕ)
       omega)
     (hin := by
-      unfold RawState.SnewFam
+      unfold RawState.SnewFam RawState.SnewOf
       apply Set.disjoint_left.mpr
       intro q hq hq'
       exact hq.2 hq')
@@ -1161,7 +1161,7 @@ lemma detReloc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       change sAbs.stepPool ≤ s.stepPool + (i : ℕ)
       omega)
     (hin := by
-      unfold RawState.SnewFam
+      unfold RawState.SnewFam RawState.SnewOf
       apply Set.disjoint_left.mpr
       intro q hq hq'
       exact hq.2 hq')
@@ -1675,7 +1675,7 @@ theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
     intro i
     have h := coe_wrongSet σ (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
       (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam] using h
+    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
   have hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
       sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
     intro i
@@ -1696,7 +1696,7 @@ theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
       (prtS := (σ.toSetup).prt i)
       (stepS := (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).Qt)
       (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam] using h
+    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
   exact detTransition_corr (fun q x => δ q x) s sAbs hcorr F kinds x dec hdet
     hstep hwi hsnew
 
@@ -2444,7 +2444,7 @@ lemma store_corr_kindFamily {nba : NA.Buchi Q Symbol}
       (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.2)
     hrelease
   simp only [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
-    kindFamily_store,
+    RawState.relocStoreOf, kindFamily_store,
     backgroundStoreRule, RawState.stepStoreFam, RawState.stepStoreOf, FamStateE.transitionStrategy,
     hcorr.store_eq, SetupE.toSetup_m, Finset.coe_union, Finset.coe_sdiff]
   rw [himg, hunionR, hunionD]
@@ -2499,7 +2499,7 @@ lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     have h := coe_wrongSet σ (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
       (s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
         (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam] using h
+    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
   have hsnew : ∀ i, (↑(s.snew (fun _ : Fin σ.m => RuleKind.deterministicRule)
       (fun q x => δ q x) F i x) : Set Q) =
       sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
@@ -2527,7 +2527,7 @@ lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
       (prtS := (σ.toSetup).prt i)
       (stepS := (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).Qt)
       (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam] using h
+    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
   have hreloc : ∀ i, SliceCorr
       (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
       (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule)
@@ -2854,7 +2854,7 @@ theorem stdTransition_corr_auto {nba : NA.Buchi Q Symbol}
     intro i
     have h := coe_wrongSet σ (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
       (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam] using h
+    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
   have hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
       sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
     intro i
@@ -2875,7 +2875,7 @@ theorem stdTransition_corr_auto {nba : NA.Buchi Q Symbol}
       (prtS := (σ.toSetup).prt i)
       (stepS := (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).Qt)
       (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam] using h
+    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
   exact stdTransition_corr (fun q x => δ q x) s sAbs hcorr F kinds x dec hstd
     hstep hwi hsnew
 
@@ -2924,7 +2924,7 @@ lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
     have h := coe_wrongSet σ (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
       (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
         (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam] using h
+    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
   have hsnew : ∀ i, (↑(s.snew (fun _ : Fin σ.m => RuleKind.standardRule)
       (fun q x => δ q x) F i x) : Set Q) =
       sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
@@ -2952,7 +2952,7 @@ lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
       (prtS := (σ.toSetup).prt i)
       (stepS := (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).Qt)
       (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam] using h
+    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
   have hreloc : ∀ i, SliceCorr
       (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
       (s.reloc (fun _ : Fin σ.m => RuleKind.standardRule)
@@ -3346,7 +3346,7 @@ lemma wi_corr_kindFamily {nba : NA.Buchi Q Symbol}
   have h := coe_wrongSet σ
     (sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
     (s.stepSlice kinds δ F i x) (hstep i) i
-  simpa [FamStateE.wi, RawState.WiFam] using h
+  simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
 
 omit [Fintype Q] in
 /-- The executable new rightmost set corresponds to the abstract `Snew`,
@@ -3389,7 +3389,7 @@ lemma snew_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (prtS := σ.toSetup.prt i)
     (stepS := (sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).Qt)
     (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-  simpa [FamStateE.snew, RawState.SnewFam] using h
+  simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
 
 omit [Fintype Q] in
 /-- Generic relocation and store-set correspondence for the kind family. -/
@@ -3784,7 +3784,7 @@ lemma relocStateFamStoreOfEmptyStore {Q Symbol : Type*} {σ : ModularSetup Q}
     (s : RawState Q σ) (nba : NA.Buchi Q Symbol) (x : Symbol) :
     (s.relocStateFam p nba x).store
       = ⋃ i, (s.relocCompStoreFam p nba x i).2.1 := by
-  unfold RawState.relocStateFam
+  unfold RawState.relocStateFam RawState.relocStoreOf
   rw [hstore]
   simp [emptyStoreRule]
 
@@ -3806,7 +3806,7 @@ lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
     (s.stepPool + i.val) (s.stepPool + σ.m)
     (by have := i.isLt; omega) (by omega) (by omega)
     (by
-      rw [RawState.SnewFam]
+      rw [RawState.SnewFam, RawState.SnewOf]
       refine Set.disjoint_left.mpr ?_
       intro q hq hq'
       exact hq.2 hq')

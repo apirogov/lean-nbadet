@@ -79,7 +79,7 @@ lemma rejecting_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     RawState.Wi (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
       = Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i := by
-  simp only [RawState.Wi, Relocate.Wi]
+  simp only [RawState.Wi, RawState.WiOf, Relocate.Wi]
   rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
       = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
   rw [base_stepComp_eq_mStep]
@@ -148,7 +148,7 @@ lemma rejecting_relocComp_toPreSlice_eq {σ : ModularSetup Q}
     exact base_stepComp_eq_mStep nba s x i
   have hw : RawState.Wi (RawState.ofMacroState s) rejectingPlugin nba x i
       = Relocate.Wi σ t.comps i := by
-    simp only [RawState.Wi, Relocate.Wi]
+    simp only [RawState.Wi, RawState.WiOf, Relocate.Wi]
     rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
         = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
     rw [base_stepComp_eq_mStep]
@@ -266,8 +266,8 @@ lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     (RawState.relocState (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
       = (MacroState.mReloc nba s x).buffer := by
-  simp only [RawState.relocState, RawState.stepStore, RawState.stepStoreOf,
-    RawState.relocCompStore, RawState.relocCompStoreOf]
+  simp only [RawState.relocState, RawState.relocStoreOf, RawState.stepStore,
+    RawState.stepStoreOf, RawState.relocCompStore, RawState.relocCompStoreOf]
   rw [show (RawState.ofMacroState s).store = s.buffer from rfl]
   simp only [rejecting_Wi_eq]
   simp only [rejectingPlugin, standardComponentRule, rejectingStoreRule,

@@ -2861,7 +2861,7 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol)
       ⋃ j, (s.relocCompStoreFam (heuristicFamily nba) nba x j).2.2)
       ∪ ⋃ j, (s.relocCompStoreFam (heuristicFamily nba) nba x j).2.1) := by
       simpa [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
-        admissibleStore,
+        RawState.relocStoreOf, admissibleStore,
         backgroundStoreRule_relocate] using hstore
     rcases hstore' with hstep | hdefer
     · obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba s x hstep.1

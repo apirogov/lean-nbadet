@@ -108,18 +108,17 @@ def stepStoreFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
 /-- Wrong states of component `i` after step. -/
 def WiFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
-  (s.stepCompFam p nba x i).Qt \ σ.prt i
+  WiOf s (s.stepCompFam p nba x) i
 
 /-- Relocation wall. -/
 def WallFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) : Set Q :=
-  (p.store.carrier (s.stepStoreFam p nba x) ∩ Relocate.U σ)
-    ∪ ⋃ i, s.WiFam p nba x i
+  WallOf (p.store.carrier (s.stepStoreFam p nba x)) (s.WiFam p nba x)
 
 /-- New rightmost set of component `i`. -/
 def SnewFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
-  (s.WallFam p nba x ∩ σ.prt i) \ (s.stepCompFam p nba x i).Qt
+  SnewOf s (s.WallFam p nba x) (s.stepCompFam p nba x) i
 
 /-- The new-rightmost sets are disjoint from the stepped tuples. -/
 private lemma SnewFam_disjoint (p : PluginFamily Q Symbol σ)
@@ -204,11 +203,8 @@ noncomputable def relocStateFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q
   poolSize := s.stepPool + σ.m
   comps := fun i => s.relocCompFam p nba x i
   store :=
-    (p.store.relocate (s.stepStoreFam p nba x)
-        (p.store.carrier (s.stepStoreFam p nba x) ∩ Relocate.U σ)
-        (⋃ i, s.WiFam p nba x i) (Relocate.U σ)
-      \ ⋃ i, (s.relocCompStoreFam p nba x i).2.2)
-    ∪ ⋃ i, (s.relocCompStoreFam p nba x i).2.1
+    relocStoreOf s p.store (s.stepStoreFam p nba x) (s.WiFam p nba x)
+      (s.relocCompStoreFam p nba x)
   stepPool := (s.stepPool + σ.m)
     + rawOffsetNatOf (fun i => s.relocCompFam p nba x i) σ.m le_rfl
   stepPool_bound := by
@@ -555,7 +551,7 @@ lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol 
     · simp [h, standardComponentRule]
     · simp [h, deterministicComponentRule]
   simp only [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
-    hstore, emptyStoreRule]
+    RawState.relocStoreOf, hstore, emptyStoreRule]
   simp [hdefer, hrel]
 
 /-- Iterated family transition. -/

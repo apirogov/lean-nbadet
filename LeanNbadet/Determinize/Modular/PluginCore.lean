@@ -208,20 +208,44 @@ def stepStoreOf (store : StoreRule Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symb
 def stepStore (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
   s.stepStoreOf p.store nba x
 
+/-- Wrong states of a stepped component. -/
+def WiOf (s : RawState Q σ) (stepComp : Fin σ.m → MComponent Q s.stepPool)
+    (i : Fin σ.m) : Set Q :=
+  (stepComp i).Qt \ σ.prt i
+
+@[simp] lemma WiOf_eq (s : RawState Q σ) (stepComp : Fin σ.m → MComponent Q s.stepPool)
+    (i : Fin σ.m) : WiOf s stepComp i = (stepComp i).Qt \ σ.prt i := rfl
+
 /-- Wrong states of component `i` after step. -/
 def Wi (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
-  (s.stepComp p nba x i).Qt \ σ.prt i
+  WiOf s (s.stepComp p nba x) i
+
+/-- Relocation wall from a carrier and wrong-set family. -/
+def WallOf (carrier : Set Q) (wi : Fin σ.m → Set Q) : Set Q :=
+  (carrier ∩ Relocate.U σ) ∪ ⋃ i, wi i
+
+@[simp] lemma WallOf_eq (carrier : Set Q)
+    (wi : Fin σ.m → Set Q) : WallOf carrier wi = (carrier ∩ Relocate.U σ) ∪ ⋃ i, wi i :=
+  rfl
 
 /-- Relocation wall. -/
 def Wall (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) : Set Q :=
-  (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
-    ∪ ⋃ i, s.Wi p nba x i
+  WallOf (p.store.carrier (s.stepStore p nba x)) (s.Wi p nba x)
+
+/-- New rightmost set of a stepped component. -/
+def SnewOf (s : RawState Q σ) (wall : Set Q) (stepComp : Fin σ.m → MComponent Q s.stepPool)
+    (i : Fin σ.m) : Set Q :=
+  (wall ∩ σ.prt i) \ (stepComp i).Qt
+
+@[simp] lemma SnewOf_eq (s : RawState Q σ) (wall : Set Q)
+    (stepComp : Fin σ.m → MComponent Q s.stepPool) (i : Fin σ.m) :
+    SnewOf s wall stepComp i = (wall ∩ σ.prt i) \ (stepComp i).Qt := rfl
 
 /-- New rightmost set of component `i`. -/
 def Snew (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (i : Fin σ.m) : Set Q :=
-  (s.Wall p nba x ∩ σ.prt i) \ (s.stepComp p nba x i).Qt
+  SnewOf s (s.Wall p nba x) (s.stepComp p nba x) i
 
 /-- Store-aware relocated component for a generic rule family, store, and
     `wi`/`snew` suppliers. -/
@@ -435,17 +459,23 @@ lemma relocComp_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
       (fun i j hij => by
         simpa only [RawState.stepComp, RawState.stepCompOf] using hdisj i j hij)
 
+/-- Store update for a store-aware relocation. -/
+noncomputable def relocStoreOf (s : RawState Q σ) (store : StoreRule Q Symbol)
+    (stepStore : Set Q) (wi : Fin σ.m → Set Q)
+    (relocCompStore : Fin σ.m → MComponent Q (s.stepPool + σ.m) × Set Q × Set Q) : Set Q :=
+  (store.relocate stepStore (store.carrier stepStore ∩ Relocate.U σ)
+      (⋃ i, wi i) (Relocate.U σ)
+    \ ⋃ i, (relocCompStore i).2.2)
+  ∪ ⋃ i, (relocCompStore i).2.1
+
 /-- Generic post-step + relocation state. -/
 noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol) :
     RawState Q σ where
   poolSize := s.stepPool + σ.m
   comps := fun i => s.relocComp p nba x i
   store :=
-    (p.store.relocate (s.stepStore p nba x)
-        (p.store.carrier (s.stepStore p nba x) ∩ Relocate.U σ)
-        (⋃ i, s.Wi p nba x i) (Relocate.U σ)
-      \ ⋃ i, (s.relocCompStore p nba x i).2.2)
-    ∪ ⋃ i, (s.relocCompStore p nba x i).2.1
+    relocStoreOf s p.store (s.stepStore p nba x) (s.Wi p nba x)
+      (s.relocCompStore p nba x)
   stepPool := (s.stepPool + σ.m)
     + rawOffsetNatOf (fun i => s.relocComp p nba x i) σ.m le_rfl
   stepPool_bound := by
@@ -866,7 +896,7 @@ lemma base_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     RawState.Wi (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
       Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i := by
-  simp only [RawState.Wi, Relocate.Wi]
+  simp only [RawState.Wi, RawState.WiOf, Relocate.Wi]
   rw [base_stepComp_eq_mStep]
   rfl
 
@@ -878,7 +908,8 @@ lemma base_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x =
       Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
         (nba.setImage s.buffer x) := by
-  simp only [RawState.Wall, RawState.stepStore, RawState.stepStoreOf, basePlugin, emptyStoreRule,
+  simp only [RawState.Wall, RawState.WallOf, RawState.stepStore, RawState.stepStoreOf,
+    basePlugin, emptyStoreRule,
     Relocate.Wall, Relocate.W0, hbuffer, LTS.setImage_empty]
   simp only [Set.empty_inter, Set.empty_union]
   change (⋃ i, RawState.Wi (RawState.ofMacroState s)
@@ -899,7 +930,7 @@ lemma base_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
       Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
         (nba.setImage s.buffer x) i := by
-  simp only [RawState.Snew, Relocate.Snew]
+  simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew]
   rw [base_Wall_eq nba s x hbuffer, base_stepComp_eq_mStep]
   rfl
 
@@ -1085,6 +1116,7 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
       MacroState.mTransition]
     rw [base_finalComp_eq nba s x hbuffer dec σs i]
   · simp only [RawState.transition, RawState.transitionOf, RawState.relocState,
+      RawState.relocStoreOf,
       FinalState.ofMacroState,
       MacroState.mTransition,
         MacroState.mReloc,
@@ -1092,7 +1124,8 @@ lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
         RawState.stepStoreOf,
         basePlugin,
       emptyStoreRule, hU]
-    simp [RawState.relocCompStore, RawState.relocCompStoreOf, standardComponentRule,
+    simp [RawState.relocCompStore, RawState.relocCompStoreOf,
+      standardComponentRule,
       MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
       hbuffer, hU, LTS.setImage_empty]
 

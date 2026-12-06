@@ -108,7 +108,7 @@ lemma detStep_rankMono (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
 lemma det_WiFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (x : Symbol) (i : Fin σ.m) (hprt : σ.prt i = (Set.univ : Set Q)) :
     s.WiFam (deterministicPluginFamily σ) nba x i = ∅ := by
-  simp only [RawState.WiFam, hprt, Set.sdiff_univ]
+  simp only [RawState.WiFam, RawState.WiOf, hprt, Set.sdiff_univ]
 
 /-- With `prt = univ` and an empty store, the deterministic component has no
     incoming relocated states. -/
@@ -116,14 +116,14 @@ lemma det_SnewFam_eq_empty (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (x : Symbol) (i : Fin σ.m) (hprt : ∀ j, σ.prt j = (Set.univ : Set Q)) :
     s.SnewFam (deterministicPluginFamily σ) nba x i = ∅ := by
   have hwall : s.WallFam (deterministicPluginFamily σ) nba x = ∅ := by
-    rw [RawState.WallFam]
+    rw [RawState.WallFam, RawState.WallOf]
     rw [show (deterministicPluginFamily (Symbol := Symbol) σ).store.carrier
         (s.stepStoreFam (deterministicPluginFamily σ) nba x) = ∅ by
       simp [deterministicPluginFamily, emptyStoreRule, RawState.stepStoreFam, RawState.stepStoreOf]]
     rw [show (⋃ j, s.WiFam (deterministicPluginFamily σ) nba x j) = ∅ from
       Set.iUnion_eq_empty.mpr fun j => det_WiFam_eq_empty nba s x j (hprt j)]
     simp
-  simp only [RawState.SnewFam, hwall, Set.empty_inter, Set.empty_sdiff]
+  simp only [RawState.SnewFam, RawState.SnewOf, hwall, Set.empty_inter, Set.empty_sdiff]
 
 /-- The relocated deterministic pre-slice is the stepped pre-slice followed by
     one empty set carrying the fresh rank. -/
@@ -139,7 +139,7 @@ lemma det_relocCompFam_toPreSlice (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     det_SnewFam_eq_empty nba s x i hprt
   have hin : Disjoint (s.SnewFam (deterministicPluginFamily σ) nba x i)
       (s.stepCompFam (deterministicPluginFamily σ) nba x i).Qt := by
-    rw [RawState.SnewFam]
+    rw [RawState.SnewFam, RawState.SnewOf]
     refine Set.disjoint_left.mpr ?_
     intro q hq hq'
     exact hq.2 hq'
@@ -191,7 +191,7 @@ lemma det_relocCompFam_eq_standard (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
           (s.stepPool + i.val) (s.stepPool + σ.m)
           (by have := i.isLt; omega) (by omega) (by omega)
           (by
-            rw [RawState.SnewFam]
+            rw [RawState.SnewFam, RawState.SnewOf]
             refine Set.disjoint_left.mpr ?_
             intro q hq hq'
             exact hq.2 hq') := by
@@ -1128,7 +1128,7 @@ lemma det_relocCompFam_Qt_subset_stepUnion (nba : NA.Buchi Q Symbol) (s : RawSta
   rcases hq with hq | hq
   · exact Set.mem_iUnion.mpr ⟨i, hq.1⟩
   · have hwall : q ∈ s.WallFam (deterministicPluginFamily σ) nba x := hq.1.1
-    rw [RawState.WallFam] at hwall
+    rw [RawState.WallFam, RawState.WallOf] at hwall
     simp only [deterministicPluginFamily,
       emptyStoreRule,
       RawState.stepStoreFam,

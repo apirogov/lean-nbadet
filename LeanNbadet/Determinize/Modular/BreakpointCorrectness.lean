@@ -2557,7 +2557,7 @@ lemma store_empty_finalStep_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
       simp [hwrong, hsn]
   rw [RawState.finalStepFam]
   change (s.relocStateFam (acceptingBreakpointFamily σ A) nba x).store = ∅
-  unfold RawState.relocStateFam acceptingBreakpointFamily
+  unfold RawState.relocStateFam RawState.relocStoreOf acceptingBreakpointFamily
   simp only [backgroundStoreRule_relocate]
   unfold acceptingBreakpointFamily at hstepStore hrel hdef
   rw [hstepStore, hrel, hdef]
