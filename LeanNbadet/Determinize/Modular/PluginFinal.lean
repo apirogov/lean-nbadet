@@ -340,19 +340,11 @@ lemma merged_rank_mem_reloc (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (i : Fin σ.m) (j : Fin (s.merged p nba x dec σs i).length) :
     ∃ k : Fin ((s.relocComp p nba x i).arity),
       (((s.relocComp p nba x i).rank k).val
-        = ((s.merged p nba x dec σs i).get j).r) := by
-  have hm1 : ((s.merged p nba x dec σs i).get j).r
-      ∈ (s.pruneComp p nba x dec i).slice.map (·.r) :=
-    merged_ranks_subset s p nba x dec σs i _
-      (List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩)
-  have hm2 : ((s.merged p nba x dec σs i).get j).r
-      ∈ ((s.relocComp p nba x i).toPreSlice.map (·.r)) :=
-    prune_slice_ranks_subset _ _ hm1
-  rw [List.mem_map] at hm2
-  obtain ⟨e, he, her⟩ := hm2
-  rw [MComponent.toPreSlice, List.mem_ofFn] at he
-  obtain ⟨k, rfl⟩ := he
-  exact ⟨k, her⟩
+        = ((s.merged p nba x dec σs i).get j).r) :=
+  mergedRankMemRelocOf s (s.merged p nba x dec σs) (s.pruneComp p nba x dec)
+    (s.relocComp p nba x) dec
+    (fun i r hr => merged_ranks_subset s p nba x dec σs i r hr)
+    (fun _ => rfl) i j
 
 /-- Merged ranks of tuple `i` belong to the global rank pool. -/
 lemma mem_allRanks_get (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
@@ -413,29 +405,12 @@ lemma finalCompC_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
         ((s.relocState p nba x).comps j).rankSet) :
     ∀ i j : Fin σ.m, i ≠ j →
       Disjoint (s.finalCompC p nba x dec σs i).rankSet
-        (s.finalCompC p nba x dec σs j).rankSet := by
-  intro i j hij
-  refine Set.disjoint_left.mpr ?_
-  intro r hri hrj
-  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
-  obtain ⟨a, ha⟩ := hri
-  obtain ⟨b, hb⟩ := hrj
-  have hma := RawState.mem_allRanks_get s p nba x dec σs i a
-  have hmb := RawState.mem_allRanks_get s p nba x dec σs j b
-  have hval : rankShift (s.allRanks p nba x dec σs)
-      ((s.merged p nba x dec σs i).get a).r
-      = rankShift (s.allRanks p nba x dec σs)
-        ((s.merged p nba x dec σs j).get b).r := by
-    have h1 := congrArg Fin.val ha
-    have h2 := congrArg Fin.val hb
-    exact h1.trans h2.symm
-  have hraw := rankShift_inj_of_mem hma hmb hval
-  obtain ⟨ka, hka⟩ := RawState.merged_rank_mem_reloc s p nba x dec σs i a
-  obtain ⟨kb, hkb⟩ := RawState.merged_rank_mem_reloc s p nba x dec σs j b
-  have heq : ((s.relocState p nba x).comps i).rank ka
-      = ((s.relocState p nba x).comps j).rank kb :=
-    Fin.ext (hka.trans (hraw.trans hkb.symm))
-  exact (Set.disjoint_left.mp (hreloc i j hij) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
+        (s.finalCompC p nba x dec σs j).rankSet :=
+  finalCompCOf_rank_disjoint s (s.merged p nba x dec σs)
+    (fun i => s.merged_ranks_nodup p nba x dec σs i)
+    (fun i => s.merged_pairwise_disjoint p nba x dec σs i)
+    (s.relocComp p nba x) hreloc
+    (fun i j => s.merged_rank_mem_reloc p nba x dec σs i j)
 
 /-- The proof-carrying generic transition: merge, rerank, and keep the
     store-aware relocation result. -/

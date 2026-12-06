@@ -674,6 +674,28 @@ def allRanksOf (merged : Fin σ.m → PreSlice Q) : List ℕ :=
 @[simp] lemma allRanksOf_eq (merged : Fin σ.m → PreSlice Q) :
     allRanksOf merged = (List.ofFn fun i : Fin σ.m => (merged i).map (·.r)).flatten := rfl
 
+/-- A merged rank comes from the relocated component's rank set. -/
+lemma mergedRankMemRelocOf [Fintype Q] (s : RawState Q σ)
+    (merged : Fin σ.m → PreSlice Q) (pruneComp : Fin σ.m → PruneResult Q)
+    (relocComp : Fin σ.m → MComponent Q (s.stepPool + σ.m))
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hsub : ∀ i r, r ∈ (merged i).map (·.r) → r ∈ (pruneComp i).slice.map (·.r))
+    (hprune : ∀ i, pruneComp i = prune (relocComp i).toPreSlice (dec := dec))
+    (i : Fin σ.m) (j : Fin (merged i).length) :
+    ∃ k : Fin (relocComp i).arity, ((relocComp i).rank k).val = ((merged i).get j).r := by
+  have hm1 : ((merged i).get j).r ∈ (pruneComp i).slice.map (·.r) :=
+    hsub i _ (List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩)
+  have hm1' : ((merged i).get j).r
+      ∈ (prune (relocComp i).toPreSlice (dec := dec)).slice.map (·.r) := by
+    simpa [hprune i] using hm1
+  have hm2 : ((merged i).get j).r ∈ ((relocComp i).toPreSlice.map (·.r)) :=
+    prune_slice_ranks_subset (relocComp i).toPreSlice (dec := dec) _ hm1'
+  rw [List.mem_map] at hm2
+  obtain ⟨e, he, her⟩ := hm2
+  rw [MComponent.toPreSlice, List.mem_ofFn] at he
+  obtain ⟨k, rfl⟩ := he
+  exact ⟨k, her⟩
+
 /-- All merged ranks, in tuple order. -/
 noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=
@@ -758,6 +780,40 @@ noncomputable def finalStepOf (poolSize : ℕ)
     have h := rawOffsetNatOf_add_arity_le_total (comps := comps) i
     omega
   rank_disjoint := hdisj
+
+/-- Final reranking preserves rank-set disjointness. -/
+lemma finalCompCOf_rank_disjoint (s : RawState Q σ)
+    (merged : Fin σ.m → PreSlice Q)
+    (hnod : ∀ i : Fin σ.m, ((merged i).map (·.r)).Nodup)
+    (hpair : ∀ i : Fin σ.m, (merged i).Pairwise (fun a b => Disjoint a.s b.s))
+    (relocComp : Fin σ.m → MComponent Q (s.stepPool + σ.m))
+    (hreloc : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (relocComp i).rankSet (relocComp j).rankSet)
+    (hrankMem : ∀ (i : Fin σ.m) (j : Fin (merged i).length),
+      ∃ k : Fin (relocComp i).arity,
+        ((relocComp i).rank k).val = ((merged i).get j).r) :
+    ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (finalCompCOf merged hnod hpair i).rankSet
+        (finalCompCOf merged hnod hpair j).rankSet := by
+  intro i j hij
+  refine Set.disjoint_left.mpr ?_
+  intro r hri hrj
+  simp only [MComponent.rankSet, Set.mem_range] at hri hrj
+  obtain ⟨a, ha⟩ := hri
+  obtain ⟨b, hb⟩ := hrj
+  have hma := memAllRanksGetOf merged i a
+  have hmb := memAllRanksGetOf merged j b
+  have hval : rankShift (allRanksOf merged) ((merged i).get a).r
+      = rankShift (allRanksOf merged) ((merged j).get b).r := by
+    have h1 := congrArg Fin.val ha
+    have h2 := congrArg Fin.val hb
+    exact h1.trans h2.symm
+  have hraw := rankShift_inj_of_mem hma hmb hval
+  obtain ⟨ka, hka⟩ := hrankMem i a
+  obtain ⟨kb, hkb⟩ := hrankMem j b
+  have heq : (relocComp i).rank ka = (relocComp j).rank kb :=
+    Fin.ext (hka.trans (hraw.trans hkb.symm))
+  exact (Set.disjoint_left.mp (hreloc i j hij) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
 
 /-- A final raw state from generic pool/component/store data. -/
 def transitionOf (poolSize : ℕ) (comps : Fin σ.m → RawComp Q) (store : Set Q) :
