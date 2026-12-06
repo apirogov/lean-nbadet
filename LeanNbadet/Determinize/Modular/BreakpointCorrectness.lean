@@ -1910,7 +1910,7 @@ lemma first_inv_finalStep [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q 
       ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).r = 0 := by
     simpa [RawState.pruneCompFam, hpre] using ⟨h0, hs, hr⟩
   obtain ⟨h0', hs', hr'⟩ := hhead
-  simpa only [RawState.finalStepFam] using
+  simpa only [RawState.finalStepFam, RawState.finalStepOf] using
     finalCompCFam_head (acceptingBreakpointFamily σ A) nba s x dec σs i
       (h0 := h0') hs' hr'
 
@@ -1950,7 +1950,7 @@ lemma first_inv_finalStep_of_left [Fintype Q] (nba : NA.Buchi Q Symbol) (s : Raw
       ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).r = 0 := by
     simpa [RawState.pruneCompFam, hpre] using ⟨h0, hs, hr⟩
   obtain ⟨h0', hs', hr'⟩ := hhead
-  simpa only [RawState.finalStepFam] using
+  simpa only [RawState.finalStepFam, RawState.finalStepOf] using
     finalCompCFam_head (acceptingBreakpointFamily σ A) nba s x dec σs i
       (h0 := h0') hs' hr'
 

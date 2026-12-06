@@ -154,7 +154,7 @@ lemma heuristicMemRankIdxSuccOfMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicRankIdx nba dec σs w (t + 1) i k hk') := by
     rw [hidx]
     exact hqcomp
-  simpa only [heuristicRun_succ, RawState.finalStepFam] using hgoal
+  simpa only [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] using hgoal
 
 /-- The union of component sets carrying rank `r`.  Component ranks are
 injective, so this is the unique rank-`r` carrier without choosing a witness. -/
@@ -989,7 +989,7 @@ theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
       apply Fin.ext
       exact (show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
           (heuristicRankIdx nba dec σs w (t + 1) i k hk')).val = k from by
-        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using
+        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] using
           heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
     rw [hj'_eq, hmr_eq]
     exact Fin.lt_def.mpr hgrp
@@ -1064,7 +1064,7 @@ theorem heuristicDetCompRankSetPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     heuristicSlot_spec nba dec σs w t i r hk_mem
   have hqj'fc : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
       (heuristicFamily nba) nba (w t) dec σs i).sets j' := by
-    simpa only [heuristicRun_succ, RawState.finalStepFam] using hqj'
+    simpa only [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] using hqj'
   have hnotSnew : q ∉ (heuristicRun nba dec σs w t).SnewFam
       (heuristicFamily nba) nba (w t) i :=
     heuristicDetGoodSetNotSnew nba dec σs w i hdet hm hk_le hfrozen kSlot hslot
@@ -1096,7 +1096,7 @@ theorem heuristicDetCompRankSetPred [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact (Set.disjoint_left.mp hd hqm) hqj'fc
     have hj'rfc : (((heuristicRun nba dec σs w t).finalCompCFam
         (heuristicFamily nba) nba (w t) dec σs i).rank j').val = r := by
-      simpa only [heuristicRun_succ, RawState.finalStepFam] using hj'r
+      simpa only [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] using hj'r
     rw [hmeq, hj'rfc] at hmr
     have hprank := hmono p (heuristicRankIdx nba dec σs w t i r hk_t) hlt
     rw [heuristicRankIdx_spec nba dec σs w t i r hk_t] at hprank
@@ -1434,8 +1434,8 @@ lemma heuristicFrozenCountLtOfNormalizedRank [Fintype Q]
       ∈ L' := by
     exact heuristicCompRankMemAllRanks nba
       (s.finalStepFam (heuristicFamily nba) nba xstep dec σs) xnext dec σs i hK' hnotEv' g
-      (by simpa only [RawState.finalStepFam, hrank, L] using hvlt)
-  simpa only [RawState.finalStepFam, hrank, L, L'] using hmem
+      (by simpa only [RawState.finalStepFam, RawState.finalStepOf, hrank, L] using hvlt)
+  simpa only [RawState.finalStepFam, RawState.finalStepOf, hrank, L, L'] using hmem
 
 
 set_option maxHeartbeats 8000000 in

@@ -1873,7 +1873,7 @@ lemma heuristicPoolSizeSuccGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
     (RawState.allRanksFam_nodup (heuristicFamily nba) nba (heuristicRun nba dec σs w n)
       (w n) dec σs)] at hc
   rw [heuristicRun_succ]
-  simpa [ranks, RawState.finalStepFam] using hc
+  simpa [ranks, RawState.finalStepFam, RawState.finalStepOf] using hc
 
 /-- **Step pre-slice rank at a right-child index `1 + 2j`, for a rule whose
     step is `MComponent.step`.** -/
@@ -3668,9 +3668,9 @@ lemma heuristicFrozenCountMono [Fintype Q] (nba : NA.Buchi Q Symbol)
         ∈ L' := by
       exact heuristicCompRankMemAllRanks nba
         (s.finalStepFam (heuristicFamily nba) nba xstep dec σs) xnext dec σs i hK' hnotEv' g
-        (by simpa only [RawState.finalStepFam, hrank, L] using hmlt)
+        (by simpa only [RawState.finalStepFam, RawState.finalStepOf, hrank, L] using hmlt)
     rw [List.mem_toFinset, List.mem_filter]
-    exact ⟨by simpa only [RawState.finalStepFam, hrank, L, L'] using hmem',
+    exact ⟨by simpa only [RawState.finalStepFam, RawState.finalStepOf, hrank, L, L'] using hmem',
       decide_eq_true hmlt⟩
   have hinj : Set.InjOn (rankShift L) ↑A.toFinset := by
     intro a ha b hb hab

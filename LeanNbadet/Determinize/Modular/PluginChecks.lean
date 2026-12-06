@@ -549,7 +549,7 @@ lemma activeRejecting_finalStep_invariant [Fintype Q] (nba : NA.Buchi Q Symbol)
     ActiveRejectingInvariant (Q := Q) (Symbol := Symbol) nba
       (s.finalStep (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec σs) :=
   ⟨by
-    simpa only [RawState.finalStep] using
+    simpa only [RawState.finalStep, RawState.finalStepOf] using
       activeRejecting_relocState_store_subset (Q := Q) (Symbol := Symbol) nba s x,
    fun i q hq =>
     activeRejecting_relocComp_Qt_subset (Q := Q) (Symbol := Symbol) nba s x i

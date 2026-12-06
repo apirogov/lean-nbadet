@@ -432,7 +432,7 @@ lemma trackedStepOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
           exact ⟨⟨hwall, hjprt⟩, hstepj⟩
         rcases snewRelocOrStoreOfAdmissible nba h s x j hnew with hcomp | hstore
         · exact Or.inr ⟨j, RawState.relocCompFam_Qt_subset_finalCompCFam p nba s x dec σs j hcomp⟩
-        · exact Or.inl (by simpa [RawState.finalStepFam] using hstore)
+        · exact Or.inl (by simpa [RawState.finalStepFam, RawState.finalStepOf] using hstore)
 
 
 /-- Every state of every NBA run is tracked by an admissible family. -/

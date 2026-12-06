@@ -441,20 +441,10 @@ lemma finalCompC_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     store-aware relocation result. -/
 noncomputable def finalStep (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    RawState Q σ where
-  poolSize := (s.allRanks p nba x dec σs).length
-  comps := fun i => s.finalCompC p nba x dec σs i
-  store := (s.relocState p nba x).store
-  stepPool := (s.allRanks p nba x dec σs).length
-    + rawOffsetNatOf (fun i => s.finalCompC p nba x dec σs i) σ.m le_rfl
-  stepPool_bound := by
-    intro i
-    have h := rawOffsetNatOf_add_arity_le_total
-      (comps := fun i => s.finalCompC p nba x dec σs i) i
-    omega
-  rank_disjoint := finalCompC_rank_disjoint p nba s x dec σs
-    (s.relocState p nba x).rank_disjoint
-
+    RawState Q σ :=
+  finalStepOf (s.allRanks p nba x dec σs).length
+    (fun i => s.finalCompC p nba x dec σs i) (s.relocState p nba x).store
+    (finalCompC_rank_disjoint p nba s x dec σs (s.relocState p nba x).rank_disjoint)
 
 /-- Iterated proof-carrying plugin transition. -/
 noncomputable def run (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)

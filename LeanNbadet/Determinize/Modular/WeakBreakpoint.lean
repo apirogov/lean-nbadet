@@ -547,7 +547,7 @@ lemma weak_track_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
       rcases weak_mem_store_or_reloc_zero_of_mem_stepStore nba _ (w n) hstepStore with
         hnew | hrel
       · right
-        simpa [RawState.finalStepFam] using hnew
+        simpa [RawState.finalStepFam, RawState.finalStepOf] using hnew
       · left
         exact RawState.relocCompFam_Qt_subset_finalCompCFam
           (weakBreakpointFamily nba) nba _ (w n) dec σs 0 hrel

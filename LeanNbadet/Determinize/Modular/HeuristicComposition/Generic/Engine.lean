@@ -2571,7 +2571,7 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hqt : u (N + m + 1)
         ∈ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).Qt := by
       simpa only [s, x, heuristicRun_succ] using htrack (N + m + 1) (by omega)
-    simpa only [RawState.finalStepFam] using hqt
+    simpa only [RawState.finalStepFam, RawState.finalStepOf] using hqt
   have hq_qt' : u (N + m + 1) ∈
       (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).Qt := hq_qt
   rw [MComponent.mem_Qt] at hq_qt
@@ -2584,7 +2584,7 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
       = RankTuple.rankProfileOf
         (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
         (u (N + m + 1)) hq_qt' := by
-    simpa only [RawState.finalStepFam] using heq_succ
+    simpa only [RawState.finalStepFam, RawState.finalStepOf] using heq_succ
   have h_at_i1 : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
       = RankTuple.rankProfile
         (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple pos_i1 := by

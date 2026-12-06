@@ -1379,13 +1379,14 @@ lemma detStepPool_corr {nba : NA.Buchi Q Symbol}
         (identityMergeStrategy Q)).stepPool =
       (s.transition kinds (fun q x => δ q x) F x).stepPool := by
   classical
-  simp only [RawState.finalStepFam, FamStateE.transition, FamStateE.stepPool,
+  simp only [RawState.finalStepFam, RawState.finalStepOf, FamStateE.transition,
+    FamStateE.stepPool,
     FamStateE.totalArity, SetupE.toSetup_m]
   have hAlen : (sAbs.allRanksFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q)).length =
       (s.allRanks kinds (fun q x => δ q x) F x).length := by
     rw [hranks]
-  nth_rewrite 1 [hAlen]
+  simp only [hAlen]
   change (s.allRanks kinds (fun q x => δ q x) F x).length +
       rawOffsetNatOf (fun i : Fin σ.toSetup.m =>
         sAbs.finalCompCFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
@@ -1559,13 +1560,14 @@ lemma stdStepPool_corr {nba : NA.Buchi Q Symbol}
         (identityMergeStrategy Q)).stepPool =
       (s.transition kinds (fun q x => δ q x) F x).stepPool := by
   classical
-  simp only [RawState.finalStepFam, FamStateE.transition, FamStateE.stepPool,
+  simp only [RawState.finalStepFam, RawState.finalStepOf, FamStateE.transition,
+    FamStateE.stepPool,
     FamStateE.totalArity, SetupE.toSetup_m]
   have hAlen : (sAbs.allRanksFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
       (identityMergeStrategy Q)).length =
       (s.allRanks kinds (fun q x => δ q x) F x).length := by
     rw [hranks]
-  nth_rewrite 1 [hAlen]
+  simp only [hAlen]
   change (s.allRanks kinds (fun q x => δ q x) F x).length +
       rawOffsetNatOf (fun i : Fin σ.toSetup.m =>
         sAbs.finalCompCFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
@@ -2441,7 +2443,8 @@ lemma store_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (fun i : Fin σ.m =>
       (sAbs.relocCompStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x i).2.2)
     hrelease
-  simp only [RawState.finalStepFam, RawState.relocStateFam, kindFamily_store,
+  simp only [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
+    kindFamily_store,
     backgroundStoreRule, RawState.stepStoreFam, RawState.stepStoreOf, FamStateE.transitionStrategy,
     hcorr.store_eq, SetupE.toSetup_m, Finset.coe_union, Finset.coe_sdiff]
   rw [himg, hunionR, hunionD]
@@ -3120,12 +3123,12 @@ lemma stepPoolStrategy_corr {nba : NA.Buchi Q Symbol}
     (sAbs.finalStepFam p nba x dec σsAbs).stepPool =
       (s.transitionStrategy kinds (fun q x => δ q x) F σsE x).stepPool := by
   classical
-  simp only [RawState.finalStepFam, FamStateE.transitionStrategy,
+  simp only [RawState.finalStepFam, RawState.finalStepOf, FamStateE.transitionStrategy,
     FamStateE.stepPool, FamStateE.totalArity, SetupE.toSetup_m]
   have hAlen : (sAbs.allRanksFam p nba x dec σsAbs).length =
       (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length := by
     rw [hranks]
-  nth_rewrite 1 [hAlen]
+  simp only [hAlen]
   change (s.allRanksStrategy kinds (fun q x => δ q x) F σsE x).length +
       rawOffsetNatOf (fun i : Fin σ.toSetup.m =>
         sAbs.finalCompCFam p nba x dec σsAbs i) σ.toSetup.m _ =

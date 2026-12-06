@@ -1254,7 +1254,8 @@ lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
   apply Fin.ext
   exact (show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
       (heuristicRankIdx nba dec σs w (t + 1) i k hk')).val = k from by
-    simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using
+    simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using
       heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
 
 
@@ -2636,7 +2637,8 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
       apply Fin.ext
       exact (show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
           (heuristicRankIdx nba dec σs w (t + 1) i k hk')).val = k from by
-        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using
+        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using
           heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
     rw [hj'_eq, hmr_eq]
     exact Fin.lt_def.mpr hgrp
@@ -2799,12 +2801,15 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
       (by simpa only [s, x] using hk_le) (by simpa only [s, x] using hfrozen)
       (by simpa only [s, x] using kSlot) (by simpa only [s, x] using hslot)
       (by simpa only [s, x] using hk_t1) (by simpa only [s, x] using hklt)
-      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using j')
+      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using j')
       (by simpa only [s, x] using hj'r)
-      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hqj')
   obtain ⟨p, hqred⟩ :=
     heuristicMemReducedSuccSameOfMemFinalComp nba s x dec σs i hstd j'
-      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+      (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hqj')
       (by simpa only [s, x] using hnotSnew)
   obtain ⟨r, hrj, htr⟩ := LTS.mem_setImage.mp hqred.1
   refine ⟨p, r, ?_, ⟨p, ?_, ?_, ?_⟩, ?_, ?_⟩

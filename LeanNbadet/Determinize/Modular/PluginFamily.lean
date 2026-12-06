@@ -528,19 +528,11 @@ lemma allRanksFam_nodup [Fintype Q] (p : PluginFamily Q Symbol σ)
 noncomputable def finalStepFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    RawState Q σ where
-  poolSize := (s.allRanksFam p nba x dec σs).length
-  comps := fun i => s.finalCompCFam p nba x dec σs i
-  store := (s.relocStateFam p nba x).store
-  stepPool := (s.allRanksFam p nba x dec σs).length
-    + rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i) σ.m le_rfl
-  stepPool_bound := by
-    intro i
-    have h := rawOffsetNatOf_add_arity_le_total
-      (comps := fun i => s.finalCompCFam p nba x dec σs i) i
-    omega
-  rank_disjoint := finalCompCFam_rank_disjoint p nba s x dec σs
-    (s.relocStateFam p nba x).rank_disjoint
+    RawState Q σ :=
+  finalStepOf (s.allRanksFam p nba x dec σs).length
+    (fun i => s.finalCompCFam p nba x dec σs i) (s.relocStateFam p nba x).store
+    (finalCompCFam_rank_disjoint p nba s x dec σs
+      (s.relocStateFam p nba x).rank_disjoint)
 
 /-- A family whose rules are standard or deterministic and whose store rule is
     empty has an empty store after every transition. -/
@@ -563,7 +555,8 @@ lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol 
     rcases hrule i with h | h
     · simp [h, standardComponentRule]
     · simp [h, deterministicComponentRule]
-  simp only [RawState.finalStepFam, RawState.relocStateFam, hstore, emptyStoreRule]
+  simp only [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
+    hstore, emptyStoreRule]
   simp [hdefer, hrel]
 
 /-- Iterated family transition. -/

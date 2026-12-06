@@ -159,7 +159,7 @@ lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
         rcases weak_mem_store_or_reloc_zero_of_mem_stepStore nba (S n) (w n) hstepStore with
           hst | hco
         · right
-          simpa [S, RawState.finalStepFam] using hst
+          simpa [S, RawState.finalStepFam, RawState.finalStepOf] using hst
         · left
           rw [show S (n + 1) = (S n).finalStepFam
             (weakBreakpointFamily nba) nba (w n) dec σs from rfl]

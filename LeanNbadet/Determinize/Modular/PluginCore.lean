@@ -714,6 +714,21 @@ noncomputable def finalCompCOf (merged : Fin σ.m → PreSlice Q)
     · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
     · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
 
+/-- A proof-carrying successor raw state from generic component data. -/
+noncomputable def finalStepOf (poolSize : ℕ)
+    (comps : Fin σ.m → MComponent Q poolSize) (store : Set Q)
+    (hdisj : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (comps i).rankSet (comps j).rankSet) : RawState Q σ where
+  poolSize := poolSize
+  comps := comps
+  store := store
+  stepPool := poolSize + rawOffsetNatOf comps σ.m le_rfl
+  stepPool_bound := by
+    intro i
+    have h := rawOffsetNatOf_add_arity_le_total (comps := comps) i
+    omega
+  rank_disjoint := hdisj
+
 /-- The generic raw transition. -/
 noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :

@@ -257,7 +257,7 @@ lemma finalStepFam_stepPool_le [Fintype Q]
     (N := Fintype.card Q) (fun i => finalCompCFam_arity_le_card p nba s x dec σs i)
     σ.m le_rfl
   have hpool' : (s.allRanksFam p nba x dec σs).length ≤ σ.m * Fintype.card Q := by
-    simpa [RawState.finalStepFam] using hpool
+    simpa [RawState.finalStepFam, RawState.finalStepOf] using hpool
   change (s.allRanksFam p nba x dec σs).length
       + rawOffsetNatOf (fun i => s.finalCompCFam p nba x dec σs i) σ.m le_rfl
     ≤ 2 * (σ.m * Fintype.card Q)

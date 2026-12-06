@@ -1135,7 +1135,8 @@ theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
       apply Fin.ext
       exact (show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
           (heuristicRankIdx nba dec σs w (t + 1) i k hk')).val = k from by
-        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using
+        simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using
           heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
     rw [hj'_eq, hmr_eq]
     exact Fin.lt_def.mpr hgrp
@@ -1211,16 +1212,21 @@ theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
           (by simpa only [s, x] using hm) (by simpa only [s, x] using hk_le)
           (by simpa only [s, x] using hfrozen) (by simpa only [s, x] using kSlot)
           (by simpa only [s, x] using hslot)
-          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hk_t1)
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hk_t1)
           (by simpa only [s, x] using hklt)
-          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using j')
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using j')
           (by simpa only [s, x] using hj'r)
-          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+          (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hqj')
       exact heuristicBreakpointMemReducedSuccSameOfMemFinalComp nba s x dec σs i hbrk
-        j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+        j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hqj')
         (by simpa only [s, x] using hnotLast)
     · exact heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt nba s x dec σs i
-        hbrk hQt j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hqj')
+        hbrk hQt j' (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hqj')
   obtain ⟨p, hqred⟩ := hqred
   obtain ⟨r, hrj, htr⟩ := LTS.mem_setImage.mp hqred.1
   have hple : (p : ℕ) ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) := by
@@ -1230,7 +1236,8 @@ theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicBreakpointRightCore nba dec σs w i hbrk hk_le hk_pool hno hnred hfrozen
         (heuristicRankIdx nba dec σs w t i k hk_t)
         (heuristicRankIdx_spec nba dec σs w t i k hk_t) p hcon hqred j' hqj'
-        (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam] using hk_t1)))
+        (by simpa only [s, x, heuristicRun_succ, RawState.finalStepFam,
+          RawState.finalStepOf] using hk_t1)))
   have hgl : heuristicGoodLeft nba dec σs w t i k hk_t = none :=
     heuristicBreakpointGoodLeftEqNone nba dec σs w t i hacc k hk_t
   have hpGood : r ∈ heuristicGoodSet nba dec σs w t i k hk_t :=
@@ -1252,12 +1259,12 @@ lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
     heuristicDagMarkedXN nba dec σs (heuristicRun nba dec σs w t) (w t)
       i j hj i j' (by
         have h := hj'
-        rwa [heuristicRun_succ, RawState.finalStepFam] at h) := by
+        rwa [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] at h) := by
   intro q hq
   have hq' : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).sets
       ⟨j', by
         have h := hj'
-        rwa [heuristicRun_succ, RawState.finalStepFam] at h⟩ := hq.2
+        rwa [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] at h⟩ := hq.2
   have hQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt :=
     Set.mem_iUnion.mpr ⟨_, hq'⟩
   exact hacc (heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) hQt)
