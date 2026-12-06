@@ -781,6 +781,51 @@ noncomputable def finalStepOf (poolSize : ℕ)
     omega
   rank_disjoint := hdisj
 
+/-- The global merged-rank list is duplicate-free when the per-tuple merged
+    ranks are duplicate-free and the relocated components have disjoint rank
+    sets. -/
+lemma allRanksOf_nodup (s : RawState Q σ) (merged : Fin σ.m → PreSlice Q)
+    (hnodup : ∀ i : Fin σ.m, ((merged i).map (·.r)).Nodup)
+    (relocComp : Fin σ.m → MComponent Q (s.stepPool + σ.m))
+    (hreloc : ∀ i j : Fin σ.m, i ≠ j →
+      Disjoint (relocComp i).rankSet (relocComp j).rankSet)
+    (hrankMem : ∀ (i : Fin σ.m) (j : Fin (merged i).length),
+      ∃ k : Fin (relocComp i).arity,
+        ((relocComp i).rank k).val = ((merged i).get j).r) :
+    (allRanksOf merged).Nodup := by
+  rw [allRanksOf_eq, List.nodup_flatten]
+  constructor
+  · intro l hl
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
+    exact hnodup i
+  · rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    have hi' : i < σ.m := by simpa using hi
+    have hj' : j < σ.m := by simpa using hj
+    let ii : Fin σ.m := ⟨i, hi'⟩
+    let jj : Fin σ.m := ⟨j, hj'⟩
+    rw [List.disjoint_left]
+    intro r hr hs
+    have hri : r ∈ (merged ii).map (·.r) := by simpa [ii] using hr
+    have hrj : r ∈ (merged jj).map (·.r) := by simpa [jj] using hs
+    obtain ⟨a, ha, har⟩ := List.mem_map.mp hri
+    obtain ⟨b, hb, hbr⟩ := List.mem_map.mp hrj
+    obtain ⟨ai, hai, haieq⟩ := List.mem_iff_getElem.mp ha
+    obtain ⟨bj, hbj, hbjeq⟩ := List.mem_iff_getElem.mp hb
+    have harg : ((merged ii).get ⟨ai, by simpa using hai⟩).r = r := by
+      rw [List.get_eq_getElem, haieq, har]
+    have hbrg : ((merged jj).get ⟨bj, by simpa using hbj⟩).r = r := by
+      rw [List.get_eq_getElem, hbjeq, hbr]
+    obtain ⟨ka, hka⟩ := hrankMem ii ⟨ai, by simpa using hai⟩
+    obtain ⟨kb, hkb⟩ := hrankMem jj ⟨bj, by simpa using hbj⟩
+    have heq : (relocComp ii).rank ka = (relocComp jj).rank kb :=
+      Fin.ext ((hka.trans harg).trans (hkb.trans hbrg).symm)
+    have hne : ii ≠ jj := by
+      intro hEq
+      have hvals : i = j := by simpa [ii, jj] using congrArg Fin.val hEq
+      omega
+    exact (Set.disjoint_left.mp (hreloc ii jj hne) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
+
 /-- Final reranking preserves rank-set disjointness. -/
 lemma finalCompCOf_rank_disjoint (s : RawState Q σ)
     (merged : Fin σ.m → PreSlice Q)

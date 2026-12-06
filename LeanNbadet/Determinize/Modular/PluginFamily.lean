@@ -454,44 +454,13 @@ lemma finalCompCFam_rank_disjoint [Fintype Q] (p : PluginFamily Q Symbol σ)
 lemma allRanksFam_nodup [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    (s.allRanksFam p nba x dec σs).Nodup := by
-  rw [allRanksFam_eq, allRanksOf_eq, List.nodup_flatten]
-  constructor
-  · intro l hl
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
-    exact mergedRanksNodupFam s p nba x dec σs i
-  · rw [List.pairwise_iff_getElem]
-    intro i j hi hj hij
-    have hi' : i < σ.m := by simpa using hi
-    have hj' : j < σ.m := by simpa using hj
-    let ii : Fin σ.m := ⟨i, hi'⟩
-    let jj : Fin σ.m := ⟨j, hj'⟩
-    rw [List.disjoint_left]
-    intro r hr hs
-    have hri : r ∈ (s.mergedFam p nba x dec σs ii).map (·.r) := by
-      simpa [ii] using hr
-    have hrj : r ∈ (s.mergedFam p nba x dec σs jj).map (·.r) := by
-      simpa [jj] using hs
-    obtain ⟨a, ha, har⟩ := List.mem_map.mp hri
-    obtain ⟨b, hb, hbr⟩ := List.mem_map.mp hrj
-    obtain ⟨ai, hai, haieq⟩ := List.mem_iff_getElem.mp ha
-    obtain ⟨bj, hbj, hbjeq⟩ := List.mem_iff_getElem.mp hb
-    have harg : ((s.mergedFam p nba x dec σs ii).get ⟨ai, by simpa using hai⟩).r = r := by
-      rw [List.get_eq_getElem, haieq, har]
-    have hbrg : ((s.mergedFam p nba x dec σs jj).get ⟨bj, by simpa using hbj⟩).r = r := by
-      rw [List.get_eq_getElem, hbjeq, hbr]
-    obtain ⟨ka, hka⟩ := mergedFam_rank_mem_reloc p nba s x dec σs ii ⟨ai, by simpa using hai⟩
-    obtain ⟨kb, hkb⟩ := mergedFam_rank_mem_reloc p nba s x dec σs jj ⟨bj, by simpa using hbj⟩
-    have heq : (s.relocCompFam p nba x ii).rank ka
-        = (s.relocCompFam p nba x jj).rank kb :=
-      Fin.ext ((hka.trans harg).trans (hkb.trans hbrg).symm)
-    have hne : ii ≠ jj := by
-      intro hEq
-      have hvals : i = j := by simpa [ii, jj] using congrArg Fin.val hEq
-      omega
-    have hdisj := relocCompFam_rank_disjoint p nba s x
-      (stepCompFam_rank_disjoint p nba s x (fun i j hij => s.rank_disjoint i j hij))
-    exact (Set.disjoint_left.mp (hdisj ii jj hne) ⟨ka, rfl⟩) ⟨kb, heq.symm⟩
+    (s.allRanksFam p nba x dec σs).Nodup :=
+  allRanksOf_nodup s (s.mergedFam p nba x dec σs)
+    (fun i => s.mergedRanksNodupFam p nba x dec σs i)
+    (s.relocCompFam p nba x)
+    (relocCompFam_rank_disjoint p nba s x
+      (stepCompFam_rank_disjoint p nba s x (fun i j hij => s.rank_disjoint i j hij)))
+    (fun i j => mergedFam_rank_mem_reloc p nba s x dec σs i j)
 
 /-- The family proof-carrying transition: merge, rerank, and keep the
     store-aware relocation result. -/
