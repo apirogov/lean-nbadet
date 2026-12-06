@@ -250,7 +250,8 @@ lemma rejecting_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q
     RawState.finalComp (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
       = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
   apply RawComp.ext
-  simp [RawState.finalComp, RawComp.ofMComponent, MacroState.finalComp,
+  simp [RawState.finalComp, RawState.finalCompOf, RawComp.ofMComponent,
+    MacroState.finalComp,
     MComponent.toPreSlice, rejecting_merged_eq nba s x dec σs i,
     rejecting_allRanks_eq nba s x dec σs]
 

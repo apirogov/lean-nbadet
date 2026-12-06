@@ -663,14 +663,25 @@ lemma memAllRanksGetOf (merged : Fin σ.m → PreSlice Q)
   · exact List.mem_ofFn.mpr ⟨i, rfl⟩
   · exact List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩
 
+/-- The final raw component after global reranking, from generic merged
+    slices and rank list. -/
+noncomputable def finalCompOf (merged : Fin σ.m → PreSlice Q) (allRanks : List ℕ)
+    (i : Fin σ.m) : RawComp Q where
+  entries := List.ofFn fun j : Fin (merged i).length =>
+    (⟨(merged i).get j |>.s, rankShift allRanks ((merged i).get j).r⟩ : PreEntry Q)
+
 /-- The final raw component after global reranking. -/
 noncomputable def finalComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : RawComp Q where
-  entries := List.ofFn fun j : Fin (s.merged p nba x dec σs i).length =>
-    (⟨(s.merged p nba x dec σs i).get j |>.s,
-      rankShift (s.allRanks p nba x dec σs)
-        ((s.merged p nba x dec σs i).get j).r⟩ : PreEntry Q)
+    (i : Fin σ.m) : RawComp Q :=
+  finalCompOf (s.merged p nba x dec σs) (s.allRanks p nba x dec σs) i
+
+/-- The plugin final component unfolds to the generic constructor. -/
+lemma finalComp_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    s.finalComp p nba x dec σs i =
+      finalCompOf (s.merged p nba x dec σs) (s.allRanks p nba x dec σs) i := rfl
 
 /-- The generic raw transition. -/
 noncomputable def transition [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -993,7 +1004,8 @@ lemma base_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     RawState.finalComp (RawState.ofMacroState s) basePlugin nba x dec σs i
       = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
   apply RawComp.ext
-  simp [RawState.finalComp, RawComp.ofMComponent, MacroState.finalComp,
+  simp [RawState.finalComp, RawState.finalCompOf, RawComp.ofMComponent,
+    MacroState.finalComp,
     MComponent.toPreSlice, base_merged_eq nba s x hbuffer dec σs i,
     base_allRanks_eq nba s x hbuffer dec σs]
 

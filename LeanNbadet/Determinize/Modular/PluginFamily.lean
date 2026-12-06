@@ -332,11 +332,16 @@ lemma allRanksFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
 noncomputable def finalCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : RawComp Q where
-  entries := List.ofFn fun j : Fin (s.mergedFam p nba x dec σs i).length =>
-    (⟨(s.mergedFam p nba x dec σs i).get j |>.s,
-      rankShift (s.allRanksFam p nba x dec σs)
-        ((s.mergedFam p nba x dec σs i).get j).r⟩ : PreEntry Q)
+    (i : Fin σ.m) : RawComp Q :=
+  finalCompOf (s.mergedFam p nba x dec σs) (s.allRanksFam p nba x dec σs) i
+
+/-- The family final component unfolds to the generic constructor. -/
+lemma finalCompFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    s.finalCompFam p nba x dec σs i =
+      finalCompOf (s.mergedFam p nba x dec σs) (s.allRanksFam p nba x dec σs) i := rfl
 
 /-- The family-generic raw transition. -/
 noncomputable def transitionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
