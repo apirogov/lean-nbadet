@@ -2,6 +2,7 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
+**Last status update:** `2d45d85` (green gate; 115 modules, 0 errors/warnings/sorries)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
@@ -72,20 +73,25 @@ families use different semantics from the heuristic capstone.
 
 Highest-priority findings:
 
-1. **P0 — `FamStateE.transition` / `familyDPAE` discard the background store.**
-   The production path uses `transitionStrategy`, but the public
-   `familyDPAE`/`familyDPAEFaithful` use `transition`, which has different
-   semantics and no language theorem.  The breakpoint counterexamples are
-   stated against this unverified machine.
+1. **P0 — `FamStateE.transition` discards the background store (mitigated).**
+   The store-discarding machine is now explicitly legacy:
+   `legacyFamilyDPAE`/`legacyFamilyDPAEFaithful` are documented as
+   regression-only, and production uses `familyDPAEFaithfulStrategy`, whose
+   `transitionStrategy` retains the background store and has the language
+   theorem via `transitionStrategy_corr_kindFamily`.  Remaining: move the
+   legacy definitions and counterexamples to `LeanNbadetTests` before final
+   publication.
 2. **P0 — Two priority encodings coexisted (fixed in `5e636ce`).**
    `pluginDPA`/`pluginDPAFam` used the legacy formula while the heuristic
    capstone used `prioFamFaithful`.  All producers and proofs now use green
    `2k+2`, red `2k+1`.
-3. **P0 — The legacy unsound breakpoint rule remains publicly dispatchable.**
-   It is exposed by `breakpointPluginFamily`, `RuleKind.breakpointRule`, and
-   `kindFamily`; the final executable theorem excludes it only by a side
-   condition.  The corrected `soundBreakpointComponentRule` has no language
-   theorem.
+3. **P0 — The legacy unsound breakpoint rule (mitigated).**
+   `breakpointPluginFamily` was removed; the rule is now
+   `RuleKind.legacyBreakpointRule`, documented as regression-only, and the
+   executable correctness theorem excludes it by the explicit `hnoLegacy`
+   side condition.  The sound accepting-breakpoint rule is handled by the
+   kind-generic bridge.  Remaining: move the legacy rule and counterexamples
+   to `LeanNbadetTests`.
 4. **P1 — The arbitrary-start engine was re-proved wholesale (fixed in
    `90e414e`).** `EngineFrom.lean` is now the only never-red engine;
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
@@ -516,13 +522,13 @@ final theorem; make the intermediate wrappers `private` or delete them.
 
 | Module | Findings |
 |---|---|
-| `Modular/Plugin.lean` | **P0** legacy unsound `breakpointComponentRule` is public; docstring says it is “kept only as the subject of the counterexamples,” but it is used by `PluginFamily.breakpointPluginFamily`, `RuleKind.breakpointRule`, and `kindFamily`. `soundBreakpointComponentRule` has no language theorem. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginChecks`/`PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
+| `Modular/Plugin.lean` | **P0 mitigated.** The unsound rule is now `legacyBreakpointRule`/regression-only; `breakpointPluginFamily` was removed, and `kindFamily`'s legacy branch is excluded by `hnoLegacy` in the executable correctness theorem. Remaining: move the legacy rule and counterexamples to `LeanNbadetTests`. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginChecks`/`PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
 | `Modular/PluginCore.lean` | **P1** duplicate of `PluginFamily` rule interpreter (1.6); `RawState.Wi/Wall/Snew` redeclare `Relocate` sets (`:170–210`), with bridge lemmas at `:592–630`. |
 | `Modular/PluginFamily.lean` | **P1** duplicate rule interpreter (1.6). **P0** `acceptingBreakpointFamily` (`:942`) applies the breakpoint rule to every tuple and releases `store ∩ A` in every emptied tuple; the only language theorem requires `m = 1`, univ responsibilities, all-accepting. `breakpointWithStandardFamily` (`:962`) is the intended single-tuple version, but the type does not enforce it. **P2** `deterministicPluginFamily` docstring (`:86–89`) still says “interface only; no correctness claim” although `deterministicDPA` and `DeterministicCorrectness` use it. |
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion.** This “sanity checks” module defines core setup data: `RejectingSCC`/`rejectingStates`/`activeSCCSetup` (`:90–127`), `AcceptingSCC`/`acceptingStates` (`:478–484`), and `ActiveSCC`/`extSetup` (`:1030–1086`). `HeuristicFamilyDefs` imports it for `extSetup`; via `PluginChecks → ExecGate → Completeness.Main`, the heuristic chain depends on the completeness development just to obtain setup definitions. |
 | `Modular/ExecGate.lean` | **P1 mixing setup and regressions.** `sccSetupE` (`:33–64`) is reusable; `gateNBA`/`gate_*` (`:79–215`) are concrete regressions. `totalizeStart` lives here. Split into a light setup module and a test/regression module. |
-| `Modular/HeuristicSoundness.lean` | **P0** `FamStateE.transition` (`:409`) discards the background store; `transitionStrategy` (`:372`) retains it. `familyDPAE`/`familyDPAEFaithful` (`:3726–3741`) use the former; production uses `familyDPAEFaithfulStrategy` (`:3745`). The breakpoint counterexamples (`:3976–4366`) refute the mirror/legacy transition, not necessarily the abstract `pluginDPAFam`. **P1** 4401-line file mixing bridge, counterexamples, and status docs. Header at `:56–64` still says the mirror uses “the identity merge and the empty store”; the production path uses a background store. |
+| `Modular/HeuristicSoundness.lean` | **P0 mitigated.** `FamStateE.transition` is the legacy store-discarding mirror; `transitionStrategy` retains the stepped store. The former is exposed only as `legacyFamilyDPAE`/`legacyFamilyDPAEFaithful` (documented regression-only); production uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The breakpoint counterexamples refute the legacy mirror, not `pluginDPAFam`. **P1** 4,330-line file mixing bridge, counterexamples, and status docs. Remaining: move the legacy DPAs and counterexamples to `LeanNbadetTests`. |
 | `Modular/Admissibility.lean` | **P1 stale docstring:** `:29–32` claims it avoids the heavy `HeuristicComposition` chain, but `:12` imports `FamilyProfile → FamilyRegime → WeakBreakpoint → HeuristicFamily → DeterministicCorrectness → BreakpointCorrectness`, plus `PluginChecks → ExecGate → Completeness.Main`. |
 | `Modular/AdmissibleLanguage.lean` | **P1 per-NBA `if` workaround.** `localizedHeuristicData` (`:45–73`) builds a fake bundle for every other NBA and transports by `Eq.ndrec`. The generic theorem (`:79`) should take `σ`, `p`, `hSCC`, `hadm` as explicit parameters. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
@@ -595,30 +601,30 @@ responsibilities, and (often) all-accepting (`BreakpointCorrectness.lean:1171`,
 `breakpointWithStandardFamily` (`PluginFamily.lean:962`) is the intended
 single-tuple version, but the type allows arbitrary `i0`/`A`.
 
-### 3.6 `FamStateE.transition` vs `transitionStrategy` (confirmed, P0)
+### 3.6 `FamStateE.transition` vs `transitionStrategy` (mitigated, P0)
 
-`FamStateE.transition` (`HeuristicSoundness.lean:409–416`) sets
+`FamStateE.transition` sets
 
 `store := ⋃ deferred`
 
-and drops the stepped background store.  `transitionStrategy`
-(`:372–381`) sets
+and drops the stepped background store.  `transitionStrategy` sets
 
 `store := (image s.store x \ ⋃ released) ∪ ⋃ deferred`.
 
-`familyDPAE`/`familyDPAEFaithful` use `transition`; the production bridge and
-the final executable theorem use `transitionStrategy`
-(`HeuristicSoundness.lean:3504–3530`,
-`HeuristicComposition/Executable.lean:380–399`).
+The store-discarding machine is now exposed only as
+`legacyFamilyDPAE`/`legacyFamilyDPAEFaithful`, which are documented as
+regression material.  Production and the language theorem use
+`familyDPAEFaithfulStrategy` / `transitionStrategy`
+(`HeuristicSoundness.lean` and `HeuristicComposition/Executable.lean`).
 
-The breakpoint store-release counterexample (`:4134–4366`) is stated for
-`familyDPAE`, i.e. the store-discarding machine.  It is not automatically a
-counterexample to the abstract `pluginDPAFam`/`RawState.finalStepFam`, which
-passes the stepped store.
+The breakpoint store-release counterexample is stated for the legacy
+`legacyFamilyDPAE`; it is not a counterexample to the abstract
+`pluginDPAFam`/`RawState.finalStepFam`, which passes the stepped store.
 
-**Recommendation.** Delete `familyDPAE`/`familyDPAEFaithful`/`transition`, or
-redefine `transition` as `transitionStrategy` with the identity strategy.  Add
-a theorem separating the two semantics and relabel the counterexample scope.
+**Recommendation.** Move `legacyFamilyDPAE`/`legacyFamilyDPAEFaithful` and the
+two counterexample namespaces to `LeanNbadetTests`, leaving only the
+`transitionStrategy` machine in the shipped library.  Alternatively, delete the
+legacy definitions and keep the counterexamples as comments.
 
 ### 3.7 `Generic.HeuristicData` per-NBA bundle (confirmed, P1)
 
@@ -754,12 +760,15 @@ cosmetic gaps:
 
 1. ~~Decide the final priority encoding.~~  Fixed in `5e636ce`: green `2k+2`,
    red `2k+1` everywhere.
-2. Resolve `FamStateE.transition` vs `transitionStrategy`: delete the
-   store-discarding API or redefine it in terms of the strategy version.  Scope
-   the breakpoint counterexamples to the machine they actually refute.
-3. Remove the legacy breakpoint rule from the public dispatch or gate it
-   behind a tests-only namespace.  Prove or delete
-   `soundBreakpointComponentRule`.
+2. ~~Resolve `FamStateE.transition` vs `transitionStrategy`~~ **Mitigated:**
+   the store-discarding API is now explicitly `legacyFamilyDPAE` /
+   `legacyFamilyDPAEFaithful`, production uses
+   `familyDPAEFaithfulStrategy`, and the counterexamples are scoped to the
+   legacy machine.  Remaining: move the legacy definitions to tests.
+3. ~~Remove the legacy breakpoint rule from the public dispatch~~ **Mitigated:**
+   the rule is now `legacyBreakpointRule`, the executable theorem requires
+   `hnoLegacy`, and `breakpointPluginFamily` is gone.  Remaining: move the
+   legacy rule and counterexamples to tests.
 4. State `acceptingBreakpointFamily`/`breakpointWithStandardFamily` with the
    actual single-tuple/all-accepting restrictions in the types, or generalize
    them.
