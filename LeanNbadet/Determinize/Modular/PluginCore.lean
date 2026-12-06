@@ -566,15 +566,43 @@ lemma events_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     s.events p nba x dec = s.green p nba x dec ∪ s.red p nba x dec := rfl
 
+/-- Per-component merged slice from a pruned tuple, dominating rank, and
+    green set. -/
+noncomputable def mergedOf (pruneComp : PruneResult Q) (mK : ℕ)
+    (green : Set ℕ) (σs : MergeStrategy Q) : PreSlice Q :=
+  if h : 0 < pruneComp.slice.length then
+    mergeSlice pruneComp.slice (σs.choose pruneComp.slice mK green h)
+  else []
+
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def merged [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) : PreSlice Q :=
-  if h : 0 < (s.pruneComp p nba x dec i).slice.length then
-    mergeSlice (s.pruneComp p nba x dec i).slice
-      (σs.choose (s.pruneComp p nba x dec i).slice (s.mK p nba x dec)
-        (s.green p nba x dec) h)
-  else []
+  mergedOf (s.pruneComp p nba x dec i) (s.mK p nba x dec)
+    (s.green p nba x dec) σs
+
+/-- The plugin merge unfolds to the generic merge constructor. -/
+lemma merged_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    s.merged p nba x dec σs i =
+      mergedOf (s.pruneComp p nba x dec i) (s.mK p nba x dec)
+        (s.green p nba x dec) σs := rfl
+
+/-- The generic merge at a nonempty pruned tuple. -/
+lemma mergedPosOf (pruneComp : PruneResult Q) (mK : ℕ)
+    (green : Set ℕ) (σs : MergeStrategy Q) (hm : 0 < pruneComp.slice.length) :
+    mergedOf pruneComp mK green σs =
+      mergeSlice pruneComp.slice (σs.choose pruneComp.slice mK green hm) := by
+  unfold mergedOf
+  exact dite_eq_left hm
+
+/-- The generic merge at an empty pruned tuple. -/
+lemma mergedNegOf (pruneComp : PruneResult Q) (mK : ℕ)
+    (green : Set ℕ) (σs : MergeStrategy Q) (hm : ¬ 0 < pruneComp.slice.length) :
+    mergedOf pruneComp mK green σs = [] := by
+  unfold mergedOf
+  exact dite_eq_right hm
 
 /-- All merged ranks, in tuple order. -/
 noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -890,7 +918,7 @@ lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.merged (RawState.ofMacroState s) basePlugin nba x dec σs i
       = MacroState.mergedSlices nba s x dec σs i := by
-  simp only [RawState.merged, MacroState.mergedSlices]
+  simp only [RawState.merged, RawState.mergedOf, MacroState.mergedSlices]
   rw [base_pruneComp_eq nba s x i hbuffer dec, base_mK_eq nba s x hbuffer dec,
     base_green_eq nba s x hbuffer dec]
 

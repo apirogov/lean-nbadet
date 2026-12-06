@@ -1774,7 +1774,7 @@ lemma heuristicMergedFamRankMemPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
     by_contra h0
     have hnil : (s.mergedFam (heuristicFamily nba) nba x dec σs i) = [] := by
-      unfold RawState.mergedFam
+      unfold RawState.mergedFam RawState.mergedOf
       rw [dite_eq_right h0]
     rw [hnil] at he
     exact absurd he List.not_mem_nil
@@ -1783,7 +1783,7 @@ lemma heuristicMergedFamRankMemPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
             (s.mKFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hm) := by
-    unfold RawState.mergedFam
+    unfold RawState.mergedFam RawState.mergedOf
     rw [dite_eq_left hm]
   rw [hpos, mergeSlice_eq, List.mem_ofFn] at he
   obtain ⟨g, rfl⟩ := he
@@ -2083,7 +2083,7 @@ lemma heuristicAllRanksDenseBelowOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     mergedEntry_rank_of_lt_k (sl := ⟨sl, hsl⟩) σg hslr hvK
   have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i
       = mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σg := by
-    unfold RawState.mergedFam
+    unfold RawState.mergedFam RawState.mergedOf
     rw [dite_eq_left hpos]
   rw [RawState.allRanksFam]
   refine List.mem_flatten.mpr ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, ?_⟩
@@ -3600,7 +3600,7 @@ lemma heuristicCompRankMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
     mergedEntry_rank_of_lt_k (sl := ⟨sl, hsl⟩) σg hslr hvK
   have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i
       = mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σg := by
-    unfold RawState.mergedFam
+    unfold RawState.mergedFam RawState.mergedOf
     rw [dite_eq_left hpos]
   rw [RawState.allRanksFam]
   refine List.mem_flatten.mpr ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, ?_⟩

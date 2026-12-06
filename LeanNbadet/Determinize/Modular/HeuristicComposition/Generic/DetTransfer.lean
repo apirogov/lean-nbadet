@@ -742,7 +742,7 @@ lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
       exact hnotSnew hq_e
   · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
     have hms : s.mergedFam p nba x dec σs i = [] := by
-      unfold RawState.mergedFam
+      unfold RawState.mergedFam RawState.mergedOf
       exact dite_eq_right hm
     have har : (s.finalCompCFam p nba x dec σs i).arity = 0 := by
       change (s.mergedFam p nba x dec σs i).length = 0

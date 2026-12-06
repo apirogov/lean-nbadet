@@ -229,7 +229,7 @@ lemma rejecting_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sy
     (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.merged (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
       = MacroState.mergedSlices nba s x dec σs i := by
-  simp only [RawState.merged, MacroState.mergedSlices]
+  simp only [RawState.merged, RawState.mergedOf, MacroState.mergedSlices]
   rw [rejecting_pruneComp_eq nba s x dec i, rejecting_mK_eq nba s x dec,
     rejecting_green_eq nba s x dec]
 
@@ -285,15 +285,15 @@ lemma merged_pos (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
       mergeSlice (s.pruneComp p nba x dec i).slice
         (σs.choose (s.pruneComp p nba x dec i).slice (s.mK p nba x dec)
           (s.green p nba x dec) hm) := by
-  unfold RawState.merged
-  exact dite_eq_left hm
+  rw [merged_eq]
+  exact mergedPosOf _ _ _ _ hm
 
 lemma merged_neg (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
     (hm : ¬ 0 < (s.pruneComp p nba x dec i).slice.length) :
     s.merged p nba x dec σs i = [] := by
-  unfold RawState.merged
-  exact dite_eq_right hm
+  rw [merged_eq]
+  exact mergedNegOf _ _ _ _ hm
 
 /-- Merged ranks come from the pruned slice's ranks. -/
 lemma merged_ranks_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)

@@ -985,7 +985,7 @@ lemma heuristicFinalSetMemReducedSuccOrStore [Fintype Q] (nba : NA.Buchi Q Symbo
       (List.get_mem _ _) hqb
   · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
     have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
-      unfold RawState.mergedFam
+      unfold RawState.mergedFam RawState.mergedOf
       exact dite_eq_right hm
     have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
       change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
@@ -2718,7 +2718,7 @@ lemma heuristicMemReducedSuccSameOfMemFinalComp [Fintype Q] (nba : NA.Buchi Q Sy
       exact absurd hqSnew hnotSnew
   · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
     have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
-      unfold RawState.mergedFam
+      unfold RawState.mergedFam RawState.mergedOf
       exact dite_eq_right hm
     have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
       change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
@@ -2782,7 +2782,7 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
       change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
       rw [show s.mergedFam (heuristicFamily nba) nba x dec σs i = []
-        from by unfold RawState.mergedFam; exact dite_eq_right h]
+        from by unfold RawState.mergedFam RawState.mergedOf; exact dite_eq_right h]
       rfl
     exact Fin.elim0 (har ▸ j')
   obtain ⟨e, he, her⟩ :=

@@ -304,11 +304,17 @@ noncomputable def mergedFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) : PreSlice Q :=
-  if h : 0 < (s.pruneCompFam p nba x dec i).slice.length then
-    mergeSlice (s.pruneCompFam p nba x dec i).slice
-      (σs.choose (s.pruneCompFam p nba x dec i).slice (s.mKFam p nba x dec)
-        (s.greenFam p nba x dec) h)
-  else []
+  mergedOf (s.pruneCompFam p nba x dec i) (s.mKFam p nba x dec)
+    (s.greenFam p nba x dec) σs
+
+/-- The family merge unfolds to the generic merge constructor. -/
+lemma mergedFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin σ.m) :
+    s.mergedFam p nba x dec σs i =
+      mergedOf (s.pruneCompFam p nba x dec i) (s.mKFam p nba x dec)
+        (s.greenFam p nba x dec) σs := rfl
 
 /-- All merged ranks, in tuple order. -/
 noncomputable def allRanksFam [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -345,16 +351,16 @@ lemma mergedPosFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q 
       mergeSlice (s.pruneCompFam p nba x dec i).slice
         (σs.choose (s.pruneCompFam p nba x dec i).slice (s.mKFam p nba x dec)
           (s.greenFam p nba x dec) hm) := by
-  unfold RawState.mergedFam
-  exact dite_eq_left hm
+  rw [mergedFam_eq]
+  exact mergedPosOf _ _ _ _ hm
 
 /-- Family merged slice at an empty pruned tuple. -/
 lemma mergedNegFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) (hm : ¬ 0 < (s.pruneCompFam p nba x dec i).slice.length) :
     s.mergedFam p nba x dec σs i = [] := by
-  unfold RawState.mergedFam
-  exact dite_eq_right hm
+  rw [mergedFam_eq]
+  exact mergedNegOf _ _ _ _ hm
 
 /-- Family merged ranks come from the pruned slice's ranks. -/
 lemma mergedRanksSubsetFam [Fintype Q] (p : PluginFamily Q Symbol σ)

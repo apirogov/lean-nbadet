@@ -2866,7 +2866,7 @@ lemma finalCompCFamSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
     by_contra h0
     have hnil : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
-      unfold RawState.mergedFam
+      unfold RawState.mergedFam RawState.mergedOf
       rw [dite_eq_right h0]
     have hjlen : (j : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := j.isLt
     rw [hnil] at hjlen
