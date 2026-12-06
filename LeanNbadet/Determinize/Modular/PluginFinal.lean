@@ -300,36 +300,25 @@ lemma merged_ranks_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : S
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     ∀ r ∈ (s.merged p nba x dec σs i).map (·.r),
       r ∈ (s.pruneComp p nba x dec i).slice.map (·.r) := by
-  intro r hr
-  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
-  · rw [merged_pos s p nba x dec σs i hm] at hr
-    exact mergeSlice_ranks_subset _ _ hr
-  · rw [merged_neg s p nba x dec σs i hm] at hr
-    exact absurd hr (by simp)
+  rw [merged_eq]
+  exact mergedRanksSubsetOf _ _ _ _
 
 /-- Merged ranks within a tuple are distinct. -/
 lemma merged_ranks_nodup (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     ((s.merged p nba x dec σs i).map (·.r)).Nodup := by
-  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
-  · rw [merged_pos s p nba x dec σs i hm]
-    exact mergeSlice_ranks_nodup _
-      (ranks_injective_of_map_nodup
-        (prune_ranks_nodup _ (toPreSlice_ranks_nodup _)))
-  · rw [merged_neg s p nba x dec σs i hm]
-    simp
+  rw [merged_eq]
+  exact mergedRanksNodupOf _ _ _ _
+    (prune_ranks_nodup _ (toPreSlice_ranks_nodup _))
 
 /-- Merged sets within a tuple are pairwise disjoint. -/
 lemma merged_pairwise_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) :
     (s.merged p nba x dec σs i).Pairwise (fun a b => Disjoint a.s b.s) := by
-  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
-  · rw [merged_pos s p nba x dec σs i hm]
-    exact mergeSlice_pairwise_disjoint _
-      (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
-  · rw [merged_neg s p nba x dec σs i hm]
-    simp
+  rw [merged_eq]
+  exact mergedPairwiseDisjointOf _ _ _ _
+    (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
 
 /-- Every merged set is nonempty. -/
 lemma merged_entries_nonempty (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)

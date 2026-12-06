@@ -604,6 +604,39 @@ lemma mergedNegOf (pruneComp : PruneResult Q) (mK : ℕ)
   unfold mergedOf
   exact dite_eq_right hm
 
+/-- Merged ranks come from the pruned slice's ranks. -/
+lemma mergedRanksSubsetOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+    (σs : MergeStrategy Q) :
+    ∀ r ∈ (mergedOf pruneComp mK green σs).map (·.r),
+      r ∈ pruneComp.slice.map (·.r) := by
+  intro r hr
+  by_cases hm : 0 < pruneComp.slice.length
+  · rw [mergedPosOf pruneComp mK green σs hm] at hr
+    exact mergeSlice_ranks_subset _ _ hr
+  · rw [mergedNegOf pruneComp mK green σs hm] at hr
+    exact absurd hr (by simp)
+
+/-- Merged ranks within a tuple are distinct when the pruned ranks are. -/
+lemma mergedRanksNodupOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+    (σs : MergeStrategy Q) (hprune : (pruneComp.slice.map (·.r)).Nodup) :
+    ((mergedOf pruneComp mK green σs).map (·.r)).Nodup := by
+  by_cases hm : 0 < pruneComp.slice.length
+  · rw [mergedPosOf pruneComp mK green σs hm]
+    exact mergeSlice_ranks_nodup _ (ranks_injective_of_map_nodup hprune)
+  · rw [mergedNegOf pruneComp mK green σs hm]
+    simp
+
+/-- Merged sets are pairwise disjoint when the pruned sets are. -/
+lemma mergedPairwiseDisjointOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+    (σs : MergeStrategy Q)
+    (hpair : pruneComp.slice.Pairwise (fun a b => Disjoint a.s b.s)) :
+    (mergedOf pruneComp mK green σs).Pairwise (fun a b => Disjoint a.s b.s) := by
+  by_cases hm : 0 < pruneComp.slice.length
+  · rw [mergedPosOf pruneComp mK green σs hm]
+    exact mergeSlice_pairwise_disjoint _ hpair
+  · rw [mergedNegOf pruneComp mK green σs hm]
+    simp
+
 /-- All merged ranks, in tuple order. -/
 noncomputable def allRanks [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) : List ℕ :=

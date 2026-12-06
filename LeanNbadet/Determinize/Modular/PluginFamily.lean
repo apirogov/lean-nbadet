@@ -368,25 +368,17 @@ lemma mergedRanksSubsetFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     ∀ r ∈ (s.mergedFam p nba x dec σs i).map (·.r),
       r ∈ (s.pruneCompFam p nba x dec i).slice.map (·.r) := by
-  intro r hr
-  by_cases hm : 0 < (s.pruneCompFam p nba x dec i).slice.length
-  · rw [mergedPosFam s p nba x dec σs i hm] at hr
-    exact mergeSlice_ranks_subset _ _ hr
-  · rw [mergedNegFam s p nba x dec σs i hm] at hr
-    exact absurd hr (by simp)
+  rw [mergedFam_eq]
+  exact mergedRanksSubsetOf _ _ _ _
 
 /-- Family merged ranks within a tuple are distinct. -/
 lemma mergedRanksNodupFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     ((s.mergedFam p nba x dec σs i).map (·.r)).Nodup := by
-  by_cases hm : 0 < (s.pruneCompFam p nba x dec i).slice.length
-  · rw [mergedPosFam s p nba x dec σs i hm]
-    exact mergeSlice_ranks_nodup _
-      (ranks_injective_of_map_nodup
-        (prune_ranks_nodup _ (toPreSlice_ranks_nodup _)))
-  · rw [mergedNegFam s p nba x dec σs i hm]
-    simp
+  rw [mergedFam_eq]
+  exact mergedRanksNodupOf _ _ _ _
+    (prune_ranks_nodup _ (toPreSlice_ranks_nodup _))
 
 /-- Family merged sets within a tuple are pairwise disjoint. -/
 lemma mergedPairwiseDisjointFam [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -394,12 +386,9 @@ lemma mergedPairwiseDisjointFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) :
     (s.mergedFam p nba x dec σs i).Pairwise (fun a b => Disjoint a.s b.s) := by
-  by_cases hm : 0 < (s.pruneCompFam p nba x dec i).slice.length
-  · rw [mergedPosFam s p nba x dec σs i hm]
-    exact mergeSlice_pairwise_disjoint _
-      (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
-  · rw [mergedNegFam s p nba x dec σs i hm]
-    simp
+  rw [mergedFam_eq]
+  exact mergedPairwiseDisjointOf _ _ _ _
+    (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
 
 /-- Family merged ranks of tuple `i` belong to the global rank pool. -/
 lemma memAllRanksGetFam [Fintype Q] (p : PluginFamily Q Symbol σ)
