@@ -703,7 +703,11 @@ lemma weakGreenRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).pruneCompFam
         (weakBreakpointFamily nba) nba (w n) dec 0)).1
   simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
-  exact ⟨e, by simp [hsl], hr, q, hqmem, acceptingStates_subset_accept nba hqA⟩
+  have hsl' : (prune
+      ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).relocCompFam
+        (weakBreakpointFamily nba) nba (w n) 0).toPreSlice (dec := dec)).slice = [e] := by
+    simpa [RawState.pruneCompFam, RawState.pruneCompOf_eq] using hsl
+  exact ⟨e, by rw [hsl']; simp, hr, q, hqmem, acceptingStates_subset_accept nba hqA⟩
 
 /-- **Fresh-restart profile stabilization.**  Starting from any raw state that
     already tracks the accepting run in tuple `0`, the singleton breakpoint

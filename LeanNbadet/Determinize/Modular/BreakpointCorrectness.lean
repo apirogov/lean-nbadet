@@ -1044,7 +1044,7 @@ lemma zero_mem_pruneCompFam_red_of_breakpoint (nba : NA.Buchi Q Symbol)
       ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A))
     (freshRank := s.stepPool + i.val) (poolSize' := s.stepPool + σ.m)
     (by have := i.isLt; omega) (by omega) (by omega) hin hQt h0 hfreshpos
-  rw [pruneCompFam]
+  rw [pruneCompFam, pruneCompOf_eq]
   rw [relocCompFam_eq_relocStore]
   rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
   exact hred
@@ -1091,7 +1091,7 @@ lemma pruneCompFam_slice_ranks_of_breakpoint (nba : NA.Buchi Q Symbol)
     (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) = [] ∨
       (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r)
         = [s.stepPool + i.val] := by
-  rw [pruneCompFam, relocCompFam_eq_relocStore]
+  rw [pruneCompFam, pruneCompOf_eq, relocCompFam_eq_relocStore]
   rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
   rw [toPreSlice_standardRelocate]
   have hemp : ∀ y ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
@@ -1567,7 +1567,7 @@ lemma greenFam_zero_of_first_rank_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
       hacc htotal har hne hr0
   have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
   have hgreenPrune : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).green := by
-    rw [RawState.pruneCompFam, hpre]
+    rw [RawState.pruneCompFam, RawState.pruneCompOf_eq, hpre]
     exact hgreenStep
   have himg : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) :=
     (green_iff_in_slice_and_ranksAtEmpty _ 0).mp hgreenPrune |>.1
@@ -3201,7 +3201,7 @@ lemma finalStepFam_RankMono_of_prt_univ [Fintype Q] (nba : NA.Buchi Q Symbol)
       (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) hacc hmono
     have hpruneRank : PreSliceRankMono
         (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice := by
-      rw [RawState.pruneCompFam, hpre]
+      rw [RawState.pruneCompFam, RawState.pruneCompOf_eq, hpre]
       exact hstepRank
     have hmergedRank : PreSliceRankMono
         (s.mergedFam (acceptingBreakpointFamily σ A) nba x dec σs i) := by
@@ -3375,7 +3375,7 @@ lemma greenFam_zero_of_first_rank_zero_of_left [Fintype Q] (nba : NA.Buchi Q Sym
       hacc har hleft hr0
   have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
   have hgreenPrune : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).green := by
-    rw [RawState.pruneCompFam, hpre]
+    rw [RawState.pruneCompFam, RawState.pruneCompOf_eq, hpre]
     exact hgreenStep
   have himg : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) :=
     (green_iff_in_slice_and_ranksAtEmpty _ 0).mp hgreenPrune |>.1

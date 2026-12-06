@@ -814,7 +814,6 @@ lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol)
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   have hprune : s.pruneCompFam (heuristicFamily nba) nba x dec i = prune ps (dec := dec) := by
     rw [hps]
-    rfl
   rw [hprune] at hdom hr_mem
   have hr_dom : r < (prune ps (dec := dec)).domRank := hrk.trans_le hdom
   obtain ⟨e, he_mem, _he_ne, he_r⟩ :=

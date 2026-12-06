@@ -479,10 +479,21 @@ namespace RawState
 
 variable {σ : ModularSetup Q} (s : RawState Q σ)
 
+/-- Per-component prune for any relocated-component family. -/
+noncomputable abbrev pruneCompOf [Fintype Q]
+    (relocComp : Fin σ.m → MComponent Q (s.stepPool + σ.m))
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
+  prune ((relocComp i).toPreSlice) (dec := dec)
+
+@[simp] lemma pruneCompOf_eq [Fintype Q]
+    (relocComp : Fin σ.m → MComponent Q (s.stepPool + σ.m))
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) :
+    s.pruneCompOf relocComp dec i = prune ((relocComp i).toPreSlice) (dec := dec) := rfl
+
 /-- Per-component prune after plugin relocation. -/
-noncomputable def pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+noncomputable abbrev pruneComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
-  prune ((s.relocComp p nba x i).toPreSlice) (dec := dec)
+  s.pruneCompOf (s.relocComp p nba x) dec i
 
 /-- Global green ranks from the plugin signal rules. -/
 def green [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -776,8 +787,8 @@ lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     RawState.pruneComp (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec i =
       MacroState.mPruneOf nba s x dec i := by
-  simp only [RawState.pruneComp, MacroState.mPruneOf, MComponent.mPrune,
-    base_relocComp_eq nba s x i hbuffer]
+  simp only [RawState.pruneComp, RawState.pruneCompOf, MacroState.mPruneOf,
+    MComponent.mPrune, base_relocComp_eq nba s x i hbuffer]
   rfl
 
 

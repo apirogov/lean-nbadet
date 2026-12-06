@@ -212,7 +212,8 @@ lemma rejecting_pruneComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q
     RawState.pruneComp (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec i
       = MacroState.mPruneOf nba s x dec i := by
-  simp only [RawState.pruneComp, MacroState.mPruneOf, MComponent.mPrune]
+  simp only [RawState.pruneComp, RawState.pruneCompOf, MacroState.mPruneOf,
+    MComponent.mPrune]
   rw [rejecting_relocComp_toPreSlice_eq]
 
 lemma rejecting_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)

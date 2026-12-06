@@ -222,10 +222,10 @@ noncomputable def relocStateFam (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q
 /-! ## Prune, global signals and merge -/
 
 /-- Per-component prune after family relocation. -/
-noncomputable def pruneCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+noncomputable abbrev pruneCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) : PruneResult Q :=
-  prune ((s.relocCompFam p nba x i).toPreSlice) (dec := dec)
+  s.pruneCompOf (s.relocCompFam p nba x) dec i
 
 /-- Global green ranks from the per-tuple signal rules. -/
 def greenFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)

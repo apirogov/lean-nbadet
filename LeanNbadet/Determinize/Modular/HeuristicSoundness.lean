@@ -2004,7 +2004,7 @@ lemma greenSet_std_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).1 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, standardComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf, standardComponentRule] using
     prune_green_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind breakpoint (all-surviving) green set correspondence. -/
@@ -2019,7 +2019,8 @@ lemma greenSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).1 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, breakpointComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    breakpointComponentRule] using
     prune_allGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind deterministic green set correspondence. -/
@@ -2036,7 +2037,8 @@ lemma greenSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).1 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, deterministicComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    deterministicComponentRule] using
     prune_acceptGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x)
       hreloc F hF dec
 
@@ -2054,8 +2056,8 @@ lemma greenSet_acc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).1 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, acceptingBreakpointComponentRule,
-    deterministicComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    acceptingBreakpointComponentRule, deterministicComponentRule] using
     prune_acceptGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x)
       hreloc F hF dec
 
@@ -2071,7 +2073,7 @@ lemma redSet_std_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).2 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, standardComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf, standardComponentRule] using
     prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind deterministic red set correspondence. -/
@@ -2086,7 +2088,8 @@ lemma redSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).2 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, deterministicComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    deterministicComponentRule] using
     prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind breakpoint red set correspondence. -/
@@ -2101,7 +2104,8 @@ lemma redSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).2 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, breakpointComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    breakpointComponentRule] using
     prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind accepting-breakpoint red set correspondence. -/
@@ -2116,8 +2120,8 @@ lemma redSet_acc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
       ((p.component.ruleOf i).signals nba
         (sAbs.pruneCompFam p nba x dec i)).2 := by
   rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, acceptingBreakpointComponentRule,
-    deterministicComponentRule] using
+  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
+    acceptingBreakpointComponentRule, deterministicComponentRule] using
     prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Executable green ranks agree with the kind-generic abstract family. -/
