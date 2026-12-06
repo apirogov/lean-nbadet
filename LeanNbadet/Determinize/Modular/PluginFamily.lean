@@ -256,7 +256,7 @@ lemma redFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Sym
 /-- Global event ranks. -/
 def eventsFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  s.greenFam p nba x dec ∪ s.redFam p nba x dec
+  eventsOf (s.greenFam p nba x dec) (s.redFam p nba x dec)
 
 /-- Global dominating rank. -/
 noncomputable def mKFam [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -293,6 +293,11 @@ lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
   unfold mKFam
   rw [dite_eq_left ⟨k, h⟩]
   exact Nat.sInf_le h
+
+/-- The family event set unfolds to the green/red union. -/
+lemma eventsFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.eventsFam p nba x dec = s.greenFam p nba x dec ∪ s.redFam p nba x dec := rfl
 
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def mergedFam [Fintype Q] (p : PluginFamily Q Symbol σ)

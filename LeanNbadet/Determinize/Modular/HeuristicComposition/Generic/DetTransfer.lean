@@ -1664,7 +1664,7 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
       simpa only [heuristicSignalRedEq nba i] using hred
     have hev : 0 ∈ (heuristicRun nba dec σs w n).eventsFam
         (heuristicFamily nba) nba (w n) dec := by
-      rw [RawState.eventsFam, Set.mem_union]
+      rw [RawState.eventsFam_eq, Set.mem_union]
       exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
     have hmk0 : (heuristicRun nba dec σs w n).mKFam
         (heuristicFamily nba) nba (w n) dec = 0 := by

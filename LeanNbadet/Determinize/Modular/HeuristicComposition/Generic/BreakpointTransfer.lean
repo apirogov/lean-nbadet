@@ -1794,7 +1794,7 @@ lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
         (s.pruneCompFam (heuristicFamily nba) nba x dec i)).2) :
     s.mKFam (heuristicFamily nba) nba x dec ≤ v := by
   have hev : v ∈ s.eventsFam (heuristicFamily nba) nba x dec := by
-    rw [RawState.eventsFam, Set.mem_union]
+    rw [RawState.eventsFam_eq, Set.mem_union]
     rcases hv with h | h
     · exact Or.inl (Set.mem_iUnion.mpr ⟨i, h⟩)
     · exact Or.inr (Set.mem_iUnion.mpr ⟨i, h⟩)

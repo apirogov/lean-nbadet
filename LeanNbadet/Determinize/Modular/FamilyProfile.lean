@@ -320,7 +320,7 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
   split
   · rename_i hne
     have hmem := Nat.sInf_mem hne
-    rw [RawState.eventsFam, RawState.greenFam_eq, RawState.redFam_eq] at hmem
+    rw [RawState.eventsFam_eq, RawState.greenFam_eq, RawState.redFam_eq] at hmem
     simp only [Set.mem_union, Set.mem_iUnion] at hmem
     rcases hmem with (⟨i, hi⟩ | ⟨i, hi⟩)
     · exact le_trans
@@ -452,7 +452,7 @@ lemma weak_tailSoundFam_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.initFam (weakBreakpointFamily nba).store nba
           (weakBreakpointSetup nba)) w n).eventsFam
           (weakBreakpointFamily nba) nba (w n) dec := by
-      rw [RawState.eventsFam]
+      rw [RawState.eventsFam_eq]
       exact Set.mem_union_left _ hg
     have hne : (RawState.runFam (weakBreakpointFamily nba) nba dec σs
         (RawState.initFam (weakBreakpointFamily nba).store nba

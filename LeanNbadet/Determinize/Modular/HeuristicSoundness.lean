@@ -1785,7 +1785,7 @@ private lemma events_corr_of_plugin {nba : NA.Buchi Q Symbol}
     {r : ℕ | r ∈ s.events (fun _ : Fin σ.m => kind)
       (fun q x => δ q x) F x} = sAbs.eventsFam p nba x dec := by
   ext r
-  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
+  simp only [FamStateE.events, List.mem_append, RawState.eventsFam_eq, Set.mem_union,
     Set.mem_ofPred_eq]
   rw [show (r ∈ s.green (fun _ : Fin σ.m => kind)
       (fun q x => δ q x) F x) ↔
@@ -2370,7 +2370,7 @@ lemma events_corr_kindFamily {nba : NA.Buchi Q Symbol}
     {r : ℕ | r ∈ s.events kinds δ F x} =
       sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
   ext r
-  simp only [FamStateE.events, List.mem_append, RawState.eventsFam, Set.mem_union,
+  simp only [FamStateE.events, List.mem_append, RawState.eventsFam_eq, Set.mem_union,
     Set.mem_ofPred_eq]
   rw [show (r ∈ s.green kinds δ F x) ↔
       r ∈ sAbs.greenFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec from

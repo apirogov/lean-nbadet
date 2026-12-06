@@ -203,7 +203,7 @@ lemma rejecting_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sy
     RawState.events (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
       = MacroState.mEvents nba s x dec := by
-  simp only [RawState.events, MacroState.mEvents]
+  simp only [RawState.events, RawState.eventsOf_eq, MacroState.mEvents]
   rw [rejecting_green_eq nba s x dec, rejecting_red_eq nba s x dec]
 
 lemma rejecting_pruneComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)

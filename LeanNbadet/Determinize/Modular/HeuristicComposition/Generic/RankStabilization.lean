@@ -2056,7 +2056,7 @@ lemma heuristicAllRanksDenseBelowOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hnotRed : v ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
     intro hred
     refine hnotEv v hv ?_
-    rw [RawState.eventsFam]
+    rw [RawState.eventsFam_eq]
     exact Or.inr ((heuristicRedFam nba s x dec).mpr ⟨i, hred⟩)
   have hpr : v ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
     by_contra hnot
@@ -3573,7 +3573,7 @@ lemma heuristicCompRankMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hnotRed : v ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red := by
     intro hred
     refine hnotEv v hv ?_
-    rw [RawState.eventsFam]
+    rw [RawState.eventsFam_eq]
     exact Or.inr ((heuristicRedFam nba s x dec).mpr ⟨i, hred⟩)
   have hpr : v ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
     by_contra hnot

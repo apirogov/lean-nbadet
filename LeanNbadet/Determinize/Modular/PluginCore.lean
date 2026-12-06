@@ -537,10 +537,15 @@ lemma red_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
       ⋃ i, (p.component.signals nba (s.pruneComp p nba x dec i)).2 := by
   simp [red, redOf, pruneComp, pruneCompOf]
 
+/-- Global event ranks from any green/red pair. -/
+def eventsOf (green red : Set ℕ) : Set ℕ := green ∪ red
+
+@[simp] lemma eventsOf_eq (green red : Set ℕ) : eventsOf green red = green ∪ red := rfl
+
 /-- Global event ranks. -/
 def events [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
-  s.green p nba x dec ∪ s.red p nba x dec
+  eventsOf (s.green p nba x dec) (s.red p nba x dec)
 
 /-- Global dominating rank. -/
 noncomputable def mK [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -555,6 +560,11 @@ noncomputable def prio [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbo
   classical
   exact let k := s.mK p nba x dec
     if k ∈ s.green p nba x dec then 2 * k + 2 else 2 * k + 1
+
+/-- The plugin event set unfolds to the green/red union. -/
+lemma events_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
+    s.events p nba x dec = s.green p nba x dec ∪ s.red p nba x dec := rfl
 
 /-- Per-component merged slice at the global dominating rank. -/
 noncomputable def merged [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -854,7 +864,7 @@ lemma base_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.events (RawState.ofMacroState s) basePlugin nba x dec
       = MacroState.mEvents nba s x dec := by
-  simp only [RawState.events, MacroState.mEvents]
+  simp only [RawState.events, RawState.eventsOf_eq, MacroState.mEvents]
   rw [base_green_eq nba s x hbuffer dec, base_red_eq nba s x hbuffer dec]
 
 lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)

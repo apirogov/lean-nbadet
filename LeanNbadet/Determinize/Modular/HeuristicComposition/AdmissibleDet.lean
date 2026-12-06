@@ -456,7 +456,7 @@ lemma detEventGreenFromOfStableOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol
       (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) dec
       (by rw [hmk]; exact hkR) hRlt
   rw [hmk] at hmemKF
-  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
   rcases hmemKF with hg | hrred
   · exact hg
   · have := detRunRedRankGtFromOfGenericRule nba h dec σs w j hrule N hr hrun hprt

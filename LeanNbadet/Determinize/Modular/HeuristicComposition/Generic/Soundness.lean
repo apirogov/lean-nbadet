@@ -1878,7 +1878,7 @@ lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
     mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
       (by rw [hmk]; exact hkR) hRlt
   rw [hmk] at hmemKF
-  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
   rcases hmemKF with hg | hrred
   · exact hg
   · have := detRunRedRankGtOfStable nba dec σs w j hrule htrack hrun hprt hr hN hn hrred
@@ -2126,7 +2126,7 @@ lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
     mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
       (by rw [hmk]; exact hkR) hRlt
   rw [hmk] at hmemKF
-  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
   rcases hmemKF with hg | hrred
   · exact hg
   · have := detRunRedRankGtFromOfRule nba dec σs w j hrule N hr hrun hprt hM hconst hn hrred
@@ -2483,7 +2483,7 @@ lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
       (by rw [hmk]; exact hkR) hRlt
   rw [hmk] at hmemKF
-  rw [RawState.eventsFam, Set.mem_union] at hmemKF
+  rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
   rcases hmemKF with hg | hrred
   · exact hg
   · have := heuristicBreakpointRedRankGt nba dec σs w j N hbrk hprt_acc htrack hrun hprt

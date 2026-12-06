@@ -1596,7 +1596,7 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
       ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) ?_ ?_
     · intro r hr hmem
       apply hno' r hr
-      rw [RawState.eventsFam, Set.mem_union]
+      rw [RawState.eventsFam_eq, Set.mem_union]
       rcases hmem with hg | hrr
       · refine Or.inl ?_
         rw [RawState.greenFam_eq]
@@ -3643,7 +3643,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨hred, hna⟩ := hn
     have hmem : k ∈ (heuristicRun nba dec σs w n).eventsFam
         (heuristicFamily nba) nba (w n) dec := by
-      rw [RawState.eventsFam, Set.mem_union]
+      rw [RawState.eventsFam_eq, Set.mem_union]
       refine Or.inr ?_
       rw [RawState.redFam_eq]
       refine Set.mem_iUnion.mpr ⟨i, ?_⟩
