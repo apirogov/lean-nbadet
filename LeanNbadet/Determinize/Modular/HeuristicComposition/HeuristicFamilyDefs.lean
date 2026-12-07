@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.PluginFamily
 
@@ -24,7 +24,6 @@ rule-dispatch lemmas.  The generic language proof is in
 namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
-open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
