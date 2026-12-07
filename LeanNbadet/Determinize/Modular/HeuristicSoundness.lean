@@ -53,7 +53,8 @@ deterministic transfer in the composed family is now proved by
 `heuristicDetTailCompleteTransferFam` / `heuristicDPAFam_language`
 (`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The executable
 `FamStateE` bridge is mechanized below for arbitrary per-tuple rule kinds; the
-legacy breakpoint witnesses moved to `LeanNbadetTests/LegacyBreakpoint.lean`.
+legacy empty-store det/std bridge and breakpoint witnesses are regression
+material in `LeanNbadetTests/LegacyBreakpoint.lean`.
 
 ## Executable mirror
 
@@ -1642,64 +1643,6 @@ theorem stdTransition_corr {nba : NA.Buchi Q Symbol}
     simp [FamStateE.transition, hdefer]
 
 
-/-- The deterministic executable transition corresponds to the abstract
-all-deterministic family transition, with all step/relocation inputs derived. -/
-theorem detTransition_corr_auto {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
-    (F : Finset Q)
-    (kinds : Fin σ.m → RuleKind) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hdet : ∀ i, kinds i = .deterministicRule) (hstore : s.store = ∅) :
-    Corr σ (sAbs.finalStepFam (allDetPlugin (Symbol := Symbol) σ) nba x dec
-      (identityMergeStrategy Q))
-      (s.transition kinds (fun q x => δ q x) F x) := by
-  classical
-  have hstep : ∀ i, SliceCorr
-      (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) := by
-    intro i
-    have hslice : s.stepSlice kinds (fun q x => δ q x) F i x =
-        List.ofFn fun j : Fin (s.comps i).length =>
-          (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x,
-            (s.comps i).get j |>.r⟩ : EEntry Q) := by
-      simp [FamStateE.stepSlice, hdet i]
-    rw [hslice]
-    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
-      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
-    exact detStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
-      (hcorr.comps i) x hle
-  have hwi : ∀ i, (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have h := coe_wrongSet σ (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
-  have hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have hwallExec : (↑(s.wall kinds (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
-      rw [wall_of_store_empty s kinds (fun q x => δ q x) F x hstore]
-      exact coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
-        (fun j => sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j) hwi
-    have hwallAbs : sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
-      simp [RawState.WallFam, allDetPlugin_store, emptyStoreRule]
-    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i)
-    have h := coe_snew (wallE := s.wall kinds (fun q x => δ q x) F x)
-      (prtE := σ.prtE i) (stepE := sliceUnion
-        (s.stepSlice kinds (fun q x => δ q x) F i x))
-      (wallS := sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x)
-      (prtS := (σ.toSetup).prt i)
-      (stepS := (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).Qt)
-      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
-  exact detTransition_corr (fun q x => δ q x) s sAbs hcorr F kinds x dec hdet
-    hstep hwi hsnew
-
 /-- Executable red ranks agree with the abstract all-deterministic red set. -/
 private theorem red_corr_of_plugin {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
@@ -2464,84 +2407,6 @@ lemma prioFaithful_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
   prioFaithful_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ)
     RuleKind.standardRule s sAbs F x dec hmK hgreen
 
-/-- Faithful priorities agree at any corresponding deterministic states. -/
-lemma detPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hstore : s.store = ∅) :
-    s.prioFaithful (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F x =
-      sAbs.prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba x dec := by
-  classical
-  have hstep : ∀ i, SliceCorr
-      (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F i x) := by
-    intro i
-    have hslice : s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F i x =
-        List.ofFn fun j : Fin (s.comps i).length =>
-          (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x,
-            (s.comps i).get j |>.r⟩ : EEntry Q) := by
-      simp [FamStateE.stepSlice]
-    rw [hslice]
-    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
-      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
-    exact detStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
-      (hcorr.comps i) x hle
-  have hwi : ∀ i, (↑(s.wi (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have h := coe_wrongSet σ (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
-  have hsnew : ∀ i, (↑(s.snew (fun _ : Fin σ.m => RuleKind.deterministicRule)
-      (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.SnewFam (allDetPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have hwallExec : (↑(s.wall (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
-      rw [wall_of_store_empty s (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F x hstore]
-      exact coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F j x)
-        (fun j => sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j) hwi
-    have hwallAbs : sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x =
-        ⋃ j, sAbs.WiFam (allDetPlugin (Symbol := Symbol) σ) nba x j := by
-      simp [RawState.WallFam, allDetPlugin_store, emptyStoreRule]
-    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F i x) (hstep i)
-    have h := coe_snew (wallE := s.wall (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F x)
-      (prtE := σ.prtE i) (stepE := sliceUnion
-        (s.stepSlice (fun _ : Fin σ.m => RuleKind.deterministicRule)
-          (fun q x => δ q x) F i x))
-      (wallS := sAbs.WallFam (allDetPlugin (Symbol := Symbol) σ) nba x)
-      (prtS := (σ.toSetup).prt i)
-      (stepS := (sAbs.stepCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i).Qt)
-      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
-  have hreloc : ∀ i, SliceCorr
-      (sAbs.relocCompFam (allDetPlugin (Symbol := Symbol) σ) nba x i)
-      (s.reloc (fun _ : Fin σ.m => RuleKind.deterministicRule)
-        (fun q x => δ q x) F i x) :=
-    fun i => detReloc_corr δ s sAbs hcorr F
-      (fun _ : Fin σ.m => RuleKind.deterministicRule) i x rfl (hstep i) (hwi i) (hsnew i)
-  have hgreen := green_corr (fun q x => δ q x) s sAbs F hF x dec hreloc
-  have hred := red_corr (fun q x => δ q x) s sAbs F
-    (fun _ : Fin σ.m => RuleKind.deterministicRule) x dec hreloc
-  have hev := events_corr (fun q x => δ q x) s sAbs F x dec hgreen hred
-  have hmK := mK_corr (fun q x => δ q x) s sAbs F x dec
-    (by simpa [FamStateE.stepPool, RawState.stepPool] using hcorr.stepPool_eq.symm) hev
-  exact prioFaithful_corr (fun q x => δ q x) s sAbs F x dec hmK hgreen
-
 omit [Fintype Q] in
 /-- The executable split step in product order is the flattened left/right
 pair order used by `FamStateE.stepSlice`. -/
@@ -2812,160 +2677,6 @@ lemma acceptingBreakpointStepSlice_corr_gen {nba : NA.Buchi Q Symbol}
     simp only [RawState.stepCompFam, RawState.stepCompOf, hrule, acceptingBreakpointComponentRule]
   rw [hstepEq]
   exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
-
-/-- The standard executable transition corresponds to the abstract
-all-deterministic family transition, with all step/relocation inputs derived. -/
-theorem stdTransition_corr_auto {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (kinds : Fin σ.m → RuleKind) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hstd : ∀ i, kinds i = .standardRule) (hstore : s.store = ∅) :
-    Corr σ (sAbs.finalStepFam (allStdPlugin (Symbol := Symbol) σ) nba x dec
-      (identityMergeStrategy Q))
-      (s.transition kinds (fun q x => δ q x) F x) := by
-  classical
-  have hstep : ∀ i, SliceCorr
-      (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) := by
-    intro i
-    let offE := ((List.ofFn s.comps).take i.val).foldl
-      (fun acc c => acc + c.length) 0
-    have hslice : s.stepSlice kinds (fun q x => δ q x) F i x =
-        (List.ofFn fun j : Fin (s.comps i).length =>
-          [(⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x ∩ F,
-              s.poolSize + offE + (j : ℕ)⟩ : EEntry Q),
-            (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x \ F,
-              (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten := by
-      simp [FamStateE.stepSlice, hstd i, offE]
-    rw [hslice]
-    have hoff : offE = sAbs.offset i := by
-      let i' : Fin σ.m := ⟨i.val, by simpa using i.isLt⟩
-      exact (offset_corr hcorr i').symm
-    rw [hoff, ← hcorr.pool_eq]
-    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
-      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
-    exact stdStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
-      (hcorr.comps i) F hF x hle
-  have hwi : ∀ i, (↑(s.wi kinds (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have h := coe_wrongSet σ (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
-  have hsnew : ∀ i, (↑(s.snew kinds (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have hwallExec : (↑(s.wall kinds (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
-      rw [wall_of_store_empty s kinds (fun q x => δ q x) F x hstore]
-      exact coe_wallUnion σ (fun j => s.wi kinds (fun q x => δ q x) F j x)
-        (fun j => sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j) hwi
-    have hwallAbs : sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
-      simp [RawState.WallFam, allStdPlugin_store, emptyStoreRule]
-    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice kinds (fun q x => δ q x) F i x) (hstep i)
-    have h := coe_snew (wallE := s.wall kinds (fun q x => δ q x) F x)
-      (prtE := σ.prtE i) (stepE := sliceUnion
-        (s.stepSlice kinds (fun q x => δ q x) F i x))
-      (wallS := sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x)
-      (prtS := (σ.toSetup).prt i)
-      (stepS := (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).Qt)
-      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
-  exact stdTransition_corr (fun q x => δ q x) s sAbs hcorr F kinds x dec hstd
-    hstep hwi hsnew
-
-
-
-/-- Faithful priorities agree at any corresponding standard states. -/
-lemma stdPrio_corr_of_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hstore : s.store = ∅) :
-    s.prioFaithful (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F x =
-      sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec := by
-  classical
-  have hstep : ∀ i, SliceCorr
-      (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F i x) := by
-    intro i
-    let offE := ((List.ofFn s.comps).take i.val).foldl
-      (fun acc c => acc + c.length) 0
-    have hslice : s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F i x =
-        (List.ofFn fun j : Fin (s.comps i).length =>
-          [(⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x ∩ F,
-              s.poolSize + offE + (j : ℕ)⟩ : EEntry Q),
-            (⟨reducedSuccAt (fun q x => δ q x) (s.comps i) j x \ F,
-              (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten := by
-      simp [FamStateE.stepSlice, offE]
-    rw [hslice]
-    have hoff : offE = sAbs.offset i := by
-      let i' : Fin σ.m := ⟨i.val, by simpa using i.isLt⟩
-      exact (offset_corr hcorr i').symm
-    rw [hoff, ← hcorr.pool_eq]
-    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
-      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
-    exact stdStepSlice_corr (fun q x => δ q x) hδ (sAbs.comps i) (s.comps i)
-      (hcorr.comps i) F hF x hle
-  have hwi : ∀ i, (↑(s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have h := coe_wrongSet σ (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F i x) (hstep i) i
-    simpa [FamStateE.wi, RawState.WiFam, RawState.WiOf] using h
-  have hsnew : ∀ i, (↑(s.snew (fun _ : Fin σ.m => RuleKind.standardRule)
-      (fun q x => δ q x) F i x) : Set Q) =
-      sAbs.SnewFam (allStdPlugin (Symbol := Symbol) σ) nba x i := by
-    intro i
-    have hwallExec : (↑(s.wall (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F x) : Set Q) =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
-      rw [wall_of_store_empty s (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F x hstore]
-      exact coe_wallUnion σ (fun j => s.wi (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F j x)
-        (fun j => sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j) hwi
-    have hwallAbs : sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x =
-        ⋃ j, sAbs.WiFam (allStdPlugin (Symbol := Symbol) σ) nba x j := by
-      simp [RawState.WallFam, allStdPlugin_store, emptyStoreRule]
-    have hstepU := coe_sliceUnion (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F i x) (hstep i)
-    have h := coe_snew (wallE := s.wall (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F x)
-      (prtE := σ.prtE i) (stepE := sliceUnion
-        (s.stepSlice (fun _ : Fin σ.m => RuleKind.standardRule)
-          (fun q x => δ q x) F i x))
-      (wallS := sAbs.WallFam (allStdPlugin (Symbol := Symbol) σ) nba x)
-      (prtS := (σ.toSetup).prt i)
-      (stepS := (sAbs.stepCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i).Qt)
-      (by rw [hwallExec, hwallAbs]) (by rfl) hstepU
-    simpa [FamStateE.snew, RawState.SnewFam, RawState.SnewOf] using h
-  have hreloc : ∀ i, SliceCorr
-      (sAbs.relocCompFam (allStdPlugin (Symbol := Symbol) σ) nba x i)
-      (s.reloc (fun _ : Fin σ.m => RuleKind.standardRule)
-        (fun q x => δ q x) F i x) :=
-    fun i => stdReloc_corr δ s sAbs hcorr F
-      (fun _ : Fin σ.m => RuleKind.standardRule) i x rfl (hstep i) (hwi i) (hsnew i)
-  have hgreen := green_corr_std (fun q x => δ q x) s sAbs F hF x dec hreloc
-  have hred := red_corr_std (fun q x => δ q x) s sAbs F
-    (fun _ : Fin σ.m => RuleKind.standardRule) x dec hreloc
-  have hev := events_corr_std (fun q x => δ q x) s sAbs F x dec hgreen hred
-  have hmK := mK_corr_std (fun q x => δ q x) s sAbs F x dec
-    (by simpa [FamStateE.stepPool, RawState.stepPool] using hcorr.stepPool_eq.symm) hev
-  exact prioFaithful_corr_std (fun q x => δ q x) s sAbs F x dec hmK hgreen
 
 /-- Merge correspondence for an arbitrary compatible executable/abstract
 strategy pair. -/
@@ -3557,100 +3268,6 @@ lemma init_corr (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
       simp [FamStateE.init, RawState.initFam]
   · simp [FamStateE.init, RawState.initFam, emptyStoreRule]
 
-/-- The all-deterministic executable run corresponds to the abstract family run. -/
-theorem detRun_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
-    (F : Finset Q) (kinds : Fin σ.m → RuleKind)
-    (hdet : ∀ i, kinds i = .deterministicRule)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) :
-    ∀ n, Corr σ
-      (RawState.runFam (allDetPlugin (Symbol := Symbol) σ) nba dec
-        (identityMergeStrategy Q)
-        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup) w n)
-      (FamStateE.run (FamStateE.init startE σ) kinds (fun q x => δ q x) F w n) := by
-  intro n
-  induction n with
-  | zero =>
-      simpa only [RawState.runFam_zero, FamStateE.runZero] using
-        init_corr nba σ hstart
-  | succ n ih =>
-      rw [RawState.runFam_succ, FamStateE.runSucc]
-      exact detTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F kinds (w n) dec hdet
-        (run_store_empty_of_det (s0 := FamStateE.init startE σ) rfl kinds
-          (fun q x => δ q x) F hdet w n)
-
-/-- The all-standard executable run corresponds to the abstract family run. -/
-theorem stdRun_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (kinds : Fin σ.m → RuleKind)
-    (hstd : ∀ i, kinds i = .standardRule)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) :
-    ∀ n, Corr σ
-      (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
-        (identityMergeStrategy Q)
-        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup) w n)
-      (FamStateE.run (FamStateE.init startE σ) kinds (fun q x => δ q x) F w n) := by
-  intro n
-  induction n with
-  | zero =>
-      simpa only [RawState.runFam_zero, FamStateE.runZero] using
-        init_corr nba σ hstart
-  | succ n ih =>
-      rw [RawState.runFam_succ, FamStateE.runSucc]
-      exact stdTransition_corr_auto (fun q x => δ q x) hδ _ _ ih F hF kinds (w n) dec hstd
-        (run_store_empty_of_std (s0 := FamStateE.init startE σ) rfl kinds
-          (fun q x => δ q x) F hstd w n)
-
-
-/-- Executable and abstract deterministic priority sequences agree. -/
-theorem detRunPrio_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
-    (FamStateE.run (FamStateE.init startE σ)
-        (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F w n).prioFaithful
-        (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F (w n) =
-      (RawState.runFam (allDetPlugin (Symbol := Symbol) σ) nba dec
-        (identityMergeStrategy Q)
-        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
-        w n).prioFamFaithful (allDetPlugin (Symbol := Symbol) σ) nba (w n) dec := by
-  classical
-  have hcorr := detRun_corr δ hδ σ hstart F
-    (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun _ => rfl) dec w n
-  exact detPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
-    (run_store_empty_of_det (s0 := FamStateE.init startE σ) rfl
-      (fun _ : Fin σ.m => RuleKind.deterministicRule) (fun q x => δ q x) F
-      (fun _ => rfl) w n)
-
-
-/-- Executable and abstract standard priority sequences agree. -/
-theorem stdRunPrio_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (σ : SetupE Q) {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
-    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) (n : ℕ) :
-    (FamStateE.run (FamStateE.init startE σ)
-        (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F w n).prioFaithful
-        (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F (w n) =
-      (RawState.runFam (allStdPlugin (Symbol := Symbol) σ) nba dec
-        (identityMergeStrategy Q)
-        (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ.toSetup)
-        w n).prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba (w n) dec := by
-  classical
-  have hcorr := stdRun_corr δ hδ σ hstart F hF
-    (fun _ : Fin σ.m => RuleKind.standardRule) (fun _ => rfl) dec w n
-  exact stdPrio_corr_of_corr δ hδ _ _ hcorr F hF (w n) dec
-    (run_store_empty_of_std (s0 := FamStateE.init startE σ) rfl
-      (fun _ : Fin σ.m => RuleKind.standardRule) (fun q x => δ q x) F
-      (fun _ => rfl) w n)
 
 end FamStateE
 
@@ -3819,24 +3436,16 @@ found by search (exhaustive for two-state NBAs, random for up to four-state
 NBAs; two letters; periodic words of period at most four; rejecting states in
 one ranked standard buffer tuple).  The abstract rank-lineage obligation is
 resolved by the fixed-tracked-set/König transfer in
-`Modular/HeuristicComposition/Generic/DetTransfer.lean`.  The executable deterministic transition
-and whole-run correspondence is mechanized by `detTransition_corr_auto` and
-`detRun_corr`: `SliceCorr`, `Wi`, wall, `Snew`, standard relocation, pruning,
-identity merge, reranking, total arity and successor `stepPool` all bridge to
-the abstract all-deterministic family.
+`Modular/HeuristicComposition/Generic/DetTransfer.lean`.
 
-The executable bridge is complete for the deterministic and standard branches.
-For deterministic tuples: `green_corr`, `red_corr`, `events_corr`, `mK_corr`,
-`prioFaithful_corr`, and `detRunPrio_corr`.  For standard tuples:
-`stdStepSlice_corr`, `stdReloc_corr`, `stdTransition_corr_auto`,
-`stdRun_corr`, `red_corr_std`, `green_corr_std`, `events_corr_std`,
-`mK_corr_std`, `prioFaithful_corr_std`, and `stdRunPrio_corr`.  The corrected
-accepting-breakpoint rule and the full per-SCC dispatch layer are mechanized by
-`kindFamily`, `transitionStrategy_corr_kindFamily`, and
-`runStrategyPrio_corr_kindFamily`.
+The production executable bridge is the kind-generic strategy layer:
+`kindFamily`, `transitionStrategy_corr_kindFamily`,
+`runStrategy_corr_kindFamily`, and `runStrategyPrio_corr_kindFamily`.  The
+legacy empty-store det/std transition and whole-run correspondence
+(`detTransition_corr_auto`, `stdTransition_corr_auto`, `detRun_corr`,
+`stdRun_corr`, `detRunPrio_corr`, `stdRunPrio_corr`) moved with the regression
+DPAs and breakpoint witnesses to `LeanNbadetTests/LegacyBreakpoint.lean`.
 
-The legacy empty-store DPAs and their breakpoint witnesses moved to
-`LeanNbadetTests/LegacyBreakpoint.lean`; they remain regression checks there.
 The abstract release mechanism is proved unconditionally in this module
 (`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`); the
 sound accepting-breakpoint rule is handled by the kind-generic executable
