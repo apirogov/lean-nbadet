@@ -24,7 +24,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- Dec-generic `slice_source_count`. -/
 lemma sliceSourceCountDec [Fintype Q]
@@ -166,7 +165,7 @@ lemma sliceRankSourceSpanDec [Fintype Q]
 
 
 /-- **Fresh ranks in the standard relocated pre-slice exceed all earlier ranks.** -/
-lemma heuristicStandardRelocRankLtOfFresh (nba : NA.Buchi Q Symbol)
+lemma heuristicStandardRelocRankLtOfFresh (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     {a b : ℕ}
@@ -293,14 +292,13 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- **Standard-rule green ranks are old (`< poolSize`).**  A fresh rank is
     either a left-child step rank or the `S_new` rank, and in the relocated
     pre-slice every earlier entry has a strictly smaller rank, so a fresh rank
     can never be the consolidated minimum of a group — hence never survives
     into the slice while also being at-empty (green). -/
-lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -382,7 +380,7 @@ lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
 open Filter MacroState
 
 /-- **The family good-pieces regime from `TailCompleteFam` (standard tuple).** -/
-theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (j r : ℕ)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -506,7 +504,7 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Family cross-tuple DAG piece (nat positions). -/
-def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
@@ -517,7 +515,7 @@ def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∩ ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i2).sets ⟨j', hj'⟩
 
 /-- Family cross-tuple run-DAG edge. -/
-def heuristicDagEdgeXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicDagEdgeXN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
@@ -527,7 +525,7 @@ def heuristicDagEdgeXN [Fintype Q] (nba : NA.Buchi Q Symbol)
   (heuristicDagPieceXN nba dec σs s x i1 j hj i2 j' hj').Nonempty
 
 /-- Marked family cross-tuple run-DAG edge: all edge states accepting. -/
-def heuristicDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
@@ -537,7 +535,7 @@ def heuristicDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
   heuristicDagPieceXN nba dec σs s x i1 j hj i2 j' hj' ⊆ nba.accept
 
 /-- A bad path in tuple `i0`'s family run-DAG. -/
-def heuristicBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin (extSetup nba).m) (j0 : ℕ) : Prop :=
   ∃ (v : ℕ → RawState Q (extSetup nba)) (x : ℕ → Symbol)
@@ -558,7 +556,7 @@ def heuristicBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol)
           exact h))
 
 /-- Definitional one-step tail of a family bad path. -/
-lemma heuristicBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin (extSetup nba).m) (j0 : ℕ)
     (h : heuristicBadFromSameN nba dec σs w t0 i0 j0) :
@@ -585,10 +583,9 @@ attribute [local instance] Classical.propDecidable
 
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- Position of the rank-`k` set in the family run's tuple `i` at time `t`. -/
-noncomputable def heuristicRankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicRankIdx [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -596,7 +593,7 @@ noncomputable def heuristicRankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
     Fin ((heuristicRun nba dec σs w t).comps i).arity :=
   Classical.choose hk
 
-lemma heuristicRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -606,7 +603,7 @@ lemma heuristicRankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
   Classical.choose_spec hk
 
 /-- `heuristicRankIdx` is independent of the existence witness. -/
-lemma heuristicRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk1 hk2 : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -619,7 +616,7 @@ lemma heuristicRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicRankIdx_spec nba dec σs w t i k hk2).symm
 
 /-- Candidate bad-left neighbours below the rank-`k` set. -/
-noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -631,7 +628,7 @@ noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
       else false)
 
 /-- The maximal bad-path starting position below the rank-`k` set. -/
-noncomputable def heuristicGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -640,7 +637,7 @@ noncomputable def heuristicGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
     some ((heuristicGoodLeftCand nba dec σs w t i k hk).max' h)
   else none
 
-lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -657,7 +654,7 @@ lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
   · exact absurd hl (by simp)
 
-lemma heuristicGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -672,7 +669,7 @@ lemma heuristicGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact absurd hmem.2 (by simp)
 
 /-- The family good set on the `k`-cut. -/
-def heuristicGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -683,7 +680,7 @@ def heuristicGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol)
       ∧ q ∈ ((heuristicRun nba dec σs w t).comps i).sets j}
 
 /-- `heuristicGoodSet` is independent of the rank-`k` existence witness. -/
-lemma heuristicGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk1 hk2 : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -694,7 +691,7 @@ lemma heuristicGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [heuristicRankIdx_eq_of_heq nba dec σs w t i k hk1 hk2]
 
 /-- The good set is non-empty: it contains the rank-`k` set. -/
-lemma heuristicGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -708,9 +705,8 @@ lemma heuristicGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
-omit heuristicData in
 /-- Shape of an entry of a split `MComponent.step` pre-slice. -/
-lemma mcomponentStepEntryShape (nba : NA.Buchi Q Symbol)
+lemma mcomponentStepEntryShape (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)
     (h : poolSize + off + c.arity ≤ poolSize') (e : PreEntry Q)
     (he : e ∈ (MComponent.step (poolSize := poolSize) nba c x off poolSize' h).toPreSlice) :
@@ -730,9 +726,8 @@ lemma mcomponentStepEntryShape (nba : NA.Buchi Q Symbol)
     refine ⟨(c.stepSplit j).1, ?_⟩
     rw [MComponent.stepSet_right nba c x hb]
 
-omit heuristicData in
 /-- A split-step pre-slice entry carries a reduced successor of some position. -/
-lemma mcomponentStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol)
+lemma mcomponentStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)
     (h : poolSize + off + c.arity ≤ poolSize') (e : PreEntry Q)
     (he : e ∈ (MComponent.step (poolSize := poolSize) nba c x off poolSize' h).toPreSlice)
@@ -748,11 +743,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
-omit heuristicData in
 /-- Shape of a deterministic-step entry: its set is a reduced successor. -/
-lemma deterministicStepEntryShape (nba : NA.Buchi Q Symbol)
+lemma deterministicStepEntryShape (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)
     (h : poolSize + off + c.arity ≤ poolSize') (e : PreEntry Q)
     (he : e ∈ (deterministicComponentRule.step nba c x off poolSize' h).toPreSlice) :
@@ -772,11 +765,10 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A family stepped pre-slice entry carries a reduced successor of some tuple
     position (all three rules). -/
-lemma heuristicStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol)
+lemma heuristicStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (e : PreEntry Q) (he : e ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice)
     {q : Q} (hq : q ∈ e.s) :
@@ -820,7 +812,7 @@ lemma heuristicStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol)
     exact ⟨i, p, hp⟩
 
 /-- A family stepped-tuple set carries a reduced successor. -/
-lemma heuristicStepSetsMemReducedSucc (nba : NA.Buchi Q Symbol)
+lemma heuristicStepSetsMemReducedSucc (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (j : Fin (s.stepCompFam (heuristicFamily nba) nba x i).arity) {q : Q}
     (hq : q ∈ (s.stepCompFam (heuristicFamily nba) nba x i).sets j) :
@@ -839,11 +831,10 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A relocated family pre-slice entry either carries a reduced successor of
     some tuple position, or comes from the background store. -/
-lemma heuristicRelocEntryMemReducedSuccOrStore (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocEntryMemReducedSuccOrStore (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (e : PreEntry Q) (he : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
     {q : Q} (hq : q ∈ e.s) :
@@ -938,11 +929,10 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A final-component set either carries a reduced successor of some tuple
     position, or comes from the background store. -/
-lemma heuristicFinalSetMemReducedSuccOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalSetMemReducedSuccOrStore [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1000,7 +990,7 @@ attribute [local instance] Classical.propDecidable
 
 /-- **Family `pred_split`:** a final-set state either has a same-tuple reduced
     predecessor, a cross-tuple one, or comes from the background store. -/
-lemma heuristicPredSplit [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPredSplit [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i2 : Fin (extSetup nba).m)
     (j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i2).arity) {q : Q}
@@ -1018,7 +1008,7 @@ lemma heuristicPredSplit [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact Or.inr (Or.inr hs)
 
 /-- `heuristicGoodLeft` is a bad-path start. -/
-lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -1034,7 +1024,7 @@ lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
   · simp only [hlt, Bool.false_eq_true] at hmem
     exact absurd hmem.2 (by simp)
 
-lemma heuristicGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -1049,10 +1039,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A merged-entry state appears in some final-component set. -/
-lemma heuristicMemFinalCompOfMemMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMemFinalCompOfMemMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
@@ -1103,7 +1092,7 @@ lemma heuristicMemFinalCompOfMemMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol
 
 
 /-- The slot carrying rank `r` in tuple `i'` at time `t`. -/
-noncomputable def heuristicSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicSlot [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ)
     (hr : r ∈ (((heuristicRun nba dec σs w t).pruneCompFam
@@ -1114,7 +1103,7 @@ noncomputable def heuristicSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     by simpa [List.length_map] using (Classical.choose_spec (List.mem_iff_getElem.mp hr)).1⟩
 
 /-- The slot's rank is `r`. -/
-lemma heuristicSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ)
     (hr : r ∈ (((heuristicRun nba dec σs w t).pruneCompFam
@@ -1127,7 +1116,7 @@ lemma heuristicSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact h
 
 /-- The rank-`r` carrier of tuple `i'` at time `t`. -/
-noncomputable def heuristicRankSet [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicRankSet [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ) : Set Q :=
   ⋃ e : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -1144,10 +1133,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A non-red old rank of a family tuple survives in the pruned slice. -/
-lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {k : ℕ}
     (hk_t : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = k)
@@ -1177,7 +1165,7 @@ lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **The successor rank-`k` index is the merge group of the rank-`k` slot
 (family).** -/
-lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
@@ -1263,7 +1251,7 @@ lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Group order of the rank-`k` slot (family):** if the rank-`k` slot is
 before the last slot, the successor rank-`k` index is below `grpMax`. -/
-lemma heuristicRankIdxLtGrpMaxOfSlotLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankIdxLtGrpMaxOfSlotLt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
@@ -1311,13 +1299,12 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 4000000 in
 -- Large relocation/prune terms.
 /-- **The rank-`k` slot is before the last slot when `S_new` is nonempty
 (family standard rule).** -/
-lemma heuristicKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -1373,10 +1360,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- A merged-entry state lies in the final-component set of the group slot. -/
-lemma heuristicFinalCompSetsMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompSetsMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1422,12 +1408,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 4000000 in
 -- Large relocation/prune/merge terms.
 /-- **An `S_new` state lies in the last merge group (family standard rule).** -/
-lemma heuristicSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1488,13 +1473,12 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 4000000 in
 -- Large merge/rank terms.
 /-- **The successor rank-`k` index is below `grpMax` when `S_new` is nonempty
 (family).** -/
-lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -1522,7 +1506,7 @@ lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlt
 
 /-- **No good-set state is an `S_new` state (family standard rule).** -/
-lemma heuristicGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -1559,7 +1543,7 @@ lemma heuristicGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **The rank-`k` right-child successor lands at rank `k` (family,
 standard rule).** -/
-lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
     (hk_le : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
@@ -1759,7 +1743,7 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
 
 
 /-- A non-empty right child is not green (family standard rule). -/
-lemma heuristicPruneNotGreenOfRightChildNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneNotGreenOfRightChildNonempty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -1819,10 +1803,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- An unmarked family DAG edge carries a non-accepting reduced successor. -/
-lemma heuristicExistsNaccSpecN [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicExistsNaccSpecN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (i1 : Fin (extSetup nba).m) (j : ℕ) (hj : j < (s.comps i1).arity)
@@ -1847,14 +1830,13 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 8000000 in
 -- Large run/merge terms.
 /-- **The family rank-`k` lineage step** (standard rule): an unmarked edge out
 of the rank-`k` set lands on the rank-`k` set at the next level and keeps `k`
 from being green. -/
-lemma heuristicKLineageStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicKLineageStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
     (hk_le : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
@@ -1894,12 +1876,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 8000000 in
 -- Large run/merge terms.
 /-- **A rank-`k` node starts no bad path (family standard rule).** -/
-lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -1973,7 +1954,7 @@ lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- **A successor set index is a merge-group index (family).** -/
-lemma heuristicFinalCompSetsEqGrp [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompSetsEqGrp [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2004,7 +1985,7 @@ lemma heuristicFinalCompSetsEqGrp [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **A reduced successor has a child pre-position and a pruned slot
 (standard rule).** -/
-lemma heuristicChildSlotOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicChildSlotOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -2078,10 +2059,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- The left-child entry of the relocated pre-slice is accepting (family). -/
-lemma heuristicRelocLeftChildSubsetAccept (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocLeftChildSubsetAccept (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity)
@@ -2098,12 +2078,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 4000000 in
 -- Large relocation/rank terms.
 /-- The relocated pre-slice position of the rank-`k` right child (family). -/
-lemma heuristicRelocRightChildRankK (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocRightChildRankK (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity) :
@@ -2200,7 +2179,7 @@ lemma heuristicCountLeKSlotOfNonemptyLt [Fintype Q]
 
 /-- A bad-left candidate yields a `some` good-left neighbour at least as
 large. -/
-lemma heuristicGoodLeftSomeOfMemCand [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeftSomeOfMemCand [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -2220,7 +2199,6 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large run/prune/merge terms.
@@ -2229,7 +2207,7 @@ set_option linter.style.haveILetI false in
 /-- **Left-side no-entry (family standard rule):** a successor entering the
 pruned slice from a position at or left of the bad-left boundary stays at or
 left of the next bad-left boundary. -/
-theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2477,7 +2455,6 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large run/prune/merge terms.
@@ -2486,7 +2463,7 @@ set_option linter.style.haveILetI false in
 /-- **Right-side no-entry (family standard rule):** a successor of a position
 strictly right of the rank-`k` position lands strictly right of the rank-`k`
 position at the next level. -/
-theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2657,7 +2634,7 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- A non-`S_new` state of a final-component set has a same-tuple reduced
 successor (family standard rule). -/
-lemma heuristicMemReducedSuccSameOfMemFinalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMemReducedSuccSameOfMemFinalComp [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2733,13 +2710,12 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large run/prune/merge/good-set terms.
 /-- **`mGoodPred` analogue (family standard rule):** a state of the good set at
 `t+1` has a predecessor in the good set at `t` connected by a run edge. -/
-theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2836,7 +2812,7 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- A family unmarked run of length `S` starting at level `t` in tuple `i`. -/
-def heuristicUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t S : ℕ) (i : Fin (extSetup nba).m) (p : ℕ → ℕ) : Prop :=
   ∃ (hp : ∀ r ≤ S, p r < ((heuristicRun nba dec σs w (t + r)).comps i).arity),
@@ -2857,13 +2833,12 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large good-set/regime terms.
 /-- **Good-pieces path half (family standard rule):** every state of the good
 set at `t+S` is reached from a good-set state at `t` by an accepting segment. -/
-theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2980,7 +2955,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Family run-DAG prefix reachability, indexed by the level offset `s`. -/
-inductive heuristicMReach [Fintype Q] (nba : NA.Buchi Q Symbol)
+inductive heuristicMReach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 j₀ : ℕ) (i : Fin (extSetup nba).m)
     (P : (s : ℕ) → Fin ((heuristicRun nba dec σs w (t0 + s)).comps i).arity → Prop) :
@@ -3000,12 +2975,12 @@ inductive heuristicMReach [Fintype Q] (nba : NA.Buchi Q Symbol)
       heuristicMReach nba dec σs w t0 j₀ i P (s + 1) j'
 
 /-- Family unmarked reachability (`P` trivial). -/
-abbrev heuristicUReach [Fintype Q] (nba : NA.Buchi Q Symbol)
+abbrev heuristicUReach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 j₀ : ℕ) (i : Fin (extSetup nba).m) : ℕ → ℕ → Prop :=
   heuristicMReach nba dec σs w t0 j₀ i (fun _ _ => True)
 
-lemma heuristicUReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicUReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t0 j₀ s j : ℕ} {i : Fin (extSetup nba).m}
     (h : heuristicUReach nba dec σs w t0 j₀ i s j) :
@@ -3014,14 +2989,14 @@ lemma heuristicUReach.bound [Fintype Q] (nba : NA.Buchi Q Symbol)
   | zero hb _ => exact hb
   | step _ _ _ hb' _ _ _ => exact hb'
 
-lemma heuristicUReach.start [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicUReach.start [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t0 j₀ s j : ℕ} {i : Fin (extSetup nba).m}
     (h : heuristicUReach nba dec σs w t0 j₀ i s j) (h0 : s = 0) : j = j₀ := by
   subst h0; cases h with | zero => rfl
 
 /-- A family unmarked edge from level `L` to `L+1`. -/
-def heuristicBadRel [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicBadRel [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 s : ℕ) (i : Fin (extSetup nba).m) (j j' : ℕ) : Prop :=
   ∃ (hb : j < ((heuristicRun nba dec σs w (t0 + s)).comps i).arity)
@@ -3037,10 +3012,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- `heuristicGoodLeft = none` iff there is no bad-left candidate. -/
-lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -3059,7 +3033,7 @@ set_option maxHeartbeats 16000000 in
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **The uniform unmarked bound (family standard rule).** -/
-theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t0 t k : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (i : Fin (extSetup nba).m)
@@ -3161,14 +3135,13 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large good-set/regime terms.
 /-- **Good-pieces reachability (family standard rule):** there is a positive
 length `S` such that every good-set state at `t+S` is reachable by an accepting
 segment from a good-set state at `t`. -/
-theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -3203,7 +3176,7 @@ theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- Every state of a family tuple's set at time `n` is reachable from the NBA
 start by a length-`n` run prefix. -/
-lemma heuristicReachFromStartOfQs [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicReachFromStartOfQs [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) {q : Q} {i : Fin (extSetup nba).m}
     {j : Fin ((heuristicRun nba dec σs w n).comps i).arity}
@@ -3218,7 +3191,7 @@ lemma heuristicReachFromStartOfQs [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Every managed set of the family run is nonempty after the first step. -/
-lemma heuristicRunCompsSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRunCompsSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) (i : Fin (extSetup nba).m)
     (j : Fin ((heuristicRun nba dec σs w n).comps i).arity) :
@@ -3228,7 +3201,7 @@ lemma heuristicRunCompsSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   | succ m =>
     exact finalCompCFamSetsNonempty nba (heuristicRun nba dec σs w m) (w m) dec σs i j
 
-theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -3457,7 +3430,7 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Every rule's red signal is the component prune's red set. -/
-lemma heuristicSignalRedEq (nba : NA.Buchi Q Symbol)
+lemma heuristicSignalRedEq (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (i : Fin (extSetup nba).m) (pr : PruneResult Q) :
     (((heuristicFamily nba).component.ruleOf i).signals nba pr).2 = pr.red := by
   rcases admissibleRuleCases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
@@ -3466,7 +3439,7 @@ lemma heuristicSignalRedEq (nba : NA.Buchi Q Symbol)
   · rw [hbrk, acceptingBreakpointComponentRule, deterministicComponentRule]
 
 /-- Every rule's green signal rank lies in the pruned slice. -/
-lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
     (h : r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
@@ -3483,7 +3456,7 @@ lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact List.mem_map.mpr ⟨e, he, her⟩
 
 /-- A pruned-slice rank is the rank of a relocated component position. -/
-lemma heuristicSliceRankRelocRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicSliceRankRelocRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
     (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r)) :
@@ -3497,7 +3470,7 @@ lemma heuristicSliceRankRelocRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨k, by rw [← her, ← hk]⟩
 
 /-- A family event rank bounds the emitted priority. -/
-lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
     (h : r ∈ s.eventsFam (heuristicFamily nba) nba x dec) :
@@ -3513,7 +3486,7 @@ lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
 
 /-- Same-tuple green/red disjointness (family). -/
-lemma heuristicPruneNotMemGreenOfMemRed [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneNotMemGreenOfMemRed [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
     (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
@@ -3526,7 +3499,6 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 
 /-- A red rank of a component's prune is the rank of one of its positions. -/
@@ -3554,7 +3526,7 @@ lemma heuristicPruneGreenRankOf [Fintype Q] (c : MComponent Q ps)
   exact ⟨k, by rw [← her, ← hk]⟩
 
 /-- Cross-tuple green/red disjointness (family). -/
-lemma heuristicPruneNotGreenOfRedOfNe [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneNotGreenOfRedOfNe [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin (extSetup nba).m}
     (hij : i ≠ j) {r : ℕ}
@@ -3580,14 +3552,13 @@ open Set Cslib Automata Filter
 open MacroState
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 8000000 in
 -- Large run/event terms.
 /-- **Eventual non-red from the minimal-priority condition (family):** if no
 priority below `2*(k+1)` occurs infinitely often, then rank `k` is eventually
 not red in tuple `i`. -/
-lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {i : Fin (extSetup nba).m} {k : ℕ} (_hkpos : 0 < k)
     (hno : ∀ p < 2 * (k + 1), ¬ ∃ᶠ n in atTop,
@@ -3699,7 +3670,7 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- Totality and a nonempty start make the family run's tracked set nonempty at
 every level. -/
-lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
@@ -3748,7 +3719,7 @@ set_option maxHeartbeats 8000000 in
 /-- **Completeness analysis, positive green rank (family):** if the dominating
 rank `k > 0` is green infinitely often and no smaller priority is infinitely
 often emitted, then `TailCompleteFam` holds for some tuple at rank `k`. -/
-theorem heuristicTailCompleteOfGreenPos [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicTailCompleteOfGreenPos [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {k : ℕ} (hkpos : 0 < k)
@@ -3792,7 +3763,6 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 8000000 in
 -- Large run/event terms.
@@ -3800,7 +3770,7 @@ set_option maxHeartbeats 8000000 in
 infinitely often in tuple `i`, red only finitely often there, and no priority
 below `2` occurs infinitely often, then `TailCompleteFam` holds at rank `0`. -/
 theorem heuristicTailCompleteOfGreenZeroOfSettled [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (i : Fin (extSetup nba).m)
@@ -3841,13 +3811,12 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large run/priority terms.
 /-- **Completeness analysis (family):** DPA acceptance yields a
 `TailCompleteFam` witness, given the rank-`0` red-finiteness obligation. -/
-theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -3944,7 +3913,7 @@ set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Rank `0` is not red under the settled-tuple hypothesis (family standard
 rule).** -/
-lemma heuristicStandardZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicStandardZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -4039,10 +4008,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- Family settled-tuple condition at step `n`. -/
-def heuristicSettledAt [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicSettledAt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (n : ℕ) : Prop :=
   ∃ (h : 0 < ((heuristicRun nba dec σs w n).comps i).arity),
@@ -4053,7 +4021,7 @@ def heuristicSettledAt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **`hzero_red` from eventual settledness (family standard rule).** -/
 lemma heuristicZeroRedOfEventuallySettledStandard [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (h : ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
@@ -4071,7 +4039,7 @@ lemma heuristicZeroRedOfEventuallySettledStandard [Fintype Q]
 /-- **Family language theorem with the per-rule transfers exposed.**  The
 standard-rule transfer is discharged; the deterministic and breakpoint
 transfers and the rank-`0` red-finiteness obligation remain explicit. -/
-theorem heuristicDPAFam_language_of_ruleTransfers [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicDPAFam_language_of_ruleTransfers [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -4115,7 +4083,7 @@ set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Rank `0` is not red under the settled-tuple hypothesis (family
 deterministic rule).** -/
-lemma heuristicDetZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicDetZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
@@ -4204,7 +4172,7 @@ set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Rank `0` is not red under the settled-tuple hypothesis (family
 breakpoint rule).** -/
-lemma heuristicBreakpointZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -4320,7 +4288,7 @@ lemma heuristicBreakpointZeroNotRedOfSettled [Fintype Q] (nba : NA.Buchi Q Symbo
 
 
 /-- **`hzero_red` from eventual settledness (all family rules).** -/
-lemma heuristicZeroRedOfEventuallySettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicZeroRedOfEventuallySettled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
     (h : ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
@@ -4344,7 +4312,7 @@ set_option maxHeartbeats 16000000 in
 /-- **Completeness analysis from eventual settledness (family):** DPA
 acceptance yields `TailCompleteFam`, with the rank-`0` red-finiteness
 obligation discharged by eventual settledness of the green-`0` tuples. -/
-theorem heuristicTailCompleteOfAcceptsOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicTailCompleteOfAcceptsOfSettled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -4367,12 +4335,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large run/completeness terms.
 /-- **Family language theorem with settledness and the per-rule transfers.** -/
-theorem heuristicDPAFam_language_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicDPAFam_language_of_settled [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')

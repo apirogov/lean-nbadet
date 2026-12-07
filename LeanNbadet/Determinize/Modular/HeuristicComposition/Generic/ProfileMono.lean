@@ -24,12 +24,11 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 
 /-- Run-level `stepRegime` ingredient: the tracked standard tuple has a
     nonempty prune slice at every tracked step. -/
-lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N n : ℕ)
     (hn : N ≤ n)
@@ -43,7 +42,7 @@ lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- Global rank profile of a tracked run in the heuristic family, indexed from
     the settling time `N`. -/
-noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -51,7 +50,7 @@ noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rankProfileOf
     (u (N + m)) (htrack (N + m) (by omega))
 
-lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -71,7 +70,7 @@ lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u (N + m)) _ pos hpos
 
 /-- Uniform pool-size bound along the heuristic run. -/
-lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
     ∀ n, (heuristicRun nba dec σs w n).poolSize
@@ -88,7 +87,7 @@ lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
       (Nat.mul_le_mul_left _ (le_max_right 1 (Fintype.card Q)))
 
 /-- Boundedness of the family global profiles. -/
-lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -119,7 +118,7 @@ lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The family profile at the next shifted step is the rank profile of the
     immediate successor position in the final component. -/
-lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) (m : ℕ) :
@@ -137,7 +136,7 @@ lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
     rfl
 
 /-- The final component of a tracked standard-tuple step has positive arity. -/
-lemma heuristicFinalCompArityPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompArityPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -162,7 +161,7 @@ lemma heuristicFinalCompArityPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The distinguished leftmost position of the final component in the family
 standard-tuple engine (`mRunDlt` analogue). -/
-noncomputable def heuristicRunDlt [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicRunDlt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -177,7 +176,7 @@ noncomputable def heuristicRunDlt [Fintype Q] (nba : NA.Buchi Q Symbol)
     position.  This is the family counterpart of `MacroState.hmono_step_global`;
     the remaining input `hstep_mono` is the local step/prune/merge profile
     monotonicity for the standard rule. -/
-lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -257,7 +256,7 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Family `mK ≤ domRank` bridge for the standard rule:** the global
     dominating rank is below the standard tuple's prune `domRank` whenever its
     active-rank list is nonempty. -/
-lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -282,7 +281,7 @@ lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The standard-rule relocated pre-slice: the stepped entries with wrong states
     removed, followed by the fresh incoming entry. -/
-lemma heuristicStandardRelocPreSliceOfRule (nba : NA.Buchi Q Symbol)
+lemma heuristicStandardRelocPreSliceOfRule (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf j = standardComponentRule) :
     (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice
@@ -296,7 +295,7 @@ lemma heuristicStandardRelocPreSliceOfRule (nba : NA.Buchi Q Symbol)
 
 /-- **Weakened right-child nonemptiness for the standard rule:** a position of
     rank `< k` (with `k ≤ domRank`) has a nonempty `Wᵢ`-weakened right child. -/
-lemma heuristicRcWeakenedNonemptyOfRankLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRcWeakenedNonemptyOfRankLt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule) {k : ℕ}
@@ -338,7 +337,7 @@ lemma heuristicRcWeakenedNonemptyOfRankLt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The weakened right-child entry of a standard tuple occurs in the relocated
     pre-slice. -/
-lemma heuristicStandardRelocEntryRightMem (nba : NA.Buchi Q Symbol)
+lemma heuristicStandardRelocEntryRightMem (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (p : Fin (s.comps i).arity) :
@@ -373,7 +372,7 @@ lemma heuristicStandardRelocEntryRightMem (nba : NA.Buchi Q Symbol)
 /-- **Weakened right-child survivor for the standard rule:** when nonempty,
     the weakened right child survives prune at a concrete position with the
     same set and rank at most the source rank. -/
-lemma heuristicRightChildSurvivorPos [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRightChildSurvivorPos [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -405,7 +404,7 @@ lemma heuristicRightChildSurvivorPos [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hrank
 
 /-- The final component's arity is the merge spec's `grpMax + 1`. -/
-lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -419,7 +418,7 @@ lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     mergeSlice_length]
 
 /-- Family `mhpsiR`: the merge-spec group of the surviving weakened right child. -/
-noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -449,7 +448,7 @@ noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
         ).grp_le_grpMax _)⟩
 
 /-- Family `mhpsiF`: `mhpsiR` cast to the final-component arity. -/
-noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -463,7 +462,7 @@ noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).symm
     (heuristicMhpsiR nba s x dec σs i hstd p hne)
 
-@[simp] lemma heuristicMhpsiF_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMhpsiF_val [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -475,7 +474,7 @@ noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
       = (heuristicMhpsiR nba s x dec σs i hstd p hne).val := rfl
 
 /-- The surviving weakened right child has a prune entry with its exact source rank. -/
-lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -508,7 +507,7 @@ lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨e', by simpa [RawState.pruneCompFam] using he'mem, he's, he'r⟩
 
 /-- The merged entry at `mhpsiR p` is exactly the surviving weakened right-child entry. -/
-lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -542,7 +541,7 @@ lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **`hmerged_at` for the family standard rule:** the merged rank at
     `mhpsiR p` is exactly the source rank of `p` when `rank p < k`. -/
-lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -599,7 +598,7 @@ lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact he'r
 
 /-- The merged-family rank at a merge-spec group equals the merged-entry rank. -/
-lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -622,7 +621,7 @@ lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbo
 
 /-- Total family ψ-map: `mhpsiF` on nonempty weakened right children, a default
     otherwise. -/
-noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -634,7 +633,7 @@ noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
   then heuristicMhpsiF nba s x dec σs i hstd p h else dflt
 
-@[simp] lemma heuristicMhpsiFOr_of_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMhpsiFOr_of_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -651,7 +650,7 @@ noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Merged-family rank transport:** for any get index (not necessarily the
     constructed merge-spec index), the merged rank equals the merge-entry rank.
     Uses `getElem?` transport to avoid dependent `List.get` rewriting. -/
-lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -704,7 +703,7 @@ lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q S
 
 /-- **ψ-map rank bound:** the final rank at `mhpsiF p` is at most the source
     rank of `p` for `rank p < k`. -/
-lemma heuristicMhpsiF_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -758,7 +757,7 @@ lemma heuristicMhpsiF_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Step rank shape for the standard rule:** a stepped entry rank is either
     fresh (`≥ poolSize`) or an inherited old component rank. -/
-lemma heuristicStepRankShape (nba : NA.Buchi Q Symbol)
+lemma heuristicStepRankShape (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (e : PreEntry Q)
@@ -802,7 +801,7 @@ lemma heuristicStepRankShape (nba : NA.Buchi Q Symbol)
 
 /-- **Origin of a low standard-pruned rank:** a pruned rank `r < k` is either
     an old component rank or fresh (`poolSize ≤ r`). -/
-lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -833,7 +832,7 @@ lemma heuristicPrunedLtDomRankOrigin [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Family merged-slice injectivity:** distinct merged positions have distinct
     ranks. -/
-lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -854,7 +853,7 @@ lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The value of `heuristicMhpsiR` is the merge-spec group value of the
     survivor position. -/
-@[simp] lemma heuristicMhpsiR_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMhpsiR_val [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -873,7 +872,7 @@ lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Relocated right-child set:** at index `2j+1` the standard relocated
     pre-slice carries the `Wᵢ`-weakened right child of `j`. -/
-lemma heuristicRelocSetRight (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocSetRight (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity)
@@ -960,7 +959,7 @@ lemma heuristicRelocSetRight (nba : NA.Buchi Q Symbol)
 
 /-- **ψ slot monotonicity:** for `< k` positions, the ψ survivor group is
     strictly ordered by the source position order. -/
-lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1063,7 +1062,7 @@ lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **ψ order injectivity:** strict order of ψ survivor groups reflects the
     source position order. -/
-lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1087,7 +1086,7 @@ lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     subst hmj
     omega
 
-lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1108,7 +1107,7 @@ lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Final-rank comparison:** on the global dense ranking, final ranks
     compare exactly as the underlying merged ranks. -/
-lemma heuristicFinalCompRankLtIff [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompRankLtIff [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1132,7 +1131,7 @@ lemma heuristicFinalCompRankLtIff [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact (rankShift_lt_iff_of_mem hj hk).mpr h
 
 /-- The merged rank at `mhpsiF p` equals the source rank (family `hmergedj`). -/
-lemma heuristicMhpsiF_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1177,7 +1176,7 @@ lemma heuristicMhpsiF_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **ψ position monotonicity:** the ψ-map preserves the strict source order
     on `< k` positions. -/
-lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1196,7 +1195,7 @@ lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Family ψ parent correspondence:** for a `< k` position, the final-component
     parent of `mhpsiFOr j` is the `mhpsiFOr`-image of the original parent. -/
-lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1394,7 +1393,7 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Family single-step ψ profile monotonicity:** the successor profile at the
     `mhpsiFOr`-image of a `< k` source position is `profileLEk`-dominated by the
     source position's profile. -/
-lemma heuristicStepProfileMonoMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicStepProfileMonoMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1425,7 +1424,7 @@ lemma heuristicStepProfileMonoMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Relocated left-child set:** at index `2j` the standard relocated
     pre-slice carries the `Wᵢ`-weakened left child of `j`. -/
-lemma heuristicRelocSetLeft (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocSetLeft (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity)
@@ -1510,7 +1509,7 @@ lemma heuristicRelocSetLeft (nba : NA.Buchi Q Symbol)
     (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) j]
 
 /-- A merged entry's states occur in the corresponding final-component set. -/
-lemma heuristicFinalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1550,7 +1549,7 @@ lemma heuristicFinalComp_sets_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The surviving weakened right child is contained in the final-component set
     at `mhpsiF p`. -/
-lemma heuristicMhpsiF_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_subset [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1593,7 +1592,7 @@ lemma heuristicMhpsiF_subset [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Left-child merge group bound:** an accepting left-child successor survives
     in a final-component position at or left of `mhpsiF p`. -/
-lemma heuristicLeftChildGroupLeMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicLeftChildGroupLeMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1686,7 +1685,7 @@ lemma heuristicLeftChildGroupLeMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Left-child profile bridge:** an accepting successor profile is
     `profileLEk`-dominated by the `mhpsiFOr` position profile. -/
-lemma heuristicLeftChildProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicLeftChildProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1731,7 +1730,7 @@ lemma heuristicLeftChildProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Right-child successor profile:** a non-accepting tracked successor's
     profile equals the `mhpsiF` position profile. -/
-lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -1770,7 +1769,7 @@ lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Family one-step successor profile monotonicity:** for any reduced-successor
     claimer of a `< k` position, the next profile is `profileLEk`-dominated by
     the claimer's profile. -/
-lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N m : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
@@ -1827,7 +1826,7 @@ lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Unconditional ψ rank bound:** the final rank at `mhpsiF p` is at most the
     source rank, without any `< k` hypothesis. -/
-lemma heuristicMhpsiF_rank_le' [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_rank_le' [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1901,7 +1900,7 @@ lemma heuristicMhpsiF_rank_le' [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **`rank ≥ k` root seam:** a parentless source position's profile dominates
     the ψ position profile at level `k`. -/
-lemma heuristicMhpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_profileLEk_ge_root [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1953,7 +1952,7 @@ lemma rankShift_eq_of_dense {ranks : List ℕ} (hnod : ranks.Nodup) {k : ℕ}
 
 /-- **Dense-shift lower bound:** if `allRanks` is dense below `k`, then the
     shifted value of any `xv ≥ k` is still `≥ k`. -/
-lemma heuristicRankShiftGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicRankShiftGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     {k xv : ℕ}
@@ -1969,7 +1968,7 @@ lemma heuristicRankShiftGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **`rank ≥ k` ψ floor:** if `rank p ≥ k` and all ranks below `k` occur in
     `allRanks`, then the ψ position's final rank is still `≥ k`. -/
-lemma heuristicMhpsiF_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2067,7 +2066,7 @@ lemma heuristicMhpsiF_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Parent-side ψ order:** if `q` is the parent of `p`, `rank q < k` and the
     dense floor hypothesis holds, then the ψ position of `p` lies strictly left
     of the ψ position of `q`. -/
-lemma heuristicMhpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2192,7 +2191,7 @@ lemma heuristicMhpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol
 
 /-- **Rank preservation under standard relocation:** a step entry keeps its
     rank in the relocated pre-slice. -/
-lemma heuristicStandardRelocPreSliceRank (nba : NA.Buchi Q Symbol)
+lemma heuristicStandardRelocPreSliceRank (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (m : ℕ)
@@ -2228,7 +2227,7 @@ lemma heuristicStandardRelocPreSliceRank (nba : NA.Buchi Q Symbol)
 
 /-- **ζ-phase window rank bound (standard family rule):** every relocated
     pre-slice entry strictly between `2p+1` and `2q+1` has rank `≥ rank p`. -/
-lemma heuristicRelocWindowRankGe (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocWindowRankGe (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (p q : Fin (s.comps i).arity) (hpar : (s.comps i).parent p = some q)
@@ -2299,7 +2298,7 @@ lemma heuristicRelocWindowRankGe (nba : NA.Buchi Q Symbol)
 /-- **ζ-phase window minimality (family):** for `k'` strictly between the
     `mhpsiF` group of `p` and that of its parent `q` (rank `< k`),
     `rank u ≤ rank k'`. -/
-lemma heuristicMhpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2489,7 +2488,7 @@ lemma heuristicMhpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **`rank ≥ k` parent seam (family):** if `q` is the parent of `p`,
     `rank q < k` and `rank p ≥ k`, then the ψ position of `p` dominates the
     source profile at level `k`. -/
-lemma heuristicMhpsiF_profileLEk_ge_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_profileLEk_ge_parent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2553,7 +2552,7 @@ lemma heuristicMhpsiF_profileLEk_ge_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
     hψ_rank hψ_parent h_parent_stays hqk hge hge₁ hle₁ hu_lt hmin
 
 /-- **`finalCompCFam.toPreSlice.get` rank bridge.** -/
-lemma heuristicFinalCompToPreSliceGetRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicFinalCompToPreSliceGetRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2565,7 +2564,7 @@ lemma heuristicFinalCompToPreSliceGetRank [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Slot-map value bound:** the display image of a pruned slot is below the
     final arity. -/
-lemma heuristicMhpsiF_mergeSlotMapω_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_mergeSlotMapω_lt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2588,7 +2587,7 @@ lemma heuristicMhpsiF_mergeSlotMapω_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **`hD_le` bundle field (family):** the display slice at a slot-map image
     is `≤` the pruned rank. -/
-lemma heuristicMhpsiF_bundleDLe [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_bundleDLe [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2667,7 +2666,7 @@ lemma heuristicMhpsiF_bundleDLe [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Survivor slot identification (family):** the `mhpsiF` group of position
     `p` equals the merge-slot-map image of the filter-count of its RC
     position `2p+1`. -/
-lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -2729,7 +2728,7 @@ lemma heuristicMhpsiF_slotEq [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Slot prelude (family):** a final position of rank `< k` is the merge
     image of a pruned-slice slot carrying rank `< k`. -/
-lemma heuristicMhpsiF_slotPrelude [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_slotPrelude [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m) {k : ℕ}
@@ -2801,7 +2800,7 @@ lemma heuristicMhpsiF_slotPrelude [Fintype Q] (nba : NA.Buchi Q Symbol)
   omega
 
 /-- **Step pre-slice rank at a right-child index `1 + 2j`.** -/
-lemma heuristicStepPreSliceRightRank (nba : NA.Buchi Q Symbol)
+lemma heuristicStepPreSliceRightRank (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity) :
@@ -2864,7 +2863,7 @@ lemma heuristicStepPreSliceRightRank (nba : NA.Buchi Q Symbol)
   rw [hp1]
 
 /-- **Exact relocated entry at a right-child index `1 + 2j` (family).** -/
-lemma heuristicRelocEntryRight (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocEntryRight (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity)
@@ -2937,7 +2936,7 @@ lemma heuristicRelocEntryRight (nba : NA.Buchi Q Symbol)
 /-- **Exact survivor rank of the weakened right child (family).** If
     `rank p < k ≤ domRank` and the weakened right child of `p` is nonempty, its
     survivor has set `rightChild(p) \ Wᵢ` and EXACT rank `(s.comps i).rank p`. -/
-lemma heuristicMhpsiFRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiFRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2994,7 +2993,7 @@ lemma heuristicMhpsiFRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **RC survivor exact rank at its filter-count (family):** for a `< k`
     position `m`, the pruned entry at `#(nonempty in take (2m+1))` carries
     exactly the rank `(s.comps i).rank m`. -/
-lemma heuristicMhpsiFRcSurvivorRankAtCount [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiFRcSurvivorRankAtCount [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -3056,7 +3055,7 @@ lemma heuristicMhpsiFRcSurvivorRankAtCount [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact he'r
 
 /-- **Exact relocated entry at a right-child index `2j+1` (family).** -/
-lemma heuristicRelocEntryRightOdd (nba : NA.Buchi Q Symbol)
+lemma heuristicRelocEntryRightOdd (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (j : Fin (s.comps i).arity)
@@ -3075,7 +3074,7 @@ lemma heuristicRelocEntryRightOdd (nba : NA.Buchi Q Symbol)
     parent's source profile is entirely `≥ k`, then the slot-mapped profile of
     the ψ-position dominates the source profile extended by `rank p`. -/
 lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -3200,7 +3199,7 @@ lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
 
 /-- **Regime-(i) seam (`parent` chain descends below `k`), family port.** -/
 lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule) (k : ℕ)
@@ -3551,7 +3550,7 @@ lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
 
 /-- **Full right-child `rank ≥ k` seam (family).**  Dispatches root /
     `parent<k` / regime-i / regime-ii with the constructed slot-map bundle. -/
-lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)

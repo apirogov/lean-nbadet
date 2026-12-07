@@ -22,10 +22,9 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- **Relocated left-child set (family breakpoint rule).** -/
-lemma heuristicBreakpointRelocSetLeft (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointRelocSetLeft (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -106,12 +105,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 8000000 in
 -- Large relocation terms.
 /-- **Relocated right-child set (family breakpoint rule).** -/
-lemma heuristicBreakpointRelocSetRight (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointRelocSetRight (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -194,7 +192,7 @@ lemma heuristicBreakpointRelocSetRight (nba : NA.Buchi Q Symbol)
 
 
 /-- Relocated breakpoint pre-slice length in the two relocation regimes. -/
-lemma heuristicBreakpointRelocLen (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointRelocLen (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i)) :
@@ -226,7 +224,7 @@ set_option maxHeartbeats 8000000 in
 -- Large relocation/prune terms.
 /-- **A reduced successor has a child pre-position and a pruned slot
 (breakpoint rule).** -/
-lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -282,7 +280,7 @@ lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The left-child entry of the breakpoint relocated pre-slice is accepting. -/
 lemma heuristicBreakpointRelocLeftChildSubsetAccept
-    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
     (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -299,7 +297,7 @@ lemma heuristicBreakpointRelocLeftChildSubsetAccept
 
 /-- **An `S_new` state lies in the last merge group (family breakpoint
 rule).** -/
-lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -376,7 +374,7 @@ lemma heuristicBreakpointSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symb
 
 /-- **The rank-`k` slot is before the last slot when the breakpoint last entry
 (`S_new ∪ store ∩ prt`) is nonempty.** -/
-lemma heuristicBreakpointKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -437,12 +435,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 set_option maxHeartbeats 16000000 in
 -- Large rank/merge terms.
 /-- **No good-set state is an `S_new` state (family breakpoint rule).** -/
-lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -499,7 +496,7 @@ lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- **No bad path in an all-accepting breakpoint tuple.** -/
-lemma heuristicBreakpointNoBadPath [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointNoBadPath [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t0 : ℕ) (i : Fin (extSetup nba).m)
     (hacc : (extSetup nba).prt i ⊆ nba.accept) (j0 : ℕ) :
@@ -530,12 +527,11 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-variable [heuristicData : HeuristicData Q Symbol]
 
 /-- The successor rank-`k` index is below `grpMax` when `S_new` is nonempty
 (family breakpoint rule). -/
 lemma heuristicBreakpointRankIdxLtGrpMaxOfLastHne [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -568,7 +564,7 @@ lemma heuristicBreakpointRankIdxLtGrpMaxOfLastHne [Fintype Q]
   exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlast
 
 /-- No good-left candidate in an all-accepting breakpoint tuple. -/
-lemma heuristicBreakpointGoodLeftEqNone [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointGoodLeftEqNone [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m)
     (hacc : (extSetup nba).prt i ⊆ nba.accept) (k : ℕ)
@@ -590,7 +586,7 @@ lemma heuristicBreakpointGoodLeftEqNone [Fintype Q] (nba : NA.Buchi Q Symbol)
     simp only [hlt, ite_false, Bool.false_eq_true] at h
 
 /-- Good-set membership in an all-accepting breakpoint tuple. -/
-lemma heuristicBreakpointGoodSetMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointGoodSetMem [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
@@ -616,7 +612,7 @@ lemma heuristicBreakpointGoodSetMem [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- A non-last-entry state of a final-component set has a same-tuple reduced
 successor (family breakpoint rule). -/
 lemma heuristicBreakpointMemReducedSuccSameOfMemFinalComp [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -716,7 +712,7 @@ lemma heuristicBreakpointMemReducedSuccSameOfMemFinalComp [Fintype Q]
 /-- **A good-set state is not in the breakpoint last entry** (empty-`Qt`
 relocation): its merge group would be `grpMax`, but the rank index is strictly
 below `grpMax`. -/
-lemma heuristicBreakpointGoodSetNotLast [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointGoodSetNotLast [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -806,7 +802,7 @@ lemma heuristicBreakpointGoodSetNotLast [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- A final-component state has a same-tuple reduced successor when the
 breakpoint step set is nonempty (`removeWrong` relocation). -/
 lemma heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -878,7 +874,7 @@ lemma heuristicBreakpointMemReducedSuccSameOfMemFinalCompNonemptyQt [Fintype Q]
 
 /-- The relocated pre-slice position of the rank-`k` right child (breakpoint
 rule). -/
-lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -983,7 +979,7 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
 
 set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
-theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1155,7 +1151,7 @@ theorem heuristicBreakpointRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Breakpoint `GoodPred`:** a good-set state at `t+1` has a predecessor in
 the good set at `t` (all-accepting tuple). -/
-theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1250,7 +1246,7 @@ theorem heuristicBreakpointGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **Every same-tuple run-DAG edge of an all-accepting breakpoint tuple is
 marked:** its states are tracked by the tuple at the next time, hence lie in
 the accepting responsibility set. -/
-lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m)
     (hacc : (extSetup nba).prt i ⊆ nba.accept)
@@ -1273,7 +1269,7 @@ set_option maxHeartbeats 8000000 in
 -- Large run/DAG terms.
 /-- **No positive-length unmarked run exists in an all-accepting breakpoint
 tuple:** every edge is marked. -/
-lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t S : ℕ) (i : Fin (extSetup nba).m)
     (hacc : (extSetup nba).prt i ⊆ nba.accept) (p : ℕ → ℕ) (hS : 0 < S) :
@@ -1289,7 +1285,7 @@ set_option maxHeartbeats 8000000 in
 an eventually nonempty all-accepting breakpoint tuple contains an infinite
 tracked accepting run. -/
 theorem heuristicBreakpointTrackedRunOfEventuallyNonempty [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -1318,7 +1314,7 @@ set_option maxHeartbeats 8000000 in
 all-accepting breakpoint tuple that tracks states from some time on yields an
 accepting NBA run. -/
 theorem heuristicBreakpointAcceptsOfEventuallyNonempty [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -1336,7 +1332,7 @@ theorem heuristicBreakpointAcceptsOfEventuallyNonempty [Fintype Q]
 /-- **Green slice entry for the breakpoint rule:** a green rank of a
 breakpoint tuple has a nonempty pruned-slice entry of that rank. -/
 lemma heuristicBreakpointExistsSliceEntryOfGreen [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (s : RawState Q (extSetup nba)) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i)) {r : ℕ}
@@ -1353,7 +1349,7 @@ set_option maxHeartbeats 8000000 in
 -- Large relocation/merge terms.
 /-- **Breakpoint rank persistence:** a component rank `r` that is present, not
 red, below the dominating rank, and frozen survives to the next component. -/
-lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1390,7 +1386,7 @@ set_option maxHeartbeats 16000000 in
 /-- **Breakpoint transfer from a rank regime:** if the all-accepting breakpoint
 tuple has a component rank `r` at every step of a tail (as captured by the
 family regime), then the DPA accepts the word only if the NBA does. -/
-theorem heuristicBreakpointAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicBreakpointAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) {r : ℕ}
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1419,7 +1415,7 @@ family regime holds from some time on.  Fresh restart ranks are excluded by
 the hypothesis; the hypothesis is discharged separately (normalized-cut
 analysis). -/
 theorem heuristicBreakpointRegimeOfTailCompleteFamOld [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (i : Fin (extSetup nba).m) (j r : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1546,7 +1542,7 @@ theorem heuristicBreakpointRegimeOfTailCompleteFamOld [Fintype Q]
 set_option maxHeartbeats 8000000 in
 -- Large prune/relocation terms.
 /-- A state of a pruned-slice entry lies in the relocated component. -/
-lemma heuristicPruneEntryMemRelocQt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneEntryMemRelocQt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     {e : PreEntry Q} (he : e ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice)
@@ -1572,7 +1568,7 @@ set_option maxHeartbeats 8000000 in
 right-child entry of rank `r` occurs in the relocated pre-slice, so `r` is
 either red (removed) or green (a surviving nonempty set, all of whose states
 lie in the accepting responsibility set). -/
-lemma heuristicBreakpointEventOfCompRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointEventOfCompRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1606,7 +1602,7 @@ set_option maxHeartbeats 8000000 in
 -- Large prune/rank-origin terms.
 /-- **A green rank below the pool size is an old component rank** of the
 breakpoint tuple. -/
-lemma heuristicBreakpointOldRankOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointOldRankOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1629,7 +1625,7 @@ set_option maxHeartbeats 16000000 in
 /-- **Fresh green ranks descend to a bounded rank at the next step.**  If the
 breakpoint tuple is empty and `r` is green, the next component is nonempty and
 has a rank `K ≤ r`. -/
-lemma heuristicBreakpointNextRankLeOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointNextRankLeOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
@@ -1701,7 +1697,7 @@ set_option maxHeartbeats 16000000 in
 /-- **Regime from one old-rank witness.**  If `r` is a component rank of the
 breakpoint tuple at `n0`, and from `n0` on the priority is at least
 `2 * (r + 1)` and `r` is never red, then the family regime holds from `n0`. -/
-lemma heuristicBreakpointRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (r n0 : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1780,7 +1776,7 @@ set_option maxHeartbeats 8000000 in
 -- Large priority terms.
 /-- The faithful priority is strictly below `2 * (v + 1)` when the dominating
 rank is below `v`. -/
-lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {v : ℕ}
     (hv : s.mKFam (heuristicFamily nba) nba x dec < v) :
@@ -1792,7 +1788,7 @@ lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol)
 set_option maxHeartbeats 8000000 in
 -- Large event terms.
 /-- A green or red rank of a tuple bounds the dominating rank from below. -/
-lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {v : ℕ}
     (hv : v ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
@@ -1815,7 +1811,7 @@ with no old-rank side condition: at a minimal green witness either the old
 rank is present, or the fresh next rank must be `r` itself (a smaller rank
 would emit a smaller priority, contradicting the tail minimality). -/
 theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (i : Fin (extSetup nba).m) (j r : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -1904,7 +1900,7 @@ set_option maxHeartbeats 16000000 in
 /-- **Family language theorem with settledness, with the breakpoint transfer
 discharged.**  Only the deterministic-tuple transfer remains as a hypothesis. -/
 theorem heuristicDPAFam_language_of_settled_of_det [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (hsettled : ∀ i : Fin (extSetup nba).m,
