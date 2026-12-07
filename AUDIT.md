@@ -2,7 +2,7 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
-**Last status update:** `9726d1f` (green gate; 115 modules, 0 errors/warnings/sorries)
+**Last status update:** `e8b2aac` (green gate; 115 modules, 0 errors/warnings/sorries; family interpreter fully deduplicated)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
