@@ -112,18 +112,8 @@ theorem heuristicDPAFam_language_viaAdmissible [Fintype Q]
     ωAcceptor.Accepts
         (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
-  let data : GenericHeuristic.HeuristicData Q Symbol :=
-    { bundle := fun nba => ⟨extSetup nba, heuristicFamily nba⟩
-      scc := extSetup_sccPreserving
-      adm := heuristicFamily_admissible }
-  have hgen := GenericHeuristic.heuristicDPAFam_language (heuristicData := data)
-    nba dec σs w hne htotal
-  have hbundle : data.bundle nba = ⟨extSetup nba, heuristicFamily nba⟩ := rfl
-  exact Eq.ndrec
-    (motive := fun b : Σ τ : ModularSetup Q, PluginFamily Q Symbol τ =>
-      ωAcceptor.Accepts (pluginDPAFamFaithful b.2 nba dec σs) w ↔
-        ωAcceptor.Accepts nba w)
-    hgen hbundle
+  exact heuristicDPAFam_language_of_admissible nba (extSetup nba) (heuristicFamily nba)
+    dec σs w hne htotal (extSetup_sccPreserving nba) (heuristicFamily_admissible nba)
 
 /-- Canonical thesis heuristic-family language theorem. -/
 theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
