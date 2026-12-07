@@ -411,6 +411,13 @@ lemma extSetup_sccPreserving [Fintype Q] (nba : NA.Buchi Q Symbol) :
     intro q hq
     simpa only [extSetup_active_prt nba i] using hi q hq
 
-
+/-- An SCC-preserving setup manages every state. -/
+lemma sccPreserving_U_eq_univ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (hSCC : SCCPreserving nba σ) : Relocate.U σ = Set.univ := by
+  rw [Relocate.U]
+  ext q
+  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
+  exact ⟨i, hi q rfl⟩
 
 end LeanNbadet.Determinize

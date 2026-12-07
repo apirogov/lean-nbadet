@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
+public import LeanNbadet.Determinize.Modular.ExecGate
 
 /-!
 # Setup-generic admissible heuristic language theorem

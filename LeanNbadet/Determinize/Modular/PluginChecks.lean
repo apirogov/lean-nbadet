@@ -234,16 +234,6 @@ theorem accepting_run_eventually_accept (nba : NA.Buchi Q Symbol)
   exact ⟨N, fun n hn => hN (n + 1) (by omega) (u (n + 1)) rfl⟩
 
 
-/-- The deterministic rule still covers the full successor image. -/
-@[simp] lemma deterministicComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
-    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
-    ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
-        poolSize' h).Qt = nba.setImage c.Qt x := by
-  simp only [MComponent.Qt, deterministicComponentRule,
-    MComponent.reducedSucc_union_eq_image]
-
-
 /-- The breakpoint rule keeps the standard successor coverage. -/
 lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
     {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
@@ -376,16 +366,6 @@ theorem pluginDPA_base_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
   (pluginDPA_base_language_scc (totalizeStart nba) σs w
     (totalizeStart_start_nonempty nba) (totalizeStart_total nba)).trans
   (totalizeStart_accepts_iff nba w)
-
-
-/-- An SCC-preserving setup manages every state. -/
-lemma sccPreserving_U_eq_univ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (hSCC : SCCPreserving nba σ) : Relocate.U σ = Set.univ := by
-  rw [Relocate.U]
-  ext q
-  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
-  exact ⟨i, hi q rfl⟩
 
 
 /-- General base-plugin language theorem for any SCC-preserving setup. -/

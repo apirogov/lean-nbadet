@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 
 /-!
 # Generic heuristic family: ProfileMono

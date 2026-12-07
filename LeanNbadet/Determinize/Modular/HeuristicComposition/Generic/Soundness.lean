@@ -2869,7 +2869,7 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hdefer
       rcases admissibleRuleCases nba j with hstd | hdet | ⟨hacc, hbrk⟩
       · rw [RawState.relocCompStoreFam_eq, hstd] at hj
-        simp at hj
+        simp [standardComponentRule] at hj
       · rw [RawState.relocCompStoreFam_eq, hdet] at hj
         simp at hj
       · by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅

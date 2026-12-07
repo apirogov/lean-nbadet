@@ -399,6 +399,14 @@ def deterministicComponentRule : ComponentRule Q Symbol where
     standardRelocate_rank_old_or_fresh c wrong incoming freshRank poolSize' hfresh hle
       hpoolFresh hin j
 
+@[simp] lemma deterministicComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
+    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
+    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
+    ((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
+        poolSize' h).Qt = nba.setImage c.Qt x := by
+  simp only [MComponent.Qt, deterministicComponentRule,
+    MComponent.reducedSucc_union_eq_image]
+
 /-- Cast an executable component to a larger shared rank pool. -/
 def MComponent.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
     (c : MComponent Q poolSize) : MComponent Q poolSize' where
