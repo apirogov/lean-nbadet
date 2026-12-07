@@ -71,7 +71,11 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   (`Modular/PoolFrom.lean`): `modular_language_of_nonempty_total` proves
   `L(mDPA nba σ σs) = L(nba)` for every finite total NBA, every
   `MergeStrategy`, and every `SCCPreserving` tuple setup; the canonical
-  one-tuple-per-SCC instance is `modular_language_scc` (`sccSetup`).  The
+  one-tuple-per-SCC specialization is `modular_language_scc` (`sccSetup`).
+  `sccSetup` is a sound ranked variant, not the thesis's literal unranked
+  rejecting-buffer construction (that literal construction is refuted by
+  `ZeroRedBuffer`); the canonical sound heuristic construction is the ranked
+  `extSetup` / `heuristicFamily`.  The
   soundness half runs the thesis's faithful Steps 1–4 on the accepting run's
   terminal-tuple profile; the Step-3 eventual pool comparison is **derived**
   from the stabilized profile (not assumed).  No bottom-SCC, settledness,

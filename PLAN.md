@@ -32,8 +32,11 @@ NBA with nonempty start and total transition, every merge strategy and every
 `det:1441–1536` Steps 1–4 on the accepting run's terminal-tuple profile
 (including the Step-3 pool bound, which is *derived*, not assumed); the
 completeness analysis uses zero-red finiteness from any infinite run.  The
-canonical instance is `modular_language_scc` (`sccSetup`).  The `m = 1` theorem
-`mDPA_single_language` remains the regression gate.
+canonical specialization is `modular_language_scc` (`sccSetup`), a sound
+ranked variant rather than the thesis-literal unranked rejecting-buffer
+construction (the latter is refuted by `ZeroRedBuffer`); the canonical sound
+heuristic construction is the ranked `extSetup` / `heuristicFamily`.
+The `m = 1` theorem `mDPA_single_language` remains the regression gate.
 
 **The per-SCC heuristic family is also complete**
 (`Modular/AdmissibleLanguage.lean`): the setup-generic theorem
