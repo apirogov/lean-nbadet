@@ -2,7 +2,7 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
-**Last status update:** `e8b2aac` (green gate; 115 modules, 0 errors/warnings/sorries; family interpreter fully deduplicated)
+**Last status update:** `820678d` (green gate; 116 modules, 0 errors/warnings/sorries; family interpreter fully deduplicated; SCC setup extracted)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
@@ -56,8 +56,8 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **115 modules** after
-  `90e414e` extracted `Modular/ProfileFrom.lean`.
+  helpers in `GlobalProfileMono`.  The library is now **116 modules** after
+  `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 
@@ -535,13 +535,13 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | Module | Findings |
 |---|---|
 | `Modular/Plugin.lean` | **P0 mitigated.** The unsound rule is now `legacyBreakpointRule`/regression-only; `breakpointPluginFamily` was removed, and `kindFamily`'s legacy branch is excluded by `hnoLegacy` in the executable correctness theorem. Remaining: move the legacy rule and counterexamples to `LeanNbadetTests`. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginChecks`/`PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
-| `Modular/PluginCore.lean` | **P1** duplicate of `PluginFamily` rule interpreter (1.6); `RawState.Wi/Wall/Snew` redeclare `Relocate` sets (`:170–210`), with bridge lemmas at `:592–630`. |
-| `Modular/PluginFamily.lean` | **P1** duplicate rule interpreter (1.6). **P0** `acceptingBreakpointFamily` (`:942`) applies the breakpoint rule to every tuple and releases `store ∩ A` in every emptied tuple; the only language theorem requires `m = 1`, univ responsibilities, all-accepting. `breakpointWithStandardFamily` (`:962`) is the intended single-tuple version, but the type does not enforce it. **P2** `deterministicPluginFamily` docstring (`:86–89`) still says “interface only; no correctness claim” although `deterministicDPA` and `DeterministicCorrectness` use it. |
+| `Modular/PluginCore.lean` | **P1 fixed.** The family interpreter delegates to generic cores (`pruneCompOf`, `greenOf`/`redOf`, `eventsOf`, `mergedOf`, `allRanksOf`, `finalCompOf`, `finalCompCOf`, `finalStepOf`, `transitionOf`, `runOf`, `WiOf`, `WallOf`, `SnewOf`, `relocStoreOf`), with bridge equations. |
+| `Modular/PluginFamily.lean` | **P1 fixed.** The executable interpreter and rank proofs now delegate to `PluginCore`; the remaining P0 audit item is `acceptingBreakpointFamily`. **P0** `acceptingBreakpointFamily` (`:942`) applies the breakpoint rule to every tuple and releases `store ∩ A` in every emptied tuple; the only language theorem requires `m = 1`, univ responsibilities, all-accepting. `breakpointWithStandardFamily` (`:962`) is the intended single-tuple version, but the type does not enforce it. **P2** `deterministicPluginFamily` docstring (`:86–89`) still says “interface only; no correctness claim” although `deterministicDPA` and `DeterministicCorrectness` use it. |
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
-| `Modular/PluginChecks.lean` | **P1 layering inversion.** This “sanity checks” module defines core setup data: `RejectingSCC`/`rejectingStates`/`activeSCCSetup` (`:90–127`), `AcceptingSCC`/`acceptingStates` (`:478–484`), and `ActiveSCC`/`extSetup` (`:1030–1086`). `HeuristicFamilyDefs` imports it for `extSetup`; via `PluginChecks → ExecGate → Completeness.Main`, the heuristic chain depends on the completeness development just to obtain setup definitions. |
+| `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 mixing setup and regressions.** `sccSetupE` (`:33–64`) is reusable; `gateNBA`/`gate_*` (`:79–215`) are concrete regressions. `totalizeStart` lives here. Split into a light setup module and a test/regression module. |
 | `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** `FamStateE.transition` remains the empty-store mirror used by the no-store bridge; `transitionStrategy` retains the stepped store. The store-discarding DPA wrappers (`legacyFamilyDPAE`/`legacyFamilyDPAEFaithful`) and the two breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. **P1** 3,837-line file mixing bridge and status docs. |
-| `Modular/Admissibility.lean` | **P1 stale docstring:** `:29–32` claims it avoids the heavy `HeuristicComposition` chain, but `:12` imports `FamilyProfile → FamilyRegime → WeakBreakpoint → HeuristicFamily → DeterministicCorrectness → BreakpointCorrectness`, plus `PluginChecks → ExecGate → Completeness.Main`. |
+| `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
 | `Modular/AdmissibleLanguage.lean` | **P1 per-NBA `if` workaround.** `localizedHeuristicData` (`:45–73`) builds a fake bundle for every other NBA and transports by `Eq.ndrec`. The generic theorem (`:79`) should take `σ`, `p`, `hSCC`, `hadm` as explicit parameters. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2** third copy of the dispatch case analysis (`:29–46`). |
