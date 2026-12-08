@@ -37,6 +37,12 @@ open LeanNbadet.Determinize.Exec
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
 
+/-- Alias for the faithful executable priority, retained for the legacy
+family DPA. -/
+abbrev prio (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
+  s.prioFaithful kinds δ F x
+
 /-- Executable family transition: relocation, prune, signal dispatch, merge
     and dense global rerank.  The successor store is the union of the current
     deferred sets (`emptyStoreRule`). -/

@@ -345,12 +345,6 @@ def prioFaithful (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let k := s.mK kinds δ F x
   if k ∈ s.green kinds δ F x then 2 * k + 2 else 2 * k + 1
 
-/-- Alias for the faithful executable priority, retained for the legacy
-family DPA. -/
-abbrev prio (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
-    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
-  s.prioFaithful kinds δ F x
-
 /-- The merged slice.  This mirror uses the identity merge, which is
     definitionally the pruned slice (`mergeSliceGEOpt_identity`). -/
 def merged (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
