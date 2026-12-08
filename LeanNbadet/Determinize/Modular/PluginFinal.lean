@@ -97,8 +97,8 @@ lemma rejecting_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
       = Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
           (nba.setImage s.buffer x) i := by
-  simp only [RawState.Snew, Relocate.Snew, RawState.Wall, Relocate.Wall,
-    Relocate.W0, RawState.stepStore, RawState.stepStoreOf, rejectingPlugin, rejectingStoreRule]
+  simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew]
+  rw [rejecting_Wall_eq, rejecting_stepComp_eq_mStep]
   rfl
 
 /-- `rawOffsetNatOf` depends only on component pre-slices. -/
@@ -139,16 +139,11 @@ lemma rejecting_relocComp_toPreSlice_eq {σ : ModularSetup Q}
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i).toPreSlice
       = ((MacroState.mReloc nba s x).comps i).toPreSlice := by
   let t : StepState Q σ := MacroState.mStep nba s x
-  have hc : RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i = t.comps i := by
-    change RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i = t.comps i
-    exact base_stepComp_eq_mStep nba s x i
+  have hc : RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i = t.comps i :=
+    rejecting_stepComp_eq_mStep nba s x i
   have hw : RawState.Wi (RawState.ofMacroState s) rejectingPlugin nba x i
-      = Relocate.Wi σ t.comps i := by
-    simp only [RawState.Wi, RawState.WiOf, Relocate.Wi]
-    rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
-        = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
-    rw [base_stepComp_eq_mStep]
-    rfl
+      = Relocate.Wi σ t.comps i :=
+    rejecting_Wi_eq nba s x i
   have hs : RawState.Snew (RawState.ofMacroState s) rejectingPlugin nba x i
       = Relocate.Snew σ t.comps t.buffer i := rejecting_Snew_eq nba s x i
   rw [rejecting_relocComp_eq_standard]
