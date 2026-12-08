@@ -183,57 +183,40 @@ lemma rejecting_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sy
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.events (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
-      = MacroState.mEvents nba s x dec := by
-  simp only [RawState.events, RawState.eventsOf_eq, MacroState.mEvents]
-  rw [rejecting_green_eq nba s x dec, rejecting_red_eq nba s x dec]
-
-lemma rejecting_pruneComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) :
-    RawState.pruneComp (RawState.ofMacroState s)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec i
-      = MacroState.mPruneOf nba s x dec i :=
-  pruneComp_eq_of_relocComp_eq nba s rejectingPlugin x dec i
-    (rejecting_relocComp_toPreSlice_eq nba s x i)
+      = MacroState.mEvents nba s x dec :=
+  events_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
 
 lemma rejecting_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.mK (RawState.ofMacroState s) rejectingPlugin nba x dec
-      = MacroState.mK nba s x dec := by
-  simp only [RawState.mK, MacroState.mK]
-  rw [rejecting_events_eq nba s x dec]
-  rfl
+      = MacroState.mK nba s x dec :=
+  mK_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
 
 lemma rejecting_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.merged (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
-      = MacroState.mergedSlices nba s x dec σs i := by
-  simp only [RawState.merged, RawState.mergedOf, MacroState.mergedSlices]
-  rw [rejecting_pruneComp_eq nba s x dec i, rejecting_mK_eq nba s x dec,
-    rejecting_green_eq nba s x dec]
+      = MacroState.mergedSlices nba s x dec σs i :=
+  merged_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i) σs i
 
 lemma rejecting_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) :
     RawState.allRanks (RawState.ofMacroState s) rejectingPlugin nba x dec σs
-      = MacroState.allRanks nba s x dec σs := by
-  simp only [RawState.allRanks, RawState.allRanksOf, MacroState.allRanks]
-  congr 1
-  apply List.ofFn_inj.mpr
-  funext i
-  rw [rejecting_merged_eq nba s x dec σs i]
+      = MacroState.allRanks nba s x dec σs :=
+  allRanks_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i) σs
 
 lemma rejecting_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.finalComp (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
-      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
-  apply RawComp.ext
-  simp [RawState.finalComp, RawState.finalCompOf, RawComp.ofMComponent,
-    MacroState.finalComp,
-    MComponent.toPreSlice, rejecting_merged_eq nba s x dec σs i,
-    rejecting_allRanks_eq nba s x dec σs]
+      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) :=
+  finalComp_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i) σs i
 
 lemma rejecting_stepStore_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) :

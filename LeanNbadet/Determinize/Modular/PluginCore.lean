@@ -1146,6 +1146,90 @@ lemma red_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
   intro i
   rw [pruneComp_eq_of_relocComp_eq nba s p x dec i (hreloc i)]
 
+/-- Base-plugin relocated pre-slices agree with the macro relocation. -/
+lemma base_relocComp_toPreSlice_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
+    (RawState.relocComp (RawState.ofMacroState s) basePlugin nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice := by
+  rw [base_relocComp_eq nba s x i hbuffer]
+  rfl
+
+/-- A standard-component plugin's events agree with the macro events whenever
+    its relocated pre-slices agree. -/
+lemma events_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice) :
+    RawState.events (RawState.ofMacroState s) p nba x dec = MacroState.mEvents nba s x dec := by
+  simp only [RawState.events, RawState.eventsOf_eq, MacroState.mEvents]
+  rw [green_eq_of_relocComp_eq nba s p x dec hcomp hreloc,
+    red_eq_of_relocComp_eq nba s p x dec hcomp hreloc]
+
+/-- A standard-component plugin's dominating rank agrees with the macro rank
+    whenever its relocated pre-slices agree. -/
+lemma mK_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice) :
+    RawState.mK (RawState.ofMacroState s) p nba x dec = MacroState.mK nba s x dec := by
+  simp only [RawState.mK, MacroState.mK]
+  rw [events_eq_of_relocComp_eq nba s p x dec hcomp hreloc]
+  rfl
+
+/-- A standard-component plugin's merged slice agrees with the macro merge when
+    its relocated pre-slices agree. -/
+lemma merged_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.merged (RawState.ofMacroState s) p nba x dec σs i =
+      MacroState.mergedSlices nba s x dec σs i := by
+  simp only [RawState.merged, RawState.mergedOf, MacroState.mergedSlices]
+  rw [pruneComp_eq_of_relocComp_eq nba s p x dec i (hreloc i),
+    mK_eq_of_relocComp_eq nba s p x dec hcomp hreloc,
+    green_eq_of_relocComp_eq nba s p x dec hcomp hreloc]
+
+/-- A standard-component plugin's global rank list agrees with the macro rank
+    list whenever its relocated pre-slices agree. -/
+lemma allRanks_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice)
+    (σs : MergeStrategy Q) :
+    RawState.allRanks (RawState.ofMacroState s) p nba x dec σs =
+      MacroState.allRanks nba s x dec σs := by
+  simp only [RawState.allRanks, RawState.allRanksOf, MacroState.allRanks]
+  congr 1
+  apply List.ofFn_inj.mpr
+  funext i
+  rw [merged_eq_of_relocComp_eq nba s p x dec hcomp hreloc σs i]
+
+/-- A standard-component plugin's final component agrees with the macro final
+    component whenever its relocated pre-slices agree. -/
+lemma finalComp_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice)
+    (σs : MergeStrategy Q) (i : Fin σ.m) :
+    RawState.finalComp (RawState.ofMacroState s) p nba x dec σs i =
+      RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
+  apply RawComp.ext
+  simp [RawState.finalComp, RawState.finalCompOf, RawComp.ofMComponent,
+    MacroState.finalComp, MComponent.toPreSlice,
+    merged_eq_of_relocComp_eq nba s p x dec hcomp hreloc σs i,
+    allRanks_eq_of_relocComp_eq nba s p x dec hcomp hreloc σs]
+
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
     (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
@@ -1180,19 +1264,17 @@ lemma base_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.events (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mEvents nba s x dec := by
-  simp only [RawState.events, RawState.eventsOf_eq, MacroState.mEvents]
-  rw [base_green_eq nba s x hbuffer dec, base_red_eq nba s x hbuffer dec]
+      = MacroState.mEvents nba s x dec :=
+  events_eq_of_relocComp_eq nba s basePlugin x dec rfl
+    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer)
 
 lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.mK (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mK nba s x dec := by
-  simp only [RawState.mK, MacroState.mK]
-  rw [base_events_eq nba s x hbuffer dec]
-  rfl
-
+      = MacroState.mK nba s x dec :=
+  mK_eq_of_relocComp_eq nba s basePlugin x dec rfl
+    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer)
 
 lemma base_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
@@ -1206,34 +1288,25 @@ lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.merged (RawState.ofMacroState s) basePlugin nba x dec σs i
-      = MacroState.mergedSlices nba s x dec σs i := by
-  simp only [RawState.merged, RawState.mergedOf, MacroState.mergedSlices]
-  rw [base_pruneComp_eq nba s x i hbuffer dec, base_mK_eq nba s x hbuffer dec,
-    base_green_eq nba s x hbuffer dec]
+      = MacroState.mergedSlices nba s x dec σs i :=
+  merged_eq_of_relocComp_eq nba s basePlugin x dec rfl
+    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer) σs i
 
 lemma base_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     RawState.allRanks (RawState.ofMacroState s) basePlugin nba x dec σs
-      = MacroState.allRanks nba s x dec σs := by
-  simp only [RawState.allRanks, RawState.allRanksOf, MacroState.allRanks]
-  congr 1
-  apply List.ofFn_inj.mpr
-  funext i
-  rw [base_merged_eq nba s x hbuffer dec σs i]
+      = MacroState.allRanks nba s x dec σs :=
+  allRanks_eq_of_relocComp_eq nba s basePlugin x dec rfl
+    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer) σs
 
 lemma base_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
     RawState.finalComp (RawState.ofMacroState s) basePlugin nba x dec σs i
-      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) := by
-  apply RawComp.ext
-  simp [RawState.finalComp, RawState.finalCompOf, RawComp.ofMComponent,
-    MacroState.finalComp,
-    MComponent.toPreSlice, base_merged_eq nba s x hbuffer dec σs i,
-    base_allRanks_eq nba s x hbuffer dec σs]
-
-
+      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) :=
+  finalComp_eq_of_relocComp_eq nba s basePlugin x dec rfl
+    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer) σs i
 
 lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
