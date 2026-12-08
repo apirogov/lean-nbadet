@@ -699,10 +699,11 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
 - **Collapse rank-tree duplication (DONE in `221b0b4`):** `RankTuple`/
   `RankTreeCore` is the single canonical API; `RankTree.lean` is now a
   383-line `Component` compatibility view.
-- **Hpsi/StepCtx generic-σ dedup (StepCtx DONE in `8c088d9`):** the σ StepCtx
-  lemmas were deleted and `ProfileMono` instantiates the generic `MergeSpec`
-  lemmas.  `hpsiσ` is a wrapper and five σ lemmas are derived (`d925c60`);
-  `hpsiσ_rank`/`hpsiσ_parent`/`hpsiσ_rankProfile_eq` remain.
+- **Hpsi/StepCtx generic-σ dedup (DONE):** the σ StepCtx lemmas were deleted
+  and `ProfileMono` instantiates the generic `MergeSpec` lemmas.  `d925c60`
+  made `hpsiσ` and its local lemmas wrappers; `hpsi_rankProfile_eq` is now the
+  generic chain-transport engine, with `hpsiσ_rankProfile_eq` as its strategy
+  specialization.
 - **ProfileMono generic/spec dedup (DONE in `5311e71`):** `hquiet` is now
   branch-conditional, `hmono_stepσ` calls the generic
   `step_profile_mono_spec` directly, and `step_profile_monoσ` was deleted

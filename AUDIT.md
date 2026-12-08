@@ -266,10 +266,10 @@ and `Correctness/Soundness/ProfileMono.lean` instantiates them at
 `stepMergeSpec`; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`,
 `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` are
 derived from their generic counterparts.  The exact rank preservation is
-factored as the generic `hpsi_rank_eq`, which also shortens `hpsi_rank` and
-the σ rank-profile induction.  `Hpsi.lean` is **1,603 → 1,161 lines**; only
-`hpsiσ_rankProfile_eq` remains specialized, and it is now a short user of the
-generic equality.
+factored as the generic `hpsi_rank_eq`, which also shortens `hpsi_rank`, and
+the chain-transport engine is the generic `hpsi_rankProfile_eq`.
+`hpsiσ_rankProfile_eq` is now a short specialization of that engine.
+`Hpsi.lean` is **1,603 → 1,155 lines**.
 
 The historical finding follows.
 
@@ -502,7 +502,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 largely fixed.** `Profile/Level.lean` was deleted in `cb68347`. The five `Profile/Monotone` lemmas named in the old audit are used by later declarations in the same file, so they are not dead; the module’s public lemmas are consumed by the profile proofs. |
 | `Correctness/RankTreeCore.lean` | **Canonical.** The `RankTuple` rank-tree lemma layer; no `Component` dependency. |
 | `Correctness/RankTree.lean` | **Fixed.** **1,453 → 383 lines**; `Component` operations delegate to the canonical `RankTuple` theory. |
-| `Correctness/Hpsi.lean` | **P1 largely fixed.** `hpsiσ` is a wrapper; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`, `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` delegate to the generic forms, and the generic exact rank equality `hpsi_rank_eq` backs `hpsi_rank` and the σ rank-profile induction (**1,603 → 1,161 lines**). Only `hpsiσ_rankProfile_eq` remains specialized. |
+| `Correctness/Hpsi.lean` | **P1 fixed.** `hpsiσ` is a wrapper; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`, `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` delegate to the generic forms. `hpsi_rank_eq` is the exact rank equality and `hpsi_rankProfile_eq` is the generic chain-transport engine; `hpsiσ_rankProfile_eq` specializes it (**1,603 → 1,155 lines**). |
 | `Correctness/StepCtx/*` | **P1 fixed.** The σ step lemmas were deleted; the generic `MergeSpec` lemmas are primary (**1,640 → 837 lines**). |
 | `Correctness/Soundness/*` | **`ProfileMono` generic/spec fixed in `5311e71`** (1,749 → 1,359 lines); `Main.lean` points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion fixed.** The setup, generic `StrategyCorr` correspondence, strategy witnesses, and `prioSeq_eq_pipeline` moved to the lower `Correctness/ExecCorr.lean`; `Completeness/E0` imports `ExecCorr`, not `Packaging`.  The parallel finite-DPA construction was also fixed: `exists_finite_dpa` uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
