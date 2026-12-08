@@ -1295,13 +1295,25 @@ lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   mK_eq_of_relocComp_eq nba s basePlugin x dec rfl
     (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer)
 
+/-- If a plugin's dominating rank and green set agree with the macro state, its
+    priority agrees as well. -/
+lemma prio_eq_of_data [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmK : RawState.mK (RawState.ofMacroState s) p nba x dec = MacroState.mK nba s x dec)
+    (hgreen : RawState.green (RawState.ofMacroState s) p nba x dec
+      = MacroState.mGreen nba s x dec) :
+    RawState.prio (RawState.ofMacroState s) p nba x dec = MacroState.mPrio nba s x dec := by
+  simp only [RawState.prio, MacroState.mPrio]
+  rw [hmK, hgreen]
+
 lemma base_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.prio (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mPrio nba s x dec := by
-  simp only [RawState.prio, MacroState.mPrio]
-  rw [base_mK_eq nba s x hbuffer dec, base_green_eq nba s x hbuffer dec]
+      = MacroState.mPrio nba s x dec :=
+  prio_eq_of_data nba s basePlugin x dec
+    (base_mK_eq nba s x hbuffer dec) (base_green_eq nba s x hbuffer dec)
 
 lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)

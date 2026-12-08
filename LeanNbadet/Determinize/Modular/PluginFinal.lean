@@ -725,8 +725,8 @@ theorem rejecting_run_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
 lemma rejecting_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.prio (RawState.ofMacroState s) rejectingPlugin nba x dec
-      = MacroState.mPrio nba s x dec := by
-  simp only [RawState.prio, MacroState.mPrio]
-  rw [rejecting_mK_eq nba s x dec, rejecting_green_eq nba s x dec]
+      = MacroState.mPrio nba s x dec :=
+  prio_eq_of_data nba s rejectingPlugin x dec
+    (rejecting_mK_eq nba s x dec) (rejecting_green_eq nba s x dec)
 
 end LeanNbadet.Determinize
