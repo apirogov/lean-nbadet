@@ -18,10 +18,8 @@ responsibility, so an edge can go from tuple `i₁` to a different tuple `i₂`.
 
 This module proves the fundamental structural fact: every state of the next
 component's set has a predecessor in *some* tuple whose reduced successors
-(under the current letter) reach it.  The statements take the buffer-empty
-hypothesis `s.buffer = ∅` explicitly; for the canonical run it is supplied by
-the construction's tracking invariant rather than by the `MacroState` type
-alone.
+(under the current letter) reach it, or is the image of a buffer state.  The
+buffer-aware lemma is primary; the empty-buffer form is its specialization.
 
 Thesis references: `det:1530–1560` (run-DAG), `opt:190–255` (`relocate`).
 -/
@@ -42,18 +40,14 @@ lemma sccPreserving_mem_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
   exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
 
-/-- **Cross-tuple coverage:** every state of the successor component's set `j'`
-    (tuple `i₂`) has a predecessor `p` in *some* tuple `i₁` of the current
-    macro-state such that `q` is a reduced successor of `p` under `x`.  This is
-    the faithful modular `pred_of_mem_nextComp`: no `S_new = ∅` assumption; the
-    fresh-set states are chased back to the tuple they were relocated from. -/
-lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
+    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
     {q : Q} (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
-    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x := by
+    (∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
+      q ∈ (s.comps i1).reducedSucc nba p x) ∨
+      (∃ p ∈ s.buffer, nba.Tr p x q) := by
   classical
   have hm : 0 < (mPruneOf nba s x dec i2).slice.length := by
     by_contra h
@@ -99,10 +93,10 @@ lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
       simpa only [MComponent.toPreSlice_length, MacroState.mStep, MComponent.step] using hk0
     have hqstep : q ∈ ((s.comps i2).stepSet nba x ⟨k0, hk0'⟩) := hq0
     by_cases hb : ((s.comps i2).stepSplit ⟨k0, hk0'⟩).2.val = 0
-    · refine ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
+    · refine Or.inl ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
       rw [MComponent.stepSet, ite_eq_left hb] at hqstep
       exact hqstep.1
-    · refine ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
+    · refine Or.inl ⟨i2, ((s.comps i2).stepSplit ⟨k0, hk0'⟩).1, ?_⟩
       rw [MComponent.stepSet, ite_eq_right hb] at hqstep
       exact hqstep.1
   · rw [List.mem_singleton] at heL2
@@ -113,10 +107,9 @@ lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     rcases hqWall with hqW0 | hqWi
     · rw [Relocate.W0, Set.mem_inter_iff] at hqW0
       obtain ⟨him, -⟩ := hqW0
-      rw [hbuffer] at him
       rw [LTS.mem_setImage] at him
-      obtain ⟨r, hr, -⟩ := him
-      exact absurd hr (Set.notMem_empty r)
+      obtain ⟨r, hr, htr⟩ := him
+      exact Or.inr ⟨r, hr, htr⟩
     · rw [Set.mem_iUnion] at hqWi
       obtain ⟨i1, hqWi1⟩ := hqWi
       have hQt : q ∈ ((mStep nba s x).comps i1).Qt := hqWi1.1
@@ -126,7 +119,25 @@ lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [← MComponent.reducedSucc_union_eq_image nba (s.comps i1) x] at hImg
       rw [Set.mem_iUnion] at hImg
       obtain ⟨p, hp⟩ := hImg
-      exact ⟨i1, p, hp⟩
+      exact Or.inl ⟨i1, p, hp⟩
+
+/-- **Cross-tuple coverage:** every state of the successor component's set `j'`
+    (tuple `i₂`) has a predecessor `p` in *some* tuple `i₁` of the current
+    macro-state such that `q` is a reduced successor of `p` under `x`.  This is
+    the faithful modular `pred_of_mem_nextComp`: no `S_new = ∅` assumption; the
+    fresh-set states are chased back to the tuple they were relocated from. -/
+lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
+    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
+    {q : Q} (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
+    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
+      q ∈ (s.comps i1).reducedSucc nba p x := by
+  rcases mem_reducedSucc_or_buffer_of_mem_finalComp nba σ σs dec s x i2 j' hq with
+    ⟨i1, p, hp⟩ | ⟨p, hpbuf, _⟩
+  · exact ⟨i1, p, hp⟩
+  · rw [hbuffer] at hpbuf
+    exact absurd hpbuf (Set.notMem_empty p)
 
 /-- **Same-tuple predecessor:** if `q ∉ S_new`, its `finalComp` predecessor is
 in the same tuple. -/

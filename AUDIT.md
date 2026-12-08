@@ -525,7 +525,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/EngineFrom.lean` | **P1 fixed in `90e414e`.** Now the primary arbitrary-start engine; the specialized engine was deleted from `ProfileMonoKNeverRed`, which is reduced to 33 shared utility declarations. |
 | `Modular/EventFrom.lean` | **P2 fixed in `2d93bfe`.** The dead `accepts_mDPA_of_event_hits` capstone was removed. |
 | `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
-| `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 duplication:** `Lineage` DAG section has no external consumers; `RunDag`/`BufferDag` duplicate the same reachability proof. |
+| `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 fixed.** The buffer-aware predecessor lemma is primary in `RunDag`; the empty-buffer form is a short specialization, and `BufferDag` builds only the additional cross-tuple/run-level coverage. The unused `Lineage` DAG section was removed earlier. |
 | `Modular/RankPrune.lean` | **P2 fixed in `2d93bfe`.** The dead `mPruneOf_green_settled`/`mPruneOf_domRank_settled` bridges and their `Transition` step forms were removed. |
 | `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
 | `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
@@ -692,8 +692,8 @@ Confirmed dead or orphaned:
 - Dead settled bridges removed: `GlobalProfileMono`’s pool helpers,
   `RankPrune`’s green/domRank bridges, and their `Transition` step forms
   (`3b80130`, `2d93bfe`).
-- `RunDag`/`BufferDag`: duplicated reachability proof; the buffer-aware version
-  should be primary.
+- `RunDag`/`BufferDag`: buffer-aware predecessor is primary; the empty-buffer
+  form is a one-step specialization.
 - `Modular.lean:11–12`: only plain (non-`public`) imports in the library.
 - `Normalize/Defs.lean`: imports reduced to `Pipeline`/NA basics; `Ranks`
   owns `MergeTheory`.
