@@ -849,6 +849,47 @@ lemma mK_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
   mK_corr_of_plugin δ (allDetPlugin (Symbol := Symbol) σ) RuleKind.deterministicRule
     s sAbs F x dec hstepPool hevents
 
+/-- Executable faithful priority equals the abstract faithful priority for a
+    constant rule kind. -/
+lemma prioFaithful_corr_of_plugin {nba : NA.Buchi Q Symbol}
+    (δ : Q → Symbol → Finset Q) (p : PluginFamily Q Symbol σ.toSetup)
+    (kind : RuleKind) (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmK : s.mK (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hgreen : {r : ℕ | r ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x} = sAbs.greenFam p nba x dec) :
+    s.prioFaithful (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x =
+      sAbs.prioFamFaithful p nba x dec := by
+  unfold FamStateE.prioFaithful RawState.prioFamFaithful
+  dsimp only
+  rw [hmK]
+  let k := sAbs.mKFam (p) nba x dec
+  by_cases hg : k ∈ s.green (fun _ : Fin σ.m => kind)
+      (fun q x => δ q x) F x
+  · have hg' : k ∈ sAbs.greenFam (p) nba x dec :=
+      (Set.ext_iff.mp hgreen k).mp hg
+    simp [k, hg, hg']
+  · have hg' : k ∉ sAbs.greenFam (p) nba x dec := by
+      intro h
+      exact hg ((Set.ext_iff.mp hgreen k).mpr h)
+    simp [k, hg, hg']
+
+/-- Executable standard faithful priority equals the abstract faithful priority. -/
+lemma prioFaithful_corr_std {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
+    (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
+    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hmK : s.mK (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F x = sAbs.mKFam (allStdPlugin (Symbol := Symbol) σ) nba x dec)
+    (hgreen : {r : ℕ | r ∈ s.green (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F x} = sAbs.greenFam (allStdPlugin (Symbol := Symbol) σ) nba x dec) :
+    s.prioFaithful (fun _ : Fin σ.m => RuleKind.standardRule)
+      (fun q x => δ q x) F x =
+      sAbs.prioFamFaithful (allStdPlugin (Symbol := Symbol) σ) nba x dec :=
+  prioFaithful_corr_of_plugin δ (allStdPlugin (Symbol := Symbol) σ)
+    RuleKind.standardRule s sAbs F x dec hmK hgreen
+
 /-- Executable faithful priority equals the abstract faithful priority. -/
 lemma prioFaithful_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (F : Finset Q)
