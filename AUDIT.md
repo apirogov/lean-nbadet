@@ -547,7 +547,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/AdmissibleLanguage.lean` | **P1 fixed.** The generic chain is single-NBA: `HeuristicData` carries the fixed `σ`, `p`, `hSCC`, and `hadm`, and `heuristicDPAFam_language_of_admissible` supplies that bundle directly. `localizedHeuristicData`, the all-standard fallback, and the `Eq.ndrec` transport were deleted. Data-independent generic lemmas no longer carry spurious `[HeuristicData]` binders. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 fixed.** The module header now points to `HeuristicComposition/Executable.lean` instead of the deleted `wip/legacy-heuristic/` archive. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2 fixed.** `heuristicFamily_admissible` now reuses `heuristicFamily_ruleOf_cases`; the duplicate dispatch case split is gone. |
-| `HeuristicComposition/Executable.lean` | **P2** duplicated admissibility/equality case splits (`:97–116`, `:194–215`, `:298–325`). |
+| `HeuristicComposition/Executable.lean` | **P2 fixed.** The abstract-family and executable-dispatch admissibility proofs share `heuristicDispatchBranches`; `kindFamily_heuristicFamilyE` reuses `kindFamily_heuristicFamilyOf`. |
 | `HeuristicComposition/Generic/*` | **P1** 18k-line linear chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → Soundness → DetTransfer`) with arbitrary chunk boundaries; 75 `maxHeartbeats` overrides, 31 at 16M. The wrappers in 1.10. |
 | `Modular/Sanity.lean` | **P2 (fixed).** Moved to `LeanNbadetTests/Sanity.lean` in `1bcd0b8`. |
 
