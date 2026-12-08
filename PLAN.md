@@ -590,8 +590,8 @@ target path below records how it was reached:
    `heuristicDPAFam_language_of_admissible` for every SCC-preserving setup and
    every `AdmissibleFamily`, with the canonical `heuristicDPAFam_language` as a
    corollary.  The generic composition/transfer chain lives in
-   `HeuristicComposition/Generic/*`; it is parameterized by bundled
-   `HeuristicData`, so no global setup or admissibility assumption remains.
+   `HeuristicComposition/Generic/*`; `HeuristicData` is fixed at the
+   distinguished NBA, so no global setup or admissibility assumption remains.
    The main-tree `Admissibility.lean` and `AdmissibleDet.lean` contain the
    reusable generic tracking and deterministic-soundness facts.
 3. **DONE.** `executableHeuristic_language_generic` combines the generic
@@ -640,11 +640,9 @@ the superseded concrete heuristic proof chain is now archived under
 contains a single setup-generic proof chain plus the canonical definitions and
 regression corollaries.  Remaining structural debt:
 
-- `Generic.HeuristicData` bundles setup, family, SCC preservation, and
-  admissibility **per NBA**.  `localizedHeuristicData` extends target data to
-  all NBAs by falling back to `sccSetup` plus the all-standard family.  This is
-  logically sound and documented, but a publication version should use fixed
-  setup/family data with per-NBA hypotheses.
+- `Generic.HeuristicData` now carries the fixed setup, family, SCC preservation,
+  and admissibility for the distinguished NBA.  The former per-NBA fallback
+  (`localizedHeuristicData`) and its `Eq.ndrec` transport were deleted.
 - The library retains **106** `set_option maxHeartbeats` overrides and **47**
   local `attribute [local instance] Classical.propDecidable` declarations
   (**129** `Classical.propDecidable` uses overall).  They are proof-engineering
@@ -715,9 +713,8 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   implement the same step/prune/relocate/store logic; `PluginFinal` has a
   rejecting-plugin clone.  Parameterize once by per-tuple `ruleOf` and derive
   the others.
-- **Replace the per-NBA `HeuristicData` bundle:** `localizedHeuristicData`
-  uses an `if nba' = nba` fallback plus `Eq.ndrec`.  Thread the distinguished
-  setup/family explicitly instead.
+- **Fixed-setup `HeuristicData` (DONE):** the bundle is single-NBA and the
+  `if nba' = nba` fallback plus `Eq.ndrec` transport were removed.
 - **Resolve the two transition semantics:** `FamStateE.transition` and
   `transitionStrategy` still coexist.  The legacy empty-store machine is now
   named `legacyFamilyDPAE`; decide whether to delete it or make it a thin

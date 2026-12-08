@@ -113,10 +113,10 @@ Highest-priority findings:
 7. **P1 — Rule semantics are implemented four times.**
    `Plugin`/`PluginCore`, `PluginFamily`, `FamStateE`, and the probe modules
    independently encode the same step/prune/relocate/store logic.
-8. **P1 — The per-NBA `HeuristicData` class forces an `if` fallback.**
-   `localizedHeuristicData` constructs a fake bundle for every other NBA and
-   transports the theorem by `Eq.ndrec`; the generic chain should take the
-   distinguished setup/family as explicit parameters.
+8. **P1 — The per-NBA `HeuristicData` fallback (fixed).**
+   `HeuristicData` now carries one fixed setup/family/SCC/admissibility bundle
+   at the distinguished NBA; `localizedHeuristicData` and its `if`/`Eq.ndrec`
+   transport are gone.
 9. **P1 — The canonical `sccSetup` theorem is not the thesis’s literal
    unranked rejecting-buffer construction.**  `ZeroRedBuffer.lean` contains a
    kernel-checked counterexample to that literal construction; the sound
@@ -542,7 +542,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
 | `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine, its DPA wrappers, the det/std transition/relocation/prune/priority/run correspondence, and the breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production keeps only `transitionStrategy`/`runStrategy` and uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The shipped module is now **2,481 lines**. |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
-| `Modular/AdmissibleLanguage.lean` | **P1 open design decision.** `localizedHeuristicData` builds a total per-NBA bundle from the distinguished setup/family and transports by `Eq.ndrec`. Removing the fallback requires making the generic heuristic chain single-NBA and taking `σ`, `p`, `hSCC`, `hadm` explicitly. A fixed-setup attempt is preserved on `wip/heuristic-data` (`8d68354`): the main soundness chain compiles, but the concrete deterministic layer (`AdmissibleDet`) still needs the spurious instance binders removed from data-independent generic lemmas before the refactor can land. |
+| `Modular/AdmissibleLanguage.lean` | **P1 fixed.** The generic chain is single-NBA: `HeuristicData` carries the fixed `σ`, `p`, `hSCC`, and `hadm`, and `heuristicDPAFam_language_of_admissible` supplies that bundle directly. `localizedHeuristicData`, the all-standard fallback, and the `Eq.ndrec` transport were deleted. Data-independent generic lemmas no longer carry spurious `[HeuristicData]` binders. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2** third copy of the dispatch case analysis (`:29–46`). |
 | `HeuristicComposition/Executable.lean` | **P2** duplicated admissibility/equality case splits (`:97–116`, `:194–215`, `:298–325`). |
@@ -638,17 +638,18 @@ two counterexample namespaces to `LeanNbadetTests`, leaving only the
 `transitionStrategy` machine in the shipped library.  Alternatively, delete the
 legacy definitions and keep the counterexamples as comments.
 
-### 3.7 `Generic.HeuristicData` per-NBA bundle (confirmed, P1)
+### 3.7 `Generic.HeuristicData` per-NBA bundle (fixed, P1)
 
-`HeuristicData` (`Generic/Soundness.lean:40–47`) bundles setup/family/SCC/
-admissibility for every NBA.  `localizedHeuristicData`
-(`AdmissibleLanguage.lean:45–73`) fabricates a fallback for every other NBA and
-transports the theorem by `Eq.ndrec`.  The fallback is never inspected, but it
-is a proof-engineering workaround, not a mathematical statement.
+`HeuristicData` is now indexed by one distinguished NBA and stores the fixed
+setup, plugin family, SCC-preservation proof, and admissibility proof.
+`AdmissibleLanguage.heuristicDPAFam_language_of_admissible` constructs that
+bundle locally. The former total `bundle`/`localizedHeuristicData` fallback and
+its `if nba' = nba`/`Eq.ndrec` transport are gone.
 
-**Recommendation.** Thread `σ`, `p`, `hSCC`, `hadm` explicitly through the
-generic chain; keep the per-NBA bundle only if there is a real consumer that
-needs uniformity across all NBAs.
+Data-independent generic lemmas were also cleaned of the spurious
+`[HeuristicData]` binders introduced by the fallback design, so the concrete
+deterministic layer (`AdmissibleDet`) elaborates without inventing a fake
+distinguished instance.
 
 ### 3.8 `SCCPreserving` quantifies over unreachable SCCs (likely, P2)
 
@@ -798,8 +799,8 @@ cosmetic gaps:
 9. ~~Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.~~ StepCtx done in `8c088d9`; Hpsi partially done in `d925c60` (`hpsiσ` wrapper + five lemmas).
 10. Collapse `PluginCore`/`PluginFamily`/`FamStateE` onto one rule
     interpreter; delete the `RawState` relocation bridge lemmas.
-11. Replace the per-NBA `HeuristicData` bundle with explicit setup/family
-    parameters.
+11. ~~Replace the per-NBA `HeuristicData` bundle with a fixed single-NBA
+    setup/family.~~ Done.
 12. Unify the six heuristic-dispatch case splits and the six wrapper
     language theorems.
 
