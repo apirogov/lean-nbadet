@@ -552,30 +552,6 @@ lemma weak_track_accepting_run [Fintype Q] (nba : NA.Buchi Q Symbol)
         exact RawState.relocCompFam_Qt_subset_finalCompCFam
           (weakBreakpointFamily nba) nba _ (w n) dec σs 0 hrel
 
-/-- A slice of length at most two with an empty second entry has at most one
-    nonempty entry. -/
-lemma filter_nonempty_length_le_one_of_second_empty (ps : PreSlice Q)
-    [dec : ∀ s : Set Q, Decidable s.Nonempty]
-    (h2 : ps.length ≤ 2)
-    (hempty : ∀ (h1 : 1 < ps.length), ¬ (ps[1]'h1).s.Nonempty) :
-    (ps.filter (·.s.Nonempty)).length ≤ 1 := by
-  cases ps with
-  | nil => simp
-  | cons a t =>
-    cases t with
-    | nil => by_cases ha : a.s.Nonempty <;> simp [ha]
-    | cons b rest =>
-      have hlen : rest.length = 0 := by
-        have := h2
-        simp only [List.length_cons] at this
-        omega
-      have hrest : rest = [] := List.length_eq_zero_iff.mp hlen
-      rw [hrest] at *
-      have hb : ¬ b.s.Nonempty := hempty (by simp)
-      rw [List.filter_cons, List.filter_cons]
-      simp only [hb, decide_false, Bool.false_eq_true, ite_false, List.filter_nil]
-      split <;> simp
-
 /-- Outside a breakpoint tuple `0`'s relocated pre-slice is its stepped
     pre-slice with wrong states removed. -/
 lemma weak_reloc_zero_toPreSlice_of_nonempty (nba : NA.Buchi Q Symbol)
@@ -963,23 +939,6 @@ lemma weak_reloc_zero_entry_one_of_nonempty (nba : NA.Buchi Q Symbol)
     rfl
   exact (List.getElem?_eq_some_iff.mp hsome).choose_spec
 
-/-- A two-entry slice whose first entry is nonempty and whose second entry is
-    empty with the smaller rank prunes to the singleton carrying the first set
-    and the (consolidated) second rank. -/
-lemma prunePairSlice (e0 e1 : PreEntry Q) [Fintype Q]
-    [dec : ∀ s : Set Q, Decidable s.Nonempty]
-    (h0 : e0.s.Nonempty) (h1 : ¬ e1.s.Nonempty) (hr : e1.r ≤ e0.r) :
-    (prune [e0, e1]).slice = [(⟨e0.s, e1.r⟩ : PreEntry Q)] := by
-  simp only [prune, pruneWalk, h0, h1, ↓reduceIte]
-  have hmin : List.minD e0.r [e0.r, e1.r] = e1.r := by
-    simp only [List.minD, List.foldl_cons, List.foldl_nil]
-    by_cases h : e0.r ≤ e1.r
-    · rw [ite_eq_left h]
-      omega
-    · rw [ite_eq_right h]
-  rw [hmin]
-  simp
-
 /-- Outside a breakpoint, the arity-one relocated step prunes to a single
     survivor whose rank is the current tuple rank. -/
 lemma weakStepZeroPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1180,16 +1139,6 @@ lemma weakFinalStepZeroHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
       RawState.allRanksOf]
     simp [hms]
   rw [hval, hr]
-
-/-- An arity-one component's union is its first set. -/
-lemma weak_mem_sets_zero_of_arity_one {poolSize : ℕ} (c : MComponent Q poolSize)
-    (h1 : c.arity = 1) {q : Q} (hq : q ∈ c.Qt) :
-    q ∈ c.sets ⟨0, by omega⟩ := by
-  rw [MComponent.Qt] at hq
-  simp only [Set.mem_iUnion] at hq
-  obtain ⟨j, hj⟩ := hq
-  have hj0 : j = ⟨0, by omega⟩ := Fin.ext (by have := j.isLt; omega)
-  simpa [hj0] using hj
 
 /-- On an accepting-run path tuple `0`'s first rank is `0` at every step. -/
 lemma weak_run_zero_rank_zero_of_hA [Fintype Q] (nba : NA.Buchi Q Symbol)

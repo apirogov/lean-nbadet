@@ -78,12 +78,8 @@ lemma rejecting_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
     RawState.Wi (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
-      = Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i := by
-  simp only [RawState.Wi, RawState.WiOf, Relocate.Wi]
-  rw [show RawState.stepComp (RawState.ofMacroState s) rejectingPlugin nba x i
-      = RawState.stepComp (RawState.ofMacroState s) basePlugin nba x i from rfl]
-  rw [base_stepComp_eq_mStep]
-  rfl
+      = Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i :=
+  base_Wi_eq nba s x i
 
 lemma rejecting_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) :

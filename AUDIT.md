@@ -266,10 +266,10 @@ and `Correctness/Soundness/ProfileMono.lean` instantiates them at
 `stepMergeSpec`; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`,
 `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` are
 derived from their generic counterparts.  The exact rank preservation is
-factored as the generic `hpsi_rank_eq`, which also shortens `hpsi_rank` and
-the σ rank-profile induction.  `Hpsi.lean` is **1,603 → 1,161 lines**; only
-`hpsiσ_rankProfile_eq` remains specialized, and it is now a short user of the
-generic equality.
+factored as the generic `hpsi_rank_eq`, which also shortens `hpsi_rank`, and
+the chain-transport engine is the generic `hpsi_rankProfile_eq`.
+`hpsiσ_rankProfile_eq` is now a short specialization of that engine.
+`Hpsi.lean` is **1,603 → 1,155 lines**.
 
 The historical finding follows.
 
@@ -502,7 +502,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Correctness/ProfileTheory.lean` and `Profile/*` | **P2 largely fixed.** `Profile/Level.lean` was deleted in `cb68347`. The five `Profile/Monotone` lemmas named in the old audit are used by later declarations in the same file, so they are not dead; the module’s public lemmas are consumed by the profile proofs. |
 | `Correctness/RankTreeCore.lean` | **Canonical.** The `RankTuple` rank-tree lemma layer; no `Component` dependency. |
 | `Correctness/RankTree.lean` | **Fixed.** **1,453 → 383 lines**; `Component` operations delegate to the canonical `RankTuple` theory. |
-| `Correctness/Hpsi.lean` | **P1 largely fixed.** `hpsiσ` is a wrapper; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`, `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` delegate to the generic forms, and the generic exact rank equality `hpsi_rank_eq` backs `hpsi_rank` and the σ rank-profile induction (**1,603 → 1,161 lines**). Only `hpsiσ_rankProfile_eq` remains specialized. |
+| `Correctness/Hpsi.lean` | **P1 fixed.** `hpsiσ` is a wrapper; `hpsiσ_val`, `hpsiσ_trans_lt_k`, `hpsiσ_pos_lt`, `lt_of_hpsiσ_lt`, `hpsiσ_val_count`, `hpsiσ_rank`, and `hpsiσ_parent` delegate to the generic forms. `hpsi_rank_eq` is the exact rank equality and `hpsi_rankProfile_eq` is the generic chain-transport engine; `hpsiσ_rankProfile_eq` specializes it (**1,603 → 1,155 lines**). |
 | `Correctness/StepCtx/*` | **P1 fixed.** The σ step lemmas were deleted; the generic `MergeSpec` lemmas are primary (**1,640 → 837 lines**). |
 | `Correctness/Soundness/*` | **`ProfileMono` generic/spec fixed in `5311e71`** (1,749 → 1,359 lines); `Main.lean` points at `scripts/check-quality.sh` instead of embedding a build-status claim. |
 | `Correctness/Packaging.lean` | **P2 layering inversion fixed.** The setup, generic `StrategyCorr` correspondence, strategy witnesses, and `prioSeq_eq_pipeline` moved to the lower `Correctness/ExecCorr.lean`; `Completeness/E0` imports `ExecCorr`, not `Packaging`.  The parallel finite-DPA construction was also fixed: `exists_finite_dpa` uses the size-bounded `determinizeVFin`, and the weaker `determinizeEFin` family was deleted. |
@@ -540,9 +540,9 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
-| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** `FamStateE.transition` remains the empty-store mirror used by the no-store bridge; `transitionStrategy` retains the stepped store. The store-discarding DPA wrappers (`legacyFamilyDPAE`/`legacyFamilyDPAEFaithful`) and the two breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. **P1** 3,837-line file mixing bridge and status docs. |
+| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine, its DPA wrappers, the det/std transition/relocation/prune/priority/run correspondence, and the breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production keeps only `transitionStrategy`/`runStrategy` and uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The shipped module is now **2,481 lines**. |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
-| `Modular/AdmissibleLanguage.lean` | **P1 open design decision.** `localizedHeuristicData` builds a total per-NBA bundle from the distinguished setup/family and transports by `Eq.ndrec`. Removing the fallback requires making the generic heuristic chain single-NBA and taking `σ`, `p`, `hSCC`, `hadm` explicitly; this is a cross-cutting signature change. |
+| `Modular/AdmissibleLanguage.lean` | **P1 open design decision.** `localizedHeuristicData` builds a total per-NBA bundle from the distinguished setup/family and transports by `Eq.ndrec`. Removing the fallback requires making the generic heuristic chain single-NBA and taking `σ`, `p`, `hSCC`, `hadm` explicitly. A fixed-setup attempt is preserved on `wip/heuristic-data` (`8d68354`): the main soundness chain compiles, but the concrete deterministic layer (`AdmissibleDet`) still needs the spurious instance binders removed from data-independent generic lemmas before the refactor can land. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2** third copy of the dispatch case analysis (`:29–46`). |
 | `HeuristicComposition/Executable.lean` | **P2** duplicated admissibility/equality case splits (`:97–116`, `:194–215`, `:298–325`). |
@@ -745,7 +745,7 @@ cosmetic gaps:
 
 ## 7. Performance and classical-choice debt
 
-- **115 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M and 2
+- **106 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M and 2
   at 20M (`EventFrom.lean:106/172`).  The largest clusters are on the
   duplicated arbitrary-start/global-profile proofs.  Several comments say
   “temporary workaround … refactor pending” (`GoodSet.lean:453`,
@@ -753,14 +753,14 @@ cosmetic gaps:
   Document each remaining override or remove it after the duplication
   refactor.
 - **47 file-scoped `attribute [local instance] Classical.propDecidable`**
-  declarations and 131 `Classical.propDecidable` uses.  Some are genuinely
+  declarations and 129 `Classical.propDecidable` uses.  Some are genuinely
   required by `if h : ∃ …` definitions (`RankTuple.lean:54`; removal breaks
   elaboration), but file-scoped attributes in `PluginChecks.lean:31` and
   `Generic/Composition.lean:584/996` make every later `Prop` classically
   decidable and hide the classical footprint.  Scope them to declarations.
 - **`ambientDec` is `Classical.propDecidable`** (`ProfileMono.lean:185–186`);
   the “executable” final theorems instantiated with it are not computational.
-- **11 `haveILetI` suppressions, 9 `unusedArguments` suppressions.**  The
+- **12 `haveILetI` suppressions, 9 `unusedArguments` suppressions.**  The
   `DEVIATIONS.md` count is off by one; `RightNoEntry.lean:26` is file-scoped,
   not local.  Correct and, where possible, scope locally.
 
@@ -843,7 +843,7 @@ cosmetic gaps:
 - The `acceptingBreakpointFamily` restriction was checked in the language
   theorems (`σ.m = 1`, `prt = univ`, `nba.accept = univ`).
 - Documentation counts were checked against the source at this commit:
-  11 `haveILetI`, 9 `unusedArguments`, 115 `maxHeartbeats`, 47 local
+  12 `haveILetI`, 9 `unusedArguments`, 106 `maxHeartbeats`, 47 local
   `Classical.propDecidable` attributes.
 - `RankZero`/`Settled` is marked “largely dead” rather than “definitely dead”
   because a few settlement names still appear in `Correctness.lean` and

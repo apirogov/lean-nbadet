@@ -6,8 +6,11 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.WeakBreakpoint
+public import LeanNbadet.Determinize.Modular.SccSetup
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Modular.PluginFamily
 
 /-!
 # Common family-settling interface
@@ -104,103 +107,6 @@ lemma initFam_rankDisjoint (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symb
   have hav : (i : ℕ) = r := by simpa using congrArg Fin.val ha
   have hbv : (j : ℕ) = r := by simpa using congrArg Fin.val hb
   exact hij (Fin.ext (by omega))
-
-
-/-- The mixed breakpoint/standard family tracks a run from time `0` whenever
-    the run starts in tuple `i`'s responsibility set and never leaves it. -/
-lemma breakpointWithStandardFamily_familyTracksFromZero [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (i0 : Fin σ.m) (A : Set Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q}
-    (hstart : u 0 ∈ nba.start)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin σ.m) :
-    FamilyTracksFrom (breakpointWithStandardFamily σ i0 A) nba dec σs 0 i u w := by
-  intro hprt
-  have h0 : u 0 ∈ ((RawState.initFam (breakpointWithStandardFamily σ i0 A).store
-      nba σ).comps i).Qt := by
-    simp [RawState.initFam, MComponent.Qt, hstart, hprt 0 (Nat.zero_le 0)]
-  intro n _hn
-  exact RawState.runFamMemCompOfMemPrt nba i0 A dec σs _ w i h0
-    (fun n => hprt n (Nat.zero_le n)) hrun n
-
-
-/-- **Entry dichotomy for the weak breakpoint tuple.**  A run staying in the
-    accepting states either eventually enters tuple `0`'s track set, or tuple
-    `0`'s track set is nonempty at every step. -/
-lemma weakRunZeroEventuallyCompOrNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (s0 : RawState Q (weakBreakpointSetup nba)) {u : ℕ → Q}
-    (h0 : u 0 ∈ (s0.comps 0).Qt ∨ u 0 ∈ s0.store)
-    (hA : ∀ n, u n ∈ acceptingStates nba)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    (∃ N, ∀ n ≥ N, u n ∈ ((RawState.runFam (weakBreakpointFamily nba) nba dec σs
-        s0 w n).comps 0).Qt) ∨
-      (∀ n, Set.Nonempty
-        ((RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n).comps 0).Qt) := by
-  let S : ℕ → RawState Q (weakBreakpointSetup nba) := fun n =>
-    RawState.runFam (weakBreakpointFamily nba) nba dec σs s0 w n
-  have hor : ∀ n, u n ∈ ((S n).comps 0).Qt ∨ u n ∈ (S n).store := by
-    intro n
-    induction n with
-    | zero => simpa [S] using h0
-    | succ n ih =>
-      rcases ih with hcomp | hstore
-      · left
-        rw [show S (n + 1) = (S n).finalStepFam
-          (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
-        apply RawState.relocCompFam_Qt_subset_finalCompCFam
-        exact weak_step_to_reloc_zero_of_mem_accept nba (S n) (w n) (hA (n + 1)) (by
-          rw [weak_step_zero_Qt]
-          exact LTS.mem_setImage.mpr ⟨u n, hcomp, hrun n⟩)
-      · have hstepStore : u (n + 1) ∈
-            (S n).stepStoreFam (weakBreakpointFamily nba) nba (w n) := by
-          rw [weak_stepStoreFam]
-          exact LTS.mem_setImage.mpr ⟨u n, hstore, hrun n⟩
-        rcases weak_mem_store_or_reloc_zero_of_mem_stepStore nba (S n) (w n) hstepStore with
-          hst | hco
-        · right
-          simpa [S, RawState.finalStepFam, RawState.finalStepOf] using hst
-        · left
-          rw [show S (n + 1) = (S n).finalStepFam
-            (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
-          exact RawState.relocCompFam_Qt_subset_finalCompCFam
-            (weakBreakpointFamily nba) nba (S n) (w n) dec σs 0 hco
-  have hstay : ∀ N, u N ∈ ((S N).comps 0).Qt → ∀ m ≥ N, u m ∈ ((S m).comps 0).Qt := by
-    intro N hN m hm
-    obtain ⟨t, rfl⟩ : ∃ t, m = N + t := ⟨m - N, by omega⟩
-    have hshift := weakRunZeroMemFrom nba dec σs (ωSequence.drop N w) (S N)
-      (u := fun t => u (N + t)) (h0 := by simpa [S] using hN)
-      (hA := fun t => hA (N + t))
-      (hrun := fun t => by
-        simpa [ωSequence.drop, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc]
-          using hrun (N + t)) t
-    have hstate : S (N + t) =
-        RawState.runFam (weakBreakpointFamily nba) nba dec σs (S N) (ωSequence.drop N w) t :=
-      runFam_shift (weakBreakpointFamily nba) nba dec σs s0 w N t
-    rw [hstate]
-    exact hshift
-  by_cases hev : ∃ N, ∀ n ≥ N, u n ∈ ((S n).comps 0).Qt
-  · exact Or.inl hev
-  · right
-    have hno : ∀ n, u n ∉ ((S n).comps 0).Qt := by
-      intro n hcomp
-      exact hev ⟨n, hstay n hcomp⟩
-    intro n
-    have hstore : u n ∈ (S n).store := (hor n).resolve_left (hno n)
-    by_contra hQt
-    have hempty : ((S n).comps 0).Qt = ∅ := Set.not_nonempty_iff_eq_empty.mp hQt
-    have hrel : u (n + 1) ∈ ((S n).relocCompFam (weakBreakpointFamily nba) nba (w n) 0).Qt :=
-      weakStoreSuccMemRelocZeroOfBreakpoint nba (S n) (w n) hstore (hrun n) (hA (n + 1)) (by
-        simp [RawState.stepCompFam, RawState.stepCompOf, weakBreakpointFamily_rule_zero,
-          acceptingBreakpointComponentRule, MComponent.step_Qt, hempty,
-          LTS.setImage_empty])
-    have hcomp : u (n + 1) ∈ ((S (n + 1)).comps 0).Qt := by
-      rw [show S (n + 1) = (S n).finalStepFam
-        (weakBreakpointFamily nba) nba (w n) dec σs from rfl]
-      exact RawState.relocCompFam_Qt_subset_finalCompCFam
-        (weakBreakpointFamily nba) nba (S n) (w n) dec σs 0 hrel
-    exact hno (n + 1) hcomp
-
 
 
 /-- A deterministic-tuple successor that stays in the tuple's responsibility

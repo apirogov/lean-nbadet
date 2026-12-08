@@ -67,12 +67,14 @@ variable {Q Symbol : Type*}
 
 
 /-- Store of an admissible family. -/
-@[simp] lemma admissibleStore (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] :
+@[simp] lemma admissibleStore (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba] :
     (heuristicFamily nba).store = backgroundStoreRule (Set.univ : Set Q) :=
   (hadm nba).store
 
 /-- Rule cases of an admissible family, in the canonical dispatch order. -/
-lemma admissibleRuleCases (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (i : Fin (extSetup nba).m) :
+lemma admissibleRuleCases (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba] (i : Fin (extSetup nba).m) :
     (heuristicFamily nba).component.ruleOf i = standardComponentRule ∨
       (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
       ((extSetup nba).prt i ⊆ nba.accept ∧
@@ -84,13 +86,15 @@ lemma admissibleRuleCases (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicDa
   · exact Or.inr (Or.inr ⟨hacc, hbrk⟩)
 
 /-- The heuristic family has bounded observable signal ranks. -/
-lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] :
+lemma heuristicSignalsBounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba] :
     SignalsBounded (heuristicFamily nba) nba :=
   signalsBoundedOfAdmissible nba (hadm nba)
 
 /-- The heuristic family's run has a smallest infinitely-often event with an
 explicit finite bound. -/
-lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
     ∃ k : ℕ, k < 2 * (extSetup nba).m * max 1 (Fintype.card Q)
@@ -106,7 +110,8 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristic
   existsMKFamEventOfAdmissible nba (hadm nba) dec σs w
 
 /-- **Terminal-regime reduction for the heuristic family.** -/
-lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (hstart : u 0 ∈ nba.start)
@@ -134,7 +139,8 @@ lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol) [h
   tailSoundFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
     htrack k hdom hhits hgreen
 
-lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
     (hprt : q' ∈ (extSetup nba).prt i) :
@@ -148,14 +154,16 @@ lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol) [heuristic
       (heuristicFamily nba) nba s ((extSetup nba).prt i) x i hbrk hq htr hprt
 
 
-lemma heuristicMemStoreOfDeferred (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicMemStoreOfDeferred (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q : Q} (h : q ∈ (s.relocCompStoreFam (heuristicFamily nba) nba x i).2.1) :
     q ∈ (s.relocStateFam (heuristicFamily nba) nba x).store := by
   unfold RawState.relocStateFam
   exact Or.inr (Set.mem_iUnion.mpr ⟨i, h⟩)
 
-lemma heuristicRelocCompOfReleased (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompOfReleased (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     {q : Q} (h : q ∈ ⋃ i, (s.relocCompStoreFam (heuristicFamily nba) nba x i).2.2) :
     ∃ j : Fin (extSetup nba).m,
@@ -163,14 +171,16 @@ lemma heuristicRelocCompOfReleased (nba : NA.Buchi Q Symbol) [heuristicData : He
   relocCompOfReleasedOfAdmissible nba (hadm nba) s x h
 
 
-lemma heuristicStepCompOfMemComp (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicStepCompOfMemComp (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
     q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt :=
   stepCompFamQtOfMemCompOfAdmissible nba (hadm nba) s x i hq htr
 
 
-lemma heuristicSnewRelocOrStore (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicSnewRelocOrStore (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     {q : Q} (hnew : q ∈ s.SnewFam (heuristicFamily nba) nba x j) :
     q ∈ (s.relocCompFam (heuristicFamily nba) nba x j).Qt ∨
@@ -178,7 +188,8 @@ lemma heuristicSnewRelocOrStore (nba : NA.Buchi Q Symbol) [heuristicData : Heuri
   snewRelocOrStoreOfAdmissible nba (hadm nba) s x j hnew
 
 
-lemma heuristicRelocCompOfMemStepOfMemPrt (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompOfMemStepOfMemPrt (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     {q' : Q} (hj : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x j).Qt)
     (hprt : q' ∈ (extSetup nba).prt j) :
@@ -210,7 +221,8 @@ lemma heuristicRelocCompOfMemStepOfMemPrt (nba : NA.Buchi Q Symbol) [heuristicDa
       exact ⟨hj, fun hqW => hqW.2 hprt⟩
 
 
-lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
@@ -220,7 +232,8 @@ lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData 
 
 /-- Every run state of the heuristic family is tracked by some component or the
     background store. -/
-lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
@@ -230,13 +243,15 @@ lemma heuristicRunTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData :
     hstart hrun
 
 
-lemma heuristicRelocCompQtSubsetPrt (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompQtSubsetPrt (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m) :
     (s.relocCompFam (heuristicFamily nba) nba x j).Qt ⊆ (extSetup nba).prt j :=
   relocCompFamQtSubsetPrtOfAdmissible nba (hadm nba) s x j
 
 
-lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) :
     ∀ n, ((RawState.runFam (heuristicFamily nba) nba dec σs
@@ -245,7 +260,8 @@ lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuris
   runFamCompsQtSubsetPrtOfAdmissible nba (hadm nba) dec σs w j
 
 
-lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (s0 : RawState Q (extSetup nba)) {u : ℕ → Q}
     (i : Fin (extSetup nba).m) (N : ℕ)
@@ -259,7 +275,8 @@ lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heu
 
 /-- A run staying in the terminal responsibility set is, at every late step,
     either in its own ranked tuple or in the background store. -/
-lemma heuristicRunMemCompOrStoreOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRunMemCompOrStoreOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) (i : Fin (extSetup nba).m) (N : ℕ)
@@ -273,7 +290,8 @@ lemma heuristicRunMemCompOrStoreOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [
     dec σs w hstart hrun i N hprt
 
 
-lemma heuristicRightChildSubsetWi (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRightChildSubsetWi (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -291,7 +309,8 @@ lemma heuristicRightChildSubsetWi (nba : NA.Buchi Q Symbol) [heuristicData : Heu
   · exact fun hqprt => hq.2 (hprt_acc hqprt)
 
 
-lemma heuristicSecondMappedEmpty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicSecondMappedEmpty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -333,7 +352,8 @@ lemma heuristicSecondMappedEmpty (nba : NA.Buchi Q Symbol) [heuristicData : Heur
   exact hq.2 (heuristicRightChildSubsetWi nba s x j hbrk hprt_acc p hq.1)
 
 
-lemma heuristicBreakpointToPreSliceOfNonempty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointToPreSliceOfNonempty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -353,7 +373,8 @@ lemma heuristicBreakpointToPreSliceOfNonempty (nba : NA.Buchi Q Symbol) [heurist
   exact toPreSlice_removeWrong (by omega) _ _
 
 
-lemma heuristicToPreSliceOfEmpty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicToPreSliceOfEmpty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -381,7 +402,8 @@ lemma heuristicToPreSliceOfEmpty (nba : NA.Buchi Q Symbol) [heuristicData : Heur
     (by have := j.isLt; omega) (by omega) (by omega) _
 
 
-lemma heuristicFilterEmptyOfStepEmpty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicFilterEmptyOfStepEmpty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     [dec : ∀ t : Set Q, Decidable t.Nonempty]
     (hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅) :
@@ -409,7 +431,8 @@ lemma heuristicFilterEmptyOfStepEmpty (nba : NA.Buchi Q Symbol) [heuristicData :
 
 /-- A breakpoint tuple of arity at most one has pruned slice length at most
     one, provided its responsibility set is uniformly accepting. -/
-lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -437,7 +460,8 @@ lemma heuristicPruneLengthLeOne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristic
 
 
 /-- One heuristic transition keeps an arity-one breakpoint tuple arity one. -/
-lemma heuristicBreakpointFinalStepArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointFinalStepArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -451,7 +475,8 @@ lemma heuristicBreakpointFinalStepArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbo
     (heuristicPruneLengthLeOne nba s x j hbrk hprt_acc dec h1)
 
 /-- An arity-one breakpoint tuple keeps arity one along the whole run. -/
-lemma heuristicBreakpointRunArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointRunArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -466,7 +491,8 @@ lemma heuristicBreakpointRunArityLeOne [Fintype Q] (nba : NA.Buchi Q Symbol) [he
   | succ n ih =>
     rw [RawState.runFam_succ]
     exact heuristicBreakpointFinalStepArityLeOne nba _ (w n) i hbrk hprt_acc dec σs ih
-lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -583,7 +609,8 @@ lemma heuristicBreakpointPruneSlice [Fintype Q] (nba : NA.Buchi Q Symbol) [heuri
   exact ⟨⟨e0.s, e1.r⟩, hslice, hq'e0, h0ne, by simp only [e1, j0]⟩
 
 
-lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -622,7 +649,8 @@ lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol) [he
 
 /-- The rank profile of the tracked accepting run in an arity-one breakpoint
     tuple, from an arbitrary raw start. -/
-noncomputable def heuristicBreakpointProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+noncomputable def heuristicBreakpointProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
     (j : Fin (extSetup nba).m) {u : ℕ → Q}
@@ -632,7 +660,8 @@ noncomputable def heuristicBreakpointProfileFrom [Fintype Q] (nba : NA.Buchi Q S
     (u n) (hu n)
 
 /-- On an arity-one breakpoint tuple the profile is the singleton rank list. -/
-lemma heuristicBreakpointProfileEqSingleton [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointProfileEqSingleton [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
     (j : Fin (extSetup nba).m) {u : ℕ → Q}
@@ -649,7 +678,8 @@ lemma heuristicBreakpointProfileEqSingleton [Fintype Q] (nba : NA.Buchi Q Symbol
 /-- **Fresh-restart stabilization for a per-SCC breakpoint tuple.**  From any
     raw state that already tracks the accepting run, the singleton breakpoint
     profile stabilizes in every `k`-cut. -/
-lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
     (j : Fin (extSetup nba).m)
@@ -713,7 +743,8 @@ lemma heuristicBreakpointProfileLEk [Fintype Q] (nba : NA.Buchi Q Symbol) [heuri
 
 
 
-lemma heuristicBreakpointProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
     (j : Fin (extSetup nba).m)
@@ -795,7 +826,7 @@ lemma heuristicBreakpointProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 lemma detRelocCompFamEqStandardOfRule (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) :
     s.relocCompFam p nba x j
       = standardRelocate (s.stepCompFam p nba x j)
@@ -811,7 +842,7 @@ lemma detRelocCompFamEqStandardOfRule (p : PluginFamily Q Symbol σ)
   simp only [deterministicComponentRule]
 
 lemma detRelocPreSliceOfRule (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) :
     (s.relocCompFam p nba x j).toPreSlice
       = (s.stepCompFam p nba x j).toPreSlice.map
@@ -821,7 +852,7 @@ lemma detRelocPreSliceOfRule (p : PluginFamily Q Symbol σ)
 
 
 lemma detStepRankMonoOfRule (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (hmono : (s.comps j).RankMono) :
     (s.stepCompFam p nba x j).RankMono := by
@@ -831,7 +862,7 @@ lemma detStepRankMonoOfRule (p : PluginFamily Q Symbol σ)
   exact hmono a b hab
 
 lemma detRelocPreSliceEntryRankLeOfRule (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
     (hq : q ∈ (s.comps j).sets pos) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt j) :
@@ -895,7 +926,7 @@ lemma detRelocPreSliceEntryRankLeOfRule (p : PluginFamily Q Symbol σ)
 
 
 lemma detRelocCompFamRankMonoOfRule (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (hmono : (s.comps j).RankMono) :
     (s.relocCompFam p nba x j).RankMono := by
@@ -909,7 +940,7 @@ lemma detRelocCompFamRankMonoOfRule (p : PluginFamily Q Symbol σ)
 
 
 lemma detPruneRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
@@ -938,7 +969,7 @@ lemma detPruneRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 /-- The merged entry containing a pruned survivor's state has rank at most that
     survivor's rank. -/
 lemma detMergedLeOfPrunedOfFamily [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+    (nba : NA.Buchi Q Symbol)
     (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) {e : PreEntry Q} {q' : Q}
     (he : e ∈ (s.pruneCompFam (p) nba x dec i).slice)
@@ -984,7 +1015,7 @@ lemma detMergedLeOfPrunedOfFamily [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 lemma detPruneMergedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
@@ -1003,7 +1034,7 @@ lemma detPruneMergedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 lemma detFinalStepTrackedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     {q q' : Q} (pos : Fin (s.comps j).arity) (hmono : (s.comps j).RankMono)
@@ -1029,7 +1060,7 @@ lemma detFinalStepTrackedRankLeOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 lemma detFinalStepRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (hmono : (s.comps j).RankMono) :
@@ -1053,7 +1084,7 @@ lemma detFinalStepRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 lemma detRunRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) :
     ∀ n, ((RawState.runFam p nba dec σs
@@ -1070,7 +1101,7 @@ lemma detRunRankMonoOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 
 lemma detRunRankNonincreaseOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) {u : ℕ → Q}
     (htrack : ∀ n, u n ∈ ((RawState.runFam p nba dec σs
@@ -1114,7 +1145,7 @@ lemma detRunRankNonincreaseOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
 /-- The deterministic-tuple rank attached to the tracked run is eventually
     constant. -/
 lemma detRunRankEventuallyConstantOfRule [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) {u : ℕ → Q}
     (htrack : ∀ n, u n ∈ ((RawState.runFam p nba dec σs
@@ -1254,7 +1285,7 @@ lemma currentRanks_length_eq_totalArity {σ : ModularSetup Q} (s : RawState Q σ
 /-- A family transition's pool size equals its total arity: both are the sum of
     the merged tuple lengths. -/
 lemma finalStepFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     (s.finalStepFam p nba x dec σs).poolSize
       = (s.finalStepFam p nba x dec σs).totalArity := by
@@ -1279,7 +1310,7 @@ lemma finalStepFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol
 
 /-- The family initial state's pool size equals its total arity. -/
 lemma initFam_poolSize_eq_totalArity (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] :
+    (nba : NA.Buchi Q Symbol) :
     (RawState.initFam p.store nba σ).poolSize
       = (RawState.initFam p.store nba σ).totalArity := by
   have htot : (RawState.initFam p.store nba σ).totalArity
@@ -1295,7 +1326,7 @@ lemma initFam_poolSize_eq_totalArity (p : PluginFamily Q Symbol σ)
 
 /-- Along a family run the pool size equals the total arity at every step. -/
 lemma runFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) :
     ∀ n, (RawState.runFam p nba dec σs
       (RawState.initFam p.store nba σ) w n).poolSize
@@ -1383,7 +1414,7 @@ lemma mem_rankSet_of_mem_ranks {poolSize : ℕ} {c : MComponent Q poolSize} {k :
 /-- A relocated rank below the old pool size is an old component rank: fresh
     step and relocation ranks always start at the old pool size. -/
 lemma relocCompFam_rank_origin (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
     (hsp : s.poolSize ≤ s.stepPool)
     (hr : r ∈ (s.relocCompFam p nba x i).toPreSlice.map (·.r))
     (hpool : r < s.poolSize) :
@@ -1418,7 +1449,7 @@ lemma relocCompFam_rank_origin (p : PluginFamily Q Symbol σ)
 
 /-- A pruned rank below the old pool size is an old component rank. -/
 lemma pruneCompFam_rank_origin [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
     (hsp : s.poolSize ≤ s.stepPool)
     (hr : r ∈ (s.pruneCompFam p nba x dec i).slice.map (·.r))
@@ -1429,7 +1460,8 @@ lemma pruneCompFam_rank_origin [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 /-- Red membership for the heuristic family reduces to a prune-red rank of one
     of its tuples (all three rules use the prune red set). -/
-lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ} :
     k ∈ s.redFam (heuristicFamily nba) nba x dec ↔
@@ -1459,7 +1491,8 @@ lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : Heu
 /-- A red rank of a heuristic-family step disappears from the next raw merged
     rank pool: merged ranks come from pruned ranks, and relocated rank pools of
     distinct tuples are disjoint. -/
-lemma heuristicRedFam_not_mem_allRanks [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRedFam_not_mem_allRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {k : ℕ}
     (hred : k ∈ s.redFam (heuristicFamily nba) nba x dec) :
@@ -1524,7 +1557,8 @@ lemma mem_lt_of_rankShift_self {l : List ℕ} (hnod : l.Nodup) {R : ℕ}
 /-- **Stable tracked rank forces the survivor rank:** if the tracked position's
     rank equals `R` both before and after a deterministic step, then the pruned
     survivor carrying the tracked successor has rank exactly `R`. -/
-lemma detStablePruneRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detStablePruneRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -1577,7 +1611,8 @@ lemma detStablePruneRank [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : 
 /-- **Stable tracked rank yields raw rank density:** under the hypotheses of
     `detStablePruneRank`, every rank at most `R` occurs in the step's raw merged
     rank pool. -/
-lemma detStableAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detStableAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -1634,7 +1669,7 @@ lemma detStableAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : H
 
 /-- Along a family run, the current pool never exceeds the step pool. -/
 lemma runFam_poolSize_le_stepPool {σ : ModularSetup Q} [Fintype Q]
-    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
     ∀ n, (RawState.runFam p nba dec σs
@@ -1651,19 +1686,22 @@ lemma runFam_poolSize_le_stepPool {σ : ModularSetup Q} [Fintype Q]
 
 
 /-- The heuristic family's run started from its canonical initial state. -/
-noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) : ℕ → RawState Q (extSetup nba) :=
   fun n => RawState.runFam (heuristicFamily nba) nba dec σs
     (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n
 
-@[simp] lemma heuristicRun_zero [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+@[simp] lemma heuristicRun_zero [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
     heuristicRun nba dec σs w 0
       = RawState.initFam (heuristicFamily nba).store nba (extSetup nba) := rfl
 
-@[simp] lemma heuristicRun_succ [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+@[simp] lemma heuristicRun_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) :
     heuristicRun nba dec σs w (n + 1)
@@ -1674,7 +1712,8 @@ noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicD
     rank is constant, every red rank of the global family at a step is strictly
     above that rank.  Red ranks vanish from the next raw rank pool, while the
     stable tracked rank forces all raw ranks up to it to be present. -/
-lemma detRunRedRankGtOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunRedRankGtOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1724,7 +1763,8 @@ lemma detRunRedRankGtOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicDa
 /-- **Stable deterministic green witness:** once the tracked deterministic rank
     is constant, an accepting tracked successor makes that rank a green event of
     the global family at the step. -/
-lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1774,7 +1814,7 @@ lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristi
 
 /-- A dominating rank below the empty-event sentinel is a genuine event. -/
 lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q σ) (x : Symbol)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {R : ℕ}
     (hle : s.mKFam p nba x dec ≤ R)
     (hR : R < s.stepPool + σ.m + 1) :
@@ -1790,7 +1830,8 @@ lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
 /-- **Deterministic event-green condition:** if an accepting run is tracked in a
     deterministic tuple and its attached rank is eventually constant, then the
     minimal infinitely-often dominating rank is green whenever it occurs. -/
-lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1866,7 +1907,8 @@ lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData
 /-- **Deterministic event-green from tracking alone:** a tracked accepting run
     in a deterministic tuple satisfies the event-green condition for any rank
     that is eventually a lower bound of the dominating rank. -/
-lemma detEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1907,7 +1949,8 @@ lemma eventually_constant_of_nonincreasing_from {r : ℕ → ℕ} {N : ℕ}
 /-- **From-`N` deterministic rank chain:** if the tracked run is known to stay
     in the tuple only from `N` on, the attached rank is still non-increasing
     from `N` on. -/
-lemma detRunRankNonincreaseFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunRankNonincreaseFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1954,7 +1997,8 @@ lemma detRunRankNonincreaseFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heu
 
 /-- **From-`N` rank stabilization:** a tracked deterministic run has an
     eventually constant attached rank on its tracked tail. -/
-lemma detRunRankEventuallyConstantFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunRankEventuallyConstantFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -1974,7 +2018,8 @@ lemma detRunRankEventuallyConstantFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbo
 
 /-- **From-`N` red-event elimination:** on the tracked tail of a deterministic
     tuple, every red rank is strictly above the stable tracked rank. -/
-lemma detRunRedRankGtFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunRedRankGtFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2006,7 +2051,8 @@ lemma detRunRedRankGtFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristic
 
 /-- **From-`N` green witness:** on the tracked tail of a deterministic tuple, an
     accepting tracked successor makes the stable rank a green event. -/
-lemma detRunGreenMemFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detRunGreenMemFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2040,7 +2086,8 @@ lemma detRunGreenMemFromOfRule [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicD
 /-- **From-`N` deterministic event-green condition:** the stable rank of a
     tracked accepting run in a deterministic tuple gives the event-green
     condition for the global minimal dominating rank. -/
-lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2112,7 +2159,8 @@ lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristic
     omega
 
 /-- **From-`N` deterministic event-green from tracking alone.** -/
-lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2133,7 +2181,8 @@ lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristi
 
 /-- **Deterministic terminal-regime reduction:** an accepting run tracked from
     `N` in a deterministic tuple yields `TailSoundFam` for the heuristic family. -/
-lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2150,7 +2199,8 @@ lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicD
 
 /-- **Breakpoint rank stabilization:** the (singleton) rank of a tracked
     arity-one breakpoint tuple is eventually constant. -/
-lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
     (j : Fin (extSetup nba).m)
@@ -2200,7 +2250,8 @@ lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol) [h
 
 /-- **From-`N` breakpoint rank chain:** the singleton rank of a tracked
     breakpoint tuple is non-increasing from `N` on and eventually constant. -/
-lemma heuristicBreakpointRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2272,7 +2323,8 @@ lemma heuristicBreakpointRankFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heurist
 
 /-- A tracked breakpoint tuple whose singleton rank is `r n` has that rank as a
     green event at an accepting tracked successor. -/
-lemma heuristicBreakpointGreenMem [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointGreenMem [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (n : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2304,7 +2356,8 @@ lemma heuristicBreakpointGreenMem [Fintype Q] (nba : NA.Buchi Q Symbol) [heurist
 
 /-- **Breakpoint red-event elimination:** on the tracked tail, every red rank of
     the global family is strictly above the stable breakpoint rank. -/
-lemma heuristicBreakpointRedRankGt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointRedRankGt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2387,7 +2440,8 @@ lemma heuristicBreakpointRedRankGt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuris
 /-- **Breakpoint event-green condition:** a tracked accepting run in an
     accepting-SCC breakpoint tuple gives the event-green condition for the
     global minimal dominating rank once the singleton rank stabilizes. -/
-lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2470,7 +2524,8 @@ lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol) [h
     omega
 
 /-- **From-`N` breakpoint event-green from tracking alone.** -/
-lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2494,7 +2549,8 @@ lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbo
 
 /-- **Breakpoint terminal-regime reduction:** an accepting run tracked from `N`
     in an accepting-SCC breakpoint tuple yields `TailSoundFam`. -/
-lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -2514,7 +2570,8 @@ lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Sym
 /-- A successor of a background-store state that stays in a
     deterministic/standard tuple's responsibility set is relocated into that
     tuple: the store step puts it in the relocation wall. -/
-lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
       (heuristicFamily nba).component.ruleOf i = standardComponentRule)
@@ -2563,7 +2620,8 @@ lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol) [heuristicData :
     stays in `prt i` from `N` is tracked by tuple `i` from `N+1` on.  At `N+1`
     the successor comes either from the tracked tuple or from the background
     store, and both roads lead into the relocated tuple. -/
-lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N : ℕ)
     (hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
@@ -2593,7 +2651,8 @@ lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heu
 /-- **Deterministic SCC sound analysis:** an accepting run that settles in a
     deterministic tuple's responsibility set yields `TailSoundFam` from the next
     step on. -/
-lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
     (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
@@ -2613,7 +2672,8 @@ variable {Q Symbol : Type*}
 
 
 /-- A stepped-store state has a stored predecessor. -/
-lemma heuristicExistsPredOfMemStepStore (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsPredOfMemStepStore (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) {q' : Q}
     (hq : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x) :
     ∃ q ∈ s.store, nba.Tr q x q' := by
@@ -2622,7 +2682,8 @@ lemma heuristicExistsPredOfMemStepStore (nba : NA.Buchi Q Symbol) [heuristicData
   exact ⟨q, hq, htr⟩
 
 /-- A relocation-wall state has a tracked predecessor. -/
-lemma heuristicExistsPredOfMemWall (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsPredOfMemWall (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) {q' : Q}
     (hq : q' ∈ s.WallFam (heuristicFamily nba) nba x) :
     ∃ q ∈ s.Tracked, nba.Tr q x q' := by
@@ -2652,7 +2713,8 @@ lemma heuristicExistsPredOfMemWall (nba : NA.Buchi Q Symbol) [heuristicData : He
 
 /-- Tracked set of a breakpoint tuple at an empty step: the new incoming set
     plus the released background. -/
-lemma heuristicRelocCompFam_Qt_breakpoint_of_empty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompFam_Qt_breakpoint_of_empty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -2677,7 +2739,8 @@ lemma heuristicRelocCompFam_Qt_breakpoint_of_empty (nba : NA.Buchi Q Symbol) [he
 
 /-- Tracked set of a breakpoint tuple at a nonempty step: the stepped set with
     wrong states removed. -/
-lemma heuristicRelocCompFam_Qt_breakpoint_of_nonempty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompFam_Qt_breakpoint_of_nonempty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -2705,7 +2768,8 @@ lemma heuristicRelocCompFam_Qt_breakpoint_of_nonempty (nba : NA.Buchi Q Symbol) 
 
 
 /-- A stepped tuple state has a tuple predecessor. -/
-lemma heuristicExistsPredOfMemStepComp (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsPredOfMemStepComp (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q' : Q} (hq : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt) :
     ∃ q ∈ (s.comps i).Qt, nba.Tr q x q' := by
@@ -2725,7 +2789,8 @@ lemma heuristicExistsPredOfMemStepComp (nba : NA.Buchi Q Symbol) [heuristicData 
 
 
 /-- Every relocated heuristic-family tuple state has a tracked predecessor. -/
-lemma heuristicExistsPredOfMemReloc (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsPredOfMemReloc (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q' : Q} (hq : q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt) :
     ∃ q ∈ s.Tracked, nba.Tr q x q' := by
@@ -2775,7 +2840,8 @@ lemma heuristicExistsPredOfMemReloc (nba : NA.Buchi Q Symbol) [heuristicData : H
 
 
 /-- A breakpoint tuple defers nothing at an empty step. -/
-lemma heuristicRelocCompStoreFam_deferred_of_empty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompStoreFam_deferred_of_empty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -2797,7 +2863,8 @@ lemma heuristicRelocCompStoreFam_deferred_of_empty (nba : NA.Buchi Q Symbol) [he
     (by have := i.isLt; omega) (by omega) (by omega) hin hQt
 
 /-- A breakpoint tuple defers the wrong and incoming sets at a nonempty step. -/
-lemma heuristicRelocCompStoreFam_deferred_of_nonempty (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicRelocCompStoreFam_deferred_of_nonempty (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -2826,7 +2893,8 @@ lemma heuristicRelocCompStoreFam_deferred_of_nonempty (nba : NA.Buchi Q Symbol) 
 
 /-- **One-step predecessor for the heuristic family:** every tracked successor
     state has a tracked predecessor. -/
-lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q' : Q}
     (hq : q' ∈ (s.finalStepFam (heuristicFamily nba) nba x dec σs).Tracked) :
@@ -2845,7 +2913,7 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol) [h
     · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hdefer
       rcases admissibleRuleCases nba j with hstd | hdet | ⟨hacc, hbrk⟩
       · rw [RawState.relocCompStoreFam_eq, hstd] at hj
-        simp at hj
+        simp [standardComponentRule] at hj
       · rw [RawState.relocCompStoreFam_eq, hdet] at hj
         simp at hj
       · by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x j).Qt = ∅
@@ -2869,7 +2937,8 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] (nba : NA.Buchi Q Symbol) [h
 
 /-- **Reachability of heuristic-family tracked states:** every tracked state of
     the heuristic run is reachable by an NBA run prefix. -/
-theorem heuristicTrackedRunReach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+theorem heuristicTrackedRunReach [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) {q : Q}
     (hq : q ∈ (heuristicRun nba dec σs w n).Tracked) :
@@ -2907,7 +2976,8 @@ theorem heuristicTrackedRunReach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristi
 
 /-- A nonempty heuristic-family green set at a step yields a reachable NBA
     state at the next time. -/
-lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ)
     (hgreen : ((heuristicRun nba dec σs w n).greenFam
@@ -2954,7 +3024,8 @@ lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicDa
 /-- **DPA soundness on all-accepting NBAs:** if every state is accepting, an
     accepting run of the heuristic DPA yields an infinite (hence accepting) NBA
     run, via infinitely many green events and reachability. -/
-theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol)
     (hacc : nba.accept = Set.univ) :
@@ -2996,7 +3067,8 @@ theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol
 
 /-- A `TailSoundFam` for the heuristic family makes its faithful DPA accept the
     word; this is the transfer half of the soundness assembly. -/
-lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N : ℕ)
     (h : TailSoundFam (heuristicFamily nba) nba dec σs w i N) :
@@ -3006,7 +3078,8 @@ lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristi
 /-- **Breakpoint persistence:** a tracked breakpoint-tuple successor that stays
     in the tuple's responsibility set remains in the relocated tuple. -/
 lemma heuristicRelocCompFamQtOfMemCompOfMemPrtOfBreakpoint
-    (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
+    (nba : NA.Buchi Q Symbol)
+        [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
     (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -3025,7 +3098,8 @@ lemma heuristicRelocCompFamQtOfMemCompOfMemPrtOfBreakpoint
 /-- **Breakpoint set iteration:** at a nonempty step, the next breakpoint tuple
     is exactly the successor image of the current set, intersected with the
     responsibility set. -/
-lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf j
       = acceptingBreakpointComponentRule ((extSetup nba).prt j))
@@ -3062,7 +3136,8 @@ lemma heuristicBreakpointFinalCompQt_eq_image [Fintype Q] (nba : NA.Buchi Q Symb
 
 /-- **Breakpoint release:** a stored successor in the responsibility set enters
     the tuple at a breakpoint. -/
-lemma heuristicStoreSuccMemRelocOfBreakpoint (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicStoreSuccMemRelocOfBreakpoint (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
@@ -3076,7 +3151,8 @@ lemma heuristicStoreSuccMemRelocOfBreakpoint (nba : NA.Buchi Q Symbol) [heuristi
   rw [heuristicRelocCompFam_Qt_breakpoint_of_empty nba s x i hbrk hQt]
   exact Or.inr ⟨hstepStore, hprt⟩
 
-lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N n : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf i
@@ -3106,7 +3182,8 @@ lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Sym
 
 /-- The stepped component's tracked set is the successor image of the current
     tuple set, uniformly across the three rules. -/
-lemma heuristicStepCompQt_eq_image (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicStepCompQt_eq_image (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m) :
     ((s.stepCompFam (heuristicFamily nba) nba x i).Qt)
       = nba.setImage ((s.comps i).Qt) x := by
@@ -3116,7 +3193,8 @@ lemma heuristicStepCompQt_eq_image (nba : NA.Buchi Q Symbol) [heuristicData : He
   · rw [hdet, deterministicComponentRule_step_Qt]
   · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
 
-lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hnobrk : ∀ n ≥ N,
@@ -3144,7 +3222,8 @@ lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buch
 /-- **König extraction for a never-breaking breakpoint tuple:** a breakpoint
     tuple whose set stays nonempty and whose step is never empty contains an
     infinite tracked accepting run. -/
-lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -3238,7 +3317,8 @@ lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q
     all-accepting breakpoint tuple yields `TailSoundFam`, either because the
     first breakpoint releases it into the tuple, or because a never-breaking
     tuple contains an infinite tracked accepting run by König extraction. -/
-lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
     (hbrk : (heuristicFamily nba).component.ruleOf j
@@ -3275,7 +3355,8 @@ lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q 
     `pluginDPAFam_accepts_of_tailSoundFam`.  The final instantiated theorem is
     `heuristicDPAFam_language` in
     `Modular/HeuristicComposition/Generic/DetTransfer.lean`. -/
-theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol)
     (hSoundAnalysis : ωAcceptor.Accepts nba w →
@@ -3296,7 +3377,8 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
 
 /-- **Family `stepRegime` ingredient:** a tracked successor inside the
     responsibility set makes the prune slice nonempty. -/
-lemma heuristicPruneSliceNonemptyOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
+lemma heuristicPruneSliceNonemptyOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     {u u' : Q} (hq : u ∈ (s.comps i).Qt) (htr : nba.Tr u x u')
