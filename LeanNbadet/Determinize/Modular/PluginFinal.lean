@@ -464,6 +464,53 @@ theorem base_finalStep_corresponds {σ : ModularSetup Q}
     rfl
 
 
+/-- If a plugin's raw transition and global rank list agree with the macro
+    transition, then its proof-carrying final step agrees as well. -/
+lemma finalStep_eq_of_transition_eq {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (p : Plugin Q Symbol) (s : MacroState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hAllRanks : RawState.allRanks (RawState.ofMacroState s) p nba x dec σs
+      = MacroState.allRanks nba s x dec σs)
+    (htr : RawState.transition (RawState.ofMacroState s) p nba x dec σs
+      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs)) :
+    (RawState.ofMacroState s).finalStep p nba x dec σs
+      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  have hcomps : ∀ i, (RawState.finalCompC (RawState.ofMacroState s)
+      p nba x dec σs i).toPreSlice
+      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice := by
+    intro i
+    rw [RawState.finalCompC_toPreSlice]
+    have h := congrFun (congrArg FinalState.comps htr) i
+    change (((RawState.ofMacroState s).transition p nba x dec σs).comps i).entries
+      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice
+    rw [h]
+    rfl
+  apply eq_of_data
+  · exact congrArg FinalState.poolSize htr
+  · exact congrArg FinalState.store htr
+  · change ((RawState.ofMacroState s).allRanks p nba x dec σs).length
+      + rawOffsetNatOf (fun i => (RawState.ofMacroState s).finalCompC
+          p nba x dec σs i) σ.m le_rfl
+    = (MacroState.mTransition nba s x dec σs).stepPool
+    rw [show (MacroState.mTransition nba s x dec σs).stepPool
+        = (MacroState.mTransition nba s x dec σs).poolSize
+          + (MacroState.mTransition nba s x dec σs).totalArity from rfl]
+    rw [show (MacroState.mTransition nba s x dec σs).poolSize
+        = (MacroState.allRanks nba s x dec σs).length from rfl]
+    rw [← hAllRanks]
+    congr 1
+    have hraw := rawOffsetNatOf_congr
+      (comps := fun i => (RawState.ofMacroState s).finalCompC p nba x dec σs i)
+      (comps' := (MacroState.mTransition nba s x dec σs).comps)
+      (fun i => hcomps i) (n := σ.m) le_rfl
+    rw [hraw]
+    rw [show rawOffsetNatOf (MacroState.mTransition nba s x dec σs).comps σ.m le_rfl
+        = (MacroState.mTransition nba s x dec σs).totalArity from by
+      simpa [MacroState.totalArity] using
+        rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
+  · intro i
+    exact hcomps i
+
 /-- Base-plugin one-step equality: for an empty buffer and full responsibility
     coverage, the proof-carrying final step is exactly the `mTransition`
     macro-state. -/
@@ -474,32 +521,10 @@ theorem base_finalStep_eq_ofMacroState {σ : ModularSetup Q}
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     (RawState.ofMacroState s).finalStep (basePlugin (Q := Q) (Symbol := Symbol))
         nba x dec σs
-      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
-  have hcorr := base_finalStep_corresponds nba s x hbuffer hU dec σs
-  apply eq_of_data hcorr.1 hcorr.2.1 ?_ hcorr.2.2
-  change ((RawState.ofMacroState s).allRanks (basePlugin (Q := Q) (Symbol := Symbol))
-      nba x dec σs).length
-      + rawOffsetNatOf (fun i => (RawState.ofMacroState s).finalCompC
-          (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec σs i) σ.m le_rfl
-    = (MacroState.mTransition nba s x dec σs).stepPool
-  rw [show (MacroState.mTransition nba s x dec σs).stepPool
-      = (MacroState.mTransition nba s x dec σs).poolSize
-        + (MacroState.mTransition nba s x dec σs).totalArity from rfl]
-  rw [show (MacroState.mTransition nba s x dec σs).poolSize
-      = (MacroState.allRanks nba s x dec σs).length from rfl]
-  rw [← base_allRanks_eq nba s x hbuffer dec σs]
-  congr 1
-  have hraw := rawOffsetNatOf_congr
-    (comps := fun i => (RawState.ofMacroState s).finalCompC
-      (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec σs i)
-    (comps' := (MacroState.mTransition nba s x dec σs).comps)
-    (fun i => hcorr.2.2 i) (n := σ.m) le_rfl
-  rw [hraw]
-  rw [show rawOffsetNatOf (MacroState.mTransition nba s x dec σs).comps σ.m le_rfl
-      = (MacroState.mTransition nba s x dec σs).totalArity from by
-    simpa [MacroState.totalArity] using
-      rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
-
+      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) :=
+  finalStep_eq_of_transition_eq nba basePlugin s x dec σs
+    (base_allRanks_eq nba s x hbuffer dec σs)
+    (base_transition_eq nba s x hbuffer hU dec σs)
 
 
 end RawState
@@ -689,44 +714,10 @@ theorem rejecting_finalStep_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     (RawState.ofMacroState s).finalStep rejectingPlugin nba x dec σs
-      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
-  have htr := rejecting_transition_eq nba s x dec σs
-  have hcomps : ∀ i, (RawState.finalCompC (RawState.ofMacroState s)
-      rejectingPlugin nba x dec σs i).toPreSlice
-      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice := by
-    intro i
-    rw [RawState.finalCompC_toPreSlice]
-    have h := congrFun (congrArg FinalState.comps htr) i
-    change (((RawState.ofMacroState s).transition rejectingPlugin nba x dec σs).comps i).entries
-      = ((MacroState.mTransition nba s x dec σs).comps i).toPreSlice
-    rw [h]
-    rfl
-  apply eq_of_data
-  · exact congrArg FinalState.poolSize htr
-  · exact congrArg FinalState.store htr
-  · change ((RawState.ofMacroState s).allRanks rejectingPlugin nba x dec σs).length
-      + rawOffsetNatOf (fun i => (RawState.ofMacroState s).finalCompC
-          rejectingPlugin nba x dec σs i) σ.m le_rfl
-    = (MacroState.mTransition nba s x dec σs).stepPool
-    rw [show (MacroState.mTransition nba s x dec σs).stepPool
-        = (MacroState.mTransition nba s x dec σs).poolSize
-          + (MacroState.mTransition nba s x dec σs).totalArity from rfl]
-    rw [show (MacroState.mTransition nba s x dec σs).poolSize
-        = (MacroState.allRanks nba s x dec σs).length from rfl]
-    rw [← rejecting_allRanks_eq nba s x dec σs]
-    congr 1
-    have hraw := rawOffsetNatOf_congr
-      (comps := fun i => (RawState.ofMacroState s).finalCompC
-        rejectingPlugin nba x dec σs i)
-      (comps' := (MacroState.mTransition nba s x dec σs).comps)
-      (fun i => hcomps i) (n := σ.m) le_rfl
-    rw [hraw]
-    rw [show rawOffsetNatOf (MacroState.mTransition nba s x dec σs).comps σ.m le_rfl
-        = (MacroState.mTransition nba s x dec σs).totalArity from by
-      simpa [MacroState.totalArity] using
-        rawOffsetNatOf_macroState (MacroState.mTransition nba s x dec σs) le_rfl]
-  · intro i
-    exact hcomps i
+      = RawState.ofMacroState (MacroState.mTransition nba s x dec σs) :=
+  RawState.finalStep_eq_of_transition_eq nba rejectingPlugin s x dec σs
+    (rejecting_allRanks_eq nba s x dec σs)
+    (rejecting_transition_eq nba s x dec σs)
 
 /-- The rejecting-plugin run is the macro run on the same initial state. -/
 @[nolint unusedArguments]
