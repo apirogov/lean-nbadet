@@ -103,18 +103,19 @@ accepting breakpoint rule on an all-accepting responsibility set. -/
 lemma heuristicFamily_ruleOf_cases [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (extSetup nba).m) :
     (heuristicFamily nba).component.ruleOf j = standardComponentRule ∨
-      (heuristicFamily nba).component.ruleOf j = deterministicComponentRule ∨
-      ((extSetup nba).prt j ⊆ nba.accept ∧
-        (heuristicFamily nba).component.ruleOf j
-          = acceptingBreakpointComponentRule ((extSetup nba).prt j)) := by
+      ((heuristicFamily nba).component.ruleOf j = deterministicComponentRule ∧
+        DeterministicOnIn nba ((extSetup nba).prt j)) ∨
+      ((heuristicFamily nba).component.ruleOf j
+          = acceptingBreakpointComponentRule ((extSetup nba).prt j) ∧
+        (extSetup nba).prt j ⊆ nba.accept) := by
   classical
   by_cases hi : j = extBufferIndex nba
   · exact Or.inl (by simpa [hi] using heuristicFamily_ruleOf_buffer nba)
   · by_cases hd : DeterministicOnIn nba ((extSetup nba).prt j)
-    · exact Or.inr (Or.inl (heuristicFamily_ruleOf_active_of_det nba j hi hd))
+    · exact Or.inr (Or.inl ⟨heuristicFamily_ruleOf_active_of_det nba j hi hd, hd⟩)
     · by_cases hacc : (extSetup nba).prt j ⊆ nba.accept
-      · exact Or.inr (Or.inr ⟨hacc,
-          heuristicFamily_ruleOf_active_of_not_det nba j hi hd hacc⟩)
+      · exact Or.inr (Or.inr ⟨
+          heuristicFamily_ruleOf_active_of_not_det nba j hi hd hacc, hacc⟩)
       · exact Or.inl (heuristicFamily_ruleOf_active_of_not_det_of_not_acc nba j hi hd hacc)
 
 end LeanNbadet.Determinize
