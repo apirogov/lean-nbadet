@@ -1002,27 +1002,48 @@ lemma base_Wi_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
   rfl
 
 
-/-- Base-plugin wall agrees with the abstract wall when the base buffer is empty. -/
+/-- A plugin whose carrier is the buffer image has the macro relocation wall,
+    provided its `Wi` sets match the macro `Wi` sets. -/
+lemma wall_eq_of_store {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (hcarrier : p.store.carrier ((RawState.ofMacroState s).stepStore p nba x)
+      = nba.setImage s.buffer x)
+    (hWi : ∀ i, RawState.Wi (RawState.ofMacroState s) p nba x i
+      = Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i) :
+    RawState.Wall (RawState.ofMacroState s) p nba x =
+      Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
+        (nba.setImage s.buffer x) := by
+  simp only [RawState.Wall, RawState.WallOf, Relocate.Wall, Relocate.W0]
+  rw [hcarrier]
+  congr 1
+  apply Set.iUnion_congr
+  intro i
+  exact hWi i
+
+/-- A plugin whose wall and stepped components match the macro state has the
+    macro fresh set. -/
+lemma snew_eq_of_store {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
+    (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol) (i : Fin σ.m)
+    (hwall : RawState.Wall (RawState.ofMacroState s) p nba x =
+      Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
+        (nba.setImage s.buffer x))
+    (hstep : RawState.stepComp (RawState.ofMacroState s) p nba x i
+      = (MacroState.mStep nba s x).comps i) :
+    RawState.Snew (RawState.ofMacroState s) p nba x i =
+      Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
+        (nba.setImage s.buffer x) i := by
+  simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew, hwall, hstep]
+  rfl
+
 lemma base_Wall_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅) :
     RawState.Wall (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x =
       Relocate.Wall σ (fun j => (MacroState.mStep nba s x).comps j)
-        (nba.setImage s.buffer x) := by
-  simp only [RawState.Wall, RawState.WallOf, RawState.stepStore, RawState.stepStoreOf,
-    basePlugin, emptyStoreRule,
-    Relocate.Wall, Relocate.W0, hbuffer, LTS.setImage_empty]
-  simp only [Set.empty_inter, Set.empty_union]
-  change (⋃ i, RawState.Wi (RawState.ofMacroState s)
-        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i) =
-      ⋃ i, Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i
-  rw [show (⋃ i, RawState.Wi (RawState.ofMacroState s)
-        (basePlugin (Q := Q) (Symbol := Symbol)) nba x i)
-      = ⋃ i, Relocate.Wi σ (fun j => (MacroState.mStep nba s x).comps j) i from by
-    apply Set.iUnion_congr
-    intro i
-    exact base_Wi_eq nba s x i]
-
+        (nba.setImage s.buffer x) :=
+  wall_eq_of_store nba s basePlugin x
+    (by simp [basePlugin, emptyStoreRule, hbuffer, LTS.setImage_empty])
+    (fun i => base_Wi_eq nba s x i)
 
 /-- Base-plugin fresh set agrees with the abstract `Relocate.Snew`. -/
 lemma base_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
@@ -1030,10 +1051,9 @@ lemma base_Snew_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     RawState.Snew (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x i =
       Relocate.Snew σ (fun j => (MacroState.mStep nba s x).comps j)
-        (nba.setImage s.buffer x) i := by
-  simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew]
-  rw [base_Wall_eq nba s x hbuffer, base_stepComp_eq_mStep]
-  rfl
+        (nba.setImage s.buffer x) i :=
+  snew_eq_of_store nba s basePlugin x i (base_Wall_eq nba s x hbuffer)
+    (base_stepComp_eq_mStep nba s x i)
 
 
 /-- Standard relocation agrees with `StepState.relocatedComp` for arbitrary
@@ -1068,7 +1088,6 @@ def baseMRelocCompRaw {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) (s : Macro
     MComponent Q ((RawState.ofMacroState s).stepPool + σ.m) :=
   (MacroState.mStep nba s x).relocatedComp i
 
-/-- Base-plugin relocation agrees with the existing relocated component. -/
 lemma base_relocCompOld_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (hbuffer : s.buffer = ∅) :
     RawState.relocCompOld (RawState.ofMacroState s)
