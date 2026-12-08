@@ -299,30 +299,8 @@ lemma heuristicKinds_noLegacy [Fintype Q] [DecidableEq Q]
 lemma kindFamily_heuristicFamilyE [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) :
     kindFamily (extSetupE nba) (heuristicKinds nba) = heuristicFamilyE nba := by
-  classical
-  simp only [kindFamily, heuristicFamilyE, heuristicFamilyOf, heuristicKinds,
-    heuristicBufferE]
-  rw [PluginFamily.mk.injEq, ComponentRuleFamily.mk.injEq]
-  constructor
-  · funext j
-    by_cases hb : (j : ℕ) = (heuristicBufferE nba).val
-    · simp only [heuristicBufferE] at hb
-      rw [ite_eq_left hb]
-      simp [hb]
-    · simp only [heuristicBufferE] at hb
-      rw [ite_eq_right hb]
-      simp only [hb, ite_false]
-      by_cases hd : DeterministicOnIn nba ((extSetupE nba).toSetup.prt j)
-      · rw [ite_eq_left hd]
-        simp [hd]
-      · rw [ite_eq_right hd]
-        simp only [hd, ite_false]
-        by_cases ha : (extSetupE nba).toSetup.prt j ⊆ nba.accept
-        · rw [ite_eq_left ha]
-          simp [ha]
-        · rw [ite_eq_right ha]
-          simp [ha]
-  · rfl
+  rw [heuristicKinds_eq_heuristicKindsOf]
+  exact kindFamily_heuristicFamilyOf nba (extSetupE nba) (heuristicBufferE nba)
 
 /-- The executable family is the transport of the thesis heuristic family. -/
 lemma heuristicFamilyE_eq_transport [Fintype Q] [DecidableEq Q]
