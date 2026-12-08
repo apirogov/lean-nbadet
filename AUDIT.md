@@ -2,7 +2,9 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
-**Last status update:** `820678d` (green gate; 116 modules, 0 errors/warnings/sorries; family interpreter fully deduplicated; SCC setup extracted)
+**Last status update:** fixed-setup `HeuristicData` refactor and legacy bridge split
+(green gate; 116 modules, 0 errors/warnings/sorries; single active branch;
+legacy executable correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
