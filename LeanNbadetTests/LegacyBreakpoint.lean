@@ -13,11 +13,11 @@ public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 
 `Modular/HeuristicSoundness.lean` ships the production
 `familyDPAEFaithfulStrategy` bridge built on `FamStateE.transitionStrategy`.
-The store-discarding `FamStateE.transition`, its `legacyFamilyDPAE` wrappers,
-the det/std empty-store transition, relocation, prune/priority and run
-correspondence, and the two breakpoint counterexamples are regression material;
-they live here so the shipped library exposes only the background-store
-machine.
+The store-discarding `FamStateE.transition`, `run`, and `prioSeq` machine, its
+`legacyFamilyDPAE` wrappers, the det/std empty-store transition, relocation,
+prune/priority and run correspondence, and the two breakpoint counterexamples
+are regression material; they live here so the shipped library exposes only
+the background-store machine.
 
 The witnesses remain kernel-checked.  The first shows that the legacy
 breakpoint rule over-approximates on a non-rejecting, not all-accepting SCC.
@@ -36,6 +36,101 @@ open LeanNbadet.Determinize
 open LeanNbadet.Determinize.Exec
 
 variable {Q Symbol : Type*} [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+
+/-- Executable family transition: relocation, prune, signal dispatch, merge
+    and dense global rerank.  The successor store is the union of the current
+    deferred sets (`emptyStoreRule`). -/
+def transition (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) :
+    FamStateE Q σ where
+  poolSize := (s.allRanks kinds δ F x).length
+  comps := fun i =>
+    (s.merged kinds δ F i x).map
+      (fun e => ⟨e.s, rankShift (s.allRanks kinds δ F x) e.r⟩)
+  store := Finset.univ.biUnion fun i => (s.relocStore kinds δ F i x).2.1
+
+/-- Iterated family transition. -/
+def run (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) :
+    ℕ → FamStateE Q σ
+  | 0 => s0
+  | n + 1 => (run s0 kinds δ F w n).transition kinds δ F (w n)
+
+@[simp] lemma runZero (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol) :
+    run s0 kinds δ F w 0 = s0 := rfl
+
+@[simp] lemma runSucc (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol)
+    (n : ℕ) :
+    run s0 kinds δ F w (n + 1)
+      = (run s0 kinds δ F w n).transition kinds δ F (w n) := rfl
+
+omit [Fintype Q] in
+/-- With an empty store the relocation wall is just the union of wrong
+states. -/
+lemma wall_of_store_empty (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol)
+    (hstore : s.store = ∅) :
+    s.wall kinds δ F x = Finset.univ.biUnion fun i => s.wi kinds δ F i x := by
+  ext q
+  simp [FamStateE.wall, hstore, imageE]
+
+omit [Fintype Q] in
+/-- The deterministic rule never defers states to the store. -/
+lemma relocStore_deferred_empty_of_det (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (i : Fin σ.m) (x : Symbol) (h : kinds i = .deterministicRule) :
+    (s.relocStore kinds δ F i x).2.1 = ∅ := by
+  simp [FamStateE.relocStore, h]
+
+omit [Fintype Q] in
+/-- The standard rule never defers states to the store. -/
+lemma relocStore_deferred_empty_of_std (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (i : Fin σ.m) (x : Symbol) (h : kinds i = .standardRule) :
+    (s.relocStore kinds δ F i x).2.1 = ∅ := by
+  simp [FamStateE.relocStore, h]
+
+/-- A transition with no deferred sets has an empty store. -/
+lemma transition_store_eq_empty_of_deferred (s : FamStateE Q σ)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (x : Symbol) (hdefer : ∀ i, (s.relocStore kinds δ F i x).2.1 = ∅) :
+    (s.transition kinds δ F x).store = ∅ := by
+  ext q
+  simp [FamStateE.transition, hdefer]
+
+/-- An all-deterministic run from an empty store keeps the store empty. -/
+lemma run_store_empty_of_det {s0 : FamStateE Q σ} (hs0 : s0.store = ∅)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (hdet : ∀ i, kinds i = .deterministicRule) (w : ωSequence Symbol) :
+    ∀ n, (run s0 kinds δ F w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero => simpa [FamStateE.runZero] using hs0
+  | succ n ih =>
+      rw [FamStateE.runSucc]
+      exact transition_store_eq_empty_of_deferred _ _ _ _ _
+        (fun i => relocStore_deferred_empty_of_det _ _ _ _ _ _ (hdet i))
+
+/-- An all-standard run from an empty store keeps the store empty. -/
+lemma run_store_empty_of_std {s0 : FamStateE Q σ} (hs0 : s0.store = ∅)
+    (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (hstd : ∀ i, kinds i = .standardRule) (w : ωSequence Symbol) :
+    ∀ n, (run s0 kinds δ F w n).store = ∅ := by
+  intro n
+  induction n with
+  | zero => simpa [FamStateE.runZero] using hs0
+  | succ n ih =>
+      rw [FamStateE.runSucc]
+      exact transition_store_eq_empty_of_deferred _ _ _ _ _
+        (fun i => relocStore_deferred_empty_of_std _ _ _ _ _ _ (hstd i))
+
+/-- Priority sequence of the executable family run. -/
+def prioSeq (s0 : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (w : ωSequence Symbol)
+    (n : ℕ) : ℕ :=
+  (run s0 kinds δ F w n).prio kinds δ F (w n)
 
 omit [Fintype Q] in
 /-- Standard relocation preserves the executable/abstract correspondence. -/
