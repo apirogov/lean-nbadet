@@ -493,7 +493,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Determinize/Exec.lean` | **P1 overgrown module** (still ~1800 lines): Finset mirror, bridges, merge/slot map, DPA assembly, and strategies. Imported by `StateCount`/`Packaging`, so strategy edits invalidate downstream builds. The unused 7-edge `exNBA`/`exGraph` pair was removed; the header correctly points at `LeanNbadetTests/ExecDemo.lean`. |
 | `Determinize/StateCount.lean` | Provides the `VState` cardinality bound consumed by `determinizeVFin` in `Completeness/Main.lean`; the earlier `Packaging.determinizeEFin` parallel construction was removed. |
 | `Determinize/Examples.lean` | **P2 fixed.** `Examples.exNBA` is now the single shipped example; the unused 7-edge `Exec.exNBA`/`exGraph` definitions were removed. `ExecDemo` uses the canonical example for its DPA demo and keeps the executable trace data (`exδ`/`exInitSlice`) local to the demo. |
-| `Determinize/Normalize/` | **P2 import inversion:** `Normalize/Defs.lean:10` imports `MergeTheory`, but only `Normalize/Ranks.lean` uses `MergeSpec`; `Defs` should import `Pipeline` only. Duplicate filter lemma (see 1.9). |
+| `Determinize/Normalize/` | **P2 fixed.** `Normalize/Defs.lean` imports only `Pipeline`/NA basics; `Ranks.lean` owns the `MergeTheory` dependency. The duplicate filter lemma is gone. |
 | `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
 | `Determinize/PruneZero.lean` | **P2 dead code.** Only `zeroBit` (`:28`) is used externally (`Modular/ExtBits.lean:41–59`). `zeroSliceAux` (`:33`), `zeroImgAux` (`:41`), `zeroEmptyAux` (`:46`), `prune_zero_green_congr` (`:254`), and `prune_zero_red_congr` (`:282`) have no consumers; `zeroSliceAux` has no specification theorem. Delete the unused half or connect it to `prune`. |
 
@@ -519,7 +519,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
 | `Modular/RankZero.lean`, `Settled.lean` | **P2 (fixed in `354b71c`).** Deleted; the final proof uses `mRun_hzero_red_auto`. Historical finding: `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
-| `Modular/Language.lean` | **P1 fixed in `90e414e`.** The arbitrary-start helpers moved to `ProfileFrom`; the file now instantiates `EngineFrom` at `mInit`. Dead capstone `modular_language_of_tracked_run_of_events` (`:1100`) still has no consumers. |
+| `Modular/Language.lean` | **P1 fixed in `90e414e`.** The arbitrary-start helpers moved to `ProfileFrom`; the file now instantiates `EngineFrom` at `mInit`. The unused event capstone was removed. |
 | `Modular/Correctness.lean` | **P2 fixed in `2d93bfe`.** The dead prefix/two-head wrappers were removed; `single_zero_not_mem_mRed'` is still used by the single-run priority analysis. The retired settlement wrappers were removed with the settledness branch. |
 | `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 fixed:** `modular_language_unconditional` was renamed to `modular_language_of_nonempty_total`, matching its `hne`/`htotal` hypotheses; the unused `modular_language_of_mK` and `modular_language_of_tracked_run_of_mK` capstones were deleted, as was `accepts_mDPA_of_eventual_mK` (in `2d93bfe` and the `_of_mK` cleanup). |
 | `Modular/EngineFrom.lean` | **P1 fixed in `90e414e`.** Now the primary arbitrary-start engine; the specialized engine was deleted from `ProfileMonoKNeverRed`, which is reduced to 33 shared utility declarations. |
@@ -538,7 +538,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 |---|---|
 | `Modular/Plugin.lean` | **P0 mitigated.** The unsound rule is now `legacyBreakpointRule`/regression-only; `breakpointPluginFamily` was removed, and `kindFamily`'s legacy branch is excluded by `hnoLegacy` in the executable correctness theorem. Remaining: move the legacy rule and counterexamples to `LeanNbadetTests`. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginChecks`/`PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
 | `Modular/PluginCore.lean` | **P1 fixed.** The family interpreter delegates to generic cores (`pruneCompOf`, `greenOf`/`redOf`, `eventsOf`, `mergedOf`, `allRanksOf`, `finalCompOf`, `finalCompCOf`, `finalStepOf`, `transitionOf`, `runOf`, `WiOf`, `WallOf`, `SnewOf`, `relocStoreOf`), with bridge equations. |
-| `Modular/PluginFamily.lean` | **P1 fixed.** The executable interpreter and rank proofs now delegate to `PluginCore`; the remaining P0 audit item is `acceptingBreakpointFamily`. **P0** `acceptingBreakpointFamily` (`:942`) applies the breakpoint rule to every tuple and releases `store ∩ A` in every emptied tuple; the only language theorem requires `m = 1`, univ responsibilities, all-accepting. `breakpointWithStandardFamily` (`:962`) is the intended single-tuple version, but the type does not enforce it. **P2** `deterministicPluginFamily` docstring (`:86–89`) still says “interface only; no correctness claim” although `deterministicDPA` and `DeterministicCorrectness` use it. |
+| `Modular/PluginFamily.lean` | **P1 fixed.** The executable interpreter and rank proofs delegate to `PluginCore`; `deterministicPluginFamily` is documented as the deterministic-correctness carrier. The remaining P0 audit item is `acceptingBreakpointFamily`: it releases `store ∩ A` in every emptied tuple, while its language theorem needs `m = 1`, univ responsibilities, and an all-accepting NBA. `breakpointWithStandardFamily` is the intended single-tuple version, but the type does not enforce it. |
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
@@ -695,8 +695,8 @@ Confirmed dead or orphaned:
 - `RunDag`/`BufferDag`: duplicated reachability proof; the buffer-aware version
   should be primary.
 - `Modular.lean:11–12`: only plain (non-`public`) imports in the library.
-- `Normalize/Defs.lean:10`: unnecessary `MergeTheory` import; `Ranks` gets it
-  transitively.
+- `Normalize/Defs.lean`: imports reduced to `Pipeline`/NA basics; `Ranks`
+  owns `MergeTheory`.
 - `Exec.lean`: overgrown; `Examples.lean`: orphan comments and duplicate
   example data.
 
@@ -819,7 +819,7 @@ cosmetic gaps:
 16. Move `extSetup`/`rejectingStates`/`activeSCCSetup` out of `PluginChecks`
     into a light `HeuristicSetup`; move `startSlice`/`initialMacroState` out of
     `Packaging` into `Correctness/Setup`.
-17. Fix `Normalize/Defs` and `RankTreeCore` imports.
+17. ~~Fix `Normalize/Defs` and `RankTreeCore` imports.~~ Done.
 
 ### P3 — documentation and performance
 
