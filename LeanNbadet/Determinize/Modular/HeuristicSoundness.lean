@@ -634,19 +634,6 @@ lemma rawOffsetNatOf_eq_finSum {σ : ModularSetup Q} {poolSize : ℕ}
     rw [Fin.sum_univ_castSucc]
     simp
 
-omit [Fintype Q] in
-/-- Corresponding family states have equal total arity. -/
-lemma totalArity_corr {σ : SetupE Q}
-    {s : RawState Q σ.toSetup} {sE : FamStateE Q σ} (h : Corr σ s sE) :
-    s.totalArity = sE.totalArity := by
-  rw [RawState.totalArity, RawState.rawOffsetNat]
-  simp only [SetupE.toSetup_m]
-  rw [rawOffsetNatOf_eq_finSum s.comps σ.m le_rfl]
-  unfold FamStateE.totalArity
-  rw [foldl_add_length_eq_sum]
-  simp only [Nat.zero_add, List.map_ofFn, List.sum_ofFn, SetupE.toSetup_m]
-  exact Finset.sum_congr rfl fun i _ => (h.comps i).length_eq
-
 omit [DecidableEq Q] [Fintype Q] in
 /-- Taking a prefix of `List.ofFn` is the `ofFn` over the restricted index type. -/
 lemma take_ofFn {α : Type*} {n m : ℕ} (hm : m ≤ n) (f : Fin n → α) :

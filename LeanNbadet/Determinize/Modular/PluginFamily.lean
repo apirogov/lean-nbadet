@@ -24,8 +24,9 @@ the single global `p.component` at tuple `i`.  `PluginFamily.ofPlugin` embeds
 every existing `Plugin` as a constant family, and the `*_ofPlugin` lemmas show
 that the whole layer projects back to the existing one.
 
-No correctness claim is made here: this module only supplies the interface and
-its executable definitions.
+`deterministicPluginFamily` is used by the deterministic-SCC correctness layer,
+and the kind-generic executable correctness theorem for arbitrary families lives
+in `HeuristicComposition/Executable.lean`.
 -/
 
 @[expose] public section
