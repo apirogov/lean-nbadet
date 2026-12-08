@@ -167,27 +167,17 @@ lemma rejecting_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.green (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
-      = MacroState.mGreen nba s x dec := by
-  simp only [RawState.green_eq, MacroState.mGreen]
-  apply Set.iUnion_congr
-  intro i
-  change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)
-      (dec := dec)).green
-    = (prune (((MacroState.mReloc nba s x).comps i).toPreSlice) (dec := dec)).green
-  rw [rejecting_relocComp_toPreSlice_eq]
+      = MacroState.mGreen nba s x dec :=
+  green_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
 
 lemma rejecting_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.red (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
-      = MacroState.mRed nba s x dec := by
-  simp only [RawState.red_eq, MacroState.mRed]
-  apply Set.iUnion_congr
-  intro i
-  change (prune ((RawState.relocComp (RawState.ofMacroState s) rejectingPlugin nba x i).toPreSlice)
-      (dec := dec)).red
-    = (prune (((MacroState.mReloc nba s x).comps i).toPreSlice) (dec := dec)).red
-  rw [rejecting_relocComp_toPreSlice_eq]
+      = MacroState.mRed nba s x dec :=
+  red_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
+    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
 
 lemma rejecting_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
@@ -202,10 +192,9 @@ lemma rejecting_pruneComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q
     (i : Fin σ.m) :
     RawState.pruneComp (RawState.ofMacroState s)
         (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec i
-      = MacroState.mPruneOf nba s x dec i := by
-  simp only [RawState.pruneComp, RawState.pruneCompOf, MacroState.mPruneOf,
-    MComponent.mPrune]
-  rw [rejecting_relocComp_toPreSlice_eq]
+      = MacroState.mPruneOf nba s x dec i :=
+  pruneComp_eq_of_relocComp_eq nba s rejectingPlugin x dec i
+    (rejecting_relocComp_toPreSlice_eq nba s x i)
 
 lemma rejecting_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :

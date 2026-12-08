@@ -1106,41 +1106,75 @@ lemma base_relocComp_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       = baseMRelocCompRaw nba s x i
   rw [base_relocCompStore_eq nba s x i hbuffer]
 
+/-- A standard-component plugin's per-tuple prune agrees with the macro prune
+    whenever its relocated pre-slices do. -/
+lemma pruneComp_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
+    (hreloc : (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice) :
+    RawState.pruneComp (RawState.ofMacroState s) p nba x dec i =
+      MacroState.mPruneOf nba s x dec i := by
+  simp only [RawState.pruneComp, RawState.pruneCompOf, MacroState.mPruneOf,
+    MComponent.mPrune, hreloc]
+
+/-- A standard-component plugin's green ranks agree with the macro green set
+    whenever its relocated pre-slices agree. -/
+lemma green_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice) :
+    RawState.green (RawState.ofMacroState s) p nba x dec = MacroState.mGreen nba s x dec := by
+  simp only [RawState.green_eq, MacroState.mGreen, hcomp, standardComponentRule]
+  apply Set.iUnion_congr
+  intro i
+  rw [pruneComp_eq_of_relocComp_eq nba s p x dec i (hreloc i)]
+
+/-- A standard-component plugin's red ranks agree with the macro red set
+    whenever its relocated pre-slices agree. -/
+lemma red_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (hcomp : p.component = standardComponentRule)
+    (hreloc : ∀ i, (RawState.relocComp (RawState.ofMacroState s) p nba x i).toPreSlice
+      = ((MacroState.mReloc nba s x).comps i).toPreSlice) :
+    RawState.red (RawState.ofMacroState s) p nba x dec = MacroState.mRed nba s x dec := by
+  simp only [RawState.red_eq, MacroState.mRed, hcomp, standardComponentRule]
+  apply Set.iUnion_congr
+  intro i
+  rw [pruneComp_eq_of_relocComp_eq nba s p x dec i (hreloc i)]
+
 lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
     (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.pruneComp (RawState.ofMacroState s)
         (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec i =
-      MacroState.mPruneOf nba s x dec i := by
-  simp only [RawState.pruneComp, RawState.pruneCompOf, MacroState.mPruneOf,
-    MComponent.mPrune, base_relocComp_eq nba s x i hbuffer]
-  rfl
-
+      MacroState.mPruneOf nba s x dec i :=
+  pruneComp_eq_of_relocComp_eq nba s basePlugin x dec i (by
+    rw [base_relocComp_eq nba s x i hbuffer]
+    rfl)
 
 lemma base_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.green (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mGreen nba s x dec := by
-  simp only [RawState.green_eq, MacroState.mGreen, basePlugin, standardComponentRule]
-  apply Set.iUnion_congr
-  intro i
-  change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).green
-      = (MacroState.mPruneOf nba s x dec i).green
-  rw [base_pruneComp_eq nba s x i hbuffer]
+      = MacroState.mGreen nba s x dec :=
+  green_eq_of_relocComp_eq nba s basePlugin x dec rfl (by
+    intro i
+    rw [base_relocComp_eq nba s x i hbuffer]
+    rfl)
 
 lemma base_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.red (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mRed nba s x dec := by
-  simp only [RawState.red_eq, MacroState.mRed, basePlugin, standardComponentRule]
-  apply Set.iUnion_congr
-  intro i
-  change (RawState.pruneComp (RawState.ofMacroState s) basePlugin nba x dec i).red
-      = (MacroState.mPruneOf nba s x dec i).red
-  rw [base_pruneComp_eq nba s x i hbuffer]
-
+      = MacroState.mRed nba s x dec :=
+  red_eq_of_relocComp_eq nba s basePlugin x dec rfl (by
+    intro i
+    rw [base_relocComp_eq nba s x i hbuffer]
+    rfl)
 
 lemma base_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
