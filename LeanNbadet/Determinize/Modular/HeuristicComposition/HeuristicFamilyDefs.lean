@@ -15,8 +15,8 @@ public import LeanNbadet.Determinize.Modular.PluginFamily
 
 This module contains only the canonical family definitions and their immediate
 rule-dispatch lemmas.  The generic language proof is in
-`HeuristicComposition/Generic/*`; the concrete proof chain is archived under
-`wip/legacy-heuristic/`.
+`HeuristicComposition/Generic/*`; the concrete executable bridge is in
+`HeuristicComposition/Executable.lean`.
 -/
 
 @[expose] public section
