@@ -52,7 +52,7 @@ attribute [local instance] Classical.propDecidable
 
 /-- Coercion to the shared `RankTuple`, so the rank-tree / rank-profile theory
     applies to `Component`s without restating anything. -/
-noncomputable instance : Coe (Component Q poolSize) (RankTuple Q poolSize) :=
+instance : Coe (Component Q poolSize) (RankTuple Q poolSize) :=
   ⟨Component.toRankTuple⟩
 
 /-- State `q` belongs to at most one set (by disjointness). -/
