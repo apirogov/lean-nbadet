@@ -473,7 +473,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | Module | Findings |
 |---|---|
 | `Prelim/Konig.lean` | Fine. Direct `Cslib.Init` import is required by the project init gate. |
-| `Prelim/ReducedSplitTree.lean` | **P2 dead half.** `splitStep` (`:71`), `reduceLevel` (`:66`), `dedupLeft` (`:53`), `dropEmpty` (`:61`), and `level_*` (`:212–227`) have no consumers; `accepts_iff_leftPath` (`:266`) uses the raw `Reach` tree, not `level`. The header (`:22–25`) claims the level machinery reappears as `step`/`prune`, but no bridge theorem exists. Either prove the correspondence or delete the level half. |
+| `Prelim/ReducedSplitTree.lean` | **P2 fixed.** The unused normalization-level half (`splitStep`, `reduceLevel`, `dedupLeft`, `dropEmpty`, and the `level_*` invariants) was deleted. The module now keeps only the raw `Reach` tree and the accepting-left-path hinge lemma (**152 lines**). |
 
 ### Automata
 
@@ -684,7 +684,7 @@ Confirmed dead or orphaned:
   `6d81297`; no further dead half remains.
 - `Lineage.lean`: the unused DAG/carrier API was removed in `0d20186`; the
   remaining `mSlot` API is used by `GoodPred`/`LeftNoEntry`/`RightNoEntry`.
-- `ReducedSplitTree.lean:53–227`: level machinery unreferenced.
+- `ReducedSplitTree.lean`: the unreferenced level machinery was deleted; the raw-tree hinge lemma remains.
 - Dead capstones/wrappers removed: `Language`’s event capstone,
   `PoolFrom`’s `accepts_mDPA_of_eventual_mK`, `EventFrom`’s event capstone,
   `Correctness`’s prefix/two-head wrappers, and the specialized engine in
@@ -810,7 +810,7 @@ cosmetic gaps:
 
 13. Dead-code sweep largely done: `Profile/Level`, `PruneZero`’s unused half,
     `Lineage`’s DAG section, and the dead capstones/wrappers are removed.
-    Remaining: `ReducedSplitTree`’s unreferenced level half.  (`RankBlock` was
+    Remaining: none from this group.  (`RankBlock` was
     removed in `de8bf44`.)
 14. ~~Move `ExecGate`’s remaining `gate_*` regressions to tests.~~  Done in
     `2f4a108`; all regression/probe modules are now in `LeanNbadetTests`.

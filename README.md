@@ -189,7 +189,7 @@ lean-nbadet/
 └── LeanNbadet/
     ├── Automata/Dpa.lean              # transition-based DPA + DBA→DPA bridge
     ├── Prelim/
-    │   ├── ReducedSplitTree.lean      # reduced split-trees, shape invariants
+    │   ├── ReducedSplitTree.lean      # raw reduced split-tree + left-path hinge
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
         ├── Component.lean             # ranked slices (det:194-211)
