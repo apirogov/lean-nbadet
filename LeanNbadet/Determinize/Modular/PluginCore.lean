@@ -1327,33 +1327,45 @@ lemma base_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
   finalComp_eq_of_relocComp_eq nba s basePlugin x dec rfl
     (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer) σs i
 
+/-- If a plugin's global ranks, final components, and relocated store agree
+    with the macro transition, then its raw transition is the macro transition. -/
+lemma transition_eq_of_data [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (p : Plugin Q Symbol) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hAllRanks : RawState.allRanks (RawState.ofMacroState s) p nba x dec σs
+      = MacroState.allRanks nba s x dec σs)
+    (hFinalComp : ∀ i, RawState.finalComp (RawState.ofMacroState s) p nba x dec σs i
+      = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i))
+    (hStore : (RawState.relocState (RawState.ofMacroState s) p nba x).store
+      = (MacroState.mTransition nba s x dec σs).buffer) :
+    RawState.transition (RawState.ofMacroState s) p nba x dec σs
+      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
+  apply FinalState.ext
+  · simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
+      MacroState.mTransition, MacroState.mPool, hAllRanks]
+  · funext i
+    simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState]
+    rw [hFinalComp i]
+    rfl
+  · simpa only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
+      MacroState.mTransition] using hStore
+
 lemma base_transition_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (hU : Relocate.U σ = Set.univ) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) :
     RawState.transition (RawState.ofMacroState s) basePlugin nba x dec σs
       = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
-  apply FinalState.ext
-  · simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
-      MacroState.mTransition,
-      MacroState.mPool]
-    rw [← base_allRanks_eq nba s x hbuffer dec σs]
-  · funext i
-    simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
-      MacroState.mTransition]
-    rw [base_finalComp_eq nba s x hbuffer dec σs i]
-  · simp only [RawState.transition, RawState.transitionOf, RawState.relocState,
-      RawState.relocStoreOf,
-      FinalState.ofMacroState,
-      MacroState.mTransition,
-        MacroState.mReloc,
-        RawState.stepStore,
-        RawState.stepStoreOf,
-        basePlugin,
-      emptyStoreRule, hU]
-    simp [RawState.relocCompStore, RawState.relocCompStoreOf,
-      standardComponentRule,
-      MacroState.mStep, MacroState.relocate, Relocate.Bcircle, Relocate.W0,
-      hbuffer, hU, LTS.setImage_empty]
+  refine transition_eq_of_data nba s basePlugin x dec σs
+    (base_allRanks_eq nba s x hbuffer dec σs)
+    (fun i => base_finalComp_eq nba s x hbuffer dec σs i) ?_
+  rw [show (MacroState.mTransition nba s x dec σs).buffer
+      = (MacroState.mReloc nba s x).buffer from rfl]
+  simp only [RawState.relocState, RawState.relocStoreOf, RawState.stepStore,
+    RawState.stepStoreOf, basePlugin, emptyStoreRule, MacroState.mReloc,
+    MacroState.relocate, Relocate.Bcircle, Relocate.W0, hU]
+  simp only [RawState.relocCompStore, RawState.relocCompStoreOf, standardComponentRule,
+    MacroState.mStep, hbuffer, LTS.setImage_empty, Set.sdiff_univ, Set.union_empty,
+    Set.inter_univ, Set.sdiff_empty, Set.iUnion_empty]
 
 end LeanNbadet.Determinize

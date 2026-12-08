@@ -692,20 +692,11 @@ theorem rejecting_transition_eq [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     RawState.transition (RawState.ofMacroState s) rejectingPlugin nba x dec σs
-      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) := by
-  apply FinalState.ext
-  · simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
-      MacroState.mTransition,
-      MacroState.mPool]
-    rw [rejecting_allRanks_eq]
-  · funext i
-    simp only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState]
-    rw [rejecting_finalComp_eq nba s x dec σs i]
-    rfl
-  · simpa only [RawState.transition, RawState.transitionOf, FinalState.ofMacroState,
-      MacroState.mTransition]
-      using rejecting_relocState_store_eq (Q := Q) (Symbol := Symbol) nba s x
-
+      = FinalState.ofMacroState (MacroState.mTransition nba s x dec σs) :=
+  transition_eq_of_data nba s rejectingPlugin x dec σs
+    (rejecting_allRanks_eq nba s x dec σs)
+    (fun i => rejecting_finalComp_eq nba s x dec σs i)
+    (rejecting_relocState_store_eq nba s x)
 
 /-- The rejecting plugin's proof-carrying final step is the macro transition on
     the same setup and buffer. -/
