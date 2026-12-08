@@ -403,6 +403,23 @@ noncomputable def run (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
       = (run p nba dec σs s0 w n).finalStep p nba (w n) dec σs := rfl
 
 
+/-- A plugin run corresponds to the macro run when its final step corresponds
+    to `mTransition` at every macro-state and letter. -/
+lemma run_eq_ofMacroState_of_step {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (p : Plugin Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (s : MacroState Q σ) (w : ωSequence Symbol) (n : ℕ)
+    (hstep : ∀ n : ℕ,
+      (RawState.ofMacroState (MacroState.mRun nba σs dec s w n)).finalStep
+          p nba (w n) dec σs
+        = RawState.ofMacroState (MacroState.mRun nba σs dec s w (n + 1))) :
+    RawState.run p nba dec σs (RawState.ofMacroState s) w n
+      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [RawState.run_succ, ih, MacroState.mRun_succ]
+    exact hstep n
+
 /-- The proof-carrying final step refines the raw generic transition: pool,
     store and component pre-slices agree. -/
 lemma finalStep_refines_transition (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -555,18 +572,13 @@ theorem base_run_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
     (hU : Relocate.U σ = Set.univ) (n : ℕ) :
     RawState.run (basePlugin (Q := Q) (Symbol := Symbol)) nba dec σs
         (RawState.ofMacroState s) w n
-      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [RawState.run_succ, ih, MacroState.mRun_succ]
-    exact RawState.base_finalStep_eq_ofMacroState nba _ (w n)
-      (MacroState.mRun_buffer_eq_empty_of_U_univ nba σs dec s w hU hbuffer n)
-      hU dec σs
+      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) :=
+  RawState.run_eq_ofMacroState_of_step nba basePlugin dec σs s w n (fun k => by
+    exact RawState.base_finalStep_eq_ofMacroState nba
+      (MacroState.mRun nba σs dec s w k) (w k)
+      (MacroState.mRun_buffer_eq_empty_of_U_univ nba σs dec s w hU hbuffer k) hU dec σs)
 
 
-/-- The initial macro-state has one rank per tuple, so its total arity is `σ.m`. -/
-@[nolint unusedArguments]
 theorem mInit_totalArity {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol) :
     (MacroState.mInit nba σ).totalArity = σ.m := by
   have h : ∀ n (hn : n ≤ σ.m), (MacroState.mInit nba σ).offsetNat n hn = n := by
@@ -723,13 +735,10 @@ theorem rejecting_run_eq_ofMacroState [Fintype Q] {σ : ModularSetup Q}
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ)
     (w : ωSequence Symbol) (n : ℕ) :
     RawState.run rejectingPlugin nba dec σs (RawState.ofMacroState s) w n
-      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [RawState.run_succ, ih, MacroState.mRun_succ]
-    exact rejecting_finalStep_eq_ofMacroState nba _ (w n) dec σs
-
+      = RawState.ofMacroState (MacroState.mRun nba σs dec s w n) :=
+  RawState.run_eq_ofMacroState_of_step nba rejectingPlugin dec σs s w n
+    (fun k => rejecting_finalStep_eq_ofMacroState nba
+      (MacroState.mRun nba σs dec s w k) (w k) dec σs)
 
 lemma rejecting_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
