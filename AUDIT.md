@@ -540,7 +540,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/PluginFinal.lean` | **P1** 14-declaration rejecting-plugin clone (1.7). Nine `@[nolint unusedArguments]` annotations (`:528–823`), documented in `DEVIATIONS.md`. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
-| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine, its DPA wrappers, the det/std transition/relocation/prune/priority/run correspondence, and the breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production keeps only `transitionStrategy`/`runStrategy` and uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The shipped module is now **2,500 lines**. |
+| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine, its DPA wrappers, the det/std transition/relocation/prune/priority/run correspondence, and the breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production keeps only `transitionStrategy`/`runStrategy` and uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The shipped module is now **2,481 lines**. |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
 | `Modular/AdmissibleLanguage.lean` | **P1 open design decision.** `localizedHeuristicData` builds a total per-NBA bundle from the distinguished setup/family and transports by `Eq.ndrec`. Removing the fallback requires making the generic heuristic chain single-NBA and taking `σ`, `p`, `hSCC`, `hadm` explicitly. A fixed-setup attempt is preserved on `wip/heuristic-data` (`8d68354`): the main soundness chain compiles, but the concrete deterministic layer (`AdmissibleDet`) still needs the spurious instance binders removed from data-independent generic lemmas before the refactor can land. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 stale reference:** `:18–19` points to `wip/legacy-heuristic/`, whose archived files import nonexistent modules. |
@@ -745,7 +745,7 @@ cosmetic gaps:
 
 ## 7. Performance and classical-choice debt
 
-- **115 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M and 2
+- **106 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M and 2
   at 20M (`EventFrom.lean:106/172`).  The largest clusters are on the
   duplicated arbitrary-start/global-profile proofs.  Several comments say
   “temporary workaround … refactor pending” (`GoodSet.lean:453`,
@@ -753,14 +753,14 @@ cosmetic gaps:
   Document each remaining override or remove it after the duplication
   refactor.
 - **47 file-scoped `attribute [local instance] Classical.propDecidable`**
-  declarations and 131 `Classical.propDecidable` uses.  Some are genuinely
+  declarations and 129 `Classical.propDecidable` uses.  Some are genuinely
   required by `if h : ∃ …` definitions (`RankTuple.lean:54`; removal breaks
   elaboration), but file-scoped attributes in `PluginChecks.lean:31` and
   `Generic/Composition.lean:584/996` make every later `Prop` classically
   decidable and hide the classical footprint.  Scope them to declarations.
 - **`ambientDec` is `Classical.propDecidable`** (`ProfileMono.lean:185–186`);
   the “executable” final theorems instantiated with it are not computational.
-- **11 `haveILetI` suppressions, 9 `unusedArguments` suppressions.**  The
+- **12 `haveILetI` suppressions, 9 `unusedArguments` suppressions.**  The
   `DEVIATIONS.md` count is off by one; `RightNoEntry.lean:26` is file-scoped,
   not local.  Correct and, where possible, scope locally.
 
@@ -843,7 +843,7 @@ cosmetic gaps:
 - The `acceptingBreakpointFamily` restriction was checked in the language
   theorems (`σ.m = 1`, `prt = univ`, `nba.accept = univ`).
 - Documentation counts were checked against the source at this commit:
-  11 `haveILetI`, 9 `unusedArguments`, 115 `maxHeartbeats`, 47 local
+  12 `haveILetI`, 9 `unusedArguments`, 106 `maxHeartbeats`, 47 local
   `Classical.propDecidable` attributes.
 - `RankZero`/`Settled` is marked “largely dead” rather than “definitely dead”
   because a few settlement names still appear in `Correctness.lean` and

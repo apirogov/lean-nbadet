@@ -645,9 +645,9 @@ regression corollaries.  Remaining structural debt:
   all NBAs by falling back to `sccSetup` plus the all-standard family.  This is
   logically sound and documented, but a publication version should use fixed
   setup/family data with per-NBA hypotheses.
-- The library retains **115** `set_option maxHeartbeats` overrides and **47**
+- The library retains **106** `set_option maxHeartbeats` overrides and **47**
   local `attribute [local instance] Classical.propDecidable` declarations
-  (**131** `Classical.propDecidable` uses overall).  They are proof-engineering
+  (**129** `Classical.propDecidable` uses overall).  They are proof-engineering
   aids, not axioms; a performance/golf pass should remove most of them.
 - `lake shake --keep-public --keep-implied --keep-prefix` is clean.  The
   stricter `--add-public` variant would flatten the aggregator modules; the
@@ -657,7 +657,7 @@ regression corollaries.  Remaining structural debt:
   incremental edits are seconds to a few minutes.  A no-op root build remains a
   few seconds.
 - No `sorry`, `admit`, `native_decide`, or custom axioms were introduced.  The
-  11 `haveILetI` and 9 `unusedArguments` suppressions are local presentation
+  12 `haveILetI` and 9 `unusedArguments` suppressions are local presentation
   exceptions documented in `DEVIATIONS.md`.
 
 ---
@@ -730,9 +730,9 @@ Remaining API and architecture work, with evidence in `AUDIT.md`:
   modules, including the `gate_*` block, are now in `LeanNbadetTests`.
 - **Completed small dedups:** test/probe modules moved to `LeanNbadetTests`;
   `ExecGate` regressions split out; duplicate `filter_count_mono` removed;
-  `RawState.prioFam` and `FamStateE.prio` are now aliases of their faithful
-  priority counterparts.
-- **Performance and proof style:** 115 `maxHeartbeats` overrides and 47 local
+  `RawState.prioFam` remains an alias of its faithful priority counterpart, and
+  the legacy `FamStateE.prio` alias now lives with the test regressions.
+- **Performance and proof style:** 106 `maxHeartbeats` overrides and 47 local
   `Classical.propDecidable` attributes remain.  These are documented debt, not
   semantic assumptions; remove them after the duplication refactors.
 
