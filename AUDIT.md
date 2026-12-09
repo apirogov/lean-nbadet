@@ -519,7 +519,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 
 | Module | Findings |
 |---|---|
-| `Modular/State.lean` | **P1 duplicate base step** (1.8). The buffer doc now states only disjointness; `RunDag` correctly takes `s.buffer = ∅` as an explicit hypothesis. |
+| `Modular/State.lean` | **P1 partially fixed.** `RankTuple.leftUnion` / `RankTuple.reducedSucc` are now canonical and `MComponent` delegates to them. The `Component`/`Pipeline` counterpart still carries its own definitions and step lemmas; that remaining half is tracked by 1.8. The buffer doc states only disjointness, and `RunDag` takes `s.buffer = ∅` explicitly. |
 | `Modular/Transition.lean` | **Priority encoding fixed in `5e636ce`:** `mPrio` now uses green `2k+2`, red `2k+1`, matching the rest of the library. |
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
