@@ -10,14 +10,13 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E1
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 
 /-!
-# completeness E2 — `good(i)`, the interval argument and the regime
+# completeness E2 — the interval argument and the regime
 (det:1691–1913)
 
 ## Contents
 - The rank-`k` set exists at every time (`preSliceToComponentNormalize_rank_surjective`,
   `rank_exists`, `rankIdx_spec`).
-- `BadFrom`, `goodLeft` and `goodSet` (the maximal bad-path prefix and
-  `good(i)`).
+- Shared rank/prune/source helpers used by the base and σ completeness paths.
 - The transition regime `Regime` and its rank-tracking machinery
   (`domRank_mem_green_or_red_of_nonempty`, `kSlot_spec`, `leftBound_spec`,
   `slice_rank_source_span`, `frozen_all_below`, ...).
@@ -137,123 +136,6 @@ lemma rankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     ((pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hk) : ℕ)
       = k :=
   Classical.choose_spec (rank_exists nba hne htotal w hi hk)
-
-/-- An infinite unmarked run-DAG path starting at `(i, j)` (det:1701–1702). -/
-def BadFrom [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i j : ℕ) : Prop :=
-  ∃ (p : ℕ → ℕ) (hp : ∀ t, p t < (pipeSeq nba hne htotal w (i + t)).comp.arity),
-    p 0 = j
-    ∧ (∀ t, dagEdge nba hne htotal w (i + t) ⟨p t, hp t⟩ ⟨p (t + 1), hp (t + 1)⟩)
-    ∧ (∀ t, ¬ dagMarked nba hne htotal w (i + t) ⟨p t, hp t⟩ ⟨p (t + 1), hp (t + 1)⟩)
-
-/-- The candidate set for the bad left neighbour: indices below `r_i` that
-    start a bad path (det:1701). -/
-noncomputable def goodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) : Finset ℕ :=
-  (Finset.range ((rankIdx nba hne htotal w k i hi hk : Fin _) : ℕ)).filter
-    (fun j => BadFrom nba hne htotal w i j)
-
-/-- The bad left neighbour `l_i`: the maximal bad-path starting index below
-    `r_i`, or `none` if no such index exists (det:1701–1703). -/
-noncomputable def goodLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) : Option ℕ :=
-  if h : (goodLeftCand nba hne htotal w k i hi hk).Nonempty then
-    some ((goodLeftCand nba hne htotal w k i hi hk).max' h)
-  else none
-
-lemma goodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) {l : ℕ}
-    (hl : goodLeft nba hne htotal w k i hi hk = some l) :
-    (goodLeftCand nba hne htotal w k i hi hk).Nonempty
-    ∧ l ∈ goodLeftCand nba hne htotal w k i hi hk
-    ∧ ∀ j ∈ goodLeftCand nba hne htotal w k i hi hk, j ≤ l := by
-  unfold goodLeft at hl
-  split at hl
-  · rename_i h
-    rw [Option.some.injEq] at hl
-    subst hl
-    exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
-  · exact absurd hl (by simp)
-
-lemma goodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) {l j : ℕ}
-    (hl : goodLeft nba hne htotal w k i hi hk = some l)
-    (hj : j ∈ goodLeftCand nba hne htotal w k i hi hk) :
-    j ≤ l :=
-  (goodLeft_spec nba hne htotal w k i hi hk hl).2.2 j hj
-
-lemma goodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) {l : ℕ}
-    (hl : goodLeft nba hne htotal w k i hi hk = some l) :
-    l < (rankIdx nba hne htotal w k i hi hk : Fin _) := by
-  have hmem := (goodLeft_spec nba hne htotal w k i hi hk hl).2.1
-  rw [goodLeftCand, Finset.mem_filter, Finset.mem_range] at hmem
-  exact hmem.1
-
-lemma goodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) {l : ℕ}
-    (hl : goodLeft nba hne htotal w k i hi hk = some l) :
-    BadFrom nba hne htotal w i l := by
-  have hmem := (goodLeft_spec nba hne htotal w k i hi hk hl).2.1
-  rw [goodLeftCand, Finset.mem_filter] at hmem
-  exact hmem.2
-
-lemma goodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    goodLeft nba hne htotal w k i hi hk = none
-      ↔ goodLeftCand nba hne htotal w k i hi hk = ∅ := by
-  unfold goodLeft
-  by_cases h : (goodLeftCand nba hne htotal w k i hi hk).Nonempty
-  · rw [dite_eq_left h]
-    exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
-  · rw [dite_eq_right h]
-    exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
-
-/-- `good(i)`: the union of the sets from just right of the bad left
-    neighbour up to the rank-k set (det:1704–1705). -/
-def goodSet [Fintype Q] (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) : Set Q :=
-  {q | ∃ j : Fin (pipeSeq nba hne htotal w i).comp.arity,
-      (∀ l, goodLeft nba hne htotal w k i hi hk = some l → l < (j : ℕ))
-      ∧ (j : ℕ) ≤ (rankIdx nba hne htotal w k i hi hk : Fin _)
-      ∧ q ∈ (pipeSeq nba hne htotal w i).comp.sets j}
-
-/-- (a) `good(i)` is nonempty — it contains the rank-k set (lem:goodpieces, det:1851). -/
-lemma goodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    (goodSet nba hne htotal w k i hi hk).Nonempty := by
-  obtain ⟨q, hq⟩ := ((pipeSeq nba hne htotal w i).comp).nonempty
-    (rankIdx nba hne htotal w k i hi hk)
-  refine ⟨q, rankIdx nba hne htotal w k i hi hk, ?_, le_rfl, hq⟩
-  intro l hl
-  exact goodLeft_lt nba hne htotal w k i hi hk hl
 
 /-! ## E2 — the transition regime (after `i₀`)
 

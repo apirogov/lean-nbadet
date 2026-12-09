@@ -186,7 +186,7 @@ The same pattern appears one layer up:
 by the density/`mK` supplier; make all `mInit` versions one-line
 instantiations.  This is the single largest line-count reduction available.
 
-### 1.2 Base/σ completeness fork (E3 fixed; E2/Main remain)
+### 1.2 Base/σ completeness fork (fixed)
 
 **Resolution (E3).** `RunSeg`, `RunSegAcc`, and
 `k_not_green_of_rightChild_nonempty` moved to `E2`; `E3σ` no longer imports
@@ -198,7 +198,9 @@ reachability/goodpieces chain was deleted (**1,427 → 177 lines**).
 `bad_step` block was deleted.  The base `Main` assembly was then replaced by
 `determinizeG_complete` at `identityEMergeStrategy` (via
 `determinizeG_identity`), making the remaining `pipeSpec`/arity bridge unused;
-`E2Transition` was deleted.  The historical finding follows.
+`E2Transition` was deleted.  The unused base `BadFrom` / `goodLeft` /
+`goodSet` chain was also deleted; `E2` is now the shared prelude plus the
+transition regime (**1033 lines**).  The historical finding follows.
 
 `E3σ.lean` used to import `E3.lean`, then re-declare 28 of its 32 declarations
 under σ names:
