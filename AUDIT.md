@@ -98,8 +98,9 @@ Highest-priority findings:
 4. **P1 — The arbitrary-start engine was re-proved wholesale (fixed in
    `90e414e`).** `EngineFrom.lean` is now the only never-red engine;
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
-   `Language.lean` instantiates the general engine at `mInit`.  The remaining
-   `…From` Step 2/3/4 copy in `PoolFrom.lean` is still open.
+   `Language.lean` instantiates the general engine at `mInit`.  `PoolFrom`
+   now specializes the shared `ProfileFrom` one-step/stabilization lemmas and
+   only supplies the `mK` density witness.
 5. **P1 — The σ-general completeness proof was forked (fixed).** `E3σ` no
    longer imports `E3`: the shared segment/leaf lemmas moved to `E2`, and `E3`
    is a 177-line identity-merge layer deriving its finale from
@@ -143,8 +144,9 @@ utility core instead of `Language`, so the import cycle disappeared.
 `Language` imports `EngineFrom` and obtains `hnred`/`hzero_red` by
 instantiating it at `mInit`; the 47 specialized engine declarations in
 `ProfileMonoKNeverRed` were deleted (3,121 → 1,000 lines), leaving only the
-33 shared micro-lemmas that both engines use.  What follows is the historical
-finding and the residual `PoolFrom` copy.
+33 shared micro-lemmas that both engines use.  `PoolFrom` now composes the
+shared `ProfileFrom` analysis with the `mK` density witness rather than
+repeating the profile proof.  What follows is the historical finding.
 
 `EngineFrom.lean` is a near-wholesale clone of `ProfileMonoKNeverRed.lean`.
 Every one of its 23 declaration names also occurs in the latter; the bodies are
@@ -178,9 +180,10 @@ The same pattern appears one layer up:
   (`profileAtGlobalFrom`, `hmono_step_global_from`, `mRun_step3_4_from`, …);
   they now live in `Modular/ProfileFrom.lean` and are shared below the engine.
   They still partially mirror `TerminalRegime`/`ProfileMonoReloc` results.
-- `PoolFrom.lean:89–570` re-proves the Step 2/3/4 profile analysis a third
-  time (`step_profile_mono_succ_from_mK`, `profileAtGlobalFrom_stabilizes_mK`,
-  `mRun_poolSize_ge_k_eventually_from`, …).
+- `PoolFrom.lean` used to re-prove the Step 2/3/4 profile analysis a third
+  time.  Its one-step theorem now derives the `mK` density witness and invokes
+  `ProfileFrom`'s rank-lt/rank-ge seams; stabilization and pool domination are
+  assembled from those shared lemmas.
 
 **Recommendation.** Make one arbitrary-start analysis primary, parameterized
 by the density/`mK` supplier; make all `mInit` versions one-line
@@ -523,7 +526,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 | `Modular/RankZero.lean`, `Settled.lean` | **P2 (fixed in `354b71c`).** Deleted; the final proof uses `mRun_hzero_red_auto`. Historical finding: `mComponent_step_zero_not_red`, `mStep_relocatedComp_zero_not_red`, `mStep_rank_zero`, and `settledAt_of_QtClosed` have no external references. `mPruneOf_zero_not_red_of_settled` is only re-exported by `Modular.lean`. The final proof uses `mRun_hzero_red_auto` (`PoolFrom.lean:709–783`). Move the branch to `wip/` or delete it; update `Modular.lean:80–83`, which still advertises it. |
 | `Modular/Language.lean` | **P1 fixed in `90e414e`.** The arbitrary-start helpers moved to `ProfileFrom`; the file now instantiates `EngineFrom` at `mInit`. The unused event capstone was removed. |
 | `Modular/Correctness.lean` | **P2 fixed in `2d93bfe`.** The dead prefix/two-head wrappers were removed; `single_zero_not_mem_mRed'` is still used by the single-run priority analysis. The retired settlement wrappers were removed with the settledness branch. |
-| `Modular/PoolFrom.lean` | **P1 third copy** of Step 2/3/4 (1.1). **P2 fixed:** `modular_language_unconditional` was renamed to `modular_language_of_nonempty_total`, matching its `hne`/`htotal` hypotheses; the unused `modular_language_of_mK` and `modular_language_of_tracked_run_of_mK` capstones were deleted, as was `accepts_mDPA_of_eventual_mK` (in `2d93bfe` and the `_of_mK` cleanup). |
+| `Modular/PoolFrom.lean` | **P1 fixed.** The one-step profile argument specializes `ProfileFrom`'s generic seams with an `mK` density witness; stabilization/pool domination assemble those shared lemmas rather than duplicating Step 2/3/4. **P2 fixed:** `modular_language_unconditional` was renamed to `modular_language_of_nonempty_total`, matching its `hne`/`htotal` hypotheses; the unused `modular_language_of_mK` and `modular_language_of_tracked_run_of_mK` capstones were deleted, as was `accepts_mDPA_of_eventual_mK` (in `2d93bfe` and the `_of_mK` cleanup). |
 | `Modular/EngineFrom.lean` | **P1 fixed in `90e414e`.** Now the primary arbitrary-start engine; the specialized engine was deleted from `ProfileMonoKNeverRed`, which is reduced to 33 shared utility declarations. |
 | `Modular/EventFrom.lean` | **P2 fixed in `2d93bfe`.** The dead `accepts_mDPA_of_event_hits` capstone was removed. |
 | `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
@@ -796,8 +799,8 @@ cosmetic gaps:
 ### P1 — reduce the proof-architecture duplication
 
 6. ~~Make one arbitrary-start global-never-red engine primary; delete the
-   `…From` copies.~~ Done in `90e414e` for the engine and `Language`; the
-   `PoolFrom` Step 2/3/4 copy remains.
+   `…From` copies.~~ Done in `90e414e`; `PoolFrom` now specializes the shared
+   `ProfileFrom` analysis.
 7. Make σ-general E2/E3 primary; derive the base path at identity.
 8. ~~Collapse `RankTree`/`RankTreeCore` onto `RankTuple`.~~ Done in `221b0b4`.
 9. ~~Unify `hpsi`/`hpsiσ` and the `StepCtx` generic/σ proofs.~~ StepCtx done in `8c088d9`; Hpsi partially done in `d925c60` (`hpsiσ` wrapper + five lemmas).
