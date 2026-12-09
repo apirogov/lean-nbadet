@@ -407,10 +407,14 @@ The base counterparts are in `PluginCore.lean:484–813` and
 `PluginFamily.ofPlugin`/projection lemmas, or delete the specialization and
 use `PluginFamily.ofPlugin basePlugin` with the rejecting store.
 
-### 1.8 Base/modular step duplication (confirmed, P1)
+### 1.8 Base/modular step duplication (largely fixed, P1)
 
-`Modular/State.lean:176–403` duplicates the base `Pipeline.lean:306–540`
-development:
+**Resolution.** `RankTuple.leftUnion` / `RankTuple.reducedSucc` are now the
+canonical definitions, and both `MComponent` and `Component` delegate to them.
+The child wrappers and all downstream users share that core; the remaining
+copy is the duplicated union-cardinality proof, not the successor definition.
+Historically, `Modular/State.lean:176–403` duplicated the base
+`Pipeline.lean:306–540` development:
 
 - `MComponent.leftUnion` (`State:176`) vs `leftUnion` (`Pipeline:306`).
 - `MComponent.reducedSucc` (`State:182`) vs `reducedSucc` (`Pipeline:317`).
@@ -519,7 +523,7 @@ final theorem; make the intermediate wrappers `private` or delete them.
 
 | Module | Findings |
 |---|---|
-| `Modular/State.lean` | **P1 partially fixed.** `RankTuple.leftUnion` / `RankTuple.reducedSucc` are now canonical and `MComponent` delegates to them. The `Component`/`Pipeline` counterpart still carries its own definitions and step lemmas; that remaining half is tracked by 1.8. The buffer doc states only disjointness, and `RunDag` takes `s.buffer = ∅` explicitly. |
+| `Modular/State.lean` | **P1 largely fixed.** `RankTuple.leftUnion` / `RankTuple.reducedSucc` are canonical and both `MComponent` and `Component` delegate to them. The remaining 1.8 debt is only the duplicated union-cardinality proof, not the successor definitions. The buffer doc states only disjointness, and `RunDag` takes `s.buffer = ∅` explicitly. |
 | `Modular/Transition.lean` | **Priority encoding fixed in `5e636ce`:** `mPrio` now uses green `2k+2`, red `2k+1`, matching the rest of the library. |
 | `Modular/Scc.lean` | **P1 thesis deviation:** `sccSetup` (`:143`) puts one ranked tuple per SCC; the thesis’s unranked rejecting buffer is unsound in the 0-based model (`ZeroRedBuffer.lean`). `modular_language_scc` (`PoolFrom.lean:808`) is therefore not the literal thesis construction. `opt:NNN` placeholder at `:32`. `SCCPreserving` (`:136`) quantifies over all SCCs, including unreachable ones; likely stronger than needed. |
 | `Modular/Dpa.lean` | Packages `mPrio`; inherits the legacy encoding issue. |
