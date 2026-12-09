@@ -60,6 +60,16 @@ def Qt : Set Q := ⋃ i : Fin c.arity, c.sets i
 lemma mem_Qt {q : Q} : q ∈ c.Qt ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
   simp [Qt]
 
+/-- Union of all sets strictly left of position `i` (det:391). -/
+def leftUnion (c : RankTuple Q poolSize) (i : Fin c.arity) : Set Q :=
+  ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
+
+/-- **Reduced successors** (det:391): successors of `Sᵢ` not reached from any
+    earlier set. -/
+def reducedSucc {Symbol : Type*} (nba : NA.Buchi Q Symbol) (c : RankTuple Q poolSize)
+    (i : Fin c.arity) (x : Symbol) : Set Q :=
+  nba.setImage (c.sets i) x \ nba.setImage (c.leftUnion i) x
+
 /-- The **parent** of position `i`: the nearest position `j > i` with smaller
     rank.  Thesis (det:496). -/
 noncomputable def parent (i : Fin c.arity) : Option (Fin c.arity) :=

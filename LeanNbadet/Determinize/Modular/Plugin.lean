@@ -433,19 +433,23 @@ def MComponent.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
     (j : Fin (c.arity * 2)) :
     (MComponent.castLE h c).stepSplit j = c.stepSplit j := rfl
 
+@[simp] lemma MComponent.castLE_reducedSucc {poolSize poolSize' : ℕ}
+    (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
+    (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
+    MComponent.reducedSucc nba (MComponent.castLE h c) i x
+      = MComponent.reducedSucc nba c i x := rfl
+
 @[simp] lemma MComponent.castLE_leftChild {poolSize poolSize' : ℕ}
     (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
     (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
     (MComponent.castLE h c).leftChild nba i x = c.leftChild nba i x := by
-  simp [MComponent.leftChild, MComponent.reducedSucc, MComponent.leftUnion,
-    MComponent.castLE]
+  simp [MComponent.leftChild, MComponent.castLE_reducedSucc]
 
 @[simp] lemma MComponent.castLE_rightChild {poolSize poolSize' : ℕ}
     (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
     (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
     (MComponent.castLE h c).rightChild nba i x = c.rightChild nba i x := by
-  simp [MComponent.rightChild, MComponent.reducedSucc, MComponent.leftUnion,
-    MComponent.castLE]
+  simp [MComponent.rightChild, MComponent.castLE_reducedSucc]
 
 /-- Remove a set of wrong states while keeping the tuple shape. -/
 def MComponent.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')

@@ -174,14 +174,14 @@ def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
 
 /-- Union of all sets strictly left of position `i` (det:391). -/
 def leftUnion (c : MComponent Q poolSize) (i : Fin c.arity) : Set Q :=
-  ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
+  RankTuple.leftUnion c.toRankTuple i
 
 /-- **Reduced successors** (det:391):
     `Δ_t(Sᵢ,x) := Δ(Sᵢ,x) \ Δ(∪_{j<i} S_j, x)` — order-sensitive: each
     successor is claimed by the leftmost set that reaches it. -/
 def reducedSucc (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
     (i : Fin c.arity) (x : Symbol) : Set Q :=
-  nba.setImage (c.sets i) x \ nba.setImage (c.leftUnion i) x
+  RankTuple.reducedSucc nba c.toRankTuple i x
 
 /-- Reduced successors at distinct positions are disjoint (det:391). -/
 lemma reducedSucc_disjoint_of_lt (nba : NA.Buchi Q Symbol)
@@ -211,8 +211,8 @@ lemma reducedSucc_disjoint (nba : NA.Buchi Q Symbol)
 
 /-- The left union of the leftmost position is empty (no positions to its left). -/
 lemma leftUnion_zero (c : MComponent Q poolSize) (h : 0 < c.arity) :
-    c.leftUnion ⟨0, h⟩ = ∅ := by
-  rw [MComponent.leftUnion]
+    RankTuple.leftUnion c.toRankTuple ⟨0, h⟩ = ∅ := by
+  rw [RankTuple.leftUnion]
   ext q
   simp only [Set.mem_iUnion, Set.mem_empty_iff_false, iff_false, not_exists]
   intro j
@@ -288,7 +288,7 @@ lemma reducedSucc_union_eq_image (nba : NA.Buchi Q Symbol)
                 exact Nat.le_refl n'
               · have h_in : q' ∈ nba.setImage (c.leftUnion ⟨n', hn'⟩) x :=
                   by simpa using h_notin
-                rw [MComponent.leftUnion] at h_in
+                rw [MComponent.leftUnion, RankTuple.leftUnion] at h_in
                 rw [LTS.mem_setImage] at h_in
                 obtain ⟨s, hs, htr⟩ := h_in
                 simp only [Set.mem_iUnion] at hs

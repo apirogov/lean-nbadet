@@ -462,7 +462,8 @@ lemma coe_leftUnionE_mcomp [DecidableEq Q] {poolSize poolSizeE : ℕ}
     (h : EComponentCorr c cE) (i : Fin cE.arity) :
     ↑(leftUnionE cE i) = c.leftUnion (Fin.cast h.arity_eq.symm i) := by
   ext q
-  simp only [leftUnionE, MComponent.leftUnion, Finset.mem_coe, Finset.mem_biUnion,
+  rw [MComponent.leftUnion, RankTuple.leftUnion]
+  simp only [leftUnionE, Finset.mem_coe, Finset.mem_biUnion,
     Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_iUnion]
   constructor
   · rintro ⟨j, hjlt, hq⟩

@@ -431,8 +431,9 @@ lemma coe_sliceLeftUnion {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESli
     (↑(sliceLeftUnion ps j.val) : Set Q) =
       c.leftUnion (Fin.cast h.length_eq.symm j) := by
   ext q
+  rw [MComponent.leftUnion, RankTuple.leftUnion]
   simp only [sliceLeftUnion, Finset.mem_coe, Finset.mem_biUnion, Finset.mem_filter,
-    Finset.mem_univ, true_and, MComponent.leftUnion, Set.mem_iUnion]
+    Finset.mem_univ, true_and, Set.mem_iUnion]
   constructor
   · rintro ⟨k, hk, hq⟩
     refine ⟨⟨Fin.cast h.length_eq.symm k, ?_⟩, ?_⟩
@@ -460,10 +461,11 @@ lemma coe_reducedSuccAt {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
     (h : SliceCorr c ps) (j : Fin ps.length) (x : Symbol) :
     (↑(reducedSuccAt δ ps j x) : Set Q) =
       c.reducedSucc nba (Fin.cast h.length_eq.symm j) x := by
-  unfold reducedSuccAt MComponent.reducedSucc
+  unfold reducedSuccAt MComponent.reducedSucc RankTuple.reducedSucc
   rw [Finset.coe_sdiff, coe_imageE δ hδ (ps.get j).s x,
     coe_imageE δ hδ (sliceLeftUnion ps j.val) x, coe_sliceLeftUnion c ps h j,
     h.sets_eq j]
+  rfl
 
 omit [Fintype Q] in
 /-- The executable deterministic step slice corresponds to the abstract

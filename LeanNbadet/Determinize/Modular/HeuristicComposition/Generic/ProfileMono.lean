@@ -227,8 +227,8 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hp_gt : (pos_n : ℕ) < p := by omega
     have h_subset : c.sets pos_n ⊆ c.leftUnion p := by
       intro q hq
-      simp only [MComponent.leftUnion, Set.mem_iUnion]
-      exact ⟨⟨pos_n, hp_gt⟩, hq⟩
+      rw [MComponent.leftUnion, RankTuple.leftUnion]
+      exact Set.mem_iUnion.mpr ⟨⟨pos_n, hp_gt⟩, hq⟩
     have h_img_subset : nba.setImage (c.sets pos_n) (w (N + m))
         ⊆ nba.setImage (c.leftUnion p) (w (N + m)) := by
       intro q' hq'

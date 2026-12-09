@@ -66,7 +66,8 @@ lemma regression_deterministic_step_sets :
       = ({0} : Set (Fin 2)) := by
   ext q
   fin_cases q <;> simp [deterministicComponentRule, MComponent.reducedSucc,
-    MComponent.leftUnion, regressionComp, regressionNBA, LTS.setImage, LTS.image]
+    RankTuple.reducedSucc, RankTuple.leftUnion,
+    regressionComp, regressionNBA, LTS.setImage, LTS.image]
 
 /-- The breakpoint rule releases the store when the track set is empty. -/
 lemma regression_breakpoint_release :
