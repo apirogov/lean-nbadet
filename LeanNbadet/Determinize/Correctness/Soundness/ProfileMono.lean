@@ -1002,8 +1002,8 @@ lemma run_succ_in_step_entryσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have h_subset : (macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i
         ⊆ leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p := by
       intro q hq
-      simp only [leftUnion, Set.mem_iUnion]
-      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+      rw [leftUnion, RankTuple.leftUnion]
+      exact Set.mem_iUnion.mpr ⟨⟨pos_i, hp_gt⟩, hq⟩
     have h_img_subset : nba.setImage
         ((macroStateSeqσ nba σs ms0 w htrans i).comp.sets pos_i) (w i)
         ⊆ nba.setImage (leftUnion (macroStateSeqσ nba σs ms0 w htrans i).comp p) (w i) := by
@@ -1267,8 +1267,8 @@ lemma hmono_stepσ (nba : NA.Buchi Q Symbol) [Fintype Q]
     have hp_gt : (pos_i : ℕ) < p := by omega
     have h_subset : c_i.sets pos_i ⊆ leftUnion c_i p := by
       intro q hq
-      simp only [leftUnion, Set.mem_iUnion]
-      exact ⟨⟨pos_i, hp_gt⟩, hq⟩
+      rw [leftUnion, RankTuple.leftUnion]
+      exact Set.mem_iUnion.mpr ⟨⟨pos_i, hp_gt⟩, hq⟩
     have h_img_subset : nba.setImage (c_i.sets pos_i) (w i)
         ⊆ nba.setImage (leftUnion c_i p) (w i) := by
       intro q' hq'

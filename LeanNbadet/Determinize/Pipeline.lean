@@ -305,7 +305,7 @@ abbrev PreSlice (Q : Type*) := List (PreEntry Q)
 /-- Union of all sets to the LEFT of position `i` in the component.
     These are the sets whose successors "claim" states before `S_i` does. -/
 def leftUnion {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity) : Set Q :=
-  ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
+  RankTuple.leftUnion c.toRankTuple i
 
 /-- The **reduced successor set** of `S_i` under letter `x`: successors of `S_i`
     that are NOT reached by any state in a set to the left.
@@ -317,7 +317,7 @@ def leftUnion {poolSize : ℕ} (c : Component Q poolSize) (i : Fin c.arity) : Se
     — each state is assigned to exactly one child (the leftmost that reaches it). -/
 def reducedSucc (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : Component Q poolSize) (i : Fin c.arity) (x : Symbol) : Set Q :=
-  nba.setImage (c.sets i) x \ nba.setImage (leftUnion c i) x
+  RankTuple.reducedSucc nba c.toRankTuple i x
 
 /-- `reducedSucc` is pairwise disjoint across positions (det:391).
 
@@ -345,8 +345,8 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
   -- j)) = ∅`.
   have h_Si_left : c.sets i ⊆ leftUnion c j := by
     intro q hq
-    simp only [leftUnion, Set.mem_iUnion]
-    exact ⟨⟨i, hij'⟩, hq⟩
+    rw [leftUnion, RankTuple.leftUnion]
+    exact Set.mem_iUnion.mpr ⟨⟨i, hij'⟩, hq⟩
   -- setImage monotonicity: S ⊆ T → setImage S ⊆ setImage T.
   -- grind handles this via cslib's @[scoped grind =] mem_setImage.
   have h_img_mono : nba.setImage (c.sets i) x ⊆ nba.setImage (leftUnion c j) x := by
@@ -426,7 +426,7 @@ lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
               · -- q' ∈ leftUnion(⟨n',hn'⟩), so some m < n' reaches q'.
                 have h_in : q' ∈ nba.setImage (leftUnion c ⟨n', hn'⟩) x :=
                   by simpa using h_notin
-                rw [leftUnion] at h_in
+                rw [leftUnion, RankTuple.leftUnion] at h_in
                 rw [LTS.mem_setImage] at h_in
                 obtain ⟨s, hs, htr⟩ := h_in
                 simp only [Set.mem_iUnion] at hs

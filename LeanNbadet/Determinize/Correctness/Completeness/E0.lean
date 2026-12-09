@@ -38,8 +38,8 @@ attribute [local instance] Classical.propDecidable
 
 lemma leftUnion_zero {poolSize : ℕ} (c : Component Q poolSize)
     (h : 0 < c.arity) :
-    leftUnion c ⟨0, h⟩ = ∅ := by
-  rw [leftUnion]
+    RankTuple.leftUnion c.toRankTuple ⟨0, h⟩ = ∅ := by
+  rw [RankTuple.leftUnion]
   ext q
   simp only [Set.mem_iUnion, Set.mem_empty_iff_false, iff_false, not_exists]
   intro j

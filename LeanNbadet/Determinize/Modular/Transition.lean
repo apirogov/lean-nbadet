@@ -2144,18 +2144,29 @@ lemma leftUnion_cast_eq {poolSize : ℕ} (c c' : Component Q poolSize)
     (i : Fin c.arity) :
     leftUnion c' (Fin.cast har i) = leftUnion c i := by
   ext q
-  simp only [leftUnion, Set.mem_iUnion, Subtype.exists, exists_prop]
   constructor
-  · rintro ⟨j, hj, hq⟩
-    have hj' : (j : ℕ) < i := by simpa only [Fin.val_cast] using hj
-    refine ⟨⟨j.val, by omega⟩, hj', ?_⟩
-    rw [← hsets ⟨j.val, by omega⟩]
-    exact hq
-  · rintro ⟨j, hj, hq⟩
-    have hjc' : (j : ℕ) < c'.arity := by rw [← har]; exact j.isLt
-    refine ⟨⟨j.val, hjc'⟩, by simpa only [Fin.val_cast] using hj, ?_⟩
-    rw [show (⟨j.val, hjc'⟩ : Fin c'.arity) = Fin.cast har j from Fin.ext rfl, hsets j]
-    exact hq
+  · intro hq
+    rw [leftUnion, RankTuple.leftUnion] at hq
+    rw [Set.mem_iUnion] at hq
+    obtain ⟨j, hqj⟩ := hq
+    rw [leftUnion, RankTuple.leftUnion]
+    rw [Set.mem_iUnion]
+    let j0 : Fin c.arity := ⟨j.val, lt_trans j.property i.isLt⟩
+    have hj_lt : (j0 : ℕ) < i := by simpa [j0] using j.prop
+    refine ⟨⟨j0, hj_lt⟩, ?_⟩
+    have hcast : Fin.cast har j0 = j := Fin.ext rfl
+    rw [← hsets j0, hcast]
+    exact hqj
+  · intro hq
+    rw [leftUnion, RankTuple.leftUnion] at hq
+    rw [Set.mem_iUnion] at hq
+    obtain ⟨j, hqj⟩ := hq
+    rw [leftUnion, RankTuple.leftUnion]
+    rw [Set.mem_iUnion]
+    let j' : Fin c'.arity := ⟨j.val, by rw [← har]; exact lt_trans j.property i.isLt⟩
+    have hj_lt : (j' : ℕ) < (Fin.cast har i : ℕ) := by simpa [j', Fin.val_cast] using j.prop
+    refine ⟨⟨j', hj_lt⟩, ?_⟩
+    simpa [j'] using (hsets j).symm ▸ hqj
 
 /-- **`step` commutes with a set-preserving rank relabel.** -/
 lemma step_map_relabel (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
@@ -2177,13 +2188,13 @@ lemma step_map_relabel (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
   have hn' : n < c'.arity := by rw [← har]; exact hn
   rw [dite_eq_left hn', dite_eq_left hn, List.map_cons, List.map_cons, List.map_nil]
   have hset_n : c'.sets (Fin.cast har ⟨n, hn⟩) = c.sets ⟨n, hn⟩ := hset ⟨n, hn⟩
-  have hLU_n : leftUnion c' (Fin.cast har ⟨n, hn⟩) = leftUnion c ⟨n, hn⟩ := hLU ⟨n, hn⟩
+  have hLU_n : RankTuple.leftUnion c'.toRankTuple (Fin.cast har ⟨n, hn⟩)
+      = RankTuple.leftUnion c.toRankTuple ⟨n, hn⟩ := by
+    simpa only [leftUnion] using hLU ⟨n, hn⟩
   have hLC : leftChild nba c' (Fin.cast har ⟨n, hn⟩) x = leftChild nba c ⟨n, hn⟩ x := by
-    unfold leftChild reducedSucc
-    rw [hset_n, hLU_n]
+    simp only [leftChild, reducedSucc, RankTuple.reducedSucc, hset_n, hLU_n]
   have hRC : rightChild nba c' (Fin.cast har ⟨n, hn⟩) x = rightChild nba c ⟨n, hn⟩ x := by
-    unfold rightChild reducedSucc
-    rw [hset_n, hLU_n]
+    simp only [rightChild, reducedSucc, RankTuple.reducedSucc, hset_n, hLU_n]
   rw [show (⟨n, hn'⟩ : Fin c'.arity) = Fin.cast har ⟨n, hn⟩ from Fin.ext rfl]
   simp only [PreEntry.relabel, hLC, hRC, hrank ⟨n, hn⟩, hfresh n]
 
