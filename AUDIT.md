@@ -2,11 +2,12 @@
 
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
-**Last status update:** successor-core canonicalization (shared `RankTuple`
-`leftUnion`/`reducedSucc`/disjointness/union lemmas), arbitrary-start profile
-dedup, and rejecting-plugin dedup (green gate; 123 modules,
-0 errors/warnings/sorries; single active branch; legacy executable
-correspondence is test-only)
+**Last status update:** pre-discussion cleanup: wrapper-theorem chain collapsed
+to one interface, dead settledness helpers removed, `Exec` /
+`HeuristicSoundness` / `BreakpointCorrectness` split into semantic modules,
+shared successor/profile lemmas canonicalized, and weak-breakpoint layering
+fixed (green gate; 123 modules, 0 errors/warnings/sorries; single active
+branch; legacy executable correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
 `PLAN.md`, `README.md`, and `DEPS.md`.  No Lean code was changed for this
@@ -473,7 +474,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Determinize/Component.lean` | **P3 aliases.** `idxOf_unique` (`:59`), `idxOf_eq_some_of_mem` (`:64`), `rankProfileOf_eq_of_mem` (`:69`) are one-line delegations to `RankTuple`; the `Coe` instance at `:55` is marked `noncomputable` although it is just `toRankTuple`. |
 | `Determinize/RankTuple.lean` | Owns the generic rank-tree API. Local `Classical.propDecidable` at `:54` is required by `idxOf` (`:84`) and `leftBound` (`:71`). |
 | `Determinize/Pipeline.lean` | **P2 duplicated survivor-order API.** `prune_survivor_sets_split` (`:892`), `prune_survivor_index_lt` (`:953`), and helpers (`:838–933`) are superseded by `Prune/Order.lean:301/610` and `Prune/Survivors.lean:529`, but `Prune/Order` imports `Pipeline`, so the newer API cannot be reused downward. Move the shared prune-slot API above the definitions. |
-| `Determinize/MergeTheory.lean` | Large but coherent. `MergeSpec` instances are duplicated in `Modular/RankPrune.lean:567` (see dead-code section). |
+| `Determinize/MergeTheory.lean` | Large but coherent; the earlier `MergeSpec`-instance duplication note was stale (the `RankPrune` section now holds `relabel`/`unrelabel` support). |
 | `Determinize/ComponentOf.lean` | **P3 duplication fixed:** `preSliceToComponent` delegates to `preSliceToRankTuple` (see 1.9). The priority docstring now states the actual `k = min (G ∪ R)` / `2|Q|+1` sentinel rule. |
 | `Determinize/Exec.lean` | **P1 largely fixed.** The 1,794-line module is now a 20-line public aggregator over `Exec/Core.lean` (1,204 lines: finite-data mirror, bridges, DPA assembly) and `Exec/Strategies.lean` (618 lines: identity/max-collapse/Safra strategies and generic `determinizeG`). The unused 7-edge `exNBA`/`exGraph` pair was already removed; the header points at `LeanNbadetTests/ExecDemo.lean`. |
 | `Determinize/StateCount.lean` | Provides the `VState` cardinality bound consumed by `determinizeVFin` in `Completeness/Main.lean`; the earlier `Packaging.determinizeEFin` parallel construction was removed. |
