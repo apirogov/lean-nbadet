@@ -200,7 +200,10 @@ lean-nbadet/
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
-        │   ├── HeuristicSoundness.lean # executable bridge for generic rules
+        │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence
+        │   ├── HeuristicSoundness/
+        │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
+        │   │   └── Correspondence.lean # executable strategy/run correspondence
         │   └── HeuristicComposition/
         │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │       ├── AdmissibleConcrete.lean  # canonical admissibility instance

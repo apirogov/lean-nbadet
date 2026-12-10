@@ -11,7 +11,7 @@ architectural findings in `AUDIT.md`.
 
 ## Current state
 
-The root target builds all **118 library modules** and is green:
+The root target builds all **120 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` enforces
@@ -87,9 +87,9 @@ the supporting evidence.
 
 ### 1. Architecture cleanup — evidence in `AUDIT.md`
 
-- **P2 — overgrown modules.**  Split `Exec`, `HeuristicSoundness`,
-  `BreakpointCorrectness`, and the `HeuristicComposition/Generic` chain into
-  semantic modules.  See `AUDIT.md` §2 and remediation P2-15.
+- **P2 — remaining overgrown modules.**  Split `BreakpointCorrectness` and the
+  `HeuristicComposition/Generic` chain into semantic modules.  See `AUDIT.md`
+  §2 and remediation P2-15.
 - **P3 — performance debt.**  106 `set_option maxHeartbeats` overrides and 47
   file-scoped `attribute [local instance] Classical.propDecidable` declarations
   (129 `Classical.propDecidable` uses) remain.  Lower/remove the overrides
@@ -168,7 +168,10 @@ lean-nbadet/
         │   ├── Transition.lean        # prune/merge/rerank/signals/bridge
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
-        │   ├── HeuristicSoundness.lean # executable bridge for generic rules
+        │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence
+        │   ├── HeuristicSoundness/
+        │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
+        │   │   └── Correspondence.lean # executable strategy/run correspondence
         │   ├── HeuristicComposition/
         │   │   ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │   │   ├── AdmissibleConcrete.lean  # canonical admissibility instance

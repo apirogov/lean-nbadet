@@ -4,7 +4,7 @@
 **Date:** 2026-12-03
 **Last status update:** successor-core canonicalization (shared `RankTuple`
 `leftUnion`/`reducedSucc`/disjointness/union lemmas), arbitrary-start profile
-dedup, and rejecting-plugin dedup (green gate; 118 modules,
+dedup, and rejecting-plugin dedup (green gate; 120 modules,
 0 errors/warnings/sorries; single active branch; legacy executable
 correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
@@ -52,7 +52,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **118
+  `gate_*` regression block out of `ExecGate`.  The library is now **120
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -60,7 +60,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **118 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **120 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -527,7 +527,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Modular/PluginFinal.lean` | **P1 fixed except one genuine store specialization.** Standard-component relocation, prune, signals, wall/fresh-set, transition/final-step, run, and priority bridges are generic in `PluginCore` and reused by base/rejecting plugins. Only `rejecting_relocState_store_eq` remains store-specific because it encodes the rejecting buffer algebra directly. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
-| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`).** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine, its DPA wrappers, the det/std transition/relocation/prune/priority/run correspondence, and the breakpoint counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean`. Production keeps only `transitionStrategy`/`runStrategy` and uses `familyDPAEFaithfulStrategy` with the kind-generic bridge. The shipped module is now **2,440 lines**. |
+| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`); P1 split.** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine and counterexamples are test-only in `LeanNbadetTests/LegacyBreakpoint.lean`. The 2,442-line module is now a 19-line aggregator over `HeuristicSoundness/Core.lean` (1,400 lines: rule kinds, `FamStateE`, mirror definitions) and `HeuristicSoundness/Correspondence.lean` (1,076 lines: executable strategy/run correspondence and kind-generic bridge). |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
 | `Modular/AdmissibleLanguage.lean` | **P1 fixed.** The generic chain is single-NBA: `HeuristicData` carries the fixed `σ`, `p`, `hSCC`, and `hadm`, and `heuristicDPAFam_language_of_admissible` supplies that bundle directly. `localizedHeuristicData`, the all-standard fallback, and the `Eq.ndrec` transport were deleted. Data-independent generic lemmas no longer carry spurious `[HeuristicData]` binders. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 fixed.** The module header now points to `HeuristicComposition/Executable.lean` instead of the deleted `wip/legacy-heuristic/` archive. |

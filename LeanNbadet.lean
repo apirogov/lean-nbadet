@@ -71,6 +71,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundn
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
+public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Core
+public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Correspondence
 public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.Lineage
