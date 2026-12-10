@@ -4,7 +4,7 @@
 **Date:** 2026-12-03
 **Last status update:** successor-core canonicalization (shared `RankTuple`
 `leftUnion`/`reducedSucc`/disjointness/union lemmas), arbitrary-start profile
-dedup, and rejecting-plugin dedup (green gate; 120 modules,
+dedup, and rejecting-plugin dedup (green gate; 123 modules,
 0 errors/warnings/sorries; single active branch; legacy executable
 correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
@@ -52,7 +52,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **120
+  `gate_*` regression block out of `ExecGate`.  The library is now **123
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -60,7 +60,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **120 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **123 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -512,7 +512,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Modular/ProfileMonoReloc.lean`, `TerminalRegime.lean`, `GlobalProfileMono.lean` | **P1 overgrown/duplicated profile analysis** (1.1/1.5). `TerminalRegime.lean:20–24` claims it is a leaf imported only by the barrel; actually imported by `ProfileMonoReloc:10`, `GlobalProfileMono:11`, `GoodSet:11`, `Correctness:14`. `GlobalProfileMono`’s dead settledness pool helpers were removed in `3b80130`. |
 | `Modular/RunDag.lean`, `BufferDag.lean`, `Lineage.lean` | **P2 fixed.** The buffer-aware predecessor lemma is primary in `RunDag`; the empty-buffer form is a short specialization, and `BufferDag` builds only the additional cross-tuple/run-level coverage. The unused `Lineage` DAG section was removed earlier. |
 | `Modular/RankPrune.lean` | **P2 fixed in `2d93bfe`.** The dead `mPruneOf_green_settled`/`mPruneOf_domRank_settled` bridges and their `Transition` step forms were removed. |
-| `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering.** `WeakBreakpoint:9–10` imports `HeuristicFamily` and `PluginChecks`; via `PluginChecks → ExecGate → Completeness.Main` this pulls the entire completeness development into the “light” admissibility path. `BreakpointCorrectness` is 3500 lines and mixes generic rank/prune lemmas with breakpoint-specific proofs (and defines `deterministicDPA` at `:3472`). Language theorems require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ` (`:1171`, `:1947–1948`, `:1985–1986`). |
+| `Modular/WeakBreakpoint.lean`, `BreakpointCorrectness.lean`, `DeterministicCorrectness.lean` | **P1 hidden hypotheses and layering; module split done.** `WeakBreakpoint` imports `HeuristicFamily` and `PluginChecks`, pulling the completeness development into the “light” admissibility path. `BreakpointCorrectness` is now an aggregator over `Infrastructure` (relocation/tracking), `Soundness` (reach and accepting-breakpoint soundness), and `Assembly` (merge/priority/DPA). Its language theorems still require `σ.m = 1`, `∀ j, prt j = univ`, and often `nba.accept = univ`. |
 | `Modular/ZeroRedBuffer.lean` | **P1 thesis deviation evidence:** kernel-checked counterexample to the unranked rejecting buffer (`:29–64`). Keep, but make sure all docs reference it. |
 | `Modular/Regression.lean`, `Sanity.lean` | **P2 test material (fixed).** Moved to `LeanNbadetTests` in `1bcd0b8`. |
 | `Modular/RankBlock.lean` | **P2 empty orphan (fixed).** Zero declarations; only imported by `LeanNbadet.lean:88`. The actual `RankBlock` predicate lives in `Plugin.lean:42`. Removed in `de8bf44`. |
@@ -800,8 +800,8 @@ refreshed against the current tree.
     removed in `de8bf44`.)
 14. ~~Move `ExecGate`’s remaining `gate_*` regressions to tests.~~  Done in
     `2f4a108`; all regression/probe modules are now in `LeanNbadetTests`.
-15. Split `Exec`, `HeuristicSoundness`, `BreakpointCorrectness`, and the
-    Generic chain into semantic modules.
+15. ~~Split `Exec`, `HeuristicSoundness`, and `BreakpointCorrectness` into
+    semantic modules.~~ Done; the Generic chain remains.
 16. ~~Move setup data out of the correctness layers.~~  Done: `extSetup` /
     `rejectingStates` / `activeSCCSetup` live in the light `Modular/SccSetup`,
     and `startSlice` / `initialMacroState` live in `Correctness/ExecCorr`.

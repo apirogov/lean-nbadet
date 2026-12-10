@@ -204,6 +204,11 @@ lean-nbadet/
         │   ├── HeuristicSoundness/
         │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
         │   │   └── Correspondence.lean # executable strategy/run correspondence
+        │   ├── BreakpointCorrectness.lean # aggregator for the breakpoint proof
+        │   ├── BreakpointCorrectness/
+        │   │   ├── Infrastructure.lean # relocation/tracking invariants
+        │   │   ├── Soundness.lean     # reachability + breakpoint soundness
+        │   │   └── Assembly.lean      # merge/priority/DPA language theorem
         │   └── HeuristicComposition/
         │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │       ├── AdmissibleConcrete.lean  # canonical admissibility instance

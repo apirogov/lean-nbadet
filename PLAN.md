@@ -11,7 +11,7 @@ architectural findings in `AUDIT.md`.
 
 ## Current state
 
-The root target builds all **120 library modules** and is green:
+The root target builds all **123 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` enforces
@@ -87,7 +87,7 @@ the supporting evidence.
 
 ### 1. Architecture cleanup — evidence in `AUDIT.md`
 
-- **P2 — remaining overgrown modules.**  Split `BreakpointCorrectness` and the
+- **P2 — remaining overgrown modules.**  Split the
   `HeuristicComposition/Generic` chain into semantic modules.  See `AUDIT.md`
   §2 and remediation P2-15.
 - **P3 — performance debt.**  106 `set_option maxHeartbeats` overrides and 47
@@ -172,6 +172,11 @@ lean-nbadet/
         │   ├── HeuristicSoundness/
         │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
         │   │   └── Correspondence.lean # executable strategy/run correspondence
+        │   ├── BreakpointCorrectness.lean # aggregator for the breakpoint proof
+        │   ├── BreakpointCorrectness/
+        │   │   ├── Infrastructure.lean # relocation/tracking invariants
+        │   │   ├── Soundness.lean     # reachability + breakpoint soundness
+        │   │   └── Assembly.lean      # merge/priority/DPA language theorem
         │   ├── HeuristicComposition/
         │   │   ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │   │   ├── AdmissibleConcrete.lean  # canonical admissibility instance

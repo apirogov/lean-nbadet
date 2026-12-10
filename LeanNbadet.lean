@@ -43,6 +43,9 @@ public import LeanNbadet.Determinize.Modular
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Soundness
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
