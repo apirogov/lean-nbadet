@@ -11,7 +11,7 @@ architectural findings in `AUDIT.md`.
 
 ## Current state
 
-The root target builds all **116 library modules** and is green:
+The root target builds all **118 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` enforces
@@ -183,7 +183,10 @@ lean-nbadet/
         ├── PruneZero.lean             # zeroBit interface used by ExtBits
         ├── ComponentOf.lean           # component view, transSliceM, priority bound
         ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
-        ├── Exec.lean                  # Finset mirror, bridges, strategies, determinizeE/G
+        ├── Exec.lean                  # public aggregator for Exec/{Core,Strategies}
+        ├── Exec/
+        │   ├── Core.lean              # Finset mirror, bridges, DPA assembly, determinizeE
+        │   └── Strategies.lean        # merge strategies, max-collapse, Safra, determinizeG
         ├── Examples.lean              # thesis trace + fig:concreteex/e2e machine checks
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut,Order,Monotone,Measure,Boundaries}

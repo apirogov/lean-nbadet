@@ -4,7 +4,7 @@
 **Date:** 2026-12-03
 **Last status update:** successor-core canonicalization (shared `RankTuple`
 `leftUnion`/`reducedSucc`/disjointness/union lemmas), arbitrary-start profile
-dedup, and rejecting-plugin dedup (green gate; 116 modules,
+dedup, and rejecting-plugin dedup (green gate; 118 modules,
 0 errors/warnings/sorries; single active branch; legacy executable
 correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
@@ -52,7 +52,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **116
+  `gate_*` regression block out of `ExecGate`.  The library is now **118
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -60,7 +60,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **116 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **118 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -475,12 +475,12 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Determinize/Pipeline.lean` | **P2 duplicated survivor-order API.** `prune_survivor_sets_split` (`:892`), `prune_survivor_index_lt` (`:953`), and helpers (`:838–933`) are superseded by `Prune/Order.lean:301/610` and `Prune/Survivors.lean:529`, but `Prune/Order` imports `Pipeline`, so the newer API cannot be reused downward. Move the shared prune-slot API above the definitions. |
 | `Determinize/MergeTheory.lean` | Large but coherent. `MergeSpec` instances are duplicated in `Modular/RankPrune.lean:567` (see dead-code section). |
 | `Determinize/ComponentOf.lean` | **P3 duplication fixed:** `preSliceToComponent` delegates to `preSliceToRankTuple` (see 1.9). The priority docstring now states the actual `k = min (G ∪ R)` / `2|Q|+1` sentinel rule. |
-| `Determinize/Exec.lean` | **P1 overgrown module** (still ~1800 lines): Finset mirror, bridges, merge/slot map, DPA assembly, and strategies. Imported by `StateCount`/`Packaging`, so strategy edits invalidate downstream builds. The unused 7-edge `exNBA`/`exGraph` pair was removed; the header correctly points at `LeanNbadetTests/ExecDemo.lean`. |
+| `Determinize/Exec.lean` | **P1 largely fixed.** The 1,794-line module is now a 20-line public aggregator over `Exec/Core.lean` (1,204 lines: finite-data mirror, bridges, DPA assembly) and `Exec/Strategies.lean` (618 lines: identity/max-collapse/Safra strategies and generic `determinizeG`). The unused 7-edge `exNBA`/`exGraph` pair was already removed; the header points at `LeanNbadetTests/ExecDemo.lean`. |
 | `Determinize/StateCount.lean` | Provides the `VState` cardinality bound consumed by `determinizeVFin` in `Completeness/Main.lean`; the earlier `Packaging.determinizeEFin` parallel construction was removed. |
 | `Determinize/Examples.lean` | **P2 fixed.** `Examples.exNBA` is now the single shipped example; the unused 7-edge `Exec.exNBA`/`exGraph` definitions were removed. `ExecDemo` uses the canonical example for its DPA demo and keeps the executable trace data (`exδ`/`exInitSlice`) local to the demo. |
 | `Determinize/Normalize/` | **P2 fixed.** `Normalize/Defs.lean` imports only `Pipeline`/NA basics; `Ranks.lean` owns the `MergeTheory` dependency. The duplicate filter lemma is gone. |
-| `Determinize/Prune/` | Fine, but `PruneZero.lean` is mostly dead; see below. |
-| `Determinize/PruneZero.lean` | **P2 dead code.** Only `zeroBit` (`:28`) is used externally (`Modular/ExtBits.lean:41–59`). `zeroSliceAux` (`:33`), `zeroImgAux` (`:41`), `zeroEmptyAux` (`:46`), `prune_zero_green_congr` (`:254`), and `prune_zero_red_congr` (`:282`) have no consumers; `zeroSliceAux` has no specification theorem. Delete the unused half or connect it to `prune`. |
+| `Determinize/Prune/` | Fine. |
+| `Determinize/PruneZero.lean` | **P2 fixed.** Reduced to the externally used `zeroBit` interface in `6d81297`; the module is now 32 lines with no dead half. |
 
 ### Correctness
 

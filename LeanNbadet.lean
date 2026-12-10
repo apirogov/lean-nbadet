@@ -36,6 +36,8 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 public import LeanNbadet.Determinize.Examples
 public import LeanNbadet.Determinize.Exec
+public import LeanNbadet.Determinize.Exec.Core
+public import LeanNbadet.Determinize.Exec.Strategies
 public import LeanNbadet.Determinize.MergeTheory
 public import LeanNbadet.Determinize.Modular
 public import LeanNbadet.Determinize.Modular.Admissibility

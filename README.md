@@ -215,7 +215,10 @@ lean-nbadet/
         ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
         ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
         ├── PruneZero.lean             # zeroBit interface used by ExtBits
-        ├── Exec.lean                  # Finset mirror + bridges + determinizeE/G
+        ├── Exec.lean                  # public aggregator for Exec/{Core,Strategies}
+        ├── Exec/
+        │   ├── Core.lean              # Finset mirror + bridges + determinizeE
+        │   └── Strategies.lean        # merge strategies + generic determinizeG
         ├── Examples.lean              # thesis running example (abstract world)
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut, Order, Monotone,
