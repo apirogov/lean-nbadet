@@ -112,8 +112,6 @@ theorem existsAcceptingRunOfIterImageSeq [Finite Q]
   rw [eqOfMemIterImageSeqSingleton nba hD w hu0 huD hurun n hq]
   exact hqacc
 
-set_option maxHeartbeats 8000000 in
--- Large run/merge terms.
 /-- A state in the pruned rank-`k` slot belongs to the successor rank-`k` set
 when that rank is dominant and frozen. -/
 lemma heuristicMemRankIdxSuccOfMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -164,8 +162,6 @@ def heuristicCompRankSet [Fintype Q] (nba : NA.Buchi Q Symbol)
     (((heuristicRun nba dec σs w t).comps i).rank p).val = r ∧
       q ∈ ((heuristicRun nba dec σs w t).comps i).sets p}
 
-set_option maxHeartbeats 8000000 in
--- Large merge/rank terms.
 /-- **A pruned-slice entry of rank `R` yields a final component rank at most
 `R`** (rule-generic): its merge group has rank at most `R`, and normalization
 only decreases ranks. -/
@@ -212,8 +208,6 @@ lemma heuristicFinalCompExistsRankLeOfSliceEntry [Fintype Q]
     _ ≤ R := hle
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/rank terms.
 /-- **Nonemptiness propagation with a bounded rank (rule-generic).**  If at
 time `N` the tuple has a component rank `K ≤ r`, and from `N` on the priority
 is at least `2 * (r + 1)` and `r` is never red, then at every later time the
@@ -271,8 +265,6 @@ lemma heuristicCompsRankLeFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [← hsum]
   exact hexAll (n - N)
 
-set_option maxHeartbeats 8000000 in
--- Large deterministic-signal terms.
 /-- **Green slice entry for the deterministic rule:** a green rank of a
 deterministic tuple has a nonempty pruned-slice entry of that rank containing
 an accepting state. -/
@@ -289,8 +281,6 @@ lemma heuristicDetExistsSliceEntryOfGreen [Fintype Q]
   rw [hdet, deterministicComponentRule] at hg
   simpa only [Set.mem_ofPred_eq] using hg
 
-set_option maxHeartbeats 16000000 in
--- Large run/green terms.
 /-- **A deterministic green step yields a bounded next rank and an accepting
 tracked state.** -/
 lemma heuristicDetGreenNext [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -315,8 +305,6 @@ lemma heuristicDetGreenNext [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact ⟨⟨K, hKle, p, hp⟩, ⟨q, hqfinal, hqacc⟩⟩
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/merge terms.
 /-- **Rank persistence for every rule:** a component rank `r` that is present,
 not red, below the dominating rank, and frozen survives to the next component. -/
 lemma heuristicExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -346,8 +334,6 @@ lemma heuristicExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk_le hfrozen slF hsl_r
 
-set_option maxHeartbeats 16000000 in
--- Large regime/run terms.
 /-- **Regime from one old-rank witness (rule-generic).** -/
 lemma heuristicRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -423,8 +409,6 @@ lemma heuristicRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   exact ⟨hk_le, hk_pool, hno, hstep.2, hfrozen, hexn, hklt⟩
 
-set_option maxHeartbeats 16000000 in
--- Large regime/run terms.
 /-- **Old-rank deterministic regime.**  If the important rank `r` of a
 deterministic tuple is an old component rank at arbitrarily late green steps,
 the family regime holds from some time on. -/
@@ -492,8 +476,6 @@ theorem heuristicDetRegimeOfTailCompleteFamOld [Fintype Q]
 
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune/merge terms.
 /-- **`S_new` states land in the last merge group** (deterministic rule): the
 relocated pre-slice ends with the `S_new` entry of fresh rank
 `stepPool + i`. -/
@@ -554,8 +536,6 @@ lemma heuristicDetSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
   change (σm.grp lastFin : ℕ) = σm.grpMax
   rfl
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune terms.
 /-- **The rank-`k` slot is before the last slot when the deterministic
 `S_new` entry is nonempty.** -/
 lemma heuristicDetKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -611,8 +591,6 @@ lemma heuristicDetKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact lt_of_le_of_ne (Nat.le_pred_of_lt kSlot.isLt) hval)
 
 
-set_option maxHeartbeats 8000000 in
--- Large rank/merge terms.
 /-- **The successor rank-`k` index is below `grpMax` when the deterministic
 `S_new` entry is nonempty.** -/
 lemma heuristicDetRankIdxLtGrpMaxOfLastHne [Fintype Q]
@@ -645,8 +623,6 @@ lemma heuristicDetRankIdxLtGrpMaxOfLastHne [Fintype Q]
     (heuristicRun nba dec σs w t) (w t) dec i hdet kSlot hslot hklt hne
   exact heuristicRankIdxLtGrpMaxOfSlotLt nba dec σs w i hm hk_le hfrozen kSlot hslot hk' hlast
 
-set_option maxHeartbeats 16000000 in
--- Large run/good-set terms.
 /-- **No good-set state is an `S_new` state (deterministic rule).** -/
 lemma heuristicDetGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -685,8 +661,6 @@ lemma heuristicDetGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune/merge terms.
 /-- A non-`S_new` state of a final-component set has a same-tuple reduced
 successor (deterministic rule). -/
 lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
@@ -763,8 +737,6 @@ lemma heuristicDetMemReducedSuccSameOfMemFinalComp [Fintype Q]
 
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation terms.
 /-- The relocated pre-slice position of a component position `j` (deterministic
 rule): position and rank are preserved. -/
 lemma heuristicDetRelocRankKPosition (nba : NA.Buchi Q Symbol)
@@ -825,8 +797,6 @@ lemma heuristicDetRelocRankKPosition (nba : NA.Buchi Q Symbol)
   · rw [hget, hentry]
   · rw [hget, hentry]
 
-set_option maxHeartbeats 8000000 in
--- Large relocation terms.
 /-- A reduced successor of position `j` lies in the relocated pre-slice at
 position `j` (deterministic rule). -/
 lemma heuristicDetChildSlot (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
@@ -846,8 +816,6 @@ lemma heuristicDetChildSlot (nba : NA.Buchi Q Symbol) [heuristicData : Heuristic
 
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/prune/merge terms.
 set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1017,8 +985,6 @@ theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune terms.
 /-- A reduced successor of position `j` has a pruned-slice slot with the same
 set (deterministic rule), in the form used by the no-entry arguments. -/
 lemma heuristicDetChildSlotPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1043,8 +1009,6 @@ lemma heuristicDetChildSlotPruned [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hqE
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/prune/merge terms.
 /-- **Predecessor closure of a deterministic rank carrier.** -/
 theorem heuristicDetCompRankSetPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1133,8 +1097,6 @@ theorem heuristicDetCompRankSetPred [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hp0
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/green terms.
 /-- Deterministic green events frequently put an accepting state in the
 successor component rank carrier. -/
 theorem heuristicDetFrequentlyAcceptCompRankSet [Fintype Q]
@@ -1196,8 +1158,6 @@ theorem heuristicDetFrequentlyAcceptCompRankSet [Fintype Q]
   exact ⟨q, hmem, hqacc⟩
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/tracking terms.
 /-- Every later deterministic rank carrier is contained in the iterated
 successor image of its initial carrier. -/
 theorem heuristicDetCompRankSetSubsetIterImageSeq [Fintype Q]
@@ -1231,8 +1191,6 @@ theorem heuristicDetCompRankSetSubsetIterImageSeq [Fintype Q]
       exact LTS.mem_setImage.mpr ⟨p, hp', htr⟩
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/acceptance terms.
 /-- **Deterministic transfer from a rank regime.**  Green witnesses in the
 rank carrier yield an accepting tracked run by finite-set pigeonhole and König's
 lemma; a reachable prefix extends it to an accepting NBA run. -/
@@ -1319,8 +1277,6 @@ theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact hdacc
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/completeness terms.
 /-- **Old-rank deterministic completeness transfer.** -/
 theorem heuristicDetTailCompleteTransferFamOld [Fintype Q]
     (nba : NA.Buchi Q Symbol)
@@ -1339,8 +1295,6 @@ theorem heuristicDetTailCompleteTransferFamOld [Fintype Q]
   exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
 
 
-set_option maxHeartbeats 8000000 in
--- Large merge/rank terms.
 /-- A pruned rank slot has a successor component rank equal to its normalized
 rank, without any old-rank or frozenness assumption. -/
 lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]
@@ -1424,8 +1378,6 @@ lemma rankShiftLtOfImage {L L' : List ℕ} (hnod : L.Nodup) (hnod' : L'.Nodup)
   simpa only [rankShift, A, B] using hcard
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/rank-pool terms.
 /-- The normalized rank of a merged boundary strictly increases the frozen
 count when it lies below the cut and the next step has no smaller events. -/
 lemma heuristicFrozenCountLtOfNormalizedRank [Fintype Q]
@@ -1460,8 +1412,6 @@ lemma heuristicFrozenCountLtOfNormalizedRank [Fintype Q]
   simpa only [RawState.finalStepFam, RawState.finalStepOf, hrank, L, L'] using hmem
 
 
-set_option maxHeartbeats 8000000 in
--- Large merge/rank terms.
 /-- A pruned slot's rank belongs to the global merged rank pool. -/
 lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
     (nba : NA.Buchi Q Symbol)
@@ -1494,8 +1444,6 @@ lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
   rwa [hmr, hge, hmerged] at hmem
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/regime terms.
 /-- **Deterministic regime, including fresh green ranks.**  Once the frozen
 rank count is stable, a green rank cannot normalize below itself: that would
 strictly increase the count.  The green successor therefore carries the old
@@ -1589,8 +1537,6 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
     (fun m hm => hT' m (by omega)) hex'⟩
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/completeness terms.
 /-- **Deterministic completeness transfer.** -/
 theorem heuristicDetTailCompleteTransferFam [Fintype Q]
     (nba : NA.Buchi Q Symbol)
@@ -1604,8 +1550,6 @@ theorem heuristicDetTailCompleteTransferFam [Fintype Q]
   exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
 
 
-set_option maxHeartbeats 8000000 in
--- Large rank/signal terms.
 /-- A red signal in one tuple excludes the green signal of the same rank in
 every tuple, including rule-specific green signals. -/
 lemma heuristicSignalNotGreenOfRed [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1637,8 +1581,6 @@ lemma heuristicSignalNotGreenOfRed [Fintype Q] (nba : NA.Buchi Q Symbol)
       (Set.mem_range.mpr ⟨a, heq⟩) (Set.mem_range.mpr ⟨b, rfl⟩)
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/event terms.
 /-- **Rank zero is eventually non-red from the minimal-priority condition.**
 Unlike positive ranks, this needs no settledness hypothesis: red zero excludes
 green zero in every tuple and therefore emits odd priority `1`. -/
@@ -1689,8 +1631,6 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hno 1 (by omega) hodd
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/priority terms.
 /-- **Unconditional completeness analysis:** DPA acceptance yields a family
 `TailCompleteFam` witness, with rank-zero red finiteness proved directly from
 red/green disjointness. -/
@@ -1733,8 +1673,6 @@ theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
     (fun i _ => heuristicZeroRedFinOfNoSmaller nba dec σs w i hno2)
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/completeness terms.
 /-- **Language correctness of the thesis-faithful per-SCC heuristic family.**
 No settledness, old-rank, or per-rule transfer assumptions remain. -/
 theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)

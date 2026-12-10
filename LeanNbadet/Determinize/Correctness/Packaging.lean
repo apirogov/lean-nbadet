@@ -39,7 +39,6 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
-attribute [local instance] Classical.propDecidable
 
 /-- **The language level: `determinizeG` accepts the NBA's language**
     (lem:nba_to_dpa, det:1424) for any compatible strategy pair.  The generic

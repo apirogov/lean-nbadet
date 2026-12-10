@@ -27,7 +27,6 @@ Thesis: the profile measure behind the soundness seam (det:1454–1496).
 
 namespace LeanNbadet.Determinize.Soundness
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## Auxiliary: a finite-list measure making `profileLT` well-founded -/
 

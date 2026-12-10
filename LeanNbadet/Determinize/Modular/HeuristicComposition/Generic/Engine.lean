@@ -85,8 +85,6 @@ lemma heuristicFrozenCutLeSuccPool [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [heuristicRun_succ]
   exact le_trans (rankShift_le_length _ _) (le_of_eq rfl)
 
-set_option maxHeartbeats 4000000 in
--- The dependent profile terms are large; elaboration needs extra budget.
 /-- **Profile stabilization at a frozen cut.** If the minimal event rank `k`
     is bounded below from `N₀`, the frozen cut `K_n = rankShift (allRanks at
     s_n) k` is eventually constant from `M`, then the tracked profile at base
@@ -3572,8 +3570,6 @@ lemma heuristicDetRelocPreSlice (nba : NA.Buchi Q Symbol)
   simp only [deterministicComponentRule]
   rw [toPreSlice_standardRelocate]
 
-set_option maxHeartbeats 4000000 in
--- Large relocation/merge terms.
 /-- **Rank persistence across a deterministic step (family).** -/
 lemma heuristicExistsCompRankSuccOfDet [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]

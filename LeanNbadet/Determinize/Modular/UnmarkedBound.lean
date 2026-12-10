@@ -77,8 +77,6 @@ def mBadRel [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     ∧ ¬ mDagMarkedXN nba σ σs dec (mS nba σ σs dec w (t0 + s)) (w (t0 + s))
         i j hb i j' hb'
 
-set_option maxHeartbeats 8000000 in
--- reason: large `mS`/`mUnmarkedRun`/`mRankIdx` terms; refactor pending.
 /-- **The uniform unmarked bound** (thesis det:1888–1898): for any level `t`,
 there is a length `S` such that no unmarked run-DAG path of length `S` starts
 in `mGoodSet(t)`. -/

@@ -89,8 +89,6 @@ lemma mRun_succ_in_step_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · exact Or.inr ⟨hp_reduced, hacc⟩
 
 
-set_option maxHeartbeats 2000000 in
--- Large explicit run/profile terms; elaboration needs more heartbeats.
 
 
 /-- **k-never-red survivor floor (modular `k_never_red_survivor_gt`):** for a
@@ -227,8 +225,6 @@ lemma mRun_k_never_red_landing (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   omega
 
 
-set_option maxHeartbeats 3000000 in
--- Large explicit run/profile terms; elaboration needs more heartbeats.
 
 
 /-- **Case-3 residual of the k-never-red endgame (modular `k_never_red_res3`):**
@@ -315,8 +311,6 @@ lemma mRun_k_never_red_res3 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (by rw [hv''_eq]; exact hs_set)).elim
 
 
-set_option maxHeartbeats 2000000 in
--- Large explicit run/profile terms; elaboration needs more heartbeats.
 
 
 /-- **Case 2 of the k-never-red endgame (modular `k_never_red_case2`):** if the
@@ -400,8 +394,6 @@ lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   omega
 
 
-set_option maxHeartbeats 3000000 in
--- Large explicit run/profile terms; elaboration needs more heartbeats.
 
 
 /-- **The `n_s < v''` order fact of the residual kill (modular
@@ -1616,8 +1608,6 @@ lemma mRun_hzero_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 
 
-set_option maxHeartbeats 5000000 in
--- Large shifted-run/profile terms; elaboration needs more heartbeats.
 /-- **Global never-red pack from the pool bound, arbitrary start.** -/
 lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)

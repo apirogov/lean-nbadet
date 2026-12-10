@@ -284,7 +284,6 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
 
-attribute [local instance] Classical.propDecidable
 
 variable {Q Symbol : Type*}
 

@@ -107,8 +107,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 8000000 in
--- Large relocation terms.
 /-- **Relocated right-child set (family breakpoint rule).** -/
 lemma heuristicBreakpointRelocSetRight (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -223,8 +221,6 @@ lemma heuristicBreakpointRelocLen (nba : NA.Buchi Q Symbol)
         acceptingBreakpointComponentRule,
         MComponent.step]
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune terms.
 /-- **A reduced successor has a child pre-position and a pruned slot
 (breakpoint rule).** -/
 lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -443,8 +439,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large rank/merge terms.
 /-- **No good-set state is an `S_new` state (family breakpoint rule).** -/
 lemma heuristicBreakpointGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1284,8 +1278,6 @@ lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
     Set.mem_iUnion.mpr ⟨_, hq'⟩
   exact hacc (heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) hQt)
 
-set_option maxHeartbeats 8000000 in
--- Large run/DAG terms.
 /-- **No positive-length unmarked run exists in an all-accepting breakpoint
 tuple:** every edge is marked. -/
 lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1299,8 +1291,6 @@ lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicBreakpointDagMarkedXN nba dec σs w t i hacc (p 0) (hp 0 (by omega))
       (p 1) (hp 1 (by omega)))
 
-set_option maxHeartbeats 8000000 in
--- Large run/final-step terms.
 /-- **König extraction from eventual nonemptiness of a breakpoint track set:**
 an eventually nonempty all-accepting breakpoint tuple contains an infinite
 tracked accepting run. -/
@@ -1329,8 +1319,6 @@ theorem heuristicBreakpointTrackedRunOfEventuallyNonempty [Fintype Q]
   exact heuristicBreakpointTrackedRunOfNoBreakpoints nba dec σs w i N hbrk hne hstep hacc
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/acceptance terms.
 /-- **Breakpoint transfer from eventual track-set nonemptiness:** an
 all-accepting breakpoint tuple that tracks states from some time on yields an
 accepting NBA run. -/
@@ -1368,8 +1356,6 @@ lemma heuristicBreakpointExistsSliceEntryOfGreen [Fintype Q]
   obtain ⟨e, he, her, q, hq, -⟩ := h
   exact ⟨e, he, her, ⟨q, hq⟩⟩
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/merge terms.
 /-- **Breakpoint rank persistence:** a component rank `r` that is present, not
 red, below the dominating rank, and frozen survives to the next component. -/
 lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1405,8 +1391,6 @@ lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk_le hfrozen slF hsl_r
 
-set_option maxHeartbeats 16000000 in
--- Large regime/run terms.
 /-- **Breakpoint transfer from a rank regime:** if the all-accepting breakpoint
 tuple has a component rank `r` at every step of a tail (as captured by the
 family regime), then the DPA accepts the word only if the NBA does. -/
@@ -1565,8 +1549,6 @@ theorem heuristicBreakpointRegimeOfTailCompleteFamOld [Fintype Q]
 
 
 
-set_option maxHeartbeats 8000000 in
--- Large prune/relocation terms.
 /-- A state of a pruned-slice entry lies in the relocated component. -/
 lemma heuristicPruneEntryMemRelocQt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1589,8 +1571,6 @@ lemma heuristicPruneEntryMemRelocQt [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact hqpre
   exact hqQt
 
-set_option maxHeartbeats 8000000 in
--- Large relocation/prune terms.
 /-- **Every old component rank of a breakpoint tuple is an event.**  The
 right-child entry of rank `r` occurs in the relocated pre-slice, so `r` is
 either red (removed) or green (a surviving nonempty set, all of whose states
@@ -1626,8 +1606,6 @@ lemma heuristicBreakpointEventOfCompRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [deterministicComponentRule, Set.mem_ofPred_eq]
   exact ⟨e, he, her, q, hq, hqacc⟩
 
-set_option maxHeartbeats 8000000 in
--- Large prune/rank-origin terms.
 /-- **A green rank below the pool size is an old component rank** of the
 breakpoint tuple. -/
 lemma heuristicBreakpointOldRankOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1649,8 +1627,6 @@ lemma heuristicBreakpointOldRankOfGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨j, hj⟩ := List.mem_ofFn.mp he'
   exact ⟨j, by rw [← hj] at her'; exact her'⟩
 
-set_option maxHeartbeats 16000000 in
--- Large relocation/merge terms.
 /-- **Fresh green ranks descend to a bounded rank at the next step.**  If the
 breakpoint tuple is empty and `r` is green, the next component is nonempty and
 has a rank `K ≤ r`. -/
@@ -1722,8 +1698,6 @@ lemma heuristicBreakpointNextRankLeOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hget]
 
 
-set_option maxHeartbeats 16000000 in
--- Large regime/run terms.
 /-- **Regime from one old-rank witness.**  If `r` is a component rank of the
 breakpoint tuple at `n0`, and from `n0` on the priority is at least
 `2 * (r + 1)` and `r` is never red, then the family regime holds from `n0`. -/
@@ -1803,8 +1777,6 @@ lemma heuristicBreakpointRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   exact ⟨hk_le, hk_pool, hno, hstep.2, hfrozen, hexn, hklt⟩
 
-set_option maxHeartbeats 8000000 in
--- Large priority terms.
 /-- The faithful priority is strictly below `2 * (v + 1)` when the dominating
 rank is below `v`. -/
 lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1817,8 +1789,6 @@ lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol)
   dsimp only
   split <;> omega
 
-set_option maxHeartbeats 8000000 in
--- Large event terms.
 /-- A green or red rank of a tuple bounds the dominating rank from below. -/
 lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1836,8 +1806,6 @@ lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
     · exact Or.inr (Set.mem_iUnion.mpr ⟨i, h⟩)
   exact RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec hev
 
-set_option maxHeartbeats 16000000 in
--- Large run/priority terms.
 /-- **The accepting-breakpoint completeness transfer.**  An all-accepting
 breakpoint tuple with a `TailCompleteFam` witness yields an accepting NBA run,
 with no old-rank side condition: at a minimal green witness either the old

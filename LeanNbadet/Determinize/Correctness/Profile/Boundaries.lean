@@ -28,7 +28,6 @@ public import LeanNbadet.Determinize.Correctness.Profile.Measure
 
 namespace LeanNbadet.Determinize.Soundness
 
-attribute [local instance] Classical.propDecidable
 
 lemma kcut_length_le_of_pairwise_lt {k : ℕ} {p : List ℕ}
     (h : List.Pairwise (· < ·) p) : (kcut k p).length ≤ k + 1 := by

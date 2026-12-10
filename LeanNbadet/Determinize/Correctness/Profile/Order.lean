@@ -21,7 +21,6 @@ public import LeanNbadet.Determinize.Correctness.Profile.Kcut
 
 namespace LeanNbadet.Determinize.Soundness
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## The "better-than" ordering (det:1357–1363) -/
 

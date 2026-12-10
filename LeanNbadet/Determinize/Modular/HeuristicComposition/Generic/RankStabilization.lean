@@ -1711,9 +1711,6 @@ lemma heuristicHmono [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact Soundness.profileLEk_trans k
       (heuristicHmonoStep nba dec σs w i N htrack hrun k m (hstep_mono m)) ih
 
-set_option maxHeartbeats 2000000 in
--- The dependent profile/stabilization statements elaborate large terms, so
--- elaboration needs more heartbeats.
 /-- **Family profile stabilization:** a `profileLEk k`-monotone family profile
     with bounded `k`-cuts eventually has constant `k`-cut. -/
 lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1739,8 +1736,6 @@ lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨t, rfl⟩ : ∃ t, m = M + t := ⟨m - M, by omega⟩
   exact hstab t (by omega)
 
-set_option maxHeartbeats 2000000 in
--- The dense-data stabilization term requires extra elaboration budget.
 /-- **Family Step 2 (profile stabilization from dense data).** -/
 lemma heuristicProfileStabilizesOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -2174,8 +2169,6 @@ lemma heuristicStepProfileMonoOfMinEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact heuristicStepProfileMonoSuccGe nba dec σs w i N m htrack hrun hprt hstd
       hkmin kdom hdense p (Nat.le_of_not_lt hp) hu
 
-set_option maxHeartbeats 2000000 in
--- The dependent stabilization term elaborates large terms.
 /-- **Family Step 2 from the minimal-event bound:** no raw-density hypothesis is
     needed; the per-step seam derives it on demand. -/
 lemma heuristicProfileStabilizesOfMinEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -3742,8 +3735,6 @@ lemma heuristicFrozenCountMono [Fintype Q] (nba : NA.Buchi Q Symbol)
     List.toFinset_card_of_nodup (hL'nod.filter _)] at hcard
   simpa only [rankShift, L, L', A] using hcard
 
-set_option maxHeartbeats 10000000 in
--- The explicit run terms are large; elaboration needs more heartbeats.
 /-- **Frozen count eventually stabilizes.** If from `N` on no rank below `k` is
     an event, then the number of merged ranks below `k` is eventually constant
     across steps. -/

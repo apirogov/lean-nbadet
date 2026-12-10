@@ -37,7 +37,6 @@ namespace LeanNbadet.ReducedSplitTree
 
 variable {Q Symbol : Type*}
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## Raw split-tree and the hinge lemma (Kahler'08, part 2)
 

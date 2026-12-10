@@ -48,7 +48,6 @@ namespace Component
 
 variable {poolSize : ℕ} (c : Component Q poolSize)
 
-attribute [local instance] Classical.propDecidable
 
 /-- Coercion to the shared `RankTuple`, so the rank-tree / rank-profile theory
     applies to `Component`s without restating anything. -/

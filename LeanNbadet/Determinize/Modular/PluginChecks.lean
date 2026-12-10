@@ -29,7 +29,6 @@ namespace LeanNbadet.Determinize
 open Set Cslib Automata Filter
 open MacroState
 
-attribute [local instance] Classical.propDecidable
 
 variable {Q Symbol : Type*}
 

@@ -179,8 +179,6 @@ lemma finProdFinEquiv_val_zero {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (0 : Fin 2))).val = 2 * (j : ℕ) := by
   simp [finProdFinEquiv]
 
-set_option maxHeartbeats 4000000 in
--- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
 /-- **Existence of the rank-`r` successor position**: a rank-`r` entry of the
 pruned slice yields a `finalComp` position of rank `r`, provided `r ≤ mK`
 (the merge threshold) and `r` is frozen (`rankShift … r = r`). -/
@@ -284,8 +282,6 @@ lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (1 : Fin 2))).val = 2 * (j : ℕ) + 1 := by
   simp [finProdFinEquiv]; omega
 
-set_option maxHeartbeats 4000000 in
--- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
 set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
 /-- **The successor rank-`k` index is the merge group of the rank-`k` slot.** -/
@@ -378,8 +374,6 @@ lemma exists_slice_entry_of_nred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Mod
   obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
   exact hcon ⟨e, he, her⟩
 
-set_option maxHeartbeats 4000000 in
--- reason: temporary workaround for the large `mState`/`mSlot` terms; refactor pending.
 /-- **Right-side no-entry** (thesis det:1895–1898, fixed tuple): a state reached
 from a position strictly right of the rank-`k` position lands strictly right of
 the rank-`k` position at the next level. -/

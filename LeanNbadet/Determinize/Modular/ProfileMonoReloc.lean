@@ -1783,8 +1783,6 @@ lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
   rw [hor, ← helem_prof]
   exact hmono
 
-set_option maxHeartbeats 1000000 in
--- The explicit `mRun` terms are large; their elaboration needs more heartbeats.
 /-- **Successor profile after an accepting (left-child) run step.** -/
 lemma profileAtGlobal_succ_le_leftChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -1809,8 +1807,6 @@ lemma profileAtGlobal_succ_le_leftChild (nba : NA.Buchi Q Symbol) (σ : ModularS
   exact leftChild_profile_le nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
     kdom dflt p hp (u (n + 1)) h hu huW
 
-set_option maxHeartbeats 1000000 in
--- The explicit `mRun` terms are large; their elaboration needs more heartbeats.
 /-- **One-step successor profile monotonicity, `< k` case** (both accepting and
     non-accepting successors), via the left- and right-child bridges. -/
 lemma step_profile_mono_succ_of_rank_lt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -3390,8 +3386,6 @@ lemma mhpsiF_bundle_D_le (nba : NA.Buchi Q Symbol)
         apply mergedEntry_rank_le_of_grp' σm ⟨m, hm_len⟩ ⟨(g' : ℕ), hgtop g'⟩
         rfl
 
-set_option maxHeartbeats 4000000 in
--- The seam bundle and `mergeSlotMap` terms are large; elaboration needs more heartbeats.
 /-- **Full right-child `≥k` seam:** for `c.rank p ≥ k`,
     `profileLEk k (rankProfile finalComp (mhpsiF p)) (rankProfile c p)`.  Dispatches
     root / `parent<k` / regime-i / regime-ii with the constructed slot-map bundle. -/
@@ -3603,8 +3597,6 @@ lemma leftChild_group_le_mhpsiF_of_nonempty (nba : NA.Buchi Q Symbol)
     change (σm.grp ⟨aL, haL⟩ : ℕ) ≤ (mhpsiF nba s x dec σs i p hne_rc : ℕ)
     omega
 
-set_option maxHeartbeats 4000000 in
--- The seam terms are large; elaboration needs more heartbeats.
 /-- **Left-child `≥k` seam:** for an accepting successor `q ∈ leftChild p` (with
     weakened right child nonempty) and `c.rank p ≥ k`,
     `profileLEk k (rankProfileOf finalComp q) (rankProfile c p)` — via
@@ -4828,8 +4820,6 @@ theorem leftChild_profileLEk_ge (nba : NA.Buchi Q Symbol)
     exact mlpsiF_profileLEk_ge nba s x dec σs i hk kdom hdense dlt p hne hrc hge
 
 
-set_option maxHeartbeats 4000000 in
--- The seam terms are large; elaboration needs more heartbeats.
 /-- **One-step successor monotonicity, `≥k` case** (right child derives `hneP`
     from `u(n+1)`; left child given `hneP`). -/
 lemma step_profile_mono_succ_of_rank_ge (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -4870,8 +4860,6 @@ lemma step_profile_mono_succ_of_rank_ge (nba : NA.Buchi Q Symbol) (σ : ModularS
     exact mhpsiF_profileLEk_ge nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
       hk kdom hdense dlt p hneP hge
 
-set_option maxHeartbeats 4000000 in
--- The seam terms are large; elaboration needs more heartbeats.
 /-- **Full one-step successor monotonicity** (`<k` + `≥k`), `hneP`-free: the
     right-child case derives nonemptiness from the tracked successor; the
     accepting case uses the `hneP`-free left-child seam `leftChild_profileLEk_ge`. -/
@@ -5298,8 +5286,6 @@ lemma mK_domRank_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
   · exact le_trans hk (mK_le_mPruneOf_domRank nba s x dec i hA)
 
 
-set_option maxHeartbeats 1000000 in
--- Large global profile terms; elaboration needs more heartbeats.
 /-- **Modular regime-kill core (`regkill_m_lt_k` port):** if the `k`-cut has
     stabilized from `i₀` and the pool is `< k` at some late `j₀ ≥ i₀ ≥ 1`, then
     the `k`-cut last rank is `< k` at *every* late step.  The run's position rank
@@ -5506,8 +5492,6 @@ lemma mlpsiF_lt_mhpsiFOr_of_le (nba : NA.Buchi Q Symbol)
   exact lt_of_le_of_ne hmono hne_slot
 
 
-set_option maxHeartbeats 2000000 in
--- Large `finalComp` terms; elaboration needs more heartbeats.
 /-- **Left-visit strict profile decrease (core of regime-kill Case B):** at a
     state `S`/symbol `x`, for claimer `p ≤ q` with `(S.comps i).rank q < k`, the
     `mlpsiF p` profile is strictly `profileLT`-smaller than the `mhpsiFOr q`
@@ -5532,8 +5516,6 @@ lemma mRun_left_visit_profileLT (nba : NA.Buchi Q Symbol)
     (mlpsiF_lt_mhpsiFOr_of_le nba S x dec σs i hk kdom dlt p q hpq hqk hne_p)
 
 
-set_option maxHeartbeats 4000000 in
--- Large global profile/component terms; elaboration needs more heartbeats.
 /-- **Regime kill (`poolSize_ge_k_eventually`, faithful):** given the eventual
     event/domain/density data and C1, the pool is eventually `≥ k`.  By
     contradiction: if `pool < k` late, the regkill core gives `kcutLast < k`

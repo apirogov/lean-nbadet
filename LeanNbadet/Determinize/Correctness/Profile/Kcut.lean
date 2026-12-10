@@ -29,7 +29,6 @@ the rank tree or the transition pipeline.
 
 namespace LeanNbadet.Determinize.Soundness
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## The k-cut (det:1397–1398) -/
 

@@ -27,7 +27,6 @@ variable {Q Symbol : Type*}
 
 section classical
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## Rank absorption: a later empty's rank is dominated by a surviving entry -/
 /-- **Trailing absorption:** if `r ∈ tr` while a non-empty `h` is held, then

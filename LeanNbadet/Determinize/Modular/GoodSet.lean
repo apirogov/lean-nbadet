@@ -449,9 +449,6 @@ lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
   have hes : e = sl := Fin.ext (σ.lt_k_single sl (by rw [hsl]; exact hvk) e he_grp)
   rw [he_r, hes, hsl]
 
-set_option maxHeartbeats 2000000 in
--- reason: temporary workaround for the large `mState`/`mPruneOf` terms; to be
--- removed by refactoring over a generic macro-state (see PLAN).
 /-- **Frozen-zone density of `allRanks`** (see plan). -/
 lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
@@ -508,8 +505,6 @@ lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
   rw [allRanks, List.mem_flatten]
   exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
 
-set_option maxHeartbeats 2000000 in
--- reason: temporary workaround for the large `mState` terms; refactor pending.
 /-- **Fixed important rank:** under frozen-zone density, `rankShift(allRanks) k
     = k`, so the important rank `k` keeps its integer value across the step. -/
 lemma rankShift_allRanks_eq_of_frozen [Fintype Q] (nba : NA.Buchi Q Symbol)

@@ -20,8 +20,6 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-set_option maxHeartbeats 8000000 in
--- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
 /-- **`mGoodPred`** (thesis det:1708–1712): a state of `mGoodSet(i)` at `t+1`
 has a predecessor in `mGoodSet(i)` at `t` connected by a run edge. -/
 theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -130,8 +128,6 @@ def mRegime [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   ∧ (∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
 
-set_option maxHeartbeats 8000000 in
--- reason: large `mState`/`mGoodSet`/`mSlot` terms; refactor pending.
 /-- **`mGoodReach`** (thesis `lem:goodpieces` path half): every state of
 `mGoodSet(i+S)` is reached from a state of `mGoodSet(i)` by a length-`S` run
 segment that visits an accepting state. -/

@@ -30,7 +30,6 @@ variable {Q Symbol : Type*}
 
 section classical
 
-attribute [local instance] Classical.propDecidable
 
 private lemma pruneWalk_union_backward [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     ∀ (ps : PreSlice Q) (held : Option (PreEntry Q)) (trailing : List ℕ)

@@ -157,8 +157,6 @@ lemma mReloc_rank_k_entry_empty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     omega
 
 
-set_option maxHeartbeats 2000000 in
--- Large `mPruneOf`/`finalComp` terms; elaboration needs more heartbeats.
 /-- **Death lemma (modular `kcutLast_lt_of_merged_survivor_rank_lt`):** if a
     pruned survivor slot `n` has rank `< k` (with `k ≤ mK`) and ranks are dense
     below `k`, then the `finalComp` profile at `n`'s merged group has `k`-cut
@@ -427,8 +425,6 @@ lemma k_not_mem_allRanks_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact hMk (hii ▸ hk_pr)
 
 
-set_option maxHeartbeats 3000000 in
--- Large merge/`finalComp` terms; elaboration needs more heartbeats.
 /-- **Dense-rerank drop (modular `k_never_red_dropσ`):** the `finalComp` rank at
     the merged position of `n_s` (identified by `hpos_val`) is `≤ pr[n_s].r - 1`. -/
 lemma mRun_k_never_red_dropσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)

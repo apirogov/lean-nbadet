@@ -21,7 +21,6 @@ public import LeanNbadet.Determinize.Correctness.Profile.Order
 
 namespace LeanNbadet.Determinize.Soundness
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## kcut monotonicity (det:1489–1491)
 

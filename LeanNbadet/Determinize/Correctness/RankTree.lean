@@ -30,7 +30,6 @@ namespace LeanNbadet.Determinize.Soundness
 open Set Cslib Automata Determinize RankTuple
 variable {Q Symbol : Type*}
 
-attribute [local instance] Classical.propDecidable
 
 /-- Walk from position `i` up to the root via `parent`, collecting ranks. -/
 noncomputable def walkUp {poolSize : ℕ} (c : Component Q poolSize) :

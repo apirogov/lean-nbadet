@@ -90,11 +90,10 @@ the supporting evidence.
 - **P2 — remaining overgrown modules.**  Split the
   `HeuristicComposition/Generic` chain into semantic modules.  See `AUDIT.md`
   §2 and remediation P2-15.
-- **P3 — performance debt.**  106 `set_option maxHeartbeats` overrides and 47
-  file-scoped `attribute [local instance] Classical.propDecidable` declarations
-  (129 `Classical.propDecidable` uses) remain.  Lower/remove the overrides
-  after the duplication refactors and scope the classical attributes to
-  declarations.  See `AUDIT.md` §7 and remediation P3-20.
+- **P3 — classical-choice scoping.**  All `maxHeartbeats` overrides are gone.
+  33 file-scoped `attribute [local instance] Classical.propDecidable`
+  declarations (115 uses including those) remain; where possible, scope them
+  to the individual declarations that need them.  See `AUDIT.md` §7.
 
 ### 2. Questions for the CSLib discussion
 

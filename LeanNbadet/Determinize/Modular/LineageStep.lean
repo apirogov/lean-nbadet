@@ -37,8 +37,6 @@ lemma finalComp_sets_subset_prt [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact ⟨j, hq⟩
   exact (mTransition nba s x dec σs).tracked_subset i hmem
 
-set_option maxHeartbeats 4000000 in
--- reason: temporary workaround for the large `mState` terms; refactor pending.
 /-- **The rank-`k` right-child successor lands at rank `k`.** -/
 lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
@@ -157,8 +155,6 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((finalComp nba s x (ambientDec Q) σs i).disjoint j' jj hne) hqj') hq_fc
   rw [hj'_eq]; exact hrank_fc
 
-set_option maxHeartbeats 4000000 in
--- reason: temporary workaround for the large `mState` terms; refactor pending.
 /-- **The modular rank-`k` lineage step** (same-tuple, in-`prt i`): an unmarked
 edge out of the rank-`k` set lands on the rank-`k` set at the next level and
 keeps `k` from being green.  Together the two halves are the thesis
@@ -187,8 +183,6 @@ lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
     (ambientDec Q) i j hqr hqprt
 
-set_option maxHeartbeats 4000000 in
--- reason: temporary workaround for the large `mState` terms; refactor pending.
 /-- **A rank-`k` node starts no bad path in its tuple** (the faithful
 `not_badFrom`, on the fixed tuple).  Along a same-tuple bad path every
 successor set is in `prt i` (so the rank-`k` lineage step applies), forcing the
@@ -237,8 +231,6 @@ lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact hng (n - t0) (by rw [show t0 + (n - t0) = n from by omega]; exact hgn)
 
 
-set_option maxHeartbeats 4000000 in
--- reason: temporary workaround for the large `mState` terms; refactor pending.
 /-- **Nat-indexed `not_badFrom`:** a rank-`k` node starts no Nat-indexed
 same-tuple bad path.  We substitute `v`/`x` by their canonical values
 (`funext` of `h0`/`hx` + `subst`), so `v s`/`x s` are definitionally

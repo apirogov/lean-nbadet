@@ -143,8 +143,6 @@ lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rw [hentry]
   exact mReloc_leftChild_subset_accept nba σ s x i j hp
 
-set_option maxHeartbeats 8000000 in
--- reason: large `mState`/`mSlot`/`mergeSlice` terms; refactor pending.
 set_option linter.style.haveILetI false in
 -- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
 /-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/

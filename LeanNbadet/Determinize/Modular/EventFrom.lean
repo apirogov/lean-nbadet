@@ -68,8 +68,6 @@ lemma mK_frequently_shift [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSet
       simpa only [p, Nat.add_comm, mK_shift] using hn
     exact (frequently_add_iff p N).mp hpre
 
-set_option maxHeartbeats 5000000 in
--- Large shifted-run/profile terms; elaboration needs more heartbeats.
 /-- Shifted `hnred` from hit-local event activity. -/
 lemma mRun_hnred_shift_of_event_hits [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w' : ωSequence Symbol)
@@ -104,8 +102,6 @@ lemma mRun_hnred_shift_of_event_hits [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact EngineFrom.mRun_hnred_of_pack nba σ σs w' u' i s0 hQs hinit hrun hprt k M
     hM hk hp hinf
 
-set_option maxHeartbeats 20000000 in
--- Large shifted-run/profile terms; elaboration needs more heartbeats.
 /-- **Soundness from the eventual pool bound.**  The pool bound supplies
     hit-local event activity, so no separate event premise is needed. -/
 theorem accepts_mDPA_of_pool [Fintype Q] (nba : NA.Buchi Q Symbol)

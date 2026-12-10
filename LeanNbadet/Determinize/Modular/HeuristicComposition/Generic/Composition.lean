@@ -1332,8 +1332,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 4000000 in
--- Large relocation/prune terms.
 /-- **The rank-`k` slot is before the last slot when `S_new` is nonempty
 (family standard rule).** -/
 lemma heuristicKSlotLtLastOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1443,8 +1441,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 4000000 in
--- Large relocation/prune/merge terms.
 /-- **An `S_new` state lies in the last merge group (family standard rule).** -/
 lemma heuristicSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1509,8 +1505,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 4000000 in
--- Large merge/rank terms.
 /-- **The successor rank-`k` index is below `grpMax` when `S_new` is nonempty
 (family).** -/
 lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1871,8 +1865,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/merge terms.
 /-- **The family rank-`k` lineage step** (standard rule): an unmarked edge out
 of the rank-`k` set lands on the rank-`k` set at the next level and keeps `k`
 from being green. -/
@@ -1918,8 +1910,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/merge terms.
 /-- **A rank-`k` node starts no bad path (family standard rule).** -/
 lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -2124,8 +2114,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 4000000 in
--- Large relocation/rank terms.
 /-- The relocated pre-slice position of the rank-`k` right child (family). -/
 lemma heuristicRelocRightChildRankK (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -2187,8 +2175,6 @@ lemma heuristicKSlotSourceLe [Fintype Q]
   · have hjk : j = p_k := huniq j p_k hj hp_k (by rw [hrj, hslot, hrank_k])
     exact ⟨i, hi, hne_i, by omega, hcount.symm⟩
 
-set_option maxHeartbeats 4000000 in
--- Large prune/filter terms.
 /-- **The k-slot is at least the prune-position of any nonempty entry left of
 the rank-`k` pre-position.** -/
 lemma heuristicCountLeKSlotOfNonemptyLt [Fintype Q]
@@ -2247,8 +2233,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/prune/merge terms.
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Left-side no-entry (family standard rule):** a successor entering the
@@ -2504,8 +2488,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/prune/merge terms.
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Right-side no-entry (family standard rule):** a successor of a position
@@ -2761,8 +2743,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/prune/merge/good-set terms.
 /-- **`mGoodPred` analogue (family standard rule):** a state of the good set at
 `t+1` has a predecessor in the good set at `t` connected by a run edge. -/
 theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -2886,8 +2866,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large good-set/regime terms.
 /-- **Good-pieces path half (family standard rule):** every state of the good
 set at `t+S` is reached from a good-set state at `t` by an accepting segment. -/
 theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -3087,8 +3065,6 @@ lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dite_eq_right h]
     exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
 
-set_option maxHeartbeats 16000000 in
--- Large good-set/regime/König terms.
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **The uniform unmarked bound (family standard rule).** -/
@@ -3196,8 +3172,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large good-set/regime terms.
 /-- **Good-pieces reachability (family standard rule):** there is a positive
 length `S` such that every good-set state at `t+S` is reachable by an accepting
 segment from a good-set state at `t`. -/
@@ -3622,8 +3596,6 @@ open MacroState
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/event terms.
 /-- **Eventual non-red from the minimal-priority condition (family):** if no
 priority below `2*(k+1)` occurs infinitely often, then rank `k` is eventually
 not red in tuple `i`. -/
@@ -3785,8 +3757,6 @@ lemma heuristicExistsFrequentlyOfFinset {ι : Type*} (s : Finset ι)
     · obtain ⟨i, hi, hf⟩ := ih ht
       exact ⟨i, Finset.mem_insert_of_mem hi, hf⟩
 
-set_option maxHeartbeats 8000000 in
--- Large run/event terms.
 /-- **Completeness analysis, positive green rank (family):** if the dominating
 rank `k > 0` is green infinitely often and no smaller priority is infinitely
 often emitted, then `TailCompleteFam` holds for some tuple at rank `k`. -/
@@ -3836,8 +3806,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 8000000 in
--- Large run/event terms.
 /-- **Completeness analysis, green rank `0` (family):** if rank `0` is green
 infinitely often in tuple `i`, red only finitely often there, and no priority
 below `2` occurs infinitely often, then `TailCompleteFam` holds at rank `0`. -/
@@ -3885,8 +3853,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/priority terms.
 /-- **Completeness analysis (family):** DPA acceptance yields a
 `TailCompleteFam` witness, given the rank-`0` red-finiteness obligation. -/
 theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)

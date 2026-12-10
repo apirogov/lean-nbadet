@@ -33,7 +33,6 @@ variable {Q Symbol : Type*}
 
 section classical
 
-attribute [local instance] Classical.propDecidable
 
 /-! ## Pre-slice → Component (closing the loop) + pipeline invariants -/
 

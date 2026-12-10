@@ -735,19 +735,14 @@ refreshed against the current tree.
 
 ## 7. Performance and classical-choice debt
 
-- **106 `set_option maxHeartbeats` overrides** library-wide; 31 at 16M, 37 at
-  8M, and two above 10M (one 10M, one 20M; `EventFrom.lean`).  The largest
-  clusters are on the arbitrary-start/global-profile proofs.  Several comments say
-  “temporary workaround … refactor pending” (`GoodSet.lean:453`,
-  `GoodPred.lean:24`, `LeftNoEntry.lean:147`, `UnmarkedBound.lean:81`).
-  Document each remaining override or remove it after the duplication
-  refactor.
-- **47 file-scoped `attribute [local instance] Classical.propDecidable`**
-  declarations and 129 `Classical.propDecidable` uses.  Some are genuinely
-  required by `if h : ∃ …` definitions (`RankTuple.lean:54`; removal breaks
-  elaboration), but file-scoped attributes in `PluginChecks.lean:31` and
-  `Generic/Composition.lean:584/996` make every later `Prop` classically
-  decidable and hide the classical footprint.  Scope them to declarations.
+- **`maxHeartbeats` overrides (fixed):** all 101 library-wide
+  `set_option maxHeartbeats` overrides have been removed; the root build is
+  green at the default heartbeat budget.
+- **33 file-scoped `attribute [local instance] Classical.propDecidable`**
+  declarations and 115 `Classical.propDecidable` uses remain.  Fourteen
+  removable file-scoped attributes were deleted in the performance pass; the
+  remaining ones are required by `if h : ∃ …` definitions or by local proof
+  elaboration and must be scoped to individual declarations if removed.
 - **`ambientDec` is `Classical.propDecidable`** (`ProfileMono.lean:185–186`);
   the “executable” final theorems instantiated with it are not computational.
 - **12 `haveILetI` suppressions, 8 `unusedArguments` suppressions.**
@@ -836,8 +831,8 @@ refreshed against the current tree.
 - The `acceptingBreakpointFamily` restriction was checked in the language
   theorems (`σ.m = 1`, `prt = univ`, `nba.accept = univ`).
 - Documentation counts were checked against the source at this commit:
-  12 `haveILetI`, 9 `unusedArguments`, 106 `maxHeartbeats`, 47 local
-  `Classical.propDecidable` attributes.
+  12 `haveILetI`, 8 `unusedArguments`, 0 `maxHeartbeats` overrides, and 33
+  local `Classical.propDecidable` attributes (115 uses including those).
 - `RankZero`/`Settled` is marked “largely dead” rather than “definitely dead”
   because a few settlement names still appear in `Correctness.lean` and
   `GlobalProfileMono.lean`; those uses should be traced to the final capstone
