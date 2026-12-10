@@ -534,7 +534,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 fixed.** The module header now points to `HeuristicComposition/Executable.lean` instead of the deleted `wip/legacy-heuristic/` archive. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2 fixed.** `heuristicFamily_admissible` now reuses `heuristicFamily_ruleOf_cases`; the duplicate dispatch case split is gone. |
 | `HeuristicComposition/Executable.lean` | **P2 fixed.** The abstract-family and executable-dispatch admissibility proofs share `heuristicDispatchBranches`; `kindFamily_heuristicFamilyE` reuses `kindFamily_heuristicFamilyOf`. |
-| `HeuristicComposition/Generic/*` | **P1** 18k-line linear chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → Soundness → DetTransfer`) with arbitrary chunk boundaries; 75 `maxHeartbeats` overrides, 31 at 16M. The wrappers in 1.10. |
+| `HeuristicComposition/Generic/*` | **P1** 18k-line linear chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → Soundness → DetTransfer`) with arbitrary chunk boundaries. The wrapper chain is fixed (1.10), and all `maxHeartbeats` overrides in the chain are gone; only the module boundaries remain. |
 | `Modular/Sanity.lean` | **P2 (fixed).** Moved to `LeanNbadetTests/Sanity.lean` in `1bcd0b8`. |
 
 ---
@@ -812,8 +812,8 @@ refreshed against the current tree.
     `scripts/install-hooks.sh` installs the tracked gate.  The demos now assert
     the step/transition/run values; only the full `determinizeE` priority and
     `reach` cardinality stay prints because kernel reduction is impractical.
-20. After duplication is removed, lower/remove `maxHeartbeats` and scope
-    `Classical.propDecidable`.
+20. ~~Remove `maxHeartbeats` overrides.~~ All are gone. Remaining: scope the
+    33 necessary file-scoped `Classical.propDecidable` attributes.
 
 ---
 
