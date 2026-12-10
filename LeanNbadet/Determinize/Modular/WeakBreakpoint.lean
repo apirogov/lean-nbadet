@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
-public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.SccSetup
 
 /-!
 # Weak-NBA breakpoint/rejecting composition
