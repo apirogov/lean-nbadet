@@ -141,12 +141,9 @@ lemma profileAtGlobalFrom_stabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
         (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) := by
   obtain ⟨bound, hbounded⟩ :=
     profileAtGlobalFrom_hbounded nba σ σs dec s0 w u i hQs hinit hrun hprt k
-  obtain ⟨i₀', hstab⟩ := profile_stabilizes
-    (fun t => profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (M + t))
-    k bound (fun t => hstep (M + t) (by omega)) (fun t => hbounded (M + t))
-  refine ⟨M + i₀', fun n hn => ?_⟩
-  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
-  exact hstab t (by omega)
+  exact profile_stabilizes_of_eventually
+    (fun n => profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
+    k M bound (fun n hn => hstep n hn) hbounded
 
 /-- **Arbitrary-start one-step global profile monotonicity.** -/
 theorem hmono_step_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)

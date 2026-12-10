@@ -5,6 +5,6 @@ agent: build
 
 Disabling the auto-continue hook:
 
-!`node .opencode/auto-continue-ctl.mjs off`
+!`python3 .opencode/auto-continue-ctl.py off`
 
 Reply with exactly the single line above and nothing else.

@@ -118,6 +118,24 @@ lemma mInit_single_eq (nba : NA.Buchi Q Symbol) (hne : nba.start.Nonempty) :
     rw [hU]
     simp [MacroState.single]
 
+omit [Fintype Q] in
+/-- Every start state is tracked by `mInit` (buffer or a responsibility tuple). -/
+lemma mInit_Qs {q : Q} (hq : q ∈ nba.start) : q ∈ (mInit nba σ).Qs := by
+  unfold mInit Qs
+  by_cases hU : ∃ j : Fin σ.m, q ∈ σ.prt j
+  · right
+    obtain ⟨j, hj⟩ := hU
+    exact Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hq, hj⟩⟩⟩
+  · left
+    exact ⟨hq, fun hmem => hU (Set.mem_iUnion.mp hmem)⟩
+
+omit [Fintype Q] in
+/-- A start state in responsibility `j` is tracked by tuple `j` of `mInit`. -/
+lemma mInit_comps_Qt {q : Q} {j : Fin σ.m} (hq : q ∈ nba.start) (hj : q ∈ σ.prt j) :
+    q ∈ ((mInit nba σ).comps j).Qt := by
+  unfold mInit MComponent.Qt
+  exact Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hq, hj⟩⟩
+
 /-- The modular run: iterate `mTransition` (opt:216–251) from the initial
     macro-state on the letters of `w`. -/
 noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)

@@ -832,6 +832,20 @@ lemma profile_stabilizes
     exact Nat.lt_irrefl _ (lt_of_le_of_lt (by omega) hrank_strict)
   · exact heq.symm
 
+/-- **Shifted profile stabilization:** `profile_stabilizes` when the per-step
+    monotonicity only holds from `M` on.  The stabilized index is returned in the
+    original time coordinate. -/
+lemma profile_stabilizes_of_eventually (profiles : ℕ → List ℕ) (k M bound : ℕ)
+    (hmono : ∀ n, M ≤ n → profileLEk k (profiles (n + 1)) (profiles n))
+    (hbounded : ∀ n, (kcut k (profiles n)).length ≤ bound ∧
+      ∀ r ∈ kcut k (profiles n), r ≤ bound + k) :
+    ∃ i₀, ∀ n ≥ i₀, profileEqk k (profiles n) (profiles (n + 1)) := by
+  obtain ⟨i₀, hstab⟩ := profile_stabilizes (fun t => profiles (M + t)) k bound
+    (fun t => hmono (M + t) (by omega)) (fun t => hbounded (M + t))
+  refine ⟨M + i₀, fun n hn => ?_⟩
+  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
+  exact hstab t (by omega)
+
 /-! ### Append/Lex helpers for the ≥k parent case -/
 
 /-- Lex with equal-length left sides is preserved when appending arbitrary

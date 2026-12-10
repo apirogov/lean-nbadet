@@ -5,6 +5,6 @@ agent: build
 
 Enabling the auto-continue hook:
 
-!`node .opencode/auto-continue-ctl.mjs on`
+!`python3 .opencode/auto-continue-ctl.py on`
 
 Reply with exactly the single line above and nothing else.

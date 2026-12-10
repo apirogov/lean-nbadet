@@ -246,7 +246,7 @@ defined here.  Thesis locations use the project's citation prefixes:
   `Modular/RightNoEntry.lean`, and the generic composition/transfer files).
   Each `haveI` installs an instance that a later `simp`/`exact` consumes
   implicitly; the style linter cannot see that use, so removing the suppressions
-  breaks elaboration rather than improving the proof.  The nine
+  breaks elaboration rather than improving the proof.  The eight
   `@[nolint unusedArguments]` annotations in `Modular/PluginFinal.lean` mark the
   base-plugin correspondence lemmas whose `Fintype Q` argument is required to
   elaborate the prune sentinel inside `mTransition` even though it does not

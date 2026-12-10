@@ -121,12 +121,9 @@ lemma profileAtGlobal_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
   obtain ⟨bound, hbounded⟩ :=
     profileAtGlobal_hbounded nba σ σs dec w u i hstart hrun hprt k
-  obtain ⟨i₀', hstab⟩ := profile_stabilizes
-    (fun t => profileAtGlobal nba σ σs dec w u i hstart hrun hprt (M + t)) k bound
-    (fun t => hstep (M + t) (by omega)) (fun t => hbounded (M + t))
-  refine ⟨M + i₀', fun n hn => ?_⟩
-  obtain ⟨t, rfl⟩ : ∃ t, n = M + t := ⟨n - M, by omega⟩
-  exact hstab t (by omega)
+  exact profile_stabilizes_of_eventually
+    (fun n => profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) k M bound
+    (fun n hn => hstep n hn) hbounded
 
 
 /-- **`finalComp`'s ranks are below the global pool size** (`rankShift` image

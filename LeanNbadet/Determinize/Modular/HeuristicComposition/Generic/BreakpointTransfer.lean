@@ -1929,31 +1929,7 @@ theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
 
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/completeness terms.
-/-- **Family language theorem with settledness, with the breakpoint transfer
-discharged.**  Only the deterministic-tuple transfer remains as a hypothesis. -/
-theorem heuristicDPAFam_language_of_settled_of_det [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
-        [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hsettled : ∀ i : Fin (extSetup nba).m,
-      (∃ᶠ n in atTop,
-        0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
-          ((heuristicRun nba dec σs w n).pruneCompFam
-            (heuristicFamily nba) nba (w n) dec i)).1) →
-      ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n)
-    (hdet : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
-      (heuristicFamily nba).component.ruleOf i = deterministicComponentRule →
-      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
-        ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts
-        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
-      ωAcceptor.Accepts nba w :=
-  heuristicDPAFam_language_of_settled nba dec σs w hne htotal hsettled hdet
-    (fun i j r hacc hbrk hT =>
-      heuristicBreakpointTailCompleteTransferFam nba dec σs w i j r hbrk hacc htotal hT)
+
 
 
 

@@ -2,15 +2,28 @@ name: Lean Action CI
 
 on:
   push:
+    paths-ignore:
+      - '**/*.md'
+      - 'wip/**'
+      - '.opencode/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'wip/**'
+      - '.opencode/**'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v5
-      - uses: leanprover/lean-action@v1
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
       - name: Pinned quality gate
         run: scripts/check-quality.sh

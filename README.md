@@ -6,7 +6,7 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Dec 2 2026)
+## Status (Dec 9 2026)
 
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
@@ -162,6 +162,7 @@ cd lean-nbadet
 lake build                         # full library (root imports every module)
 lake build LeanNbadet.Determinize.Correctness.Completeness  # completeness half
 scripts/check-quality.sh           # build + tests + strict CSLib gates
+scripts/install-hooks.sh           # install the tracked pre-commit gate
 ```
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
@@ -193,6 +194,7 @@ lean-nbadet/
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
         ├── Component.lean             # ranked slices (det:194-211)
+        ├── RankTuple.lean             # shared tuple + leftUnion/reducedSucc core
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── State.lean             # MComponent/MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
@@ -211,12 +213,15 @@ lean-nbadet/
         ├── PruneFacts.lean            # aggregator → Prune/{Invariants, Preservation,
         │                              #              Survivors, Order, Absorption}
         ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
+        ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
+        ├── PruneZero.lean             # zeroBit interface used by ExtBits
         ├── Exec.lean                  # Finset mirror + bridges + determinizeE/G
         ├── Examples.lean              # thesis running example (abstract world)
         └── Correctness/
             ├── ProfileTheory.lean     # aggregator → Profile/{Kcut, Order, Monotone,
-            │                          #              Measure, Boundaries, Level}
-            ├── RankTree.lean          # Component view of the RankTuple rank tree
+            │                          #              Measure, Boundaries}
+            ├── RankTreeCore.lean      # canonical RankTuple rank-tree API
+            ├── RankTree.lean          # Component compatibility view
             ├── Hpsi.lean              # macroTransition + the ψ parent-map
             ├── StepCtx.lean           # aggregator → StepCtx/{Seam, BoundaryFacts,
             │                          #              RightChild, LeftChild}

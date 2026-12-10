@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run the pinned quality gate when a commit changes Lean sources.
+set -euo pipefail
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.lean$'; then
+  ROOT=$(git rev-parse --show-toplevel)
+  exec "$ROOT/scripts/check-quality.sh"
+fi

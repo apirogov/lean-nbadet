@@ -33,35 +33,6 @@ attribute [local instance] Classical.propDecidable
 
 /-! ## Tree-preserving `preSliceToComponent` (uses `.r` as the rank) -/
 
-/-- **Tree-preserving `preSliceToComponent`:** build a `Component` from a
-    (normalized) pre-slice, using the slice's `.r` field as the rank (NOT `id`).
-    This preserves the rank tree: `parent i = nearest j > i with rank j < rank i`
-    is non-trivial whenever the ranks are not in increasing order, so `rankProfile`
-    is a multi-element rank-tree path (the structure the thesis's monotonicity
-    needs).
-
-    Requires `h_inj` (ranks pairwise distinct) and `h_lt` (ranks fit in `Fin ps.length`);
-    `preSliceToComponentNormalize` supplies these from the `normalize` lemmas. -/
-def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
-    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
-    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
-    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
-    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
-    Component Q ps.length :=
-  { arity := ps.length
-    arity_pos := hpos
-    sets := fun i => (ps.get i).s
-    rank := fun i => ⟨(ps.get i).r, h_lt i⟩
-    rank_injective := by
-      intro i j h
-      by_contra hne
-      have h_r : (ps.get i).r = (ps.get j).r := by
-        have hval := congrArg Fin.val h
-        simpa using hval
-      exact h_inj i j hne h_r
-    disjoint := hdj
-    nonempty := hne }
-
 /-- The `RankTuple` structure of a pre-slice (no positivity / non-emptiness).
     Used to read a `Component`'s rank-tree data off its (merged-normalized)
     slice, avoiding dependent-index casts in the successor correspondence. -/
@@ -81,6 +52,25 @@ def preSliceToRankTuple (ps : PreSlice Q)
         simpa using hval
       exact h_inj i j hne h_r
     disjoint := hdj }
+
+/-- **Tree-preserving `preSliceToComponent`:** build a `Component` from a
+    (normalized) pre-slice, using the slice's `.r` field as the rank (NOT `id`).
+    This preserves the rank tree: `parent i = nearest j > i with rank j < rank i`
+    is non-trivial whenever the ranks are not in increasing order, so `rankProfile`
+    is a multi-element rank-tree path (the structure the thesis's monotonicity
+    needs).
+
+    Requires `h_inj` (ranks pairwise distinct) and `h_lt` (ranks fit in `Fin ps.length`);
+    `preSliceToComponentNormalize` supplies these from the `normalize` lemmas. -/
+def preSliceToComponent (ps : PreSlice Q) (hpos : 0 < ps.length)
+    (hne : ∀ i : Fin ps.length, (ps.get i).s.Nonempty)
+    (hdj : ∀ i j : Fin ps.length, i ≠ j → Disjoint (ps.get i).s (ps.get j).s)
+    (h_inj : ∀ i j : Fin ps.length, i ≠ j → (ps.get i).r ≠ (ps.get j).r)
+    (h_lt : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    Component Q ps.length :=
+  { toRankTuple := preSliceToRankTuple ps hdj h_inj h_lt
+    arity_pos := hpos
+    nonempty := hne }
 
 /-- Convenience: `preSliceToComponent` specialized to `normalize ps`'s output,
     supplying `h_inj`/`h_lt` from `normalize_rank_injective`/`_rank_lt_length`.
@@ -223,8 +213,9 @@ lemma transSliceM_get_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q]
 
     `prune` computes priority as
         `if k ∈ G then 2*k + 2 else 2*k + 1`
-    where `G = img(α~) ∩ ranksAtEmpty` and `k = (G ++ R).minD 1`. Both branches
-    have the right parity for any natural `k`:
+    where `G = img(α~) ∩ ranksAtEmpty` and `k = min (G ∪ R)` (or the sentinel
+    `2|Q|+1` when `G ∪ R = ∅`). Both branches have the right parity for any
+    natural `k`:
       - `2*k + 2` is even for any `k`.
       - `2*k + 1` is odd for any `k`.
     So `Even priority ↔ k ∈ G`. -/

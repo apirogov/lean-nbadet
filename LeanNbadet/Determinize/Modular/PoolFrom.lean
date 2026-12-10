@@ -84,17 +84,6 @@ lemma profileLEk_of_forall_lt_of_le {pool k : ℕ} (hpk : pool ≤ k) {a b : Lis
     · exact Or.inr (hxy.symm.trans heq)
     · exact Or.inl (by rw [← heq]; exact profileLT_of_prefix hpre hxy)
 
-/-- **Arbitrary-start pool cardinality bound:** from step `1` on, the rank pool
-    of the modular run is at most `|Q|`. -/
-lemma mRun_poolSize_le_card_from [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
-    (w : ωSequence Symbol) {n : ℕ} (hn : 0 < n) :
-    (mRun nba σs dec s0 w n).poolSize ≤ Fintype.card Q := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [mRun_succ]
-  exact mTransition_poolSize_le_card nba _ (w m) dec σs
-
 /-- **Arbitrary-start component arity bound:** from step `1` on, every tuple of
     the modular run has at most `|Q|` positions. -/
 lemma mRun_arity_le_card_from [Fintype Q] (nba : NA.Buchi Q Symbol)

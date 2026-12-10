@@ -279,14 +279,22 @@ lemma mInit_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
   refine offsetNat_le_mul _ (fun i => ?_) σ.m le_rfl
   exact (le_of_eq (by simp [MacroState.mInit])).trans (le_max_left 1 _)
 
+/-- **Arbitrary-start pool cardinality bound:** from step `1` on, the rank pool
+    of the modular run is at most `|Q|`. -/
+lemma mRun_poolSize_le_card_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (s0 : MacroState Q σ) (w : ωSequence Symbol) {n : ℕ} (hn : 0 < n) :
+    (mRun nba σs dec s0 w n).poolSize ≤ Fintype.card Q := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [mRun_succ]
+  exact mTransition_poolSize_le_card nba _ (w k) dec σs
+
 /-- Along the modular run (from step 1 on), the rank pool is at most `|Q|`. -/
 lemma mRun_poolSize_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) {n : ℕ} (hn : 1 ≤ n) :
-    (mRun nba σs dec (mInit nba σ) w n).poolSize ≤ Fintype.card Q := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [MacroState.mRun_succ]
-  exact mTransition_poolSize_le_card nba _ (w k) dec σs
+    (mRun nba σs dec (mInit nba σ) w n).poolSize ≤ Fintype.card Q :=
+  mRun_poolSize_le_card_from nba σ σs dec (mInit nba σ) w (n := n) (by omega)
 
 /-- Along the modular run (from step 1 on), the total arity is at most `m|Q|`. -/
 lemma mRun_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)

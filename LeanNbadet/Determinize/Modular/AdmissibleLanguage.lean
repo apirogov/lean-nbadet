@@ -46,20 +46,6 @@ theorem heuristicDPAFam_language_of_admissible [Fintype Q]
     (heuristicData := { σ := σ, p := p, scc := hSCC, adm := hadm })
     nba dec σs w hne htotal
 
-/-- The canonical thesis heuristic family theorem, obtained as the
-`extSetup` / `heuristicFamily` instance of the setup-generic admissible
-language theorem. -/
-theorem heuristicDPAFam_language_viaAdmissible [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.Accepts
-        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  exact heuristicDPAFam_language_of_admissible nba (extSetup nba) (heuristicFamily nba)
-    dec σs w hne htotal (extSetup_sccPreserving nba) (heuristicFamily_admissible nba)
-
 /-- Canonical thesis heuristic-family language theorem. -/
 theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -68,7 +54,8 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     ωAcceptor.Accepts
         (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w :=
-  heuristicDPAFam_language_viaAdmissible nba dec σs w hne htotal
+  heuristicDPAFam_language_of_admissible nba (extSetup nba) (heuristicFamily nba)
+    dec σs w hne htotal (extSetup_sccPreserving nba) (heuristicFamily_admissible nba)
 
 /-- Empty-start-safe canonical heuristic-family language theorem. -/
 theorem heuristicDPAFam_language_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)

@@ -185,36 +185,10 @@ theorem mRun_tracks (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
     (∀ n, u n ∈ (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).Qs) ∧
     (∀ n (j : Fin σ.m), u n ∈ σ.prt j →
-      u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps j).Qt) := by
-  have hP : ∀ n, u n ∈
-      (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).Qs ∧
-      ∀ j : Fin σ.m, u n ∈ σ.prt j →
-        u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps j).Qt := by
-    intro n
-    induction n with
-    | zero =>
-      constructor
-      · by_cases hU : ∃ j : Fin σ.m, u 0 ∈ σ.prt j
-        · obtain ⟨j, hj⟩ := hU
-          right
-          exact Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hstart, hj⟩⟩⟩
-        · left
-          exact ⟨hstart, fun hmem => hU (Set.mem_iUnion.mp hmem)⟩
-      · intro j hj
-        exact Set.mem_iUnion.mpr ⟨(0 : Fin 1), ⟨hstart, hj⟩⟩
-    | succ n ih =>
-      have htracks := MacroState.mTransition_tracks nba
-        (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n) (w n) dec σs ih.1 (hrun n)
-      constructor
-      · by_cases hU : ∃ j : Fin σ.m, u (n + 1) ∈ σ.prt j
-        · obtain ⟨j, hj⟩ := hU
-          right
-          exact Set.mem_iUnion.mpr ⟨j, htracks.1 j hj⟩
-        · left
-          exact htracks.2 (fun hmem => hU (Set.mem_iUnion.mp hmem))
-      · intro j hj
-        simpa only [MacroState.mRun_succ] using htracks.1 j hj
-  exact ⟨fun n => (hP n).1, fun n j hj => (hP n).2 j hj⟩
+      u n ∈ ((MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).comps j).Qt) :=
+  MacroState.mRun_tracks_from nba σ σs dec (MacroState.mInit nba σ)
+    (MacroState.mInit_Qs hstart)
+    (fun _ hj => MacroState.mInit_comps_Qt hstart hj) hrun
 
 /-- **The final tuple (Layer 1):** under SCC preservation, an NBA run
     eventually stays inside one tuple's tracked set `Qt`. -/

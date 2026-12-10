@@ -1604,28 +1604,6 @@ theorem heuristicDetTailCompleteTransferFam [Fintype Q]
   exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
 
 
-set_option maxHeartbeats 16000000 in
--- Large run/completeness terms.
-/-- **Family language theorem with settledness and all per-rule transfers
-discharged.** -/
-theorem heuristicDPAFam_language_of_settled_complete [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
-        [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hsettled : ∀ i : Fin (extSetup nba).m,
-      (∃ᶠ n in atTop,
-        0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
-          ((heuristicRun nba dec σs w n).pruneCompFam
-            (heuristicFamily nba) nba (w n) dec i)).1) →
-      ∀ᶠ n in atTop, heuristicSettledAt nba dec σs w i n) :
-    ωAcceptor.Accepts
-        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  exact heuristicDPAFam_language_of_settled_of_det nba dec σs w hne htotal hsettled
-    (fun i j r hdet hT => heuristicDetTailCompleteTransferFam nba dec σs w i j r hdet hT)
-
-
 set_option maxHeartbeats 8000000 in
 -- Large rank/signal terms.
 /-- A red signal in one tuple excludes the green signal of the same rank in
@@ -1767,7 +1745,10 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     ωAcceptor.Accepts
         (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
-  apply heuristicDPAFam_language_of_complete nba dec σs w
+  refine heuristicDPAFam_language_of_analyses nba dec σs w ?_ ?_ ?_
+  · intro hacc
+    obtain ⟨u, ⟨hstart, hrun⟩, hinf⟩ := hacc
+    exact heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf
   · intro hacc
     exact heuristicTailCompleteOfAcceptsUnconditional nba dec σs w hne htotal hacc
   · intro i j r hT

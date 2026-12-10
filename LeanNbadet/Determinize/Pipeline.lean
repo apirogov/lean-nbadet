@@ -335,30 +335,8 @@ def reducedSucc (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
 lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (i j : Fin c.arity) (x : Symbol)
     (hij : i ≠ j) :
-    Disjoint (reducedSucc nba c i x) (reducedSucc nba c j x) := by
-  classical
-  wlog hij' : (i : ℕ) < j
-  · exact Disjoint.symm (reducedSucc_disjoint nba c j i x hij.symm)
-  -- `reducedSucc(S_i) ⊆ setImage(S_i)`, and `setImage(S_i) ⊆ setImage(leftUnion j)`.
-  -- `reducedSucc(S_j) = setImage(S_j) \ setImage(leftUnion j)`.
-  -- So `reducedSucc(S_i) ∩ reducedSucc(S_j) ⊆ setImage(S_i) ∩ (setImage(S_j) \ setImage(leftUnion
-  -- j)) = ∅`.
-  have h_Si_left : c.sets i ⊆ leftUnion c j := by
-    intro q hq
-    rw [leftUnion, RankTuple.leftUnion]
-    exact Set.mem_iUnion.mpr ⟨⟨i, hij'⟩, hq⟩
-  -- setImage monotonicity: S ⊆ T → setImage S ⊆ setImage T.
-  -- grind handles this via cslib's @[scoped grind =] mem_setImage.
-  have h_img_mono : nba.setImage (c.sets i) x ⊆ nba.setImage (leftUnion c j) x := by
-    intro q' hq'
-    rw [LTS.mem_setImage] at hq' ⊢
-    obtain ⟨s, hs, htr⟩ := hq'
-    exact ⟨s, h_Si_left hs, htr⟩
-  -- Direct proof via Set.disjoint_left.
-  refine Set.disjoint_left.mpr ?_
-  intro q hqSi hqSj
-  exact hqSj.2 (h_img_mono (Set.sdiff_subset hqSi))
-
+    Disjoint (reducedSucc nba c i x) (reducedSucc nba c j x) :=
+  RankTuple.reducedSucc_disjoint nba c.toRankTuple i j x hij
 
 /-- The union of all reduced successors equals the full image of `Qt` (det:391).
 
@@ -369,105 +347,8 @@ lemma reducedSucc_disjoint {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     after `step`. -/
 lemma reducedSucc_union_eq_image {poolSize : ℕ} (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) :
-    (⋃ j : Fin c.arity, reducedSucc nba c j x) = nba.setImage c.Qt x := by
-  -- Forward: reducedSucc(S_j) ⊆ setImage(S_j) ⊆ setImage(Qt).
-  -- Reverse: q' ∈ setImage(Qt) → ∃ q ∈ Qt with Tr(q, x, q').
-  -- Qt = ∪_k S_k, so q ∈ S_j for some j.
-  -- If q is in the leftmost S_j that reaches q', then q' ∈ Δ_t(S_j).
-  -- Otherwise, q' was already reached by some S_k with k < j, so q' ∈ Δ(∪_{k<j} S_k)
-  -- and hence q' ∉ Δ_t(S_j). But q' IS in some Δ_t(S_m) (the leftmost that reaches it).
-  ext q'
-  constructor
-  · intro hq'
-    simp only [Set.mem_iUnion] at hq'
-    obtain ⟨j, hj⟩ := hq'
-    have h_img : q' ∈ nba.setImage (c.sets j) x := Set.sdiff_subset hj
-    have h_Si_Qt : c.sets j ⊆ c.Qt := by
-      intro q hq
-      simp only [RankTuple.Qt, Set.mem_iUnion]
-      exact ⟨j, hq⟩
-    have h_mono : nba.setImage (c.sets j) x ⊆ nba.setImage c.Qt x := by
-      intro q'' hq''
-      rw [LTS.mem_setImage] at hq'' ⊢
-      obtain ⟨s, hs, htr⟩ := hq''
-      exact ⟨s, h_Si_Qt hs, htr⟩
-    exact h_mono h_img
-  · intro hq'
-    rw [LTS.mem_setImage] at hq'
-    obtain ⟨q, hq_qt, hq_tr⟩ := hq'
-    simp only [RankTuple.Qt, Set.mem_iUnion] at hq_qt
-    obtain ⟨j, hj⟩ := hq_qt
-    have hq_img_j : q' ∈ nba.setImage (c.sets j) x :=
-      LTS.tr_setImage hj hq_tr
-    -- The set of positions that reach q' is non-empty (j is in it).
-    -- By well-ordering of Fin, there's a leftmost such position.
-    -- We find it by strong induction on the position index.
-    have hexists : ∃ k : Fin c.arity, (k : ℕ) ≤ j ∧
-      q' ∈ nba.setImage (c.sets k) x ∧
-      q' ∉ nba.setImage (leftUnion c k) x := by
-      classical
-      -- Strong induction on n: for each n < arity, if some position ≤ n
-      -- reaches q', find the leftmost. The key: we DON'T extract from
-      -- leftUnion — we use the contrapositive (no position < n reaches q').
-      have h_main : ∀ (n : ℕ), n ≤ (j : ℕ) →
-        (∃ k : Fin c.arity, (k : ℕ) ≤ n ∧ q' ∈ nba.setImage (c.sets k) x) →
-        ∃ k : Fin c.arity, (k : ℕ) ≤ n ∧
-          q' ∈ nba.setImage (c.sets k) x ∧
-          q' ∉ nba.setImage (leftUnion c k) x := by
-        intro n hn_le_j
-        induction n using Nat.strongRecOn with
-        | _ n' ih =>
-          intro hwitness
-          by_cases hn' : n' < c.arity
-          · by_cases h_reaches : q' ∈ nba.setImage (c.sets ⟨n', hn'⟩) x
-            · by_cases h_notin : q' ∉ nba.setImage (leftUnion c ⟨n', hn'⟩) x
-              · refine ⟨⟨n', hn'⟩, ?_, h_reaches, h_notin⟩
-                exact Nat.le_refl n'
-              · -- q' ∈ leftUnion(⟨n',hn'⟩), so some m < n' reaches q'.
-                have h_in : q' ∈ nba.setImage (leftUnion c ⟨n', hn'⟩) x :=
-                  by simpa using h_notin
-                rw [leftUnion, RankTuple.leftUnion] at h_in
-                rw [LTS.mem_setImage] at h_in
-                obtain ⟨s, hs, htr⟩ := h_in
-                simp only [Set.mem_iUnion] at hs
-                obtain ⟨msub, hs_mem⟩ := hs
-                have hm_lt : (msub : ℕ) < n' := msub.prop
-                have hm_reaches : q' ∈ nba.setImage (c.sets msub) x :=
-                  LTS.tr_setImage hs_mem htr
-                have hm_witness : ∃ k : Fin c.arity, (k : ℕ) ≤ msub ∧
-                  q' ∈ nba.setImage (c.sets k) x :=
-                  ⟨msub, Nat.le_refl _, hm_reaches⟩
-                obtain ⟨k, hk_le_m, hk_img, hk_notin⟩ :=
-                  ih (msub : ℕ) hm_lt (by omega) hm_witness
-                refine ⟨k, ?_, hk_img, hk_notin⟩
-                omega
-            · -- n' doesn't reach q'. But some k ≤ n' does.
-              obtain ⟨k, hk_le_n', hk_img⟩ := hwitness
-              by_cases hk_eq : (k : ℕ) = n'
-              · subst hk_eq
-                exact absurd hk_img h_reaches
-              · have hk_lt : (k : ℕ) < n' := by omega
-                have hk_witness : ∃ k' : Fin c.arity, (k' : ℕ) ≤ k ∧
-                  q' ∈ nba.setImage (c.sets k') x :=
-                  ⟨k, Nat.le_refl _, hk_img⟩
-                obtain ⟨k2, hk2_le_k, hk2_img, hk2_notin⟩ :=
-                  ih (k : ℕ) hk_lt (by omega) hk_witness
-                refine ⟨k2, ?_, hk2_img, hk2_notin⟩
-                omega
-          · -- n' ≥ arity: no Fin position. Use witness k < n'.
-            obtain ⟨k, hk_le_n', hk_img⟩ := hwitness
-            have hk_lt : (k : ℕ) < n' := by omega
-            have hk_witness : ∃ k' : Fin c.arity, (k' : ℕ) ≤ k ∧
-              q' ∈ nba.setImage (c.sets k') x :=
-              ⟨k, Nat.le_refl _, hk_img⟩
-            obtain ⟨k2, hk2_le_k, hk2_img, hk2_notin⟩ :=
-              ih (k : ℕ) hk_lt (by omega) hk_witness
-            refine ⟨k2, ?_, hk2_img, hk2_notin⟩
-            omega
-      exact h_main j (Nat.le_refl _) ⟨j, Nat.le_refl _, hq_img_j⟩
-    obtain ⟨k, _, hk_img, hk_notin_left⟩ := hexists
-    simp only [Set.mem_iUnion]
-    exact ⟨k, hk_img, hk_notin_left⟩
+    (⋃ j : Fin c.arity, reducedSucc nba c j x) = nba.setImage c.Qt x :=
+  RankTuple.reducedSucc_union_eq_image nba c.toRankTuple x
 
 /-- The **left child** of `S_i`: accepting reduced successors.
     Thesis (det:395): `S^_{2i-1} := Δ_t(S_i, x) ∩ F`. -/
