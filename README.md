@@ -221,9 +221,12 @@ lean-nbadet/
         │           ├── Composition/{Core,GoodPieces,Completeness}.lean
         │           ├── DetTransfer.lean     # aggregator
         │           ├── DetTransfer/{Core,Transfer}.lean
-        │           ├── Engine.lean
-        │           ├── ProfileMono.lean
-        │           ├── RankStabilization.lean
+        │           ├── Engine.lean          # aggregator
+        │           ├── Engine/{Core,Sigma,Soundness}.lean
+        │           ├── ProfileMono.lean     # aggregator
+        │           ├── ProfileMono/{Core,Mhpsi,Regime}.lean
+        │           ├── RankStabilization.lean # aggregator
+        │           ├── RankStabilization/{Core,Stabilization,Step34}.lean
         │           ├── Soundness.lean       # aggregator
         │           └── Soundness/{Core,Analysis}.lean
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc

@@ -11,7 +11,7 @@ architectural findings in `AUDIT.md`.
 
 ## Current state
 
-The root target builds all **132 library modules** and is green:
+The root target builds all **141 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` enforces
@@ -87,9 +87,6 @@ the supporting evidence.
 
 ### 1. Architecture cleanup — evidence in `AUDIT.md`
 
-- **P2 — remaining overgrown modules.**  Split the
-  `HeuristicComposition/Generic` chain into semantic modules.  See `AUDIT.md`
-  §2 and remediation P2-15.
 - **P3 — classical-choice scoping.**  All `maxHeartbeats` overrides are gone.
   33 file-scoped `attribute [local instance] Classical.propDecidable`
   declarations (115 uses including those) remain; where possible, scope them
@@ -188,9 +185,12 @@ lean-nbadet/
         │   │       ├── Composition/{Core,GoodPieces,Completeness}.lean
         │   │       ├── DetTransfer.lean     # aggregator
         │   │       ├── DetTransfer/{Core,Transfer}.lean
-        │   │       ├── Engine.lean
-        │   │       ├── ProfileMono.lean
-        │   │       ├── RankStabilization.lean
+        │   │       ├── Engine.lean          # aggregator
+        │   │       ├── Engine/{Core,Sigma,Soundness}.lean
+        │   │       ├── ProfileMono.lean     # aggregator
+        │   │       ├── ProfileMono/{Core,Mhpsi,Regime}.lean
+        │   │       ├── RankStabilization.lean # aggregator
+        │   │       ├── RankStabilization/{Core,Stabilization,Step34}.lean
         │   │       ├── Soundness.lean       # aggregator
         │   │       └── Soundness/{Core,Analysis}.lean
         │   └── Dpa.lean               # modular DPA packaging (M4)

@@ -75,8 +75,17 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTra
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Transfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Sigma
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Mhpsi
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Stabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Step34
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness.Analysis
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness.Core
