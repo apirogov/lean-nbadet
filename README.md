@@ -215,6 +215,8 @@ lean-nbadet/
         │       ├── AdmissibleDet.lean       # generic deterministic rank chain
         │       ├── Executable.lean          # executable language capstones
         │       └── Generic/                 # setup-generic proof chain
+        │           ├── Soundness.lean       # aggregator
+        │           └── Soundness/{Core,Analysis}.lean
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
         ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
         ├── Normalize.lean             # aggregator → Normalize/{Defs, Ranks, TreeInvariants}
