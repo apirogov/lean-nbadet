@@ -11,7 +11,7 @@ architectural findings in `AUDIT.md`.
 
 ## Current state
 
-The root target builds all **129 library modules** and is green:
+The root target builds all **132 library modules** and is green:
 **0 errors, 0 warnings, 0 sorries** (toolchain `v4.35.0-rc3`).  Every theorem
 is kernel-checked with only the three standard axioms; the project has **zero
 `native_decide`**.  The pinned gate `scripts/check-quality.sh` enforces
@@ -184,7 +184,8 @@ lean-nbadet/
         │   │   └── Generic/                 # setup-generic proof chain
         │   │       ├── BreakpointTransfer.lean # aggregator
         │   │       ├── BreakpointTransfer/{Core,Regime}.lean
-        │   │       ├── Composition.lean
+        │   │       ├── Composition.lean     # aggregator
+        │   │       ├── Composition/{Core,GoodPieces,Completeness}.lean
         │   │       ├── DetTransfer.lean     # aggregator
         │   │       ├── DetTransfer/{Core,Transfer}.lean
         │   │       ├── Engine.lean

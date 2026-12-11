@@ -68,6 +68,9 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Breakp
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Regime
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Completeness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.GoodPieces
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Transfer

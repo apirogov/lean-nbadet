@@ -217,7 +217,8 @@ lean-nbadet/
         │       └── Generic/                 # setup-generic proof chain
         │           ├── BreakpointTransfer.lean # aggregator
         │           ├── BreakpointTransfer/{Core,Regime}.lean
-        │           ├── Composition.lean
+        │           ├── Composition.lean     # aggregator
+        │           ├── Composition/{Core,GoodPieces,Completeness}.lean
         │           ├── DetTransfer.lean     # aggregator
         │           ├── DetTransfer/{Core,Transfer}.lean
         │           ├── Engine.lean
