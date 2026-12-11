@@ -215,6 +215,14 @@ lean-nbadet/
         │       ├── AdmissibleDet.lean       # generic deterministic rank chain
         │       ├── Executable.lean          # executable language capstones
         │       └── Generic/                 # setup-generic proof chain
+        │           ├── BreakpointTransfer.lean # aggregator
+        │           ├── BreakpointTransfer/{Core,Regime}.lean
+        │           ├── Composition.lean
+        │           ├── DetTransfer.lean     # aggregator
+        │           ├── DetTransfer/{Core,Transfer}.lean
+        │           ├── Engine.lean
+        │           ├── ProfileMono.lean
+        │           ├── RankStabilization.lean
         │           ├── Soundness.lean       # aggregator
         │           └── Soundness/{Core,Analysis}.lean
         ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc

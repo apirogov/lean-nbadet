@@ -6,7 +6,7 @@
 to one interface, dead settledness helpers removed, `Exec` /
 `HeuristicSoundness` / `BreakpointCorrectness` split into semantic modules,
 shared successor/profile lemmas canonicalized, and weak-breakpoint layering
-fixed (green gate; 125 modules, 0 errors/warnings/sorries; single active
+fixed (green gate; 129 modules, 0 errors/warnings/sorries; single active
 branch; legacy executable correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
@@ -53,7 +53,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **125
+  `gate_*` regression block out of `ExecGate`.  The library is now **129
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -61,7 +61,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **125 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **129 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -534,7 +534,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 fixed.** The module header now points to `HeuristicComposition/Executable.lean` instead of the deleted `wip/legacy-heuristic/` archive. |
 | `HeuristicComposition/AdmissibleConcrete.lean` | **P2 fixed.** `heuristicFamily_admissible` now reuses `heuristicFamily_ruleOf_cases`; the duplicate dispatch case split is gone. |
 | `HeuristicComposition/Executable.lean` | **P2 fixed.** The abstract-family and executable-dispatch admissibility proofs share `heuristicDispatchBranches`; `kindFamily_heuristicFamilyE` reuses `kindFamily_heuristicFamilyOf`. |
-| `HeuristicComposition/Generic/*` | **P1 partially fixed.** `Generic/Soundness` is now an aggregator over `Soundness/Core` (interface/rule cases/tracking) and `Soundness/Analysis` (dense ranks/run analysis/breakpoint reachability). The remaining chain (`BreakpointTransfer → Composition → Engine → RankStabilization → ProfileMono → DetTransfer`) still has coarse boundaries. The wrapper chain is fixed (1.10), and all `maxHeartbeats` overrides are gone. |
+| `HeuristicComposition/Generic/*` | **P1 partially fixed.** `Soundness`, `BreakpointTransfer`, and `DetTransfer` are now aggregators over semantic submodules (`Core`/`Analysis`, `Core`/`Regime`, `Core`/`Transfer`). The remaining large modules (`Composition`, `Engine`, `ProfileMono`, `RankStabilization`) still have coarse boundaries. The wrapper chain is fixed (1.10), and all `maxHeartbeats` overrides are gone. |
 | `Modular/Sanity.lean` | **P2 (fixed).** Moved to `LeanNbadetTests/Sanity.lean` in `1bcd0b8`. |
 
 ---
