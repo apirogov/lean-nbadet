@@ -1,7 +1,6 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import LeanNbadet.Automata.Dpa
-public import LeanNbadet.Determinize.Component
 public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.Completeness
 public import LeanNbadet.Determinize.Correctness.Completeness.E0
@@ -35,6 +34,8 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 public import LeanNbadet.Determinize.Data
+public import LeanNbadet.Determinize.Data.Component
+public import LeanNbadet.Determinize.Data.RankTuple
 public import LeanNbadet.Determinize.Examples
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Exec.Core
@@ -135,7 +136,6 @@ public import LeanNbadet.Determinize.Prune.Order
 public import LeanNbadet.Determinize.Prune.Preservation
 public import LeanNbadet.Determinize.Prune.Survivors
 public import LeanNbadet.Determinize.PruneFacts
-public import LeanNbadet.Determinize.RankTuple
 public import LeanNbadet.Determinize.StateCount
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Prelim.ReducedSplitTree

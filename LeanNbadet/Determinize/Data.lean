@@ -7,6 +7,8 @@ Authors: Anton Pirogov
 module
 
 public import Cslib.Init
+public import LeanNbadet.Determinize.Data.RankTuple
+public import LeanNbadet.Determinize.Data.Component
 
 /-!
 # Core ranked-slice data

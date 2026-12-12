@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import Cslib.Computability.Automata.NA.Basic
-public import LeanNbadet.Determinize.RankTuple
+public import LeanNbadet.Determinize.Data.RankTuple
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import Mathlib.Data.List.TakeWhile
 

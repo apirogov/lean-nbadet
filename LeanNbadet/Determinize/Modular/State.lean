@@ -9,7 +9,7 @@ module
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
-public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Data.Component
 
 /-!
 # Macro-state data structures (thesis det:194–211, opt:160–168)

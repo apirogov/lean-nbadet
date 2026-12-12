@@ -472,8 +472,8 @@ settledness helper cluster in `Generic/Composition.lean`.
 
 | Module | Findings |
 |---|---|
-| `Determinize/Component.lean` | **P3 aliases.** `idxOf_unique` (`:59`), `idxOf_eq_some_of_mem` (`:64`), `rankProfileOf_eq_of_mem` (`:69`) are one-line delegations to `RankTuple`; the `Coe` instance at `:55` is marked `noncomputable` although it is just `toRankTuple`. |
-| `Determinize/RankTuple.lean` | Owns the generic rank-tree API. Local `Classical.propDecidable` at `:54` is required by `idxOf` (`:84`) and `leftBound` (`:71`). |
+| `Determinize/Data/Component.lean` | **P3 aliases.** `idxOf_unique` (`:59`), `idxOf_eq_some_of_mem` (`:64`), `rankProfileOf_eq_of_mem` (`:69`) are one-line delegations to `RankTuple`; the `Coe` instance at `:55` is marked `noncomputable` although it is just `toRankTuple`. |
+| `Determinize/Data/RankTuple.lean` | Owns the generic rank-tree API. Local `Classical.propDecidable` at `:54` is required by `idxOf` (`:84`) and `leftBound` (`:71`). |
 | `Determinize/Pipeline.lean` | **P2 duplicated survivor-order API.** `prune_survivor_sets_split` (`:892`), `prune_survivor_index_lt` (`:953`), and helpers (`:838–933`) are superseded by `Prune/Order.lean:301/610` and `Prune/Survivors.lean:529`, but `Prune/Order` imports `Pipeline`, so the newer API cannot be reused downward. Move the shared prune-slot API above the definitions. |
 | `Determinize/MergeTheory.lean` | Large but coherent; the earlier `MergeSpec`-instance duplication note was stale (the `RankPrune` section now holds `relabel`/`unrelabel` support). |
 | `Determinize/ComponentOf.lean` | **P3 duplication fixed:** `preSliceToComponent` delegates to `preSliceToRankTuple` (see 1.9). The priority docstring now states the actual `k = min (G ∪ R)` / `2|Q|+1` sentinel rule. |

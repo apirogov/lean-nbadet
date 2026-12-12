@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import Cslib.Computability.Automata.NA.Basic
-public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Data.Component
 public import LeanNbadet.Determinize.Data
 
 /-!

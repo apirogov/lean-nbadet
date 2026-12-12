@@ -6,8 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Component
-public import LeanNbadet.Determinize.RankTuple
+public import LeanNbadet.Determinize.Data.Component
+public import LeanNbadet.Determinize.Data.RankTuple
 public import LeanNbadet.Determinize.Correctness.RankTreeCore
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
 

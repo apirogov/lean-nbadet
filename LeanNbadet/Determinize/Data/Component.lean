@@ -9,7 +9,7 @@ module
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
-public import LeanNbadet.Determinize.RankTuple
+public import LeanNbadet.Determinize.Data.RankTuple
 
 /-!
 # Ranked slices (`Component`, thesis det:194–211)
