@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RankEmbedding
-public import LeanNbadet.Determinize.PruneZero
 import LeanNbadet.Determinize.Modular.RankPrune
 import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
@@ -17,7 +16,6 @@ public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginChecks
 public import LeanNbadet.Determinize.Modular.SccSetup
-public import LeanNbadet.Determinize.Modular.ExtBits
 public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.PluginFamily

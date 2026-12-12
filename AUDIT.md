@@ -6,7 +6,7 @@
 to one interface, dead settledness helpers removed, `Exec` /
 `HeuristicSoundness` / `BreakpointCorrectness` split into semantic modules,
 shared successor/profile lemmas canonicalized, and weak-breakpoint layering
-fixed (green gate; 141 modules, 0 errors/warnings/sorries; single active
+fixed (green gate; 139 modules, 0 errors/warnings/sorries; single active
 branch; legacy executable correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
@@ -53,7 +53,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **141
+  `gate_*` regression block out of `ExecGate`.  The library is now **139
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -61,7 +61,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **141 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **139 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -482,7 +482,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Determinize/Examples.lean` | **P2 fixed.** `Examples.exNBA` is now the single shipped example; the unused 7-edge `Exec.exNBA`/`exGraph` definitions were removed. `ExecDemo` uses the canonical example for its DPA demo and keeps the executable trace data (`exδ`/`exInitSlice`) local to the demo. |
 | `Determinize/Normalize/` | **P2 fixed.** `Normalize/Defs.lean` imports only `Pipeline`/NA basics; `Ranks.lean` owns the `MergeTheory` dependency. The duplicate filter lemma is gone. |
 | `Determinize/Prune/` | Fine. |
-| `Determinize/PruneZero.lean` | **P2 fixed.** Reduced to the externally used `zeroBit` interface in `6d81297`; the module is now 32 lines with no dead half. |
+| `Determinize/PruneZero.lean` | **Deleted.** `zeroBit` lost its last consumer with the removal of the out-of-scope `ExtBits` lemma. |
 
 ### Correctness
 

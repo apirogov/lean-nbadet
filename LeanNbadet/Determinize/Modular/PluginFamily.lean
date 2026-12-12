@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginFinal
-public import LeanNbadet.Determinize.PruneZero
 
 /-!
 # Per-tuple component-rule dispatch for the modular plugin core

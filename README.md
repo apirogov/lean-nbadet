@@ -237,7 +237,6 @@ lean-nbadet/
         │                              #              Survivors, Order, Absorption}
         ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
         ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
-        ├── PruneZero.lean             # zeroBit interface used by ExtBits
         ├── Exec.lean                  # public aggregator for Exec/{Core,Strategies}
         ├── Exec/
         │   ├── Core.lean              # Finset mirror + bridges + determinizeE

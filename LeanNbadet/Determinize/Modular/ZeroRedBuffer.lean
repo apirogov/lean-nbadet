@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Exec
-public import LeanNbadet.Determinize.PruneZero
 public import LeanNbadet.Determinize.Prune.Absorption
 
 /-!

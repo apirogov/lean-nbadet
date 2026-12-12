@@ -55,7 +55,6 @@ public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.Exec
 public import LeanNbadet.Determinize.Modular.ExecGate
-public import LeanNbadet.Determinize.Modular.ExtBits
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilyRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono
@@ -136,7 +135,6 @@ public import LeanNbadet.Determinize.Prune.Order
 public import LeanNbadet.Determinize.Prune.Preservation
 public import LeanNbadet.Determinize.Prune.Survivors
 public import LeanNbadet.Determinize.PruneFacts
-public import LeanNbadet.Determinize.PruneZero
 public import LeanNbadet.Determinize.RankTuple
 public import LeanNbadet.Determinize.StateCount
 public import LeanNbadet.Prelim.Konig
