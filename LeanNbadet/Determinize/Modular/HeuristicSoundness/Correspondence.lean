@@ -1065,7 +1065,7 @@ The production executable bridge is the kind-generic strategy layer:
 legacy empty-store det/std transition and whole-run correspondence
 (`detTransition_corr_auto`, `stdTransition_corr_auto`, `detRun_corr`,
 `stdRun_corr`, `detRunPrio_corr`, `stdRunPrio_corr`) moved with the regression
-DPAs and breakpoint witnesses to `LeanNbadetTests/LegacyBreakpoint.lean`.
+DPAs and breakpoint witnesses were removed with the legacy machine.
 
 The abstract release mechanism is proved unconditionally in this module
 (`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`); the

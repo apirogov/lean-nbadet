@@ -31,7 +31,7 @@ an accepting state, or all-accepting), one of the two witnesses applies.
    used for a non-rejecting SCC that is not all-accepting (an SCC containing
    both accepting and rejecting states), a tuple can survive forever in a
    rejecting cycle and nevertheless emit green.  The two-state-SCC witness
-   (now in `LeanNbadetTests/LegacyBreakpoint.lean`)
+   (removed with the legacy machine)
    (`NonRejecting`) accepts a word whose only run stays in a rejecting state.
 
 2. **Unstepped store release.**  With the packaged `emptyStoreRule`, a
@@ -40,7 +40,7 @@ an accepting state, or all-accepting), one of the two witnesses applies.
    (the store of the current macro-state) to the rule, not the result of
    `StoreRule.step`; the released states therefore miss one letter.  The
    four-state witness (`StoreRelease`, now in
-   `LeanNbadetTests/LegacyBreakpoint.lean`) uses only all-accepting SCCs plus
+   the removed legacy module used only all-accepting SCCs plus
    one ranked rejecting buffer tuple, and still accepts a word with no
    accepting NBA run.
 
@@ -54,7 +54,7 @@ deterministic transfer in the composed family is now proved by
 (`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The executable
 `FamStateE` bridge is mechanized below for arbitrary per-tuple rule kinds; the
 legacy empty-store det/std bridge and breakpoint witnesses are regression
-material in `LeanNbadetTests/LegacyBreakpoint.lean`.
+material was removed with the legacy machine.
 
 ## Executable mirror
 
@@ -69,7 +69,7 @@ moved test module checks its periodic orbits and priorities by `by decide`.
 The kind-generic bridge from `transitionStrategy` to the abstract
 `pluginDPAFam` is mechanized by `transitionStrategy_corr_kindFamily`,
 `runStrategy_corr_kindFamily`, and `runStrategyPrio_corr_kindFamily`; the
-breakpoint counterexamples in `LeanNbadetTests/LegacyBreakpoint.lean` are
+legacy breakpoint counterexamples were
 regressions for the legacy empty-store transition.  The abstract release
 mechanism is proved unconditionally
 (`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`).

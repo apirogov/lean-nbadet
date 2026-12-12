@@ -85,7 +85,8 @@ Highest-priority findings:
    `transitionStrategy` retains the background store and has the language
    theorem via `transitionStrategy_corr_kindFamily`.  The legacy DPAs and both
    counterexamples moved to `LeanNbadetTests/LegacyBreakpoint.lean` in
-   `9726d1f`; the shipped API no longer exposes a store-discarding DPA wrapper.
+   `9726d1f` and were deleted with the legacy machine; the shipped API no longer
+   exposes a store-discarding DPA wrapper.
 2. **P0 — Two priority encodings coexisted (fixed in `5e636ce`).**
    `pluginDPA`/`pluginDPAFam` used the legacy formula while the heuristic
    capstone used `prioFamFaithful`.  All producers and proofs now use green
@@ -95,9 +96,9 @@ Highest-priority findings:
    `RuleKind.legacyBreakpointRule`, documented as regression-only, and the
    executable correctness theorem excludes it by the explicit `hnoLegacy`
    side condition.  The sound accepting-breakpoint rule is handled by the
-   kind-generic bridge.  The legacy DPAs and counterexamples moved to
-   `LeanNbadetTests/LegacyBreakpoint.lean` in `9726d1f`; the rule kind remains
-   for the executable mirror and is excluded by `hnoLegacy`.
+   kind-generic bridge.  The legacy DPAs and counterexamples were removed with the legacy machine;
+   the rule kind remains only in the executable mirror and is excluded by
+   `hnoLegacy`.
 4. **P1 — The arbitrary-start engine was re-proved wholesale (fixed in
    `90e414e`).** `EngineFrom.lean` is now the only never-red engine;
    `ProfileMonoKNeverRed.lean` keeps only the shared pruning utilities, and
@@ -528,7 +529,7 @@ settledness helper cluster in `Generic/Composition.lean`.
 | `Modular/PluginFinal.lean` | **P1 fixed except one genuine store specialization.** Standard-component relocation, prune, signals, wall/fresh-set, transition/final-step, run, and priority bridges are generic in `PluginCore` and reused by base/rejecting plugins. Only `rejecting_relocState_store_eq` remains store-specific because it encodes the rejecting buffer algebra directly. |
 | `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
-| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`); P1 split.** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine and counterexamples are test-only in `LeanNbadetTests/LegacyBreakpoint.lean`. The 2,442-line module is now a 19-line aggregator over `HeuristicSoundness/Core.lean` (1,400 lines: rule kinds, `FamStateE`, mirror definitions) and `HeuristicSoundness/Correspondence.lean` (1,076 lines: executable strategy/run correspondence and kind-generic bridge). |
+| `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`); P1 split.** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine and counterexamples were deleted with the legacy tests. The 2,442-line module is now a 19-line aggregator over `HeuristicSoundness/Core.lean` (1,400 lines: rule kinds, `FamStateE`, mirror definitions) and `HeuristicSoundness/Correspondence.lean` (1,076 lines: executable strategy/run correspondence and kind-generic bridge). |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |
 | `Modular/AdmissibleLanguage.lean` | **P1 fixed.** The generic chain is single-NBA: `HeuristicData` carries the fixed `σ`, `p`, `hSCC`, and `hadm`, and `heuristicDPAFam_language_of_admissible` supplies that bundle directly. `localizedHeuristicData`, the all-standard fallback, and the `Eq.ndrec` transport were deleted. Data-independent generic lemmas no longer carry spurious `[HeuristicData]` binders. |
 | `HeuristicComposition/HeuristicFamilyDefs.lean` | **P3 fixed.** The module header now points to `HeuristicComposition/Executable.lean` instead of the deleted `wip/legacy-heuristic/` archive. |
@@ -761,12 +762,11 @@ refreshed against the current tree.
    the store-discarding API is now explicitly `legacyFamilyDPAE` /
    `legacyFamilyDPAEFaithful`, production uses
    `familyDPAEFaithfulStrategy`, and the counterexamples are scoped to the
-   legacy machine.  Remaining: move the legacy definitions to tests.
+   legacy machine.  The legacy definitions and tests were later deleted.
 3. ~~Remove the legacy breakpoint rule from the public dispatch~~ **Fixed for
-   the DPA API:** the legacy DPAs and counterexamples moved to
-   `LeanNbadetTests/LegacyBreakpoint.lean` (`9726d1f`); `kindFamily` still has
-   the branch for the executable mirror, but the correctness theorem requires
-   `hnoLegacy`.
+   the DPA API:** the legacy DPAs and counterexamples were removed with the legacy tests;
+   `kindFamily` still has the branch for the executable mirror, but the
+   correctness theorem requires `hnoLegacy`.
 4. State `acceptingBreakpointFamily`/`breakpointWithStandardFamily` with the
    actual single-tuple/all-accepting restrictions in the types, or generalize
    them.
