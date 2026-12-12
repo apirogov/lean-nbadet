@@ -23,6 +23,7 @@ public import LeanNbadet.Determinize.Correctness.RankTree
 public import LeanNbadet.Determinize.Correctness.RankTreeCore
 public import LeanNbadet.Determinize.Correctness.Soundness
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
+public import LeanNbadet.Determinize.Correctness.Soundness.Engine
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
 public import LeanNbadet.Determinize.Correctness.Soundness.Main
@@ -128,6 +129,7 @@ public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.Setup
+public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime

@@ -9,10 +9,15 @@ module
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
-public import LeanNbadet.Determinize.Modular.TerminalRegime
-public import LeanNbadet.Determinize.Correctness.Packaging
-public import LeanNbadet.Prelim.Konig
+public import LeanNbadet.Determinize.Correctness.Soundness.Engine
+public import LeanNbadet.Determinize.Correctness.Soundness.Basic
+public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
+public import LeanNbadet.Determinize.Correctness.Completeness.E3
+public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Determinize.Correctness.ExecCorr
+public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Prelim.Konig
 
 /-!
 # The tail interface (M5 Layer 2, opt:252–273)
@@ -2047,25 +2052,6 @@ theorem mDPA_single_language (nba : NA.Buchi Q Symbol) [Fintype Q]
     exact tailComplete_transfer_single nba w hne htotal hT
 
 
-
-/-- **The single-tuple modular regression gate against the base construction:**
-    the one-tuple modular DPA with identity merge and the executable base
-    `determinizeG` (identity merge) accept exactly the same words. -/
-theorem mDPA_single_accepts_iff_determinizeG [Fintype Q] [DecidableEq Q]
-    (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q)) (singleDec Q)
-        (identityMergeStrategy Q)) w
-      ↔ ωAcceptor.Accepts
-          (determinizeG nba (identityEMergeStrategy (Q := Q))
-            (startSlice nba) (startSlice_rank_lt nba)) w := by
-  rw [← ωAcceptor.mem_language, ← ωAcceptor.mem_language,
-    determinizeG_language nba (identityEMergeStrategy (Q := Q))
-      (identityMergeStrategy Q) strategyCorr_identity hne htotal]
-  exact mDPA_single_language nba w hne htotal
 
 /-- **The m-general language theorem, modulo the event lemma.**  All of the
     framework is wired: given `SCCPreserving`, the `mK`/`mGreen` event conjunct,

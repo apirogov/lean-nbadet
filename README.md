@@ -212,6 +212,7 @@ lean-nbadet/
         │   ├── ProfileTransport.lean  # hcomp/profile correspondence
         │   ├── RuleDefs.lean          # abstract component/store rule interfaces
         │   ├── Rule.lean              # per-tuple rule kinds and family
+        │   ├── SingleBridge.lean      # single-tuple modular/base regression bridge
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── ExecState.lean          # executable family state/transition
