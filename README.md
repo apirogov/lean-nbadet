@@ -198,6 +198,7 @@ lean-nbadet/
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── State.lean             # MComponent/MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
+        │   ├── ProfileTransport.lean  # generic profile/transport plumbing
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence

@@ -109,6 +109,7 @@ public import LeanNbadet.Determinize.Modular.ProfileFrom
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
+public import LeanNbadet.Determinize.Modular.ProfileTransport
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
@@ -123,7 +124,6 @@ public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
-public import LeanNbadet.Determinize.Modular.WeakBreakpoint
 public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.Normalize.Defs
