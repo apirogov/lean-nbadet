@@ -202,7 +202,8 @@ lean-nbadet/
         │   ├── RegimeDefs.lean        # shared regime conditions
         │   ├── State.lean             # MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
-        │   ├── ProfileTransport.lean  # generic profile/transport plumbing
+        │   ├── Transport.lean          # merge/normalize/relabel transport
+        │   ├── ProfileTransport.lean  # hcomp/profile correspondence
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
         │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence

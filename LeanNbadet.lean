@@ -126,6 +126,7 @@ public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Transport
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
 public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Normalize
