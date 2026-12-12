@@ -210,6 +210,7 @@ lean-nbadet/
         │   ├── Rule.lean              # per-tuple rule kinds and family
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
+        │   ├── ExecState.lean          # executable family state/transition
         │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence
         │   ├── HeuristicSoundness/
         │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
