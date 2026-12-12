@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.PluginChecks
+public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 
 /-!

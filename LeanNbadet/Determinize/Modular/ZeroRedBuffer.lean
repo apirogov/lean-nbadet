@@ -25,7 +25,7 @@ the retired settledness branch: green rank `0` needs a non-empty entry to the le
 
 ## Counterexample: `hzero_red` is false for the unranked rejecting buffer
 
-The obligation `hzero_red` of `PluginChecks.lean` (rank `0` green infinitely
+The obligation `hzero_red` of the former plugin API (rank `0` green infinitely
 often implies rank `0` eventually not red) is **false** for
 `activeSCCSetup` with an arbitrary merge strategy (the identity strategy
 suffices).  The reason is structural rather than technical: the unranked
@@ -58,7 +58,7 @@ value is the even `0`, so the DPA *accepts* the word, while the NBA has no
 accepting run (every run entering `{a}` is killed at the next `kill` letter,
 and `x, r ∉ accept`).  The unranked-buffer construction is therefore unsound;
 keeping the rejecting states in a *ranked* tuple (the `extSetup` of
-`PluginChecks.lean`, which is `SCCPreserving`) avoids the phenomenon, and its
+the former plugin API, which is `SCCPreserving`) avoids the phenomenon, and its
 language theorem is already available (`modular_language_of_nonempty_total`).
 
 All counterexample facts are machine-checked below against the executable

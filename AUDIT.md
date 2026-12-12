@@ -6,7 +6,7 @@
 to one interface, dead settledness helpers removed, `Exec` /
 `HeuristicSoundness` / `BreakpointCorrectness` split into semantic modules,
 shared successor/profile lemmas canonicalized, and weak-breakpoint layering
-fixed (green gate; 148 modules, 0 errors/warnings/sorries; single active
+fixed (green gate; 147 modules, 0 errors/warnings/sorries; single active
 branch; legacy executable correspondence is test-only)
 **Method:** module-by-module static review, import-graph inspection, duplicate-name
 and dead-reference searches, and cross-checks against `DEVIATIONS.md`,
@@ -53,7 +53,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   and deterministic-SCC optimizations.
 - `1bcd0b8` moved `Sanity`, `Regression`, `PluginRegression`, and
   `BreakpointSoundProbe` to `LeanNbadetTests`; `2f4a108` moved the remaining
-  `gate_*` regression block out of `ExecGate`.  The library is now **148
+  `gate_*` regression block out of `ExecGate`.  The library is now **147
   modules**.
 - `31e7706` removed the duplicate `filter_count_mono` lemma and repointed its
   callers to `filter_nonempty_position_mono`.
@@ -61,7 +61,7 @@ The audit itself was taken at `b5a96e7`.  Since then:
   `prioFamFaithful`; `9f328e8` did the same for `FamStateE.prio`.
 - `354b71c` deleted the retired `RankZero`/`Settled` branch and its dead
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
-  helpers in `GlobalProfileMono`.  The library is now **148 modules** after
+  helpers in `GlobalProfileMono`.  The library is now **147 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
@@ -523,11 +523,11 @@ settledness helper cluster in `Generic/Composition.lean`.
 
 | Module | Findings |
 |---|---|
-| `Modular/Plugin.lean` | **P0 mitigated.** The unsound rule is now `legacyBreakpointRule`/regression-only; `breakpointPluginFamily` was removed, and `kindFamily`'s legacy branch is excluded by `hnoLegacy` in the executable correctness theorem. Remaining: move the legacy rule and counterexamples to `LeanNbadetTests`. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginChecks`/`PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
+| `Modular/Plugin.lean` | **P0 mitigated.** The unsound rule is now `legacyBreakpointRule`/regression-only; `breakpointPluginFamily` was removed, and `kindFamily`'s legacy branch is excluded by `hnoLegacy` in the executable correctness theorem. Remaining: move the legacy rule and counterexamples to `LeanNbadetTests`. **P2 fixed:** the unused `ComponentRule.step_rank_block` and `relocateStore_rank_block` fields and their dead rank-membership helpers were removed. `relocate`/`relocateStore` are consumed by `PluginFamily`, and `StoreRule.absorb` is used by the rejecting store rule. |
 | `Modular/PluginCore.lean` | **P1 fixed.** The family interpreter delegates to generic cores (`pruneCompOf`, `greenOf`/`redOf`, `eventsOf`, `mergedOf`, `allRanksOf`, `finalCompOf`, `finalCompCOf`, `finalStepOf`, `transitionOf`, `runOf`, `WiOf`, `WallOf`, `SnewOf`, `relocStoreOf`), with bridge equations. |
 | `Modular/PluginFamily.lean` | **P1 fixed.** The executable interpreter and rank proofs delegate to `PluginCore`; `deterministicPluginFamily` is documented as the deterministic-correctness carrier. The remaining P0 audit item is `acceptingBreakpointFamily`: it releases `store ∩ A` in every emptied tuple, while its language theorem needs `m = 1`, univ responsibilities, and an all-accepting NBA. `breakpointWithStandardFamily` is the intended single-tuple version, but the type does not enforce it. |
 | `Modular/PluginFinal.lean` | **P1 fixed except one genuine store specialization.** Standard-component relocation, prune, signals, wall/fresh-set, transition/final-step, run, and priority bridges are generic in `PluginCore` and reused by base/rejecting plugins. Only `rejecting_relocState_store_eq` remains store-specific because it encodes the rejecting buffer algebra directly. |
-| `Modular/PluginChecks.lean` | **P1 layering inversion fixed (`820678d`).** The setup data (`RejectingSCC`, `rejectingStates`, `activeSCCSetup`, `ActiveSCC`, `extSetup`, and the active-rejecting invariants) moved to the light `Modular/SccSetup.lean`; `HeuristicFamilyDefs` imports that module directly, so the heuristic chain no longer depends on `ExecGate`/completeness. |
+| `Modular/PluginChecks.lean` | **Deleted.** The old `pluginDPA_*` language wrappers had no consumers; the two live breakpoint-store helpers moved to `Plugin.lean`, and setup data had already moved to `SccSetup`. |
 | `Modular/ExecGate.lean` | **P1 fixed/stale.** The concrete `gateNBA`/`gate_*` regressions moved to `LeanNbadetTests/ExecGateRegression.lean` (`2f4a108`); the module now contains only `sccSetupE`, `totalizeStart`, and the production language theorems. |
 | `Modular/HeuristicSoundness.lean` | **P0 fixed for the shipped API (`9726d1f`); P1 split.** The legacy empty-store `FamStateE.transition`/`run`/`prioSeq` machine and counterexamples were deleted with the legacy tests. The 2,442-line module is now a 19-line aggregator over `HeuristicSoundness/Core.lean` (1,400 lines: rule kinds, `FamStateE`, mirror definitions) and `HeuristicSoundness/Correspondence.lean` (1,076 lines: executable strategy/run correspondence and kind-generic bridge). |
 | `Modular/Admissibility.lean` | **P1 docstring fixed.** It now states that it depends on `FamilyProfile` and is not a lightweight, dependency-free interface. |

@@ -14,7 +14,6 @@ public import LeanNbadet.Determinize.Modular.Exec
 public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
-public import LeanNbadet.Determinize.Modular.PluginChecks
 public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
