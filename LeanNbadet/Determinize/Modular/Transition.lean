@@ -2564,6 +2564,83 @@ lemma mTransition_single_eq_single (nba : NA.Buchi Q Symbol) (c : Component Q po
         = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
     rfl
 
+lemma mTransition_single_eq_single_gen (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+    (x : Symbol) [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (hpos : 0 < (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length) :
+    ∃ c' : Component Q
+        (mPool nba (MacroState.single poolSize c) x dec σs),
+      mTransition nba (MacroState.single poolSize c) x dec σs
+          = MacroState.single
+              (mPool nba (MacroState.single poolSize c) x dec σs) c'
+        ∧ MComponent.ofComponent c'
+          = finalComp nba (MacroState.single poolSize c) x dec σs 0 := by
+  have hslice : (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+      = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice :=
+    (single_mPruneOf_slice_green nba c x (dec := dec)).1
+  have har : 0 < (finalComp nba (MacroState.single poolSize c) x dec
+      σs 0).arity := by
+    change 0 < (mergedSlices nba (MacroState.single poolSize c) x dec
+      σs 0).length
+    by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
+    · rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec σs 0 hm,
+          mergeSlice_length]
+      omega
+    · have hzero : (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length = 0 := by
+        rw [← hslice]
+        exact Nat.eq_zero_of_not_pos hm
+      exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
+  let c' : Component Q (mPool nba (MacroState.single poolSize c) x dec
+      σs) :=
+    { arity := (finalComp nba (MacroState.single poolSize c) x dec
+        σs 0).arity
+      arity_pos := har
+      sets := (finalComp nba (MacroState.single poolSize c) x dec
+        σs 0).sets
+      rank := (finalComp nba (MacroState.single poolSize c) x dec
+        σs 0).rank
+      rank_injective := (finalComp nba (MacroState.single poolSize c) x dec
+        σs 0).rank_injective
+      disjoint := (finalComp nba (MacroState.single poolSize c) x dec
+        σs 0).disjoint
+      nonempty := fun j => finalComp_sets_nonempty nba (MacroState.single poolSize c) x dec
+        σs 0 j }
+  have hcomp : MComponent.ofComponent c' = finalComp nba (MacroState.single poolSize c) x dec
+      σs 0 := rfl
+  refine ⟨c', ?_, hcomp⟩
+  have hbuf : (mStep nba (MacroState.single poolSize c) x).buffer = ∅ := by
+    change nba.setImage (∅ : Set Q) x = ∅
+    ext q
+    simp [LTS.mem_setImage]
+  have hWi : ∀ i : Fin (ModularSetup.single (Q := Q)).m,
+      Relocate.Wi (ModularSetup.single (Q := Q))
+        (mStep nba (MacroState.single poolSize c) x).comps i = ∅ := by
+    intro i
+    rw [Relocate.Wi]
+    ext q
+    simp [ModularSetup.single]
+  have hbcirc : (mReloc nba (MacroState.single poolSize c) x).buffer = ∅ := by
+    rw [MacroState.mReloc]
+    change Relocate.Bcircle (ModularSetup.single (Q := Q))
+      (mStep nba (MacroState.single poolSize c) x).comps
+      (mStep nba (MacroState.single poolSize c) x).buffer = ∅
+    rw [Relocate.Bcircle, hbuf]
+    simp [hWi]
+  apply MacroState.ext
+  · rfl
+  · exact heq_of_eq (by
+      funext i
+      have hi : i = 0 := by
+        apply Fin.ext
+        have := i.isLt
+        simp [ModularSetup.single] at this ⊢
+        omega
+      subst hi
+      exact hcomp.symm)
+  · rw [show (mTransition nba (MacroState.single poolSize c) x dec
+        σs).buffer
+        = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
+    rfl
+
 /-- The **successor-is-base** bridge. -/
 theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) [Fintype Q]

@@ -192,6 +192,23 @@ lemma mRun_single_isSingle (nba : NA.Buchi Q Symbol)
       (LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal c (w n) dec)
     exact ⟨_, c', by rw [MacroState.mRun_succ, hc]; exact heq⟩
 
+/-- **Run shape invariant (single setup, arbitrary merge strategy):** every
+    state of the modular single run is a single macro-state. -/
+lemma mRun_single_isSingle_gen (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ∀ n, ∃ (p : ℕ) (c : Component Q p),
+      mRun nba σs dec (mInit nba (ModularSetup.single (Q := Q))) w n
+        = MacroState.single p c := by
+  intro n
+  induction n with
+  | zero => exact ⟨1, startComponent nba hne, mInit_single_eq nba hne⟩
+  | succ n ih =>
+    obtain ⟨p, c, hc⟩ := ih
+    obtain ⟨c', heq, _⟩ := mTransition_single_eq_single_gen nba c (w n) dec σs
+      (LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal c (w n) dec)
+    exact ⟨_, c', by rw [MacroState.mRun_succ, hc]; exact heq⟩
+
 end MacroState
 
 namespace MacroState
