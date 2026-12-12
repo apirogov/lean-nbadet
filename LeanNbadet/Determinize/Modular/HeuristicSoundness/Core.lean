@@ -882,7 +882,7 @@ lemma green_corr_kindFamily {nba : NA.Buchi Q Symbol}
   constructor
   · rintro ⟨l, ⟨i, rfl⟩, hr⟩
     refine ⟨i, ?_⟩
-    rcases hki : kinds i with _ | _ | _ | _
+    rcases hki : kinds i with _ | _ | _
     · rw [hki] at hr
       have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           standardComponentRule := by simp [kindFamily, hki]
@@ -895,18 +895,13 @@ lemma green_corr_kindFamily {nba : NA.Buchi Q Symbol}
       exact hr
     · rw [hki] at hr
       have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-          breakpointComponentRule := by simp [kindFamily, hki]
-      rw [← greenSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
-      exact hr
-    · rw [hki] at hr
-      have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
         simp [kindFamily, hki]
       rw [← greenSet_acc_corr δ s sAbs _ F hF kinds i x _ dec (hreloc i) hrule]
       exact hr
   · rintro ⟨i, hr⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
-    rcases hki : kinds i with _ | _ | _ | _
+    rcases hki : kinds i with _ | _ | _
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           standardComponentRule := by simp [kindFamily, hki]
       rw [← greenSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
@@ -914,10 +909,6 @@ lemma green_corr_kindFamily {nba : NA.Buchi Q Symbol}
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           deterministicComponentRule := by simp [kindFamily, hki]
       rw [← greenSet_det_corr δ s sAbs _ F hF kinds i x dec (hreloc i) hrule] at hr
-      exact hr
-    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-          breakpointComponentRule := by simp [kindFamily, hki]
-      rw [← greenSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
       exact hr
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
@@ -948,7 +939,7 @@ lemma red_corr_kindFamily {nba : NA.Buchi Q Symbol}
   constructor
   · rintro ⟨l, ⟨i, rfl⟩, hr⟩
     refine ⟨i, ?_⟩
-    rcases hki : kinds i with _ | _ | _ | _
+    rcases hki : kinds i with _ | _ | _
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           standardComponentRule := by simp [kindFamily, hki]
       rw [← redSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
@@ -958,17 +949,13 @@ lemma red_corr_kindFamily {nba : NA.Buchi Q Symbol}
       rw [← redSet_det_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
       exact hr
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-          breakpointComponentRule := by simp [kindFamily, hki]
-      rw [← redSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule]
-      exact hr
-    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
         simp [kindFamily, hki]
       rw [← redSet_acc_corr δ s sAbs _ F kinds i x _ dec (hreloc i) hrule]
       exact hr
   · rintro ⟨i, hr⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
-    rcases hki : kinds i with _ | _ | _ | _
+    rcases hki : kinds i with _ | _ | _
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           standardComponentRule := by simp [kindFamily, hki]
       rw [← redSet_std_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
@@ -976,10 +963,6 @@ lemma red_corr_kindFamily {nba : NA.Buchi Q Symbol}
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           deterministicComponentRule := by simp [kindFamily, hki]
       rw [← redSet_det_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
-      exact hr
-    · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-          breakpointComponentRule := by simp [kindFamily, hki]
-      rw [← redSet_breakpoint_corr δ s sAbs _ F kinds i x dec (hreloc i) hrule] at hr
       exact hr
     · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
           acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by

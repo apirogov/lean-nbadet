@@ -62,7 +62,7 @@ def stepSlice (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let off := (List.ofFn s.comps).take i.val |>.foldl
     (fun acc c => acc + c.length) 0
   match kinds i with
-  | .standardRule | .legacyBreakpointRule | .acceptingBreakpointRule =>
+  | .standardRule | .acceptingBreakpointRule =>
     (List.ofFn fun j : Fin c.length =>
       let e := c.get j
       let red := reducedSuccAt δ c j x
@@ -106,12 +106,6 @@ def relocStore (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   match kinds i with
   | .standardRule | .deterministicRule =>
     ((st.map fun e => ⟨e.s \ w, e.r⟩) ++ [⟨sn, s.stepPool + i.val⟩], ∅, ∅)
-  | .legacyBreakpointRule =>
-    if sliceUnion st = ∅ then
-      ((st.map fun e => ⟨e.s \ w, e.r⟩) ++
-        [⟨sn ∪ s.store, s.stepPool + i.val⟩], ∅, s.store)
-    else
-      (st.map fun e => ⟨e.s \ w, e.r⟩, sn, ∅)
   | .acceptingBreakpointRule =>
     let steppedStore := imageE δ s.store x
     if sliceUnion st = ∅ then
@@ -139,7 +133,6 @@ def green (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   (List.ofFn fun i : Fin σ.m =>
     match kinds i with
     | .standardRule => (s.prune kinds δ F i x).green
-    | .legacyBreakpointRule => (s.prune kinds δ F i x).slice.map (·.r)
     | .deterministicRule | .acceptingBreakpointRule =>
         ((s.prune kinds δ F i x).slice.filter
           fun e => (e.s ∩ F).Nonempty).map (·.r)).flatten

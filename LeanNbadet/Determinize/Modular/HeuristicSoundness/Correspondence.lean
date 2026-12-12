@@ -629,33 +629,13 @@ lemma stepSlice_corr_kindFamily {nba : NA.Buchi Q Symbol}
       SliceCorr (sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
         (s.stepSlice kinds δ F i x) := by
   intro i
-  rcases hki : kinds i with _ | _ | _ | _
+  rcases hki : kinds i with _ | _ | _
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         standardComponentRule := by simp [kindFamily, hki]
     exact stdStepSlice_corr_gen δ hδ s sAbs hcorr _ F hF kinds i x hrule hki
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         deterministicComponentRule := by simp [kindFamily, hki]
     exact detStepSlice_corr_gen δ hδ s sAbs hcorr _ kinds i x hrule hki
-  · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-        breakpointComponentRule := by simp [kindFamily, hki]
-    rw [show s.stepSlice kinds δ F i x =
-        (List.ofFn fun j : Fin (s.comps i).length =>
-          [(⟨reducedSuccAt δ (s.comps i) j x ∩ F,
-              s.poolSize + (((List.ofFn s.comps).take i.val).foldl
-                (fun acc c => acc + c.length) 0) + (j : ℕ)⟩ : EEntry Q),
-            (⟨reducedSuccAt δ (s.comps i) j x \ F,
-              (s.comps i).get j |>.r⟩ : EEntry Q)]).flatten from by
-      simp [FamStateE.stepSlice, hki]]
-    have hoff : ((List.ofFn s.comps).take i.val).foldl
-        (fun acc c => acc + c.length) 0 = sAbs.offset i := (offset_corr hcorr i).symm
-    rw [hoff, ← hcorr.pool_eq]
-    have hle : sAbs.poolSize + sAbs.offset i + (sAbs.comps i).arity ≤ sAbs.stepPool := by
-      simpa [RawState.offset, RawState.rawOffsetNat] using sAbs.stepPool_bound i
-    have hstepEq : sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i =
-        MComponent.step nba (sAbs.comps i) x (sAbs.offset i) sAbs.stepPool hle := by
-      simp only [RawState.stepCompFam, RawState.stepCompOf, hrule, breakpointComponentRule]
-    rw [hstepEq]
-    exact stdStepSlice_corr δ hδ (sAbs.comps i) (s.comps i) (hcorr.comps i) F hF x hle
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
       simp [kindFamily, hki]
@@ -730,7 +710,6 @@ lemma relocStore_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup) (hcorr : Corr σ sAbs s)
     (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule)
     (hstep : ∀ i : Fin σ.m,
       SliceCorr (sAbs.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
         (s.stepSlice kinds δ F i x)) :
@@ -748,7 +727,7 @@ lemma relocStore_corr_kindFamily {nba : NA.Buchi Q Symbol}
       sAbs.stepStoreFam (kindFamily (Symbol := Symbol) σ kinds) nba x := by
     rw [coe_imageE δ hδ s.store x, ← hcorr.store_eq]
     simp [RawState.stepStoreFam, RawState.stepStoreOf, kindFamily_store, backgroundStoreRule]
-  rcases hki : kinds i with _ | _ | _ | _
+  rcases hki : kinds i with _ | _ | _
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         standardComponentRule := by simp [kindFamily, hki]
     exact stdRelocStore_corr_gen δ s sAbs hcorr _ F kinds i x hrule hki
@@ -757,7 +736,6 @@ lemma relocStore_corr_kindFamily {nba : NA.Buchi Q Symbol}
         deterministicComponentRule := by simp [kindFamily, hki]
     exact detRelocStore_corr_gen δ s sAbs hcorr _ F kinds i x hrule hki
       (hstep i) (hwi i) (hsnew i)
-  · exact absurd hki (hnoLegacy i)
   · have hrule : (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
         acceptingBreakpointComponentRule (↑(σ.prtE i) : Set Q) := by
       simp [kindFamily, hki]
@@ -773,14 +751,13 @@ theorem transitionStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (kinds : Fin σ.m → RuleKind) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
-    (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
+    (hσ : Packaging.StrategyCorr σsE σsAbs) :
     Corr σ
       (sAbs.finalStepFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec σsAbs)
       (s.transitionStrategy kinds δ F σsE x) := by
   classical
   have hstep := stepSlice_corr_kindFamily δ hδ s sAbs hcorr F hF kinds x
-  have hrelocStore := relocStore_corr_kindFamily δ hδ s sAbs hcorr F kinds x hnoLegacy hstep
+  have hrelocStore := relocStore_corr_kindFamily δ hδ s sAbs hcorr F kinds x hstep
   have hreloc : ∀ i : Fin σ.m,
       SliceCorr (sAbs.relocCompFam (kindFamily (Symbol := Symbol) σ kinds) nba x i)
         (s.reloc kinds δ F i x) := fun i => (hrelocStore i).1
@@ -804,8 +781,7 @@ theorem runStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (kinds : Fin σ.m → RuleKind)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
-    (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
+    (hσ : Packaging.StrategyCorr σsE σsAbs) :
     ∀ n, Corr σ
       (RawState.runFam (kindFamily (Symbol := Symbol) σ kinds) nba dec σsAbs s0Abs w n)
       (FamStateE.runStrategy s0 kinds δ F σsE w n) := by
@@ -815,7 +791,7 @@ theorem runStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
   | succ n ih =>
       rw [RawState.runFam_succ, FamStateE.runStrategy_succ]
       exact transitionStrategy_corr_kindFamily δ hδ _ _ ih F hF kinds (w n) dec
-        σsE σsAbs hσ hnoLegacy
+        σsE σsAbs hσ
 
 /-- Generic faithful-priority sequence correspondence for the kind family. -/
 theorem runStrategyPrio_corr_kindFamily {nba : NA.Buchi Q Symbol}
@@ -827,8 +803,7 @@ theorem runStrategyPrio_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (kinds : Fin σ.m → RuleKind)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
-    (hσ : Packaging.StrategyCorr σsE σsAbs)
-    (hnoLegacy : ∀ i : Fin σ.m, kinds i ≠ .legacyBreakpointRule) :
+    (hσ : Packaging.StrategyCorr σsE σsAbs) :
     ∀ n,
       (FamStateE.runStrategy s0 kinds δ F σsE w n).prioFaithful
         kinds δ F (w n) =
@@ -841,13 +816,13 @@ theorem runStrategyPrio_corr_kindFamily {nba : NA.Buchi Q Symbol}
     s0Abs w n
   have hcorr : Corr σ sA sE :=
     runStrategy_corr_kindFamily δ hδ w s0 s0Abs h0 F hF kinds dec σsE σsAbs
-      hσ hnoLegacy n
+      hσ n
   have hstep : ∀ i : Fin σ.m,
       SliceCorr (sA.stepCompFam (kindFamily (Symbol := Symbol) σ kinds) nba (w n) i)
         (sE.stepSlice kinds δ F i (w n)) :=
     stepSlice_corr_kindFamily δ hδ sE sA hcorr F hF kinds (w n)
   have hrelocStore := relocStore_corr_kindFamily δ hδ sE sA hcorr F kinds (w n)
-    hnoLegacy hstep
+    hstep
   have hreloc : ∀ i : Fin σ.m,
       SliceCorr (sA.relocCompFam (kindFamily (Symbol := Symbol) σ kinds) nba (w n) i)
         (sE.reloc kinds δ F i (w n)) := fun i => (hrelocStore i).1

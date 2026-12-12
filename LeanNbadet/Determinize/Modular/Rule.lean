@@ -33,10 +33,6 @@ inductive RuleKind where
   /-- The deterministic-SCC rule: no splitting, inherited ranks, and green
       ranks whose set contains an accepting state. -/
   | deterministicRule
-  /-- The legacy breakpoint rule used by the regression probes: standard
-      splitting, every surviving rank green, and store deferral/release on
-      relocation. -/
-  | legacyBreakpointRule
   /-- The thesis accepting-breakpoint rule: acceptance-aware green signals,
       `removeWrong`/deferred incoming states on nonempty tuples, and release of
       `store ∩ prt` at a breakpoint. -/
@@ -91,9 +87,7 @@ noncomputable def allStdPlugin {Q Symbol : Type*} [DecidableEq Q]
 /-- The abstract family selected by an arbitrary per-tuple assignment of
 executable rule kinds.  Standard, deterministic, and the corrected
 acceptance-aware breakpoint rule on the tuple's responsibility are the sound
-thesis rules; the `legacyBreakpointRule` branch is kept only so the
-regression probes typecheck and is excluded from the executable correctness
-theorem.  The unmanaged store is the thesis all-state background store. -/
+thesis rules.  The unmanaged store is the thesis all-state background store. -/
 noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
     (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) :
     PluginFamily Q Symbol σ.toSetup where
@@ -102,7 +96,6 @@ noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
         match kinds i with
         | .standardRule => standardComponentRule
         | .deterministicRule => deterministicComponentRule
-        | .legacyBreakpointRule => breakpointComponentRule
         | .acceptingBreakpointRule =>
             acceptingBreakpointComponentRule (σ.toSetup.prt i) }
   store := backgroundStoreRule (Set.univ : Set Q)
@@ -125,14 +118,6 @@ noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
     (h : kinds i = .deterministicRule) :
     (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
       deterministicComponentRule := by
-  unfold kindFamily
-  simp [h]
-
-@[simp] lemma kindFamily_ruleOf_breakpoint {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
-    (h : kinds i = .legacyBreakpointRule) :
-    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-      breakpointComponentRule := by
   unfold kindFamily
   simp [h]
 
