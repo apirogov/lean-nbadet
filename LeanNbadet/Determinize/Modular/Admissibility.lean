@@ -10,6 +10,7 @@ public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.FamilyProfile
+public import LeanNbadet.Determinize.Modular.FamilyBounds
 
 /-!
 # Admissible per-tuple heuristic families

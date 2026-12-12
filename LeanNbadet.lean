@@ -61,6 +61,7 @@ public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.Exec
 public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.ExecState
+public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilyRegime
 public import LeanNbadet.Determinize.Modular.GlobalProfileMono

@@ -200,6 +200,7 @@ lean-nbadet/
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── Ambient.lean           # canonical ambient decidability
         │   ├── AnalysisDefs.lean      # TailSound/TailComplete contracts
+        │   ├── FamilyBounds.lean      # family arity/pool/rank bounds
         │   ├── Setup.lean             # ModularSetup parameters
         │   ├── RegimeDefs.lean        # shared regime conditions
         │   ├── Relocate.lean          # relocation sets + StepState
