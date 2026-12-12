@@ -35,6 +35,7 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
 public import LeanNbadet.Determinize.Data
 public import LeanNbadet.Determinize.Data.Component
+public import LeanNbadet.Determinize.Data.MComponent
 public import LeanNbadet.Determinize.Data.RankTuple
 public import LeanNbadet.Determinize.Examples
 public import LeanNbadet.Determinize.Exec

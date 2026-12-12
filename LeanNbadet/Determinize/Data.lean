@@ -9,6 +9,7 @@ module
 public import Cslib.Init
 public import LeanNbadet.Determinize.Data.RankTuple
 public import LeanNbadet.Determinize.Data.Component
+public import LeanNbadet.Determinize.Data.MComponent
 
 /-!
 # Core ranked-slice data

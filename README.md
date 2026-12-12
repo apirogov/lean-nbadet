@@ -196,8 +196,9 @@ lean-nbadet/
         ├── Data.lean                  # shared data aggregator
         ├── Data/RankTuple.lean        # shared tuple + leftUnion/reducedSucc core
         ├── Data/Component.lean        # ranked slices (det:194-211)
+        ├── Data/MComponent.lean       # empty-tolerant modular component
         ├── Modular/                   # optimizing construction (opt:145-252)
-        │   ├── State.lean             # MComponent/MacroState/relocate/step
+        │   ├── State.lean             # MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
         │   ├── ProfileTransport.lean  # generic profile/transport plumbing
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
