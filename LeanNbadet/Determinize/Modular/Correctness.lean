@@ -14,7 +14,7 @@ public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
-public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Determinize.Correctness.Completeness.ArityBridge
 public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Prelim.Konig

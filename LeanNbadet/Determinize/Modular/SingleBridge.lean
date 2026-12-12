@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
 # Single-tuple modular/base bridge

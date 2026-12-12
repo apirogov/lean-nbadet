@@ -3,6 +3,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import LeanNbadet.Automata.Dpa
 public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.Completeness
+public import LeanNbadet.Determinize.Correctness.Completeness.ArityBridge
 public import LeanNbadet.Determinize.Correctness.Completeness.E0
 public import LeanNbadet.Determinize.Correctness.Completeness.E1
 public import LeanNbadet.Determinize.Correctness.Completeness.E2

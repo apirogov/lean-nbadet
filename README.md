@@ -269,6 +269,7 @@ lean-nbadet/
             │                          #   nba_to_dpaσ (det:1423-1537) — COMPLETE
             ├── ExecCorr.lean          # setup + StrategyCorr + pipeline correspondence
             ├── Packaging.lean         # soundness capstones + determinizeE/G_accepts
+            ├── Completeness/ArityBridge.lean # shared σ arity bridge
             └── Completeness.lean      # aggregator → Completeness/{E0, E1, E2,
                                        #   E3, E2σ, E3σ, Main}
                                        #   dpa_to_nba (det:1536-1953) + the iff
