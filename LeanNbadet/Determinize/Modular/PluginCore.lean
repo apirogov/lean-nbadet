@@ -486,6 +486,16 @@ noncomputable def relocState (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x 
   rank_disjoint := relocComp_rank_disjoint p nba s x
     (stepComp_rank_disjoint p nba s x (fun i j hij => s.rank_disjoint i j hij))
 
+
+
+/-- All states represented by a raw state: the store plus every tuple. -/
+def Tracked (s : RawState Q σ) : Set Q :=
+  s.store ∪ ⋃ i, (s.comps i).Qt
+
+@[simp] lemma mem_tracked {s : RawState Q σ} {q : Q} :
+    q ∈ s.Tracked ↔ q ∈ s.store ∨ ∃ i : Fin σ.m, q ∈ (s.comps i).Qt := by
+  simp [Tracked]
+
 end RawState
 
 /-- A raw component used at the generic-core boundary: the rank values are

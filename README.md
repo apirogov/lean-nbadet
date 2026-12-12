@@ -199,6 +199,7 @@ lean-nbadet/
         ├── Data/MComponent.lean       # empty-tolerant modular component
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── Ambient.lean           # canonical ambient decidability
+        │   ├── AnalysisDefs.lean      # TailSound/TailComplete contracts
         │   ├── Setup.lean             # ModularSetup parameters
         │   ├── RegimeDefs.lean        # shared regime conditions
         │   ├── Relocate.lean          # relocation sets + StepState
