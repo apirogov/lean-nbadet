@@ -34,6 +34,7 @@ public import LeanNbadet.Determinize.Correctness.StepCtx.BoundaryFacts
 public import LeanNbadet.Determinize.Correctness.StepCtx.LeftChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.RightChild
 public import LeanNbadet.Determinize.Correctness.StepCtx.Seam
+public import LeanNbadet.Determinize.Data
 public import LeanNbadet.Determinize.Examples
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Exec.Core

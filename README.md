@@ -193,6 +193,7 @@ lean-nbadet/
     │   ├── ReducedSplitTree.lean      # raw reduced split-tree + left-path hinge
     │   └── Konig.lean                 # König's lemma (proved, reusable)
     └── Determinize/
+        ├── Data.lean                  # PreEntry/PreSlice core data
         ├── Component.lean             # ranked slices (det:194-211)
         ├── RankTuple.lean             # shared tuple + leftUnion/reducedSucc core
         ├── Modular/                   # optimizing construction (opt:145-252)

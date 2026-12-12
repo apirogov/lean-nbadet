@@ -8,6 +8,7 @@ module
 
 public import Cslib.Computability.Automata.NA.Basic
 public import LeanNbadet.Determinize.Component
+public import LeanNbadet.Determinize.Data
 
 /-!
 # Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)
@@ -286,18 +287,6 @@ open Set Cslib Automata
 
 
 variable {Q Symbol : Type*}
-
-/-! ## Pre-slice (intermediate representation between `step` and `normalize`) -/
-
-/-- A pre-slice entry: a set paired with its tentative rank (before pruning). -/
-structure PreEntry (Q : Type*) where
-  /-- The set at this position. -/
-  s : Set Q
-  /-- Its tentative rank before pruning. -/
-  r : ℕ
-
-/-- A pre-slice: the result of `step`, before pruning. -/
-abbrev PreSlice (Q : Type*) := List (PreEntry Q)
 
 /-! ## Reduced successor function `Δ_t` (det:391) -/
 
