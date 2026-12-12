@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Packaging
+public import LeanNbadet.Automata.Acceptance
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.ProfileMono
@@ -1073,25 +1074,6 @@ lemma mDPAE_prioSeq_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   rw [DPA.prioSeq, DPA.prioSeq]
   exact mPrioE_eq (mDPAE_run_corr hstart δ hδ F hF dec σs σsAbs hσ w n)
     δ hδ F hF dec (w n)
-
-/-- DPA acceptance depends only on the priority sequence. -/
-lemma dpa_accepts_congr_prioSeq {State₁ State₂ Symbol : Type*}
-    (A : DPA State₁ Symbol) (B : DPA State₂ Symbol)
-    (w : ωSequence Symbol) (h : A.prioSeq w = B.prioSeq w) :
-    ωAcceptor.Accepts A w ↔ ωAcceptor.Accepts B w := by
-  constructor
-  · rintro ⟨e, he, hfreq, hmin⟩
-    refine ⟨e, he, ?_, ?_⟩
-    · rwa [h] at hfreq
-    · intro p hp
-      rw [← h]
-      exact hmin p hp
-  · rintro ⟨e, he, hfreq, hmin⟩
-    refine ⟨e, he, ?_, ?_⟩
-    · rwa [← h] at hfreq
-    · intro p hp
-      rw [h]
-      exact hmin p hp
 
 /-- **Executable modular language theorem:** the executable tuple-per-SCC DPA
     accepts exactly the NBA's words, for any compatible merge strategy. -/

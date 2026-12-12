@@ -576,7 +576,7 @@ lemma prune_red_eq_empty_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Exact max step rank:** the maximal `img(α̂)` rank of a nonempty step
     pre-slice is `poolSize + arity - 1`, the fresh rank of the last left child. -/
-lemma imgAlphaHat_foldl_max_step [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma imgAlphaHat_foldl_max_step (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
     (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0

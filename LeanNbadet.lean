@@ -1,5 +1,6 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
+public import LeanNbadet.Automata.Acceptance
 public import LeanNbadet.Automata.Dpa
 public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.Completeness

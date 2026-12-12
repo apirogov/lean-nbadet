@@ -7,8 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Correctness
-public import LeanNbadet.Determinize.Correctness.Packaging
-public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Automata.Acceptance
 
 /-!
 # Single-tuple modular/base bridge
@@ -42,10 +41,8 @@ theorem mDPA_single_accepts_iff_determinizeG [Fintype Q] [DecidableEq Q]
         (identityMergeStrategy Q)) w
       ↔ ωAcceptor.Accepts
           (determinizeG nba (identityEMergeStrategy (Q := Q))
-            (startSlice nba) (startSlice_rank_lt nba)) w := by
-  rw [← ωAcceptor.mem_language, ← ωAcceptor.mem_language,
-    determinizeG_language nba (identityEMergeStrategy (Q := Q))
-      (identityMergeStrategy Q) strategyCorr_identity hne htotal]
-  exact mDPA_single_language nba w hne htotal
+            (startSlice nba) (startSlice_rank_lt nba)) w :=
+  dpa_accepts_congr_prioSeq _ _ w
+    (mDPA_single_prioSeq_eq_determinizeG nba w hne htotal)
 
 end LeanNbadet.Determinize
