@@ -30,7 +30,6 @@ public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleDet
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Lineage

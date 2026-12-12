@@ -213,7 +213,6 @@ lean-nbadet/
         │   └── HeuristicComposition/
         │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
         │       ├── AdmissibleConcrete.lean  # canonical admissibility instance
-        │       ├── AdmissibleDet.lean       # generic deterministic rank chain
         │       ├── Executable.lean          # executable language capstones
         │       └── Generic/                 # setup-generic proof chain
         │           ├── BreakpointTransfer.lean # aggregator
