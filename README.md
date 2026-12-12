@@ -206,6 +206,7 @@ lean-nbadet/
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
         │   ├── Transport.lean          # merge/normalize/relabel transport
         │   ├── ProfileTransport.lean  # hcomp/profile correspondence
+        │   ├── RuleDefs.lean          # abstract component/store rule interfaces
         │   ├── Rule.lean              # per-tuple rule kinds and family
         │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
         │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems

@@ -120,6 +120,7 @@ public import LeanNbadet.Determinize.Modular.RegimeDefs
 public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.Rule
+public import LeanNbadet.Determinize.Modular.RuleDefs
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.SccSetup
