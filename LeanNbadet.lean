@@ -116,6 +116,7 @@ public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
 public import LeanNbadet.Determinize.Modular.Regime
+public import LeanNbadet.Determinize.Modular.RegimeDefs
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
