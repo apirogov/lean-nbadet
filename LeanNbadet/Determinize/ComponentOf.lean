@@ -550,6 +550,71 @@ lemma domRank_le_poolSize_plus_arity (nba : NA.Buchi Q Symbol)
     rw [prune_domRank']
     exact le_of_lt (active_rank_lt_step nba c x _ hgr)
 
+/-- If no rank is active, the pruned green set is empty. -/
+lemma prune_green_eq_empty_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hA : pruneA (step nba c x) = []) :
+    (prune (step nba c x)).green = ∅ := by
+  rw [← not_nonempty_iff_eq_empty]
+  rintro ⟨a, ha⟩
+  have hmem := (mem_pruneA (step nba c x) a).mpr (Or.inl ha)
+  rw [hA] at hmem
+  exact nomatch hmem
+
+/-- If no rank is active, the pruned red set is empty. -/
+lemma prune_red_eq_empty_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hA : pruneA (step nba c x) = []) :
+    (prune (step nba c x)).red = ∅ := by
+  rw [← not_nonempty_iff_eq_empty]
+  rintro ⟨a, ha⟩
+  have hmem := (mem_pruneA (step nba c x) a).mpr (Or.inr ha)
+  rw [hA] at hmem
+  exact nomatch hmem
+
+/-- **Exact max step rank:** the maximal `img(α̂)` rank of a nonempty step
+    pre-slice is `poolSize + arity - 1`, the fresh rank of the last left child. -/
+lemma imgAlphaHat_foldl_max_step [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
+    (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0
+      = poolSize + c.arity - 1 := by
+  have hle : (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0
+      ≤ poolSize + c.arity - 1 := by
+    apply foldl_max_le_of_forall_le _ (poolSize + c.arity - 1)
+    · intro y hy
+      obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry (step nba c x) y hy
+      rw [← her]
+      have hlt := mem_step_rank_lt nba c x e he
+      omega
+    · omega
+  have hpos : 0 < c.arity := c.arity_pos
+  let p : Fin c.arity := ⟨c.arity - 1, by omega⟩
+  have hentry : ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ ∈ step nba c x :=
+    leftChild_rank_is_fresh nba c p x
+  have hmem : poolSize + (p : ℕ) ∈
+      (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat :=
+    imgAlphaHat_mem_of_mem (step nba c x) _ hentry
+  have hge := foldl_max_ge_of_mem _ (poolSize + (p : ℕ)) hmem 0
+  have hp : (p : ℕ) = c.arity - 1 := rfl
+  omega
+
+/-- **A-empty priority:** when no rank is active, the pipeline emits the odd
+    priority `2 * (poolSize + arity) + 1`, matching the modular fresh-rank
+    convention. -/
+lemma prune_priority_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (c : Component Q poolSize) (x : Symbol)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
+    (hA : pruneA (step nba c x) = []) :
+    (prune (step nba c x)).priority = 2 * (poolSize + c.arity) + 1 := by
+  rw [prune_priority, hA]
+  simp only [ite_true]
+  rw [imgAlphaHat_foldl_max_step nba c x]
+  have hpos : 0 < c.arity := c.arity_pos
+  omega
+
 /-- **Global priority upper bound:** every priority emitted by the pipeline is
     at most `4|Q| + 3`.  Both the dominating rank (≤ `poolSize + arity` or the
     default `2|Q|+1`) and the priority formula (`2·domRank+2`, `2·domRank+1`,

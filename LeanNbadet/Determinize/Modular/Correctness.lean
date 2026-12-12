@@ -1067,6 +1067,68 @@ lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
       ⟨ps + c.arity, by rw [hset]; simp⟩)]
   rw [hset, csInf_singleton]
 
+lemma singleBase_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (n : ℕ) :
+    (singleBase nba w hne htotal n).poolSize ≤ Fintype.card Q := by
+  classical
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · change (Packaging.initialMacroState nba hne).poolSize ≤ Fintype.card Q
+    rw [Packaging.initialMacroState_poolSize]
+    obtain ⟨q, -⟩ := hne
+    exact Fintype.card_pos_iff.mpr ⟨q⟩
+  · exact Soundness.macroStateSeqσ_poolSize_le_card nba (identityMergeStrategy Q)
+      (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n hn
+
+/-- **Single-setup priority bridge, all regimes:** the modular single priority
+    equals the base pipeline priority at every step.  On genuine-event steps
+    this is `single_mPrio_base`; on `A = ∅` steps both sides use the fresh-rank
+    odd convention. -/
+lemma single_mPrio_base_all (nba : NA.Buchi Q Symbol) [Fintype Q]
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (n : ℕ) :
+    mPrio nba (singleRun nba w n) (w n) (singleDec Q)
+      = (prune (step nba ((singleBase nba w hne htotal n).comp) (w n))
+          (dec := singleDec Q)).priority := by
+  classical
+  obtain ⟨p, c, hrun, hpool, har, hsets, hrank⟩ := mRun_single_corr nba w hne htotal n
+  subst hpool
+  have hstep : step nba c (w n) =
+      step nba ((singleBase nba w hne htotal n).comp) (w n) :=
+    step_eq_of_compData har hsets hrank (w n)
+  have hpcard := singleBase_poolSize_le_card nba w hne htotal n
+  have harcard := Component.arity_le_card (singleBase nba w hne htotal n).comp
+  rw [singleRun]
+  change mPrio nba (mRun nba (identityMergeStrategy Q)
+      (fun s => Classical.propDecidable s.Nonempty)
+      (mInit nba (ModularSetup.single (Q := Q))) w n) (w n) (singleDec Q)
+    = (prune (step nba ((singleBase nba w hne htotal n).comp) (w n))
+        (dec := singleDec Q)).priority
+  rw [hrun]
+  by_cases hA : pruneA (step nba c (w n)) = []
+  · have hA' : pruneA (step nba ((singleBase nba w hne htotal n).comp) (w n)) = [] := by
+      rw [← hstep]; exact hA
+    have hgreenEq := single_mGreen nba c (w n) (dec := singleDec Q)
+    have hgreen : mGreen nba (MacroState.single (singleBase nba w hne htotal n).poolSize c)
+        (w n) (singleDec Q) = ∅ := by
+      rw [hgreenEq, hstep]
+      exact prune_green_eq_empty_of_A_empty nba _ _ hA'
+    have hmk := single_mK_of_A_empty nba c (w n) (dec := singleDec Q) hA
+    unfold mPrio
+    rw [hmk]
+    have hnotgreen : (singleBase nba w hne htotal n).poolSize + c.arity
+        ∉ mGreen nba (MacroState.single (singleBase nba w hne htotal n).poolSize c)
+            (w n) (singleDec Q) := by
+      rw [hgreen]; simp
+    dsimp only
+    rw [if_neg hnotgreen]
+    rw [hstep, prune_priority_of_A_empty nba _ (w n) (dec := singleDec Q) hA']
+  · have harc : c.arity ≤ Fintype.card Q := by rw [har]; exact harcard
+    have hpa : (singleBase nba w hne htotal n).poolSize + c.arity ≤ 2 * Fintype.card Q := by
+      nlinarith [hpcard, harc]
+    have hdom := domRank_lt_sentinel_of_pruneA_ne_nil nba c (w n) hA hpa
+    rw [single_mPrio_base nba c (w n) (dec := singleDec Q) hdom, hstep]
+
 /-- **Single-setup dominating-rank bridge (genuine-event regime)**: when the
     base transition on the σ-general sequence has a genuine event
     (`domRank < 2|Q|+1`), the modular single run's global `mK` equals that
